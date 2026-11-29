@@ -29,6 +29,7 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.list.MochiIndexBar
@@ -48,7 +49,7 @@ fun IndexBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
             Column {
-                MochiListSectionHeader("通讯录")
+                MochiListSectionHeader(tr("通讯录"))
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -85,29 +86,29 @@ fun IndexBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp),
                     )
                 }
-                MochiListSectionFooter(if (letter.isEmpty()) "按住右边的字母上下滑动。" else "已跳到 $letter。")
+                MochiListSectionFooter(if (letter.isEmpty()) tr("按住右边的字母上下滑动。") else tr("已跳到 $letter。", "Jumped to $letter."))
             }
         }
     }
 }
 
-private val Letters = persistentListOf("A", "B", "C", "D", "F", "G", "H", "J", "L", "M", "S", "W", "X", "Z")
+private val Letters get() = persistentListOf("A", "B", "C", "D", "F", "G", "H", "J", "L", "M", "S", "W", "X", "Z")
 
-private val Contacts: List<Pair<String, List<String>>> = listOf(
-    "A" to listOf("Alice", "安然"),
-    "B" to listOf("白露", "Bob", "包子"),
-    "C" to listOf("陈晨", "Chloe", "程一"),
-    "D" to listOf("戴维", "丁香"),
-    "F" to listOf("方圆", "Frank"),
-    "G" to listOf("高远", "Grace", "顾青"),
-    "H" to listOf("何夕", "黄河"),
-    "J" to listOf("江南", "Jack"),
-    "L" to listOf("李明", "林夕", "刘洋", "Lucy"),
-    "M" to listOf("马克", "Mia"),
-    "S" to listOf("孙悟", "Sam", "沈星"),
-    "W" to listOf("王五", "吴桐", "魏然"),
-    "X" to listOf("徐风", "夏至"),
-    "Z" to listOf("张三", "赵四", "周舟", "Zoe"),
+private val Contacts: List<Pair<String, List<String>>> get() = listOf(
+    "A" to listOf("Alice", tr("安然")),
+    "B" to listOf(tr("白露"), "Bob", tr("包子")),
+    "C" to listOf(tr("陈晨"), "Chloe", tr("程一")),
+    "D" to listOf(tr("戴维"), tr("丁香")),
+    "F" to listOf(tr("方圆"), "Frank"),
+    "G" to listOf(tr("高远"), "Grace", tr("顾青")),
+    "H" to listOf(tr("何夕"), tr("黄河")),
+    "J" to listOf(tr("江南"), "Jack"),
+    "L" to listOf(tr("李明"), tr("林夕"), tr("刘洋"), "Lucy"),
+    "M" to listOf(tr("马克"), "Mia"),
+    "S" to listOf(tr("孙悟"), "Sam", tr("沈星")),
+    "W" to listOf(tr("王五"), tr("吴桐"), tr("魏然")),
+    "X" to listOf(tr("徐风"), tr("夏至")),
+    "Z" to listOf(tr("张三"), tr("赵四"), tr("周舟"), "Zoe"),
 )
 
 private fun headerIndex(letter: String): Int {

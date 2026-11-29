@@ -49,6 +49,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
@@ -70,14 +71,14 @@ fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
             DemoSection(
-                "把照片拖进相簿",
-                footer = "把照片拖到相簿附近，连上后松手。",
+                tr("把照片拖进相簿"),
+                footer = tr("把照片拖到相簿附近，连上后松手。"),
             ) {
                 AlbumStage()
             }
         }
         demoItem {
-            DemoSection("用法") {
+            DemoSection(tr("用法")) {
                 Code(
                     "val renderer = rememberMochiMetaballRenderer()\ndrawMochiMetaball(\n    renderer,\n    MochiMetaballFrame(a, b, fuse),\n    colors, shadow, glow = glow,\n)",
                 )
@@ -88,7 +89,7 @@ fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 private class Shot(val name: String, val icon: DemoIcon)
 
-private val Shots = listOf(
+private val Shots get() = listOf(
     Shot("IMG_2048", DemoIcons.SUN),
     Shot("IMG_2049", DemoIcons.STAR),
     Shot("IMG_2050", DemoIcons.MOON),
@@ -198,7 +199,7 @@ private fun AlbumStage() {
                     count.toLong(),
                     style = MochiTheme.textStyles.labelLarge,
                     color = cs.onSecondaryContainer,
-                    format = { "$it 张照片" },
+                    format = { tr("$it 张照片", "$it photos") },
                 )
             }
         }

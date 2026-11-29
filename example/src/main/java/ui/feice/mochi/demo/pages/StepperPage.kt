@@ -13,6 +13,7 @@ import ui.feice.mochi.basic.MochiStepper
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 
@@ -25,13 +26,13 @@ fun StepperPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            MochiListSection(header = "试一试", footer = "点一下加减一格，按住连续加减。") {
-                MochiListRow("打印份数", trailing = { MochiStepper(copies, { copies = it }, range = 1..99) })
-                MochiListRow("同行人数", subtitle = "最多 8 人", trailing = { MochiStepper(guests, { guests = it }, range = 0..8) })
+            MochiListSection(header = tr("试一试"), footer = tr("点一下加减一格，按住连续加减。")) {
+                MochiListRow(tr("打印份数"), trailing = { MochiStepper(copies, { copies = it }, range = 1..99) })
+                MochiListRow(tr("同行人数"), subtitle = tr("最多 8 人"), trailing = { MochiStepper(guests, { guests = it }, range = 0..8) })
                 MochiListRow(
-                    "专注时长",
-                    subtitle = "每次 5 分钟",
-                    trailing = { MochiStepper(minutes, { minutes = it }, range = 5..180, step = 5, format = { "$it 分钟" }) },
+                    tr("专注时长"),
+                    subtitle = tr("每次 5 分钟"),
+                    trailing = { MochiStepper(minutes, { minutes = it }, range = 5..180, step = 5, format = { tr("$it 分钟", "$it min") }) },
                 )
             }
         }

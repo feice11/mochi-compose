@@ -30,6 +30,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
@@ -40,9 +41,9 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var people by rememberSaveable { mutableIntStateOf(6) }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("头像") {
+            DemoSection(tr("头像")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MochiAvatar("王")
+                    MochiAvatar(tr("王"))
                     MochiAvatar("LM", size = 48.dp)
                     MochiAvatar(size = 40.dp) {
                         Box(Modifier.fillMaxSize().background(cs.primaryContainer)) {
@@ -53,12 +54,12 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiAvatarGroup(People.take(people).toImmutableList(), borderColor = MochiDefaults.groupedContainer())
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MochiButton({ people = (people + 1).coerceAtMost(People.size) }, style = MochiButtonStyle.Tonal) { Text("加一人") }
-                    MochiButton({ people = (people - 1).coerceAtLeast(1) }, style = MochiButtonStyle.Tonal) { Text("减一人") }
+                    MochiButton({ people = (people + 1).coerceAtMost(People.size) }, style = MochiButtonStyle.Tonal) { Text(tr("加一人")) }
+                    MochiButton({ people = (people - 1).coerceAtLeast(1) }, style = MochiButtonStyle.Tonal) { Text(tr("减一人")) }
                 }
             }
         }
     }
 }
 
-private val People = listOf("王", "李", "张", "刘", "陈", "杨", "赵", "黄", "周", "吴")
+private val People get() = listOf(tr("王"), tr("李"), tr("张"), tr("刘"), tr("陈"), tr("杨"), tr("赵"), tr("黄"), tr("周"), tr("吴"))

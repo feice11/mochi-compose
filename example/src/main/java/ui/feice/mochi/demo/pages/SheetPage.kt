@@ -44,6 +44,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.navigation.MochiNavDefaults
@@ -62,10 +63,10 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     // 两个面板共用一个「后面的页面」：哪个更靠前就按哪个缩
     DemoPage(entry, modifier.mochiSheetBackdrop(both).mochiSheetBackdrop(large)) {
         demoItem {
-            DemoSection("试一试", footer = last ?: "往上拉到全屏，往下甩关闭。") {
+            DemoSection(tr("试一试"), footer = last ?: tr("往上拉到全屏，往下甩关闭。")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(onClick = { both.show() }, modifier = Modifier.weight(1f)) { Text("半屏 / 全屏") }
-                    MochiButton(onClick = { large.show() }, modifier = Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text("只有全屏") }
+                    MochiButton(onClick = { both.show() }, modifier = Modifier.weight(1f)) { Text(tr("半屏 / 全屏")) }
+                    MochiButton(onClick = { large.show() }, modifier = Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("只有全屏")) }
                 }
             }
         }
@@ -78,17 +79,17 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 @Composable
 private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
     var session by rememberSaveable { mutableIntStateOf(0) }
-    var result by rememberSaveable { mutableStateOf("面板关了") }
+    var result by rememberSaveable { mutableStateOf(tr("面板关了")) }
     var security by rememberSaveable { mutableStateOf("WPA3") }
     var auto by rememberSaveable { mutableStateOf(true) }
-    var ip by rememberSaveable { mutableStateOf("自动（DHCP）") }
+    var ip by rememberSaveable { mutableStateOf(tr("自动（DHCP）")) }
     val cs = MochiTheme.colorScheme
     // 每次关闭重置页栈，重新打开不停在上次的子页
     key(session) {
         val nav = rememberMochiNavigator("network")
         MochiSheet(state, navigator = nav, onDismiss = {
             onDismiss(result)
-            result = "面板关了"
+            result = tr("面板关了")
             session++
         }) {
             // 要在面板里面读：玻璃面板里它是透明的，底色由面板画
@@ -110,7 +111,7 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
                             onBack = { if (root) state.hide() else nav.pop() },
                             onDone = {
                                 if (root) {
-                                    result = "已加入网络"
+                                    result = tr("已加入网络")
                                     state.hide()
                                 } else {
                                     nav.pop()
@@ -125,33 +126,33 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
                                 Glyph(DemoIcons.WIFI, cs.primary, size = 64, filled = true)
                             }
                             MochiListCard {
-                                MochiListRow("名称", value = "HONOR-1059")
-                                MochiListRow("安全性", value = security, chevron = true, onClick = { nav.push("security") })
-                                MochiListRow("自动加入", trailing = { MochiSwitch(auto, { auto = it }) })
-                                MochiListRow("高级设置", chevron = true, onClick = { nav.push("advanced") })
+                                MochiListRow(tr("名称"), value = "HONOR-1059")
+                                MochiListRow(tr("安全性"), value = security, chevron = true, onClick = { nav.push("security") })
+                                MochiListRow(tr("自动加入"), trailing = { MochiSwitch(auto, { auto = it }) })
+                                MochiListRow(tr("高级设置"), chevron = true, onClick = { nav.push("advanced") })
                             }
-                            SheetHelp("点安全性或高级设置进入下一页。")
+                            SheetHelp(tr("点安全性或高级设置进入下一页。"))
                         }
 
                         "security" -> {
                             MochiListCard {
-                                listOf("无", "WPA2", "WPA3").forEach { value ->
+                                listOf(tr("无"), "WPA2", "WPA3").forEach { value ->
                                     MochiListRow(value, checked = security == value, onClick = { security = value })
                                 }
                             }
-                            SheetHelp("选择后点完成返回。")
+                            SheetHelp(tr("选择后点完成返回。"))
                         }
 
                         "advanced" -> {
                             MochiListCard {
-                                MochiListRow("自动加入", trailing = { MochiSwitch(auto, { auto = it }) })
-                                MochiListRow("IP 设置", value = ip, chevron = true, onClick = { nav.push("ip") })
+                                MochiListRow(tr("自动加入"), trailing = { MochiSwitch(auto, { auto = it }) })
+                                MochiListRow(tr("IP 设置"), value = ip, chevron = true, onClick = { nav.push("ip") })
                             }
                         }
 
                         "ip" -> {
                             MochiListCard {
-                                listOf("自动（DHCP）", "手动").forEach { value ->
+                                listOf(tr("自动（DHCP）"), tr("手动")).forEach { value ->
                                     MochiListRow(value, checked = ip == value, onClick = { ip = value })
                                 }
                             }
@@ -164,10 +165,10 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
 }
 
 private fun networkTitle(route: String): String = when (route) {
-    "security" -> "安全性"
-    "advanced" -> "高级设置"
-    "ip" -> "IP 设置"
-    else -> "加入网络"
+    "security" -> tr("安全性")
+    "advanced" -> tr("高级设置")
+    "ip" -> tr("IP 设置")
+    else -> tr("加入网络")
 }
 
 @Composable
@@ -179,7 +180,7 @@ private fun NetworkHeader(title: String, root: Boolean, onBack: () -> Unit, onDo
         navigationIcon = {
             MochiBarIconButton(
                 onClick = onBack,
-                modifier = Modifier.semantics { contentDescription = if (root) "关闭面板" else "返回上一级" },
+                modifier = Modifier.semantics { contentDescription = if (root) tr("关闭面板") else tr("返回上一级") },
                 navId = "sheet.leading",
                 contentKey = leading,
             ) { Glyph(leading, cs.onSurface, size = 22) }
@@ -188,13 +189,13 @@ private fun NetworkHeader(title: String, root: Boolean, onBack: () -> Unit, onDo
             if (root) {
                 MochiBarIconButton(
                     onClick = onDone,
-                    modifier = Modifier.semantics { contentDescription = "加入网络" },
+                    modifier = Modifier.semantics { contentDescription = tr("加入网络") },
                     colors = MochiButtonDefaults.colors(MochiButtonStyle.Filled),
                     navId = "sheet.trailing",
                     contentKey = DemoIcons.CHECK,
                 ) { Glyph(DemoIcons.CHECK, cs.onPrimary, size = 22) }
             } else {
-                MochiBarButton("完成", onClick = onDone, navId = "sheet.trailing")
+                MochiBarButton(tr("完成"), onClick = onDone, navId = "sheet.trailing")
             }
         },
     )

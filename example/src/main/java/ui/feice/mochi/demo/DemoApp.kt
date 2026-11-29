@@ -58,11 +58,11 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
 
 /** 路由在返回历史菜单里显示的标题 */
 internal fun routeTitle(route: String): String = when {
-    route == "home" -> "首页"
-    route == "about" -> "关于"
-    route == GlassPresetRoute -> "玻璃样式"
+    route == "home" -> tr("首页")
+    route == "about" -> tr("关于")
+    route == GlassPresetRoute -> tr("玻璃样式")
     route == "peer" || route.startsWith("app/") -> catalog.first { it.id == "push" }.title
-    route.startsWith("push/") -> "第 ${route.removePrefix("push/")} 页"
+    route.startsWith("push/") -> tr("第 ${route.removePrefix("push/")} 页", "Page ${route.removePrefix("push/")}")
     route.startsWith("bar/") -> sharedBarTitle(route.removePrefix("bar/").toIntOrNull() ?: 0)
     else -> catalog.firstOrNull { it.id == route }?.title ?: route
 }
@@ -71,16 +71,16 @@ internal fun routeTitle(route: String): String = when {
 private fun HomeScreen(controller: ThemeController, modifier: Modifier = Modifier) {
     val tabs = remember {
         persistentListOf(
-            MochiTabItem("组件", selectedIcon = {
+            MochiTabItem(tr("组件"), selectedIcon = {
                 Glyph(DemoIcons.GRID, it, size = 22, filled = true)
             }) { Glyph(DemoIcons.GRID, it, size = 22) },
-            MochiTabItem("效果", selectedIcon = {
+            MochiTabItem(tr("效果"), selectedIcon = {
                 Glyph(DemoIcons.EFFECTS, it, size = 22, filled = true)
             }) { Glyph(DemoIcons.EFFECTS, it, size = 22) },
-            MochiTabItem("导航", selectedIcon = {
+            MochiTabItem(tr("导航"), selectedIcon = {
                 Glyph(DemoIcons.NAVIGATION, it, size = 22, filled = true)
             }) { Glyph(DemoIcons.NAVIGATION, it, size = 22) },
-            MochiTabItem("主题", selectedIcon = {
+            MochiTabItem(tr("主题"), selectedIcon = {
                 Glyph(DemoIcons.PALETTE, it, size = 22, filled = true)
             }) { Glyph(DemoIcons.PALETTE, it, size = 22) },
         )
@@ -92,9 +92,9 @@ private fun HomeScreen(controller: ThemeController, modifier: Modifier = Modifie
         behavior = MochiTabBarDefaults.iconOnlyBehavior(selectedLabelOnly = true),
     ) { page ->
         when (page) {
-            0 -> CatalogGrid("组件", catalog.filter { it.group == CatalogGroup.Components })
-            1 -> CatalogGrid("效果", catalog.filter { it.group == CatalogGroup.Effects })
-            2 -> CatalogGrid("导航", catalog.filter { it.group == CatalogGroup.Navigation })
+            0 -> CatalogGrid(tr("组件"), catalog.filter { it.group == CatalogGroup.Components })
+            1 -> CatalogGrid(tr("效果"), catalog.filter { it.group == CatalogGroup.Effects })
+            2 -> CatalogGrid(tr("导航"), catalog.filter { it.group == CatalogGroup.Navigation })
             else -> ThemeTab(controller)
         }
     }

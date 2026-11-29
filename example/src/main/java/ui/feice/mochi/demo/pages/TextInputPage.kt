@@ -48,6 +48,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.list.MochiListSection
@@ -72,17 +73,17 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             FieldsSection()
         }
         demoItem {
-            DemoSection("多行与字数") {
+            DemoSection(tr("多行与字数")) {
                 var bio by rememberSaveable { mutableStateOf("") }
                 MochiTextField(
                     bio,
                     { bio = it },
                     Modifier.fillMaxWidth(),
-                    placeholder = "介绍一下自己",
+                    placeholder = tr("介绍一下自己"),
                     singleLine = false,
                     maxLines = 6,
                     maxLength = 80,
-                    supportingText = "会显示在你的主页上",
+                    supportingText = tr("会显示在你的主页上"),
                 )
             }
         }
@@ -90,16 +91,16 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             FormSection()
         }
         demoItem {
-            DemoSection("对话框里的输入框", footer = dialogResult) {
+            DemoSection(tr("对话框里的输入框"), footer = dialogResult) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiButton(onClick = {
                         folder = ""
                         dialog = 1
-                    }, modifier = Modifier.fillMaxWidth()) { Text("新建文件夹") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(tr("新建文件夹")) }
                     MochiButton(onClick = {
                         wifi = ""
                         dialog = 2
-                    }, modifier = Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) { Text("加入 Wi-Fi（密码）") }
+                    }, modifier = Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) { Text(tr("加入 Wi-Fi（密码）")) }
                 }
             }
         }
@@ -110,7 +111,7 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             ComposerSection()
         }
         demoItem {
-            DemoSection("搜索栏") {
+            DemoSection(tr("搜索栏")) {
                 var q by rememberSaveable { mutableStateOf("") }
                 MochiSearchBar(q, { q = it })
             }
@@ -120,32 +121,32 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     MochiDialog(
         visible = dialog == 1,
         onDismissRequest = { dialog = 0 },
-        title = "新建文件夹",
-        message = "输入这个文件夹的名称。",
+        title = tr("新建文件夹"),
+        message = tr("输入这个文件夹的名称。"),
         actions = persistentListOf(
-            MochiDialogAction("取消", MochiDialogActionRole.Cancel) { dialogResult = "取消了新建" },
-            MochiDialogAction("存储", MochiDialogActionRole.Primary, enabled = folder.isNotBlank()) {
-                dialogResult = "已新建文件夹「${folder.trim()}」"
+            MochiDialogAction(tr("取消"), MochiDialogActionRole.Cancel) { dialogResult = tr("取消了新建") },
+            MochiDialogAction(tr("存储"), MochiDialogActionRole.Primary, enabled = folder.isNotBlank()) {
+                dialogResult = tr("已新建文件夹「${folder.trim()}」", "Created folder ${folder.trim()}")
             },
         ),
     ) {
         MochiDialogTextField(
             folder,
             { folder = it },
-            placeholder = "名称",
+            placeholder = tr("名称"),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         )
     }
     MochiDialog(
         visible = dialog == 2,
         onDismissRequest = { dialog = 0 },
-        title = "输入「HONOR-1059」的密码",
+        title = tr("输入「HONOR-1059」的密码"),
         actions = persistentListOf(
-            MochiDialogAction("取消", MochiDialogActionRole.Cancel) { dialogResult = "没有加入" },
-            MochiDialogAction("加入", MochiDialogActionRole.Primary, enabled = wifi.length >= 8) { dialogResult = "已加入「HONOR-1059」" },
+            MochiDialogAction(tr("取消"), MochiDialogActionRole.Cancel) { dialogResult = tr("没有加入") },
+            MochiDialogAction(tr("加入"), MochiDialogActionRole.Primary, enabled = wifi.length >= 8) { dialogResult = tr("已加入「HONOR-1059」") },
         ),
     ) {
-        MochiDialogTextField(wifi, { wifi = it }, placeholder = "密码（至少 8 位）", secure = true)
+        MochiDialogTextField(wifi, { wifi = it }, placeholder = tr("密码（至少 8 位）"), secure = true)
     }
 }
 
@@ -154,16 +155,16 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 private fun InlineEditSection() {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    var name by rememberSaveable { mutableStateOf("周末采购清单") }
+    var name by rememberSaveable { mutableStateOf(tr("周末采购清单")) }
     var editing by rememberSaveable { mutableStateOf(false) }
-    var title by rememberSaveable { mutableStateOf("我的提醒") }
+    var title by rememberSaveable { mutableStateOf(tr("我的提醒")) }
     var editingTitle by rememberSaveable { mutableStateOf(false) }
-    DemoSection("原地更改", footer = "点名字或「重命名」编辑，点别处提交，按返回放弃。") {
+    DemoSection(tr("原地更改"), footer = tr("点名字或「重命名」编辑，点别处提交，按返回放弃。")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AppIcon(DemoIcons.NOTE, Tone.Primary.tile(), 44.dp, corner = 12.dp)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 MochiInlineTextField(name, { name = it }, editing, { editing = it }, style = ts.navTitle)
-                Text("12 KB · 今天 09:41", style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
+                Text(tr("12 KB · 今天 09:41"), style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
             }
             MochiBlurVisibility(!editing) {
                 MochiButton(
@@ -171,7 +172,7 @@ private fun InlineEditSection() {
                     style = MochiButtonStyle.Tonal,
                     minHeight = 34.dp,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
-                ) { Text("重命名", style = ts.subhead) }
+                ) { Text(tr("重命名"), style = ts.subhead) }
             }
         }
         MochiInlineTextField(
@@ -196,21 +197,21 @@ private fun FieldsSection() {
     var pwdError by remember { mutableStateOf<String?>(null) }
     var attempts by rememberSaveable { mutableIntStateOf(0) }
     var signedIn by rememberSaveable { mutableStateOf(false) }
-    val mailError = if (mail.length > 3 && '@' !in mail) "邮箱里少了 @" else null
-    DemoSection("输入框", footer = "正确密码是 mochi。") {
+    val mailError = if (mail.length > 3 && '@' !in mail) tr("邮箱里少了 @") else null
+    DemoSection(tr("输入框"), footer = tr("正确密码是 mochi。")) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MochiTextField(
                 nick,
                 { nick = it },
                 Modifier.fillMaxWidth(),
-                placeholder = "昵称",
+                placeholder = tr("昵称"),
                 leading = { Glyph(DemoIcons.USER, cs.onSurfaceVariant, size = 20) },
             )
             MochiTextField(
                 mail,
                 { mail = it },
                 Modifier.fillMaxWidth(),
-                placeholder = "邮箱",
+                placeholder = tr("邮箱"),
                 error = mailError,
                 leading = { Glyph(DemoIcons.LINK, cs.onSurfaceVariant, size = 20) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -223,7 +224,7 @@ private fun FieldsSection() {
                     signedIn = false
                 },
                 Modifier.fillMaxWidth(),
-                placeholder = "密码",
+                placeholder = tr("密码"),
                 secure = true,
                 error = pwdError,
                 shakeTrigger = attempts,
@@ -235,13 +236,13 @@ private fun FieldsSection() {
                         signedIn = true
                         pwdError = null
                     } else {
-                        pwdError = "密码不对，再试一次"
+                        pwdError = tr("密码不对，再试一次")
                         attempts++
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = pwd.isNotEmpty(),
-            ) { MochiBlurText(if (signedIn) "已登录" else "登录") }
+            ) { MochiBlurText(if (signedIn) tr("已登录") else tr("登录")) }
         }
     }
 }
@@ -253,27 +254,27 @@ private fun FormSection() {
     var phone by rememberSaveable { mutableStateOf("") }
     var mail by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
-    var birthday by remember { mutableStateOf<String?>("3月14日") }
-    MochiListSection(header = "表单") {
-        MochiListTextFieldRow(first, { first = it }, label = "姓名", placeholder = "必填")
+    var birthday by remember { mutableStateOf<String?>(tr("3月14日")) }
+    MochiListSection(header = tr("表单")) {
+        MochiListTextFieldRow(first, { first = it }, label = tr("姓名"), placeholder = tr("必填"))
         MochiListTextFieldRow(
             phone,
             { phone = it },
-            label = "电话",
-            placeholder = "手机号",
+            label = tr("电话"),
+            placeholder = tr("手机号"),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         )
         MochiListTextFieldRow(
             mail,
             { mail = it },
-            label = "邮箱",
+            label = tr("邮箱"),
             placeholder = "name@example.com",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
-        MochiListFormRow("生日", birthday, onClick = { birthday = if (birthday == null) "3月14日" else null }, placeholder = "添加生日")
+        MochiListFormRow(tr("生日"), birthday, onClick = { birthday = if (birthday == null) tr("3月14日") else null }, placeholder = tr("添加生日"))
     }
-    MochiListSection(header = "备注") {
-        MochiListTextFieldRow(note, { note = it }, placeholder = "添加备注", singleLine = false)
+    MochiListSection(header = tr("备注")) {
+        MochiListTextFieldRow(note, { note = it }, placeholder = tr("添加备注"), singleLine = false)
     }
 }
 
@@ -286,13 +287,13 @@ private fun CodeSection() {
     var wrong by rememberSaveable { mutableStateOf(false) }
     var attempts by rememberSaveable { mutableIntStateOf(0) }
     var passed by rememberSaveable { mutableStateOf(false) }
-    DemoSection("验证码", footer = "输入 123456 通过。") {
+    DemoSection(tr("验证码"), footer = tr("输入 123456 通过。")) {
         Column(
             Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("验证码已发送到 138 **** 0000", style = ts.subhead, color = cs.onSurfaceVariant)
+            Text(tr("验证码已发送到 138 **** 0000"), style = ts.subhead, color = cs.onSurfaceVariant)
             MochiCodeField(
                 code,
                 {
@@ -313,9 +314,9 @@ private fun CodeSection() {
             )
             MochiBlurText(
                 when {
-                    passed -> "验证通过"
-                    wrong -> "验证码不对"
-                    else -> "60 秒后可以重新发送"
+                    passed -> tr("验证通过")
+                    wrong -> tr("验证码不对")
+                    else -> tr("60 秒后可以重新发送")
                 },
                 style = ts.footnote,
                 color = when {
@@ -331,12 +332,12 @@ private fun CodeSection() {
 /** iMessage 式输入栏 */
 @Composable
 private fun ComposerSection() {
-    val sent = remember { mutableStateListOf("晚上一起吃饭吗？") }
-    DemoSection("消息输入栏") {
+    val sent = remember { mutableStateListOf(tr("晚上一起吃饭吗？")) }
+    DemoSection(tr("消息输入栏")) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             sent.forEach { m -> DemoChatBubble(true, m) }
         }
-        DemoComposerRow("信息", { m ->
+        DemoComposerRow(tr("信息"), { m ->
             sent.add(m)
             if (sent.size > 4) sent.removeAt(0)
         })

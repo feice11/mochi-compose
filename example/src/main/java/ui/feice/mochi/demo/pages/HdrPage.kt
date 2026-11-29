@@ -39,6 +39,7 @@ import ui.feice.mochi.demo.common.Caption
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.hdr.MochiEdgeGlow
@@ -66,9 +67,9 @@ fun HdrPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 ControlsSection()
             }
             demoItem {
-                DemoSection("屏幕边缘流光") {
+                DemoSection(tr("屏幕边缘流光")) {
                     MochiButton({ edge = !edge }, Modifier.fillMaxWidth()) {
-                        MochiBlurText(if (edge) "收起边缘流光" else "显示边缘流光")
+                        MochiBlurText(if (edge) tr("收起边缘流光") else tr("显示边缘流光"))
                     }
                     PalettePicker(palette) { palette = it }
                 }
@@ -82,20 +83,20 @@ fun HdrPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 private fun StatusSection() {
     val supported = MochiHdr.supported
     MochiListSection(
-        header = "状态",
+        header = tr("状态"),
         footer = if (supported) {
-            "亮度余量是屏幕此刻能比普通白色亮多少倍。"
+            tr("亮度余量是屏幕此刻能比普通白色亮多少倍。")
         } else {
-            "这台设备不支持 HDR 界面，需要 Android 14 以上和 HDR 屏幕。"
+            tr("这台设备不支持 HDR 界面，需要 Android 14 以上和 HDR 屏幕。")
         },
     ) {
-        MochiListRow("HDR 高光", trailing = { MochiSwitch(MochiHdr.enabled && supported, { MochiHdr.enabled = it }, enabled = supported) })
+        MochiListRow(tr("HDR 高光"), trailing = { MochiSwitch(MochiHdr.enabled && supported, { MochiHdr.enabled = it }, enabled = supported) })
         val head = (MochiHdr.headroom * 10f).roundToInt()
         var last by rememberSaveable { mutableIntStateOf(head) }
         val dir = if (head >= last) 1 else -1
         LaunchedEffect(head) { last = head }
         MochiListRow(
-            "亮度余量",
+            tr("亮度余量"),
             trailing = {
                 MochiCounterText("×%d.%d".format(head / 10, head % 10), dir, color = MochiTheme.colorScheme.onSurfaceVariant)
             },
@@ -104,7 +105,7 @@ private fun StatusSection() {
             MochiHdr.strength,
             { MochiHdr.strength = it },
             enabled = MochiHdr.enabled && supported,
-            title = "强度",
+            title = tr("强度"),
             valueText = "${(MochiHdr.strength * 100).roundToInt()}%",
         )
     }
@@ -112,15 +113,15 @@ private fun StatusSection() {
 
 @Composable
 private fun PressSection() {
-    DemoSection("按压高光", footer = "按住按钮拖动。") {
+    DemoSection(tr("按压高光"), footer = tr("按住按钮拖动。")) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             MochiButtonGroup {
-                listOf("粗体", "斜体", "下划线").forEach { t ->
+                listOf(tr("粗体"), tr("斜体"), tr("下划线")).forEach { t ->
                     MochiButton({}, style = MochiButtonStyle.Tonal) { Text(t) }
                 }
             }
         }
-        MochiButton({}, Modifier.fillMaxWidth()) { Text("按住拖动看光") }
+        MochiButton({}, Modifier.fillMaxWidth()) { Text(tr("按住拖动看光")) }
     }
 }
 
@@ -128,19 +129,19 @@ private fun PressSection() {
 private fun ControlsSection() {
     var on by rememberSaveable { mutableStateOf(true) }
     var v by rememberSaveable { mutableFloatStateOf(0.6f) }
-    MochiListSection(header = "开关和滑块", footer = "按住开关或滑块的圆钮。") {
-        MochiListRow("开关", trailing = { MochiSwitch(on, { on = it }) })
-        MochiListSliderRow(v, { v = it }, title = "滑块", valueText = "${(v * 100).roundToInt()}%")
+    MochiListSection(header = tr("开关和滑块"), footer = tr("按住开关或滑块的圆钮。")) {
+        MochiListRow(tr("开关"), trailing = { MochiSwitch(on, { on = it }) })
+        MochiListSliderRow(v, { v = it }, title = tr("滑块"), valueText = "${(v * 100).roundToInt()}%")
     }
 }
 
-private val Palettes = listOf(
-    "智能" to MochiHdrPalette.Intelligence,
+private val Palettes get() = listOf(
+    tr("智能") to MochiHdrPalette.Intelligence,
     "Siri" to MochiHdrPalette.Siri,
-    "极光" to MochiHdrPalette.Aurora,
-    "日落" to MochiHdrPalette.Sunset,
-    "海洋" to MochiHdrPalette.Ocean,
-    "白" to MochiHdrPalette.White,
+    tr("极光") to MochiHdrPalette.Aurora,
+    tr("日落") to MochiHdrPalette.Sunset,
+    tr("海洋") to MochiHdrPalette.Ocean,
+    tr("白") to MochiHdrPalette.White,
 )
 
 /** 颜色预设圆点 */

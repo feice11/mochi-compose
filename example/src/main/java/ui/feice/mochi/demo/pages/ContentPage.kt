@@ -41,6 +41,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurTransitions
@@ -61,7 +62,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("图标") {
+            DemoSection(tr("图标")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     IconCycle(listOf(DemoIcons.PLUS, DemoIcons.CLOSE, DemoIcons.CHECK))
                     IconCycle(listOf(DemoIcons.SUN, DemoIcons.MOON))
@@ -75,7 +76,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
                 MochiButton({ drawn = !drawn }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
-                    MochiBlurText(if (drawn) "擦掉" else "画出")
+                    MochiBlurText(if (drawn) tr("擦掉") else tr("画出"))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     for (icon in listOf(DemoIcons.BELL, DemoIcons.HEART, DemoIcons.MIC, DemoIcons.CAMERA)) {
@@ -88,15 +89,15 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection("文字模糊替换") {
-                val states = remember { listOf("未连接", "正在连接…", "已连接") }
+            DemoSection(tr("文字模糊替换")) {
+                val states = remember { listOf(tr("未连接"), tr("正在连接…"), tr("已连接")) }
                 var i by rememberSaveable { mutableIntStateOf(0) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Wi-Fi", style = ts.body)
                     Spacer(Modifier.width(8.dp))
                     MochiBlurText(states[i], style = ts.body.copy(fontWeight = FontWeight.SemiBold))
                     Spacer(Modifier.weight(1f))
-                    MochiButton({ i = (i + 1) % states.size }, style = MochiButtonStyle.Tonal) { Text("下一个") }
+                    MochiButton({ i = (i + 1) % states.size }, style = MochiButtonStyle.Tonal) { Text(tr("下一个")) }
                 }
                 var phase by rememberSaveable { mutableIntStateOf(0) }
                 LaunchedEffect(phase) {
@@ -115,18 +116,18 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         else -> DemoIcons.CHECK
                     }
                     MochiMorphIcon(icon.vector(), tint = LocalContentColor.current, size = 20.dp)
-                    MochiBlurText(listOf("发送", "发送中…", "已发送")[phase])
+                    MochiBlurText(listOf(tr("发送"), tr("发送中…"), tr("已发送"))[phase])
                 }
             }
         }
         demoItem {
-            DemoSection("出现与消失") {
+            DemoSection(tr("出现与消失")) {
                 var shown by rememberSaveable { mutableStateOf(true) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("收件箱", style = ts.body)
+                    Text(tr("收件箱"), style = ts.body)
                     MochiBlurVisibility(shown) {
                         Text(
-                            "3 条新消息",
+                            tr("3 条新消息"),
                             style = ts.footnote.copy(fontWeight = FontWeight.SemiBold),
                             color = cs.onPrimary,
                             modifier = Modifier
@@ -139,12 +140,12 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     Spacer(Modifier.weight(1f))
                 }
                 MochiButton({ shown = !shown }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
-                    MochiBlurText(if (shown) "隐藏新消息" else "显示新消息")
+                    MochiBlurText(if (shown) tr("隐藏新消息") else tr("显示新消息"))
                 }
             }
         }
         demoItem {
-            DemoSection("数字计数器") {
+            DemoSection(tr("数字计数器")) {
                 var n by rememberSaveable { mutableLongStateOf(128L) }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val counterStyle = ts.largeTitle.copy(fontSize = 56.sp, lineHeight = 64.sp)
@@ -153,12 +154,12 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiButton({ n = (n - 1).coerceAtLeast(0) }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text("−1") }
                     MochiButton({ n += 1 }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text("+1") }
-                    MochiButton({ n = Random.nextLong(0, 100_000) }, Modifier.weight(1f)) { Text("随机") }
+                    MochiButton({ n = Random.nextLong(0, 100_000) }, Modifier.weight(1f)) { Text(tr("随机")) }
                 }
                 val price = remember { NumberFormat.getNumberInstance(Locale.CHINA) }
                 var cents by rememberSaveable { mutableLongStateOf(129_900L) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("合计", style = ts.body)
+                    Text(tr("合计"), style = ts.body)
                     Spacer(Modifier.weight(1f))
                     MochiCounterText(cents, style = ts.body.copy(fontWeight = FontWeight.SemiBold), format = {
                         "¥" + price.format(it / 100)
@@ -167,7 +168,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiButton({
                         cents += Random.nextLong(5_000, 400_000) * if (Random.nextBoolean()) 1 else -1
                     }, style = MochiButtonStyle.Tonal) {
-                        Text("改价")
+                        Text(tr("改价"))
                     }
                 }
                 var running by rememberSaveable { mutableStateOf(false) }
@@ -179,7 +180,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("计时", style = ts.body)
+                    Text(tr("计时"), style = ts.body)
                     Spacer(Modifier.weight(1f))
                     MochiCounterText(seconds, style = ts.body.copy(fontWeight = FontWeight.SemiBold), format = {
                         "%02d:%02d".format(
@@ -188,13 +189,13 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         )
                     })
                     Spacer(Modifier.padding(start = 12.dp))
-                    MochiButton({ running = !running }, style = MochiButtonStyle.Tonal) { MochiBlurText(if (running) "暂停" else "开始") }
+                    MochiButton({ running = !running }, style = MochiButtonStyle.Tonal) { MochiBlurText(if (running) tr("暂停") else tr("开始")) }
                 }
             }
         }
         demoItem {
-            DemoSection("流式文字", footer = "点播放，播完再点改写结尾。") {
-                val script = remember { listOf("今天", "今天天", "今天天气", "今天天气真", "今天天气真不错", "今天天气真不错，我们去公园走走吧") }
+            DemoSection(tr("流式文字"), footer = tr("点播放，播完再点改写结尾。")) {
+                val script = remember { listOf(tr("今天"), tr("今天天"), tr("今天天气"), tr("今天天气真"), tr("今天天气真不错"), tr("今天天气真不错，我们去公园走走吧")) }
                 var step by rememberSaveable { mutableIntStateOf(-1) }
                 var corrected by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(step) {
@@ -205,7 +206,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 val line = when {
                     step < 0 -> ""
-                    corrected -> script[step].replace("公园走走", "河边散步")
+                    corrected -> script[step].replace(tr("公园走走"), tr("河边散步"))
                     else -> script[step]
                 }
                 Box(
@@ -221,21 +222,21 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiButton({
                         corrected = false
                         step = 0
-                    }, Modifier.weight(1f)) { Text("播放") }
-                    MochiButton({ corrected = !corrected }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text("改写结尾") }
-                    MochiButton({ step = -1 }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text("清空") }
+                    }, Modifier.weight(1f)) { Text(tr("播放")) }
+                    MochiButton({ corrected = !corrected }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("改写结尾")) }
+                    MochiButton({ step = -1 }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("清空")) }
                 }
             }
         }
         demoItem {
-            DemoSection("景深切换") {
+            DemoSection(tr("景深切换")) {
                 val steps = remember {
                     listOf(
-                        listOf("你", "呢", "那", "年"),
-                        listOf("你", "尼", "泥", "逆"),
-                        listOf("你会", "你还", "你好", "你和"),
-                        listOf("你哈", "你还", "你好", "尼哈"),
-                        listOf("你好", "拟好", "你号", "泥好"),
+                        listOf(tr("你"), tr("呢"), tr("那"), tr("年")),
+                        listOf(tr("你"), tr("尼"), tr("泥"), tr("逆")),
+                        listOf(tr("你会"), tr("你还"), tr("你好"), tr("你和")),
+                        listOf(tr("你哈"), tr("你还"), tr("你好"), tr("尼哈")),
+                        listOf(tr("你好"), tr("拟好"), tr("你号"), tr("泥好")),
                     )
                 }
                 var k by rememberSaveable { mutableIntStateOf(0) }
@@ -256,8 +257,8 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton({ k = (k + 1) % steps.size }, Modifier.weight(1f)) { Text("打下一个字母") }
-                    MochiButton({ k = 0 }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text("重来") }
+                    MochiButton({ k = (k + 1) % steps.size }, Modifier.weight(1f)) { Text(tr("打下一个字母")) }
+                    MochiButton({ k = 0 }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("重来")) }
                 }
             }
         }

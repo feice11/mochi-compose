@@ -41,6 +41,7 @@ import ui.feice.mochi.demo.common.DemoComposerRow
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.mask.MochiFadeEdges
 import ui.feice.mochi.effect.mask.mochiFadeMask
@@ -69,22 +70,22 @@ import ui.feice.mochi.theme.MochiTheme
 
 private class Chat(val id: Int, val title: String, val group: String, val messages: List<Pair<Boolean, String>>)
 
-private val Chats = listOf(
-    Chat(0, "周末去哪儿玩", "今天", listOf(true to "周末想带家人出去走走，有什么推荐？", false to "可以考虑近郊的湿地公园：路程一小时内，步道平缓，适合老人小孩。")),
+private val Chats get() = listOf(
+    Chat(0, tr("周末去哪儿玩"), tr("今天"), listOf(true to tr("周末想带家人出去走走，有什么推荐？"), false to tr("可以考虑近郊的湿地公园：路程一小时内，步道平缓，适合老人小孩。"))),
     Chat(
         1,
-        "Compose 里的弹簧动画",
-        "今天",
+        tr("Compose 里的弹簧动画"),
+        tr("今天"),
         listOf(
-            true to "spring 的 dampingRatio 和 stiffness 怎么选？",
-            false to "先定「多久停稳」，再定「要不要回弹」：不回弹用 1，轻微回弹用 0.8 左右。",
+            true to tr("spring 的 dampingRatio 和 stiffness 怎么选？"),
+            false to tr("先定「多久停稳」，再定「要不要回弹」：不回弹用 1，轻微回弹用 0.8 左右。"),
         ),
     ),
-    Chat(2, "番茄炒蛋的做法", "昨天", listOf(true to "番茄炒蛋先放番茄还是先放蛋？", false to "先炒蛋，盛出；再炒番茄出汁，最后把蛋倒回去。")),
-    Chat(3, "给朋友写生日祝福", "昨天", listOf(true to "帮我写一句简短的生日祝福。", false to "愿新的一岁，所求皆如愿，所行皆坦途。")),
-    Chat(4, "读书笔记：设计心理学", "前 7 天", listOf(true to "总结一下「示能」是什么意思。", false to "物体本身暗示它可以怎样被使用，比如门把手暗示「拉」。")),
-    Chat(5, "旅行打包清单", "前 7 天", listOf(true to "三天两夜的行李要带什么？", false to "证件、充电器、两套换洗衣物、雨具、常用药。")),
-    Chat(6, "英文邮件润色", "前 7 天", listOf(true to "帮我把这封邮件改得更礼貌一些。", false to "可以把开头换成 “I hope this message finds you well.”")),
+    Chat(2, tr("番茄炒蛋的做法"), tr("昨天"), listOf(true to tr("番茄炒蛋先放番茄还是先放蛋？"), false to tr("先炒蛋，盛出；再炒番茄出汁，最后把蛋倒回去。"))),
+    Chat(3, tr("给朋友写生日祝福"), tr("昨天"), listOf(true to tr("帮我写一句简短的生日祝福。"), false to tr("愿新的一岁，所求皆如愿，所行皆坦途。"))),
+    Chat(4, tr("读书笔记：设计心理学"), tr("前 7 天"), listOf(true to tr("总结一下「示能」是什么意思。"), false to tr("物体本身暗示它可以怎样被使用，比如门把手暗示「拉」。"))),
+    Chat(5, tr("旅行打包清单"), tr("前 7 天"), listOf(true to tr("三天两夜的行李要带什么？"), false to tr("证件、充电器、两套换洗衣物、雨具、常用药。"))),
+    Chat(6, tr("英文邮件润色"), tr("前 7 天"), listOf(true to tr("帮我把这封邮件改得更礼貌一些。"), false to tr("可以把开头换成 “I hope this message finds you well.”"))),
 )
 
 /**
@@ -106,7 +107,7 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         style = style,
         swipeToOpen = true,
         sidebar = {
-            MochiSidebarHeader(query, { query = it }, placeholder = "搜索对话") {
+            MochiSidebarHeader(query, { query = it }, placeholder = tr("搜索对话")) {
                 MochiSidebarHeaderButton(onClick = {
                     current = -1
                     sidebar.close()
@@ -134,15 +135,15 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             MochiSidebarProfileRow(
-                "小果",
+                tr("小果"),
                 onClick = {
                     sidebar.close()
                     if (nav.current != "settings") nav.push("settings")
                 },
-                subtitle = "设置与侧边栏样式",
+                subtitle = tr("设置与侧边栏样式"),
             )
             MochiSidebarItem(
-                "退出示例",
+                tr("退出示例"),
                 onClick = { outer?.pop() },
                 leading = { Glyph(DemoIcons.BACK, cs.onSurfaceVariant, size = 18) },
             )
@@ -191,9 +192,9 @@ private fun ChatScreen(chat: Chat?, onMenu: () -> Unit, onNew: () -> Unit) {
                         item {
                             Column(Modifier.fillMaxWidth().padding(top = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Glyph(DemoIcons.CHAT, cs.primary, size = 44, filled = true)
-                                Text("有什么可以帮你？", Modifier.padding(top = 12.dp), style = ts.titleLarge, color = cs.onSurface)
+                                Text(tr("有什么可以帮你？"), Modifier.padding(top = 12.dp), style = ts.titleLarge, color = cs.onSurface)
                                 Text(
-                                    "在页面任意位置往右划，或点左上角打开侧边栏",
+                                    tr("在页面任意位置往右划，或点左上角打开侧边栏"),
                                     Modifier.padding(top = 6.dp),
                                     style = ts.subhead,
                                     color = cs.onSurfaceVariant,
@@ -207,7 +208,7 @@ private fun ChatScreen(chat: Chat?, onMenu: () -> Unit, onNew: () -> Unit) {
                 }
             }
             DemoComposerRow(
-                "问点什么",
+                tr("问点什么"),
                 { sent.add(it) },
                 Modifier
                     // 浮动侧边栏会藏起小白条，用不随显隐变化的安全区，输入栏才不跳
@@ -217,7 +218,7 @@ private fun ChatScreen(chat: Chat?, onMenu: () -> Unit, onNew: () -> Unit) {
             )
         }
         MochiTitleBar(
-            title = chat?.title ?: "新对话",
+            title = chat?.title ?: tr("新对话"),
             backgroundProgress = MochiScrollEdgeDefaults.progress(current),
             navigationIcon = { MochiBarIconButton(onClick = onMenu, navId = "sidebar-menu") { Glyph(DemoIcons.SIDEBAR, cs.onSurface) } },
             actions = { MochiBarIconButton(onClick = onNew, navId = "sidebar-new") { Glyph(DemoIcons.EDIT, cs.onSurface, size = 20) } },
@@ -227,15 +228,15 @@ private fun ChatScreen(chat: Chat?, onMenu: () -> Unit, onNew: () -> Unit) {
 
 @Composable
 private fun SidebarSettings(style: MochiSidebarStyle, onStyle: (MochiSidebarStyle) -> Unit) {
-    MochiLazyCompactTitleScaffold(title = "设置", navigationIcon = { MochiBackButton() }) {
+    MochiLazyCompactTitleScaffold(title = tr("设置"), navigationIcon = { MochiBackButton() }) {
         demoItem {
-            MochiListSection(header = "侧边栏样式") {
-                MochiListRow("推开", checked = style == MochiSidebarStyle.Push, onClick = { onStyle(MochiSidebarStyle.Push) })
-                MochiListRow("浮动面板", checked = style == MochiSidebarStyle.Floating, onClick = { onStyle(MochiSidebarStyle.Floating) })
+            MochiListSection(header = tr("侧边栏样式")) {
+                MochiListRow(tr("推开"), checked = style == MochiSidebarStyle.Push, onClick = { onStyle(MochiSidebarStyle.Push) })
+                MochiListRow(tr("浮动面板"), checked = style == MochiSidebarStyle.Floating, onClick = { onStyle(MochiSidebarStyle.Floating) })
             }
         }
         demoItem {
-            MochiListSectionFooter("在这一页往右划是返回。")
+            MochiListSectionFooter(tr("在这一页往右划是返回。"))
         }
     }
 }

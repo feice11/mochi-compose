@@ -55,6 +55,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.elastic.mochiJelly
@@ -69,12 +70,12 @@ import ui.feice.mochi.theme.emphasized
 fun ElasticPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("橡皮筋", footer = "按住通知往任意方向拖。") {
+            DemoSection(tr("橡皮筋"), footer = tr("按住通知往任意方向拖。")) {
                 LockScreen()
             }
         }
         demoItem {
-            DemoSection("果冻") {
+            DemoSection(tr("果冻")) {
                 FocusSwitch()
             }
         }
@@ -110,7 +111,7 @@ private fun LockScreen() {
             },
     ) {
         Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("10月17日 星期六", style = ts.subhead.emphasized(), color = cs.onSurfaceVariant)
+            Text(tr("10月17日 星期六"), style = ts.subhead.emphasized(), color = cs.onSurfaceVariant)
             Text("9:41", style = ts.displayLarge.emphasized().copy(fontFeatureSettings = "tnum"), color = cs.onSurface)
         }
         Row(
@@ -128,10 +129,10 @@ private fun LockScreen() {
             AppIcon(DemoIcons.NOTE, Tone.Tertiary.tile(), 40.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("备忘录", style = ts.subhead.emphasized(), color = cs.onSurface, modifier = Modifier.weight(1f))
-                    Text("现在", style = ts.footnote, color = cs.onSurfaceVariant)
+                    Text(tr("备忘录"), style = ts.subhead.emphasized(), color = cs.onSurface, modifier = Modifier.weight(1f))
+                    Text(tr("现在"), style = ts.footnote, color = cs.onSurfaceVariant)
                 }
-                Text("下午 3 点设计评审，记得带样稿", style = ts.subhead, color = cs.onSurface, maxLines = 2)
+                Text(tr("下午 3 点设计评审，记得带样稿"), style = ts.subhead, color = cs.onSurface, maxLines = 2)
             }
         }
     }
@@ -150,7 +151,7 @@ private fun FocusSwitch() {
             .fillMaxWidth()
             .height(72.dp)
             .background(lerp(cs.surfaceContainerHighest, cs.primary, pos.value.coerceIn(0f, 1f)), MochiTheme.shapes.full)
-            .semantics { contentDescription = "勿扰模式" }
+            .semantics { contentDescription = tr("勿扰模式") }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 on = !on
                 scope.launch { pos.animateTo(if (on) 1f else 0f, MochiMotions.responseSpring(0.5f, 0.6f)) }
@@ -161,7 +162,7 @@ private fun FocusSwitch() {
         val travel = with(density) { (maxWidth - thumb).toPx() }
         val thumbPx = with(density) { thumb.toPx() }
         MochiBlurText(
-            if (on) "勿扰已开启" else "通知照常提醒",
+            if (on) tr("勿扰已开启") else tr("通知照常提醒"),
             style = MochiTheme.textStyles.subhead.emphasized(),
             color = if (on) cs.onPrimary else cs.onSurfaceVariant,
             modifier = Modifier

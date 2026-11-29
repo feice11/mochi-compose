@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.glass.MochiGlassGroup
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.mochiGlassItem
@@ -47,16 +48,16 @@ internal const val GlassPresetRoute = "glass-preset"
 /** 一种玻璃：名字、材质、预览背景 */
 private class GlassSample(val name: String, val glass: MochiGlass, @DrawableRes val image: Int)
 
-private val Samples = listOf(
-    GlassSample("标准", MochiGlassDefaults.Regular, R.drawable.scenery_dunes),
-    GlassSample("厚实", MochiGlassDefaults.Thick, R.drawable.scenery_aurora),
+private val Samples get() = listOf(
+    GlassSample(tr("标准"), MochiGlassDefaults.Regular, R.drawable.scenery_dunes),
+    GlassSample(tr("厚实"), MochiGlassDefaults.Thick, R.drawable.scenery_aurora),
 )
 
 /** 玻璃样式：标准和厚实各放在一张图上，轻点会按压；深浅跟着主题 */
 @Composable
 internal fun GlassPresetPage(modifier: Modifier = Modifier) {
     MochiLazyCompactTitleScaffold(
-        title = "玻璃样式",
+        title = tr("玻璃样式"),
         modifier = modifier,
         navigationIcon = { MochiBackButton() },
     ) {

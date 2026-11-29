@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
 import ui.feice.mochi.effect.content.MochiThemeRevealHost
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         mochiEnableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        DemoLanguage.initialize(this)
         setContent {
             val appearance = rememberDemoAppearance()
             val reveal = rememberMochiThemeRevealState()
@@ -26,9 +28,11 @@ class MainActivity : ComponentActivity() {
             MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
                 DemoTheme(appearance) {
                     Box(Modifier.fillMaxSize()) {
-                        DemoApp(appearance.controller)
-                        OnboardingLayer(appearance)
-                        DemoNotice(appearance)
+                        key(DemoLanguage.english) {
+                            DemoApp(appearance.controller)
+                            OnboardingLayer(appearance)
+                            DemoNotice(appearance)
+                        }
                     }
                 }
             }

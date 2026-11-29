@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
@@ -41,12 +42,12 @@ import ui.feice.mochi.theme.emphasized
 internal fun ThemeColorPalette(title: String) {
     val cs = MochiTheme.colorScheme
     val accents = listOf(
-        PaletteSwatch("主色", "primary", cs.primary, cs.onPrimary),
-        PaletteSwatch("主色容器", "primaryContainer", cs.primaryContainer, cs.onPrimaryContainer),
-        PaletteSwatch("辅助色", "secondary", cs.secondary, cs.onSecondary),
-        PaletteSwatch("辅助色容器", "secondaryContainer", cs.secondaryContainer, cs.onSecondaryContainer),
-        PaletteSwatch("第三色", "tertiary", cs.tertiary, cs.onTertiary),
-        PaletteSwatch("第三色容器", "tertiaryContainer", cs.tertiaryContainer, cs.onTertiaryContainer),
+        PaletteSwatch(tr("主色"), "primary", cs.primary, cs.onPrimary),
+        PaletteSwatch(tr("主色容器"), "primaryContainer", cs.primaryContainer, cs.onPrimaryContainer),
+        PaletteSwatch(tr("辅助色"), "secondary", cs.secondary, cs.onSecondary),
+        PaletteSwatch(tr("辅助色容器"), "secondaryContainer", cs.secondaryContainer, cs.onSecondaryContainer),
+        PaletteSwatch(tr("第三色"), "tertiary", cs.tertiary, cs.onTertiary),
+        PaletteSwatch(tr("第三色容器"), "tertiaryContainer", cs.tertiaryContainer, cs.onTertiaryContainer),
     )
     DemoSection(title, padding = 0.dp, clip = false) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {

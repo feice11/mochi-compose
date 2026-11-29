@@ -97,6 +97,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.theme.GlassLabel
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurAlpha
@@ -298,7 +299,7 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             minHeight = 54.dp,
         ) {
-            MochiBlurText(if (step < PageCount - 1) "继续" else "开始使用", style = MochiTheme.textStyles.bodyLarge.emphasized())
+            MochiBlurText(if (step < PageCount - 1) tr("继续") else tr("开始使用"), style = MochiTheme.textStyles.bodyLarge.emphasized())
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -403,10 +404,10 @@ private fun WelcomePage(appearance: DemoAppearance, t: () -> Float, lead: Long) 
             startDelay = startDelay,
         )
         Spacer(Modifier.height(18.dp))
-        Text("欢迎使用 Mochi", style = ts.titleLarge.emphasized(), modifier = Modifier.rise(t, 2))
+        Text(tr("欢迎使用 Mochi"), style = ts.titleLarge.emphasized(), modifier = Modifier.rise(t, 2))
         Spacer(Modifier.height(8.dp))
         Text(
-            "Jetpack Compose 组件库。\n先选一套外观。",
+            tr("Jetpack Compose 组件库。\n先选一套外观。"),
             style = ts.bodyLarge.copy(textAlign = TextAlign.Center),
             color = MochiTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.rise(t, 3),
@@ -470,7 +471,7 @@ private fun GlassDango(modifier: Modifier = Modifier, startDelay: Long = 0L) {
 private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
     val haptics = rememberMochiHaptics()
     PageColumn {
-        PageHeading("选择主题", "主题决定配色和控件样式。", t)
+        PageHeading(tr("选择主题"), tr("主题决定配色和控件样式。"), t)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             listOf(DemoStyle.Mochi to "Mochi", DemoStyle.Nothing to "Nothing").forEachIndexed { index, (style, label) ->
                 Column(Modifier.weight(1f).pop(t, 2 + index), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -517,30 +518,30 @@ private fun StylePreview(style: DemoStyle, appearance: DemoAppearance) {
                 Column(
                     Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).padding(horizontal = 16.dp, vertical = 28.dp),
                 ) {
-                    Text("设置", style = MochiTheme.textStyles.largeTitle)
+                    Text(tr("设置"), style = MochiTheme.textStyles.largeTitle)
                     Spacer(Modifier.height(16.dp))
                     MochiListSection(animateHeight = false) {
                         val lead = MochiListDefaults.LeadingSize
                         val corner = MochiListDefaults.LeadingCorner
                         MochiListRow(
-                            "无线局域网",
+                            tr("无线局域网"),
                             value = "Mochi",
                             leading = { AppIcon(DemoIcons.WIFI, Tone.Primary.tile(), lead, corner = corner) },
                         )
                         MochiListRow(
-                            "勿扰模式",
+                            tr("勿扰模式"),
                             leading = { AppIcon(DemoIcons.MOON, Tone.Secondary.tile(), lead, corner = corner) },
                             trailing = { MochiSwitch(true, null) },
                         )
                         MochiListRow(
-                            "通知",
+                            tr("通知"),
                             chevron = true,
                             leading = { AppIcon(DemoIcons.BELL, Tone.Tertiary.tile(), lead, corner = corner) },
                         )
                     }
                     Spacer(Modifier.height(20.dp))
                     MochiListSection(animateHeight = false) {
-                        MochiListRow("个人热点", trailing = { MochiSwitch(false, null) })
+                        MochiListRow(tr("个人热点"), trailing = { MochiSwitch(false, null) })
                     }
                     Spacer(Modifier.weight(1f))
                     MochiButton(
@@ -555,7 +556,7 @@ private fun StylePreview(style: DemoStyle, appearance: DemoAppearance) {
                             )
                         },
                     ) {
-                        Text("继续")
+                        Text(tr("继续"))
                     }
                 }
             }
@@ -571,7 +572,13 @@ private fun nothingButton() = ui.feice.mochi.basic.MochiButtonDefaults.colors(Mo
 
 // ---------- 第 3 页：外观 ----------
 
-private enum class Shade(val label: String) { Light("浅色"), Dark("深色"), Auto("自动") }
+private enum class Shade(private val originalLabel: String) {
+    Light("浅色"),
+    Dark("深色"),
+    Auto("自动");
+
+    val label: String get() = tr(originalLabel)
+}
 
 private fun ColorSchemeMode.isMonet(): Boolean =
     this == ColorSchemeMode.MonetSystem || this == ColorSchemeMode.MonetLight || this == ColorSchemeMode.MonetDark
@@ -608,8 +615,8 @@ private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
     val controller = appearance.controller
     PageColumn {
         PageHeading(
-            "外观",
-            if (fixedPalette) "选择明暗和材质。" else "选择明暗、主题色和材质。",
+            tr("外观"),
+            if (fixedPalette) tr("选择明暗和材质。") else tr("选择明暗、主题色和材质。"),
             t,
         )
         val shade = if (fixedPalette) appearance.nothingMode.shade() else controller.colorSchemeMode.shade()
@@ -644,8 +651,8 @@ private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
         Column(Modifier.fillMaxWidth().pop(t, 3), verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SectionSpacing)) {
             MochiListSection {
                 MochiListRow(
-                    "衬线体标题",
-                    subtitle = "标题用系统衬线体，正文不变",
+                    tr("衬线体标题"),
+                    subtitle = tr("标题用系统衬线体，正文不变"),
                     trailing = { MochiSwitch(appearance.serif, { on -> appearance.serif = on }) },
                 )
             }
@@ -657,10 +664,10 @@ private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
 
 @Composable
 private fun MaterialSettings(appearance: DemoAppearance) {
-    DemoSettingsSection("材质") {
+    DemoSettingsSection(tr("材质")) {
         MochiListRow(GlassLabel, trailing = { MochiSwitch(appearance.glass, { appearance.glass = it }) })
         MochiListRow(
-            "顶栏模糊",
+            tr("顶栏模糊"),
             trailing = { MochiSwitch(appearance.blurEffects, { appearance.blurEffects = it }) },
         )
     }
@@ -716,12 +723,12 @@ private fun SeedSection(appearance: DemoAppearance) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         MochiListSection {
             MochiListRow(
-                "跟随壁纸取色",
+                tr("跟随壁纸取色"),
                 trailing = { MochiSwitch(monet, { controller.colorSchemeMode = mochiMode(shade, it) }) },
             )
         }
     }
-    DemoSection("主题色") {
+    DemoSection(tr("主题色")) {
         MochiSeedPalette(
             selected = if (monet) null else controller.keyColor,
             onSelect = {
@@ -789,7 +796,7 @@ private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean
             }
         }
         Spacer(Modifier.height(28.dp))
-        Text("准备就绪", style = ts.largeTitle, modifier = Modifier.rise(t, 1))
+        Text(tr("准备就绪"), style = ts.largeTitle, modifier = Modifier.rise(t, 1))
         Spacer(Modifier.height(8.dp))
         MochiBlurText(
             summary(appearance),
@@ -800,7 +807,7 @@ private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "这些设置随时可以在「主题」页修改。",
+            tr("这些设置随时可以在「主题」页修改。"),
             style = ts.bodyMedium.copy(textAlign = TextAlign.Center),
             color = cs.onSurfaceVariant,
             modifier = Modifier.rise(t, 3),
@@ -815,9 +822,9 @@ private fun summary(appearance: DemoAppearance): String = when (appearance.style
 
     DemoStyle.Mochi -> {
         val mode = appearance.controller.colorSchemeMode
-        val palette = if (mode.isMonet()) "壁纸取色" else "自选主题色"
+        val palette = if (mode.isMonet()) tr("壁纸取色") else tr("自选主题色")
         "Mochi · $palette · ${mode.shade().summary()}"
     }
 }
 
-private fun Shade.summary(): String = if (this == Shade.Auto) "跟随系统" else label
+private fun Shade.summary(): String = if (this == Shade.Auto) tr("跟随系统") else label

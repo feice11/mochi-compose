@@ -33,6 +33,7 @@ import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.iconColors
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.effect.content.mochiBlurReveal
 import ui.feice.mochi.effect.elastic.mochiPressDeform
@@ -57,7 +58,7 @@ import ui.feice.mochi.theme.mochiOpticalLeading
 /** 首页一个标签的目录，向上滚动时大标题交接到紧凑顶栏。 */
 @Composable
 internal fun CatalogGrid(title: String, entries: List<CatalogEntry>, state: LazyGridState = rememberLazyGridState()) {
-    val countSubtitle = "共 ${entries.size} 个"
+    val countSubtitle = tr("共 ${entries.size} 个", "${entries.size} items")
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     MochiTabReselectHandler { state.animateScrollToItem(0) }
     val edgeProgress = MochiScrollEdgeDefaults.progress(state)

@@ -28,6 +28,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.LocalContentColor
 
 /** 按钮：纯色和玻璃样式、图标按钮、按钮组 */
@@ -40,28 +41,28 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("样式", footer = if (taps == 0) "按住按钮拖动。" else "点了 $taps 次") {
+            DemoSection(tr("样式"), footer = if (taps == 0) tr("按住按钮拖动。") else tr("点了 $taps 次", "Tapped $taps times")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Filled, behavior = behavior) { Text("填充") }
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Tonal, behavior = behavior) { Text("色调") }
+                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Filled, behavior = behavior) { Text(tr("填充")) }
+                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Tonal, behavior = behavior) { Text(tr("色调")) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Outlined, behavior = behavior) { Text("描边") }
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Text, behavior = behavior) { Text("文字") }
+                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Outlined, behavior = behavior) { Text(tr("描边")) }
+                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Text, behavior = behavior) { Text(tr("文字")) }
                 }
                 // 主题没开液态玻璃时，玻璃样式退回填充、色调
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text("玻璃填充") }
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Glass, behavior = behavior) { Text("玻璃") }
+                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text(tr("玻璃填充")) }
+                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Glass, behavior = behavior) { Text(tr("玻璃")) }
                 }
                 MochiButton(tap, Modifier.fillMaxWidth(), behavior = behavior) {
                     Glyph(DemoIcons.PLUS, LocalContentColor.current, size = 20)
-                    Text("新建备忘录")
+                    Text(tr("新建备忘录"))
                 }
             }
         }
         demoItem {
-            DemoSection("按钮组", footer = "按住组里的一个按钮。") {
+            DemoSection(tr("按钮组"), footer = tr("按住组里的一个按钮。")) {
                 val groupBehavior = MochiButtonDefaults.groupBehavior()
                 Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
                     MochiButtonGroup(spacing = spacing.dp, behavior = groupBehavior) {
@@ -74,7 +75,7 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MochiButtonGroup(spacing = spacing.dp, behavior = groupBehavior) {
-                        listOf("粗体", "斜体", "下划线").forEach { t ->
+                        listOf(tr("粗体"), tr("斜体"), tr("下划线")).forEach { t ->
                             MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) { Text(t) }
                         }
                     }
@@ -82,8 +83,8 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 // 样式不同的按钮不融合
                 Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
                     MochiButtonGroup(spacing = spacing.dp, behavior = groupBehavior) {
-                        MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) { Text("取消") }
-                        MochiButton(tap, style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text("完成") }
+                        MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) { Text(tr("取消")) }
+                        MochiButton(tap, style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text(tr("完成")) }
                     }
                 }
             }

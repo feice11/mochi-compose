@@ -39,6 +39,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
@@ -54,23 +55,23 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var counter by rememberSaveable { mutableIntStateOf(1) }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("下拉刷新", padding = 0.dp) {
+            DemoSection(tr("下拉刷新"), padding = 0.dp) {
                 val overscroll = rememberMochiOverscrollEffect()
                 val list = rememberLazyListState()
                 // 传 listState：刷新结束时钉住第 0 项，新插入的笔记才露得出来
                 val refresh = rememberMochiRefreshState(overscroll, list) {
                     delay(1200)
-                    items.add(0, "新笔记 ${counter++}")
+                    items.add(0, tr("新笔记 ${counter}", "New Note ${counter++}"))
                 }
-                Box(Modifier.fillMaxWidth().height(380.dp).clip(MochiTheme.shapes.extraLarge).semantics { contentDescription = "刷新列表" }) {
+                Box(Modifier.fillMaxWidth().height(380.dp).clip(MochiTheme.shapes.extraLarge).semantics { contentDescription = tr("刷新列表") }) {
                     if (items.isEmpty()) {
                         MochiEmptyState(
-                            "没有笔记",
+                            tr("没有笔记"),
                             Modifier.align(Alignment.Center),
-                            message = "新建的笔记会出现在这里。",
+                            message = tr("新建的笔记会出现在这里。"),
                             icon = { Glyph(DemoIcons.NOTE, cs.onSurfaceVariant, size = 48) },
                             action = {
-                                MochiButton({ items.addAll(Notes) }, style = MochiButtonStyle.Tonal) { Text("加载示例") }
+                                MochiButton({ items.addAll(Notes) }, style = MochiButtonStyle.Tonal) { Text(tr("加载示例")) }
                             },
                         )
                     } else {
@@ -82,7 +83,7 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             contentPadding = PaddingValues(vertical = 8.dp),
                         ) {
                             items(items, key = { it }) { title ->
-                                MochiListRow(title, subtitle = "今天", modifier = Modifier.animateItem())
+                                MochiListRow(title, subtitle = tr("今天"), modifier = Modifier.animateItem())
                             }
                         }
                         MochiRefreshIndicator(refresh, Modifier.align(Alignment.TopCenter))
@@ -91,11 +92,11 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            MochiListSection(footer = "清空后点「加载示例」恢复。") {
-                MochiListRow("清空列表", onClick = { items.clear() }, destructive = true)
+            MochiListSection(footer = tr("清空后点「加载示例」恢复。")) {
+                MochiListRow(tr("清空列表"), onClick = { items.clear() }, destructive = true)
             }
         }
     }
 }
 
-private val Notes = listOf("晨会纪要", "设计评审", "周报草稿", "旅行清单", "读书笔记", "采购清单", "健身计划", "电影片单", "装修预算", "面试题库", "家庭账本", "播客摘录")
+private val Notes get() = listOf(tr("晨会纪要"), tr("设计评审"), tr("周报草稿"), tr("旅行清单"), tr("读书笔记"), tr("采购清单"), tr("健身计划"), tr("电影片单"), tr("装修预算"), tr("面试题库"), tr("家庭账本"), tr("播客摘录"))

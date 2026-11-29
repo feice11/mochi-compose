@@ -26,6 +26,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.picker.MochiColorWell
@@ -39,15 +40,15 @@ fun ColorPickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var paper by remember { mutableStateOf(Color(0xFFFFF4D6)) }
     DemoPage(entry, modifier) {
         demoItem {
-            MochiListSection(header = "颜色") {
-                MochiListRow("强调色", value = accent.hex(), trailing = { MochiColorWell(accent, { accent = it }, title = "强调色") })
-                MochiListRow("纸张", value = paper.hex(), trailing = {
-                    MochiColorWell(paper, { paper = it }, title = "纸张", supportsAlpha = false)
+            MochiListSection(header = tr("颜色")) {
+                MochiListRow(tr("强调色"), value = accent.hex(), trailing = { MochiColorWell(accent, { accent = it }, title = tr("强调色")) })
+                MochiListRow(tr("纸张"), value = paper.hex(), trailing = {
+                    MochiColorWell(paper, { paper = it }, title = tr("纸张"), supportsAlpha = false)
                 })
             }
         }
         demoItem {
-            DemoSection("预览") {
+            DemoSection(tr("预览")) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -56,7 +57,7 @@ fun ColorPickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         .padding(16.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("今天的便签", style = MochiTheme.textStyles.body, color = Color(0xFF3A3A3C))
+                        Text(tr("今天的便签"), style = MochiTheme.textStyles.body, color = Color(0xFF3A3A3C))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.height(8.dp).fillMaxWidth(0.6f).background(accent, MochiRoundedRectangle(4.dp)))
                         }

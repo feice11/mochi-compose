@@ -44,6 +44,7 @@ import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.MoreDots
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -69,16 +70,16 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         pressStyle = pressStyle,
         align = align,
     )
-    val sorts = remember { persistentListOf("最近编辑", "创建时间", "标题", "文件大小") }
+    val sorts = remember { persistentListOf(tr("最近编辑"), tr("创建时间"), tr("标题"), tr("文件大小")) }
     val curveItems = remember { MochiMotions.all.map { MochiItem(it.name) }.toImmutableList() }
     val sortItems = remember(sorts) { sorts.map { MochiItem(it) }.toImmutableList() }
-    val longItems = remember { List(80) { MochiItem("选项 ${it + 1}") }.toImmutableList() }
+    val longItems = remember { List(80) { MochiItem(tr("选项 ${it + 1}", "Option ${it + 1}")) }.toImmutableList() }
 
     DemoPage(entry, modifier) {
         demoItem {
             DemoSection(
-                "试一试",
-                footer = "按住按钮直接滑到选项上，松手即选中。",
+                tr("试一试"),
+                footer = tr("按住按钮直接滑到选项上，松手即选中。"),
                 padding = 0.dp,
             ) {
                 Column(
@@ -109,13 +110,13 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             expanded = open == "more",
                             onExpandedChange = { open = if (it) "more" else null },
                             items = persistentListOf(
-                                MochiItem("拷贝链接", icon = { Glyph(DemoIcons.LINK, it) }),
-                                MochiItem("置顶", icon = { Glyph(DemoIcons.PIN, it) }),
-                                MochiItem("重命名", icon = { Glyph(DemoIcons.EDIT, it) }),
-                                MochiItem("分享", icon = { Glyph(DemoIcons.SHARE, it) }),
-                                MochiItem("删除", destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
+                                MochiItem(tr("拷贝链接"), icon = { Glyph(DemoIcons.LINK, it) }),
+                                MochiItem(tr("置顶"), icon = { Glyph(DemoIcons.PIN, it) }),
+                                MochiItem(tr("重命名"), icon = { Glyph(DemoIcons.EDIT, it) }),
+                                MochiItem(tr("分享"), icon = { Glyph(DemoIcons.SHARE, it) }),
+                                MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
                             ),
-                            onItemClick = { toast.show(listOf("已拷贝链接", "已置顶", "进入重命名", "打开分享面板", "已移到回收站")[it]) },
+                            onItemClick = { toast.show(listOf(tr("已拷贝链接"), tr("已置顶"), tr("进入重命名"), tr("打开分享面板"), tr("已移到回收站"))[it]) },
                             modifier = Modifier,
                             behavior = behavior(MochiOpenMode.Cover, MochiAlign.End),
                             motion = motion,
@@ -137,7 +138,7 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             motion = motion,
                             menuWidth = 220.dp,
                         ) {
-                            MochiBlurText("排序：${sorts[sortIndex]}", style = ts.labelLarge)
+                            MochiBlurText(tr("排序：${sorts[sortIndex]}", "Sort: ${sorts[sortIndex]}"), style = ts.labelLarge)
                             Spacer(Modifier.width(8.dp))
                             Chevron(up = open != "sort")
                         }
@@ -146,12 +147,12 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             expanded = open == "fab",
                             onExpandedChange = { open = if (it) "fab" else null },
                             items = persistentListOf(
-                                MochiItem("新建笔记", icon = { Glyph(DemoIcons.NOTE, it) }),
-                                MochiItem("拍照", icon = { Glyph(DemoIcons.CAMERA, it) }),
-                                MochiItem("扫描文稿", icon = { Glyph(DemoIcons.SCAN, it) }),
-                                MochiItem("录音", icon = { Glyph(DemoIcons.MIC, it) }),
+                                MochiItem(tr("新建笔记"), icon = { Glyph(DemoIcons.NOTE, it) }),
+                                MochiItem(tr("拍照"), icon = { Glyph(DemoIcons.CAMERA, it) }),
+                                MochiItem(tr("扫描文稿"), icon = { Glyph(DemoIcons.SCAN, it) }),
+                                MochiItem(tr("录音"), icon = { Glyph(DemoIcons.MIC, it) }),
                             ),
-                            onItemClick = { toast.show(listOf("新建了一条笔记", "打开相机", "打开文稿扫描", "开始录音")[it]) },
+                            onItemClick = { toast.show(listOf(tr("新建了一条笔记"), tr("打开相机"), tr("打开文稿扫描"), tr("开始录音"))[it]) },
                             modifier = Modifier,
                             colors = MochiDropdownDefaults.dropdownColors(
                                 buttonColor = cs.primaryContainer,
@@ -166,7 +167,7 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection("长列表") {
+            DemoSection(tr("长列表")) {
                 MochiDropdown(
                     expanded = open == "long",
                     onExpandedChange = { open = if (it) "long" else null },
@@ -183,13 +184,13 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSettingsSection("交互") {
-                Toggles("打开方式", listOf("按下即开" to MochiTrigger.Press, "长按开" to MochiTrigger.LongPress), trigger) { trigger = it }
-                Toggles("展开形式", listOf("按场景" to null, "全部分离" to MochiOpenMode.Detach, "全部包裹" to MochiOpenMode.Cover), forceMode) {
+            DemoSettingsSection(tr("交互")) {
+                Toggles(tr("打开方式"), listOf(tr("按下即开") to MochiTrigger.Press, tr("长按开") to MochiTrigger.LongPress), trigger) { trigger = it }
+                Toggles(tr("展开形式"), listOf(tr("按场景") to null, tr("全部分离") to MochiOpenMode.Detach, tr("全部包裹") to MochiOpenMode.Cover), forceMode) {
                     forceMode = it
                     open = null
                 }
-                Toggles("按压反馈", listOf("放大+发光" to MochiPressStyle.Grow, "缩小" to MochiPressStyle.Shrink), pressStyle) { pressStyle = it }
+                Toggles(tr("按压反馈"), listOf(tr("放大+发光") to MochiPressStyle.Grow, tr("缩小") to MochiPressStyle.Shrink), pressStyle) { pressStyle = it }
             }
         }
     }
