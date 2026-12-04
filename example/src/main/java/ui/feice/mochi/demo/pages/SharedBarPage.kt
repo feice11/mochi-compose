@@ -48,7 +48,10 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     DemoPage(entry, modifier) {
         demoItem {
-            MochiListSection(header = "推进去看") {
+            MochiListSection(
+                header = "推进去看",
+                footer = "开启液态玻璃，推入页面后观察返回与操作按钮的玻璃背景，再尝试取消返回手势。",
+            ) {
                 PushRow("收件箱", DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
                 // 不等上一页推完，几页同时转场时顶栏也要连续
                 PushRow("快速连推到最后一页", DemoIcons.PLUS, Tone.Secondary) {
