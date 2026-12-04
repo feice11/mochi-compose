@@ -422,7 +422,12 @@ private class LiquidGlassNode(
     }
 
     override fun ContentDrawScope.draw() {
-        if (GlassDrawSuppression.depth > 0) return
+        if (GlassDrawSuppression.depth > 0) {
+            // A first draw under the shared navigation bar can cache an empty button layer.
+            // Redraw that layer when the transition hands rendering back to the page.
+            motion.markLowered(refresh)
+            return
+        }
         drawContent()
         if (size.width < 1f || size.height < 1f) {
             hasLastFrozenTheme = false
