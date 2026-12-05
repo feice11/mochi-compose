@@ -24,8 +24,11 @@ import org.junit.Test
 import org.junit.rules.TestRule
 
 class IntegrationGuideRegression {
-    @get:Rule(order = 0) val language: TestRule = DemoLocaleRule(DemoLocale.English)
-    @get:Rule(order = 1) val ui = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0)
+    val language: TestRule = DemoLocaleRule(DemoLocale.English)
+
+    @get:Rule(order = 1)
+    val ui = createAndroidComposeRule<MainActivity>()
 
     @Test
     fun aboutGuideShowsAndCopiesTheSameKotlinInEveryLanguage() {
