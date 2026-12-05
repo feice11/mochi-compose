@@ -4,6 +4,10 @@ In `ui.feice.mochi.theme`. For optional appearance modules, see [Nothing appeara
 
 `MochiTheme` provides Material 3 Expressive color, typography, G2 continuous-corner shape, motion, material, and shadow tokens. Every component in the library reads its styling tokens from `MochiTheme`, with no hardcoded colors or corner radii.
 
+## Demo appearances
+
+In the demo, open **Theme → Appearance** to choose Mochi, Nothing, iOS or Studio. Studio pairs warm ivory with amber in light mode and charcoal with gold in dark mode. **Floating controls only** keeps the back and action buttons visible. Open **Theme → Language** to switch between English, Español and 简体中文.
+
 ## Usage
 
 Mount `MochiTheme` at the root with a `ThemeController` to observe runtime changes to the seed color, palette algorithm, and light/dark mode:

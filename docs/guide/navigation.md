@@ -147,6 +147,8 @@ Calling `nav.push("detail")` without `from` runs a horizontal push: the incoming
 
 During side-push transitions in `MochiNavHost` (`push`, `pop`, predictive back, full-screen swipe-back, and multi-page `slideChain()` sequences), registered top-bar controls lift out of their sliding page layers and morph in place above all pages.
 
+To show only the floating back and action controls, provide `LocalMochiFloatingTopBarControls` with `true` above the page. The compact title remains available to screen readers and the controls keep their shared navigation IDs. The default is `false`.
+
 ### Registration rules
 
 Applicable push pages in apps should register shared toolbar IDs by default (`navId = null` is provided only for non-navigation contexts). Adjacent pages must belong to the same `MochiNavHost`; layout containers (`MochiLargeTitleScaffold`, `MochiTitleBar`, and `MochiSheetHeader`) position slots and do not auto-register action buttons.

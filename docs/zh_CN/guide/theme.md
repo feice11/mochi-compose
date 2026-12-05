@@ -4,6 +4,10 @@
 
 `MochiTheme` 提供 Material 3 Expressive 的配色、字阶、连续曲率形状、动效、材质和阴影档位 token。组件库内的所有组件从 `MochiTheme` 读取样式令牌，不硬编码颜色或圆角。
 
+## 示例应用外观
+
+在示例应用的**主题 → 外观**中可以选择 Mochi、Nothing、iOS 或 Studio。Studio 的浅色外观采用象牙白和琥珀色，深色外观采用炭灰和金色。开启**仅显示悬浮控件**后，顶栏保留返回和操作按钮。在**主题 → 语言**中可以切换 English、Español 和简体中文。
+
 ## 用法
 
 在根部使用 `ThemeController` 挂载主题，支持运行时响应种子色、取色算法和深浅色变化：
