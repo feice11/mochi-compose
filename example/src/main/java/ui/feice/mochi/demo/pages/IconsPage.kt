@@ -29,13 +29,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -113,13 +116,14 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { catalog = withContext(Dispatchers.IO) { MochiIonicons.catalog(context) } }
 
     var query by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableIntStateOf(0) }
+    var categoryIndex by rememberSaveable { mutableIntStateOf(0) }
+    val category = IconCategory.entries[categoryIndex]
     var gridStyle by rememberSaveable { mutableIntStateOf(0) }
     var picked by rememberSaveable { mutableStateOf("heart") }
 
     val catalogByName = remember(catalog) { catalog?.associateBy { it.name }.orEmpty() }
     val results = remember(catalog, query, category) {
-        val all = catalog.orEmpty().filter { Categories[category].matches(it.name) }
+        val all = catalog.orEmpty().filter(category.matches)
         MochiIonicons.search(all, query)
     }
     // 品牌图标都以 logo- 开头，单独成组放最后
@@ -162,7 +166,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         },
     ) {
-        demoItem(key = "try") { TryIt(picked, onNext = { picked = catalog?.random()?.name ?: picked }) }
+        demoItem(key = "try") { TryIt(picked, catalogByName[picked], onNext = { picked = catalog?.random()?.name ?: picked }) }
         demoItem(key = "filter") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 MochiSearchBar(
@@ -177,7 +181,9 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     ),
                 )
                 MochiChipGroup(contentPadding = PaddingValues(0.dp), bleed = 16.dp) {
-                    Categories.forEachIndexed { i, c -> MochiChip(c.title, selected = category == i, onClick = { category = i }) }
+                    for (choice in IconFilterOrder) {
+                        MochiChip(tr(choice.titleKey), selected = category == choice, onClick = { categoryIndex = choice.ordinal })
+                    }
                 }
                 MochiSegmentedControl(gridStyle, { gridStyle = it }, StyleNames, Modifier.fillMaxWidth())
             }
@@ -220,7 +226,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 /** 试一试：变形、描绘、弹一下 */
 @Composable
-private fun TryIt(name: String, onNext: () -> Unit) {
+private fun TryIt(name: String, info: MochiIconInfo?, onNext: () -> Unit) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val tryTitleStyle = remember(ts.titleMedium) { ts.titleMedium.copy(textAlign = TextAlign.Center) }
@@ -235,26 +241,16 @@ private fun TryIt(name: String, onNext: () -> Unit) {
     LaunchedEffect(name, style, weight) { drawPass = 0 }
 
     DemoSection(tr("试一试")) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            contentAlignment = Alignment.Center,
+        IconStylePreview(
+            name, info, style, { style = it },
+            tile = Modifier.size(132.dp).background(cs.primaryContainer, TryItTileShape).mochiBounce(bounce.takeIf { it > 0 }),
+            modifier = Modifier.padding(vertical = 8.dp),
         ) {
-            Box(
-                Modifier
-                    .size(132.dp)
-                    .background(cs.primaryContainer, TryItTileShape)
-                    .mochiBounce(bounce.takeIf { it > 0 }),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (vector != null) {
-                    if (drawPass == 0) {
-                        MochiMorphIcon(vector, tint = cs.onPrimaryContainer, size = 84.dp)
-                    } else {
-                        key(drawPass) {
-                            MochiDrawIcon(vector, drawn = drawn, tint = cs.onPrimaryContainer, size = 84.dp, initiallyDrawn = false)
-                        }
+            if (vector != null) {
+                MochiMorphIcon(vector, Modifier.graphicsLayer { alpha = if (drawPass == 0) 1f else 0f }, tint = cs.onPrimaryContainer, size = 84.dp)
+                if (drawPass != 0) {
+                    key(drawPass) {
+                        MochiDrawIcon(vector, drawn = drawn, tint = cs.onPrimaryContainer, size = 84.dp, initiallyDrawn = false)
                     }
                 }
             }
@@ -395,15 +391,11 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
                 )
             },
         ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(120.dp)
-                        .background(MochiDefaults.groupedContainer(), SheetTileShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (vector != null) MochiMorphIcon(vector, tint = cs.onSurface, size = 76.dp)
-                }
+            IconStylePreview(
+                name, info, style, { style = it },
+                tile = Modifier.size(120.dp).background(MochiDefaults.groupedContainer(), SheetTileShape),
+            ) {
+                if (vector != null) MochiMorphIcon(vector, tint = cs.onSurface, size = 76.dp)
             }
             MochiSegmentedControl(style, { style = it }, StyleNames, Modifier.fillMaxWidth())
             if (info != null) {
@@ -425,38 +417,73 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
     }
 }
 
-/** 分类：按名字里的词粗分，给芯片筛选用 */
-private class Category(val title: String, private val pattern: Regex?) {
-    fun matches(name: String): Boolean = pattern?.containsMatchIn(name) ?: true
+@Composable
+private fun IconStylePreview(
+    name: String,
+    info: MochiIconInfo?,
+    style: Int,
+    onStyleChange: (Int) -> Unit,
+    tile: Modifier,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val canToggle = info?.supportsStyleMorph == true
+    val isFilled = StyleValues[style] == MochiIconStyle.Filled
+    val action = if (isFilled) tr("显示描边图标") else tr("显示实心图标")
+    val actualStyle = if (info != null && !info.has(StyleValues[style])) MochiIconStyle.Filled else StyleValues[style]
+    val styleName = StyleNames[StyleValues.indexOf(actualStyle)]
+    val interaction = if (canToggle) {
+        Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClickLabel = action) {
+            onStyleChange(StyleValues.indexOf(if (isFilled) MochiIconStyle.Outline else MochiIconStyle.Filled))
+        }
+    } else {
+        Modifier
+    }
+    Column(
+        modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            tile.then(interaction).semantics {
+                contentDescription = name
+                stateDescription = styleName
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.mochiBounce(if (canToggle) style else null, depth = 0.1f), contentAlignment = Alignment.Center) { content() }
+        }
+        if (canToggle) {
+            Text(tr("轻点图标切换描边与实心"), style = MochiTheme.textStyles.footnote, color = MochiTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
-private val Categories get() = listOf(
-    Category(tr("全部"), null),
-    Category(
-        tr("箭头"),
-        Regex(
-            "^(arrow|chevron|caret|return|swap|trending|expand|contract|resize|move|enter|exit|log-|open|reload|refresh|repeat|sync|shuffle|push)",
-        ),
-    ),
-    Category(
-        tr("媒体"),
-        Regex(
-            "^(play|pause|stop|musical|volume|mic|videocam|film|camera|image|albums|radio-?$|recording|headset|disc|aperture|color|brush|easel|tv)",
-        ),
-    ),
-    Category(
-        tr("设备"),
-        Regex(
-            "^(phone|tablet|laptop|desktop|watch|print|hardware|server|battery|bluetooth|wifi|cellular|keypad|game|power|flashlight|calculator|save)",
-        ),
-    ),
-    Category(tr("沟通"), Regex("^(chat|mail|call|send|paper-plane|notifications|megaphone|share|at|people|person|link|unlink)")),
-    Category(
-        tr("天气"),
-        Regex("^(sunny|moon|cloud|rainy|snow|thunderstorm|partly|umbrella|thermometer|water|flame|leaf|earth|planet|flower|rose)"),
-    ),
-    Category(tr("品牌"), Regex("^logo-")),
+private val MochiIconInfo.supportsStyleMorph: Boolean
+    get() = has(MochiIconStyle.Outline) && has(MochiIconStyle.Filled)
+
+private val ArrowFamilies = setOf(
+    "arrow", "chevron", "caret", "return", "swap", "trending", "expand", "contract", "resize", "move",
+    "enter", "exit", "log", "open", "reload", "refresh", "repeat", "sync", "shuffle", "push",
 )
+
+private enum class IconCategory(val titleKey: String, val matches: (MochiIconInfo) -> Boolean) {
+    All("全部", { true }),
+    Arrows("箭头", { it.name.substringBefore('-') in ArrowFamilies || "arrow" in it.tags || "chevron" in it.tags }),
+    Media("媒体", Regex("^(play|pause|stop|musical|volume|mic|videocam|film|camera|image|albums|radio-?$|recording|headset|disc|aperture|color|brush|easel|tv)")),
+    Devices("设备", Regex("^(phone|tablet|laptop|desktop|watch|print|hardware|server|battery|bluetooth|wifi|cellular|keypad|game|power|flashlight|calculator|save)")),
+    Communication("沟通", Regex("^(chat|mail|call|send|paper-plane|notifications|megaphone|share|at|people|person|link|unlink)")),
+    Weather("天气", Regex("^(sunny|moon|cloud|rainy|snow|thunderstorm|partly|umbrella|thermometer|water|flame|leaf|earth|planet|flower|rose)")),
+    Brands("品牌", Regex("^logo-")),
+    Animated("动态图标", { it.supportsStyleMorph }),
+    ;
+
+    constructor(titleKey: String, pattern: Regex) : this(titleKey, { pattern.containsMatchIn(it.name) })
+}
+
+private val IconFilterOrder = listOf(IconCategory.All, IconCategory.Animated) + IconCategory.entries.filter {
+    it != IconCategory.All && it != IconCategory.Animated
+}
 
 private val StyleNames get() = persistentListOf(tr("描边"), tr("实心"), tr("直角"))
 private val StyleValues get() = listOf(MochiIconStyle.Outline, MochiIconStyle.Filled, MochiIconStyle.Sharp)

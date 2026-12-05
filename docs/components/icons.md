@@ -129,7 +129,7 @@ Raw Ionicons assets vary in canvas padding, making circular icons appear oversiz
 
 ## Catalog Search and Preloading
 
-The example app's Icons screen groups all entries alphabetically with a scrubbable index bar, supports English, Spanish, and Chinese search, previews all three styles, and copies call-site snippets.
+The example app's Icons screen groups all entries alphabetically with a scrubbable index bar, supports English, Spanish, and Chinese search, previews all three styles, and copies call-site snippets. The Animated filter shows icons with both Outline and Filled variants. Tap a large preview to morph between those variants. Selecting Sharp also updates the preview. Brand icons with one variant have a static preview. With reduced motion enabled, the preview changes immediately.
 
 `MochiIonicons.search(catalog, query)` requires every space-separated term to match. It ranks exact names first, followed by name prefixes, name substrings, English tag prefixes or Chinese keyword substrings, and Spanish keyword prefixes. Ties are sorted alphabetically. Spanish terms accept unaccented input, so both `corazón` and `corazon` find `heart`.
 

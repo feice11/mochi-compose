@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -98,14 +99,50 @@ class DemoLocalizationRegression {
         val input = ui.onNode(hasSetTextAction())
         for (query in listOf("Componentes", "组件")) {
             input.performTextReplacement(query)
-            ui.onNode(hasText("Button") and hasClickAction()).assertIsDisplayed()
+            ui.onNode(hasText("Button") and hasText("Components") and hasClickAction()).assertIsDisplayed()
         }
         for (query in listOf("Fundido translucido", "实色渐隐", "Progressive blur")) {
             input.performTextReplacement(query)
-            ui.onNode(hasText("Materials") and hasClickAction()).assertIsDisplayed()
+            ui.onNode(hasText("Materials") and hasText("Theme", substring = true) and hasClickAction()).assertIsDisplayed()
         }
         input.performTextReplacement("Studio")
-        ui.onNode(hasText("Appearance") and hasClickAction()).assertIsDisplayed()
+        ui.onNode(hasText("Appearance") and hasText("Theme · Studio") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun animatedAndArrowFiltersUseRealIconVariants() {
+        openComponent(DemoLocale.English, "图标")
+        scrollTo("Animated")
+        val input = ui.onNode(hasSetTextAction())
+        fun filter(label: String) = ui.onNode(hasText(label) and hasClickAction()).performClick()
+        fun preview(name: String, state: String) = ui.onAllNodes(
+            hasContentDescription(name) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state),
+        ).let { matches -> matches[matches.fetchSemanticsNodes().indices.single { matches[it].isDisplayed() }] }
+        filter("Animated")
+        input.performTextReplacement("logo-apple")
+        scrollTo("No results for logo-apple")
+        input.performTextReplacement("arrow-back-circle")
+        scrollTo("arrow-back-circle")
+        ui.onNode(hasContentDescription("arrow-back-circle") and hasClickAction()).performClick()
+        ui.mainClock.advanceTimeBy(750)
+        preview("arrow-back-circle", "Outlined").performClick()
+        preview("arrow-back-circle", "Filled").performClick()
+        preview("arrow-back-circle", "Outlined").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Close").performClick()
+        ui.mainClock.advanceTimeBy(750)
+        scrollTo("Arrows")
+        filter("Arrows")
+        input.performTextReplacement("chevron")
+        scrollTo("chevron-back")
+        ui.onNode(hasContentDescription("chevron-back") and hasClickAction()).assertIsDisplayed()
+        input.performTextReplacement("logo-apple")
+        scrollTo("No results for logo-apple")
+        scrollTo("All")
+        filter("All")
+        scrollTo("logo-apple")
+        ui.onNode(hasContentDescription("logo-apple") and hasClickAction()).performClick()
+        ui.mainClock.advanceTimeBy(750)
+        assertTrue(SemanticsActions.OnClick !in preview("logo-apple", "Filled").fetchSemanticsNode().config)
     }
 
     @Test

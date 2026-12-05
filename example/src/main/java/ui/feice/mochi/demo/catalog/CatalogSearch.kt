@@ -298,7 +298,7 @@ private val sectionKeys = mapOf(
     "badge" to listOf("徽标", "红点"),
     "avatar" to listOf("头像"),
     "gauge" to listOf("仪表", "仪表数值", "电量 %", "存储空间"),
-    "icons" to listOf("图标", "中文关键词：", "西班牙语关键词：", "复制代码", "粗细", "描绘"),
+    "icons" to listOf("图标", "动态图标", "箭头", "中文关键词：", "西班牙语关键词：", "复制代码", "粗细", "描绘"),
     "shapes" to listOf("形状与变形", "连续圆角"),
     "navbar" to listOf("搜索栏", "无线局域网", "通知"),
     "sharedbar" to listOf("推进去看", "顶栏"),
