@@ -13,9 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
+import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.demo.about.AboutPage
+import ui.feice.mochi.demo.about.GUIDE_ROUTE
+import ui.feice.mochi.demo.about.IntegrationGuide
+import ui.feice.mochi.demo.about.WhatsNewSheet
 import ui.feice.mochi.demo.catalog.CatalogGrid
 import ui.feice.mochi.demo.catalog.CatalogGroup
 import ui.feice.mochi.demo.catalog.CatalogSearchPage
@@ -24,6 +29,8 @@ import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.pages.DemoHdrPalette
+import ui.feice.mochi.demo.pages.HdrPage
 import ui.feice.mochi.demo.pages.PushStepPage
 import ui.feice.mochi.demo.pages.SharedBarStepPage
 import ui.feice.mochi.demo.pages.sharedBarTitle
@@ -34,29 +41,50 @@ import ui.feice.mochi.demo.theme.ThemeTab
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.MochiTabScaffold
+import ui.feice.mochi.navigation.MochiTabScaffoldState
 import ui.feice.mochi.navigation.rememberMochiNavigator
+import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 import ui.feice.mochi.theme.ThemeController
 
 /** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号"。 */
 @Composable
 fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE) }
+    var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
+    val changeView: (Boolean) -> Unit = remember(prefs) {
+        { list ->
+            listMode = list
+            prefs.edit().putBoolean("list_view", list).apply()
+        }
+    }
+    val homeTabs = rememberMochiTabScaffoldState()
     val nav = rememberMochiNavigator("home")
+    val updates = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
     ProvideMochiOverscroll {
         MochiNavHost(nav, modifier, predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true) { route ->
             when {
-                route == "home" -> HomeScreen(controller)
+                route == "home" -> HomeScreen(controller, homeTabs, listMode, changeView)
 
-                route == "about" -> AboutPage()
+                route == "about" -> AboutPage(updates::show, onGuide = { nav.push(GUIDE_ROUTE) })
 
-                route == CatalogSearchRoute -> CatalogSearchPage()
+                route == GUIDE_ROUTE -> IntegrationGuide()
+
+                route == CatalogSearchRoute -> CatalogSearchPage(updates::show) { list ->
+                    changeView(list)
+                    if (homeTabs.selectedIndex == 3) homeTabs.select(0)
+                    nav.popTo(0)
+                }
 
                 route.startsWith("theme/") -> ThemeTab(controller, initialSection = themeSectionForRoute(route))
 
                 route == GlassPresetRoute -> GlassPresetPage()
 
+                route.startsWith("hdr/") -> HdrPage(catalog.first { it.id == "hdr" }, hdrPaletteForRoute(route))
+
                 // 兼容旧版本保存的路由（一镜到底说明页已删），进侧推页
                 route == "peer" || route.startsWith("app/") ->
-                    catalog.firstOrNull { it.id == "push" }?.let { it.page(it) } ?: HomeScreen(controller)
+                    catalog.firstOrNull { it.id == "push" }?.let { it.page(it) } ?: HomeScreen(controller, homeTabs, listMode, changeView)
 
                 route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
 
@@ -64,9 +92,12 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
 
                 else -> {
                     val entry = catalog.firstOrNull { it.id == route }
-                    if (entry != null) entry.page(entry) else HomeScreen(controller)
+                    if (entry != null) entry.page(entry) else HomeScreen(controller, homeTabs, listMode, changeView)
                 }
             }
+        }
+        WhatsNewSheet(updates) { destination ->
+            if (nav.current != destination) nav.push(destination)
         }
     }
 }
@@ -77,11 +108,15 @@ internal fun routeTitle(route: String): String = when {
 
     route == "about" -> tr("关于")
 
+    route == GUIDE_ROUTE -> tr("应用接入指南")
+
     route == CatalogSearchRoute -> catalogSearchTitle()
 
     route.startsWith("theme/") -> themeSectionForRoute(route).title
 
     route == GlassPresetRoute -> tr("玻璃样式")
+
+    route.startsWith("hdr/") -> hdrPaletteForRoute(route)?.let { "${tr("HDR 高光")} · ${tr(it.labelKey)}" } ?: tr("HDR 高光")
 
     route == "peer" || route.startsWith("app/") -> catalog.firstOrNull { it.id == "push" }?.title ?: route
 
@@ -94,20 +129,19 @@ internal fun routeTitle(route: String): String = when {
     else -> catalog.firstOrNull { it.id == route }?.title ?: route
 }
 
+private fun hdrPaletteForRoute(route: String) = DemoHdrPalette.entries.firstOrNull { it.name == route.substringAfter('/') }
+
 private fun themeSectionForRoute(route: String): ThemeSection =
     ThemeSection.entries.firstOrNull { it.name == route.substringAfter('/') } ?: ThemeSection.Appearance
 
 @Composable
-private fun HomeScreen(controller: ThemeController, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE) }
-    var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
-    val changeView: (Boolean) -> Unit = remember(prefs) {
-        { list ->
-            listMode = list
-            prefs.edit().putBoolean("list_view", list).apply()
-        }
-    }
+private fun HomeScreen(
+    controller: ThemeController,
+    homeTabs: MochiTabScaffoldState,
+    listMode: Boolean,
+    changeView: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val tabs = remember(DemoLanguage.locale) {
         persistentListOf(
             MochiTabItem(tr("组件"), selectedIcon = {
@@ -126,6 +160,7 @@ private fun HomeScreen(controller: ThemeController, modifier: Modifier = Modifie
     }
     MochiTabScaffold(
         items = tabs,
+        state = homeTabs,
         collapseOnScroll = false,
         modifier = modifier,
         behavior = MochiTabBarDefaults.iconOnlyBehavior(selectedLabelOnly = true),

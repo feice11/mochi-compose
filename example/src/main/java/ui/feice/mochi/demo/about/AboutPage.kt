@@ -71,6 +71,8 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.rememberMochiHaptics
 
+internal const val GUIDE_ROUTE = "integration-guide"
+
 private const val GitHub = "https://github.com/feice11"
 private const val Bilibili = "https://space.bilibili.com/626797481"
 private const val Afdian = "https://afdian.com/a/feice"
@@ -80,7 +82,7 @@ private const val ChargeMillis = 800
 
 /** 关于页：作者、交流群、鸣谢；长按团子进入彩蛋 [RibbonEggOverlay]。 */
 @Composable
-internal fun AboutPage(modifier: Modifier = Modifier) {
+internal fun AboutPage(onWhatsNew: () -> Unit, onGuide: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val context = LocalContext.current
@@ -181,6 +183,12 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     Tag("v$version", cs.surfaceContainerHigh, cs.onSurfaceVariant, Modifier.padding(top = 12.dp))
+                }
+            }
+            demoItem {
+                MochiListSection {
+                    MochiListRow(tr("更新内容"), onClick = onWhatsNew, chevron = true)
+                    MochiListRow(tr("应用接入指南"), onClick = onGuide, chevron = true)
                 }
             }
             demoItem {

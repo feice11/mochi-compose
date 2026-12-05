@@ -26,14 +26,20 @@ import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiSearchBar
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
+import ui.feice.mochi.demo.about.GUIDE_ROUTE
+import ui.feice.mochi.demo.about.WhatsNewSearchId
+import ui.feice.mochi.demo.about.whatsNewSearchSections
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.pages.DemoHdrPalette
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.searchAliases
 import ui.feice.mochi.demo.theme.GlassPresetRoute
@@ -68,6 +74,37 @@ private val separators = Regex("[^\\p{L}\\p{N}]+")
 private fun normalize(text: String): String = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
     .replace(marks, "").replace(separators, " ").trim()
 
+private class SearchHit(val item: SearchDestination, val rank: Int = 0, val section: String? = null)
+
+private fun nearWord(query: String, word: String): Boolean {
+    if (query.length < 4 || query.any { it !in 'a'..'z' } || word.any { it !in 'a'..'z' }) return false
+    val limit = if (query.length >= 9) 2 else 1
+    val width = if (query.length >= 5 && word.length > query.length + limit) query.length else word.length
+    if (kotlin.math.abs(query.length - width) > limit) return false
+    var older = IntArray(width + 1)
+    var previous = IntArray(width + 1) { it }
+    var current = IntArray(width + 1)
+    for (i in 1..query.length) {
+        current[0] = i
+        var best = i
+        for (j in 1..width) {
+            val replace = previous[j - 1] + if (query[i - 1] == word[j - 1]) 0 else 1
+            var edits = minOf(replace, previous[j] + 1, current[j - 1] + 1)
+            if (i > 1 && j > 1 && query[i - 1] == word[j - 2] && query[i - 2] == word[j - 1]) {
+                edits = minOf(edits, older[j - 2] + 1)
+            }
+            current[j] = edits
+            best = minOf(best, edits)
+        }
+        if (best > limit) return false
+        val reusable = older
+        older = previous
+        previous = current
+        current = reusable
+    }
+    return previous[width] <= limit
+}
+
 private class SearchDestination(
     val route: String,
     val title: String,
@@ -80,25 +117,39 @@ private class SearchDestination(
 ) {
     val group = tr(groupKey)
     private val names = (titleAliases + title + route).map(::normalize)
-    private val sections = sectionKeys.associateWith { key -> searchAliases(key).map(::normalize) }
+    private val sections = sectionKeys.associateWith { key ->
+        val extra = if (key == "智能") listOf("Apple Intelligence", "Inteligencia de Apple", "Apple 智能") else emptyList()
+        (searchAliases(key) + extra).map(::normalize)
+    }
+    private val sectionWords = sections.mapValues { (_, labels) -> labels.flatMap { it.split(' ') }.distinct() }
+    private val titleWords = names.flatMap { it.split(' ') }.distinct()
     private val searchable = normalize((names + sections.values.flatten() + aliases + searchAliases(groupKey)).joinToString(" "))
 
-    fun score(query: String, words: List<String>): Int = when {
-        names.any { it == query } -> 0
-        names.any { it.startsWith(query) } -> 1
-        names.any { it.contains(query) } -> 2
-        sections.values.any { query in it } -> 3
-        words.all(searchable::contains) -> 4
-        else -> Int.MAX_VALUE
+    fun find(query: String, words: List<String>): SearchHit? {
+        if (names.any { it == query }) return SearchHit(this)
+        if (names.any { it.startsWith(query) }) return SearchHit(this, 1)
+        if (names.any { it.contains(query) }) return SearchHit(this, 2)
+        sections.entries.firstOrNull { query in it.value }?.let { return SearchHit(this, 3, it.key) }
+        sections.entries.firstOrNull { (_, names) -> names.any { query in it } }?.let { return SearchHit(this, 4, it.key) }
+        if (words.all(searchable::contains)) {
+            val section = sectionWords.entries.firstOrNull { (_, terms) -> words.any { it in terms } }?.key
+            return SearchHit(this, 5, section)
+        }
+        val unmatched = words.filterNot(searchable::contains)
+        if (unmatched.all { q -> titleWords.any { nearWord(q, it) } }) return SearchHit(this, 6)
+        val section = sectionWords.entries.firstOrNull { (_, terms) -> unmatched.all { q -> terms.any { nearWord(q, it) } } }
+        return section?.let { SearchHit(this, 7, it.key) }
     }
 
-    fun matchedSection(query: String): String? {
-        if (query.isEmpty() || names.any { it.contains(query) }) return null
-        return sections.entries.firstOrNull { (_, aliases) -> aliases.any { it.contains(query) } }?.key?.let(::tr)
+    fun routeFor(section: String?): String {
+        if (route == "hdr" && section != null) {
+            DemoHdrPalette.entries.firstOrNull { it.labelKey == section }?.let { return "hdr/${it.name}" }
+        }
+        return route
     }
 }
 
-private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<SearchDestination> = buildList {
+private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: DemoStyle?): List<SearchDestination> = buildList {
     for (entry in catalog) {
         add(
             SearchDestination(
@@ -122,7 +173,11 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<Se
                 DemoIcons.PALETTE,
                 Tone.Primary,
                 searchAliases(section.originalTitle),
-                sectionKeys[section.name].orEmpty(),
+                sectionKeys[section.name].orEmpty() + if (section == ThemeSection.Colors && (style == null || style == DemoStyle.Mochi)) {
+                    listOf("Tonal", "Expressive", "Vibrant", "Neutral")
+                } else {
+                    emptyList()
+                },
                 synonyms[section.name].orEmpty(),
             ),
         )
@@ -135,10 +190,52 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<Se
             DemoIcons.PALETTE,
             Tone.Primary,
             searchAliases("玻璃样式"),
-            listOf("液态玻璃", "标准", "厚实"),
+            listOf("液态玻璃", "标准", "毛玻璃", "厚实"),
             "glass optics liquid glass tint frosted vidrio cristal tinte 玻璃 染色",
         ),
     )
+    add(
+        SearchDestination(
+            WhatsNewSearchId,
+            tr("更新内容"),
+            "关于",
+            DemoIcons.NOTE,
+            Tone.Primary,
+            searchAliases("更新内容"),
+            whatsNewSearchSections,
+            "what's new whats new release notes changelog novedades notas de la versión 更新日志 版本说明",
+        ),
+    )
+    add(
+        SearchDestination(
+            GUIDE_ROUTE,
+            tr("应用接入指南"),
+            "关于",
+            DemoIcons.NOTE,
+            Tone.Primary,
+            searchAliases("应用接入指南"),
+            emptyList(),
+            "integration guide developer code implementation developer guide guía integración código desarrollador implementación 开发者 文档 接入 代码 实现",
+        ),
+    )
+    for ((route, label, icon) in listOf(
+        Triple("catalog-list", "目录列表视图", DemoIcons.LIST),
+        Triple("catalog-grid", "目录网格视图", DemoIcons.GRID),
+    )) {
+        val keyword = if (route == "catalog-list") "列表" else "网格"
+        add(
+            SearchDestination(
+                route,
+                tr(label),
+                "首页",
+                icon,
+                Tone.Primary,
+                searchAliases(label) + searchAliases(keyword),
+                listOf("布局"),
+                "catalog layout view mode diseño vista disposición mostrar cambiar 布局 视图 切换",
+            ),
+        )
+    }
     add(
         SearchDestination(
             "about",
@@ -154,7 +251,7 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<Se
 }
 
 @Composable
-internal fun CatalogSearchPage() {
+internal fun CatalogSearchPage(onWhatsNew: () -> Unit, onCatalogView: (Boolean) -> Unit) {
     val nav = MochiNavigator.current
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -162,16 +259,15 @@ internal fun CatalogSearchPage() {
     val appearance = LocalDemoAppearance.current
     val style = appearance?.style
     val sections = remember(appearance, style) { ThemeSection.visible(appearance != null, style) }
-    val destinations = remember(DemoLanguage.locale, sections) { buildDestinations(sections) }
+    val destinations = remember(DemoLanguage.locale, sections, style) { buildDestinations(sections, style) }
     var query by rememberSaveable { mutableStateOf("") }
     val normalized = remember(query) { normalize(query) }
     val results = remember(destinations, normalized) {
         if (normalized.isEmpty()) {
-            destinations
+            destinations.map { SearchHit(it) }
         } else {
             val words = normalized.split(' ')
-            destinations.map { it to it.score(normalized, words) }
-                .filter { it.second != Int.MAX_VALUE }.sortedBy { it.second }.map { it.first }
+            destinations.mapNotNull { it.find(normalized, words) }.sortedBy { it.rank }
         }
     }
     fun changeQuery(value: String) {
@@ -190,8 +286,13 @@ internal fun CatalogSearchPage() {
             item(key = "examples") {
                 Column {
                     MochiListSectionHeader(tr("试试搜索", "Try searching for", "Prueba a buscar"))
+                    Text(
+                        tr("使用目录顶部的视图按钮切换列表与网格，也可以在此搜索。"),
+                        style = MochiTheme.textStyles.footnote,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
+                    )
                     MochiChipGroup(contentPadding = PaddingValues(0.dp), wrap = true) {
-                        listOf(tr("键盘工具栏"), tr("颜色选择"), tr("液态玻璃"), tr("语言")).forEach { example ->
+                        listOf(tr("键盘工具栏"), tr("颜色选择"), tr("液态玻璃"), "Siri", tr("语言"), tr("目录列表视图"), tr("目录网格视图")).forEach { example ->
                             MochiChip(example, selected = false, onClick = { changeQuery(example) })
                         }
                     }
@@ -211,11 +312,12 @@ internal fun CatalogSearchPage() {
                 )
             }
         } else {
-            val grouped = if (normalized.isEmpty()) results.groupBy { it.group } else mapOf(tr("结果") to results)
+            val grouped = if (normalized.isEmpty()) results.groupBy { it.item.group } else mapOf(tr("结果") to results)
             grouped.forEach { (heading, entries) ->
                 mochiListSection(key = heading, header = heading) {
-                    rows(entries, key = { it.route }) { item ->
-                        val match = item.matchedSection(normalized)
+                    rows(entries, key = { it.item.route }) { result ->
+                        val item = result.item
+                        val match = result.section?.let(::tr)
                         MochiListRow(
                             item.title,
                             subtitle = if (normalized.isEmpty()) {
@@ -230,7 +332,12 @@ internal fun CatalogSearchPage() {
                             },
                             onClick = {
                                 focus.clearFocus()
-                                nav?.push(item.route)
+                                when (item.route) {
+                                    WhatsNewSearchId -> onWhatsNew()
+                                    "catalog-list" -> onCatalogView(true)
+                                    "catalog-grid" -> onCatalogView(false)
+                                    else -> nav?.push(item.routeFor(result.section))
+                                }
                             },
                             leading = {
                                 AppIcon(
@@ -314,11 +421,11 @@ private val sectionKeys = mapOf(
     "mask" to listOf("滚动区域", "横向滚动", "任意容器", "渐进模糊"),
     "corners" to listOf("曲率梳", "并排看", "超椭圆图标", "同心", "三层嵌套"),
     "vibrancy" to listOf("对照"),
-    "hdr" to listOf("屏幕边缘流光", "状态", "HDR 高光", "亮度余量", "按压高光", "开关和滑块", "开关", "强度"),
-    "Language" to listOf("选择界面语言"),
+    "hdr" to listOf("屏幕边缘流光", "状态", "HDR 高光", "亮度余量", "按压高光", "开关和滑块", "开关", "强度") + DemoHdrPalette.entries.map { it.labelKey },
+    "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
     "Appearance" to listOf("Mochi", "Nothing", "iOS", "Studio", "衬线体标题", "预测性返回", "仅显示悬浮控件"),
     "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "模糊效果", "顶栏", "渐变模糊", "实色渐隐", "半透明渐隐"),
-    "Colors" to listOf("模式", "取色算法", "跟随系统", "系统取色"),
+    "Colors" to listOf("模式", "取色算法", "跟随系统", "系统取色", "浅", "深"),
     "Seed" to listOf("主题色", "颜色选择"),
     "Palette" to listOf("主色", "辅助色", "第三色"),
     "Surfaces" to listOf("表面层级"),

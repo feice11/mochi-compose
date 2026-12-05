@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -243,11 +245,24 @@ private fun TryIt(name: String, info: MochiIconInfo?, onNext: () -> Unit) {
     DemoSection(tr("试一试")) {
         IconStylePreview(
             name, info, style, { style = it },
-            tile = Modifier.size(132.dp).background(cs.primaryContainer, TryItTileShape).mochiBounce(bounce.takeIf { it > 0 }),
-            modifier = Modifier.padding(vertical = 8.dp),
+            tileSize = 132.dp, tileColor = cs.primaryContainer, tileShape = TryItTileShape,
+            modifier = Modifier.padding(vertical = 8.dp), bounce = bounce,
         ) {
             if (vector != null) {
-                MochiMorphIcon(vector, Modifier.graphicsLayer { alpha = if (drawPass == 0) 1f else 0f }, tint = cs.onPrimaryContainer, size = 84.dp)
+                MochiMorphIcon(
+                    vector,
+                    Modifier.graphicsLayer {
+                        alpha = if (drawPass ==
+                            0
+                        ) {
+                            1f
+                        } else {
+                            0f
+                        }
+                    },
+                    tint = cs.onPrimaryContainer,
+                    size = 84.dp,
+                )
                 if (drawPass != 0) {
                     key(drawPass) {
                         MochiDrawIcon(vector, drawn = drawn, tint = cs.onPrimaryContainer, size = 84.dp, initiallyDrawn = false)
@@ -392,8 +407,13 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
             },
         ) {
             IconStylePreview(
-                name, info, style, { style = it },
-                tile = Modifier.size(120.dp).background(MochiDefaults.groupedContainer(), SheetTileShape),
+                name,
+                info,
+                style,
+                { style = it },
+                tileSize = 120.dp,
+                tileColor = MochiDefaults.groupedContainer(),
+                tileShape = SheetTileShape,
             ) {
                 if (vector != null) MochiMorphIcon(vector, tint = cs.onSurface, size = 76.dp)
             }
@@ -423,8 +443,11 @@ private fun IconStylePreview(
     info: MochiIconInfo?,
     style: Int,
     onStyleChange: (Int) -> Unit,
-    tile: Modifier,
+    tileSize: Dp,
+    tileColor: Color,
+    tileShape: Shape,
     modifier: Modifier = Modifier,
+    bounce: Int = 0,
     content: @Composable () -> Unit,
 ) {
     val canToggle = info?.supportsStyleMorph == true
@@ -445,7 +468,7 @@ private fun IconStylePreview(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(
-            tile.then(interaction).semantics {
+            Modifier.size(tileSize).background(tileColor, tileShape).mochiBounce(bounce.takeIf { it > 0 }).then(interaction).semantics {
                 contentDescription = name
                 stateDescription = styleName
             },
@@ -470,10 +493,23 @@ private val ArrowFamilies = setOf(
 private enum class IconCategory(val titleKey: String, val matches: (MochiIconInfo) -> Boolean) {
     All("全部", { true }),
     Arrows("箭头", { it.name.substringBefore('-') in ArrowFamilies || "arrow" in it.tags || "chevron" in it.tags }),
-    Media("媒体", Regex("^(play|pause|stop|musical|volume|mic|videocam|film|camera|image|albums|radio-?$|recording|headset|disc|aperture|color|brush|easel|tv)")),
-    Devices("设备", Regex("^(phone|tablet|laptop|desktop|watch|print|hardware|server|battery|bluetooth|wifi|cellular|keypad|game|power|flashlight|calculator|save)")),
+    Media(
+        "媒体",
+        Regex(
+            "^(play|pause|stop|musical|volume|mic|videocam|film|camera|image|albums|radio-?$|recording|headset|disc|aperture|color|brush|easel|tv)",
+        ),
+    ),
+    Devices(
+        "设备",
+        Regex(
+            "^(phone|tablet|laptop|desktop|watch|print|hardware|server|battery|bluetooth|wifi|cellular|keypad|game|power|flashlight|calculator|save)",
+        ),
+    ),
     Communication("沟通", Regex("^(chat|mail|call|send|paper-plane|notifications|megaphone|share|at|people|person|link|unlink)")),
-    Weather("天气", Regex("^(sunny|moon|cloud|rainy|snow|thunderstorm|partly|umbrella|thermometer|water|flame|leaf|earth|planet|flower|rose)")),
+    Weather(
+        "天气",
+        Regex("^(sunny|moon|cloud|rainy|snow|thunderstorm|partly|umbrella|thermometer|water|flame|leaf|earth|planet|flower|rose)"),
+    ),
     Brands("品牌", Regex("^logo-")),
     Animated("动态图标", { it.supportsStyleMorph }),
     ;

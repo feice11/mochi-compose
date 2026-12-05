@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -110,11 +111,61 @@ class DemoLocalizationRegression {
     }
 
     @Test
+    fun partialAndMisspelledPaletteNamesOpenTheirLivePreview() {
+        ui.onNodeWithContentDescription("Search the demo").performClick()
+        ui.mainClock.advanceTimeBy(1_500)
+        val input = ui.onNode(hasSetTextAction())
+        val hdr = ui.runOnIdle { tr("HDR 高光") }
+        for ((query, preset) in listOf(
+            "intelig" to "Intelligence",
+            "intelligence" to "Intelligence",
+            "intellgience" to "Intelligence",
+            "Aurora" to "Aurora",
+            "oceano" to "Ocean",
+            "海" to "Ocean",
+            "Siri" to "Siri",
+        )) {
+            input.performTextReplacement(query)
+            ui.onNode(hasText(hdr) and hasText("Effects · $preset") and hasClickAction()).assertIsDisplayed()
+        }
+        ui.onNode(hasText("What’s New") and hasText("About · Siri") and hasClickAction()).assertIsDisplayed()
+        ui.onNode(hasText(hdr) and hasText("Effects · Siri") and hasClickAction()).performClick()
+        ui.mainClock.advanceTimeBy(1_500)
+        ui.onNode(hasText("Siri") and isSelected()).assertIsDisplayed()
+        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ui.mainClock.advanceTimeBy(1_500)
+        input.performTextReplacement("qzxvplk")
+        ui.onNodeWithText("No results for “qzxvplk”").assertIsDisplayed()
+    }
+
+    @Test
+    fun catalogViewSearchUsesTheExistingPreferenceFromThemeAndCatalog() {
+        val prefs = ui.activity.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE)
+        fun visibleControl(label: String) = ui.onAllNodes(hasContentDescription(label)).let { matches ->
+            matches[matches.fetchSemanticsNodes().indices.first { matches[it].isDisplayed() }]
+        }
+        ui.onNodeWithContentDescription("Theme").performClick()
+        ui.mainClock.advanceTimeBy(1_500)
+        for ((query, title, list) in listOf(
+            Triple("cuadricula", "Catalog grid view", false),
+            Triple("列表", "Catalog list view", true),
+        )) {
+            visibleControl("Search the demo").performClick()
+            ui.mainClock.advanceTimeBy(1_500)
+            ui.onNode(hasSetTextAction()).performTextReplacement(query)
+            ui.onNode(hasText(title) and hasClickAction()).performClick()
+            ui.mainClock.advanceTimeBy(1_500)
+            visibleControl("Catalog view").assertIsDisplayed()
+            assertEquals(list, prefs.getBoolean("list_view", !list))
+        }
+    }
+
+    @Test
     fun animatedAndArrowFiltersUseRealIconVariants() {
         openComponent(DemoLocale.English, "图标")
         scrollTo("Animated")
         val input = ui.onNode(hasSetTextAction())
-        fun filter(label: String) = ui.onNode(hasText(label) and hasClickAction()).performClick()
+        fun filter(label: String) = ui.onNodeWithText(label, useUnmergedTree = true).performTouchInput { click() }
         fun preview(name: String, state: String) = ui.onAllNodes(
             hasContentDescription(name) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state),
         ).let { matches -> matches[matches.fetchSemanticsNodes().indices.single { matches[it].isDisplayed() }] }

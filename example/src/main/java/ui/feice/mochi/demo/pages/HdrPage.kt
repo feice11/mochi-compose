@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -57,11 +58,15 @@ import ui.feice.mochi.theme.MochiTheme
 
 /** HDR 高光。页面不替用户打开 [MochiHdr]，开关和主题页「实验性」里的是同一个。 */
 @Composable
-fun HdrPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    var edge by rememberSaveable { mutableStateOf(false) }
-    var palette by rememberSaveable { mutableIntStateOf(0) }
+fun HdrPage(entry: CatalogEntry, modifier: Modifier = Modifier) = HdrPage(entry, null, modifier)
+
+@Composable
+internal fun HdrPage(entry: CatalogEntry, initialPalette: DemoHdrPalette?, modifier: Modifier = Modifier) {
+    var edge by rememberSaveable { mutableStateOf(initialPalette != null) }
+    var palette by rememberSaveable { mutableIntStateOf(initialPalette?.ordinal ?: 0) }
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = if (initialPalette == null) 0 else 4)
     Box(modifier.fillMaxSize()) {
-        DemoPage(entry) {
+        DemoPage(entry, list = list) {
             demoItem {
                 StatusSection()
             }
@@ -80,7 +85,7 @@ fun HdrPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        MochiEdgeGlow(edge, Modifier.fillMaxSize(), Palettes[palette].second)
+        MochiEdgeGlow(edge, Modifier.fillMaxSize(), DemoHdrPalette.entries[palette].colors)
     }
 }
 
@@ -139,21 +144,23 @@ private fun ControlsSection() {
     }
 }
 
-private val Palettes get() = listOf(
-    tr("智能") to MochiHdrPalette.Intelligence,
-    "Siri" to MochiHdrPalette.Siri,
-    tr("极光") to MochiHdrPalette.Aurora,
-    tr("日落") to MochiHdrPalette.Sunset,
-    tr("海洋") to MochiHdrPalette.Ocean,
-    tr("白") to MochiHdrPalette.White,
-)
+internal enum class DemoHdrPalette(val labelKey: String, val colors: MochiHdrPalette) {
+    Intelligence("智能", MochiHdrPalette.Intelligence),
+    Siri("Siri", MochiHdrPalette.Siri),
+    Aurora("极光", MochiHdrPalette.Aurora),
+    Sunset("日落", MochiHdrPalette.Sunset),
+    Ocean("海洋", MochiHdrPalette.Ocean),
+    White("白", MochiHdrPalette.White),
+}
 
 /** 颜色预设圆点：可点热区 ≥ 44dp、去默认水波纹、带按压形变且缓存渐变画刷 */
 @Composable
 private fun PalettePicker(selected: Int, onSelect: (Int) -> Unit) {
     val cs = MochiTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Palettes.forEachIndexed { i, (name, pal) ->
+        DemoHdrPalette.entries.forEachIndexed { i, option ->
+            val name = tr(option.labelKey)
+            val pal = option.colors
             val sweep = remember(pal) { Brush.sweepGradient(pal.colors + pal.colors.first()) }
             val isSelected = selected == i
             Column(

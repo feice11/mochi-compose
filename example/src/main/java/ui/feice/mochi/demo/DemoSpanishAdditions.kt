@@ -4,6 +4,27 @@
 package ui.feice.mochi.demo
 
 internal val spanishStringsAdditions = mapOf(
+    "直接使用当前源码" to "Usar el código integrado",
+    "合并拉取请求后，可以立即在这个仓库中测试。在本仓库的 app 模块的 build.gradle.kts 中引用这两个项目模块，然后同步 Gradle。仓库内的 example 模块已使用这种方式。" to
+        "Tras integrar la solicitud de cambios, puedes probarla directamente en esta copia del repositorio. Añade estas dependencias al build.gradle.kts de tu módulo de aplicación y sincroniza Gradle. El módulo example del repositorio ya usa esta configuración.",
+    "应用接入指南" to "Guía de integración",
+    "依赖配置" to "Configurar dependencias",
+    "在应用的 Gradle 配置中添加这两个模块。在 gradle.properties 中，将 mochiVersion 设为包含这些改动的已发布版本。从源码构建时，可参考仓库中的 MochiAppStarter.kt。" to
+        "Añade estos módulos a las dependencias de Gradle de tu app. En gradle.properties, asigna a mochiVersion una versión publicada que incluya estos cambios. Para compilar desde el código fuente, consulta MochiAppStarter.kt en el repositorio.",
+    "按下时的玻璃拇指" to "Efecto de cristal al pulsar",
+    "在应用根部设置一次 iOS 主题。在 Android 13 及更高版本中，启用液态玻璃与折射后，按住开关或滑块即可透过拇指看到轨道，松手后恢复实色。" to
+        "Aplica el tema iOS una vez en la raíz de la app. En Android 13 o posterior, con el cristal líquido y la refracción activados, pulsa un interruptor o un deslizador para ver la pista a través del control. Al soltarlo, recupera su color sólido.",
+    "页面间共享操作" to "Compartir una acción entre páginas",
+    "在两个页面的顶栏中，为同一操作使用相同的 navId。MochiNavHost 在推入与返回时连接这两个按钮。MochiBackButton 自动使用当前导航栈。" to
+        "Usa el mismo navId para una acción presente en ambas barras superiores. MochiNavHost conecta los botones al abrir una página o volver. MochiBackButton utiliza la pila de navegación actual.",
+    "可搜索的列表与网格" to "Lista y cuadrícula con búsqueda",
+    "目录数据与筛选逻辑属于你的应用。为每个项目提供稳定的 ID、本地化标题和搜索别名。列表与网格共享查询和结果，点按时把 ID 交给导航。" to
+        "Tu app proporciona el catálogo y la lógica de búsqueda. Asigna a cada elemento un ID estable, un título traducido y términos de búsqueda alternativos. Ambas vistas comparten los resultados y envían el ID seleccionado a la navegación.",
+    "Siri 风格边缘光" to "Resplandor de borde Siri",
+    "把光效放在页面或面板内容的上方，使其与容器同宽同高。visible 控制发光的时间，Siri 调色板提供边缘颜色。" to
+        "Coloca el resplandor sobre el contenido de una página o un panel y ajústalo al tamaño del contenedor. Usa visible para controlar cuándo aparece y la paleta Siri para darle color.",
+    "显示代码" to "Ver código",
+    "隐藏代码" to "Ocultar código",
     "毛玻璃" to "Esmerilado",
     "渐变模糊" to "Desenfoque gradual",
     "实色渐隐" to "Fundido sólido",
@@ -44,4 +65,32 @@ internal val spanishStringsAdditions = mapOf(
     "Expressive" to "Expresivo",
     "Vibrant" to "Vibrante",
     "Neutral" to "Neutro",
+    "更新内容" to "Novedades",
+    "浏览与搜索" to "Explorar y buscar",
+    "轻点搜索旁的视图按钮，选择列表或网格。试着搜索 Siri。" to
+        "Toca el botón junto a Buscar y elige Lista o Cuadrícula. Prueba a buscar Siri.",
+    "可选主题" to "Temas",
+    "试试 Studio 的金色，或选择 Mochi、Nothing 和 iOS。" to "Prueba los tonos dorados de Studio o elige Mochi, Nothing o iOS.",
+    "三种界面语言" to "Tres idiomas",
+    "在英语、西班牙语和简体中文之间切换。" to "Elige entre inglés, español y chino simplificado.",
+    "玻璃滑块" to "Controles de cristal",
+    "在 iOS 外观开启液态玻璃与折射，按住开关或拖动滑条。" to "En iOS, elige Liquid Glass y Refracción. Mantén pulsado el interruptor o arrastra el deslizador.",
+    "灵动的图标" to "Vistas previas animadas",
+    "轻点图标预览，在描边和实心之间切换。" to
+        "Toca un icono en la vista previa para alternar entre contorno y relleno.",
+    "清晰的按钮文字" to "Contraste de los botones",
+    "试试染色玻璃按钮，文字会根据底色调整。" to "Prueba Tintado. El texto se adapta al color de fondo.",
+    "悬浮顶栏控件" to "Controles flotantes",
+    "在外观中开启仅显示悬浮控件。" to "En Apariencia, activa Solo controles flotantes.",
+    "照片融入相册" to "Fusión de fotos",
+    "将照片拖近相册后松手，照片随即缩入相册。" to "Arrastra una foto hasta el álbum y suéltala para fusionarla.",
+    "开发者寄语" to "Nota del desarrollador",
+    "谢谢你试用 Mochi。打开上面的示例就能亲手体验，在自己的 Compose 应用中也能使用同一套控件。" to
+        "Gracias por probar Mochi. Abre cualquiera de los ejemplos y usa esos mismos controles en tu propia app de Compose.",
+    "在应用根部启用 iOS 玻璃主题。开关和滑条会自动继承按压效果。" to
+        "Activa el tema de cristal de iOS en la raíz de la app. Los interruptores y deslizadores heredarán el efecto al pulsarlos.",
+    "目录列表视图" to "Vista de lista del catálogo",
+    "目录网格视图" to "Vista de cuadrícula del catálogo",
+    "使用目录顶部的视图按钮切换列表与网格，也可以在此搜索。" to
+        "Usa el botón de vista del catálogo para alternar entre lista y cuadrícula, o busca una de las dos vistas aquí.",
 )

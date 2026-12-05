@@ -1270,10 +1270,10 @@ HSPLui/feice/mochi/basic/parts/ExpandedPointerInputNode$pointer$1;->**(**)**
 Lui/feice/mochi/basic/parts/ExpandedPointerInputNode$pointer$1;
 HSPLui/feice/mochi/basic/parts/MochiGlyphs;->**(**)**
 Lui/feice/mochi/basic/parts/MochiGlyphs;
-HSPLui/feice/mochi/basic/parts/MochiPressedThumbLensKt;->**(**)**
-Lui/feice/mochi/basic/parts/MochiPressedThumbLensKt;
 HSPLui/feice/mochi/basic/parts/MochiThumbKt;->**(**)**
 Lui/feice/mochi/basic/parts/MochiThumbKt;
+HSPLui/feice/mochi/basic/parts/MochiThumbLayersKt;->**(**)**
+Lui/feice/mochi/basic/parts/MochiThumbLayersKt;
 HSPLui/feice/mochi/basic/parts/MochiTouchTargetKt;->**(**)**
 Lui/feice/mochi/basic/parts/MochiTouchTargetKt;
 HSPLui/feice/mochi/basic/parts/SpecularBrushEntry;->**(**)**
@@ -1798,6 +1798,10 @@ HSPLui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$1$1;->**(**)**
 Lui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$1$1;
 HSPLui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$3$1;->**(**)**
 Lui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$3$1;
+HSPLui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$3$1$invokeSuspend$$inlined$withInfiniteAnimationFrameMillis$1;->**(**)**
+Lui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$3$1$invokeSuspend$$inlined$withInfiniteAnimationFrameMillis$1;
+HSPLui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$3$1$invokeSuspend$$inlined$withInfiniteAnimationFrameMillis$2;->**(**)**
+Lui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$3$1$invokeSuspend$$inlined$withInfiniteAnimationFrameMillis$2;
 HSPLui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$4$1;->**(**)**
 Lui/feice/mochi/effect/hdr/MochiEdgeGlowKt$MochiEdgeGlow$4$1;
 HSPLui/feice/mochi/effect/hdr/MochiHdrPalette;->**(**)**
