@@ -4,6 +4,7 @@
 package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
@@ -18,6 +19,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
@@ -33,15 +35,9 @@ import ui.feice.mochi.theme.LocalTextStyle
 internal fun FormattingButtonGroup(onClick: () -> Unit, style: MochiButtonStyle) {
     val labels = listOf(tr("粗体"), tr("斜体"), tr("下划线"))
     val textStyle = LocalTextStyle.current
-    val measurer = rememberTextMeasurer()
     val spacing = 8.dp
-    val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val labelsWidth = labels.sumOf { measurer.measure(it, textStyle, softWrap = false).size.width }
-        val paddingPerSide = with(density) {
-            val gaps = spacing.roundToPx() * (labels.size - 1)
-            ((constraints.maxWidth - gaps - labelsWidth) / (2 * labels.size)).toDp()
-        }
+        val paddingPerSide = groupLabelPadding(labels, spacing)
         val compact = paddingPerSide < 6.dp
         val padding = PaddingValues(
             horizontal = if (compact) 0.dp else minOf(24.dp, paddingPerSide),
@@ -75,5 +71,17 @@ internal fun FormattingButtonGroup(onClick: () -> Unit, style: MochiButtonStyle)
                 }
             }
         }
+    }
+}
+
+/** Available horizontal padding per side for individually sized buttons in a single group. */
+@Composable
+internal fun BoxWithConstraintsScope.groupLabelPadding(labels: List<String>, spacing: Dp): Dp {
+    val style = LocalTextStyle.current
+    val measurer = rememberTextMeasurer()
+    val labelsWidth = labels.sumOf { measurer.measure(it, style, softWrap = false).size.width }
+    return with(LocalDensity.current) {
+        val gaps = spacing.roundToPx() * (labels.size - 1)
+        ((constraints.maxWidth - gaps - labelsWidth) / (2 * labels.size)).toDp()
     }
 }

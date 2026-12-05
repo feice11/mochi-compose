@@ -90,10 +90,16 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 FormattingButtonGroup(onClick = tap, style = MochiButtonStyle.Glass)
                 // 样式不同的按钮不融合
-                Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
+                    val cancel = tr("取消")
+                    val done = tr("完成")
+                    val inset = groupLabelPadding(listOf(cancel, done), spacing.dp).coerceIn(0.dp, 24.dp)
+                    val padding = PaddingValues(horizontal = inset, vertical = 12.dp)
                     MochiButtonGroup(spacing = spacing.dp, behavior = groupBehavior) {
-                        MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) { Text(tr("取消")) }
-                        MochiButton(tap, style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text(tr("完成")) }
+                        MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior, contentPadding = padding) { Text(cancel) }
+                        MochiButton(tap, style = MochiButtonStyle.ProminentGlass, behavior = behavior, contentPadding = padding) {
+                            Text(done)
+                        }
                     }
                 }
             }
