@@ -2353,6 +2353,7 @@ public final class ui/feice/mochi/navigation/MochiTitleBarDefaults {
 
 public final class ui/feice/mochi/navigation/MochiTitleBarKt {
 	public static final fun MochiTitleBar-VEEEJew (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;JFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/effect/glass/MochiBackdrop;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalMochiFloatingTopBarControls ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/navigation/ScreenCornersKt {

@@ -49,7 +49,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import ui.feice.mochi.effect.glass.GlassDrawSuppression
 import ui.feice.mochi.effect.glass.GlassMotion
 import ui.feice.mochi.effect.glass.GlassScroll
 import ui.feice.mochi.effect.glass.LocalGlassMotion
@@ -422,7 +421,6 @@ private class LiquidGlassNode(
     }
 
     override fun ContentDrawScope.draw() {
-        if (GlassDrawSuppression.depth > 0) return
         drawContent()
         if (size.width < 1f || size.height < 1f) {
             hasLastFrozenTheme = false

@@ -1,6 +1,8 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist")
+
 package ui.feice.mochi.navigation
 
 import android.os.Build
@@ -16,14 +18,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +50,9 @@ import ui.feice.mochi.effect.glass.rememberUnderTintBackdrop
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiTopBarStyle
+
+/** Displays only the navigation and action controls in compact title bars when enabled. */
+public val LocalMochiFloatingTopBarControls: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /** Shared defaults for compact titles and the collapsed state of large-title pages. */
 public object MochiTitleBarDefaults {
@@ -98,11 +107,14 @@ public fun MochiTitleBar(
     // 栏里的玻璃（按钮、搜索框）取样「栏下面实际看到的样子」：底层背景来源 + 顶栏均匀半透明底色。
     // 纯色顶栏完全覆盖（SolidFade 且 backgroundProgress == 1）或无外部背景来源时直接走纯色背景源，
     // 保证毛玻璃与液态玻璃顶栏按钮都不会跳过纯色顶栏，同时命中单 pass 零金字塔快路径
+    val floating = LocalMochiFloatingTopBarControls.current
     val hasControls = navigationIcon != null || actions != null
     val controlGlass = hasControls && glassOn(GlassRole.Control)
     val currentGlassSources = LocalGlassSources.current
     val under = if (controlGlass) LocalMochiBackdrop.current?.source ?: currentGlassSources.bar else null
-    val barSource = if (controlGlass) {
+    val barSource = if (controlGlass && floating) {
+        under ?: rememberSolidBackdrop { background }.source
+    } else if (controlGlass) {
         val edge = MochiTheme.materials.scrollEdge
         val dark = MochiTheme.colorScheme.isDark
         val tintScale = remember(edge, dark) {
@@ -156,7 +168,11 @@ public fun MochiTitleBar(
     } else {
         null
     }
-    val edgeFade = Modifier.mochiScrollEdgeFade(background, alpha = backgroundProgress)
+    val edgeFade = if (floating) {
+        Modifier.mochiNavOccluder().semantics { paneTitle = title }
+    } else {
+        Modifier.mochiScrollEdgeFade(background, alpha = backgroundProgress)
+    }
     val providedGlassSources = remember(currentGlassSources, barSource) {
         if (barSource != null) currentGlassSources.copy(bar = barSource) else currentGlassSources
     }
@@ -198,36 +214,42 @@ private fun TitleBarRow(
         if (navigationIcon != null) {
             Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) { navigationIcon() }
         }
-        Column(
-            Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 64.dp)
-                .mochiBlurReveal(titleProgress, rise = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // 标题换了（切换对话、改名）原地模糊替换，不瞬切
-            // 页面登记了标题共享 key 时，从来源卡片打开的转场里卡片上的名字飞成这个标题
-            val sharedKey = LocalMochiNavTitleSharedKey.current
-            MochiBlurText(
-                title,
-                modifier = if (sharedKey != null) Modifier.mochiNavSharedElement(sharedKey, contentScale = ContentScale.Fit) else Modifier,
-                style = MochiTheme.textStyles.navTitle,
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                contentAlignment = Alignment.Center,
-            )
-            if (subtitle != null) {
-                val footnote = MochiTheme.textStyles.footnote
-                val subtitleStyle = remember(footnote) { footnote.copy(fontSize = 12.sp, lineHeight = 14.sp) }
+        if (!LocalMochiFloatingTopBarControls.current) {
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 64.dp)
+                    .mochiBlurReveal(titleProgress, rise = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // 标题换了（切换对话、改名）原地模糊替换，不瞬切
+                // 页面登记了标题共享 key 时，从来源卡片打开的转场里卡片上的名字飞成这个标题
+                val sharedKey = LocalMochiNavTitleSharedKey.current
                 MochiBlurText(
-                    subtitle,
-                    style = subtitleStyle,
-                    color = subColor,
+                    title,
+                    modifier = if (sharedKey != null) {
+                        Modifier.mochiNavSharedElement(sharedKey, contentScale = ContentScale.Fit)
+                    } else {
+                        Modifier
+                    },
+                    style = MochiTheme.textStyles.navTitle,
+                    color = textColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     contentAlignment = Alignment.Center,
                 )
+                if (subtitle != null) {
+                    val footnote = MochiTheme.textStyles.footnote
+                    val subtitleStyle = remember(footnote) { footnote.copy(fontSize = 12.sp, lineHeight = 14.sp) }
+                    MochiBlurText(
+                        subtitle,
+                        style = subtitleStyle,
+                        color = subColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        contentAlignment = Alignment.Center,
+                    )
+                }
             }
         }
         if (actions != null) {

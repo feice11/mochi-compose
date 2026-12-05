@@ -109,7 +109,6 @@ public class MochiTabBarSearch(
 ) {
     internal val customPlaceholder: String? = placeholder
 
-    /** The supplied placeholder, or the device's search label outside a composable. */
     public val placeholder: String get() = customPlaceholder ?: Resources.getSystem().getString(android.R.string.search_go)
 }
 

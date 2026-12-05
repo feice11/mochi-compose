@@ -1506,8 +1506,6 @@ HSPLui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassGroupKt;->**(**)*
 Lui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassGroupKt;
 HSPLui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt;->**(**)**
 Lui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt;
-HSPLui/feice/mochi/effect/glass/GlassDrawSuppression;->**(**)**
-Lui/feice/mochi/effect/glass/GlassDrawSuppression;
 HSPLui/feice/mochi/effect/glass/GlassFill;->**(**)**
 Lui/feice/mochi/effect/glass/GlassFill;
 HSPLui/feice/mochi/effect/glass/GlassItemElement;->**(**)**
