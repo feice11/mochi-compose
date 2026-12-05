@@ -5,6 +5,7 @@ package ui.feice.mochi.demo
 
 import android.content.Context
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -80,7 +81,11 @@ class DemoLocalizationRegression {
 
     private fun switchLanguage(theme: String, choice: String, components: String, expected: DemoLocale) {
         ui.onNodeWithContentDescription(theme).performClick()
-        ui.onNode(hasText(choice) and hasClickAction()).performClick()
+        val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        for (option in listOf("English", "Español", "简体中文", "Mochi", "Nothing", "iOS", "Studio")) {
+            ui.onNode(hasText(option) and tab).assertIsDisplayed()
+        }
+        ui.onNode(hasText(choice) and tab).performClick()
         ui.waitUntil(8_000) { ui.onAllNodes(hasContentDescription(components)).fetchSemanticsNodes().isNotEmpty() }
         ui.activityRule.scenario.recreate()
         ui.onNodeWithContentDescription(components).assertIsDisplayed()
@@ -171,7 +176,6 @@ class DemoLocalizationRegression {
         assertFalse(label, layout.isLineEllipsized(0))
         assertFalse(label, layout.didOverflowHeight)
 
-        // The semantics paragraph can fill its constraints even when the text node is narrower.
         val textArea = Rect(0f, 0f, layout.size.width.toFloat(), layout.size.height.toFloat())
         val line = Rect(layout.getLineLeft(0), layout.getLineTop(0), layout.getLineRight(0), layout.getLineBottom(0))
         assertTrue("$label line $line exceeds $textArea", fits(line, textArea))

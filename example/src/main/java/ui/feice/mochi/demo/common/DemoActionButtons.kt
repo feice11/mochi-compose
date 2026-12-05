@@ -22,7 +22,6 @@ import ui.feice.mochi.theme.LocalTextStyle
 
 internal class DemoAction(val label: String, val style: MochiButtonStyle, val fuseGroup: String? = null, val onClick: () -> Unit)
 
-/** Keep action labels intact at the current font scale. At larger sizes, move whole buttons to another row. */
 @Composable
 internal fun DemoActionButtons(vararg actions: DemoAction, fillButtons: Boolean = true) {
     val density = LocalDensity.current
@@ -30,7 +29,6 @@ internal fun DemoActionButtons(vararg actions: DemoAction, fillButtons: Boolean 
     val textStyle = LocalTextStyle.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 8.dp
-        // Leave room for the rounding of weighted widths and the two padding edges.
         val widest = with(density) { (actions.maxOf { measurer.measure(it.label, textStyle, softWrap = false).size.width } + 2).toDp() }
         val columns = ((maxWidth + gap) / (widest + 12.dp + gap)).toInt().coerceIn(1, actions.size)
         val cell = (maxWidth - gap * (columns - 1)) / columns

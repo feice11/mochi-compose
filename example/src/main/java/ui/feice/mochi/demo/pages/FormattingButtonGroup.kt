@@ -74,7 +74,6 @@ internal fun FormattingButtonGroup(onClick: () -> Unit, style: MochiButtonStyle)
     }
 }
 
-/** Available horizontal padding per side for individually sized buttons in a single group. */
 @Composable
 internal fun BoxWithConstraintsScope.groupLabelPadding(labels: List<String>, spacing: Dp): Dp {
     val style = LocalTextStyle.current

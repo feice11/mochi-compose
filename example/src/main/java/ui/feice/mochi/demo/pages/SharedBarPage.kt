@@ -139,7 +139,7 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
         BarLayout.More -> MochiBarIconButton(
             onClick = {},
             modifier = Modifier.semantics { contentDescription = tr("更多操作", "More actions", "Más acciones") },
-            navId = "trailing",
+            navId = "more",
             contentKey = "more",
         ) { MoreDots(tint) }
 

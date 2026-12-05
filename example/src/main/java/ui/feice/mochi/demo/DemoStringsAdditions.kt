@@ -25,6 +25,7 @@ internal val demoStringsAdditions = mapOf(
     "前进" to "Forward",
     "更多" to "More",
     "折射" to "Refraction",
+    "仅显示悬浮控件" to "Floating controls only",
     "Nothing 配色" to "Nothing colors",
     "玻璃光学" to "Glass optics",
     "iOS 26 菜单（估计）" to "iOS 26 menu (approx.)",

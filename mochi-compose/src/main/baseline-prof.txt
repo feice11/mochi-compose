@@ -2366,6 +2366,8 @@ HSPLui/feice/mochi/navigation/MochiTitleBarDefaults;->**(**)**
 Lui/feice/mochi/navigation/MochiTitleBarDefaults;
 HSPLui/feice/mochi/navigation/MochiTitleBarKt;->**(**)**
 Lui/feice/mochi/navigation/MochiTitleBarKt;
+HSPLui/feice/mochi/navigation/MochiTitleBarKt$MochiTitleBar$barSource$1$1;->**(**)**
+Lui/feice/mochi/navigation/MochiTitleBarKt$MochiTitleBar$barSource$1$1;
 HSPLui/feice/mochi/navigation/MochiTitleBarKt$MochiTitleBar$barSource$solidSource$1$1;->**(**)**
 Lui/feice/mochi/navigation/MochiTitleBarKt$MochiTitleBar$barSource$solidSource$1$1;
 HSPLui/feice/mochi/navigation/MochiTitleBarKt$MochiTitleBar$barSource$underTintSource$tintProvider$1$1;->**(**)**

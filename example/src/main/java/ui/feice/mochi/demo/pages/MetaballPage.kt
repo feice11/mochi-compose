@@ -85,7 +85,7 @@ fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 private class Shot(val name: String, val icon: DemoIcon)
 
-private val Shots get() = listOf(
+private val Shots = listOf(
     Shot("IMG_2048", DemoIcons.SUN),
     Shot("IMG_2049", DemoIcons.STAR),
     Shot("IMG_2050", DemoIcons.MOON),
@@ -183,8 +183,8 @@ private fun AlbumStage() {
                         }
                         val finalDrag = dragTarget.value
                         val near = proximityFuse(a, b0.translate(finalDrag), fuseRangePx)
+                        scope.launch { glow.release() }
                         scope.launch {
-                            glow.release()
                             dragAnim.snapTo(finalDrag)
                             dragging.value = false
                             if (near > 0.5f) {

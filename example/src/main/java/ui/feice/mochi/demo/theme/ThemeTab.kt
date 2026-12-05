@@ -7,11 +7,14 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -21,14 +24,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.DemoStyle
@@ -37,10 +42,9 @@ import ui.feice.mochi.demo.NothingMode
 import ui.feice.mochi.demo.TopBarStyleRow
 import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.catalog.CatalogSearchButton
-import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.common.DemoSettingsScope
 import ui.feice.mochi.demo.common.DemoSettingsSection
-import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.isDark
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
@@ -68,7 +72,13 @@ import ui.feice.mochi.theme.PaletteStyle
 import ui.feice.mochi.theme.ThemeController
 import ui.feice.mochi.theme.isDark
 
-private val StyleOptions = listOf("Mochi" to DemoStyle.Mochi, "iOS" to DemoStyle.Ios)
+private val StyleOptions = listOf(
+    "Mochi" to DemoStyle.Mochi,
+    "Nothing" to DemoStyle.Nothing,
+    "iOS" to DemoStyle.Ios,
+    "Studio" to DemoStyle.Studio,
+)
+private val LanguageOptions = DemoLocale.entries.map { it.nativeName to it }
 private val GlassOpticsOptions get() = listOf(tr("折射") to false, tr("毛玻璃") to true)
 private val NothingModeOptions get() = listOf(tr("跟随系统") to NothingMode.System, tr("浅") to NothingMode.Light, tr("深") to NothingMode.Dark)
 private val ColorModeOptions get() = listOf(
@@ -100,13 +110,41 @@ internal enum class ThemeSection(val originalTitle: String) {
     val title: String get() = tr(originalTitle)
 
     companion object {
-        fun visible(hasAppearance: Boolean, style: DemoStyle?, nothingPalette: Boolean) = entries.filter {
+        fun visible(hasAppearance: Boolean, style: DemoStyle?) = entries.filter {
             when (it) {
                 Appearance, Materials, Onboarding -> hasAppearance
-                Seed -> !hasAppearance || (style == DemoStyle.Mochi && !nothingPalette)
+                Seed -> !hasAppearance || style == DemoStyle.Mochi
                 else -> true
             }
         }.toImmutableList()
+    }
+}
+
+@Composable
+private fun DemoSettingsScope.ThemeStyleSelector(selected: DemoStyle, onChange: (DemoStyle) -> Unit) {
+    val label = tr("主题")
+    val measurer = rememberTextMeasurer()
+    val textStyle = MochiTheme.textStyles.footnote.copy(fontWeight = FontWeight.SemiBold)
+    val widest = remember(measurer, textStyle) {
+        StyleOptions.maxOf { (name, _) -> measurer.measure(name, textStyle, maxLines = 1).size.width }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val inset = with(LocalDensity.current) { 12.dp.roundToPx() }
+        if (widest * StyleOptions.size <= constraints.maxWidth - inset) {
+            Toggles(label, StyleOptions, selected, stackWhenNarrow = true, onChange = onChange)
+        } else {
+            Column(
+                Modifier.padding(horizontal = MochiListDefaults.RowPadding, vertical = MochiListDefaults.RowVerticalPadding),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(label, style = MochiTheme.textStyles.body, color = MochiTheme.colorScheme.onSurface)
+                MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
+                    for ((name, style) in StyleOptions) {
+                        MochiChip(name, selected == style, { onChange(style) })
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -120,9 +158,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
     val nav = MochiNavigator.current
     val hasAppearance = appearance != null
     val currentStyle = appearance?.style
-    val nothingPalette = appearance?.nothingPalette == true
-    val sections =
-        remember(hasAppearance, currentStyle, nothingPalette) { ThemeSection.visible(hasAppearance, currentStyle, nothingPalette) }
+    val sections = remember(hasAppearance, currentStyle) { ThemeSection.visible(hasAppearance, currentStyle) }
     val list =
         scroll ?: rememberLazyListState(initialFirstVisibleItemIndex = initialSection?.let { sections.indexOf(it).coerceAtLeast(0) } ?: 0)
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -147,16 +183,13 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                     when (section) {
                         ThemeSection.Appearance -> appearance?.let { settings ->
                             DemoSettingsSection(section.title) {
-                                Toggles(tr("主题"), StyleOptions, settings.style) {
+                                ThemeStyleSelector(settings.style) {
                                     reveal.crossfadeOrChange { settings.style = it }
                                 }
-                                if (settings.style == DemoStyle.Mochi) {
-                                    MochiListRow(tr("Nothing 配色"), trailing = {
-                                        MochiSwitch(settings.nothingPalette, { on ->
-                                            reveal.crossfadeOrChange { settings.nothingPalette = on }
-                                        })
-                                    })
-                                }
+                                MochiListRow(
+                                    tr("仅显示悬浮控件"),
+                                    trailing = { MochiSwitch(settings.floatingControlsOnly, { on -> settings.floatingControlsOnly = on }) },
+                                )
                                 MochiListRow(
                                     tr("预测性返回"),
                                     subtitle = tr("返回手势跟手预览上一页"),
@@ -182,9 +215,18 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
                                 }
                                 MochiListRow(tr("玻璃样式"), chevron = true, onClick = { nav?.push(GlassPresetRoute) })
-                                CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
-                                    TopBarStyleRow(settings.topBarStyle) { style ->
-                                        reveal.crossfadeOrChange { settings.topBarStyle = style }
+                                MochiListRow(
+                                    tr("模糊效果"),
+                                    subtitle = tr("顶栏下面的内容模糊"),
+                                    trailing = {
+                                        MochiSwitch(settings.blurEffects, { on -> reveal.crossfadeOrChange { settings.blurEffects = on } })
+                                    },
+                                )
+                                if (settings.blurEffects) {
+                                    CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
+                                        TopBarStyleRow(settings.topBarStyle) { style ->
+                                            reveal.crossfadeOrChange { settings.topBarStyle = style }
+                                        }
                                     }
                                 }
                             }
@@ -246,22 +288,11 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                         }
 
                         ThemeSection.Language -> DemoSettingsSection(section.title) {
-                            DemoLocale.entries.forEach { language ->
-                                val active = language == DemoLanguage.locale
-                                MochiListRow(
-                                    language.nativeName,
-                                    Modifier.semantics {
-                                        selected = active
-                                        role = Role.RadioButton
-                                    },
-                                    onClick = {
-                                        if (!active) {
-                                            DemoLanguage.select(language)
-                                            activity?.recreate()
-                                        }
-                                    },
-                                    trailing = { if (active) Glyph(DemoIcons.CHECK, MochiTheme.colorScheme.primary) },
-                                )
+                            Toggles(tr("选择界面语言"), LanguageOptions, DemoLanguage.locale, stackWhenNarrow = true) { language ->
+                                if (language != DemoLanguage.locale) {
+                                    DemoLanguage.select(language)
+                                    activity?.recreate()
+                                }
                             }
                         }
 

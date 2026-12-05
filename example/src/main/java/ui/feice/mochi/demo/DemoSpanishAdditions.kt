@@ -26,6 +26,7 @@ internal val spanishStringsAdditions = mapOf(
     "前进" to "Adelante",
     "更多" to "Más",
     "折射" to "Refracción",
+    "仅显示悬浮控件" to "Solo controles flotantes",
     "Nothing 配色" to "Colores Nothing",
     "玻璃光学" to "Óptica del vidrio",
     "iOS 26 菜单（估计）" to "Menú iOS 26 (aprox.)",

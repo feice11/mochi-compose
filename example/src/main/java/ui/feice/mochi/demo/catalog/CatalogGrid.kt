@@ -111,7 +111,7 @@ internal fun CatalogGrid(
     val contentPadding = PaddingValues(
         start = 16.dp,
         end = 16.dp,
-        top = top + 12.dp,
+        top = top + MochiTitleBarDefaults.Height + 12.dp,
         bottom = MochiTabScaffoldDefaults.contentBottomPadding(),
     )
     val nav = MochiNavigator.current
@@ -172,7 +172,7 @@ internal fun CatalogGrid(
 
 @Composable
 private fun CatalogHeader(title: String, subtitle: String, reveal: () -> Float) {
-    Column(Modifier.padding(top = 24.dp, bottom = 8.dp).mochiBlurReveal(reveal)) {
+    Column(Modifier.padding(bottom = 8.dp).mochiBlurReveal(reveal)) {
         Text(title, style = MochiTheme.textStyles.largeTitle, modifier = Modifier.mochiOpticalLeading(MochiTheme.textStyles.largeTitle))
         Text(subtitle, style = MochiTheme.textStyles.bodyLarge, color = MochiTheme.colorScheme.onSurfaceVariant)
     }
@@ -191,10 +191,13 @@ private fun CatalogControls(listMode: Boolean, onListModeChange: (Boolean) -> Un
             MochiItem(list, icon = { Glyph(DemoIcons.LIST, it) }),
         )
     }
-    MochiBarGroup {
+    val viewIcon = if (listMode) DemoIcons.LIST else DemoIcons.GRID
+    MochiBarGroup(navId = "catalog-controls") {
         MochiBarGroupItem(
             onClick = { nav?.push(CatalogSearchRoute) },
             modifier = Modifier.semantics { contentDescription = catalogSearchTitle() },
+            navId = CatalogSearchRoute,
+            contentKey = DemoIcons.SEARCH,
         ) { Glyph(DemoIcons.SEARCH, tint) }
         MochiBarGroupDropdownItem(
             expanded = expanded,
@@ -203,7 +206,9 @@ private fun CatalogControls(listMode: Boolean, onListModeChange: (Boolean) -> Un
             onItemClick = { onListModeChange(it == 1) },
             selectedIndex = if (listMode) 1 else 0,
             modifier = Modifier.semantics { contentDescription = tr("目录视图", "Catalog view", "Vista del catálogo") },
-        ) { Glyph(if (listMode) DemoIcons.LIST else DemoIcons.GRID, tint) }
+            navId = "catalog-view",
+            contentKey = viewIcon,
+        ) { Glyph(viewIcon, tint) }
     }
 }
 

@@ -58,6 +58,8 @@ internal fun CatalogSearchButton() {
     MochiBarIconButton(
         onClick = { nav?.push(CatalogSearchRoute) },
         modifier = Modifier.semantics { contentDescription = catalogSearchTitle() },
+        navId = CatalogSearchRoute,
+        contentKey = DemoIcons.SEARCH,
     ) { Glyph(DemoIcons.SEARCH, MochiTheme.colorScheme.onSurface) }
 }
 
@@ -158,8 +160,7 @@ internal fun CatalogSearchPage() {
     val list = rememberLazyListState()
     val appearance = LocalDemoAppearance.current
     val style = appearance?.style
-    val nothingPalette = appearance?.nothingPalette == true
-    val sections = remember(appearance, style, nothingPalette) { ThemeSection.visible(appearance != null, style, nothingPalette) }
+    val sections = remember(appearance, style) { ThemeSection.visible(appearance != null, style) }
     val destinations = remember(DemoLanguage.locale, sections) { buildDestinations(sections) }
     var query by rememberSaveable { mutableStateOf("") }
     val normalized = remember(query) { normalize(query) }
@@ -314,7 +315,7 @@ private val sectionKeys = mapOf(
     "vibrancy" to listOf("对照"),
     "hdr" to listOf("屏幕边缘流光", "状态", "HDR 高光", "亮度余量", "按压高光", "开关和滑块", "开关", "强度"),
     "Language" to listOf("选择界面语言"),
-    "Appearance" to listOf("衬线体标题", "预测性返回", "Nothing 配色"),
+    "Appearance" to listOf("Mochi", "Nothing", "iOS", "Studio", "衬线体标题", "预测性返回", "仅显示悬浮控件"),
     "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "模糊效果", "顶栏"),
     "Colors" to listOf("模式", "取色算法", "跟随系统", "系统取色"),
     "Seed" to listOf("主题色", "颜色选择"),
@@ -372,7 +373,8 @@ private val synonyms = mapOf(
     "vibrancy" to "vibrancy vibrant text contrast blend texto vibrancia contraste mezcla 混合字 对比度",
     "hdr" to "high dynamic range brightness headroom display highlights brillo luminancia reflejos pantalla 高动态 亮度 高光",
     "Language" to "language settings English Spanish Chinese español inglés chino idioma lenguajes idiomas 中文 英语 西班牙语 语言",
-    "Appearance" to "theme settings system iOS Nothing font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",
+    "Appearance" to
+        "theme settings system iOS Nothing Studio cinema cine 影院 电影 font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",
     "Materials" to
         "theme glass blur refraction frosted liquid tint translucency vidrio cristal desenfoque refracción esmerilado tinte 玻璃 模糊 折射 染色",
     "Colors" to "theme colors dark light mode and dynamic wallpaper esquema modo oscuro claro dinámico fondo 主题 配色 深色 浅色",

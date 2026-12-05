@@ -7,7 +7,6 @@ import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.rules.ExternalResource
 
-/** Start the real demo in a known language with first-run overlays dismissed. Restore the prior settings after the activity closes. */
 internal class DemoLocaleRule(private val initialLocale: DemoLocale, private val listView: Boolean? = null) : ExternalResource() {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val appearance = instrumentation.targetContext.getSharedPreferences("appearance", Context.MODE_PRIVATE)
