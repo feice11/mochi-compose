@@ -83,7 +83,7 @@ internal val spanishStringsNavigation = mapOf(
     "试试长按" to "Prueba a mantener pulsado",
     "长按照片可以预览，再往上拖出菜单。" to "Mantén pulsada una foto para verla y arrastra hacia arriba para abrir el menú.",
     "点星星把它加到收藏，下次在首页就能找到。" to "Toca la estrella para guardar en favoritos. La próxima vez lo encontrarás en Inicio.",
-    "重新显示提示" to "Volver a mostrar sugerencias",
+    "重新显示提示" to "Ver sugerencias",
     "新建文稿" to "Nuevo documento",
     "从文件导入" to "Importar desde archivos",
     "推入" to "Abrir página",

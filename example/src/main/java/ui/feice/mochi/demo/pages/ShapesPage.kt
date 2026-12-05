@@ -47,8 +47,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSprings
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
@@ -67,6 +65,8 @@ import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
+import ui.feice.mochi.demo.common.DemoAction
+import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
@@ -384,11 +384,11 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
             )
         }
         MochiSegmentedControl(renderMode, { renderMode = it }, StageRenderModes, Modifier.fillMaxWidth())
-        MochiButtonGroup(Modifier.fillMaxWidth()) {
-            MochiButton({ onStep(-1) }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("上一个", "Prev", "Ant.")) }
-            MochiButton(onRandom, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("随机变形", "Random", "Al azar")) }
-            MochiButton({ onStep(1) }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("下一个", "Next", "Sig.")) }
-        }
+        DemoActionButtons(
+            DemoAction(tr("上一个", "Prev", "Ant."), MochiButtonStyle.Tonal) { onStep(-1) },
+            DemoAction(tr("随机变形", "Random", "Al azar"), MochiButtonStyle.Tonal, onClick = onRandom),
+            DemoAction(tr("下一个", "Next", "Sig."), MochiButtonStyle.Tonal) { onStep(1) },
+        )
     }
     DemoSettingsSection(title = null) {
         Toggles(tr("弹性节奏", "Spring feel", "Rebote"), SpringPresetOptions, springIndex) { springIndex = it }

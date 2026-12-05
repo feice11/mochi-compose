@@ -64,6 +64,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -209,7 +211,10 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
                 TopIcon(visible = step > 0) { MochiBackButton(onClick = { if (step > 0) step-- }) }
             }
             TopIcon(visible = step < PageCount - 1) {
-                MochiBarIconButton(onClick = finish) { Glyph(DemoIcons.CLOSE, LocalContentColor.current, size = 20) }
+                MochiBarIconButton(
+                    onClick = finish,
+                    modifier = Modifier.semantics { contentDescription = tr("关闭引导", "Close introduction", "Cerrar introducción") },
+                ) { Glyph(DemoIcons.CLOSE, LocalContentColor.current, size = 20) }
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

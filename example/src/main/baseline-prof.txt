@@ -214,6 +214,10 @@ HSPLui/feice/mochi/demo/common/ComposableSingletons$DemoWidgetsKt;->**(**)**
 Lui/feice/mochi/demo/common/ComposableSingletons$DemoWidgetsKt;
 HSPLui/feice/mochi/demo/common/ComposableSingletons$DemoWidgetsKt$lambda$136374731$1$1$1;->**(**)**
 Lui/feice/mochi/demo/common/ComposableSingletons$DemoWidgetsKt$lambda$136374731$1$1$1;
+HSPLui/feice/mochi/demo/common/DemoAction;->**(**)**
+Lui/feice/mochi/demo/common/DemoAction;
+HSPLui/feice/mochi/demo/common/DemoActionButtonsKt;->**(**)**
+Lui/feice/mochi/demo/common/DemoActionButtonsKt;
 HSPLui/feice/mochi/demo/common/DemoComposerKt;->**(**)**
 Lui/feice/mochi/demo/common/DemoComposerKt;
 HSPLui/feice/mochi/demo/common/DemoIcon;->**(**)**
@@ -316,8 +320,6 @@ HSPLui/feice/mochi/demo/pages/ColorPickerPageKt$ColorPickerPage$1$1$1$1$1$1$1;->
 Lui/feice/mochi/demo/pages/ColorPickerPageKt$ColorPickerPage$1$1$1$1$1$1$1;
 HSPLui/feice/mochi/demo/pages/ColorPickerPageKt$ColorPickerPage$1$1$1$1$2$1$1;->**(**)**
 Lui/feice/mochi/demo/pages/ColorPickerPageKt$ColorPickerPage$1$1$1$1$2$1$1;
-HSPLui/feice/mochi/demo/pages/ComposableSingletons$AvatarPageKt;->**(**)**
-Lui/feice/mochi/demo/pages/ComposableSingletons$AvatarPageKt;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$BadgePageKt;->**(**)**
 Lui/feice/mochi/demo/pages/ComposableSingletons$BadgePageKt;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$ButtonPageKt;->**(**)**
@@ -418,8 +420,6 @@ HSPLui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-99654
 Lui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-9965453$1;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$247413088$1$1$1;->**(**)**
 Lui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$247413088$1$1$1;
-HSPLui/feice/mochi/demo/pages/ComposableSingletons$SheetPageKt;->**(**)**
-Lui/feice/mochi/demo/pages/ComposableSingletons$SheetPageKt;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$SidebarPageKt;->**(**)**
 Lui/feice/mochi/demo/pages/ComposableSingletons$SidebarPageKt;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$SliderPageKt;->**(**)**
@@ -472,6 +472,8 @@ HSPLui/feice/mochi/demo/pages/ElasticPageKt$LockScreen$1$1;->**(**)**
 Lui/feice/mochi/demo/pages/ElasticPageKt$LockScreen$1$1;
 HSPLui/feice/mochi/demo/pages/ElasticPageKt$LockScreen$1$1$1;->**(**)**
 Lui/feice/mochi/demo/pages/ElasticPageKt$LockScreen$1$1$1;
+HSPLui/feice/mochi/demo/pages/FormattingButtonGroupKt;->**(**)**
+Lui/feice/mochi/demo/pages/FormattingButtonGroupKt;
 HSPLui/feice/mochi/demo/pages/GaugePageKt;->**(**)**
 Lui/feice/mochi/demo/pages/GaugePageKt;
 HSPLui/feice/mochi/demo/pages/GlowPageKt;->**(**)**

@@ -12,7 +12,7 @@ internal val spanishStringsLists = mapOf(
     "已复制代码" to "Código copiado",
     "描绘" to "Dibujar",
     "弹一下" to "Rebotar",
-    "换一个" to "Siguiente icono",
+    "换一个" to "Otro",
     "粗细" to "Grosor",
     "列表行里自动取标题的字重" to "Los iconos de cada fila usan el mismo grosor que el título.",
     "中文关键词：" to "Palabras clave en chino: ",

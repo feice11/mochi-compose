@@ -18,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
@@ -25,6 +27,7 @@ import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.MochiTextFieldDefaults
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
@@ -36,7 +39,10 @@ internal fun DemoComposerRow(placeholder: String, onSend: (String) -> Unit, modi
     var msg by rememberSaveable { mutableStateOf("") }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // 默认尺寸等于输入框高度，两者同一条中线
-        MochiIconButton(onClick = {}) { Glyph(DemoIcons.PLUS, cs.onSurface, size = 22) }
+        MochiIconButton(
+            onClick = {},
+            modifier = Modifier.semantics { contentDescription = tr("添加附件", "Add attachment", "Añadir un archivo adjunto") },
+        ) { Glyph(DemoIcons.PLUS, cs.onSurface, size = 22) }
         MochiTextField(
             msg,
             { msg = it },
@@ -53,6 +59,7 @@ internal fun DemoComposerRow(placeholder: String, onSend: (String) -> Unit, modi
                                 onSend(msg.trim())
                                 msg = ""
                             },
+                            modifier = Modifier.semantics { contentDescription = tr("发送消息", "Send message", "Enviar mensaje") },
                             size = MochiTextFieldDefaults.TrailingButtonSize,
                             style = MochiButtonStyle.Filled,
                             colors = MochiButtonDefaults.colors(MochiButtonStyle.Filled),

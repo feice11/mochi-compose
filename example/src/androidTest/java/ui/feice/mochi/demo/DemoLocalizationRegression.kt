@@ -4,6 +4,7 @@
 package ui.feice.mochi.demo
 
 import android.content.Context
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,26 +14,32 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextReplacement
+import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import ui.feice.mochi.R as MochiR
 
 @RunWith(AndroidJUnit4::class)
 class DemoLocalizationRegression {
     @get:Rule(order = 0)
-    val language: TestRule = DemoLocaleRule(DemoLocale.English)
+    val language: TestRule = DemoLocaleRule(DemoLocale.English, listView = true)
 
     @get:Rule(order = 1)
     val ui = createAndroidComposeRule<MainActivity>()
@@ -90,10 +97,10 @@ class DemoLocalizationRegression {
             openComponent(locale, "工具栏")
             scrollTo(search)
             ui.onNodeWithText(search, useUnmergedTree = true).assertIsDisplayed().performTouchInput { click() }
-            val action = hasText(done) and hasClickAction()
-            ui.waitUntil(8_000) { ui.onAllNodes(action).fetchSemanticsNodes().isNotEmpty() }
-            ui.onNode(action).assertIsDisplayed().performClick()
-            ui.waitUntil(8_000) { ui.onAllNodes(action).fetchSemanticsNodes().isEmpty() }
+            val action = hasText(done)
+            ui.waitUntil(8_000) { ui.onAllNodes(action, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText(done, useUnmergedTree = true).assertIsDisplayed().performTouchInput { click() }
+            ui.waitUntil(8_000) { ui.onAllNodes(action, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
             returnToCatalog()
         }
     }
@@ -116,40 +123,102 @@ class DemoLocalizationRegression {
 
     @Test
     fun tintedButtonLabelFitsOnOneLine() {
-        val labels = listOf(
-            DemoLocale.English to "Tinted",
-            DemoLocale.Spanish to "Tintado",
-            DemoLocale.Chinese to "玻璃填充",
-        )
-        for ((locale, label) in labels) {
+        for ((locale, label, glass) in listOf(
+            Triple(DemoLocale.English, "Tinted", "Glass"),
+            Triple(DemoLocale.Spanish, "Tintado", "Vidrio"),
+            Triple(DemoLocale.Chinese, "玻璃填充", "玻璃"),
+        )) {
             openComponent(locale, "按钮")
             scrollTo(label)
-            val layouts = mutableListOf<TextLayoutResult>()
-            val text = ui.onNodeWithText(label, useUnmergedTree = true).assertIsDisplayed()
-            text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            val layout = layouts.single()
-            assertEquals(label, 1, layout.lineCount)
-            assertFalse(label, layout.hasVisualOverflow || layout.isLineEllipsized(0))
+            val tintedHeight = assertLabelFitsInButton(label)
+            val glassHeight = assertLabelFitsInButton(glass)
+            assertEquals("$label and $glass button heights", glassHeight, tintedHeight)
             returnToCatalog()
         }
     }
 
-    private fun openComponent(locale: DemoLocale, chineseTitle: String) {
+    @Test
+    fun formattingButtonsHaveReadableLabelsAndMatchingHeights() {
+        for ((page, section) in listOf("按钮" to "按钮组", "HDR 高光" to "按压高光")) {
+            for ((locale, labels, symbols) in listOf(
+                Triple(DemoLocale.English, listOf("Bold", "Italic", "Underline"), "BIU"),
+                Triple(DemoLocale.Spanish, listOf("Negrita", "Cursiva", "Subrayado"), "NCS"),
+                Triple(DemoLocale.Chinese, listOf("粗体", "斜体", "下划线"), "BIU"),
+            )) {
+                val searchQuery = if (page == "HDR 高光") "hdr" else null
+                openComponent(locale, page, searchQuery)
+                scrollTo(ui.runOnIdle { tr(section) })
+                val heights = labels.mapIndexed { index, label ->
+                    val accessibleButton = hasContentDescription(label) and hasClickAction()
+                    val compact = ui.onAllNodes(accessibleButton).fetchSemanticsNodes().isNotEmpty()
+                    val glyph = if (compact) symbols[index].toString() else label
+                    val height = assertLabelFitsInButton(glyph)
+                    if (compact) ui.onNode(accessibleButton).assertIsDisplayed()
+                    height
+                }
+                for (height in heights) assertEquals("$page $locale button heights", heights.first(), height)
+                returnToCatalog(viaSearch = searchQuery != null)
+            }
+        }
+    }
+
+    private fun assertLabelFitsInButton(label: String): Int {
+        val text = ui.onNodeWithText(label, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertEquals(label, 1, layout.lineCount)
+        assertFalse(label, layout.isLineEllipsized(0))
+        assertFalse(label, layout.didOverflowHeight)
+
+        // The semantics paragraph can fill its constraints even when the text node is narrower.
+        val textArea = Rect(0f, 0f, layout.size.width.toFloat(), layout.size.height.toFloat())
+        val line = Rect(layout.getLineLeft(0), layout.getLineTop(0), layout.getLineRight(0), layout.getLineBottom(0))
+        assertTrue("$label line $line exceeds $textArea", fits(line, textArea))
+        for (offset in label.indices) {
+            val glyph = layout.getBoundingBox(offset)
+            assertTrue("$label character $offset bounds $glyph exceed $textArea", fits(glyph, textArea))
+        }
+        val node = text.fetchSemanticsNode()
+        val button = generateSequence(node.parent) { it.parent }.first { SemanticsActions.OnClick in it.config }
+        assertTrue("$label text extends outside its button", fits(node.boundsInRoot, button.boundsInRoot))
+        assertTrue("$label is clipped horizontally", node.boundsInRoot.width + 1f >= layout.size.width)
+        assertTrue("$label is clipped vertically", node.boundsInRoot.height + 1f >= layout.size.height)
+        return button.size.height
+    }
+
+    private fun fits(inner: Rect, outer: Rect) = inner.left >= outer.left - 0.5f && inner.right <= outer.right + 0.5f &&
+        inner.top >= outer.top - 0.5f && inner.bottom <= outer.bottom + 0.5f
+
+    private fun openComponent(locale: DemoLocale, chineseTitle: String, searchQuery: String? = null) {
         ui.runOnIdle { DemoLanguage.select(locale) }
         ui.activityRule.scenario.recreate()
         val title = ui.runOnIdle { tr(chineseTitle) }
-        scrollTo(title)
+        if (searchQuery == null) {
+            scrollTo(title)
+        } else {
+            ui.onNodeWithContentDescription(ui.runOnIdle { catalogSearchTitle() }).performClick()
+            ui.mainClock.advanceTimeBy(1_500)
+            ui.onNode(hasSetTextAction()).performTextReplacement(searchQuery)
+        }
         ui.onNode(hasText(title) and hasClickAction()).performClick()
+        ui.mainClock.advanceTimeBy(1_500)
+        val back = ui.runOnIdle { ui.activity.getString(MochiR.string.mochi_back) }
+        ui.waitUntil(8_000) { ui.onAllNodes(hasContentDescription(back)).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun returnToCatalog() {
+    private fun returnToCatalog(viaSearch: Boolean = false) {
         ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        if (viaSearch) {
+            ui.mainClock.advanceTimeBy(1_500)
+            ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        }
         ui.onNodeWithContentDescription(ui.runOnIdle { tr("组件") }).assertIsDisplayed()
     }
 
     private fun scrollTo(label: String) {
         val verticalList = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)
-        ui.onAllNodes(verticalList).onFirst().performScrollToNode(hasText(label))
+        ui.onAllNodes(verticalList).onLast().performScrollToNode(hasText(label))
     }
 }

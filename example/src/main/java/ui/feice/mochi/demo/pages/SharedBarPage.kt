@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
@@ -114,7 +116,12 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
                     MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
                 )
             }
-            MochiBarGroupItem(onClick = {}, navId = "share", contentKey = DemoIcons.SHARE) { Glyph(DemoIcons.SHARE, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("分享") },
+                navId = "share",
+                contentKey = DemoIcons.SHARE,
+            ) { Glyph(DemoIcons.SHARE, tint, size = 22) }
             MochiBarGroupDropdownItem(
                 expanded = more,
                 onExpandedChange = { more = it },
@@ -123,21 +130,42 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
                     more = false
                     if (index == 0) onNext()
                 },
+                modifier = Modifier.semantics { contentDescription = tr("更多操作", "More actions", "Más acciones") },
                 navId = "more",
                 contentKey = "more",
             ) { MoreDots(tint) }
         }
 
-        BarLayout.More -> MochiBarIconButton(onClick = {}, navId = "trailing", contentKey = "more") { MoreDots(tint) }
+        BarLayout.More -> MochiBarIconButton(
+            onClick = {},
+            modifier = Modifier.semantics { contentDescription = tr("更多操作", "More actions", "Más acciones") },
+            navId = "trailing",
+            contentKey = "more",
+        ) { MoreDots(tint) }
 
         BarLayout.PlusEdit -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MochiBarIconButton(onClick = {}, navId = "add", contentKey = DemoIcons.PLUS) { Glyph(DemoIcons.PLUS, tint, size = 24) }
+            MochiBarIconButton(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("添加", "Add", "Añadir") },
+                navId = "add",
+                contentKey = DemoIcons.PLUS,
+            ) { Glyph(DemoIcons.PLUS, tint, size = 24) }
             MochiBarButton(tr("编辑"), onClick = {}, navId = "edit")
         }
 
         BarLayout.HeartTrashGroup -> MochiBarGroup(navId = "trailing") {
-            MochiBarGroupItem(onClick = {}, navId = "heart", contentKey = DemoIcons.HEART) { Glyph(DemoIcons.HEART, tint, size = 22) }
-            MochiBarGroupItem(onClick = {}, navId = "trash", contentKey = DemoIcons.TRASH) { Glyph(DemoIcons.TRASH, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("添加到收藏", "Add to favorites", "Añadir a favoritos") },
+                navId = "heart",
+                contentKey = DemoIcons.HEART,
+            ) { Glyph(DemoIcons.HEART, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("删除") },
+                navId = "trash",
+                contentKey = DemoIcons.TRASH,
+            ) { Glyph(DemoIcons.TRASH, tint, size = 22) }
         }
     }
 }

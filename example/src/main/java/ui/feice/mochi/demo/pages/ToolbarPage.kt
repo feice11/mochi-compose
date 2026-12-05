@@ -129,26 +129,33 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 DemoSection(tr("编辑工具栏"), padding = 0.dp) {
                     ToolbarStage { edge ->
                         MochiSelectionToolbar(
-                            title = if (picked == 0) tr("选择项目") else tr("已选择 $picked 项", "$picked selected", "Selección: $picked"),
+                            title = if (picked ==
+                                0
+                            ) {
+                                tr("选择项目", "Select", "Selección")
+                            } else {
+                                tr("已选择 $picked 项", "$picked selected", "Selección: $picked")
+                            },
                             modifier = Modifier.align(Alignment.BottomCenter),
                             edgeColor = edge,
                             windowInsets = WindowInsets(0),
                             leading = {
                                 MochiBarButton(
-                                    if (picked ==
-                                        0
-                                    ) {
-                                        tr("全选")
-                                    } else {
-                                        tr("取消")
-                                    },
+                                    if (picked == 0) tr("全选", "All", "Todo") else tr("取消", "Cancel", "Salir"),
                                     onClick = { picked = if (picked == 0) 3 else 0 },
+                                    modifier = Modifier.semantics {
+                                        contentDescription =
+                                            if (picked == 0) tr("全选") else tr("取消选择", "Cancel selection", "Cancelar selección")
+                                    },
                                 )
                             },
                             trailing = {
                                 MochiBarButton(
-                                    tr("删除"),
+                                    tr("删除", "Delete", "Borrar"),
                                     onClick = { picked = 0 },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = tr("删除所选项目", "Delete selected items", "Eliminar elementos seleccionados")
+                                    },
                                     enabled = picked > 0,
                                     colors = MochiButtonDefaults.barColors().copy(content = cs.error),
                                 )

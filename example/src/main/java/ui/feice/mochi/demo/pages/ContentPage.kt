@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
@@ -34,13 +36,13 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonDefaults
-import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.common.DemoAction
+import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
@@ -85,10 +87,22 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         demoItem(key = "icons") {
             DemoSection(tr("图标")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    IconCycle(listOf(DemoIcons.PLUS, DemoIcons.CLOSE, DemoIcons.CHECK))
-                    IconCycle(listOf(DemoIcons.SUN, DemoIcons.MOON))
-                    IconCycle(listOf(DemoIcons.VOLUME_LOW, DemoIcons.VOLUME_HIGH))
-                    IconCycle(listOf(DemoIcons.HEART, DemoIcons.STAR))
+                    IconCycle(
+                        listOf(DemoIcons.PLUS, DemoIcons.CLOSE, DemoIcons.CHECK),
+                        tr("切换加号、叉号和对勾图标", "Cycle plus, cross and checkmark icons", "Alternar los iconos de suma, equis y verificación"),
+                    )
+                    IconCycle(
+                        listOf(DemoIcons.SUN, DemoIcons.MOON),
+                        tr("切换太阳和月亮图标", "Cycle sun and moon icons", "Alternar los iconos de sol y luna"),
+                    )
+                    IconCycle(
+                        listOf(DemoIcons.VOLUME_LOW, DemoIcons.VOLUME_HIGH),
+                        tr("切换音量图标", "Cycle volume icons", "Alternar los iconos de volumen"),
+                    )
+                    IconCycle(
+                        listOf(DemoIcons.HEART, DemoIcons.STAR),
+                        tr("切换爱心和星星图标", "Cycle heart and star icons", "Alternar los iconos de corazón y estrella"),
+                    )
                 }
                 var drawn by rememberSaveable { mutableStateOf(true) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -100,9 +114,15 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiBlurText(if (drawn) tr("擦掉") else tr("画出"))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    for (icon in listOf(DemoIcons.BELL, DemoIcons.HEART, DemoIcons.MIC, DemoIcons.CAMERA)) {
+                    val bounceExamples = listOf(
+                        DemoIcons.BELL to tr("弹跳铃铛图标", "Bounce bell icon", "Hacer rebotar la campana"),
+                        DemoIcons.HEART to tr("弹跳爱心图标", "Bounce heart icon", "Hacer rebotar el corazón"),
+                        DemoIcons.MIC to tr("弹跳麦克风图标", "Bounce microphone icon", "Hacer rebotar el micrófono"),
+                        DemoIcons.CAMERA to tr("弹跳相机图标", "Bounce camera icon", "Hacer rebotar la cámara"),
+                    )
+                    for ((icon, description) in bounceExamples) {
                         var taps by rememberSaveable { mutableIntStateOf(0) }
-                        MochiIconButton({ taps++ }, size = 56.dp) {
+                        MochiIconButton({ taps++ }, Modifier.semantics { contentDescription = description }, size = 56.dp) {
                             Glyph(icon, LocalContentColor.current, size = 28, modifier = Modifier.mochiBounce(taps.takeIf { it > 0 }))
                         }
                     }
@@ -172,13 +192,11 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     val counterStyle = ts.displayLarge.copy(fontFeatureSettings = "tnum")
                     MochiCounterText(n, style = counterStyle)
                 }
-                MochiButtonGroup(Modifier.fillMaxWidth()) {
-                    MochiButton({ n = (n - 1).coerceAtLeast(0) }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text("−1") }
-                    MochiButton({ n += 1 }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text("+1") }
-                    MochiButton({
-                        n = Random.nextLong(0, 100_000)
-                    }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("随机")) }
-                }
+                DemoActionButtons(
+                    DemoAction("−1", MochiButtonStyle.Glass) { n = (n - 1).coerceAtLeast(0) },
+                    DemoAction("+1", MochiButtonStyle.Glass) { n += 1 },
+                    DemoAction(tr("随机"), MochiButtonStyle.ProminentGlass) { n = Random.nextLong(0, 100_000) },
+                )
                 val locale = Locale.forLanguageTag(DemoLanguage.locale.tag)
                 val price = remember(locale) {
                     NumberFormat.getCurrencyInstance(locale).apply {
@@ -250,18 +268,14 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 ) {
                     MochiFlyInText(line, style = ts.body)
                 }
-                MochiButtonGroup(Modifier.fillMaxWidth()) {
-                    MochiButton({
+                DemoActionButtons(
+                    DemoAction(tr("播放", "Play", "Iniciar"), MochiButtonStyle.ProminentGlass) {
                         corrected = false
                         step = 0
-                    }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("播放")) }
-                    MochiButton({ corrected = !corrected }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text(tr("改写结尾")) }
-                    MochiButton({
-                        step = -1
-                    }, Modifier.weight(1f), style = MochiButtonStyle.Glass, behavior = MochiButtonDefaults.behavior(fuseGroup = "clear")) {
-                        Text(tr("清空"))
-                    }
-                }
+                    },
+                    DemoAction(tr("改写结尾"), MochiButtonStyle.Glass) { corrected = !corrected },
+                    DemoAction(tr("清空"), MochiButtonStyle.Glass, fuseGroup = "clear") { step = -1 },
+                )
             }
         }
         demoItem(key = "depth") {
@@ -293,12 +307,10 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         ) { Text(it, style = ts.body) }
                     }
                 }
-                MochiButtonGroup(Modifier.fillMaxWidth()) {
-                    MochiButton({
-                        k = (k + 1) % steps.size
-                    }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("打下一个字母")) }
-                    MochiButton({ k = 0 }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text(tr("重来")) }
-                }
+                DemoActionButtons(
+                    DemoAction(tr("打下一个字母"), MochiButtonStyle.ProminentGlass) { k = (k + 1) % steps.size },
+                    DemoAction(tr("重来"), MochiButtonStyle.Glass) { k = 0 },
+                )
             }
         }
     }
@@ -306,9 +318,9 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 /** 点一下变形到下一个图标 */
 @Composable
-private fun IconCycle(icons: List<DemoIcon>) {
+private fun IconCycle(icons: List<DemoIcon>, description: String) {
     var i by rememberSaveable { mutableIntStateOf(0) }
-    MochiIconButton({ i = (i + 1) % icons.size }, size = 56.dp) {
+    MochiIconButton({ i = (i + 1) % icons.size }, Modifier.semantics { contentDescription = description }, size = 56.dp) {
         MochiMorphIcon(icons[i].vector(), tint = LocalContentColor.current, size = 28.dp)
     }
 }

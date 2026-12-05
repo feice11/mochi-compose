@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
@@ -125,13 +124,7 @@ private fun StatusSection() {
 @Composable
 private fun PressSection() {
     DemoSection(tr("按压高光"), footer = tr("按住按钮拖动。")) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            MochiButtonGroup {
-                listOf(tr("粗体"), tr("斜体"), tr("下划线")).forEach { t ->
-                    MochiButton({}, style = MochiButtonStyle.Tonal) { Text(t) }
-                }
-            }
-        }
+        FormattingButtonGroup(onClick = {}, style = MochiButtonStyle.Tonal)
         MochiButton({}, Modifier.fillMaxWidth()) { Text(tr("按住拖动看光")) }
     }
 }

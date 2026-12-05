@@ -5,7 +5,8 @@ package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +45,7 @@ import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.MochiTheme
 
 /** 对话框与确认：警告框、操作确认、长按确认按钮 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
@@ -72,7 +74,7 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             DemoSection(tr("操作确认"), footer = tr("按住「删除…」直接滑到选项上松手；点外面取消。")) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     MochiConfirmationDialogBox(
                         expanded = confirm,
                         onExpandedChange = { confirm = it },

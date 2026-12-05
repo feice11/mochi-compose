@@ -53,7 +53,7 @@ internal val spanishStringsCore = mapOf(
     "文字输入" to "Entrada de texto",
     "键盘" to "Teclado",
     "选择列表" to "Lista de selección",
-    "长按预览" to "Vista previa al mantener pulsado",
+    "长按预览" to "Vista previa con toque largo",
     "弹出层" to "Panel emergente",
     "对话框" to "Cuadro de diálogo",
     "提示" to "Aviso breve",

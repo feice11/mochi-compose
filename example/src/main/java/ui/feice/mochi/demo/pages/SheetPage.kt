@@ -25,9 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiBarIconButton
-import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
-import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
@@ -39,6 +37,8 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.common.DemoAction
+import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -65,16 +65,16 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier.mochiSheetBackdrop(active)) {
         demoItem {
             DemoSection(tr("试一试"), footer = last ?: tr("往上拉到全屏，往下甩关闭。")) {
-                MochiButtonGroup(Modifier.fillMaxWidth()) {
-                    MochiButton(onClick = {
+                DemoActionButtons(
+                    DemoAction(tr("半屏 / 全屏"), MochiButtonStyle.ProminentGlass) {
                         active = both
                         both.show()
-                    }, modifier = Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("半屏 / 全屏")) }
-                    MochiButton(onClick = {
+                    },
+                    DemoAction(tr("只有全屏"), MochiButtonStyle.Glass) {
                         active = large
                         large.show()
-                    }, modifier = Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text(tr("只有全屏")) }
-                }
+                    },
+                )
             }
         }
     }

@@ -51,7 +51,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
@@ -70,6 +69,8 @@ import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
+import ui.feice.mochi.demo.common.DemoAction
+import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -265,18 +266,14 @@ private fun TryIt(name: String, onNext: () -> Unit) {
             contentAlignment = Alignment.Center,
         )
         MochiSegmentedControl(style, { style = it }, StyleNames, Modifier.fillMaxWidth())
-        MochiButtonGroup(Modifier.fillMaxWidth()) {
-            MochiButton(
-                {
-                    drawn = true
-                    drawPass++
-                },
-                Modifier.weight(1f),
-                style = MochiButtonStyle.Tonal,
-            ) { Text(tr("描绘")) }
-            MochiButton({ bounce++ }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("弹一下")) }
-            MochiButton(onNext, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("换一个")) }
-        }
+        DemoActionButtons(
+            DemoAction(tr("描绘"), MochiButtonStyle.Tonal) {
+                drawn = true
+                drawPass++
+            },
+            DemoAction(tr("弹一下"), MochiButtonStyle.Tonal) { bounce++ },
+            DemoAction(tr("换一个"), MochiButtonStyle.Tonal, onClick = onNext),
+        )
     }
     MochiListCard {
         MochiListSliderRow(
