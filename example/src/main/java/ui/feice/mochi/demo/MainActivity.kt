@@ -10,6 +10,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +38,7 @@ class MainActivity : ComponentActivity() {
         PreloadScope.launch { MochiIonicons.preload(appContext) }
         setContent {
             val appearance = rememberDemoAppearance()
+            var noticeDismissed by rememberSaveable { mutableStateOf(false) }
             val reveal = rememberMochiThemeRevealState()
             appearance.reveal = reveal
             // 揭开转场包在主题外面，换主题时整屏（含引导层）一起揭开
@@ -41,9 +46,9 @@ class MainActivity : ComponentActivity() {
                 DemoTheme(appearance) {
                     Box(Modifier.fillMaxSize()) {
                         key(DemoLanguage.locale) {
-                            DemoApp(appearance.controller)
+                            DemoApp(appearance.controller, startupReady = noticeDismissed || appearance.hideNotice)
                             OnboardingLayer(appearance)
-                            DemoNotice(appearance)
+                            DemoNotice(appearance, onCloseNotice = { noticeDismissed = true })
                         }
                     }
                 }

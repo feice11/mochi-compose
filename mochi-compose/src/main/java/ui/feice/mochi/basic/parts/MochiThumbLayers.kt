@@ -19,9 +19,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ui.feice.mochi.effect.glass.GlassRole
-import ui.feice.mochi.effect.glass.engine.GlassBody
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.effect.glass.glassFor
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
@@ -51,9 +55,7 @@ internal fun BoxScope.MochiThumbLayers(
         Spacer(trackLayer.then(thumb))
     } else {
         Spacer(trackLayer)
-        GlassBody(
-            backdrop.layer,
-            material,
+        Spacer(
             Modifier.matchParentSize().layout { measurable, constraints ->
                 val width = constraints.maxWidth
                 val height = constraints.maxHeight
@@ -61,9 +63,23 @@ internal fun BoxScope.MochiThumbLayers(
                 val lensSize = Constraints.fixed(rect.width.roundToInt().coerceAtLeast(0), rect.height.roundToInt().coerceAtLeast(0))
                 val lens = measurable.measure(lensSize)
                 layout(width, height) { lens.place(rect.left.roundToInt(), rect.top.roundToInt()) }
-            },
-            faceBackdrop = backdrop.face,
-            alpha = press,
+            }
+                .drawBackdrop(
+                    backdrop = backdrop.layer,
+                    shape = { MochiCapsule },
+                    effects = {
+                        val progress = press().coerceIn(0f, 1f)
+                        lens(5.dp.toPx() * progress, 10.dp.toPx() * progress, chromaticAberration = true)
+                    },
+                    highlight = {
+                        Highlight.Ambient.copy(
+                            width = Highlight.Ambient.width / 1.5f,
+                            blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+                            alpha = press().coerceIn(0f, 1f),
+                        )
+                    },
+                    shadow = null,
+                ),
         )
         Spacer(Modifier.matchParentSize().graphicsLayer { alpha = 1f - press().coerceIn(0f, 1f) }.then(thumb))
     }

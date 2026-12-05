@@ -346,10 +346,8 @@ private fun Modifier.keepBelow(gap: Dp): Modifier {
 @Composable
 private fun IconCell(name: String, style: MochiIconStyle, labelStyle: TextStyle, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
-    var taps by remember { mutableIntStateOf(0) }
     val onClick = remember(name, onPick) {
         {
-            taps++
             onPick(name)
         }
     }
@@ -367,7 +365,7 @@ private fun IconCell(name: String, style: MochiIconStyle, labelStyle: TextStyle,
                 .background(MochiDefaults.groupedContainer(), IconTileShape),
             contentAlignment = Alignment.Center,
         ) {
-            MochiIonicon(name, Modifier.mochiBounce(taps.takeIf { it > 0 }), style = style, tint = cs.onSurface, size = 28.dp)
+            MochiIonicon(name, Modifier, style = style, tint = cs.onSurface, size = 28.dp)
         }
         Text(
             name,
@@ -415,7 +413,7 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
                 tileColor = MochiDefaults.groupedContainer(),
                 tileShape = SheetTileShape,
             ) {
-                if (vector != null) MochiMorphIcon(vector, tint = cs.onSurface, size = 76.dp)
+                if (hasAnimatedSymbol(name)) AnimatedSymbolIcon(name, StyleValues[style], cs.onSurface, 76.dp) else if (vector != null) MochiMorphIcon(vector, tint = cs.onSurface, size = 76.dp)
             }
             MochiSegmentedControl(style, { style = it }, StyleNames, Modifier.fillMaxWidth())
             if (info != null) {
@@ -430,6 +428,13 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
                     style = ts.subhead,
                     color = cs.onSurfaceVariant,
                 )
+            }
+            if (hasAnimatedSymbol(name)) {
+                Text(tr("动态图标预览", "Animated icon preview", "Vista previa animada"))
+                Code("implementation(\"io.github.feice11:mochi-compose:0.3.0\")\nimplementation(\"io.github.feice11:mochi-icons:0.3.0\")")
+                Text(tr("从演示复制 AnimatedSymbolIcon.kt 和 AnimatedWeatherIcon.kt。", "Copy AnimatedSymbolIcon.kt and AnimatedWeatherIcon.kt from the demo.", "Copia AnimatedSymbolIcon.kt y AnimatedWeatherIcon.kt de la demo."))
+                Code(animatedSymbolSample(name))
+                MochiButton({ onCopy(animatedSymbolSample(name)) }, Modifier.fillMaxWidth()) { Text(tr("复制代码")) }
             }
             Code(code)
             MochiButton({ onCopy(code) }, Modifier.fillMaxWidth()) { Text(tr("复制代码")) }
@@ -474,7 +479,7 @@ private fun IconStylePreview(
             },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.mochiBounce(if (canToggle) style else null, depth = 0.1f), contentAlignment = Alignment.Center) { content() }
+            Box(Modifier, contentAlignment = Alignment.Center) { content() }
         }
         if (canToggle) {
             Text(tr("轻点图标切换描边与实心"), style = MochiTheme.textStyles.footnote, color = MochiTheme.colorScheme.onSurfaceVariant)
@@ -511,7 +516,8 @@ private enum class IconCategory(val titleKey: String, val matches: (MochiIconInf
         Regex("^(sunny|moon|cloud|rainy|snow|thunderstorm|partly|umbrella|thermometer|water|flame|leaf|earth|planet|flower|rose)"),
     ),
     Brands("品牌", Regex("^logo-")),
-    Animated("动态图标", { it.supportsStyleMorph }),
+    Animated("动态图标", { hasAnimatedSymbol(it.name) }),
+    Variants("描边", { it.supportsStyleMorph }),
     ;
 
     constructor(titleKey: String, pattern: Regex) : this(titleKey, { pattern.containsMatchIn(it.name) })
@@ -529,3 +535,4 @@ private val TileSize = 56.dp
 private val IconTileShape = MochiRoundedRectangle(16.dp)
 private val TryItTileShape = MochiRoundedRectangle(36.dp)
 private val SheetTileShape = MochiRoundedRectangle(32.dp)
+

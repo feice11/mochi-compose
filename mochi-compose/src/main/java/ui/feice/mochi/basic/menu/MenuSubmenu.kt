@@ -145,7 +145,13 @@ internal fun computeSubmenuTarget(
     val wanted = contentHeight ?: (itemCount * px.itemHeight + px.panelPadding * 2f)
     val h = min(max(wanted, minH), maxH)
     val left = parentTarget.left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
-    val top = (sourceRow.top - overlapPx).coerceIn(ceil, max(ceil, floor - h))
+    val innerTop = max(ceil, parentTarget.top)
+    val innerBottom = min(floor, parentTarget.bottom)
+    val top = if (innerBottom - innerTop >= h) {
+        (sourceRow.top - overlapPx).coerceIn(innerTop, innerBottom - h)
+    } else {
+        (sourceRow.top - overlapPx).coerceIn(ceil, max(ceil, floor - h))
+    }
     return Rect(left, top, left + w, top + h)
 }
 

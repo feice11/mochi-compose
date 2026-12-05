@@ -29,7 +29,7 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 每次启动弹一次的演示应用提示；按住才能关闭，引导盖着时不弹。 */
 @Composable
-internal fun DemoNotice(appearance: DemoAppearance) {
+internal fun DemoNotice(appearance: DemoAppearance, onCloseNotice: () -> Unit = {}) {
     var dismissed by rememberSaveable { mutableStateOf(false) }
     var dontShow by remember { mutableStateOf(false) }
     val haptics = rememberMochiHaptics()
@@ -37,6 +37,7 @@ internal fun DemoNotice(appearance: DemoAppearance) {
         visible = !dismissed && !appearance.hideNotice && !appearance.onboarding,
         onDismissRequest = {
             dismissed = true
+            onCloseNotice()
             if (dontShow) appearance.hideNotice = true
         },
         title = tr("这是一个演示应用"),

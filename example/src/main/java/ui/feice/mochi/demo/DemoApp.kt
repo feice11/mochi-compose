@@ -5,6 +5,7 @@ package ui.feice.mochi.demo
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,7 @@ import ui.feice.mochi.theme.ThemeController
 
 /** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号"。 */
 @Composable
-fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
+fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupReady: Boolean = true) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE) }
     var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
@@ -61,6 +62,14 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
     val homeTabs = rememberMochiTabScaffoldState()
     val nav = rememberMochiNavigator("home")
     val updates = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
+    val onboarding = LocalDemoAppearance.current?.onboarding == true
+    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    LaunchedEffect(onboarding, startupReady, version) {
+        if (!onboarding && startupReady && version.isNotEmpty() && prefs.getString("whats_new_seen", null) != version) {
+            androidx.compose.runtime.withFrameNanos { }
+            updates.show()
+        }
+    }
     ProvideMochiOverscroll {
         MochiNavHost(nav, modifier, predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true) { route ->
             when {
@@ -96,7 +105,7 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
                 }
             }
         }
-        WhatsNewSheet(updates) { destination ->
+        WhatsNewSheet(updates, onClose = { prefs.edit().putString("whats_new_seen", version).apply() }) { destination ->
             if (nav.current != destination) nav.push(destination)
         }
     }
