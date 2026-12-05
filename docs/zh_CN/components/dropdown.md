@@ -241,7 +241,7 @@ MochiIconDropdown(
 
 - **单次布局着色器形变（`LiquidPanelGlass`）**：在 Android 13+ 上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。开合与子菜单动画运行期间通过 `GlassMotionWhile` 自动切换为半分辨率运动档采样，静止后立即以全分辨率重绘。
 - **单调步进采样框（`SweepStep`）**：背景采样区域初始取按钮与目标面板的并集并向外留出 `rubberMax + 10%` 长边余量；若弹簧过冲或橡皮筋拉出越界，采样框按 `32px` 步长向外取整单调扩大，回弹途中不反复重录背景。
-- **玻璃触发器与纯色触发器交接**：当触发器自身已是栏玻璃（`MochiBarIconDropdown`、带历史菜单的 `MochiBackButton` 或玻璃 `MochiBarGroup`）时，水滴与托盘全程合并为同一块液态玻璃，材质配方尺寸（`recipeSide`）与厚度（`recipeThick`）随 `settled` 从小型栏控件平滑插值至厚实菜单面板；当触发器为纯色按钮时，按钮底色按 `1 - settled` 淡出，玻璃托盘在 `settled` 的 `0.12..0.55` 区间交叉淡入并在回收末段（`1 - absorbed`）淡出，消除交接帧双层叠影。
+- **玻璃触发器与纯色触发器交接**：当触发器自身已是栏玻璃（`MochiBarIconDropdown`、带历史菜单的 `MochiBackButton` 或玻璃 `MochiBarGroup`）时，水滴与托盘全程合并为同一块液态玻璃，折射与厚度在栏控件与菜单面板之间平滑过渡，整个过程使用菜单的背景采样范围。当触发器为纯色按钮时，按钮底色按 `1 - settled` 淡出，玻璃托盘在 `settled` 的 `0.12..0.55` 区间交叉淡入并在回收末段（`1 - absorbed`）淡出，消除交接帧双层叠影。
 - **顶栏按钮组融合（`MochiBarGroupDropdownItem`）**：在 `MochiBarGroup` 内展开菜单时，原位按钮组隐藏，浮层接管整条按钮组胶囊（保留当帧 `_UIFlexInteraction` 缩放与偏移）及录制的组内图标层作为水滴参与开合形变（玻璃与纯色按钮组行为一致）；按下触发格时该格图标不透明度降至 `0.23f`，按压形变与流光交由按钮组表面统一绘制。
 
 ## 菜单与页面转场

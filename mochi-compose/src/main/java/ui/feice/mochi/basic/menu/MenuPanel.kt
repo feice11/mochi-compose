@@ -179,6 +179,7 @@ internal fun LiquidPanelGlass(
     sweep: () -> Rect,
     recipeSide: (() -> Float?)? = null,
     recipeThick: (() -> Float)? = null,
+    anchorRecipeSide: Float = 0f,
     shadowScale: () -> Float = { 1f },
     freezeBackdrop: (() -> Boolean)? = null,
     alpha: () -> Float,
@@ -226,6 +227,7 @@ internal fun LiquidPanelGlass(
             hold = ::hold,
             recipeSide = recipeSide,
             recipeThick = recipeThick,
+            anchorRecipeSide = anchorRecipeSide,
             shadowScale = shadowScale,
             freezeBackdrop = freezeBackdrop,
         )

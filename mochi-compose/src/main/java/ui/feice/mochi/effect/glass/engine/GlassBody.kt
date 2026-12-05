@@ -150,6 +150,7 @@ internal fun GlassBody(
     hold: (() -> Rect?)? = null,
     recipeSide: (() -> Float?)? = null,
     recipeThick: (() -> Float)? = null,
+    anchorRecipeSide: Float = 0f,
     shadowScale: () -> Float = DefaultGlassUnit,
     freezeBackdrop: (() -> Boolean)? = null,
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
@@ -274,6 +275,7 @@ internal fun GlassBody(
     val freezeBackdropState = rememberUpdatedState(freezeBackdrop)
     val recipeSideState = rememberUpdatedState(recipeSide)
     val recipeThickState = rememberUpdatedState(recipeThick)
+    val anchorRecipeSideState = rememberUpdatedState(anchorRecipeSide)
     val shadowScaleState = rememberUpdatedState(shadowScale)
     val shadowState = rememberUpdatedState(shadow)
     val mergeBuf = remember { GlassMergeBuffer() }
@@ -413,6 +415,7 @@ internal fun GlassBody(
                 out.hasRecipeSide = false
             }
             out.recipeThick = recipeThickState.value?.invoke() ?: 1f
+            out.anchorRecipeSide = anchorRecipeSideState.value / dens
         }
     }
     val onAdapt: (Boolean?) -> Unit = remember { { adapted = it } }

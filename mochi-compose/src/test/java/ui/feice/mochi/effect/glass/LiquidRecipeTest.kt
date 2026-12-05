@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ui.feice.mochi.effect.glass.engine.LiquidFrame
 import ui.feice.mochi.effect.glass.engine.cornerK
 import ui.feice.mochi.effect.glass.engine.cornerKInto
 import ui.feice.mochi.effect.glass.engine.liquidRecipe
@@ -27,6 +28,26 @@ import ui.feice.mochi.theme.MochiGlassStyle
  */
 class LiquidRecipeTest {
     private val eps = 1e-4f
+
+    @Test
+    fun menuMorphMatchesItsGlassAnchorAndPanelAtTheHandoff() {
+        val frame = LiquidFrame().apply {
+            anchorRecipeSide = 44f
+            recipeSide = 148f
+        }
+        for (dark in listOf(false, true)) {
+            frame.recipeThick = 0f
+            val anchor = liquidRecipe(MochiGlassStyle.Regular, dark, 44f)
+            assertEquals(anchor, liquidRecipe(MochiGlassStyle.Thick, dark, frame.opticalSide(frame.recipeSide), frame.recipeThick))
+            frame.recipeThick = 0.5f
+            assertEquals(96f, frame.opticalSide(frame.recipeSide), eps)
+            frame.recipeThick = 1f
+            val panel = liquidRecipe(MochiGlassStyle.Thick, dark, 148f)
+            assertEquals(panel, liquidRecipe(MochiGlassStyle.Thick, dark, frame.opticalSide(frame.recipeSide), frame.recipeThick))
+        }
+        frame.reset()
+        assertEquals(32f, frame.opticalSide(32f), eps)
+    }
 
     @Test
     fun frostedGlassKeepsLightingWithoutDisplacingTheBackdrop() {

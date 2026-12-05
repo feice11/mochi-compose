@@ -612,6 +612,7 @@ internal fun MochiOverlay(
                 // 玻璃按钮由标准过渡到厚实磨砂仍通过 recipeThick 平滑插值面色与磨砂强度。
                 recipeSide = if (morphOn) ({ min(target.width, target.height) }) else null,
                 recipeThick = if (morphOn && glassButton) ({ morphFrame()?.settled ?: 1f }) else null,
+                anchorRecipeSide = if (morphOn && glassButton) min(anchor.width, anchor.height) else 0f,
                 shadowScale = { morphFrame()?.settled ?: 1f },
                 freezeBackdrop = AlwaysFreezeBackdrop,
             ) {

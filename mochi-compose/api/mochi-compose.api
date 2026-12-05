@@ -1539,7 +1539,7 @@ public final class ui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassGr
 public final class ui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt {
 	public static final field INSTANCE Lui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt;
 	public fun <init> ()V
-	public final fun getLambda$-1087012103$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-367294679$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/effect/glass/MochiBackdrop {
@@ -1639,7 +1639,7 @@ public final class ui/feice/mochi/effect/glass/MochiVibrantKt {
 public final class ui/feice/mochi/effect/glass/engine/ComposableSingletons$GlassBodyKt {
 	public static final field INSTANCE Lui/feice/mochi/effect/glass/engine/ComposableSingletons$GlassBodyKt;
 	public fun <init> ()V
-	public final fun getLambda$636517279$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1651065105$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/effect/glow/MochiGlowDefaults {
