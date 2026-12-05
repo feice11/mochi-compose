@@ -299,8 +299,8 @@ internal fun DemoSettingsSection(
 /** 行布局模式由作用域显式传递，避免控件依赖隐式环境或在通用卡片里叠加行内边距。 */
 internal object DemoSettingsScope {
     @Composable
-    fun <T> Toggles(label: String, options: List<Pair<String, T>>, value: T, onChange: (T) -> Unit) {
-        SettingsToggles(label, options, value, onChange)
+    fun <T> Toggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean = false, onChange: (T) -> Unit) {
+        SettingsToggles(label, options, value, stackWhenNarrow, onChange)
     }
 }
 
@@ -398,7 +398,7 @@ internal fun Caption(text: String, modifier: Modifier = Modifier) {
 
 /** 设置行：标题 + 行尾分段选择器，单遍 Layout 先测标题再把剩余宽度分给分段控件，零子组合 */
 @Composable
-private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, value: T, onChange: (T) -> Unit) {
+private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean, onChange: (T) -> Unit) {
     val labels = remember(options) { options.map { it.first }.toImmutableList() }
     val body = MochiTheme.textStyles.body
     val color = MochiTheme.colorScheme.onSurface
@@ -414,7 +414,7 @@ private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, v
     Layout(
         modifier = rowModifier,
         content = {
-            Text(label, style = body, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = body, color = color, maxLines = if (stackWhenNarrow) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
             MochiSegmentedControl(
                 selectedIndex = options.indexOfFirst { it.second == value }.coerceAtLeast(0),
                 onSelect = onSelect,
@@ -431,13 +431,25 @@ private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, v
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val labelPlaceable = measurables[0].measure(loose.copy(maxWidth = contentWidth))
         val controlMax = (contentWidth - labelPlaceable.width - gap).coerceAtLeast(0)
-        val controlPlaceable = measurables[1].measure(loose.copy(maxWidth = controlMax))
+        val maxTrackWidth = if (stackWhenNarrow) maxOf(controlMax, width - 8.dp.roundToPx()) else controlMax
+        val controlPlaceable = measurables[1].measure(loose.copy(maxWidth = maxTrackWidth))
+        val stacked = controlPlaceable.width > controlMax
         val height = constraints.constrainHeight(
-            maxOf(minHeight.roundToPx(), labelPlaceable.height + padV * 2, controlPlaceable.height + padV),
+            if (stacked) {
+                labelPlaceable.height + gap + controlPlaceable.height + padV * 2
+            } else {
+                maxOf(minHeight.roundToPx(), labelPlaceable.height + padV * 2, controlPlaceable.height + padV)
+            },
         )
         layout(width, height) {
-            labelPlaceable.placeRelative(padH, (height - labelPlaceable.height) / 2)
-            controlPlaceable.placeRelative(width - padH - controlPlaceable.width, (height - controlPlaceable.height) / 2)
+            if (stacked) {
+                labelPlaceable.placeRelative(padH, padV)
+                val trackStart = minOf(padH, (width - controlPlaceable.width) / 2)
+                controlPlaceable.placeRelative(trackStart, padV + labelPlaceable.height + gap)
+            } else {
+                labelPlaceable.placeRelative(padH, (height - labelPlaceable.height) / 2)
+                controlPlaceable.placeRelative(width - padH - controlPlaceable.width, (height - controlPlaceable.height) / 2)
+            }
         }
     }
 }

@@ -24,6 +24,7 @@ import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -50,19 +51,31 @@ fun NavBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     MochiLazyCompactTitleScaffold(
         title = entry.title,
         modifier = modifier,
-        subtitle = if (trimmed.isEmpty()) "${shown.size} 项设置" else "找到 ${shown.size} 项",
+        subtitle = if (trimmed.isEmpty()) {
+            tr(
+                "${shown.size} 项设置",
+                "${shown.size} settings",
+                "Ajustes: ${shown.size}",
+            )
+        } else {
+            tr("找到 ${shown.size} 项", "Results: ${shown.size}", "Resultados: ${shown.size}")
+        },
         navigationIcon = { MochiBackButton(history = ::routeTitle) },
         actions = {
-            MochiBarButton(if (editing) "完成" else "编辑", onClick = { editing = !editing }, navId = "navbar.primary")
+            MochiBarButton(if (editing) tr("完成") else tr("编辑"), onClick = { editing = !editing }, navId = "navbar.primary")
         },
         searchBar = { MochiSearchBar(query, { query = it }) },
     ) {
         if (shown.isEmpty()) {
             demoItem(key = "empty") {
                 MochiEmptyState(
-                    "无结果",
+                    tr("无结果"),
                     Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 24.dp),
-                    message = "没有找到「$query」，试试别的关键词。",
+                    message = tr(
+                        "没有找到「$query」，试试别的关键词。",
+                        "No results for $query. Try another keyword.",
+                        "Sin resultados para $query. Prueba otra palabra.",
+                    ),
                     icon = { Glyph(DemoIcons.SEARCH, cs.onSurfaceVariant, size = 44) },
                 )
             }
@@ -89,29 +102,29 @@ fun NavBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem(key = "footer") {
-            MochiListSectionFooter("聚焦搜索栏后，拖动内容可以收起键盘。")
+            MochiListSectionFooter(tr("聚焦搜索栏后，拖动内容可以收起键盘。"))
         }
     }
 }
 
-private val Settings = listOf(
-    "无线局域网" to DemoIcons.WIFI,
-    "飞行模式" to DemoIcons.PLANE,
-    "通知" to DemoIcons.BELL,
-    "专注模式" to DemoIcons.MOON,
-    "声音与触感" to DemoIcons.VOLUME_HIGH,
-    "相机" to DemoIcons.CAMERA,
-    "隐私与安全性" to DemoIcons.LOCK,
-    "个人信息" to DemoIcons.USER,
-    "健康" to DemoIcons.HEART,
-    "主屏幕" to DemoIcons.HOME,
-    "搜索" to DemoIcons.SEARCH,
-    "备忘录" to DemoIcons.NOTE,
+private val Settings get() = listOf(
+    tr("无线局域网") to DemoIcons.WIFI,
+    tr("飞行模式") to DemoIcons.PLANE,
+    tr("通知") to DemoIcons.BELL,
+    tr("专注模式") to DemoIcons.MOON,
+    tr("声音与触感") to DemoIcons.VOLUME_HIGH,
+    tr("相机") to DemoIcons.CAMERA,
+    tr("隐私与安全性") to DemoIcons.LOCK,
+    tr("个人信息") to DemoIcons.USER,
+    tr("健康") to DemoIcons.HEART,
+    tr("主屏幕") to DemoIcons.HOME,
+    tr("搜索") to DemoIcons.SEARCH,
+    tr("备忘录") to DemoIcons.NOTE,
 )
 
-private val Groups = listOf(
-    "连接" to setOf("无线局域网", "飞行模式"),
-    "通用" to setOf("通知", "专注模式", "声音与触感", "主屏幕", "搜索"),
-    "隐私" to setOf("隐私与安全性", "个人信息", "健康"),
-    "应用" to setOf("相机", "备忘录"),
+private val Groups get() = listOf(
+    tr("连接") to setOf(tr("无线局域网"), tr("飞行模式")),
+    tr("通用") to setOf(tr("通知"), tr("专注模式"), tr("声音与触感"), tr("主屏幕"), tr("搜索")),
+    tr("隐私") to setOf(tr("隐私与安全性"), tr("个人信息"), tr("健康")),
+    tr("应用") to setOf(tr("相机"), tr("备忘录")),
 )

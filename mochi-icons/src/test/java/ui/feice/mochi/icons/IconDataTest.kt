@@ -45,6 +45,28 @@ class IconDataTest {
     }
 
     @Test
+    fun spanishSearchCoversTheCatalogAndAcceptsAccentsAndMixedTerms() {
+        val index = lines("ionicons-index.txt").map { it.split('\t') }
+        val spanish = lines("ionicons-es.txt").associate {
+            val (name, keywords) = it.split('\t')
+            name to keywords.split(' ')
+        }
+        assertEquals(index.map { it.first() }.toSet(), spanish.keys)
+        val catalog = index.map { row ->
+            val name = row.first()
+            MochiIconInfo(name, row[2].split(' ').filter(String::isNotBlank), emptyList(), row[1].toInt(), spanish.getValue(name))
+        }
+        for (query in listOf("corazón", "CORAZON")) {
+            assertEquals("heart", MochiIonicons.search(catalog, query).first().name)
+        }
+        assertEquals(listOf("heart-half"), MochiIonicons.search(catalog, "corazon half").map { it.name })
+        assertEquals(listOf("logo-wechat"), MochiIonicons.search(catalog, "marca wechat").map { it.name })
+        val english = catalog.first { it.name == "gift" }
+        val translated = MochiIconInfo("aaa", emptyList(), emptyList(), 2, listOf("gift"))
+        assertEquals(listOf(english, translated), MochiIonicons.search(listOf(translated, english), "gift"))
+    }
+
+    @Test
     fun weightScaleIsMonotonic() {
         assertEquals(1f, strokeScale(400), 1e-4f)
         var last = 0f

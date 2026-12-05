@@ -5,6 +5,9 @@ package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,20 +18,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonBehavior
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.LocalTextStyle
 
 /** 按钮：纯色和玻璃样式、图标按钮、按钮组 */
 @Composable
@@ -40,52 +52,94 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("样式", footer = if (taps == 0) "按住按钮拖动。" else "点了 $taps 次") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Filled, behavior = behavior) { Text("填充") }
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Tonal, behavior = behavior) { Text("色调") }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Outlined, behavior = behavior) { Text("描边") }
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Text, behavior = behavior) { Text("文字") }
-                }
+            val footer = if (taps == 0) tr("按住按钮拖动。") else pluralStringResource(R.plurals.demo_taps, taps, taps)
+            DemoSection(tr("样式"), footer = footer) {
+                ButtonStylesRow(tr("填充") to MochiButtonStyle.Filled, tr("色调") to MochiButtonStyle.Tonal, tap, behavior)
+                ButtonStylesRow(tr("描边") to MochiButtonStyle.Outlined, tr("文字") to MochiButtonStyle.Text, tap, behavior)
                 // 主题没开液态玻璃时，玻璃样式退回填充、色调
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text("玻璃填充") }
-                    MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Glass, behavior = behavior) { Text("玻璃") }
-                }
+                ButtonStylesRow(tr("玻璃填充") to MochiButtonStyle.ProminentGlass, tr("玻璃") to MochiButtonStyle.Glass, tap, behavior)
                 MochiButton(tap, Modifier.fillMaxWidth(), behavior = behavior) {
                     Glyph(DemoIcons.PLUS, LocalContentColor.current, size = 20)
-                    Text("新建备忘录")
+                    Text(tr("新建备忘录"))
                 }
             }
         }
         demoItem {
-            DemoSection("按钮组", footer = "按住组里的一个按钮。") {
+            DemoSection(tr("按钮组"), footer = tr("按住组里的一个按钮。")) {
                 val groupBehavior = MochiButtonDefaults.groupBehavior()
                 Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
                     MochiButtonGroup(spacing = spacing.dp, behavior = groupBehavior) {
-                        listOf(DemoIcons.SHARE, DemoIcons.EDIT, DemoIcons.PIN, DemoIcons.TRASH).forEach { icon ->
-                            MochiIconButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) {
+                        listOf(
+                            DemoIcons.SHARE to tr("分享"),
+                            DemoIcons.EDIT to tr("编辑"),
+                            DemoIcons.PIN to tr("置顶"),
+                            DemoIcons.TRASH to tr("删除"),
+                        ).forEach { (icon, label) ->
+                            MochiIconButton(
+                                tap,
+                                Modifier.semantics {
+                                    contentDescription = label
+                                },
+                                style = MochiButtonStyle.Glass,
+                                behavior = behavior,
+                            ) {
                                 Glyph(icon, LocalContentColor.current, size = 22)
                             }
                         }
                     }
                 }
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                FormattingButtonGroup(onClick = tap, style = MochiButtonStyle.Glass)
+                // 样式不同的按钮不融合
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
+                    val cancel = tr("取消")
+                    val done = tr("完成")
+                    val inset = groupLabelPadding(listOf(cancel, done), spacing.dp).coerceIn(0.dp, 24.dp)
+                    val padding = PaddingValues(horizontal = inset, vertical = 12.dp)
                     MochiButtonGroup(spacing = spacing.dp, behavior = groupBehavior) {
-                        listOf("粗体", "斜体", "下划线").forEach { t ->
-                            MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) { Text(t) }
+                        MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior, contentPadding = padding) { Text(cancel) }
+                        MochiButton(tap, style = MochiButtonStyle.ProminentGlass, behavior = behavior, contentPadding = padding) {
+                            Text(done)
                         }
                     }
                 }
-                // 样式不同的按钮不融合
-                Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
-                    MochiButtonGroup(spacing = spacing.dp, behavior = groupBehavior) {
-                        MochiButton(tap, style = MochiButtonStyle.Glass, behavior = behavior) { Text("取消") }
-                        MochiButton(tap, style = MochiButtonStyle.ProminentGlass, behavior = behavior) { Text("完成") }
-                    }
-                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ButtonStylesRow(
+    first: Pair<String, MochiButtonStyle>,
+    second: Pair<String, MochiButtonStyle>,
+    onClick: () -> Unit,
+    behavior: MochiButtonBehavior,
+) {
+    val spacing = 12.dp
+    val textStyle = LocalTextStyle.current
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val labels = listOf(first, second)
+        val labelWidth = labels.maxOf { (label, _) -> measurer.measure(label, textStyle, softWrap = false).size.width }
+        val columnWidth = (constraints.maxWidth - with(density) { spacing.roundToPx() }) / 2
+        val paddingInRow = with(density) { ((columnWidth - labelWidth) / 2).toDp() }
+        val fitsInRow = paddingInRow >= 6.dp
+        val padding = with(density) {
+            val available = if (fitsInRow) paddingInRow else ((constraints.maxWidth - labelWidth) / 2).toDp()
+            PaddingValues(horizontal = available.coerceIn(0.dp, 24.dp), vertical = 12.dp)
+        }
+        val buttons: @Composable (Modifier) -> Unit = { modifier ->
+            labels.forEach { (label, style) ->
+                MochiButton(onClick, modifier, style = style, behavior = behavior, contentPadding = padding) { Text(label) }
+            }
+        }
+        if (fitsInRow) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                buttons(Modifier.weight(1f))
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
+                buttons(Modifier.fillMaxWidth())
             }
         }
     }

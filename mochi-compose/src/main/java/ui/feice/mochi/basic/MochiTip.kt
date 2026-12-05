@@ -17,12 +17,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.R
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -123,9 +125,10 @@ private fun TipBody(title: String, message: String?, icon: (@Composable () -> Un
                 Text(message, style = MochiTheme.textStyles.subhead, color = MochiTheme.colorScheme.onSurfaceVariant)
             }
         }
+        val dismissLabel = stringResource(R.string.mochi_dismiss_tip)
         MochiIconButton(
             onClick = onDismiss,
-            modifier = Modifier.semantics { contentDescription = "关闭提示" },
+            modifier = Modifier.semantics { contentDescription = dismissLabel },
             style = MochiButtonStyle.Text,
             size = 28.dp,
         ) { MochiGlyphs.Close(MochiTheme.colorScheme.onSurfaceVariant, size = 11.dp) }

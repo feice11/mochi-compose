@@ -24,6 +24,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.shape.MochiConcentric
@@ -40,7 +41,7 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("试一试", footer = "点一段，或按住选中块拖动。") {
+            DemoSection(tr("试一试"), footer = tr("点一段，或按住选中块拖动。")) {
                 MochiSegmentedControl(
                     range,
                     { range = it },
@@ -50,7 +51,9 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 val data = Steps[range]
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     MochiBlurText(RangeTitles[range], style = ts.bodyMedium, color = cs.onSurfaceVariant)
-                    MochiCounterText((data.sum() / data.size).toLong(), style = ts.headlineMedium.prominent(), format = { "$it 步" })
+                    MochiCounterText((data.sum() / data.size).toLong(), style = ts.headlineMedium.prominent(), format = {
+                        tr("$it 步", "$it steps", "Pasos: $it")
+                    })
                 }
                 Row(
                     Modifier
@@ -72,7 +75,7 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection("跟着文字宽") {
+            DemoSection(tr("跟着文字宽")) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MochiSegmentedControl(view, { view = it }, Views)
                 }
@@ -81,10 +84,10 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-private val Ranges = persistentListOf("日", "周", "月", "年")
-private val Views = persistentListOf("列表", "网格", "画廊")
-private val RangeTitles = listOf("今天每小时平均", "本周每天平均", "本月每天平均", "今年每月平均")
-private val Steps = listOf(
+private val Ranges get() = persistentListOf(tr("日"), tr("周"), tr("月"), tr("年"))
+private val Views get() = persistentListOf(tr("列表"), tr("网格"), tr("画廊"))
+private val RangeTitles get() = listOf(tr("今天每小时平均"), tr("本周每天平均"), tr("本月每天平均"), tr("今年每月平均"))
+private val Steps get() = listOf(
     listOf(320, 860, 1240, 400, 2100, 1800, 640, 980),
     listOf(6200, 8400, 7300, 10200, 5400, 12800, 9100),
     listOf(7400, 8100, 6900, 9800, 8800, 7600, 10400, 9300, 8000, 7100),

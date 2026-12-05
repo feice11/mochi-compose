@@ -30,3 +30,6 @@ public data class MochiControlPalette(
 /** Appearance override for control defaults; null preserves the original Mochi colors. */
 public val LocalMochiControlPalette: androidx.compose.runtime.ProvidableCompositionLocal<MochiControlPalette?> =
     staticCompositionLocalOf { null }
+
+/** Enables live track refraction while a switch or slider thumb is pressed under a liquid-glass theme. */
+public val LocalMochiLiquidThumbs: androidx.compose.runtime.ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }

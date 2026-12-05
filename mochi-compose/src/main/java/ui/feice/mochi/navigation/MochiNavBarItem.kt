@@ -44,7 +44,6 @@ import ui.feice.mochi.basic.LocalBarFlex
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.effect.content.mochiCachedBlur
 import ui.feice.mochi.effect.glass.GlassBlobs
-import ui.feice.mochi.effect.glass.GlassDrawSuppression
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
@@ -291,15 +290,8 @@ private class NavBarNode(val handle: BarHandle) :
                 drawContent()
                 return
             }
-            // 被接管时仍执行子内容绘制（录进抛弃层），确保新页里的 BarContentHandle 第一帧就录好自己的画面；
-            // 同时抑制隐藏按钮内的 LiquidGlassNode，避免往抛弃层重复跑金字塔与 AGSL 着色器
             val layer = handle.layer ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
-            GlassDrawSuppression.depth++
-            try {
-                layer.record { this@draw.drawContent() }
-            } finally {
-                GlassDrawSuppression.depth--
-            }
+            layer.record { this@draw.drawContent() }
             return
         }
         if (!carried) {

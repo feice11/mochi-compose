@@ -33,6 +33,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiTheme
 
 /** 徽标：挂在图标右上角的数字或红点 */
@@ -42,19 +43,19 @@ fun BadgePage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var dot by rememberSaveable { mutableStateOf(true) }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("徽标") {
+            DemoSection(tr("徽标")) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    BadgedAppIcon("通知", DemoIcons.BELL, Tone.Tertiary, if (count > 0) count.toString() else null)
-                    BadgedAppIcon("收藏", DemoIcons.HEART, Tone.Primary, if (dot) "" else null)
-                    BadgedAppIcon("通讯录", DemoIcons.USER, Tone.Secondary, if (count > 0) (count * 37).toString() else null)
+                    BadgedAppIcon(tr("通知"), DemoIcons.BELL, Tone.Tertiary, if (count > 0) count.toString() else null)
+                    BadgedAppIcon(tr("收藏"), DemoIcons.HEART, Tone.Primary, if (dot) "" else null)
+                    BadgedAppIcon(tr("通讯录"), DemoIcons.USER, Tone.Secondary, if (count > 0) (count * 37).toString() else null)
                 }
                 MochiButtonGroup {
                     MochiButton({ count++ }, style = MochiButtonStyle.Glass) { Text("+1") }
                     MochiButton({ count = (count - 1).coerceAtLeast(0) }, style = MochiButtonStyle.Glass) { Text("−1") }
                     MochiButton({
                         dot = !dot
-                    }, style = MochiButtonStyle.Glass, behavior = MochiButtonDefaults.behavior(fuseGroup = "dot")) { Text("红点") }
-                    MochiButton({ count = 0 }, style = MochiButtonStyle.Text) { Text("清除") }
+                    }, style = MochiButtonStyle.Glass, behavior = MochiButtonDefaults.behavior(fuseGroup = "dot")) { Text(tr("红点")) }
+                    MochiButton({ count = 0 }, style = MochiButtonStyle.Text) { Text(tr("清除")) }
                 }
             }
         }

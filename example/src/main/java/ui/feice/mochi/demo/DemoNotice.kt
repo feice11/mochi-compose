@@ -29,7 +29,7 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 每次启动弹一次的演示应用提示；按住才能关闭，引导盖着时不弹。 */
 @Composable
-internal fun DemoNotice(appearance: DemoAppearance) {
+internal fun DemoNotice(appearance: DemoAppearance, onCloseNotice: () -> Unit = {}) {
     var dismissed by rememberSaveable { mutableStateOf(false) }
     var dontShow by remember { mutableStateOf(false) }
     val haptics = rememberMochiHaptics()
@@ -37,11 +37,12 @@ internal fun DemoNotice(appearance: DemoAppearance) {
         visible = !dismissed && !appearance.hideNotice && !appearance.onboarding,
         onDismissRequest = {
             dismissed = true
+            onCloseNotice()
             if (dontShow) appearance.hideNotice = true
         },
-        title = "这是一个演示应用",
-        message = "Mochi 还在早期，这个应用用来展示组件库。部分页面可能卡顿、掉帧或显示不正确。",
-        actions = persistentListOf(MochiDialogAction("按住关闭", MochiDialogActionRole.Primary, holdToConfirm = true)),
+        title = tr("这是一个演示应用"),
+        message = tr("Mochi 还在早期，这个应用用来展示组件库。部分页面可能卡顿、掉帧或显示不正确。"),
+        actions = persistentListOf(MochiDialogAction(tr("按住关闭"), MochiDialogActionRole.Primary, holdToConfirm = true)),
         dismissOnBack = false,
     ) {
         Row(
@@ -56,7 +57,7 @@ internal fun DemoNotice(appearance: DemoAppearance) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MochiCheckbox(dontShow, onCheckedChange = null)
-            Text("不再提示", style = MochiTheme.textStyles.body, color = MochiTheme.colorScheme.onSurface)
+            Text(tr("不再提示"), style = MochiTheme.textStyles.body, color = MochiTheme.colorScheme.onSurface)
         }
     }
 }

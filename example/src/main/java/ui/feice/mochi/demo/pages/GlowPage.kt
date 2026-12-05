@@ -46,6 +46,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.MochiGlowSpec
@@ -66,7 +67,7 @@ fun GlowPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("控制中心", footer = "按住任意一块拖动；点一下切换。") {
+            DemoSection(tr("控制中心"), footer = tr("按住任意一块拖动；点一下切换。")) {
                 ControlCenter(spec)
             }
         }
@@ -100,26 +101,26 @@ private fun ControlCenter(spec: MochiGlowSpec) {
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        RoundToggle(DemoIcons.PLANE, "飞行模式", plane, spec, off = inner) { plane = !plane }
-                        RoundToggle(DemoIcons.WIFI, "无线局域网", wifi, spec, off = inner) { wifi = !wifi }
+                        RoundToggle(DemoIcons.PLANE, tr("飞行模式"), plane, spec, off = inner) { plane = !plane }
+                        RoundToggle(DemoIcons.WIFI, tr("无线局域网"), wifi, spec, off = inner) { wifi = !wifi }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        RoundToggle(DemoIcons.BLUETOOTH, "蓝牙", bluetooth, spec, off = inner) { bluetooth = !bluetooth }
-                        RoundToggle(DemoIcons.LINK, "个人热点", hotspot, spec, off = inner) { hotspot = !hotspot }
+                        RoundToggle(DemoIcons.BLUETOOTH, tr("蓝牙"), bluetooth, spec, off = inner) { bluetooth = !bluetooth }
+                        RoundToggle(DemoIcons.LINK, tr("个人热点"), hotspot, spec, off = inner) { hotspot = !hotspot }
                     }
                 }
             }
-            GlowTile(spec, outer, on = false, modifier = Modifier.weight(1f).aspectRatio(1f), label = "正在播放", onClick = {
+            GlowTile(spec, outer, on = false, modifier = Modifier.weight(1f).aspectRatio(1f), label = tr("正在播放"), onClick = {
                 playing = !playing
             }) {
                 Column(Modifier.align(Alignment.TopStart).padding(16.dp)) {
                     AppIcon(DemoIcons.STAR, Tone.Tertiary.tile(), 48.dp)
                     Spacer(Modifier.height(12.dp))
-                    Text("海边落日", style = bodyBold, color = LocalContentColor.current, maxLines = 1)
-                    Text("Mochi 乐队", style = ts.footnote, color = MochiTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(tr("海边落日"), style = bodyBold, color = LocalContentColor.current, maxLines = 1)
+                    Text(tr("Mochi 乐队"), style = ts.footnote, color = MochiTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 MochiBlurText(
-                    if (playing) "正在播放" else "已暂停",
+                    if (playing) tr("正在播放") else tr("已暂停"),
                     style = ts.footnote,
                     color = MochiTheme.colorScheme.primary,
                     modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
@@ -127,7 +128,7 @@ private fun ControlCenter(spec: MochiGlowSpec) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlowTile(spec, MochiTheme.shapes.full, focus, modifier = Modifier.weight(1f).height(64.dp), label = "专注模式", onClick = {
+            GlowTile(spec, MochiTheme.shapes.full, focus, modifier = Modifier.weight(1f).height(64.dp), label = tr("专注模式"), onClick = {
                 focus =
                     !focus
             }) {
@@ -138,17 +139,17 @@ private fun ControlCenter(spec: MochiGlowSpec) {
                 ) {
                     Glyph(DemoIcons.MOON, LocalContentColor.current, size = 24, filled = true)
                     Column {
-                        Text("专注模式", style = subheadBold, color = LocalContentColor.current)
+                        Text(tr("专注模式"), style = subheadBold, color = LocalContentColor.current)
                         MochiBlurText(
-                            if (focus) "已开启勿扰" else "关闭",
+                            if (focus) tr("已开启勿扰") else tr("关闭"),
                             style = ts.footnote,
                             color = LocalContentColor.current.copy(alpha = 0.7f),
                         )
                     }
                 }
             }
-            RoundToggle(DemoIcons.LOCK, "屏幕方向锁定", lock, spec, size = 64) { lock = !lock }
-            RoundToggle(DemoIcons.CAMERA, "相机", camera, spec, size = 64) { camera = !camera }
+            RoundToggle(DemoIcons.LOCK, tr("屏幕方向锁定"), lock, spec, size = 64) { lock = !lock }
+            RoundToggle(DemoIcons.CAMERA, tr("相机"), camera, spec, size = 64) { camera = !camera }
         }
     }
 }

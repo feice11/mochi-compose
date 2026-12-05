@@ -67,7 +67,10 @@ fun AppTheme(
     } else {
         MochiMaterials(scrollEdge = edge)
     }
-    CompositionLocalProvider(LocalMochiControlPalette provides controls) {
+    CompositionLocalProvider(
+        LocalMochiControlPalette provides controls,
+        LocalMochiLiquidThumbs provides (style == AppStyle.Ios),
+    ) {
         MochiTheme(
             colors = animateMochiColorScheme(colors),
             textStyles = defaultTextStyles(),
@@ -80,7 +83,7 @@ fun AppTheme(
 
 - 应用只使用一种外观时，直接调用 `MochiTheme(controller = ...)`、`MochiNothingTheme(materials = ...)` 或 `MochiIosTheme(glass = ..., blur = ...)`（`mochi-ios` 也提供 `iosMaterials(glass, blur)` 供任意主题传入 `materials`）。
 - 不要按外观向 `MochiTabBar`、`MochiSwitch` 或列表组件逐个手传 `colors`；将外观差异收敛到 `MochiControlPalette`，关联控件会自动同步变化。
-- `MochiMaterials` 仅作用于浮在内容上方的栏、下拉菜单、底部面板、对话框及栏内控件（`MochiGlassStyle.Regular` 用于栏、面板与栏内控件，`mochiGlassMaterials` 默认将菜单与对话框设为更厚实的 `MochiGlassStyle.Thick`，也可选 `Frosted` 或设置 `tint`），不改动页面正文控件（正文按钮是否使用玻璃由 `MochiButtonStyle` 决定）。`MochiTabScaffold`、标题骨架与 `MochiNavHost` 已自动录制并连接所需的 `MochiBackdrop`；自定义悬浮栏请参考 [iOS 外观与玻璃材质](ios-theme.md) 接入 `rememberMochiBackdrop` 与 `Modifier.mochiBackdropSource`。
+- `MochiMaterials` 管理浮在内容上方的栏、下拉菜单、底部面板、对话框及栏内控件（`MochiGlassStyle.Regular` 用于栏、面板与栏内控件，`mochiGlassMaterials` 默认将菜单与对话框设为更厚实的 `MochiGlassStyle.Thick`，也可选 `Frosted` 或设置 `tint`）。正文按钮的材质由 `MochiButtonStyle` 决定。iOS 外观的开关和滑块在按住时通过控件材质折射轨道。`MochiTabScaffold`、标题骨架与 `MochiNavHost` 已自动录制并连接所需的 `MochiBackdrop`；自定义悬浮栏请参考 [iOS 外观与玻璃材质](ios-theme.md) 接入 `rememberMochiBackdrop` 与 `Modifier.mochiBackdropSource`。
 - 实时液态玻璃会增加 GPU 与电量开销。建议将其作为用户主动开启的选项：开启前通过带警示图标的 `MochiDialog` 说明功耗影响（普通点按确认即可），关闭时立即生效。
 - 切换外观风格、深浅模式或材质开关时，配合 [主题揭开](effects.md#主题揭开)（`MochiThemeRevealHost`，揭开期间向 `animateMochiColorScheme` 传 `animate = !revealState.isRevealing`）执行原位过渡，避免整屏生硬跳变。
 

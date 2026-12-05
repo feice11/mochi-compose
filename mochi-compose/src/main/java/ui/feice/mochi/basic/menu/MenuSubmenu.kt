@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -65,6 +66,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiItem
@@ -143,7 +145,13 @@ internal fun computeSubmenuTarget(
     val wanted = contentHeight ?: (itemCount * px.itemHeight + px.panelPadding * 2f)
     val h = min(max(wanted, minH), maxH)
     val left = parentTarget.left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
-    val top = (sourceRow.top - overlapPx).coerceIn(ceil, max(ceil, floor - h))
+    val innerTop = max(ceil, parentTarget.top)
+    val innerBottom = min(floor, parentTarget.bottom)
+    val top = if (innerBottom - innerTop >= h) {
+        (sourceRow.top - overlapPx).coerceIn(innerTop, innerBottom - h)
+    } else {
+        (sourceRow.top - overlapPx).coerceIn(ceil, max(ceil, floor - h))
+    }
     return Rect(left, top, left + w, top + h)
 }
 
@@ -272,6 +280,7 @@ internal fun SubmenuSurface(
     val density = LocalDensity.current
     val dens = density.density
     val scope = rememberCoroutineScope()
+    val submenuTitle = stringResource(R.string.mochi_submenu)
     val liveParent = resolveSubmenuItem(rootItems, page.path) ?: page.fallbackParent
     val customPanel = if (page.allowPanel) liveParent.panel else null
     val childItems = liveParent.submenu ?: emptyList()
@@ -624,7 +633,7 @@ internal fun SubmenuSurface(
                         .then(
                             if (acceptsInput) {
                                 Modifier.semantics {
-                                    paneTitle = "子菜单"
+                                    paneTitle = submenuTitle
                                     isTraversalGroup = true
                                 }
                             } else {

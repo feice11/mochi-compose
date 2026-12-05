@@ -22,6 +22,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -36,10 +37,10 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
             Column(Modifier.fillMaxWidth()) {
-                MochiListSection(header = "试一试") {
+                MochiListSection(header = tr("试一试")) {
                     MochiListRow(
-                        "拷贝链接",
-                        onClick = { toast.show("已拷贝", icon = { Glyph(DemoIcons.COPY, it, size = 22) }) },
+                        tr("拷贝链接"),
+                        onClick = { toast.show(tr("已拷贝"), icon = { Glyph(DemoIcons.COPY, it, size = 22) }) },
                         leading = {
                             AppIcon(
                                 DemoIcons.LINK,
@@ -50,9 +51,9 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         },
                     )
                     MochiListRow(
-                        "连接耳机",
+                        tr("连接耳机"),
                         onClick = {
-                            toast.show("AirPods Pro", subtitle = "已连接，电量 82%", icon = {
+                            toast.show("AirPods Pro", subtitle = tr("已连接，电量 82%"), icon = {
                                 Glyph(DemoIcons.VOLUME_HIGH, it, size = 24, filled = true)
                             })
                         },
@@ -66,13 +67,13 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         },
                     )
                     MochiListRow(
-                        "静音模式",
-                        value = if (muted) "开" else "关",
+                        tr("静音模式"),
+                        value = if (muted) tr("开") else tr("关"),
                         onClick = {
                             val next = !muted
                             muted = next
                             toast.show(
-                                if (next) "静音模式 开" else "静音模式 关",
+                                if (next) tr("静音模式 开") else tr("静音模式 关"),
                                 icon = { Glyph(DemoIcons.BELL, it, size = 22, filled = !next) },
                             )
                         },
@@ -86,14 +87,14 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         },
                     )
                     MochiListRow(
-                        "下载完成（可以点）",
+                        tr("下载完成（可以点）"),
                         onClick = {
                             toast.show(
-                                "「设计心理学.pdf」已下载",
-                                subtitle = "点这里打开",
+                                tr("「设计心理学.pdf」已下载"),
+                                subtitle = tr("点这里打开"),
                                 icon = { Glyph(DemoIcons.NOTE, it, size = 22, filled = true) },
                                 durationMillis = 3500,
-                                onClick = { last = "从提示打开了文件" },
+                                onClick = { last = tr("从提示打开了文件") },
                             )
                         },
                         leading = {
@@ -106,7 +107,7 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         },
                     )
                 }
-                DemoFooterSlot(last ?: "点一行弹出提示，往上甩收起。")
+                DemoFooterSlot(last ?: tr("点一行弹出提示，往上甩收起。"))
             }
         }
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.LocalMochiLiquidThumbs
 import ui.feice.mochi.theme.MochiMaterials
 import ui.feice.mochi.theme.MochiMotionScheme
 import ui.feice.mochi.theme.MochiShapes
@@ -32,7 +33,10 @@ public fun MochiNothingTheme(
     materials: MochiMaterials = SolidNothingMaterials,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalMochiControlPalette provides nothingControlPalette(isDark)) {
+    CompositionLocalProvider(
+        LocalMochiControlPalette provides nothingControlPalette(isDark),
+        LocalMochiLiquidThumbs provides false,
+    ) {
         MochiTheme(nothingColorScheme(isDark), textStyles, shapes, motionScheme, materials = materials, content = content)
     }
 }

@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
@@ -34,6 +36,7 @@ import ui.feice.mochi.demo.common.MoreDots
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionFooter
 import ui.feice.mochi.navigation.MochiBackButton
@@ -48,10 +51,10 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     DemoPage(entry, modifier) {
         demoItem {
-            MochiListSection(header = "推进去看") {
-                PushRow("收件箱", DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
+            MochiListSection(header = tr("推进去看")) {
+                PushRow(tr("收件箱"), DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
                 // 不等上一页推完，几页同时转场时顶栏也要连续
-                PushRow("快速连推到最后一页", DemoIcons.PLUS, Tone.Secondary) {
+                PushRow(tr("快速连推到最后一页"), DemoIcons.PLUS, Tone.Secondary) {
                     scope.launch {
                         for (i in SharedSteps.indices) {
                             nav?.push("bar/$i")
@@ -62,7 +65,7 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection("用法") {
+            DemoSection(tr("用法")) {
                 Code("MochiBarIconButton(onClick = { … }, navId = \"more\", contentKey = \"more\") { … }")
             }
         }
@@ -83,12 +86,14 @@ fun SharedBarStepPage(step: Int, modifier: Modifier = Modifier) {
         ) {
             demoItem {
                 if (step < SharedSteps.lastIndex) {
-                    MochiListSection(header = "顶栏") {
+                    MochiListSection(header = tr("顶栏")) {
                         val next = SharedSteps[step + 1]
-                        PushRow("推入「${next.title}」", DemoIcons.TRANSITION, Tone.Primary) { nav?.push("bar/${step + 1}") }
+                        PushRow(tr("推入「${next.title}」", "Open ${next.title}", "Abrir ${next.title}"), DemoIcons.TRANSITION, Tone.Primary) {
+                            nav?.push("bar/${step + 1}")
+                        }
                     }
                 } else {
-                    MochiListSectionFooter("用返回手势拖一半再松开。")
+                    MochiListSectionFooter(tr("用返回手势拖一半再松开。"))
                 }
             }
         }
@@ -106,12 +111,17 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
             var more by remember { mutableStateOf(false) }
             val items = remember {
                 persistentListOf(
-                    MochiItem("打开下一页", icon = { Glyph(DemoIcons.TRANSITION, it) }),
-                    MochiItem("收藏", icon = { Glyph(DemoIcons.HEART, it) }),
-                    MochiItem("删除", destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
+                    MochiItem(tr("打开下一页"), icon = { Glyph(DemoIcons.TRANSITION, it) }),
+                    MochiItem(tr("收藏"), icon = { Glyph(DemoIcons.HEART, it) }),
+                    MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
                 )
             }
-            MochiBarGroupItem(onClick = {}, navId = "share", contentKey = DemoIcons.SHARE) { Glyph(DemoIcons.SHARE, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("分享") },
+                navId = "share",
+                contentKey = DemoIcons.SHARE,
+            ) { Glyph(DemoIcons.SHARE, tint, size = 22) }
             MochiBarGroupDropdownItem(
                 expanded = more,
                 onExpandedChange = { more = it },
@@ -120,32 +130,54 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
                     more = false
                     if (index == 0) onNext()
                 },
+                modifier = Modifier.semantics { contentDescription = tr("更多操作", "More actions", "Más acciones") },
                 navId = "more",
                 contentKey = "more",
             ) { MoreDots(tint) }
         }
 
-        BarLayout.More -> MochiBarIconButton(onClick = {}, navId = "trailing", contentKey = "more") { MoreDots(tint) }
+        BarLayout.More -> MochiBarIconButton(
+            onClick = {},
+            modifier = Modifier.semantics { contentDescription = tr("更多操作", "More actions", "Más acciones") },
+            navId = "more",
+            contentKey = "more",
+        ) { MoreDots(tint) }
 
         BarLayout.PlusEdit -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MochiBarIconButton(onClick = {}, navId = "add", contentKey = DemoIcons.PLUS) { Glyph(DemoIcons.PLUS, tint, size = 24) }
-            MochiBarButton("编辑", onClick = {}, navId = "edit")
+            MochiBarIconButton(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("添加", "Add", "Añadir") },
+                navId = "add",
+                contentKey = DemoIcons.PLUS,
+            ) { Glyph(DemoIcons.PLUS, tint, size = 24) }
+            MochiBarButton(tr("编辑"), onClick = {}, navId = "edit")
         }
 
         BarLayout.HeartTrashGroup -> MochiBarGroup(navId = "trailing") {
-            MochiBarGroupItem(onClick = {}, navId = "heart", contentKey = DemoIcons.HEART) { Glyph(DemoIcons.HEART, tint, size = 22) }
-            MochiBarGroupItem(onClick = {}, navId = "trash", contentKey = DemoIcons.TRASH) { Glyph(DemoIcons.TRASH, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("添加到收藏", "Add to favorites", "Añadir a favoritos") },
+                navId = "heart",
+                contentKey = DemoIcons.HEART,
+            ) { Glyph(DemoIcons.HEART, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("删除") },
+                navId = "trash",
+                contentKey = DemoIcons.TRASH,
+            ) { Glyph(DemoIcons.TRASH, tint, size = 22) }
         }
     }
 }
 
 private class SharedStep(val title: String, val layout: BarLayout, val note: String)
 
-private val SharedSteps = listOf(
-    SharedStep("收件箱", BarLayout.ShareMoreGroup, "分享和更多组成一组"),
-    SharedStep("邮件", BarLayout.More, "只有更多按钮"),
-    SharedStep("附件", BarLayout.PlusEdit, "添加和编辑两个按钮"),
-    SharedStep("预览", BarLayout.HeartTrashGroup, "收藏和删除组成一组"),
+private val SharedSteps get() = listOf(
+    SharedStep(tr("收件箱"), BarLayout.ShareMoreGroup, tr("分享和更多组成一组")),
+    SharedStep(tr("邮件"), BarLayout.More, tr("只有更多按钮")),
+    SharedStep(tr("附件"), BarLayout.PlusEdit, tr("添加和编辑两个按钮")),
+    SharedStep(tr("预览"), BarLayout.HeartTrashGroup, tr("收藏和删除组成一组")),
 )
 
-internal fun sharedBarTitle(step: Int): String = SharedSteps.getOrNull(step)?.title ?: "第 ${step + 1} 页"
+internal fun sharedBarTitle(step: Int): String =
+    SharedSteps.getOrNull(step)?.title ?: tr("第 ${step + 1} 页", "Page ${step + 1}", "Página ${step + 1}")

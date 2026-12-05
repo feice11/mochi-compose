@@ -45,6 +45,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -57,7 +58,7 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val ts = MochiTheme.textStyles
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("转圈") {
+            DemoSection(tr("转圈")) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -86,18 +87,18 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     ) {
                         MochiActivityIndicator(size = 36.dp, color = cs.onSurface)
                         Spacer(Modifier.height(12.dp))
-                        Text("正在同步", style = ts.subhead, color = cs.onSurface)
+                        Text(tr("正在同步"), style = ts.subhead, color = cs.onSurface)
                     }
                 }
             }
         }
         demoItem {
-            DemoSection("按钮里的加载", footer = "点「获取」；下载中点中间的方块停止。") {
+            DemoSection(tr("按钮里的加载"), footer = tr("点「获取」；下载中点中间的方块停止。")) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(56.dp).background(cs.tertiaryContainer, MochiRoundedRectangle(14.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text("Mochi 相册", style = ts.body, color = cs.onSurface, maxLines = 1)
-                        Text("照片与视频", style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
+                        Text(tr("Mochi 相册"), style = ts.body, color = cs.onSurface, maxLines = 1)
+                        Text(tr("照片与视频"), style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
                     }
                     DownloadButton()
                 }
@@ -105,13 +106,13 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection("进度") {
+            DemoSection(tr("进度")) {
                 AutoProgressDemo()
                 StorageBar()
             }
         }
         demoItem {
-            DemoSection("骨架占位") {
+            DemoSection(tr("骨架占位")) {
                 var loading by rememberSaveable { mutableStateOf(true) }
                 var round by rememberSaveable { mutableIntStateOf(0) }
                 LaunchedEffect(round) {
@@ -130,14 +131,14 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MochiSkeleton(loading) { Text(listOf("小明", "设计组", "妈妈")[i], style = ts.body, color = cs.onSurface) }
+                            MochiSkeleton(loading) { Text(listOf(tr("小明"), tr("设计组"), tr("妈妈"))[i], style = ts.body, color = cs.onSurface) }
                             MochiSkeleton(loading) {
-                                Text(listOf("今晚吃什么？", "评审改到明天下午", "到家了吗")[i], style = ts.footnote, color = cs.onSurfaceVariant)
+                                Text(listOf(tr("今晚吃什么？"), tr("评审改到明天下午"), tr("到家了吗"))[i], style = ts.footnote, color = cs.onSurfaceVariant)
                             }
                         }
                     }
                 }
-                MochiButton({ round++ }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) { Text("重新加载") }
+                MochiButton({ round++ }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) { Text(tr("重新加载")) }
             }
         }
     }
@@ -178,8 +179,8 @@ private fun DownloadButton() {
             Download.Loading -> MochiDownloadState.Loading(progress)
             Download.Open -> MochiDownloadState.Done
         },
-        label = "获取",
-        doneLabel = "打开",
+        label = tr("获取"),
+        doneLabel = tr("打开"),
         onClick = {
             state = when (state) {
                 Download.Get -> Download.Waiting
@@ -239,10 +240,10 @@ private fun StorageBar() {
     val cs = MochiTheme.colorScheme
     val parts = remember(cs.primary, cs.tertiary, cs.secondary, cs.outline) {
         listOf(
-            Triple("照片", 0.32f, cs.primary),
-            Triple("应用", 0.22f, cs.tertiary),
-            Triple("系统", 0.14f, cs.secondary),
-            Triple("其他", 0.08f, cs.outline),
+            Triple(tr("照片"), 0.32f, cs.primary),
+            Triple(tr("应用"), 0.22f, cs.tertiary),
+            Triple(tr("系统"), 0.14f, cs.secondary),
+            Triple(tr("其他"), 0.08f, cs.outline),
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -299,15 +300,15 @@ private fun LoadingButton() {
         MochiBlurCrossfade(state) { s ->
             val on = MochiTheme.colorScheme.onPrimary
             when (s) {
-                Submit.Idle -> Text("提交", color = on)
+                Submit.Idle -> Text(tr("提交"), color = on)
 
                 Submit.Busy -> Row(verticalAlignment = Alignment.CenterVertically) {
                     MochiActivityIndicator(size = 18.dp, color = on)
                     Spacer(Modifier.width(8.dp))
-                    Text("提交中", color = on)
+                    Text(tr("提交中"), color = on)
                 }
 
-                Submit.Done -> Text("已提交", color = on)
+                Submit.Done -> Text(tr("已提交"), color = on)
             }
         }
     }

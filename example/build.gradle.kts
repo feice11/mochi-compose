@@ -84,6 +84,8 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
 
     // 转场截图测试（androidTest，只在本地跑）
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     // AndroidX Test references these annotations; optimized instrumentation must resolve them.

@@ -1,6 +1,6 @@
 # MochiSlider
 
-位于 `ui.feice.mochi.basic` 包。本页包含连续/刻度滑块 `MochiSlider` 与离散分档滑条 `MochiStepSlider`。两者属于正文内控件，采用纯色连续曲率胶囊绘制，不使用液态玻璃材质；在分组列表卡片中放置滑块时可使用 `ui.feice.mochi.list.MochiListSliderRow`。
+位于 `ui.feice.mochi.basic` 包。本页包含连续/刻度滑块 `MochiSlider` 与离散分档滑条 `MochiStepSlider`。两种滑块的拇指在静止时均为实色。在 Android 13 及更高版本中，iOS 主题开启液态玻璃与折射时，按住或拖动拇指即可透过镜面看到轨道。松手后拇指恢复实色。`MochiListSliderRow` 和颜色选择器中的数值滑块也使用同一效果。
 
 ## 基本用法
 

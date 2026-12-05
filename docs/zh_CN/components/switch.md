@@ -1,6 +1,8 @@
 # MochiSwitch
 
-位于 `ui.feice.mochi.basic` 包。本页包含胶囊拨动开关 `MochiSwitch` 与圆形勾选圈 `MochiCheckbox`。两者属于正文与列表行内控件，采用纯色轨道与实心图形绘制，不使用液态玻璃材质。
+位于 `ui.feice.mochi.basic` 包。本页介绍胶囊开关 `MochiSwitch` 和圆形复选控件 `MochiCheckbox`。
+
+iOS 外观下，按住或拖动时，不透明拇指随按压弹簧淡出，玻璃透镜折射下方的轨道；松手后恢复实色。此效果需要 Android 13 及以上、High 或 Extra 图形档位和折射材质。关闭液态玻璃或开启增强对比度时，拇指始终保持实色。
 
 ## 基本用法
 

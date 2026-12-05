@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiHdr
 import ui.feice.mochi.theme.MochiTheme
@@ -169,7 +170,7 @@ internal fun RibbonEggOverlay(state: RibbonEggState, onClose: () -> Unit, modifi
         ) {
             MochiBarIconButton(
                 onClick = ::close,
-                modifier = Modifier.semantics { contentDescription = "关闭" },
+                modifier = Modifier.semantics { contentDescription = tr("关闭") },
             ) { Glyph(DemoIcons.CLOSE, MochiTheme.colorScheme.onSurface, size = 20) }
         }
     }

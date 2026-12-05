@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -273,6 +275,7 @@ public fun MochiTextField(
                 )
             }
             if (secure) {
+                val visibilityLabel = stringResource(if (revealed) R.string.mochi_hide_password else R.string.mochi_show_password)
                 val slashState = animateFloatAsState(if (revealed) 1f else 0f, MochiMotionTokens.Control, label = "eye")
                 FieldSlot(
                     Modifier
@@ -281,7 +284,7 @@ public fun MochiTextField(
                             revealed = !revealed
                             onRevealChange?.invoke(revealed)
                         }
-                        .semantics { contentDescription = if (revealed) "隐藏密码" else "显示密码" },
+                        .semantics { contentDescription = visibilityLabel },
                 ) { EyeGlyph(colors.icon) { slashState.value } }
             }
             if (trailing != null) {

@@ -49,7 +49,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import ui.feice.mochi.effect.glass.GlassDrawSuppression
 import ui.feice.mochi.effect.glass.GlassMotion
 import ui.feice.mochi.effect.glass.GlassScroll
 import ui.feice.mochi.effect.glass.LocalGlassMotion
@@ -66,6 +65,7 @@ import ui.feice.mochi.effect.glass.resolveSourceGeneration
 import ui.feice.mochi.effect.glass.resolveUnderTint
 import ui.feice.mochi.effect.glass.unwrapUnderTint
 import ui.feice.mochi.theme.MochiGlassStyle
+import ui.feice.mochi.utils.lerp
 
 /**
  * 玻璃组里的一块（pt，以节点左上角为原点）：中心 [cx] [cy]、半宽半高（已乘按压形变）、圆角 [r]、
@@ -121,6 +121,9 @@ internal class LiquidFrame {
     var hasRecipeSide: Boolean = false
     var recipeSide: Float = 0f
     var recipeThick: Float = 1f
+    var anchorRecipeSide: Float = 0f
+
+    fun opticalSide(targetSide: Float): Float = if (anchorRecipeSide > 0f) lerp(anchorRecipeSide, targetSide, recipeThick) else targetSide
 
     fun reset() {
         shapeCount = 0
@@ -129,6 +132,7 @@ internal class LiquidFrame {
         freezeBackdrop = false
         hasRecipeSide = false
         recipeThick = 1f
+        anchorRecipeSide = 0f
     }
 
     fun addShape(cx: Float, cy: Float, hw: Float, hh: Float, r: Float, k: Float, w0: Float, h0: Float) {
@@ -422,7 +426,6 @@ private class LiquidGlassNode(
     }
 
     override fun ContentDrawScope.draw() {
-        if (GlassDrawSuppression.depth > 0) return
         drawContent()
         if (size.width < 1f || size.height < 1f) {
             hasLastFrozenTheme = false
@@ -456,7 +459,7 @@ private class LiquidGlassNode(
             }
             minSide.coerceAtLeast(1f)
         }
-        val recipe = obtainRecipe(f.style, dark, hMin, f.recipeThick)
+        val recipe = obtainRecipe(f.style, dark, f.opticalSide(hMin), f.recipeThick)
         val reach = if (f.shadow > 0.001f) recipe.reach else 2f
         val context = requireGraphicsContext()
         val coords = requireLayoutCoordinates()

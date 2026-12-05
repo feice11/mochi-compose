@@ -43,6 +43,7 @@ import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.effect.glass.ScrollEdgeBlurHost
 import ui.feice.mochi.effect.glass.ScrollEdgeBlurHostKey
+import ui.feice.mochi.navigation.LocalMochiFloatingTopBarControls
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiScrollEdge
 import ui.feice.mochi.theme.MochiTopBarStyle
@@ -169,7 +170,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
     }
 
     override fun ContentDrawScope.draw() {
-        val edge = currentValueOf(LocalMochiMaterials).scrollEdge
+        val floating = linePx == null && currentValueOf(LocalMochiFloatingTopBarControls)
+        val edge = if (floating) null else currentValueOf(LocalMochiMaterials).scrollEdge
         val a = alpha().coerceIn(0f, 1f)
         drawFusedScrollEdge(boundBackdrop, edge, a, top, linePx)
     }
@@ -251,7 +253,8 @@ private class ScrollEdgeBlurSourceNode(var top: Dp, var linePx: (() -> Float)?, 
 
     override fun ContentDrawScope.draw() {
         val target = backdrop?.layer as? MochiLayerBackdrop
-        val edge = currentValueOf(LocalMochiMaterials).scrollEdge
+        val floating = linePx == null && currentValueOf(LocalMochiFloatingTopBarControls)
+        val edge = if (floating) null else currentValueOf(LocalMochiMaterials).scrollEdge
         val a = alpha().coerceIn(0f, 1f)
         drawFusedScrollEdge(target, edge, a, top, linePx)
     }

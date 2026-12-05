@@ -27,7 +27,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.basic.menu.MochiPx
 import ui.feice.mochi.basic.menu.computeSubmenuTarget
@@ -40,6 +42,8 @@ import ui.feice.mochi.theme.lightColorScheme
 @Config(sdk = [35], qualifiers = "w360dp-h640dp-xhdpi")
 class MochiMenuLevelTest {
     @get:Rule val rule = createComposeRule()
+    private val backToParentMenu get() = RuntimeEnvironment.getApplication().getString(R.string.mochi_back_to_parent_menu)
+    private val closeMenu get() = RuntimeEnvironment.getApplication().getString(R.string.mochi_close_menu)
 
     @Test fun keepsParentComposedAndUsesParentRowAsSubmenuHeader() {
         var expanded by mutableStateOf(true)
@@ -71,7 +75,8 @@ class MochiMenuLevelTest {
             }
         }
 
-        val submenuPane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "子菜单")
+        val submenuTitle = RuntimeEnvironment.getApplication().getString(R.string.mochi_submenu)
+        val submenuPane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, submenuTitle)
         rule.onNodeWithText("Sort").assertExists()
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText("Sort").performClick()
@@ -125,13 +130,13 @@ class MochiMenuLevelTest {
         rule.waitForIdle()
         rule.onNodeWithText("Newest").assertExists()
 
-        rule.onNodeWithContentDescription("返回上一级菜单").performClick()
+        rule.onNodeWithContentDescription(backToParentMenu).performClick()
         rule.waitForIdle()
         assertTrue(expanded)
         rule.onNodeWithText("Root action").assertExists()
         rule.onNodeWithText("Newest").assertDoesNotExist()
 
-        rule.onNodeWithContentDescription("关闭菜单").performClick()
+        rule.onNodeWithContentDescription(closeMenu).performClick()
         rule.waitForIdle()
         assertFalse(expanded)
     }
@@ -160,7 +165,7 @@ class MochiMenuLevelTest {
         rule.onNodeWithText("Sort").performClick()
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithContentDescription("返回上一级菜单").performClick()
+        rule.onNodeWithContentDescription(backToParentMenu).performClick()
         repeat(3) {
             rule.mainClock.advanceTimeByFrame()
             rule.waitForIdle()
@@ -198,12 +203,12 @@ class MochiMenuLevelTest {
         rule.onNodeWithText("Sort").performClick()
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithContentDescription("返回上一级菜单").performClick()
+        rule.onNodeWithContentDescription(backToParentMenu).performClick()
         repeat(2) {
             rule.mainClock.advanceTimeByFrame()
             rule.waitForIdle()
         }
-        rule.onNodeWithContentDescription("关闭菜单").performClick()
+        rule.onNodeWithContentDescription(closeMenu).performClick()
         rule.runOnIdle { assertFalse(expanded) }
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()

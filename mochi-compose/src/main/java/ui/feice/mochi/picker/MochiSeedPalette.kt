@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
@@ -159,7 +161,7 @@ public fun MochiSeedPalette(
             state = sheet,
             color = draft ?: selected ?: seeds.firstOrNull() ?: FallbackSeed,
             onColorChange = { draft = it.copy(alpha = 1f) },
-            title = "自定义主题色",
+            title = stringResource(R.string.mochi_custom_theme_color),
             supportsAlpha = false,
             onDismiss = { draft?.let(pick) },
         )
@@ -205,6 +207,7 @@ public fun MochiSeedSwatch(
 ) {
     // 预览用深色配色的 80 色阶：三个颜色亮度相近，彩度柔和，在深浅底上都好看
     val tones = remember(seed, style) { seed?.let { resolveSeedTones(it, style) } }
+    val swatchLabel = stringResource(if (seed == null) R.string.mochi_custom_color else R.string.mochi_theme_color)
     val ring = MochiTheme.colorScheme.primary
     val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Pop, label = "swatch")
     Spacer(
@@ -214,7 +217,7 @@ public fun MochiSeedSwatch(
             .semantics {
                 role = Role.Button
                 this.selected = selected
-                contentDescription = if (seed == null) "自定义颜色" else "主题色"
+                contentDescription = swatchLabel
             }
             .drawWithCache {
                 val r = size.minDimension / 2f

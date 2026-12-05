@@ -34,11 +34,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.R
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -111,7 +113,7 @@ public fun MochiKeyboardToolbar(
     modifier: Modifier = Modifier,
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
-    doneLabel: String = "完成",
+    doneLabel: String = stringResource(R.string.mochi_done),
     outline: Color = MochiTheme.colorScheme.outlineVariant,
     content: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -144,16 +146,18 @@ public fun MochiKeyboardToolbar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (onPrevious != null || onNext != null) {
+            val previousLabel = stringResource(R.string.mochi_previous_field)
+            val nextLabel = stringResource(R.string.mochi_next_field)
             MochiBarGroup(colors = bar) {
                 MochiBarGroupItem(
                     onClick = { onPrevious?.invoke() },
                     enabled = onPrevious != null,
-                    modifier = Modifier.semantics { contentDescription = "上一项" },
+                    modifier = Modifier.semantics { contentDescription = previousLabel },
                 ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { -90f }) }
                 MochiBarGroupItem(
                     onClick = { onNext?.invoke() },
                     enabled = onNext != null,
-                    modifier = Modifier.semantics { contentDescription = "下一项" },
+                    modifier = Modifier.semantics { contentDescription = nextLabel },
                 ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { 90f }) }
             }
         }
@@ -275,7 +279,7 @@ public fun MochiSearchToolbar(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "搜索",
+    placeholder: String = stringResource(R.string.mochi_search),
     onSearch: (String) -> Unit = {},
     onCancel: () -> Unit = {},
     edgeColor: Color = MochiDefaults.groupedBackground(),

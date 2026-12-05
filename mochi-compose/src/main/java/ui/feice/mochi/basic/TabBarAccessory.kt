@@ -43,11 +43,13 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.R
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.MochiGlowState
@@ -185,6 +187,7 @@ private fun BoxScope.SearchContent(
     requester: FocusRequester,
 ) {
     val cs = MochiTheme.colorScheme
+    val placeholder = search.customPlaceholder ?: stringResource(R.string.mochi_search)
     val currentSearch by rememberUpdatedState(search)
     val currentProgress by rememberUpdatedState(progress)
     val showInput by remember(search.active) { derivedStateOf { search.active || currentProgress() > 0.01f } }
@@ -197,7 +200,7 @@ private fun BoxScope.SearchContent(
             .clickable(remember { MutableInteractionSource() }, indication = null) {
                 if (currentSearch.active) requester.requestFocus() else currentSearch.onActiveChange(true)
             }
-            .semantics { contentDescription = search.placeholder },
+            .semantics { contentDescription = placeholder },
         contentAlignment = Alignment.CenterStart,
     ) {
         // 放大镜所在的格子和圆钮一样大：没展开时它就在圆心，展开后留在左端（和胶囊圆头同心）
@@ -227,7 +230,7 @@ private fun BoxScope.SearchContent(
             ) {
                 if (search.query.isEmpty()) {
                     Text(
-                        search.placeholder,
+                        placeholder,
                         style = bodyLarge,
                         color = colors.content,
                         maxLines = 1,

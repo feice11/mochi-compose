@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.MochiTheme
 
@@ -19,7 +20,7 @@ internal fun AboutButton() {
     val nav = MochiNavigator.current
     MochiBarIconButton(
         onClick = { nav?.push("about") },
-        modifier = Modifier.semantics { contentDescription = "关于" },
+        modifier = Modifier.semantics { contentDescription = tr("关于") },
         navId = "about",
         contentKey = "about",
     ) {

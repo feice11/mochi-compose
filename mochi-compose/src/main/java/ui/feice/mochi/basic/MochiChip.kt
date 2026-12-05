@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import kotlin.math.roundToInt
+import ui.feice.mochi.R
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiDrawIcon
 import ui.feice.mochi.effect.content.MochiMorphIconDefaults
@@ -139,7 +141,7 @@ public fun MochiRemovableChip(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    removeDescription: String = "移除 $label",
+    removeDescription: String = stringResource(R.string.mochi_remove_label, label),
     colors: MochiChipColors = MochiChipDefaults.colors(),
 ) {
     ChipCore(

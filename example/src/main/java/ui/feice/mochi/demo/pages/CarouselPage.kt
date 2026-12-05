@@ -35,6 +35,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.MochiTheme
 
@@ -52,13 +53,13 @@ fun CarouselPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("轮播", container = false) {
+            DemoSection(tr("轮播"), container = false) {
                 MochiCarousel(
                     Stories.size,
                     height = 220.dp,
                     state = pager,
                     modifier = Modifier.semantics {
-                        contentDescription = "轮播演示"
+                        contentDescription = tr("轮播演示")
                     },
                 ) { i ->
                     val (title, tone, icon) = Stories[i]
@@ -81,28 +82,32 @@ fun CarouselPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection("页面指示器", footer = "点左半边或右半边翻一页，按住左右拖动快速翻页。") {
+            DemoSection(tr("页面指示器"), footer = tr("点左半边或右半边翻一页，按住左右拖动快速翻页。")) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MochiPageControl(
                         pageCount = 15,
                         position = { pos.value },
                         onPageSelect = { page = it },
-                        modifier = Modifier.semantics { contentDescription = "页面指示器演示" },
+                        modifier = Modifier.semantics { contentDescription = tr("页面指示器演示") },
                     )
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    MochiBlurText("第 ${page + 1} 页，共 15 页", style = MochiTheme.textStyles.subhead, color = cs.onSurfaceVariant)
+                    MochiBlurText(
+                        tr("第 ${page + 1} 页，共 15 页", "Page ${page + 1} of 15", "Página ${page + 1} de 15"),
+                        style = MochiTheme.textStyles.subhead,
+                        color = cs.onSurfaceVariant,
+                    )
                 }
             }
         }
     }
 }
 
-private val Stories = listOf(
-    Triple("山间清晨", Tone.Primary, DemoIcons.SUN),
-    Triple("海边落日", Tone.Tertiary, DemoIcons.STAR),
-    Triple("城市夜色", Tone.Secondary, DemoIcons.MOON),
-    Triple("森林步道", Tone.Primary, DemoIcons.PIN),
-    Triple("雪地星空", Tone.Neutral, DemoIcons.SNOW),
-    Triple("花田午后", Tone.Tertiary, DemoIcons.HEART),
+private val Stories get() = listOf(
+    Triple(tr("山间清晨"), Tone.Primary, DemoIcons.SUN),
+    Triple(tr("海边落日"), Tone.Tertiary, DemoIcons.STAR),
+    Triple(tr("城市夜色"), Tone.Secondary, DemoIcons.MOON),
+    Triple(tr("森林步道"), Tone.Primary, DemoIcons.PIN),
+    Triple(tr("雪地星空"), Tone.Neutral, DemoIcons.SNOW),
+    Triple(tr("花田午后"), Tone.Tertiary, DemoIcons.HEART),
 )

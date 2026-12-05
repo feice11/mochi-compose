@@ -94,14 +94,6 @@ public class MochiBackdrop internal constructor(internal val layer: Backdrop) {
     internal val source: GlassSource = GlassSource(layer, layer)
 }
 
-/**
- * 抑制液态玻璃绘制的嵌套深度计数（仅主线程读写）：当外部窗口级捕获或特殊转场需要跳过玻璃渲染时递增，
- * 液态玻璃节点在 `draw()` 入口检查 `depth > 0` 立即返回。
- */
-internal object GlassDrawSuppression {
-    var depth: Int = 0
-}
-
 /** 同节点滚动边缘模糊宿主遍历键，供 [mochiBackdropSource] 自动发现并复用其单次录制 */
 internal const val ScrollEdgeBlurHostKey: String = "ui.feice.mochi.ScrollEdgeBlurHost"
 

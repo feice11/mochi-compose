@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026, mochi-compose contributors. SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <plurals name="demo_taps">
+        <item quantity="one">Un toque</item>
+        <item quantity="other">%1$d toques</item>
+    </plurals>
+    <plurals name="demo_deletions">
+        <item quantity="one">Una eliminación</item>
+        <item quantity="other">%1$d eliminaciones</item>
+    </plurals>
+    <plurals name="demo_days">
+        <item quantity="one">1 día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="demo_icon_results">
+        <item quantity="one">1 resultado</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+</resources>

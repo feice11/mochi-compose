@@ -71,6 +71,8 @@ iOS 不设 Material 式的彩色低强调容器，`iosColorScheme(isDark, highCo
 
 `iosControlPalette(isDark, highContrast)` 同时将控件底槽（`MochiDefaults.fill()`）设为 `tertiaryFill`、列表分隔线设为半透明 `separator`、开关激活轨道设为系统绿（`green`），关闭态开关轨道设为浅色 `#E9E9EA` / 深色 `#39393D`。带强调色半透明底的按钮颜色通过 `IosButtonColors.tinted(color, isDark)` 计算（浅色不透明度 `18%`、深色 `25%`）。
 
+使用折射材质时，按住或拖动开关、滑块会透出其自身轨道，松手后拇指恢复实色。控件自行录制轨道。使用增强对比度、毛玻璃或较低图形档位时，拇指保持实色。
+
 ## 背景来源（`MochiBackdrop`）
 
 液态玻璃需要实时采样背后的画面图层。在页面内容容器上挂载 `Modifier.mochiBackdropSource(backdrop)`，再将同一个 `MochiBackdrop` 提供给浮在内容上方的栏：

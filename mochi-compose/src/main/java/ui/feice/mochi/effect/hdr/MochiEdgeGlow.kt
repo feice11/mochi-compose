@@ -11,6 +11,7 @@ import android.view.WindowInsets
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -92,9 +92,9 @@ public fun MochiEdgeGlow(
     val canFlow = shader != null && MochiGraphics.shaders && !reduceMotion && speed != 0f
     if (canFlow) {
         LaunchedEffect(Unit) {
-            var last = withFrameMillis { it }
+            var last = withInfiniteAnimationFrameMillis { it }
             while (true) {
-                withFrameMillis {
+                withInfiniteAnimationFrameMillis {
                     time += (it - last) / 1000f * currentSpeed
                     last = it
                 }

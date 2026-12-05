@@ -74,6 +74,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -98,6 +99,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
@@ -957,6 +959,7 @@ private fun RadialHub(
     val content = LocalContentColor.current
     val fill = MochiGlassContent.separator(dark)
     val baseFootnote = MochiTheme.textStyles.footnote
+    val hubLabel = stringResource(if (title == null) R.string.mochi_close_radial_menu else R.string.mochi_back_one_level)
     val hubTextStyle = remember(baseFootnote) {
         baseFootnote.copy(
             fontSize = 11.sp,
@@ -973,7 +976,7 @@ private fun RadialHub(
                 if (sticky) {
                     Modifier.semantics(mergeDescendants = true) {
                         role = Role.Button
-                        contentDescription = if (title == null) "关闭轮盘菜单" else "返回上一级"
+                        contentDescription = hubLabel
                         onClick {
                             onBack()
                             true

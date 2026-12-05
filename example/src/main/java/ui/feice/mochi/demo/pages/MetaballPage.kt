@@ -45,6 +45,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
@@ -66,14 +67,14 @@ fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
             DemoSection(
-                "把照片拖进相簿",
-                footer = "把照片拖到相簿附近，连上后松手。",
+                tr("把照片拖进相簿"),
+                footer = tr("把照片拖到相簿附近，连上后松手。"),
             ) {
                 AlbumStage()
             }
         }
         demoItem {
-            DemoSection("用法") {
+            DemoSection(tr("用法")) {
                 Code(
                     "val renderer = rememberMochiMetaballRenderer()\ndrawMochiMetaball(\n    renderer,\n    MochiMetaballFrame(a, b, fuse),\n    colors, shadow, glow = glow,\n)",
                 )
@@ -137,7 +138,7 @@ private fun AlbumStage() {
     val fuseMaxPx = with(density) { fuse.toPx() }
     val centerDeltaY = with(density) { (StageHeight - AlbumBottomPadding - AlbumHeight / 2 - (PhotoTopPadding + PhotoSize / 2)).toPx() }
     val shotStyle = remember(ts.footnote) { ts.footnote.emphasized() }
-    val countFormat = remember { { v: Long -> "$v 张照片" } }
+    val countFormat = remember { { v: Long -> tr("$v 张照片", "Photos: $v", "Fotos: $v") } }
 
     fun currentDrag(): Offset = if (dragging.value) dragTarget.value else dragAnim.value
 
@@ -182,8 +183,8 @@ private fun AlbumStage() {
                         }
                         val finalDrag = dragTarget.value
                         val near = proximityFuse(a, b0.translate(finalDrag), fuseRangePx)
+                        scope.launch { glow.release() }
                         scope.launch {
-                            glow.release()
                             dragAnim.snapTo(finalDrag)
                             dragging.value = false
                             if (near > 0.5f) {

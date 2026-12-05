@@ -1,6 +1,6 @@
 # MochiSlider
 
-In `ui.feice.mochi.basic`. Covers the continuous/ticked slider `MochiSlider` and the discrete level selector `MochiStepSlider`. Both are in-content controls drawn with solid continuous-curvature capsules without liquid glass; use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
+In `ui.feice.mochi.basic`. Covers the continuous/ticked slider `MochiSlider` and the discrete level selector `MochiStepSlider`. Both sliders have a solid thumb at rest. With iOS liquid glass and refraction enabled on Android 13 or newer, pressing or dragging the thumb reveals the track through the lens. Releasing it restores the solid thumb. The same behavior applies to `MochiListSliderRow` and the color picker’s numeric sliders.
 
 ## Usage
 

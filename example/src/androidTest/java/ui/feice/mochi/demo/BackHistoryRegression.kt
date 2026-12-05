@@ -11,12 +11,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import ui.feice.mochi.demo.catalog.CatalogGroup
+import ui.feice.mochi.demo.catalog.catalog
 
 /** 真实示例里的返回历史浮层：选择历史后立刻开始侧推，曾因浮层箭头的跨布局坐标换算崩溃。 */
 @RunWith(AndroidJUnit4::class)
 class BackHistoryRegression {
-    @get:Rule
+    @get:Rule(order = 0)
+    val language: TestRule = DemoLocaleRule(DemoLocale.Chinese)
+
+    @get:Rule(order = 1)
     val rule = ActivityScenarioRule(MainActivity::class.java)
 
     private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -41,7 +47,7 @@ class BackHistoryRegression {
         awaitText("第 2 页")
         openHistory()
         clickText("首页")
-        awaitText("5 个，都可以单独用在你的组件上")
+        awaitText("共 ${catalog.count { it.group == CatalogGroup.Navigation }} 个")
         awaitAbsentText("第 2 页")
         assertTrue(automation.rootInActiveWindow.packageName == "ui.feice.mochi.demo")
     }

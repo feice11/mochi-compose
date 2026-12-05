@@ -43,6 +43,8 @@ MochiButtonGroup {
 
 Buttons provide their active foreground color through `LocalContentColor`, which `Text` and `MochiIonicon` read automatically.
 
+Default button labels and icons retain the theme foreground when it reaches 4.5:1 contrast against the intended fill. Filled, tonal and glass buttons use their respective colors. Outlined and text buttons use the theme surface. Icon buttons and groups inherit the same foreground. Bar buttons, download buttons and dialog actions use their own backgrounds. Hold-to-confirm accounts for both the resting fill and the progress overlay. You can set `MochiButtonColors.content` for a button placed over a custom background.
+
 ## Parameters
 
 ### MochiButton

@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -64,6 +65,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -209,6 +211,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
         }
     }
 
+    val dismissLabel = stringResource(R.string.mochi_dismiss_toast)
     val toast = shown ?: return
     InWindowOverlay(leaving = { state.current?.id != toast.id }, needsBackdrop = false) {
         DisposableEffect(toast.id) { onDispose { held = false } }
@@ -319,7 +322,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                                 true
                             }
                         } else {
-                            onClick(label = "关闭提示") {
+                            onClick(label = dismissLabel) {
                                 state.dismiss()
                                 true
                             }

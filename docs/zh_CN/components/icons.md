@@ -70,8 +70,8 @@ if (vector != null) {
 | `catalog` | `fun catalog(context: Context): List<MochiIconInfo>` | 返回按名称排序的全部图标元数据（首次调用会读取资源文件，建议在后台线程执行）。 |
 | `exists` | `fun exists(context: Context, name: String): Boolean` | 检查指定基础名或带 `-outline` / `-sharp` 后缀的全名是否存在。 |
 | `vector` | `fun vector(context: Context, name: String, style: MochiIconStyle = MochiIconStyle.Outline, weight: FontWeight = FontWeight.Normal, optical: Boolean = true): ImageVector?` | 直接构建或从缓存读取 `ImageVector`；名称不存在时返回 `null`。 |
-| `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | 按空格分词做不区分大小写的交集匹配，检索名称、英文 `tags` 与中文 `keywordsZh`。 |
-| `preload` | `suspend fun preload(context: Context)` | 在 `Dispatchers.IO` 上预读图标数据与中英文索引。 |
+| `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | 按空格分词做不区分大小写的交集匹配，检索名称、英文 `tags`、中文 `keywordsZh` 和西班牙语 `keywordsEs`。 |
+| `preload` | `suspend fun preload(context: Context)` | 在 `Dispatchers.IO` 上预读图标数据与多语言索引。 |
 
 `MochiIconInfo` 表示目录中的单个图标条目：
 
@@ -80,6 +80,7 @@ if (vector != null) {
 | `name` | `String` | 不带画法后缀的基础名（如 `"heart"`）。 |
 | `tags` | `List<String>` | Ionicons 原始英文检索标签。 |
 | `keywordsZh` | `List<String>` | 内置中文检索关键词（如 `"heart"` 对应心、喜欢、收藏）。 |
+| `keywordsEs` | `List<String>` | 西班牙语关键词，如 `heart` 对应 `corazón`、`amor`。 |
 | `has` | `fun has(style: MochiIconStyle): Boolean` | 判断该图标是否提供指定画法。 |
 
 ### 主题图标接口（`ui.feice.mochi.theme`）
@@ -128,9 +129,9 @@ Ionicons 原始画布中各图标留白不一，圆形图标偏大、扁平图�
 
 ## 检索与预加载
 
-示例应用的「图标」页按首字母分组展示全部图标，支持右侧字母索引条滑动跳转、中英文关键词检索、切换三种画法预览及复制调用代码。
+示例应用的「图标」页按首字母分组展示全部图标，支持右侧字母索引条滑动跳转、中文、英文和西班牙语关键词检索、切换三种画法预览及复制调用代码。「动态图标」筛选器只显示同时提供描边和实心画法的图标。轻点大图标即可在两种画法间变形，也可以用分段控件选择直角。仅提供一种画法的品牌图标静态显示。开启减弱动态效果后，切换会立即完成。
 
-在代码中调用 `MochiIonicons.search(catalog, query)` 时，检索器对空格分隔的多个词执行交集匹配，结果按「名称完全相等 → 名称前缀匹配 → 名称包含 → 英文标签前缀或中文关键词包含」四档排序，同档内按字母序排列。
+在代码中调用 `MochiIonicons.search(catalog, query)` 时，检索器对空格分隔的多个词执行交集匹配，结果按「名称完全相等 → 名称前缀匹配 → 名称包含 → 英文标签前缀或中文关键词包含 → 西班牙语关键词前缀」五档排序，同档内按字母序排列。西班牙语查询可以省略重音符号，例如 `corazón` 和 `corazon` 均可找到 `heart`。
 
 图标路径数据打包为约 `600KB` 的文本资源，首次访问时建立行偏移索引，按需解析单个图标并存入容量为 512 的 `LruCache`（按文件名、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiIonicons.preload(context)` 预热路径表与检索索引，避免首屏首次绘制时等待资源读取。
 

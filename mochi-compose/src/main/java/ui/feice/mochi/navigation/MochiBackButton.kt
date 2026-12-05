@@ -22,10 +22,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.R
 import ui.feice.mochi.basic.BarFlex
 import ui.feice.mochi.basic.LocalBarControlGlass
 import ui.feice.mochi.basic.LocalBarFlex
@@ -114,10 +116,11 @@ public fun MochiBackButton(
         }
     }
     // 一层层往里推时返回按钮留在原位，不跟着页面滑（见 MochiNavBarItem.kt）
+    val backLabel = stringResource(R.string.mochi_back)
     if (!hasHistory || nav == null) {
         MochiBarIconButton(
             onClick = back,
-            modifier = modifier.semantics { contentDescription = "返回" },
+            modifier = modifier.semantics { contentDescription = backLabel },
             colors = colors,
             navId = BackBarItemId,
             contentKey = BackBarItemId,
@@ -159,7 +162,7 @@ public fun MochiBackButton(
             onItemClick = { i -> nav.popTo(earlierRoutes.size - 1 - i) },
             modifier = modifier
                 .navBarShape(BackBarItemId, colors.container, glass = glass)
-                .semantics { contentDescription = "返回" },
+                .semantics { contentDescription = backLabel },
             colors = MochiDropdownDefaults.iconDropdownColors(buttonColor = colors.container, buttonContentColor = colors.content),
             behavior = MochiDropdownBehavior(openMode = MochiOpenMode.Cover, trigger = MochiTrigger.LongPress, align = MochiAlign.Start),
             size = MochiButtonDefaults.BarItemSize,

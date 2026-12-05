@@ -438,6 +438,7 @@ internal fun MochiEngine.Overlay(
             morph = if (morph) ({ closeFrom }) else null,
             onReady = { overlayReady = true },
             onDisposeOverlay = { overlayReady = false },
+            overlayVisible = { overlayVisible },
             header = header,
             content = content,
             contentPadding = contentPadding,

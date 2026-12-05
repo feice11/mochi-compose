@@ -32,6 +32,7 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -43,7 +44,7 @@ import ui.feice.mochi.list.rememberMochiListEditState
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-private val DefaultEditNotes = listOf("购物清单", "会议纪要", "旅行计划", "读书笔记", "灵感")
+private val DefaultEditNotes get() = listOf(tr("购物清单"), tr("会议纪要"), tr("旅行计划"), tr("读书笔记"), tr("灵感"))
 
 /** 列表编辑：编辑状态下多选，底部批量工具栏 */
 @Composable
@@ -63,30 +64,30 @@ fun ListEditPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiBlurCrossfade(notes.isEmpty()) { empty ->
                     if (empty) {
                         MochiEmptyState(
-                            "没有笔记",
+                            tr("没有笔记"),
                             Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                            message = "示例笔记已全部删除。",
+                            message = tr("示例笔记已全部删除。"),
                             icon = { Glyph(DemoIcons.NOTE, cs.onSurfaceVariant, size = 48) },
                             action = {
-                                MochiButton({ notes.addAll(DefaultEditNotes) }, style = MochiButtonStyle.Tonal) { Text("恢复示例") }
+                                MochiButton({ notes.addAll(DefaultEditNotes) }, style = MochiButtonStyle.Tonal) { Text(tr("恢复示例")) }
                             },
                         )
                     } else {
                         Column {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                MochiListSectionHeader("笔记", Modifier.weight(1f))
+                                MochiListSectionHeader(tr("笔记"), Modifier.weight(1f))
                                 MochiButton(
                                     {
                                         edit.editing = !edit.editing
                                         if (!edit.editing) edit.clear()
                                     },
                                     style = MochiButtonStyle.Text,
-                                ) { MochiBlurText(if (edit.editing) "完成" else "编辑") }
+                                ) { MochiBlurText(if (edit.editing) tr("完成") else tr("编辑")) }
                             }
                             MochiListCard {
-                                notes.forEach { n -> MochiSelectableRow(edit, n, n, subtitle = "昨天", onClick = {}) }
+                                notes.forEach { n -> MochiSelectableRow(edit, n, n, subtitle = tr("昨天"), onClick = {}) }
                             }
-                            MochiListSectionFooter("点「编辑」后勾选几项。")
+                            MochiListSectionFooter(tr("点「编辑」后勾选几项。"))
                         }
                     }
                 }
@@ -100,19 +101,23 @@ fun ListEditPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         MochiBlurVisibility(edit.editing, Modifier.align(Alignment.BottomCenter)) {
             MochiBottomToolbar {
                 MochiBarButton(
-                    if (allSelected) "全不选" else "全选",
+                    if (allSelected) tr("全不选") else tr("全选"),
                     onClick = { if (allSelected) edit.clear() else edit.selectAll(notes.toList()) },
                     enabled = notes.isNotEmpty(),
                 )
                 Spacer(Modifier.weight(1f))
-                MochiBlurText("已选 ${edit.selected.size} 项", style = MochiTheme.textStyles.subhead, color = cs.onSurfaceVariant)
+                MochiBlurText(
+                    tr("已选 ${edit.selected.size} 项", "${edit.selected.size} selected", "Selección: ${edit.selected.size}"),
+                    style = MochiTheme.textStyles.subhead,
+                    color = cs.onSurfaceVariant,
+                )
                 Spacer(Modifier.weight(1f))
                 MochiBarIconButton(
                     {
                         notes.removeAll(edit.selected.toSet())
                         edit.clear()
                     },
-                    Modifier.semantics { contentDescription = "删除所选" },
+                    Modifier.semantics { contentDescription = tr("删除所选") },
                     enabled = edit.selected.isNotEmpty(),
                 ) {
                     Glyph(

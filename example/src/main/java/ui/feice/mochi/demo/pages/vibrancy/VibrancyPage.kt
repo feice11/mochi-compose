@@ -63,6 +63,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiVibrant
 import ui.feice.mochi.effect.glass.mochiBackdropSource
@@ -83,12 +84,12 @@ fun VibrancyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var photo by rememberSaveable { mutableIntStateOf(0) }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("对照", padding = 0.dp, container = false) {
+            DemoSection(tr("对照"), padding = 0.dp, container = false) {
                 ComparisonCard(IosVibrancyLevel.entries[level], ComparisonPhotos[photo])
             }
         }
         demoItem {
-            DemoSection("设置") {
+            DemoSection(tr("设置")) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiSegmentedControl(level, { level = it }, LevelNames, Modifier.fillMaxWidth())
                     MochiSegmentedControl(photo, { photo = it }, PhotoNames, Modifier.fillMaxWidth())
@@ -98,8 +99,8 @@ fun VibrancyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-private val LevelNames = persistentListOf("第一级", "第二级", "第三级", "第四级")
-private val PhotoNames = persistentListOf("浅色照片", "深色照片")
+private val LevelNames get() = persistentListOf(tr("第一级"), tr("第二级"), tr("第三级"), tr("第四级"))
+private val PhotoNames get() = persistentListOf(tr("浅色照片"), tr("深色照片"))
 
 /** 对照用的两张照片：一浅一深（Unsplash） */
 private val ComparisonPhotos = listOf(R.drawable.scenery_sakura, R.drawable.scenery_aurora)
@@ -319,10 +320,10 @@ private fun ComparisonCard(level: IosVibrancyLevel, @DrawableRes photo: Int) {
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(20.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            ComparisonColumn("纯色", darkness, Modifier.weight(1f)) {
+            ComparisonColumn(tr("纯色"), darkness, Modifier.weight(1f)) {
                 PlainSample(level, darkness)
             }
-            ComparisonColumn("混合", darkness, Modifier.weight(1f)) {
+            ComparisonColumn(tr("混合"), darkness, Modifier.weight(1f)) {
                 Vibrant(backdrop, level, darkness) { Sample() }
             }
         }
@@ -359,8 +360,8 @@ private fun Sample() {
     Column {
         Glyph(DemoIcons.BELL, LocalContentColor.current, size = 28, filled = true)
         Spacer(Modifier.height(10.dp))
-        Text("128 张照片", style = MochiTheme.textStyles.navTitle, color = LocalContentColor.current)
+        Text(tr("128 张照片"), style = MochiTheme.textStyles.navTitle, color = LocalContentColor.current)
         Spacer(Modifier.height(2.dp))
-        Text("上次同步 18:42", style = MochiTheme.textStyles.subhead, color = LocalContentColor.current)
+        Text(tr("上次同步 18:42"), style = MochiTheme.textStyles.subhead, color = LocalContentColor.current)
     }
 }
