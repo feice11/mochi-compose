@@ -4,6 +4,16 @@
 package ui.feice.mochi.demo
 
 internal val spanishStringsAdditions = mapOf(
+    "按住左侧的箭头试试。右侧的分享和新建按钮是另一组。" to
+        "Mantén pulsada una flecha de la izquierda. Compartir y Añadir forman otro grupo a la derecha.",
+    "轻点最右侧的箭头打开菜单。选择一项或轻点菜单外即可关闭。" to
+        "Toca la flecha del extremo derecho para abrir el menú. Elige una opción o toca fuera para cerrarlo.",
+    "轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。" to
+        "Toca Todo para seleccionar los tres elementos. Toca Salir o Borrar para quitar la selección.",
+    "在底部搜索框中输入文字，轻点清除按钮即可清空。" to
+        "Escribe en el campo de búsqueda inferior. Toca el botón de borrar para vaciarlo.",
+    "轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。" to
+        "Toca un campo para abrir el teclado. Usa las flechas para cambiar de campo y toca Listo para cerrar el teclado.",
     "直接使用当前源码" to "Usar el código integrado",
     "合并拉取请求后，可以立即在这个仓库中测试。在本仓库的 app 模块的 build.gradle.kts 中引用这两个项目模块，然后同步 Gradle。仓库内的 example 模块已使用这种方式。" to
         "Tras integrar la solicitud de cambios, puedes probarla directamente en esta copia del repositorio. Añade estas dependencias al build.gradle.kts de tu módulo de aplicación y sincroniza Gradle. El módulo example del repositorio ya usa esta configuración.",

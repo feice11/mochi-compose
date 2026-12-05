@@ -4,6 +4,16 @@
 package ui.feice.mochi.demo
 
 internal val demoStringsAdditions = mapOf(
+    "按住左侧的箭头试试。右侧的分享和新建按钮是另一组。" to
+        "Press and hold an arrow on the left. Share and Add form a separate group on the right.",
+    "轻点最右侧的箭头打开菜单。选择一项或轻点菜单外即可关闭。" to
+        "Tap the rightmost chevron to open the menu. Choose an item or tap outside to close it.",
+    "轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。" to
+        "Tap All to select three items. Tap Cancel or Delete to clear the selection.",
+    "在底部搜索框中输入文字，轻点清除按钮即可清空。" to
+        "Type in the search field at the bottom. Tap the clear button to erase your text.",
+    "轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。" to
+        "Tap either field to open the keyboard. Use the arrows to switch fields and tap Done to dismiss the keyboard.",
     "直接使用当前源码" to "Use the merged source",
     "合并拉取请求后，可以立即在这个仓库中测试。在本仓库的 app 模块的 build.gradle.kts 中引用这两个项目模块，然后同步 Gradle。仓库内的 example 模块已使用这种方式。" to
         "After merging the pull request, you can test directly in this checkout. Add these project dependencies to your app module’s build.gradle.kts and sync Gradle. The example module in this repository already uses this setup.",

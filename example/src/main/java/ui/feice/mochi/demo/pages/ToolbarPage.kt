@@ -77,7 +77,11 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize()) {
         DemoPage(entry) {
             demoItem {
-                DemoSection(tr("底部工具栏"), padding = 0.dp) {
+                DemoSection(
+                    tr("底部工具栏"),
+                    footer = tr("按住左侧的箭头试试。右侧的分享和新建按钮是另一组。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { edge ->
                         MochiBottomToolbar(Modifier.align(Alignment.BottomCenter), edgeColor = edge, windowInsets = WindowInsets(0)) {
                             MochiBarGroup {
@@ -102,7 +106,11 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
-                DemoSection(tr("浮动工具栏"), padding = 0.dp) {
+                DemoSection(
+                    tr("浮动工具栏"),
+                    footer = tr("轻点最右侧的箭头打开菜单。选择一项或轻点菜单外即可关闭。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { _ ->
                         MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter), windowInsets = WindowInsets(0)) {
                             MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("分享") }) {
@@ -126,7 +134,11 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
-                DemoSection(tr("编辑工具栏"), padding = 0.dp) {
+                DemoSection(
+                    tr("编辑工具栏"),
+                    footer = tr("轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { edge ->
                         MochiSelectionToolbar(
                             title = if (picked ==
@@ -165,7 +177,11 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
-                DemoSection(tr("底部搜索工具栏"), padding = 0.dp) {
+                DemoSection(
+                    tr("底部搜索工具栏"),
+                    footer = tr("在底部搜索框中输入文字，轻点清除按钮即可清空。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { edge ->
                         MochiSearchToolbar(
                             query = query,
@@ -182,7 +198,10 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
-                DemoSection(tr("键盘工具栏")) {
+                DemoSection(
+                    tr("键盘工具栏"),
+                    footer = tr("轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。"),
+                ) {
                     MochiTextField(name, { name = it }, Modifier.fillMaxWidth().focusRequester(first), placeholder = tr("姓名"))
                     MochiTextField(mail, { mail = it }, Modifier.fillMaxWidth().focusRequester(second), placeholder = tr("邮箱"))
                 }
