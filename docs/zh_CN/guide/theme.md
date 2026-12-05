@@ -97,7 +97,7 @@ MochiTheme(
 | `sheet` | `MochiGlass?` | `null`（回退至 `bar`） | 底部面板（半屏悬浮时渲染玻璃，展开至全屏时平滑过渡为不透明面板底色） |
 | `scrollEdge` | `MochiScrollEdge?` | `MochiScrollEdge.Default` | 顶栏滚动边缘模糊与底色遮罩 |
 
-- **作用域边界**：`MochiMaterials` 仅作用于浮在内容上方的栏、菜单、面板、弹窗及栏内控件，不改变页面正文控件。正文中的列表搜索框、分段选择器始终保持实心或半透明填充；正文按钮仅在显式声明 `MochiButtonStyle.ProminentGlass` 或 `MochiButtonStyle.Glass` 且 `controlGlass != null` 时渲染玻璃，`Filled`、`Tonal` 等样式始终保持纯色（见[按钮](../components/button.md)）。
+- **作用域边界**：`MochiMaterials` 用于浮在内容上方的栏、菜单、面板、弹窗及栏内控件。iOS 外观开启液态玻璃折射时，开关与滑条的滑块在按住期间也会采样自身轨道。正文中的列表搜索框、分段选择器始终保持实心或半透明填充；正文按钮仅在显式声明 `MochiButtonStyle.ProminentGlass` 或 `MochiButtonStyle.Glass` 且 `controlGlass != null` 时渲染玻璃，`Filled`、`Tonal` 等样式始终保持纯色（见[按钮](../components/button.md)）。
 - **顶栏滚动边缘（`MochiScrollEdge`）**：默认 `MochiScrollEdge.Default` 采用 `MochiTopBarStyle.Frosted`（毛玻璃样式）：在 Android 13+（API 33+）上，内容滚入顶栏下方后，顶栏区域按 `blur = 16.dp` 均匀模糊，叠加半透明页面底色（浅色 `fill = 0.78f`、深色 `fillDark = 0.72f`），在栏下沿硬边截断并绘制 `0.5dp`（至少 `1px`）细线。还可通过 `MochiScrollEdge.of(style)` 切换 `GradientBlur`（iOS 26.5 阴影边变半径模糊）、`TranslucentFade`（半透明渐隐）或 `SolidFade`（实心渐隐）。当 `scrollEdge = null`（如 `iosMaterials(blur = false)`）或在 Android 12 及以下系统运行时，顶栏自动回退为 `SolidFade`（栏后铺不透明页面底色，向栏下沿外 `extent` 距离平滑渐隐）。底栏始终使用页面底色的渐变遮罩，不执行模糊。
 - **默认值与局部覆盖**：不传 `materials` 时默认为 `MochiMaterials()`（无液态玻璃，启用默认滚动边缘效果）。若需在包含 `WebView` 等特定页面子树内局部关闭玻璃，使用 `MochiMaterialsScope(MochiMaterials()) { … }`，仅替换材质而不重置配色与字阶。液态玻璃每帧实时采样并渲染背景图层，功耗高于纯色表面，建议作为用户可选项提供并说明耗电影响。
 

@@ -34,6 +34,7 @@ import ui.feice.mochi.nothing.nothingControlPalette
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.DefaultKeyColor
 import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.LocalMochiLiquidThumbs
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiControlPalette
 import ui.feice.mochi.theme.MochiGlass
@@ -257,6 +258,7 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
     CompositionLocalProvider(
         LocalDemoAppearance provides appearance,
         LocalMochiFloatingTopBarControls provides appearance.floatingControlsOnly,
+        LocalMochiLiquidThumbs provides (appearance.style == DemoStyle.Ios),
         LocalMochiControlPalette provides controlPalette,
     ) {
         // 内容只在一处调用，切换外观时保留导航和滚动状态

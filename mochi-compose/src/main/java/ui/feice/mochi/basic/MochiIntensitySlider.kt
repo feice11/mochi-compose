@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -61,6 +62,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
+import ui.feice.mochi.basic.parts.MochiThumbLayers
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.shadow.drawRoundRectShadow
 import ui.feice.mochi.navigation.LocalMochiNavEntry
@@ -281,8 +283,20 @@ private fun IntensityTrack(
                         }
                     }
                 },
-            )
-            .drawWithCache {
+            ),
+    ) {
+        MochiThumbLayers(
+            enabled,
+            { ((thumbScale.value - 1f) / (PressedScale - 1f)).coerceIn(0f, 1f) },
+            bounds = { size ->
+                val side = Side.toPx()
+                val inset = MochiIntensitySliderDefaults.ThumbInset.toPx()
+                val w = (size.width - 2f * side).coerceAtLeast(0f)
+                val x = side + inset + (w - inset * 2f) * pos.value.coerceIn(0f, 1f)
+                val radius = if (w > 0f) MochiIntensitySliderDefaults.ThumbSize.toPx() / 2f * thumbScale.value else 0f
+                Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
+            },
+            modifier = Modifier.drawWithCache {
                 val side = Side.toPx()
                 val inset = MochiIntensitySliderDefaults.ThumbInset.toPx()
                 val trackH = MochiIntensitySliderDefaults.TrackHeight.toPx()
@@ -293,8 +307,6 @@ private fun IntensityTrack(
                 val hair = 0.5f * density
                 val hairStroke = Stroke(hair)
                 val tickBaseRadius = MochiIntensitySliderDefaults.TickSize.toPx() / 2f
-                val thumbBaseRadius = MochiIntensitySliderDefaults.ThumbSize.toPx() / 2f
-                val thumbShadowSigma = (2f * density) * 0.57735f + 0.5f
                 val trackRect = Rect(left, top, left + w, top + trackH)
                 val trackPath = if (w > 0f) trackCache.get(trackRect, trackH / 2f, ControlSmoothing) else null
                 val borderPath = if (w > 0f) {
@@ -351,21 +363,26 @@ private fun IntensityTrack(
 
                     // 到顶时的爆散：在拇指下面，可以飞出轨道
                     fx.drawBurst(this, cx, cy, colors)
-
-                    // 拇指：白圆 + 0.5dp 描边 + 2dp 淡阴影（API 33+ 解析着色器零阴影纹理缓存）
-                    val radius = thumbBaseRadius * thumbScale.value
-                    drawRoundRectShadow(
-                        Rect(cx - radius, cy - radius, cx + radius, cy + radius),
-                        cornerRadius = radius,
-                        sigma = thumbShadowSigma,
-                        dy = 0f,
-                        color = Color.Black.copy(alpha = 0.1f * alpha),
-                    )
-                    drawCircle(colors.thumb, radius, Offset(cx, cy), alpha = alpha)
-                    drawCircle(colors.thumbBorder, radius - hair / 2f, Offset(cx, cy), style = hairStroke, alpha = alpha)
                 }
             },
-    )
+        ) { rect ->
+            val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
+            val radius = rect.width / 2f
+            val hair = 0.5f * density
+            drawRoundRectShadow(
+                rect,
+                cornerRadius = radius,
+                sigma = (2f * density) * 0.57735f + 0.5f,
+                dy = 0f,
+                color = Color.Black.copy(
+                    alpha =
+                        0.1f * alpha,
+                ),
+            )
+            drawCircle(colors.thumb, radius, rect.center, alpha = alpha)
+            drawCircle(colors.thumbBorder, radius - hair / 2f, rect.center, style = Stroke(hair), alpha = alpha)
+        }
+    }
 }
 
 /** 高值效果的强度：HighFrom 以下是 0，到 1 时满 */

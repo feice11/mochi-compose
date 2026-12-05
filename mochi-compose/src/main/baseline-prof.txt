@@ -220,10 +220,10 @@ HSPLui/feice/mochi/basic/MochiButtonColors;->**(**)**
 Lui/feice/mochi/basic/MochiButtonColors;
 HSPLui/feice/mochi/basic/MochiButtonDefaults;->**(**)**
 Lui/feice/mochi/basic/MochiButtonDefaults;
-HSPLui/feice/mochi/basic/MochiButtonDefaults$WhenMappings;->**(**)**
-Lui/feice/mochi/basic/MochiButtonDefaults$WhenMappings;
 HSPLui/feice/mochi/basic/MochiButtonDefaultsKt;->**(**)**
 Lui/feice/mochi/basic/MochiButtonDefaultsKt;
+HSPLui/feice/mochi/basic/MochiButtonDefaultsKt$WhenMappings;->**(**)**
+Lui/feice/mochi/basic/MochiButtonDefaultsKt$WhenMappings;
 HSPLui/feice/mochi/basic/MochiButtonGroupBehavior;->**(**)**
 Lui/feice/mochi/basic/MochiButtonGroupBehavior;
 HSPLui/feice/mochi/basic/MochiButtonKt;->**(**)**
@@ -1270,6 +1270,8 @@ HSPLui/feice/mochi/basic/parts/ExpandedPointerInputNode$pointer$1;->**(**)**
 Lui/feice/mochi/basic/parts/ExpandedPointerInputNode$pointer$1;
 HSPLui/feice/mochi/basic/parts/MochiGlyphs;->**(**)**
 Lui/feice/mochi/basic/parts/MochiGlyphs;
+HSPLui/feice/mochi/basic/parts/MochiPressedThumbLensKt;->**(**)**
+Lui/feice/mochi/basic/parts/MochiPressedThumbLensKt;
 HSPLui/feice/mochi/basic/parts/MochiThumbKt;->**(**)**
 Lui/feice/mochi/basic/parts/MochiThumbKt;
 HSPLui/feice/mochi/basic/parts/MochiTouchTargetKt;->**(**)**

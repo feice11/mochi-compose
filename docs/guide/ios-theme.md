@@ -71,6 +71,8 @@ Because iOS has no Material-style accent-tinted low-emphasis containers, `iosCol
 
 `iosControlPalette(isDark, highContrast)` maps control wells (`MochiDefaults.fill()`) to `tertiaryFill`, list dividers to the translucent `separator`, active switch tracks to system `green`, and inactive switch tracks to `#E9E9EA` (light) / `#39393D` (dark). `IosButtonColors.tinted(color, isDark)` computes the translucent accent fill for tinted buttons (`18%` opacity in light mode, `25%` in dark mode).
 
+With liquid refraction enabled, pressing or dragging a switch or slider reveals its own track through the thumb. The thumb returns to its solid face on release. Each control captures its track locally. High contrast, frosted optics and lower graphics levels retain the solid thumb.
+
 ## Backdrop sources (`MochiBackdrop`)
 
 Liquid glass requires a recorded backdrop layer of the content behind it. Attach `Modifier.mochiBackdropSource(backdrop)` to the page content and provide the same `MochiBackdrop` to floating bars:

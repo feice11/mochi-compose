@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.LocalMochiLiquidThumbs
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassDefaults
 import ui.feice.mochi.theme.MochiMaterials
@@ -43,6 +44,7 @@ public fun MochiIosTheme(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
+        LocalMochiLiquidThumbs provides !highContrast,
         LocalMochiControlPalette provides iosControlPalette(isDark, highContrast),
         LocalIosPalette provides IosPalette.of(isDark, highContrast),
     ) {

@@ -32,7 +32,7 @@ class ButtonContrastOverrideTest {
         val disabled = Color(0x55880077)
         val received = mutableMapOf<String, Color>()
 
-        @Composable fun capture(key: String) {
+        @Composable fun Capture(key: String) {
             val color = LocalContentColor.current
             SideEffect { received[key] = color }
         }
@@ -43,12 +43,12 @@ class ButtonContrastOverrideTest {
                     for (style in MochiButtonStyle.entries) {
                         val colors = MochiButtonDefaults.colors(style).copy(content = ink, disabledContent = disabled)
                         MochiButtonGroup {
-                            MochiButton({}, style = style, colors = colors) { capture(style.name) }
-                            MochiIconButton({}, enabled = false, style = style, colors = colors) { capture("disabled-${style.name}") }
+                            MochiButton({}, style = style, colors = colors) { Capture(style.name) }
+                            MochiIconButton({}, enabled = false, style = style, colors = colors) { Capture("disabled-${style.name}") }
                         }
                     }
-                    MochiHoldButton({}, colors = MochiHoldButtonDefaults.colors(content = ink)) { capture("hold") }
-                    MochiHoldButton({}, enabled = false) { capture("disabled-hold") }
+                    MochiHoldButton({}, colors = MochiHoldButtonDefaults.colors(content = ink)) { Capture("hold") }
+                    MochiHoldButton({}, enabled = false) { Capture("disabled-hold") }
                     val dialog = MochiDialogDefaults.colors(buttonContent = ink, onPrimary = ink, destructive = ink)
                     SideEffect {
                         received["dialog"] = dialog.buttonContent

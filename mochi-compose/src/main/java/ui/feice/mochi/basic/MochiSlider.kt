@@ -46,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.basic.parts.MochiThumbLayers
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.drawPillThumb
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
@@ -95,7 +96,7 @@ public object MochiSliderDefaults {
 }
 
 /**
- * 滑块（iOS 26 的样子和手感，不做玻璃）：6dp 的细轨道 + 38×24 的白色胶囊拇指。
+ * 滑块（iOS 26 的样子和手感）：6dp 的细轨道 + 38×24 的白色胶囊拇指。
  *
  * - 按住：拇指放大、投影变深并发光；左右拖动（相对拖动，按在哪都行，不会跳到手指处），竖着划照样滚页面
  * - 拖得快时拇指沿运动方向拉长（果冻）
@@ -252,10 +253,28 @@ public fun MochiSlider(
                         }
                         if (completedDrag) currentOnFinished?.invoke()
                     }
-                }
-                .drawBehind {
-                    val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
+                },
+        ) {
+            fun thumbCenter(width: Float): Float {
+                val st = state.stretch
+                val left = thumbW / 2f + min(st, 0f)
+                val right = width - thumbW / 2f + max(st, 0f)
+                val f = state.pos.coerceIn(0f, 1f)
+                return if (rtl) right - (right - left) * f else left + (right - left) * f
+            }
+            MochiThumbLayers(
+                enabled,
+                { state.press },
+                bounds = { size ->
                     val travel = (size.width - thumbW).coerceAtLeast(1f)
+                    val stretch = abs(jellyStretch(state.vel * travel / thumbW) * gel)
+                    val squash = (abs(state.stretch) / maxStretch).coerceIn(0f, 1f) * 0.12f
+                    val w = thumbW * lerp(1f, 1.2f, state.press) * (1f + stretch) * (1f - squash)
+                    val h = thumbH * lerp(1f, 1.25f, state.press) * jellyCrossScale(stretch) * (1f + squash * 0.6f)
+                    Rect(Offset(thumbCenter(size.width) - w / 2f, (size.height - h) / 2f), Size(w, h))
+                },
+                modifier = Modifier.drawBehind {
+                    val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
                     val cy = size.height / 2f
                     val isRtl = layoutDirection == LayoutDirection.Rtl
                     // 拖出两端：整条朝那一侧被拉长（拉长量是平滑过的 stretch）
@@ -264,8 +283,7 @@ public fun MochiSlider(
                     val right = size.width - thumbW / 2f + if (st > 0f) st else 0f
                     val k = state.press
                     val th = trackH * lerp(1f, 1.35f, k)
-                    val f = state.pos.coerceIn(0f, 1f)
-                    val tx = if (isRtl) right - (right - left) * f else left + (right - left) * f
+                    val tx = thumbCenter(size.width)
                     // 轨道铺满整个宽度（两端和上下文字对齐），拇指在两端时正好贴着轨道端点，和 iOS 一样
                     val trackL = left - thumbW / 2f
                     val trackR = right + thumbW / 2f
@@ -317,23 +335,20 @@ public fun MochiSlider(
                             drawCircle(colors.tick, 1.5.dp.toPx(), Offset(x, cy), alpha = alpha)
                         }
                     }
-                    // 拇指：按下放大；快速拖动沿运动方向拉长；拉出两端时被压扁一点
-                    val s = jellyStretch(state.vel * travel / thumbW) * gel
-                    val squash = (abs(st) / maxStretch).coerceIn(0f, 1f) * 0.12f
-                    val w = thumbW * lerp(1f, 1.2f, k) * (1f + abs(s)) * (1f - squash)
-                    val h = thumbH * lerp(1f, 1.25f, k) * jellyCrossScale(abs(s)) * (1f + squash * 0.6f)
-                    val rect = Rect(tx - w / 2f, cy - h / 2f, tx + w / 2f, cy + h / 2f)
-                    drawPillThumb(
-                        rect,
-                        colors.thumb.copy(alpha = colors.thumb.alpha * alpha),
-                        colors.thumbShadow,
-                        k,
-                        shadows,
-                        state.glow,
-                        state.obtainThumbPath(),
-                    )
                 },
-        )
+            ) { rect ->
+                val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
+                drawPillThumb(
+                    rect,
+                    colors.thumb.copy(alpha = colors.thumb.alpha * alpha),
+                    colors.thumbShadow,
+                    state.press,
+                    shadows,
+                    state.glow,
+                    state.obtainThumbPath(),
+                )
+            }
+        }
     }
 }
 

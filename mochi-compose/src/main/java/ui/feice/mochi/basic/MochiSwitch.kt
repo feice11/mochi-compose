@@ -5,6 +5,7 @@ package ui.feice.mochi.basic
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -45,6 +46,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
+import ui.feice.mochi.basic.parts.MochiThumbLayers
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.drawPillThumb
 import ui.feice.mochi.basic.parts.mochiPointerInput
@@ -86,7 +88,7 @@ public object MochiSwitchDefaults {
 }
 
 /**
- * 开关（iOS 26 的样子和手感，不做玻璃）：64×28 的轨道 + 38×24 的胶囊拇指。
+ * 开关（iOS 26 的样子和手感；液态玻璃外观下按住拇指时折射轨道）：64×28 的轨道 + 38×24 的胶囊拇指。
  *
  * - 点一下：拇指带速度滑过去，沿运动方向拉长、到位压扁回弹，轨道颜色随拇指位置连续过渡
  * - 按住：拇指放大到溢出轨道、投影变深并发光；左右拖动跟手，拖出两端被橡皮筋拉住，过中线轻震；松手按位置决定开关
@@ -134,7 +136,18 @@ public fun MochiSwitch(
         val thumbW = staticGeom.thumbW
         val thumbH = staticGeom.thumbH
         val travel = staticGeom.travel
-        androidx.compose.foundation.layout.Box(
+        val trackDrawing = Modifier.drawBehind {
+            val p = state.pos
+            val pc = p.coerceIn(0f, 1f)
+            val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
+            val defaultSize = size.width == staticGeom.trackW && size.height == staticGeom.trackH
+            if (defaultSize) {
+                drawPath(staticGeom.trackPath, track)
+            } else {
+                drawG2Capsule(state.obtainTrackPath(), Rect(Offset.Zero, size), track)
+            }
+        }
+        Box(
             modifier
                 .mochiConcentricOutline()
                 .size(64.dp, 28.dp)
@@ -223,60 +236,44 @@ public fun MochiSwitch(
                             }
                         }
                     },
-                )
-                .drawBehind {
+                ),
+        ) {
+            MochiThumbLayers(
+                enabled = interactive,
+                press = { state.press },
+                bounds = { size ->
                     val p = state.pos
-                    val pc = p.coerceIn(0f, 1f)
-                    val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
-                    val defaultSize = size.width == staticGeom.trackW && size.height == staticGeom.trackH
-                    if (defaultSize) {
-                        drawPath(staticGeom.trackPath, track)
-                    } else {
-                        drawG2Capsule(state.obtainTrackPath(), Rect(Offset.Zero, size), track)
-                    }
-                    // 拇指：静止且在两端时直接复用按密度共享的 G2 路径，滚动列表中零 G2 曲线重算
                     val k = state.press
-                    val s = jellyStretch(state.vel * travel / thumbW) * gel
-                    val g = state.glow
-                    if (defaultSize && k == 0f && abs(s) < 1e-4f && (p == 0f || p == 1f) &&
-                        (g == null || g.intensity <= 0.01f) && MochiGraphics.softShadows
+                    val stretch = abs(jellyStretch(state.vel * travel / thumbW) * gel)
+                    if (size.width == staticGeom.trackW && size.height == staticGeom.trackH &&
+                        k == 0f && stretch < 1e-4f && (p == 0f || p == 1f)
                     ) {
-                        val atLeft = (p == 0f) != (layoutDirection == LayoutDirection.Rtl)
-                        val thumbRect = if (atLeft) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
-                        val thumbG2 = if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath
-                        if (colors.thumbShadow.alpha > 0f) {
-                            drawMochiShadow(
-                                thumbRect,
-                                staticGeom.thumbR,
-                                restShadow,
-                                colors.thumbShadow,
-                                opaqueInterior = colors.thumb.alpha >= 1f,
-                            )
-                        }
-                        drawPath(thumbG2, colors.thumb)
-                        return@drawBehind
-                    }
-                    // 动画 / 按压态：按下放大到溢出轨道（偏宽），速度大时沿运动方向拉长
-                    val w = thumbW * lerp(1f, 1.22f, k) * (1f + abs(s))
-                    val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(abs(s))
-                    val cx = if (layoutDirection == LayoutDirection.Rtl) {
-                        size.width - inset - thumbW / 2f - p * travel
+                        if ((p == 0f) != rtl) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
                     } else {
-                        inset + thumbW / 2f + p * travel
+                        val w = thumbW * lerp(1f, 1.22f, k) * (1f + stretch)
+                        val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(stretch)
+                        val fromStart = inset + thumbW / 2f + p * travel
+                        val cx = if (rtl) size.width - fromStart else fromStart
+                        val cy = size.height / 2f
+                        Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
                     }
-                    val cy = size.height / 2f
-                    val rect = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    drawPillThumb(
-                        rect,
-                        colors.thumb,
-                        colors.thumbShadow,
-                        k,
-                        shadows,
-                        g,
-                        state.obtainThumbPath(),
-                    )
                 },
-        )
+                modifier = trackDrawing,
+            ) { rect ->
+                val glow = state.glow
+                val atLeft = rect === staticGeom.thumbLeftRect
+                if ((atLeft || rect === staticGeom.thumbRightRect) &&
+                    (glow == null || glow.intensity <= 0.01f) && MochiGraphics.softShadows
+                ) {
+                    if (colors.thumbShadow.alpha > 0f) {
+                        drawMochiShadow(rect, staticGeom.thumbR, restShadow, colors.thumbShadow, opaqueInterior = colors.thumb.alpha >= 1f)
+                    }
+                    drawPath(if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath, colors.thumb)
+                } else {
+                    drawPillThumb(rect, colors.thumb, colors.thumbShadow, state.press, shadows, glow, state.obtainThumbPath())
+                }
+            }
+        }
     }
 }
 

@@ -2927,6 +2927,7 @@ public final class ui/feice/mochi/theme/MochiControlPalette {
 
 public final class ui/feice/mochi/theme/MochiControlPaletteKt {
 	public static final fun getLocalMochiControlPalette ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalMochiLiquidThumbs ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/theme/MochiDefaults {
