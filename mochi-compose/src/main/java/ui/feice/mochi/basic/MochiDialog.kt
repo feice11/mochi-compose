@@ -56,6 +56,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -158,10 +159,10 @@ public object MochiDialogDefaults {
         message: Color = MochiTheme.colorScheme.onSurfaceVariant,
         scrim: Color = MochiDefaults.scrim(),
         button: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHighest else surfaceContainerHigh },
-        buttonContent: Color = MochiTheme.colorScheme.onSurface,
+        buttonContent: Color = rememberButtonContentColor(button.compositeOver(container), MochiTheme.colorScheme.onSurface),
         primary: Color = MochiTheme.colorScheme.primary,
-        onPrimary: Color = MochiTheme.colorScheme.onPrimary,
-        destructive: Color = MochiTheme.colorScheme.error,
+        onPrimary: Color = rememberButtonContentColor(primary.compositeOver(container), MochiTheme.colorScheme.onPrimary),
+        destructive: Color = rememberButtonContentColor(button.compositeOver(container), MochiTheme.colorScheme.error),
     ): MochiDialogColors = remember(container, title, message, scrim, button, buttonContent, primary, onPrimary, destructive) {
         MochiDialogColors(container, title, message, scrim, button, buttonContent, primary, onPrimary, destructive)
     }

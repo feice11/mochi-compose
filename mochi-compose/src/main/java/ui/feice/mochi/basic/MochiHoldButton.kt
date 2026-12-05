@@ -28,7 +28,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -70,9 +72,15 @@ public object MochiHoldButtonDefaults {
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.error.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.22f else 0.12f),
-        content: Color = MochiTheme.colorScheme.error,
+        content: Color = Color.Unspecified,
         progress: Color = MochiTheme.colorScheme.error.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.4f else 0.24f),
-    ): MochiHoldButtonColors = remember(container, content, progress) { MochiHoldButtonColors(container, content, progress) }
+    ): MochiHoldButtonColors {
+        val cs = MochiTheme.colorScheme
+        return remember(container, content, progress, cs) {
+            val ink = if (content.isSpecified) content else holdButtonContentColor(container, progress, cs.surface, cs.error)
+            MochiHoldButtonColors(container, ink, progress)
+        }
+    }
 }
 
 /**
@@ -87,7 +95,9 @@ public fun MochiHoldButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     holdMillis: Int = MochiHoldButtonDefaults.HoldMillis,
-    colors: MochiHoldButtonColors = MochiHoldButtonDefaults.colors(),
+    colors: MochiHoldButtonColors = MochiHoldButtonDefaults.colors(
+        content = if (enabled) Color.Unspecified else MochiTheme.colorScheme.error,
+    ),
     content: @Composable RowScope.() -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
@@ -187,6 +197,15 @@ public fun MochiHoldButton(
             content()
         }
     }
+}
+
+internal fun holdButtonContentColor(container: Color, progress: Color, surface: Color, preferred: Color): Color {
+    val rest = container.compositeOver(surface)
+    val held = progress.compositeOver(rest)
+    val restContrast = contrastRatio(preferred.compositeOver(rest), rest)
+    val heldContrast = contrastRatio(preferred.compositeOver(held), held)
+    val face = if (heldContrast < restContrast) held else rest
+    return buttonContentColor(face, preferred)
 }
 
 private val HoldResetSpring = spring<Float>(dampingRatio = 1f, stiffness = 300f)
