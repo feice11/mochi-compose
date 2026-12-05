@@ -75,7 +75,8 @@ class MochiMenuLevelTest {
             }
         }
 
-        val submenuPane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "子菜单")
+        val submenuTitle = RuntimeEnvironment.getApplication().getString(R.string.mochi_submenu)
+        val submenuPane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, submenuTitle)
         rule.onNodeWithText("Sort").assertExists()
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText("Sort").performClick()
