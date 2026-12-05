@@ -63,8 +63,8 @@ private val topBarOptions get() = listOf(
 private val topBarLabels get() = topBarOptions.map { it.first }.toImmutableList()
 
 @Composable
-internal fun TopBarStyleRow(style: MochiTopBarStyle, onSelect: (MochiTopBarStyle) -> Unit) {
-    MochiListPickerRow(tr("顶栏样式"), topBarLabels, topBarOptions.indexOfFirst { it.second == style }, { onSelect(topBarOptions[it].second) })
+internal fun TopBarStyleRow(style: MochiTopBarStyle, enabled: Boolean = true, onSelect: (MochiTopBarStyle) -> Unit) {
+    MochiListPickerRow(tr("顶栏样式"), topBarLabels, topBarOptions.indexOfFirst { it.second == style }, { onSelect(topBarOptions[it].second) }, enabled = enabled)
 }
 
 internal enum class NothingMode { System, Light, Dark }

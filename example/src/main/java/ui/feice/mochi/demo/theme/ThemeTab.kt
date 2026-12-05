@@ -4,6 +4,7 @@
 package ui.feice.mochi.demo.theme
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +71,7 @@ import ui.feice.mochi.navigation.MochiTitleBar
 import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.picker.MochiSeedPalette
 import ui.feice.mochi.theme.ColorSchemeMode
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiHdr
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.PaletteStyle
@@ -102,6 +104,7 @@ private val PaletteStyleOptions get() = listOf(
 internal enum class ThemeSection(val originalTitle: String) {
     Language("语言"),
     Appearance("外观"),
+    Toolbar("顶栏"),
     Materials("材质"),
     Colors("配色"),
     Seed("主题色"),
@@ -111,12 +114,12 @@ internal enum class ThemeSection(val originalTitle: String) {
     Onboarding("引导"),
     ;
 
-    val title: String get() = tr(originalTitle)
+    val title: String get() = if (this == Toolbar) tr("顶栏", "Toolbar", "Barra de herramientas") else tr(originalTitle)
 
     companion object {
         fun visible(hasAppearance: Boolean, style: DemoStyle?) = entries.filter {
             when (it) {
-                Appearance, Materials, Onboarding -> hasAppearance
+                Appearance, Toolbar, Materials, Onboarding -> hasAppearance
                 Seed -> !hasAppearance || style == DemoStyle.Mochi
                 else -> true
             }
@@ -176,7 +179,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
     MochiPageMenuHost {
         val edgeProgress = MochiScrollEdgeDefaults.progress(list)
         LazyColumn(
-            Modifier.fillMaxSize().mochiBackdropSource(barBackdrop).mochiScrollEdgeBlur(top + MochiTitleBarDefaults.Height, edgeProgress),
+            Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).mochiBackdropSource(barBackdrop).mochiScrollEdgeBlur(top + MochiTitleBarDefaults.Height, edgeProgress),
             state = list,
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -196,10 +199,6 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     reveal.crossfadeOrChange { settings.style = it }
                                 }
                                 MochiListRow(
-                                    tr("仅显示悬浮控件"),
-                                    trailing = { MochiSwitch(settings.floatingControlsOnly, { on -> settings.floatingControlsOnly = on }) },
-                                )
-                                MochiListRow(
                                     tr("预测性返回"),
                                     subtitle = tr("返回手势跟手预览上一页"),
                                     trailing = { MochiSwitch(settings.predictiveBack, { settings.predictiveBack = it }) },
@@ -208,6 +207,27 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     tr("衬线体标题"),
                                     subtitle = tr("标题用系统衬线体，正文不变"),
                                     trailing = { MochiSwitch(settings.serif, { on -> reveal.crossfadeOrChange { settings.serif = on } }) },
+                                )
+                            }
+                        }
+
+                        ThemeSection.Toolbar -> appearance?.let { settings ->
+                            DemoSettingsSection(section.title) {
+                                MochiListRow(
+                                    tr("仅显示悬浮控件"),
+                                    trailing = { MochiSwitch(settings.floatingControlsOnly, { on -> settings.floatingControlsOnly = on }) },
+                                )
+                                CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
+                                    TopBarStyleRow(settings.topBarStyle, enabled = !settings.floatingControlsOnly && settings.blurEffects) { style ->
+                                        reveal.crossfadeOrChange { settings.topBarStyle = style }
+                                    }
+                                }
+                                MochiListRow(
+                                    tr("模糊效果"),
+                                    subtitle = tr("顶栏下面的内容模糊"),
+                                    trailing = {
+                                        MochiSwitch(settings.blurEffects, { on -> reveal.crossfadeOrChange { settings.blurEffects = on } })
+                                    },
                                 )
                             }
                         }
@@ -224,20 +244,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
                                 }
                                 MochiListRow(tr("玻璃样式"), chevron = true, onClick = { nav?.push(GlassPresetRoute) })
-                                MochiListRow(
-                                    tr("模糊效果"),
-                                    subtitle = tr("顶栏下面的内容模糊"),
-                                    trailing = {
-                                        MochiSwitch(settings.blurEffects, { on -> reveal.crossfadeOrChange { settings.blurEffects = on } })
-                                    },
-                                )
-                                if (settings.blurEffects) {
-                                    CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
-                                        TopBarStyleRow(settings.topBarStyle) { style ->
-                                            reveal.crossfadeOrChange { settings.topBarStyle = style }
-                                        }
-                                    }
-                                }
+
                             }
                         }
 

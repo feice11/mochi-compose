@@ -252,4 +252,4 @@ MochiListSection(header = "日程") {
 
 ### 区域列序与边界收敛
 
-在中文、日文、韩文（`zh` / `ja` / `ko`）环境下，`MochiTimePicker` 将「上午/下午」列置于小时列左侧，`MochiDatePicker` 按「年、月、日」顺序排列；其他语言环境下「AM/PM」置于分钟列右侧，日期按「月、日、年」排列。`MochiDatePicker` 的月列与日列支持循环滚动，超出当月天数（如 2 月 30 日、4 月 31 日）或超出 `min..max` 边界的项以 `disabledContent` 变灰显示，停稳后自动收敛并回滚到当月月末或有效边界。
+在中文、日文、韩文（`zh` / `ja` / `ko`）环境下，`MochiTimePicker` 将「上午/下午」列置于小时列左侧，`MochiDatePicker` 按「年、月、日」顺序排列；其他语言环境下「AM/PM」置于分钟列右侧。非中日韩语言环境的日期列序根据 Android 对应区域的 `yMd` 格式确定：日位于月之前时按「日、月、年」排列（如西班牙语、英国英语），否则按「月、日、年」排列（如美国英语）。`MochiDatePicker` 的月列与日列支持循环滚动，超出当月天数（如 2 月 30 日、4 月 31 日）或超出 `min..max` 边界的项以 `disabledContent` 变灰显示，停稳后自动收敛并回滚到当月月末或有效边界。

@@ -7,10 +7,11 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import ui.feice.mochi.demo.onboarding.OnboardingLayer
 import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
 import ui.feice.mochi.icons.MochiIonicons
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.utils.mochiEnableEdgeToEdge
 
 class MainActivity : ComponentActivity() {
@@ -44,7 +46,7 @@ class MainActivity : ComponentActivity() {
             // 揭开转场包在主题外面，换主题时整屏（含引导层）一起揭开
             MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
                 DemoTheme(appearance) {
-                    Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground())) {
                         key(DemoLanguage.locale) {
                             DemoApp(appearance.controller, startupReady = noticeDismissed || appearance.hideNotice)
                             OnboardingLayer(appearance)
