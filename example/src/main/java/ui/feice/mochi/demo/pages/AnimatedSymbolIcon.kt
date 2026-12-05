@@ -39,8 +39,11 @@ import ui.feice.mochi.icons.rememberMochiIonicon
 // Reuse the existing Flights Studio weather renderer, not invented glyph motion.
 // Only existing Ionicons and Mochi animation APIs are used; no Apple assets.
 private val Weather = mapOf(
-    "rainy" to "rain", "snow" to "snow", "sunny" to "sunny",
-    "thunderstorm" to "thunder", "moon" to "night",
+    "rainy" to "rain",
+    "snow" to "snow",
+    "sunny" to "sunny",
+    "thunderstorm" to "thunder",
+    "moon" to "night",
 )
 
 private val StateFamilies = listOf(
@@ -59,13 +62,7 @@ internal fun hasAnimatedSymbol(name: String): Boolean =
     name in Weather || name in Rotating || name in Variable || StateFamilies.any { name in it }
 
 @Composable
-internal fun AnimatedSymbolIcon(
-    name: String,
-    style: MochiIconStyle,
-    tint: Color,
-    iconSize: Dp,
-    modifier: Modifier = Modifier,
-) {
+internal fun AnimatedSymbolIcon(name: String, style: MochiIconStyle, tint: Color, iconSize: Dp, modifier: Modifier = Modifier) {
     val weather = Weather[name]
     val reduced = mochiReduceMotion()
     if (reduced || !hasAnimatedSymbol(name)) {
@@ -78,7 +75,8 @@ internal fun AnimatedSymbolIcon(
     }
     val family = remember(name) { StateFamilies.firstOrNull { name in it } }
     val phase = rememberInfiniteTransition(label = "symbol").animateFloat(
-        0f, 1f,
+        0f,
+        1f,
         infiniteRepeatable(tween(if (family != null) family.size * 1400 else 3200, easing = LinearEasing)),
         label = name,
     )
@@ -95,6 +93,7 @@ internal fun AnimatedSymbolIcon(
                 MochiMorphIcon(vector, modifier, tint = tint, size = iconSize, blur = 0.dp)
             }
         }
+
         name in Variable -> {
             // Variable Color: animate actual closed contours, never a clipping mask.
             val vector = rememberMochiIonicon(name, MochiIconStyle.Filled, optical = false)
@@ -115,6 +114,7 @@ internal fun AnimatedSymbolIcon(
                 MochiIonicon(name, modifier, style = style, tint = tint, size = iconSize)
             }
         }
+
         else -> MochiIonicon(
             name,
             modifier.graphicsLayer { rotationZ = phase.value * 360f },
@@ -134,6 +134,7 @@ private fun signalContours(vector: ImageVector, name: String): List<Path> {
         for (node in group) {
             when (node) {
                 is VectorGroup -> collect(node)
+
                 is VectorPath -> {
                     if (node.fill == null) continue
                     val source = PathParser().addPathNodes(node.pathData).toPath().asAndroidPath()
@@ -157,5 +158,4 @@ private fun signalContours(vector: ImageVector, name: String): List<Path> {
     return ordered.map { it.path }
 }
 
-internal fun animatedSymbolSample(name: String): String =
-    "AnimatedSymbolIcon(\"$name\", MochiIconStyle.Filled, tint, 76.dp)"
+internal fun animatedSymbolSample(name: String): String = "AnimatedSymbolIcon(\"$name\", MochiIconStyle.Filled, tint, 76.dp)"

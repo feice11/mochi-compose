@@ -179,7 +179,9 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
     MochiPageMenuHost {
         val edgeProgress = MochiScrollEdgeDefaults.progress(list)
         LazyColumn(
-            Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).mochiBackdropSource(barBackdrop).mochiScrollEdgeBlur(top + MochiTitleBarDefaults.Height, edgeProgress),
+            Modifier.fillMaxSize().background(
+                MochiDefaults.groupedBackground(),
+            ).mochiBackdropSource(barBackdrop).mochiScrollEdgeBlur(top + MochiTitleBarDefaults.Height, edgeProgress),
             state = list,
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -218,7 +220,10 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     trailing = { MochiSwitch(settings.floatingControlsOnly, { on -> settings.floatingControlsOnly = on }) },
                                 )
                                 CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
-                                    TopBarStyleRow(settings.topBarStyle, enabled = !settings.floatingControlsOnly && settings.blurEffects) { style ->
+                                    TopBarStyleRow(
+                                        settings.topBarStyle,
+                                        enabled = !settings.floatingControlsOnly && settings.blurEffects,
+                                    ) { style ->
                                         reveal.crossfadeOrChange { settings.topBarStyle = style }
                                     }
                                 }
@@ -244,7 +249,6 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
                                 }
                                 MochiListRow(tr("玻璃样式"), chevron = true, onClick = { nav?.push(GlassPresetRoute) })
-
                             }
                         }
 

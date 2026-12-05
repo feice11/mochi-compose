@@ -20,11 +20,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
+import kotlin.math.PI
+import kotlin.math.sin
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiIonicon
-import kotlin.math.PI
-import kotlin.math.sin
 
 @Composable
 internal fun AnimatedWeatherIcon(condition: String, iconSize: Dp, tint: Color, modifier: Modifier = Modifier) {
@@ -37,58 +37,105 @@ internal fun AnimatedWeatherIcon(condition: String, iconSize: Dp, tint: Color, m
     }
     val phase = if (!mochiReduceMotion()) {
         rememberInfiniteTransition(label = "weather").animateFloat(
-            0f, 1f, infiniteRepeatable(tween(cycleMillis, easing = LinearEasing)), label = condition
+            0f,
+            1f,
+            infiniteRepeatable(tween(cycleMillis, easing = LinearEasing)),
+            label = condition,
         )
-    } else null
+    } else {
+        null
+    }
+
     // Read the animated value only when drawing. Text and card layout stay still.
     fun progress() = phase?.value ?: 0.24f
     fun sway() = sin(progress() * 2.0 * PI).toFloat()
     Box(modifier.size(iconSize), contentAlignment = Alignment.Center) {
         when (condition) {
             "rain", "rain_heavy", "snow", "hail", "mix", "thunder", "fog" -> {
-                MochiIonicon("cloud", Modifier.align(Alignment.TopCenter), MochiIconStyle.Filled,
-                    tint = tint, size = iconSize * 0.84f, optical = false)
+                MochiIonicon(
+                    "cloud",
+                    Modifier.align(Alignment.TopCenter),
+                    MochiIconStyle.Filled,
+                    tint = tint,
+                    size = iconSize * 0.84f,
+                    optical = false,
+                )
                 when (condition) {
-                    "thunder" -> MochiIonicon("flash", Modifier.align(Alignment.BottomCenter).graphicsLayer {
-                        // A single slow pulse; the cloud and the card keep their brightness.
-                        alpha = 0.55f + 0.45f * (1f - kotlin.math.abs(progress() * 2f - 1f))
-                        translationY = sway() * size.height * 0.07f
-                    }, MochiIconStyle.Filled, tint = tint, size = iconSize * 0.39f, optical = false)
+                    "thunder" -> MochiIonicon(
+                        "flash",
+                        Modifier.align(Alignment.BottomCenter).graphicsLayer {
+                            // A single slow pulse; the cloud and the card keep their brightness.
+                            alpha = 0.55f + 0.45f * (1f - kotlin.math.abs(progress() * 2f - 1f))
+                            translationY = sway() * size.height * 0.07f
+                        },
+                        MochiIconStyle.Filled,
+                        tint = tint,
+                        size = iconSize * 0.39f,
+                        optical = false,
+                    )
+
                     "fog" -> Canvas(Modifier.matchParentSize()) {
                         repeat(2) { row ->
                             val drift = sway() * 0.075f * if (row == 0) 1 else -1
                             val y = size.height * (0.75f + row * 0.15f)
-                            drawLine(tint, Offset(size.width * (0.16f + drift), y),
-                                Offset(size.width * (0.84f + drift), y), size.width * 0.065f,
-                                cap = StrokeCap.Round)
+                            drawLine(
+                                tint,
+                                Offset(size.width * (0.16f + drift), y),
+                                Offset(size.width * (0.84f + drift), y),
+                                size.width * 0.065f,
+                                cap = StrokeCap.Round,
+                            )
                         }
                     }
+
                     else -> Canvas(Modifier.matchParentSize()) {
                         drawPrecipitation(condition, progress(), tint)
                     }
                 }
             }
+
             "night" -> {
                 MochiIonicon("moon", style = MochiIconStyle.Filled, tint = tint, size = iconSize * 0.84f)
-                MochiIonicon("star", Modifier.align(Alignment.TopEnd).graphicsLayer {
-                    alpha = 0.65f + 0.35f * sway()
-                    scaleX = 0.88f + 0.12f * sway()
-                    scaleY = scaleX
-                }, MochiIconStyle.Filled, tint = tint, size = iconSize * 0.29f, optical = false)
+                MochiIonicon(
+                    "star",
+                    Modifier.align(Alignment.TopEnd).graphicsLayer {
+                        alpha = 0.65f + 0.35f * sway()
+                        scaleX = 0.88f + 0.12f * sway()
+                        scaleY = scaleX
+                    },
+                    MochiIconStyle.Filled,
+                    tint = tint,
+                    size = iconSize * 0.29f,
+                    optical = false,
+                )
             }
+
             "partly", "partly_night", "cloudy" -> {
                 val name = when (condition) {
                     "partly" -> "partly-sunny"
                     "partly_night" -> "cloudy-night"
                     else -> "cloudy"
                 }
-                MochiIonicon(name, Modifier.graphicsLayer {
-                    translationX = size.width * 0.055f * sway()
-                }, MochiIconStyle.Filled, tint = tint, size = iconSize * 0.87f)
+                MochiIonicon(
+                    name,
+                    Modifier.graphicsLayer {
+                        translationX = size.width * 0.055f * sway()
+                    },
+                    MochiIconStyle.Filled,
+                    tint = tint,
+                    size = iconSize * 0.87f,
+                )
             }
-            else -> MochiIonicon("sunny", Modifier.graphicsLayer {
-                rotationZ = 45f * progress()
-            }, MochiIconStyle.Filled, tint = tint, size = iconSize * 0.88f)
+
+            else -> MochiIonicon(
+                "sunny",
+                Modifier.graphicsLayer {
+                    rotationZ = 45f * progress()
+                },
+                MochiIconStyle.Filled,
+                tint = tint,
+                size = iconSize * 0.88f,
+            )
         }
     }
 }
@@ -102,18 +149,39 @@ private fun DrawScope.drawPrecipitation(condition: String, phase: Float, tint: C
         when {
             condition == "hail" -> {
                 val drop = if (progress < 0.72f) progress / 0.72f else 1f - (progress - 0.72f) * 1.6f
-                drawCircle(tint, size.width * 0.059f,
-                    Offset(size.width * lane, size.height * (0.66f + 0.27f * drop)), alpha = opacity)
+                drawCircle(
+                    tint,
+                    size.width * 0.059f,
+                    Offset(size.width * lane, size.height * (0.66f + 0.27f * drop)),
+                    alpha = opacity,
+                )
             }
+
             condition == "snow" || (condition == "mix" && index % 2 == 0) -> {
-                drawCircle(tint, size.width * 0.043f, Offset(size.width * (lane + 0.055f * progress),
-                    size.height * (0.65f + 0.29f * progress)), alpha = opacity)
+                drawCircle(
+                    tint,
+                    size.width * 0.043f,
+                    Offset(
+                        size.width * (lane + 0.055f * progress),
+                        size.height * (0.65f + 0.29f * progress),
+                    ),
+                    alpha = opacity,
+                )
             }
+
             else -> {
-                val start = Offset(size.width * (lane + 0.08f - 0.08f * progress),
-                    size.height * (0.65f + 0.19f * progress))
-                drawLine(tint, start, start + Offset(-size.width * 0.04f, size.height * 0.11f),
-                    size.width * 0.048f, cap = StrokeCap.Round, alpha = opacity)
+                val start = Offset(
+                    size.width * (lane + 0.08f - 0.08f * progress),
+                    size.height * (0.65f + 0.19f * progress),
+                )
+                drawLine(
+                    tint,
+                    start,
+                    start + Offset(-size.width * 0.04f, size.height * 0.11f),
+                    size.width * 0.048f,
+                    cap = StrokeCap.Round,
+                    alpha = opacity,
+                )
             }
         }
     }
