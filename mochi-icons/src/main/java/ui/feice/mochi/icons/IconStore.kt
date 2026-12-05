@@ -172,16 +172,20 @@ internal object IconStore {
 
     fun index(context: Context): List<MochiIconInfo> = index ?: synchronized(this) {
         index ?: run {
-            val zh = HashMap<String, List<String>>(1024)
-            lines(read(context, "mochi-icons/ionicons-zh.txt", ascii = false)).forEach { parts ->
-                zh[parts[0]] = words(parts.getOrNull(1))
-            }
+            val zh = keywords(context, "zh")
+            val es = keywords(context, "es")
             lines(read(context, "mochi-icons/ionicons-index.txt", ascii = true))
-                .map { parts -> MochiIconInfo(parts[0], words(parts.getOrNull(2)), zh[parts[0]].orEmpty(), parts[1].toInt()) }
+                .map { parts ->
+                    val name = parts[0]
+                    MochiIconInfo(name, words(parts.getOrNull(2)), zh[name].orEmpty(), parts[1].toInt(), es[name].orEmpty())
+                }
                 .toList()
                 .also { index = it }
         }
     }
+
+    private fun keywords(context: Context, language: String): Map<String, List<String>> =
+        lines(read(context, "mochi-icons/ionicons-$language.txt", ascii = false)).associate { it[0] to words(it.getOrNull(1)) }
 
     private fun lines(text: String) = text.lineSequence().filter { it.isNotEmpty() && !it.startsWith('#') }.map { it.split('\t') }
 

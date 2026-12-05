@@ -70,8 +70,8 @@ The `MochiIonicons` singleton exposes non-composable catalog inspection, search,
 | `catalog` | `fun catalog(context: Context): List<MochiIconInfo>` | Returns all icon metadata sorted by name (reads asset files on first call; run off the main thread). |
 | `exists` | `fun exists(context: Context, name: String): Boolean` | Returns `true` if the base name or `-outline` / `-sharp` suffixed name exists. |
 | `vector` | `fun vector(context: Context, name: String, style: MochiIconStyle = MochiIconStyle.Outline, weight: FontWeight = FontWeight.Normal, optical: Boolean = true): ImageVector?` | Builds or retrieves a cached `ImageVector`; returns `null` if `name` is unknown. |
-| `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | Performs case-insensitive multi-term AND matching across `name`, English `tags`, and Chinese `keywordsZh`. |
-| `preload` | `suspend fun preload(context: Context)` | Warms the raw path table and bilingual search index on `Dispatchers.IO`. |
+| `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | Performs case-insensitive multi-term AND matching across `name`, English `tags`, Chinese `keywordsZh`, and Spanish `keywordsEs`. |
+| `preload` | `suspend fun preload(context: Context)` | Warms the raw path table and multilingual search index on `Dispatchers.IO`. |
 
 `MochiIconInfo` describes a single catalog entry:
 
@@ -80,6 +80,7 @@ The `MochiIonicons` singleton exposes non-composable catalog inspection, search,
 | `name` | `String` | Base icon name without style suffix (such as `"heart"`). |
 | `tags` | `List<String>` | Upstream Ionicons English search tags. |
 | `keywordsZh` | `List<String>` | Built-in Chinese search keywords. |
+| `keywordsEs` | `List<String>` | Spanish search keywords, such as `corazón` and `amor` for `heart`. |
 | `has` | `fun has(style: MochiIconStyle): Boolean` | Returns `true` if this icon ships the specified `MochiIconStyle`. |
 
 ### Theme Icon Hooks (`ui.feice.mochi.theme`)
@@ -128,9 +129,9 @@ Raw Ionicons assets vary in canvas padding, making circular icons appear oversiz
 
 ## Catalog Search and Preloading
 
-The example app's Icons screen groups all entries alphabetically with a scrubbable index bar, supports English and Chinese search, previews all three styles, and copies call-site snippets.
+The example app's Icons screen groups all entries alphabetically with a scrubbable index bar, supports English, Spanish, and Chinese search, previews all three styles, and copies call-site snippets.
 
-Programmatically, `MochiIonicons.search(catalog, query)` splits whitespace-separated terms, requires every term to match, and ranks results into four tiers: exact name match, name prefix, name substring, and English tag prefix or Chinese keyword substring, breaking ties alphabetically.
+`MochiIonicons.search(catalog, query)` requires every space-separated term to match. It ranks exact names first, followed by name prefixes, name substrings, English tag prefixes or Chinese keyword substrings, and Spanish keyword prefixes. Ties are sorted alphabetically. Spanish terms accept unaccented input, so both `corazón` and `corazon` find `heart`.
 
 Path data ships as an ~600 KB text asset, indexed into line offsets on first access, parsed lazily per icon, and cached in a 512-entry `LruCache` keyed by resolved file name, stroke scale, and `optical`. Call `MochiIonicons.preload(context)` from a background coroutine at app startup to warm both the path table and search index before the first screen renders.
 
