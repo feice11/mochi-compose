@@ -151,6 +151,7 @@ internal fun MochiOverlay(
     scrim: Color,
     matchAnchorWidth: Boolean,
     onReady: () -> Unit,
+    overlayVisible: () -> Boolean,
     onDisposeOverlay: () -> Unit = {},
     /** 照 FlClash 开合（见 DropdownMorph）：给出开始收起时的进度，null = 在打开；整个参数为 null 用旧编排 */
     morph: (() -> Float?)? = null,
@@ -520,9 +521,9 @@ internal fun MochiOverlay(
         // 菜单从玻璃按钮组里脱出来：浮层接手画整个组，组和面板画成一块玻璃（光滑并集，见 MenuLens），
         // 组里的内容（连同弹菜单的那一格）画在玻璃上面；组自己藏起来。组的位置跟着来源的 kick 走。
         if (mergeGroup != null) {
-            DisposableEffect(mergeGroup) {
-                mergeGroup.hidden = true
-                onDispose { mergeGroup.hidden = false }
+            DisposableEffect(mergeGroup, overlayVisible) {
+                mergeGroup.overlayVisible = overlayVisible
+                onDispose { if (mergeGroup.overlayVisible === overlayVisible) mergeGroup.overlayVisible = null }
             }
         }
 
