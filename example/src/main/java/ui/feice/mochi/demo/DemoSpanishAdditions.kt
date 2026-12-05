@@ -1,0 +1,46 @@
+// Copyright 2026, mochi-compose contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package ui.feice.mochi.demo
+
+internal val spanishStringsAdditions = mapOf(
+    "毛玻璃" to "Esmerilado",
+    "渐变模糊" to "Desenfoque gradual",
+    "实色渐隐" to "Fundido sólido",
+    "半透明渐隐" to "Fundido translúcido",
+    "顶栏样式" to "Estilo de barra superior",
+    "形状与变形" to "Formas y transformaciones",
+    "原图" to "Original",
+    "已选择分享原图" to "Se compartirá el original",
+    "缩略图" to "Miniatura",
+    "已选择分享缩略图" to "Se compartirá la miniatura",
+    "排序" to "Ordenar",
+    "系统尚未报告可用的 HDR 亮度余量，高光可能和普通白色一样亮。" to
+        "El sistema aún no ha indicado el margen de brillo HDR. Los reflejos pueden verse igual que el blanco normal.",
+    "亮度余量是屏幕当前报告的 HDR 与 SDR 白色亮度比。" to "El margen de brillo es la relación actual entre el blanco HDR y el blanco SDR de la pantalla.",
+    "示例笔记已全部删除。" to "Se eliminaron todas las notas de ejemplo.",
+    "恢复示例" to "Restaurar ejemplos",
+    "打开下一页" to "Abrir la página siguiente",
+    "打开侧边栏" to "Abrir la barra lateral",
+    "后退" to "Atrás",
+    "前进" to "Adelante",
+    "更多" to "Más",
+    "折射" to "Refracción",
+    "Nothing 配色" to "Colores Nothing",
+    "玻璃光学" to "Óptica del vidrio",
+    "iOS 26 菜单（估计）" to "Menú iOS 26 (aprox.)",
+    "iOS 27 玻璃菜单" to "Menú de vidrio iOS 27",
+    "M3E 表现力（快）" to "M3E expresivo (rápido)",
+    "M3E 表现力（默认）" to "M3E expresivo (normal)",
+    "M3E 表现力（慢）" to "M3E expresivo (lento)",
+    "M3 标准" to "M3 estándar",
+    "果冻" to "Gelatina",
+    "M3 Emphasized 缓动" to "M3 suavizado enfático",
+    "iOS smooth" to "iOS suave",
+    "iOS snappy" to "iOS ágil",
+    "iOS bouncy" to "iOS con rebote",
+    "Tonal" to "Tonal",
+    "Expressive" to "Expresivo",
+    "Vibrant" to "Vibrante",
+    "Neutral" to "Neutro",
+)

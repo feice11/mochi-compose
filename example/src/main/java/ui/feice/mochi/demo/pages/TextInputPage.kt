@@ -126,7 +126,7 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         actions = persistentListOf(
             MochiDialogAction(tr("取消"), MochiDialogActionRole.Cancel) { dialogResult = tr("取消了新建") },
             MochiDialogAction(tr("存储"), MochiDialogActionRole.Primary, enabled = folder.isNotBlank()) {
-                dialogResult = tr("已新建文件夹「${folder.trim()}」", "Created folder ${folder.trim()}")
+                dialogResult = tr("已新建文件夹「${folder.trim()}」", "Created folder ${folder.trim()}", "Carpeta creada: ${folder.trim()}")
             },
         ),
     ) {

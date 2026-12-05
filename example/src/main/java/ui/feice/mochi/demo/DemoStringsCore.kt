@@ -12,7 +12,8 @@ internal val demoStringsCore = mapOf(
     "导航" to "Navigation",
     "主题" to "Theme",
     "这是一个演示应用" to "This is a demo app",
-    "Mochi 还在早期，这个应用用来展示组件库。部分页面可能卡顿、掉帧或显示不正确。" to "Mochi is in early development. This app showcases its components. Some screens may stutter, drop frames, or display incorrectly.",
+    "Mochi 还在早期，这个应用用来展示组件库。部分页面可能卡顿、掉帧或显示不正确。" to
+        "Mochi is in early development. This app showcases its components. Some screens may stutter, drop frames, or display incorrectly.",
     "按住关闭" to "Hold to dismiss",
     "不再提示" to "Don't show again",
     "外观" to "Appearance",
@@ -37,7 +38,8 @@ internal val demoStringsCore = mapOf(
     "取色算法" to "Palette Algorithm",
     "选了色块后，「系统取色」换成同样明暗的静态配色。" to "Selecting a swatch replaces dynamic colors with a static palette in the same light or dark mode.",
     "开启后屏幕会提高背光，更耗电。" to "Enabling this increases screen brightness and power consumption.",
-    "HDR 高光需要 Android 14 以上和支持 HDR 的屏幕，这台设备上不可用。" to "HDR highlights require Android 14 or later and an HDR-capable display. This device is unsupported.",
+    "HDR 高光需要 Android 14 以上和支持 HDR 的屏幕，这台设备上不可用。" to
+        "HDR highlights require Android 14 or later and an HDR-capable display. This device is unsupported.",
     "HDR 高光" to "HDR Highlights",
     "重新打开引导" to "Replay Onboarding",
     "下次启动演示软件后重新播放引导" to "Replay onboarding at the next launch",

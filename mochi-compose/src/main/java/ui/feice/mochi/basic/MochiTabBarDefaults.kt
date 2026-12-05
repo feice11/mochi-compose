@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.basic
 
+import android.content.res.Resources
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -102,10 +103,15 @@ public class MochiTabBarSearch(
     public val onActiveChange: (Boolean) -> Unit,
     public val query: String,
     public val onQueryChange: (String) -> Unit,
-    public val placeholder: String = "搜索",
+    placeholder: String? = null,
     public val onSearch: (String) -> Unit = {},
     public val icon: (@Composable (tint: Color) -> Unit)? = null,
-)
+) {
+    internal val customPlaceholder: String? = placeholder
+
+    /** The supplied placeholder, or the device's search label outside a composable. */
+    public val placeholder: String get() = customPlaceholder ?: Resources.getSystem().getString(android.R.string.search_go)
+}
 
 public object MochiTabBarDefaults {
     @Composable

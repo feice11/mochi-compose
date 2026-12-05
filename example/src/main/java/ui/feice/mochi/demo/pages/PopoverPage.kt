@@ -81,7 +81,11 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         modifier = Modifier.semantics { contentDescription = tr("新建") },
                     ) { Glyph(DemoIcons.PLUS, cs.onSurface) }
                 }
-                MochiBlurText(tr("上次选择：$last", "Last selection: $last"), style = MochiTheme.textStyles.subhead, color = cs.onSurfaceVariant)
+                MochiBlurText(
+                    tr("上次选择：$last", "Last selection: $last", "Última selección: $last"),
+                    style = MochiTheme.textStyles.subhead,
+                    color = cs.onSurfaceVariant,
+                )
             }
         }
         demoItem {

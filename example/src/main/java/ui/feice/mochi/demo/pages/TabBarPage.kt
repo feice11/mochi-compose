@@ -34,7 +34,6 @@ import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.Caption
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -44,14 +43,23 @@ import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiTheme
 
 /** 演示的四种布局 */
 private enum class TabBarDemoLayout { Standard, IconOnly, Search, Accessory }
+
+private val LayoutOptions get() = listOf(
+    tr("标准") to TabBarDemoLayout.Standard,
+    tr("仅图标") to TabBarDemoLayout.IconOnly,
+    tr("搜索") to TabBarDemoLayout.Search,
+    tr("附件条") to TabBarDemoLayout.Accessory,
+)
 
 private val allTabs get() = listOf(
     tr("首页") to DemoIcons.HOME,
@@ -68,7 +76,7 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val unread = 3
     val scrollBehavior = rememberMochiTabBarScrollBehavior()
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    var layout by remember { mutableStateOf(TabBarDemoLayout.Standard) }
+    var layout by rememberSaveable { mutableStateOf(TabBarDemoLayout.Standard) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var playing by rememberSaveable { mutableStateOf(false) }
@@ -89,13 +97,27 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("试一试"), footer = tr("点标签或按住左右滑。"), padding = 0.dp) {
-                if (layout == TabBarDemoLayout.Search) {
+            DemoSection(tr("试一试"), footer = tr("点标签或按住左右滑。"), padding = 0.dp, animateHeight = true) {
+                MochiBlurVisibility(layout == TabBarDemoLayout.Search, contentAlignment = Alignment.TopStart) {
                     MochiBlurText(
-                        if (searching) tr("搜索：${query.ifEmpty { "…" }}", "Search: ${query.ifEmpty { "…" }}") else tr("点右边的放大镜开始搜索"),
+                        if (searching) {
+                            tr(
+                                "搜索：${query.ifEmpty {
+                                    "…"
+                                }}",
+                                "Search: ${query.ifEmpty { "…" }}",
+                                "Buscar: ${query.ifEmpty { "…" }}",
+                            )
+                        } else {
+                            tr("点右边的放大镜开始搜索")
+                        },
                         style = MochiTheme.textStyles.bodyMedium,
                         color = MochiTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp),
+                        modifier = Modifier.padding(
+                            start = MochiListDefaults.TextRowPadding,
+                            end = MochiListDefaults.TextRowPadding,
+                            top = 16.dp,
+                        ),
                     )
                 }
                 MochiTabBar(
@@ -134,16 +156,7 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             DemoSettingsSection(tr("布局")) {
-                Toggles(
-                    tr("布局"),
-                    listOf(
-                        tr("标准") to TabBarDemoLayout.Standard,
-                        tr("仅图标") to TabBarDemoLayout.IconOnly,
-                        tr("搜索") to TabBarDemoLayout.Search,
-                        tr("附件条") to TabBarDemoLayout.Accessory,
-                    ),
-                    layout,
-                ) {
+                Toggles(tr("布局"), LayoutOptions, layout) {
                     layout = it
                     searching = false
                     query = ""

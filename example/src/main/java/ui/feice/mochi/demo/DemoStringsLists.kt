@@ -11,7 +11,7 @@ internal val demoStringsLists = mapOf(
     "已复制代码" to "Code copied",
     "描绘" to "Draw",
     "弹一下" to "Bounce",
-    "换一个" to "Next Icon",
+    "换一个" to "Next",
     "粗细" to "Weight",
     "列表行里自动取标题的字重" to "List rows automatically use the title font weight",
     "中文关键词：" to "Chinese keywords: ",
@@ -164,8 +164,10 @@ internal val demoStringsLists = mapOf(
     "共享" to "Shared",
     "归档" to "Archive",
     "回收站" to "Trash",
-    "内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，" to "When content extends beyond its container, it gradually fades at the bottom. The mask only removes content drawn on this layer, ",
-    "所以下面是什么颜色、什么图案都没关系。渐隐曲线是平滑的 S 形，看不到渐变开始的那条线。" to "so the color or pattern beneath does not matter. The smooth S-shaped fade has no visible starting edge.",
+    "内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，" to
+        "When content extends beyond its container, it gradually fades at the bottom. The mask only removes content drawn on this layer, ",
+    "所以下面是什么颜色、什么图案都没关系。渐隐曲线是平滑的 S 形，看不到渐变开始的那条线。" to
+        "so the color or pattern beneath does not matter. The smooth S-shaped fade has no visible starting edge.",
     "把照片拖进相簿" to "Drag Photos into an Album",
     "把照片拖到相簿附近，连上后松手。" to "Drag a photo near the album, then release when they merge.",
     "无结果" to "No Results",

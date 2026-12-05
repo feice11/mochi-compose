@@ -6,10 +6,12 @@ package ui.feice.mochi.demo
 internal val demoStringsInputs = mapOf(
     "周末去哪儿玩" to "Where to Go This Weekend",
     "周末想带家人出去走走，有什么推荐？" to "I want to take my family somewhere this weekend. Any suggestions?",
-    "可以考虑近郊的湿地公园：路程一小时内，步道平缓，适合老人小孩。" to "Try a nearby wetland park within an hour's drive, with gentle trails suitable for kids and older adults.",
+    "可以考虑近郊的湿地公园：路程一小时内，步道平缓，适合老人小孩。" to
+        "Try a nearby wetland park within an hour's drive, with gentle trails suitable for kids and older adults.",
     "Compose 里的弹簧动画" to "Spring Animation in Compose",
     "spring 的 dampingRatio 和 stiffness 怎么选？" to "How do I choose dampingRatio and stiffness for a spring?",
-    "先定「多久停稳」，再定「要不要回弹」：不回弹用 1，轻微回弹用 0.8 左右。" to "First decide how quickly it should settle, then whether it should bounce: use 1 for no bounce or about 0.8 for a little bounce.",
+    "先定「多久停稳」，再定「要不要回弹」：不回弹用 1，轻微回弹用 0.8 左右。" to
+        "First decide how quickly it should settle, then whether it should bounce: use 1 for no bounce or about 0.8 for a little bounce.",
     "番茄炒蛋的做法" to "Tomato and Egg Recipe",
     "番茄炒蛋先放番茄还是先放蛋？" to "Should I cook the tomatoes or eggs first?",
     "先炒蛋，盛出；再炒番茄出汁，最后把蛋倒回去。" to "Cook the eggs first and set them aside; cook the tomatoes until juicy, then add the eggs back.",
@@ -47,8 +49,8 @@ internal val demoStringsInputs = mapOf(
     "调整条" to "Adjustment Bar",
     "低" to "Low",
     "高" to "High",
-    "推理强度" to "Reasoning Effort",
-    " 思考强度" to " Thinking Effort",
+    "推理强度" to " reasoning effort",
+    " 思考强度" to "Thinking effort ",
     "轻" to "Light",
     "超高" to "Very High",
     "点一下加减一格，按住连续加减。" to "Tap to change one step; hold to repeat.",
@@ -139,5 +141,6 @@ internal val demoStringsInputs = mapOf(
     "键盘工具栏" to "Keyboard Toolbar",
     "森林步道 8 公里" to "Forest Trail, 8 km",
     "今天 09:41 杭州" to "Today 09:41, Hangzhou",
-    "清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。" to "We set out from the foot of the mountain at dawn. Mist lingered, and the bamboo beside the stone steps dripped with water. We rested at a tea pavilion halfway up, where the owner brewed fresh Longjing tea. The mountain breeze woke us up. As we descended, sunlight dappled the forest.",
+    "清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。" to
+        "We set out from the foot of the mountain at dawn. Mist lingered, and the bamboo beside the stone steps dripped with water. We rested at a tea pavilion halfway up, where the owner brewed fresh Longjing tea. The mountain breeze woke us up. As we descended, sunlight dappled the forest.",
 )

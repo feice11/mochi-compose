@@ -15,8 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -63,7 +62,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     repeat(14) { i ->
-                        Text(tr("第 ${i + 1} 行", "Row ${i + 1}"), style = ts.body, color = cs.onSurface)
+                        Text(tr("第 ${i + 1} 行", "Row ${i + 1}", "Fila ${i + 1}"), style = ts.body, color = cs.onSurface)
                     }
                 }
             }
@@ -82,6 +81,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         .mochiScrollFadeMask(list, extent.dp, vertical = false),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    flingBehavior = MochiScrollDefaults.flingBehavior(),
                 ) {
                     items(Tags.size) { i ->
                         Text(
@@ -102,13 +102,16 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 tr("任意容器"),
                 padding = 0.dp,
             ) {
+                val bg = remember(cs.primaryContainer, cs.tertiaryContainer) {
+                    Brush.linearGradient(listOf(cs.primaryContainer, cs.tertiaryContainer))
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(160.dp)
                         // 按卡片轮廓裁一下，四角才是圆的
                         .clip(MochiTheme.shapes.extraLarge)
-                        .background(Brush.linearGradient(listOf(cs.primaryContainer, cs.tertiaryContainer))),
+                        .background(bg),
                 ) {
                     Column(
                         Modifier
@@ -130,12 +133,15 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 footer = tr("需要 Android 13 以上。"),
                 padding = 0.dp,
             ) {
+                val bg = remember(cs.tertiaryContainer, cs.primaryContainer) {
+                    Brush.linearGradient(listOf(cs.tertiaryContainer, cs.primaryContainer))
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(200.dp)
                         .clip(MochiTheme.shapes.extraLarge)
-                        .background(Brush.linearGradient(listOf(cs.tertiaryContainer, cs.primaryContainer))),
+                        .background(bg),
                 ) {
                     Column(
                         Modifier
@@ -155,7 +161,12 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-private val Tags get() = listOf(tr("全部"), tr("收藏"), tr("最近"), tr("照片"), tr("视频"), tr("文档"), tr("音乐"), tr("下载"), tr("共享"), tr("归档"), tr("回收站"))
+private val Tags get() = listOf(
+    tr(
+        "全部",
+    ),
+    tr("收藏"), tr("最近"), tr("照片"), tr("视频"), tr("文档"), tr("音乐"), tr("下载"), tr("共享"), tr("归档"), tr("回收站"),
+)
 
 private val LongText get() =
     tr("内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，") +

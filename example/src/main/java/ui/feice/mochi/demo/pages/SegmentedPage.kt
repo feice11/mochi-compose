@@ -51,7 +51,9 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 val data = Steps[range]
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     MochiBlurText(RangeTitles[range], style = ts.bodyMedium, color = cs.onSurfaceVariant)
-                    MochiCounterText((data.sum() / data.size).toLong(), style = ts.headlineMedium.prominent(), format = { tr("$it 步", "$it steps") })
+                    MochiCounterText((data.sum() / data.size).toLong(), style = ts.headlineMedium.prominent(), format = {
+                        tr("$it 步", "$it steps", "Pasos: $it")
+                    })
                 }
                 Row(
                     Modifier

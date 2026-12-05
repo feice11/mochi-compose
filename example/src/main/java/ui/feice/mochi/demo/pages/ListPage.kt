@@ -9,18 +9,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +40,7 @@ import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
+import ui.feice.mochi.demo.common.DemoFooterSlot
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.Glyph
@@ -92,10 +97,9 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 
     var boldText by rememberSaveable { mutableStateOf(false) }
-    val baseStyles = MochiTheme.textStyles
-    val rowStyles = if (boldText) baseStyles.copy(body = baseStyles.body.copy(fontWeight = FontWeight.SemiBold)) else baseStyles
     val order = remember { mutableStateListOf(tr("相机"), tr("照片"), tr("备忘录"), tr("日历"), tr("天气")) }
     val reorder = rememberMochiReorderState { from, to -> order.add(to, order.removeAt(from)) }
+    val storageTitleStyle = remember(ts.titleMedium) { ts.titleMedium.emphasized() }
     DemoPage(entry, modifier) {
         demoItem {
             MochiListCard {
@@ -106,8 +110,13 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Row(Modifier.fillMaxWidth()) {
-                        Text(tr("储存空间快满了"), style = ts.titleMedium.emphasized(), modifier = Modifier.weight(1f).alignByBaseline())
-                        Text("58.2 / 64 GB", style = ts.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.alignByBaseline())
+                        Text(tr("储存空间快满了"), style = storageTitleStyle, modifier = Modifier.weight(1f).alignByBaseline())
+                        Text(
+                            tr("58.2 / 64 GB", "58.2 / 64 GB", "58,2 / 64 GB"),
+                            style = ts.bodyMedium,
+                            color = cs.onSurfaceVariant,
+                            modifier = Modifier.alignByBaseline(),
+                        )
                     }
                     MochiProgressBar(0.91f)
                     Text(tr("照片暂停同步。清理一些大文件，或者把旧照片移到电脑上。"), style = ts.bodyMedium, color = cs.onSurfaceVariant)
@@ -160,27 +169,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            MochiTheme(MochiTheme.colorScheme, rowStyles, MochiTheme.shapes, MochiTheme.motionScheme) {
-                MochiListSection(
-                    header = tr("符号图标"),
-                ) {
-                    MochiListRow(
-                        tr("粗体文字"),
-                        trailing = { MochiSwitch(boldText, { boldText = it }) },
-                        leading = { Glyph(DemoIcons.NOTE, LocalContentColor.current) },
-                        leadingStyle = MochiListLeadingStyle.Symbol,
-                    )
-                    SymbolRows.forEach { (label, icon) ->
-                        MochiListRow(
-                            label,
-                            onClick = {},
-                            chevron = true,
-                            leading = { Glyph(icon, LocalContentColor.current) },
-                            leadingStyle = MochiListLeadingStyle.Symbol,
-                        )
-                    }
-                }
-            }
+            SymbolIconSection(boldText, onBoldChange = { boldText = it })
         }
         demoItem {
             MochiListSection(header = tr("可展开")) {
@@ -212,62 +201,81 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            MochiListSection(header = tr("通知方式"), footer = NotifyFooters[notify]) {
-                listOf(tr("关闭"), tr("通知"), tr("询问")).forEachIndexed { i, label ->
-                    MochiListRow(label, onClick = { notify = i }, checked = notify == i)
+            Column(Modifier.fillMaxWidth()) {
+                MochiListSection(header = tr("通知方式")) {
+                    NotifyModes.forEachIndexed { i, label ->
+                        MochiListRow(label, onClick = { notify = i }, checked = notify == i)
+                    }
                 }
+                DemoFooterSlot(NotifyFooters[notify])
             }
         }
         demoItem {
-            MochiListSection(
-                header = tr("左滑操作"),
-                footer = if (removed == 0) tr("往左或往右滑一行；左滑到底直接删除。") else tr("删了 $removed 封", "Deleted $removed messages"),
-            ) {
-                mails.forEach { mail ->
-                    androidx.compose.runtime.key(mail.first) {
-                        MochiSwipeRow(
-                            actions = listOf(
-                                MochiSwipeAction(tr("删除"), cs.error, onClick = {
-                                    mails.remove(mail)
-                                    removed++
-                                }, removesRow = true),
-                                MochiSwipeAction(if (mail.first in flagged) tr("取消标记") else tr("标记"), cs.tertiary, onClick = {
-                                    if (!flagged.remove(mail.first)) flagged.add(mail.first)
-                                }, contentColor = cs.onTertiary),
-                            ),
-                            leadingActions = listOf(
-                                MochiSwipeAction(if (mail.first in read) tr("未读") else tr("已读"), cs.primary, onClick = {
-                                    if (!read.remove(mail.first)) read.add(mail.first)
-                                }, contentColor = cs.onPrimary),
-                                MochiSwipeAction(if (mail.first in pinned) tr("取消置顶") else tr("置顶"), cs.secondary, onClick = {
-                                    if (!pinned.remove(mail.first)) pinned.add(mail.first)
-                                }, contentColor = cs.onSecondary),
-                            ),
-                            dividerInset = MochiListDefaults.TextRowPadding,
-                        ) {
-                            MochiListRow(
-                                mail.first,
-                                subtitle = mail.second,
-                                value = mail.third,
-                                onClick = {},
-                                titleTrailing = { MailUnreadIndicator(unread = mail.first !in read) },
-                                status = {
-                                    MailStatusChips(
-                                        pinned = mail.first in pinned,
-                                        flagged =
-                                            mail.first in flagged,
-                                    )
-                                },
-                            )
+            Column(Modifier.fillMaxWidth()) {
+                MochiListSection(header = tr("左滑操作")) {
+                    mails.forEach { mail ->
+                        key(mail.first) {
+                            val isFlagged = mail.first in flagged
+                            val isRead = mail.first in read
+                            val isPinned = mail.first in pinned
+                            val actions = remember(mail, isFlagged, cs.error, cs.tertiary, cs.onTertiary) {
+                                listOf(
+                                    MochiSwipeAction(tr("删除"), cs.error, onClick = {
+                                        mails.remove(mail)
+                                        removed++
+                                    }, removesRow = true),
+                                    MochiSwipeAction(if (isFlagged) tr("取消标记") else tr("标记"), cs.tertiary, onClick = {
+                                        if (!flagged.remove(mail.first)) flagged.add(mail.first)
+                                    }, contentColor = cs.onTertiary),
+                                )
+                            }
+                            val leadingActions = remember(mail, isRead, isPinned, cs.primary, cs.onPrimary, cs.secondary, cs.onSecondary) {
+                                listOf(
+                                    MochiSwipeAction(if (isRead) tr("未读") else tr("已读"), cs.primary, onClick = {
+                                        if (!read.remove(mail.first)) read.add(mail.first)
+                                    }, contentColor = cs.onPrimary),
+                                    MochiSwipeAction(if (isPinned) tr("取消置顶") else tr("置顶"), cs.secondary, onClick = {
+                                        if (!pinned.remove(mail.first)) pinned.add(mail.first)
+                                    }, contentColor = cs.onSecondary),
+                                )
+                            }
+                            MochiSwipeRow(
+                                actions = actions,
+                                leadingActions = leadingActions,
+                                dividerInset = MochiListDefaults.TextRowPadding,
+                            ) {
+                                MochiListRow(
+                                    mail.first,
+                                    subtitle = mail.second,
+                                    value = mail.third,
+                                    onClick = {},
+                                    titleTrailing = { MailUnreadIndicator(unread = !isRead) },
+                                    status = {
+                                        MailStatusChips(
+                                            pinned = isPinned,
+                                            flagged = isFlagged,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
+                    if (mails.isEmpty()) {
+                        MochiListRow(tr("全部删完了"), onClick = {
+                            mails.addAll(Mails)
+                            removed = 0
+                        }, value = tr("恢复"), colors = MochiListDefaults.colors(secondary = cs.primary))
+                    }
                 }
-                if (mails.isEmpty()) {
-                    MochiListRow(tr("全部删完了"), onClick = {
-                        mails.addAll(Mails)
-                        removed = 0
-                    }, value = tr("恢复"), colors = MochiListDefaults.colors(secondary = cs.primary))
-                }
+                DemoFooterSlot(
+                    if (removed ==
+                        0
+                    ) {
+                        tr("往左或往右滑一行；左滑到底直接删除。")
+                    } else {
+                        tr("删了 $removed 封", "Deleted messages: $removed", "Mensajes eliminados: $removed")
+                    },
+                )
             }
         }
         demoItem {
@@ -280,7 +288,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             MochiListRow(
                                 name,
                                 modifier = Modifier.mochiReorderable(reorder, name, i, listColors.container),
-                                value = tr("第 ${i + 1} 个", "Item ${i + 1}"),
+                                value = tr("第 ${i + 1} 个", "Item ${i + 1}", "Elemento ${i + 1}"),
                             )
                         }
                     }
@@ -302,7 +310,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         ) {
             rows(LazyContacts, key = { it }) { i ->
                 MochiListRow(
-                    tr("联系人 ${i + 1}", "Contact ${i + 1}"),
+                    tr("联系人 ${i + 1}", "Contact ${i + 1}", "Contacto ${i + 1}"),
                     subtitle = if (i % 3 == 0) tr("常用联系人") else null,
                     value = if (i % 4 == 1) tr("工作") else null,
                     chevron = true,
@@ -316,7 +324,52 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
+/** 符号图标分组：默认关闭粗体时不挂载嵌套 MochiTheme，避免滚过该项时触发窗口属性效果栈变动；开启时用 movableContentOf 保住开关动画 */
+@Composable
+private fun SymbolIconSection(boldText: Boolean, onBoldChange: (Boolean) -> Unit) {
+    val currentOnBoldChange by rememberUpdatedState(onBoldChange)
+    val baseStyles = MochiTheme.textStyles
+    val boldStyles = remember(baseStyles) { baseStyles.copy(body = baseStyles.body.copy(fontWeight = FontWeight.SemiBold)) }
+    val sectionContent = remember {
+        movableContentOf { isBold: Boolean ->
+            MochiListSection(header = tr("符号图标")) {
+                MochiListRow(
+                    tr("粗体文字"),
+                    trailing = { MochiSwitch(isBold, { currentOnBoldChange(it) }) },
+                    leading = { Glyph(DemoIcons.NOTE, LocalContentColor.current) },
+                    leadingStyle = MochiListLeadingStyle.Symbol,
+                )
+                SymbolRows.forEach { (label, icon) ->
+                    MochiListRow(
+                        label,
+                        onClick = {},
+                        chevron = true,
+                        leading = { Glyph(icon, LocalContentColor.current) },
+                        leadingStyle = MochiListLeadingStyle.Symbol,
+                    )
+                }
+            }
+        }
+    }
+    if (boldText) {
+        MochiTheme(
+            colors = MochiTheme.colorScheme,
+            textStyles = boldStyles,
+            shapes = MochiTheme.shapes,
+            motionScheme = MochiTheme.motionScheme,
+            systemBarAppearance = false,
+            materials = MochiTheme.materials,
+        ) {
+            sectionContent(true)
+        }
+    } else {
+        sectionContent(false)
+    }
+}
+
 private val LazyContacts = List(100) { it }
+private val NotifyModes get() = listOf(tr("关闭"), tr("通知"), tr("询问"))
+private val MarkSpring = MochiMotions.responseSpring(0.3f, 0.6f)
 
 private val Devices get() = listOf(
     Triple("MacBook Pro", tr("MacBook Pro 13 英寸"), DemoIcons.LAPTOP),
@@ -364,15 +417,28 @@ internal fun MailUnreadIndicator(unread: Boolean) {
 
 @Composable
 private fun MarkDot(shown: Boolean, color: Color) {
-    val k by animateFloatAsState(if (shown) 1f else 0f, MochiMotions.responseSpring(0.3f, 0.6f), label = "mark")
+    val kState = animateFloatAsState(if (shown) 1f else 0f, MarkSpring, label = "mark")
+    val settledHidden by remember { derivedStateOf { kState.value == 0f } }
+    val settledVisible by remember { derivedStateOf { kState.value == 1f } }
+    if (settledHidden) {
+        Spacer(Modifier.size(10.dp))
+        return
+    }
     Box(
         Modifier
             .size(10.dp)
-            .graphicsLayer {
-                scaleX = k
-                scaleY = k
-                alpha = k.coerceIn(0f, 1f)
-            }
+            .then(
+                if (settledVisible) {
+                    Modifier
+                } else {
+                    Modifier.graphicsLayer {
+                        val k = kState.value
+                        scaleX = k
+                        scaleY = k
+                        alpha = k.coerceIn(0f, 1f)
+                    }
+                },
+            )
             .background(color, CircleShape),
     )
 }

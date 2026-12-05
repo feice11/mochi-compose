@@ -17,12 +17,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.R
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -49,9 +51,9 @@ public fun MochiTipCard(
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(MochiDefaults.groupedContainer(), MochiRoundedRectangle(TipCorner)),
+                .background(MochiDefaults.groupedContainer(), TipShape),
         ) {
-            TipBody(title, message, icon, onDismiss, PaddingValues(16.dp))
+            TipBody(title, message, icon, onDismiss, TipCardPadding)
         }
     }
 }
@@ -97,18 +99,20 @@ public fun MochiTipPopover(
         physics = MochiDropdownDefaults.physics(),
         motion = MochiTheme.motionScheme.menu,
         menuWidth = MochiPopoverDefaults.Width,
-        buttonPadding = PaddingValues(0.dp),
+        buttonPadding = ZeroPadding,
         buttonMinWidth = size,
         buttonMinHeight = size,
         onClick = onClick,
-        content = { TipBody(title, message, icon, { onVisibleChange(false) }, PaddingValues(0.dp)) },
-        contentPadding = PaddingValues(MochiPopoverDefaults.ContentPadding),
+        content = { TipBody(title, message, icon, { onVisibleChange(false) }, ZeroPadding) },
+        contentPadding = TipPopoverPadding,
         panelCornerRadius = MochiPopoverDefaults.CornerRadius,
     ) { buttonContent() }
 }
 
 @Composable
 private fun TipBody(title: String, message: String?, icon: (@Composable () -> Unit)?, onDismiss: () -> Unit, padding: PaddingValues) {
+    val bodyStyle = MochiTheme.textStyles.body
+    val titleStyle = remember(bodyStyle) { bodyStyle.copy(fontWeight = FontWeight.SemiBold) }
     Row(Modifier.fillMaxWidth().padding(padding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (icon != null) {
             CompositionLocalProvider(LocalContentColor provides MochiTheme.colorScheme.primary) {
@@ -116,14 +120,15 @@ private fun TipBody(title: String, message: String?, icon: (@Composable () -> Un
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MochiTheme.textStyles.body.copy(fontWeight = FontWeight.SemiBold), color = MochiTheme.colorScheme.onSurface)
+            Text(title, style = titleStyle, color = MochiTheme.colorScheme.onSurface)
             if (message != null) {
                 Text(message, style = MochiTheme.textStyles.subhead, color = MochiTheme.colorScheme.onSurfaceVariant)
             }
         }
+        val dismissLabel = stringResource(R.string.mochi_dismiss_tip)
         MochiIconButton(
             onClick = onDismiss,
-            modifier = Modifier.semantics { contentDescription = "关闭提示" },
+            modifier = Modifier.semantics { contentDescription = dismissLabel },
             style = MochiButtonStyle.Text,
             size = 28.dp,
         ) { MochiGlyphs.Close(MochiTheme.colorScheme.onSurfaceVariant, size = 11.dp) }
@@ -131,3 +136,7 @@ private fun TipBody(title: String, message: String?, icon: (@Composable () -> Un
 }
 
 private val TipCorner = 22.dp
+private val TipShape = MochiRoundedRectangle(TipCorner)
+private val TipCardPadding = PaddingValues(16.dp)
+private val ZeroPadding = PaddingValues(0.dp)
+private val TipPopoverPadding = PaddingValues(MochiPopoverDefaults.ContentPadding)

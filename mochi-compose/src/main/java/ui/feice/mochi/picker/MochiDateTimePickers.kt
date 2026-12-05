@@ -12,19 +12,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.os.ConfigurationCompat
 import java.text.DateFormatSymbols
 import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.R
+
+private val CjkLanguages = setOf("zh", "ja", "ko")
 
 /** 中日韩的习惯：年月日、上午/下午在钟点前面 */
-private fun Locale.isCjk(): Boolean = language in setOf("zh", "ja", "ko")
+private fun Locale.isCjk(): Boolean = language in CjkLanguages
 
 @Composable
 private fun currentLocale(): Locale {
     val config = LocalConfiguration.current
     return ConfigurationCompat.getLocales(config)[0] ?: Locale.getDefault()
+}
+
+@Composable
+private fun rememberIs24HourFormat(): Boolean {
+    val context = LocalContext.current
+    val config = LocalConfiguration.current
+    return remember(context, config) { DateFormat.is24HourFormat(context) }
 }
 
 /**
@@ -39,16 +50,16 @@ public fun MochiTimePicker(
     time: MochiTime,
     onTimeChange: (MochiTime) -> Unit,
     modifier: Modifier = Modifier,
-    is24Hour: Boolean = DateFormat.is24HourFormat(LocalContext.current),
+    is24Hour: Boolean = rememberIs24HourFormat(),
     minuteInterval: Int = 1,
     colors: MochiWheelPickerColors = MochiWheelPickerDefaults.colors(),
 ) {
     val locale = currentLocale()
     val step = minuteInterval.coerceIn(1, 30)
-    val hours = remember(is24Hour) {
-        (if (is24Hour) (0..23).map { "%02d".format(it) } else (1..12).map { it.toString() }).toImmutableList()
+    val hours = remember(is24Hour, locale) {
+        (if (is24Hour) (0..23).map { "%02d".format(locale, it) } else (1..12).map { it.toString() }).toImmutableList()
     }
-    val minutes = remember(step) { (0 until 60 step step).map { "%02d".format(it) }.toImmutableList() }
+    val minutes = remember(step, locale) { (0 until 60 step step).map { "%02d".format(locale, it) }.toImmutableList() }
     val amPm = remember(locale) { DateFormatSymbols.getInstance(locale).amPmStrings.toList().toImmutableList() }
     val current by rememberUpdatedState(time)
     val change by rememberUpdatedState(onTimeChange)
@@ -107,10 +118,16 @@ public fun MochiDatePicker(
     max: MochiDate = MochiDate(2100, 12, 31),
     colors: MochiWheelPickerColors = MochiWheelPickerDefaults.colors(),
 ) {
+    val loMin = minOf(min, max)
+    val hiMax = maxOf(min, max)
     val locale = currentLocale()
     val cjk = locale.isCjk()
-    val years = remember(min.year, max.year, cjk) {
-        (min.year..max.year).map { if (cjk) "${it}年" else it.toString() }.toImmutableList()
+    val dayFirst = remember(locale) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, "yMd")
+        pattern.indexOf('d') < pattern.indexOf('M')
+    }
+    val years = remember(loMin.year, hiMax.year, cjk) {
+        (loMin.year..hiMax.year).map { if (cjk) "${it}年" else it.toString() }.toImmutableList()
     }
     val months = remember(locale) { monthLabels(locale) }
     val days = remember(cjk) { (1..31).map { if (cjk) "${it}日" else it.toString() }.toImmutableList() }
@@ -119,16 +136,20 @@ public fun MochiDatePicker(
 
     fun commit(year: Int, month: Int, day: Int) {
         val d = MochiDate(year, month, day.coerceAtMost(MochiDate.daysInMonth(year, month)))
-        change(d.coerceIn(min, max))
+        change(d.coerceIn(loMin, hiMax))
     }
 
     val dim = date.lengthOfMonth
+    val minYmd = loMin.year * 10_000 + loMin.month * 100 + loMin.day
+    val maxYmd = hiMax.year * 10_000 + hiMax.month * 100 + hiMax.day
+    val ymPrefix = date.year * 10_000 + date.month * 100
+    val yearIndex = (date.year - loMin.year).coerceIn(0, (years.size - 1).coerceAtLeast(0))
     MochiWheelPickerGroup(modifier, colors = colors) {
         val yearColumn: @Composable () -> Unit = {
             MochiWheelPicker(
                 years,
-                date.year - min.year,
-                { i -> commit(min.year + i, current.month, current.day) },
+                yearIndex,
+                { i -> commit(loMin.year + i, current.month, current.day) },
                 Modifier.weight(if (cjk) 1.2f else 1f),
                 colors = colors,
             )
@@ -140,6 +161,10 @@ public fun MochiDatePicker(
                 { i -> commit(current.year, i + 1, current.day) },
                 Modifier.weight(if (cjk) 1f else 1.4f),
                 cyclic = true,
+                disabled = { mIdx ->
+                    val m = mIdx + 1
+                    (date.year == loMin.year && m < loMin.month) || (date.year == hiMax.year && m > hiMax.month)
+                },
                 colors = colors,
             )
         }
@@ -150,7 +175,15 @@ public fun MochiDatePicker(
                 { i -> commit(current.year, current.month, i + 1) },
                 Modifier.weight(1f),
                 cyclic = true,
-                disabled = { it + 1 > dim },
+                disabled = { dIdx ->
+                    val d = dIdx + 1
+                    if (d > dim) {
+                        true
+                    } else {
+                        val ymd = ymPrefix + d
+                        ymd < minYmd || ymd > maxYmd
+                    }
+                },
                 colors = colors,
             )
         }
@@ -159,8 +192,13 @@ public fun MochiDatePicker(
             monthColumn()
             dayColumn()
         } else {
-            monthColumn()
-            dayColumn()
+            if (dayFirst) {
+                dayColumn()
+                monthColumn()
+            } else {
+                monthColumn()
+                dayColumn()
+            }
             yearColumn()
         }
     }
@@ -186,9 +224,9 @@ public fun MochiDurationPicker(
     modifier: Modifier = Modifier,
     maxHours: Int = 23,
     showSeconds: Boolean = true,
-    hourLabel: String = "小时",
-    minuteLabel: String = "分钟",
-    secondLabel: String = "秒",
+    hourLabel: String = stringResource(R.string.mochi_hours),
+    minuteLabel: String = stringResource(R.string.mochi_minutes),
+    secondLabel: String = stringResource(R.string.mochi_seconds),
     colors: MochiWheelPickerColors = MochiWheelPickerDefaults.colors(),
 ) {
     val total = seconds.coerceIn(0L, maxHours * 3600L + 3599L)

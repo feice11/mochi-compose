@@ -29,6 +29,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiBarButton
@@ -71,6 +73,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val first = remember { FocusRequester() }
     val second = remember { FocusRequester() }
     val focus = LocalFocusManager.current
+    val moreItems = remember { persistentListOf(MochiItem(tr("复制")), MochiItem(tr("重命名")), MochiItem(tr("删除"))) }
     Box(modifier.fillMaxSize()) {
         DemoPage(entry) {
             demoItem {
@@ -78,12 +81,22 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     ToolbarStage { edge ->
                         MochiBottomToolbar(Modifier.align(Alignment.BottomCenter), edgeColor = edge, windowInsets = WindowInsets(0)) {
                             MochiBarGroup {
-                                MochiBarGroupItem({}) { Glyph(DemoIcons.BACK, cs.onSurface, size = 20) }
-                                MochiBarGroupItem({}) { Glyph(DemoIcons.CHEVRON_RIGHT, cs.onSurface, size = 20) }
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("后退") }) {
+                                    Glyph(DemoIcons.BACK, cs.onSurface, size = 20)
+                                }
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("前进") }) {
+                                    Glyph(DemoIcons.CHEVRON_RIGHT, cs.onSurface, size = 20)
+                                }
                             }
                             Spacer(Modifier.weight(1f))
-                            MochiBarIconButton({}) { Glyph(DemoIcons.SHARE, cs.onSurface) }
-                            MochiBarIconButton({}) { Glyph(DemoIcons.PLUS, cs.onSurface) }
+                            MochiBarGroup {
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("分享") }) {
+                                    Glyph(DemoIcons.SHARE, cs.onSurface)
+                                }
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("新建") }) {
+                                    Glyph(DemoIcons.PLUS, cs.onSurface)
+                                }
+                            }
                         }
                     }
                 }
@@ -92,14 +105,21 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 DemoSection(tr("浮动工具栏"), padding = 0.dp) {
                     ToolbarStage { _ ->
                         MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter), windowInsets = WindowInsets(0)) {
-                            MochiBarGroupItem({}) { Glyph(DemoIcons.SHARE, cs.onSurface) }
-                            MochiBarGroupItem({}) { Glyph(DemoIcons.PIN, cs.onSurface) }
-                            MochiBarGroupItem({}) { Glyph(DemoIcons.PLUS, cs.onSurface) }
+                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("分享") }) {
+                                Glyph(DemoIcons.SHARE, cs.onSurface)
+                            }
+                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("置顶") }) {
+                                Glyph(DemoIcons.PIN, cs.onSurface)
+                            }
+                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("新建") }) {
+                                Glyph(DemoIcons.PLUS, cs.onSurface)
+                            }
                             MochiBarGroupDropdownItem(
                                 expanded = menu,
                                 onExpandedChange = { menu = it },
-                                items = persistentListOf(MochiItem(tr("复制")), MochiItem(tr("重命名")), MochiItem(tr("删除"))),
+                                items = moreItems,
                                 onItemClick = {},
+                                modifier = Modifier.semantics { contentDescription = tr("更多") },
                             ) { Glyph(DemoIcons.CHEVRON_RIGHT, cs.onSurface, size = 20) }
                         }
                     }
@@ -109,11 +129,22 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 DemoSection(tr("编辑工具栏"), padding = 0.dp) {
                     ToolbarStage { edge ->
                         MochiSelectionToolbar(
-                            title = if (picked == 0) tr("选择项目") else tr("已选择 $picked 项", "$picked selected"),
+                            title = if (picked == 0) tr("选择项目") else tr("已选择 $picked 项", "$picked selected", "Selección: $picked"),
                             modifier = Modifier.align(Alignment.BottomCenter),
                             edgeColor = edge,
                             windowInsets = WindowInsets(0),
-                            leading = { MochiBarButton(if (picked == 0) tr("全选") else tr("取消"), onClick = { picked = if (picked == 0) 3 else 0 }) },
+                            leading = {
+                                MochiBarButton(
+                                    if (picked ==
+                                        0
+                                    ) {
+                                        tr("全选")
+                                    } else {
+                                        tr("取消")
+                                    },
+                                    onClick = { picked = if (picked == 0) 3 else 0 },
+                                )
+                            },
                             trailing = {
                                 MochiBarButton(
                                     tr("删除"),
@@ -134,7 +165,11 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             onQueryChange = { query = it },
                             modifier = Modifier.align(Alignment.BottomCenter),
                             edgeColor = edge,
-                            trailing = { MochiBarIconButton({}) { Glyph(DemoIcons.PLUS, cs.onSurface) } },
+                            trailing = {
+                                MochiBarIconButton({}, Modifier.semantics { contentDescription = tr("新建") }) {
+                                    Glyph(DemoIcons.PLUS, cs.onSurface)
+                                }
+                            },
                         )
                     }
                 }

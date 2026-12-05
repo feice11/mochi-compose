@@ -3,16 +3,25 @@
 
 package ui.feice.mochi.demo
 
+import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.demo.about.AboutPage
 import ui.feice.mochi.demo.catalog.CatalogGrid
 import ui.feice.mochi.demo.catalog.CatalogGroup
+import ui.feice.mochi.demo.catalog.CatalogSearchPage
+import ui.feice.mochi.demo.catalog.CatalogSearchRoute
 import ui.feice.mochi.demo.catalog.catalog
+import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.pages.PushStepPage
@@ -20,6 +29,7 @@ import ui.feice.mochi.demo.pages.SharedBarStepPage
 import ui.feice.mochi.demo.pages.sharedBarTitle
 import ui.feice.mochi.demo.theme.GlassPresetPage
 import ui.feice.mochi.demo.theme.GlassPresetRoute
+import ui.feice.mochi.demo.theme.ThemeSection
 import ui.feice.mochi.demo.theme.ThemeTab
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
 import ui.feice.mochi.navigation.MochiNavHost
@@ -38,18 +48,23 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
 
                 route == "about" -> AboutPage()
 
+                route == CatalogSearchRoute -> CatalogSearchPage()
+
+                route.startsWith("theme/") -> ThemeTab(controller, initialSection = themeSectionForRoute(route))
+
                 route == GlassPresetRoute -> GlassPresetPage()
 
                 // 兼容旧版本保存的路由（一镜到底说明页已删），进侧推页
-                route == "peer" || route.startsWith("app/") -> catalog.first { it.id == "push" }.let { it.page(it) }
+                route == "peer" || route.startsWith("app/") ->
+                    catalog.firstOrNull { it.id == "push" }?.let { it.page(it) } ?: HomeScreen(controller)
 
-                route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toInt())
+                route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
 
-                route.startsWith("bar/") -> SharedBarStepPage(route.removePrefix("bar/").toInt())
+                route.startsWith("bar/") -> SharedBarStepPage(route.removePrefix("bar/").toIntOrNull() ?: 1)
 
                 else -> {
-                    val entry = catalog.first { it.id == route }
-                    entry.page(entry)
+                    val entry = catalog.firstOrNull { it.id == route }
+                    if (entry != null) entry.page(entry) else HomeScreen(controller)
                 }
             }
         }
@@ -59,17 +74,41 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
 /** 路由在返回历史菜单里显示的标题 */
 internal fun routeTitle(route: String): String = when {
     route == "home" -> tr("首页")
+
     route == "about" -> tr("关于")
+
+    route == CatalogSearchRoute -> catalogSearchTitle()
+
+    route.startsWith("theme/") -> themeSectionForRoute(route).title
+
     route == GlassPresetRoute -> tr("玻璃样式")
-    route == "peer" || route.startsWith("app/") -> catalog.first { it.id == "push" }.title
-    route.startsWith("push/") -> tr("第 ${route.removePrefix("push/")} 页", "Page ${route.removePrefix("push/")}")
+
+    route == "peer" || route.startsWith("app/") -> catalog.firstOrNull { it.id == "push" }?.title ?: route
+
+    route.startsWith(
+        "push/",
+    ) -> tr("第 ${route.removePrefix("push/")} 页", "Page ${route.removePrefix("push/")}", "Página ${route.removePrefix("push/")}")
+
     route.startsWith("bar/") -> sharedBarTitle(route.removePrefix("bar/").toIntOrNull() ?: 0)
+
     else -> catalog.firstOrNull { it.id == route }?.title ?: route
 }
 
+private fun themeSectionForRoute(route: String): ThemeSection =
+    ThemeSection.entries.firstOrNull { it.name == route.substringAfter('/') } ?: ThemeSection.Appearance
+
 @Composable
 private fun HomeScreen(controller: ThemeController, modifier: Modifier = Modifier) {
-    val tabs = remember {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE) }
+    var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
+    val changeView: (Boolean) -> Unit = remember(prefs) {
+        { list ->
+            listMode = list
+            prefs.edit().putBoolean("list_view", list).apply()
+        }
+    }
+    val tabs = remember(DemoLanguage.locale) {
         persistentListOf(
             MochiTabItem(tr("组件"), selectedIcon = {
                 Glyph(DemoIcons.GRID, it, size = 22, filled = true)
@@ -92,10 +131,14 @@ private fun HomeScreen(controller: ThemeController, modifier: Modifier = Modifie
         behavior = MochiTabBarDefaults.iconOnlyBehavior(selectedLabelOnly = true),
     ) { page ->
         when (page) {
-            0 -> CatalogGrid(tr("组件"), catalog.filter { it.group == CatalogGroup.Components })
-            1 -> CatalogGrid(tr("效果"), catalog.filter { it.group == CatalogGroup.Effects })
-            2 -> CatalogGrid(tr("导航"), catalog.filter { it.group == CatalogGroup.Navigation })
+            0 -> CatalogGrid(tr("组件"), ComponentEntries, listMode, changeView)
+            1 -> CatalogGrid(tr("效果"), EffectEntries, listMode, changeView)
+            2 -> CatalogGrid(tr("导航"), NavigationEntries, listMode, changeView)
             else -> ThemeTab(controller)
         }
     }
 }
+
+private val ComponentEntries = catalog.filter { it.group == CatalogGroup.Components }.toImmutableList()
+private val EffectEntries = catalog.filter { it.group == CatalogGroup.Effects }.toImmutableList()
+private val NavigationEntries = catalog.filter { it.group == CatalogGroup.Navigation }.toImmutableList()

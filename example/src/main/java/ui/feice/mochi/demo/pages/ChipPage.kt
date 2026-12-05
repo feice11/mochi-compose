@@ -24,6 +24,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.icons.MochiIconStyle
@@ -60,7 +61,9 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
             DemoSection(null) {
                 MochiBlurText(Mailboxes[mailbox].first, style = ts.bodyMedium, color = cs.onSurfaceVariant)
-                MochiCounterText(MailCounts[mailbox].toLong(), style = ts.headlineMedium, format = { tr("$it 封邮件", "$it emails") })
+                MochiCounterText(MailCounts[mailbox].toLong(), style = ts.headlineMedium, format = {
+                    tr("$it 封邮件", "$it emails", "Correos: $it")
+                })
             }
         }
         demoItem {
@@ -87,14 +90,18 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             DemoSection(tr("可移除"), footer = tr("点芯片移除。")) {
-                if (filters.isEmpty()) {
-                    Text(tr("没有筛选条件"), style = ts.subhead, color = cs.onSurfaceVariant)
-                } else {
-                    MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
-                        filters.forEach { f -> MochiRemovableChip(f, onRemove = { filters = filters - f }) }
+                MochiBlurCrossfade(filters.isEmpty()) { empty ->
+                    if (empty) {
+                        Text(tr("没有筛选条件"), style = ts.subhead, color = cs.onSurfaceVariant)
+                    } else {
+                        MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
+                            filters.forEach { f -> MochiRemovableChip(f, onRemove = { filters = filters - f }) }
+                        }
                     }
                 }
-                MochiButton({ filters = AllFilters }, style = MochiButtonStyle.Tonal, enabled = filters != AllFilters) { Text(tr("恢复全部条件")) }
+                MochiButton({
+                    filters = AllFilters
+                }, style = MochiButtonStyle.Tonal, enabled = filters != AllFilters) { Text(tr("恢复全部条件")) }
             }
         }
     }

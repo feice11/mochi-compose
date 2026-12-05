@@ -56,7 +56,7 @@ fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     MochiLazyCompactTitleScaffold(
-        title = tr("第 $depth 页", "Page $depth"),
+        title = tr("第 $depth 页", "Page $depth", "Página $depth"),
         modifier = modifier,
         navigationIcon = { MochiBackButton(history = ::routeTitle) },
     ) {
@@ -65,7 +65,14 @@ fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
                 header = tr("侧推"),
                 footer = tr("转场途中点返回或再点「下一页」。"),
             ) {
-                PushRow(tr("下一页"), DemoIcons.TRANSITION, Tone.Primary, value = tr("第 ${depth + 1} 页", "Page ${depth + 1}")) { nav?.push("push/${depth + 1}") }
+                PushRow(
+                    tr("下一页"),
+                    DemoIcons.TRANSITION,
+                    Tone.Primary,
+                    value = tr("第 ${depth + 1} 页", "Page ${depth + 1}", "Página ${depth + 1}"),
+                ) {
+                    nav?.push("push/${depth + 1}")
+                }
             }
         }
         demoItem {

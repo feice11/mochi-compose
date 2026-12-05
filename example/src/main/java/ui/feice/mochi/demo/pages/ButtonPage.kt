@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
@@ -22,6 +23,7 @@ import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
@@ -41,7 +43,8 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("样式"), footer = if (taps == 0) tr("按住按钮拖动。") else tr("点了 $taps 次", "Tapped $taps times")) {
+            val footer = if (taps == 0) tr("按住按钮拖动。") else pluralStringResource(R.plurals.demo_taps, taps, taps)
+            DemoSection(tr("样式"), footer = footer) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Filled, behavior = behavior) { Text(tr("填充")) }
                     MochiButton(tap, Modifier.weight(1f), style = MochiButtonStyle.Tonal, behavior = behavior) { Text(tr("色调")) }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiHoldButton
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
@@ -82,7 +84,11 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     ) { Text(tr("删除…")) }
                     MochiButton({ sheet = true }, style = MochiButtonStyle.Tonal) { Text(tr("处理文稿")) }
                 }
-                MochiBlurText(tr("上次选择：$choice", "Last selection: $choice"), style = MochiTheme.textStyles.subhead, color = cs.onSurfaceVariant)
+                MochiBlurText(
+                    tr("上次选择：$choice", "Last selection: $choice", "Última selección: $choice"),
+                    style = MochiTheme.textStyles.subhead,
+                    color = cs.onSurfaceVariant,
+                )
             }
         }
         demoItem {
@@ -92,7 +98,7 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     Text(tr("按住删除全部"))
                 }
                 MochiBlurText(
-                    if (held == 0) tr("还没删除") else tr("已删除 $held 次", "Deleted $held times"),
+                    if (held == 0) tr("还没删除") else pluralStringResource(R.plurals.demo_deletions, held, held),
                     style = MochiTheme.textStyles.subhead,
                     color = cs.onSurfaceVariant,
                 )

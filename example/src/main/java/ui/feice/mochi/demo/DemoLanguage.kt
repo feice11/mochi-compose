@@ -5,31 +5,64 @@ package ui.feice.mochi.demo
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.Locale
+
+internal enum class DemoLocale(val tag: String, val nativeName: String) {
+    English("en", "English"),
+    Spanish("es", "Español"),
+    Chinese("zh-CN", "简体中文"),
+}
 
 internal object DemoLanguage {
-    private var preferences: SharedPreferences? = null
-    var english by mutableStateOf(true)
+    private lateinit var preferences: SharedPreferences
+    var locale by mutableStateOf(DemoLocale.English)
         private set
 
     fun initialize(context: Context) {
-        preferences = context.applicationContext.getSharedPreferences("demo_language", Context.MODE_PRIVATE)
-        english = preferences?.getBoolean("english", true) ?: true
+        preferences = context.getSharedPreferences("demo_language", Context.MODE_PRIVATE)
+        val tag = preferences.getString("language", null)
+        val previous = if (preferences.getBoolean("english", true)) DemoLocale.English else DemoLocale.Chinese
+        locale = DemoLocale.entries.firstOrNull { it.tag == tag } ?: previous
     }
 
-    fun select(useEnglish: Boolean) {
-        preferences?.edit()?.putBoolean("english", useEnglish)?.apply()
-        english = useEnglish
+    fun select(value: DemoLocale) {
+        preferences.edit().putString("language", value.tag).apply()
+        locale = value
+    }
+
+    fun localizedContext(base: Context): Context {
+        initialize(base)
+        val config = Configuration(base.resources.configuration)
+        config.setLocale(Locale.forLanguageTag(locale.tag))
+        return base.createConfigurationContext(config)
     }
 }
 
 private val englishStrings by lazy {
     demoStringsCore + demoStringsControls + demoStringsEffects + demoStringsLists +
-        demoStringsNavigation + demoStringsInputs + demoStringsAbout
+        demoStringsNavigation + demoStringsInputs + demoStringsAbout + demoStringsAdditions
 }
 
-internal fun tr(chinese: String): String = if (DemoLanguage.english) englishStrings[chinese] ?: chinese else chinese
+private val spanishStrings by lazy {
+    spanishStringsCore + spanishStringsControls + spanishStringsEffects + spanishStringsLists +
+        spanishStringsNavigation + spanishStringsInputs + spanishStringsAbout + spanishStringsAdditions
+}
 
-internal fun tr(chinese: String, english: String): String = if (DemoLanguage.english) english else chinese
+internal fun tr(chinese: String): String = when (DemoLanguage.locale) {
+    DemoLocale.English -> englishStrings[chinese] ?: chinese
+    DemoLocale.Spanish -> spanishStrings[chinese] ?: chinese
+    DemoLocale.Chinese -> chinese
+}
+
+internal fun tr(chinese: String, english: String, spanish: String): String = when (DemoLanguage.locale) {
+    DemoLocale.English -> english
+    DemoLocale.Spanish -> spanish
+    DemoLocale.Chinese -> chinese
+}
+
+internal fun searchAliases(chinese: String): List<String> =
+    listOfNotNull(chinese, englishStrings[chinese], spanishStrings[chinese]).distinct()

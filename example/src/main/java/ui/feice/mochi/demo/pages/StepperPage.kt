@@ -32,7 +32,9 @@ fun StepperPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiListRow(
                     tr("专注时长"),
                     subtitle = tr("每次 5 分钟"),
-                    trailing = { MochiStepper(minutes, { minutes = it }, range = 5..180, step = 5, format = { tr("$it 分钟", "$it min") }) },
+                    trailing = {
+                        MochiStepper(minutes, { minutes = it }, range = 5..180, step = 5, format = { tr("$it 分钟", "$it min", "$it min") })
+                    },
                 )
             }
         }

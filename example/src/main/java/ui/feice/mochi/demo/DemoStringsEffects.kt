@@ -35,7 +35,7 @@ internal val demoStringsEffects = mapOf(
     "仅从相簿移除" to "Remove from Album Only",
     "这张照片会从所有设备上删除。" to "This photo will be deleted from all devices.",
     "删除…" to "Delete…",
-    "处理文稿" to "Handle Document",
+    "处理文稿" to "Document actions",
     "长按确认" to "Hold to Confirm",
     "按住按钮直到填满。" to "Hold the button until it fills.",
     "按住删除" to "Hold to delete",
@@ -121,7 +121,8 @@ internal val demoStringsEffects = mapOf(
     "显示边缘流光" to "Show Edge Glow",
     "状态" to "Status",
     "亮度余量是屏幕此刻能比普通白色亮多少倍。" to "Brightness headroom is how much brighter the display can get than standard white.",
-    "这台设备不支持 HDR 界面，需要 Android 14 以上和 HDR 屏幕。" to "This device does not support HDR UI. Android 14 or later and an HDR display are required.",
+    "这台设备不支持 HDR 界面，需要 Android 14 以上和 HDR 屏幕。" to
+        "This device does not support HDR UI. Android 14 or later and an HDR display are required.",
     "亮度余量" to "Brightness Headroom",
     "强度" to "Intensity",
     "按住拖动看光" to "Hold and Drag to See Glow",

@@ -23,6 +23,7 @@ import ui.feice.mochi.basic.MochiBarGroupDropdownItem
 import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiItem
+import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcons
@@ -74,21 +75,24 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 fun SharedBarStepPage(step: Int, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val s = SharedSteps[step.coerceIn(0, SharedSteps.lastIndex)]
-    MochiLazyCompactTitleScaffold(
-        title = s.title,
-        modifier = modifier,
-        subtitle = s.note,
-        navigationIcon = { MochiBackButton(history = ::routeTitle) },
-        actions = { StepActions(s.layout) },
-    ) {
-        demoItem {
-            if (step < SharedSteps.lastIndex) {
-                MochiListSection(header = tr("顶栏")) {
-                    val next = SharedSteps[step + 1]
-                    PushRow(tr("推入「${next.title}」", "Push ${next.title}"), DemoIcons.TRANSITION, Tone.Primary) { nav?.push("bar/${step + 1}") }
+    MochiPageMenuHost(modifier) {
+        MochiLazyCompactTitleScaffold(
+            title = s.title,
+            subtitle = s.note,
+            navigationIcon = { MochiBackButton(history = ::routeTitle) },
+            actions = { StepActions(s.layout) { nav?.push("bar/${step + 1}") } },
+        ) {
+            demoItem {
+                if (step < SharedSteps.lastIndex) {
+                    MochiListSection(header = tr("顶栏")) {
+                        val next = SharedSteps[step + 1]
+                        PushRow(tr("推入「${next.title}」", "Open ${next.title}", "Abrir ${next.title}"), DemoIcons.TRANSITION, Tone.Primary) {
+                            nav?.push("bar/${step + 1}")
+                        }
+                    }
+                } else {
+                    MochiListSectionFooter(tr("用返回手势拖一半再松开。"))
                 }
-            } else {
-                MochiListSectionFooter(tr("用返回手势拖一半再松开。"))
             }
         }
     }
@@ -98,14 +102,14 @@ fun SharedBarStepPage(step: Int, modifier: Modifier = Modifier) {
 private enum class BarLayout { ShareMoreGroup, More, PlusEdit, HeartTrashGroup }
 
 @Composable
-private fun StepActions(layout: BarLayout) {
+private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
     val tint = MochiTheme.colorScheme.onSurface
     when (layout) {
         BarLayout.ShareMoreGroup -> MochiBarGroup(navId = "trailing") {
             var more by remember { mutableStateOf(false) }
             val items = remember {
                 persistentListOf(
-                    MochiItem(tr("拷贝"), icon = { Glyph(DemoIcons.NOTE, it) }),
+                    MochiItem(tr("打开下一页"), icon = { Glyph(DemoIcons.TRANSITION, it) }),
                     MochiItem(tr("收藏"), icon = { Glyph(DemoIcons.HEART, it) }),
                     MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
                 )
@@ -115,7 +119,10 @@ private fun StepActions(layout: BarLayout) {
                 expanded = more,
                 onExpandedChange = { more = it },
                 items = items,
-                onItemClick = { more = false },
+                onItemClick = { index ->
+                    more = false
+                    if (index == 0) onNext()
+                },
                 navId = "more",
                 contentKey = "more",
             ) { MoreDots(tint) }
@@ -144,4 +151,5 @@ private val SharedSteps get() = listOf(
     SharedStep(tr("预览"), BarLayout.HeartTrashGroup, tr("收藏和删除组成一组")),
 )
 
-internal fun sharedBarTitle(step: Int): String = SharedSteps.getOrNull(step)?.title ?: tr("第 ${step + 1} 页", "Page ${step + 1}")
+internal fun sharedBarTitle(step: Int): String =
+    SharedSteps.getOrNull(step)?.title ?: tr("第 ${step + 1} 页", "Page ${step + 1}", "Página ${step + 1}")

@@ -18,9 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiIntensitySlider
-import ui.feice.mochi.basic.MochiSlider
 import ui.feice.mochi.basic.MochiStepSlider
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
@@ -105,23 +106,31 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             DemoSection(tr("调整条"), container = false) {
+                val effortStyle = MochiTheme.textStyles.titleLarge.emphasized()
+                val spanish = DemoLanguage.locale == DemoLocale.Spanish
+                val reasoningLabel = tr("推理强度")
+                val effortLabel = listOf(tr("低"), tr("中", "Medium", "Medio"), tr("高"))[effort]
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    if (spanish) Text(reasoningLabel, style = effortStyle)
                     MochiBlurText(
-                        listOf(tr("低"), tr("中"), tr("高"))[effort],
-                        style = MochiTheme.textStyles.titleLarge.emphasized(),
+                        if (spanish) effortLabel.lowercase() else effortLabel,
+                        style = effortStyle,
                         color = MochiTheme.colorScheme.primary,
                     )
-                    Text(tr("推理强度"), style = MochiTheme.textStyles.titleLarge.emphasized())
+                    if (!spanish) Text(reasoningLabel, style = effortStyle)
                 }
                 MochiStepSlider(value = effort, onValueChange = { effort = it }, count = 3)
                 // 照 Codex 的思考强度滑条
+                val captionFirst = DemoLanguage.locale != DemoLocale.Chinese
+                val thinkingLabel = tr(" 思考强度")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    if (captionFirst) Text(thinkingLabel, style = effortStyle)
                     MochiCounterText(
                         (power * 100).roundToInt().toLong(),
-                        style = MochiTheme.textStyles.titleLarge.emphasized(),
+                        style = effortStyle,
                         color = MochiTheme.colorScheme.primary,
                     )
-                    Text(tr(" 思考强度"), style = MochiTheme.textStyles.titleLarge.emphasized())
+                    if (!captionFirst) Text(thinkingLabel, style = effortStyle)
                 }
                 MochiIntensitySlider(
                     value = power,
@@ -148,4 +157,4 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-private val EffortLabels get() = listOf(tr("轻"), tr("中"), tr("高"), tr("超高"), "Ultra")
+private val EffortLabels get() = listOf(tr("轻"), tr("中", "Medium", "Medio"), tr("高"), tr("超高"), "Ultra")

@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.navigation.MochiNavHost
@@ -39,7 +40,10 @@ import ui.feice.mochi.theme.ThemeController
  */
 @RunWith(AndroidJUnit4::class)
 class NewComponentsTour {
-    @get:Rule
+    @get:Rule(order = 0)
+    val language: TestRule = DemoLocaleRule(DemoLocale.Chinese)
+
+    @get:Rule(order = 1)
     val rule = ActivityScenarioRule(MainActivity::class.java)
 
     private val inst = InstrumentationRegistry.getInstrumentation()
@@ -52,7 +56,6 @@ class NewComponentsTour {
     private val density get() = inst.targetContext.resources.displayMetrics.density
     private val screenW get() = inst.targetContext.resources.displayMetrics.widthPixels
     private val screenH get() = inst.targetContext.resources.displayMetrics.heightPixels
-    private val cjk get() = inst.targetContext.resources.configuration.locales[0].language in setOf("zh", "ja", "ko")
 
     @Test
     fun tour() {
@@ -117,7 +120,7 @@ class NewComponentsTour {
 
         // 1 月 31 日 → 把月份滚到 2 月：停稳后日应该回滚到 28 日
         val date = scrollTo("日期滚筒")
-        val monthX = date.left + date.width() * if (cjk) (1.2f + 0.5f) / 3.2f else 0.7f / 3.4f
+        val monthX = date.left + date.width() * (1.2f + 0.5f) / 3.2f
         swipe(monthX, date.exactCenterY() + dp(18), monthX, date.exactCenterY() - dp(18) - 2f, 400)
         SystemClock.sleep(350)
         shot("date-feb31-gray")
