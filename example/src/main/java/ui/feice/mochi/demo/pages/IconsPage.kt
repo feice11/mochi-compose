@@ -171,9 +171,9 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         query = it
                     },
                     placeholder = tr(
-                        "搜索 ${catalog?.size ?: ""} 个图标，中英文都行",
-                        "Search ${catalog?.size ?: ""} icons in English or Chinese",
-                        "Buscar entre ${catalog?.size ?: ""} iconos en inglés o chino",
+                        "搜索 ${catalog?.size ?: ""} 个图标",
+                        "Search ${catalog?.size ?: ""} icons",
+                        "Buscar entre ${catalog?.size ?: ""} iconos",
                     ),
                 )
                 MochiChipGroup(contentPadding = PaddingValues(0.dp), bleed = 16.dp) {
@@ -186,7 +186,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             demoItem(key = "empty") {
                 MochiEmptyState(
                     tr("没有找到「$query」", "No results for $query", "Sin resultados para $query"),
-                    message = tr("换个词试试：可以搜英文名（heart）、英文标签（love）或中文（喜欢）"),
+                    message = tr("试试其他关键词，如 heart、corazón 或 喜欢。"),
                     icon = { MochiIonicon("search", tint = cs.onSurfaceVariant, size = 44.dp) },
                 )
             }
@@ -411,6 +411,7 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
                 Text(
                     buildString {
                         append(tr("中文关键词：")).append(info.keywordsZh.joinToString(tr("、")))
+                        append('\n').append(tr("西班牙语关键词：")).append(info.keywordsEs.joinToString(tr("、")))
                         if (info.tags.isNotEmpty()) append(tr("\n英文标签：")).append(info.tags.joinToString(", "))
                         if (missing.isNotEmpty()) append(tr("\n没有")).append(missing.joinToString(tr("、"))).append(tr("画法，用实心代替"))
                     },

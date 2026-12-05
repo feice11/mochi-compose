@@ -20,11 +20,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -138,9 +142,14 @@ private fun DemoSettingsScope.ThemeStyleSelector(selected: DemoStyle, onChange: 
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(label, style = MochiTheme.textStyles.body, color = MochiTheme.colorScheme.onSurface)
-                MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
+                MochiChipGroup(modifier = Modifier.selectableGroup(), wrap = true, contentPadding = PaddingValues(0.dp)) {
                     for ((name, style) in StyleOptions) {
-                        MochiChip(name, selected == style, { onChange(style) })
+                        MochiChip(
+                            name,
+                            selected == style,
+                            { onChange(style) },
+                            modifier = Modifier.semantics(mergeDescendants = true) { role = Role.Tab },
+                        )
                     }
                 }
             }

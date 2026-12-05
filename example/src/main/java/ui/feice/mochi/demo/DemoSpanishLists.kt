@@ -6,8 +6,7 @@ package ui.feice.mochi.demo
 internal val spanishStringsLists = mapOf(
     "结果" to "Resultados",
     "品牌" to "Marcas",
-    "换个词试试：可以搜英文名（heart）、英文标签（love）或中文（喜欢）" to
-        "Prueba con otro término: un nombre en inglés (heart), una etiqueta en inglés (love) o una palabra en chino (喜欢).",
+    "试试其他关键词，如 heart、corazón 或 喜欢。" to "Prueba con otra palabra, como corazón, heart o 喜欢.",
     "用法" to "Uso",
     "已复制代码" to "Código copiado",
     "描绘" to "Dibujar",
@@ -15,6 +14,7 @@ internal val spanishStringsLists = mapOf(
     "换一个" to "Otro",
     "粗细" to "Grosor",
     "列表行里自动取标题的字重" to "Los iconos de cada fila usan el mismo grosor que el título.",
+    "西班牙语关键词：" to "Palabras clave en español: ",
     "中文关键词：" to "Palabras clave en chino: ",
     "\n英文标签：" to "\nEtiquetas en inglés: ",
     "\n没有" to "\nEstilos no disponibles: ",

@@ -55,7 +55,7 @@ import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
 import ui.feice.mochi.demo.tr
 
 /** 目录里的分组 */
-enum class CatalogGroup(private val originalTitle: String) {
+enum class CatalogGroup(internal val originalTitle: String) {
     Components("组件"),
     Effects("效果"),
     Navigation("导航"),

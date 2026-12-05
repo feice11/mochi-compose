@@ -93,6 +93,22 @@ class DemoLocalizationRegression {
     }
 
     @Test
+    fun catalogSearchFindsGroupsAndSettingsAcrossLanguages() {
+        ui.onNodeWithContentDescription("Search the demo").performClick()
+        val input = ui.onNode(hasSetTextAction())
+        for (query in listOf("Componentes", "组件")) {
+            input.performTextReplacement(query)
+            ui.onNode(hasText("Button") and hasClickAction()).assertIsDisplayed()
+        }
+        for (query in listOf("Fundido translucido", "实色渐隐", "Progressive blur")) {
+            input.performTextReplacement(query)
+            ui.onNode(hasText("Materials") and hasClickAction()).assertIsDisplayed()
+        }
+        input.performTextReplacement("Studio")
+        ui.onNode(hasText("Appearance") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
     fun toolbarSearchAndKeyboardActionUseTheSelectedLanguage() {
         for ((locale, search, done) in listOf(
             Triple(DemoLocale.English, "Search", "Done"),

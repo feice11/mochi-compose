@@ -71,7 +71,7 @@ class IconsChipsBackRegression {
     }
 
     @Test
-    fun everyIconResolvesInEveryStyleAndSearchFindsChinese() {
+    fun everyIconResolvesInEveryStyleAndSearchSupportsAllThreeLanguages() {
         val context = inst.targetContext
         val catalog = MochiIonicons.catalog(context)
         assertEquals(515, catalog.size)
@@ -83,6 +83,8 @@ class IconsChipsBackRegression {
         assertEquals("heart", MochiIonicons.search(catalog, "heart").first().name)
         assertTrue(MochiIonicons.search(catalog, "喜欢").any { it.name == "heart" })
         assertTrue(MochiIonicons.search(catalog, "微信").any { it.name == "logo-wechat" })
+        assertEquals("heart", MochiIonicons.search(catalog, "corazón").first().name)
+        assertEquals(listOf("heart-half"), MochiIonicons.search(catalog, "corazon mitad").map { it.name })
         assertEquals(null, MochiIonicons.vector(context, "no-such-icon"))
     }
 

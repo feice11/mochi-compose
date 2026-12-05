@@ -6,7 +6,7 @@ package ui.feice.mochi.demo
 internal val demoStringsLists = mapOf(
     "结果" to "Results",
     "品牌" to "Brands",
-    "换个词试试：可以搜英文名（heart）、英文标签（love）或中文（喜欢）" to "Try another term: search English names (heart), English tags (love), or Chinese (喜欢).",
+    "试试其他关键词，如 heart、corazón 或 喜欢。" to "Try another keyword, such as heart, corazón, or 喜欢.",
     "用法" to "Usage",
     "已复制代码" to "Code copied",
     "描绘" to "Draw",
@@ -14,6 +14,7 @@ internal val demoStringsLists = mapOf(
     "换一个" to "Next",
     "粗细" to "Weight",
     "列表行里自动取标题的字重" to "List rows automatically use the title font weight",
+    "西班牙语关键词：" to "Spanish keywords: ",
     "中文关键词：" to "Chinese keywords: ",
     "\n英文标签：" to "\nEnglish tags: ",
     "\n没有" to "\nUnavailable: ",

@@ -71,16 +71,17 @@ private fun normalize(text: String): String = Normalizer.normalize(text.lowercas
 private class SearchDestination(
     val route: String,
     val title: String,
-    val group: String,
+    groupKey: String,
     val icon: DemoIcon,
     val tone: Tone,
     titleAliases: List<String>,
     sectionKeys: List<String>,
     aliases: String,
 ) {
+    val group = tr(groupKey)
     private val names = (titleAliases + title + route).map(::normalize)
     private val sections = sectionKeys.associateWith { key -> searchAliases(key).map(::normalize) }
-    private val searchable = normalize((names + sections.values.flatten() + aliases + group).joinToString(" "))
+    private val searchable = normalize((names + sections.values.flatten() + aliases + searchAliases(groupKey)).joinToString(" "))
 
     fun score(query: String, words: List<String>): Int = when {
         names.any { it == query } -> 0
@@ -103,7 +104,7 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<Se
             SearchDestination(
                 entry.id,
                 entry.title,
-                entry.group.title,
+                entry.group.originalTitle,
                 entry.glyph,
                 entry.tone,
                 searchAliases(entry.originalTitle),
@@ -117,7 +118,7 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<Se
             SearchDestination(
                 "theme/${section.name}",
                 section.title,
-                tr("主题"),
+                "主题",
                 DemoIcons.PALETTE,
                 Tone.Primary,
                 searchAliases(section.originalTitle),
@@ -130,7 +131,7 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<Se
         SearchDestination(
             GlassPresetRoute,
             tr("玻璃样式"),
-            tr("主题"),
+            "主题",
             DemoIcons.PALETTE,
             Tone.Primary,
             searchAliases("玻璃样式"),
@@ -142,7 +143,7 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>): List<Se
         SearchDestination(
             "about",
             tr("关于"),
-            tr("关于"),
+            "关于",
             DemoIcons.GROUP,
             Tone.Secondary,
             searchAliases("关于"),
@@ -297,7 +298,7 @@ private val sectionKeys = mapOf(
     "badge" to listOf("徽标", "红点"),
     "avatar" to listOf("头像"),
     "gauge" to listOf("仪表", "仪表数值", "电量 %", "存储空间"),
-    "icons" to listOf("图标", "中文关键词：", "复制代码", "粗细", "描绘"),
+    "icons" to listOf("图标", "中文关键词：", "西班牙语关键词：", "复制代码", "粗细", "描绘"),
     "shapes" to listOf("形状与变形", "连续圆角"),
     "navbar" to listOf("搜索栏", "无线局域网", "通知"),
     "sharedbar" to listOf("推进去看", "顶栏"),
@@ -316,7 +317,7 @@ private val sectionKeys = mapOf(
     "hdr" to listOf("屏幕边缘流光", "状态", "HDR 高光", "亮度余量", "按压高光", "开关和滑块", "开关", "强度"),
     "Language" to listOf("选择界面语言"),
     "Appearance" to listOf("Mochi", "Nothing", "iOS", "Studio", "衬线体标题", "预测性返回", "仅显示悬浮控件"),
-    "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "模糊效果", "顶栏"),
+    "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "模糊效果", "顶栏", "渐变模糊", "实色渐隐", "半透明渐隐"),
     "Colors" to listOf("模式", "取色算法", "跟随系统", "系统取色"),
     "Seed" to listOf("主题色", "颜色选择"),
     "Palette" to listOf("主色", "辅助色", "第三色"),
