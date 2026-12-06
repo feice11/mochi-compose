@@ -3,13 +3,17 @@
 
 package ui.feice.mochi.demo
 
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toPixelMap
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -25,6 +29,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -107,7 +113,8 @@ class WhatsNewRegression {
         ui.mainClock.autoAdvance = false
         val example = ui.onNode(hasText("Button group playground") and hasClickAction())
         example.performClick()
-        ui.mainClock.advanceTimeBy(96)
+        ui.mainClock.advanceTimeByFrame()
+        ui.waitForIdle()
         row.performSemanticsAction(SemanticsActions.OnClick)
         settle()
         ui.onNodeWithText("Done", useUnmergedTree = true).performTouchInput { click() }
@@ -116,6 +123,53 @@ class WhatsNewRegression {
         assertPainted(row)
         back()
         ui.onNodeWithContentDescription("About").assertIsDisplayed()
+    }
+
+    @Test
+    fun glassButtonPagePaintsAfterReopeningUpdates() {
+        val prefs = ui.activity.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+        val overrides = mapOf(
+            "style" to "Ios",
+            "nothingMode" to "Light",
+            "iosGlass" to true,
+            "iosFrostedGlass" to false,
+            "mochiSerif" to true,
+            "floatingControlsOnly" to true,
+            "scrollEdgeEnabled" to true,
+        )
+        val previous = prefs.all.filterKeys { it in overrides }
+        fun set(values: Map<String, *>) {
+            with(prefs.edit()) {
+                for (key in overrides.keys) {
+                    when (val value = values[key]) {
+                        is String -> putString(key, value)
+                        is Boolean -> putBoolean(key, value)
+                        null -> remove(key)
+                    }
+                }
+                commit()
+            }
+        }
+        try {
+            set(overrides)
+            ui.activityRule.scenario.recreate()
+            ui.onNodeWithContentDescription("About").performClick()
+            settle()
+            val updates = ui.onNode(hasText(ui.runOnIdle { tr("更新内容") }) and hasClickAction())
+            updates.performClick()
+            settle()
+            ui.onNodeWithText("Done", useUnmergedTree = true).performTouchInput { click() }
+            settle()
+            updates.performClick()
+            settle()
+            ui.onNode(hasText("Button group playground") and hasClickAction()).performClick()
+            settle()
+            assertPainted(ui.onNodeWithText("New Note", useUnmergedTree = true))
+            back()
+            assertPainted(updates)
+        } finally {
+            set(previous)
+        }
     }
 
     @Test
@@ -133,17 +187,27 @@ class WhatsNewRegression {
 
     // Hidden page layers can keep their semantics after the window has gone blank.
     private fun assertPainted(node: SemanticsNodeInteraction) {
-        val pixels = node.assertIsDisplayed().captureToImage().toPixelMap()
-        var darkest = 1f
-        var lightest = 0f
-        for (y in 0 until pixels.height) {
-            for (x in 0 until pixels.width) {
-                val light = pixels[x, y].luminance()
-                darkest = minOf(darkest, light)
-                lightest = maxOf(lightest, light)
+        val bounds = node.assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val region = Rect(bounds.left.roundToInt(), bounds.top.roundToInt(), bounds.right.roundToInt(), bounds.bottom.roundToInt())
+        val image = Bitmap.createBitmap(region.width(), region.height(), Bitmap.Config.ARGB_8888)
+        try {
+            val result = AtomicInteger(-1)
+            ui.runOnIdle { PixelCopy.request(ui.activity.window, region, image, result::set, Handler(Looper.getMainLooper())) }
+            ui.waitUntil { result.get() >= 0 }
+            assertEquals(PixelCopy.SUCCESS, result.get())
+            var darkest = 1f
+            var lightest = 0f
+            for (y in 0 until image.height) {
+                for (x in 0 until image.width) {
+                    val light = Color.luminance(image.getPixel(x, y))
+                    darkest = minOf(darkest, light)
+                    lightest = maxOf(lightest, light)
+                }
             }
+            assertTrue("The visible title or row must paint text against its background", lightest - darkest > 0.15f)
+        } finally {
+            image.recycle()
         }
-        assertTrue("The visible title or row must paint text against its background", lightest - darkest > 0.15f)
     }
 
     private fun scrollToSheetItem(target: SemanticsMatcher) {

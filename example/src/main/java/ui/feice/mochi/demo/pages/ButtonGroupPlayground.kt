@@ -65,18 +65,20 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
     MochiSheet(state) {
         val settings = if (pills) pillSettings else roundSettings
         val updateSettings: (ButtonGroupSettings) -> Unit = { if (pills) pillSettings = it else roundSettings = it }
-        val tabs = persistentListOf(tr("圆形按钮", "Round buttons", "Redondos"), tr("胶囊按钮", "Pills", "Cápsulas"))
-        val labels = if (pills) {
-            listOf(tr("粗体"), tr("斜体"), tr("链接"), tr("代码", "Code", "Código"))
-        } else {
-            listOf(tr("添加", "Add", "Añadir"), tr("编辑"), tr("分享"), tr("置顶"))
-        }
-        val context = LocalContext.current
-        var copied by remember(pills, settings, selector, labels) { mutableStateOf(false) }
+        val tabs = groupTabs()
+        val labels = groupLabels(pills)
         BoxWithConstraints {
             val pinPreview = maxHeight >= 420.dp
             val preview: @Composable () -> Unit = {
-                GroupPreview(pills, { pills = it }, settings, labels, selector, tabs)
+                GroupPreview(
+                    pills, { pills = it }, settings, labels, selector, tabs,
+                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
+                    hint = tr(
+                        "按住一个按钮即可查看连接效果。",
+                        "Press and hold a button to see the connection.",
+                        "Mantén pulsado un botón para ver la unión.",
+                    ),
+                )
             }
             MochiSheetScaffold(
                 header = {
@@ -153,20 +155,61 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                         updateSettings(settings.copy(width = it))
                     }
                 }
-                MochiButton(
-                    onClick = {
-                        val code = buttonGroupCode(pills, settings, labels, selector, tabs)
-                        context.getSystemService(ClipboardManager::class.java)?.let {
-                            it.setPrimaryClip(ClipData.newPlainText(tr("按钮组"), code))
-                            copied = true
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (copied) tr("已复制代码") else tr("复制代码"))
-                }
+                GroupCodeButton(remember(pills, settings, labels, selector, tabs) {
+                    { buttonGroupCode(pills, settings, labels, selector, tabs) }
+                })
             }
         }
+    }
+}
+
+private fun groupTabs(): ImmutableList<String> = persistentListOf(
+    tr("圆形按钮", "Round buttons", "Redondos"),
+    tr("胶囊按钮", "Pills", "Cápsulas"),
+)
+
+private fun groupLabels(pills: Boolean): List<String> = if (pills) {
+    listOf(tr("粗体"), tr("斜体"), tr("链接"), tr("代码", "Code", "Código"))
+} else {
+    listOf(tr("添加", "Add", "Añadir"), tr("编辑"), tr("分享"), tr("置顶"))
+}
+
+@Composable
+internal fun ButtonGroupExample(onAction: () -> Unit) {
+    var pills by rememberSaveable { mutableStateOf(false) }
+    val tabs = groupTabs()
+    val roundLabels = groupLabels(false)
+    val pillLabels = groupLabels(true)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        GroupPreview(
+            pills = pills,
+            onSelect = { pills = it },
+            settings = if (pills) ExamplePillSettings else ExampleRoundSettings,
+            labels = if (pills) pillLabels else roundLabels,
+            selector = ExampleSelector,
+            tabs = tabs,
+            onAction = onAction,
+        )
+        GroupCodeButton(remember(roundLabels, pillLabels, tabs) {
+            { buttonGroupExampleCode(roundLabels, pillLabels, tabs) }
+        })
+    }
+}
+
+@Composable
+private fun GroupCodeButton(code: () -> String) {
+    val context = LocalContext.current
+    var copied by remember(code) { mutableStateOf(false) }
+    MochiButton(
+        onClick = {
+            context.getSystemService(ClipboardManager::class.java)?.let {
+                it.setPrimaryClip(ClipData.newPlainText(tr("按钮组"), code()))
+                copied = true
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(if (copied) tr("已复制代码") else tr("复制代码"))
     }
 }
 
@@ -178,12 +221,15 @@ private fun GroupPreview(
     labels: List<String>,
     selector: GroupSelectorSettings,
     tabs: ImmutableList<String>,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    onAction: () -> Unit = {},
 ) {
     var lastAction by remember(pills, settings, labels) { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
     val behavior = MochiButtonDefaults.behavior(yieldToScroll = scroll.canScrollForward || scroll.canScrollBackward)
     Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
+        modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -215,7 +261,10 @@ private fun GroupPreview(
             ) {
                 labels.take(settings.count).forEachIndexed { index, label ->
                     MochiButton(
-                        onClick = { lastAction = label },
+                        onClick = {
+                            lastAction = label
+                            onAction()
+                        },
                         modifier = Modifier.width(settings.width.dp),
                         style = MochiButtonStyle.Glass,
                         cornerRadius = settings.corner.dp,
@@ -232,15 +281,10 @@ private fun GroupPreview(
                 }
             }
         }
-        Text(
-            lastAction?.let { tr("已点按“$it”", "Tapped $it", "Has pulsado $it") } ?: tr(
-                "按住一个按钮即可查看连接效果。",
-                "Press and hold a button to see the connection.",
-                "Mantén pulsado un botón para ver la unión.",
-            ),
-            style = MochiTheme.textStyles.footnote,
-            color = MochiTheme.colorScheme.onSurfaceVariant,
-        )
+        val caption = lastAction?.let { tr("已点按“$it”", "Tapped $it", "Has pulsado $it") } ?: hint
+        if (caption != null) {
+            Text(caption, style = MochiTheme.textStyles.footnote, color = MochiTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

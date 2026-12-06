@@ -35,6 +35,10 @@ internal data class GroupSelectorSettings(val glass: Boolean = true, val pressPe
     }
 }
 
+internal val ExampleRoundSettings = ButtonGroupSettings(width = 141, spacing = 13, neck = 16, reach = 15, pull = 2)
+internal val ExamplePillSettings = ExampleRoundSettings.copy(width = 80)
+internal val ExampleSelector = GroupSelectorSettings()
+
 internal fun buttonGroupCode(
     pills: Boolean,
     settings: ButtonGroupSettings,
@@ -42,20 +46,55 @@ internal fun buttonGroupCode(
     selector: GroupSelectorSettings,
     tabs: List<String>,
 ): String {
-    val names = labels.take(settings.count).joinToString { "\"$it\"" }
-    val icons = buttonGroupIcons.take(settings.count).joinToString { "\"$it\"" }
-    val tabLabels = tabs.joinToString { "\"$it\"" }
-    val tabControl = if (selector.glass) "MochiGlassSegmentedControl" else "MochiSegmentedControl"
-    val refractionLine = if (selector.glass) "        refraction = ${selector.refraction}.dp,\n" else ""
     val function = if (pills) "PillButtonGroup" else "RoundButtonGroup"
-    val contentImport = if (pills) "ui.feice.mochi.basic.Text" else "ui.feice.mochi.icons.MochiIonicon"
-    val textImport = if (pills) "import androidx.compose.ui.text.style.TextOverflow\n" else ""
-    val iconList = if (pills) "" else "    val icons = listOf($icons)\n"
-    val content = if (pills) {
-        "Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)"
-    } else {
-        "MochiIonicon(icons[index], size = 22.dp, contentDescription = label)"
-    }
+    return listOf(
+        groupImports(selector, includeText = pills, includeIcons = !pills),
+        groupCode(function, pills, settings, labels),
+        selectorCode("${function}Selector", selector, tabs),
+    ).joinToString("\n\n")
+}
+
+internal fun buttonGroupExampleCode(roundLabels: List<String>, pillLabels: List<String>, tabs: List<String>): String {
+    val stateImports = """
+        |import androidx.compose.foundation.layout.Arrangement
+        |import androidx.compose.foundation.layout.Box
+        |import androidx.compose.foundation.layout.Column
+        |import androidx.compose.runtime.getValue
+        |import androidx.compose.runtime.mutableIntStateOf
+        |import androidx.compose.runtime.saveable.rememberSaveable
+        |import androidx.compose.runtime.setValue
+        |import androidx.compose.ui.Alignment
+    """.trimMargin()
+    val example = """
+        |@Composable
+        |fun PairedButtonGroups(onAdd: () -> Unit, onEdit: () -> Unit, onBold: () -> Unit, onItalic: () -> Unit) {
+        |    var selected by rememberSaveable { mutableIntStateOf(0) }
+        |    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        |        ButtonGroupSelector(selected, { selected = it })
+        |        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        |            if (selected == 0) {
+        |                RoundButtonGroup { if (it == 0) onAdd() else onEdit() }
+        |            } else {
+        |                PillButtonGroup { if (it == 0) onBold() else onItalic() }
+        |            }
+        |        }
+        |    }
+        |}
+    """.trimMargin()
+    return listOf(
+        groupImports(ExampleSelector, includeText = true, includeIcons = true) + "\n" + stateImports,
+        example,
+        groupCode("RoundButtonGroup", false, ExampleRoundSettings, roundLabels),
+        groupCode("PillButtonGroup", true, ExamplePillSettings, pillLabels),
+        selectorCode("ButtonGroupSelector", ExampleSelector, tabs),
+    ).joinToString("\n\n")
+}
+
+private fun groupImports(selector: GroupSelectorSettings, includeText: Boolean, includeIcons: Boolean): String {
+    val tabControl = if (selector.glass) "MochiGlassSegmentedControl" else "MochiSegmentedControl"
+    val textImport = if (includeText) "import androidx.compose.ui.text.style.TextOverflow\n" else ""
+    val labelImport = if (includeText) "import ui.feice.mochi.basic.Text\n" else ""
+    val iconImport = if (includeIcons) "import ui.feice.mochi.icons.MochiIonicon\n" else ""
     return """
         |import androidx.compose.foundation.horizontalScroll
         |import androidx.compose.foundation.layout.PaddingValues
@@ -73,9 +112,20 @@ internal fun buttonGroupCode(
         |import ui.feice.mochi.basic.MochiButtonStyle
         |import ui.feice.mochi.basic.$tabControl
         |import ui.feice.mochi.basic.MochiSegmentedDefaults
-        |import $contentImport
-        |import ui.feice.mochi.effect.mask.mochiScrollFadeMask
-        |
+        |${labelImport}${iconImport}import ui.feice.mochi.effect.mask.mochiScrollFadeMask
+    """.trimMargin()
+}
+
+private fun groupCode(function: String, pills: Boolean, settings: ButtonGroupSettings, labels: List<String>): String {
+    val names = labels.take(settings.count).joinToString { "\"$it\"" }
+    val icons = buttonGroupIcons.take(settings.count).joinToString { "\"$it\"" }
+    val iconList = if (pills) "" else "    val icons = listOf($icons)\n"
+    val content = if (pills) {
+        "Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)"
+    } else {
+        "MochiIonicon(icons[index], size = 22.dp, contentDescription = label)"
+    }
+    return """
         |@Composable
         |fun $function(onAction: (Int) -> Unit) {
         |    val labels = listOf($names)
@@ -108,9 +158,16 @@ internal fun buttonGroupCode(
         |        }
         |    }
         |}
-        |
+    """.trimMargin()
+}
+
+private fun selectorCode(name: String, selector: GroupSelectorSettings, tabs: List<String>): String {
+    val tabControl = if (selector.glass) "MochiGlassSegmentedControl" else "MochiSegmentedControl"
+    val tabLabels = tabs.joinToString { "\"$it\"" }
+    val refractionLine = if (selector.glass) "        refraction = ${selector.refraction}.dp,\n" else ""
+    return """
         |@Composable
-        |fun ${function}Selector(selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+        |fun $name(selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
         |    $tabControl(
         |        selectedIndex = selectedIndex,
         |        onSelect = onSelect,

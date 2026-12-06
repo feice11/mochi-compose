@@ -63,28 +63,36 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupR
     val homeTabs = rememberMochiTabScaffoldState()
     val nav = rememberMochiNavigator("home")
     val updates = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
+    // Release the sheet's page layer before the next destination draws. Keep it during dismissal.
+    var presentingUpdates by remember(updates) { mutableStateOf(false) }
+    val showUpdates: () -> Unit = remember(updates) {
+        {
+            presentingUpdates = true
+            updates.show()
+        }
+    }
     val onboarding = LocalDemoAppearance.current?.onboarding == true
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     LaunchedEffect(onboarding, startupReady, version) {
         if (!onboarding && startupReady && version.isNotEmpty() && prefs.getString("whats_new_seen", null) != version) {
             androidx.compose.runtime.withFrameNanos { }
-            updates.show()
+            showUpdates()
         }
     }
     ProvideMochiOverscroll {
         MochiNavHost(
             nav,
-            modifier.mochiSheetBackdrop(updates),
+            if (presentingUpdates) modifier.mochiSheetBackdrop(updates) else modifier,
             predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true,
         ) { route ->
             when {
                 route == "home" -> HomeScreen(controller, homeTabs, listMode, changeView)
 
-                route == "about" -> AboutPage(updates::show, onGuide = { nav.push(GUIDE_ROUTE) })
+                route == "about" -> AboutPage(showUpdates, onGuide = { nav.push(GUIDE_ROUTE) })
 
                 route == GUIDE_ROUTE -> IntegrationGuide()
 
-                route == CatalogSearchRoute -> CatalogSearchPage(updates::show) { list ->
+                route == CatalogSearchRoute -> CatalogSearchPage(showUpdates) { list ->
                     changeView(list)
                     if (homeTabs.selectedIndex == 3) homeTabs.select(0)
                     nav.popTo(0)
@@ -110,7 +118,10 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupR
                 }
             }
         }
-        WhatsNewSheet(updates, onClose = { prefs.edit().putString("whats_new_seen", version).apply() }) { destination ->
+        WhatsNewSheet(updates, onClose = {
+            presentingUpdates = false
+            prefs.edit().putString("whats_new_seen", version).apply()
+        }) { destination ->
             if (nav.current != destination) nav.push(destination)
         }
     }

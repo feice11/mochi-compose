@@ -106,6 +106,7 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                ButtonGroupExample(onAction = tap)
                 MochiButton({ playground.show() }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
                     Text(buttonGroupPlaygroundTitle())
                 }
