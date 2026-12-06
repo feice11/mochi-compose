@@ -444,6 +444,12 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
     val progress = Animatable(if (opened) 1f else 0f)
 
     /**
+     * 侧推页共享顶栏的独立临界阻尼时钟弹簧（与 [ui.feice.mochi.anim.MochiMotionTokens.Page] 同频，response = 0.42s, damping = 1.0）：
+     * 保持全段单调不截断，完整驱动毛细液桥拉伸、断颈与指数回弹尾段，且快速右滑返回时由松手速度上限约束不被提前截断
+     */
+    val barProgress = Animatable(if (opened) 1f else 0f)
+
+    /**
      * 从来源打开的页：位置的进度（页面中心从来源移到屏幕中心）。和 [progress]（大小、圆角、淡入淡出）分开，
      * 用一根带一点回弹的弹簧，到位时轻轻冲过一点再落回；侧推页不用它
      */
@@ -451,6 +457,9 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
 
     /** 侧推页：预测性返回松手那一刻的速度（打开进度 / 秒，往关闭方向为负），关闭动画从这个速度接着走 */
     var releaseVelocity = 0f
+
+    /** 侧推页共享顶栏松手那一刻的速度（受上限约束，避免高速横扫直接跳过断颈过程） */
+    var releaseBarVelocity = 0f
 
     /** 预测性返回的拖动进度 0..1 */
     val back = Animatable(0f)
@@ -465,6 +474,12 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
     var backActive by mutableStateOf(false)
 
     /**
+     * 当前侧推转场是否从已打开端（1 → 0）发起：用于保持返回手势中途取消（1 → 0.5 → 1）或推入中途返回时沿着同一条
+     * 分裂 / 汇合轨迹连续折返，不在松手瞬间切换轨迹跳变
+     */
+    var morphReverse by mutableStateOf(false)
+
+    /**
      * 已提交返回，正在缩回去。
      * 换方向那一刻把 [progress] / [move] 的速度记下来：MochiNavHost 换方向靠重启 LaunchedEffect，
      * 旧协程被取消时 Animatable 会清零速度（endAnimation），新动画读不到当前速度，要用这里记下的接着走
@@ -474,7 +489,13 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
         set(value) {
             if (value != closingState) {
                 turnVelocity = progress.velocity
+                turnBarVelocity = barProgress.velocity
                 turnMoveVelocity = move.velocity
+                if (value && progress.value >= 0.92f) {
+                    morphReverse = true
+                } else if (!value && progress.value <= 0.08f) {
+                    morphReverse = false
+                }
             }
             closingState = value
         }
@@ -482,6 +503,9 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
 
     /** [closing] 变化那一刻 [progress] 的速度（进度 / 秒），掉头的动画从这里接着走，用完清零 */
     var turnVelocity = 0f
+
+    /** [closing] 变化那一刻 [barProgress] 的速度 */
+    var turnBarVelocity = 0f
 
     /** [closing] 变化那一刻 [move] 的速度 */
     var turnMoveVelocity = 0f
@@ -518,6 +542,7 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
      */
     val inTransition: Boolean by derivedStateOf {
         closing || backActive || progress.isRunning || progress.value != 1f || back.value != 0f ||
+            (source == null && barProgress.isRunning) ||
             (source != null && (move.isRunning || move.value != 1f))
     }
 }

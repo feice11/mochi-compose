@@ -95,11 +95,34 @@ public class MochiBackdrop internal constructor(internal val layer: Backdrop) {
 }
 
 /**
- * 抑制液态玻璃绘制的嵌套深度计数（仅主线程读写）：当外部窗口级捕获或特殊转场需要跳过玻璃渲染时递增，
- * 液态玻璃节点在 `draw()` 入口检查 `depth > 0` 立即返回。
+ * 抑制液态玻璃绘制的嵌套深度计数（仅主线程读写）：当外部窗口级捕获或共享顶栏接管需要跳过页内按钮玻璃渲染时递增，
+ * 液态玻璃节点在 `draw()` 入口检查 `depth > 0` 立即返回，并通过 [observe] 在其自身绘制快照作用域内订阅抑制条件，
+ * 确保接管结束（条件翻转为 false）的同一帧同步触发子玻璃图层重绘，绝不残留空白录制层。
  */
 internal object GlassDrawSuppression {
     var depth: Int = 0
+    var activeSignal: (() -> Boolean)? = null
+    var activeWakeups: MutableSet<() -> Unit>? = null
+
+    inline fun withSignal(noinline signal: () -> Boolean, wakeups: MutableSet<() -> Unit>, block: () -> Unit) {
+        val prevSignal = activeSignal
+        val prevWakeups = activeWakeups
+        activeSignal = signal
+        activeWakeups = wakeups
+        depth++
+        try {
+            block()
+        } finally {
+            depth--
+            activeSignal = prevSignal
+            activeWakeups = prevWakeups
+        }
+    }
+
+    fun observe(wakeup: () -> Unit) {
+        activeSignal?.invoke()
+        activeWakeups?.add(wakeup)
+    }
 }
 
 /** 同节点滚动边缘模糊宿主遍历键，供 [mochiBackdropSource] 自动发现并复用其单次录制 */
