@@ -1268,6 +1268,8 @@ HSPLui/feice/mochi/basic/parts/ExpandedPointerInputNode;->**(**)**
 Lui/feice/mochi/basic/parts/ExpandedPointerInputNode;
 HSPLui/feice/mochi/basic/parts/ExpandedPointerInputNode$pointer$1;->**(**)**
 Lui/feice/mochi/basic/parts/ExpandedPointerInputNode$pointer$1;
+HSPLui/feice/mochi/basic/parts/LiquidThumbMotion;->**(**)**
+Lui/feice/mochi/basic/parts/LiquidThumbMotion;
 HSPLui/feice/mochi/basic/parts/MochiGlyphs;->**(**)**
 Lui/feice/mochi/basic/parts/MochiGlyphs;
 HSPLui/feice/mochi/basic/parts/MochiThumbKt;->**(**)**
@@ -1278,6 +1280,8 @@ HSPLui/feice/mochi/basic/parts/MochiTouchTargetKt;->**(**)**
 Lui/feice/mochi/basic/parts/MochiTouchTargetKt;
 HSPLui/feice/mochi/basic/parts/SpecularBrushEntry;->**(**)**
 Lui/feice/mochi/basic/parts/SpecularBrushEntry;
+HSPLui/feice/mochi/basic/parts/ThumbLens;->**(**)**
+Lui/feice/mochi/basic/parts/ThumbLens;
 HSPLui/feice/mochi/basic/parts/ThumbShadowCache;->**(**)**
 Lui/feice/mochi/basic/parts/ThumbShadowCache;
 HSPLui/feice/mochi/effect/content/AnimateHeightElement;->**(**)**

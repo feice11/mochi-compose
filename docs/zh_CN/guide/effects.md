@@ -78,7 +78,7 @@ Box(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `color` | `Color` | 白色（浅色 `alpha = 0.3f`，深色 `alpha = 0.22f`） | 高光颜色，其 `alpha` 决定最大强度 |
+| `color` | `Color` | 白色（浅色 `alpha = 0.3f`，深色 `alpha = 0.36f`） | 高光颜色，其 `alpha` 决定最大强度 |
 | `followResponse` | `Float` | `0.32f` | 光心跟手弹簧响应时间（秒） |
 | `followDamping` | `Float` | `0.78f` | 光心跟手弹簧阻尼比 |
 

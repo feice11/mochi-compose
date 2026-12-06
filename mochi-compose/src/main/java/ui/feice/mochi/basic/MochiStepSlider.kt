@@ -42,8 +42,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
 import ui.feice.mochi.basic.parts.MochiThumbLayers
+import ui.feice.mochi.basic.parts.ThumbLens
+import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiDefaults
@@ -235,19 +238,21 @@ public fun MochiStepSlider(
                 },
             ),
     ) {
-        val thumbBounds: Density.(Size) -> Rect = { size ->
+        fun Density.thumbBounds(size: Size, pressProgress: Float): Rect {
             val pad = MochiStepSliderDefaults.Padding.toPx()
             val h = (size.height - pad * 2f).coerceAtLeast(0f)
             val travel = (size.width - pad * 2f - h).coerceAtLeast(1f)
             val p = (if (dragPos.isNaN()) pos.value else dragPos).coerceIn(0f, (n - 1).toFloat())
             val x = pad + h / 2f + travel * p / (n - 1)
-            val radius = (h / 2f - MochiStepSliderDefaults.ThumbRing.toPx()).coerceAtLeast(0f) * (1f + 0.06f * press.value)
-            Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
+            val radius = (h / 2f - MochiStepSliderDefaults.ThumbRing.toPx()).coerceAtLeast(0f) * (1f + 0.06f * pressProgress)
+            return Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
         }
         MochiThumbLayers(
-            enabled,
+            enabled && !mochiReduceMotion() && usesLiquidThumb(),
             { press.value },
-            bounds = thumbBounds,
+            optics = ThumbLens.Slider,
+            bounds = { thumbBounds(it, press.value) },
+            lensBounds = { thumbBounds(it, 0f) },
             modifier = Modifier.drawBehind {
                 val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
                 val pad = MochiStepSliderDefaults.Padding.toPx()
@@ -270,7 +275,7 @@ public fun MochiStepSlider(
                     opaqueInterior = enabled && colors.container.alpha >= 1f,
                 )
                 drawPath(outerPath, colors.container, alpha = alpha)
-                val rect = thumbBounds(size)
+                val rect = thumbBounds(size, press.value)
                 val thumbX = rect.center.x
                 // 刻度点
                 val dot = h * 0.11f

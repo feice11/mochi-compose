@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -43,12 +44,117 @@ import ui.feice.mochi.basic.MochiStepSlider
 import ui.feice.mochi.basic.MochiStepSliderDefaults
 import ui.feice.mochi.ios.MochiIosTheme
 import ui.feice.mochi.ios.iosMaterials
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.list.MochiListSliderRow
 import ui.feice.mochi.theme.MochiGlassDefaults
 import ui.feice.mochi.theme.MochiMaterials
 
 @SdkSuppress(minSdkVersion = 33)
 class SliderPressedThumbRegression {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun intensityRailReachesBothEndsInLightAndDarkAndBothDirections() {
+        var scenario by mutableIntStateOf(0)
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                key(scenario) {
+                    val rtl = scenario % 2 == 1
+                    var intensity by remember { mutableFloatStateOf(0.5f) }
+                    MochiIosTheme(isDark = scenario >= 2, glass = true) {
+                        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                            MochiListSection(Modifier.width(304.dp)) {
+                                MochiListSliderRow(intensity, { intensity = it }, Modifier.testTag("hdr"), title = "Intensity")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ui.mainClock.autoAdvance = false
+        for (example in 0..3) {
+            ui.runOnIdle { scenario = example }
+            ui.mainClock.advanceTimeBy(1000)
+            val node = progressNode("hdr")
+            val rtl = example % 2 == 1
+            var current = 0.5f
+            for (end in listOf(0f, 1f)) {
+                val direction = (if (end > current) 1 else -1) * (if (rtl) -1 else 1)
+                node.performTouchInput {
+                    val edge = 10.dp.toPx()
+                    val position = (width * (if (rtl) 1f - current else current)).coerceIn(edge, width - edge)
+                    down(Offset(position, centerY))
+                    moveTo(Offset(position + direction * width * 0.4f, centerY))
+                    moveTo(Offset(position + direction * width * 1.1f, centerY))
+                    up()
+                }
+                ui.mainClock.advanceTimeBy(900)
+                assertEquals(
+                    "Intensity at the end of the drag",
+                    end,
+                    node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current,
+                    0f,
+                )
+                node.performTouchInput {
+                    val edge = 10.dp.toPx()
+                    val x = if ((end == 0f) != rtl) edge else width - edge
+                    down(Offset(x, centerY))
+                }
+                ui.mainClock.advanceTimeBy(700)
+                val image = node.captureToImage().toPixelMap()
+                node.performTouchInput { up() }
+                ui.mainClock.advanceTimeBy(900)
+                val allowance = with(ui.density) { 3.dp.roundToPx() }
+                val active = (0 until image.width).filter { x ->
+                    val color = image[x, image.height / 2]
+                    color.blue - color.red > 0.35f && color.green - color.red > 0.20f
+                }
+                if (end == 0f) {
+                    assertTrue("A blue stub remained at zero in scenario $example: ${active.size} pixels", active.size <= allowance)
+                } else {
+                    assertTrue("The full intensity rail must be blue", active.size >= image.width - 2 * allowance)
+                    assertTrue("The full rail left an empty end", active.first() < allowance && active.last() >= image.width - allowance)
+                }
+                current = end
+            }
+        }
+    }
+
+    @Test
+    fun darkListSliderMagnifiesTheRailAtTheCurvedEdge() {
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                MochiIosTheme(isDark = true, glass = true) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        MochiListSection(Modifier.width(304.dp)) {
+                            MochiListSliderRow(0.5f, {}, Modifier.testTag("spacing"), title = "Button spacing")
+                        }
+                    }
+                }
+            }
+        }
+        ui.mainClock.autoAdvance = false
+        ui.mainClock.advanceTimeBy(900)
+        val slider = progressNode("spacing")
+        slider.performTouchInput { down(center) }
+        ui.mainClock.advanceTimeBy(700)
+        val pixels = slider.captureToImage().toPixelMap()
+        slider.performTouchInput { up() }
+
+        fun railHeight(x: Int): Int = (0 until pixels.height).count { y ->
+            val color = pixels[x, y]
+            color.blue - color.red > 0.35f && color.green - color.red > 0.22f
+        }
+        val exposed = railHeight(pixels.width / 4)
+        val edgeStart = pixels.width / 2 - with(ui.density) { 32.dp.roundToPx() }
+        val edgeEnd = pixels.width / 2 - with(ui.density) { 9.dp.roundToPx() }
+        val bentColumns = (edgeStart..edgeEnd).count { x -> railHeight(x) > 1.65f * exposed }
+        assertTrue("The blue rail must be visible outside the thumb", exposed > 0)
+        assertTrue(
+            "The curved edge should magnify a band of the rail; enlarged columns: $bentColumns",
+            bentColumns >= with(ui.density) { 2.dp.roundToPx() },
+        )
+    }
 
     @Test
     fun liquidThumbRevealsTheTrackThenRestoresTheSolidColor() {
@@ -91,7 +197,6 @@ class SliderPressedThumbRegression {
         show(glass = true)
         val control = ui.onNodeWithTag("continuous")
         val width = control.fetchSemanticsNode().boundsInRoot.width
-        val travel = width - with(ui.density) { MochiSliderDefaults.ThumbWidth.toPx() }
         val distance = width * 0.12f
         control.performTouchInput {
             down(center)
@@ -100,7 +205,7 @@ class SliderPressedThumbRegression {
         }
         ui.mainClock.advanceTimeBy(500)
         val value = progressNode("continuous").fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
-        assertEquals(0.5f + distance / travel, value, 0.01f)
+        assertEquals(0.5f + distance / width, value, 0.01f)
     }
 
     private fun progressNode(tag: String) = ui.onNode(

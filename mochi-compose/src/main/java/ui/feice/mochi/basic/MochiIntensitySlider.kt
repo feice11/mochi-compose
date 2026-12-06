@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
 import kotlin.math.cos
@@ -63,7 +64,9 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
 import ui.feice.mochi.basic.parts.MochiThumbLayers
+import ui.feice.mochi.basic.parts.ThumbLens
 import ui.feice.mochi.basic.parts.mochiPointerInput
+import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.effect.shadow.drawRoundRectShadow
 import ui.feice.mochi.navigation.LocalMochiNavEntry
 import ui.feice.mochi.navigation.LocalMochiNavigator
@@ -285,17 +288,20 @@ private fun IntensityTrack(
                 },
             ),
     ) {
+        fun Density.thumbBounds(size: Size, scale: Float): Rect {
+            val side = Side.toPx()
+            val inset = MochiIntensitySliderDefaults.ThumbInset.toPx()
+            val w = (size.width - 2f * side).coerceAtLeast(0f)
+            val x = side + inset + (w - inset * 2f) * pos.value.coerceIn(0f, 1f)
+            val radius = if (w > 0f) MochiIntensitySliderDefaults.ThumbSize.toPx() / 2f * scale else 0f
+            return Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
+        }
         MochiThumbLayers(
-            enabled,
+            enabled && !reduce && usesLiquidThumb(),
             { ((thumbScale.value - 1f) / (PressedScale - 1f)).coerceIn(0f, 1f) },
-            bounds = { size ->
-                val side = Side.toPx()
-                val inset = MochiIntensitySliderDefaults.ThumbInset.toPx()
-                val w = (size.width - 2f * side).coerceAtLeast(0f)
-                val x = side + inset + (w - inset * 2f) * pos.value.coerceIn(0f, 1f)
-                val radius = if (w > 0f) MochiIntensitySliderDefaults.ThumbSize.toPx() / 2f * thumbScale.value else 0f
-                Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
-            },
+            optics = ThumbLens.Slider,
+            bounds = { thumbBounds(it, thumbScale.value) },
+            lensBounds = { thumbBounds(it, 1f) },
             modifier = Modifier.drawWithCache {
                 val side = Side.toPx()
                 val inset = MochiIntensitySliderDefaults.ThumbInset.toPx()

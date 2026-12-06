@@ -250,7 +250,9 @@ internal class LiquidUniformBuffers {
                 }
             }
             val base = bestIdx * 4
-            sh.setFloatUniform("uPr", f.pressB, f.pressG, f.pressX, f.pressY)
+            // Raise the white touch highlight from 17% to 29% peak opacity on dark glass.
+            val whiteGlow = if (f.dark) f.pressG * 1.65f else f.pressG
+            sh.setFloatUniform("uPr", f.pressB, whiteGlow, f.pressX, f.pressY)
             sh.setFloatUniform("uPrS", f.pressSigma.coerceAtLeast(0.01f))
             sh.setFloatUniform("uPrIdx", bestIdx.toFloat())
             sh.setFloatUniform("uPrEl", el[base], el[base + 1], el[base + 2], el[base + 3])

@@ -12,25 +12,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.backdrop.backdrops.rememberBackdrop
-import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.highlight.HighlightStyle
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.barGlassSource
@@ -39,50 +51,111 @@ import ui.feice.mochi.effect.glass.mochiLayerBackdrop
 import ui.feice.mochi.effect.glass.rememberMochiCombinedBackdrop
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.LocalMochiLiquidThumbs
-import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
 
+internal enum class ThumbLens(val trackScale: Float, val refractionHeight: Dp, val refractionAmount: Dp) {
+    Toggle(0.75f, 5.dp, 10.dp),
+    Slider(1f, 10.dp, 14.dp),
+}
+
+private val LightThumbHighlight = Highlight.Ambient.copy(
+    width = Highlight.Ambient.width / 1.5f,
+    blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+)
+
+private val DarkThumbHighlight = Highlight(
+    width = 0.9.dp,
+    blurRadius = 0.25.dp,
+    style = HighlightStyle.Default(color = Color.White.copy(alpha = 0.85f), blendMode = BlendMode.SrcOver, falloff = 0.65f),
+)
+
 @Composable
 internal fun BoxScope.MochiThumbLayers(
-    enabled: Boolean,
+    liquid: Boolean,
     press: () -> Float,
+    optics: ThumbLens,
     bounds: Density.(Size) -> Rect,
+    lensBounds: Density.(Size) -> Rect,
     modifier: Modifier = Modifier,
+    lensScale: (() -> ScaleFactor)? = null,
     drawThumb: DrawScope.(Rect) -> Unit,
 ) {
-    val thumb = Modifier.drawBehind {
-        val rect = bounds(size)
-        if (rect.width > 0f && rect.height > 0f) drawThumb(rect)
+    fun scaleFactor(): ScaleFactor {
+        lensScale?.let { return it() }
+        val zoom = lerp(1f, 1.5f, press().coerceIn(0f, 1f))
+        return ScaleFactor(zoom, zoom)
     }
-    val showLens = if (enabled && usesLiquidThumb()) {
+    val showLens = if (liquid) {
         val currentPress by rememberUpdatedState(press)
-        val pressed by remember { derivedStateOf { currentPress() > 0.001f } }
+        val currentScale by rememberUpdatedState(lensScale)
+        val pressed by remember {
+            derivedStateOf {
+                currentPress() > 0.001f ||
+                    currentScale?.invoke()?.let { abs(it.scaleX - 1f) > 0.001f || abs(it.scaleY - 1f) > 0.001f } == true
+            }
+        }
         pressed
     } else {
         false
+    }
+    val thumb = Modifier.drawBehind {
+        if (showLens) {
+            val rect = lensBounds(size)
+            if (rect.width > 0f && rect.height > 0f) {
+                val factor = scaleFactor()
+                scale(factor.scaleX, factor.scaleY, rect.center) { drawThumb(rect) }
+            }
+        } else {
+            val rect = bounds(size)
+            if (rect.width > 0f && rect.height > 0f) drawThumb(rect)
+        }
     }
     if (!showLens) {
         Spacer(Modifier.matchParentSize().then(modifier).then(thumb))
     } else {
         val track = rememberLayerBackdrop()
-        Spacer(Modifier.matchParentSize().mochiLayerBackdrop(track).then(modifier))
-        val background = MochiDefaults.groupedContainer()
-        val surface = barGlassSource()?.layer ?: rememberCanvasBackdrop { drawRect(background) }
+        val mask = remember { Path() }
+        val matrix = remember { Matrix() }
+        Spacer(
+            Modifier.matchParentSize().drawWithContent {
+                val rect = lensBounds(size)
+                val factor = scaleFactor()
+                val width = rect.width.roundToInt().toFloat()
+                val height = rect.height.roundToInt().toFloat()
+                if (width <= 0f || height <= 0f) {
+                    drawContent()
+                } else {
+                    val topLeft = Offset(
+                        rect.left.roundToInt() + width * (1f - factor.scaleX) / 2f,
+                        rect.top.roundToInt() + height * (1f - factor.scaleY) / 2f,
+                    )
+                    mask.rewind()
+                    mask.addOutline(MochiCapsule.createOutline(Size(width, height), layoutDirection, this))
+                    matrix.reset()
+                    matrix.scale(factor.scaleX, factor.scaleY)
+                    mask.transform(matrix)
+                    mask.translate(topLeft)
+                    clipPath(mask, ClipOp.Difference) { this@drawWithContent.drawContent() }
+                }
+            }.mochiLayerBackdrop(track).then(modifier),
+        )
+        val surface = barGlassSource()?.layer ?: emptyBackdrop()
+        val highlight = if (MochiTheme.colorScheme.isDark) DarkThumbHighlight else LightThumbHighlight
         val sampledTrack = rememberBackdrop(track) { drawTrack ->
             val progress = press().coerceIn(0f, 1f)
-            scale(lerp(2f / 3f, 0.75f, progress), 0.75f * progress) { drawTrack() }
+            scale(lerp(2f / 3f, optics.trackScale, progress), optics.trackScale * progress) { drawTrack() }
         }
         Spacer(
             Modifier.matchParentSize().layout { measurable, constraints ->
                 val width = constraints.maxWidth
                 val height = constraints.maxHeight
-                val rect = bounds(Size(width.toFloat(), height.toFloat()))
+                val rect = lensBounds(Size(width.toFloat(), height.toFloat()))
                 val lensSize = Constraints.fixed(rect.width.roundToInt().coerceAtLeast(0), rect.height.roundToInt().coerceAtLeast(0))
-                val lens = measurable.measure(lensSize)
-                layout(width, height) { lens.place(rect.left.roundToInt(), rect.top.roundToInt()) }
+                val thumbLayer = measurable.measure(lensSize)
+                layout(width, height) { thumbLayer.place(rect.left.roundToInt(), rect.top.roundToInt()) }
             }
                 .drawBackdrop(
                     backdrop = rememberMochiCombinedBackdrop(surface, sampledTrack),
@@ -90,16 +163,21 @@ internal fun BoxScope.MochiThumbLayers(
                     effects = {
                         val progress = press().coerceIn(0f, 1f)
                         blur(8.dp.toPx() * (1f - progress))
-                        lens(5.dp.toPx() * progress, 10.dp.toPx() * progress, chromaticAberration = true)
-                    },
-                    highlight = {
-                        Highlight.Ambient.copy(
-                            width = Highlight.Ambient.width / 1.5f,
-                            blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                            alpha = press().coerceIn(0f, 1f),
+                        lens(
+                            optics.refractionHeight.toPx() * progress,
+                            optics.refractionAmount.toPx() * progress,
+                            chromaticAberration = true,
                         )
                     },
+                    highlight = {
+                        highlight.copy(alpha = press().coerceIn(0f, 1f))
+                    },
                     shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.05f * press().coerceIn(0f, 1f))) },
+                    layerBlock = {
+                        val factor = scaleFactor()
+                        scaleX = factor.scaleX
+                        scaleY = factor.scaleY
+                    },
                     innerShadow = {
                         val progress = press().coerceIn(0f, 1f)
                         InnerShadow(radius = 4.dp * progress, alpha = progress)

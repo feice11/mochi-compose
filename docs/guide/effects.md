@@ -78,7 +78,7 @@ When gestures are driven externally or a touch point is shared across windows, d
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `color` | `Color` | White (`alpha = 0.3f` light, `alpha = 0.22f` dark) | Glow color; its `alpha` sets peak brightness |
+| `color` | `Color` | White (`alpha = 0.3f` light, `alpha = 0.36f` dark) | Glow color; its `alpha` sets peak brightness |
 | `followResponse` | `Float` | `0.32f` | Follow spring response time in seconds |
 | `followDamping` | `Float` | `0.78f` | Follow spring damping ratio |
 

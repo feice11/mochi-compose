@@ -78,7 +78,7 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                     Column {
                         MochiSheetHeader(
                             buttonGroupPlaygroundTitle(),
-                            actions = {
+                            navigationIcon = {
                                 MochiBarIconButton({ state.hide() }) {
                                     MochiIonicon("close", contentDescription = tr("关闭", "Close", "Cerrar"))
                                 }
@@ -138,7 +138,7 @@ private fun GroupPreview(pills: Boolean, onSelect: (Boolean) -> Unit, settings: 
     val scroll = rememberScrollState()
     val behavior = MochiButtonDefaults.behavior(yieldToScroll = scroll.canScrollForward || scroll.canScrollBackward)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

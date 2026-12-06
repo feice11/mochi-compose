@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,12 +39,18 @@ import kotlin.math.roundToInt
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiSwitchDefaults
+import ui.feice.mochi.basic.mochiSheetBackdrop
+import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.ios.MochiIosTheme
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
 
 @SdkSuppress(minSdkVersion = 33)
 class PressedSwitchGlassRegression {
@@ -66,6 +73,45 @@ class PressedSwitchGlassRegression {
         ui.mainClock.advanceTimeBy(900)
         control.assertIsOff()
         assertWhite(face(0.32f))
+    }
+
+    @Test
+    fun darkSheetSwitchShowsOneGreenTrackThroughTheHeldLens() {
+        ui.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                MochiIosTheme(isDark = true, glass = true) {
+                    val state = rememberMochiSheetState(listOf(MochiSheetDetent.Large))
+                    Box(Modifier.fillMaxSize().mochiSheetBackdrop(state).background(Color.Black))
+                    LaunchedEffect(state) { state.show() }
+                    MochiSheet(state) {
+                        MochiListCard {
+                            MochiListRow("Auto-Join", trailing = { MochiSwitch(true, {}, Modifier.testTag("auto-join")) })
+                        }
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+        ui.mainClock.autoAdvance = false
+        ui.mainClock.advanceTimeBy(1200)
+        val control = ui.onNodeWithTag("auto-join", useUnmergedTree = true)
+        control.performTouchInput { down(Offset(width * 0.68f, centerY)) }
+        ui.mainClock.advanceTimeBy(700)
+        val frame = pixels("auto-join")
+        control.performTouchInput { up() }
+
+        fun green(x: Int, y: Int): Float {
+            val color = frame[x, y]
+            return color.green - (color.red + color.blue) / 2f
+        }
+        val bandStrength = green(frame.width / 2, frame.height / 2)
+        assertTrue("The track should show through the held thumb", bandStrength > 0.30f)
+        val columns = (frame.width * 0.46f).toInt() until (frame.width * 0.69f).toInt()
+        val transitionHeights = columns.map { x ->
+            (0 until frame.height).count { y -> green(x, y) / bandStrength in 0.24f..0.82f }
+        }.sorted()
+        val median = transitionHeights[transitionHeights.size / 2]
+        assertTrue("A duplicate green contour occupied $median of ${frame.height} pixels", median < frame.height * 0.12f)
     }
 
     @Test
@@ -194,7 +240,7 @@ class PressedSwitchGlassRegression {
         ui.waitForIdle()
     }
 
-    private fun pixels(tag: String): PixelMap = ui.onNodeWithTag(tag).captureToImage().toPixelMap()
+    private fun pixels(tag: String): PixelMap = ui.onNodeWithTag(tag, useUnmergedTree = true).captureToImage().toPixelMap()
 
     private fun face(x: Float): Color {
         val pixels = pixels("switch")
