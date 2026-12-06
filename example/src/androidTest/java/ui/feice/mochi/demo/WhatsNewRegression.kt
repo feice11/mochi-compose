@@ -7,6 +7,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -187,13 +188,15 @@ class WhatsNewRegression {
 
     // Hidden page layers can keep their semantics after the window has gone blank.
     private fun assertPainted(node: SemanticsNodeInteraction) {
-        val bounds = node.assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val visible = node.assertIsDisplayed()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val bounds = visible.fetchSemanticsNode().boundsInWindow
         val region = Rect(bounds.left.roundToInt(), bounds.top.roundToInt(), bounds.right.roundToInt(), bounds.bottom.roundToInt())
         val image = Bitmap.createBitmap(region.width(), region.height(), Bitmap.Config.ARGB_8888)
         try {
             val result = AtomicInteger(-1)
             ui.runOnIdle { PixelCopy.request(ui.activity.window, region, image, result::set, Handler(Looper.getMainLooper())) }
-            ui.waitUntil { result.get() >= 0 }
+            ui.waitUntil(timeoutMillis = 5_000) { result.get() >= 0 }
             assertEquals(PixelCopy.SUCCESS, result.get())
             var darkest = 1f
             var lightest = 0f

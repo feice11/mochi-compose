@@ -71,7 +71,12 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
             val pinPreview = maxHeight >= 420.dp
             val preview: @Composable () -> Unit = {
                 GroupPreview(
-                    pills, { pills = it }, settings, labels, selector, tabs,
+                    pills,
+                    { pills = it },
+                    settings,
+                    labels,
+                    selector,
+                    tabs,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
                     hint = tr(
                         "按住一个按钮即可查看连接效果。",
@@ -155,9 +160,11 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                         updateSettings(settings.copy(width = it))
                     }
                 }
-                GroupCodeButton(remember(pills, settings, labels, selector, tabs) {
-                    { buttonGroupCode(pills, settings, labels, selector, tabs) }
-                })
+                GroupCodeButton(
+                    remember(pills, settings, labels, selector, tabs) {
+                        { buttonGroupCode(pills, settings, labels, selector, tabs) }
+                    },
+                )
             }
         }
     }
@@ -190,9 +197,11 @@ internal fun ButtonGroupExample(onAction: () -> Unit) {
             tabs = tabs,
             onAction = onAction,
         )
-        GroupCodeButton(remember(roundLabels, pillLabels, tabs) {
-            { buttonGroupExampleCode(roundLabels, pillLabels, tabs) }
-        })
+        GroupCodeButton(
+            remember(roundLabels, pillLabels, tabs) {
+                { buttonGroupExampleCode(roundLabels, pillLabels, tabs) }
+            },
+        )
     }
 }
 
