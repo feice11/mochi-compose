@@ -64,9 +64,9 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlShadowAlpha
 import ui.feice.mochi.basic.parts.ThumbLensOverlay
+import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.basic.parts.recordThumbSource
 import ui.feice.mochi.basic.parts.usesLiquidThumb
-import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
@@ -200,7 +200,7 @@ private fun SegmentedControl(
     colors: MochiSegmentedColors,
     behavior: MochiSegmentedBehavior,
     refraction: Dp?,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val n = items.size
     if (n == 0) return
@@ -350,7 +350,10 @@ private fun SegmentedControl(
                             state.drag = Offset.Zero
                             state.held = true
                             scope.launch {
-                                thumbGlow?.press(down.position, MochiGlowDefaults.radius(Size(dims.seg, currentHPx), this@mochiPointerInput))
+                                thumbGlow?.press(
+                                    down.position,
+                                    MochiGlowDefaults.radius(Size(dims.seg, currentHPx), this@mochiPointerInput),
+                                )
                             }
                             scope.launch { lift.animateTo(currentPressScale, MochiMotionTokens.PressDown) }
                         } else {
@@ -463,7 +466,10 @@ private fun SegmentedControl(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 softWrap = false,
-                                modifier = Modifier.clearAndSetSemantics {}.graphicsLayer { this.alpha = 1f - (1f - abs(state.pos - i)).coerceIn(0f, 1f) },
+                                modifier = Modifier.clearAndSetSemantics {}.graphicsLayer {
+                                    this.alpha =
+                                        1f - (1f - abs(state.pos - i)).coerceIn(0f, 1f)
+                                },
                             )
                             Text(
                                 label,
@@ -512,24 +518,32 @@ private fun SegmentedSurface(
     press: () -> Float,
     bounds: Density.(Size) -> Rect,
     lensScale: () -> ScaleFactor,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
-    if (refraction == null) {
-        content(modifier)
-        return
+    val source = if (refraction != null) {
+        val currentPress by rememberUpdatedState(press)
+        val showLens by remember { derivedStateOf { currentPress() > 0.001f } }
+        if (showLens) rememberLayerBackdrop() else null
+    } else {
+        null
     }
-    val currentPress by rememberUpdatedState(press)
-    val showLens by remember { derivedStateOf { currentPress() > 0.001f } }
-    val source = if (showLens) rememberLayerBackdrop() else null
     Box(modifier, propagateMinConstraints = true) {
         content(if (source == null) Modifier else Modifier.recordThumbSource(source, bounds, lensScale))
-        if (source != null) {
+        if (source != null && refraction != null) {
             // LayerBackdrop compensates for its host's scale. Magnify the captured glyphs about the lens center.
             val sampledTabs = rememberBackdrop(source) { drawTabs ->
                 scale(lensScale().scaleX) { drawTabs() }
             }
-            ThumbLensOverlay(sampledTabs, press, bounds, lensScale, refractionHeight = 10.dp, refractionAmount = refraction, restBlur = 0.dp)
+            ThumbLensOverlay(
+                sampledTabs,
+                press,
+                bounds,
+                lensScale,
+                refractionHeight = 10.dp,
+                refractionAmount = refraction,
+                restBlur = 0.dp,
+            )
         }
     }
 }
