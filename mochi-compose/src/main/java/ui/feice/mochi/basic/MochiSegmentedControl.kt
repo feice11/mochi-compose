@@ -15,6 +15,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -299,6 +301,14 @@ private fun SegmentedControl(
         press = { glassPress?.value?.coerceIn(0f, 1f) ?: 0f },
         bounds = { thumbBounds() },
         lensScale = ::thumbScale,
+        magnifyLabels = { drawLabels ->
+            // Zoom about the label when seated. Between tabs, keep glyphs aligned across the lens edge.
+            val between = smoothstep(0f, 0.5f, abs(state.pos - state.pos.roundToInt()))
+            val zoom = lerp(lift.value, 1f, between)
+            val labelX = slot(state.pos, rtl).center.x + state.offset.x
+            val localX = center.x + (labelX - thumbBounds().center.x) / lift.value
+            scale(zoom, Offset(localX, center.y)) { drawLabels() }
+        },
     ) { source ->
         Layout(
             modifier = source
@@ -518,6 +528,7 @@ private fun SegmentedSurface(
     press: () -> Float,
     bounds: Density.(Size) -> Rect,
     lensScale: () -> ScaleFactor,
+    magnifyLabels: DrawScope.(DrawScope.() -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
@@ -531,19 +542,19 @@ private fun SegmentedSurface(
     Box(modifier, propagateMinConstraints = true) {
         content(if (source == null) Modifier else Modifier.recordThumbSource(source, bounds, lensScale))
         if (source != null && refraction != null) {
-            // LayerBackdrop compensates for its host's scale. Magnify the captured glyphs about the lens center.
-            val sampledTabs = rememberBackdrop(source) { drawTabs ->
-                scale(lensScale().scaleX) { drawTabs() }
+            val sampledTabs = rememberBackdrop(source, magnifyLabels)
+            // Switching from the plain layer to its first RenderEffect needs a fresh lens render node.
+            key(refraction > 0.dp) {
+                ThumbLensOverlay(
+                    sampledTabs,
+                    press,
+                    bounds,
+                    lensScale,
+                    refractionHeight = 10.dp,
+                    refractionAmount = refraction,
+                    restBlur = 0.dp,
+                )
             }
-            ThumbLensOverlay(
-                sampledTabs,
-                press,
-                bounds,
-                lensScale,
-                refractionHeight = 10.dp,
-                refractionAmount = refraction,
-                restBlur = 0.dp,
-            )
         }
     }
 }
