@@ -46,6 +46,7 @@ internal const val WhatsNewSearchId = "whats-new"
 private class UpdateExample(val title: String, val detail: String, val route: String)
 
 private val Examples = listOf(
+    UpdateExample("按钮组调节", "打开按钮组实验区，调节按钮的间距、圆角和连接处的粗细，然后复制 Kotlin 代码。", "button"),
     UpdateExample("浏览与搜索", "轻点搜索旁的视图按钮，选择列表或网格。试着搜索 Siri。", CatalogSearchRoute),
     UpdateExample("可选主题", "试试 Studio 的金色，或选择 Mochi、Nothing 和 iOS。", "theme/Appearance"),
     UpdateExample("三种界面语言", "在英语、西班牙语和简体中文之间切换。", "theme/Language"),
@@ -83,7 +84,7 @@ internal fun WhatsNewSheet(state: MochiSheetState, onClose: () -> Unit = {}, onO
                     verticalArrangement = Arrangement.spacedBy(spacing),
                 ) {
                     mochiListSection("examples", header = tr("试一试")) {
-                        rows(Examples, key = { it.route }) { example ->
+                        rows(Examples, key = { it.title }) { example ->
                             MochiListRow(
                                 tr(example.title),
                                 subtitle = tr(example.detail),

@@ -75,6 +75,9 @@ internal val demoStringsAdditions = mapOf(
     "Vibrant" to "Vibrant",
     "Neutral" to "Neutral",
     "更新内容" to "What’s New",
+    "按钮组调节" to "Button group playground",
+    "打开按钮组实验区，调节按钮的间距、圆角和连接处的粗细，然后复制 Kotlin 代码。" to
+        "Open the playground under Button Group. Adjust spacing, corners and neck thickness, then copy the Kotlin code.",
     "浏览与搜索" to "Browse and search",
     "轻点搜索旁的视图按钮，选择列表或网格。试着搜索 Siri。" to
         "Tap the view button beside Search to choose List or Grid. Try searching for Siri.",

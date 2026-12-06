@@ -357,7 +357,7 @@ internal fun CatalogSearchPage(onWhatsNew: () -> Unit, onCatalogView: (Boolean) 
 }
 
 private val sectionKeys = mapOf(
-    "button" to listOf("样式", "按钮组", "玻璃填充", "玻璃", "描边", "粗体", "斜体", "下划线", "新建备忘录", "按住关闭"),
+    "button" to listOf("样式", "按钮组", "按钮组调节", "玻璃填充", "玻璃", "描边", "粗体", "斜体", "下划线", "新建备忘录", "按住关闭"),
     "chip" to listOf("单选", "多选", "可移除", "有附件", "恢复全部条件"),
     "segmented" to listOf("跟着文字宽", "列表", "网格", "画廊"),
     "switch" to listOf("开关"),
@@ -435,7 +435,8 @@ private val sectionKeys = mapOf(
 )
 
 private val synonyms = mapOf(
-    "button" to "pill capsule filled tint tinted prominent glass vidrio tintado botón 胶囊 按钮 玻璃 染色",
+    "button" to "pill capsule filled tint tinted prominent glass vidrio tintado botón 胶囊 按钮 玻璃 染色 " +
+        "playground neck thickness spacing roundness length fusion distancia grosor unión redondez longitud 间距 粗细 圆角",
     "chip" to "chips tags filter etiqueta filtros selección 筛选 标签",
     "segmented" to "segments tabs selector rango control segmentos 时间范围 分段",
     "switch" to "toggle on off interruptor activar desactivar 开启 关闭",

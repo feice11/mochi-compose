@@ -183,7 +183,7 @@ Spacer(
 | `blend` | `Float` | `1f` | Color transition factor: `0f` uses `a`'s color everywhere, `1f` blends toward `b` by proximity |
 | `merge` | `Float` | `0f` | `0f..1f`, transitions `a` entirely into `b`'s color (used for overlapping cover-style expansion) |
 
-- **Proximity factor**: `proximityFuse(a, b, restGap)` returns `0f` at distances `>= restGap` and `1f` upon contact; multiply by the maximum fuse radius to compute `fuse`.
+- **Proximity factor.** With a positive `restGap`, `proximityFuse(a, b, restGap)` returns `1f` on contact and fades to `0f` at the specified gap. A zero or negative `restGap` always returns `0f`. Multiply the factor by the maximum fuse radius to compute `fuse`.
 - **Shadow resolution**: Prefer `MochiTheme.shadows.<level>.resolve(density, dark, visibility)` inside themed components (see [Shadow levels](theme.md#shadow-levels-mochishadows)); use `MochiMetaballShadow.elevated(density, elevation, dark, visibility)` for continuous elevation progress or `MochiMetaballShadow.None` for no shadow.
 - **Opaque and translucent fills**: For opaque colors, `b`'s interior safe rect runs an SDF-free fill shader while the full SDF shader runs only along the perimeter band and shadow ring. Translucent fills (such as iOS translucent semantic fills) combine exact G2 contours inside an isolated layer and composite onto the page once, preserving uniform alpha across overlaps and keeping the shadow outside the surface; callers do not need to paint the bodies separately underneath. G2 paths are cached by size.
 

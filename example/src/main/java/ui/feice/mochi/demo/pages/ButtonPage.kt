@@ -30,7 +30,10 @@ import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.mochiSheetBackdrop
+import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
@@ -50,7 +53,8 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val behavior = MochiButtonDefaults.behavior()
     val tap: () -> Unit = { taps++ }
 
-    DemoPage(entry, modifier) {
+    val playground = rememberMochiSheetState(listOf(MochiSheetDetent.Large))
+    DemoPage(entry, modifier.mochiSheetBackdrop(playground)) {
         demoItem {
             val footer = if (taps == 0) tr("按住按钮拖动。") else pluralStringResource(R.plurals.demo_taps, taps, taps)
             DemoSection(tr("样式"), footer = footer) {
@@ -102,9 +106,13 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                MochiButton({ playground.show() }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
+                    Text(buttonGroupPlaygroundTitle())
+                }
             }
         }
     }
+    ButtonGroupPlayground(playground)
 }
 
 @Composable
