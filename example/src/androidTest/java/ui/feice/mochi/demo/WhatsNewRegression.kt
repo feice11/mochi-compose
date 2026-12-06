@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
@@ -61,6 +62,27 @@ class WhatsNewRegression {
         ui.onNodeWithText("Glass handles").assertDoesNotExist()
         back()
         ui.onNode(hasText(title) and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
+    fun fullUpdateSheetScalesTheAboutPageThenRestoresIt() {
+        ui.onNodeWithContentDescription("About").performClick()
+        settle()
+        val title = ui.runOnIdle { tr("更新内容") }
+        val trigger = hasText(title) and hasClickAction()
+        scrollToSheetItem(trigger)
+        val row = ui.onNode(trigger)
+        val before = row.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        row.performClick()
+        settle()
+        ui.onNode(hasText(title) and !hasClickAction()).assertIsDisplayed()
+        val expanded = row.fetchSemanticsNode().boundsInRoot
+        assertEquals(before.width * 0.93f, expanded.width, 2f)
+        assertEquals(before.center.x, expanded.center.x, 2f)
+        back()
+        val restored = row.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(before.width, restored.width, 2f)
+        assertEquals(before.top, restored.top, 2f)
     }
 
     @Test

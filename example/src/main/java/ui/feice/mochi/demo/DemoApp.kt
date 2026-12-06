@@ -17,6 +17,7 @@ import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
+import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.demo.about.AboutPage
 import ui.feice.mochi.demo.about.GUIDE_ROUTE
@@ -71,7 +72,11 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupR
         }
     }
     ProvideMochiOverscroll {
-        MochiNavHost(nav, modifier, predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true) { route ->
+        MochiNavHost(
+            nav,
+            modifier.mochiSheetBackdrop(updates),
+            predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true,
+        ) { route ->
             when {
                 route == "home" -> HomeScreen(controller, homeTabs, listMode, changeView)
 
