@@ -21,7 +21,7 @@ android {
         applicationId = "ui.feice.mochi.demo"
         minSdk = 23
         targetSdk = 35
-        versionCode = (System.getenv("GOO_VERSION_CODE") ?: property("EXAMPLE_VERSION_CODE").toString()).toInt()
+        versionCode = property("EXAMPLE_VERSION_CODE").toString().toInt()
         versionName = "0.1.$versionCode"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testProguardFiles("proguard-test-rules.pro")
