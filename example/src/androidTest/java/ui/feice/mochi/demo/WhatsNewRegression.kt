@@ -10,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -86,7 +88,7 @@ class WhatsNewRegression {
         val expanded = row.fetchSemanticsNode().boundsInRoot
         assertEquals(before.width * 0.93f, expanded.width, 2f)
         assertEquals(before.center.x, expanded.center.x, 2f)
-        ui.onNode(hasText("Done") and hasClickAction()).performClick()
+        ui.onNodeWithText("Done", useUnmergedTree = true).performTouchInput { click() }
         settle()
         assertPainted(row)
         val restored = row.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -108,7 +110,7 @@ class WhatsNewRegression {
         ui.mainClock.advanceTimeBy(96)
         row.performSemanticsAction(SemanticsActions.OnClick)
         settle()
-        ui.onNode(hasText("Done") and hasClickAction()).performClick()
+        ui.onNodeWithText("Done", useUnmergedTree = true).performTouchInput { click() }
         settle()
         ui.onNodeWithText("New Note").assertDoesNotExist()
         assertPainted(row)

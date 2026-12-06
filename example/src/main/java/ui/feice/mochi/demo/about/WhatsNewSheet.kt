@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -63,11 +64,12 @@ internal val whatsNewSearchSections = Examples.map { it.title } + listOf("开发
 
 @Composable
 internal fun WhatsNewSheet(state: MochiSheetState, onClose: () -> Unit = {}, onOpenDestination: (String) -> Unit) {
+    val currentOpenDestination by rememberUpdatedState(onOpenDestination)
     var openAfterDismiss by remember(state) { mutableStateOf<String?>(null) }
     LaunchedEffect(openAfterDismiss) {
         val route = openAfterDismiss ?: return@LaunchedEffect
         openAfterDismiss = null
-        if (!state.isVisible) onOpenDestination(route)
+        if (!state.isVisible) currentOpenDestination(route)
     }
     MochiSheet(state, onDismiss = onClose) {
         var destination by remember { mutableStateOf<String?>(null) }

@@ -712,12 +712,14 @@ HSPLui/feice/mochi/basic/MochiSheetKt$MochiSheet$6$sheetScroll$1$1$onPreFling$2;
 Lui/feice/mochi/basic/MochiSheetKt$MochiSheet$6$sheetScroll$1$1$onPreFling$2;
 HSPLui/feice/mochi/basic/MochiSheetKt$MochiSheet$6$sheetScroll$1$1$onPreFling$2$settled$1;->**(**)**
 Lui/feice/mochi/basic/MochiSheetKt$MochiSheet$6$sheetScroll$1$1$onPreFling$2$settled$1;
+HSPLui/feice/mochi/basic/MochiSheetKt$MochiSheet$6$sheetSources$1$1;->**(**)**
+Lui/feice/mochi/basic/MochiSheetKt$MochiSheet$6$sheetSources$1$1;
 HSPLui/feice/mochi/basic/MochiSheetKt$MochiSheetHeader$1$1;->**(**)**
 Lui/feice/mochi/basic/MochiSheetKt$MochiSheetHeader$1$1;
 HSPLui/feice/mochi/basic/MochiSheetKt$MochiSheet_8r3B23s$lambda$4$0$$inlined$onDispose$1;->**(**)**
 Lui/feice/mochi/basic/MochiSheetKt$MochiSheet_8r3B23s$lambda$4$0$$inlined$onDispose$1;
-HSPLui/feice/mochi/basic/MochiSheetKt$MochiSheet_8r3B23s$lambda$6$25$0$$inlined$onDispose$1;->**(**)**
-Lui/feice/mochi/basic/MochiSheetKt$MochiSheet_8r3B23s$lambda$6$25$0$$inlined$onDispose$1;
+HSPLui/feice/mochi/basic/MochiSheetKt$MochiSheet_8r3B23s$lambda$6$26$0$$inlined$onDispose$1;->**(**)**
+Lui/feice/mochi/basic/MochiSheetKt$MochiSheet_8r3B23s$lambda$6$26$0$$inlined$onDispose$1;
 HSPLui/feice/mochi/basic/MochiSheetState;->**(**)**
 Lui/feice/mochi/basic/MochiSheetState;
 HSPLui/feice/mochi/basic/MochiSheetStateKt;->**(**)**
@@ -738,6 +740,8 @@ HSPLui/feice/mochi/basic/MochiSliderKt$MochiSlider$2$2$1$1$1;->**(**)**
 Lui/feice/mochi/basic/MochiSliderKt$MochiSlider$2$2$1$1$1;
 HSPLui/feice/mochi/basic/MochiSliderKt$MochiSlider$2$2$1$1$3;->**(**)**
 Lui/feice/mochi/basic/MochiSliderKt$MochiSlider$2$2$1$1$3;
+HSPLui/feice/mochi/basic/MochiSliderKt$awaitLiquidSliderDrag$1;->**(**)**
+Lui/feice/mochi/basic/MochiSliderKt$awaitLiquidSliderDrag$1;
 HSPLui/feice/mochi/basic/MochiStepSliderColors;->**(**)**
 Lui/feice/mochi/basic/MochiStepSliderColors;
 HSPLui/feice/mochi/basic/MochiStepSliderDefaults;->**(**)**

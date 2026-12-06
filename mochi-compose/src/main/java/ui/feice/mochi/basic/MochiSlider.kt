@@ -407,10 +407,7 @@ public fun MochiSlider(
 
 // Follow small horizontal moves immediately. Only claim the gesture and publish values once
 // horizontal motion passes touch slop, so a vertical drag can still scroll the parent.
-private suspend fun AwaitPointerEventScope.awaitLiquidSliderDrag(
-    down: PointerInputChange,
-    preview: (Float) -> Unit,
-): PointerInputChange? {
+private suspend fun AwaitPointerEventScope.awaitLiquidSliderDrag(down: PointerInputChange, preview: (Float) -> Unit): PointerInputChange? {
     var pointer = down.id
     var offset = Offset.Zero
     var sinceSlop = Offset.Zero

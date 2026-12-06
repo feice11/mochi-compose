@@ -124,16 +124,8 @@ class SliderThumbRenderingTest {
         return bitmap
     }
 
-    private var frameIndex = 0
-
     private fun thumbSpan(): IntRange {
         val bitmap = pixels(slider)
-        System.getenv("SLIDER_FRAME_DIR")?.let { dir ->
-            val output = java.io.File(dir).apply { mkdirs() }
-            java.io.File(output, "thumb-${value.intValue}-${frameIndex++}.png").outputStream().use {
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-        }
         val skipRail = with(ui.density) { 5.dp.roundToPx() }
         val background = bitmap.getPixel(bitmap.width / 2, 0)
         var left = bitmap.width
