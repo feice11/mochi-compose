@@ -5,7 +5,9 @@ package ui.feice.mochi.demo
 
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +17,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -60,11 +63,13 @@ class SliderPressedThumbRegression {
             activity.setContent {
                 key(scenario) {
                     val rtl = scenario % 2 == 1
-                    var intensity by remember { mutableFloatStateOf(0.5f) }
+                    var intensity by remember { mutableFloatStateOf(1f) }
                     MochiIosTheme(isDark = scenario >= 2, glass = true) {
                         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                            MochiListSection(Modifier.width(304.dp)) {
-                                MochiListSliderRow(intensity, { intensity = it }, Modifier.testTag("hdr"), title = "Intensity")
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                MochiListSection(Modifier.width(304.dp)) {
+                                    MochiListSliderRow(intensity, { intensity = it }, Modifier.testTag("hdr"), title = "Intensity")
+                                }
                             }
                         }
                     }
@@ -75,26 +80,35 @@ class SliderPressedThumbRegression {
         for (example in 0..3) {
             ui.runOnIdle { scenario = example }
             ui.mainClock.advanceTimeBy(1000)
+            ui.waitForIdle()
             val node = progressNode("hdr")
+            assertEquals(
+                "Maximum initial intensity in scenario $example",
+                1f,
+                node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current,
+                0f,
+            )
             val rtl = example % 2 == 1
-            var current = 0.5f
+            var current = 1f
             for (end in listOf(0f, 1f)) {
-                val direction = (if (end > current) 1 else -1) * (if (rtl) -1 else 1)
-                node.performTouchInput {
-                    val edge = 10.dp.toPx()
-                    val position = (width * (if (rtl) 1f - current else current)).coerceIn(edge, width - edge)
-                    down(Offset(position, centerY))
-                    moveTo(Offset(position + direction * width * 0.4f, centerY))
-                    moveTo(Offset(position + direction * width * 1.1f, centerY))
-                    up()
+                val width = node.fetchSemanticsNode().boundsInWindow.width
+                val edgeInset = with(ui.density) { 10.dp.toPx() }
+                val thumbX = (width * (if (rtl) 1f - current else current)).coerceIn(edgeInset, width - edgeInset)
+                node.performTouchInput { down(Offset(thumbX, centerY)) }
+                ui.mainClock.advanceTimeBy(80)
+                val destination = if ((end == 0f) != rtl) 0f else width - 1f
+                val travel = destination - thumbX
+                for (step in 1..5) {
+                    node.performTouchInput { moveTo(Offset(thumbX + travel * step / 5f, centerY), delayMillis = 16) }
+                    ui.mainClock.advanceTimeBy(16)
                 }
+                ui.waitForIdle()
+                val heldValue = node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+                assertEquals("Scenario $example drag from $current to $end while held", end, heldValue, 0.001f)
+                node.performTouchInput { up() }
                 ui.mainClock.advanceTimeBy(900)
-                assertEquals(
-                    "Intensity at the end of the drag",
-                    end,
-                    node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current,
-                    0f,
-                )
+                val releasedValue = node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+                assertEquals("Scenario $example retained the endpoint on release", end, releasedValue, 0.001f)
                 node.performTouchInput {
                     val edge = 10.dp.toPx()
                     val x = if ((end == 0f) != rtl) edge else width - edge

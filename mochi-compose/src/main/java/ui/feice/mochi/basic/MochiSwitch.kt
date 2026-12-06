@@ -442,7 +442,7 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
             spring.dampingRatio = if (liquidMotionEnabled || (held && drag != null)) 1f else 0.68f
             pos = spring.step(Offset(t, 0f), dt).x
             vel = spring.velocity.x
-            press = motion?.step(held, t - pos, vel, dt)
+            press = motion?.step(held, t - pos, pos, dt)
                 ?: pressSpring.step(Offset(if (held) 1f else 0f, 0f), dt).x.coerceAtLeast(0f)
             val now = pos > 0.5f
             if (held && drag != null && now != side) haptics.tick()

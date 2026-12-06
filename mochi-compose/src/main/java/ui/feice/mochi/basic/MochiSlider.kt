@@ -223,8 +223,13 @@ public fun MochiSlider(
                             }
                             if (drag != null) {
                                 state.dragging = true
-                                fun apply(newRaw: Float) {
-                                    val c = newRaw.coerceIn(0f, 1f)
+                                fun apply(newRaw: Float, pointerX: Float) {
+                                    // The optical center stops 10dp inside each end, but dragging to the rail's last pixel must reach the limit.
+                                    val c = when {
+                                        fullWidthLens && pointerX < 1f -> if (rtl) 1f else 0f
+                                        fullWidthLens && pointerX >= size.width - 1f -> if (rtl) 0f else 1f
+                                        else -> newRaw.coerceIn(0f, 1f)
+                                    }
                                     raw = if (fullWidthLens) c else newRaw
                                     state.over =
                                         if (fullWidthLens) {
@@ -250,11 +255,11 @@ public fun MochiSlider(
                                         currentOnChange(range.start + f * (range.endInclusive - range.start))
                                     }
                                 }
-                                apply(raw)
+                                apply(raw, drag.position.x)
                                 glow.moveTo(drag.position)
                                 // 接手后只看横向位移，手指上下漂移不影响
                                 completedDrag = drag(drag.id) { c ->
-                                    apply(raw + (c.position.x - c.previousPosition.x) * dirSign / travel)
+                                    apply(raw + (c.position.x - c.previousPosition.x) * dirSign / travel, c.position.x)
                                     glow.moveTo(c.position)
                                     c.consume()
                                 }
@@ -480,7 +485,7 @@ private class SliderState(initial: Float) {
             spring.dampingRatio = if (liquidMotionEnabled) 1f else 0.82f
             pos = spring.step(Offset(t, 0f), dt).x
             vel = spring.velocity.x
-            press = motion?.step(held, t - pos, vel, dt)
+            press = motion?.step(held, t - pos, pos, dt)
                 ?: pressSpring.step(Offset(if (held) 1f else 0f, 0f), dt).x.coerceAtLeast(0f)
             stretch = stretchSpring.step(Offset(if (dragging) over else 0f, 0f), dt).x
         }
