@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.filters.SdkSuppress
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -69,11 +70,7 @@ class SliderPressedThumbRegression {
         show(glass = false, rtl = true)
         for (tag in listOf("continuous", "discrete", "intensity")) {
             val node = ui.onNodeWithTag(tag)
-            val progress = ui.onNode(
-                (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag))) and
-                    SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
-                useUnmergedTree = true,
-            )
+            val progress = progressNode(tag)
             val before = progress.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
             node.performTouchInput { down(center) }
             ui.mainClock.advanceTimeBy(800)
@@ -88,6 +85,29 @@ class SliderPressedThumbRegression {
             assertTrue("$tag RTL drag from $before to $after", after < before)
         }
     }
+
+    @Test
+    fun firstThumbDragUsesTheWholeHorizontalDistance() {
+        show(glass = true)
+        val control = ui.onNodeWithTag("continuous")
+        val width = control.fetchSemanticsNode().boundsInRoot.width
+        val travel = width - with(ui.density) { MochiSliderDefaults.ThumbWidth.toPx() }
+        val distance = width * 0.12f
+        control.performTouchInput {
+            down(center)
+            moveTo(center + Offset(distance, 0f))
+            up()
+        }
+        ui.mainClock.advanceTimeBy(500)
+        val value = progressNode("continuous").fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+        assertEquals(0.5f + distance / travel, value, 0.01f)
+    }
+
+    private fun progressNode(tag: String) = ui.onNode(
+        (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag))) and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        useUnmergedTree = true,
+    )
 
     private fun show(glass: Boolean, rtl: Boolean = false) {
         ui.activityRule.scenario.onActivity { activity ->

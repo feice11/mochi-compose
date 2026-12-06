@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -50,6 +49,7 @@ import ui.feice.mochi.basic.parts.MochiThumbLayers
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.drawPillThumb
 import ui.feice.mochi.basic.parts.mochiPointerInput
+import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
@@ -119,6 +119,7 @@ public fun MochiSwitch(
     val restShadow = remember(shadows.contact, density) { shadows.contact.resolve(density, false) }
     val staticGeom = remember(density) { SwitchStaticGeometry.obtain(density) }
     val interactive = enabled && onCheckedChange != null
+    val liquidPress = interactive && !reduce && usesLiquidThumb()
 
     SideEffect {
         state.checked = checked
@@ -181,7 +182,7 @@ public fun MochiSwitch(
                         Modifier.mochiPointerInput(rtl) {
                             val dirSign = if (rtl) -1f else 1f
                             awaitEachGesture {
-                                val down = awaitFirstDown()
+                                val down = awaitFirstDown(requireUnconsumed = false)
                                 down.consume()
                                 state.held = true
                                 state.dragStart = state.pos
@@ -201,7 +202,10 @@ public fun MochiSwitch(
                                     while (true) {
                                         val e = awaitPointerEvent()
                                         val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                                        dx += c.positionChange().x * dirSign
+                                        if (c.isConsumed) break
+                                        dx = (c.position.x - down.position.x) * dirSign
+                                        val dy = c.position.y - down.position.y
+                                        if (!dragged && abs(dy) > viewConfiguration.touchSlop && abs(dy) > abs(dx)) break
                                         glow.moveTo(c.position)
                                         if (state.drag == null && abs(dx) > viewConfiguration.touchSlop) {
                                             state.drag = 0f
@@ -223,7 +227,7 @@ public fun MochiSwitch(
                                     scope.launch { glow.release() }
                                 }
                                 if (released) {
-                                    val target = if (dragged) state.pos > 0.5f else !currentChecked
+                                    val target = if (dragged) state.dragStart + dx / travel >= 0.5f else !currentChecked
                                     state.settle(target)
                                     state.ensureRunning(scope)
                                     if (target != currentChecked) {
@@ -250,8 +254,8 @@ public fun MochiSwitch(
                     ) {
                         if ((p == 0f) != rtl) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
                     } else {
-                        val w = thumbW * lerp(1f, 1.22f, k) * (1f + stretch)
-                        val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(stretch)
+                        val w = thumbW * lerp(1f, if (liquidPress) 1.5f else 1.22f, k) * (1f + stretch)
+                        val h = thumbH * lerp(1f, if (liquidPress) 1.5f else 1.34f, k) * jellyCrossScale(stretch)
                         val fromStart = inset + thumbW / 2f + p * travel
                         val cx = if (rtl) size.width - fromStart else fromStart
                         val cy = size.height / 2f

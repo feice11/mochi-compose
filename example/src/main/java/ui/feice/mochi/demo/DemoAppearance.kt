@@ -91,7 +91,6 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
 
     private val migrateNothingPalette = savedStyle == DemoStyle.Mochi.name && prefs.getBoolean("nothingPalette", false)
     var style by mutableStateOf(if (migrateNothingPalette) DemoStyle.Nothing else enumValue(savedStyle, DemoStyle.Nothing))
-    var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
     var nothingMode by mutableStateOf(
         if (migrateNothingPalette) {
             when (savedMochiMode) {
@@ -106,7 +105,24 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
 
     // 旧版本其他键里的玻璃开关（或用的是 iOS 外观）沿用为打开
     private val wasIos = savedStyle == DemoStyle.Ios.name
-    var glass by mutableStateOf(prefs.getBoolean("glass", prefs.getBoolean("mochiGlass", prefs.getBoolean("liquidGlass", wasIos))))
+    private var standardGlass by mutableStateOf(
+        prefs.getBoolean("glass", prefs.getBoolean("mochiGlass", prefs.getBoolean("liquidGlass", wasIos))),
+    )
+    private var standardFrosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
+    private var iosGlass by mutableStateOf(prefs.getBoolean("iosGlass", if (wasIos) standardGlass else true))
+    private var iosFrosted by mutableStateOf(prefs.getBoolean("iosFrostedGlass", wasIos && standardFrosted))
+
+    var glass: Boolean
+        get() = if (style == DemoStyle.Ios) iosGlass else standardGlass
+        set(value) {
+            if (style == DemoStyle.Ios) iosGlass = value else standardGlass = value
+        }
+
+    var frosted: Boolean
+        get() = if (style == DemoStyle.Ios) iosFrosted else standardFrosted
+        set(value) {
+            if (style == DemoStyle.Ios) iosFrosted = value else standardFrosted = value
+        }
 
     /** 栏和控件的玻璃；选择列表、警告框用库默认的厚实玻璃（见 mochiGlassMaterials） */
     val glassMaterial: MochiGlass get() = if (frosted) FrostedBarGlass else MochiGlassDefaults.Regular
@@ -161,8 +177,10 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
     fun snapshot(): List<Any> = listOf(
         style,
         nothingMode,
-        frosted,
-        glass,
+        standardGlass,
+        standardFrosted,
+        iosGlass,
+        iosFrosted,
         predictiveBack,
         floatingControlsOnly,
         blurEffects,
@@ -195,8 +213,9 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
         dirty = false
         prefs.edit().putString("style", style.name).putString("nothingMode", nothingMode.name)
             .putBoolean("predictiveBack", predictiveBack).putBoolean("floatingControlsOnly", floatingControlsOnly)
-            .putBoolean("glass", glass).putBoolean("scrollEdgeEnabled", blurEffects)
-            .remove("nothingPalette").putBoolean("frostedGlass", frosted)
+            .putBoolean("glass", standardGlass).putBoolean("frostedGlass", standardFrosted)
+            .putBoolean("iosGlass", iosGlass).putBoolean("iosFrostedGlass", iosFrosted)
+            .remove("nothingPalette").putBoolean("scrollEdgeEnabled", blurEffects)
             .putString("topBarStyle", topBarStyle.name).putBoolean("onboarded", onboarded).putBoolean("hideNotice", hideNotice)
             .putBoolean("mochiSerif", serif)
             .putString("mochiMode", controller.colorSchemeMode.name).putInt("mochiSeed", controller.keyColor.toArgb())

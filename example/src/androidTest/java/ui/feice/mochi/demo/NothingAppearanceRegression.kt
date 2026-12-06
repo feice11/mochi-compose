@@ -55,6 +55,7 @@ import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.rememberMochiNavigator
 import ui.feice.mochi.nothing.MochiNothingTheme
 import ui.feice.mochi.nothing.nothingDotTextStyle
+import ui.feice.mochi.theme.MochiGlassDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /** Emulator-only: real demo pages, glyph loading, mixed-script layouts and representative interaction. */
@@ -229,6 +230,40 @@ class NothingAppearanceRegression {
             assertEquals(null, demoMaterials(restored).scrollEdge)
             restored.blurEffects = true
             assertEquals(ui.feice.mochi.theme.MochiTopBarStyle.GradientBlur, demoMaterials(restored).scrollEdge?.style)
+        } finally {
+            prefs.edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun iosStartsWithRefractionAndKeepsItsOwnMaterialSettings() {
+        val prefs = inst.targetContext.getSharedPreferences("ios-control-glass-regression", 0)
+        prefs.edit().clear().putString("style", "Mochi").putBoolean("glass", false).putBoolean("frostedGlass", true).commit()
+        try {
+            val appearance = DemoAppearance(prefs)
+            assertEquals(null, demoMaterials(appearance).control)
+            appearance.style = DemoStyle.Ios
+            assertEquals(MochiGlassDefaults.Regular, demoMaterials(appearance).control)
+            appearance.frosted = true
+            appearance.glass = false
+            appearance.style = DemoStyle.Mochi
+            assertTrue(appearance.frosted)
+            assertFalse(appearance.glass)
+            appearance.glass = true
+            appearance.frosted = false
+            appearance.markDirty()
+            appearance.persist()
+
+            val restored = DemoAppearance(prefs)
+            assertEquals(MochiGlassDefaults.Regular, demoMaterials(restored).control)
+            restored.style = DemoStyle.Ios
+            assertTrue(restored.frosted)
+            assertFalse(restored.glass)
+
+            prefs.edit().clear().putString("style", "Ios").putBoolean("glass", false).putBoolean("frostedGlass", true).commit()
+            val legacy = DemoAppearance(prefs)
+            assertFalse(legacy.glass)
+            assertTrue(legacy.frosted)
         } finally {
             prefs.edit().clear().commit()
         }

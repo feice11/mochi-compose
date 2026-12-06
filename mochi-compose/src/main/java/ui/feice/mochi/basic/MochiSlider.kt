@@ -211,7 +211,7 @@ public fun MochiSlider(
                             val drag = awaitTouchSlopOrCancellation(down.id) { c, over ->
                                 if (abs(over.x) >= abs(over.y)) {
                                     c.consume()
-                                    raw += over.x * dirSign / travel
+                                    raw += (c.position.x - down.position.x) * dirSign / travel
                                 }
                             }
                             if (drag != null) {

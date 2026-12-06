@@ -57,6 +57,25 @@ class PressedSwitchGlassRegression {
     }
 
     @Test
+    fun fastThumbDragCommitsAtReleaseInBothDirections() {
+        setSwitch(glass = true)
+        val control = ui.onNodeWithTag("switch").assertIsOn()
+        ui.mainClock.autoAdvance = false
+        fun dragThumb(from: Float, to: Float) {
+            control.performTouchInput {
+                down(Offset(width * from, centerY))
+                moveTo(Offset(width * to, centerY), delayMillis = 1L)
+                up()
+            }
+            ui.mainClock.advanceTimeBy(900)
+        }
+        dragThumb(0.68f, 0.32f)
+        control.assertIsOff()
+        dragThumb(0.32f, 0.68f)
+        control.assertIsOn()
+    }
+
+    @Test
     fun disablingGlassKeepsOpaqueThumbWhileHeld() {
         setSwitch(glass = false)
         ui.mainClock.autoAdvance = false
