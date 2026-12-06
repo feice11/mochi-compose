@@ -24,14 +24,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -60,6 +63,7 @@ class SliderThumbRenderingTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
     private val value = mutableIntStateOf(0)
+    private val direction = mutableStateOf(LayoutDirection.Ltr)
     private val slider
         get() = ui.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
 
@@ -73,7 +77,7 @@ class SliderThumbRenderingTest {
         ui.setContent {
             val scheme = if (dark) darkColorScheme() else lightColorScheme()
             MochiTheme(colors = scheme.copy(primary = Color.Blue), materials = mochiGlassMaterials(), systemBarAppearance = false) {
-                CompositionLocalProvider(LocalMochiLiquidThumbs provides true) {
+                CompositionLocalProvider(LocalMochiLiquidThumbs provides true, LocalLayoutDirection provides direction.value) {
                     touchSlop = LocalViewConfiguration.current.touchSlop
                     val area = Modifier.width(304.dp)
                     val container = if (scrollParent) {
@@ -126,12 +130,14 @@ class SliderThumbRenderingTest {
 
     private fun thumbSpan(): IntRange {
         val bitmap = pixels(slider)
-        val skipRail = with(ui.density) { 5.dp.roundToPx() }
+        // The lower card corners enter the horizontal overhang reserved for the glass.
+        // Sample the upper flank of the capsule, inside the card and above the rail.
+        val near = with(ui.density) { 6.dp.roundToPx() }
+        val far = with(ui.density) { 11.dp.roundToPx() }
         val background = bitmap.getPixel(bitmap.width / 2, 0)
         var left = bitmap.width
         var right = -1
-        for (y in 0 until bitmap.height) {
-            if (abs(y - bitmap.height / 2) <= skipRail) continue
+        for (y in bitmap.height / 2 - far..bitmap.height / 2 - near) {
             for (x in 0 until bitmap.width) {
                 val pixel = bitmap.getPixel(x, y)
                 // The leading rim refracts a blue rail. On the opposite side it reflects gray.
@@ -175,6 +181,71 @@ class SliderThumbRenderingTest {
             val (rest, held) = widthsAt(setting)
             assertEquals("Resting cap at $setting/24", restWidth.toDouble(), rest.toDouble(), tolerance.toDouble())
             assertEquals("Pressed cap at $setting/24", heldWidth.toDouble(), held.toDouble(), tolerance.toDouble())
+        }
+    }
+
+    @Test
+    fun blueRailEndsInsideTheHeldLensInBothDirections() {
+        show(100)
+        val density = ui.density.density
+        for (layout in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            ui.runOnIdle { direction.value = layout }
+            for (setting in listOf(0, 50, 92, 100)) {
+                ui.runOnIdle { value.intValue = setting }
+                settle()
+                val rest = thumbSpan()
+                slider.performTouchInput { down(Offset((rest.first + rest.last) / 2f, centerY)) }
+                settle()
+                val lens = thumbSpan()
+                val frame = pixels(slider)
+                val blue = (0 until frame.width).filter { logicalX ->
+                    val x = if (layout == LayoutDirection.Ltr) logicalX else frame.width - 1 - logicalX
+                    val pixel = frame.getPixel(x, frame.height / 2)
+                    Pixel.blue(pixel) - maxOf(Pixel.red(pixel), Pixel.green(pixel)) > 70
+                }
+                if (setting == 0) {
+                    assertTrue("No active rail at the minimum ($layout)", blue.isEmpty())
+                } else {
+                    assertTrue("Active rail missing at $setting% ($layout)", blue.isNotEmpty())
+                    val cap = if (layout == LayoutDirection.Ltr) lens.last else frame.width - 1 - lens.first
+                    val clearGlass = (cap - blue.last()) / density
+                    // In the interior the rail ends at the center of a 60 dp held thumb.
+                    // At 100% the 40 dp base thumb clamps a quarter-width inward from the rail end.
+                    val expected = if (setting == 100) 20f else 30f
+                    assertEquals("Glass beyond the blue rail at $setting% ($layout), dp", expected, clearGlass, 3f)
+                }
+                frame.recycle()
+                slider.performTouchInput { up() }
+                settle()
+            }
+        }
+    }
+
+    @Test
+    fun tappingTheRailUsesItsPaintedWidthAndHoldingTheThumbKeepsItsValue() {
+        show(100)
+        val width = slider.fetchSemanticsNode().boundsInWindow.width
+        val gutter = with(ui.density) { 20.dp.toPx() }
+        for (layout in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            ui.runOnIdle {
+                direction.value = layout
+                value.intValue = 50
+            }
+            settle()
+            fun tap(x: Float) {
+                slider.performTouchInput { click(Offset(if (layout == LayoutDirection.Ltr) x else width - x, centerY)) }
+                settle()
+            }
+            val quarter = gutter + (width - 2 * gutter) * 0.25f
+            tap(quarter)
+            assertEquals(25, value.intValue)
+            val callbacks = changes
+            tap(quarter + with(ui.density) { 8.dp.toPx() })
+            assertEquals("Touching the thumb must preserve the value", callbacks, changes)
+            tap(width - 1f)
+            assertEquals(100, value.intValue)
+            tap(1f)
+            assertEquals(0, value.intValue)
         }
     }
 

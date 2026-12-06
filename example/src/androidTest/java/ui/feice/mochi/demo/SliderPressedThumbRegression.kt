@@ -121,8 +121,20 @@ class SliderPressedThumbRegression {
             if (endpoint == 0f) {
                 assertTrue("A blue stub remained at zero: ${active.size} pixels", active.size <= allowance)
             } else {
-                assertTrue("The full intensity rail must be blue", active.size >= image.width - 2 * allowance)
-                assertTrue("The full rail left an empty end", active.first() < allowance && active.last() >= image.width - allowance)
+                val gutter = with(ui.density) { 20.dp.roundToPx() }
+                assertTrue("The whole track should be blue at 100%", active.size >= image.width - 2 * (gutter + allowance))
+                assertEquals(
+                    "The active rail starts at its own leading cap",
+                    gutter.toDouble(),
+                    active.first().toDouble(),
+                    allowance.toDouble(),
+                )
+                assertEquals(
+                    "The held glass extends beyond the active rail",
+                    (image.width - 1 - gutter).toDouble(),
+                    active.last().toDouble(),
+                    allowance.toDouble(),
+                )
             }
         }
     }
@@ -212,7 +224,8 @@ class SliderPressedThumbRegression {
         }
         ui.mainClock.advanceTimeBy(500)
         val value = progressNode("continuous").fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
-        assertEquals(0.5f + distance / width, value, 0.01f)
+        val railWidth = width - with(ui.density) { 40.dp.toPx() }
+        assertEquals(0.5f + distance / railWidth, value, 0.01f)
     }
 
     private fun progressNode(tag: String) = ui.onNode(
