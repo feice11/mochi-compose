@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.backdrop.backdrops.rememberBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -117,75 +119,92 @@ internal fun BoxScope.MochiThumbLayers(
         Spacer(Modifier.matchParentSize().then(modifier).then(thumb))
     } else {
         val track = rememberLayerBackdrop()
-        val mask = remember { Path() }
-        val matrix = remember { Matrix() }
-        Spacer(
-            Modifier.matchParentSize().drawWithContent {
-                val rect = lensBounds(size)
-                val factor = scaleFactor()
-                val width = rect.width.roundToInt().toFloat()
-                val height = rect.height.roundToInt().toFloat()
-                if (width <= 0f || height <= 0f) {
-                    drawContent()
-                } else {
-                    val topLeft = Offset(
-                        rect.left.roundToInt() + width * (1f - factor.scaleX) / 2f,
-                        rect.top.roundToInt() + height * (1f - factor.scaleY) / 2f,
-                    )
-                    mask.rewind()
-                    mask.addOutline(MochiCapsule.createOutline(Size(width, height), layoutDirection, this))
-                    matrix.reset()
-                    matrix.scale(factor.scaleX, factor.scaleY)
-                    mask.transform(matrix)
-                    mask.translate(topLeft)
-                    clipPath(mask, ClipOp.Difference) { this@drawWithContent.drawContent() }
-                }
-            }.mochiLayerBackdrop(track).then(modifier),
-        )
-        val surface = barGlassSource()?.layer ?: emptyBackdrop()
-        val highlight = if (MochiTheme.colorScheme.isDark) DarkThumbHighlight else LightThumbHighlight
+        Spacer(Modifier.matchParentSize().recordThumbSource(track, lensBounds, ::scaleFactor).then(modifier))
         val sampledTrack = rememberBackdrop(track) { drawTrack ->
             val progress = press().coerceIn(0f, 1f)
             scale(lerp(2f / 3f, optics.trackScale, progress), optics.trackScale * progress) { drawTrack() }
         }
-        Spacer(
-            Modifier.matchParentSize().layout { measurable, constraints ->
-                val width = constraints.maxWidth
-                val height = constraints.maxHeight
-                val rect = lensBounds(Size(width.toFloat(), height.toFloat()))
-                val lensSize = Constraints.fixed(rect.width.roundToInt().coerceAtLeast(0), rect.height.roundToInt().coerceAtLeast(0))
-                val thumbLayer = measurable.measure(lensSize)
-                layout(width, height) { thumbLayer.place(rect.left.roundToInt(), rect.top.roundToInt()) }
-            }
-                .drawBackdrop(
-                    backdrop = rememberMochiCombinedBackdrop(surface, sampledTrack),
-                    shape = { MochiCapsule },
-                    effects = {
-                        val progress = press().coerceIn(0f, 1f)
-                        blur(8.dp.toPx() * (1f - progress))
-                        lens(
-                            optics.refractionHeight.toPx() * progress,
-                            optics.refractionAmount.toPx() * progress,
-                            chromaticAberration = true,
-                        )
-                    },
-                    highlight = {
-                        highlight.copy(alpha = press().coerceIn(0f, 1f))
-                    },
-                    shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.05f * press().coerceIn(0f, 1f))) },
-                    layerBlock = {
-                        val factor = scaleFactor()
-                        scaleX = factor.scaleX
-                        scaleY = factor.scaleY
-                    },
-                    innerShadow = {
-                        val progress = press().coerceIn(0f, 1f)
-                        InnerShadow(radius = 4.dp * progress, alpha = progress)
-                    },
-                ),
-        )
+        ThumbLensOverlay(sampledTrack, press, lensBounds, ::scaleFactor, optics.refractionHeight, optics.refractionAmount, 8.dp)
         Spacer(Modifier.matchParentSize().graphicsLayer { alpha = 1f - press().coerceIn(0f, 1f) }.then(thumb))
     }
+}
+
+/** Record all source pixels for the lens; draw them directly only outside its outline. */
+@Composable
+internal fun Modifier.recordThumbSource(track: LayerBackdrop, lensBounds: Density.(Size) -> Rect, lensScale: () -> ScaleFactor): Modifier {
+    val mask = remember { Path() }
+    val matrix = remember { Matrix() }
+    return this.drawWithContent {
+        val rect = lensBounds(size)
+        val factor = lensScale()
+        val width = rect.width.roundToInt().toFloat()
+        val height = rect.height.roundToInt().toFloat()
+        if (width <= 0f || height <= 0f) {
+            drawContent()
+        } else {
+            val topLeft = Offset(
+                rect.left.roundToInt() + width * (1f - factor.scaleX) / 2f,
+                rect.top.roundToInt() + height * (1f - factor.scaleY) / 2f,
+            )
+            mask.rewind()
+            mask.addOutline(MochiCapsule.createOutline(Size(width, height), layoutDirection, this))
+            matrix.reset()
+            matrix.scale(factor.scaleX, factor.scaleY)
+            mask.transform(matrix)
+            mask.translate(topLeft)
+            clipPath(mask, ClipOp.Difference) { this@drawWithContent.drawContent() }
+        }
+    }.mochiLayerBackdrop(track)
+}
+
+@Composable
+internal fun BoxScope.ThumbLensOverlay(
+    source: Backdrop,
+    press: () -> Float,
+    lensBounds: Density.(Size) -> Rect,
+    lensScale: () -> ScaleFactor,
+    refractionHeight: Dp,
+    refractionAmount: Dp,
+    restBlur: Dp,
+) {
+    val surface = barGlassSource()?.layer ?: emptyBackdrop()
+    val highlight = if (MochiTheme.colorScheme.isDark) DarkThumbHighlight else LightThumbHighlight
+    Spacer(
+        Modifier.matchParentSize().layout { measurable, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            val rect = lensBounds(Size(width.toFloat(), height.toFloat()))
+            val lensSize = Constraints.fixed(rect.width.roundToInt().coerceAtLeast(0), rect.height.roundToInt().coerceAtLeast(0))
+            val thumbLayer = measurable.measure(lensSize)
+            layout(width, height) { thumbLayer.place(rect.left.roundToInt(), rect.top.roundToInt()) }
+        }
+            .drawBackdrop(
+                backdrop = rememberMochiCombinedBackdrop(surface, source),
+                shape = { MochiCapsule },
+                effects = {
+                    val progress = press().coerceIn(0f, 1f)
+                    blur(restBlur.toPx() * (1f - progress))
+                    lens(
+                        refractionHeight.toPx() * progress,
+                        refractionAmount.toPx() * progress,
+                        chromaticAberration = true,
+                    )
+                },
+                highlight = {
+                    highlight.copy(alpha = press().coerceIn(0f, 1f))
+                },
+                shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.05f * press().coerceIn(0f, 1f))) },
+                layerBlock = {
+                    val factor = lensScale()
+                    scaleX = factor.scaleX
+                    scaleY = factor.scaleY
+                },
+                innerShadow = {
+                    val progress = press().coerceIn(0f, 1f)
+                    InnerShadow(radius = 4.dp * progress, alpha = progress)
+                },
+            ),
+    )
 }
 
 @Composable

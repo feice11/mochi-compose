@@ -520,6 +520,10 @@ HSPLui/feice/mochi/demo/pages/GaugePageKt;->**(**)**
 Lui/feice/mochi/demo/pages/GaugePageKt;
 HSPLui/feice/mochi/demo/pages/GlowPageKt;->**(**)**
 Lui/feice/mochi/demo/pages/GlowPageKt;
+HSPLui/feice/mochi/demo/pages/GroupSelectorSettings;->**(**)**
+Lui/feice/mochi/demo/pages/GroupSelectorSettings;
+HSPLui/feice/mochi/demo/pages/GroupSelectorSettings$Companion;->**(**)**
+Lui/feice/mochi/demo/pages/GroupSelectorSettings$Companion;
 HSPLui/feice/mochi/demo/pages/HdrPageKt;->**(**)**
 Lui/feice/mochi/demo/pages/HdrPageKt;
 HSPLui/feice/mochi/demo/pages/HdrPageKt$StatusSection$1$1$2$1;->**(**)**

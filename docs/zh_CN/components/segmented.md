@@ -36,6 +36,26 @@ MochiSegmentedControl(
 )
 ```
 
+## 玻璃分段选择器
+
+使用 `MochiGlassSegmentedControl` 可显示玻璃滑块。按住当前选项并划过文字，即可看到透镜下的文字随滑块移动而折射。`behavior.pressScale` 控制按下时的放大倍率，`refraction` 控制文字的折射位移。设为 `0.dp` 时仍会播放按压动画，折射位移为零。
+
+```kotlin
+import ui.feice.mochi.basic.MochiGlassSegmentedControl
+
+MochiGlassSegmentedControl(
+    selectedIndex = selected,
+    onSelect = { selected = it },
+    items = persistentListOf("Day", "Week", "Month", "Year"),
+    behavior = MochiSegmentedDefaults.behavior(pressScale = 1.2f),
+    refraction = 12.dp,
+)
+```
+
+玻璃滑块使用 iOS 透明液态玻璃材质，需要 Android 13 及以上版本和高或超高画质。毛玻璃材质、减弱动态效果或纯色主题下显示实色滑块。
+
+在示例应用中打开「按钮 → 按钮组 → 实验区」，将分段选择器样式设为玻璃，调节按压缩放和折射后，按住选中的「圆形按钮」或「胶囊按钮」并拖动。「复制代码」会包含选择器的配置。
+
 ## 参数
 
 ### MochiSegmentedControl

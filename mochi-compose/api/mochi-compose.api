@@ -991,6 +991,7 @@ public final class ui/feice/mochi/basic/MochiSegmentedColors {
 }
 
 public final class ui/feice/mochi/basic/MochiSegmentedControlKt {
+	public static final fun MochiGlassSegmentedControl-egy_3UM (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSegmentedColors;Lui/feice/mochi/basic/MochiSegmentedBehavior;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSegmentedControl (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSegmentedColors;Lui/feice/mochi/basic/MochiSegmentedBehavior;Landroidx/compose/runtime/Composer;II)V
 }
 

@@ -4,6 +4,7 @@
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -29,12 +30,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -43,9 +47,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.rememberBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -56,6 +63,9 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlShadowAlpha
+import ui.feice.mochi.basic.parts.ThumbLensOverlay
+import ui.feice.mochi.basic.parts.recordThumbSource
+import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
@@ -158,6 +168,40 @@ public fun MochiSegmentedControl(
     colors: MochiSegmentedColors = MochiSegmentedDefaults.colors(),
     behavior: MochiSegmentedBehavior = MochiSegmentedDefaults.behavior(),
 ) {
+    SegmentedControl(selectedIndex, onSelect, items, enabled, colors, behavior, refraction = null, modifier = modifier)
+}
+
+/**
+ * Segmented control whose pressed selection magnifies and refracts the underlying labels.
+ * Uses the iOS liquid-thumb material with a solid selection at rest and in accessibility fallbacks.
+ * [behavior] sets the press scale and drag response. [refraction] sets the edge displacement, from 0 to 24dp.
+ */
+@Composable
+public fun MochiGlassSegmentedControl(
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    items: ImmutableList<String>,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: MochiSegmentedColors = MochiSegmentedDefaults.colors(),
+    behavior: MochiSegmentedBehavior = MochiSegmentedDefaults.behavior(),
+    refraction: Dp = 12.dp,
+) {
+    val amount = if (refraction.value.isFinite()) refraction.coerceIn(0.dp, 24.dp) else 12.dp
+    SegmentedControl(selectedIndex, onSelect, items, enabled, colors, behavior, amount, modifier)
+}
+
+@Composable
+private fun SegmentedControl(
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    items: ImmutableList<String>,
+    enabled: Boolean,
+    colors: MochiSegmentedColors,
+    behavior: MochiSegmentedBehavior,
+    refraction: Dp?,
+    modifier: Modifier,
+) {
     val n = items.size
     if (n == 0) return
     val view = LocalView.current
@@ -170,6 +214,16 @@ public fun MochiSegmentedControl(
     val current by rememberUpdatedState(clampedInitial)
     val currentOnSelect by rememberUpdatedState(onSelect)
     state.reduceMotion = reduce
+    val glass = refraction != null && enabled && !reduce && usesLiquidThumb()
+    val glassPress = if (glass) {
+        animateFloatAsState(
+            targetValue = if (state.held) 1f else 0f,
+            animationSpec = if (state.held) MochiMotionTokens.PressDown else MochiMotionTokens.PressRelease,
+            label = "segmentLens",
+        )
+    } else {
+        null
+    }
     val glowSpec = MochiGlowDefaults.spec()
     val currentGlowSpec by rememberUpdatedState(glowSpec)
     val shadow = MochiTheme.shadows.contact
@@ -182,7 +236,7 @@ public fun MochiSegmentedControl(
     val hPx = with(density) { behavior.height.toPx() }
     val currentHPx by rememberUpdatedState(hPx)
     val currentPadPx by rememberUpdatedState(padPx)
-    val currentPressScale by rememberUpdatedState(behavior.pressScale)
+    val currentPressScale by rememberUpdatedState(if (refraction != null && reduce) 1f else behavior.pressScale)
     val maxShift = with(density) { Offset(4.dp.toPx(), 2.dp.toPx()) }
     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
     val hasOffset by remember(state) { derivedStateOf { state.offset != Offset.Zero } }
@@ -206,222 +260,276 @@ public fun MochiSegmentedControl(
         return Rect(left, padPx, left + dims.seg, hPx - padPx)
     }
 
-    Layout(
-        modifier = modifier
-            .mochiConcentricOutline()
-            .then(if (alpha < 1f) Modifier.graphicsLayer { this.alpha = alpha } else Modifier)
-            .drawBehind {
-                if (dims.width <= 0f) return@drawBehind
-                val isRtl = layoutDirection == LayoutDirection.Rtl
-                val lv = lift.value
-                val sy = 1f + (lv - 1f) * 0.6f
-                val ind = if (behavior.trail > 0f) {
-                    // 拖尾：前沿跟着选中块走，后沿落在慢半拍的残影上，整块连成一条胶囊被拉长；拉得越长越薄一点（体积守恒的感觉）。
-                    // 只有一个形状，所以过程中任何地方都不会鼓起来
-                    val back = lerp(state.pos, state.tail, behavior.trail)
-                    val head = slot(state.pos, isRtl)
-                    val tail = slot(back, isRtl)
-                    val span = abs(state.pos - back)
-                    val thin = 1f - 0.16f * smoothstep(0f, 1.2f, span) * behavior.gel / 0.6f
-                    Rect(min(head.left, tail.left), head.top, max(head.right, tail.right), head.bottom)
-                        .scaleAround(lv, thin.coerceIn(0.7f, 1f) * sy)
-                        .translate(state.offset)
-                } else {
-                    val s = jellyStretch(state.vel) * behavior.gel
-                    slot(state.pos, isRtl).scaleAround((1f + s) * lv, jellyCrossScale(s) * sy).translate(state.offset)
-                }
-                // 横向始终包住选中块（拖出两端时轨道跟着被拉长）；竖直不变，按住时选中块胀出轨道（iOS 26）
-                val base = Rect(0f, 0f, dims.width, hPx).translate(state.offset)
-                val track = Rect(min(base.left, ind.left - padPx), base.top, max(base.right, ind.right + padPx), base.bottom)
-                val tp = dims.obtainTrackPath().get(track, track.height / 2f, 1f)
-                drawPath(tp, colors.track)
-                val tg = dims.trackGlow
-                if (tg != null && tg.intensity > 0.01f) {
-                    drawGlow(tg, Outline.Generic(tp), tg.center, intensityScale = 0.5f)
-                }
-                // 选中块的投影：和开关拇指同一档（contact）的软影，不是错开一层的实心影（那样边上是一道硬线）；
-                // 阴影色按拇指默认阴影色的浓度（22%）
-                val shadowColor = colors.shadow.copy(alpha = colors.shadow.alpha * ControlShadowAlpha)
-                drawMochiShadow(ind, ind.height / 2f, resolvedShadow, shadowColor, opaqueInterior = colors.thumb.alpha >= 1f)
-                val p = dims.obtainThumbPath().get(ind, ind.height / 2f, 1f)
-                drawPath(p, colors.thumb)
-                val g = dims.glow
-                if (g != null && g.intensity > 0.01f) {
-                    drawGlow(g, Outline.Generic(p), g.center)
-                }
-            }
-            .mochiPointerInput(enabled, n, rtl) {
-                if (!enabled) return@mochiPointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    if (dims.seg <= 0f) return@awaitEachGesture
-                    fun indexAt(x: Float): Float {
-                        val localX = if (rtl) dims.width - x else x
-                        return (localX - currentPadPx - dims.seg / 2f) / dims.seg
+    fun thumbBounds(): Rect {
+        val bounds = if (behavior.trail > 0f) {
+            // 拖尾：前沿跟着选中块走，后沿落在慢半拍的残影上，整块连成一条胶囊被拉长；拉得越长越薄一点（体积守恒的感觉）。
+            // 只有一个形状，所以过程中任何地方都不会鼓起来
+            val back = lerp(state.pos, state.tail, behavior.trail)
+            val head = slot(state.pos, rtl)
+            val tail = slot(back, rtl)
+            val span = abs(state.pos - back)
+            val thin = 1f - 0.16f * smoothstep(0f, 1.2f, span) * behavior.gel / 0.6f
+            Rect(min(head.left, tail.left), head.top, max(head.right, tail.right), head.bottom)
+                .scaleAround(1f, thin.coerceIn(0.7f, 1f))
+                .translate(state.offset)
+        } else {
+            val s = jellyStretch(state.vel) * behavior.gel
+            slot(state.pos, rtl).scaleAround(1f + s, jellyCrossScale(s)).translate(state.offset)
+        }
+        if (!glass || lift.value <= 1f || bounds.width <= 0f) return bounds
+
+        // Expand inward at either physical end. The track and labels keep their gesture coordinates.
+        val available = (dims.width - padPx * 2f).coerceAtLeast(0f)
+        val width = min(bounds.width, available / lift.value)
+        val halfLifted = width * lift.value / 2f
+        val minCenter = state.offset.x + padPx + halfLifted
+        val maxCenter = state.offset.x + padPx + available - halfLifted
+        val center = bounds.center.x.coerceIn(minCenter, max(minCenter, maxCenter))
+        return Rect(center - width / 2f, bounds.top, center + width / 2f, bounds.bottom)
+    }
+
+    fun thumbScale(): ScaleFactor {
+        val liftScale = lift.value
+        return ScaleFactor(liftScale, 1f + (liftScale - 1f) * 0.6f)
+    }
+
+    SegmentedSurface(
+        modifier = modifier.mochiConcentricOutline().then(if (alpha < 1f) Modifier.graphicsLayer { this.alpha = alpha } else Modifier),
+        refraction = if (glass) refraction else null,
+        press = { glassPress?.value?.coerceIn(0f, 1f) ?: 0f },
+        bounds = { thumbBounds() },
+        lensScale = ::thumbScale,
+    ) { source ->
+        Layout(
+            modifier = source
+                .drawBehind {
+                    if (dims.width <= 0f) return@drawBehind
+                    val scale = thumbScale()
+                    val ind = thumbBounds().scaleAround(scale.scaleX, scale.scaleY)
+                    // 横向始终包住选中块（拖出两端时轨道跟着被拉长）；竖直不变，按住时选中块胀出轨道（iOS 26）
+                    val base = Rect(0f, 0f, dims.width, hPx).translate(state.offset)
+                    val track = Rect(min(base.left, ind.left - padPx), base.top, max(base.right, ind.right + padPx), base.bottom)
+                    val tp = dims.obtainTrackPath().get(track, track.height / 2f, 1f)
+                    drawPath(tp, colors.track)
+                    val tg = dims.trackGlow
+                    if (tg != null && tg.intensity > 0.01f) {
+                        drawGlow(tg, Outline.Generic(tp), tg.center, intensityScale = 0.5f)
                     }
-                    val at = indexAt(down.position.x)
-                    // 按在选中块上：拿起来拖；按在别的段上：松手再滑过去（iOS 的做法）
-                    val onThumb = abs(at - state.pos) < 0.5f
-                    if (onThumb) down.consume()
-                    val trackGlow = dims.obtainTrackGlow(currentGlowSpec, scope)
-                    val trackR = MochiGlowDefaults.radius(Size(dims.width, currentHPx), this)
-                    scope.launch { trackGlow.press(down.position, trackR) }
-                    val thumbGlow = if (onThumb) dims.obtainGlow(currentGlowSpec, scope) else null
-                    if (onThumb) {
-                        state.finger = at
-                        state.drag = Offset.Zero
-                        state.held = true
-                        scope.launch {
-                            thumbGlow?.press(down.position, MochiGlowDefaults.radius(Size(dims.seg, currentHPx), this@mochiPointerInput))
+                    // 选中块的投影：和开关拇指同一档（contact）的软影，不是错开一层的实心影（那样边上是一道硬线）；
+                    // 阴影色按拇指默认阴影色的浓度（22%）
+                    val thumbAlpha = 1f - (glassPress?.value?.coerceIn(0f, 1f) ?: 0f)
+                    if (thumbAlpha <= 0f) return@drawBehind
+                    val shadowColor = colors.shadow.copy(alpha = colors.shadow.alpha * ControlShadowAlpha * thumbAlpha)
+                    drawMochiShadow(ind, ind.height / 2f, resolvedShadow, shadowColor, opaqueInterior = colors.thumb.alpha >= 1f)
+                    val p = dims.obtainThumbPath().get(ind, ind.height / 2f, 1f)
+                    drawPath(p, colors.thumb, alpha = thumbAlpha)
+                    val g = dims.glow
+                    if (g != null && g.intensity > 0.01f) {
+                        drawGlow(g, Outline.Generic(p), g.center, intensityScale = thumbAlpha)
+                    }
+                }
+                .mochiPointerInput(enabled, n, rtl) {
+                    if (!enabled) return@mochiPointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        if (dims.seg <= 0f) return@awaitEachGesture
+                        fun indexAt(x: Float): Float {
+                            val localX = if (rtl) dims.width - x else x
+                            return (localX - currentPadPx - dims.seg / 2f) / dims.seg
                         }
-                        scope.launch { lift.animateTo(currentPressScale, MochiMotionTokens.PressDown) }
-                    } else {
-                        dims.pressed = at.roundToInt().coerceIn(0, n - 1)
-                    }
-                    var released = false
-                    var cancelledByScroll = false
-                    var last = down.position
-                    try {
-                        while (true) {
-                            val e = awaitPointerEvent()
-                            val ch = e.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!ch.pressed) {
-                                released = true
-                                ch.consume()
-                                break
+                        val at = indexAt(down.position.x)
+                        // 按在选中块上：拿起来拖；按在别的段上：松手再滑过去（iOS 的做法）
+                        val onThumb = abs(at - state.pos) < 0.5f
+                        if (onThumb) down.consume()
+                        val trackGlow = dims.obtainTrackGlow(currentGlowSpec, scope)
+                        val trackR = MochiGlowDefaults.radius(Size(dims.width, currentHPx), this)
+                        scope.launch { trackGlow.press(down.position, trackR) }
+                        val thumbGlow = if (onThumb) dims.obtainGlow(currentGlowSpec, scope) else null
+                        if (onThumb) {
+                            state.finger = at
+                            state.drag = Offset.Zero
+                            state.held = true
+                            scope.launch {
+                                thumbGlow?.press(down.position, MochiGlowDefaults.radius(Size(dims.seg, currentHPx), this@mochiPointerInput))
                             }
-                            last = ch.position
-                            if (onThumb) {
-                                state.finger = indexAt(ch.position.x)
-                                state.drag = Offset(
-                                    ch.position.x - down.position.x,
-                                    ch.position.y - down.position.y,
-                                )
-                                thumbGlow?.moveTo(ch.position)
-                                trackGlow.moveTo(ch.position)
-                                ch.consume()
-                            } else {
-                                val dx = ch.position.x - down.position.x
-                                val dy = ch.position.y - down.position.y
-                                if (ch.isConsumed || (abs(dy) > viewConfiguration.touchSlop && abs(dy) > abs(dx))) {
-                                    // 按在别的段上开始纵向滚页面时放手，不卡住外层滚动
-                                    cancelledByScroll = true
+                            scope.launch { lift.animateTo(currentPressScale, MochiMotionTokens.PressDown) }
+                        } else {
+                            dims.pressed = at.roundToInt().coerceIn(0, n - 1)
+                        }
+                        var released = false
+                        var cancelledByScroll = false
+                        var last = down.position
+                        try {
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                val ch = e.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!ch.pressed) {
+                                    released = true
+                                    ch.consume()
                                     break
                                 }
-                                trackGlow.moveTo(ch.position)
+                                last = ch.position
+                                if (onThumb) {
+                                    state.finger = indexAt(ch.position.x)
+                                    state.drag = Offset(
+                                        ch.position.x - down.position.x,
+                                        ch.position.y - down.position.y,
+                                    )
+                                    thumbGlow?.moveTo(ch.position)
+                                    trackGlow.moveTo(ch.position)
+                                    ch.consume()
+                                } else {
+                                    val dx = ch.position.x - down.position.x
+                                    val dy = ch.position.y - down.position.y
+                                    if (ch.isConsumed || (abs(dy) > viewConfiguration.touchSlop && abs(dy) > abs(dx))) {
+                                        // 按在别的段上开始纵向滚页面时放手，不卡住外层滚动
+                                        cancelledByScroll = true
+                                        break
+                                    }
+                                    trackGlow.moveTo(ch.position)
+                                }
+                            }
+                        } finally {
+                            trackGlow.markReleased()
+                            scope.launch { trackGlow.release() }
+                            dims.pressed = -1
+                            if (onThumb) {
+                                val target = state.finger.roundToInt().coerceIn(0, n - 1)
+                                state.release(if (released) target else null)
+                                thumbGlow?.markReleased()
+                                scope.launch { thumbGlow?.release() }
+                                scope.launch { lift.animateTo(1f, MochiMotionTokens.PressRelease) }
+                                if (released && target != current) currentOnSelect(target)
                             }
                         }
-                    } finally {
-                        trackGlow.markReleased()
-                        scope.launch { trackGlow.release() }
-                        dims.pressed = -1
-                        if (onThumb) {
-                            val target = state.finger.roundToInt().coerceIn(0, n - 1)
-                            state.release(if (released) target else null)
-                            thumbGlow?.markReleased()
-                            scope.launch { thumbGlow?.release() }
-                            scope.launch { lift.animateTo(1f, MochiMotionTokens.PressRelease) }
-                            if (released && target != current) currentOnSelect(target)
+                        if (!onThumb && released && !cancelledByScroll) {
+                            // 手指还在轨道上才算点中（滑出去取消）
+                            val inside = last.y in -currentHPx * 0.5f..currentHPx * 1.5f && last.x in 0f..dims.width
+                            val target = indexAt(last.x).roundToInt().coerceIn(0, n - 1)
+                            if (inside && target != current) {
+                                haptics.tick()
+                                currentOnSelect(target)
+                            }
                         }
                     }
-                    if (!onThumb && released && !cancelledByScroll) {
-                        // 手指还在轨道上才算点中（滑出去取消）
-                        val inside = last.y in -currentHPx * 0.5f..currentHPx * 1.5f && last.x in 0f..dims.width
-                        val target = indexAt(last.x).roundToInt().coerceIn(0, n - 1)
-                        if (inside && target != current) {
-                            haptics.tick()
-                            currentOnSelect(target)
+                },
+            content = {
+                items.forEachIndexed { i, label ->
+                    val pressedSegment = dims.pressed == i && i != current
+                    Box(
+                        Modifier
+                            .then(
+                                if (hasOffset || pressedSegment) {
+                                    Modifier.graphicsLayer {
+                                        // 跟着轨道一起挪；按住别的段时那段变淡一点
+                                        translationX = state.offset.x
+                                        translationY = state.offset.y
+                                        this.alpha = if (dims.pressed == i && i != current) 0.55f else 1f
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Tab
+                                selected = i == selectedIndex
+                                if (!enabled) {
+                                    disabled()
+                                } else {
+                                    onClick {
+                                        currentOnSelect(i)
+                                        true
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!transitioning) {
+                            val isSelected = i == current
+                            Text(
+                                label,
+                                style = if (isSelected) selectedStyle else style,
+                                color = if (isSelected) colors.selectedContent else colors.content,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
+                            )
+                        } else {
+                            // 两层文字交叉淡入淡出：普通 / 选中（加粗），粗细跟着选中块的位置连续变化（iOS：13pt，选中 Semibold）
+                            Text(
+                                label,
+                                style = style,
+                                color = colors.content,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
+                                modifier = Modifier.clearAndSetSemantics {}.graphicsLayer { this.alpha = 1f - (1f - abs(state.pos - i)).coerceIn(0f, 1f) },
+                            )
+                            Text(
+                                label,
+                                style = selectedStyle,
+                                color = colors.selectedContent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
+                                modifier = Modifier.graphicsLayer { this.alpha = (1f - abs(state.pos - i)).coerceIn(0f, 1f) },
+                            )
                         }
                     }
                 }
             },
-        content = {
-            items.forEachIndexed { i, label ->
-                val pressedSegment = dims.pressed == i && i != current
-                Box(
-                    Modifier
-                        .then(
-                            if (hasOffset || pressedSegment) {
-                                Modifier.graphicsLayer {
-                                    // 跟着轨道一起挪；按住别的段时那段变淡一点
-                                    translationX = state.offset.x
-                                    translationY = state.offset.y
-                                    this.alpha = if (dims.pressed == i && i != current) 0.55f else 1f
-                                }
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .semantics(mergeDescendants = true) {
-                            role = Role.Tab
-                            selected = i == selectedIndex
-                            if (!enabled) {
-                                disabled()
-                            } else {
-                                onClick {
-                                    currentOnSelect(i)
-                                    true
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (!transitioning) {
-                        val isSelected = i == current
-                        Text(
-                            label,
-                            style = if (isSelected) selectedStyle else style,
-                            color = if (isSelected) colors.selectedContent else colors.content,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
-                        )
-                    } else {
-                        // 两层文字交叉淡入淡出：普通 / 选中（加粗），粗细跟着选中块的位置连续变化（iOS：13pt，选中 Semibold）
-                        Text(
-                            label,
-                            style = style,
-                            color = colors.content,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
-                            modifier = Modifier.graphicsLayer { this.alpha = 1f - (1f - abs(state.pos - i)).coerceIn(0f, 1f) },
-                        )
-                        Text(
-                            label,
-                            style = selectedStyle,
-                            color = colors.selectedContent,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
-                            modifier = Modifier.graphicsLayer { this.alpha = (1f - abs(state.pos - i)).coerceIn(0f, 1f) },
-                        )
-                    }
+        ) { measurables, c ->
+            val h = hPx.roundToInt().coerceAtLeast(0)
+            val loose = Constraints(maxHeight = h)
+            val pad = padPx.roundToInt()
+            val w = if (c.hasFixedWidth) {
+                c.maxWidth
+            } else {
+                val segPad = behavior.segmentPadding.roundToPx()
+                val natural = measurables.maxOf { it.maxIntrinsicWidth(h) } + segPad * 2
+                val want = natural * n + pad * 2
+                if (c.hasBoundedWidth) want.coerceIn(c.minWidth, c.maxWidth) else want
+            }
+            val seg = ((w - pad * 2).toFloat() / n).coerceAtLeast(0f)
+            dims.width = w.toFloat()
+            dims.seg = seg
+            val ps = measurables.map { it.measure(loose.copy(maxWidth = seg.roundToInt().coerceAtLeast(0))) }
+            val isRtl = layoutDirection == LayoutDirection.Rtl
+            layout(w, h) {
+                ps.forEachIndexed { i, p ->
+                    val cx = if (isRtl) w - pad - seg * (i + 0.5f) else pad + seg * (i + 0.5f)
+                    p.place((cx - p.width / 2f).roundToInt(), (h - p.height) / 2)
                 }
             }
-        },
-    ) { measurables, c ->
-        val h = hPx.roundToInt().coerceAtLeast(0)
-        val loose = Constraints(maxHeight = h)
-        val pad = padPx.roundToInt()
-        val w = if (c.hasFixedWidth) {
-            c.maxWidth
-        } else {
-            val segPad = behavior.segmentPadding.roundToPx()
-            val natural = measurables.maxOf { it.maxIntrinsicWidth(h) } + segPad * 2
-            val want = natural * n + pad * 2
-            if (c.hasBoundedWidth) want.coerceIn(c.minWidth, c.maxWidth) else want
         }
-        val seg = ((w - pad * 2).toFloat() / n).coerceAtLeast(0f)
-        dims.width = w.toFloat()
-        dims.seg = seg
-        val ps = measurables.map { it.measure(loose.copy(maxWidth = seg.roundToInt().coerceAtLeast(0))) }
-        val isRtl = layoutDirection == LayoutDirection.Rtl
-        layout(w, h) {
-            ps.forEachIndexed { i, p ->
-                val cx = if (isRtl) w - pad - seg * (i + 0.5f) else pad + seg * (i + 0.5f)
-                p.place((cx - p.width / 2f).roundToInt(), (h - p.height) / 2)
+    }
+}
+
+/** Keep the sampled text and its semantics in one layout. Only the held lens allocates a recording layer. */
+@Composable
+private fun SegmentedSurface(
+    refraction: Dp?,
+    press: () -> Float,
+    bounds: Density.(Size) -> Rect,
+    lensScale: () -> ScaleFactor,
+    modifier: Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
+    if (refraction == null) {
+        content(modifier)
+        return
+    }
+    val currentPress by rememberUpdatedState(press)
+    val showLens by remember { derivedStateOf { currentPress() > 0.001f } }
+    val source = if (showLens) rememberLayerBackdrop() else null
+    Box(modifier, propagateMinConstraints = true) {
+        content(if (source == null) Modifier else Modifier.recordThumbSource(source, bounds, lensScale))
+        if (source != null) {
+            // LayerBackdrop compensates for its host's scale. Magnify the captured glyphs about the lens center.
+            val sampledTabs = rememberBackdrop(source) { drawTabs ->
+                scale(lensScale().scaleX) { drawTabs() }
             }
+            ThumbLensOverlay(sampledTabs, press, bounds, lensScale, refractionHeight = 10.dp, refractionAmount = refraction, restBlur = 0.dp)
         }
     }
 }

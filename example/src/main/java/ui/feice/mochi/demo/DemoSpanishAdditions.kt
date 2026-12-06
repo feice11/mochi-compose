@@ -77,8 +77,8 @@ internal val spanishStringsAdditions = mapOf(
     "Neutral" to "Neutro",
     "更新内容" to "Novedades",
     "按钮组调节" to "Editor de grupos de botones",
-    "打开按钮组实验区，调节按钮的间距、圆角和连接处的粗细，然后复制 Kotlin 代码。" to
-        "Abre el editor en Grupo de botones. Ajusta la separación, las esquinas y el grosor de la unión, y copia el código Kotlin.",
+    "在按钮组实验区调节玻璃选择器的按压缩放与折射，按住已选标签并拖动，然后复制 Kotlin 代码。" to
+        "Ajusta la escala y la refracción del selector de cristal en el editor de grupos. Mantén pulsada la pestaña activa, arrastra y copia el código Kotlin.",
     "浏览与搜索" to "Explorar y buscar",
     "轻点搜索旁的视图按钮，选择列表或网格。试着搜索 Siri。" to
         "Toca el botón junto a Buscar y elige Lista o Cuadrícula. Prueba a buscar Siri.",

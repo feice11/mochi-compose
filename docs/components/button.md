@@ -160,7 +160,7 @@ By default (`fuseAcrossKinds = false`), a pressed button forms a metaball neck o
 
 ### Tune a group in the catalog
 
-Open **Button → Button Group → Playground**. Choose **Round buttons** or **Pills**, select two or four buttons, then hold one of the preview buttons while watching its nearest neighbor. Each group keeps its own settings when you switch. **Copy Code** copies Kotlin for the selected group.
+Open **Button → Button Group → Playground**. Choose **Round buttons** or **Pills**, select two or four buttons, then hold one of the preview buttons while watching its nearest neighbor. Each group keeps its own settings when you switch. Choose the selector style and tune its press scale and refraction. **Copy Code** includes Kotlin for the selector and the current button group.
 
 | Playground control | Kotlin setting | Effect |
 |---|---|---|

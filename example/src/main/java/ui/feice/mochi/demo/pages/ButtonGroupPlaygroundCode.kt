@@ -24,9 +24,29 @@ internal data class ButtonGroupSettings(
 
 internal val buttonGroupIcons = listOf("add", "create", "share", "pin")
 
-internal fun buttonGroupCode(pills: Boolean, settings: ButtonGroupSettings, labels: List<String>): String {
+internal data class GroupSelectorSettings(val glass: Boolean = true, val pressPercent: Int = 120, val refraction: Int = 12) {
+    val pressScale: Float get() = pressPercent / 100f
+
+    companion object {
+        val Saver = listSaver<GroupSelectorSettings, Int>(
+            save = { listOf(if (it.glass) 1 else 0, it.pressPercent, it.refraction) },
+            restore = { GroupSelectorSettings(it[0] != 0, it[1], it[2]) },
+        )
+    }
+}
+
+internal fun buttonGroupCode(
+    pills: Boolean,
+    settings: ButtonGroupSettings,
+    labels: List<String>,
+    selector: GroupSelectorSettings,
+    tabs: List<String>,
+): String {
     val names = labels.take(settings.count).joinToString { "\"$it\"" }
     val icons = buttonGroupIcons.take(settings.count).joinToString { "\"$it\"" }
+    val tabLabels = tabs.joinToString { "\"$it\"" }
+    val tabControl = if (selector.glass) "MochiGlassSegmentedControl" else "MochiSegmentedControl"
+    val refractionLine = if (selector.glass) "        refraction = ${selector.refraction}.dp,\n" else ""
     val function = if (pills) "PillButtonGroup" else "RoundButtonGroup"
     val contentImport = if (pills) "ui.feice.mochi.basic.Text" else "ui.feice.mochi.icons.MochiIonicon"
     val textImport = if (pills) "import androidx.compose.ui.text.style.TextOverflow\n" else ""
@@ -39,16 +59,20 @@ internal fun buttonGroupCode(pills: Boolean, settings: ButtonGroupSettings, labe
     return """
         |import androidx.compose.foundation.horizontalScroll
         |import androidx.compose.foundation.layout.PaddingValues
+        |import androidx.compose.foundation.layout.fillMaxWidth
         |import androidx.compose.foundation.layout.padding
         |import androidx.compose.foundation.layout.width
         |import androidx.compose.foundation.rememberScrollState
         |import androidx.compose.runtime.Composable
         |import androidx.compose.ui.Modifier
         |${textImport}import androidx.compose.ui.unit.dp
+        |import kotlinx.collections.immutable.persistentListOf
         |import ui.feice.mochi.basic.MochiButton
         |import ui.feice.mochi.basic.MochiButtonDefaults
         |import ui.feice.mochi.basic.MochiButtonGroup
         |import ui.feice.mochi.basic.MochiButtonStyle
+        |import ui.feice.mochi.basic.$tabControl
+        |import ui.feice.mochi.basic.MochiSegmentedDefaults
         |import $contentImport
         |import ui.feice.mochi.effect.mask.mochiScrollFadeMask
         |
@@ -83,6 +107,17 @@ internal fun buttonGroupCode(pills: Boolean, settings: ButtonGroupSettings, labe
         |            }
         |        }
         |    }
+        |}
+        |
+        |@Composable
+        |fun ${function}Selector(selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+        |    $tabControl(
+        |        selectedIndex = selectedIndex,
+        |        onSelect = onSelect,
+        |        items = persistentListOf($tabLabels),
+        |        modifier = modifier.fillMaxWidth(),
+        |        behavior = MochiSegmentedDefaults.behavior(pressScale = ${selector.pressScale}f),
+        |$refractionLine    )
         |}
     """.trimMargin()
 }

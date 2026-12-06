@@ -28,13 +28,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiGlassSegmentedControl
 import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSegmentedDefaults
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiSheetScaffold
@@ -58,20 +61,22 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
     var pillSettings by rememberSaveable(stateSaver = ButtonGroupSettings.Saver) {
         mutableStateOf(ButtonGroupSettings(width = 80))
     }
+    var selector by rememberSaveable(stateSaver = GroupSelectorSettings.Saver) { mutableStateOf(GroupSelectorSettings()) }
     MochiSheet(state) {
         val settings = if (pills) pillSettings else roundSettings
         val updateSettings: (ButtonGroupSettings) -> Unit = { if (pills) pillSettings = it else roundSettings = it }
+        val tabs = persistentListOf(tr("圆形按钮", "Round buttons", "Redondos"), tr("胶囊按钮", "Pills", "Cápsulas"))
         val labels = if (pills) {
             listOf(tr("粗体"), tr("斜体"), tr("链接"), tr("代码", "Code", "Código"))
         } else {
             listOf(tr("添加", "Add", "Añadir"), tr("编辑"), tr("分享"), tr("置顶"))
         }
         val context = LocalContext.current
-        var copied by remember(pills, settings, labels) { mutableStateOf(false) }
+        var copied by remember(pills, settings, selector, labels) { mutableStateOf(false) }
         BoxWithConstraints {
             val pinPreview = maxHeight >= 420.dp
             val preview: @Composable () -> Unit = {
-                GroupPreview(pills, { pills = it }, settings, labels)
+                GroupPreview(pills, { pills = it }, settings, labels, selector, tabs)
             }
             MochiSheetScaffold(
                 header = {
@@ -90,7 +95,40 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             ) {
                 if (!pinPreview) preview()
-                DemoSettingsSection(null) {
+                DemoSettingsSection(
+                    tr("分段选择器", "Tab selector", "Selector de pestañas"),
+                    footer = if (selector.glass) {
+                        tr(
+                            "在 iOS 主题中开启液态玻璃并选择折射，按住已选标签，左右滑动查看效果。",
+                            "In the iOS theme, enable Liquid Glass and choose Refraction. Hold the selected tab and slide across the labels.",
+                            "En el tema iOS, activa Liquid Glass y elige Refracción. Mantén pulsada la pestaña seleccionada y desliza.",
+                        )
+                    } else {
+                        tr(
+                            "按住已选标签，左右滑动即可切换。",
+                            "Hold the selected tab and slide across to switch.",
+                            "Mantén pulsada la pestaña seleccionada y desliza para cambiar.",
+                        )
+                    },
+                ) {
+                    Toggles(
+                        tr("选择器样式", "Selector style", "Estilo del selector"),
+                        listOf(tr("玻璃", "Glass", "Vidrio") to true, tr("实色", "Solid", "Sólido") to false),
+                        selector.glass,
+                    ) { selector = selector.copy(glass = it) }
+                    GroupSlider(
+                        tr("按压缩放", "Press scale", "Escala al pulsar"),
+                        selector.pressPercent,
+                        100..150,
+                        valueText = "${selector.pressPercent}%",
+                    ) { selector = selector.copy(pressPercent = it) }
+                    if (selector.glass) {
+                        GroupSlider(tr("折射", "Refraction", "Refracción"), selector.refraction, 0..24) {
+                            selector = selector.copy(refraction = it)
+                        }
+                    }
+                }
+                DemoSettingsSection(tr("按钮组")) {
                     Toggles(
                         tr("按钮数量", "Buttons", "Botones"),
                         listOf("2" to 2, "4" to 4),
@@ -117,7 +155,7 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
                 }
                 MochiButton(
                     onClick = {
-                        val code = buttonGroupCode(pills, settings, labels)
+                        val code = buttonGroupCode(pills, settings, labels, selector, tabs)
                         context.getSystemService(ClipboardManager::class.java)?.let {
                             it.setPrimaryClip(ClipData.newPlainText(tr("按钮组"), code))
                             copied = true
@@ -133,7 +171,14 @@ internal fun ButtonGroupPlayground(state: MochiSheetState) {
 }
 
 @Composable
-private fun GroupPreview(pills: Boolean, onSelect: (Boolean) -> Unit, settings: ButtonGroupSettings, labels: List<String>) {
+private fun GroupPreview(
+    pills: Boolean,
+    onSelect: (Boolean) -> Unit,
+    settings: ButtonGroupSettings,
+    labels: List<String>,
+    selector: GroupSelectorSettings,
+    tabs: ImmutableList<String>,
+) {
     var lastAction by remember(pills, settings, labels) { mutableStateOf<String?>(null) }
     val scroll = rememberScrollState()
     val behavior = MochiButtonDefaults.behavior(yieldToScroll = scroll.canScrollForward || scroll.canScrollBackward)
@@ -142,12 +187,21 @@ private fun GroupPreview(pills: Boolean, onSelect: (Boolean) -> Unit, settings: 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        MochiSegmentedControl(
-            if (pills) 1 else 0,
-            { onSelect(it == 1) },
-            persistentListOf(tr("圆形按钮", "Round buttons", "Redondos"), tr("胶囊按钮", "Pills", "Cápsulas")),
-            Modifier.fillMaxWidth(),
-        )
+        val selectedIndex = if (pills) 1 else 0
+        val onTabSelected: (Int) -> Unit = { onSelect(it == 1) }
+        val tabBehavior = MochiSegmentedDefaults.behavior(pressScale = selector.pressScale)
+        if (selector.glass) {
+            MochiGlassSegmentedControl(
+                selectedIndex,
+                onTabSelected,
+                tabs,
+                Modifier.fillMaxWidth(),
+                behavior = tabBehavior,
+                refraction = selector.refraction.dp,
+            )
+        } else {
+            MochiSegmentedControl(selectedIndex, onTabSelected, tabs, Modifier.fillMaxWidth(), behavior = tabBehavior)
+        }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             MochiButtonGroup(
                 modifier = Modifier.mochiScrollFadeMask(scroll, extent = 12.dp, vertical = false)
@@ -191,13 +245,13 @@ private fun GroupPreview(pills: Boolean, onSelect: (Boolean) -> Unit, settings: 
 }
 
 @Composable
-private fun GroupSlider(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+private fun GroupSlider(title: String, value: Int, range: IntRange, valueText: String = "$value dp", onChange: (Int) -> Unit) {
     MochiListSliderRow(
         value = value.toFloat(),
         modifier = Modifier.semantics(mergeDescendants = true) {},
         onValueChange = { onChange(it.roundToInt()) },
         valueRange = range.first.toFloat()..range.last.toFloat(),
         title = title,
-        valueText = "$value dp",
+        valueText = valueText,
     )
 }
