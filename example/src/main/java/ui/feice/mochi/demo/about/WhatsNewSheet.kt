@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,13 +63,21 @@ internal val whatsNewSearchSections = Examples.map { it.title } + listOf("开发
 
 @Composable
 internal fun WhatsNewSheet(state: MochiSheetState, onClose: () -> Unit = {}, onOpenDestination: (String) -> Unit) {
-    var destination by remember { mutableStateOf<String?>(null) }
-    MochiSheet(state, onDismiss = {
-        onClose()
-        val route = destination
-        destination = null
-        if (route != null) onOpenDestination(route)
-    }) {
+    var openAfterDismiss by remember(state) { mutableStateOf<String?>(null) }
+    LaunchedEffect(openAfterDismiss) {
+        val route = openAfterDismiss ?: return@LaunchedEffect
+        openAfterDismiss = null
+        if (!state.isVisible) onOpenDestination(route)
+    }
+    MochiSheet(state, onDismiss = onClose) {
+        var destination by remember { mutableStateOf<String?>(null) }
+        // hide() can be reversed before the sheet fully closes. A reopened sheet starts a new selection.
+        LaunchedEffect(state.isVisible) { if (state.isVisible) destination = null }
+        // The sheet lives in a separate ComposeView. Navigate from the page host after that
+        // composition has removed its content and released its drawing layers and back handlers.
+        DisposableEffect(state) {
+            onDispose { if (!state.isVisible) openAfterDismiss = destination }
+        }
         val list = rememberLazyListState()
         var headerHeight by remember { mutableIntStateOf(0) }
         val progress = MochiScrollEdgeDefaults.progress(list)

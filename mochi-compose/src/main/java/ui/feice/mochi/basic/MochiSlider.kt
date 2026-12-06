@@ -27,6 +27,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalDensity
@@ -215,10 +218,19 @@ public fun MochiSlider(
                         try {
                             // 任意方向越过触摸阈值、且偏横向（横向位移不小于竖向）就接手，斜着拖也抓得住；
                             // 偏竖向时不消费，交给外面的滚动接手（它一消费，这里就取消）
-                            val drag = awaitTouchSlopOrCancellation(down.id) { c, over ->
-                                if (abs(over.x) >= abs(over.y)) {
-                                    c.consume()
-                                    raw += (c.position.x - down.position.x) * dirSign / travel
+                            val drag = if (fullWidthLens && !currentZeroSpan) {
+                                val start = raw
+                                awaitLiquidSliderDrag(down) { dx ->
+                                    raw = start + dx * dirSign / travel
+                                    state.dragFraction = raw.coerceIn(0f, 1f)
+                                    state.dragging = true
+                                }
+                            } else {
+                                awaitTouchSlopOrCancellation(down.id) { c, over ->
+                                    if (abs(over.x) >= abs(over.y)) {
+                                        c.consume()
+                                        raw += (c.position.x - down.position.x) * dirSign / travel
+                                    }
                                 }
                             }
                             if (drag != null) {
@@ -279,13 +291,14 @@ public fun MochiSlider(
         ) {
             fun thumbCenter(width: Float, visualHalfWidth: Float): Float {
                 val inset = visualHalfWidth.coerceIn(0f, width / 2f)
-                val f = state.pos.coerceIn(0f, 1f)
-                if (fullWidthLens) return lerp(inset, width - inset, if (rtl) 1f - f else f)
-                val st = state.stretch
+                val fraction = state.pos.coerceIn(0f, 1f)
+                val physical = if (rtl) 1f - fraction else fraction
+                if (fullWidthLens) return lerp(inset, width - inset, physical)
+                // Ticks, detents and the neutral origin keep their rail coordinates as the thumb grows.
                 val restInset = min(thumbW, width) / 2f
-                val left = (restInset + min(st, 0f)).coerceIn(inset, width - inset)
-                val right = (width - restInset + max(st, 0f)).coerceIn(inset, width - inset)
-                return lerp(left, right, if (rtl) 1f - f else f)
+                val left = restInset + min(state.stretch, 0f)
+                val right = width - restInset + max(state.stretch, 0f)
+                return lerp(left, right, physical).coerceIn(inset, width - inset)
             }
 
             fun thumbRect(size: Size, press: Float, width: Float = thumbW, scaleX: Float = 1f): Rect {
@@ -389,6 +402,41 @@ public fun MochiSlider(
                 )
             }
         }
+    }
+}
+
+// Follow small horizontal moves immediately. Only claim the gesture and publish values once
+// horizontal motion passes touch slop, so a vertical drag can still scroll the parent.
+private suspend fun AwaitPointerEventScope.awaitLiquidSliderDrag(
+    down: PointerInputChange,
+    preview: (Float) -> Unit,
+): PointerInputChange? {
+    var pointer = down.id
+    var offset = Offset.Zero
+    var sinceSlop = Offset.Zero
+    val slop = viewConfiguration.touchSlop
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == pointer } ?: return null
+        if (change.isConsumed) return null
+        if (change.pressed) {
+            val delta = change.position - change.previousPosition
+            offset += delta
+            sinceSlop += delta
+            val horizontal = abs(sinceSlop.x) >= abs(sinceSlop.y)
+            preview(if (horizontal) offset.x else 0f)
+            if (sinceSlop.getDistance() >= slop) {
+                if (horizontal) {
+                    change.consume()
+                    return change
+                }
+                sinceSlop = Offset.Zero
+            }
+        } else {
+            pointer = event.changes.firstOrNull { it.pressed }?.id ?: return null
+        }
+        awaitPointerEvent(PointerEventPass.Final)
+        if (change.isConsumed) return null
     }
 }
 

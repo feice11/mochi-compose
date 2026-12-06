@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
@@ -130,7 +131,13 @@ internal fun BoxScope.MochiThumbLayers(
             scale(lerp(2f / 3f, optics.trackScale, progress), optics.trackScale * progress) { drawTrack() }
         }
         ThumbLensOverlay(
-            sampledTrack, press, opticalBounds, ::scaleFactor, optics.refractionHeight, optics.refractionAmount, 8.dp,
+            sampledTrack,
+            press,
+            opticalBounds,
+            ::scaleFactor,
+            optics.refractionHeight,
+            optics.refractionAmount,
+            8.dp,
             useControlSurface = true,
         )
         Spacer(Modifier.matchParentSize().graphicsLayer { alpha = 1f - press().coerceIn(0f, 1f) }.then(thumb))
@@ -177,17 +184,23 @@ internal fun BoxScope.ThumbLensOverlay(
     useControlSurface: Boolean = false,
 ) {
     val surface = barGlassSource()?.layer
-    val fill = if (useControlSurface && surface == null) LocalGlassSources.current.controlSurface else Color.Transparent
+    val fill = if (useControlSurface && surface == null) {
+        val sources = LocalGlassSources.current
+        val card = sources.controlSurface
+        if (card.alpha > 0f && card.alpha < 1f) card.compositeOver(sources.sheetSurface?.invoke() ?: Color.Transparent) else card
+    } else {
+        Color.Transparent
+    }
     val backdrop = if (surface != null) {
         rememberMochiCombinedBackdrop(surface, source)
-    } else if (fill.alpha > 0f) {
+    } else if (fill.alpha == 1f) {
         val painted = rememberCanvasBackdrop { drawRect(fill) }
         rememberMochiCombinedBackdrop(painted, source)
     } else {
         source
     }
     // Separate spectral samples of an isolated track also separate its alpha, producing false colors on a neutral surface.
-    val disperse = !useControlSurface || surface != null
+    val disperse = !useControlSurface || surface != null || fill.alpha == 1f
     val highlight = if (MochiTheme.colorScheme.isDark && !useControlSurface) DarkThumbHighlight else LightThumbHighlight
     val currentBounds by rememberUpdatedState(lensBounds)
     val density = LocalDensity.current
