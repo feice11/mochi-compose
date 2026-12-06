@@ -141,14 +141,14 @@ class SliderThumbRenderingTest {
             if (abs(y - bitmap.height / 2) <= skipRail) continue
             for (x in 0 until bitmap.width) {
                 val pixel = bitmap.getPixel(x, y)
-                // The leading rim refracts a blue rail. On the opposite side it reflects gray.
-                // Detect both against the card surface, excluding the darker drop shadow.
+                // The clear cap can darken the card at the minimum, where there is no blue rail.
+                // Measure either rim polarity, above the contrast of the soft outer shadow.
                 val contrast = maxOf(
-                    Pixel.red(pixel) - Pixel.red(background),
-                    Pixel.green(pixel) - Pixel.green(background),
-                    Pixel.blue(pixel) - Pixel.blue(background),
+                    abs(Pixel.red(pixel) - Pixel.red(background)),
+                    abs(Pixel.green(pixel) - Pixel.green(background)),
+                    abs(Pixel.blue(pixel) - Pixel.blue(background)),
                 )
-                if (contrast > 16) {
+                if (contrast > 10) {
                     left = minOf(left, x)
                     right = maxOf(right, x)
                 }
