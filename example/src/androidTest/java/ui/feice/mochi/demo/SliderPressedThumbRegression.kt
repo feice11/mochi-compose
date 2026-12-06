@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -57,19 +56,27 @@ class SliderPressedThumbRegression {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun intensityRailReachesBothEndsInLightAndDarkAndBothDirections() {
-        var scenario by mutableIntStateOf(0)
+    fun intensityRailReachesBothEndsInLightLtr() = assertIntensityEndpoints(dark = false, rtl = false)
+
+    @Test
+    fun intensityRailReachesBothEndsInLightRtl() = assertIntensityEndpoints(dark = false, rtl = true)
+
+    @Test
+    fun intensityRailReachesBothEndsInDarkLtr() = assertIntensityEndpoints(dark = true, rtl = false)
+
+    @Test
+    fun intensityRailReachesBothEndsInDarkRtl() = assertIntensityEndpoints(dark = true, rtl = true)
+
+    private fun assertIntensityEndpoints(dark: Boolean, rtl: Boolean) {
+        val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
         ui.activityRule.scenario.onActivity { activity ->
             activity.setContent {
-                key(scenario) {
-                    val rtl = scenario % 2 == 1
-                    var intensity by remember { mutableFloatStateOf(1f) }
-                    MochiIosTheme(isDark = scenario >= 2, glass = true) {
-                        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                MochiListSection(Modifier.width(304.dp)) {
-                                    MochiListSliderRow(intensity, { intensity = it }, Modifier.testTag("hdr"), title = "Intensity")
-                                }
+                var intensity by remember { mutableFloatStateOf(1f) }
+                MochiIosTheme(isDark = dark, glass = true) {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            MochiListSection(Modifier.width(304.dp)) {
+                                MochiListSliderRow(intensity, { intensity = it }, Modifier.testTag("hdr"), title = "Intensity")
                             }
                         }
                     }
@@ -77,59 +84,45 @@ class SliderPressedThumbRegression {
             }
         }
         ui.mainClock.autoAdvance = false
-        for (example in 0..3) {
-            ui.runOnIdle { scenario = example }
-            ui.mainClock.advanceTimeBy(1000)
+        ui.mainClock.advanceTimeBy(1000)
+        ui.waitForIdle()
+        val node = progressNode("hdr")
+        val info = SemanticsProperties.ProgressBarRangeInfo
+        assertEquals(1f, node.fetchSemanticsNode().config[info].current, 0f)
+        val width = node.fetchSemanticsNode().boundsInRoot.width
+        val inset = with(ui.density) { 10.dp.toPx() }
+        for (endpoint in listOf(0f, 1f)) {
+            val movingLeft = (endpoint == 0f) != rtl
+            val start = if (movingLeft) width - inset else inset
+            val end = if (movingLeft) 0f else width - 1f
+            node.performTouchInput { down(Offset(start, centerY)) }
+            ui.mainClock.advanceTimeBy(80)
+            for (step in 1..5) {
+                val x = start + (end - start) * step / 5f
+                node.performTouchInput { moveTo(Offset(x, centerY), delayMillis = 16) }
+                ui.mainClock.advanceTimeBy(16)
+            }
             ui.waitForIdle()
-            val node = progressNode("hdr")
-            assertEquals(
-                "Maximum initial intensity in scenario $example",
-                1f,
-                node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current,
-                0f,
-            )
-            val rtl = example % 2 == 1
-            var current = 1f
-            for (end in listOf(0f, 1f)) {
-                val width = node.fetchSemanticsNode().boundsInWindow.width
-                val edgeInset = with(ui.density) { 10.dp.toPx() }
-                val thumbX = (width * (if (rtl) 1f - current else current)).coerceIn(edgeInset, width - edgeInset)
-                node.performTouchInput { down(Offset(thumbX, centerY)) }
-                ui.mainClock.advanceTimeBy(80)
-                val destination = if ((end == 0f) != rtl) 0f else width - 1f
-                val travel = destination - thumbX
-                for (step in 1..5) {
-                    node.performTouchInput { moveTo(Offset(thumbX + travel * step / 5f, centerY), delayMillis = 16) }
-                    ui.mainClock.advanceTimeBy(16)
-                }
-                ui.waitForIdle()
-                val heldValue = node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
-                assertEquals("Scenario $example drag from $current to $end while held", end, heldValue, 0.001f)
-                node.performTouchInput { up() }
-                ui.mainClock.advanceTimeBy(900)
-                val releasedValue = node.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
-                assertEquals("Scenario $example retained the endpoint on release", end, releasedValue, 0.001f)
-                node.performTouchInput {
-                    val edge = 10.dp.toPx()
-                    val x = if ((end == 0f) != rtl) edge else width - edge
-                    down(Offset(x, centerY))
-                }
-                ui.mainClock.advanceTimeBy(700)
-                val image = node.captureToImage().toPixelMap()
-                node.performTouchInput { up() }
-                ui.mainClock.advanceTimeBy(900)
-                val allowance = with(ui.density) { 3.dp.roundToPx() }
-                val active = (0 until image.width).filter { x ->
-                    val color = image[x, image.height / 2]
-                    color.blue - color.red > 0.35f && color.green - color.red > 0.20f
-                }
-                if (end == 0f) {
-                    assertTrue("A blue stub remained at zero in scenario $example: ${active.size} pixels", active.size <= allowance)
-                } else {
-                    assertTrue("The full intensity rail must be blue", active.size >= image.width - 2 * allowance)
-                    assertTrue("The full rail left an empty end", active.first() < allowance && active.last() >= image.width - allowance)
-                }
-                current = end
+            assertEquals("At the physical edge while held", endpoint, node.fetchSemanticsNode().config[info].current, 0.001f)
+            node.performTouchInput { up() }
+            ui.mainClock.advanceTimeBy(900)
+            assertEquals("Endpoint retained on release", endpoint, node.fetchSemanticsNode().config[info].current, 0.001f)
+
+            node.performTouchInput { down(Offset(if (movingLeft) inset else width - inset, centerY)) }
+            ui.mainClock.advanceTimeBy(700)
+            val image = node.captureToImage().toPixelMap()
+            node.performTouchInput { up() }
+            ui.mainClock.advanceTimeBy(900)
+            val allowance = with(ui.density) { 3.dp.roundToPx() }
+            val active = (0 until image.width).filter { x ->
+                val color = image[x, image.height / 2]
+                color.blue - color.red > 0.35f && color.green - color.red > 0.20f
+            }
+            if (endpoint == 0f) {
+                assertTrue("A blue stub remained at zero: ${active.size} pixels", active.size <= allowance)
+            } else {
+                assertTrue("The full intensity rail must be blue", active.size >= image.width - 2 * allowance)
+                assertTrue("The full rail left an empty end", active.first() < allowance && active.last() >= image.width - allowance)
             }
         }
     }
