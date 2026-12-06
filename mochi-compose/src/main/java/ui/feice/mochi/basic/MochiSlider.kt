@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -71,9 +70,6 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
-
-/** Horizontal row padding available for a standalone slider's pressed lens. */
-internal val LocalSliderRowInset = staticCompositionLocalOf { 0.dp }
 
 /** 滑块配色 */
 @Immutable
@@ -133,6 +129,28 @@ public fun MochiSlider(
     gel: Float = 0.6f,
     hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
+    MochiSliderImpl(
+        value, onValueChange, enabled, valueRange, steps, origin, detents,
+        onValueChangeFinished, colors, gel, hapticProfile, rowInset = 0.dp, modifier = modifier,
+    )
+}
+
+@Composable
+internal fun MochiSliderImpl(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    enabled: Boolean,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    origin: Float?,
+    detents: List<Float>,
+    onValueChangeFinished: (() -> Unit)?,
+    colors: MochiSliderColors,
+    gel: Float,
+    hapticProfile: MochiHapticProfile,
+    rowInset: Dp,
+    modifier: Modifier = Modifier,
+) {
     val view = LocalView.current
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -162,7 +180,6 @@ public fun MochiSlider(
         }
     }
     val continuousLens = liquid && steps <= 0 && originFraction == null && detentFractions.isEmpty()
-    val rowInset = LocalSliderRowInset.current
     val outerInset = if (continuousLens) minOf(rowInset, 4.dp) else rowInset
     val currentDetents by rememberUpdatedState(detentFractions)
     val glowSpec = MochiGlowDefaults.spec()

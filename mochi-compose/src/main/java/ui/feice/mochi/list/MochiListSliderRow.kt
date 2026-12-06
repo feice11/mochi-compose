@@ -21,8 +21,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import ui.feice.mochi.basic.LocalSliderRowInset
 import ui.feice.mochi.basic.MochiSlider
+import ui.feice.mochi.basic.MochiSliderDefaults
+import ui.feice.mochi.basic.MochiSliderImpl
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
@@ -174,23 +175,22 @@ private fun TitledSliderRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CompositionLocalProvider(
-                LocalContentColor provides colors.secondary,
-                LocalSliderRowInset provides if (hasAccessories) 0.dp else MochiListDefaults.RowPadding,
-            ) {
+            CompositionLocalProvider(LocalContentColor provides colors.secondary) {
                 leading?.invoke()
-                MochiSlider(
+                MochiSliderImpl(
                     value,
                     onValueChange,
-                    Modifier.weight(1f),
                     enabled = enabled,
                     valueRange = valueRange,
                     steps = steps,
                     origin = origin,
                     detents = detents,
                     onValueChangeFinished = onValueChangeFinished,
+                    colors = MochiSliderDefaults.colors(),
                     gel = gel,
                     hapticProfile = hapticProfile,
+                    rowInset = if (hasAccessories) 0.dp else MochiListDefaults.RowPadding,
+                    modifier = Modifier.weight(1f),
                 )
                 trailing?.invoke()
             }

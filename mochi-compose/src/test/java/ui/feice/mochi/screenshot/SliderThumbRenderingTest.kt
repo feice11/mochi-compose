@@ -48,6 +48,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiSwitchDefaults
+import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSliderRow
 import ui.feice.mochi.theme.LocalMochiLiquidThumbs
@@ -103,6 +104,8 @@ class SliderThumbRenderingTest {
                             title = "Refraction",
                             valueText = "${value.intValue} dp",
                         )
+                        // The Haptic Strength row also has a following row inside the same card.
+                        MochiListRow(title = "Sync Offset")
                     }
                 }
             }
@@ -130,14 +133,12 @@ class SliderThumbRenderingTest {
 
     private fun thumbSpan(): IntRange {
         val bitmap = pixels(slider)
-        // The lower card corners enter the horizontal overhang reserved for the glass.
-        // Sample the upper flank of the capsule, inside the card and above the rail.
-        val near = with(ui.density) { 6.dp.roundToPx() }
-        val far = with(ui.density) { 11.dp.roundToPx() }
+        val skipRail = with(ui.density) { 5.dp.roundToPx() }
         val background = bitmap.getPixel(bitmap.width / 2, 0)
         var left = bitmap.width
         var right = -1
-        for (y in bitmap.height / 2 - far..bitmap.height / 2 - near) {
+        for (y in 0 until bitmap.height) {
+            if (abs(y - bitmap.height / 2) <= skipRail) continue
             for (x in 0 until bitmap.width) {
                 val pixel = bitmap.getPixel(x, y)
                 // The leading rim refracts a blue rail. On the opposite side it reflects gray.
