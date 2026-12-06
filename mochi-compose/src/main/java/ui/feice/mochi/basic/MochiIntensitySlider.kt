@@ -288,20 +288,20 @@ private fun IntensityTrack(
                 },
             ),
     ) {
-        fun Density.thumbBounds(size: Size, scale: Float): Rect {
-            val side = Side.toPx()
-            val inset = MochiIntensitySliderDefaults.ThumbInset.toPx()
-            val w = (size.width - 2f * side).coerceAtLeast(0f)
-            val x = side + inset + (w - inset * 2f) * pos.value.coerceIn(0f, 1f)
-            val radius = if (w > 0f) MochiIntensitySliderDefaults.ThumbSize.toPx() / 2f * scale else 0f
-            return Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
+        fun Density.thumbBounds(size: Size, scale: Float, lensScaleX: Float = 1f): Rect {
+            val radius = min(MochiIntensitySliderDefaults.ThumbSize.toPx() * scale / 2f, size.width / (2f * lensScaleX))
+            val inset = maxOf(Side.toPx() + MochiIntensitySliderDefaults.ThumbInset.toPx(), radius * lensScaleX)
+                .coerceAtMost(size.width / 2f)
+            val fraction = pos.value.coerceIn(0f, 1f)
+            val x = lerp(inset, size.width - inset, if (rtl) 1f - fraction else fraction)
+            return Rect(Offset(x, size.height / 2f), radius)
         }
         MochiThumbLayers(
             enabled && !reduce && usesLiquidThumb(),
             { ((thumbScale.value - 1f) / (PressedScale - 1f)).coerceIn(0f, 1f) },
             optics = ThumbLens.Slider,
             bounds = { thumbBounds(it, thumbScale.value) },
-            lensBounds = { thumbBounds(it, 1f) },
+            lensBounds = { size, scale -> thumbBounds(size, 1f, scale.scaleX) },
             modifier = Modifier.drawWithCache {
                 val side = Side.toPx()
                 val inset = MochiIntensitySliderDefaults.ThumbInset.toPx()

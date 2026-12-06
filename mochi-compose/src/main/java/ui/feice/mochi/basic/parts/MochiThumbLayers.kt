@@ -6,6 +6,7 @@ package ui.feice.mochi.basic.parts
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,14 +29,16 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.backdrop.backdrops.rememberBackdrop
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -47,6 +50,7 @@ import com.kyant.backdrop.shadow.Shadow
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import ui.feice.mochi.effect.glass.GlassRole
+import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.barGlassSource
 import ui.feice.mochi.effect.glass.glassFor
 import ui.feice.mochi.effect.glass.mochiLayerBackdrop
@@ -80,7 +84,7 @@ internal fun BoxScope.MochiThumbLayers(
     press: () -> Float,
     optics: ThumbLens,
     bounds: Density.(Size) -> Rect,
-    lensBounds: Density.(Size) -> Rect,
+    lensBounds: Density.(Size, ScaleFactor) -> Rect,
     modifier: Modifier = Modifier,
     lensScale: (() -> ScaleFactor)? = null,
     drawThumb: DrawScope.(Rect) -> Unit,
@@ -90,6 +94,7 @@ internal fun BoxScope.MochiThumbLayers(
         val zoom = lerp(1f, 1.5f, press().coerceIn(0f, 1f))
         return ScaleFactor(zoom, zoom)
     }
+    val opticalBounds: Density.(Size) -> Rect = { size -> lensBounds(size, scaleFactor()) }
     val showLens = if (liquid) {
         val currentPress by rememberUpdatedState(press)
         val currentScale by rememberUpdatedState(lensScale)
@@ -105,7 +110,7 @@ internal fun BoxScope.MochiThumbLayers(
     }
     val thumb = Modifier.drawBehind {
         if (showLens) {
-            val rect = lensBounds(size)
+            val rect = opticalBounds(size)
             if (rect.width > 0f && rect.height > 0f) {
                 val factor = scaleFactor()
                 scale(factor.scaleX, factor.scaleY, rect.center) { drawThumb(rect) }
@@ -119,12 +124,15 @@ internal fun BoxScope.MochiThumbLayers(
         Spacer(Modifier.matchParentSize().then(modifier).then(thumb))
     } else {
         val track = rememberLayerBackdrop()
-        Spacer(Modifier.matchParentSize().recordThumbSource(track, lensBounds, ::scaleFactor).then(modifier))
+        Spacer(Modifier.matchParentSize().recordThumbSource(track, opticalBounds, ::scaleFactor).then(modifier))
         val sampledTrack = rememberBackdrop(track) { drawTrack ->
             val progress = press().coerceIn(0f, 1f)
             scale(lerp(2f / 3f, optics.trackScale, progress), optics.trackScale * progress) { drawTrack() }
         }
-        ThumbLensOverlay(sampledTrack, press, lensBounds, ::scaleFactor, optics.refractionHeight, optics.refractionAmount, 8.dp)
+        ThumbLensOverlay(
+            sampledTrack, press, opticalBounds, ::scaleFactor, optics.refractionHeight, optics.refractionAmount, 8.dp,
+            useControlSurface = true,
+        )
         Spacer(Modifier.matchParentSize().graphicsLayer { alpha = 1f - press().coerceIn(0f, 1f) }.then(thumb))
     }
 }
@@ -166,20 +174,50 @@ internal fun BoxScope.ThumbLensOverlay(
     refractionHeight: Dp,
     refractionAmount: Dp,
     restBlur: Dp,
+    useControlSurface: Boolean = false,
 ) {
-    val surface = barGlassSource()?.layer ?: emptyBackdrop()
-    val highlight = if (MochiTheme.colorScheme.isDark) DarkThumbHighlight else LightThumbHighlight
-    Spacer(
-        Modifier.matchParentSize().layout { measurable, constraints ->
+    val surface = barGlassSource()?.layer
+    val fill = if (useControlSurface && surface == null) LocalGlassSources.current.controlSurface else Color.Transparent
+    val backdrop = if (surface != null) {
+        rememberMochiCombinedBackdrop(surface, source)
+    } else if (fill.alpha > 0f) {
+        val painted = rememberCanvasBackdrop { drawRect(fill) }
+        rememberMochiCombinedBackdrop(painted, source)
+    } else {
+        source
+    }
+    // Separate spectral samples of an isolated track also separate its alpha, producing false colors on a neutral surface.
+    val disperse = !useControlSurface || surface != null
+    val highlight = if (MochiTheme.colorScheme.isDark && !useControlSurface) DarkThumbHighlight else LightThumbHighlight
+    val currentBounds by rememberUpdatedState(lensBounds)
+    val density = LocalDensity.current
+    val lensLayout = remember(density) {
+        var available = Size.Unspecified
+        var pixelSize: State<IntSize>? = null
+        Modifier.layout { measurable, constraints ->
             val width = constraints.maxWidth
             val height = constraints.maxHeight
-            val rect = lensBounds(Size(width.toFloat(), height.toFloat()))
-            val lensSize = Constraints.fixed(rect.width.roundToInt().coerceAtLeast(0), rect.height.roundToInt().coerceAtLeast(0))
-            val thumbLayer = measurable.measure(lensSize)
-            layout(width, height) { thumbLayer.place(rect.left.roundToInt(), rect.top.roundToInt()) }
+            val outer = Size(width.toFloat(), height.toFloat())
+            if (available != outer) {
+                available = outer
+                pixelSize = derivedStateOf {
+                    val rect = currentBounds(density, outer)
+                    IntSize(rect.width.roundToInt().coerceAtLeast(0), rect.height.roundToInt().coerceAtLeast(0))
+                }
+            }
+            // Dragging normally changes only placement. Remeasure the backdrop only for a new pixel size.
+            val size = checkNotNull(pixelSize).value
+            val thumbLayer = measurable.measure(Constraints.fixed(size.width, size.height))
+            layout(width, height) {
+                val rect = currentBounds(density, outer)
+                thumbLayer.place(rect.left.roundToInt(), rect.top.roundToInt())
+            }
         }
+    }
+    Spacer(
+        Modifier.matchParentSize().then(lensLayout)
             .drawBackdrop(
-                backdrop = rememberMochiCombinedBackdrop(surface, source),
+                backdrop = backdrop,
                 shape = { MochiCapsule },
                 effects = {
                     val progress = press().coerceIn(0f, 1f)
@@ -187,7 +225,7 @@ internal fun BoxScope.ThumbLensOverlay(
                     lens(
                         refractionHeight.toPx() * progress,
                         refractionAmount.toPx() * progress,
-                        chromaticAberration = true,
+                        chromaticAberration = disperse,
                     )
                 },
                 highlight = {

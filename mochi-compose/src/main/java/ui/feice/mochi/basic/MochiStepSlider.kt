@@ -238,13 +238,14 @@ public fun MochiStepSlider(
                 },
             ),
     ) {
-        fun Density.thumbBounds(size: Size, pressProgress: Float): Rect {
+        fun Density.thumbBounds(size: Size, pressProgress: Float, lensScaleX: Float = 1f): Rect {
             val pad = MochiStepSliderDefaults.Padding.toPx()
             val h = (size.height - pad * 2f).coerceAtLeast(0f)
-            val travel = (size.width - pad * 2f - h).coerceAtLeast(1f)
+            val restRadius = (h / 2f - MochiStepSliderDefaults.ThumbRing.toPx()).coerceAtLeast(0f)
+            val radius = minOf(restRadius * (1f + 0.06f * pressProgress), size.width / (2f * lensScaleX))
+            val inset = maxOf(pad + h / 2f, radius * lensScaleX).coerceAtMost(size.width / 2f)
             val p = (if (dragPos.isNaN()) pos.value else dragPos).coerceIn(0f, (n - 1).toFloat())
-            val x = pad + h / 2f + travel * p / (n - 1)
-            val radius = (h / 2f - MochiStepSliderDefaults.ThumbRing.toPx()).coerceAtLeast(0f) * (1f + 0.06f * pressProgress)
+            val x = inset + (size.width - 2f * inset) * p / (n - 1)
             return Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
         }
         MochiThumbLayers(
@@ -252,7 +253,7 @@ public fun MochiStepSlider(
             { press.value },
             optics = ThumbLens.Slider,
             bounds = { thumbBounds(it, press.value) },
-            lensBounds = { thumbBounds(it, 0f) },
+            lensBounds = { size, scale -> thumbBounds(size, 0f, scale.scaleX) },
             modifier = Modifier.drawBehind {
                 val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
                 val pad = MochiStepSliderDefaults.Padding.toPx()

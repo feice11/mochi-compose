@@ -202,7 +202,7 @@ public fun MochiSwitch(
                                         MochiGlowDefaults.radius(androidx.compose.ui.geometry.Size(thumbW, thumbH), this@mochiPointerInput),
                                     )
                                 }
-                                var dx = 0f
+                                var fingerFraction = state.dragStart
                                 var released = false
                                 var dragged = false
                                 try {
@@ -210,18 +210,22 @@ public fun MochiSwitch(
                                         val e = awaitPointerEvent()
                                         val c = e.changes.firstOrNull { it.id == down.id } ?: break
                                         if (c.isConsumed) break
-                                        dx = (c.position.x - down.position.x) * dirSign
+                                        val dx = (c.position.x - down.position.x) * dirSign
                                         val dy = c.position.y - down.position.y
                                         if (!dragged && abs(dy) > viewConfiguration.touchSlop && abs(dy) > abs(dx)) break
                                         glow.moveTo(c.position)
-                                        if (state.drag == null && abs(dx) > viewConfiguration.touchSlop) {
-                                            state.drag = 0f
-                                            dragged = true
+                                        if (abs(dx) > viewConfiguration.touchSlop) dragged = true
+                                        fingerFraction = if (liquidPress) {
+                                            val delta = (c.position.x - c.previousPosition.x) * dirSign / dragTravel
+                                            (fingerFraction + delta).coerceIn(0f, 1f)
+                                        } else {
+                                            state.dragStart + dx / dragTravel
                                         }
-                                        if (state.drag != null) {
-                                            state.drag = dx / dragTravel
-                                            c.consume()
+                                        // Preview small horizontal movements while the list still owns vertical scrolling.
+                                        if (dragged || (liquidPress && (state.drag != null || (dx != 0f && abs(dx) >= abs(dy))))) {
+                                            state.drag = fingerFraction - state.dragStart
                                         }
+                                        if (dragged) c.consume()
                                         if (!c.pressed) {
                                             released = true
                                             break
@@ -234,7 +238,7 @@ public fun MochiSwitch(
                                     scope.launch { glow.release() }
                                 }
                                 if (released) {
-                                    val target = if (dragged) state.dragStart + dx / dragTravel >= 0.5f else !currentChecked
+                                    val target = if (dragged) fingerFraction >= 0.5f else !currentChecked
                                     state.settle(target)
                                     state.ensureRunning(scope)
                                     if (target != currentChecked) {
@@ -273,7 +277,9 @@ public fun MochiSwitch(
                 press = { state.press },
                 optics = ThumbLens.Toggle,
                 bounds = { thumbRect(it, thumbW * lerp(1f, 1.22f, state.press), thumbH * lerp(1f, 1.34f, state.press)) },
-                lensBounds = { thumbRect(it, lerp(thumbW, 40.dp.toPx(), state.press.coerceIn(0f, 1f)), thumbH, optical = true) },
+                lensBounds = { size, _ ->
+                    thumbRect(size, lerp(thumbW, 40.dp.toPx(), state.press.coerceIn(0f, 1f)), thumbH, optical = true)
+                },
                 lensScale = { state.lensMotion?.scale(50f, gel) ?: ScaleFactor(1f, 1f) },
                 modifier = trackDrawing,
             ) { rect ->
@@ -404,6 +410,7 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
         pressSpring.snapTo(Offset(press, 0f))
         var side = pos > 0.5f
         while (true) {
+            val dt = spring.awaitFrameDelta()
             val t = target()
             if (!liquidMotionEnabled) lensMotion = null
             if (liquidMotionEnabled && held && lensMotion == null) lensMotion = LiquidThumbMotion()
@@ -418,7 +425,6 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
                 if (held && drag != null && now != side) haptics.tick()
                 side = now
                 if (!held && pending == null) break
-                spring.awaitFrameDelta()
                 continue
             }
             if (!held && pending == null && abs(pos - t) < 0.0005f && abs(spring.velocity.x) < 0.005f && press < 0.001f &&
@@ -430,7 +436,6 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
                 lensMotion = null
                 break
             }
-            val dt = spring.awaitFrameDelta()
             // 拖动时跟得紧；松手后带速度滑过去、有一点回弹
             spring.response = if (liquidMotionEnabled) {
                 0.199f
