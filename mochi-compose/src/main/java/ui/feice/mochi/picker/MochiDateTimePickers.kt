@@ -105,7 +105,7 @@ public fun MochiTimePicker(
 }
 
 /**
- * 日期滚筒（iOS UIDatePicker 的 .date + .wheels）：年、月、日。中文等语言按年月日排，其他语言月日年。
+ * 日期滚筒（iOS UIDatePicker 的 .date + .wheels）：年、月、日。中日韩按年月日排列；其他地区按当地格式排列月和日，年在最后。
  * 月和日循环；滚到这个月没有的日子（2 月 30 日）时那几天是灰的，停稳后自动滚回月末，和 iOS 一样。
  * 超出 [min] / [max] 的日期停稳后滚回边界。
  */

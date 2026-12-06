@@ -3,15 +3,18 @@
 
 package ui.feice.mochi.demo
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -32,18 +35,27 @@ class WhatsNewRegression {
     fun dismissFromSearchAndOpenTheSwitchDemoFromAbout() {
         val title = ui.runOnIdle { tr("更新内容") }
         openFromSearch("Novedades")
-        ui.onNodeWithText("Glass handles").assertExists()
-        ui.onNode(hasText("MochiIosTheme(glass = true)", substring = true)).assertExists()
-        ui.onNodeWithText("Developer note").assertExists()
+        val header = ui.onNode(hasText(title) and !hasClickAction())
+        val glassHandles = hasText("Glass handles") and hasClickAction()
+        val code = hasText("MochiIosTheme(glass = true)", substring = true)
+        header.assertIsDisplayed()
+        scrollToSheetItem(glassHandles)
+        ui.onNode(glassHandles).assertIsDisplayed()
+        scrollToSheetItem(hasText("Developer note"))
+        ui.onNodeWithText("Developer note").assertIsDisplayed()
+        scrollToSheetItem(code)
+        ui.onNode(code).assertIsDisplayed()
+        header.assertIsDisplayed()
         back()
-        ui.onNodeWithText("Glass handles").assertDoesNotExist()
+        header.assertDoesNotExist()
         ui.onNode(hasSetTextAction() and hasText("Novedades")).assertIsDisplayed()
         back()
         ui.onNodeWithContentDescription("About").performClick()
         settle()
         ui.onNode(hasText(title) and hasClickAction()).performClick()
         settle()
-        ui.onNode(hasText("Glass handles") and hasClickAction()).performScrollTo().performClick()
+        scrollToSheetItem(glassHandles)
+        ui.onNode(glassHandles).assertIsDisplayed().performClick()
         settle()
         ui.onNodeWithText("Airplane Mode").assertIsDisplayed()
         ui.onNodeWithText("Glass handles").assertDoesNotExist()
@@ -62,6 +74,12 @@ class WhatsNewRegression {
             back()
             back()
         }
+    }
+
+    private fun scrollToSheetItem(target: SemanticsMatcher) {
+        val lists = ui.onAllNodes(hasScrollToIndexAction())
+        val sheetList = lists.fetchSemanticsNodes().indices.last { lists[it].isDisplayed() }
+        lists[sheetList].performScrollToNode(target)
     }
 
     private fun openFromSearch(query: String) {

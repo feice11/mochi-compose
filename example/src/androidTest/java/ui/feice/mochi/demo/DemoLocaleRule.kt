@@ -16,13 +16,19 @@ internal class DemoLocaleRule(private val initialLocale: DemoLocale, private val
     private var previousTag: String? = null
     private var previousEnglish: Boolean? = null
     private var previousListView: Boolean? = null
+    private var previousSeenVersion: String? = null
     private lateinit var previousFlags: Map<String, Boolean?>
 
     override fun before() {
+        val context = instrumentation.targetContext
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        previousSeenVersion = catalog.getString("whats_new_seen", null)
+        val catalogSettings = catalog.edit().putString("whats_new_seen", version)
         listView?.let {
             previousListView = if (catalog.contains("list_view")) catalog.getBoolean("list_view", false) else null
-            catalog.edit().putBoolean("list_view", it).commit()
+            catalogSettings.putBoolean("list_view", it)
         }
+        catalogSettings.commit()
         previousTag = language.getString("language", null)
         previousEnglish = if (language.contains("english")) language.getBoolean("english", true) else null
         previousFlags = flags.associateWith { if (appearance.contains(it)) appearance.getBoolean(it, false) else null }
@@ -34,11 +40,11 @@ internal class DemoLocaleRule(private val initialLocale: DemoLocale, private val
     }
 
     override fun after() {
+        val catalogSettings = catalog.edit().putString("whats_new_seen", previousSeenVersion)
         if (listView != null) {
-            val view = catalog.edit()
-            previousListView?.let { view.putBoolean("list_view", it) } ?: view.remove("list_view")
-            view.commit()
+            previousListView?.let { catalogSettings.putBoolean("list_view", it) } ?: catalogSettings.remove("list_view")
         }
+        catalogSettings.commit()
         val settings = language.edit().putString("language", previousTag)
         previousEnglish?.let { settings.putBoolean("english", it) } ?: settings.remove("english")
         settings.commit()
