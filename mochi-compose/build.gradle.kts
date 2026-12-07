@@ -64,6 +64,8 @@ dependencies {
     // 渲染基准（androidTest，只在本地跑，不随库发布）
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
     // 截图回归：JVM 上渲染组件和基准图逐像素比，不占模拟器。基准图在 src/test/screenshots，
     // 改了外观先 ./gradlew :mochi-compose:recordRoborazziDebug 重录，再看 git diff 里的图确认

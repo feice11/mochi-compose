@@ -147,6 +147,8 @@ fun NavigationBasics() {
 
 在 `MochiNavHost` 的侧推转场（含 `push`、`pop`、预测性返回、全屏右滑返回及连续多页侧推链）中，登记了共享身份的顶栏控件会脱离各自滑动的页面图层，由主机统一在最上层原地变形。
 
+开启控件玻璃材质后，新创建的顶栏按钮在转场结束后仍会保留玻璃背景。
+
 ### 登记规则
 
 应用的适用侧推页面默认都应接入共享顶栏（`navId` 默认为 `null` 仅用于非导航场景）。相邻页面须位于同一个 `MochiNavHost` 内；`MochiLargeTitleScaffold`、`MochiTitleBar` 与 `MochiSheetHeader` 仅负责排版，不会自动替内部按钮登记共享状态。
