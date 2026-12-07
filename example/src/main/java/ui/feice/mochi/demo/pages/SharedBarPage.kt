@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
@@ -47,6 +49,7 @@ import ui.feice.mochi.demo.common.MoreDots
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionFooter
 import ui.feice.mochi.navigation.MochiBackButton
@@ -76,16 +79,16 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         },
     ) {
         demoItem(key = "folder-coalesce") {
-            MochiListSection(header = "双按钮汇合与分裂") {
-                PushRow("备忘录文件夹", DemoIcons.FOLDER, Tone.Primary) { nav?.push("bar/folder/0") }
+            MochiListSection(header = tr("双按钮汇合与分裂")) {
+                PushRow(tr("备忘录文件夹"), DemoIcons.FOLDER, Tone.Primary) { nav?.push("bar/folder/0") }
             }
-            MochiListSectionFooter("推进去时左圆缩成水滴汇入右侧圆按钮，右滑或点返回时从单圆萌芽拉出融球液桥再断颈回弹。")
+            MochiListSectionFooter(tr("推进去时左圆缩成水滴汇入右侧圆按钮，右滑或点返回时从单圆萌芽拉出融球液桥再断颈回弹。"))
         }
         demoItem(key = "multi-step") {
-            MochiListSection(header = "推进去看") {
-                PushRow("收件箱", DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
+            MochiListSection(header = tr("推进去看")) {
+                PushRow(tr("收件箱"), DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
                 // 不等上一页推完，几页同时转场时顶栏也要连续
-                PushRow("快速连推到最后一页", DemoIcons.PLUS, Tone.Secondary) {
+                PushRow(tr("快速连推到最后一页"), DemoIcons.PLUS, Tone.Secondary) {
                     scope.launch {
                         for (i in SharedSteps.indices) {
                             nav?.push("bar/$i")
@@ -96,7 +99,7 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem(key = "usage") {
-            DemoSection("用法") {
+            DemoSection(tr("用法")) {
                 Code(
                     "MochiBarIconButton(onClick = { … }, navId = \"folder\", contentKey = \"folder-add\") { … }\nMochiBarButton(\"编辑\", onClick = { … }, navId = \"edit\")",
                 )
@@ -125,8 +128,8 @@ internal fun SharedBarRoutePage(subRoute: String, modifier: Modifier = Modifier)
 private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val isSingleMore = depth % 2 == 0
-    val title = if (isSingleMore) "所有备忘录" else "文件夹"
-    val subtitle = if (isSingleMore) "单圆更多按钮" else "新建文件夹与编辑双按钮"
+    val title = if (isSingleMore) tr("所有备忘录") else tr("文件夹")
+    val subtitle = if (isSingleMore) tr("单圆更多按钮") else tr("新建文件夹与编辑双按钮")
     val nextRoute = "bar/folder/${depth + 1}"
     val tint = MochiTheme.colorScheme.onSurface
 
@@ -140,9 +143,9 @@ private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
                     var expanded by remember { mutableStateOf(false) }
                     val menuItems = remember {
                         persistentListOf(
-                            MochiItem("进入下一层文件夹", icon = { Glyph(DemoIcons.FOLDER, it) }),
-                            MochiItem("共享文件夹", icon = { Glyph(DemoIcons.SHARE, it) }),
-                            MochiItem("删除", destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
+                            MochiItem(tr("进入下一层文件夹"), icon = { Glyph(DemoIcons.FOLDER, it) }),
+                            MochiItem(tr("共享文件夹"), icon = { Glyph(DemoIcons.SHARE, it) }),
+                            MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
                         )
                     }
                     MochiBarIconDropdown(
@@ -168,11 +171,11 @@ private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
             },
         ) {
             demoItem(key = "next-hop") {
-                MochiListSection(header = "顶栏转场") {
-                    val nextLabel = if (isSingleMore) "推入「文件夹」（1 → 2 萌芽分裂）" else "推入「所有备忘录」（2 → 1 水滴汇合）"
+                MochiListSection(header = tr("顶栏转场")) {
+                    val nextLabel = if (isSingleMore) tr("推入「文件夹」（1 → 2 萌芽分裂）") else tr("推入「所有备忘录」（2 → 1 水滴汇合）")
                     PushRow(nextLabel, DemoIcons.TRANSITION, Tone.Primary) { nav?.push(nextRoute) }
                 }
-                MochiListSectionFooter("也可随时在页面任意位置向右拖动，跟手观察融球液桥的伸缩与断颈。")
+                MochiListSectionFooter(tr("也可随时在页面任意位置向右拖动，跟手观察融球液桥的伸缩与断颈。"))
             }
         }
     }
@@ -192,12 +195,14 @@ fun SharedBarStepPage(step: Int, modifier: Modifier = Modifier) {
         ) {
             demoItem {
                 if (step < SharedSteps.lastIndex) {
-                    MochiListSection(header = "顶栏") {
+                    MochiListSection(header = tr("顶栏")) {
                         val next = SharedSteps[step + 1]
-                        PushRow("推入「${next.title}」", DemoIcons.TRANSITION, Tone.Primary) { nav?.push("bar/${step + 1}") }
+                        PushRow(tr("推入「${next.title}」", "Open ${next.title}", "Abrir ${next.title}"), DemoIcons.TRANSITION, Tone.Primary) {
+                            nav?.push("bar/${step + 1}")
+                        }
                     }
                 } else {
-                    MochiListSectionFooter("用返回手势拖一半再松开。")
+                    MochiListSectionFooter(tr("用返回手势拖一半再松开。"))
                 }
             }
         }
@@ -210,7 +215,7 @@ private fun FolderEditBarActions(tint: Color, onNewFolder: () -> Unit, onEdit: (
         MochiBarIconButton(onClick = onNewFolder, navId = "folder.add", contentKey = "folder-add") {
             FolderAddIcon(tint)
         }
-        MochiBarButton("编辑", onClick = onEdit, navId = "edit")
+        MochiBarButton(tr("编辑"), onClick = onEdit, navId = "edit")
     }
 }
 
@@ -310,12 +315,17 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
             var more by remember { mutableStateOf(false) }
             val items = remember {
                 persistentListOf(
-                    MochiItem("打开下一页", icon = { Glyph(DemoIcons.TRANSITION, it) }),
-                    MochiItem("收藏", icon = { Glyph(DemoIcons.HEART, it) }),
-                    MochiItem("删除", destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
+                    MochiItem(tr("打开下一页"), icon = { Glyph(DemoIcons.TRANSITION, it) }),
+                    MochiItem(tr("收藏"), icon = { Glyph(DemoIcons.HEART, it) }),
+                    MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
                 )
             }
-            MochiBarGroupItem(onClick = {}, navId = "share", contentKey = DemoIcons.SHARE) { Glyph(DemoIcons.SHARE, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("分享") },
+                navId = "share",
+                contentKey = DemoIcons.SHARE,
+            ) { Glyph(DemoIcons.SHARE, tint, size = 22) }
             MochiBarGroupDropdownItem(
                 expanded = more,
                 onExpandedChange = { more = it },
@@ -324,6 +334,7 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
                     more = false
                     if (index == 0) onNext()
                 },
+                modifier = Modifier.semantics { contentDescription = tr("更多操作", "More actions", "Más acciones") },
                 navId = "more",
                 contentKey = "more",
             ) { MoreDots(tint) }
@@ -334,26 +345,37 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
         BarLayout.PlusEdit -> FolderEditBarActions(tint = tint, onNewFolder = onNext, onEdit = onNext)
 
         BarLayout.HeartTrashGroup -> MochiBarGroup(navId = "trailing") {
-            MochiBarGroupItem(onClick = {}, navId = "heart", contentKey = DemoIcons.HEART) { Glyph(DemoIcons.HEART, tint, size = 22) }
-            MochiBarGroupItem(onClick = {}, navId = "trash", contentKey = DemoIcons.TRASH) { Glyph(DemoIcons.TRASH, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("添加到收藏", "Add to favorites", "Añadir a favoritos") },
+                navId = "heart",
+                contentKey = DemoIcons.HEART,
+            ) { Glyph(DemoIcons.HEART, tint, size = 22) }
+            MochiBarGroupItem(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("删除") },
+                navId = "trash",
+                contentKey = DemoIcons.TRASH,
+            ) { Glyph(DemoIcons.TRASH, tint, size = 22) }
         }
     }
 }
 
 private class SharedStep(val title: String, val layout: BarLayout, val note: String)
 
-private val SharedSteps = listOf(
-    SharedStep("收件箱", BarLayout.ShareMoreGroup, "分享和更多组成一组"),
-    SharedStep("邮件", BarLayout.More, "只有更多按钮"),
-    SharedStep("附件", BarLayout.PlusEdit, "新建文件夹和编辑两个按钮"),
-    SharedStep("预览", BarLayout.HeartTrashGroup, "收藏和删除组成一组"),
+private val SharedSteps get() = listOf(
+    SharedStep("收件箱", BarLayout.ShareMoreGroup, tr("分享和更多组成一组")),
+    SharedStep("邮件", BarLayout.More, tr("只有更多按钮")),
+    SharedStep("附件", BarLayout.PlusEdit, tr("新建文件夹和编辑两个按钮")),
+    SharedStep("预览", BarLayout.HeartTrashGroup, tr("收藏和删除组成一组")),
 )
 
-internal fun sharedBarTitle(step: Int): String = SharedSteps.getOrNull(step)?.title ?: "第 ${step + 1} 页"
+internal fun sharedBarTitle(step: Int): String =
+    SharedSteps.getOrNull(step)?.title ?: tr("第 ${step + 1} 页", "Page ${step + 1}", "Página ${step + 1}")
 
 internal fun sharedBarRouteTitle(subRoute: String): String = if (subRoute.startsWith("folder/")) {
     val depth = subRoute.removePrefix("folder/").toIntOrNull() ?: 0
-    if (depth % 2 == 0) "所有备忘录" else "文件夹"
+    if (depth % 2 == 0) tr("所有备忘录") else tr("文件夹")
 } else {
     sharedBarTitle(subRoute.toIntOrNull() ?: 0)
 }

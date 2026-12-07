@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiDefaults
@@ -48,7 +49,13 @@ internal fun ThemeColorPalette(title: String) {
     }
 }
 
-private val SurfaceLevelNames = listOf("Lowest", "Low", "Container", "High", "Highest")
+private val SurfaceLevelNames get() = listOf(
+    tr("最低", "Lowest", "Mínimo"),
+    tr("低", "Low", "Bajo"),
+    tr("容器", "Container", "Contenedor"),
+    tr("高", "High", "Alto"),
+    tr("最高", "Highest", "Máximo"),
+)
 
 @Composable
 internal fun ThemeSurfaceLevels(title: String) {
@@ -90,13 +97,13 @@ internal fun ThemeSurfaceLevels(title: String) {
 
 private class PaletteSpec(val name: String, val token: String)
 
-private val PaletteSpecs = listOf(
-    PaletteSpec("主色", "primary"),
-    PaletteSpec("主色容器", "primaryContainer"),
-    PaletteSpec("辅助色", "secondary"),
-    PaletteSpec("辅助色容器", "secondaryContainer"),
-    PaletteSpec("第三色", "tertiary"),
-    PaletteSpec("第三色容器", "tertiaryContainer"),
+private val PaletteSpecs get() = listOf(
+    PaletteSpec(tr("主色"), "primary"),
+    PaletteSpec(tr("主色容器"), "primaryContainer"),
+    PaletteSpec(tr("辅助色"), "secondary"),
+    PaletteSpec(tr("辅助色容器"), "secondaryContainer"),
+    PaletteSpec(tr("第三色"), "tertiary"),
+    PaletteSpec(tr("第三色容器"), "tertiaryContainer"),
 )
 
 private fun swatchColor(cs: MochiColorScheme, index: Int): Color = when (index) {

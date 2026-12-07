@@ -500,7 +500,7 @@ internal class ButtonVisual {
     var container: Color by mutableStateOf(Color.Transparent)
     var content: Color = Color.Unspecified
     var fuseGroup: Any? = null
-    var radius: Float? = null
+    var radius: Float? by mutableStateOf(null)
     var glow: MochiGlowState? = null
     var pressScale = 1.08f
 

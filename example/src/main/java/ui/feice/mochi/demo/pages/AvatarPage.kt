@@ -21,16 +21,16 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiAvatar
 import ui.feice.mochi.basic.MochiAvatarGroup
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.common.DemoAction
+import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
@@ -42,9 +42,9 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val visiblePeople = remember(people) { People.take(people).toImmutableList() }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("头像") {
+            DemoSection(tr("头像")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MochiAvatar("王")
+                    MochiAvatar(tr("王"))
                     MochiAvatar("LM", size = 48.dp)
                     MochiAvatar(size = 40.dp) {
                         Box(Modifier.fillMaxSize().background(cs.primaryContainer)) {
@@ -54,13 +54,14 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     Spacer(Modifier.weight(1f))
                     MochiAvatarGroup(visiblePeople, borderColor = MochiDefaults.groupedContainer())
                 }
-                MochiButtonGroup {
-                    MochiButton({ people = (people + 1).coerceAtMost(People.size) }, style = MochiButtonStyle.Glass) { Text("加一人") }
-                    MochiButton({ people = (people - 1).coerceAtLeast(1) }, style = MochiButtonStyle.Glass) { Text("减一人") }
-                }
+                DemoActionButtons(
+                    DemoAction(tr("加一人"), MochiButtonStyle.Glass) { people = (people + 1).coerceAtMost(People.size) },
+                    DemoAction(tr("减一人"), MochiButtonStyle.Glass) { people = (people - 1).coerceAtLeast(1) },
+                    fillButtons = false,
+                )
             }
         }
     }
 }
 
-private val People = listOf("王", "李", "张", "刘", "陈", "杨", "赵", "黄", "周", "吴")
+private val People get() = listOf(tr("王"), tr("李"), tr("张"), tr("刘"), tr("陈"), tr("杨"), tr("赵"), tr("黄"), tr("周", "Z", "Z"), tr("吴"))

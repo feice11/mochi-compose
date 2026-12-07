@@ -25,6 +25,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.mask.MochiFadeEdges
 import ui.feice.mochi.effect.mask.mochiFadeMask
 import ui.feice.mochi.effect.mask.mochiProgressiveBlur
@@ -45,7 +46,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
             DemoSection(
-                "滚动区域",
+                tr("滚动区域"),
                 padding = 0.dp,
             ) {
                 val scroll = rememberScrollState()
@@ -61,14 +62,14 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     repeat(14) { i ->
-                        Text("第 ${i + 1} 行", style = ts.body, color = cs.onSurface)
+                        Text(tr("第 ${i + 1} 行", "Row ${i + 1}", "Fila ${i + 1}"), style = ts.body, color = cs.onSurface)
                     }
                 }
             }
         }
         demoItem {
             DemoSection(
-                "横向滚动",
+                tr("横向滚动"),
                 padding = 0.dp,
             ) {
                 val list = rememberLazyListState()
@@ -98,7 +99,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             DemoSection(
-                "任意容器",
+                tr("任意容器"),
                 padding = 0.dp,
             ) {
                 val bg = remember(cs.primaryContainer, cs.tertiaryContainer) {
@@ -120,7 +121,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text("一段很长的说明", style = ts.navTitle, color = cs.onPrimaryContainer)
+                        Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onPrimaryContainer)
                         Text(LongText, style = ts.body, color = cs.onPrimaryContainer)
                     }
                 }
@@ -128,8 +129,8 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             DemoSection(
-                "渐进模糊",
-                footer = "需要 Android 13 以上。",
+                tr("渐进模糊"),
+                footer = tr("需要 Android 13 以上。"),
                 padding = 0.dp,
             ) {
                 val bg = remember(cs.tertiaryContainer, cs.primaryContainer) {
@@ -151,7 +152,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text("一段很长的说明", style = ts.navTitle, color = cs.onPrimaryContainer)
+                        Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onPrimaryContainer)
                         Text(LongText + LongText, style = ts.body, color = cs.onPrimaryContainer)
                     }
                 }
@@ -160,8 +161,13 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-private val Tags = listOf("全部", "收藏", "最近", "照片", "视频", "文档", "音乐", "下载", "共享", "归档", "回收站")
+private val Tags get() = listOf(
+    tr(
+        "全部",
+    ),
+    tr("收藏"), tr("最近"), tr("照片"), tr("视频"), tr("文档"), tr("音乐"), tr("下载"), tr("共享"), tr("归档"), tr("回收站"),
+)
 
-private const val LongText =
-    "内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，" +
-        "所以下面是什么颜色、什么图案都没关系。渐隐曲线是平滑的 S 形，看不到渐变开始的那条线。"
+private val LongText get() =
+    tr("内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，") +
+        tr("所以下面是什么颜色、什么图案都没关系。渐隐曲线是平滑的 S 形，看不到渐变开始的那条线。")

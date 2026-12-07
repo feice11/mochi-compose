@@ -20,12 +20,15 @@ import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiIntensitySlider
 import ui.feice.mochi.basic.MochiStepSlider
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.list.MochiListSection
@@ -50,7 +53,7 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var offset by rememberSaveable { mutableFloatStateOf(0f) }
     DemoPage(entry, modifier) {
         demoItem {
-            MochiListSection(header = "试一试") {
+            MochiListSection(header = tr("试一试")) {
                 MochiListSliderRow(
                     volume,
                     { volume = it },
@@ -66,11 +69,11 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            MochiListSection(header = "带标题的滑块") {
+            MochiListSection(header = tr("带标题的滑块")) {
                 MochiListSliderRow(
                     gain,
                     { gain = it },
-                    title = "触感强度",
+                    title = tr("触感强度"),
                     valueText = "${(gain * 100).roundToInt()}%",
                 )
                 MochiListSliderRow(
@@ -78,16 +81,16 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     { offset = it },
                     valueRange = -500f..500f,
                     origin = 0f,
-                    title = "同步偏移",
+                    title = tr("同步偏移"),
                     valueText = "${offset.roundToInt()} ms",
-                    supportingText = "正值提前触感，负值延后。",
+                    supportingText = tr("正值提前触感，负值延后。"),
                 )
                 MochiListSliderRow(
                     level,
                     { level = it },
                     valueRange = 0f..(steps + 1f),
                     steps = steps,
-                    title = "刻度",
+                    title = tr("刻度"),
                     valueText = "${level.roundToInt()} / ${steps + 1}",
                 )
                 // 对应 iOS 26 的 neutralValue
@@ -96,30 +99,38 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     { tone = it },
                     valueRange = -50f..50f,
                     origin = 0f,
-                    title = "色温",
+                    title = tr("色温"),
                     valueText = "%+d".format(tone.roundToInt()),
                 )
             }
         }
         demoItem {
-            DemoSection("调整条", container = false) {
+            DemoSection(tr("调整条"), container = false) {
+                val effortStyle = MochiTheme.textStyles.titleLarge.emphasized()
+                val spanish = DemoLanguage.locale == DemoLocale.Spanish
+                val reasoningLabel = tr("推理强度")
+                val effortLabel = listOf(tr("低"), tr("中", "Medium", "Medio"), tr("高"))[effort]
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    if (spanish) Text(reasoningLabel, style = effortStyle)
                     MochiBlurText(
-                        listOf("低", "中", "高")[effort],
-                        style = MochiTheme.textStyles.titleLarge.emphasized(),
+                        if (spanish) effortLabel.lowercase() else effortLabel,
+                        style = effortStyle,
                         color = MochiTheme.colorScheme.primary,
                     )
-                    Text("推理强度", style = MochiTheme.textStyles.titleLarge.emphasized())
+                    if (!spanish) Text(reasoningLabel, style = effortStyle)
                 }
                 MochiStepSlider(value = effort, onValueChange = { effort = it }, count = 3)
                 // 照 Codex 的思考强度滑条
+                val captionFirst = DemoLanguage.locale != DemoLocale.Chinese
+                val thinkingLabel = tr(" 思考强度")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    if (captionFirst) Text(thinkingLabel, style = effortStyle)
                     MochiCounterText(
                         (power * 100).roundToInt().toLong(),
-                        style = MochiTheme.textStyles.titleLarge.emphasized(),
+                        style = effortStyle,
                         color = MochiTheme.colorScheme.primary,
                     )
-                    Text(" 思考强度", style = MochiTheme.textStyles.titleLarge.emphasized())
+                    if (!captionFirst) Text(thinkingLabel, style = effortStyle)
                 }
                 MochiIntensitySlider(
                     value = power,
@@ -146,4 +157,4 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-private val EffortLabels = listOf("轻", "中", "高", "超高", "Ultra")
+private val EffortLabels get() = listOf(tr("轻"), tr("中", "Medium", "Medio"), tr("高"), tr("超高"), "Ultra")

@@ -1,6 +1,6 @@
 # MochiIntensitySlider
 
-In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. As an in-content control, it uses solid fills and shader rendering without liquid glass.
+In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. Its thumb is solid at rest. On Android 13 or newer with iOS liquid glass and refraction enabled, pressing or dragging the thumb reveals the colored intensity track through the lens.
 
 ## Usage
 

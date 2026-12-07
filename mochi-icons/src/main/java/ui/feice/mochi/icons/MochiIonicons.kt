@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.text.Normalizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.theme.LocalContentColor
@@ -41,7 +42,7 @@ public enum class MochiIconStyle { Outline, Filled, Sharp }
 
 /**
  * 目录里的一个图标：[name] 是基础名（不带 -outline / -sharp），[tags] 是 Ionicons 自带的英文关键词，
- * [keywordsZh] 是中文关键词（「heart」→ 心 喜欢 收藏），给中文界面的图标选择器搜索用
+ * [keywordsZh]、[keywordsEs] 分别提供中文和西班牙语检索词。
  */
 @Immutable
 public class MochiIconInfo internal constructor(
@@ -49,12 +50,19 @@ public class MochiIconInfo internal constructor(
     public val tags: List<String>,
     public val keywordsZh: List<String>,
     private val styleBits: Int,
+    public val keywordsEs: List<String> = emptyList(),
 ) {
+    internal val foldedKeywordsEs = keywordsEs.map(::foldSpanish)
+
     /** 这个图标有没有这种画法（品牌图标 logo-* 大多只有实心） */
     public fun has(style: MochiIconStyle): Boolean = styleBits and style.bit != 0
 
     override fun toString(): String = name
 }
+
+private val combiningMarks = Regex("\\p{M}+")
+
+private fun foldSpanish(word: String): String = Normalizer.normalize(word, Normalizer.Form.NFD).replace(combiningMarks, "")
 
 private val MochiIconStyle.bit: Int
     get() = when (this) {
@@ -96,7 +104,7 @@ public object MochiIonicons {
     }
 
     /**
-     * 按名字、英文标签、中文关键词搜索（不分大小写，空格分开的几个词都要命中）。
+     * 按名字、英文标签、中西文关键词搜索（不分大小写，空格分开的几个词都要命中）。
      * 排序：名字完全一样 → 名字开头一样 → 名字里有 → 只有关键词命中；同一档按名字排
      */
     public fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo> {
@@ -104,14 +112,16 @@ public object MochiIonicons {
         if (trimmed.isEmpty()) return catalog
         val terms = trimmed.lowercase().split(' ').filter { it.isNotEmpty() }
         if (terms.isEmpty()) return catalog
+        val spanishTerms = terms.map(::foldSpanish)
         fun rank(info: MochiIconInfo): Int {
             var worst = 0
-            for (t in terms) {
+            for ((i, t) in terms.withIndex()) {
                 val r = when {
                     info.name == t -> 0
                     info.name.startsWith(t) -> 1
                     info.name.contains(t) -> 2
                     info.keywordsZh.any { it.contains(t) } || info.tags.any { it.startsWith(t) } -> 3
+                    spanishTerms[i].isNotEmpty() && info.foldedKeywordsEs.any { it.startsWith(spanishTerms[i]) } -> 4
                     else -> return -1
                 }
                 if (r > worst) worst = r

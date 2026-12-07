@@ -23,6 +23,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -38,14 +39,14 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     var mailbox by rememberSaveable { mutableIntStateOf(0) }
-    var tastes by rememberSaveable { mutableStateOf(setOf("咸", "辣")) }
+    var tastes by rememberSaveable { mutableStateOf(setOf(tr("咸"), tr("辣"))) }
     var filters by rememberSaveable { mutableStateOf(AllFilters) }
 
     DemoPage(entry, modifier) {
         demoItem {
             // bleed = 页面左右边距：滑动区伸到屏幕边，第一个芯片仍和卡片对齐
             Column {
-                MochiListSectionHeader("单选")
+                MochiListSectionHeader(tr("单选"))
                 MochiChipGroup(contentPadding = PaddingValues(0.dp), bleed = 16.dp) {
                     Mailboxes.forEachIndexed { i, (label, icon) ->
                         MochiChip(
@@ -56,15 +57,17 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         )
                     }
                 }
-                MochiListSectionFooter("放不下时左右滑动。")
+                MochiListSectionFooter(tr("放不下时左右滑动。"))
             }
             DemoSection(null) {
                 MochiBlurText(Mailboxes[mailbox].first, style = ts.bodyMedium, color = cs.onSurfaceVariant)
-                MochiCounterText(MailCounts[mailbox].toLong(), style = ts.headlineMedium, format = { "$it 封邮件" })
+                MochiCounterText(MailCounts[mailbox].toLong(), style = ts.headlineMedium, format = {
+                    tr("$it 封邮件", "$it emails", "Correos: $it")
+                })
             }
         }
         demoItem {
-            DemoSection("多选") {
+            DemoSection(tr("多选")) {
                 MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
                     Tastes.forEach { t ->
                         MochiChip(t, selected = t in tastes, onClick = {
@@ -79,37 +82,39 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
                 MochiBlurText(
-                    if (tastes.isEmpty()) "还没选口味" else "已选：" + Tastes.filter { it in tastes }.joinToString("、"),
+                    if (tastes.isEmpty()) tr("还没选口味") else tr("已选：") + Tastes.filter { it in tastes }.joinToString(tr("、")),
                     style = ts.subhead,
                     color = cs.onSurfaceVariant,
                 )
             }
         }
         demoItem {
-            DemoSection("可移除", footer = "点芯片移除。") {
+            DemoSection(tr("可移除"), footer = tr("点芯片移除。")) {
                 MochiBlurCrossfade(filters.isEmpty()) { empty ->
                     if (empty) {
-                        Text("没有筛选条件", style = ts.subhead, color = cs.onSurfaceVariant)
+                        Text(tr("没有筛选条件"), style = ts.subhead, color = cs.onSurfaceVariant)
                     } else {
                         MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
                             filters.forEach { f -> MochiRemovableChip(f, onRemove = { filters = filters - f }) }
                         }
                     }
                 }
-                MochiButton({ filters = AllFilters }, style = MochiButtonStyle.Tonal, enabled = filters != AllFilters) { Text("恢复全部条件") }
+                MochiButton({
+                    filters = AllFilters
+                }, style = MochiButtonStyle.Tonal, enabled = filters != AllFilters) { Text(tr("恢复全部条件")) }
             }
         }
     }
 }
 
-private val Mailboxes = listOf(
-    "全部" to "mail",
-    "未读" to "mail-unread",
-    "已标记" to "flag",
-    "有附件" to "attach",
-    "今天" to "today",
-    "本周" to "calendar",
+private val Mailboxes get() = listOf(
+    tr("全部") to "mail",
+    tr("未读") to "mail-unread",
+    tr("已标记") to "flag",
+    tr("有附件") to "attach",
+    tr("今天") to "today",
+    tr("本周") to "calendar",
 )
-private val MailCounts = listOf(1284, 37, 12, 206, 9, 58)
-private val Tastes = listOf("甜", "咸", "辣", "酸", "清淡", "重口", "素食", "海鲜")
-private val AllFilters = listOf("价格 < 100", "有货", "包邮", "4 星以上", "附近 3 公里")
+private val MailCounts get() = listOf(1284, 37, 12, 206, 9, 58)
+private val Tastes get() = listOf(tr("甜"), tr("咸"), tr("辣"), tr("酸"), tr("清淡"), tr("重口"), tr("素食"), tr("海鲜"))
+private val AllFilters get() = listOf(tr("价格 < 100"), tr("有货"), tr("包邮"), tr("4 星以上"), tr("附近 3 公里"))

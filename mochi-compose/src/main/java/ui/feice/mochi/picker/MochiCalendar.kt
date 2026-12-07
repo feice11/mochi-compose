@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.picker
 
+import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -51,10 +53,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import java.text.DateFormatSymbols
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.basic.MochiButtonStyle
@@ -160,7 +164,16 @@ public fun MochiCalendar(
     val change by rememberUpdatedState(onSelectionChange)
     val (shownYear, shownMonth) = CalendarGeometry.monthAt(pager.currentPage.coerceIn(0, pageCount - 1), loMin.year, loMin.month)
     val monthNames = remember(locale) { DateFormatSymbols.getInstance(locale).months }
-    val title = if (cjk) "${shownYear}年${shownMonth}月" else "${monthNames[shownMonth - 1]} $shownYear"
+    val monthYearFormat = remember(locale) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale) }
+    val title = remember(monthYearFormat, shownYear, shownMonth) {
+        val month = Calendar.getInstance(locale).apply {
+            clear()
+            set(shownYear, shownMonth - 1, 1)
+        }
+        monthYearFormat.format(month.time)
+    }
+    val previousMonth = stringResource(R.string.mochi_previous_month)
+    val nextMonth = stringResource(R.string.mochi_next_month)
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val body = MochiTheme.textStyles.body
@@ -222,14 +235,14 @@ public fun MochiCalendar(
                     Row {
                         MochiIconButton(
                             onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
-                            modifier = Modifier.semantics { contentDescription = "上个月" },
+                            modifier = Modifier.semantics { contentDescription = previousMonth },
                             style = MochiButtonStyle.Text,
                             size = 40.dp,
                             enabled = pager.currentPage > 0,
                         ) { MochiGlyphs.Chevron(colors.accent, size = 18.dp, rotation = { 180f }) }
                         MochiIconButton(
                             onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(pageCount - 1)) } },
-                            modifier = Modifier.semantics { contentDescription = "下个月" },
+                            modifier = Modifier.semantics { contentDescription = nextMonth },
                             style = MochiButtonStyle.Text,
                             size = 40.dp,
                             enabled = pager.currentPage < pageCount - 1,

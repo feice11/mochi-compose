@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -111,7 +113,8 @@ public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit,
     val bubbleTextStyle = remember(body) {
         body.copy(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
     }
-    Box(modifier.semantics { contentDescription = "索引" }) {
+    val indexLabel = stringResource(R.string.mochi_index)
+    Box(modifier.semantics { contentDescription = indexLabel }) {
         Column(
             Modifier
                 .width(MochiIndexBarDefaults.Width)

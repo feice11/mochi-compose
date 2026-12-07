@@ -83,9 +83,9 @@ public data class MochiGlowSpec(
 )
 
 public object MochiGlowDefaults {
-    /** 默认白光（取色的 plus 高光，见 drawGlowBody）：浅色主题亮一些，深色主题收着 */
+    /** 默认白光（取色的 plus 高光，见 drawGlowBody）：深色主题提高白光强度，让按压时更容易看见 */
     @Composable
-    public fun spec(color: Color = Color.White.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.22f else 0.3f)): MochiGlowSpec =
+    public fun spec(color: Color = Color.White.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.36f else 0.3f)): MochiGlowSpec =
         remember(color) { MochiGlowSpec(color) }
 
     /**

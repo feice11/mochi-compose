@@ -1375,6 +1375,8 @@ internal data class GlassSources(
     val page: MochiBackdrop? = null,
     val overlay: GlassSource? = null,
     val bar: GlassSource? = null,
+    val controlSurface: Color = Color.Transparent,
+    val sheetSurface: (() -> Color)? = null,
 )
 
 internal val LocalGlassSources: androidx.compose.runtime.ProvidableCompositionLocal<GlassSources> =

@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -169,10 +170,10 @@ internal class ButtonGroupState {
     /** 每个玻璃层（按材质分）的按压光斑 */
     val glows = HashMap<MochiGlass, GlassGlowState>()
 
-    var fusePx = 0f
-    var reachPx = 0f
-    var attractPx = 0f
-    var acrossKinds = false
+    var fusePx by mutableFloatStateOf(0f)
+    var reachPx by mutableFloatStateOf(0f)
+    var attractPx by mutableFloatStateOf(0f)
+    var acrossKinds by mutableStateOf(false)
 
     fun glowFor(button: ButtonVisual): GlassGlowState? = button.groupGlass?.let { glows[it.material] }
 
@@ -231,6 +232,7 @@ internal class ButtonGroupState {
             h = h * 31L + b.flexY.toRawBits()
             h = h * 31L + b.shift.x.toRawBits()
             h = h * 31L + b.shift.y.toRawBits()
+            h = h * 31L + (b.radius ?: Float.NaN).toRawBits()
             h = h * 31L + b.container.value.hashCode()
             h = h * 31L + (b.groupGlass?.hashCode() ?: 0)
             h = h * 31L + (b.fuseGroup?.hashCode() ?: 0)

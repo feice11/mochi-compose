@@ -1,5 +1,6 @@
 public final class ui/feice/mochi/icons/MochiIconInfo {
 	public static final field $stable I
+	public final fun getKeywordsEs ()Ljava/util/List;
 	public final fun getKeywordsZh ()Ljava/util/List;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getTags ()Ljava/util/List;

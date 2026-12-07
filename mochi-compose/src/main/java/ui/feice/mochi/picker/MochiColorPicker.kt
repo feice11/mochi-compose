@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -62,6 +63,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import ui.feice.mochi.R
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSheet
@@ -99,7 +101,7 @@ public fun MochiColorWell(
     color: Color,
     onColorChange: (Color) -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "颜色",
+    title: String = stringResource(R.string.mochi_color),
     supportsAlpha: Boolean = true,
     size: Dp = MochiColorPickerDefaults.WellSize,
 ) {
@@ -164,7 +166,7 @@ public fun MochiColorPickerSheet(
     color: Color,
     onColorChange: (Color) -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "颜色",
+    title: String = stringResource(R.string.mochi_color),
     supportsAlpha: Boolean = true,
     recents: List<Color> = emptyList(),
     onDismiss: () -> Unit = {},
@@ -179,14 +181,20 @@ public fun MochiColorPickerSheet(
                 MochiSheetHeader(
                     title,
                     actions = {
-                        MochiBarIconButton(onClick = { state.hide() }, modifier = Modifier.semantics { contentDescription = "关闭" }) {
+                        val closeLabel = stringResource(R.string.mochi_close)
+                        MochiBarIconButton(onClick = { state.hide() }, modifier = Modifier.semantics { contentDescription = closeLabel }) {
                             MochiGlyphs.Close(MochiTheme.colorScheme.onSurface, size = 14.dp)
                         }
                     },
                 )
             },
         ) {
-            MochiSegmentedControl(mode, { mode = it }, PickerModeLabels, Modifier.fillMaxWidth())
+            val modes = persistentListOf(
+                stringResource(R.string.mochi_grid),
+                stringResource(R.string.mochi_spectrum),
+                stringResource(R.string.mochi_sliders),
+            )
+            MochiSegmentedControl(mode, { mode = it }, modes, Modifier.fillMaxWidth())
             MochiBlurCrossfade(mode, Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { m ->
                 when (m) {
                     0 -> ColorGrid(color.copy(alpha = 1f)) { change(it.copy(alpha = alpha)) }
@@ -195,7 +203,8 @@ public fun MochiColorPickerSheet(
                 }
             }
             if (supportsAlpha) {
-                LabeledSlider("不透明度", (alpha * 100).roundToInt().toLong(), "%", alpha, 0f..1f, color.copy(alpha = 1f)) {
+                val opacityLabel = stringResource(R.string.mochi_opacity)
+                LabeledSlider(opacityLabel, (alpha * 100).roundToInt().toLong(), "%", alpha, 0f..1f, color.copy(alpha = 1f)) {
                     change(color.copy(alpha = it))
                 }
             }
@@ -213,6 +222,7 @@ public fun MochiColorPickerSheet(
                     drawRect(color)
                 }
                 Box(Modifier.width(1.dp).height(32.dp).background(MochiTheme.colorScheme.outlineVariant))
+                val recentColor = stringResource(R.string.mochi_recent_color)
                 recents.take(MochiColorPickerDefaults.RecentCount).forEach { c ->
                     Box(
                         Modifier
@@ -220,7 +230,7 @@ public fun MochiColorPickerSheet(
                             .pointerInput(c) { detectTapGestures { change(c) } }
                             .semantics {
                                 role = Role.Button
-                                contentDescription = "最近使用颜色"
+                                contentDescription = recentColor
                                 onClick {
                                     change(c)
                                     true
@@ -351,11 +361,11 @@ private fun ColorSpectrum(selected: Color, onPick: (Color) -> Unit) {
 }
 
 /** 色谱的一种色彩模型：平面两个轴 + 滑条一个轴，三个都归一化到 0..1 */
-internal enum class SpectrumModel(val sliderLabel: String, val sliderMax: Int, val sliderSuffix: String) {
-    HSL("饱和度", 100, "%"),
-    HCT("彩度", 150, ""),
-    Lab("明度", 100, ""),
-    LCH("彩度", 150, ""),
+internal enum class SpectrumModel(val sliderLabelRes: Int, val sliderMax: Int, val sliderSuffix: String) {
+    HSL(R.string.mochi_saturation, 100, "%"),
+    HCT(R.string.mochi_chroma, 150, ""),
+    Lab(R.string.mochi_lightness, 100, ""),
+    LCH(R.string.mochi_chroma, 150, ""),
     ;
 
     /** 平面上 (x, y)、滑条 z 处的颜色（ARGB，已映射到 sRGB 色域内） */
@@ -488,7 +498,7 @@ private fun SpectrumPlane(model: SpectrumModel, selected: Color, onPick: (Color)
             drawCircle(Color.White, r, c, style = Stroke(3.dp.toPx()))
         }
         LabeledSlider(
-            model.sliderLabel,
+            stringResource(model.sliderLabelRes),
             (z * model.sliderMax).roundToInt().toLong(),
             model.sliderSuffix,
             z,
@@ -575,13 +585,16 @@ internal fun argbToHsl(c: Color): FloatArray {
 @Composable
 private fun RgbSliders(color: Color, onChange: (Color) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LabeledSlider("红", (color.red * 255).roundToInt().toLong(), "", color.red, 0f..1f, Color(0xFFFF3B30)) {
+        val redLabel = stringResource(R.string.mochi_red)
+        LabeledSlider(redLabel, (color.red * 255).roundToInt().toLong(), "", color.red, 0f..1f, Color(0xFFFF3B30)) {
             onChange(color.copy(red = it))
         }
-        LabeledSlider("绿", (color.green * 255).roundToInt().toLong(), "", color.green, 0f..1f, Color(0xFF34C759)) {
+        val greenLabel = stringResource(R.string.mochi_green)
+        LabeledSlider(greenLabel, (color.green * 255).roundToInt().toLong(), "", color.green, 0f..1f, Color(0xFF34C759)) {
             onChange(color.copy(green = it))
         }
-        LabeledSlider("蓝", (color.blue * 255).roundToInt().toLong(), "", color.blue, 0f..1f, Color(0xFF007AFF)) {
+        val blueLabel = stringResource(R.string.mochi_blue)
+        LabeledSlider(blueLabel, (color.blue * 255).roundToInt().toLong(), "", color.blue, 0f..1f, Color(0xFF007AFF)) {
             onChange(color.copy(blue = it))
         }
     }
@@ -676,8 +689,6 @@ private fun DrawScope.drawCheckerRect(inset: Float) {
 }
 
 private val MochiRoundedCorner = 12.dp
-
-private val PickerModeLabels = persistentListOf("网格", "色谱", "滑条")
 
 private val SpectrumModelLabels = persistentListOf("HSL", "HCT", "Lab", "LCH")
 

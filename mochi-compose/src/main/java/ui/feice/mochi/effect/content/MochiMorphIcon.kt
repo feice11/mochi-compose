@@ -13,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -212,7 +214,7 @@ private class Pair2(val a: Contour, val b: Contour, val ghost: Boolean) {
 
 private class MorphState(initial: MorphShape) {
     val t = Animatable(1f)
-    var target: MorphShape = initial
+    var target: MorphShape by mutableStateOf(initial)
     private var pairs: List<Pair2> = initial.contours.map { Pair2(it, it, false) }
 
     private var cachedSettledTarget: MorphShape? = null

@@ -31,6 +31,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -40,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
@@ -124,6 +126,7 @@ public fun MochiContextMenu(
     )
     val scope = rememberCoroutineScope()
     val hold = remember { Animatable(1f) }
+    val moreActions = stringResource(R.string.mochi_more_actions)
     val currentItems by rememberUpdatedState(items)
 
     Box(
@@ -143,7 +146,7 @@ public fun MochiContextMenu(
                 scaleY = hold.value
             }
             .semantics {
-                onLongClick(label = "更多操作") {
+                onLongClick(label = moreActions) {
                     if (enabled && currentItems.isNotEmpty()) engine.callbacks.open(true)
                     true
                 }

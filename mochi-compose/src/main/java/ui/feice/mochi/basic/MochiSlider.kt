@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
@@ -27,7 +28,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -46,8 +51,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.basic.parts.LiquidThumbMotion
+import ui.feice.mochi.basic.parts.MochiThumbLayers
+import ui.feice.mochi.basic.parts.ThumbLens
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.drawPillThumb
+import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
@@ -73,7 +82,7 @@ public data class MochiSliderColors(
 )
 
 public object MochiSliderDefaults {
-    /** 拇指宽度。刻度和两端都按它内缩半个拇指：第 i 个刻度在 ThumbWidth / 2 + i × (宽 − ThumbWidth) / 格数 */
+    /** Solid thumb width and tick layout reference. Continuous liquid sliders use a 40dp lens. */
     public val ThumbWidth: Dp = 38.dp
 
     @Composable
@@ -95,7 +104,7 @@ public object MochiSliderDefaults {
 }
 
 /**
- * 滑块（iOS 26 的样子和手感，不做玻璃）：6dp 的细轨道 + 38×24 的白色胶囊拇指。
+ * 滑块（iOS 26 的样子和手感）：6dp 的细轨道 + 38×24dp 的胶囊拇指。连续液态玻璃拇指为 40×24dp，可轻点轨道跳到对应值。
  *
  * - 按住：拇指放大、投影变深并发光；左右拖动（相对拖动，按在哪都行，不会跳到手指处），竖着划照样滚页面
  * - 拖得快时拇指沿运动方向拉长（果冻）
@@ -120,10 +129,33 @@ public fun MochiSlider(
     gel: Float = 0.6f,
     hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
+    MochiSliderImpl(
+        value, onValueChange, enabled, valueRange, steps, origin, detents,
+        onValueChangeFinished, colors, gel, hapticProfile, rowInset = 0.dp, modifier = modifier,
+    )
+}
+
+@Composable
+internal fun MochiSliderImpl(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    enabled: Boolean,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    origin: Float?,
+    detents: List<Float>,
+    onValueChangeFinished: (() -> Unit)?,
+    colors: MochiSliderColors,
+    gel: Float,
+    hapticProfile: MochiHapticProfile,
+    rowInset: Dp,
+    modifier: Modifier = Modifier,
+) {
     val view = LocalView.current
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
+    val liquid = enabled && !reduce && usesLiquidThumb()
     val haptics = remember(view, hapticProfile) { MochiHaptics(view, hapticProfile) }
     val zeroSpan = valueRange.endInclusive <= valueRange.start
     val span = if (zeroSpan) 1f else valueRange.endInclusive - valueRange.start
@@ -147,6 +179,8 @@ public fun MochiSlider(
             detents.mapNotNull { d -> if (d.isNaN()) null else ((d - valueRange.start) / span).coerceIn(0f, 1f) }
         }
     }
+    val continuousLens = liquid && steps <= 0 && originFraction == null && detentFractions.isEmpty()
+    val outerInset = if (continuousLens) minOf(rowInset, 4.dp) else rowInset
     val currentDetents by rememberUpdatedState(detentFractions)
     val glowSpec = MochiGlowDefaults.spec()
     val currentGlowSpec by rememberUpdatedState(glowSpec)
@@ -156,6 +190,7 @@ public fun MochiSlider(
     SideEffect {
         state.targetFraction = fraction
         state.reduceMotion = reduce
+        state.liquidMotionEnabled = continuousLens
         state.glow?.spec = glowSpec
         if (state.pos != fraction && !state.isRunning) {
             state.ensureRunning(scope)
@@ -171,13 +206,34 @@ public fun MochiSlider(
     }
 
     with(density) {
-        val thumbW = MochiSliderDefaults.ThumbWidth.toPx()
+        val thumbW = if (continuousLens) 40.dp.toPx() else MochiSliderDefaults.ThumbWidth.toPx()
         val thumbH = 24.dp.toPx()
         val trackH = 6.dp.toPx()
         val maxStretch = MochiSliderDefaults.MaxStretch.toPx()
+
+        // At a settled press the 40dp thumb spans 60dp, with its center 10dp inside the rail cap.
+        fun railGutter(width: Float): Float = if (continuousLens) min(thumbW / 2f, width / 4f) else 0f
+
+        fun thumbCenter(width: Float, visualHalfWidth: Float): Float {
+            val inset = visualHalfWidth.coerceIn(0f, width / 2f)
+            val fraction = state.pos.coerceIn(0f, 1f)
+            val physical = if (rtl) 1f - fraction else fraction
+            if (continuousLens) {
+                val gutter = railGutter(width)
+                val tip = lerp(gutter, width - gutter, physical)
+                val clearance = max(gutter + thumbW / 4f, inset).coerceAtMost(width / 2f)
+                return tip.coerceIn(clearance, width - clearance)
+            }
+            val restInset = min(thumbW, width) / 2f
+            val left = restInset + min(state.stretch, 0f)
+            val right = width - restInset + max(state.stretch, 0f)
+            return lerp(left, right, physical).coerceIn(inset, width - inset)
+        }
+
         androidx.compose.foundation.layout.Box(
             modifier
                 .fillMaxWidth()
+                .padding(horizontal = outerInset)
                 // 外观不变，可点区域按 iOS 的 44
                 .height(44.dp)
                 .semantics {
@@ -189,13 +245,15 @@ public fun MochiSlider(
                         }
                     }
                 }
-                .pointerInput(enabled, rtl) {
+                .pointerInput(enabled, rtl, continuousLens) {
                     if (!enabled) return@pointerInput
                     val dirSign = if (rtl) -1f else 1f
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         // 每次手势开始读取最新宽度，避免屏幕旋转或容器缩放后按旧 travel 拖拽失控
-                        val travel = (size.width - thumbW).coerceAtLeast(1f)
+                        val width = size.width.toFloat()
+                        val gutter = railGutter(width)
+                        val travel = (if (continuousLens) width - 2f * gutter else width - thumbW).coerceAtLeast(1f)
                         state.held = true
                         state.ensureRunning(scope)
                         val glow = state.obtainGlow(currentGlowSpec, scope)
@@ -203,24 +261,66 @@ public fun MochiSlider(
                         scope.launch { glow.press(down.position, r) }
                         var raw = currentFraction
                         var last = snap(raw)
-                        var completedDrag = false
+                        var completed = false
                         try {
                             // 任意方向越过触摸阈值、且偏横向（横向位移不小于竖向）就接手，斜着拖也抓得住；
                             // 偏竖向时不消费，交给外面的滚动接手（它一消费，这里就取消）
-                            val drag = awaitTouchSlopOrCancellation(down.id) { c, over ->
-                                if (abs(over.x) >= abs(over.y)) {
-                                    c.consume()
-                                    raw += over.x * dirSign / travel
+                            val drag = if (continuousLens && !currentZeroSpan) {
+                                fun valueAt(x: Float): Float {
+                                    val physical = ((x - gutter) / travel).coerceIn(0f, 1f)
+                                    return if (rtl) 1f - physical else physical
+                                }
+                                val halfWidth = min(width, thumbW * (state.lensMotion?.scale(10f, gel)?.scaleX ?: 1f)) / 2f
+                                val onThumb = abs(down.position.x - thumbCenter(width, halfWidth)) <= halfWidth
+                                val start = raw
+                                awaitLiquidSliderDrag(
+                                    down,
+                                    onTap = { up ->
+                                        if (!onThumb) {
+                                            val fractionAtTap = valueAt(up.position.x)
+                                            currentOnChange(range.start + fractionAtTap * (range.endInclusive - range.start))
+                                            up.consume()
+                                            completed = true
+                                        }
+                                    },
+                                ) { dx ->
+                                    if (dx != 0f || state.dragging) {
+                                        raw = start + dx * dirSign / travel
+                                        state.dragFraction = raw.coerceIn(0f, 1f)
+                                        state.dragging = true
+                                    }
+                                }
+                            } else {
+                                awaitTouchSlopOrCancellation(down.id) { c, over ->
+                                    if (abs(over.x) >= abs(over.y)) {
+                                        c.consume()
+                                        raw += (c.position.x - down.position.x) * dirSign / travel
+                                    }
                                 }
                             }
                             if (drag != null) {
                                 state.dragging = true
-                                fun apply(newRaw: Float) {
-                                    raw = newRaw
-                                    val c = raw.coerceIn(0f, 1f)
-                                    state.over = rubberBand((raw - c) * dirSign * travel, size.width.toFloat(), maxStretch)
+                                fun apply(newRaw: Float, pointerX: Float) {
+                                    val physicalDelta = (newRaw - last) * dirSign
+                                    val c = when {
+                                        continuousLens && pointerX <= gutter && physicalDelta < 0f -> if (rtl) 1f else 0f
+                                        continuousLens && pointerX >= width - gutter && physicalDelta > 0f -> if (rtl) 0f else 1f
+                                        else -> newRaw.coerceIn(0f, 1f)
+                                    }
+                                    raw = if (continuousLens) c else newRaw
+                                    state.over =
+                                        if (continuousLens) {
+                                            0f
+                                        } else {
+                                            rubberBand(
+                                                (raw - c) * dirSign * travel,
+                                                size.width.toFloat(),
+                                                maxStretch,
+                                            )
+                                        }
                                     if (currentZeroSpan) return
                                     val f = snap(c)
+                                    state.dragFraction = f
                                     if (f != last) {
                                         // 刻度上每过一格轻震；没有刻度时只在碰到两端时轻震
                                         val hitEnd = (f == 0f || f == 1f) && last != f
@@ -233,11 +333,11 @@ public fun MochiSlider(
                                         currentOnChange(range.start + f * (range.endInclusive - range.start))
                                     }
                                 }
-                                apply(raw)
+                                apply(raw, drag.position.x)
                                 glow.moveTo(drag.position)
                                 // 接手后只看横向位移，手指上下漂移不影响
-                                completedDrag = drag(drag.id) { c ->
-                                    apply(raw + (c.position.x - c.previousPosition.x) * dirSign / travel)
+                                completed = drag(drag.id) { c ->
+                                    apply(raw + (c.position.x - c.previousPosition.x) * dirSign / travel, c.position.x)
                                     glow.moveTo(c.position)
                                     c.consume()
                                 }
@@ -250,31 +350,55 @@ public fun MochiSlider(
                             glow.markReleased()
                             scope.launch { glow.release() }
                         }
-                        if (completedDrag) currentOnFinished?.invoke()
+                        if (completed) currentOnFinished?.invoke()
                     }
-                }
-                .drawBehind {
+                },
+        ) {
+            fun thumbRect(size: Size, press: Float, width: Float = thumbW, scaleX: Float = 1f): Rect {
+                val travel = (size.width - thumbW).coerceAtLeast(1f)
+                val stretch = if (continuousLens) 0f else abs(jellyStretch(state.vel * travel / thumbW) * gel)
+                val squash = (abs(state.stretch) / maxStretch).coerceIn(0f, 1f) * 0.12f
+                val w = min(width * lerp(1f, 1.2f, press) * (1f + stretch) * (1f - squash), size.width / scaleX)
+                val h = thumbH * lerp(1f, 1.25f, press) * jellyCrossScale(stretch) * (1f + squash * 0.6f)
+                val x = thumbCenter(size.width, w * scaleX / 2f)
+                return Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h))
+            }
+            MochiThumbLayers(
+                liquid,
+                { state.press },
+                optics = ThumbLens.Slider,
+                bounds = { thumbRect(it, state.press) },
+                lensBounds = { size, scale ->
+                    thumbRect(size, 0f, lerp(thumbW, 40.dp.toPx(), state.press.coerceIn(0f, 1f)), scale.scaleX)
+                },
+                lensScale = if (continuousLens) ({ state.lensMotion?.scale(10f, gel) ?: ScaleFactor(1f, 1f) }) else null,
+                modifier = Modifier.drawBehind {
                     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
-                    val travel = (size.width - thumbW).coerceAtLeast(1f)
                     val cy = size.height / 2f
                     val isRtl = layoutDirection == LayoutDirection.Rtl
                     // 拖出两端：整条朝那一侧被拉长（拉长量是平滑过的 stretch）
                     val st = state.stretch
-                    val left = thumbW / 2f + if (st < 0f) st else 0f
-                    val right = size.width - thumbW / 2f + if (st > 0f) st else 0f
+                    val restInset = min(thumbW, size.width) / 2f
+                    val left = restInset + min(st, 0f)
+                    val right = size.width - restInset + max(st, 0f)
                     val k = state.press
-                    val th = trackH * lerp(1f, 1.35f, k)
-                    val f = state.pos.coerceIn(0f, 1f)
-                    val tx = if (isRtl) right - (right - left) * f else left + (right - left) * f
-                    // 轨道铺满整个宽度（两端和上下文字对齐），拇指在两端时正好贴着轨道端点，和 iOS 一样
-                    val trackL = left - thumbW / 2f
-                    val trackR = right + thumbW / 2f
+                    val th = if (liquid) trackH else trackH * lerp(1f, 1.35f, k)
+                    val tx = thumbCenter(size.width, 0f)
+                    val gutter = railGutter(size.width)
+                    val trackL = left - restInset + gutter
+                    val trackR = right + restInset - gutter
                     drawG2Capsule(state.obtainInactivePath(), Rect(trackL, cy - th / 2f, trackR, cy + th / 2f), colors.inactiveTrack, alpha)
                     if (originFraction == null) {
-                        val activeRect = if (isRtl) {
-                            Rect(tx - th / 2f, cy - th / 2f, trackR, cy + th / 2f)
+                        val fillEnd = if (continuousLens) {
+                            val position = state.pos.coerceIn(0f, 1f)
+                            lerp(trackL, trackR, if (isRtl) 1f - position else position)
                         } else {
-                            Rect(trackL, cy - th / 2f, tx + th / 2f, cy + th / 2f)
+                            tx + if (isRtl) -th / 2f else th / 2f
+                        }
+                        val activeRect = if (isRtl) {
+                            Rect(fillEnd, cy - th / 2f, trackR, cy + th / 2f)
+                        } else {
+                            Rect(trackL, cy - th / 2f, fillEnd, cy + th / 2f)
                         }
                         drawG2Capsule(state.obtainActivePath(), activeRect, colors.activeTrack, alpha)
                     } else {
@@ -317,23 +441,64 @@ public fun MochiSlider(
                             drawCircle(colors.tick, 1.5.dp.toPx(), Offset(x, cy), alpha = alpha)
                         }
                     }
-                    // 拇指：按下放大；快速拖动沿运动方向拉长；拉出两端时被压扁一点
-                    val s = jellyStretch(state.vel * travel / thumbW) * gel
-                    val squash = (abs(st) / maxStretch).coerceIn(0f, 1f) * 0.12f
-                    val w = thumbW * lerp(1f, 1.2f, k) * (1f + abs(s)) * (1f - squash)
-                    val h = thumbH * lerp(1f, 1.25f, k) * jellyCrossScale(abs(s)) * (1f + squash * 0.6f)
-                    val rect = Rect(tx - w / 2f, cy - h / 2f, tx + w / 2f, cy + h / 2f)
-                    drawPillThumb(
-                        rect,
-                        colors.thumb.copy(alpha = colors.thumb.alpha * alpha),
-                        colors.thumbShadow,
-                        k,
-                        shadows,
-                        state.glow,
-                        state.obtainThumbPath(),
-                    )
                 },
-        )
+            ) { rect ->
+                val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
+                drawPillThumb(
+                    rect,
+                    colors.thumb.copy(alpha = colors.thumb.alpha * alpha),
+                    colors.thumbShadow,
+                    state.press,
+                    shadows,
+                    state.glow,
+                    state.obtainThumbPath(),
+                )
+            }
+        }
+    }
+}
+
+// Follow small horizontal moves immediately. Only claim the gesture and publish values once
+// horizontal motion passes touch slop, so a vertical drag can still scroll the parent.
+private suspend fun AwaitPointerEventScope.awaitLiquidSliderDrag(
+    down: PointerInputChange,
+    onTap: (PointerInputChange) -> Unit,
+    preview: (Float) -> Unit,
+): PointerInputChange? {
+    var pointer = down.id
+    var tapCandidate = true
+    var offset = Offset.Zero
+    var sinceSlop = Offset.Zero
+    val slop = viewConfiguration.touchSlop
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.firstOrNull { it.id == pointer } ?: return null
+        if (change.isConsumed) return null
+        if (change.pressed) {
+            val delta = change.position - change.previousPosition
+            offset += delta
+            sinceSlop += delta
+            val horizontal = abs(sinceSlop.x) >= abs(sinceSlop.y)
+            preview(if (horizontal) offset.x else 0f)
+            if (sinceSlop.getDistance() >= slop) {
+                tapCandidate = false
+                if (horizontal) {
+                    change.consume()
+                    return change
+                }
+                sinceSlop = Offset.Zero
+            }
+        } else {
+            val next = event.changes.firstOrNull { it.pressed }
+            if (next == null) {
+                if (tapCandidate) onTap(change)
+                return null
+            }
+            tapCandidate = false
+            pointer = next.id
+        }
+        awaitPointerEvent(PointerEventPass.Final)
+        if (change.isConsumed) return null
     }
 }
 
@@ -351,7 +516,13 @@ private class SliderState(initial: Float) {
     var stretch by mutableFloatStateOf(0f)
         private set
     var targetFraction: Float = initial
+
+    // Continuous finger position while dragging, even when the caller stores a rounded value.
+    var dragFraction: Float = initial
     var held = false
+    var liquidMotionEnabled = false
+    var lensMotion: LiquidThumbMotion? by mutableStateOf(null)
+        private set
     var dragging = false
     var reduceMotion = false
     var glow: MochiGlowState? by mutableStateOf(null)
@@ -394,7 +565,11 @@ private class SliderState(initial: Float) {
         pressSpring.snapTo(Offset(press, 0f))
         stretchSpring.snapTo(Offset(stretch, 0f))
         while (true) {
-            val t = targetFraction
+            val dt = spring.awaitFrameDelta()
+            val t = if (dragging) dragFraction else targetFraction
+            if (!liquidMotionEnabled) lensMotion = null
+            if (liquidMotionEnabled && held && lensMotion == null) lensMotion = LiquidThumbMotion()
+            val motion = lensMotion
             if (reduceMotion) {
                 pos = t
                 vel = 0f
@@ -404,24 +579,31 @@ private class SliderState(initial: Float) {
                 pressSpring.snapTo(Offset(press, 0f))
                 stretchSpring.snapTo(Offset.Zero)
                 if (!held) break
-                spring.awaitFrameDelta()
                 continue
             }
             if (!held && abs(pos - t) < 0.0002f && abs(spring.velocity.x) < 0.005f && press < 0.001f &&
-                abs(stretch) < 0.1f && abs(stretchSpring.velocity.x) < 1f
+                abs(stretch) < 0.1f && abs(stretchSpring.velocity.x) < 1f && motion?.atRest != false
             ) {
                 pos = t
                 vel = 0f
                 press = 0f
                 stretch = 0f
+                lensMotion = null
                 break
             }
-            val dt = spring.awaitFrameDelta()
             // 拖动时拇指几乎贴着值走（只留一点点跟随，给果冻用）
-            spring.response = if (dragging) 0.08f else 0.2f
+            spring.response = if (liquidMotionEnabled) {
+                0.199f
+            } else if (dragging) {
+                0.08f
+            } else {
+                0.2f
+            }
+            spring.dampingRatio = if (liquidMotionEnabled) 1f else 0.82f
             pos = spring.step(Offset(t, 0f), dt).x
             vel = spring.velocity.x
-            press = pressSpring.step(Offset(if (held) 1f else 0f, 0f), dt).x.coerceAtLeast(0f)
+            press = motion?.step(held, t - pos, pos, dt)
+                ?: pressSpring.step(Offset(if (held) 1f else 0f, 0f), dt).x.coerceAtLeast(0f)
             stretch = stretchSpring.step(Offset(if (dragging) over else 0f, 0f), dt).x
         }
     }

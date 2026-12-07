@@ -16,6 +16,8 @@ The liquid glass shaders, recipe constants, press feedback curves, and morph tra
 
 Backdrop capture and drawing in `mochi-compose/src/main/java/ui/feice/mochi/effect/glass/` (`MochiBackdrop.kt`, `GlassMotion.kt`, `MochiVibrant.kt`, `engine/GlassBody.kt`, `engine/LiquidNode.kt`) use `io.github.kyant0:backdrop:1.0.6`, including `MochiCombinedBackdrop` in `GlassMotion.kt`, which adapts upstream `CombinedBackdrop` while exposing constituent layers for rigid-motion tracking.
 
+Mochi’s pressed slider and switch adapt the track sampling, lens parameters, layer scaling and drag response from Kyant’s [LiquidSlider example](https://github.com/Kyant0/AndroidLiquidGlass/blob/e09a0cb02de6d566c9de0070fcd3329d759ea005/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidSlider.kt) and [LiquidToggle example](https://github.com/Kyant0/AndroidLiquidGlass/blob/e09a0cb02de6d566c9de0070fcd3329d759ea005/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidToggle.kt).
+
 ## Cresto / Glasense Overscroll
 
 - **Authors**: Kyant & Nevoit (Nevodev/Cresto contributors)

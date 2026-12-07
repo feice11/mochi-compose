@@ -31,6 +31,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
@@ -43,28 +44,35 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var last by remember { mutableStateOf<String?>(null) }
     val items = remember {
         listOf(
-            MochiItem("拷贝", icon = { Glyph(DemoIcons.NOTE, it) }),
+            MochiItem(tr("拷贝"), icon = { Glyph(DemoIcons.NOTE, it) }),
             MochiItem(
-                "分享",
+                tr("分享"),
                 icon = { Glyph(DemoIcons.SHARE, it) },
                 submenu = kotlinx.collections.immutable.persistentListOf(
-                    MochiItem("原图", onClick = { last = "已选择分享原图" }),
-                    MochiItem("缩略图", onClick = { last = "已选择分享缩略图" }),
+                    MochiItem(tr("原图"), onClick = { last = tr("已选择分享原图") }),
+                    MochiItem(tr("缩略图"), onClick = { last = tr("已选择分享缩略图") }),
                 ),
             ),
-            MochiItem("收藏", icon = { Glyph(DemoIcons.HEART, it) }),
-            MochiItem("删除", destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
+            MochiItem(tr("收藏"), icon = { Glyph(DemoIcons.HEART, it) }),
+            MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
         )
     }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("试一试", footer = last ?: "长按一张卡片，不松手也能滑到菜单项上选。", container = false) {
+            DemoSection(tr("试一试"), footer = last ?: tr("长按一张卡片，不松手也能滑到菜单项上选。"), container = false) {
                 PhotoRows.forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { photo ->
                             MochiContextMenu(
                                 items = items,
-                                onItemClick = { last = "「${photo.title}」：${items[it].label}" },
+                                onItemClick = {
+                                    last =
+                                        tr(
+                                            "「${photo.title}」：${items[it].label}",
+                                            "${photo.title}: ${items[it].label}",
+                                            "${photo.title}: ${items[it].label}",
+                                        )
+                                },
                                 shape = PhotoCardShape,
                                 modifier = Modifier.weight(1f),
                             ) { PhotoCard(photo, PhotoCardShape) }
@@ -78,14 +86,14 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 private class Photo(val title: String, val tone: Tone, val icon: DemoIcon)
 
-private val Photos = listOf(
-    Photo("海边", Tone.Primary, DemoIcons.SUN),
-    Photo("日落", Tone.Tertiary, DemoIcons.STAR),
-    Photo("森林", Tone.Secondary, DemoIcons.PIN),
-    Photo("夜空", Tone.Neutral, DemoIcons.MOON),
+private val Photos get() = listOf(
+    Photo(tr("海边"), Tone.Primary, DemoIcons.SUN),
+    Photo(tr("日落"), Tone.Tertiary, DemoIcons.STAR),
+    Photo(tr("森林"), Tone.Secondary, DemoIcons.PIN),
+    Photo(tr("夜空"), Tone.Neutral, DemoIcons.MOON),
 )
 
-private val PhotoRows = Photos.chunked(2)
+private val PhotoRows get() = Photos.chunked(2)
 
 @Composable
 private fun PhotoCard(photo: Photo, shape: androidx.compose.ui.graphics.Shape) {
@@ -102,7 +110,7 @@ private fun PhotoCard(photo: Photo, shape: androidx.compose.ui.graphics.Shape) {
         Glyph(photo.icon, colors.content, Modifier.align(Alignment.TopEnd).padding(14.dp), size = 28, filled = true)
         Column(Modifier.padding(14.dp)) {
             Text(photo.title, style = titleStyle, color = colors.content)
-            Text("长按查看操作", style = ts.bodySmall, color = colors.content.copy(alpha = 0.75f))
+            Text(tr("长按查看操作"), style = ts.bodySmall, color = colors.content.copy(alpha = 0.75f))
         }
     }
 }

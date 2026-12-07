@@ -57,6 +57,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 
@@ -72,27 +73,31 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val first = remember { FocusRequester() }
     val second = remember { FocusRequester() }
     val focus = LocalFocusManager.current
-    val moreItems = remember { persistentListOf(MochiItem("复制"), MochiItem("重命名"), MochiItem("删除")) }
+    val moreItems = remember { persistentListOf(MochiItem(tr("复制")), MochiItem(tr("重命名")), MochiItem(tr("删除"))) }
     Box(modifier.fillMaxSize()) {
         DemoPage(entry) {
             demoItem {
-                DemoSection("底部工具栏", padding = 0.dp) {
+                DemoSection(
+                    tr("底部工具栏"),
+                    footer = tr("按住左侧的箭头试试。右侧的分享和新建按钮是另一组。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { edge ->
                         MochiBottomToolbar(Modifier.align(Alignment.BottomCenter), edgeColor = edge, windowInsets = WindowInsets(0)) {
                             MochiBarGroup {
-                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = "后退" }) {
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("后退") }) {
                                     Glyph(DemoIcons.BACK, cs.onSurface, size = 20)
                                 }
-                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = "前进" }) {
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("前进") }) {
                                     Glyph(DemoIcons.CHEVRON_RIGHT, cs.onSurface, size = 20)
                                 }
                             }
                             Spacer(Modifier.weight(1f))
                             MochiBarGroup {
-                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = "分享" }) {
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("分享") }) {
                                     Glyph(DemoIcons.SHARE, cs.onSurface)
                                 }
-                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = "新建" }) {
+                                MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("新建") }) {
                                     Glyph(DemoIcons.PLUS, cs.onSurface)
                                 }
                             }
@@ -101,16 +106,20 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
-                DemoSection("浮动工具栏", padding = 0.dp) {
+                DemoSection(
+                    tr("浮动工具栏"),
+                    footer = tr("轻点最右侧的箭头打开菜单。选择一项或轻点菜单外即可关闭。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { _ ->
                         MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter), windowInsets = WindowInsets(0)) {
-                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = "分享" }) {
+                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("分享") }) {
                                 Glyph(DemoIcons.SHARE, cs.onSurface)
                             }
-                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = "置顶" }) {
+                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("置顶") }) {
                                 Glyph(DemoIcons.PIN, cs.onSurface)
                             }
-                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = "新建" }) {
+                            MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("新建") }) {
                                 Glyph(DemoIcons.PLUS, cs.onSurface)
                             }
                             MochiBarGroupDropdownItem(
@@ -118,25 +127,47 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                                 onExpandedChange = { menu = it },
                                 items = moreItems,
                                 onItemClick = {},
-                                modifier = Modifier.semantics { contentDescription = "更多" },
+                                modifier = Modifier.semantics { contentDescription = tr("更多") },
                             ) { Glyph(DemoIcons.CHEVRON_RIGHT, cs.onSurface, size = 20) }
                         }
                     }
                 }
             }
             demoItem {
-                DemoSection("编辑工具栏", padding = 0.dp) {
+                DemoSection(
+                    tr("编辑工具栏"),
+                    footer = tr("轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { edge ->
                         MochiSelectionToolbar(
-                            title = if (picked == 0) "选择项目" else "已选择 $picked 项",
+                            title = if (picked ==
+                                0
+                            ) {
+                                tr("选择项目", "Select", "Selección")
+                            } else {
+                                tr("已选择 $picked 项", "$picked selected", "Selección: $picked")
+                            },
                             modifier = Modifier.align(Alignment.BottomCenter),
                             edgeColor = edge,
                             windowInsets = WindowInsets(0),
-                            leading = { MochiBarButton(if (picked == 0) "全选" else "取消", onClick = { picked = if (picked == 0) 3 else 0 }) },
+                            leading = {
+                                MochiBarButton(
+                                    if (picked == 0) tr("全选", "All", "Todo") else tr("取消", "Cancel", "Salir"),
+                                    onClick = { picked = if (picked == 0) 3 else 0 },
+                                    modifier = Modifier.semantics {
+                                        contentDescription =
+                                            if (picked == 0) tr("全选") else tr("取消选择", "Cancel selection", "Cancelar selección")
+                                    },
+                                )
+                            },
                             trailing = {
                                 MochiBarButton(
-                                    "删除",
+                                    tr("删除", "Delete", "Borrar"),
                                     onClick = { picked = 0 },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = tr("删除所选项目", "Delete selected items", "Eliminar elementos seleccionados")
+                                    },
                                     enabled = picked > 0,
                                     colors = MochiButtonDefaults.barColors().copy(content = cs.error),
                                 )
@@ -146,7 +177,11 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
-                DemoSection("底部搜索工具栏", padding = 0.dp) {
+                DemoSection(
+                    tr("底部搜索工具栏"),
+                    footer = tr("在底部搜索框中输入文字，轻点清除按钮即可清空。"),
+                    padding = 0.dp,
+                ) {
                     ToolbarStage { edge ->
                         MochiSearchToolbar(
                             query = query,
@@ -154,7 +189,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             modifier = Modifier.align(Alignment.BottomCenter),
                             edgeColor = edge,
                             trailing = {
-                                MochiBarIconButton({}, Modifier.semantics { contentDescription = "新建" }) {
+                                MochiBarIconButton({}, Modifier.semantics { contentDescription = tr("新建") }) {
                                     Glyph(DemoIcons.PLUS, cs.onSurface)
                                 }
                             },
@@ -163,9 +198,12 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
-                DemoSection("键盘工具栏") {
-                    MochiTextField(name, { name = it }, Modifier.fillMaxWidth().focusRequester(first), placeholder = "姓名")
-                    MochiTextField(mail, { mail = it }, Modifier.fillMaxWidth().focusRequester(second), placeholder = "邮箱")
+                DemoSection(
+                    tr("键盘工具栏"),
+                    footer = tr("轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。"),
+                ) {
+                    MochiTextField(name, { name = it }, Modifier.fillMaxWidth().focusRequester(first), placeholder = tr("姓名"))
+                    MochiTextField(mail, { mail = it }, Modifier.fillMaxWidth().focusRequester(second), placeholder = tr("邮箱"))
                 }
             }
         }
@@ -192,12 +230,12 @@ private fun ToolbarStage(toolbar: @Composable BoxScope.(edge: Color) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppIcon(DemoIcons.PIN, Tone.Tertiary.tile(), 44.dp)
                 Column {
-                    Text("森林步道 8 公里", style = MochiTheme.textStyles.body.emphasized(), color = cs.onSurface)
-                    Text("今天 09:41 杭州", style = MochiTheme.textStyles.footnote, color = cs.onSurfaceVariant)
+                    Text(tr("森林步道 8 公里"), style = MochiTheme.textStyles.body.emphasized(), color = cs.onSurface)
+                    Text(tr("今天 09:41 杭州"), style = MochiTheme.textStyles.footnote, color = cs.onSurfaceVariant)
                 }
             }
             Text(
-                "清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。",
+                tr("清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。"),
                 style = MochiTheme.textStyles.body,
                 color = cs.onSurfaceVariant,
             )

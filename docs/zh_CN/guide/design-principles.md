@@ -92,7 +92,7 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 
 ### 浮层材质与图形档位
 
-浮在内容上的栏、菜单、警告框、底部面板及栏内控件读取 `MochiTheme.materials`（可通过 `mochiGlassMaterials()` 或 `iosMaterials(glass, blur)` 配置）。AGSL 液态玻璃（`MochiGlass`：`Regular`、`Thick`、`Frosted`）与顶栏滚动边缘模糊（`MochiScrollEdge`，默认 `MochiScrollEdge.Default` 毛玻璃样式）是两个独立开关，任何外观都可开启。正文卡片与列表内嵌控件始终保持实色；正文按钮默认使用纯色样式（`Filled`、`Tonal`），仅在显式选用玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且 `materials.controlGlass` 非空时绘制玻璃。需要局部关闭玻璃（如包含 `WebView` 的页面）时使用 `MochiMaterialsScope(MochiMaterials())`。
+浮在内容上的栏、菜单、警告框、底部面板及栏内控件读取 `MochiTheme.materials`（可通过 `mochiGlassMaterials()` 或 `iosMaterials(glass, blur)` 配置）。AGSL 液态玻璃（`MochiGlass`：`Regular`、`Thick`、`Frosted`）与顶栏滚动边缘模糊（`MochiScrollEdge`，默认 `MochiScrollEdge.Default` 毛玻璃样式）是两个独立开关，任何外观都可开启。正文卡片与列表内嵌控件采用实色表面。iOS 外观开启液态玻璃折射时，按住开关或滑条的滑块可透过玻璃看到轨道，松手后恢复实色。正文按钮默认使用纯色样式（`Filled`、`Tonal`），仅在显式选用玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且 `materials.controlGlass` 非空时绘制玻璃。需要局部关闭玻璃（如包含 `WebView` 的页面）时使用 `MochiMaterialsScope(MochiMaterials())`。
 
 阴影保持宽柔分层、无色带断层（`MochiTheme.shadows`）。模糊、AGSL 着色器、柔和阴影与高刷新率等高开销特性通过 `MochiGraphics` 图形档位统一控制，不散落系统版本分支；最低图形档位以简化画法保留完整交互功能。
 

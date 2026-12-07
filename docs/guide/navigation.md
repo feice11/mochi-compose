@@ -148,6 +148,7 @@ Calling `nav.push("detail")` without `from` runs a horizontal push: the incoming
 During side-push transitions in `MochiNavHost` (`push`, `pop`, predictive back, full-screen swipe-back, and multi-page `slideChain()` sequences), registered top-bar controls lift out of their sliding page layers and morph in place above all pages.
 
 With control glass enabled, newly created top-bar buttons retain their glass backgrounds when the transition finishes.
+To show only the floating back and action controls, provide `LocalMochiFloatingTopBarControls` with `true` above the page. The compact title remains available to screen readers and the controls keep their shared navigation IDs. The default is `false`.
 
 ### Registration rules
 

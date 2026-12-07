@@ -40,6 +40,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -53,19 +54,19 @@ import ui.feice.mochi.theme.MochiTheme
 /** 演示的四种布局 */
 private enum class TabBarDemoLayout { Standard, IconOnly, Search, Accessory }
 
-private val LayoutOptions = listOf(
-    "标准" to TabBarDemoLayout.Standard,
-    "仅图标" to TabBarDemoLayout.IconOnly,
-    "搜索" to TabBarDemoLayout.Search,
-    "附件条" to TabBarDemoLayout.Accessory,
+private val LayoutOptions get() = listOf(
+    tr("标准") to TabBarDemoLayout.Standard,
+    tr("仅图标") to TabBarDemoLayout.IconOnly,
+    tr("搜索") to TabBarDemoLayout.Search,
+    tr("附件条") to TabBarDemoLayout.Accessory,
 )
 
-private val allTabs = listOf(
-    "首页" to DemoIcons.HOME,
-    "搜索" to DemoIcons.SEARCH,
-    "收藏" to DemoIcons.HEART,
-    "通知" to DemoIcons.BELL,
-    "我的" to DemoIcons.USER,
+private val allTabs get() = listOf(
+    tr("首页") to DemoIcons.HOME,
+    tr("搜索") to DemoIcons.SEARCH,
+    tr("收藏") to DemoIcons.HEART,
+    tr("通知") to DemoIcons.BELL,
+    tr("我的") to DemoIcons.USER,
 )
 
 /** 标签栏 */
@@ -83,8 +84,8 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val items = remember {
         allTabs.take(count).map { (label, glyph) ->
             val badge = when (label) {
-                "通知" -> "$unread"
-                "我的" -> ""
+                tr("通知") -> "$unread"
+                tr("我的") -> ""
                 else -> null
             }
             MochiTabItem(label, selectedIcon = {
@@ -96,10 +97,20 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("试一试", footer = "点标签或按住左右滑。", padding = 0.dp, animateHeight = true) {
+            DemoSection(tr("试一试"), footer = tr("点标签或按住左右滑。"), padding = 0.dp, animateHeight = true) {
                 MochiBlurVisibility(layout == TabBarDemoLayout.Search, contentAlignment = Alignment.TopStart) {
                     MochiBlurText(
-                        if (searching) "搜索：${query.ifEmpty { "…" }}" else "点右边的放大镜开始搜索",
+                        if (searching) {
+                            tr(
+                                "搜索：${query.ifEmpty {
+                                    "…"
+                                }}",
+                                "Search: ${query.ifEmpty { "…" }}",
+                                "Buscar: ${query.ifEmpty { "…" }}",
+                            )
+                        } else {
+                            tr("点右边的放大镜开始搜索")
+                        },
                         style = MochiTheme.textStyles.bodyMedium,
                         color = MochiTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(
@@ -130,7 +141,7 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             },
                             query = query,
                             onQueryChange = { query = it },
-                            placeholder = "搜索歌曲、专辑",
+                            placeholder = tr("搜索歌曲、专辑"),
                         )
                     } else {
                         null
@@ -144,15 +155,15 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSettingsSection("布局") {
-                Toggles("布局", LayoutOptions, layout) {
+            DemoSettingsSection(tr("布局")) {
+                Toggles(tr("布局"), LayoutOptions, layout) {
                     layout = it
                     searching = false
                     query = ""
                 }
-                MochiListRow("仅选中显示标签", trailing = { MochiSwitch(selectedLabelOnly, { selectedLabelOnly = it }) })
+                MochiListRow(tr("仅选中显示标签"), trailing = { MochiSwitch(selectedLabelOnly, { selectedLabelOnly = it }) })
                 MochiListRow(
-                    "收起标签栏",
+                    tr("收起标签栏"),
                     trailing = {
                         MochiSwitch(scrollBehavior.collapsed, { if (it) scrollBehavior.collapse() else scrollBehavior.expand() })
                     },
@@ -177,8 +188,8 @@ private fun MiniPlayer(inline: Boolean, playing: Boolean, onToggle: () -> Unit) 
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text("夜航星", style = MochiTheme.textStyles.labelLarge, color = cs.onSurface, maxLines = 1)
-            if (!inline) Text("不才", style = MochiTheme.textStyles.labelSmall, color = cs.onSurfaceVariant, maxLines = 1)
+            Text(tr("夜航星"), style = MochiTheme.textStyles.labelLarge, color = cs.onSurface, maxLines = 1)
+            if (!inline) Text(tr("不才"), style = MochiTheme.textStyles.labelSmall, color = cs.onSurfaceVariant, maxLines = 1)
         }
         Box(
             Modifier

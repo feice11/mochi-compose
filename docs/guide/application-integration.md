@@ -67,7 +67,10 @@ fun AppTheme(
     } else {
         MochiMaterials(scrollEdge = edge)
     }
-    CompositionLocalProvider(LocalMochiControlPalette provides controls) {
+    CompositionLocalProvider(
+        LocalMochiControlPalette provides controls,
+        LocalMochiLiquidThumbs provides (style == AppStyle.Ios),
+    ) {
         MochiTheme(
             colors = animateMochiColorScheme(colors),
             textStyles = defaultTextStyles(),
@@ -80,7 +83,7 @@ fun AppTheme(
 
 - When your app uses one appearance, call `MochiTheme(controller = ...)`, `MochiNothingTheme(materials = ...)`, or `MochiIosTheme(glass = ..., blur = ...)` directly (`mochi-ios` also exposes `iosMaterials(glass, blur)` for passing into any theme's `materials` parameter).
 - Do not pass per-appearance `colors` overrides to `MochiTabBar`, `MochiSwitch`, or list rows on individual screens; place appearance differences in `MochiControlPalette` so every consuming control updates together.
-- `MochiMaterials` governs bars, dropdown menus, bottom sheets, alerts floating above content, and controls inside bars (`MochiGlassStyle.Regular` for bars, sheets, and bar controls; `mochiGlassMaterials` defaults menus and alerts to `MochiGlassStyle.Thick`, with `Frosted` and `tint` also available). Materials never restyle body controls: whether a button in page content renders as glass is determined by `MochiButtonStyle`. `MochiTabScaffold`, title scaffolds, and `MochiNavHost` record and provide the required `MochiBackdrop` automatically; for custom floating bars, connect `rememberMochiBackdrop` and `Modifier.mochiBackdropSource` as described in [iOS appearance and glass materials](ios-theme.md).
+- `MochiMaterials` governs bars, dropdown menus, bottom sheets, alerts floating above content, and controls inside bars (`MochiGlassStyle.Regular` for bars, sheets, and bar controls; `mochiGlassMaterials` defaults menus and alerts to `MochiGlassStyle.Thick`, with `Frosted` and `tint` also available). Body buttons take their surface from `MochiButtonStyle`. In iOS appearance, switches and sliders use the control material to refract the track while pressed. `MochiTabScaffold`, title scaffolds, and `MochiNavHost` record and provide the required `MochiBackdrop` automatically; for custom floating bars, connect `rememberMochiBackdrop` and `Modifier.mochiBackdropSource` as described in [iOS appearance and glass materials](ios-theme.md).
 - Real-time liquid glass increases GPU and battery usage. Expose it as an opt-in user setting, explain the power trade-off beforehand in a `MochiDialog` with a warning icon (confirmed with a standard tap), and apply disabling immediately.
 - Animate full appearance, light/dark, or material switches in place with [Theme reveal](effects.md#theme-reveal) (`MochiThemeRevealHost`, passing `animate = !revealState.isRevealing` to `animateMochiColorScheme`) without abrupt full-screen cuts.
 

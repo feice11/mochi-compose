@@ -991,6 +991,7 @@ public final class ui/feice/mochi/basic/MochiSegmentedColors {
 }
 
 public final class ui/feice/mochi/basic/MochiSegmentedControlKt {
+	public static final fun MochiGlassSegmentedControl-egy_3UM (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSegmentedColors;Lui/feice/mochi/basic/MochiSegmentedBehavior;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSegmentedControl (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSegmentedColors;Lui/feice/mochi/basic/MochiSegmentedBehavior;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -1539,7 +1540,7 @@ public final class ui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassGr
 public final class ui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt {
 	public static final field INSTANCE Lui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt;
 	public fun <init> ()V
-	public final fun getLambda$-1087012103$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-367294679$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/effect/glass/MochiBackdrop {
@@ -1639,7 +1640,7 @@ public final class ui/feice/mochi/effect/glass/MochiVibrantKt {
 public final class ui/feice/mochi/effect/glass/engine/ComposableSingletons$GlassBodyKt {
 	public static final field INSTANCE Lui/feice/mochi/effect/glass/engine/ComposableSingletons$GlassBodyKt;
 	public fun <init> ()V
-	public final fun getLambda$636517279$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1651065105$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/effect/glow/MochiGlowDefaults {
@@ -2353,6 +2354,7 @@ public final class ui/feice/mochi/navigation/MochiTitleBarDefaults {
 
 public final class ui/feice/mochi/navigation/MochiTitleBarKt {
 	public static final fun MochiTitleBar-VEEEJew (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;JFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/effect/glass/MochiBackdrop;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalMochiFloatingTopBarControls ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/navigation/ScreenCornersKt {
@@ -2926,6 +2928,7 @@ public final class ui/feice/mochi/theme/MochiControlPalette {
 
 public final class ui/feice/mochi/theme/MochiControlPaletteKt {
 	public static final fun getLocalMochiControlPalette ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalMochiLiquidThumbs ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/theme/MochiDefaults {

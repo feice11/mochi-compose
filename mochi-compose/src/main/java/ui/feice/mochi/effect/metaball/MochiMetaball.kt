@@ -420,6 +420,7 @@ public fun DrawScope.drawMochiMetaball(
  * 乘上最大融合半径就是 [MochiMetaballFrame.fuse]。
  */
 public fun proximityFuse(a: Rect, b: Rect, restGap: Float): Float {
+    if (restGap <= 0f) return 0f
     val dx = max(0f, max(a.left - b.right, b.left - a.right))
     val dy = max(0f, max(a.top - b.bottom, b.top - a.bottom))
     return 1f - smoothstep(0f, restGap, sqrt(dx * dx + dy * dy))

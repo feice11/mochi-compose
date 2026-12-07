@@ -43,6 +43,8 @@ MochiButtonGroup {
 
 Buttons provide their active foreground color through `LocalContentColor`, which `Text` and `MochiIonicon` read automatically.
 
+Default button labels and icons retain the theme foreground when it reaches 4.5:1 contrast against the intended fill. Filled, tonal and glass buttons use their respective colors. Outlined and text buttons use the theme surface. Icon buttons and groups inherit the same foreground. Bar buttons, download buttons and dialog actions use their own backgrounds. Hold-to-confirm accounts for both the resting fill and the progress overlay. You can set `MochiButtonColors.content` for a button placed over a custom background.
+
 ## Parameters
 
 ### MochiButton
@@ -152,9 +154,24 @@ Create an instance with `MochiButtonDefaults.groupBehavior(...)`:
 
 ## Button Groups and Metaball Fusion
 
-`MochiButtonGroup` draws the containers of all buttons inside it directly, including translucent theme fills. When a pressed button connects to equal-alpha translucent neighbors on one or both sides, the connected cluster composites once as an opaque intermediate surface before applying alpha so anti-aliased joins never double-darken; do not add a separate background modifier behind grouped buttons. Solid metaball necks require Android 13+ (API 33, AGSL); Android 12 and lower apply press scaling and neighbor attraction without neck fusion.
+`MochiButtonGroup` draws the containers of all buttons inside it directly, including translucent theme fills. When a pressed button connects to equal-alpha translucent neighbors on one or both sides, the connected cluster composites once as an opaque intermediate surface before applying alpha so anti-aliased joins never double-darken; do not add a separate background modifier behind grouped buttons. Solid metaball necks use AGSL on Android 13+ (API 33) at the High or Extra graphics setting. Other configurations retain press scaling and neighbor attraction.
 
 By default (`fuseAcrossKinds = false`), a pressed button forms a metaball neck only with neighbors of the same kind: identical `container`, `content`, and glass material, or an equal non-null `MochiButtonBehavior.fuseGroup`. Neighbors with contrasting semantics or styles (such as "Cancel" beside "Done", or "Cancel" beside a destructive red "Delete") stay separate and lean only `0.35×` of `attraction` toward the pressed button, whereas paired controls such as `-` / `+` fuse. Pass `MochiButtonDefaults.groupBehavior(fuseAcrossKinds = true)` to fuse all adjacent buttons regardless of kind.
+
+### Tune a group in the catalog
+
+Open **Button → Button Group → Playground**. Choose **Round buttons** or **Pills**, select two or four buttons, then hold one of the preview buttons while watching its nearest neighbor. Each group keeps its own settings when you switch. Choose the selector style and tune its press scale and refraction. **Copy Code** includes Kotlin for the selector and the current button group.
+
+| Playground control | Kotlin setting | Effect |
+|---|---|---|
+| Neck thickness | `groupBehavior(fuseRadius = …)` | Increases the width of the bridge while pressed. Set it to `0.dp` to disable the bridge. |
+| Connection reach | `groupBehavior(reach = …)` | Sets how far apart the edges can be before the connection fades out. At `0.dp`, both the bridge and neighbor attraction turn off. |
+| Pull distance | `groupBehavior(attraction = …)` | Sets how far a neighbor can move toward the pressed button. |
+| Button spacing | `MochiButtonGroup(spacing = …)` | Sets the edge-to-edge gap at rest. Reduce the gap to bring the buttons closer. |
+| Corner radius | Child button’s `cornerRadius` | Smaller radii give a squarer outline. A radius of half the button height makes the ends fully rounded. |
+| Button width | Child button’s width modifier | At equal width and height, fully rounded ends form a circle. Increasing only the width makes a pill. |
+
+For example, keep the buttons `48.dp` tall and make them `72.dp` wide with a `24.dp` corner radius. Set the group spacing to `4.dp`, then hold and release a button. Increase the neck thickness and hold it again to compare the join.
 
 ## Bar buttons
 

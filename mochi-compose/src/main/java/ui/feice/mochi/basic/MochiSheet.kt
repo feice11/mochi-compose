@@ -375,11 +375,15 @@ public fun MochiSheet(
         // 玻璃（iOS 26 UIKitCore SheetLayoutInfo：非全屏档默认 `_UIViewGlass` regular、subvariant "sheet"；
         // 全屏档默认 systemBackgroundColor）。玻璃取样面板底下没压暗的内容，压暗只盖在玻璃外面：
         // 取压暗后的页面再过配方偏白的面色矩阵会发灰。原生是二选一，这里按往全屏走的进度把底色淡上来（近似）
-        val under = LocalGlassSources.current.overlay
+        val sources = LocalGlassSources.current
+        val under = sources.overlay
         val sheetMaterial = MochiTheme.materials.glassFor(GlassRole.Sheet).resolved()
         val glass = rememberGlassFill(sheetMaterial, under)
         // 在 largeness 达到 0.55f 前平滑淡至完全不透明，后半段全屏拉升彻底跳过全屏面积玻璃着色器
         val opaque = remember(state, glass) { { if (glass == null) 1f else (state.largeness * 1.85f).coerceIn(0f, 1f) } }
+        val sheetSources = remember(sources, opaque, color) {
+            sources.copy(sheetSurface = { if (opaque() == 1f) color else Color.Transparent })
+        }
         val navSurface = remember(
             radii,
             state,
@@ -1035,6 +1039,7 @@ public fun MochiSheet(
                                 LocalMochiNavSurface provides navSurface,
                                 LocalMochiElevated provides true,
                                 LocalMochiSheetGlass provides (glass != null),
+                                LocalGlassSources provides sheetSources,
                             ) { this@Column.content() }
                         }
                     }

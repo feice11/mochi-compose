@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -34,6 +35,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.mochiPointerInput
@@ -123,6 +125,7 @@ private fun PageControlImpl(
     val scrubSelect by rememberUpdatedState(onScrubSelect)
     val scrub = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     val visible = minOf(pageCount, safeMaxVisible)
     val trackCache = remember { G2PathCache() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -133,7 +136,7 @@ private fun PageControlImpl(
             .height(MochiPageControlDefaults.Height)
             .semantics {
                 val cur = position().takeUnless(Float::isNaN)?.roundToInt()?.coerceIn(0, pageCount - 1) ?: 0
-                contentDescription = "第 ${cur + 1} 页，共 $pageCount 页"
+                contentDescription = resources.getString(R.string.mochi_page_of, cur + 1, pageCount)
             }
             .graphicsLayer {
                 val s = 1f + 0.08f * scrub.value

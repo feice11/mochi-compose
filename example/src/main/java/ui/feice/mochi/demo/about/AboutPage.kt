@@ -59,6 +59,7 @@ import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListDisclosure
 import ui.feice.mochi.list.MochiListRow
@@ -70,6 +71,8 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.rememberMochiHaptics
 
+internal const val GUIDE_ROUTE = "integration-guide"
+
 private const val GitHub = "https://github.com/feice11"
 private const val Bilibili = "https://space.bilibili.com/626797481"
 private const val Afdian = "https://afdian.com/a/feice"
@@ -79,7 +82,7 @@ private const val ChargeMillis = 800
 
 /** 关于页：作者、交流群、鸣谢；长按团子进入彩蛋 [RibbonEggOverlay]。 */
 @Composable
-internal fun AboutPage(modifier: Modifier = Modifier) {
+internal fun AboutPage(onWhatsNew: () -> Unit, onGuide: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val context = LocalContext.current
@@ -94,7 +97,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
         runCatching { uriHandler.openUri(url) }.onFailure {
             // 没有能打开链接的应用：复制下来，让用户自己粘贴
             context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Mochi", url))
-            toast.show("已复制链接", subtitle = url)
+            toast.show(tr("已复制链接"), subtitle = url)
         }
     }
 
@@ -116,7 +119,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().onPlaced { coords[0] = it }) {
         var more by rememberSaveable { mutableStateOf(false) }
         MochiLazyCompactTitleScaffold(
-            title = "关于",
+            title = tr("关于"),
             modifier = Modifier.ribbonEggEffect(egg),
             navigationIcon = { MochiBackButton(history = ::routeTitle) },
         ) {
@@ -158,7 +161,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                                                 poke.animateTo(1f, tween(70))
                                                 poke.animateTo(0f, spring(dampingRatio = 0.3f, stiffness = 480f))
                                             }
-                                            if (++taps == 5) toast.show("试试长按团子？", subtitle = "按住别松手")
+                                            if (++taps == 5) toast.show(tr("试试长按团子？"), subtitle = tr("按住别松手"))
                                         }
                                     }
                                 }
@@ -172,9 +175,9 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                         )
                     }
                     Text("Mochi", style = ts.largeTitle, modifier = Modifier.padding(top = 4.dp))
-                    Text("麻薯", style = ts.titleMedium.emphasized(), color = Dango.Top)
+                    Text(tr("麻薯"), style = ts.titleMedium.emphasized(), color = Dango.Top)
                     Text(
-                        "Jetpack Compose 组件库",
+                        tr("Jetpack Compose 组件库"),
                         style = ts.subhead.copy(textAlign = TextAlign.Center),
                         color = cs.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
@@ -183,18 +186,24 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                 }
             }
             demoItem {
+                MochiListSection {
+                    MochiListRow(tr("更新内容"), onClick = onWhatsNew, chevron = true)
+                    MochiListRow(tr("应用接入指南"), onClick = onGuide, chevron = true)
+                }
+            }
+            demoItem {
                 MochiListSection(
-                    header = "开发者",
-                    footer = "Mochi 由我一个人在业余时间开发维护，免费开源。",
+                    header = tr("开发者"),
+                    footer = tr("Mochi 由我一个人在业余时间开发维护，免费开源。"),
                 ) {
                     MochiListRow(
-                        "稽品飞车",
-                        subtitle = "Mochi 作者（feice11）",
+                        tr("稽品飞车"),
+                        subtitle = tr("Mochi 作者（feice11）"),
                         leading = {
                             MochiAvatarButton(onClick = { open(GitHub) }, size = 48.dp) {
                                 Image(
                                     painterResource(R.drawable.avatar_feice),
-                                    contentDescription = "稽品飞车的头像",
+                                    contentDescription = tr("稽品飞车的头像"),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.matchParentSize(),
                                 )
@@ -202,43 +211,43 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                         },
                     )
                     LinkRow("GitHub", "feice11", DemoIcons.GITHUB, IconColors(Color(0xFF24292F), Color.White)) { open(GitHub) }
-                    LinkRow("哔哩哔哩", "UID 626797481", DemoIcons.BILIBILI, IconColors(Color(0xFFFB7299), Color.White)) { open(Bilibili) }
-                    LinkRow("爱发电", "feice", DemoIcons.HEART, IconColors(Color(0xFF946CE6), Color.White)) { open(Afdian) }
+                    LinkRow(tr("哔哩哔哩"), "UID 626797481", DemoIcons.BILIBILI, IconColors(Color(0xFFFB7299), Color.White)) { open(Bilibili) }
+                    LinkRow(tr("爱发电"), "feice", DemoIcons.HEART, IconColors(Color(0xFF946CE6), Color.White)) { open(Afdian) }
                 }
             }
             // 群号由爱发电在赞助后私信发出，这里只写步骤
             demoItem {
-                MochiListSection(header = "加入交流群", footer = "交流群只对赞助者开放，申请入群时会核对订单号。") {
-                    StepRow(1, "在爱发电赞助任意一档", onClick = { open(Afdian) })
-                    StepRow(2, "赞助成功后，私信里会收到群号")
-                    StepRow(3, "申请入群时填写爱发电订单号", subtitle = "在爱发电「我的订单」里可以看到")
+                MochiListSection(header = tr("加入交流群"), footer = tr("交流群只对赞助者开放，申请入群时会核对订单号。")) {
+                    StepRow(1, tr("在爱发电赞助任意一档"), onClick = { open(Afdian) })
+                    StepRow(2, tr("赞助成功后，私信里会收到群号"))
+                    StepRow(3, tr("申请入群时填写爱发电订单号"), subtitle = tr("在爱发电「我的订单」里可以看到"))
                 }
             }
             demoItem {
-                MochiListSection(header = "鸣谢") {
+                MochiListSection(header = tr("鸣谢")) {
                     LinkRow(
                         "Kyant0",
                         null,
                         DemoIcons.GITHUB,
                         Tone.Neutral.tile(),
-                        subtitle = "提供了圆角算法。",
+                        subtitle = tr("提供了圆角算法。"),
                     ) { open("https://github.com/Kyant0") }
                     LinkRow(
                         "Bear",
                         null,
                         DemoIcons.GITHUB,
                         Tone.Neutral.tile(),
-                        subtitle = "做了计数器的滚轮动画。",
+                        subtitle = tr("做了计数器的滚轮动画。"),
                     ) { open("https://github.com/mif9499") }
                     LinkRow(
                         "Nevoit",
                         null,
                         DemoIcons.GITHUB,
                         Tone.Neutral.tile(),
-                        subtitle = "参与了越界回弹的实现。",
+                        subtitle = tr("参与了越界回弹的实现。"),
                     ) { open("https://github.com/Nevodev") }
                     MochiListDisclosure(
-                        "其他开源项目",
+                        tr("其他开源项目"),
                         expanded = more,
                         onExpandedChange = { more = it },
                         leading = {
@@ -250,13 +259,13 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                             )
                         },
                     ) {
-                        MochiListRow("MaterialKolor", subtitle = "Material 3 动态取色", chevron = true, onClick = {
+                        MochiListRow("MaterialKolor", subtitle = tr("Material 3 动态取色"), chevron = true, onClick = {
                             open("https://github.com/jordond/MaterialKolor")
                         })
-                        MochiListRow("Ionicons", subtitle = "演示里的图标", chevron = true, onClick = {
+                        MochiListRow("Ionicons", subtitle = tr("演示里的图标"), chevron = true, onClick = {
                             open("https://github.com/ionic-team/ionicons")
                         })
-                        MochiListRow("miuix", subtitle = "工程规范参考", chevron = true, onClick = {
+                        MochiListRow("miuix", subtitle = tr("工程规范参考"), chevron = true, onClick = {
                             open("https://github.com/compose-miuix-ui/miuix")
                         })
                     }
@@ -264,7 +273,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
             }
             demoItem {
                 Text(
-                    "由稽品飞车开发，按 Apache-2.0 许可开源",
+                    tr("由稽品飞车开发，按 Apache-2.0 许可开源"),
                     style = ts.footnote.copy(textAlign = TextAlign.Center),
                     color = cs.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),

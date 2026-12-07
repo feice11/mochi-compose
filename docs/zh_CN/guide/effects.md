@@ -78,7 +78,7 @@ Box(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `color` | `Color` | 白色（浅色 `alpha = 0.3f`，深色 `alpha = 0.22f`） | 高光颜色，其 `alpha` 决定最大强度 |
+| `color` | `Color` | 白色（浅色 `alpha = 0.3f`，深色 `alpha = 0.36f`） | 高光颜色，其 `alpha` 决定最大强度 |
 | `followResponse` | `Float` | `0.32f` | 光心跟手弹簧响应时间（秒） |
 | `followDamping` | `Float` | `0.78f` | 光心跟手弹簧阻尼比 |
 
@@ -183,7 +183,7 @@ Spacer(
 | `blend` | `Float` | `1f` | 颜色混合比例：`0f` 全取 `a` 色，`1f` 按距离平滑过渡至 `b` 色 |
 | `merge` | `Float` | `0f` | `0f..1f`，将 `a` 整体过渡为 `b` 色（用于重叠包裹式展开） |
 
-- **距离系数**：`proximityFuse(a, b, restGap)` 在间距大于等于 `restGap` 时返回 `0f`，接触时返回 `1f`，乘以最大融合半径即可得到 `fuse`。
+- **距离系数**。当 `restGap` 为正时，`proximityFuse(a, b, restGap)` 在两者接触时返回 `1f`，随着间距增大逐渐减小，在间距达到 `restGap` 时降至 `0f`。若 `restGap` 为零或负数，则始终返回 `0f`。将该系数乘以最大融合半径即可得到 `fuse`。
 - **阴影解析**：主题内优先使用 `MochiTheme.shadows.<level>.resolve(density, dark, visibility)`（见[阴影档位](theme.md#阴影档位mochishadows)）；连续高度插值可使用 `MochiMetaballShadow.elevated(density, elevation, dark, visibility)`，无阴影传 `MochiMetaballShadow.None`。
 - **不透明与半透明绘制**：不透明填充时，`b` 内部安全区运行免 SDF 轻量着色器，仅边缘带与投影环运行完整 SDF 着色器；半透明填充（如 iOS 半透明语义色）在独立离屏层内合并精确 G2 轮廓后单次合成上屏，重叠区不会累加不透明度，外部投影也不会透进表面内部，调用方无需在底层重复绘制形状本体。G2 路径按尺寸自动缓存。
 

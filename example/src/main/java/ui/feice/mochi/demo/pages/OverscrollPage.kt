@@ -33,6 +33,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
@@ -47,7 +48,7 @@ import ui.feice.mochi.theme.emphasized
 fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("收件箱", footer = "拖出顶部或底部，或者用力甩到头。", padding = 0.dp) {
+            DemoSection(tr("收件箱"), footer = tr("拖出顶部或底部，或者用力甩到头。"), padding = 0.dp) {
                 val effect = rememberMochiOverscrollEffect()
                 val fling = MochiScrollDefaults.flingBehavior()
                 LazyColumn(
@@ -65,7 +66,7 @@ fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection("相簿", footer = "横着拖出两端。", padding = 0.dp) {
+            DemoSection(tr("相簿"), footer = tr("横着拖出两端。"), padding = 0.dp) {
                 val listState = rememberLazyListState()
                 val effect = rememberMochiOverscrollEffect()
                 val fling = MochiScrollDefaults.flingBehavior()
@@ -89,19 +90,19 @@ fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 private class Mail(val from: String, val subject: String, val time: String, val tone: Tone, val unread: Boolean)
 
-private val Mails = listOf(
-    Mail("设计组", "评审改到明天下午 3 点", "09:41", Tone.Primary, true),
-    Mail("小明", "周末去爬山吗？天气不错", "09:12", Tone.Tertiary, true),
-    Mail("Mochi 商店", "你的订单已发货", "昨天", Tone.Secondary, false),
-    Mail("妈妈", "到家了吗", "昨天", Tone.Tertiary, false),
-    Mail("日历", "牙医预约，周三 10:00", "周一", Tone.Neutral, false),
-    Mail("读书会", "本月书单：《看不见的城市》", "周一", Tone.Primary, false),
-    Mail("银行", "10 月账单已出", "周日", Tone.Secondary, false),
-    Mail("旅行社", "行程单：杭州 3 日", "周六", Tone.Tertiary, false),
-    Mail("健身房", "下周课表更新", "周五", Tone.Neutral, false),
-    Mail("小红", "照片发你了", "周四", Tone.Primary, false),
-    Mail("物业", "停水通知", "周三", Tone.Secondary, false),
-    Mail("公司 IT", "密码将在 7 天后过期", "周二", Tone.Neutral, false),
+private val Mails get() = listOf(
+    Mail(tr("设计组"), tr("评审改到明天下午 3 点"), "09:41", Tone.Primary, true),
+    Mail(tr("小明"), tr("周末去爬山吗？天气不错"), "09:12", Tone.Tertiary, true),
+    Mail(tr("Mochi 商店"), tr("你的订单已发货"), tr("昨天"), Tone.Secondary, false),
+    Mail(tr("妈妈"), tr("到家了吗"), tr("昨天"), Tone.Tertiary, false),
+    Mail(tr("日历"), tr("牙医预约，周三 10:00"), tr("周一"), Tone.Neutral, false),
+    Mail(tr("读书会"), tr("本月书单：《看不见的城市》"), tr("周一"), Tone.Primary, false),
+    Mail(tr("银行"), tr("10 月账单已出"), tr("周日"), Tone.Secondary, false),
+    Mail(tr("旅行社"), tr("行程单：杭州 3 日"), tr("周六"), Tone.Tertiary, false),
+    Mail(tr("健身房"), tr("下周课表更新"), tr("周五"), Tone.Neutral, false),
+    Mail(tr("小红"), tr("照片发你了"), tr("周四"), Tone.Primary, false),
+    Mail(tr("物业"), tr("停水通知"), tr("周三"), Tone.Secondary, false),
+    Mail(tr("公司 IT"), tr("密码将在 7 天后过期"), tr("周二"), Tone.Neutral, false),
 )
 
 @Composable
@@ -141,15 +142,15 @@ private fun MailRow(mail: Mail, divider: Boolean) {
 
 private class Album(val title: String, val count: Int, val icon: DemoIcon, val tone: Tone)
 
-private val Albums = listOf(
-    Album("最近项目", 1284, DemoIcons.CAMERA, Tone.Primary),
-    Album("个人收藏", 96, DemoIcons.HEART, Tone.Tertiary),
-    Album("旅行", 312, DemoIcons.PLANE, Tone.Secondary),
-    Album("截屏", 57, DemoIcons.PHONE, Tone.Neutral),
-    Album("家人", 208, DemoIcons.HOME, Tone.Primary),
-    Album("美食", 143, DemoIcons.STAR, Tone.Tertiary),
-    Album("夜景", 41, DemoIcons.MOON, Tone.Secondary),
-    Album("文稿", 23, DemoIcons.NOTE, Tone.Neutral),
+private val Albums get() = listOf(
+    Album(tr("最近项目"), 1284, DemoIcons.CAMERA, Tone.Primary),
+    Album(tr("个人收藏"), 96, DemoIcons.HEART, Tone.Tertiary),
+    Album(tr("旅行"), 312, DemoIcons.PLANE, Tone.Secondary),
+    Album(tr("截屏"), 57, DemoIcons.PHONE, Tone.Neutral),
+    Album(tr("家人"), 208, DemoIcons.HOME, Tone.Primary),
+    Album(tr("美食"), 143, DemoIcons.STAR, Tone.Tertiary),
+    Album(tr("夜景"), 41, DemoIcons.MOON, Tone.Secondary),
+    Album(tr("文稿"), 23, DemoIcons.NOTE, Tone.Neutral),
 )
 
 @Composable

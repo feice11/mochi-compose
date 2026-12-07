@@ -27,6 +27,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -41,11 +42,11 @@ fun SwitchPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            MochiListSection(header = "试一试") {
-                SettingRow(DemoIcons.WIFI, "无线局域网", wifi, { wifi = it })
-                SettingRow(DemoIcons.PLANE, "飞行模式", plane, { plane = it })
-                SettingRow(DemoIcons.MOON, "勿扰模式", dnd, { dnd = it })
-                SettingRow(DemoIcons.BELL, "不可用", true, null)
+            MochiListSection(header = tr("试一试")) {
+                SettingRow(DemoIcons.WIFI, tr("无线局域网"), wifi, { wifi = it })
+                SettingRow(DemoIcons.PLANE, tr("飞行模式"), plane, { plane = it })
+                SettingRow(DemoIcons.MOON, tr("勿扰模式"), dnd, { dnd = it })
+                SettingRow(DemoIcons.BELL, tr("不可用"), true, null)
             }
         }
     }

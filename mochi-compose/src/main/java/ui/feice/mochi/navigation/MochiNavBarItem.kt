@@ -306,8 +306,6 @@ private class NavBarNode(val handle: BarHandle) :
                 drawContent()
                 return
             }
-            // 被接管时仍执行子内容绘制（录进抛弃层），确保新页里的 BarContentHandle 第一帧就录好自己的画面；
-            // 同时抑制隐藏按钮内的 LiquidGlassNode，避免往抛弃层重复跑金字塔与 AGSL 着色器
             val layer = handle.layer ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
             GlassDrawSuppression.withSignal(suppressionSignal, suppressedWakeups) {
                 layer.record { this@draw.drawContent() }

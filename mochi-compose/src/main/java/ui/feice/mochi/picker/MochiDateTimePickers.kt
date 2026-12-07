@@ -12,11 +12,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.os.ConfigurationCompat
 import java.text.DateFormatSymbols
 import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.R
 
 private val CjkLanguages = setOf("zh", "ja", "ko")
 
@@ -54,10 +56,10 @@ public fun MochiTimePicker(
 ) {
     val locale = currentLocale()
     val step = minuteInterval.coerceIn(1, 30)
-    val hours = remember(is24Hour) {
-        (if (is24Hour) (0..23).map { "%02d".format(it) } else (1..12).map { it.toString() }).toImmutableList()
+    val hours = remember(is24Hour, locale) {
+        (if (is24Hour) (0..23).map { "%02d".format(locale, it) } else (1..12).map { it.toString() }).toImmutableList()
     }
-    val minutes = remember(step) { (0 until 60 step step).map { "%02d".format(it) }.toImmutableList() }
+    val minutes = remember(step, locale) { (0 until 60 step step).map { "%02d".format(locale, it) }.toImmutableList() }
     val amPm = remember(locale) { DateFormatSymbols.getInstance(locale).amPmStrings.toList().toImmutableList() }
     val current by rememberUpdatedState(time)
     val change by rememberUpdatedState(onTimeChange)
@@ -103,7 +105,7 @@ public fun MochiTimePicker(
 }
 
 /**
- * 日期滚筒（iOS UIDatePicker 的 .date + .wheels）：年、月、日。中文等语言按年月日排，其他语言月日年。
+ * 日期滚筒（iOS UIDatePicker 的 .date + .wheels）：年、月、日。中日韩按年月日排列；其他地区按当地格式排列月和日，年在最后。
  * 月和日循环；滚到这个月没有的日子（2 月 30 日）时那几天是灰的，停稳后自动滚回月末，和 iOS 一样。
  * 超出 [min] / [max] 的日期停稳后滚回边界。
  */
@@ -120,6 +122,10 @@ public fun MochiDatePicker(
     val hiMax = maxOf(min, max)
     val locale = currentLocale()
     val cjk = locale.isCjk()
+    val dayFirst = remember(locale) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, "yMd")
+        pattern.indexOf('d') < pattern.indexOf('M')
+    }
     val years = remember(loMin.year, hiMax.year, cjk) {
         (loMin.year..hiMax.year).map { if (cjk) "${it}年" else it.toString() }.toImmutableList()
     }
@@ -186,8 +192,13 @@ public fun MochiDatePicker(
             monthColumn()
             dayColumn()
         } else {
-            monthColumn()
-            dayColumn()
+            if (dayFirst) {
+                dayColumn()
+                monthColumn()
+            } else {
+                monthColumn()
+                dayColumn()
+            }
             yearColumn()
         }
     }
@@ -213,9 +224,9 @@ public fun MochiDurationPicker(
     modifier: Modifier = Modifier,
     maxHours: Int = 23,
     showSeconds: Boolean = true,
-    hourLabel: String = "小时",
-    minuteLabel: String = "分钟",
-    secondLabel: String = "秒",
+    hourLabel: String = stringResource(R.string.mochi_hours),
+    minuteLabel: String = stringResource(R.string.mochi_minutes),
+    secondLabel: String = stringResource(R.string.mochi_seconds),
     colors: MochiWheelPickerColors = MochiWheelPickerDefaults.colors(),
 ) {
     val total = seconds.coerceIn(0L, maxHours * 3600L + 3599L)

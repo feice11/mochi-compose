@@ -52,12 +52,16 @@ import ui.feice.mochi.demo.pages.TextInputPage
 import ui.feice.mochi.demo.pages.ToastPage
 import ui.feice.mochi.demo.pages.ToolbarPage
 import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
+import ui.feice.mochi.demo.tr
 
 /** 目录里的分组 */
-enum class CatalogGroup(val title: String) {
+enum class CatalogGroup(internal val originalTitle: String) {
     Components("组件"),
     Effects("效果"),
     Navigation("导航"),
+    ;
+
+    val title: String get() = tr(originalTitle)
 }
 
 /**
@@ -68,12 +72,15 @@ enum class CatalogGroup(val title: String) {
 @Immutable
 class CatalogEntry(
     val id: String,
-    val title: String,
+    title: String,
     val group: CatalogGroup,
     val glyph: DemoIcon,
     val tone: Tone,
     val page: @Composable (entry: CatalogEntry) -> Unit,
-)
+) {
+    internal val originalTitle = title
+    val title: String get() = tr(originalTitle)
+}
 
 val catalog: List<CatalogEntry> = listOf(
     // —— 组件：控件 ——

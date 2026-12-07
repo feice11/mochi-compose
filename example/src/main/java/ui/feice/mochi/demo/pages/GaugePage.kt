@@ -24,6 +24,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiTheme
 
 /** 仪表：圆形仪表和线性仪表 */
@@ -33,19 +34,19 @@ fun GaugePage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var battery by rememberSaveable { mutableFloatStateOf(72f) }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection("仪表") {
+            DemoSection(tr("仪表")) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MochiGauge(battery, label = "电量 %", minLabel = "0", maxLabel = "100")
+                    MochiGauge(battery, label = tr("电量 %"), minLabel = "0", maxLabel = "100")
                     MochiGauge(battery * 0.4f + 10f, range = 0f..60f, size = 96.dp, strokeWidth = 8.dp, label = "km/h", color = cs.tertiary)
                 }
                 MochiLinearGauge(
                     battery * 1.28f,
                     range = 0f..128f,
-                    label = "存储空间",
+                    label = tr("存储空间"),
                     valueSuffix = " GB",
                     minLabel = "0",
                     maxLabel = "128 GB",
@@ -53,7 +54,7 @@ fun GaugePage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiSlider(
                     battery,
                     { battery = it },
-                    Modifier.fillMaxWidth().semantics { contentDescription = "仪表数值" },
+                    Modifier.fillMaxWidth().semantics { contentDescription = tr("仪表数值") },
                     valueRange = 0f..100f,
                 )
             }

@@ -31,6 +31,8 @@ Mochi is a Jetpack Compose UI library for Android. Color and typography follow M
   </tr>
 </table>
 
+In the demo, choose **Theme → Language** to switch between English, Español and 简体中文. In Components, Effects or Navigation, open the view menu next to Search to choose grid or list. Search also finds examples and presets, such as Siri or Aurora. Open **About → What’s New** for the changes or **About → Integration Guide** for copyable Compose examples.
+
 ## Installation
 
 ```kotlin

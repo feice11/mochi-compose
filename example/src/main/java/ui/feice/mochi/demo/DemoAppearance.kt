@@ -28,11 +28,13 @@ import ui.feice.mochi.effect.content.MochiThemeRevealState
 import ui.feice.mochi.ios.iosColorScheme
 import ui.feice.mochi.ios.iosControlPalette
 import ui.feice.mochi.list.MochiListPickerRow
+import ui.feice.mochi.navigation.LocalMochiFloatingTopBarControls
 import ui.feice.mochi.nothing.nothingColorScheme
 import ui.feice.mochi.nothing.nothingControlPalette
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.DefaultKeyColor
 import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.LocalMochiLiquidThumbs
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiControlPalette
 import ui.feice.mochi.theme.MochiGlass
@@ -50,19 +52,27 @@ import ui.feice.mochi.theme.isDark
 import ui.feice.mochi.theme.mochiGlassMaterials
 import ui.feice.mochi.theme.withSerifDisplay
 
-internal enum class DemoStyle { Mochi, Ios }
-private val topBarOptions = listOf(
-    "毛玻璃" to MochiTopBarStyle.Frosted,
-    "渐变模糊" to MochiTopBarStyle.GradientBlur,
-    "实色渐隐" to MochiTopBarStyle.SolidFade,
-    "半透明渐隐" to MochiTopBarStyle.TranslucentFade,
+internal enum class DemoStyle { Mochi, Nothing, Ios, Studio }
+private val topBarOptions get() = listOf(
+    tr("毛玻璃") to MochiTopBarStyle.Frosted,
+    tr("渐变模糊") to MochiTopBarStyle.GradientBlur,
+    tr("实色渐隐") to MochiTopBarStyle.SolidFade,
+    tr("半透明渐隐") to MochiTopBarStyle.TranslucentFade,
 )
 
-private val topBarLabels = topBarOptions.map { it.first }.toImmutableList()
+private val topBarLabels get() = topBarOptions.map { it.first }.toImmutableList()
 
 @Composable
-internal fun TopBarStyleRow(style: MochiTopBarStyle, onSelect: (MochiTopBarStyle) -> Unit) {
-    MochiListPickerRow("顶栏样式", topBarLabels, topBarOptions.indexOfFirst { it.second == style }, { onSelect(topBarOptions[it].second) })
+internal fun TopBarStyleRow(style: MochiTopBarStyle, enabled: Boolean = true, onSelect: (MochiTopBarStyle) -> Unit) {
+    MochiListPickerRow(
+        tr("顶栏样式"),
+        topBarLabels,
+        topBarOptions.indexOfFirst {
+            it.second == style
+        },
+        { onSelect(topBarOptions[it].second) },
+        enabled = enabled,
+    )
 }
 
 internal enum class NothingMode { System, Light, Dark }
@@ -76,25 +86,53 @@ internal fun NothingMode.isDark(systemDark: Boolean): Boolean = when (this) {
 
 @Stable
 internal class DemoAppearance(private val prefs: SharedPreferences) {
-    var style by mutableStateOf(enumValue(prefs.getString("style", null), DemoStyle.Mochi))
-    var nothingPalette by mutableStateOf(prefs.getBoolean("nothingPalette", prefs.getString("style", null) == "Nothing"))
-    var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
-    var nothingMode by mutableStateOf(enumValue(prefs.getString("nothingMode", null), NothingMode.System))
+    private val savedStyle = prefs.getString("style", null)
+    private val savedMochiMode = enumValue(prefs.getString("mochiMode", null), ColorSchemeMode.MonetSystem)
+
+    private val migrateNothingPalette = savedStyle == DemoStyle.Mochi.name && prefs.getBoolean("nothingPalette", false)
+    var style by mutableStateOf(if (migrateNothingPalette) DemoStyle.Nothing else enumValue(savedStyle, DemoStyle.Nothing))
+    var nothingMode by mutableStateOf(
+        if (migrateNothingPalette) {
+            when (savedMochiMode) {
+                ColorSchemeMode.Light, ColorSchemeMode.MonetLight -> NothingMode.Light
+                ColorSchemeMode.Dark, ColorSchemeMode.MonetDark -> NothingMode.Dark
+                ColorSchemeMode.System, ColorSchemeMode.MonetSystem -> NothingMode.System
+            }
+        } else {
+            enumValue(prefs.getString("nothingMode", null), NothingMode.System)
+        },
+    )
 
     // 旧版本其他键里的玻璃开关（或用的是 iOS 外观）沿用为打开
-    private val wasIos = prefs.getString("style", null) == DemoStyle.Ios.name
-    var glass by mutableStateOf(prefs.getBoolean("glass", prefs.getBoolean("mochiGlass", prefs.getBoolean("liquidGlass", wasIos))))
+    private val wasIos = savedStyle == DemoStyle.Ios.name
+    private var standardGlass by mutableStateOf(
+        prefs.getBoolean("glass", prefs.getBoolean("mochiGlass", prefs.getBoolean("liquidGlass", wasIos))),
+    )
+    private var standardFrosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
+    private var iosGlass by mutableStateOf(prefs.getBoolean("iosGlass", if (wasIos) standardGlass else true))
+    private var iosFrosted by mutableStateOf(prefs.getBoolean("iosFrostedGlass", wasIos && standardFrosted))
+
+    var glass: Boolean
+        get() = if (style == DemoStyle.Ios) iosGlass else standardGlass
+        set(value) {
+            if (style == DemoStyle.Ios) iosGlass = value else standardGlass = value
+        }
+
+    var frosted: Boolean
+        get() = if (style == DemoStyle.Ios) iosFrosted else standardFrosted
+        set(value) {
+            if (style == DemoStyle.Ios) iosFrosted = value else standardFrosted = value
+        }
 
     /** 栏和控件的玻璃；选择列表、警告框用库默认的厚实玻璃（见 mochiGlassMaterials） */
     val glassMaterial: MochiGlass get() = if (frosted) FrostedBarGlass else MochiGlassDefaults.Regular
     var predictiveBack by mutableStateOf(prefs.getBoolean("predictiveBack", true))
+    var floatingControlsOnly by mutableStateOf(prefs.getBoolean("floatingControlsOnly", false))
 
-    var topBarStyle by mutableStateOf(
-        enumValue(
-            prefs.getString("topBarStyle", null),
-            if (prefs.getBoolean("topBarBlur", true)) MochiTopBarStyle.Frosted else MochiTopBarStyle.SolidFade,
-        ),
+    var blurEffects by mutableStateOf(
+        prefs.getBoolean("scrollEdgeEnabled", prefs.contains("topBarStyle") || prefs.getBoolean("topBarBlur", true)),
     )
+    var topBarStyle by mutableStateOf(enumValue(prefs.getString("topBarStyle", null), MochiTopBarStyle.Frosted))
 
     var serif by mutableStateOf(prefs.getBoolean("mochiSerif", false))
 
@@ -113,18 +151,8 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
         onboarded = true
         onboarding = false
     }
-    private val initialMode = if (prefs.getString("style", null) == "Nothing") {
-        when (nothingMode) {
-            NothingMode.Light -> ColorSchemeMode.MonetLight
-            NothingMode.Dark -> ColorSchemeMode.MonetDark
-            NothingMode.System -> ColorSchemeMode.MonetSystem
-        }
-    } else {
-        enumValue(prefs.getString("mochiMode", null), ColorSchemeMode.MonetSystem)
-    }
-
     val controller = ThemeController(
-        initialMode,
+        savedMochiMode,
         Color(prefs.getInt("mochiSeed", DefaultKeyColor.toArgb())),
         enumValue(prefs.getString("mochiPalette", null), PaletteStyle.TonalSpot),
         Double.fromBits(prefs.getLong("mochiContrastBits", 0L)),
@@ -134,27 +162,28 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
     @Composable
     fun colorScheme(dark: Boolean, preview: DemoStyle = style): MochiColorScheme = when (preview) {
         DemoStyle.Ios -> iosColorScheme(dark)
-        DemoStyle.Mochi -> if (nothingPalette) nothingColorScheme(dark) else controller.colorScheme(dark)
+        DemoStyle.Nothing -> nothingColorScheme(dark)
+        DemoStyle.Studio -> studioColorScheme(dark)
+        DemoStyle.Mochi -> controller.colorScheme(dark)
     }
 
     /** 当前主题的控件配色；Mochi 用组件默认 */
     fun controlPalette(dark: Boolean, preview: DemoStyle = style): MochiControlPalette? = when (preview) {
         DemoStyle.Ios -> if (dark) IosDarkControlPalette else IosLightControlPalette
-
-        DemoStyle.Mochi -> if (nothingPalette) {
-            if (dark) NothingDarkControlPalette else NothingLightControlPalette
-        } else {
-            null
-        }
+        DemoStyle.Nothing -> if (dark) NothingDarkControlPalette else NothingLightControlPalette
+        DemoStyle.Mochi, DemoStyle.Studio -> null
     }
 
     fun snapshot(): List<Any> = listOf(
         style,
         nothingMode,
-        nothingPalette,
-        frosted,
-        glass,
+        standardGlass,
+        standardFrosted,
+        iosGlass,
+        iosFrosted,
         predictiveBack,
+        floatingControlsOnly,
+        blurEffects,
         topBarStyle,
         serif,
         onboarded,
@@ -183,9 +212,10 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
         if (!dirty) return
         dirty = false
         prefs.edit().putString("style", style.name).putString("nothingMode", nothingMode.name)
-            .putBoolean("predictiveBack", predictiveBack)
-            .putBoolean("glass", glass)
-            .putBoolean("nothingPalette", nothingPalette).putBoolean("frostedGlass", frosted)
+            .putBoolean("predictiveBack", predictiveBack).putBoolean("floatingControlsOnly", floatingControlsOnly)
+            .putBoolean("glass", standardGlass).putBoolean("frostedGlass", standardFrosted)
+            .putBoolean("iosGlass", iosGlass).putBoolean("iosFrostedGlass", iosFrosted)
+            .remove("nothingPalette").putBoolean("scrollEdgeEnabled", blurEffects)
             .putString("topBarStyle", topBarStyle.name).putBoolean("onboarded", onboarded).putBoolean("hideNotice", hideNotice)
             .putBoolean("mochiSerif", serif)
             .putString("mochiMode", controller.colorSchemeMode.name).putInt("mochiSeed", controller.keyColor.toArgb())
@@ -239,41 +269,35 @@ internal fun rememberDemoAppearance(): DemoAppearance {
 @Composable
 internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
-    val dark = if (appearance.style ==
-        DemoStyle.Ios
-    ) {
-        appearance.nothingMode.isDark(systemDark)
-    } else {
+    val dark = if (appearance.style == DemoStyle.Mochi) {
         appearance.controller.colorSchemeMode.isDark(systemDark)
+    } else {
+        appearance.nothingMode.isDark(systemDark)
     }
     // 揭开转场进行中一步到位：洞里露出来的必须已经是最终颜色
     val revealing = appearance.reveal?.isRevealing == true
-    val colors = animateMochiColorScheme(
-        when (appearance.style) {
-            DemoStyle.Ios -> iosColorScheme(dark)
-            DemoStyle.Mochi -> appearance.colorScheme(dark)
-        },
-        animate = !revealing,
-    )
+    val colors = animateMochiColorScheme(appearance.colorScheme(dark), animate = !revealing)
     val serif = appearance.serif
     val textStyles = remember(serif) {
         defaultTextStyles().let { if (serif) it.withSerifDisplay() else it }
     }
-    val controlPalette = remember(appearance.style, appearance.nothingPalette, dark) { appearance.controlPalette(dark) }
+    val controlPalette = remember(appearance.style, dark) { appearance.controlPalette(dark) }
     CompositionLocalProvider(
         LocalDemoAppearance provides appearance,
+        LocalMochiFloatingTopBarControls provides appearance.floatingControlsOnly,
+        LocalMochiLiquidThumbs provides (appearance.style == DemoStyle.Ios),
         LocalMochiControlPalette provides controlPalette,
     ) {
         // 内容只在一处调用，切换外观时保留导航和滚动状态
         val glass = appearance.glassMaterial
-        val materials = remember(appearance.glass, appearance.topBarStyle, glass) { demoMaterials(appearance) }
+        val materials = remember(appearance.glass, appearance.blurEffects, appearance.topBarStyle, glass) { demoMaterials(appearance) }
         MochiTheme(colors = colors, textStyles = textStyles, materials = materials, content = content)
     }
 }
 
 /** 演示当前的材质 */
 internal fun demoMaterials(appearance: DemoAppearance): MochiMaterials {
-    val edge = MochiScrollEdge.of(appearance.topBarStyle)
+    val edge = if (appearance.blurEffects) MochiScrollEdge.of(appearance.topBarStyle) else null
     if (!appearance.glass) return MochiMaterials(scrollEdge = edge)
     return mochiGlassMaterials(appearance.glassMaterial, scrollEdge = edge)
 }
