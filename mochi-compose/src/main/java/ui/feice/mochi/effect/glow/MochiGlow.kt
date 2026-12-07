@@ -6,8 +6,6 @@ package ui.feice.mochi.effect.glow
 import android.graphics.Matrix
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.Composable
@@ -22,19 +20,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.node.DelegatingNode
@@ -55,17 +48,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
-import ui.feice.mochi.effect.hdr.linearLong
 import ui.feice.mochi.gesture.awaitMochiPress
 import ui.feice.mochi.gesture.isInScrollContainer
-import ui.feice.mochi.theme.MochiHdr
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.theme.hdrLift
 
 /*
  * 按压高光（iOS 26 交互式玻璃的「按哪亮哪」）：
- * - 柔光：以手指为中心的一大片光，中间几乎一样亮、到半径附近才平滑暗下去
- * - 亮边：沿形状内侧一圈细亮边，离手指越近越亮
+ * - 柔光：以手指为中心的一大片体积光，中间柔和饱满、到半径附近平滑暗下去，不画贴边描边
  * - 光心不贴手指，用一根弹簧带阻尼地追过去（拖动有拖尾和惯性）
  * 状态（MochiGlowState）和画法分开：同一份状态既能画在普通 Compose 形状上（Modifier.mochiGlow），
  * 也能交给融球渲染器画在 shader 里（drawMochiMetaball 的 glow 参数），两边算法一致。
@@ -356,90 +345,24 @@ private class PressGlowNode(var state: MochiGlowState, var radius: Dp?) : Delega
 }
 
 /**
- * 普通 Compose 形状上的高光画法，和融球 shader 里的 glowOver 是同一条曲线：柔光 0.85·exp(−r³·1.6)（r = 距离 / 半径）。
- * 渐变按曲线密集取色标、一直延伸到几乎为 0 的地方，没有拐折和硬边。不画贴边的亮边：光只从手指处柔和地亮起、扩散。
- * @param base 底色。知道底色时 HDR 下手指附近再盖一层按原色提亮的光泽（[drawHdrSheen]）
+ * 普通 Compose 形状上的高光画法，和融球 shader 里的 glowOver 共享同一套无描边体积光模型：
+ * 0.85·exp(−r³·1.6)（r = 距离 / 半径），相加叠一层柔和体积感，不画贴边描边。
  */
 internal fun DrawScope.drawGlow(
     state: MochiGlowState,
     outline: Outline,
     center: Offset,
     intensityScale: Float = 1f,
-    base: Color = Color.Unspecified,
+    @Suppress("UNUSED_PARAMETER") base: Color = Color.Unspecified,
 ) {
-    val a = state.intensity * intensityScale
+    val a = (state.intensity * intensityScale).coerceIn(0f, 1f)
     if (a <= 0.01f) return
     val color = state.spec.color
     val gr = state.radius.coerceAtLeast(1f)
     drawGlowBody(outline, color, color.alpha * a, center, gr)
-    if (base.isSpecified && base.alpha > 0.5f && Build.VERSION.SDK_INT >= 29) {
-        val peak = MochiHdr.boost
-        if (peak > 1.001f) {
-            Api29GlowSheen.drawOutline(this, outline, a, center, gr, base, peak)
-        }
-    }
 }
 
-/**
- * HDR 按压光泽：只在 [MochiHdr] 打开时画，强度只跟按压程度走（不乘高光颜色的 alpha，深色模式下一样亮）。
- * 手指附近**覆盖**一层按原色相提亮的底色（[hdrLift]，最亮处到峰值的 60%），不改色相、不发白。
- * 不用 Modulate 乘法：HDR 窗口的画布不是线性编码，乘法会把底色压暗，按下去反而变灰
- */
-internal fun DrawScope.drawHdrSheen(path: Path, intensity: Float, center: Offset, radius: Float, base: Color) {
-    if (intensity <= 0.01f || Build.VERSION.SDK_INT < 29 || base.alpha <= 0.5f) return
-    val peak = MochiHdr.boost
-    if (peak <= 1.001f) return
-    Api29GlowSheen.drawPath(this, path, intensity, center, radius, base, peak)
-}
-
-private const val SpecEnd = 3f
-private val SpecPos = FloatArray(13) { it / 12f }
-private val SpecWeights = FloatArray(13) { i ->
-    if (i == 12) 0f else exp(-(SpecPos[i] * SpecEnd).let { r -> r * r * r } * 1.6f)
-}
-
-@RequiresApi(29)
-private object Api29GlowSheen {
-    private class Cache {
-        val colors = LongArray(SpecPos.size)
-        val matrix = Matrix()
-        var lastLit = Color.Unspecified
-        var shader: RadialGradient? = null
-        val brush = object : ShaderBrush() {
-            override fun createShader(size: Size): androidx.compose.ui.graphics.Shader = shader!!
-        }
-
-        fun prepare(center: Offset, radius: Float, base: Color, peak: Float): ShaderBrush {
-            val lit = base.copy(alpha = 1f).hdrLift(1f + (peak - 1f) * 0.6f)
-            if (shader == null || lit != lastLit) {
-                lastLit = lit
-                for (i in SpecPos.indices) {
-                    colors[i] = linearLong(lit.red, lit.green, lit.blue, SpecWeights[i])
-                }
-                shader = RadialGradient(0f, 0f, 1f, colors, SpecPos, Shader.TileMode.CLAMP)
-            }
-            val r = (radius * SpecEnd).coerceAtLeast(0.01f)
-            matrix.setScale(r, r)
-            matrix.postTranslate(center.x, center.y)
-            shader!!.setLocalMatrix(matrix)
-            return brush
-        }
-    }
-
-    private val cache = object : ThreadLocal<Cache>() {
-        override fun initialValue(): Cache = Cache()
-    }
-
-    fun drawOutline(scope: DrawScope, outline: Outline, intensity: Float, center: Offset, radius: Float, base: Color, peak: Float) {
-        val brush = cache.get()!!.prepare(center, radius, base, peak)
-        scope.drawOutline(outline, brush, alpha = intensity.coerceIn(0f, 1f))
-    }
-
-    fun drawPath(scope: DrawScope, path: Path, intensity: Float, center: Offset, radius: Float, base: Color, peak: Float) {
-        val brush = cache.get()!!.prepare(center, radius, base, peak)
-        scope.drawPath(path, brush, alpha = intensity.coerceIn(0f, 1f))
-    }
-}
+private const val BrushCacheSlots = 16
 
 /**
  * 柔光本体：相加（plus）一层光。不用颜色减淡：浅色底上很容易冲成一片白，浅色按钮上的字就看不清了
@@ -454,16 +377,6 @@ internal fun DrawScope.drawGlowBody(outline: Outline, color: Color, alpha: Float
 /** 柔光本体相加的量 */
 internal const val GlowPlusWeight = 0.28f
 
-/** 把轮廓绕中心缩进 inset（按包围盒等比缩，1～2dp 的缩进里圆角的变化看不出来） */
-internal fun insetPath(path: Path, b: Rect, inset: Float): Path {
-    if (b.width <= 2f * inset || b.height <= 2f * inset) return path
-    val m = Matrix()
-    m.setScale((b.width - 2f * inset) / b.width, (b.height - 2f * inset) / b.height, b.center.x, b.center.y)
-    val out = android.graphics.Path()
-    path.asAndroidPath().transform(m, out)
-    return out.asComposePath()
-}
-
 private const val BodyStopCount = 12
 private const val BodyEnd = (BodyStopCount - 1) * 0.16f
 private val BodyPositions = FloatArray(BodyStopCount) { (it * 0.16f) / BodyEnd }
@@ -477,33 +390,63 @@ private val BodyWeights = FloatArray(BodyStopCount) { i ->
 }
 
 /**
- * 柔光本体画刷缓存：单位圆 RadialGradient 按颜色 RGB 只建一次，手指移动和半径变化只改 localMatrix，
- * 亮度变化通过 Paint.alpha 传入，按压与拖拽全程零堆分配、零 JNI Shader 重建。
+ * 柔光本体 16 槽无装箱画刷缓存：多色按钮同时按压或淡出时复用各自的单位圆 RadialGradient，
+ * 手指移动和半径变化只更新 localMatrix，按压与拖拽全程零堆分配、零每帧 JNI Shader 重建。
  */
 private class GlowBodyBrushCache {
+    private val keys = IntArray(BrushCacheSlots) { -1 }
+    private val shaders = arrayOfNulls<RadialGradient>(BrushCacheSlots)
+    private val brushes = arrayOfNulls<ShaderBrush>(BrushCacheSlots)
+    private var size = 0
+
     private val colors = IntArray(BodyStopCount)
     private val matrix = Matrix()
-    private var lastRgb = -1
-    private var shader: RadialGradient? = null
-    val brush = object : ShaderBrush() {
-        override fun createShader(size: Size): androidx.compose.ui.graphics.Shader = shader!!
-    }
 
     fun prepare(color: Color, center: Offset, radius: Float): ShaderBrush {
         val rgb = color.copy(alpha = 1f).toArgb() and 0x00FFFFFF
-        if (shader == null || rgb != lastRgb) {
-            lastRgb = rgb
+        var hitShader: RadialGradient? = null
+        var hitBrush: ShaderBrush? = null
+        for (i in 0 until size) {
+            if (keys[i] == rgb) {
+                hitShader = shaders[i]!!
+                hitBrush = brushes[i]!!
+                if (i != 0) {
+                    for (j in i downTo 1) {
+                        keys[j] = keys[j - 1]
+                        shaders[j] = shaders[j - 1]
+                        brushes[j] = brushes[j - 1]
+                    }
+                    keys[0] = rgb
+                    shaders[0] = hitShader
+                    brushes[0] = hitBrush
+                }
+                break
+            }
+        }
+        if (hitShader == null) {
             for (i in 0 until BodyStopCount) {
                 val al = (BodyWeights[i] * 255f + 0.5f).toInt().coerceIn(0, 255)
                 colors[i] = (al shl 24) or rgb
             }
-            shader = RadialGradient(0f, 0f, 1f, colors, BodyPositions, Shader.TileMode.CLAMP)
+            val nextShader = RadialGradient(0f, 0f, 1f, colors, BodyPositions, Shader.TileMode.CLAMP)
+            val nextBrush = ShaderBrush(nextShader)
+            val last = if (size < BrushCacheSlots) size++ else BrushCacheSlots - 1
+            for (j in last downTo 1) {
+                keys[j] = keys[j - 1]
+                shaders[j] = shaders[j - 1]
+                brushes[j] = brushes[j - 1]
+            }
+            keys[0] = rgb
+            shaders[0] = nextShader
+            brushes[0] = nextBrush
+            hitShader = nextShader
+            hitBrush = nextBrush
         }
         val r = (radius * BodyEnd).coerceAtLeast(0.01f)
         matrix.setScale(r, r)
         matrix.postTranslate(center.x, center.y)
-        shader!!.setLocalMatrix(matrix)
-        return brush
+        hitShader.setLocalMatrix(matrix)
+        return hitBrush!!
     }
 }
 

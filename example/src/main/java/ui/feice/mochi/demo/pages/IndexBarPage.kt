@@ -95,7 +95,7 @@ fun IndexBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 DemoFooterSlot(
                     if (letter.isEmpty()) {
                         tr(
-                            "按住右边的字母上下滑动。",
+                            tr("按住右边的字母上下滑动。"),
                         )
                     } else {
                         tr("已跳到 $letter。", "Jumped to $letter.", "Se ha seleccionado la letra $letter.")

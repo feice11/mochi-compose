@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
-import ui.feice.mochi.effect.hdr.hdrLong
 
 /**
  * 按 smoothstep 走的渐变：两端的斜率都是 0，起点和终点接得上纯色和透明，
@@ -33,10 +32,14 @@ public object MochiSmoothGradient {
         return x * x * (3f - 2f * x)
     }
 
-    /** 从 [from] 到 [to] 的色标（位置 0..1） */
-    public fun stops(from: Color, to: Color, count: Int = Stops): Array<Pair<Float, Color>> = Array(count + 1) { i ->
-        val t = i / count.toFloat()
-        t to lerp(from, to, smoothstep(t))
+    /** 从 [from] 到 [to] 的色标（位置 0..1）；对全透明端点自动对齐对端 RGB，防止向透明黑插值发灰 */
+    public fun stops(from: Color, to: Color, count: Int = Stops): Array<Pair<Float, Color>> {
+        val ef = if (from.alpha == 0f && to.alpha > 0f) to.copy(alpha = 0f) else from
+        val et = if (to.alpha == 0f && from.alpha > 0f) from.copy(alpha = 0f) else to
+        return Array(count + 1) { i ->
+            val t = i / count.toFloat()
+            t to lerp(ef, et, smoothstep(t))
+        }
     }
 
     /** 竖直方向：[startY] 处是 [from]，[endY] 处是 [to] */
@@ -96,19 +99,34 @@ internal fun colorManagedGradient(stops: Array<Pair<Float, Color>>, start: Offse
 
 @RequiresApi(29)
 private object Api29SmoothGradient {
+    private val linearExt = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.LINEAR_EXTENDED_SRGB)
+
     fun toLinearExt(color: Color): Color = color.convert(ColorSpaces.LinearExtendedSrgb)
 
+    private fun packLinearExt(color: Color): Long {
+        val c = color.convert(ColorSpaces.LinearExtendedSrgb)
+        return android.graphics.Color.pack(
+            if (c.red.isFinite()) c.red.coerceIn(-0.5f, 7.4999f) else 0f,
+            if (c.green.isFinite()) c.green.coerceIn(-0.5f, 7.4999f) else 0f,
+            if (c.blue.isFinite()) c.blue.coerceIn(-0.5f, 7.4999f) else 0f,
+            if (c.alpha.isFinite()) c.alpha.coerceIn(0f, 1f) else 1f,
+            linearExt,
+        )
+    }
+
     fun smoothLinear(from: Color, to: Color, start: Offset, end: Offset): Brush {
-        val f = from.convert(ColorSpaces.LinearExtendedSrgb)
-        val t = to.convert(ColorSpaces.LinearExtendedSrgb)
+        val ef = if (from.alpha == 0f && to.alpha > 0f) to.copy(alpha = 0f) else from
+        val et = if (to.alpha == 0f && from.alpha > 0f) from.copy(alpha = 0f) else to
+        val f = ef.convert(ColorSpaces.LinearExtendedSrgb)
+        val t = et.convert(ColorSpaces.LinearExtendedSrgb)
         val colors = LongArray(DefaultSmoothWeights.size) { i ->
-            lerp(f, t, DefaultSmoothWeights[i]).hdrLong(1f)
+            packLinearExt(lerp(f, t, DefaultSmoothWeights[i]))
         }
         return makeBrush(colors, DefaultSmoothPositions, start, end)
     }
 
     fun fromStops(stops: Array<Pair<Float, Color>>, start: Offset, end: Offset): Brush {
-        val colors = LongArray(stops.size) { stops[it].second.hdrLong(1f) }
+        val colors = LongArray(stops.size) { packLinearExt(stops[it].second) }
         val positions = FloatArray(stops.size) { stops[it].first }
         return makeBrush(colors, positions, start, end)
     }

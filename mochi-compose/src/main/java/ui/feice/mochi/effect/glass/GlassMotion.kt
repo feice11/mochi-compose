@@ -24,6 +24,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import java.util.WeakHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import ui.feice.mochi.effect.glass.engine.WindowLumaCopy
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -34,6 +35,8 @@ import ui.feice.mochi.theme.MochiTheme
  */
 internal val LocalGlassMotion = androidx.compose.runtime.staticCompositionLocalOf { GlassMotion() }
 
+private var activeMotionHosts = 0
+
 @Stable
 internal class GlassMotion {
     private var count = 0
@@ -42,15 +45,22 @@ internal class GlassMotion {
     val active: Boolean get() = count > 0
 
     fun begin() {
-        count++
+        if (count++ == 0 && ++activeMotionHosts == 1) {
+            WindowLumaCopy.onMotionStateChanged(true)
+        }
     }
 
     fun end() {
         if (count == 0) return
-        if (--count == 0 && lowered.isNotEmpty()) {
-            val refresh = lowered.toList()
-            lowered.clear()
-            refresh.forEach { it() }
+        if (--count == 0) {
+            if (activeMotionHosts > 0 && --activeMotionHosts == 0) {
+                WindowLumaCopy.onMotionStateChanged(false)
+            }
+            if (lowered.isNotEmpty()) {
+                val refresh = lowered.toList()
+                lowered.clear()
+                refresh.forEach { it() }
+            }
         }
     }
 
@@ -266,7 +276,8 @@ internal fun Backdrop.collectMotionKey(coordinates: LayoutCoordinates, out: Moti
             } catch (_: Throwable) {
                 return false
             }
-            out.addLong(p.packedValue)
+            val rel = Offset(p.x, p.y - captureOffsetY)
+            out.addLong(rel.packedValue)
             true
         }
 
@@ -311,7 +322,7 @@ internal fun Backdrop.motionKey(coordinates: LayoutCoordinates, out: MutableList
             } catch (_: Throwable) {
                 return false
             }
-            out += p
+            out += Offset(p.x, p.y - captureOffsetY)
             true
         }
 

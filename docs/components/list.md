@@ -8,57 +8,40 @@ Inset grouped list cards in `ui.feice.mochi.list`, modeled on the cell metrics a
 - **`MochiListCard`**: Card-only container without header or footer, suited for combining dense status content with action rows. Custom children declare their divider start inset via `Modifier.mochiListDivider(inset)`.
 - **`MochiSwipeRow`**: Bidirectional swipeable row wrapper that reveals `MochiCapsule` action buttons, snaps open or closed by position and velocity projection, runs the outermost action on a full swipe past `60%` width, and slides out while continuously collapsing row height on deletion.
 
-List cards are page-content surfaces that always use solid grouped container colors regardless of whether bar and menu liquid glass is enabled. Standalone spinners, progress bars, progress rings, and skeleton placeholders (`MochiActivityIndicator`, `MochiProgressBar`, `MochiProgressRing`, and `MochiSkeleton` in `ui.feice.mochi.basic`) are documented in [Pull to refresh, empty state, and loading](refresh.md); gauges (`MochiGauge` and `MochiLinearGauge`) are in [Badges, avatars, and gauges](badge.md).
+List cards are page-content surfaces that always use solid grouped container colors regardless of whether bar and menu liquid glass is enabled. Grouped cards fit settings options, key-value attributes, and homogeneous item collections (at most one card layer in page bodies—never nest cards inside cards); hero artwork, large focal metrics, and single-action stages can sit directly on the `MochiDefaults.groupedBackground()` canvas separated by generous whitespace rather than being boxed into list cards. Standalone spinners, progress bars, progress rings, and skeleton placeholders (`MochiActivityIndicator`, `MochiProgressBar`, `MochiProgressRing`, and `MochiSkeleton` in `ui.feice.mochi.basic`) are documented in [Pull to refresh, empty state, and loading](refresh.md); gauges (`MochiGauge` and `MochiLinearGauge`) are in [Badges, avatars, and gauges](badge.md).
 
 ## Basic usage and lazy sections
 
 ### Basic usage
 
 ```kotlin
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiSwitch
-import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
-import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiSwipeAction
 import ui.feice.mochi.list.MochiSwipeRow
-import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
 val cs = MochiTheme.colorScheme
 
+// In-app settings and regular lists default to plain text rows or monochrome Symbol icons (leadingStyle defaults to Symbol); pass subtitle only when extra facts are needed
 MochiListSection(header = "Connectivity", footer = "Known Wi-Fi networks join automatically.") {
     MochiListRow(
         title = "Wi-Fi",
         onClick = { openWifiSettings() },
         value = "HONOR",
         chevron = true,
-        leading = {
-            Box(
-                Modifier
-                    .size(MochiListDefaults.LeadingSize)
-                    .background(cs.primary, MochiRoundedRectangle(MochiListDefaults.LeadingCorner)),
-                contentAlignment = Alignment.Center,
-            ) {
-                MochiIonicon("wifi", style = MochiIconStyle.Filled, tint = Color.White, size = 18.dp)
-            }
-        },
+        leading = { MochiLucideIcon("wifi") },
     )
     MochiListRow(
-        title = "Bluetooth",
-        trailing = { MochiSwitch(checked = bluetoothOn, onCheckedChange = { bluetoothOn = it }) },
+        title = "Auto Sync",
+        trailing = { MochiSwitch(checked = autoSync, onCheckedChange = { autoSync = it }) },
     )
     MochiListRow(
-        title = "MacBook",
-        subtitle = "MacBook Pro",
+        title = "Living Room TV",
+        subtitle = "Confirm the pairing code on the TV for first-time setup",
         loading = true,
     )
 }
@@ -145,10 +128,10 @@ Initial composition and items entering the viewport during scroll do not animate
 
 ## Info cards and action cards
 
-Separating status summaries from action lists on the same screen clarifies hierarchy, following the pattern of the iOS Storage settings page:
+Modeled on the iOS Storage settings screen, when a state summary and its related drill-down action belong to the same attribute group, place them in a single grouped card separated by a divider; when a large metric, media cover, or live readout is itself the screen's visual focal point, placing it directly on `groupedBackground` with open whitespace reads cleaner than boxing it in a card:
 
-- **Info cards** summarize state with dense content and accent colors (such as a title, metric, `MochiProgressBar`, and explanatory copy), optionally followed by a single accent-colored navigation row.
-- **Action cards** hold only tappable rows, one action per row.
+- **Grouped summary + entry row**: Combine summary copy and a progress bar with `mochiListDivider` inside one `MochiListCard`, followed by a single accent-colored navigation row; keep a single card layer without nesting child cards or rounded inner plates.
+- **Action cards**: Hold only tappable standard rows, one action per row.
 
 ```kotlin
 val cs = MochiTheme.colorScheme
@@ -172,26 +155,41 @@ MochiListCard {
 }
 ```
 
-- **Custom divider insets**: Attach `Modifier.mochiListDivider(inset)` to custom composables inside `MochiListCard` or `MochiListSection` to set where the divider below starts (such as `16.dp`); `MochiListRow`, `MochiListButton`, and `MochiListSliderRow` report their own insets automatically.
-- **Standalone headers and footers**: When building custom grouped cards without `MochiListSection`, use `MochiListSectionHeader(text, modifier, color)` (`17sp` Semibold `navTitle`, secondary color, `16dp` horizontal padding, `10dp` bottom padding) and `MochiListSectionFooter(text, modifier, color)` (`13sp` `footnote`, secondary color, `16dp` horizontal padding, `8dp` top padding) to match standard list rhythm.
+- **Custom divider insets and fallback edge padding**: Attach `Modifier.mochiListDivider(inset)` to custom composables inside `MochiListCard` or `MochiListSection` to set where the divider below starts (such as `16.dp`); `MochiListRow`, `MochiListButton`, and `MochiListSliderRow` report their own insets automatically. Standard rows own their full vertical padding and cards add no extra boundary whitespace for them; only non-row custom content placed directly in `MochiListCard` receives fallback corner-safe edge insets derived from `ConcentricTop` / `ConcentricBottom` anchors. Leading icons, the combined title+subtitle text block, and all trailing items share one unified center offset (`contentCenterOffset`), never shifting an individual trailing control on its own or turning edge offsets into scale factors.
+- **Standalone headers and footers**: When building unboxed page sections or custom containers that match standard list rhythm, use `MochiListSectionHeader(text, modifier, color)` (`17sp` Semibold `navTitle`, secondary color, `16dp` horizontal padding, `10dp` bottom padding) and `MochiListSectionFooter(text, modifier, color)` (`13sp` `footnote`, secondary color, `16dp` horizontal padding, `8dp` top padding).
 - **Card height animation and on-demand clipping**: `MochiListSection` and `MochiListCard` default to `animateHeight = true`, smoothly resizing the card via `MochiTransition.current.spatial` and shifting footers and following sections when content changes while rendering initial layout immediately. When a child `MochiSwipeRow` animates deletion collapse, the enclosing card follows frame by frame without layering a second animation; pass `animateHeight = false` only when an external gesture explicitly owns height (see [Effects → Card height](../guide/effects.md#card-height)). Boundary rows draw their press highlight directly with the card's `26dp` continuous corner outline (`350ms` release fade, `120ms` cancel fade), while cards skip offscreen path clipping during normal scrolling and enable rounded clipping only when a swipe row is open or a press highlight is active.
 
 ## Row anatomy and variants
 
-### Leading icons: tiles and symbols
+### Choosing leading icons and subtitles
 
-Select between the two iOS list leading styles with `MochiListRow(leadingStyle = ...)`:
+In-app settings and regular feature lists default to **plain text rows** or unbacked monochrome symbols (`MochiListLeadingStyle.Symbol`), establishing hierarchy through section headers and trailing `value` labels; reserve colored icon tiles (`Tile`) for top-level system directories (using one consistent tone per category and neutral fills for most items) or lists displaying third-party app icons. Pass `subtitle` (up to two lines) only when `title` and trailing `value` cannot convey essential constraints or dynamic context on their own—avoid writing explanatory subtitles on every row just to fill the slot.
 
-- **`MochiListLeadingStyle.Tile` (default)**: Settings-style colored icon tile. Reserves a `leadingSize` square (`28dp` by default via `MochiListDefaults.LeadingSize`; pass a larger value for app-icon rows) and `15dp` to the text (`59dp` text start at default size). Draw the tile background with `MochiRoundedRectangle(MochiListDefaults.LeadingCorner)` (`6.25dp`, `22.37%` of the side).
-- **`MochiListLeadingStyle.Symbol`**: Unbacked symbol icon matching UIKit's default cell `image`. Reserves a box `24` wide scaled with font size (`MochiListDefaults.SymbolWidth`) and one body line tall, centers the icon inside, and leaves `16dp` to the text (`56dp` text start at default font scale). Provides `colors.accent` via `LocalContentColor` and the title's `FontWeight` via `LocalMochiSymbolWeight`, so stroke icons such as `MochiIonicon` match the weight of adjacent text automatically.
+Select between the two leading icon layouts with `MochiListRow(leadingStyle = ...)` (`MochiListPickerRow`, `MochiListDisclosure`, and `MochiSelectableRow` share the same default and parameters):
+
+- **`MochiListLeadingStyle.Symbol` (default, for regular lists)**: Unbacked symbol icon matching UIKit's default cell `image`. Reserves a box `24` wide scaled with font size (`MochiListDefaults.SymbolWidth`) and one body line tall, centers the icon inside, and leaves `16dp` to the text (`56dp` text start at default font scale). Provides `colors.accent` via `LocalContentColor` and the title's `FontWeight` via `LocalMochiSymbolWeight`, so stroke icons such as `MochiLucideIcon` match the weight of adjacent text automatically.
+- **`MochiListLeadingStyle.Tile` (explicit opt-in, for top-level directories or app icons)**: Settings-style colored icon tile. Reserves a `leadingSize` square (`28dp` by default via `MochiListDefaults.LeadingSize`; pass both `leadingStyle = MochiListLeadingStyle.Tile` and a larger `leadingSize` for app-icon or avatar rows) and `15dp` to the text (`59dp` text start at default size). Pair with `MochiListIconTile(containerColor)` to draw a `28dp` G2 continuous-corner icon tile (`22.37%` corner radius, `6.25dp` by default, providing `Color.White` via `LocalContentColor`).
 
 ```kotlin
+// Regular monochrome symbol row (leadingStyle defaults to MochiListLeadingStyle.Symbol)
 MochiListRow(
     title = "Favorites",
     onClick = { openFavorites() },
     chevron = true,
-    leading = { MochiIonicon("star") },
-    leadingStyle = MochiListLeadingStyle.Symbol,
+    leading = { MochiLucideIcon("star") },
+)
+
+// Top-level directory icon tile (explicitly opt into Tile with MochiListIconTile)
+MochiListRow(
+    title = "Wi-Fi",
+    value = "HONOR",
+    chevron = true,
+    leadingStyle = MochiListLeadingStyle.Tile,
+    leading = {
+        MochiListIconTile(containerColor = MochiTheme.colorScheme.primary) {
+            MochiLucideIcon("wifi", style = MochiIconStyle.Filled, size = 18.dp)
+        }
+    },
 )
 ```
 
@@ -210,7 +208,7 @@ MochiListRow(
     status = {
         MochiListStatusChip(
             text = "Pinned",
-            icon = { tint -> MochiIonicon("pin", style = MochiIconStyle.Filled, tint = tint, size = 14.dp) },
+            icon = { tint -> MochiLucideIcon("pin", style = MochiIconStyle.Filled, tint = tint, size = 14.dp) },
         )
     },
 )
@@ -258,7 +256,7 @@ MochiListSection(header = "Haptics") {
 `MochiSwipeRow` reveals trailing `actions` when swiped left (ordered right-to-left, outermost first) and `leadingActions` when swiped right (ordered left-to-right, outermost first, for actions such as "Mark as Read" or "Pin"). Any side without actions resists dragging with a `24dp` rubber band; when closed with no `leadingActions`, a rightward drag starting within `24dp` of the left edge yields immediately to navigation back gestures. All swipe actions also register as `CustomAccessibilityAction` entries for accessibility services.
 
 - **Single-open coordination and snap physics**: Only one `MochiSwipeRow` stays open at a time; starting a swipe on another row automatically closes the open one. Releasing faster than `250dp/s` opens or closes in the fling direction regardless of distance traveled (without flinging across from one side directly into the other), whereas slower releases snap by position plus projected velocity. Tapping an open row closes it without invoking the inner row's `onClick`; as soon as closing begins, the tap interceptor is removed so taps trigger the row normally.
-- **Capsule growth and `8dp` full-row bounds**: Action capsule subtrees stay uncomposed while closed and mount on demand when swiped open. Action buttons use `MochiCapsule` with bounded press deformation and press glow. As revealed width increases, each button grows from a small dot into a circle and stretches horizontally into a capsule. At full reveal, top, bottom, outer-edge, and inter-button gaps are all `8dp` (including on tall rows and enlarged text sizes), measured against the complete visible row bounds including card edge insets. Labels fade and scale in as the capsule widens without spilling outside, and dynamic label changes ("Read" ↔ "Unread") blur-crossfade via `MochiBlurText`. While closed, the row draws no opaque background so card corners remain rounded without continuous clipping; `background` is drawn only while open, when the enclosing card enables rounded clipping.
+- **Capsule growth and `8dp` full-row bounds**: Action capsule subtrees stay uncomposed while closed and mount on demand when swiped open. Action buttons use `MochiCapsule` with bounded press deformation and press glow. As revealed width increases, each button grows from a small dot into a circle and stretches horizontally into a capsule. At full reveal, top, bottom, outer-edge, and inter-button gaps are all `8dp` (including on tall rows and enlarged text sizes), measured against the complete visible row bounds including card edge insets; button sizing, placement, foreground fill, press-deformation bounds, and deletion clipping all share that single complete visible row region rather than computing a separate inner content box. Labels fade and scale in as the capsule widens without spilling outside, and dynamic label changes ("Read" ↔ "Unread") blur-crossfade via `MochiBlurText`. While closed, the row draws no opaque background so card corners remain rounded without continuous clipping; `background` is drawn only while open, when the enclosing card enables rounded clipping.
 - **Full-swipe threshold and continuous collapse**: When `fullSwipe = true` and the drag passes `fullSwipeFraction` (`0.6f` by default), the outermost capsule stretches across the revealed space with its label sliding toward the finger side while sibling capsules tuck underneath, accompanied by a threshold haptic and a subtle pop; releasing executes that action immediately (tapping a regular capsule also pops with confirmation haptics and waits `120ms` before closing and invoking `onClick`). When `removesRow = true`, the row keeps the release velocity as it slides offscreen and begins collapsing its height `140ms` into the slide with zero pause, bringing layout height cleanly to `0` before invoking `onClick` so no residual gap jumps at removal.
 
 ## Disclosure, edit mode, reordering, and index bar
@@ -329,7 +327,7 @@ Long-pressing a row fires a haptic and lifts the row (`1.03x` scale, soft elevat
 
 ### Alphabet index bar and picker rows
 
-- **Alphabet index bar (`MochiIndexBar`)**: Vertical strip (such as A–Z in Contacts) accepting `labels: ImmutableList<String>` and `onSelect: (Int) -> Unit`. Pressing or sliding fires a tick haptic and calls `onSelect` on each label change so the caller can scroll its list; a `56dp` circular magnified letter bubble pops out `12dp` to the left of the strip, tracking the finger vertically and blur-crossfading letters. The strip occupies `MochiIndexBarDefaults.Width` (`20dp`) while the bubble draws outside layout bounds without taking space: align `MochiIndexBar` flush to the right screen edge with `Alignment.CenterEnd` and no extra end padding (placing letter centers `10dp` from the screen edge), and add `MochiIndexBarDefaults.Width` of trailing padding to adjacent list content.
+- **Alphabet index bar (`MochiIndexBar`)**: Vertical strip (such as A–Z in Contacts) accepting `labels: ImmutableList<String>` and `onSelect: (Int) -> Unit`. Pressing or sliding fires a tick haptic and calls `onSelect` on each label change so the caller can scroll its list; a `56dp` circular magnified letter bubble pops out `12dp` to the left of the strip, tracking the finger vertically and rendering the active letter crisply in real time without blur lag during rapid scrubbing. The strip occupies `MochiIndexBarDefaults.Width` (`20dp`) while the bubble draws outside layout bounds without taking space: align `MochiIndexBar` flush to the right screen edge with `Alignment.CenterEnd` and no extra end padding (placing letter centers `10dp` from the screen edge), and add `MochiIndexBarDefaults.Width` of trailing padding to adjacent list content.
 - **Menu picker rows (`MochiListPickerRow`)**: Row with a trailing capsule dropdown (`MochiDropdown`) and up/down chevron; see [Wheels, time, and date → In forms](picker.md#in-forms). For inline text-input and form rows (`MochiListTextFieldRow`, `MochiListFormRow`), see [Text input](textfield.md).
 
 ```kotlin
@@ -388,8 +386,19 @@ MochiListPickerRow(
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | Row color palette |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | Compact indicator centered `8dp` to the right of `title` (such as an unread dot) |
 | `status` | `(@Composable () -> Unit)?` | `null` | Bottom-right named status slot (for `MochiListStatusChip`) |
-| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Tile` | Leading icon layout: `Tile` (icon tile) or `Symbol` (bare symbol) |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | Leading icon layout: `Symbol` by default (bare symbol), or `Tile` (colored icon tile) |
 | `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | Side length of the leading box in `Tile` mode (`28.dp` by default) |
+
+### MochiListIconTile
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `containerColor` | `Color` | Required | Tile background color |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the tile |
+| `contentColor` | `Color` | `Color.White` | Inner icon tint provided via `LocalContentColor` |
+| `size` | `Dp` | `MochiListDefaults.LeadingSize` | Tile side length (`28.dp` by default) |
+| `cornerRadius` | `Dp` | `size * 0.2237f` | G2 continuous-curvature corner radius (`6.25.dp` by default) |
+| `content` | `@Composable () -> Unit` | Required | Centered icon content |
 
 ### MochiSwipeRow and MochiSwipeAction
 
@@ -493,6 +502,6 @@ Metrics read from iOS 26.0 (24A435) UIKit: `UITableConstants_IOS`, the default `
 | Typography | `17` title/value, `15` subtitle, `17` Semibold header, `13` footer | `body` (`17/22sp`), `subhead` (`15/20sp`), `navTitle` (`17sp` Semibold), `footnote` (`13sp`) |
 | Separators | start at text start, end at card edge | `0.5dp` hairline from text start to trailing card edge |
 
-First, middle, last, and single-row card cells share one height calculation, and cards add no extra vertical padding above the first standard row or below the last; rows with identical styles and line counts have equal heights. Icon tiles, symbol icons, the text block (title and subtitle/status as one unit), and trailing controls all center vertically within the row.
+First, middle, last, and single-row card cells share one height calculation, and cards add no extra vertical padding above the first standard row or below the last; rows with identical styles and line counts have equal heights, with content centers, hit targets, and divider positions all evaluated against the full row height. Icon tiles, symbol icons, the text block (title and subtitle/status as one unit), and trailing controls (such as switches, positioned `16dp` from the right card edge) all center vertically within the row.
 
-When `subtitle` or `status` is present, `title` keeps the theme's `body` style (`17/22sp` by default) while `subtitle` and inline `value` use `subhead` (`15/20sp`), all setting `includeFontPadding = false` and `LineHeightStyle.Trim.Both` to strip outer line-height leading above the first line and below the last (matching `UILabel` heights), separated by `SupportingTextGap` (`4.dp`); wrapped subtitles preserve theme line spacing internally. Wrapped lines, enlarged accessibility text, and tall controls expand row height naturally to fit measured content, keeping theme font, icon, and control sizes without clipping text or scaling layers by card height or row count.
+When `subtitle` or `status` is present, `title` keeps the theme's `body` style (`17/22sp` by default) while `subtitle` and inline `value` use `subhead` (`15/20sp`), all setting `includeFontPadding = false` and `LineHeightStyle.Trim.Both` to strip outer line-height leading above the first line and below the last (matching `UILabel` heights), separated by `SupportingTextGap` (`4.dp`); wrapped subtitles preserve theme line spacing internally. Wrapped lines, enlarged accessibility text, and tall controls expand row height naturally to fit measured content, keeping theme font, icon, and control sizes without clipping text, scaling layers by card height or row count, or narrowing body text to scale up the whole layer.

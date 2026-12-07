@@ -22,7 +22,7 @@ public enum class MochiGlassStyle {
      */
     Thick,
 
-    /** Blurred in place with diffuse highlights, rim lighting and shadows. */
+    /** 毛玻璃（iOS CoreMaterial 风格）：原地高斯模糊、高饱和鲜艳度提亮、通透底色、精细内描边高光与柔和投影 */
     Frosted,
 }
 
@@ -51,9 +51,10 @@ public data class MochiGlass(
 ) {
     /** 没有背景时的纯色 */
     public fun fallbackColor(dark: Boolean): Color = fallback ?: when {
-        style == MochiGlassStyle.Thick -> if (dark) Color(0xF02C2C2E) else Color(0xF2F5F5F7)
+        style == MochiGlassStyle.Thick -> if (dark) Color(0xF02C2C2E) else Color(0xF2FAFAFC)
+        style == MochiGlassStyle.Frosted -> if (dark) Color(0xEB252528) else Color(0xEBFCFCFE)
         dark -> Color(0xE62C2C2E)
-        else -> Color(0xEBF5F5F7)
+        else -> Color(0xEBFAFAFC)
     }
 }
 

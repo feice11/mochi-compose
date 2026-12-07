@@ -6,6 +6,8 @@ package ui.feice.mochi.ios
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import ui.feice.mochi.haptic.LocalMochiHapticSpec
+import ui.feice.mochi.haptic.MochiHapticSpec
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.LocalMochiLiquidThumbs
 import ui.feice.mochi.theme.MochiGlass
@@ -41,6 +43,7 @@ public fun MochiIosTheme(
     blur: Boolean = true,
     glassMaterial: MochiGlass = MochiGlassDefaults.Regular,
     materials: MochiMaterials = iosMaterials(glass = glass, blur = blur, glassMaterial = glassMaterial),
+    hapticSpec: MochiHapticSpec = LocalMochiHapticSpec.current,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
@@ -48,7 +51,15 @@ public fun MochiIosTheme(
         LocalMochiControlPalette provides iosControlPalette(isDark, highContrast),
         LocalIosPalette provides IosPalette.of(isDark, highContrast),
     ) {
-        MochiTheme(iosColorScheme(isDark, highContrast), textStyles, shapes, motionScheme, materials = materials, content = content)
+        MochiTheme(
+            colors = iosColorScheme(isDark, highContrast),
+            textStyles = textStyles,
+            shapes = shapes,
+            motionScheme = motionScheme,
+            materials = materials,
+            hapticSpec = hapticSpec,
+            content = content,
+        )
     }
 }
 

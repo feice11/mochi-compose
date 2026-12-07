@@ -45,7 +45,7 @@ import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.shape.MochiCapsule
@@ -198,7 +198,7 @@ private fun MiniPlayer(inline: Boolean, playing: Boolean, onToggle: () -> Unit) 
             contentAlignment = Alignment.Center,
         ) {
             MochiBlurCrossfade(playing) {
-                MochiIonicon(if (it) "pause" else "play", style = MochiIconStyle.Filled, tint = cs.onSurface, size = 18.dp)
+                MochiLucideIcon(if (it) "pause" else "play", style = MochiIconStyle.Filled, tint = cs.onSurface, size = 18.dp)
             }
         }
     }

@@ -63,6 +63,7 @@ public fun MochiSelectFrame(
     // 选中时带回弹弹起来（和卡片弹出同一种手感），没选中的收小一点；状态仅在图层和绘制阶段读取，避免包裹的预览每帧重组
     val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Bounce, label = "selectFrame")
     val cs = MochiTheme.colorScheme
+    val feedback = MochiTheme.feedback
     val inset = MochiSelectFrameDefaults.Gap
     val innerShape = remember(cornerRadius) { RoundedCornerShape((cornerRadius - inset).coerceAtLeast(0.dp)) }
     val borderCache = remember { G2PathCache() }
@@ -102,7 +103,10 @@ public fun MochiSelectFrame(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.RadioButton,
-                onClick = onClick,
+                onClick = {
+                    if (!selected) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
+                    onClick()
+                },
             ),
         )
     }

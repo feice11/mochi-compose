@@ -51,7 +51,7 @@ private class UpdateExample(val title: String, val detail: String, val route: St
 private val Examples = listOf(
     UpdateExample("按钮组调节", "在按钮组实验区调节玻璃选择器的按压缩放与折射，按住已选标签并拖动，然后复制 Kotlin 代码。", "button"),
     UpdateExample("浏览与搜索", "轻点搜索旁的视图按钮，选择列表或网格。试着搜索 Siri。", CatalogSearchRoute),
-    UpdateExample("可选主题", "试试 Studio 的金色，或选择 Mochi、Nothing 和 iOS。", "theme/Appearance"),
+    UpdateExample("可选主题", "选择 Mochi、Nothing 或 iOS。", "theme/Appearance"),
     UpdateExample("三种界面语言", "在英语、西班牙语和简体中文之间切换。", "theme/Language"),
     UpdateExample("玻璃滑块", "在 iOS 外观开启液态玻璃与折射，按住开关或拖动滑条。", "switch"),
     UpdateExample("灵动的图标", "轻点图标预览，在描边和实心之间切换。", "icons"),

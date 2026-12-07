@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -31,10 +32,19 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import ui.feice.mochi.R
 import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.basic.menu.MenuDividerSpace
 import ui.feice.mochi.basic.menu.MochiPx
 import ui.feice.mochi.basic.menu.computeSubmenuTarget
+import ui.feice.mochi.basic.menu.computeTarget
+import ui.feice.mochi.basic.menu.dividersBefore
+import ui.feice.mochi.basic.menu.hasDividerBefore
+import ui.feice.mochi.basic.menu.itemSlotTopPx
+import ui.feice.mochi.basic.menu.itemTopPx
+import ui.feice.mochi.basic.menu.itemsContentHeightPx
 import ui.feice.mochi.basic.menu.scaledAround
 import ui.feice.mochi.basic.menu.submenuSourceRowRect
+import ui.feice.mochi.basic.menu.totalDividers
+import ui.feice.mochi.gesture.MochiController
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lightColorScheme
 
@@ -380,4 +390,237 @@ class MochiMenuLevelTest {
         assertTrue(enabledClicked)
         assertFalse(expanded)
     }
+
+    @Test fun dividerSpacingGeometryMatchesRootAndSubmenuWithoutDoubleCountingHeader() {
+        val density = Density(2.75f)
+        val style = testMenuStyle()
+        val px = MochiPx(style, density)
+        assertEquals(with(density) { MenuDividerSpace.roundToPx().toFloat() }, px.dividerSpace, 0.001f)
+        assertEquals(with(density) { style.itemHeight.roundToPx().toFloat() }, px.itemHeight, 0.001f)
+
+        val childItems = persistentListOf(
+            MochiItem("Link", divider = true),
+            MochiItem("QR Code"),
+            MochiItem("Revoke", divider = true),
+        )
+        val rootItems = persistentListOf(
+            MochiItem("Copy", divider = true),
+            MochiItem("Duplicate"),
+            MochiItem("Move", divider = true),
+            MochiItem("Share", submenu = childItems),
+            MochiItem("Delete", destructive = true, divider = true),
+        )
+        assertFalse(rootItems.hasDividerBefore(0))
+        assertFalse(rootItems.hasDividerBefore(1))
+        assertTrue(rootItems.hasDividerBefore(2))
+        assertFalse(rootItems.hasDividerBefore(3))
+        assertTrue(rootItems.hasDividerBefore(4))
+        assertEquals(2, rootItems.totalDividers())
+        assertEquals(0, rootItems.dividersBefore(1))
+        assertEquals(1, rootItems.dividersBefore(2))
+        assertEquals(1, rootItems.dividersBefore(3))
+        assertEquals(2, rootItems.dividersBefore(4))
+        assertEquals(2 * px.itemHeight, rootItems.itemSlotTopPx(2, px.itemHeight, px.dividerSpace), 0.001f)
+        assertEquals(2 * px.itemHeight + px.dividerSpace, rootItems.itemTopPx(2, px.itemHeight, px.dividerSpace), 0.001f)
+        assertEquals(
+            5 * px.itemHeight + 2 * px.dividerSpace,
+            rootItems.itemsContentHeightPx(px.itemHeight, px.dividerSpace),
+            0.001f,
+        )
+
+        val anchor = Rect(40f, 80f, 220f, 160f)
+        val container = Size(1080f, 2400f)
+        val (rootTarget, upward) = computeTarget(
+            button = anchor,
+            container = container,
+            itemCount = rootItems.size,
+            mode = MochiOpenMode.Detach,
+            px = px,
+            dividerCount = rootItems.totalDividers(),
+        )
+        assertFalse(upward)
+        assertEquals(
+            rootItems.itemsContentHeightPx(px.itemHeight, px.dividerSpace) + px.panelPadding * 2f,
+            rootTarget.height,
+            0.001f,
+        )
+
+        val shareRow = submenuSourceRowRect(rootTarget, index = 3, px = px, headerPx = 0f, scroll = 0f, items = rootItems)
+        val deleteRow = submenuSourceRowRect(rootTarget, index = 4, px = px, headerPx = 0f, scroll = 0f, items = rootItems)
+        assertEquals(rootTarget.top + px.panelPadding + 3 * px.itemHeight + px.dividerSpace, shareRow.top, 0.001f)
+        assertEquals(px.itemHeight, shareRow.height, 0.001f)
+        assertEquals(rootTarget.top + px.panelPadding + 4 * px.itemHeight + 2 * px.dividerSpace, deleteRow.top, 0.001f)
+
+        // shownItems[0].back && shownItems[1].divider 同时为真时只计 1 条分割线
+        val shownItems = listOf(MochiItem.submenuHeader(rootItems[3])) + childItems
+        assertTrue(shownItems[0].back)
+        assertTrue(shownItems[1].divider)
+        assertTrue(shownItems.hasDividerBefore(1))
+        assertEquals(1, shownItems.dividersBefore(1))
+        assertEquals(1, shownItems.dividersBefore(2))
+        assertEquals(2, shownItems.dividersBefore(3))
+        assertEquals(2, shownItems.totalDividers())
+
+        val subTarget = computeSubmenuTarget(
+            parentTarget = rootTarget,
+            sourceRow = shareRow,
+            container = container,
+            itemCount = shownItems.size,
+            px = px,
+            safeTop = 48f,
+            safeBottom = 48f,
+            overlapPx = 24f,
+            dividerCount = shownItems.totalDividers(),
+        )
+        assertEquals(
+            shownItems.itemsContentHeightPx(px.itemHeight, px.dividerSpace) + px.panelPadding * 2f,
+            subTarget.height,
+            0.001f,
+        )
+        val revokeRow = submenuSourceRowRect(subTarget, index = 3, px = px, headerPx = 0f, scroll = 0f, items = shownItems)
+        assertEquals(subTarget.top + px.panelPadding + 3 * px.itemHeight + 2 * px.dividerSpace, revokeRow.top, 0.001f)
+    }
+
+    @Test fun composedMenuAndSubmenuRenderExactDividerMarginsWithoutDoubleDivider() {
+        var expanded by mutableStateOf(true)
+        val items = persistentListOf(
+            MochiItem("First", divider = true),
+            MochiItem("Second"),
+            MochiItem(
+                "Sort",
+                divider = true,
+                submenu = persistentListOf(
+                    MochiItem("Newest", divider = true),
+                    MochiItem("Oldest"),
+                    MochiItem("Reset", divider = true),
+                ),
+            ),
+        )
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides true) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    MochiPageMenuHost {
+                        MochiDropdown(
+                            expanded = expanded,
+                            onExpandedChange = { expanded = it },
+                            items = items,
+                            onItemClick = {},
+                        ) { Text("More") }
+                    }
+                }
+            }
+        }
+
+        val dividerPx = with(rule.density) { MenuDividerSpace.roundToPx().toFloat() }
+        val firstBounds = rule.onNodeWithText("First").fetchSemanticsNode().boundsInRoot
+        val secondBounds = rule.onNodeWithText("Second").fetchSemanticsNode().boundsInRoot
+        val sortBounds = rule.onNodeWithText("Sort").fetchSemanticsNode().boundsInRoot
+        assertEquals(0f, secondBounds.top - firstBounds.bottom, 0.5f)
+        assertEquals(dividerPx, sortBounds.top - secondBounds.bottom, 0.5f)
+
+        rule.onNodeWithText("Sort").performClick()
+        rule.waitForIdle()
+        val headerBounds = rule.onNodeWithText("Sort").fetchSemanticsNode().boundsInRoot
+        val newestBounds = rule.onNodeWithText("Newest").fetchSemanticsNode().boundsInRoot
+        val oldestBounds = rule.onNodeWithText("Oldest").fetchSemanticsNode().boundsInRoot
+        val resetBounds = rule.onNodeWithText("Reset").fetchSemanticsNode().boundsInRoot
+        assertEquals(dividerPx, newestBounds.top - headerBounds.bottom, 0.5f)
+        assertEquals(0f, oldestBounds.top - newestBounds.bottom, 0.5f)
+        assertEquals(dividerPx, resetBounds.top - oldestBounds.bottom, 0.5f)
+    }
+
+    @Test fun controllerHitTestSplitsDividerGapAtMidlineWithoutReturningNegativeOne() {
+        val itemH = 104f
+        val dividerH = 16f
+        val pad = 16f
+        val shownItems = listOf(
+            MochiItem.submenuHeader(MochiItem("Sort")),
+            MochiItem("Newest", divider = true),
+            MochiItem("Oldest"),
+            MochiItem("By size", divider = true),
+            MochiItem("Reset", divider = true),
+        )
+        val contentHeight = shownItems.itemsContentHeightPx(itemH, dividerH)
+        val panel = Rect(100f, 200f, 500f, 200f + contentHeight + pad * 2f)
+        val controller = MochiController().apply {
+            panelOnScreen = panel
+            itemCount = shownItems.size
+            itemHeightPx = itemH
+            dividerSpacePx = dividerH
+            items = shownItems
+            paddingPx = pad
+            contentReady = { true }
+        }
+        val x = panel.center.x
+        val y0 = panel.top + pad
+
+        // 多条分割线累加后各行中心与底边附近绝不错行
+        assertEquals(0, controller.hitTest(Offset(x, y0 + 50f)))
+        assertEquals(1, controller.hitTest(Offset(x, y0 + 120f + 50f)))
+        assertEquals(2, controller.hitTest(Offset(x, y0 + 320f)))
+        assertEquals(3, controller.hitTest(Offset(x, y0 + 440f)))
+        assertEquals(4, controller.hitTest(Offset(x, y0 + 464f + 50f)))
+
+        // 第 0/1 行之间的 8dp 分割线区 [104, 120]，中线 112：上半归 0，下半归 1
+        assertEquals(0, controller.hitTest(Offset(x, y0 + 104.1f)))
+        assertEquals(0, controller.hitTest(Offset(x, y0 + 108f)))
+        assertEquals(0, controller.hitTest(Offset(x, y0 + 111.9f)))
+        assertEquals(1, controller.hitTest(Offset(x, y0 + 112f)))
+        assertEquals(1, controller.hitTest(Offset(x, y0 + 116f)))
+        assertEquals(1, controller.hitTest(Offset(x, y0 + 119.9f)))
+
+        // 第 2/3 行之间的 8dp 分割线区 [328, 344]，中线 336：上半归 2，下半归 3
+        assertEquals(2, controller.hitTest(Offset(x, y0 + 328.1f)))
+        assertEquals(2, controller.hitTest(Offset(x, y0 + 335.9f)))
+        assertEquals(3, controller.hitTest(Offset(x, y0 + 336f)))
+        assertEquals(3, controller.hitTest(Offset(x, y0 + 343.9f)))
+
+        // 第 3/4 行之间的 8dp 分割线区 [448, 464]，中线 456：上半归 3，下半归 4
+        assertEquals(3, controller.hitTest(Offset(x, y0 + 448.1f)))
+        assertEquals(3, controller.hitTest(Offset(x, y0 + 455.9f)))
+        assertEquals(4, controller.hitTest(Offset(x, y0 + 456f)))
+        assertEquals(4, controller.hitTest(Offset(x, y0 + 463.9f)))
+
+        // 从首行顶边一路滑到末行底边：hover 单调不减，任何分割线缝隙均不返回 -1
+        var prev = 0
+        var y = 0f
+        while (y <= contentHeight) {
+            controller.track(Offset(x, y0 + y))
+            assertTrue("Expected hover >= 0 at contentY=$y", controller.hover >= 0)
+            assertTrue("Expected monotonic hover at contentY=$y", controller.hover >= prev)
+            prev = controller.hover
+            y += 1f
+        }
+        assertEquals(4, prev)
+
+        // 面板上下留白外侧仍正常返回 -1
+        assertEquals(-1, controller.hitTest(Offset(x, y0 - 1f)))
+        assertEquals(-1, controller.hitTest(Offset(x, y0 + contentHeight + 1f)))
+
+        // 带滚动偏移时同样精确命中分割线上下半区
+        val scrolledViewport = 300f
+        controller.panelOnScreen = Rect(100f, 200f, 500f, 200f + scrolledViewport + pad * 2f)
+        controller.maxScroll = contentHeight - scrolledViewport
+        controller.scroll = 200f
+        assertEquals(2, controller.hitTest(Offset(x, y0 + (335.9f - 200f))))
+        assertEquals(3, controller.hitTest(Offset(x, y0 + (336f - 200f))))
+    }
+
+    private fun testMenuStyle(): MochiStyle = mochiStyle(
+        MochiDropdownColors(
+            buttonColor = Color.White,
+            buttonContentColor = Color.Black,
+            panelColor = Color.White,
+            panelContentColor = Color.Black,
+            selectedColor = Color.Gray,
+            selectedContentColor = Color.Black,
+            highlightColor = Color.LightGray,
+            destructiveColor = Color.Red,
+            shadowColor = Color.Black,
+            glowColor = Color.White,
+        ),
+        MochiDropdownBehavior(),
+        MochiDropdownPhysics(),
+        MochiDropdownDefaults.MenuWidth,
+    )
 }

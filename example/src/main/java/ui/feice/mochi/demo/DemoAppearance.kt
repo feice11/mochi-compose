@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,12 +26,15 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.onEach
 import ui.feice.mochi.effect.content.MochiThemeRevealState
+import ui.feice.mochi.haptic.MochiHapticBackend
+import ui.feice.mochi.haptic.MochiHapticSpec
 import ui.feice.mochi.ios.iosColorScheme
 import ui.feice.mochi.ios.iosControlPalette
 import ui.feice.mochi.list.MochiListPickerRow
 import ui.feice.mochi.navigation.LocalMochiFloatingTopBarControls
 import ui.feice.mochi.nothing.nothingColorScheme
 import ui.feice.mochi.nothing.nothingControlPalette
+import ui.feice.mochi.sound.MochiSoundSpec
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.DefaultKeyColor
 import ui.feice.mochi.theme.LocalMochiControlPalette
@@ -51,8 +55,11 @@ import ui.feice.mochi.theme.defaultTextStyles
 import ui.feice.mochi.theme.isDark
 import ui.feice.mochi.theme.mochiGlassMaterials
 import ui.feice.mochi.theme.withSerifDisplay
+import ui.feice.mochi.utils.MochiHapticProfile
 
-internal enum class DemoStyle { Mochi, Nothing, Ios, Studio }
+internal enum class DemoStyle { Mochi, Nothing, Ios }
+
+private const val RemovedStudioStyle = "Studio"
 private val topBarOptions get() = listOf(
     tr("毛玻璃") to MochiTopBarStyle.Frosted,
     tr("渐变模糊") to MochiTopBarStyle.GradientBlur,
@@ -90,7 +97,15 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
     private val savedMochiMode = enumValue(prefs.getString("mochiMode", null), ColorSchemeMode.MonetSystem)
 
     private val migrateNothingPalette = savedStyle == DemoStyle.Mochi.name && prefs.getBoolean("nothingPalette", false)
-    var style by mutableStateOf(if (migrateNothingPalette) DemoStyle.Nothing else enumValue(savedStyle, DemoStyle.Nothing))
+
+    // 已移除的 Studio 外观回到 Mochi
+    var style by mutableStateOf(
+        when {
+            migrateNothingPalette -> DemoStyle.Nothing
+            savedStyle == RemovedStudioStyle -> DemoStyle.Mochi
+            else -> enumValue(savedStyle, DemoStyle.Nothing)
+        },
+    )
     var nothingMode by mutableStateOf(
         if (migrateNothingPalette) {
             when (savedMochiMode) {
@@ -136,6 +151,18 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
 
     var serif by mutableStateOf(prefs.getBoolean("mochiSerif", false))
 
+    var hapticProfile by mutableStateOf(
+        enumValue(prefs.getString("hapticProfile", null), MochiHapticProfile.IosLike).let {
+            if (it == MochiHapticProfile.Inherit) MochiHapticProfile.IosLike else it
+        },
+    )
+    var hapticIntensity by mutableFloatStateOf(prefs.getFloat("hapticIntensity", 1.0f).coerceIn(0.2f, 1.5f))
+    var hapticLiquidTension by mutableStateOf(prefs.getBoolean("hapticLiquidTension", true))
+    var hapticContinuousTexture by mutableStateOf(prefs.getBoolean("hapticContinuousTexture", false))
+    var hapticBackend by mutableStateOf(enumValue(prefs.getString("hapticBackend", null), MochiHapticBackend.Auto))
+    var soundEnabled by mutableStateOf(prefs.getBoolean("soundEnabled", true))
+    var soundVolume by mutableFloatStateOf(prefs.getFloat("soundVolume", 1.0f).coerceIn(0f, 1f))
+
     // 走完或跳过引导才记下；没走完下次启动还会弹出
     var onboarded by mutableStateOf(prefs.getBoolean("onboarded", false))
 
@@ -163,7 +190,6 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
     fun colorScheme(dark: Boolean, preview: DemoStyle = style): MochiColorScheme = when (preview) {
         DemoStyle.Ios -> iosColorScheme(dark)
         DemoStyle.Nothing -> nothingColorScheme(dark)
-        DemoStyle.Studio -> studioColorScheme(dark)
         DemoStyle.Mochi -> controller.colorScheme(dark)
     }
 
@@ -171,8 +197,22 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
     fun controlPalette(dark: Boolean, preview: DemoStyle = style): MochiControlPalette? = when (preview) {
         DemoStyle.Ios -> if (dark) IosDarkControlPalette else IosLightControlPalette
         DemoStyle.Nothing -> if (dark) NothingDarkControlPalette else NothingLightControlPalette
-        DemoStyle.Mochi, DemoStyle.Studio -> null
+        DemoStyle.Mochi -> null
     }
+
+    fun hapticSpec(): MochiHapticSpec = MochiHapticSpec(
+        profile = hapticProfile,
+        intensityScale = hapticIntensity,
+        sharpnessBias = if (style == DemoStyle.Nothing) 0.18f else 0f,
+        liquidTension = hapticLiquidTension,
+        continuousTexture = hapticContinuousTexture,
+        backendPolicy = hapticBackend,
+    )
+
+    fun soundSpec(): MochiSoundSpec = MochiSoundSpec(
+        enabled = soundEnabled,
+        volumeScale = soundVolume,
+    )
 
     fun snapshot(): List<Any> = listOf(
         style,
@@ -186,6 +226,13 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
         blurEffects,
         topBarStyle,
         serif,
+        hapticProfile,
+        hapticIntensity,
+        hapticLiquidTension,
+        hapticContinuousTexture,
+        hapticBackend,
+        soundEnabled,
+        soundVolume,
         onboarded,
         hideNotice,
         controller.colorSchemeMode,
@@ -218,6 +265,13 @@ internal class DemoAppearance(private val prefs: SharedPreferences) {
             .remove("nothingPalette").putBoolean("scrollEdgeEnabled", blurEffects)
             .putString("topBarStyle", topBarStyle.name).putBoolean("onboarded", onboarded).putBoolean("hideNotice", hideNotice)
             .putBoolean("mochiSerif", serif)
+            .putString("hapticProfile", hapticProfile.name)
+            .putFloat("hapticIntensity", hapticIntensity)
+            .putBoolean("hapticLiquidTension", hapticLiquidTension)
+            .putBoolean("hapticContinuousTexture", hapticContinuousTexture)
+            .putString("hapticBackend", hapticBackend.name)
+            .putBoolean("soundEnabled", soundEnabled)
+            .putFloat("soundVolume", soundVolume)
             .putString("mochiMode", controller.colorSchemeMode.name).putInt("mochiSeed", controller.keyColor.toArgb())
             .putString("mochiPalette", controller.paletteStyle.name).putLong("mochiContrastBits", controller.contrastLevel.toBits()).apply()
     }
@@ -241,6 +295,8 @@ private val LegacyPrefKeys = arrayOf(
     "glassStyle",
     "glass27LightBrightness",
     "glass27DarkBrightness",
+    "hdrMode",
+    "hdrStrength",
 )
 
 private inline fun <reified T : Enum<T>> enumValue(value: String?, fallback: T): T =
@@ -282,6 +338,22 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
         defaultTextStyles().let { if (serif) it.withSerifDisplay() else it }
     }
     val controlPalette = remember(appearance.style, dark) { appearance.controlPalette(dark) }
+    val hapticSpec = remember(
+        appearance.style,
+        appearance.hapticProfile,
+        appearance.hapticIntensity,
+        appearance.hapticLiquidTension,
+        appearance.hapticContinuousTexture,
+        appearance.hapticBackend,
+    ) {
+        appearance.hapticSpec()
+    }
+    val soundSpec = remember(
+        appearance.soundEnabled,
+        appearance.soundVolume,
+    ) {
+        appearance.soundSpec()
+    }
     CompositionLocalProvider(
         LocalDemoAppearance provides appearance,
         LocalMochiFloatingTopBarControls provides appearance.floatingControlsOnly,
@@ -291,7 +363,14 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
         // 内容只在一处调用，切换外观时保留导航和滚动状态
         val glass = appearance.glassMaterial
         val materials = remember(appearance.glass, appearance.blurEffects, appearance.topBarStyle, glass) { demoMaterials(appearance) }
-        MochiTheme(colors = colors, textStyles = textStyles, materials = materials, content = content)
+        MochiTheme(
+            colors = colors,
+            textStyles = textStyles,
+            materials = materials,
+            hapticSpec = hapticSpec,
+            soundSpec = soundSpec,
+            content = content,
+        )
     }
 }
 

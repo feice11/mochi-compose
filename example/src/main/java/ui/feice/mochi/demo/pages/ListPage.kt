@@ -53,6 +53,7 @@ import ui.feice.mochi.list.MochiListButton
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListDisclosure
+import ui.feice.mochi.list.MochiListIconTile
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -66,11 +67,10 @@ import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.mochiReorderable
 import ui.feice.mochi.list.rememberMochiReorderState
 import ui.feice.mochi.list.rows
+import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 列表：iOS 设置式分组卡片。 */
 @Composable
@@ -87,7 +87,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val read = remember { mutableStateListOf<String>() }
     val flagged = remember { mutableStateListOf<String>() }
     val pinned = remember { mutableStateListOf<String>() }
-    val haptics = rememberMochiHaptics(MochiHapticProfile.Rich)
+    val nav = MochiNavigator.current
 
     LaunchedEffect(loadingRow) {
         if (loadingRow >= 0) {
@@ -126,30 +126,33 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             MochiListSection(header = tr("设置")) {
+                val neutralTile = Tone.Neutral.tile()
                 MochiListRow(
                     tr("无线局域网"),
                     onClick = {},
                     value = "HONOR-1059",
                     chevron = true,
+                    leadingStyle = MochiListLeadingStyle.Tile,
                     leading = {
-                        AppIcon(
-                            DemoIcons.WIFI,
-                            Tone.Neutral.tile(),
-                            MochiListDefaults.LeadingSize,
-                            corner = MochiListDefaults.LeadingCorner,
-                        )
+                        MochiListIconTile(
+                            containerColor = neutralTile.container,
+                            contentColor = neutralTile.content,
+                        ) {
+                            Glyph(DemoIcons.WIFI, LocalContentColor.current, size = 17, filled = true)
+                        }
                     },
                 )
                 MochiListRow(
                     tr("蓝牙"),
                     trailing = { MochiSwitch(bluetooth, { bluetooth = it }) },
+                    leadingStyle = MochiListLeadingStyle.Tile,
                     leading = {
-                        AppIcon(
-                            DemoIcons.BLUETOOTH,
-                            Tone.Neutral.tile(),
-                            MochiListDefaults.LeadingSize,
-                            corner = MochiListDefaults.LeadingCorner,
-                        )
+                        MochiListIconTile(
+                            containerColor = neutralTile.container,
+                            contentColor = neutralTile.content,
+                        ) {
+                            Glyph(DemoIcons.BLUETOOTH, LocalContentColor.current, size = 17, filled = true)
+                        }
                     },
                 )
                 MochiListRow(
@@ -157,13 +160,14 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     onClick = {},
                     value = tr("关闭"),
                     chevron = true,
+                    leadingStyle = MochiListLeadingStyle.Tile,
                     leading = {
-                        AppIcon(
-                            DemoIcons.MOON,
-                            Tone.Neutral.tile(),
-                            MochiListDefaults.LeadingSize,
-                            corner = MochiListDefaults.LeadingCorner,
-                        )
+                        MochiListIconTile(
+                            containerColor = neutralTile.container,
+                            contentColor = neutralTile.content,
+                        ) {
+                            Glyph(DemoIcons.MOON, LocalContentColor.current, size = 17, filled = true)
+                        }
                     },
                 )
             }
@@ -193,6 +197,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         onClick = { loadingRow = i },
                         loading = loadingRow == i,
                         chevron = loadingRow != i,
+                        leadingStyle = MochiListLeadingStyle.Tile,
                         leading = {
                             AppIcon(icon, Tone.Neutral.tile(), MochiListDefaults.LeadingSize, corner = MochiListDefaults.LeadingCorner)
                         },
@@ -298,10 +303,12 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             MochiListSection(header = tr("触感")) {
-                MochiListRow(tr("滑过选项或刻度"), onClick = { haptics.tick() })
-                MochiListRow(tr("长按呼出"), onClick = { haptics.longPress() })
-                MochiListRow(tr("越过阈值"), subtitle = tr("左滑删除、下拉关闭时"), onClick = { haptics.threshold() })
-                MochiListRow(tr("确认"), subtitle = tr("只在丰富触感档位"), onClick = { haptics.confirm() })
+                MochiListRow(
+                    tr("触感反馈"),
+                    subtitle = tr("试听各类操作震动"),
+                    chevron = true,
+                    onClick = { nav?.push("haptics") },
+                )
             }
         }
         mochiListSection(
@@ -324,7 +331,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-/** 符号图标分组：默认关闭粗体时不挂载嵌套 MochiTheme，避免滚过该项时触发窗口属性效果栈变动；开启时用 movableContentOf 保住开关动画 */
+// 关闭粗体时不套嵌套 MochiTheme；切换时用 movableContentOf 保住开关动画
 @Composable
 private fun SymbolIconSection(boldText: Boolean, onBoldChange: (Boolean) -> Unit) {
     val currentOnBoldChange by rememberUpdatedState(onBoldChange)
@@ -337,7 +344,6 @@ private fun SymbolIconSection(boldText: Boolean, onBoldChange: (Boolean) -> Unit
                     tr("粗体文字"),
                     trailing = { MochiSwitch(isBold, { currentOnBoldChange(it) }) },
                     leading = { Glyph(DemoIcons.NOTE, LocalContentColor.current) },
-                    leadingStyle = MochiListLeadingStyle.Symbol,
                 )
                 SymbolRows.forEach { (label, icon) ->
                     MochiListRow(
@@ -345,7 +351,6 @@ private fun SymbolIconSection(boldText: Boolean, onBoldChange: (Boolean) -> Unit
                         onClick = {},
                         chevron = true,
                         leading = { Glyph(icon, LocalContentColor.current) },
-                        leadingStyle = MochiListLeadingStyle.Symbol,
                     )
                 }
             }

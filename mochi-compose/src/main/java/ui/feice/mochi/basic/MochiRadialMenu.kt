@@ -23,9 +23,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -74,6 +75,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -169,6 +171,7 @@ public class MochiRadialMenuState internal constructor() {
 
     /** 轮盘实际画在哪（窗口坐标，挨边时被挪过）：浮层排好版后写进来，按住滑动的命中按它算 */
     internal var wheelCenter: Offset = Offset.Zero
+    internal var computeInitialWheelCenter: (Offset) -> Offset = { it }
     internal val path = mutableStateListOf<Int>()
     internal var highlighted by mutableIntStateOf(-1)
 
@@ -214,12 +217,13 @@ public class MochiRadialMenuState internal constructor() {
     internal fun drill(i: Int) {
         path.add(i)
         highlighted = -1
-        haptics?.threshold()
+        haptics?.thresholdActivate()
     }
 
     /** 回到上一级；已经在第一级就收起 */
     internal fun back() {
         if (path.isEmpty()) {
+            haptics?.tapOpen()
             close()
         } else {
             path.removeAt(path.lastIndex)
@@ -325,17 +329,21 @@ private suspend fun PointerInputScope.anchorGesture(
 ) {
     val dead = MochiRadialMenuDefaults.DeadZone.toPx()
     val hub = MochiRadialMenuDefaults.HubRadius.toPx()
-    val rim = MochiRadialMenuDefaults.Radius.toPx() + 6.dp.toPx()
+    val radiusPx = MochiRadialMenuDefaults.Radius.toPx()
+    val innerRing = radiusPx - 6.dp.toPx()
+    val rim = radiusPx + 6.dp.toPx()
     awaitEachGesture {
         val down = awaitFirstDown()
         down.consume()
         state.open(state.anchorBounds.center)
-        state.wheelCenter = state.anchorBounds.center
+        state.wheelCenter = state.computeInitialWheelCenter(state.anchorBounds.center)
         // 手指在窗口里的位置：按下时元素不动，元素左上角 + 元素内坐标
         val base = state.anchorBounds.topLeft
         // 离这个点滑开 dead 以后才开始选（按下时、展开第二级后各重算一次），防止一按下就落在某一格上
         var armFrom = down.position
         var armed = false
+        // 屏幕边角触发时初始坐标相对钳制后的 wheelCenter 可能已在外圈之外：须先滑入轮盘内圈才允许向外滑出快速钻取子菜单
+        var enteredWheel = (base + armFrom - state.wheelCenter).getDistance() <= innerRing
         var pos = down.position
         var moved = false
         var holding = false
@@ -396,6 +404,9 @@ private suspend fun PointerInputScope.anchorGesture(
                     pos = change.position
                 }
                 if (holding) continue
+                val rel = base + pos - state.wheelCenter
+                val d = rel.getDistance()
+                if (d <= innerRing) enteredWheel = true
                 if ((pos - down.position).getDistance() > dead) moved = true
                 if (!moved && holdEnabled() && now - t0 >= MochiRadialMenuDefaults.HoldMillis) {
                     holding = true
@@ -407,8 +418,8 @@ private suspend fun PointerInputScope.anchorGesture(
                 if (!armed && (pos - armFrom).getDistance() > dead) armed = true
                 if (!armed) continue
                 // 命中看手指实际在盘上的哪儿（轮盘被屏幕边挤开时也是指哪选哪）；滑出盘外按方向算，照样选中那一格
-                val rel = base + pos - state.wheelCenter
-                val d = rel.getDistance()
+                val startDist = (base + armFrom - state.wheelCenter).getDistance()
+                val canRimDrill = shouldAllowRadialRimDrill(startDist, enteredWheel, innerRing, rim)
                 val level = state.level
                 if (d > hub && level.isNotEmpty()) {
                     val i = sectorOf(rel, level.size)
@@ -418,10 +429,12 @@ private suspend fun PointerInputScope.anchorGesture(
                         dwellFrom = now
                     }
                     val item = level.getOrNull(target)
-                    if (item != null && item.isGroup && (d > rim || now - dwellFrom >= MochiRadialMenuDefaults.DwellMillis)) {
+                    val shouldDrill = (canRimDrill && d > rim) || now - dwellFrom >= MochiRadialMenuDefaults.DwellMillis
+                    if (item != null && item.isGroup && shouldDrill) {
                         state.drill(target)
                         armFrom = pos
                         armed = false
+                        enteredWheel = d <= innerRing
                         dwellFrom = now
                     }
                     hubFrom = -1L
@@ -433,6 +446,7 @@ private suspend fun PointerInputScope.anchorGesture(
                             state.back()
                             armFrom = pos
                             armed = false
+                            enteredWheel = true
                             hubFrom = -1L
                         }
                     } else {
@@ -461,15 +475,63 @@ private suspend fun PointerInputScope.anchorGesture(
  *
  * [items] 每次重组都可以换（比如帧率的勾选变了），但开着时结构（每级的格子数）别变，当前所在的级按下标记着
  */
+internal fun clampRadialWheelCenter(
+    anchor: Offset,
+    windowWidth: Int,
+    windowHeight: Int,
+    leftInset: Int,
+    topInset: Int,
+    rightInset: Int,
+    bottomInset: Int,
+    radiusPx: Float,
+    marginPx: Float,
+): Offset {
+    val a = anchor.takeIf { it.isSpecified } ?: Offset(windowWidth / 2f, windowHeight / 2f)
+    if (windowWidth <= 0 || windowHeight <= 0) return a
+    val l = leftInset + radiusPx + marginPx
+    val t = topInset + radiusPx + marginPx
+    val r = windowWidth - rightInset - radiusPx - marginPx
+    val b = windowHeight - bottomInset - radiusPx - marginPx
+    return Offset(
+        if (l <= r) a.x.coerceIn(l, r) else windowWidth / 2f,
+        if (t <= b) a.y.coerceIn(t, b) else windowHeight / 2f,
+    )
+}
+
+internal fun shouldAllowRadialRimDrill(startDist: Float, enteredWheel: Boolean, innerRing: Float, rim: Float): Boolean =
+    if (startDist > rim || startDist > innerRing) enteredWheel else true
+
 @Composable
 public fun MochiRadialMenu(state: MochiRadialMenuState, items: ImmutableList<MochiRadialItem>, onSelect: (MochiRadialItem) -> Unit) {
     val haptics = rememberMochiHaptics()
     val reduceMotion = mochiReduceMotion()
     val select by rememberUpdatedState(onSelect)
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val insets = WindowInsets.safeDrawing
+    val radiusPx = with(density) { MochiRadialMenuDefaults.Radius.toPx() }
+    val marginPx = with(density) { 12.dp.toPx() }
+    val leftInset = insets.getLeft(density, LayoutDirection.Ltr)
+    val topInset = insets.getTop(density)
+    val rightInset = insets.getRight(density, LayoutDirection.Ltr)
+    val bottomInset = insets.getBottom(density)
     SideEffect {
         state.root = items
         state.onSelect = { select(it) }
         state.haptics = haptics
+        state.computeInitialWheelCenter = { at ->
+            clampRadialWheelCenter(
+                anchor = at,
+                windowWidth = view.width,
+                windowHeight = view.height,
+                leftInset = leftInset,
+                topInset = topInset,
+                rightInset = rightInset,
+                bottomInset = bottomInset,
+                radiusPx = radiusPx,
+                marginPx = marginPx,
+            )
+        }
     }
     LaunchedEffect(state, reduceMotion) {
         snapshotFlow { state.requested }.collectLatest { open ->
@@ -507,18 +569,17 @@ private fun RadialOverlay(state: MochiRadialMenuState, items: List<MochiRadialIt
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     // 轮盘中心：入口中心，挨边时挪进屏幕安全区
-    val center = run {
-        val a = state.anchor.takeIf { it.isSpecified } ?: Offset(size.width / 2f, size.height / 2f)
-        val l = insets.getLeft(density, LayoutDirection.Ltr) + radius + margin
-        val t = insets.getTop(density) + radius + margin
-        val r = size.width - insets.getRight(density, LayoutDirection.Ltr) - radius - margin
-        val b = size.height - insets.getBottom(density) - radius - margin
-        val local = a - origin
-        Offset(
-            if (l <= r) local.x.coerceIn(l, r) else size.width / 2f,
-            if (t <= b) local.y.coerceIn(t, b) else size.height / 2f,
-        )
-    }
+    val center = clampRadialWheelCenter(
+        anchor = if (state.anchor.isSpecified) state.anchor - origin else Offset.Unspecified,
+        windowWidth = size.width,
+        windowHeight = size.height,
+        leftInset = insets.getLeft(density, LayoutDirection.Ltr),
+        topInset = insets.getTop(density),
+        rightInset = insets.getRight(density, LayoutDirection.Ltr),
+        bottomInset = insets.getBottom(density),
+        radiusPx = radius,
+        marginPx = margin,
+    )
     val currentCenter by rememberUpdatedState(center)
     val currentOrigin by rememberUpdatedState(origin)
     if (size != IntSize.Zero) SideEffect { state.wheelCenter = center + origin }
@@ -535,13 +596,14 @@ private fun RadialOverlay(state: MochiRadialMenuState, items: List<MochiRadialIt
             .pointerInput(state) {
                 stickyGesture(state, { currentCenter }, { state.anchorBounds.translate(-currentOrigin) }, radius, hub)
             },
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         // 压暗：透明度只取进度前一段，收起时最后才退
         Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black, alpha = dim * smoothstep(0f, 0.6f, state.progress.value)) }
         if (size == IntSize.Zero) return@Box
         Box(
             Modifier
-                .offset { IntOffset((center.x - radius).roundToInt(), (center.y - radius).roundToInt()) }
+                .absoluteOffset { IntOffset((center.x - radius).roundToInt(), (center.y - radius).roundToInt()) }
                 .size(diameter),
         ) {
             RadialDisk(state, items, reduceMotion)
@@ -602,6 +664,7 @@ private suspend fun PointerInputScope.stickyGesture(
             if (!completed) state.highlight(-1)
         }
         if (onAnchor && (pos - down.position).getDistance() <= slop) {
+            state.haptics?.tapOpen()
             state.close()
             return@awaitEachGesture
         }
@@ -774,7 +837,7 @@ private fun RadialRing(
     }
     val sectorScratch = remember { android.graphics.Path() }
     val currentOnActivate by rememberUpdatedState(onActivate)
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
             val step = 360f / n
@@ -835,7 +898,7 @@ private fun RadialRing(
                 onClick = onClickItem,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset { IntOffset(dx.roundToInt(), dy.roundToInt()) },
+                    .absoluteOffset { IntOffset(dx.roundToInt(), dy.roundToInt()) },
             )
         }
     }

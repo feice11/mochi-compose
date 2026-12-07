@@ -33,7 +33,6 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -41,8 +40,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.MochiHaptics
+import ui.feice.mochi.haptic.MochiFeedback
+import ui.feice.mochi.haptic.rememberMochiFeedback
+import ui.feice.mochi.sound.MochiSoundCue
 
 /**
  * 长按拖动排序的状态（iOS 列表的拖动排序）。用 [rememberMochiReorderState] 创建，
@@ -61,8 +61,7 @@ public class MochiReorderState internal constructor() {
     /** 各行在父布局里的位置（key → 顶部 / 高度 / 下标） */
     internal val geoms = HashMap<Any, RowGeom>()
 
-    /** 列表共用一份震动反馈实例，避免每行各自持有 MochiHaptics */
-    internal var haptics: MochiHaptics? = null
+    internal var feedback: MochiFeedback? = null
 
     /** 正在拖的那一行 */
     public var draggingKey: Any? by mutableStateOf(null)
@@ -81,6 +80,8 @@ public class MochiReorderState internal constructor() {
     /** 松手后落位的那一行：画面从「手指放下的位置」平滑回到新位置 */
     internal var settleKey: Any? by mutableStateOf(null)
     internal var settle = Animatable(0f)
+    internal var settleLift = Animatable(0f)
+    private var settleJob: Job? = null
 
     /** 浮起程度 0..1 */
     internal var lift = Animatable(0f)
@@ -89,12 +90,19 @@ public class MochiReorderState internal constructor() {
     internal var epoch by mutableIntStateOf(0)
 
     internal fun start(key: Any) {
+        if (draggingKey != null) return
         val g = geoms[key] ?: return
-        draggingKey = key
+        val resumingSettlingRow = settleKey == key
+        val initialLift = if (resumingSettlingRow) settleLift.value else 0f
+        val initialDy = if (resumingSettlingRow) settle.value else 0f
+        settleJob?.cancel()
+        settleJob = null
         settleKey = null
+        lift = Animatable(initialLift)
+        draggingKey = key
         from = g.index
         hover = g.index
-        dragDy = 0f
+        dragDy = initialDy
         cachedGap = computeGap(g)
     }
 
@@ -102,12 +110,15 @@ public class MochiReorderState internal constructor() {
     internal fun cancelDrag(key: Any) {
         if (draggingKey != key) return
         draggingKey = null
+        settleJob?.cancel()
+        settleJob = null
         settleKey = null
         from = -1
         hover = -1
         dragDy = 0f
         cachedGap = 0f
         lift = Animatable(0f)
+        settleLift = Animatable(0f)
         epoch++
     }
 
@@ -160,6 +171,8 @@ public class MochiReorderState internal constructor() {
         val key = draggingKey ?: return
         val me = geoms[key]
         val to = hover
+        val releasedLift = lift.value
+        lift = Animatable(0f)
         if (me != null && to >= 0) {
             // 新位置的顶部：往下挪 = 目标行的底边 − 自己的高度；往上挪 = 目标行的顶部
             val target = geoms.values.firstOrNull { it.index == to }
@@ -169,25 +182,36 @@ public class MochiReorderState internal constructor() {
                 else -> target.top
             }
             settle = Animatable(me.top + dragDy - newTop)
+            settleLift = Animatable(releasedLift)
             settleKey = key
             draggingKey = null
             epoch++
+            feedback?.perform(MochiSoundCue.Settle)
             if (to != from) onMove(from, to)
         } else {
             draggingKey = null
+            hover = -1
+            dragDy = 0f
+            cachedGap = 0f
+            return
         }
         hover = -1
         dragDy = 0f
         cachedGap = 0f
         val s = settle
+        val sl = settleLift
         val spring = MochiMotionTokens.Control
         try {
             kotlinx.coroutines.coroutineScope {
-                launch { lift.animateTo(0f, MochiMotionTokens.Settle) }
+                settleJob = coroutineContext[Job]
+                launch { sl.animateTo(0f, MochiMotionTokens.Settle) }
                 s.animateTo(0f, spring)
             }
         } finally {
-            if (settleKey == key && draggingKey == null) settleKey = null
+            if (settleKey == key) {
+                settleKey = null
+                settleJob = null
+            }
         }
     }
 }
@@ -198,9 +222,7 @@ internal class RowGeom(var top: Float, var height: Float, var index: Int)
 @Composable
 public fun rememberMochiReorderState(onMove: (from: Int, to: Int) -> Unit): MochiReorderState {
     val state = remember { MochiReorderState() }
-    val view = LocalView.current
-    val haptics = remember(view) { MochiHaptics(view, MochiHapticProfile.IosLike) }
-    state.haptics = haptics
+    state.feedback = rememberMochiFeedback()
     val current by rememberUpdatedState(onMove)
     state.onMove = { a, b -> current(a, b) }
     return state
@@ -225,8 +247,6 @@ private class ReorderElement(val state: MochiReorderState, val key: Any, val ind
         if (identityChanged) {
             if (oldState.draggingKey == oldKey) {
                 oldState.cancelDrag(oldKey)
-            } else if (oldState.settleKey == oldKey) {
-                oldState.settleKey = null
             }
             if (oldState.geoms[oldKey]?.index == oldIndex) {
                 oldState.geoms.remove(oldKey)
@@ -340,38 +360,52 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
         delegate(
             SuspendingPointerInputModifierNode {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    if (down.isConsumed || state.draggingKey != null) return@awaitEachGesture
                     val slop = viewConfiguration.touchSlop
-                    // 等长按：期间手指挪远了、松开了就不算
+                    // 等长按：期间手指挪远了、移动被子控件/外层滚动消费了或松开了就不算
                     // 超时 = 按住没动够久，算长按（返回 null）；中途挪远了、松开了返回 false
                     val cancelled = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                         var gone = false
                         while (!gone) {
-                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val ev = awaitPointerEvent(PointerEventPass.Final)
                             val ch = ev.changes.firstOrNull { it.id == down.id }
-                            gone = ch == null || !ch.pressed || (ch.position - down.position).getDistance() > slop
+                            gone = ch == null ||
+                                !ch.pressed ||
+                                (ch.previousPressed && ch.isConsumed) ||
+                                (ch.position - down.position).getDistance() > slop
                         }
                         false
                     }
-                    if (cancelled != null) return@awaitEachGesture
+                    if (cancelled != null || state.draggingKey != null) return@awaitEachGesture
                     state.start(key)
-                    state.haptics?.longPress()
-                    coroutineScope.launch { state.lift.animateTo(1f, MochiMotionTokens.Control) }
+                    if (state.draggingKey != key) return@awaitEachGesture
+                    state.feedback?.perform(MochiSoundCue.Pickup)
+                    val currentLift = state.lift
+                    val liftJob = coroutineScope.launch { currentLift.animateTo(1f, MochiMotionTokens.Control) }
+                    var completed = false
                     try {
                         while (true) {
                             // 拖起来以后整个手势归排序：先于行自己的点按 / 高亮拿到事件并消费掉
                             val ev = awaitPointerEvent(PointerEventPass.Initial)
                             val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                            if (!ch.pressed) break
+                            if (!ch.pressed) {
+                                if (!ch.isConsumed) {
+                                    ch.consume()
+                                    completed = true
+                                }
+                                break
+                            }
                             val dy = ch.position.y - ch.previousPosition.y
                             ch.consume()
-                            if (abs(dy) > 0f && state.drag(dy)) state.haptics?.tick()
+                            if (abs(dy) > 0f && state.drag(dy)) state.feedback?.tick()
                         }
                     } finally {
                         if (state.draggingKey == key) {
-                            if (isAttached) {
+                            if (completed && isAttached) {
                                 coroutineScope.launch { state.release() }
                             } else {
+                                liftJob.cancel()
                                 state.cancelDrag(key)
                             }
                         }
@@ -398,7 +432,11 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
                         state.epoch != shiftEpoch -> 0f
                         else -> shift.value
                     }
-                    val l = if (lifting || settling) state.lift.value else 0f
+                    val l = when {
+                        lifting -> state.lift.value
+                        settling -> state.settleLift.value
+                        else -> 0f
+                    }
                     val s = 1f + 0.03f * l
                     scaleX = s
                     scaleY = s

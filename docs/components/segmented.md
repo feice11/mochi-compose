@@ -36,26 +36,6 @@ MochiSegmentedControl(
 )
 ```
 
-## Glass selector
-
-Use `MochiGlassSegmentedControl` for a selector with a glass thumb. Hold the selected segment and slide over the labels to see them through the moving lens. `behavior.pressScale` sets how much the thumb grows during a press. `refraction` sets how far the lens displaces the lettering. Set it to `0.dp` to see the same press animation with zero displacement.
-
-```kotlin
-import ui.feice.mochi.basic.MochiGlassSegmentedControl
-
-MochiGlassSegmentedControl(
-    selectedIndex = selected,
-    onSelect = { selected = it },
-    items = persistentListOf("Day", "Week", "Month", "Year"),
-    behavior = MochiSegmentedDefaults.behavior(pressScale = 1.2f),
-    refraction = 12.dp,
-)
-```
-
-The glass thumb uses the iOS clear Liquid Glass material on Android 13 or newer at High or Extra graphics quality. Frosted material, reduced motion and solid-material themes use a solid thumb.
-
-In the demo, open **Button → Button Group → Playground**. Select **Glass** under **Selector style**, adjust **Press scale** and **Refraction**, then hold the selected **Round buttons** or **Pills** tab. **Copy Code** includes the selector settings.
-
 ## Parameters
 
 ### MochiSegmentedControl

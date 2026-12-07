@@ -28,7 +28,7 @@ import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListSectionFooter
 import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.theme.MochiTheme
@@ -53,13 +53,13 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             label,
                             selected = mailbox == i,
                             onClick = { mailbox = i },
-                            leadingIcon = { MochiIonicon(icon, size = 17.dp, style = MochiIconStyle.Filled) },
+                            leadingIcon = { MochiLucideIcon(icon, size = 17.dp, style = MochiIconStyle.Filled) },
                         )
                     }
                 }
                 MochiListSectionFooter(tr("放不下时左右滑动。"))
             }
-            DemoSection(null) {
+            DemoSection(null, container = false) {
                 MochiBlurText(Mailboxes[mailbox].first, style = ts.bodyMedium, color = cs.onSurfaceVariant)
                 MochiCounterText(MailCounts[mailbox].toLong(), style = ts.headlineMedium, format = {
                     tr("$it 封邮件", "$it emails", "Correos: $it")
@@ -67,7 +67,7 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection(tr("多选")) {
+            DemoSection(tr("多选"), container = false) {
                 MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
                     Tastes.forEach { t ->
                         MochiChip(t, selected = t in tastes, onClick = {
@@ -89,7 +89,7 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection(tr("可移除"), footer = tr("点芯片移除。")) {
+            DemoSection(tr("可移除"), container = false, footer = tr("点芯片移除。")) {
                 MochiBlurCrossfade(filters.isEmpty()) { empty ->
                     if (empty) {
                         Text(tr("没有筛选条件"), style = ts.subhead, color = cs.onSurfaceVariant)
@@ -109,10 +109,10 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 private val Mailboxes get() = listOf(
     tr("全部") to "mail",
-    tr("未读") to "mail-unread",
+    tr("未读") to "mail-dot",
     tr("已标记") to "flag",
-    tr("有附件") to "attach",
-    tr("今天") to "today",
+    tr("有附件") to "paperclip",
+    tr("今天") to "calendar-1",
     tr("本周") to "calendar",
 )
 private val MailCounts get() = listOf(1284, 37, 12, 206, 9, 58)

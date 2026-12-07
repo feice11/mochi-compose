@@ -27,11 +27,12 @@ import kotlin.math.max
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.effect.content.MochiCounterText
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.mochiConcentricOutline
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
  * 步进器（iOS 的 UIStepper，iOS 26 的胶囊样子）：左边是当前值，右边一对挨着的 − / + 胶囊按钮。
@@ -57,12 +58,18 @@ public fun MochiStepper(
 ) {
     val current by rememberUpdatedState(value)
     val onChange by rememberUpdatedState(onValueChange)
-    val haptics = rememberMochiHaptics()
-    fun bump(sign: Int): Boolean {
+    val feedback = rememberMochiFeedback()
+    val currentFeedback by rememberUpdatedState(feedback)
+    fun bump(sign: Int, accelFraction: Float?): Boolean {
         if (range.isEmpty() || step <= 0) return false
         val next = (current.toLong() + sign.toLong() * step).coerceIn(range.first.toLong(), range.last.toLong()).toInt()
         if (next == current) return false
-        haptics.tick()
+        val hitLimit = (sign < 0 && next == range.first) || (sign > 0 && next == range.last)
+        when {
+            hitLimit -> currentFeedback.boundary(if (accelFraction == null) 0.42f else (0.38f + 0.28f * accelFraction))
+            accelFraction != null -> currentFeedback.stepperTick(accelFraction)
+            else -> currentFeedback.perform(MochiSoundCue.Light)
+        }
         onChange(next)
         return true
     }
@@ -74,20 +81,20 @@ public fun MochiStepper(
         // Measure the whole stepper as one centered unit; the group only publishes its outline
         // for the horizontal inset and must not move independently of the counter.
         MochiButtonGroup(modifier = Modifier.mochiConcentricOutline(), spacing = 2.dp) {
-            StepperHalf(enabled && !range.isEmpty() && value > range.first, { bump(-1) }, plus = false)
-            StepperHalf(enabled && !range.isEmpty() && value < range.last, { bump(1) }, plus = true)
+            StepperHalf(enabled && !range.isEmpty() && value > range.first, { accel -> bump(-1, accel) }, plus = false)
+            StepperHalf(enabled && !range.isEmpty() && value < range.last, { accel -> bump(1, accel) }, plus = true)
         }
     }
 }
 
 @Composable
-private fun StepperHalf(enabled: Boolean, bump: () -> Boolean, plus: Boolean) {
+private fun StepperHalf(enabled: Boolean, bump: (Float?) -> Boolean, plus: Boolean) {
     val scope = rememberCoroutineScope()
     val currentBump by rememberUpdatedState(bump)
     // 按住连发时，松手那一下的 onClick 不再多加一次
     val held = remember { BooleanArray(1) }
-    MochiButton(
-        onClick = { if (!held[0]) currentBump() },
+    MochiButtonImpl(
+        onClick = { if (!held[0]) currentBump(null) },
         modifier = Modifier.pointerInput(enabled) {
             if (!enabled) return@pointerInput
             val slop = viewConfiguration.touchSlop
@@ -99,7 +106,9 @@ private fun StepperHalf(enabled: Boolean, bump: () -> Boolean, plus: Boolean) {
                     delay(RepeatDelay)
                     held[0] = true
                     var interval = RepeatStart
-                    while (currentBump()) {
+                    while (true) {
+                        val accel = ((RepeatStart - interval) / (RepeatStart - RepeatMin)).coerceIn(0f, 1f)
+                        if (!currentBump(accel)) break
                         delay(interval.toLong())
                         interval = max(RepeatMin, interval * 0.86f)
                     }
@@ -126,6 +135,7 @@ private fun StepperHalf(enabled: Boolean, bump: () -> Boolean, plus: Boolean) {
         contentPadding = PaddingValues(0.dp),
         minHeight = 34.dp,
         behavior = MochiButtonDefaults.behavior(maxGrow = 3.dp, yieldToScroll = true),
+        playTapHaptic = false,
     ) {
         val tint = LocalContentColor.current
         MochiIcon(if (plus) "control.plus" else "control.minus", Modifier.size(width = 46.dp, height = 34.dp), tint = tint) { slot ->
@@ -133,7 +143,7 @@ private fun StepperHalf(enabled: Boolean, bump: () -> Boolean, plus: Boolean) {
                 slot.drawBehind {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val r = 6.5.dp.toPx()
-                    val w = 2.dp.toPx()
+                    val w = 1.8.dp.toPx()
                     drawLine(tint, c - Offset(r, 0f), c + Offset(r, 0f), w, StrokeCap.Round)
                     if (plus) drawLine(tint, c - Offset(0f, r), c + Offset(0f, r), w, StrokeCap.Round)
                 },

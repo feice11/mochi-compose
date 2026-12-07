@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.parts.mochiPointerInput
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 勾选圈的配色 */
 @Immutable
@@ -73,7 +73,8 @@ public fun MochiCheckbox(
     enabled: Boolean = true,
     colors: MochiCheckboxColors = MochiCheckboxDefaults.colors(),
 ) {
-    val haptics = rememberMochiHaptics()
+    val feedback = rememberMochiFeedback()
+    val currentFeedback by rememberUpdatedState(feedback)
     val progressState = animateFloatAsState(if (checked) 1f else 0f, MochiMotionTokens.Settle, label = "check")
     val currentChecked by rememberUpdatedState(checked)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
@@ -94,8 +95,9 @@ public fun MochiCheckbox(
                                 disabled()
                             } else {
                                 onClick {
-                                    haptics.confirm()
-                                    currentOnChange?.invoke(!currentChecked)
+                                    val next = !currentChecked
+                                    currentFeedback.toggle(next)
+                                    currentOnChange?.invoke(next)
                                     true
                                 }
                             }
@@ -104,8 +106,9 @@ public fun MochiCheckbox(
                             if (enabled) {
                                 Modifier.mochiPointerInput(Unit) {
                                     detectTapGestures {
-                                        haptics.confirm()
-                                        currentOnChange?.invoke(!currentChecked)
+                                        val next = !currentChecked
+                                        currentFeedback.toggle(next)
+                                        currentOnChange?.invoke(next)
                                     }
                                 }
                             } else {

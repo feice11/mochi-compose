@@ -20,23 +20,27 @@ mochi-compose/        core library, Maven Central io.github.feice11:mochi-compos
   list/               grouped list sections, rows, swipe rows, reorder, index bar / 分组卡片列表、滑动操作、拖拽排序、字母索引
   navigation/         MochiNavHost, navigator, transitions, predictive back, title scaffolds, tab scaffold, sidebar / 导航主机、转场、预测性返回、标题与标签脚手架、侧边栏
   picker/             wheel pickers, date/time/duration pickers, calendar, color picker / 滚筒、日期时间、日历与颜色选择器
+  chart/              Swift Charts-style bar, line, and sector/donut charts / 柱状图、折线图与环形图
   effect/             standalone public visual effects, one subpackage per effect / 可独立复用的公开视觉效果，按效果分包
     content/          content transitions: blur crossfade/text/visibility, counters, morphing icons, theme reveal / 内容变换与主题揭开
     elastic/          press deformation, rubber band, follow springs / 按压形变与橡皮筋弹性
     glass/            liquid glass surfaces, groups, capsules, vibrancy, and backdrops; engine/ is the internal AGSL pipeline / 液态玻璃表面、分组与背景来源，engine/ 为内部 AGSL 管线
-    glow/ hdr/        press glow and HDR highlights / 按压光晕与 HDR 高光
+    glow/             press glow highlights / 按压高光光晕
     mask/             progressive edge blur, scroll fade masks, smooth gradients / 渐进边缘模糊、滚动渐隐遮罩与平滑渐变
-    metaball/         metaball union and procedural shadows / 融球并集与程序化阴影
+    metaball/         metaball union, liquid bridge topology tracker, and procedural shadows / 融球并集、液态桥接追踪器与程序化阴影
     overscroll/       overscroll and fling; cresto/ holds the adapted Cresto overscroll (internal) / 越界回弹与惯性滚动，cresto/ 为改编的 Cresto 实现（内部）
+    scroll/           auto-hiding scrubbable scrollbars, scroll transitions, stretchy headers / 自动隐藏快速拖动滚动条、滚动过渡与弹性头图
     shadow/           procedural shadow drawing / 阴影绘制
-  gesture/            press-and-slide gesture controllers (internal) / 按住滑选手势控制（内部）
+    symbol/           SF Symbols-style discrete/indefinite icon effects, visibility, and variable color / 图标符号离散与状态动效、显隐替换与可变色
+  gesture/            press-and-slide gesture controllers / 按住滑选手势控制
+  haptic/             five-tier adaptive haptic engine, .he DSL, and priority dispatcher / 五层自适应触感引擎、.he DSL 与优先级调度器
   anim/               MochiMotion / MochiMotions / MochiSprings presets and reduce-motion tokens / 弹簧曲线预设与减弱动画控制
   shape/              G2 continuous-corner paths, capsule, superellipse, concentric radii / G2 连续曲率圆角、胶囊、超椭圆与同心圆角
   overlay/            InWindowOverlay (DecorView window overlays) / 窗口级浮层
-  utils/              haptics, window coordinates, edge-to-edge, prerendering / 触感、窗口坐标、全屏边到边与预渲染
+  utils/              haptics facade, window coordinates, edge-to-edge, prerendering / 触感兼容层、窗口坐标、全屏边到边与预渲染
 mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): system palette, vibrancy, iosMaterials / 可选 iOS 外观模块：系统色板、活力色与 iosMaterials
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing) / 可选 Nothing 外观模块
-mochi-icons/          full Ionicons vector set (io.github.feice11:mochi-icons) / 完整 Ionicons 矢量图标模块
+mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
 example/              catalog demo app / 示例目录应用
   demo/               app shell and appearance settings / 应用外壳与外观设置
     catalog/          catalog registry / 目录注册表

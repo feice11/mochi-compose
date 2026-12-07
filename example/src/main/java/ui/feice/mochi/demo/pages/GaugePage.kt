@@ -34,7 +34,7 @@ fun GaugePage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var battery by rememberSaveable { mutableFloatStateOf(72f) }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("仪表")) {
+            DemoSection(tr("仪表"), container = false) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,

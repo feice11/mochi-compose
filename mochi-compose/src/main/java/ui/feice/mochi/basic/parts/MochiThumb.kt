@@ -3,10 +3,8 @@
 
 package ui.feice.mochi.basic.parts
 
-import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -15,13 +13,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.glow.drawGlow
-import ui.feice.mochi.effect.hdr.hdrSolidBrush
 import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.drawG2RoundRect
 import ui.feice.mochi.theme.MochiGraphics
-import ui.feice.mochi.theme.MochiHdr
 import ui.feice.mochi.theme.MochiShadowLevel
 import ui.feice.mochi.theme.MochiShadows
 import ui.feice.mochi.theme.lerp
@@ -88,40 +84,9 @@ internal fun DrawScope.drawPillThumb(
         }
         drawPath(g2, color)
     }
-    drawThumbSpecular(g2, color, glow?.intensity ?: 0f)
-    if (glow != null && glow.intensity > 0.01f) {
-        drawGlow(glow, Outline.Generic(g2), glow.center - glowOrigin)
-    }
-}
-
-/**
- * HDR 下按住圆钮：整颗圆钮覆盖一层按原色提亮的本色（到峰值的一半；不用 Modulate，HDR 画布上乘法会压暗变灰）。不画亮边。
- * 只在按住期间出现（跟着按压程度淡入淡出），任何一处都不超过 [MochiHdr] 的峰值。SDR 下不画。
- */
-private fun DrawScope.drawThumbSpecular(g2: Path, color: Color, press: Float) {
-    val peak = MochiHdr.boost
-    if (peak <= 1.001f || press <= 0.01f || Build.VERSION.SDK_INT < 29) return
-    val k = press.coerceIn(0f, 1f)
-    val opaque = color.copy(alpha = 1f)
-    val boost = 1f + (peak - 1f) * 0.5f
-    val cache = ThumbSpecularCache.getOrSet(::SpecularBrushEntry)
-    val brush = cache.obtain(opaque, boost)
-    drawPath(g2, brush, alpha = k * color.alpha)
-}
-
-private class SpecularBrushEntry {
-    private var lastColor = Color.Unspecified
-    private var lastBoost = Float.NaN
-    private var brush: Brush? = null
-
-    fun obtain(color: Color, boost: Float): Brush {
-        val existing = brush
-        if (existing != null && lastColor == color && lastBoost == boost) return existing
-        return hdrSolidBrush(color, boost).also {
-            lastColor = color
-            lastBoost = boost
-            brush = it
-        }
+    if (glow != null && lift > 0.01f && glow.intensity > 0.01f) {
+        // 不画亮边，只在按住期间叠柔和按压光
+        drawGlow(glow, Outline.Generic(g2), glow.center - glowOrigin, intensityScale = lift.coerceIn(0f, 1f), base = color)
     }
 }
 
@@ -150,7 +115,6 @@ private class ThumbShadowCache {
 private inline fun <T : Any> ThreadLocal<T>.getOrSet(factory: () -> T): T = get() ?: factory().also(::set)
 
 private val FallbackShadowScratch = ThreadLocal<Path>()
-private val ThumbSpecularCache = ThreadLocal<SpecularBrushEntry>()
 private val ThumbShadowCacheLocal = ThreadLocal<ThumbShadowCache>()
 
 /** 低版本软投影叠几圈 */

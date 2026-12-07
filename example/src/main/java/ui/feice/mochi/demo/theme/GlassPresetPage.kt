@@ -37,7 +37,7 @@ import ui.feice.mochi.effect.glass.mochiGlassItem
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.glass.rememberMochiGlassGroupState
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.navigation.MochiBackButton
@@ -107,7 +107,7 @@ private fun GlassPreview(glass: MochiGlass, bitmap: ImageBitmap?) {
         MochiGlassGroup(group, Modifier.fillMaxSize(), material = glass, backdrop = backdrop) {
             for (index in 0..1) {
                 val item = if (index == 0) left else right
-                val icon = if (index == 0) "play" else "musical-notes"
+                val icon = if (index == 0) "play" else "eighth-notes"
                 val label = if (index == 0) tr("播放") else tr("音乐")
                 Box(
                     Modifier
@@ -123,7 +123,7 @@ private fun GlassPreview(glass: MochiGlass, bitmap: ImageBitmap?) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    MochiIonicon(icon, style = MochiIconStyle.Filled, tint = Color.White, size = 28.dp)
+                    MochiLucideIcon(icon, style = MochiIconStyle.Filled, tint = Color.White, size = 28.dp)
                 }
             }
         }

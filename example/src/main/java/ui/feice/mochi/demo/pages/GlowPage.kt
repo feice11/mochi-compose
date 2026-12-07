@@ -52,7 +52,6 @@ import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.shape.MochiConcentric
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -67,7 +66,7 @@ fun GlowPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("控制中心"), footer = tr("按住任意一块拖动；点一下切换。")) {
+            DemoSection(tr("控制中心"), container = false, footer = tr("按住任意一块拖动；点一下切换。")) {
                 ControlCenter(spec)
             }
         }
@@ -84,7 +83,7 @@ private fun ControlCenter(spec: MochiGlowSpec) {
     var focus by rememberSaveable { mutableStateOf(false) }
     var lock by rememberSaveable { mutableStateOf(true) }
     var camera by rememberSaveable { mutableStateOf(false) }
-    val outer = MochiConcentric.shape()
+    val outer = MochiTheme.shapes.extraLarge
     val ts = MochiTheme.textStyles
     val bodyBold = remember(ts.body) { ts.body.emphasized() }
     val subheadBold = remember(ts.subhead) { ts.subhead.emphasized() }

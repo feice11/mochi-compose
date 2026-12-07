@@ -26,6 +26,7 @@ import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionFooter
@@ -52,11 +53,7 @@ fun NavBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         title = entry.title,
         modifier = modifier,
         subtitle = if (trimmed.isEmpty()) {
-            tr(
-                "${shown.size} 项设置",
-                "${shown.size} settings",
-                "Ajustes: ${shown.size}",
-            )
+            tr("${shown.size} 项设置", "${shown.size} settings", "Ajustes: ${shown.size}")
         } else {
             tr("找到 ${shown.size} 项", "Results: ${shown.size}", "Resultados: ${shown.size}")
         },
@@ -68,14 +65,11 @@ fun NavBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     ) {
         if (shown.isEmpty()) {
             demoItem(key = "empty") {
+                val hint = tr("没有找到「$query」，试试别的关键词。", "No results for “$query”. Try another keyword.", "Sin resultados para «$query».")
                 MochiEmptyState(
                     tr("无结果"),
                     Modifier.fillMaxWidth().padding(top = 48.dp, bottom = 24.dp),
-                    message = tr(
-                        "没有找到「$query」，试试别的关键词。",
-                        "No results for $query. Try another keyword.",
-                        "Sin resultados para $query. Prueba otra palabra.",
-                    ),
+                    message = hint,
                     icon = { Glyph(DemoIcons.SEARCH, cs.onSurfaceVariant, size = 44) },
                 )
             }
@@ -88,6 +82,7 @@ fun NavBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             name,
                             onClick = {},
                             chevron = !editing,
+                            leadingStyle = MochiListLeadingStyle.Tile,
                             leading = {
                                 AppIcon(
                                     glyph,

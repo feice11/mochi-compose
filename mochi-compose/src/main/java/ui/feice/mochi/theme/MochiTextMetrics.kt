@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import kotlin.math.roundToInt
@@ -156,8 +157,9 @@ private class OpticalLeadingNode(private var fontSize: TextUnit) :
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
+        val sign = if (layoutDirection == LayoutDirection.Rtl) 1f else -1f
         return layout(placeable.width, placeable.height) {
-            val dx = if (fontSize.isSpecified) (-fontSize.toPx() * LeadingBearingEm).roundToInt() else 0
+            val dx = if (fontSize.isSpecified) (sign * fontSize.toPx() * LeadingBearingEm).roundToInt() else 0
             placeable.place(dx, 0)
         }
     }

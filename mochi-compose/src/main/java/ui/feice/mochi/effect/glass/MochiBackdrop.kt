@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -95,34 +96,19 @@ public class MochiBackdrop internal constructor(internal val layer: Backdrop) {
 }
 
 /**
- * 抑制液态玻璃绘制的嵌套深度计数（仅主线程读写）：当外部窗口级捕获或共享顶栏接管需要跳过页内按钮玻璃渲染时递增，
- * 液态玻璃节点在 `draw()` 入口检查 `depth > 0` 立即返回，并通过 [observe] 在其自身绘制快照作用域内订阅抑制条件，
- * 确保接管结束（条件翻转为 false）的同一帧同步触发子玻璃图层重绘，绝不残留空白录制层。
+ * 抑制液态玻璃绘制的嵌套深度计数（仅主线程读写）：当外部窗口级捕获或特殊转场需要跳过玻璃渲染时递增，
+ * 液态玻璃节点在 `draw()` 入口检查 `depth > 0` 立即返回。
  */
 internal object GlassDrawSuppression {
     var depth: Int = 0
-    var activeSignal: (() -> Boolean)? = null
-    var activeWakeups: MutableSet<() -> Unit>? = null
+}
 
-    inline fun withSignal(noinline signal: () -> Boolean, wakeups: MutableSet<() -> Unit>, block: () -> Unit) {
-        val prevSignal = activeSignal
-        val prevWakeups = activeWakeups
-        activeSignal = signal
-        activeWakeups = wakeups
-        depth++
-        try {
-            block()
-        } finally {
-            depth--
-            activeSignal = prevSignal
-            activeWakeups = prevWakeups
-        }
-    }
-
-    fun observe(wakeup: () -> Unit) {
-        activeSignal?.invoke()
-        activeWakeups?.add(wakeup)
-    }
+/**
+ * 窗口级顶栏条带背景捕获标记（仅主线程读写）：侧推转场先将含下层压暗层（scrim）的画面正常画到屏幕，
+ * 再单独录制顶栏背景条带供共享顶栏玻璃取样；条带录制期间跳过侧推压暗层，消灭页面边缘扫过按钮时的明暗瞬变。
+ */
+internal object GlassBackdropStripCapture {
+    var depth: Int = 0
 }
 
 /** 同节点滚动边缘模糊宿主遍历键，供 [mochiBackdropSource] 自动发现并复用其单次录制 */
@@ -353,6 +339,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
     private var hasBuilt: Boolean = false
     private var lastSrcW: Float = 0f
     private var lastSrcH: Float = 0f
+    private var lastCaptureOffsetY: Float = 0f
     private var sourceDirty: Boolean = false
     private var lastBackgroundColor: Color = Color.Unspecified
 
@@ -535,6 +522,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             pyrScale == uScale &&
             pyrMaxLod >= uMaxLod &&
             pyrMaxLod <= uMaxLod + 1 &&
+            owner.captureOffsetY == lastCaptureOffsetY &&
             expectedValidW == pyrValidW &&
             expectedValidH == pyrValidH &&
             reqTexX0 >= pyrOriginTexX &&
@@ -594,6 +582,12 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             }
         } else if (sourceDirty || forceRefresh || lastBackgroundColor != owner.currentBackgroundColor()) {
             recordAllLevels(density, layoutDirection, srcW, srcH)
+            for (i in 0 until consumers.size) {
+                val other = consumers[i]
+                if (other !== consumer && !other.frozen) {
+                    other.onLayoutInvalidated()
+                }
+            }
         }
         return bakedLevels[0] != null
     }
@@ -608,15 +602,24 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
     fun onSourceRedrawn(density: Density, layoutDirection: LayoutDirection, srcW: Float, srcH: Float) {
         if (!hasBuilt || consumers.isEmpty() || allConsumersFrozen()) return
         if (pyrW <= 0 || pyrH <= 0 || owner.graphicsLayer == null || srcW < 1f || srcH < 1f) return
-        if (srcW != lastSrcW || srcH != lastSrcH) {
-            // 源尺寸变更时仅标脏推迟到 acquire() 一次性按新尺寸重建，避免同帧双重建
+        if (srcW != lastSrcW || srcH != lastSrcH || owner.captureOffsetY != lastCaptureOffsetY) {
+            // 源尺寸或条带纵向偏移变更时仅标脏推迟到 acquire() 一次性按新 ROI 重建，避免同帧双重建
             sourceDirty = true
             for (i in 0 until consumers.size) {
-                consumers[i].onLayoutInvalidated()
+                val consumer = consumers[i]
+                if (!consumer.frozen) {
+                    consumer.onLayoutInvalidated()
+                }
             }
             return
         }
         recordAllLevels(density, layoutDirection, srcW, srcH)
+        for (i in 0 until consumers.size) {
+            val consumer = consumers[i]
+            if (!consumer.frozen) {
+                consumer.onLayoutInvalidated()
+            }
+        }
     }
 
     fun release(@Suppress("UNUSED_PARAMETER") context: GraphicsContext?) {
@@ -637,6 +640,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         hasBuilt = false
         lastSrcW = 0f
         lastSrcH = 0f
+        lastCaptureOffsetY = 0f
         sourceDirty = false
         lastBackgroundColor = Color.Unspecified
         pyrScale = 0f
@@ -712,12 +716,16 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
 
     private fun recordAllLevels(density: Density, layoutDirection: LayoutDirection, srcW: Float, srcH: Float) {
         val l0 = bakedLevels[0] ?: return
+        val bg = owner.currentBackgroundColor()
         val roiPxX = pyrOriginTexX / pyrScale
         val roiPxY = pyrOriginTexY / pyrScale
         l0.record(density, layoutDirection, IntSize(pyrW, pyrH)) {
+            if (bg != Color.Unspecified && bg.alpha > 0f) {
+                drawRect(bg)
+            }
             scale(pyrScale, pyrScale, Offset.Zero) {
                 translate(-roiPxX, -roiPxY) {
-                    owner.drawBackdropContent(this, srcW, srcH)
+                    owner.drawBackdropContent(this, srcW, srcH, fillBackground = false)
                 }
             }
         }
@@ -738,8 +746,9 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         }
         lastSrcW = srcW
         lastSrcH = srcH
+        lastCaptureOffsetY = owner.captureOffsetY
         sourceDirty = false
-        lastBackgroundColor = owner.currentBackgroundColor()
+        lastBackgroundColor = bg
         contentEpoch++
     }
 
@@ -772,6 +781,7 @@ internal class MochiLayerBackdrop(private val background: () -> Color) :
     var graphicsLayer: GraphicsLayer? by mutableStateOf(null)
     var layerCoordinates: LayoutCoordinates? by mutableStateOf(null)
     private var reusableScope: BackdropLayerScope? = null
+    private val redrawListeners = ArrayList<() -> Unit>(2)
 
     // 融合滚动边缘模糊顶带（由 mochiScrollEdgeBlurSource 发布，已 Offscreen 烘焙，零重复模糊）
     internal var topBandLayer: GraphicsLayer? = null
@@ -796,10 +806,31 @@ internal class MochiLayerBackdrop(private val background: () -> Color) :
         private set
 
     private var _sharedPyramid: Any? = null
+    private val directConsumers = ArrayList<SharedPyramidConsumer>(2)
 
     override val isCoordinatesDependent: Boolean = true
 
     override fun activeSharedBackdrop(coordinates: LayoutCoordinates?): MochiLayerBackdrop = this
+
+    internal fun registerDirectConsumer(consumer: SharedPyramidConsumer) {
+        if (!directConsumers.contains(consumer)) {
+            directConsumers.add(consumer)
+        }
+    }
+
+    internal fun unregisterDirectConsumer(consumer: SharedPyramidConsumer) {
+        directConsumers.remove(consumer)
+    }
+
+    internal fun registerRedrawListener(listener: () -> Unit) {
+        if (!redrawListeners.contains(listener)) {
+            redrawListeners.add(listener)
+        }
+    }
+
+    internal fun unregisterRedrawListener(listener: () -> Unit) {
+        redrawListeners.remove(listener)
+    }
 
     internal fun currentBackgroundColor(): Color = background()
 
@@ -845,8 +876,18 @@ internal class MochiLayerBackdrop(private val background: () -> Color) :
         topBandEt = et
         topBandInvSx = invSx
         topBandInvSy = invSy
+        val safeDensity = Density(density.density, density.fontScale)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            (_sharedPyramid as? SharedBackdropPyramid)?.onSourceRedrawn(density, layoutDirection, srcW, srcH)
+            (_sharedPyramid as? SharedBackdropPyramid)?.onSourceRedrawn(safeDensity, layoutDirection, srcW, srcH)
+            for (i in 0 until directConsumers.size) {
+                val consumer = directConsumers[i]
+                if (!consumer.frozen) {
+                    consumer.onLayoutInvalidated()
+                }
+            }
+        }
+        for (i in 0 until redrawListeners.size) {
+            redrawListeners[i]()
         }
     }
 
@@ -868,17 +909,23 @@ internal class MochiLayerBackdrop(private val background: () -> Color) :
             captureOffsetY = 0f
             sourceGeneration++
             clearTopBandOverlay()
+            directConsumers.clear()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 (_sharedPyramid as? SharedBackdropPyramid)?.release(context)
+            }
+            for (i in 0 until redrawListeners.size) {
+                redrawListeners[i]()
             }
         }
     }
 
-    internal fun drawBackdropContent(scope: DrawScope, srcW: Float, srcH: Float) {
+    internal fun drawBackdropContent(scope: DrawScope, srcW: Float, srcH: Float, fillBackground: Boolean = true) {
         val layer = graphicsLayer ?: return
-        val bg = background()
-        if (bg.alpha > 0f) {
-            scope.drawRect(bg, size = Size(srcW, srcH))
+        if (fillBackground) {
+            val bg = background()
+            if (bg != Color.Unspecified && bg.alpha > 0f) {
+                scope.drawRect(bg, size = Size(srcW, srcH))
+            }
         }
         val band = topBandLayer
         val bb = min(topBandBottom, ceil(srcH).toInt())
@@ -918,28 +965,29 @@ internal class MochiLayerBackdrop(private val background: () -> Color) :
         }
         val drawW = effectiveSourceWidth(srcSize.width.toFloat())
         val drawH = effectiveSourceHeight(srcSize.height.toFloat())
+        val bg = background()
+        if (bg != Color.Unspecified && bg.alpha > 0f) {
+            drawRect(bg, topLeft = Offset(-1e5f, -1e5f), size = Size(2e5f, 2e5f))
+        }
         withTransform({
             if (layerBlock != null) {
                 val scope = reusableScope?.also { it.reset(density, size) }
                     ?: BackdropLayerScope(density, size).also { reusableScope = it }
                 scope.layerBlock()
-                val px = scope.transformOrigin.pivotFractionX * size.width
-                val py = scope.transformOrigin.pivotFractionY * size.height
-                if (scope.translationX != 0f || scope.translationY != 0f) {
-                    translate(-scope.translationX, -scope.translationY)
-                }
-                if (scope.rotationZ != 0f) {
-                    rotate(-scope.rotationZ, Offset(px, py))
-                }
+                // offset 已由 localPositionOf 经过外层 graphicsLayer(layerBlock) 完整仿射映射（含平移与中心轴偏移），
+                // 此处围绕左上角 Offset.Zero 按“先逆旋转、再逆缩放”（Canvas 前乘顺序为外层 scale、内层 rotate）还原 2x2 线性变换。
                 val sx = scope.scaleX
                 val sy = scope.scaleY
                 if ((sx != 1f || sy != 1f) && sx != 0f && sy != 0f) {
-                    scale(1f / sx, 1f / sy, Offset(px, py))
+                    scale(1f / sx, 1f / sy, Offset.Zero)
+                }
+                if (scope.rotationZ != 0f) {
+                    rotate(-scope.rotationZ, Offset.Zero)
                 }
             }
             translate(-offset.x, -(offset.y - captureOffsetY))
         }) {
-            drawBackdropContent(this, drawW, drawH)
+            drawBackdropContent(this, drawW, drawH, fillBackground = false)
         }
     }
 }
@@ -1166,7 +1214,6 @@ private class WindowBackdropSourceNode(
             edgeBlurHostChecked = false
         }
         if (!isAttached) return null
-        // 未找到宿主时允许后续非滚动帧按需重探测，支持动态挂载 mochiScrollEdgeBlur 自动融合；滚动热路径保持跳过避免重复遍历
         if (edgeBlurHostChecked && GlassScroll.active) return null
         edgeBlurHostChecked = true
         val selfCoords = requireLayoutCoordinates()
@@ -1182,7 +1229,6 @@ private class WindowBackdropSourceNode(
         }
         if (found != null) {
             boundEdgeBlurHost = found
-            // 同节点宿主接管单次录制与发布：释放私有录制层前必须先从 target 解绑，彻底杜绝悬空已释放 GraphicsLayer（UAF）
             val ctx = requireGraphicsContext()
             captureLayer?.let { layer ->
                 if (target.graphicsLayer === layer) {
@@ -1196,14 +1242,14 @@ private class WindowBackdropSourceNode(
         return found
     }
 
-    /** 暂停捕获时仅停止录制，保留 captureLayer 与 SharedBackdropPyramid 温态供连续转场即时复用，直到 onDetach 才释放 */
+    /** 暂停捕获时仅停止录制，保留 captureLayer 与 SharedBackdropPyramid 温态供连续转场复用 */
     fun pauseCapture() {
         unbindEdgeBlurHost()
         edgeBlurHostChecked = false
         invalidateDraw()
     }
 
-    fun releaseCaptureLayers() {
+    private fun releaseCaptureLayers() {
         val ctx = if (isAttached) requireGraphicsContext() else null
         val l = captureLayer
         if (l != null) {
@@ -1250,7 +1296,6 @@ private class WindowBackdropSourceNode(
         val maxH = captureMaxHeightPx().coerceAtLeast(1)
         val recH = min(h, maxH)
         val offsetY = if (captureBottom && recH < h) (h - recH).coerceAtLeast(0) else 0
-        // 冻结短路：全部共享金字塔消费者均处于冻结态且已完成首次有效录制时，直接绘制到屏幕，跳过整屏离屏重录
         val sharedPyr = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             target.existingSharedPyramid()
         } else {
@@ -1273,14 +1318,19 @@ private class WindowBackdropSourceNode(
             captureLayer = it
         }
         if (recH < h) {
-            // 条带直录：先正常画到屏幕，再仅录制目标条带（消除二次整屏离屏层）
             drawContent()
-            layer.record(IntSize(w, recH)) {
-                translate(0f, -offsetY.toFloat()) {
-                    clipRect(0f, offsetY.toFloat(), w.toFloat(), (offsetY + recH).toFloat()) {
-                        this@draw.drawContent()
+            val suppressSlideScrim = !captureBottom
+            if (suppressSlideScrim) GlassBackdropStripCapture.depth++
+            try {
+                layer.record(IntSize(w, recH)) {
+                    translate(0f, -offsetY.toFloat()) {
+                        clipRect(0f, offsetY.toFloat(), w.toFloat(), (offsetY + recH).toFloat()) {
+                            this@draw.drawContent()
+                        }
                     }
                 }
+            } finally {
+                if (suppressSlideScrim) GlassBackdropStripCapture.depth--
             }
             target.publishSource(
                 rawLayer = layer,

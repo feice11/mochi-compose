@@ -14,7 +14,7 @@ import ui.feice.mochi.theme.lightColorScheme
 
 class ButtonContrastTest {
     @Test
-    fun allStylesUseTheirOwnFillAndPreserveDisabledColors() {
+    fun allStylesKeepThemeColorsAndPreserveDisabledColors() {
         for (original in listOf(lightColorScheme(), darkColorScheme())) {
             val cs = original.copy(
                 primary = if (original.isDark) Color(0xFF0091FF) else Color(0xFF0088FF),
@@ -26,11 +26,11 @@ class ButtonContrastTest {
                 for (sheet in listOf(false, true)) {
                     val colors = defaultButtonColors(style, cs, sheet, null, supportsTint = true)
                     val face = colors.container.compositeOver(cs.surface)
-                    assertTrue("$style on $face", contrastRatio(colors.content.compositeOver(face), face) >= 4.5f)
+                    assertTrue("$style on $face", contrastRatio(colors.content.compositeOver(face), face) >= MinButtonContentContrast)
                     assertEquals(cs.onSurface.copy(alpha = 0.38f), colors.disabledContent)
                     if (style.solid == MochiButtonStyle.Filled) {
                         assertEquals(cs.primary, colors.container)
-                        assertEquals(Color.Black, colors.content)
+                        assertEquals(cs.onPrimary, colors.content)
                     }
                     if (style == MochiButtonStyle.Text || style == MochiButtonStyle.Outlined) {
                         assertEquals(Color.Transparent, colors.container)
@@ -61,12 +61,22 @@ class ButtonContrastTest {
     }
 
     @Test
+    fun iosSemanticColorsStayOnLightButtonFaces() {
+        val gray = Color(0xFFE9E9EB)
+        for (accent in listOf(Color(0xFFFF3B30), Color(0xFF007AFF))) {
+            assertEquals(accent, buttonContentColor(Color.White, accent))
+            assertEquals(accent, buttonContentColor(gray, accent))
+            assertEquals(Color.White, buttonContentColor(accent, Color.White))
+        }
+    }
+
+    @Test
     fun readableDefaultForegroundRetainsHueAndAlpha() {
         val preferred = Color(0xDB0C3462)
         assertEquals(preferred, buttonContentColor(Color.White, preferred))
         val translucent = Color.Black.copy(alpha = 0.12f)
         val corrected = buttonContentColor(Color.White, translucent)
-        assertTrue(contrastRatio(corrected.compositeOver(Color.White), Color.White) >= 4.5f)
+        assertTrue(contrastRatio(corrected.compositeOver(Color.White), Color.White) >= MinButtonContentContrast)
     }
 
     @Test
@@ -78,8 +88,8 @@ class ButtonContrastTest {
             val rest = fill.compositeOver(surface)
             val held = progress.compositeOver(rest)
             val ink = holdButtonContentColor(fill, progress, surface, red)
-            assertTrue(contrastRatio(ink, rest) >= 4.5f)
-            assertTrue(contrastRatio(ink, held) >= 4.5f)
+            assertTrue(contrastRatio(ink, rest) >= MinButtonContentContrast)
+            assertTrue(contrastRatio(ink, held) >= MinButtonContentContrast)
             assertTrue(ink.red > ink.blue)
         }
     }

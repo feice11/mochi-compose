@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.wrapContentSize
@@ -39,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.AlignmentLine
@@ -73,17 +73,18 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.elastic.mochiBoundedPressDeform
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.ConcentricBottom
 import ui.feice.mochi.shape.ConcentricTop
 import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.lerp
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
  * 左滑露出的一个操作。
@@ -124,7 +125,7 @@ public fun MochiSwipeRow(
     dividerInset: Dp = MochiListDefaults.RowPadding,
     actionWidth: Dp = 76.dp,
     background: Color = MochiListDefaults.colors().container,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -143,13 +144,15 @@ public fun MochiSwipeRow(
     // 这一行「要停在打开」：开始收回的那一刻就是 false（动画还在走）。接点按的那层只看它，收回途中的点按直接给行本身
     var opened by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val haptics = rememberMochiHaptics(hapticProfile)
+    val feedback = rememberMochiFeedback(hapticProfile)
     val currentActions by rememberUpdatedState(actions)
     val currentLeading by rememberUpdatedState(leadingActions)
     val slotPx = with(density) { actionWidth.toPx() }
     val openPx = slotPx * actions.size
     val leadPx = slotPx * leadingActions.size
     val settle = MochiMotionTokens.Control
+    val openOffsetSpec = remember { MochiMotionTokens.Control.forPixels() }
+    val closeOffsetSpec = remember { MochiMotionTokens.Settle.forPixels() }
 
     // 一次只开一行：开始拖这一行时，让之前打开的那行收回
     val closeRef = remember { arrayOfNulls<(Float) -> Unit>(1) }
@@ -159,7 +162,7 @@ public fun MochiSwipeRow(
         opened = false
         scope.launch {
             if (startOffset != null && offset.value != startOffset) offset.snapTo(startOffset)
-            offset.animateTo(0f, settle, initialVelocity = velocity)
+            offset.animateTo(0f, closeOffsetSpec, initialVelocity = velocity)
         }
         if (anims.hasArmT) {
             scope.launch { anims.obtainArmT().animateTo(0f, settle) }
@@ -184,13 +187,16 @@ public fun MochiSwipeRow(
      * @param side 操作在哪一侧：-1 = 右侧（左滑露出），1 = 左侧（右滑露出）
      * @param velocity 松手时的速度（滑到底执行时），整行接着这个速度滑出去，不会顿一下
      */
-    fun perform(action: MochiSwipeAction, side: Int, velocity: Float = 0f, startOffset: Float? = null) {
+    fun perform(action: MochiSwipeAction, side: Int, velocity: Float = 0f, startOffset: Float? = null, playHaptic: Boolean = true) {
         if (removing || performing[0]) return
-        haptics.confirm()
+        if (playHaptic) {
+            feedback.perform(if (action.removesRow) MochiSoundCue.Destructive else MochiSoundCue.Settle)
+        }
         val list = if (side < 0) currentActions else currentLeading
         pop(side * (list.indexOf(action) + 1))
         if (!action.removesRow) {
             performing[0] = true
+            armed = false
             // 先鼓一下，看得见「点到了」，再收回；防重入锁持续到 close() 开始
             scope.launch {
                 try {
@@ -215,7 +221,7 @@ public fun MochiSwipeRow(
                 launch { armT.animateTo(1f, settle) }
                 val slide = launch {
                     if (startOffset != null && offset.value != startOffset) offset.snapTo(startOffset)
-                    offset.animateTo(side * widthHolder[0].toFloat(), MochiMotionTokens.Settle, initialVelocity = velocity)
+                    offset.animateTo(side * widthHolder[0].toFloat(), closeOffsetSpec, initialVelocity = velocity)
                 }
                 delay(140)
                 collapse.animateTo(0f, MochiMotionTokens.Settle)
@@ -266,6 +272,206 @@ public fun MochiSwipeRow(
                 } else {
                     clipRect(top = -itemInfo.extraTop, bottom = size.height + itemInfo.extraBottom) {
                         this@drawWithContent.drawContent()
+                    }
+                }
+            }
+            .pointerInput(openPx, leadPx, fullSwipe, fullSwipeFraction) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (removing || performing[0]) return@awaitEachGesture
+                    val tracker = VelocityTracker()
+                    tracker.addPosition(down.uptimeMillis, down.position)
+                    val start = offset.value
+                    val wasOpened = opened
+                    val startSide = when {
+                        start < -0.5f -> -1
+                        start > 0.5f -> 1
+                        else -> 0
+                    }
+                    val slop = viewConfiguration.touchSlop
+                    val edgePassThrough = !wasOpened && startSide == 0 && leadPx == 0f && down.position.x < EdgeBackZone.toPx()
+                    var dx = 0f
+                    var dy = 0f
+                    var claimed = false
+                    val activePointerId = down.id
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == activePointerId }
+                        if (ch == null || !ch.pressed) {
+                            // 打开时轻点非按钮区域 = 收回（点在操作按钮上时子级已消费 up，此处不抢）
+                            if (wasOpened && ch != null && !ch.isConsumed) close()
+                            return@awaitEachGesture
+                        }
+                        if (ch.isConsumed) return@awaitEachGesture
+                        tracker.addPosition(ch.uptimeMillis, ch.position)
+                        dx += ch.position.x - ch.previousPosition.x
+                        dy += ch.position.y - ch.previousPosition.y
+                        // 纵向滚动优先：明显竖划时立即放手给外层列表
+                        if (!wasOpened && abs(dy) > slop && abs(dy) >= abs(dx)) return@awaitEachGesture
+                        // 关闭态且无右滑操作时，屏幕左边缘起始的右滑让给导航返回手势
+                        if (edgePassThrough && dx > slop) return@awaitEachGesture
+                        if (abs(dx) > slop && (wasOpened || abs(dx) > abs(dy) * HorizontalAngleRatio)) {
+                            ch.consume()
+                            claimed = true
+                            break
+                        }
+                    }
+                    if (!claimed) return@awaitEachGesture
+                    val over = dx - sign(dx) * slop
+                    var raw = start + over
+                    // 锁住本次手势所属的一侧：从打开的一侧往回甩过 0 时只归零收回，不能直接甩开对侧
+                    val gestureSide = if (startSide != 0) {
+                        startSide
+                    } else if (raw < 0f) {
+                        -1
+                    } else {
+                        1
+                    }
+                    SwipeRowGroup.opened(closeSelf)
+                    opened = true
+                    // 单协程串行消费最新拖动目标，避免每帧 launch snapTo 与松手 animateTo 竞争 MutatorMutex 导致卡半开
+                    var lastClamped = start
+                    val dragChannel = Channel<Float>(Channel.CONFLATED)
+                    val dragJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        for (target in dragChannel) {
+                            offset.snapTo(target)
+                        }
+                    }
+                    fun apply(r: Float) {
+                        val prevClamped = lastClamped
+                        val w = (if (widthHolder[0] > 0) widthHolder[0] else size.width).toFloat().coerceAtLeast(1f)
+                        val maxOpenPx = (w - 48.dp.toPx()).coerceAtLeast(0f)
+                        val effOpenPx = min(openPx, maxOpenPx)
+                        val effLeadPx = min(leadPx, maxOpenPx)
+                        val trailingArm = max(w * fullSwipeFraction, effOpenPx + 32.dp.toPx())
+                        val leadingArm = max(w * fullSwipeFraction, effLeadPx + 32.dp.toPx())
+                        val canFullTrailing = fullSwipe && effOpenPx > 0f && trailingArm < w * 0.95f
+                        val canFullLeading = fullSwipe && effLeadPx > 0f && leadingArm < w * 0.95f
+                        val clamped = when {
+                            startSide < 0 && r > 0f -> if (leadPx > 0f) 0f else rubberBand(r, w, 16.dp.toPx())
+                            startSide > 0 && r < 0f -> if (openPx > 0f) 0f else -rubberBand(-r, w, 16.dp.toPx())
+                            gestureSide < 0 && r > 0f && leadPx > 0f -> 0f
+                            gestureSide > 0 && r < 0f && openPx > 0f -> 0f
+                            r > 0f && effLeadPx == 0f -> rubberBand(r, w, 24.dp.toPx())
+                            r < 0f && effOpenPx == 0f -> -rubberBand(-r, w, 24.dp.toPx())
+                            !canFullTrailing && r < -effOpenPx -> -effOpenPx + rubberBand(r + effOpenPx, w, 32.dp.toPx())
+                            !canFullLeading && r > effLeadPx -> effLeadPx + rubberBand(r - effLeadPx, w, 32.dp.toPx())
+                            else -> r.coerceIn(-w, w)
+                        }
+                        lastClamped = clamped
+                        dragChannel.trySend(clamped)
+                        val sideOpenPx = if (clamped < 0f) {
+                            effOpenPx
+                        } else if (clamped > 0f) {
+                            effLeadPx
+                        } else {
+                            0f
+                        }
+                        val armThreshold = max(w * fullSwipeFraction, sideOpenPx + 32.dp.toPx())
+                        val disarmMarginPx = FullSwipeDisarmMargin.toPx()
+                        val outward = abs(clamped) > abs(prevClamped)
+                        val canArm = fullSwipe && sideOpenPx > 0f && armThreshold < w * 0.95f
+                        val nowArmed = canArm && if (!armed) {
+                            abs(clamped) > armThreshold && outward
+                        } else {
+                            abs(clamped) > (armThreshold - disarmMarginPx).coerceAtLeast(0f)
+                        }
+                        if (nowArmed != armed) {
+                            armed = nowArmed
+                            feedback.threshold(nowArmed)
+                            if (nowArmed) {
+                                pop(if (clamped < 0f) -1 else 1)
+                            }
+                            val armT = anims.obtainArmT()
+                            scope.launch { armT.animateTo(if (nowArmed) 1f else 0f, MochiMotions.responseSpring(0.25f, 0.8f)) }
+                        }
+                    }
+                    var settledNormally = false
+                    try {
+                        apply(raw)
+                        var completedDrag = false
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val c = ev.changes.firstOrNull { it.id == activePointerId } ?: break
+                            if (!c.pressed) {
+                                if (!c.isConsumed) {
+                                    c.consume()
+                                    completedDrag = true
+                                }
+                                break
+                            }
+                            if (c.isConsumed) break
+                            tracker.addPosition(c.uptimeMillis, c.position)
+                            val stepDx = c.position.x - c.previousPosition.x
+                            if (stepDx != 0f) {
+                                raw += stepDx
+                                apply(raw)
+                            }
+                            c.consume()
+                        }
+                        dragChannel.close()
+                        dragJob.cancel()
+                        if (!completedDrag) return@awaitEachGesture
+                        settledNormally = true
+                        val v = tracker.calculateVelocity().x
+                        val cur = lastClamped
+                        val fling = SwipeFlingVelocity.toPx()
+                        // 已从一侧跨回 0（或反向橡皮筋）、或松手时正朝反方向猛甩取消：直接带速度收回，绝不误触发全滑删除或打开对侧
+                        val cancellingFling = (cur < 0f && v >= fling) || (cur > 0f && v <= -fling)
+                        if ((gestureSide < 0 && cur >= 0f) || (gestureSide > 0 && cur <= 0f) || cancellingFling) {
+                            close(v, startOffset = cur)
+                            return@awaitEachGesture
+                        }
+                        val side = if (cur < 0f) {
+                            -1
+                        } else if (cur > 0f) {
+                            1
+                        } else {
+                            gestureSide
+                        }
+                        val first = (if (side < 0) currentActions else currentLeading).firstOrNull()
+                        if (armed && first != null && cur != 0f) {
+                            perform(first, side, v, startOffset = cur, playHaptic = false)
+                            return@awaitEachGesture
+                        }
+                        val w = (if (widthHolder[0] > 0) widthHolder[0] else size.width).toFloat().coerceAtLeast(1f)
+                        val maxOpenPx = (w - 48.dp.toPx()).coerceAtLeast(0f)
+                        val effOpenPx = min(openPx, maxOpenPx)
+                        val effLeadPx = min(leadPx, maxOpenPx)
+                        // 甩得够快就按方向开合（往外甩打开、往回甩收起，滑了多远不管）；慢慢松手才按位置 + 速度投影判断。
+                        val projected = cur + v * 0.15f
+                        val toward = when {
+                            abs(v) >= fling -> if (cur < 0f) v < 0f else v > 0f
+                            cur < 0f -> projected < -effOpenPx / 2f
+                            else -> projected > effLeadPx / 2f
+                        }
+                        when {
+                            effOpenPx > 0f && cur < 0f && toward -> {
+                                opened = true
+                                SwipeRowGroup.opened(closeSelf)
+                                scope.launch {
+                                    if (offset.value != cur) offset.snapTo(cur)
+                                    offset.animateTo(-effOpenPx, openOffsetSpec, initialVelocity = v)
+                                }
+                            }
+
+                            effLeadPx > 0f && cur > 0f && toward -> {
+                                opened = true
+                                SwipeRowGroup.opened(closeSelf)
+                                scope.launch {
+                                    if (offset.value != cur) offset.snapTo(cur)
+                                    offset.animateTo(effLeadPx, openOffsetSpec, initialVelocity = v)
+                                }
+                            }
+
+                            else -> close(v, startOffset = cur)
+                        }
+                    } finally {
+                        dragChannel.close()
+                        dragJob.cancel()
+                        if (!settledNormally && !removing) {
+                            close(startOffset = lastClamped)
+                        }
                     }
                 }
             }
@@ -323,162 +529,6 @@ public fun MochiSwipeRow(
                                 ),
                             )
                         }
-                    }
-                    .pointerInput(openPx, leadPx, fullSwipe, fullSwipeFraction) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            if (removing) return@awaitEachGesture
-                            val tracker = VelocityTracker()
-                            tracker.addPosition(down.uptimeMillis, down.position)
-                            val start = offset.value
-                            val wasOpened = opened
-                            val startSide = when {
-                                start < -0.5f -> -1
-                                start > 0.5f -> 1
-                                else -> 0
-                            }
-                            val slop = viewConfiguration.touchSlop
-                            val edgePassThrough = !wasOpened && startSide == 0 && leadPx == 0f && down.position.x < EdgeBackZone.toPx()
-                            var dx = 0f
-                            var dy = 0f
-                            var claimed = false
-                            var activePointerId = down.id
-                            while (true) {
-                                val ev = awaitPointerEvent()
-                                val ch = ev.changes.firstOrNull { it.id == activePointerId }
-                                if (ch == null || !ch.pressed) {
-                                    // 打开时轻点这一行 = 收回（不传给行本身）
-                                    if (wasOpened && ch != null && !ch.isConsumed) close()
-                                    return@awaitEachGesture
-                                }
-                                if (ch.isConsumed) return@awaitEachGesture
-                                tracker.addPosition(ch.uptimeMillis, ch.position)
-                                dx += ch.position.x - ch.previousPosition.x
-                                dy += ch.position.y - ch.previousPosition.y
-                                // 纵向滚动优先：明显竖划时立即放手给外层列表
-                                if (!wasOpened && abs(dy) > slop && abs(dy) >= abs(dx)) return@awaitEachGesture
-                                // 关闭态且无右滑操作时，屏幕左边缘起始的右滑让给导航返回手势
-                                if (edgePassThrough && dx > slop) return@awaitEachGesture
-                                if (abs(dx) > slop && (wasOpened || abs(dx) > abs(dy) * HorizontalAngleRatio)) {
-                                    ch.consume()
-                                    claimed = true
-                                    break
-                                }
-                            }
-                            if (!claimed) return@awaitEachGesture
-                            val over = dx - sign(dx) * slop
-                            var raw = start + over
-                            // 锁住本次手势所属的一侧：从打开的一侧往回甩过 0 时只归零收回，不能直接甩开对侧
-                            val gestureSide = if (startSide != 0) {
-                                startSide
-                            } else if (raw < 0f) {
-                                -1
-                            } else {
-                                1
-                            }
-                            SwipeRowGroup.opened(closeSelf)
-                            opened = true
-                            // 单协程串行消费最新拖动目标，避免每帧 launch snapTo 与松手 animateTo 竞争 MutatorMutex 导致卡半开
-                            var lastClamped = start
-                            val dragChannel = Channel<Float>(Channel.CONFLATED)
-                            val dragJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                for (target in dragChannel) {
-                                    offset.snapTo(target)
-                                }
-                            }
-                            fun apply(r: Float) {
-                                val w = widthHolder[0].toFloat().coerceAtLeast(1f)
-                                val clamped = when {
-                                    startSide < 0 && r > 0f -> if (leadPx > 0f) 0f else rubberBand(r, w, 16.dp.toPx())
-                                    startSide > 0 && r < 0f -> if (openPx > 0f) 0f else -rubberBand(-r, w, 16.dp.toPx())
-                                    gestureSide < 0 && r > 0f && leadPx > 0f -> 0f
-                                    gestureSide > 0 && r < 0f && openPx > 0f -> 0f
-                                    r > 0f && leadPx == 0f -> rubberBand(r, w, 24.dp.toPx())
-                                    r < 0f && openPx == 0f -> -rubberBand(-r, w, 24.dp.toPx())
-                                    !fullSwipe && r < -openPx -> -openPx + rubberBand(r + openPx, w, 32.dp.toPx())
-                                    !fullSwipe && r > leadPx -> leadPx + rubberBand(r - leadPx, w, 32.dp.toPx())
-                                    else -> r.coerceIn(-w, w)
-                                }
-                                lastClamped = clamped
-                                dragChannel.trySend(clamped)
-                                val hasSide = if (clamped < 0f) {
-                                    openPx > 0f
-                                } else if (clamped > 0f) {
-                                    leadPx > 0f
-                                } else {
-                                    false
-                                }
-                                val nowArmed = fullSwipe && hasSide && abs(clamped) > w * fullSwipeFraction
-                                if (nowArmed != armed) {
-                                    armed = nowArmed
-                                    haptics.threshold()
-                                    if (nowArmed) pop(if (clamped < 0f) -1 else 1)
-                                    val armT = anims.obtainArmT()
-                                    scope.launch { armT.animateTo(if (nowArmed) 1f else 0f, MochiMotions.responseSpring(0.25f, 0.8f)) }
-                                }
-                            }
-                            var settledNormally = false
-                            try {
-                                apply(raw)
-                                horizontalDrag(activePointerId) { c ->
-                                    tracker.addPosition(c.uptimeMillis, c.position)
-                                    raw += c.position.x - c.previousPosition.x
-                                    apply(raw)
-                                    c.consume()
-                                }
-                                dragChannel.close()
-                                dragJob.cancel()
-                                settledNormally = true
-                                val v = tracker.calculateVelocity().x
-                                val cur = lastClamped
-                                val side = if (cur < 0f) {
-                                    -1
-                                } else if (cur > 0f) {
-                                    1
-                                } else {
-                                    gestureSide
-                                }
-                                val first = (if (side < 0) currentActions else currentLeading).firstOrNull()
-                                if (armed && first != null && cur != 0f) {
-                                    perform(first, side, v, startOffset = cur)
-                                    return@awaitEachGesture
-                                }
-                                // 已从一侧跨回 0（或反向橡皮筋）：直接带速度收回，不打开对侧
-                                if ((gestureSide < 0 && cur >= 0f) || (gestureSide > 0 && cur <= 0f)) {
-                                    close(v, startOffset = cur)
-                                    return@awaitEachGesture
-                                }
-                                // 甩得够快就按方向开合（往外甩打开、往回甩收起，滑了多远不管）；慢慢松手才按位置 + 速度投影判断。
-                                val fling = SwipeFlingVelocity.toPx()
-                                val projected = cur + v * 0.15f
-                                val toward = when {
-                                    abs(v) >= fling -> if (cur < 0f) v < 0f else v > 0f
-                                    cur < 0f -> projected < -openPx / 2f
-                                    else -> projected > leadPx / 2f
-                                }
-                                when {
-                                    openPx > 0f && cur < 0f && toward ->
-                                        scope.launch {
-                                            if (offset.value != cur) offset.snapTo(cur)
-                                            offset.animateTo(-openPx, settle, initialVelocity = v)
-                                        }
-
-                                    leadPx > 0f && cur > 0f && toward ->
-                                        scope.launch {
-                                            if (offset.value != cur) offset.snapTo(cur)
-                                            offset.animateTo(leadPx, settle, initialVelocity = v)
-                                        }
-
-                                    else -> close(v, startOffset = cur)
-                                }
-                            } finally {
-                                dragChannel.close()
-                                dragJob.cancel()
-                                if (!settledNormally && !removing) {
-                                    close(startOffset = lastClamped)
-                                }
-                            }
-                        }
                     },
             ) {
                 CompositionLocalProvider(LocalListRowGeometry provides itemInfo, content = content)
@@ -487,7 +537,11 @@ public fun MochiSwipeRow(
                     Box(
                         Modifier
                             .matchParentSize()
-                            .pointerInput(Unit) { detectTapGestures { close() } },
+                            .pointerInput(Unit) {
+                                detectTapGestures {
+                                    if (!removing && !performing[0]) close()
+                                }
+                            },
                     )
                 }
             }
@@ -527,6 +581,9 @@ public fun MochiSwipeRow(
 
 /** 松手时甩得比这快就按方向开合：短短一甩也能打开（只走了一小段，按位置投影会弹回去） */
 private val SwipeFlingVelocity = 250.dp
+
+/** 全滑武装后往回退的解除迟滞余量，防止停在阈值边微抖连震 */
+private val FullSwipeDisarmMargin = 12.dp
 
 /** 左边缘留给全屏/系统侧滑返回手势的热区（关闭态且无右滑操作时放行） */
 private val EdgeBackZone = 24.dp

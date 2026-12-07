@@ -94,7 +94,6 @@ import ui.feice.mochi.theme.LocalMochiIconDraw
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
-import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /** 对话框按钮的角色（决定配色） */
@@ -181,8 +180,8 @@ public object MochiDialogDefaults {
  * 跟着缩一下、松手弹回，不关闭（配合按住才关闭的按钮，确保提示被看到）。
  * 点任何一个按钮：先执行它的 onClick，再调 [onDismissRequest]。
  *
- * [icon] 放在标题上面。每次弹出，图标位里的 `MochiIonicon`（mochi-icons）会一笔一笔描出来、实心部分最后淡入
- * （通过 [LocalMochiIconDraw]），所有带图标的对话框出场一致，调用方不用自己写动画。警告类提示用 "warning" 之类的描边图标。
+ * [icon] 放在标题上面。每次弹出，图标位里的 `MochiLucideIcon`（mochi-icons，或兼容名 `MochiIonicon`）会一笔一笔描出来、实心部分最后淡入
+ * （通过 [LocalMochiIconDraw]），所有带图标的对话框出场一致，调用方不用自己写动画。警告类提示用 "triangle-exclamation-point" 之类的描边图标。
  */
 @Suppress("ktlint:compose:modifier-not-used-at-root")
 @OptIn(ExperimentalLayoutApi::class)
@@ -211,6 +210,7 @@ public fun MochiDialog(
     var composed by remember { mutableStateOf(visible) }
     var closing by remember { mutableStateOf(false) }
     var settled by remember { mutableStateOf(false) }
+    var segment by remember { mutableStateOf(DialogMotionSegment.OpenDefault) }
     var edge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
     val hostFocus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -224,7 +224,16 @@ public fun MochiDialog(
             composed = true
             closing = false
             settled = false
-            back.snapTo(0f)
+            segment = if (fresh || reduceMotion) {
+                DialogMotionSegment.OpenDefault
+            } else {
+                segment.reverseTo(nextClosing = false, currentProgress = presence.value)
+            }
+            if (fresh || reduceMotion) {
+                back.snapTo(0f)
+            } else if (back.value != 0f) {
+                launch { back.animateTo(0f, MochiMotionTokens.Control) }
+            }
             if (reduceMotion) {
                 iconDraw.snapTo(1f)
                 presence.snapTo(1f)
@@ -250,19 +259,24 @@ public fun MochiDialog(
             keyboard?.hide()
             closing = true
             settled = false
+            segment = segment.reverseTo(nextClosing = true, currentProgress = presence.value)
             if (reduceMotion) {
                 presence.snapTo(0f)
             } else {
                 presence.animateTo(0f, MochiMotionTokens.Settle)
             }
             composed = false
+            segment = DialogMotionSegment.OpenDefault
             back.snapTo(0f)
         }
     }
     if (!composed) return
 
     val needsBackdrop = glassOn(GlassRole.Alert) || glassOn(GlassRole.Control)
-    InWindowOverlay(leaving = { closing || !currentVisible }, needsBackdrop = needsBackdrop) {
+    InWindowOverlay(
+        leaving = { closing || !currentVisible },
+        needsBackdrop = needsBackdrop,
+    ) {
         val scope = rememberCoroutineScope()
         var backActive by remember { mutableStateOf(false) }
         var resizing by remember { mutableStateOf(false) }
@@ -283,22 +297,37 @@ public fun MochiDialog(
             if (currentDismissOnBack) currentOnDismiss()
         }
         PredictiveBackHandler(enabled = predictiveBack && visible) { events ->
-            backActive = true
+            var first = true
+            var ignorePreview = false
             try {
-                events.collect { e ->
-                    edge = e.swipeEdge
-                    back.snapTo(e.progress)
+                events.collect { ev ->
+                    if (first) {
+                        first = false
+                        if (ev.swipeEdge == BackEventCompat.EDGE_RIGHT) {
+                            ignorePreview = true
+                        } else {
+                            backActive = true
+                        }
+                    }
+                    if (!ignorePreview) {
+                        edge = ev.swipeEdge
+                        back.snapTo(ev.progress)
+                    }
                 }
                 if (currentDismissOnBack) {
                     currentOnDismiss()
-                } else {
+                } else if (!first && !ignorePreview) {
                     scope.launch { back.animateTo(0f, MochiMotionTokens.Control) }
                 }
             } catch (c: CancellationException) {
-                scope.launch { back.animateTo(0f, MochiMotionTokens.Control) }
+                if (!first && !ignorePreview) {
+                    scope.launch { back.animateTo(0f, MochiMotionTokens.Control) }
+                }
                 throw c
             } finally {
-                backActive = false
+                if (!first && !ignorePreview) {
+                    backActive = false
+                }
             }
         }
 
@@ -382,14 +411,15 @@ public fun MochiDialog(
                         .graphicsLayer {
                             val p = presence.value
                             val b = back.value
-                            // 出现：1.12 → 1；消失：1 → 0.94；预见式返回：最多缩到 0.9，朝手势那侧偏 12dp
-                            val enter = if (closing) lerp(0.94f, 1f, p) else lerp(1.12f, 1f, p)
+                            val seg = segment
+                            // 出现：1.12 → 1；消失：1 → 0.94；反转时从当前实时视觉值连续过渡；预见式返回：最多缩到 0.9，朝手势那侧偏 12dp
+                            val enter = seg.enterScale(p)
                             val s = enter * (1f - 0.1f * b)
                             scaleX = s
                             scaleY = s
-                            // 透明度只取进度的一段，不跟弹簧走：出现时前 35% 就显出来，消失时前段就退掉
+                            // 透明度只取进度的一段，不跟弹簧走：出现时前 35% 就显出来，消失时前段就退掉，中途反转零跳变
                             // （编排规则：透明度独立且短）
-                            alpha = if (closing) smoothstep(0.3f, 1f, p) else smoothstep(0f, 0.35f, p)
+                            alpha = seg.alpha(p)
                             val dir = if (edge == BackEventCompat.EDGE_RIGHT) -1f else 1f
                             translationX = dir * 12.dp.toPx() * b
                             transformOrigin = TransformOrigin.Center
@@ -502,6 +532,83 @@ internal val LocalMochiDialogCaretVisible = staticCompositionLocalOf<State<Boole
 /** 图标描绘出场：弹出后多久起笔、整个描绘多长 */
 private const val IconDrawDelayMillis = 90L
 private const val IconDrawMillis = 720
+private const val DialogOpenStartScale = 1.12f
+private const val DialogCloseEndScale = 0.94f
+
+/**
+ * 对话框单段开合插值段：在方向翻转瞬间锚定此刻实时视觉缩放与不透明度作为新一段过渡起点，
+ * 确保任意进度下 `visible` 来回切换均保持缩放与透明度零单帧跳变。
+ */
+@Immutable
+internal data class DialogMotionSegment(val closing: Boolean, val fromProgress: Float, val fromEnterScale: Float, val fromAlpha: Float) {
+    fun enterScale(p: Float): Float {
+        if (!closing) {
+            return when {
+                fromProgress < 0.999f -> {
+                    if (p <= 1f) {
+                        val t = (p - fromProgress) / (1f - fromProgress)
+                        lerp(fromEnterScale, 1f, t)
+                    } else {
+                        1f - (DialogOpenStartScale - 1f) * (p - 1f)
+                    }
+                }
+
+                fromProgress > 1.0001f -> {
+                    val t = ((p - 1f) / (fromProgress - 1f)).coerceIn(0f, 1f)
+                    lerp(1f, fromEnterScale, t)
+                }
+
+                else -> if (p <= 1f) fromEnterScale else 1f - (DialogOpenStartScale - 1f) * (p - 1f)
+            }
+        } else {
+            if (fromProgress < 1e-4f) return DialogCloseEndScale
+            val t = ((fromProgress - p) / fromProgress).coerceAtLeast(0f)
+            return lerp(fromEnterScale, DialogCloseEndScale, t)
+        }
+    }
+
+    fun alpha(p: Float): Float {
+        if (!closing) {
+            val rem = 1f - fromProgress
+            if (rem <= 1e-4f) return if (p > fromProgress) 1f else fromAlpha
+            val endP = kotlin.math.min(1f, fromProgress + 0.65f)
+            return lerp(fromAlpha, 1f, smoothstep(fromProgress, endP, p)).coerceIn(0f, 1f)
+        } else {
+            if (fromProgress <= 1e-4f) return 0f
+            val zeroP = (fromProgress - 0.72f).coerceAtLeast(0f)
+            return (fromAlpha * smoothstep(zeroP, fromProgress, p)).coerceIn(0f, 1f)
+        }
+    }
+
+    fun reverseTo(nextClosing: Boolean, currentProgress: Float): DialogMotionSegment {
+        if (nextClosing && currentProgress <= 0f) {
+            return DialogMotionSegment(
+                closing = true,
+                fromProgress = 0f,
+                fromEnterScale = DialogCloseEndScale,
+                fromAlpha = 0f,
+            )
+        }
+        if (!nextClosing && currentProgress <= 0f) {
+            return OpenDefault
+        }
+        return DialogMotionSegment(
+            closing = nextClosing,
+            fromProgress = currentProgress,
+            fromEnterScale = enterScale(currentProgress),
+            fromAlpha = alpha(currentProgress),
+        )
+    }
+
+    companion object {
+        val OpenDefault = DialogMotionSegment(
+            closing = false,
+            fromProgress = 0f,
+            fromEnterScale = DialogOpenStartScale,
+            fromAlpha = 0f,
+        )
+    }
+}
 
 /**
  * 底部按钮：按住任一按钮后手指可以在按钮之间滑动，滑到哪个亮哪个（每换一个轻震一下），松手就是选它；
@@ -529,7 +636,8 @@ private fun DialogButtons(
     val cachedBounds = remember(ordered.size) { Array(ordered.size) { Rect.Zero } }
     val currentOrdered by rememberUpdatedState(ordered)
     val currentOnAction by rememberUpdatedState(onAction)
-    val haptics = rememberMochiHaptics()
+    val feedback = MochiTheme.feedback
+    val currentFeedback by rememberUpdatedState(feedback)
     var area by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val gap = DialogButtonGap
@@ -575,8 +683,6 @@ private fun DialogButtons(
                 var current = hit(down.position)
                 if (current < 0) return@awaitEachGesture
                 down.consume()
-                // 震动和选择列表一致：落到一个按钮上（按下、滑到新的一个）轻 tick，松手选中再一下 confirm
-                haptics.tick()
                 light(current, down.position)
                 var released = false
                 try {
@@ -592,7 +698,7 @@ private fun DialogButtons(
                         c.consume()
                         val next = hit(c.position)
                         if (next != current) {
-                            if (next >= 0) haptics.tick()
+                            if (next >= 0) currentFeedback.tick()
                             current = next
                         }
                         light(current, c.position)
@@ -602,7 +708,11 @@ private fun DialogButtons(
                 }
                 if (released) {
                     currentOrdered.getOrNull(current)?.takeIf { it.enabled && !it.holdToConfirm }?.let {
-                        haptics.confirm()
+                        when (it.role) {
+                            MochiDialogActionRole.Destructive -> currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive)
+                            MochiDialogActionRole.Primary -> currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Settle)
+                            else -> currentFeedback.tap()
+                        }
                         currentOnAction(it)
                     }
                 }
@@ -668,6 +778,7 @@ private fun DialogButton(
                 style = MochiTheme.textStyles.navTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
                 minFontScale = 0.8f,
             )
         }
@@ -676,10 +787,18 @@ private fun DialogButton(
     // iOS 26 警告框的按钮是玻璃（主题有控件玻璃时）；没有玻璃时退回填充 / 色调的纯色。
     // 和 MochiButton 同一套画法，只是按下由外层的滑选手势驱动
     // 只有带色的强调按钮画玻璃；其余按钮用纯色半透明（玻璃卡片上是 label 色低透明度，见 colors.button）
+    val feedback = MochiTheme.feedback
     val spec = if (primary) bodyGlassSpec(MochiButtonStyle.ProminentGlass, c, action.enabled) else null
     CompositionLocalProvider(LocalBarControlGlass provides (bodyGlass(spec) ?: LocalBarControlGlass.current)) {
         ButtonCore(
-            onClick = onClick,
+            onClick = {
+                when (action.role) {
+                    MochiDialogActionRole.Destructive -> feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive)
+                    MochiDialogActionRole.Primary -> feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Settle)
+                    else -> feedback.tap()
+                }
+                onClick()
+            },
             enabled = action.enabled,
             colors = c,
             cornerRadius = null,
@@ -688,6 +807,7 @@ private fun DialogButton(
             modifier = modifier.defaultMinSize(minHeight = MochiDialogDefaults.ButtonHeight),
             glassSpec = spec,
             slide = slide,
+            playTapHaptic = false,
         ) {
             Row(
                 Modifier.padding(horizontal = 12.dp),
@@ -700,6 +820,7 @@ private fun DialogButton(
                     style = MochiTheme.textStyles.navTitle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
                     minFontScale = 0.8f,
                 )
             }

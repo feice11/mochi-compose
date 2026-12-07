@@ -76,6 +76,7 @@ subprojects {
 // 公开 API 快照：四个库模块根下的 api/<模块>.api 记着所有公开签名，apiCheck（check 会带上）和编译产物比对，
 // 改了公开 API 会失败。确认是有意的改动就跑 ./gradlew apiDump，把 .api 的 diff 和代码一起提交
 apiValidation {
-    // 键盘和输入法只在本地检出里有，不在就不能写进忽略列表（插件会报找不到项目）
-    ignoredProjects += listOf("example", "mochi-keyboard", "mochi-ime").filter { rootProject.findProject(":$it") != null }
+    // 独立应用与本地私有模块存在时加入忽略列表（插件对不存在的项目名会报错）
+    ignoredProjects +=
+        listOf("example", "mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal").filter { rootProject.findProject(":$it") != null }
 }

@@ -7,12 +7,14 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import android.view.View
 import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -37,7 +39,7 @@ internal suspend fun interruptible(block: suspend () -> Unit): Boolean = try {
 internal fun TransparentSheetNavigationBar() {
     val view = LocalView.current
     DisposableEffect(view) {
-        val window = view.context.findActivity()?.window
+        val window = view.findSheetWindow()
         if (window == null) {
             onDispose { }
         } else {
@@ -58,16 +60,17 @@ internal object SheetNavigationBarWindows {
         val active = windows[window]
         if (active != null) {
             active.owners++
-            return
+        } else {
+            windows[window] = Appearance(
+                window.navigationBarColor,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) window.navigationBarDividerColor else null,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced else null,
+            )
         }
-        windows[window] = Appearance(
-            window.navigationBarColor,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) window.navigationBarDividerColor else null,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced else null,
-        )
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) window.navigationBarDividerColor = android.graphics.Color.TRANSPARENT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+        refreshMochiSystemBars(window)
     }
 
     fun release(window: Window) {
@@ -90,7 +93,7 @@ internal object SheetNavigationBarWindows {
 internal fun HideNavBarWhileFloating(state: MochiSheetState) {
     val view = LocalView.current
     LaunchedEffect(state, view) {
-        val window = view.context.findActivity()?.window ?: return@LaunchedEffect
+        val window = view.findSheetWindow() ?: return@LaunchedEffect
         val ctl = WindowCompat.getInsetsController(window, view)
         val oldBehavior = ctl.systemBarsBehavior
         ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -122,6 +125,15 @@ internal fun HideNavBarWhileFloating(state: MochiSheetState) {
             refreshMochiSystemBars(window)
         }
     }
+}
+
+private fun View.findSheetWindow(): Window? {
+    var p = parent
+    while (p != null) {
+        if (p is DialogWindowProvider) return p.window
+        p = p.parent
+    }
+    return (this as? DialogWindowProvider)?.window ?: context.findActivity()?.window
 }
 
 internal tailrec fun Context.findActivity(): Activity? = when (this) {

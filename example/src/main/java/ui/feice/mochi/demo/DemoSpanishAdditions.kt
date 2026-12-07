@@ -83,7 +83,7 @@ internal val spanishStringsAdditions = mapOf(
     "轻点搜索旁的视图按钮，选择列表或网格。试着搜索 Siri。" to
         "Toca el botón junto a Buscar y elige Lista o Cuadrícula. Prueba a buscar Siri.",
     "可选主题" to "Temas",
-    "试试 Studio 的金色，或选择 Mochi、Nothing 和 iOS。" to "Prueba los tonos dorados de Studio o elige Mochi, Nothing o iOS.",
+    "选择 Mochi、Nothing 或 iOS。" to "Elige Mochi, Nothing o iOS.",
     "三种界面语言" to "Tres idiomas",
     "在英语、西班牙语和简体中文之间切换。" to "Elige entre inglés, español y chino simplificado.",
     "玻璃滑块" to "Controles de cristal",

@@ -8,40 +8,112 @@
 
 正文按钮是否使用液态玻璃由 `MochiButtonStyle` 显式决定：`Filled`、`Tonal`、`Outlined`、`Text` 始终绘制纯色；`ProminentGlass` 与 `Glass` 在 `MochiTheme.materials.controlGlass` 存在时绘制液态玻璃，未开启玻璃时回退为 `Filled` 与 `Tonal`。顶栏按钮（`MochiBarButton`、`MochiBarIconButton`、`MochiBarGroup`、`MochiBarIconDropdown`）在顶栏提供背景来源与控件玻璃时自动绘制栏玻璃。
 
+## 选型与页面构图
+
+在页面中摆放按钮时，按操作语义与视觉重心选择尺寸和形态，避免把所有动作都写成「前缀图标 + 文字」或拉满整行的双胶囊：
+
+| 场景 | 推荐组件与形态 | 设计要点 |
+|---|---|---|
+| 页面内单一高频主操作（播放 / 暂停、开始录音、快门、投屏连接） | `MochiHeroIconButton`（默认 `64.dp` `IconSizeLarge`、`Filled`，全屏舞台可传 `72.dp` `IconSizeHero`） | 用大圆纯图标按钮充当视觉锚点，直接排在页面背景上留足呼吸空间；两侧辅助操作用 `48.dp`（`IconSize`）或 `36.dp`（`IconSizeSmall`）纯图标按钮拉开主次尺寸梯度 |
+| 悬浮在滚动内容上方的主操作（收件箱新建、相簿添加） | `MochiFloatingActionButton`（默认 `56.dp` `FloatingActionSize`） | 置于 `MochiToolbarScaffold` 的 `toolbar` 插槽中，开启控件玻璃时实时折射下方滚动内容，纯色外观下自动绘制浮起双层阴影 |
+| 图形含义通用的单个动作（关闭、添加、发送、分享、刷新、收藏） | `MochiIconButton`（默认 `48.dp`）或顶栏 `MochiBarIconButton`（`44.dp`） | 优先使用纯图标并补充 `contentDescription`，无需拼成「图标 + 文字」 |
+| 需要文字说明的具体动作（保存音轨、导出日志、重试） | 纯文字 `MochiButton` | 写出具体的「动词 + 宾语」，默认不叠放前缀图标；按内容自然宽度居中或起始摆放，底部表单提交等场景再使用 `fillMaxWidth()` |
+| 作用于同一对象的成对或同组调节（撤回 / 重做、步进减 / 加、字形样式） | `MochiButtonGroup`（顶栏相邻多项用 `MochiBarGroup`） | 仅在语义成对、需要融球联动时组合；独立主操作与次要辅助操作各自按自然尺寸摆放，不必硬凑成等宽双胶囊 |
+
 ## 基本用法
 
 ```kotlin
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiFloatingActionButton
+import ui.feice.mochi.basic.MochiHeroIconButton
 import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiToolbarScaffold
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.effect.content.MochiBlurCrossfade
+import ui.feice.mochi.effect.content.MochiCounterText
+import ui.feice.mochi.icons.MochiIconStyle
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiTheme
 
-MochiButton(onClick = { onSave() }) {
-    Text("保存")
-}
-
-MochiButton(
-    onClick = { onCancel() },
-    style = MochiButtonStyle.Tonal,
+// 1. 无卡片主操作舞台：留白充足、单一视觉重心 + MochiHeroIconButton 与两侧辅助按钮尺寸梯度
+Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = MochiDefaults.SectionSpacing),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(24.dp),
 ) {
-    Text("取消")
+    MochiCounterText(elapsedSeconds, style = MochiTheme.textStyles.displaySmall, format = { "${it / 60}:${"%02d".format(it % 60)}" })
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MochiIconButton(onClick = { onRewind() }, style = MochiButtonStyle.Tonal) {
+            MochiLucideIcon("skip-back", style = MochiIconStyle.Filled, size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "上一段")
+        }
+        MochiHeroIconButton(onClick = { playing = !playing }) {
+            MochiBlurCrossfade(playing) { isPlaying ->
+                MochiLucideIcon(
+                    if (isPlaying) "pause" else "play",
+                    style = MochiIconStyle.Filled,
+                    size = MochiButtonDefaults.IconGlyphLarge,
+                    contentDescription = if (isPlaying) "暂停" else "播放",
+                )
+            }
+        }
+        MochiIconButton(onClick = { onForward() }, style = MochiButtonStyle.Tonal) {
+            MochiLucideIcon("skip-forward", style = MochiIconStyle.Filled, size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "下一段")
+        }
+    }
 }
 
-// 相邻同类按钮：按下时通过融球颈连接
+// 2. 浮在滚动内容上方的右下角主操作：实时液态玻璃折射
+MochiToolbarScaffold(
+    toolbar = {
+        MochiFloatingActionButton(
+            onClick = { onCreateNote() },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(MochiDefaults.PageHorizontalPadding),
+        ) {
+            MochiLucideIcon("plus", size = MochiButtonDefaults.IconGlyphFloating, contentDescription = "新建")
+        }
+    },
+) {
+    NotesList()
+}
+
+// 3. 纯文字动作按钮：自然包裹内容宽度，默认不加前缀图标
+MochiButton(onClick = { onSave() }) {
+    Text("保存音轨")
+}
+
+// 4. 语义成对的相邻操作：放入 MochiButtonGroup，按下时通过融球颈连接
 MochiButtonGroup {
-    MochiIconButton(onClick = { onBack() }) {
-        MochiIonicon("arrow-undo", size = 22.dp, contentDescription = "上一步")
+    MochiIconButton(onClick = { onUndo() }) {
+        MochiLucideIcon("undo-2", size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "撤回")
     }
-    MochiIconButton(onClick = { onForward() }) {
-        MochiIonicon("arrow-redo", size = 22.dp, contentDescription = "下一步")
+    MochiIconButton(onClick = { onRedo() }) {
+        MochiLucideIcon("redo-2", size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "重做")
     }
 }
 ```
 
-按钮内部通过 `LocalContentColor` 提供当前内容颜色，`Text` 与 `MochiIonicon` 默认自动读取。
+按钮内部通过 `LocalContentColor` 提供当前内容颜色，`Text` 与 `MochiLucideIcon` 默认自动读取；未显式指定多行或换行符时，按钮内的 `Text` 默认单行排版，空间不足时先按 `0.8f` 比例缩小字号，仍超出再以省略号截断。
 
 默认按钮文字与图标在对应底色上的对比度达到 4.5:1 时沿用主题前景色，否则自动调整。填充、色调和玻璃按钮按各自的底色计算，描边和文字按钮按主题表面色计算。图标按钮与按钮组继承相同的前景色。栏按钮、下载按钮和对话框操作按各自的背景计算。长按确认按钮同时考虑静止时的底色与进度遮罩。放在自定义背景上时，可以通过 `MochiButtonColors.content` 指定前景色。
 
@@ -57,7 +129,7 @@ MochiButtonGroup {
 | `style` | `MochiButtonStyle` | `MochiButtonStyle.Filled` | 按钮样式，决定默认配色及是否启用正文液态玻璃 |
 | `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | 容器、内容、描边、按压叠加、高光及禁用状态颜色 |
 | `cornerRadius` | `Dp?` | `null` | 圆角半径；为 `null` 时为胶囊形，指定数值时使用 G2 连续曲率圆角矩形 |
-| `contentPadding` | `PaddingValues` | `MochiButtonDefaults.ContentPadding` | 内容内边距（默认左右 `24.dp`、上下 `12.dp`） |
+| `contentPadding` | `PaddingValues` | `MochiButtonDefaults.ContentPadding` | 内容内边距（默认左右 `24.dp`、上下 `12.dp`；使用默认值且外部宽度受限时，左右内边距对称收窄至最低 `12.dp`） |
 | `minHeight` | `Dp` | `MochiButtonDefaults.Height` | 最小高度（默认 `48.dp`；顶栏场景请使用 `44.dp` 的 `MochiBarButton`） |
 | `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.behavior()` | 纯色按钮的按压缩放、跟手偏移、取消阈值、融合分组与滚动让渡参数 |
 | `content` | `@Composable RowScope.() -> Unit` | 必填 | 水平居中排列的内容插槽，子项默认间距 `8.dp` |
@@ -72,9 +144,36 @@ MochiButtonGroup {
 | `style` | `MochiButtonStyle` | `MochiButtonStyle.Tonal` | 按钮样式，默认为色调样式 |
 | `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | 按钮配色 |
 | `cornerRadius` | `Dp?` | `null` | 圆角半径；为 `null` 时绘制正圆，指定数值时绘制 G2 连续曲率圆角方形 |
-| `size` | `Dp` | `MochiButtonDefaults.IconSize` | 按钮宽高尺寸（默认 `48.dp`） |
+| `size` | `Dp` | `MochiButtonDefaults.IconSize` | 按钮宽高尺寸（默认 `48.dp`；小于 `44.dp` 时点击热区自动无侵入外扩至 `44.dp`） |
 | `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.behavior()` | 按压与融合交互参数 |
 | `content` | `@Composable () -> Unit` | 必填 | 居中显示的图标内容 |
+
+### MochiHeroIconButton
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | 必填 | 点击回调 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符 |
+| `enabled` | `Boolean` | `true` | 是否可用 |
+| `style` | `MochiButtonStyle` | `MochiButtonStyle.Filled` | 主操作按钮样式（默认主色实心填充，也可传 `ProminentGlass`） |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | 按钮配色 |
+| `size` | `Dp` | `MochiButtonDefaults.IconSizeLarge` | 正圆直径（默认 `64.dp`，全屏沉浸舞台可传 `IconSizeHero` `72.dp`） |
+| `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.heroBehavior()` | 大直径正圆按压手感预设（`maxGrow = 8.dp`、`follow = 5.dp`、`cancelSlop = 56.dp`） |
+| `content` | `@Composable () -> Unit` | 必填 | 居中显示的图标内容（推荐搭配 `IconGlyphLarge` / `IconGlyphHero`） |
+
+### MochiFloatingActionButton
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | 必填 | 点击回调 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符（内部自动挂载 `mochiNavOccluder()`） |
+| `enabled` | `Boolean` | `true` | 是否可用 |
+| `size` | `Dp` | `MochiButtonDefaults.FloatingActionSize` | 正圆直径（默认 `56.dp`） |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(MochiButtonStyle.Filled)` | 按钮配色；开启栏玻璃时按 `container` 为实时背景液态玻璃染色 |
+| `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.heroBehavior()` | 纯色回退态的按压形变参数 |
+| `navId` | `String?` | `null` | 跨页共享栏转场标识；常规右下角悬浮按钮保持 `null` |
+| `contentKey` | `Any?` | `null` | 与 `navId` 配合的图标内容标识 |
+| `content` | `@Composable () -> Unit` | 必填 | 居中显示的图标内容（推荐搭配 `IconGlyphFloating` `24.dp`） |
 
 ### MochiButtonGroup
 
@@ -83,7 +182,7 @@ MochiButtonGroup {
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
 | `spacing` | `Dp` | `8.dp` | 组内相邻按钮之间的水平间距 |
 | `behavior` | `MochiButtonGroupBehavior` | `MochiButtonDefaults.groupBehavior()` | 融球颈半径、连接距离、邻近吸引距离与跨类融合开关 |
-| `content` | `@Composable RowScope.() -> Unit` | 必填 | 放置 `MochiButton` 或 `MochiIconButton` 的行插槽 |
+| `content` | `@Composable RowScope.() -> Unit` | 必填 | 放置 `MochiButton` 或 `MochiIconButton` 的行插槽；组内 `MochiButton` 自动对齐至同行最高项高度 |
 
 ### MochiButtonStyle
 
@@ -103,14 +202,14 @@ MochiButtonGroup {
 
 ### MochiButtonBehavior
 
-通过 `MochiButtonDefaults.behavior(...)` 创建：
+通过 `MochiButtonDefaults.behavior(...)` 或大圆按钮专用的 `MochiButtonDefaults.heroBehavior(...)` 创建：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `pressScale` | `Float` | `1.08f` | 纯色按钮按下时的目标放大倍数 |
-| `follow` | `Dp` | `4.dp` | 按住拖动时朝手指方向的最大跟手偏移量 |
-| `cancelSlop` | `Dp` | `48.dp` | 手指拖出按钮边界多远后松手取消点击 |
-| `maxGrow` | `Dp` | `6.dp` | 按下放大时每侧最多向外扩展的尺寸上限，防止宽按钮撑出卡片边界（对话框按钮使用 `3.dp`；传 `Dp.Unspecified` 不设上限） |
+| `follow` | `Dp` | `4.dp`（`heroBehavior` 为 `5.dp`） | 按住拖动时朝手指方向的最大跟手偏移量 |
+| `cancelSlop` | `Dp` | `48.dp`（`heroBehavior` 为 `56.dp`） | 手指拖出按钮边界多远后松手取消点击 |
+| `maxGrow` | `Dp` | `6.dp`（`heroBehavior` 为 `8.dp`） | 按下放大时每侧最多向外扩展的尺寸上限，防止宽按钮撑出卡片边界（对话框按钮使用 `3.dp`；传 `Dp.Unspecified` 不设上限） |
 | `fuseGroup` | `Any?` | `null` | `MochiButtonGroup` 内的显式融合分组标识；为 `null` 时按底色、内容色与玻璃材质相同自动归组 |
 | `yieldToScroll` | `Boolean` | `false` | 放入横向滚动条或芯片行时设为 `true`：手指移动超过 `touchSlop` 即释放形变并把事件让给外层滚动 |
 
@@ -144,34 +243,25 @@ MochiButtonGroup {
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `Height` | `48.dp` | `MochiButton` 默认最小高度 |
-| `IconSize` | `48.dp` | `MochiIconButton` 默认尺寸 |
+| `IconSizeSmall` | `36.dp` | 紧凑辅助纯图标按钮尺寸（点击热区仍自动外扩至至少 `44.dp`） |
+| `IconSize` | `48.dp` | `MochiIconButton` 默认常规尺寸 |
+| `FloatingActionSize` | `56.dp` | `MochiFloatingActionButton` 默认直径 |
+| `IconSizeLarge` | `64.dp` | `MochiHeroIconButton` 默认页面主操作大圆直径 |
+| `IconSizeHero` | `72.dp` | 全屏媒体、录音或快门舞台超大圆按钮直径 |
+| `IconGlyphSmall` / `IconGlyphMedium` / `IconGlyphFloating` / `IconGlyphLarge` / `IconGlyphHero` | `18.dp` / `22.dp` / `24.dp` / `28.dp` / `32.dp` | 与上述五档圆形按钮匹配的推荐内部图标尺寸 |
 | `ContentPadding` | `PaddingValues(horizontal = 24.dp, vertical = 12.dp)` | `MochiButton` 默认内边距 |
 | `BarItemSize` | `44.dp` | 顶栏按钮与顶栏按钮组的统一高度和圆形直径 |
 | `BarHorizontalPadding` | `16.dp` | 顶栏左右外边距，使按钮外缘与下方列表卡片外缘对齐 |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | `MochiBarButton` 文字左右内边距 |
 | `colors(style)` | `MochiButtonColors` | 按 `MochiButtonStyle` 生成正文按钮配色 |
 | `barColors()` | `MochiButtonColors` | 顶栏按钮配色（浅色 `surfaceContainerLowest`，深色 `surfaceContainerHigh`；开启滚动边缘模糊且无玻璃时取 `75%` 不透明度） |
+| `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | 常规按钮与大圆主操作按钮的手感工厂方法 |
 
 ## 按钮组与融球融合
 
-`MochiButtonGroup` 接管组内所有子按钮的底色绘制，支持主题中的半透明填充色。当按下的按钮同时连接左右两侧同透明度的半透明邻居时，整组连通区域先在离屏层按不透明底色合成一次再统一施加透明度，避免接缝处重复叠色；不要为组内按钮额外添加外层背景修饰符。纯色融球颈在 Android 13+（API 33）上使用 AGSL 着色器，图形档位需为「高」或「超高」。其他配置仍保留按压缩放和邻近吸引位移。
+`MochiButtonGroup` 接管组内所有子按钮的底色绘制，支持主题中的半透明填充色。当按下的按钮同时连接左右两侧同透明度的半透明邻居时，整组连通区域先在离屏层按不透明底色合成一次再统一施加透明度，避免接缝处重复叠色；不要为组内按钮额外添加外层背景修饰符。纯色融球颈依赖 Android 13+（API 33）的 AGSL 着色器，在 Android 12 及以下系统仅执行按压缩放与邻近吸引位移。
 
 默认情况下（`fuseAcrossKinds = false`），按下的按钮仅与同类邻居连接融球颈：两者的 `container`、`content` 与玻璃材质完全一致，或显式配置了相等的非空 `MochiButtonBehavior.fuseGroup`。语义相反或样式不同的相邻操作（例如「取消」与「完成」、「取消」与红色「删除」）保持分离，不同类的邻居仅以 `0.35×` 的比例微幅靠拢；而步进器的「`-` / `+`」等同类成对操作则正常拉出融球颈。若需无差别连接组内所有按钮，可传入 `MochiButtonDefaults.groupBehavior(fuseAcrossKinds = true)`。
-
-### 在示例应用中调节按钮组
-
-打开**按钮 → 按钮组 → 调试台**，选择圆形按钮或胶囊按钮，再选两个或四个按钮。按住预览中的一个按钮，观察它与相邻按钮之间的连接。切换组别时，各组分别保留自己的参数。「复制代码」会复制当前组的 Kotlin 代码。 还可切换分段选择器样式，调节按压缩放和折射。复制的代码也包含当前选择器设置。
-
-| 调节项 | Kotlin 设置 | 效果 |
-|---|---|---|
-| 连接颈粗细 | `groupBehavior(fuseRadius = …)` | 值越大，按住时的连接颈越粗。设为 `0.dp` 可关闭连接颈。 |
-| 连接距离 | `groupBehavior(reach = …)` | 决定两颗按钮边缘能相隔多远，接近该距离时连接逐渐消失。设为 `0.dp` 时，连接颈和邻近吸引均关闭。 |
-| 吸引距离 | `groupBehavior(attraction = …)` | 限定邻近按钮向被按下的按钮移动的距离。 |
-| 按钮间距 | `MochiButtonGroup(spacing = …)` | 设置静止时两颗按钮边缘之间的距离。调小后按钮更靠近。 |
-| 圆角半径 | 子按钮的 `cornerRadius` | 半径越小，轮廓越方。半径达到按钮高度的一半时，两端呈半圆。 |
-| 按钮宽度 | 子按钮的宽度修饰符 | 宽高相等且两端全圆时为圆形。保持高度、增加宽度即可变为胶囊。 |
-
-例如，按钮高 `48.dp`、宽 `72.dp`，圆角半径设为 `24.dp`，即可得到一对胶囊按钮。把按钮间距设为 `4.dp`，调节颈部粗细后按住按钮，观察两个胶囊的连接处。
 
 ## 顶栏按钮
 
@@ -186,7 +276,7 @@ import ui.feice.mochi.basic.MochiBarGroupDropdownItem
 import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 // 单个文字胶囊按钮（「编辑」→「完成」切换时文字自动模糊替换）
 MochiBarButton(
@@ -202,7 +292,7 @@ MochiBarGroup(navId = "notes.actions") {
         navId = "notes.share",
         contentKey = "share",
     ) {
-        MochiIonicon("share", size = 22.dp, contentDescription = "分享")
+        MochiLucideIcon("share", size = 22.dp, contentDescription = "分享")
     }
     MochiBarGroupDropdownItem(
         expanded = menuOpen,
@@ -212,7 +302,7 @@ MochiBarGroup(navId = "notes.actions") {
         navId = "notes.more",
         contentKey = "more",
     ) {
-        MochiIonicon("ellipsis-horizontal", size = 22.dp, contentDescription = "更多")
+        MochiLucideIcon("ellipsis", size = 22.dp, contentDescription = "更多")
     }
 }
 
@@ -225,7 +315,7 @@ MochiBarIconDropdown(
     navId = "notes.more",
     contentKey = "more",
 ) {
-    MochiIonicon("ellipsis-horizontal", size = 22.dp, contentDescription = "更多")
+    MochiLucideIcon("ellipsis", size = 22.dp, contentDescription = "更多")
 }
 ```
 
@@ -335,7 +425,7 @@ MochiBarIconDropdown(
 
 ### 浮在滚动内容上的按钮
 
-聊天输入栏的附件按钮、「回到最新」悬浮按钮以及底部工具栏中的按钮直接浮在滚动内容上方，此类位置不要使用 `MochiButtonStyle.Glass`。正文玻璃取样静态纯色画布，与旁边取样实时滚动内容的栏玻璃并置时会显得厚重发闷。应将下方内容包入背景来源（使用 `MochiToolbarScaffold` 或 `Modifier.mochiBackdropSource(...)`），并使用 `MochiBarIconButton`、`MochiBarButton` 或 `MochiGlassSurface` 对真实背景实时取样。栏按钮传入强调色 `colors` 时会在共享的栏玻璃材质上叠加对应染色。
+聊天输入栏的附件按钮、右下角主操作悬浮按钮、「回到最新」悬浮按钮以及底部工具栏中的按钮直接浮在滚动内容上方，此类位置不要使用 `MochiButtonStyle.Glass`。正文玻璃取样静态纯色画布，与旁边取样实时滚动内容的栏玻璃并置时会显得厚重发闷。应将下方内容包入背景来源（使用 `MochiToolbarScaffold` 或 `Modifier.mochiBackdropSource(...)`），并使用 `MochiFloatingActionButton`、`MochiBarIconButton`、`MochiBarButton` 或 `MochiGlassSurface` 对真实背景实时取样。栏按钮与 `MochiFloatingActionButton` 传入强调色 `colors` 时会在共享的栏玻璃材质上叠加对应染色。
 
 直接使用 `MochiGlassSurface` 时，不要在外部叠加 `Modifier.clip(...)`：玻璃的边缘高光与外投影绘制在自身布局边界之外（范围见 `mochiGlassOverflow()`），裁切后会在边缘留下空心环；需要按压光晕时直接向 `MochiGlassSurface` 传入 `interactionSource`，不要额外挂载 `indication`。带历史菜单的返回按钮（`MochiBackButton(history = ...)`）与 `MochiBarIconDropdown` 在有背景来源时同样绘制为栏玻璃并支持拖动形变，展开前的玻璃按压光晕不单独点亮。
 

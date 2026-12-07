@@ -13,6 +13,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiAlign
+import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiOpenMode
 import ui.feice.mochi.basic.MochiStyle
 import ui.feice.mochi.effect.elastic.jellyStretch
@@ -25,6 +26,9 @@ import ui.feice.mochi.utils.smoothstep
 
 // ───────────────────────── 几何 ─────────────────────────
 
+/** 菜单分组分割线总槽高（上下各留 4dp 边距） */
+internal val MenuDividerSpace = 8.dp
+
 /** 预先换算好的像素值 */
 internal class MochiPx(s: MochiStyle, d: Density) {
     val buttonRadius = with(d) { s.buttonCornerRadius.toPx() }
@@ -32,7 +36,8 @@ internal class MochiPx(s: MochiStyle, d: Density) {
     val fuse = with(d) { s.fuseRadius.toPx() }
     val gap = with(d) { s.gap.toPx() }
     val menuWidth = with(d) { s.menuWidth.toPx() }
-    val itemHeight = with(d) { s.itemHeight.toPx() }
+    val itemHeight = with(d) { s.itemHeight.roundToPx().toFloat() }
+    val dividerSpace = with(d) { MenuDividerSpace.roundToPx().toFloat() }
     val panelPadding = with(d) { s.panelPadding.toPx() }
     val margin = with(d) { s.screenMargin.toPx() }
     val rubberMax = with(d) { s.rubberMax.toPx() }
@@ -41,6 +46,35 @@ internal class MochiPx(s: MochiStyle, d: Density) {
     val squash = s.squash
     val align = s.align
 }
+
+/** 第 [index] 项上方是否有分组分割线（首项忽略；返回头下一项同时传 divider = true 时只算一条） */
+internal fun List<MochiItem>.hasDividerBefore(index: Int): Boolean = index in 1 until size && (this[index].divider || this[index - 1].back)
+
+/** 第 [index] 项顶边上方累计的分割线数量（含第 [index] 项自身的上方分割线） */
+internal fun List<MochiItem>.dividersBefore(index: Int): Int {
+    if (size <= 1 || index <= 0) return 0
+    val last = min(index, size - 1)
+    var count = 0
+    for (i in 1..last) {
+        if (this[i].divider || this[i - 1].back) count++
+    }
+    return count
+}
+
+/** 菜单列表中的分割线总数 */
+internal fun List<MochiItem>.totalDividers(): Int = dividersBefore(size)
+
+/** 第 [index] 项在列表内容坐标系中的顶边纵坐标（px） */
+internal fun List<MochiItem>.itemTopPx(index: Int, itemHeightPx: Float, dividerSpacePx: Float): Float =
+    index * itemHeightPx + dividersBefore(index) * dividerSpacePx
+
+/** 第 [index] 项所属槽位的顶边纵坐标（px，若上方有分割线则含该分割线槽高，供虚拟化 Column 偏移对齐） */
+internal fun List<MochiItem>.itemSlotTopPx(index: Int, itemHeightPx: Float, dividerSpacePx: Float): Float =
+    itemTopPx(index, itemHeightPx, dividerSpacePx) - if (hasDividerBefore(index)) dividerSpacePx else 0f
+
+/** 菜单列表的内容总高度（px，不含面板内边距与标题） */
+internal fun List<MochiItem>.itemsContentHeightPx(itemHeightPx: Float, dividerSpacePx: Float): Float =
+    size * itemHeightPx + totalDividers() * dividerSpacePx
 
 internal fun squashScale(p: Float, squash: Float): Float {
     val c = p.coerceIn(0f, 1f)
@@ -92,11 +126,12 @@ internal fun computeTarget(
     safeTop: Float = 0f,
     safeBottom: Float = 0f,
     headerPx: Float = 0f,
+    dividerCount: Int = 0,
 ): Pair<Rect, Boolean> {
     // 锚点是按钮时面板至少和按钮一样宽；锚点是大卡片（长按预览）时按菜单自己的宽度；窄屏或分屏下不超过容器可用宽度
     val maxW = (container.width - px.margin * 2f).coerceAtLeast(1f)
     val w = min(if (matchAnchorWidth) max(px.menuWidth, button.width) else px.menuWidth, maxW)
-    val wanted = itemCount * px.itemHeight + px.panelPadding * 2f + headerPx
+    val wanted = itemCount * px.itemHeight + dividerCount * px.dividerSpace + px.panelPadding * 2f + headerPx
     val cover = mode == MochiOpenMode.Cover
     // 长列表最多伸到状态栏下面一点、导航栏上面一点（safeTop / safeBottom 是系统栏占的高度）
     val floor = container.height - safeBottom - px.margin

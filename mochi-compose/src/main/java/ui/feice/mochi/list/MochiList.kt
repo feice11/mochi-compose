@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.max
@@ -214,7 +215,9 @@ internal val LocalListRowGeometry = staticCompositionLocalOf<ListItemInfo?> { nu
  * 和 iOS 一样；不是一按就消失、松手淡完才一下出现）
  */
 @Stable
-internal class ListItemInfo(val inset: Dp, val leading: Boolean = false, var end: Dp = 0.dp, val heightScale: (() -> Float)? = null) {
+internal class ListItemInfo(inset: Dp, var leading: Boolean = false, var end: Dp = 0.dp, val heightScale: (() -> Float)? = null) {
+    var inset: Dp by mutableStateOf(inset)
+
     /** 自带收起动画的行报告未折叠高度，避免分组把收起中的行误当成矮行并补出留白。 */
     var fullHeight: Int = 0
 
@@ -428,31 +431,36 @@ internal fun ListCardImpl(
                 val dividerAlpha = dividerAnim?.value ?: staticDividerAlpha
                 if (dividerAlpha <= 0f) return@drawWithContent
                 val w = 0.5.dp.toPx()
+                val isRtl = layoutDirection == LayoutDirection.Rtl
                 val items = lines.items
                 for (idx in items.indices) {
                     val l = items[idx]
-                    // 分隔线右端到卡片边（iOS）
-                    val end = size.width - (l.above?.end ?: 0.dp).toPx()
                     val hidden = max(l.above?.pressValue ?: 0f, l.below?.pressValue ?: 0f)
                     if (hidden >= 0.999f) continue
                     val scaleAlpha = min(l.above?.heightScale?.invoke() ?: 1f, l.below?.heightScale?.invoke() ?: 1f).coerceIn(0f, 1f)
                     val a = (1f - hidden) * dividerAlpha * scaleAlpha
-                    val x = l.inset.toPx()
-                    if (end > x && a > 0.001f) {
-                        drawRect(divider, Offset(x, l.y - w / 2f), Size(end - x, w), alpha = a)
+                    // 分隔线从文字起点开始，右端到卡片边（iOS；RTL 下左右镜像）
+                    val startPx = (l.above?.inset ?: l.inset).toPx()
+                    val endPx = (l.above?.end ?: 0.dp).toPx()
+                    val left = if (isRtl) endPx else startPx
+                    val right = if (isRtl) size.width - startPx else size.width - endPx
+                    if (right > left && a > 0.001f) {
+                        drawRect(divider, Offset(left, l.y - w / 2f), Size(right - left, w), alpha = a)
                     }
                 }
                 // 懒加载分组：和下一段之间的线画在这一段底边，起点跟这一段最后一行的文字
-                if (link != null) {
+                if (link != null && link.hasNext) {
                     val above = lines.last
                     val nextInfo = link.next()
                     val hidden = max(above?.pressValue ?: 0f, nextInfo?.pressValue ?: 0f)
                     val scaleAlpha = min(above?.heightScale?.invoke() ?: 1f, nextInfo?.heightScale?.invoke() ?: 1f).coerceIn(0f, 1f)
                     val a = (1f - hidden) * dividerAlpha * scaleAlpha
-                    val x = (above?.inset ?: MochiListDefaults.RowPadding).toPx()
-                    val end = size.width - (above?.end ?: 0.dp).toPx()
-                    if (a > 0.001f && end > x) {
-                        drawRect(divider, Offset(x, size.height - w), Size(end - x, w), alpha = a)
+                    val startPx = (above?.inset ?: MochiListDefaults.RowPadding).toPx()
+                    val endPx = (above?.end ?: 0.dp).toPx()
+                    val left = if (isRtl) endPx else startPx
+                    val right = if (isRtl) size.width - startPx else size.width - endPx
+                    if (a > 0.001f && right > left) {
+                        drawRect(divider, Offset(left, size.height - w), Size(right - left, w), alpha = a)
                     }
                 }
             },
@@ -666,8 +674,8 @@ internal fun ListCardImpl(
             }
             if (list != lines.items) lines.items = list
         }
-        lines.last = infos.getOrNull(last)
-        link?.publish(infos.getOrNull(first))
+        lines.last = infos.getOrNull(last) ?: infos.lastOrNull()
+        link?.publish(infos.getOrNull(first) ?: infos.firstOrNull())
         layout(width, height) {
             var at = top
             for (i in 0 until n) {

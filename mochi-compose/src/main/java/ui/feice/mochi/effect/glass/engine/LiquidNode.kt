@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.effect.glass.engine
 
+import android.annotation.SuppressLint
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.os.Build
@@ -28,6 +29,7 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
@@ -65,8 +67,23 @@ import ui.feice.mochi.effect.glass.resolveSharedBackdrop
 import ui.feice.mochi.effect.glass.resolveSourceGeneration
 import ui.feice.mochi.effect.glass.resolveUnderTint
 import ui.feice.mochi.effect.glass.unwrapUnderTint
+import ui.feice.mochi.navigation.LocalMochiNavEntry
+import ui.feice.mochi.navigation.LocalMochiNavigator
+import ui.feice.mochi.navigation.LocalMochiTabPageShown
+import ui.feice.mochi.navigation.MochiNavEntry
+import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.utils.lerp
+
+/** 液态玻璃节点遍历键：供外层共享顶栏修饰符直接读取内部实时渲染的连续深浅值 */
+internal const val LiquidGlassNodeTraverseKey: String = "ui.feice.mochi.LiquidGlassNode"
+
+/** 暴露液态玻璃实时连续深浅值（0 = 浅色玻璃，1 = 深色玻璃）与绘制抑制恢复钩子的可遍历节点契约 */
+internal interface LiquidGlassToneSource : TraversableNode {
+    val renderedDarkAmount: Float
+
+    fun onDrawSuppressionEnded()
+}
 
 /**
  * 玻璃组里的一块（pt，以节点左上角为原点）：中心 [cx] [cy]、半宽半高（已乘按压形变）、圆角 [r]、
@@ -94,6 +111,7 @@ internal class LiquidPressFrame(val b: Float, val g: Float, val x: Float, val y:
 internal class LiquidFrame {
     var style: MochiGlassStyle = MochiGlassStyle.Regular
     var dark: Boolean = false
+    var darkAmount: Float = 0f
     var tint: Color? = null
     var adaptive: Boolean = true
 
@@ -121,6 +139,8 @@ internal class LiquidFrame {
 
     var hasRecipeSide: Boolean = false
     var recipeSide: Float = 0f
+    var hasHoldRecipeSide: Boolean = false
+    var holdRecipeSide: Float = 0f
     var recipeThick: Float = 1f
     var anchorRecipeSide: Float = 0f
 
@@ -132,6 +152,7 @@ internal class LiquidFrame {
         hasHold = false
         freezeBackdrop = false
         hasRecipeSide = false
+        hasHoldRecipeSide = false
         recipeThick = 1f
         anchorRecipeSide = 0f
     }
@@ -192,24 +213,30 @@ internal fun Modifier.liquidNode(
     page: Backdrop,
     face: Backdrop,
     fillFrame: (LiquidFrame, Size, Float) -> Unit,
+    readDarkAmount: () -> Float,
     onAdapt: (Boolean?) -> Unit,
-): Modifier = this then LiquidElement(page, face, fillFrame, onAdapt)
+): Modifier = this then LiquidElement(page, face, fillFrame, readDarkAmount, onAdapt)
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private data class LiquidElement(
     val page: Backdrop,
     val face: Backdrop,
     val fillFrame: (LiquidFrame, Size, Float) -> Unit,
+    val readDarkAmount: () -> Float,
     val onAdapt: (Boolean?) -> Unit,
 ) : ModifierNodeElement<LiquidGlassNode>() {
-    override fun create(): LiquidGlassNode = LiquidGlassNode(page, face, fillFrame, onAdapt)
+    override fun create(): LiquidGlassNode = LiquidGlassNode(page, face, fillFrame, readDarkAmount, onAdapt)
 
     override fun update(node: LiquidGlassNode) {
         val backdropChanged = node.page != page || node.face != face
-        val changed = backdropChanged || node.fillFrame !== fillFrame || node.onAdapt !== onAdapt
+        val changed = backdropChanged ||
+            node.fillFrame !== fillFrame ||
+            node.readDarkAmount !== readDarkAmount ||
+            node.onAdapt !== onAdapt
         node.page = page
         node.face = face
         node.fillFrame = fillFrame
+        node.readDarkAmount = readDarkAmount
         node.onAdapt = onAdapt
         if (backdropChanged) {
             node.onBackdropChanged()
@@ -229,15 +256,38 @@ private class LiquidGlassNode(
     var page: Backdrop,
     var face: Backdrop,
     var fillFrame: (LiquidFrame, Size, Float) -> Unit,
+    var readDarkAmount: () -> Float,
     var onAdapt: (Boolean?) -> Unit,
 ) : Modifier.Node(),
     DrawModifierNode,
     GlobalPositionAwareModifierNode,
-    CompositionLocalConsumerModifierNode {
+    CompositionLocalConsumerModifierNode,
+    LiquidGlassToneSource {
     private lateinit var motion: GlassMotion
+    private var nav: MochiNavigator? = null
+    private var navEntry: MochiNavEntry? = null
+    private var tabShown: () -> Boolean = AlwaysTabShown
 
+    override val traverseKey: Any get() = LiquidGlassNodeTraverseKey
+
+    override val renderedDarkAmount: Float
+        get() = readDarkAmount().coerceIn(0f, 1f)
+
+    override fun onDrawSuppressionEnded() {
+        if (suppressed) {
+            suppressed = false
+            hasRelKey = false
+            l0Recorded = false
+            if (isAttached) invalidateDraw()
+        }
+    }
+
+    @SuppressLint("SuspiciousCompositionLocalModifierRead")
     override fun onAttach() {
         motion = currentValueOf(LocalGlassMotion)
+        nav = currentValueOf(LocalMochiNavigator)
+        navEntry = currentValueOf(LocalMochiNavEntry)
+        tabShown = currentValueOf(LocalMochiTabPageShown)
     }
 
     fun onBackdropChanged() {
@@ -256,7 +306,7 @@ private class LiquidGlassNode(
     private var cachedDensityObj: Density = Density(1f, 1f)
 
     private var lastRecipeStyle: MochiGlassStyle? = null
-    private var lastRecipeDark = false
+    private var lastRecipeDarkAmount = Float.NaN
     private var lastRecipeHMin = Float.NaN
     private var lastRecipeThick = Float.NaN
     private var cachedRecipe: LiquidRecipe? = null
@@ -278,6 +328,7 @@ private class LiquidGlassNode(
 
     // 共享背景金字塔消费状态（零帧分配复用）
     private var registeredShared: MochiLayerBackdrop? = null
+    private var registeredDirect: MochiLayerBackdrop? = null
     private val sharedConsumer = SharedPyramidConsumer {
         if (isAttached) invalidateDraw()
     }
@@ -380,6 +431,7 @@ private class LiquidGlassNode(
 
     // 这一帧按运动档画了，运动结束时 GlassMotion 回调它按全分辨率重画
     private var lowered = false
+    private var suppressed = false
     private val refresh: () -> Unit = {
         lowered = false
         hasRelKey = false
@@ -403,6 +455,7 @@ private class LiquidGlassNode(
     private var hasLumaRects = false
     private val lumaOuter = android.graphics.Rect()
     private val lumaInner = android.graphics.Rect()
+    private var hasBaseDark = false
     private var baseDark = false
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
@@ -428,16 +481,14 @@ private class LiquidGlassNode(
 
     override fun ContentDrawScope.draw() {
         if (GlassDrawSuppression.depth > 0) {
-            GlassDrawSuppression.observe(refresh)
-            hasRelKey = false
-            l0Recorded = false
-            hasLastFrozenTheme = false
+            suppressed = true
             if (motion.active && !lowered) {
                 lowered = true
                 motion.markLowered(refresh)
             }
             return
         }
+        suppressed = false
         drawContent()
         if (size.width < 1f || size.height < 1f) {
             hasLastFrozenTheme = false
@@ -460,7 +511,7 @@ private class LiquidGlassNode(
             return
         }
         syncAdaptive(f.dark, f.adaptive)
-        val dark = adaptDark ?: f.dark
+        val darkAmount = f.darkAmount.coerceIn(0f, 1f)
         val hMin = if (f.hasRecipeSide) {
             f.recipeSide.coerceAtLeast(1f)
         } else {
@@ -471,7 +522,8 @@ private class LiquidGlassNode(
             }
             minSide.coerceAtLeast(1f)
         }
-        val recipe = obtainRecipe(f.style, dark, f.opticalSide(hMin), f.recipeThick)
+        val holdHMin = if (f.hasHoldRecipeSide) max(hMin, f.holdRecipeSide.coerceAtLeast(1f)) else hMin
+        val recipe = obtainRecipe(f.style, darkAmount, f.opticalSide(hMin), f.recipeThick)
         val reach = if (f.shadow > 0.001f) recipe.reach else 2f
         val context = requireGraphicsContext()
         val coords = requireLayoutCoordinates()
@@ -586,12 +638,12 @@ private class LiquidGlassNode(
         // 消灭停稳与起手拖动之间 0.25x <-> 0.5x 乒乓重建金字塔；严禁 1/8 跳采样 coarseShift
         val holdTargetRecipe = if (!f.hasHold) {
             null
-        } else if (f.recipeThick >= 0.999f) {
+        } else if (f.recipeThick >= 0.999f && holdHMin <= hMin) {
             recipe
         } else {
-            obtainHoldTargetRecipe(f.style, dark, hMin)
+            obtainHoldTargetRecipe(f.style, darkAmount >= 0.5f, holdHMin)
         }
-        val stableFrozenLarge = isFrozen && hMin > 96f && !recipe.clear
+        val stableFrozenLarge = isFrozen && holdHMin > 96f && !recipe.clear
         val myBs = dens * (if (low || stableFrozenLarge) MotionBackScale else BackScale)
         val margin = if (holdTargetRecipe != null) {
             max(effectiveSampleReach(recipe), effectiveSampleReach(holdTargetRecipe))
@@ -605,7 +657,14 @@ private class LiquidGlassNode(
 
         if (mode == ModeFrosted) {
             hasLastFrozenTheme = false
-            unregisterShared(context)
+            unregisterPyramidOnly(context)
+            val frostedShared = face.resolveSharedBackdrop(coords)
+            sharedConsumer.frozen = isFrozen
+            if (registeredDirect !== frostedShared) {
+                registeredDirect?.unregisterDirectConsumer(sharedConsumer)
+                registeredDirect = frostedShared
+                frostedShared?.registerDirectConsumer(sharedConsumer)
+            }
             updateSourceBounds(dens)
             val reuseWindow = !f.hasHold &&
                 l0Recorded &&
@@ -645,11 +704,11 @@ private class LiquidGlassNode(
                 endX = min(rawEndX, max(boundsRight, hx1))
                 endY = min(rawEndY, max(boundsBottom, hy1))
             }
-            val allocW = ceil((endX - originX) * myBs).toInt()
-            val allocH = ceil((endY - originY) * myBs).toInt()
+            val allocW = floor((endX - originX) * myBs).toInt()
+            val allocH = floor((endY - originY) * myBs).toInt()
             if (allocW < 1 || allocH < 1) return
-            val validW = floor((endX - originX) * myBs).coerceAtLeast(1f)
-            val validH = floor((endY - originY) * myBs).coerceAtLeast(1f)
+            val validW = allocW.toFloat()
+            val validH = allocH.toFloat()
             val l0GeomSame = l0Recorded &&
                 l0Mode == ModeFrosted &&
                 levels[0] != null &&
@@ -674,6 +733,9 @@ private class LiquidGlassNode(
             updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
             return
         }
+
+        registeredDirect?.unregisterDirectConsumer(sharedConsumer)
+        registeredDirect = null
 
         // 低分辨率面色档位：运动态 1.0f（11% 像素），大玻璃静态 1.5f（25% 像素），小玻璃静态 2.0f
         val faceRes = when {
@@ -754,7 +816,7 @@ private class LiquidGlassNode(
                     roiBottomPx = roiB,
                     scale = myBs / dens,
                     reqLod = myReqLod,
-                    largeGlass = hMin > 120f,
+                    largeGlass = holdHMin > 120f,
                     frozen = isFrozen,
                     forceRefresh = frozenThemeChanged,
                 )
@@ -764,7 +826,7 @@ private class LiquidGlassNode(
                     useShared = true
                     activeShared = sharedCandidate
                     activePyramid = pyr
-                    sharedEpoch = pyr.layoutEpoch
+                    sharedEpoch = 31 * pyr.layoutEpoch + pyr.contentEpoch
                     bs = pyr.pyrScale * dens
                     sharedFullOriginX = (pyr.pyrOriginTexX / pyr.pyrScale - rel.x) / dens
                     sharedFullOriginY = (pyr.pyrOriginTexY / pyr.pyrScale - relY) / dens
@@ -891,12 +953,15 @@ private class LiquidGlassNode(
                     l0GeomSame &&
                     f.dark == l0Dark &&
                     curBgColor == l0BgColor &&
+                    curSourceGen == l0SourceGen &&
                     reqLod <= holdLod &&
                     hasPosition == l0HasPos &&
                     (!hasPosition || (posX == l0PosX && posY == l0PosY)) &&
-                    hasRelKey == l0HasRel &&
-                    (!hasRelKey || relKey.matches(l0RelKey)) &&
-                    (face.isCoordinatesDependent || (size.width == l0SizeW && size.height == l0SizeH))
+                    if (face.isCoordinatesDependent) {
+                        hasRelKey && l0HasRel && relKey.matches(l0RelKey)
+                    } else {
+                        size.width == l0SizeW && size.height == l0SizeH
+                    }
                 )
 
             maxLod = if (keepHold) holdLod else reqLod
@@ -933,6 +998,9 @@ private class LiquidGlassNode(
                 val localSource = unwrapUnderTint(face)
                 val drawSource = sourceDrawer(localSource, d, coords, context)
                 l0.record(d, layoutDirection, IntSize(bw, bh)) {
+                    if (curBgColor != Color.Unspecified && curBgColor.alpha > 0f) {
+                        drawRect(curBgColor)
+                    }
                     scale(bs / dens, bs / dens, Offset.Zero) {
                         translate(-originX * dens, -originY * dens) { drawSource() }
                     }
@@ -1063,7 +1131,15 @@ private class LiquidGlassNode(
                 originX, originY, bs, maxLod, recipe.clear, x0, y0, x1, y1, shaderUnderTint,
             )
             uniforms.applyFace(
-                sh, recipe, bs, maxLod, faceRes, faceOriginX, faceOriginY, faceW.toFloat(), faceH.toFloat(),
+                sh,
+                recipe,
+                bs,
+                maxLod,
+                faceRes,
+                faceOriginX,
+                faceOriginY,
+                faceW.toFloat(),
+                faceH.toFloat(),
             )
             fl.renderEffect = RenderEffect.createRuntimeShaderEffect(sh, "content").asComposeRenderEffect()
             faceEffectReady = true
@@ -1430,11 +1506,14 @@ private class LiquidGlassNode(
                 l0GeomSame &&
                 f.dark == l0Dark &&
                 curBgColor == l0BgColor &&
+                curSourceGen == l0SourceGen &&
                 hasPosition == l0HasPos &&
                 (!hasPosition || (posX == l0PosX && posY == l0PosY)) &&
-                hasRelKey == l0HasRel &&
-                (!hasRelKey || relKey.matches(l0RelKey)) &&
-                (face.isCoordinatesDependent || (size.width == l0SizeW && size.height == l0SizeH))
+                if (face.isCoordinatesDependent) {
+                    hasRelKey && l0HasRel && relKey.matches(l0RelKey)
+                } else {
+                    size.width == l0SizeW && size.height == l0SizeH
+                }
             )
         val keepStaticL0 = !f.hasHold &&
             l0GeomSame &&
@@ -1460,20 +1539,25 @@ private class LiquidGlassNode(
         if (!keepHold && !keepStaticL0) {
             val drawSource = sourceDrawer(frostedSource, d, coords, context)
             l0.record(d, layoutDirection, IntSize(bw, bh)) {
+                if (curBgColor != Color.Unspecified && curBgColor.alpha > 0f) {
+                    drawRect(curBgColor)
+                }
                 scale(bs / dens, bs / dens, Offset.Zero) {
                     translate(-originX * dens, -originY * dens) { drawSource() }
                 }
             }
+            levelInstanceEpoch++
             recordL0State(
                 ModeFrosted, originX, originY, endX, endY, validW, validH, bw, bh, bs, dens, layoutDirection, 0,
                 f.dark, curSourceGen, curBgColor,
             )
         }
-        val blurPx = (recipe.blurPt * bs).coerceAtLeast(0.5f)
-        val blurChanged = frostedBlurPx.isNaN() || abs(blurPx - frostedBlurPx) >= 0.25f
+        val sigmaTex = (recipe.blurPt * bs).coerceAtLeast(0.8f)
+        val blurRadiusPx = ((sigmaTex - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
+        val blurChanged = frostedBlurPx.isNaN() || abs(blurRadiusPx - frostedBlurPx) >= 0.25f
         if (blurChanged) {
-            l0.renderEffect = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP).asComposeRenderEffect()
-            frostedBlurPx = blurPx
+            l0.renderEffect = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.MIRROR).asComposeRenderEffect()
+            frostedBlurPx = blurRadiusPx
         }
         if (!f.hasHold) {
             releaseExtraLevels(context, 1)
@@ -1637,10 +1721,16 @@ private class LiquidGlassNode(
         holdLod = maxLod
     }
 
-    private fun unregisterShared(context: GraphicsContext) {
+    private fun unregisterPyramidOnly(context: GraphicsContext) {
         val prev = registeredShared ?: return
         registeredShared = null
         prev.existingSharedPyramid()?.unregister(sharedConsumer, context)
+    }
+
+    private fun unregisterShared(context: GraphicsContext) {
+        registeredDirect?.unregisterDirectConsumer(sharedConsumer)
+        registeredDirect = null
+        unregisterPyramidOnly(context)
     }
 
     private fun releaseAllLocalLevels(context: GraphicsContext) {
@@ -1781,14 +1871,25 @@ private class LiquidGlassNode(
         return cachedDensityObj
     }
 
-    private fun obtainRecipe(style: MochiGlassStyle, dark: Boolean, hMin: Float, thick: Float): LiquidRecipe {
+    private fun obtainRecipe(style: MochiGlassStyle, darkAmount: Float, hMin: Float, thick: Float): LiquidRecipe {
+        val d = when {
+            darkAmount <= 0.001f -> 0f
+            darkAmount >= 0.999f -> 1f
+            else -> darkAmount
+        }
         val prev = cachedRecipe
-        if (prev != null && style == lastRecipeStyle && dark == lastRecipeDark && hMin == lastRecipeHMin && thick == lastRecipeThick) {
+        if (
+            prev != null &&
+            style == lastRecipeStyle &&
+            d == lastRecipeDarkAmount &&
+            hMin == lastRecipeHMin &&
+            thick == lastRecipeThick
+        ) {
             return prev
         }
-        return liquidRecipe(style, dark, hMin, thick).also {
+        return liquidRecipe(style, d, hMin, thick).also {
             lastRecipeStyle = style
-            lastRecipeDark = dark
+            lastRecipeDarkAmount = d
             lastRecipeHMin = hMin
             lastRecipeThick = thick
             cachedRecipe = it
@@ -1877,7 +1978,18 @@ private class LiquidGlassNode(
 
     /** 自适应：停手后每 400ms 轮询一次（由 WindowLumaCopy 进一步防抖节流） */
     private fun syncAdaptive(dark: Boolean, adaptive: Boolean) {
-        baseDark = dark
+        if (!hasBaseDark) {
+            hasBaseDark = true
+            baseDark = dark
+        } else if (baseDark != dark) {
+            baseDark = dark
+            smoothed = null
+            sampler?.luma = null
+            if (adaptDark != null) {
+                adaptDark = null
+                onAdapt(null)
+            }
+        }
         if (!adaptive) {
             adaptJob?.cancel()
             adaptJob = null
@@ -1893,7 +2005,17 @@ private class LiquidGlassNode(
             val s = sampler ?: LiquidLumaSampler().also { sampler = it }
             while (isActive) {
                 delay(400)
-                if (motion.active || GlassScroll.active || culled || !hasLumaRects) continue
+                val entry = navEntry
+                if (
+                    motion.active ||
+                    GlassScroll.active ||
+                    culled ||
+                    !hasLumaRects ||
+                    !tabShown() ||
+                    (entry != null && nav?.isMovingOrCovered(entry) == true)
+                ) {
+                    continue
+                }
                 s.request(currentValueOf(LocalView), lumaOuter, lumaInner)
                 val luma = s.luma ?: continue
                 val prev = smoothed
@@ -1921,6 +2043,10 @@ private class LiquidGlassNode(
 
     override fun onDetach() {
         motion.forget(refresh)
+        nav = null
+        navEntry = null
+        tabShown = AlwaysTabShown
+        hasBaseDark = false
         GlassScroll.unwatch(onScrollChange)
         watchingScroll = false
         l0Recorded = false
@@ -1936,6 +2062,7 @@ private class LiquidGlassNode(
         hasLastFrozenTheme = false
         lastFrozenBgColor = Color.Unspecified
         lowered = false
+        suppressed = false
         hasRelKey = false
         relKey.clear()
         culled = false
@@ -2004,3 +2131,5 @@ private class LiquidGlassNode(
         }
     }
 }
+
+private val AlwaysTabShown: () -> Boolean = { true }

@@ -33,11 +33,13 @@ import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.pages.DemoHdrPalette
-import ui.feice.mochi.demo.pages.HdrPage
 import ui.feice.mochi.demo.pages.PushStepPage
-import ui.feice.mochi.demo.pages.SharedBarRoutePage
-import ui.feice.mochi.demo.pages.sharedBarRouteTitle
+import ui.feice.mochi.demo.pages.SharedBarStepPage
+import ui.feice.mochi.demo.pages.StretchyHeaderDemoPage
+import ui.feice.mochi.demo.pages.StretchyHeaderRoute
+import ui.feice.mochi.demo.pages.StretchyHeaderTitle
+import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
+import ui.feice.mochi.demo.pages.sharedBarTitle
 import ui.feice.mochi.demo.theme.GlassPresetPage
 import ui.feice.mochi.demo.theme.GlassPresetRoute
 import ui.feice.mochi.demo.theme.ThemeSection
@@ -52,7 +54,13 @@ import ui.feice.mochi.theme.ThemeController
 
 /** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号"。 */
 @Composable
-fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupReady: Boolean = true) {
+fun DemoApp(
+    controller: ThemeController,
+    modifier: Modifier = Modifier,
+    initialRoute: String = "home",
+    initialBlurSection: Int = -1,
+    startupReady: Boolean = true,
+) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE) }
     var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
@@ -63,7 +71,7 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupR
         }
     }
     val homeTabs = rememberMochiTabScaffoldState()
-    val nav = rememberMochiNavigator("home")
+    val nav = rememberMochiNavigator(initialRoute)
     // The closing sheet and the incoming page share the window backdrop. Draw the
     // destination directly through its push, then resume window capture once it settles.
     var openingUpdateExample by remember { mutableStateOf(false) }
@@ -106,19 +114,23 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, startupR
 
                 route == GlassPresetRoute -> GlassPresetPage()
 
-                route.startsWith("hdr/") -> HdrPage(catalog.first { it.id == "hdr" }, hdrPaletteForRoute(route))
-
                 // 兼容旧版本保存的路由（一镜到底说明页已删），进侧推页
                 route == "peer" || route.startsWith("app/") ->
                     catalog.firstOrNull { it.id == "push" }?.let { it.page(it) } ?: HomeScreen(controller, homeTabs, listMode, changeView)
 
                 route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
 
-                route.startsWith("bar/") -> SharedBarRoutePage(route.removePrefix("bar/"))
+                route.startsWith("bar/") -> SharedBarStepPage(route.removePrefix("bar/").toIntOrNull() ?: 1)
+
+                route == StretchyHeaderRoute -> StretchyHeaderDemoPage()
 
                 else -> {
                     val entry = catalog.firstOrNull { it.id == route }
-                    if (entry != null) entry.page(entry) else HomeScreen(controller, homeTabs, listMode, changeView)
+                    when {
+                        entry == null -> HomeScreen(controller, homeTabs, listMode, changeView)
+                        route == "blur-fx" && initialBlurSection >= 0 -> BlurFxPage(entry, initialSection = initialBlurSection)
+                        else -> entry.page(entry)
+                    }
                 }
             }
         }
@@ -139,14 +151,12 @@ internal fun routeTitle(route: String): String = when {
     route == CatalogSearchRoute -> catalogSearchTitle()
     route.startsWith("theme/") -> themeSectionForRoute(route).title
     route == GlassPresetRoute -> tr("玻璃样式")
-    route.startsWith("hdr/") -> hdrPaletteForRoute(route)?.let { "${tr("HDR 高光")} · ${tr(it.labelKey)}" } ?: tr("HDR 高光")
+    route == StretchyHeaderRoute -> StretchyHeaderTitle
     route == "peer" || route.startsWith("app/") -> catalog.firstOrNull { it.id == "push" }?.title ?: route
     route.startsWith("push/") -> route.removePrefix("push/").let { tr("第 $it 页", "Page $it", "Página $it") }
-    route.startsWith("bar/") -> sharedBarRouteTitle(route.removePrefix("bar/"))
+    route.startsWith("bar/") -> sharedBarTitle(route.removePrefix("bar/").toIntOrNull() ?: 0)
     else -> catalog.firstOrNull { it.id == route }?.title ?: route
 }
-
-private fun hdrPaletteForRoute(route: String) = DemoHdrPalette.entries.firstOrNull { it.name == route.substringAfter('/') }
 
 private fun themeSectionForRoute(route: String): ThemeSection =
     ThemeSection.entries.firstOrNull { it.name == route.substringAfter('/') } ?: ThemeSection.Appearance

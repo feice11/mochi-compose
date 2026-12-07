@@ -4,10 +4,7 @@
 package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,7 +33,6 @@ import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
@@ -45,7 +41,6 @@ import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.MochiTheme
 
 /** 对话框与确认：警告框、操作确认、长按确认按钮 */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
@@ -60,21 +55,17 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("警告框"), footer = last ?: tr("按住按钮在按钮之间滑动，松手选中；用返回手势拖动关闭。")) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(onClick = { open = 1 }, modifier = Modifier.fillMaxWidth()) { Text(tr("删除笔记")) }
-                    MochiButton(onClick = { open = 2 }, modifier = Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
-                        Text(tr("请求照片权限"))
-                    }
-                    MochiButton(onClick = { open = 3 }, modifier = Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
-                        Text(tr("加入网络"))
-                    }
+            DemoSection(tr("警告框"), container = false, footer = last ?: tr("按住按钮在按钮之间滑动，松手选中；用返回手势拖动关闭。")) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    MochiButton(onClick = { open = 1 }) { Text(tr("删除笔记")) }
+                    MochiButton(onClick = { open = 2 }, style = MochiButtonStyle.Tonal) { Text(tr("照片权限")) }
+                    MochiButton(onClick = { open = 3 }, style = MochiButtonStyle.Tonal) { Text(tr("加入网络")) }
                 }
             }
         }
         demoItem {
-            DemoSection(tr("操作确认"), footer = tr("按住「删除…」直接滑到选项上松手；点外面取消。")) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DemoSection(tr("操作确认"), container = false, footer = tr("按住「删除…」直接滑到选项上松手；点外面取消。")) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiConfirmationDialogBox(
                         expanded = confirm,
                         onExpandedChange = { confirm = it },
@@ -94,9 +85,8 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection(tr("长按确认"), footer = tr("按住按钮直到填满。")) {
-                MochiHoldButton({ held++ }, Modifier.fillMaxWidth().semantics { contentDescription = tr("按住删除") }) {
-                    Glyph(DemoIcons.TRASH, cs.error, size = 20)
+            DemoSection(tr("长按确认"), container = false, footer = tr("按住按钮直到填满。")) {
+                MochiHoldButton({ held++ }, Modifier.semantics { contentDescription = tr("按住删除") }) {
                     Text(tr("按住删除全部"))
                 }
                 MochiBlurText(

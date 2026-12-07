@@ -75,7 +75,7 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection(tr("跟着文字宽")) {
+            DemoSection(tr("跟着文字宽"), container = false) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MochiSegmentedControl(view, { view = it }, Views)
                 }

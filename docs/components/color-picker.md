@@ -32,7 +32,10 @@ MochiListRow(
 )
 
 // Standalone sheet controlled with an explicit MochiSheetState
-val sheetState = rememberMochiSheetState(listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large))
+val sheetState = rememberMochiSheetState(
+    detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+    initial = MochiSheetDetent.Large,
+)
 MochiColorPickerSheet(
     state = sheetState,
     color = accent,
@@ -61,13 +64,13 @@ MochiSeedPalette(
 
 Swatches default to `52.dp` in diameter and wrap into columns based on available width and `MinGap` (`12.dp`), distributing horizontal spacing evenly while keeping the final row aligned with the columns above. Selecting a swatch shrinks its inner disc to leave a `3.dp` concentric gap as a `2.5.dp` `primary` ring pops in around it; presses deform elastically, changing seeds triggers a haptic tick, and `MochiTheme` interpolates the resulting scheme smoothly (see [Theme](../guide/theme.md)).
 
-When `custom = true`, a trailing rainbow swatch with a plus glyph opens `MochiColorPickerSheet` (`supportsAlpha = false`). Dragging inside the sheet updates only the custom swatch preview in real time and invokes `onSelect` once the sheet closes, avoiding full-screen recomposition on every pointer move. A `selected` color absent from `seeds` maps automatically onto the trailing custom swatch, while `null` leaves all swatches unselected (for example when following dynamic wallpaper colors). Use `MochiSeedSwatch` to render an individual swatch.
+When `custom = true`, a trailing rainbow swatch with a plus glyph opens `MochiColorPickerSheet` (`supportsAlpha = false`, opening at `Large` detent with pull-down to `Medium`). The custom seed ARGB value is saved across configuration changes via `rememberSaveable`. Dragging inside the sheet updates only the custom swatch preview in real time and invokes `onSelect` once the sheet closes if the color was modified during that sheet session; opening and dismissing the sheet without making edits preserves any currently selected preset swatch instead of overwriting it with an earlier draft. A `selected` color absent from `seeds` maps automatically onto the trailing custom swatch, while `null` leaves all swatches unselected (for example when following dynamic wallpaper colors). Use `MochiSeedSwatch` to render an individual swatch.
 
 ## Parameters
 
 ### `MochiColorWell`
 
-Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-inset checkerboard behind translucent colors to prevent anti-aliased fringe bleed). Tapping opens an internal `Medium`/`Large` `MochiColorPickerSheet`, and dismissing records the chosen color into recent history (up to 8 entries).
+Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-inset checkerboard behind translucent colors to prevent anti-aliased fringe bleed), expands its touch target to at least `44.dp` with elastic press deformation, opens an internal `MochiColorPickerSheet` at the `Large` detent (`Medium` also available), and records the chosen color into recent history deduplicated by ARGB (up to 8 entries) when dismissed.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -75,8 +78,8 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | `onColorChange` | `(Color) -> Unit` | Required | Callback invoked when the color changes. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the color well canvas. |
 | `title` | `String` | `"颜色"` | Sheet header title and accessibility `contentDescription`; pass a localized title such as `"Color"` for non-Chinese UIs. |
-| `supportsAlpha` | `Boolean` | `true` | Shows the opacity slider inside the sheet when `true`. |
-| `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | Outer diameter of the color well. |
+| `supportsAlpha` | `Boolean` | `true` | Shows the opacity slider and 8-digit `#RRGGBBAA` hex input inside the sheet when `true`. |
+| `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | Outer visual diameter of the color well. |
 
 ### `MochiColorPickerSheet`
 
@@ -87,8 +90,8 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | `onColorChange` | `(Color) -> Unit` | Required | Callback invoked as the user picks or adjusts a color. |
 | `modifier` | `Modifier` | `Modifier` | Modifier forwarded to `MochiSheet`. |
 | `title` | `String` | `"颜色"` | Header title displayed in the sheet bar. |
-| `supportsAlpha` | `Boolean` | `true` | Displays the `0%..100%` opacity slider when `true`. |
-| `recents` | `List<Color>` | `emptyList()` | Recent colors displayed along the bottom row (capped to `MochiColorPickerDefaults.RecentCount`). |
+| `supportsAlpha` | `Boolean` | `true` | Displays the `0%..100%` opacity gradient slider and accepts 8-digit `#RRGGBBAA` hex codes when `true`. |
+| `recents` | `List<Color>` | `emptyList()` | Recent colors displayed in a horizontally scrollable bottom strip (capped to `MochiColorPickerDefaults.RecentCount`). |
 | `onDismiss` | `() -> Unit` | `{}` | Callback invoked when the sheet is dismissed. |
 
 ### `MochiSeedPalette`
@@ -96,7 +99,7 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `selected` | `Color?` | Required | Currently active seed color; values absent from `seeds` map to the custom swatch, and `null` clears selection. |
-| `onSelect` | `(Color) -> Unit` | Required | Callback invoked when a preset swatch is tapped or the custom color sheet closes. |
+| `onSelect` | `(Color) -> Unit` | Required | Callback invoked when a preset swatch is tapped or a modified custom color sheet closes. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the palette container. |
 | `seeds` | `ImmutableList<Color>` | `MochiSeedPaletteDefaults.Seeds` | Preset seed colors. |
 | `style` | `PaletteStyle` | `PaletteStyle.TonalSpot` | Scheme generation style used for swatch previews; match `ThemeController.paletteStyle`. |
@@ -118,22 +121,25 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 
 | Name | Value | Description |
 |---|---|---|
-| `MochiColorPickerDefaults.WellSize` | `28.dp` | Default diameter of `MochiColorWell`. |
+| `MochiColorPickerDefaults.WellSize` | `28.dp` | Default visual diameter of `MochiColorWell` (`44.dp` minimum touch target). |
 | `MochiColorPickerDefaults.RecentCount` | `8` | Maximum number of recent colors retained and displayed. |
 | `MochiSeedPaletteDefaults.SwatchSize` | `52.dp` | Default swatch diameter in `MochiSeedPalette`. |
 | `MochiSeedPaletteDefaults.MinGap` | `12.dp` | Minimum horizontal spacing between swatches in `MochiSeedPalette`. |
 | `MochiSeedPaletteDefaults.Seeds` | 10 preset `Color`s | Curated seed colors distributed evenly across the hue wheel. |
 
-## Sheet Picking Modes and Gamut Mapping
+## Sheet Picking Modes, Continuous Session, and Gamut Mapping
 
-A top segmented control (`MochiSegmentedControl`) inside `MochiColorPickerSheet` switches across three picking modes via `MochiBlurCrossfade` (with rolling `MochiCounterText` readouts beside every slider):
+`MochiColorPickerSheet` holds a session-level continuous color state across `MochiBlurCrossfade` mode transitions (`rememberSaveable` preserves the active mode, spectrum color space, and slider mode). Dragging into pure black (`V = 0` / `L = 0`), pure white (`S = 0` / `L = 1`), grayscale, or `alpha = 0` retains the underlying hue, saturation, and unpremultiplied RGB channels without snapping back to `0°` red or black, and `360°` right-edge coordinates remain anchored at `1.0`.
 
-1. **Grid**: A `12 × 10` swatch matrix with a white-to-black grayscale top row followed by 9 lightness/saturation rows across 12 hues. Supports both tap and continuous drag selection, highlighting an exact match with a white G2 continuous-corner stroke.
-2. **Spectrum**: A secondary segmented control selects one of four color spaces, pairing a 2D interactive plane (rendered off the main thread on `Dispatchers.Default`) with a slider for the third axis:
+1. **Grid (`网格`)**: A `12 × 10` swatch matrix with a white-to-black grayscale top row followed by 9 lightness/saturation rows across 12 hues. Supports tap and continuous drag selection with system gesture exclusion, cross-cell haptic ticks, concentric outer G2 corner strokes on corner cells, dark inner/outer contrast hairlines on light cells (`#FFFFFF`), and a floating follow-finger `38.dp` preview loupe (`44.dp` above the touch point).
+2. **Spectrum (`色谱`)**: A secondary segmented control switches across five color spaces, pairing an unclipped high-contrast 2D cursor and floating loupe with a live-gradient slider for the third axis:
+   - **HSB** (default): Saturation horizontally (`0%..100%`), brightness vertically (`100%` at top, `0%` at bottom), hue on the slider (`0°..360°`), drawn directly on the GPU with two analytic gradients and zero Bitmap allocation.
    - **HSL**: Hue horizontally (`0°..360°`), lightness vertically (white at top, black at bottom), saturation on the slider (`0%..100%`).
    - **HCT** (Material Hue–Chroma–Tone): Hue horizontally, tone vertically (`100` at top, `0` at bottom), chroma on the slider (`0..150`).
    - **Lab**: `a` axis horizontally (green on left, red on right), `b` axis vertically (yellow at top, blue at bottom), lightness `L` on the slider (`0..100`).
    - **LCH**: Hue horizontally, lightness `L` vertically (`100` at top, `0` at bottom), chroma `C` on the slider (`0..150`).
 
-   Out-of-gamut HCT, Lab, and LCH coordinates hold lightness and hue constant while reducing chroma to the sRGB boundary, avoiding per-channel RGB clipping and preventing hue-shifted bands across the plane.
-3. **Sliders**: Separate Red, Green, and Blue channel sliders (`0..255`). Below the active mode sit the optional opacity slider, a checkerboard-backed current color preview tile, and circular recent color swatches.
+   `HSL`, `HCT`, `Lab`, and `LCH` pre-render their initial frame synchronously and compute slider updates on `Dispatchers.Default` while retaining the previous valid frame (eliminating gray flashes). Entering `HSL`, `HCT`, or `LCH` from pure white or pure black keeps a vivid third-axis saturation/chroma so the 2D plane remains colorful. Out-of-gamut HCT, Lab, and LCH coordinates hold lightness and hue constant while reducing chroma to the sRGB boundary, preventing hue-shifted bands.
+3. **Sliders (`滑块`)**: Switches between **RGB** (`0..255` per channel) and **HSB** (`0°..360°` hue, `0%..100%` saturation, `0%..100%` brightness) `24.dp` G2 capsule live-gradient sliders (`44.dp` touch target). Pressing the thumb performs jump-free relative fine-tuning; tapping the open track jumps directly and rolls `MochiCounterText` (`tnum` text updates directly per frame while dragging).
+
+Below the active mode sit the optional checkerboard-backed opacity gradient slider, a `48.dp` G2 dual-half comparison tile (showing the session's initial color on the left half once modified—tap to revert), a `#RRGGBB` / `#RRGGBBAA` hex input capsule (supporting `#RGB` 3-digit shorthand on commit and protecting active IME input), and horizontally scrollable recent swatches (hiding the divider when `recents` is empty).

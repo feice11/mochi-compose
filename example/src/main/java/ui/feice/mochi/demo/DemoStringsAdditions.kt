@@ -82,7 +82,7 @@ internal val demoStringsAdditions = mapOf(
     "轻点搜索旁的视图按钮，选择列表或网格。试着搜索 Siri。" to
         "Tap the view button beside Search to choose List or Grid. Try searching for Siri.",
     "可选主题" to "Themes",
-    "试试 Studio 的金色，或选择 Mochi、Nothing 和 iOS。" to "Try Studio’s gold accents, or choose Mochi, Nothing or iOS.",
+    "选择 Mochi、Nothing 或 iOS。" to "Choose Mochi, Nothing or iOS.",
     "三种界面语言" to "Three languages",
     "在英语、西班牙语和简体中文之间切换。" to "Switch between English, Spanish and Simplified Chinese.",
     "玻璃滑块" to "Glass handles",

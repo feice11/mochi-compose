@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -14,17 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -36,7 +24,6 @@ import ui.feice.mochi.basic.MochiBarGroup
 import ui.feice.mochi.basic.MochiBarGroupDropdownItem
 import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.MochiBarIconButton
-import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -55,36 +42,15 @@ import ui.feice.mochi.list.MochiListSectionFooter
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.navigation.MochiNavigator
-import ui.feice.mochi.navigation.MochiTitleBarDefaults
-import ui.feice.mochi.theme.LocalContentColor
-import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 
-/** 共享顶栏按钮演示入口：顶栏直接展示「新建文件夹 + 编辑」双液态玻璃按钮，推入子页时 1:1 汇合为单圆「⋯」按钮，返回时萌芽拉细断颈回弹 */
+/** 共享顶栏按钮演示入口 */
 @Composable
 fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val scope = rememberCoroutineScope()
-    val tint = MochiTheme.colorScheme.onSurface
-    DemoPage(
-        entry = entry,
-        modifier = modifier,
-        barHeight = MochiTitleBarDefaults.Height,
-        actions = {
-            FolderEditBarActions(
-                tint = tint,
-                onNewFolder = { nav?.push("bar/folder/0") },
-                onEdit = { nav?.push("bar/folder/0") },
-            )
-        },
-    ) {
-        demoItem(key = "folder-coalesce") {
-            MochiListSection(header = tr("双按钮汇合与分裂")) {
-                PushRow(tr("备忘录文件夹"), DemoIcons.FOLDER, Tone.Primary) { nav?.push("bar/folder/0") }
-            }
-            MochiListSectionFooter(tr("推进去时左圆缩成水滴汇入右侧圆按钮，右滑或点返回时从单圆萌芽拉出融球液桥再断颈回弹。"))
-        }
-        demoItem(key = "multi-step") {
+    DemoPage(entry, modifier) {
+        demoItem {
             MochiListSection(header = tr("推进去看")) {
                 PushRow(tr("收件箱"), DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
                 // 不等上一页推完，几页同时转场时顶栏也要连续
@@ -98,84 +64,9 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "usage") {
+        demoItem {
             DemoSection(tr("用法")) {
-                Code(
-                    "MochiBarIconButton(onClick = { … }, navId = \"folder\", contentKey = \"folder-add\") { … }\nMochiBarButton(\"编辑\", onClick = { … }, navId = \"edit\")",
-                )
-            }
-        }
-    }
-}
-
-/** 共享顶栏演示路由分发（兼容 "bar/0..3" 与 "bar/folder/深度"） */
-@Composable
-internal fun SharedBarRoutePage(subRoute: String, modifier: Modifier = Modifier) {
-    if (subRoute.startsWith("folder/")) {
-        val depth = subRoute.removePrefix("folder/").toIntOrNull() ?: 0
-        SharedFolderFlowPage(depth = depth, modifier = modifier)
-    } else {
-        SharedBarStepPage(step = subRoute.toIntOrNull() ?: 0, modifier = modifier)
-    }
-}
-
-/**
- * 1:1 复刻视频双态循环的页面序列：
- * - 偶数深度（0, 2, ...）：顶栏右侧为单圆「⋯」按钮（2 → 1 汇合落点）
- * - 奇数深度（1, 3, ...）：顶栏右侧为「新建文件夹 + 编辑」双液态玻璃按钮（1 → 2 分裂落点）
- */
-@Composable
-private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
-    val nav = MochiNavigator.current
-    val isSingleMore = depth % 2 == 0
-    val title = if (isSingleMore) tr("所有备忘录") else tr("文件夹")
-    val subtitle = if (isSingleMore) tr("单圆更多按钮") else tr("新建文件夹与编辑双按钮")
-    val nextRoute = "bar/folder/${depth + 1}"
-    val tint = MochiTheme.colorScheme.onSurface
-
-    MochiPageMenuHost(modifier) {
-        MochiLazyCompactTitleScaffold(
-            title = title,
-            subtitle = subtitle,
-            navigationIcon = { MochiBackButton(history = ::routeTitle) },
-            actions = {
-                if (isSingleMore) {
-                    var expanded by remember { mutableStateOf(false) }
-                    val menuItems = remember {
-                        persistentListOf(
-                            MochiItem(tr("进入下一层文件夹"), icon = { Glyph(DemoIcons.FOLDER, it) }),
-                            MochiItem(tr("共享文件夹"), icon = { Glyph(DemoIcons.SHARE, it) }),
-                            MochiItem(tr("删除"), destructive = true, icon = { Glyph(DemoIcons.TRASH, it) }),
-                        )
-                    }
-                    MochiBarIconDropdown(
-                        expanded = expanded,
-                        onExpandedChange = { expanded = it },
-                        items = menuItems,
-                        onItemClick = { index ->
-                            expanded = false
-                            if (index == 0) nav?.push(nextRoute)
-                        },
-                        navId = "trailing",
-                        contentKey = "more",
-                    ) {
-                        MoreDots(tint)
-                    }
-                } else {
-                    FolderEditBarActions(
-                        tint = tint,
-                        onNewFolder = { nav?.push(nextRoute) },
-                        onEdit = { nav?.push(nextRoute) },
-                    )
-                }
-            },
-        ) {
-            demoItem(key = "next-hop") {
-                MochiListSection(header = tr("顶栏转场")) {
-                    val nextLabel = if (isSingleMore) tr("推入「文件夹」（1 → 2 萌芽分裂）") else tr("推入「所有备忘录」（2 → 1 水滴汇合）")
-                    PushRow(nextLabel, DemoIcons.TRANSITION, Tone.Primary) { nav?.push(nextRoute) }
-                }
-                MochiListSectionFooter(tr("也可随时在页面任意位置向右拖动，跟手观察融球液桥的伸缩与断颈。"))
+                Code("MochiBarIconButton(onClick = { … }, navId = \"more\", contentKey = \"more\") { … }")
             }
         }
     }
@@ -205,101 +96,6 @@ fun SharedBarStepPage(step: Int, modifier: Modifier = Modifier) {
                     MochiListSectionFooter(tr("用返回手势拖一半再松开。"))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun FolderEditBarActions(tint: Color, onNewFolder: () -> Unit, onEdit: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        MochiBarIconButton(onClick = onNewFolder, navId = "folder.add", contentKey = "folder-add") {
-            FolderAddIcon(tint)
-        }
-        MochiBarButton(tr("编辑"), onClick = onEdit, navId = "edit")
-    }
-}
-
-/**
- * 1:1 对应参考视频左圆内的 `folder.badge.plus` 符号图标（实测墨迹宽约 30dp、高约 22dp、描边 1.85dp、右上加号实心圆章直径约 10.8dp）。
- */
-@Composable
-private fun FolderAddIcon(color: Color = LocalContentColor.current) {
-    val folderPath = remember { Path() }
-    MochiIcon("folder-add", Modifier.size(width = 30.dp, height = 22.dp), tint = color) { slot ->
-        Canvas(slot.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            val w = size.width
-            val h = size.height
-            val stroke = 1.85.dp.toPx()
-
-            // 1. 圆角文件夹轮廓（左上方梯形标签页平滑过渡到文件夹顶沿）
-            val left = w * 0.06f
-            val right = w * 0.80f
-            val topTab = h * 0.14f
-            val topBody = h * 0.28f
-            val bottom = h * 0.88f
-            val r = h * 0.125f
-
-            folderPath.rewind()
-            folderPath.moveTo(left + r, topTab)
-            folderPath.lineTo(w * 0.33f, topTab)
-            folderPath.cubicTo(w * 0.39f, topTab, w * 0.41f, topBody, w * 0.47f, topBody)
-            folderPath.lineTo(right - r, topBody)
-            folderPath.quadraticTo(right, topBody, right, topBody + r)
-            folderPath.lineTo(right, bottom - r)
-            folderPath.quadraticTo(right, bottom, right - r, bottom)
-            folderPath.lineTo(left + r, bottom)
-            folderPath.quadraticTo(left, bottom, left, bottom - r)
-            folderPath.lineTo(left, topTab + r)
-            folderPath.quadraticTo(left, topTab, left + r, topTab)
-            folderPath.close()
-
-            drawPath(
-                path = folderPath,
-                color = color,
-                style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            // 文件夹内部前盖顶线
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(left, topBody),
-                size = Size(right - left, bottom - topBody),
-                cornerRadius = CornerRadius(r, r),
-                style = Stroke(width = stroke, join = StrokeJoin.Round),
-            )
-
-            // 2. 右上角透明镂空环 + 实心加号圆章
-            val badgeCenter = Offset(w * 0.80f, h * 0.29f)
-            val badgeRadius = 5.35.dp.toPx()
-            val haloRadius = badgeRadius + 1.45.dp.toPx()
-            drawCircle(
-                color = Color.Transparent,
-                radius = haloRadius,
-                center = badgeCenter,
-                blendMode = BlendMode.Clear,
-            )
-            drawCircle(
-                color = color,
-                radius = badgeRadius,
-                center = badgeCenter,
-            )
-            val arm = badgeRadius * 0.52f
-            val plusStroke = 1.65.dp.toPx()
-            drawLine(
-                color = Color.Transparent,
-                start = Offset(badgeCenter.x - arm, badgeCenter.y),
-                end = Offset(badgeCenter.x + arm, badgeCenter.y),
-                strokeWidth = plusStroke,
-                cap = StrokeCap.Round,
-                blendMode = BlendMode.Clear,
-            )
-            drawLine(
-                color = Color.Transparent,
-                start = Offset(badgeCenter.x, badgeCenter.y - arm),
-                end = Offset(badgeCenter.x, badgeCenter.y + arm),
-                strokeWidth = plusStroke,
-                cap = StrokeCap.Round,
-                blendMode = BlendMode.Clear,
-            )
         }
     }
 }
@@ -340,9 +136,22 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
             ) { MoreDots(tint) }
         }
 
-        BarLayout.More -> MochiBarIconButton(onClick = onNext, navId = "trailing", contentKey = "more") { MoreDots(tint) }
+        BarLayout.More -> MochiBarIconButton(
+            onClick = {},
+            modifier = Modifier.semantics { contentDescription = tr("更多操作", "More actions", "Más acciones") },
+            navId = "more",
+            contentKey = "more",
+        ) { MoreDots(tint) }
 
-        BarLayout.PlusEdit -> FolderEditBarActions(tint = tint, onNewFolder = onNext, onEdit = onNext)
+        BarLayout.PlusEdit -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MochiBarIconButton(
+                onClick = {},
+                modifier = Modifier.semantics { contentDescription = tr("添加", "Add", "Añadir") },
+                navId = "add",
+                contentKey = DemoIcons.PLUS,
+            ) { Glyph(DemoIcons.PLUS, tint, size = 24) }
+            MochiBarButton(tr("编辑"), onClick = {}, navId = "edit")
+        }
 
         BarLayout.HeartTrashGroup -> MochiBarGroup(navId = "trailing") {
             MochiBarGroupItem(
@@ -364,18 +173,11 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
 private class SharedStep(val title: String, val layout: BarLayout, val note: String)
 
 private val SharedSteps get() = listOf(
-    SharedStep("收件箱", BarLayout.ShareMoreGroup, tr("分享和更多组成一组")),
-    SharedStep("邮件", BarLayout.More, tr("只有更多按钮")),
-    SharedStep("附件", BarLayout.PlusEdit, tr("新建文件夹和编辑两个按钮")),
-    SharedStep("预览", BarLayout.HeartTrashGroup, tr("收藏和删除组成一组")),
+    SharedStep(tr("收件箱"), BarLayout.ShareMoreGroup, tr("分享和更多组成一组")),
+    SharedStep(tr("邮件"), BarLayout.More, tr("只有更多按钮")),
+    SharedStep(tr("附件"), BarLayout.PlusEdit, tr("添加和编辑两个按钮")),
+    SharedStep(tr("预览"), BarLayout.HeartTrashGroup, tr("收藏和删除组成一组")),
 )
 
 internal fun sharedBarTitle(step: Int): String =
     SharedSteps.getOrNull(step)?.title ?: tr("第 ${step + 1} 页", "Page ${step + 1}", "Página ${step + 1}")
-
-internal fun sharedBarRouteTitle(subRoute: String): String = if (subRoute.startsWith("folder/")) {
-    val depth = subRoute.removePrefix("folder/").toIntOrNull() ?: 0
-    if (depth % 2 == 0) tr("所有备忘录") else tr("文件夹")
-} else {
-    sharedBarTitle(subRoute.toIntOrNull() ?: 0)
-}

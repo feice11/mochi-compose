@@ -12,28 +12,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -51,8 +44,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,7 +52,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiSegmentedControl
@@ -72,20 +62,13 @@ import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.mochiAnimateHeight
-import ui.feice.mochi.effect.content.mochiBlurReveal
-import ui.feice.mochi.effect.glass.mochiBackdropSource
-import ui.feice.mochi.effect.glass.rememberMochiBarBackdrop
-import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
-import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
-import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListDivider
 import ui.feice.mochi.navigation.MochiBackButton
-import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
-import ui.feice.mochi.navigation.MochiTitleBar
+import ui.feice.mochi.navigation.MochiLazyLargeTitleScaffold
 import ui.feice.mochi.shape.MochiConcentricContainer
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.MochiSuperellipse
@@ -93,15 +76,6 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.theme.mochiOpticalLeading
-
-private class DemoTitleGeometry {
-    var page: LayoutCoordinates? = null
-    var measured: Boolean = false
-    var measuredBarBottom: Float = Float.NaN
-    var bottom0 by mutableFloatStateOf(0f)
-    var height by mutableFloatStateOf(1f)
-}
 
 /** 演示页骨架：大标题 + [content] 里的 [DemoSection]，滚过大标题后顶栏出现小标题。 */
 @Composable
@@ -109,141 +83,38 @@ internal fun DemoPage(
     entry: CatalogEntry,
     modifier: Modifier = Modifier,
     list: LazyListState = rememberLazyListState(),
-    barHeight: Dp = TopBarHeight,
     actions: (@Composable RowScope.() -> Unit)? = null,
     overlay: (@Composable BoxScope.() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val ts = MochiTheme.textStyles
-    val density = LocalDensity.current
-
-    // 大标题在滚动内容里的底边（不随滚动变）和顶栏底边（屏幕坐标），折叠大标题的交接用。
-    // 页面自己的坐标系：大标题位置按它算，不用 positionInRoot——打开转场里整页在缩放，
-    // 按根坐标算每帧都在变，大标题的模糊图层会跟着每帧更新；几何值只在绘制阶段读取，避免触发重组
-    val geometry = remember { DemoTitleGeometry() }
-    val barBottomPx = WindowInsets.statusBars.getTop(density) + with(density) { barHeight.toPx() }
-    val barBottomDp = with(density) { barBottomPx.toDp() }
-    // 同步接入 GlassScrollWhile：滚动任意演示页时顶栏玻璃自动切到运动分辨率
-    val edgeProgress = MochiScrollEdgeDefaults.progress(list, extent = 8.dp)
-    val largeTitleReveal = remember(list, geometry, barBottomPx) {
-        {
-            val bottom0 = geometry.bottom0
-            if (bottom0 <= 0f) {
-                1f
-            } else {
-                val scrolled = if (list.firstVisibleItemIndex > 0) Float.MAX_VALUE / 4f else list.firstVisibleItemScrollOffset.toFloat()
-                smoothstep(0.2f, 1f, (bottom0 - scrolled - barBottomPx) / geometry.height.coerceAtLeast(1f))
-            }
-        }
-    }
-    val barTitleProgress = remember(list, geometry, barBottomPx) {
-        {
-            val bottom0 = geometry.bottom0
-            if (bottom0 <= 0f) {
-                0f
-            } else {
-                val scrolled = if (list.firstVisibleItemIndex > 0) Float.MAX_VALUE / 4f else list.firstVisibleItemScrollOffset.toFloat()
-                1f - smoothstep(-0.1f, 0.5f, (bottom0 - scrolled - barBottomPx) / geometry.height.coerceAtLeast(1f))
-            }
-        }
-    }
-    // 正文录成背景来源，浮在上面的返回按钮是玻璃时从这里取样（主题没开玻璃时为 null，不多录）
-    val backdrop = rememberMochiBarBackdrop()
     Box(
         modifier
             .fillMaxSize()
-            .onPlaced {
-                if (geometry.page?.size != it.size) geometry.measured = false
-                geometry.page = it
-            }
             .background(MochiDefaults.groupedBackground()),
     ) {
-        val navBottom = WindowInsets.navigationBars.getBottom(density)
-        CompositionLocalProvider(LocalMochiListItemSpacing provides MochiListDefaults.SectionSpacing) {
-            LazyColumn(
-                Modifier
-                    .fillMaxSize()
-                    .mochiBackdropSource(backdrop)
-                    // 滚到顶栏下面的内容自己均匀模糊（iOS 27 的顶栏）
-                    .mochiScrollEdgeBlur(barBottomDp, edgeProgress)
-                    .imePadding(),
-                state = list,
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = barBottomDp + 8.dp,
-                    bottom = with(density) { navBottom.toDp() } + 40.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SectionSpacing),
-                flingBehavior = MochiScrollDefaults.flingBehavior(),
-            ) {
-                // 大标题直接放在页面上（不套介绍卡片），从分组小标题的起点开始；滚进顶栏后折叠成小标题
-                item(key = DemoIntroKey) {
-                    Text(
-                        entry.title,
-                        style = ts.largeTitle,
-                        // 光学左对齐：大号粗体字形自带的左侧空白抵掉
-                        modifier = Modifier
-                            .padding(horizontal = MochiListDefaults.TextRowPadding)
-                            .mochiOpticalLeading(ts.largeTitle)
-                            .onPlaced {
-                                if (list.firstVisibleItemIndex != 0) return@onPlaced
-                                val nextHeight = it.size.height.toFloat()
-                                // 大标题静态底边与高度不随滚动变化：已测得且高度与顶栏底边未变时直接跳过 localPositionOf
-                                if (geometry.measured &&
-                                    abs(geometry.height - nextHeight) < 1f &&
-                                    abs(geometry.measuredBarBottom - barBottomPx) < 1f
-                                ) {
-                                    return@onPlaced
-                                }
-                                val page = geometry.page?.takeIf { p -> p.isAttached } ?: return@onPlaced
-                                val y = page.localPositionOf(it, Offset.Zero).y
-                                val nextBottom0 = y + nextHeight + list.firstVisibleItemScrollOffset
-                                if (abs(geometry.bottom0 - nextBottom0) >= 1f) geometry.bottom0 = nextBottom0
-                                if (abs(geometry.height - nextHeight) >= 1f) geometry.height = nextHeight
-                                geometry.measuredBarBottom = barBottomPx
-                                geometry.measured = true
-                            }
-                            // 滚进顶栏下面时模糊淡出，和顶栏小标题的模糊淡入交接（跟着滚动位置走）
-                            .mochiBlurReveal(largeTitleReveal),
-                    )
-                }
-                content()
-            }
-        }
-        overlay?.invoke(this)
-        // 用库的 MochiTitleBar：自己拼顶栏时玻璃返回按钮的描边会透出没叠渐隐的正文
-        MochiTitleBar(
+        MochiLazyLargeTitleScaffold(
             title = entry.title,
+            modifier = Modifier.imePadding(),
+            listState = list,
             navigationIcon = { MochiBackButton(history = ::routeTitle) },
             actions = actions,
-            barHeight = barHeight,
-            // 大标题钻到顶栏下面以后模糊淡入（iOS 26）
-            titleProgress = barTitleProgress,
-            backgroundProgress = edgeProgress,
-            backdrop = backdrop,
+            content = content,
         )
+        overlay?.invoke(this)
     }
 }
-
-private val TopBarHeight = 56.dp
 
 /** 分组容器的圆角（= MochiTheme.shapes.extraLarge） */
 internal val SectionCorner = 28.dp
 
-private const val DemoIntroKey = "demo-intro"
-
 /** 演示页懒加载列表里的一项，一般是一个分组。 */
 internal fun LazyListScope.demoItem(key: Any? = null, content: @Composable ColumnScope.() -> Unit) {
     item(key) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SectionSpacing), content = content)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MochiDefaults.SectionSpacing), content = content)
     }
 }
 
-/**
- * 分组：小标题 + 圆角容器。
- * @param clip 没有内边距时把内容裁进卡片形状（见 [DemoCard]）
- */
+/** 演示页分组：可选小标题、卡片容器与底部说明。 */
 @Composable
 internal fun DemoSection(
     title: String?,
@@ -266,7 +137,6 @@ internal fun DemoSection(
     }
 }
 
-/** 分组下方说明：文字变化走模糊替换，从空到非空走模糊渐显；从未使用页尾时零节点开销。 */
 @Composable
 internal fun DemoFooterSlot(footer: String?, modifier: Modifier = Modifier) {
     var everShown by remember { mutableStateOf(footer != null) }
@@ -286,7 +156,6 @@ internal fun DemoFooterSlot(footer: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** 设置项直接复用列表布局；通用舞台卡片的 padding 不能代替列表行与首末留白。 */
 @Composable
 internal fun DemoSettingsSection(
     title: String?,
@@ -300,7 +169,6 @@ internal fun DemoSettingsSection(
     }
 }
 
-/** 行布局模式由作用域显式传递，避免控件依赖隐式环境或在通用卡片里叠加行内边距。 */
 internal object DemoSettingsScope {
     @Composable
     fun <T> Toggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean = false, onChange: (T) -> Unit) {
@@ -308,7 +176,6 @@ internal object DemoSettingsScope {
     }
 }
 
-/** 自定义内容舞台；设置行使用 DemoSettingsSection，不在这里复制列表的布局算法。 */
 @Composable
 internal fun DemoCard(
     modifier: Modifier = Modifier,
@@ -325,7 +192,7 @@ internal fun DemoCard(
                 .fillMaxWidth()
                 .background(MochiDefaults.groupedContainer(), shape)
                 .then(if (animateHeight) Modifier.mochiAnimateHeight(shape) else Modifier)
-                // 没有内边距时裁进卡片形状，否则自带底色的内容会盖掉圆角。连续圆角裁剪每帧重建遮罩，内容自己画角时传 clip = false
+                // 无内边距时裁入圆角；内容自带圆角时传 clip = false 省去遮罩重建
                 .then(if (padding == 0.dp && clip) Modifier.clip(shape) else Modifier)
                 .padding(padding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -400,7 +267,7 @@ internal fun Caption(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MochiTheme.textStyles.bodyMedium, color = MochiTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
-/** 设置行：标题 + 行尾分段选择器，单遍 Layout 先测标题再把剩余宽度分给分段控件，零子组合 */
+/** 设置行：标题 + 行尾分段选择器 */
 @Composable
 private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean, onChange: (T) -> Unit) {
     val labels = remember(options) { options.map { it.first }.toImmutableList() }
@@ -435,9 +302,11 @@ private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, v
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val labelPlaceable = measurables[0].measure(loose.copy(maxWidth = contentWidth))
         val controlMax = (contentWidth - labelPlaceable.width - gap).coerceAtLeast(0)
-        val maxTrackWidth = if (stackWhenNarrow) maxOf(controlMax, width - 8.dp.roundToPx()) else controlMax
-        val controlPlaceable = measurables[1].measure(loose.copy(maxWidth = maxTrackWidth))
-        val stacked = controlPlaceable.width > controlMax
+        // 放不下一行时标题在上、轨道在下，轨道和滑块行一样占满左右行边距之间
+        val stacked = stackWhenNarrow && measurables[1].maxIntrinsicWidth(constraints.maxHeight) > controlMax
+        val controlPlaceable = measurables[1].measure(
+            if (stacked) loose.copy(minWidth = contentWidth, maxWidth = contentWidth) else loose.copy(maxWidth = controlMax),
+        )
         val height = constraints.constrainHeight(
             if (stacked) {
                 labelPlaceable.height + gap + controlPlaceable.height + padV * 2
@@ -448,8 +317,7 @@ private fun <T> SettingsToggles(label: String, options: List<Pair<String, T>>, v
         layout(width, height) {
             if (stacked) {
                 labelPlaceable.placeRelative(padH, padV)
-                val trackStart = minOf(padH, (width - controlPlaceable.width) / 2)
-                controlPlaceable.placeRelative(trackStart, padV + labelPlaceable.height + gap)
+                controlPlaceable.placeRelative(padH, padV + labelPlaceable.height + gap)
             } else {
                 labelPlaceable.placeRelative(padH, (height - labelPlaceable.height) / 2)
                 controlPlaceable.placeRelative(width - padH - controlPlaceable.width, (height - controlPlaceable.height) / 2)
@@ -473,34 +341,29 @@ internal fun Chevron(up: Boolean) {
         Spacer(
             slot.drawWithCache {
                 val path = Path().apply {
-                    moveTo(size.width * 0.22f, size.height * 0.38f)
-                    lineTo(size.width * 0.5f, size.height * 0.64f)
-                    lineTo(size.width * 0.78f, size.height * 0.38f)
+                    moveTo(size.width * 0.25f, size.height * 0.375f)
+                    lineTo(size.width * 0.5f, size.height * 0.625f)
+                    lineTo(size.width * 0.75f, size.height * 0.375f)
                 }
-                val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val stroke = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 onDrawBehind { drawPath(path, colorState.value, style = stroke) }
             },
         )
     }
 }
 
-private val MoreDotFractions = floatArrayOf(0.145f, 0.5f, 0.855f)
+private val MoreDotFractions = floatArrayOf(5f / 24f, 0.5f, 19f / 24f)
 
 /** 「更多」的三个点（选择列表、导航栏的按钮共用，按 iOS 26 顶栏符号实测点径与点距绘制） */
 @Composable
 internal fun MoreDots(color: Color = LocalContentColor.current) {
-    MochiIcon("ellipsis-horizontal", Modifier.size(24.dp), tint = color) { slot ->
+    MochiIcon("ellipsis", Modifier.size(22.dp), tint = color) { slot ->
         Canvas(slot) {
-            val r = size.width * 0.0885f
+            val r = size.width * (1.65f / 24f)
             val cy = size.height / 2f
             for (x in MoreDotFractions) {
                 drawCircle(color, r, Offset(size.width * x, cy))
             }
         }
     }
-}
-
-private fun smoothstep(e0: Float, e1: Float, x: Float): Float {
-    val t = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
 }

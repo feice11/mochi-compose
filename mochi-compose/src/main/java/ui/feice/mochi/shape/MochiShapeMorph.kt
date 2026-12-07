@@ -235,9 +235,10 @@ public fun rememberMochiInteractivePolygonShape(
 public fun rememberMochiAnimatedCornerShape(radius: Dp, spec: AnimationSpec<Dp> = MochiShapeMorphDefaults.CornerSpring): Shape {
     val reduce = mochiReduceMotion()
     val effectiveSpec = if (reduce) snap() else spec
-    val r by animateDpAsState(radius.coerceAtLeast(0.dp), effectiveSpec, label = "mochiCorner")
+    val cleanRadius = sanitizeCornerDp(radius)
+    val r by animateDpAsState(cleanRadius, effectiveSpec, label = "mochiCorner")
     return remember(r) {
-        if (r == radius && !reduce) MochiRoundedRectangle(r) else DynamicG2RoundedShape(r, r, r, r)
+        if (r == cleanRadius && !reduce && r.value.isFinite()) MochiRoundedRectangle(r) else DynamicG2RoundedShape(r, r, r, r)
     }
 }
 
@@ -254,32 +255,37 @@ public fun rememberMochiAnimatedCornerShape(
 ): Shape {
     val reduce = mochiReduceMotion()
     val effectiveSpec = if (reduce) snap() else spec
-    val tl by animateDpAsState(topLeft.coerceAtLeast(0.dp), effectiveSpec, label = "mochiCornerTl")
-    val tr by animateDpAsState(topRight.coerceAtLeast(0.dp), effectiveSpec, label = "mochiCornerTr")
-    val br by animateDpAsState(bottomRight.coerceAtLeast(0.dp), effectiveSpec, label = "mochiCornerBr")
-    val bl by animateDpAsState(bottomLeft.coerceAtLeast(0.dp), effectiveSpec, label = "mochiCornerBl")
+    val tl by animateDpAsState(sanitizeCornerDp(topLeft), effectiveSpec, label = "mochiCornerTl")
+    val tr by animateDpAsState(sanitizeCornerDp(topRight), effectiveSpec, label = "mochiCornerTr")
+    val br by animateDpAsState(sanitizeCornerDp(bottomRight), effectiveSpec, label = "mochiCornerBr")
+    val bl by animateDpAsState(sanitizeCornerDp(bottomLeft), effectiveSpec, label = "mochiCornerBl")
     return remember(tl, tr, br, bl) { DynamicG2RoundedShape(tl, tr, br, bl) }
 }
 
+private fun sanitizeCornerDp(corner: Dp): Dp = if (corner.value.isNaN() || corner.value <= 0f) 0.dp else corner
+
 @Immutable
-private class DynamicG2RoundedShape(
+internal class DynamicG2RoundedShape(
     private val topLeft: Dp,
     private val topRight: Dp,
     private val bottomRight: Dp,
     private val bottomLeft: Dp,
 ) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        if (size.width <= 0f || size.height <= 0f) return Outline.Generic(Path())
+        if (size.width <= 0f || size.height <= 0f || !size.width.isFinite() || !size.height.isFinite()) {
+            return Outline.Generic(Path())
+        }
         val rtl = layoutDirection == LayoutDirection.Rtl
+        val half = min(size.width, size.height) * 0.5f
         val tlPx: Float
         val trPx: Float
         val brPx: Float
         val blPx: Float
         with(density) {
-            tlPx = (if (rtl) topRight else topLeft).toPx()
-            trPx = (if (rtl) topLeft else topRight).toPx()
-            brPx = (if (rtl) bottomLeft else bottomRight).toPx()
-            blPx = (if (rtl) bottomRight else bottomLeft).toPx()
+            tlPx = resolveCornerPx(if (rtl) topRight else topLeft, half)
+            trPx = resolveCornerPx(if (rtl) topLeft else topRight, half)
+            brPx = resolveCornerPx(if (rtl) bottomLeft else bottomRight, half)
+            blPx = resolveCornerPx(if (rtl) bottomRight else bottomLeft, half)
         }
         if (tlPx <= 0f && trPx <= 0f && brPx <= 0f && blPx <= 0f) {
             return Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
@@ -287,6 +293,12 @@ private class DynamicG2RoundedShape(
         val path = Path()
         path.addG2RoundRect(Rect(0f, 0f, size.width, size.height), tlPx, trPx, brPx, blPx)
         return Outline.Generic(path)
+    }
+
+    private fun Density.resolveCornerPx(corner: Dp, half: Float): Float = when {
+        corner.value.isNaN() || corner.value <= 0f -> 0f
+        !corner.value.isFinite() -> half
+        else -> corner.toPx().coerceIn(0f, half)
     }
 
     override fun equals(other: Any?): Boolean = other is DynamicG2RoundedShape &&

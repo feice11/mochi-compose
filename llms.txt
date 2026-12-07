@@ -1,7 +1,15 @@
 # Mochi Compose
 
 > Android Jetpack Compose UI library (`minSdk` 23, `compileSdk` 36, Maven Central `io.github.feice11:*`, no `material3` dependency): Material 3 Expressive color and type scale paired with iOS 26 interaction, geometry, and interruptible spring motion.
-> Read before building apps with Mochi. Apply each rule when your app has the matching scenario; otherwise report "not applicable" with a reason. Explicit user instructions take precedence.
+> Read before building apps with Mochi. Select only the patterns and components your product actually needs; never add widgets just to cover the catalog. Explicit user instructions take precedence.
+
+## Composition, whitespace, and button selection
+
+- **One visual focal point per screen**: Anchor each screen around a single primary element (such as media artwork with a central play button, a large focal metric, or a primary interactive stage), letting supporting context step back into `subhead` / `footnote` type and `onSurfaceVariant` color. Prefer lower information density over crowded screens.
+- **Size hierarchy and breathing room**: Separate sections with generous open spacing (`MochiDefaults.SectionSpacing` `28.dp` or `MochiDefaults.StageSpacing` `36.dp`) directly on `MochiDefaults.groupedBackground()`, aligned to one `MochiDefaults.PageHorizontalPadding` (`16.dp`) horizontal rail. Hero headers, large readouts, primary action stages, empty states, media/playback controls, and remotes sit directly on the page canvas with `Column` / `Row` / `Box`—do not box every block into a card.
+- **At most one card layer**: Reserve `MochiListSection` / `MochiListCard` for settings options, key-value attributes, and homogeneous item lists. Never nest cards inside cards, rounded inner boxes, or rows of pill plates. Keep `MochiListRow` to a single-line `title` (plus trailing `value` for counts/states) by default, passing `subtitle` only when essential facts require it; `MochiListRow` defaults `leadingStyle` to monochrome `MochiListLeadingStyle.Symbol` (reserve `MochiListIconTile` + `MochiListLeadingStyle.Tile` for top-level system directories).
+- **Circular icon-only hero & utility buttons**: Use `MochiHeroIconButton` (`64.dp` `IconSizeLarge` default, or `72.dp` `IconSizeHero`, with `contentDescription`) for a single in-page primary action (play/pause, record, shutter, connect toggle), or `MochiFloatingActionButton` (`56.dp` over `MochiToolbarScaffold`) when floating over scrolling content, flanked by `48.dp` / `36.dp` secondary `MochiIconButton` controls for clear size contrast. Use `MochiIconButton` / `MochiBarIconButton` for universal glyphs (close, add, send, share, refresh, delete) without pairing an icon and text.
+- **Restrained text buttons & semantic button groups**: When an action needs words (`"Save Track"`, `"Export Logs"`), use a text-only `MochiButton` without a leading icon by default, wrapping natural content width rather than stretching every button with `fillMaxWidth()`. Group body buttons in `MochiButtonGroup` only when they are semantically paired controls acting on the same target (undo/redo, `-` / `+`, text styles, matching glass/solid styles and semantic `fuseGroup`)—never force unrelated actions into equal-weight twin capsules.
 
 ## Core integration baseline
 
@@ -10,105 +18,73 @@
 - Host root tabs in `MochiTabScaffold` (per-tab state and scroll preservation, reselect-to-top via `MochiTabReselectHandler`,
   automatic bottom clearance, hides when covered; switch in code via `rememberMochiTabScaffoldState().select(i)`). Use standalone
   `MochiTabBar` + `Modifier.mochiHideWhenCovered()` only for custom shells.
-- Choose title scaffolds by outside-card section headings: screens with section labels (such as "Appearance" or "Theme palette")
+- Choose title scaffolds by outside-card section headings: screens with section labels (such as "Appearance" or "General")
   use `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold` (or `MochiTitleBar` over an existing scroller) and omit standalone
-  large titles while keeping section labels and intro-card titles. Screens without those headings may use `MochiLargeTitleScaffold` /
-  `MochiLazyLargeTitleScaffold` (initially expanded on catalog homes, collapsing on upward scroll). Title scaffolds already apply `16.dp`
+  large titles while keeping section labels. Screens without those headings may use `MochiLargeTitleScaffold` /
+  `MochiLazyLargeTitleScaffold` (initially expanded, collapsing on upward scroll). Title scaffolds already apply `16.dp`
   horizontal body padding; never nest vertical scrollers or duplicate insets.
 - Build long pages with lazy containers (`MochiLazyLargeTitleScaffold`, `MochiLazyCompactTitleScaffold`, or `LazyColumn` + `MochiTitleBar`):
-  one section per item, `mochiListSection { rows(...) }` for multi-row cards, `rememberSaveable` for item state, `Modifier.mochiContainedScroll()`
-  on nested scrollables, and `MochiScrollDefaults.flingBehavior()` on custom scrollers.
+  one section or unboxed block per item, `mochiListSection { rows(...) }` for multi-row cards, `rememberSaveable` for item state,
+  `Modifier.mochiContainedScroll()` on nested scrollables, and `MochiScrollDefaults.flingBehavior()` on custom scrollers.
 
 ## Navigation and shared toolbars
 
 - Push transitions (`nav.push(route)`): register toolbar controls on both pages with stable, semantic, route-independent `navId` values.
   Shapes pair by side and order; contents pair by `navId`. `MochiBackButton` registers reserved `"mochi.back"` automatically.
-- Group two or more adjacent bar actions in `MochiBarGroup(navId = ...)` using `MochiBarGroupItem` or `MochiBarGroupDropdownItem`,
-  registering both the group `navId` and each item's `navId` plus a value-stable `contentKey` (enum/constant). Use standalone
-  `MochiBarIconButton` or `MochiBarIconDropdown` only for a single action. `MochiBarButton` keys content by its `text` and takes no `contentKey`.
+- Group two or more adjacent bar actions on the same side in `MochiBarGroup(navId = ...)` using `MochiBarGroupItem` or
+  `MochiBarGroupDropdownItem`, registering both the group `navId` and each item's `navId` plus a value-stable `contentKey` (enum/constant).
+  Use standalone `MochiBarIconButton` or `MochiBarIconDropdown` for a single action. `MochiBarButton` keys content by its `text`.
 - Open detail pages from cards with `Modifier.mochiNavSource(key, radius, color)` on the whole card and `nav.push(route, from = key)` so the
   entire page (including toolbar) morphs from the card. Match `color` to the card container (`MochiDefaults.groupedContainer()`) and pair
-  interactive cards with `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)`. `mochiSharedElement` is deprecated
-  and has no effect; use `mochiNavSource` instead.
+  interactive cards with `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)`. `mochiSharedElement` is deprecated.
 - Multi-page sheets take a dedicated `MochiNavigator` in both `MochiSheet` and its inner `MochiNavHost` (omit `corners` to inherit sheet
-  transition rounding with square bottom corners at full height, and use `MochiSheetHeader`), popping inner routes before dismissing the sheet;
-  inner side-pushes draw rounded outlines without dimming the underlying sheet page.
+  transition rounding with square bottom corners at full height, and use `MochiSheetHeader`), popping inner routes before dismissing the sheet.
 
-## Lists, layout, and geometry
+## Theme, geometry, and liquid glass
 
-- Keep one `16.dp` (`MochiListDefaults.RowPadding`) vertical alignment rail per screen. Read colors, continuous shapes (`MochiTheme.shapes`,
-  `MochiRoundedRectangle`, `MochiCapsule`, `MochiConcentric`; never `RoundedCornerShape`), and typography (`MochiTheme.textStyles` with
-  `.emphasized()` / `.prominent()`, never ad-hoc font sizes) from `MochiTheme` and `MochiDefaults`.
-- Grouped lists follow iOS 26 UIKit metrics: `52.dp` minimum row height (`22sp` line height + `15.dp` vertical padding), `16.dp` horizontal
-  padding, `26.dp` card radius (`MochiListDefaults.SectionCorner`), `4.dp` title-to-subtitle gap, and `Tile` (`28.dp` + `15.dp` gap) or
-  `Symbol` (`24.dp` width + `16.dp` gap) leading icons. Use `MochiListSection` / `MochiListCard` with `MochiListRow`, `MochiListPickerRow`,
-  `MochiListDisclosure`, `MochiListSliderRow`, and `MochiSwipeRow`.
-- Custom card rows use `clickable(..., indication = null)`, `MochiListDefaults.colors().highlight`, and `mochiListDivider(inset)` with no
-  Material ripples. Clip app icons with `clip(MochiRoundedRectangle(size * 0.2237f))` without stacking `mochiBorder` on the same clip, and
-  scale Android Adaptive Icon foregrounds by ~`1.4x` to crop the 72/108 safe zone.
-- Place unread dots in `titleTrailing` and named states in bottom-right `status` via `MochiListStatusChip`.
-- Align `MochiIndexBar` flush at `Alignment.CenterEnd` (no end padding) and reserve `MochiIndexBarDefaults.Width` on list content. Fade
-  scrollable horizontal edges with `Modifier.mochiScrollFadeMask(state, extent = 16.dp, vertical = false)` (`ui.feice.mochi.effect.mask`;
-  `MochiChipGroup` includes this, passing `contentPadding = PaddingValues(0.dp), bleed = <padding>` inside padded containers).
-
-## Theme, appearances, and liquid glass
-
-- Wire `colors` (`animateMochiColorScheme`), `LocalMochiControlPalette`, and `materials` once at the root. Never branch on appearance or glass
-  switches inside screens, never pass per-appearance colors to components, and animate whole-look switches through `MochiThemeRevealHost`.
-- `MochiGlass(style, tint, adaptive, spacing, fallback)` supports `MochiGlassStyle.Regular` (bars, controls, sheets), `MochiGlassStyle.Thick`
-  (default for menus and alerts), and `MochiGlassStyle.Frosted`. Configure materials via `mochiGlassMaterials(glass, menu, scrollEdge)` or
-  `iosMaterials(glass, blur, glassMaterial)` (`mochi-ios`), and top-bar scroll edges via `MochiScrollEdge` / `MochiTopBarStyle` (`Frosted`,
-  `GradientBlur`, `SolidFade`, `TranslucentFade`).
-- Theme materials style floating bars, menus, alerts, sheets, and bar controls only; body buttons opt into glass via
-  `MochiButtonStyle.ProminentGlass` or `Glass`, while `Filled` and `Tonal` stay solid. For controls floating over scrolling content, use bar
-  glass (`MochiBarIconButton`, `MochiBarButton`, or `MochiGlassSurface` over `MochiToolbarScaffold` / `mochiBackdropSource`), never body
-  `MochiButtonStyle.Glass`. Glass tab bars support all layouts (labels, icon-only, selected-label, collapse on scroll, search, accessory).
-- Custom glass bars pair sibling `Modifier.mochiBackdropSource(backdrop)` content with `LocalMochiBackdrop` (built into `MochiTabScaffold`,
-  title scaffolds, `MochiToolbarScaffold`, and `MochiNavHost`). Draw merging or blooming glass pieces inside `MochiGlassGroup` (`bloom`, `pop`,
-  `press`). Never apply `Modifier.clip(...)` to `MochiGlassSurface` (clips outer rim highlights and shadows).
-- Never place a `WebView` inside `mochiBackdropSource` (prevents Vulkan crashes); isolate WebView regions with `MochiMaterialsScope(MochiMaterials())`
+- Read colors, continuous shapes (`MochiTheme.shapes`, `MochiRoundedRectangle`, `MochiCapsule`, `MochiConcentric`; never `RoundedCornerShape`),
+  and typography (`MochiTheme.textStyles` with `.emphasized()` / `.prominent()`, never ad-hoc font sizes) from `MochiTheme` and `MochiDefaults`.
+- Wire `colors` (`animateMochiColorScheme`), `LocalMochiControlPalette`, `materials`, and `hapticSpec` once at the root. Never branch on appearance
+  or glass switches inside screens, never pass per-appearance colors to components, and animate whole-look switches through `MochiThemeRevealHost`.
+- `MochiGlass(style, tint, adaptive, spacing, fallback)` supports `Regular`, `Thick` (default for menus and alerts), and `Frosted`, configured via
+  `mochiGlassMaterials(glass, menu, scrollEdge)` or `iosMaterials(glass, blur, glassMaterial)` (`mochi-ios`), and top-bar scroll edges via `MochiScrollEdge` / `MochiTopBarStyle`.
+- Theme materials style floating bars, menus, alerts, sheets, and bar controls only; body buttons opt into glass via `MochiButtonStyle.ProminentGlass`
+  or `Glass`, while `Filled` and `Tonal` stay solid. For controls floating over scrolling content, use bar glass (`MochiBarIconButton`, `MochiBarButton`,
+  or `MochiGlassSurface` over `MochiToolbarScaffold` / `mochiBackdropSource`), never body `MochiButtonStyle.Glass`. Wrap merging glass in `MochiGlassGroup`;
+  never apply `Modifier.clip(...)` to `MochiGlassSurface`.
+- Prefer `MochiBrowserSheet` + `ProvideMochiBrowserUriHandler` for in-app web links (isolates `WebView` outside backdrop capture trees; declare `INTERNET`).
+  Never place a custom `WebView` inside `mochiBackdropSource` (prevents Vulkan crashes); isolate custom WebView regions with `MochiMaterialsScope(MochiMaterials())`
   or `MochiNavHost(windowGlass = false)`. Warn users about GPU/battery cost via `MochiDialog` before enabling liquid glass.
-- `mochi-nothing` (`MochiNothingTheme`) overrides colors, typography, and `nothingControlPalette` while keeping Mochi icons, geometry, and readable
-  non-dotted Chinese titles (see `docs/guide/nothing-theme.md`). Enable `MochiHdr` / `MochiEdgeGlow` only when hardware and product require HDR.
+- Adaptive haptics (`ui.feice.mochi.haptic`): configure `MochiTheme(hapticSpec = MochiHapticSpec.Default)` at the root and declare `android.permission.VIBRATE`
+  in `AndroidManifest.xml`; trigger custom gesture feedback via `MochiTheme.haptic` (see `docs/guide/haptics.md`).
 
-## Components and controls
+## Everyday baseline controls vs. specialized opt-in components
 
-- Use `mochi-icons` `MochiIonicon("name")` (`Outline`, `Filled`, `Sharp`), never Material Icons, hand-drawn paths, or emoji. Pass `ImmutableList`
-  (`persistentListOf(...)`) to collection parameters. `MochiDialog(icon = { MochiIonicon(...) })` stroke-animates icons automatically.
-- Group adjacent body buttons in `MochiButtonGroup` with matching glass/solid styles and semantic `behavior(fuseGroup = ...)`. Use
-  `MochiDownloadButton` (`MochiDownloadState.Idle`, `Waiting`, `Loading(progress)`, `Done`) for progressive downloads and `MochiHoldButton` for hold-to-confirm.
-- Wrap pages carrying bottom bars in `MochiToolbarScaffold` with `MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`,
-  `MochiSearchToolbar`, or `MochiKeyboardToolbar`.
-- Use `MochiDropdown` / `MochiIconDropdown`, `MochiContextMenu` (supports `accessory` and custom secondary `MochiItem.panel`), `MochiPopoverButton` /
-  `MochiPopoverBox`, `MochiConfirmationDialogBox` / `MochiConfirmationDialog`, `MochiTipCard` / `MochiTipPopover`, and `MochiRadialMenu`
-  (`rememberMochiRadialMenuState` + `Modifier.mochiRadialMenuAnchor`).
-- Use `MochiChip` / `MochiChipGroup` / `MochiRemovableChip` for filters/tags (never restyled `MochiButton`), `MochiSegmentedControl` for 2-5 inline
-  choices, `MochiSelectFrame` + `MochiMiniature` + `MochiSelectionCheck` for visual presets, `MochiTextField(secure = true)` for secrets,
-  `MochiEmptyState` for empty views, and `MochiSkeleton` (paired with `rememberMochiNavSettled`) for zero-shift loading placeholders.
-- Animate in-place updates with `MochiBlurText`, `MochiBlurCrossfade` / `MochiMorphIcon`, `MochiBlurVisibility`, and `MochiCounterText`. Keep one
-  height animation owner per card (`mochiAnimateHeight`, built into `MochiListCard`; pass `animateHeight = false` when inner visibility animates height).
+- **Everyday baseline**:
+  - Icons: `mochi-icons` `MochiLucideIcon("name")` (`Outline`, `Filled`, `Sharp`; legacy `MochiIonicon` remains supported), never Material Icons, hand-drawn paths, or emoji. Pass `ImmutableList` (`persistentListOf(...)`) to collection parameters.
+  - Buttons: `MochiHeroIconButton` (`64.dp` default / `72.dp` `IconSizeHero`), `MochiFloatingActionButton` (`56.dp` over `MochiToolbarScaffold`), `MochiIconButton` (`48.dp` default, `36.dp` `IconSizeSmall`), `MochiButton` (text-only), `MochiButtonGroup` (paired actions only), `MochiDownloadButton`, `MochiHoldButton`.
+  - Lists (when grouping settings/rows): `MochiListSection` / `MochiListCard` (`26.dp` corner, `52.dp` min row height, `16.dp` rail; see `docs/components/list.md`) with `MochiListRow` (defaults to `MochiListLeadingStyle.Symbol`; pair `MochiListIconTile` + `leadingStyle = MochiListLeadingStyle.Tile` for top-level directories), `MochiListPickerRow`, `MochiListDisclosure`, `MochiListSliderRow`, `MochiListStatusChip`, `MochiSwipeRow`. Custom card rows use `clickable(..., indication = null)`, `MochiListDefaults.colors().highlight`, and `mochiListDivider(inset)`.
+  - Choices, inputs & feedback: `MochiSegmentedControl` (2–5 inline choices), `MochiChip` / `MochiChipGroup` / `MochiRemovableChip` (fade horizontal strips with `Modifier.mochiScrollFadeMask(state, extent = 16.dp, vertical = false)`), `MochiTextField` (`secure = true` for secrets), `MochiSearchBar`, `MochiDropdown` / `MochiIconDropdown`, `MochiPopoverButton`, `MochiDialog` / `MochiConfirmationDialog`, `MochiToastHost`, `MochiEmptyState`, `MochiSkeleton` (with `rememberMochiNavSettled`).
+  - Content transitions: `MochiBlurText`, `MochiMorphIcon` / `MochiBlurCrossfade`, `MochiBlurVisibility`, `MochiCounterText`. Keep one height animation owner per card (`mochiAnimateHeight` is built into `MochiListCard`; pass `animateHeight = false` when inner visibility animates height).
+- **Specialized opt-in (use only when your product explicitly includes that workflow)**:
+  - Bottom toolbars: `MochiToolbarScaffold` with `MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`, `MochiKeyboardToolbar`.
+  - Overlays & menus: `MochiContextMenu` (with optional `MochiReactionBar`, `MochiWebPreviewCard`), `MochiEditMenu` / `ProvideMochiTextToolbar`, `MochiShareSheet`, `MochiBrowserSheet`, `MochiTipCard` / `MochiTipPopover`, `MochiNotificationHost`, `MochiRadialMenu`.
+  - Domain inputs, data & effects: `MochiComposerBar` + `MochiComposerReplyBanner`, `MochiPasscodePad` / `MochiKeypad`, `MochiSelectFrame` + `MochiMiniature`, `MochiIndexBar`, `MochiCardStack`, `MochiWavyProgressBar` / `MochiWavyProgressRing`, `MochiBarChart` / `MochiLineChart` / `MochiSectorChart` (`ui.feice.mochi.chart`), `MochiSymbol` / `Modifier.mochiSymbolEffect` (`ui.feice.mochi.effect.symbol`), `Modifier.mochiScrollIndicator` / `mochiScrollTransition` / `MochiStretchyHeader` (`ui.feice.mochi.effect.scroll`).
 
-## Copy and visual discipline
+## Copy, verification, and delivery
 
-- Write direct, factual copy: do not glue titles and counts or states and explanations with `"·"` (put counts in trailing `value` and explanations
-  in supporting text), and avoid slogan subtitles, empty superlatives, padded rule-of-three lists, or "not X, but Y" contrasts.
-- Keep visuals focused: no emoji decoration, no arbitrary gradient backgrounds, no rainbow icon tiles on every settings row (prefer plain or `Symbol`
-  rows when color carries no category meaning), and no unrelated stock scenery on product cards. See section 5 of `docs/guide/application-integration.md`.
-
-## Verification and delivery
-
-- Respect the user's verification scope: report formatting/compilation, automated JVM/screenshot tests, and interactive/on-device validation separately,
-  never claiming visual or gesture verification from compilation alone.
-- Preserve accessibility and system contracts: minimum `44.dp` touch targets, icon `contentDescription`, real `enabled` states, gesture cancellation
-  cleanup, safe-area and physical-corner insets, pre-API-33 fallbacks, and `LocalMochiReduceMotion`.
-- In application deliveries, list each applicable integration requirement with its code location, or mark it "not applicable" with a specific reason.
+- Write direct, factual copy: do not glue titles and counts or states and explanations with `"·"` (put counts in trailing `value` and explanations in `subtitle` only when needed), and avoid slogan subtitles, empty superlatives, padded rule-of-three lists, or `"not X, but Y"` contrasts.
+- Keep visuals focused: no emoji decoration, no gradient backgrounds, no rainbow icon tiles on in-app settings rows, and no unrelated stock scenery. See section 5 of `docs/guide/application-integration.md`.
+- Preserve accessibility and system contracts: minimum `44.dp` touch targets, icon `contentDescription`, real `enabled` states, safe-area and physical-corner insets, pre-API-33 fallbacks, and `LocalMochiReduceMotion`.
+- Respect the user's verification scope: report formatting/compilation, automated JVM/screenshot tests, and interactive/on-device validation separately, never claiming visual or gesture verification from compilation alone.
+- In application deliveries, list only the Mochi mechanisms actually wired with their code locations—do not enumerate unused components or mark uninvolved items as "not applicable".
 
 ## Reference index
 
-- [Application integration (English)](docs/guide/application-integration.md), [应用接入规范（中文）](docs/zh_CN/guide/application-integration.md): normative scenario map, setup, copy rules, and delivery checklist.
-- [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt): self-contained Activity, theme, source-card transition, shared push toolbar, and content transitions with no demo helpers.
-- [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md): core ideas, geometry/motion/color/type rules, and conflict priority order.
-- Guides: [Theme and materials](docs/guide/theme.md), [iOS appearance](docs/guide/ios-theme.md), [Nothing appearance](docs/guide/nothing-theme.md), [Effects](docs/guide/effects.md), [Content transitions](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md), [Navigation](docs/guide/navigation.md).
-- Components: [Buttons & download](docs/components/button.md), [Title & search](docs/components/navbar.md), [Lists & index bar](docs/components/list.md), [Toolbars](docs/components/toolbar.md), [Popover, confirmation & radial menu](docs/components/popover.md), [Refresh, empty state & skeleton](docs/components/refresh.md), [Sheet](docs/components/sheet.md), [Tab bar](docs/components/tabbar.md).
+- [Application integration (English)](docs/guide/application-integration.md), [应用接入规范（中文）](docs/zh_CN/guide/application-integration.md): composition, button selection, baseline vs. opt-in component map, copy rules, and checklist.
+- [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt): self-contained Activity, unboxed primary action stage, grouped list, card-free detail screen, source-card transition, and shared push toolbar.
+- [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md): core ideas, composition/geometry/motion/color/type rules, and conflict priority order.
+- Guides: [Theme and materials](docs/guide/theme.md), [iOS appearance](docs/guide/ios-theme.md), [Nothing appearance](docs/guide/nothing-theme.md), [Effects](docs/guide/effects.md), [Haptics](docs/guide/haptics.md) ([中文](docs/zh_CN/guide/haptics.md)), [Content transitions](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md), [Navigation](docs/guide/navigation.md).
+- Components: [Buttons & download](docs/components/button.md), [Title & search](docs/components/navbar.md), [Lists & index bar](docs/components/list.md), [Toolbars](docs/components/toolbar.md), [Context menu & long-press preview](docs/components/context-menu.md), [Edit menu & text toolbar](docs/components/edit-menu.md), [Share & activity sheet](docs/components/share-sheet.md), [Composer bar](docs/components/composer-bar.md), [Popover, confirmation & radial menu](docs/components/popover.md), [Toast & banner notification](docs/components/toast.md), [Passcode & keypad](docs/components/passcode.md), [Card stack](docs/components/card-stack.md), [Charts](docs/components/chart.md), [Symbol effects](docs/components/symbol-effects.md), [Scroll effects](docs/components/scroll-effects.md), [Refresh, empty state & wavy progress](docs/components/refresh.md), [Sheet](docs/components/sheet.md), [Browser sheet](docs/components/browser-sheet.md) ([中文](docs/zh_CN/components/browser-sheet.md)), [Tab bar](docs/components/tabbar.md).
 - [Contributing](CONTRIBUTING.md): workflow and architecture rules for modifying Mochi itself (not a substitute for app integration).
-- Links are repository-relative; copy the integration guide and checklist into each consuming app's own agent instructions.
+- Links are repository-relative; copy the integration guide into each consuming app's own agent instructions.

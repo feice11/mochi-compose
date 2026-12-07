@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.basic
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -51,7 +52,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -77,19 +77,23 @@ import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.drawGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
+import ui.feice.mochi.effect.metaball.LiquidTopologyTracker
 import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
+import ui.feice.mochi.effect.metaball.computeSaddleDistancePx
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.navigation.mochiNavOccluder
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiGlass
+import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lerp
-import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.lerpRect
 import ui.feice.mochi.utils.smoothstep
@@ -158,15 +162,16 @@ public fun MochiTabBar(
         )
         return
     }
-    val view = LocalView.current
     val density = LocalDensity.current
+    val currentDensity by rememberUpdatedState(density)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
     val dark = MochiTheme.colorScheme.isDark
     val shadows = MochiTheme.shadows
     val raisedShadow = remember(shadows.raised, density, dark) { shadows.raised.resolve(density, dark) }
     val liftedShadow = remember(shadows.lifted, density, dark) { shadows.lifted.resolve(density, dark) }
-    val haptics = remember(view, behavior.hapticProfile) { MochiHaptics(view, behavior.hapticProfile) }
+    val feedback = rememberMochiFeedback(behavior.hapticProfile)
+    val currentFeedback by rememberUpdatedState(feedback)
     val state = remember { TabBarState(selectedIndex.toFloat()) }
     state.reduceMotion = reduce
     val selected by rememberUpdatedState(selectedIndex.coerceIn(0, n - 1))
@@ -187,10 +192,6 @@ public fun MochiTabBar(
     // 搜索展开进度：和滚动收起同一种弹簧
     val searchActive = search?.active == true
     val searchProgress = remember { Animatable(if (searchActive) 1f else 0f) }
-    LaunchedEffect(searchActive, reduce) {
-        val target = if (searchActive) 1f else 0f
-        if (reduce) searchProgress.snapTo(target) else searchProgress.animateTo(target, MochiMotionTokens.Present)
-    }
     if (search != null) BackHandler(enabled = searchActive) { search.onActiveChange(false) }
 
     val hPx = with(density) { behavior.height.toPx() }
@@ -249,7 +250,20 @@ public fun MochiTabBar(
         for (i in 0 until n) w += extras[i] * selectedness(i)
         return w
     }
-    fun collapse(): Float = scrollBehavior?.fraction?.value ?: 0f
+    // 按住滑选期间单调锁定不高于按下时刻的收起比例，防止列表惯性触发收起将底栏裁窄或导致 RTL 索引跳变
+    val holdMaxCollapse = remember { floatArrayOf(1f) }
+    LaunchedEffect(state.held, scrollBehavior?.collapsed) {
+        if (state.held && scrollBehavior?.collapsed == true) {
+            scrollBehavior.expand()
+        }
+    }
+    fun collapse(): Float {
+        val raw = scrollBehavior?.fraction?.value ?: 0f
+        if (!state.held) return raw
+        val capped = min(raw, holdMaxCollapse[0])
+        holdMaxCollapse[0] = capped
+        return capped
+    }
 
     // 标签栏收成小圆的程度：滚动收起、进入搜索都会收
     fun barCollapse(): Float = max(collapse(), searchProgress.value)
@@ -269,8 +283,19 @@ public fun MochiTabBar(
         search = searchProgress.value,
     )
 
-    LaunchedEffect(state, n, hPx, link) {
-        state.run(n, { link?.shown(n) ?: selected }, haptics, { Size(fullPx(), hPx) }, maxShift, link)
+    LaunchedEffect(searchActive, reduce, search != null) {
+        val target = if (searchActive) 1f else 0f
+        if (reduce || search == null) {
+            searchProgress.snapTo(target)
+        } else if (abs(searchProgress.value - target) < 1e-4f && !searchProgress.isRunning) {
+            searchProgress.snapTo(target)
+        } else {
+            searchProgress.animateTo(target, MochiMotionTokens.Present)
+        }
+    }
+
+    LaunchedEffect(state, n, hPx, link, feedback) {
+        state.run(n, { link?.shown(n) ?: selected }, { currentFeedback.tick() }, { Size(fullPx(), hPx) }, maxShift, link)
     }
 
     // 第 x 项的选中块位置（没变形；收起时过渡到那一个圆，RTL 下按底栏当前宽度镜像）
@@ -404,7 +429,7 @@ public fun MochiTabBar(
                             )
                             drawPath(barP, colors.container)
                             if (barGlow.intensity > 0.01f) {
-                                drawGlow(barGlow, Outline.Generic(barP), barGlow.center, intensityScale = 0.6f)
+                                drawGlow(barGlow, Outline.Generic(barP), barGlow.center, intensityScale = 0.6f, base = colors.container)
                             }
                             // 选中块后面拖着的水滴：一开始就比选中块小一圈（藏在选中块里面，探出来时已经是一滴），
                             // 离得越远越小，和选中块之间拉出融球颈。
@@ -413,7 +438,10 @@ public fun MochiTabBar(
                             // 水滴高度按这一帧选中块的实际高度算（果冻压扁时也跟着变矮），hd 始终够大，颈不会太细
                             val tailPosition = state.dropletPosition
                             val gap = abs(state.pos - tailPosition)
-                            if (gap > 0.03f && fusePx > 0f) {
+                            val activeGlow = glow.intensity > 0.01f
+                            val useMetaball = fusePx > 0f &&
+                                (gap > 0.03f || (activeGlow && Build.VERSION.SDK_INT >= 33 && MochiGraphics.shaders))
+                            if (useMetaball) {
                                 val k = lerp(0.66f, 0.45f, smoothstep(0.3f, 1.4f, gap))
                                 val cell = slot(tailPosition, c, size.width, isRtl).translate(state.offset)
                                 val hw = cell.width * k / 2f
@@ -435,8 +463,8 @@ public fun MochiTabBar(
                             } else {
                                 val path = renderer.pathB.get(ind, ind.height / 2f, 1f)
                                 drawPath(path, colors.indicator)
-                                if (glow.intensity > 0.01f) {
-                                    drawGlow(glow, Outline.Generic(path), glow.center)
+                                if (activeGlow) {
+                                    drawGlow(glow, Outline.Generic(path), glow.center, base = colors.indicator)
                                 }
                             }
                         }
@@ -460,11 +488,14 @@ public fun MochiTabBar(
                                     down.consume()
                                     if (waitForUpOrCancellation() != null) {
                                         // 搜索中点小圆：退出搜索；滚动收起时点它：展开
+                                        currentFeedback.perform(MochiSoundCue.Light)
                                         val s = currentSearch
                                         if (s != null && s.active) s.onActiveChange(false) else scrollBehavior?.expand()
                                     }
                                     return@awaitEachGesture
                                 }
+                                holdMaxCollapse[0] = scrollBehavior?.fraction?.value ?: 0f
+                                scrollBehavior?.expand()
                                 val indGlowR = MochiGlowDefaults.radius(Size(tabW(), hPx - padPx * 2f), this)
                                 val barGlowR = MochiGlowDefaults.radius(Size(fullPx(), hPx), this)
                                 state.finger = indexAt(down.position.x)
@@ -474,7 +505,9 @@ public fun MochiTabBar(
                                 scope.launch { barGlow.press(down.position, barGlowR) }
                                 scope.launch { lift.animateTo(behavior.pressScale, MochiMotionTokens.PressDown) }
                                 var released = false
+                                var dragged = false
                                 var target = selected
+                                val touchSlop = viewConfiguration.touchSlop
                                 try {
                                     while (true) {
                                         val e = awaitPointerEvent()
@@ -482,6 +515,10 @@ public fun MochiTabBar(
                                         if (!ch.pressed) {
                                             released = true
                                             break
+                                        }
+                                        if (scrollBehavior?.collapsed == true) scrollBehavior.expand()
+                                        if (!dragged && (ch.position - down.position).getDistance() > touchSlop) {
+                                            dragged = true
                                         }
                                         state.finger = indexAt(ch.position.x)
                                         state.drag = ch.position - down.position
@@ -498,8 +535,16 @@ public fun MochiTabBar(
                                     scope.launch { barGlow.release() }
                                     scope.launch { lift.animateTo(1f, MochiMotionTokens.PressRelease) }
                                 }
-                                if (released && target != selected) currentOnSelect(target)
-                                if (released && target == selected) currentOnReselect?.invoke(target)
+                                if (released && target != selected) {
+                                    if (!dragged) currentFeedback.perform(MochiSoundCue.Selection)
+                                    currentOnSelect(target)
+                                }
+                                if (released && target == selected) {
+                                    currentOnReselect?.let { onReselectTab ->
+                                        if (!dragged) currentFeedback.tap()
+                                        onReselectTab(target)
+                                    }
+                                }
                             }
                         },
                 ) {
@@ -570,10 +615,16 @@ public fun MochiTabBar(
                                             item.icon(colors.content)
                                         }
                                     } else {
-                                        Box(Modifier.graphicsLayer { alpha = 1f - selectedness(i) }, contentAlignment = Alignment.Center) {
+                                        Box(
+                                            Modifier.graphicsLayer { alpha = 1f - selectedness(i) },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
                                             item.icon(colors.content)
                                         }
-                                        Box(Modifier.graphicsLayer { alpha = selectedness(i) }, contentAlignment = Alignment.Center) {
+                                        Box(
+                                            Modifier.graphicsLayer { alpha = selectedness(i) },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
                                             (sel ?: item.icon)(colors.selectedContent)
                                         }
                                     }
@@ -588,28 +639,51 @@ public fun MochiTabBar(
                                     extra = extras[i],
                                     icon = icon,
                                     modifier = Modifier.tabSemantics(item.label, i == selected, enabled) {
-                                        if (i != selected) currentOnSelect(i) else currentOnReselect?.invoke(i)
+                                        if (i != selected) {
+                                            currentFeedback.perform(MochiSoundCue.Selection)
+                                            currentOnSelect(i)
+                                        } else {
+                                            currentOnReselect?.let { onReselectTab ->
+                                                currentFeedback.tap()
+                                                onReselectTab(i)
+                                            }
+                                        }
                                     },
                                 ) {
-                                    BasicText(
-                                        item.label,
-                                        style = labelStyle,
-                                        color = if (settled) {
-                                            { if (isSelected) colors.selectedContent else colors.content }
-                                        } else {
-                                            { lerp(colors.content, colors.selectedContent, selectedness(i)) }
-                                        },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        softWrap = false,
-                                    )
+                                    if (settled) {
+                                        Text(
+                                            item.label,
+                                            color = if (isSelected) colors.selectedContent else colors.content,
+                                            style = labelStyle,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
+                                        )
+                                    } else {
+                                        BasicText(
+                                            item.label,
+                                            style = labelStyle,
+                                            color = { lerp(colors.content, colors.selectedContent, selectedness(i)) },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            softWrap = false,
+                                        )
+                                    }
                                 }
                             } else {
                                 // 只在选中时显示标签：没选中的图标在整格里居中，选中时往上让出标签的位置、标签淡入
                                 val shift = if (behavior.showLabels && behavior.selectedLabelOnly) LabelShift else 0.dp
                                 Column(
                                     Modifier.weight(1f).fillMaxHeight().tabSemantics(item.label, i == selected, enabled) {
-                                        if (i != selected) currentOnSelect(i) else currentOnReselect?.invoke(i)
+                                        if (i != selected) {
+                                            currentFeedback.perform(MochiSoundCue.Selection)
+                                            currentOnSelect(i)
+                                        } else {
+                                            currentOnReselect?.let { onReselectTab ->
+                                                currentFeedback.tap()
+                                                onReselectTab(i)
+                                            }
+                                        }
                                     },
                                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -623,32 +697,41 @@ public fun MochiTabBar(
                                     }
                                     // iOS 26 标签文字：10pt Semibold；只有图标的布局不放文字，图标在整格里居中
                                     if (behavior.showLabels) {
-                                        BasicText(
-                                            item.label,
-                                            style = labelStyle,
-                                            color = if (settled) {
-                                                { if (isSelected) colors.selectedContent else colors.content }
-                                            } else {
-                                                { lerp(colors.content, colors.selectedContent, selectedness(i)) }
-                                            },
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            softWrap = false,
-                                            modifier = when {
-                                                shift <= 0.dp || (settled && isSelected) -> Modifier
+                                        val labelModifier = when {
+                                            shift <= 0.dp || (settled && isSelected) -> Modifier
 
-                                                settled -> Modifier.drawWithContent {}
+                                            settled -> Modifier.drawWithContent {}
 
-                                                else ->
-                                                    Modifier
-                                                        .graphicsLayer {
-                                                            val s = selectedness(i)
-                                                            mochiBlurAlpha(labelAlpha(s), labelBlur(s))
-                                                            translationY = shift.toPx() * (1f - s)
-                                                        }
-                                                        .mochiBlur { labelBlur(selectedness(i)) }
-                                            },
-                                        )
+                                            else ->
+                                                Modifier
+                                                    .graphicsLayer {
+                                                        val s = selectedness(i)
+                                                        mochiBlurAlpha(labelAlpha(s), labelBlur(s))
+                                                        translationY = shift.toPx() * (1f - s)
+                                                    }
+                                                    .mochiBlur { labelBlur(selectedness(i)) }
+                                        }
+                                        if (settled) {
+                                            Text(
+                                                item.label,
+                                                modifier = labelModifier,
+                                                color = if (isSelected) colors.selectedContent else colors.content,
+                                                style = labelStyle,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
+                                            )
+                                        } else {
+                                            BasicText(
+                                                item.label,
+                                                style = labelStyle,
+                                                color = { lerp(colors.content, colors.selectedContent, selectedness(i)) },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                softWrap = false,
+                                                modifier = labelModifier,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -660,7 +743,7 @@ public fun MochiTabBar(
                                 .size(behavior.height)
                                 .graphicsLayer { alpha = smoothstep(0.4f, 1f, barCollapse()) },
                             contentAlignment = Alignment.Center,
-                        ) { (items[selected].selectedIcon ?: items[selected].icon)(colors.selectedContent) }
+                        ) { (items[activeIndex].selectedIcon ?: items[activeIndex].icon)(colors.selectedContent) }
                     }
                 }
             }
@@ -738,6 +821,9 @@ internal val SideGap = 8.dp
 
 /** 附件条展开时的高度 */
 internal val AccessoryHeight = 48.dp
+
+/** 搜索展开 / 收起途中触觉桥接鞍点等效融合半径 */
+internal val SearchBridgeFuse = 24.dp
 
 /** 进入 / 退出搜索途中，标签栏和搜索框之间融球颈的最大半径 */
 private val LinkFuse = 14.dp

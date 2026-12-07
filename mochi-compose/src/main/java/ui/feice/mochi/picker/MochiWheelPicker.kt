@@ -66,13 +66,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.picker.WheelGeometry.applyTransform
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.HalfPi
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 滚筒的颜色 */
 @Immutable
@@ -218,8 +217,9 @@ private fun WheelColumn(
     val initialIndex = if (count > 0) selectedIndex.coerceIn(0, count - 1) else 0
     val offset = remember { Animatable(WheelGeometry.offsetFor(initialIndex, 0f, itemPx, count, cyclic)) }
     var dragging by remember { mutableStateOf(false) }
+    val dragSpeedHolder = remember { FloatArray(1) }
     val scope = rememberCoroutineScope()
-    val haptics = rememberMochiHaptics(MochiHapticProfile.IosLike)
+    val feedback = rememberMochiFeedback()
     val onChange by rememberUpdatedState(onSelectedIndexChange)
     val currentSelected by rememberUpdatedState(selectedIndex)
     val lastTick = remember(itemPx, count, cyclic) {
@@ -232,12 +232,16 @@ private fun WheelColumn(
         )
     }
 
+    fun currentItemsPerSec(): Float = (if (dragging) dragSpeedHolder[0] else abs(offset.velocity)) / itemPx.coerceAtLeast(1f)
+
+    fun impactForOmega(omega: Float): Float = (0.28f + (omega / 36f) * 0.72f).coerceIn(0.28f, 1f)
+
     fun checkHaptic(cur: Float) {
         if (count <= 0 || itemPx <= 0f) return
         val next = WheelGeometry.hapticIndex(cur, itemPx, count, cyclic, lastTick[0])
         if (next != lastTick[0]) {
             lastTick[0] = next
-            haptics.tick()
+            feedback.wheelTick(currentItemsPerSec())
         }
     }
 
@@ -247,26 +251,7 @@ private fun WheelColumn(
         return if (cyclic) WheelGeometry.wrap(c, count) else c.coerceIn(0, count - 1)
     }
 
-    suspend fun settle(velocity: Float) {
-        if (count <= 0 || itemPx <= 0f) return
-        val max = WheelGeometry.maxOffset(count, itemPx)
-        val decay = splineBasedDecay<Float>(density)
-        val target = decay.calculateTargetValue(offset.value, velocity)
-        val snapped = WheelGeometry.snap(target, itemPx, count, cyclic)
-        // 非循环模式在撞向首末硬边界时限制初速度，避免临界阻尼弹簧冲出列表边界产生回弹和假震动
-        val effectiveVelocity = if (!cyclic && (snapped <= 0f || snapped >= max)) {
-            val cur = offset.value
-            when {
-                cur <= 0f && velocity < 0f -> 0f
-                cur >= max && velocity > 0f -> 0f
-                snapped <= 0f && velocity < 0f -> velocity.coerceAtLeast(-SettleOmega * abs(snapped - cur))
-                snapped >= max && velocity > 0f -> velocity.coerceAtMost(SettleOmega * abs(snapped - cur))
-                else -> velocity
-            }
-        } else {
-            velocity
-        }
-        offset.animateTo(snapped, SettleSpring, initialVelocity = effectiveVelocity) { checkHaptic(value) }
+    suspend fun notifySettled() {
         val i = settledIndex()
         if (i != currentSelected) {
             onChange(i)
@@ -283,6 +268,54 @@ private fun WheelColumn(
         }
     }
 
+    suspend fun settle(velocity: Float) {
+        if (count <= 0 || itemPx <= 0f) return
+        val max = WheelGeometry.maxOffset(count, itemPx)
+        val cur = offset.value
+        val decay = splineBasedDecay<Float>(density)
+        val target = decay.calculateTargetValue(cur, velocity)
+        val snapped = WheelGeometry.snap(target, itemPx, count, cyclic)
+        val excessPx = when {
+            !cyclic && velocity < 0f && cur > 0f && target < -0.5f * itemPx -> -target
+            !cyclic && velocity > 0f && cur < max && target > max + 0.5f * itemPx -> target - max
+            else -> 0f
+        }
+        val boundaryImpact = if (excessPx > 0f) {
+            val totalDist = abs(target - cur).coerceAtLeast(1f)
+            val omega0 = abs(velocity) / itemPx.coerceAtLeast(1f)
+            val omegaImpact = omega0 * sqrt((excessPx / totalDist).coerceIn(0f, 1f))
+            impactForOmega(omegaImpact)
+        } else {
+            0f
+        }
+        // 非循环模式在撞向首末硬边界时限制初速度，避免临界阻尼弹簧冲出列表边界产生回弹和假震动
+        val effectiveVelocity = if (!cyclic && (snapped <= 0f || snapped >= max)) {
+            when {
+                cur <= 0f && velocity < 0f -> 0f
+                cur >= max && velocity > 0f -> 0f
+                snapped <= 0f && velocity < 0f -> velocity.coerceAtLeast(-SettleOmega * abs(snapped - cur))
+                snapped >= max && velocity > 0f -> velocity.coerceAtMost(SettleOmega * abs(snapped - cur))
+                else -> velocity
+            }
+        } else {
+            velocity
+        }
+        var boundaryHitFired = boundaryImpact <= 0f
+        offset.animateTo(snapped, SettleSpring, initialVelocity = effectiveVelocity) {
+            if (!boundaryHitFired && abs(value - snapped) <= 0.44f * itemPx) {
+                boundaryHitFired = true
+                lastTick[0] = if (snapped <= 0f) 0 else count - 1
+                feedback.boundary(boundaryImpact)
+            }
+            checkHaptic(value)
+        }
+        if (!boundaryHitFired) {
+            lastTick[0] = if (snapped <= 0f) 0 else count - 1
+            feedback.boundary(boundaryImpact)
+        }
+        notifySettled()
+    }
+
     // 外部改了选中项或数据集缩短：按真实目标偏移校验，避免数据集缩短时停在越界空白处不回滚
     LaunchedEffect(selectedIndex, count, cyclic, itemPx) {
         if (dragging || count <= 0 || itemPx <= 0f) return@LaunchedEffect
@@ -297,7 +330,7 @@ private fun WheelColumn(
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val wasMoving = offset.isRunning
-                if (wasMoving) scope.launch { offset.stop() }
+                if (wasMoving) scope.launch(start = CoroutineStart.UNDISPATCHED) { offset.stop() }
                 dragging = true
                 var settled = false
                 var dragChannel: Channel<Float>? = null
@@ -305,11 +338,42 @@ private fun WheelColumn(
                 try {
                     val tracker = VelocityTracker()
                     tracker.addPosition(down.uptimeMillis, down.position)
+                    var lastUptimeMs = down.uptimeMillis
+                    dragSpeedHolder[0] = 0f
                     var raw = offset.value
                     val max = WheelGeometry.maxOffset(count, itemPx)
+                    var topBoundaryArmed = raw >= 0f
+                    var bottomBoundaryArmed = raw <= max
+                    fun recordDragSpeed(dy: Float, uptimeMs: Long) {
+                        val dtMs = uptimeMs - lastUptimeMs
+                        if (dtMs <= 0L) return
+                        lastUptimeMs = uptimeMs
+                        val inst = abs(dy) * 1000f / dtMs
+                        val prev = dragSpeedHolder[0]
+                        dragSpeedHolder[0] = if (prev <= 0f || dtMs > 80L) inst else 0.45f * inst + 0.55f * prev
+                    }
                     fun apply(dy: Float) {
                         raw -= dy
                         val v = if (cyclic) raw else WheelGeometry.rubberBand(raw, 0f, max, heightPx / 2f)
+                        if (!cyclic) {
+                            if (!topBoundaryArmed && raw >= 0.25f * itemPx) topBoundaryArmed = true
+                            if (!bottomBoundaryArmed && raw <= max - 0.25f * itemPx) bottomBoundaryArmed = true
+                            if (raw < 0f && topBoundaryArmed) {
+                                topBoundaryArmed = false
+                                val omega = currentItemsPerSec()
+                                if (omega >= 2.5f) {
+                                    lastTick[0] = 0
+                                    feedback.boundary(impactForOmega(omega) * 0.6f)
+                                }
+                            } else if (raw > max && bottomBoundaryArmed) {
+                                bottomBoundaryArmed = false
+                                val omega = currentItemsPerSec()
+                                if (omega >= 2.5f) {
+                                    lastTick[0] = count - 1
+                                    feedback.boundary(impactForOmega(omega) * 0.6f)
+                                }
+                            }
+                        }
                         checkHaptic(v)
                         val ch = dragChannel ?: Channel<Float>(Channel.CONFLATED).also { c ->
                             dragChannel = c
@@ -323,10 +387,12 @@ private fun WheelColumn(
                     }
                     val start = awaitVerticalTouchSlopOrCancellation(down.id) { ch, over ->
                         ch.consume()
+                        recordDragSpeed(ch.position.y - down.position.y, ch.uptimeMillis)
                         apply(over)
                     }
                     if (start == null) {
                         dragging = false
+                        dragSpeedHolder[0] = 0f
                         settled = true
                         dragChannel?.close()
                         val job = dragJob
@@ -341,6 +407,8 @@ private fun WheelColumn(
                                 val ok = cyclic || target in 0 until count
                                 if (d != 0 && ok) {
                                     offset.animateTo(target * itemPx, SettleSpring) { checkHaptic(value) }
+                                    notifySettled()
+                                    return@launch
                                 }
                             }
                             settle(0f)
@@ -349,10 +417,13 @@ private fun WheelColumn(
                     }
                     verticalDrag(start.id) { ch ->
                         tracker.addPosition(ch.uptimeMillis, ch.position)
-                        apply(ch.positionChange().y)
+                        val dy = ch.positionChange().y
+                        recordDragSpeed(dy, ch.uptimeMillis)
+                        apply(dy)
                         ch.consume()
                     }
                     dragging = false
+                    dragSpeedHolder[0] = 0f
                     settled = true
                     dragChannel?.close()
                     val job = dragJob
@@ -363,6 +434,7 @@ private fun WheelColumn(
                     }
                 } finally {
                     dragging = false
+                    dragSpeedHolder[0] = 0f
                     dragChannel?.close()
                     if (!settled) {
                         val job = dragJob
@@ -489,7 +561,7 @@ private fun WheelItems(
 /** 吸附弹簧：临界阻尼，不过冲（iOS 滚筒停下时不回弹） */
 private const val SettleStiffness = 180f
 private val SettleOmega = sqrt(SettleStiffness)
-private val SettleSpring = spring<Float>(dampingRatio = 1f, stiffness = SettleStiffness)
+private val SettleSpring = spring<Float>(dampingRatio = 1f, stiffness = SettleStiffness, visibilityThreshold = 0.5f)
 
 /** 选中胶囊的圆角占半高的比例：1 = 胶囊 */
 private const val SelectionCornerFraction = 1f

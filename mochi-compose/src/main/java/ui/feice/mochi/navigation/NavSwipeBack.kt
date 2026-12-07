@@ -6,189 +6,304 @@ package ui.feice.mochi.navigation
 import androidx.activity.BackEventCompat
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.animateToSteady
+import ui.feice.mochi.anim.stopSteady
 
 /**
- * 全屏右滑返回（iOS 26）：手指在页面任意位置往右划，页面跟着手走；松手时只要还在起点右边就按速度判断：
- * 往左甩得够快就弹回去，往右或停住就返回。
- * - 只看子元素没消费的触摸：横向滚动、滑块、左滑行、开关这些自己处理横向拖动的元素照常，竖着划照常滚动
- * - 侧推页：页面 1:1 跟手往右滑出，露出下面那页；从来源打开的页：和预测性返回一样跟手缩小，返回时缩回来源
- * - 只有完全打开、没在转场的栈顶页才接这个手势
+ * 全屏右滑返回（iOS 26）：手指在页面任意未消费区域向右拖动，经双曲渐进阻尼曲线与 32ms 临界阻尼微弹簧驱动返回进度：
+ * - 侧推页：初段近似 1:1 实时跟手驱动 `e.progress` 向右滑出，中后段温和阻尼韧性；
+ * - 来源变形页：与左边缘预测性返回一致，沿渐进阻尼曲线驱动 `e.progress` / `e.move` / `e.clip` 缩回卡片轨迹（若原卡片已滚出视口则驱动 `callerSideExit`）；
+ * - 松手时根据位移与末速度决定提交 `pop()`（无缝继承释放速度）或通过临界阻尼弹簧弹回 `1f`。
  */
-internal suspend fun PointerInputScope.fullSwipeBack(e: MochiNavEntry, geo: NavGeometry, scope: CoroutineScope) {
+internal suspend fun PointerInputScope.fullSwipeBack(
+    e: MochiNavEntry,
+    geo: NavGeometry,
+    scope: CoroutineScope,
+    framePeriodNanos: Long,
+    reduceMotion: () -> Boolean = { false },
+) {
     val nav = geo.nav
     val tracker = VelocityTracker()
-    var pendingSlide = Float.NaN
-    var pendingBack = Float.NaN
-    val dragSignal = Channel<Unit>(Channel.CONFLATED)
-    val driverJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-        for (ignored in dragSignal) {
-            val s = pendingSlide
-            if (!s.isNaN()) {
-                pendingSlide = Float.NaN
-                e.progress.snapTo(s)
-                e.barProgress.snapTo(s)
-            }
-            val b = pendingBack
-            if (!b.isNaN()) {
-                pendingBack = Float.NaN
-                e.back.snapTo(b)
-            }
-        }
-    }
-    try {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            val top = nav.entries.lastOrNull { !it.closing }
-            // 打开途中也能直接往回划（不等转场停稳），只有正在关闭或已经在拖的不接
-            if (top !== e || nav.under(e) == null || e.closing || e.backActive || !nav.canPop) return@awaitEachGesture
-            val slop = viewConfiguration.touchSlop
-            val w = size.width.toFloat().coerceAtLeast(1f)
-            tracker.resetTracking()
-            tracker.addPosition(down.uptimeMillis, down.position)
-            var dx = 0f
-            var dy = 0f
-            var claimed = false
-            var abortedByClose = false
-            var base = 1f
-            var baseBack = 0f
-            try {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val top = nav.entries.lastOrNull { !it.closing }
+        if (top !== e || nav.under(e) == null || e.closing || e.backActive || !nav.canPop) return@awaitEachGesture
+        val slop = viewConfiguration.touchSlop
+        val w = size.width.toFloat().coerceAtLeast(1f)
+        tracker.resetTracking()
+        tracker.addPosition(down.uptimeMillis, down.position)
+        var dx = 0f
+        var dy = 0f
+        var claimed = false
+        var abortedByClose = false
+        var baseP = 1f
+        var baseM = 1f
+        var baseC = 1f
+        var baseSide = 0f
+        var useSideExit = false
+        var targetDrag = 0f
+        val springState = FloatArray(2) // [0] = curDrag, [1] = velDrag
+        val dragSignal = Channel<Unit>(Channel.CONFLATED)
+        var driverJob: Job? = null
+
+        fun startFollowDriver() {
+            val isSource = e.source != null
+            val sideMode = useSideExit
+            val startP = baseP
+            val startM = baseM
+            val startC = baseC
+            val startSide = baseSide
+            driverJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                if (!isSource) {
+                    e.progress.stopSteady()
+                } else {
+                    e.progress.stopSteady()
+                    e.move.stopSteady()
+                    e.clip.stopSteady()
+                    if (sideMode) e.callerSideExit?.progress?.stopSteady()
+                }
+                val defaultDt = framePeriodNanos.coerceIn(4_000_000L, 16_666_667L) / 1e9f
+                var lastNanos = 0L
                 while (true) {
-                    val ev = awaitPointerEvent()
-                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!ch.pressed) break
-                    if (e.closing || e !in nav.entries) {
-                        abortedByClose = true
-                        break
+                    if (abs(targetDrag - springState[0]) <= 1e-4f && abs(springState[1]) <= 1e-3f) {
+                        springState[0] = targetDrag
+                        springState[1] = 0f
+                        lastNanos = 0L
+                        dragSignal.receive()
                     }
-                    if (!claimed) {
-                        // 子元素已经接手（横向滚动、滑块……）：不抢
-                        if (ch.isConsumed) return@awaitEachGesture
-                        dx += ch.position.x - ch.previousPosition.x
-                        dy += ch.position.y - ch.previousPosition.y
-                        if (abs(dy) > slop && abs(dy) >= abs(dx)) return@awaitEachGesture
-                        if (dx < -slop) return@awaitEachGesture
-                        if (dx > slop && dx > abs(dy) * 1.2f) {
-                            // 接手的这一下就消费掉：外层同样看「没被消费的拖动」的手势（侧边栏、外层导航）不会在同一个事件里一起接手
-                            ch.consume()
-                            claimed = true
-                            e.started = true
-                            // 从此刻的打开进度 / 返回进度接着往回拖，不先跳回起点
-                            base = e.progress.value.coerceIn(0f, 1f)
-                            baseBack = e.back.value.coerceIn(0f, 1f)
-                            if (e.source == null && base >= 0.92f) {
-                                e.morphReverse = true
-                            }
-                            // 侧推页的进度改由手指控制；从来源打开的页拖的是 back，打开动画照常走完
-                            if (e.source == null) {
-                                pendingSlide = base
-                                dragSignal.trySend(Unit)
-                            }
-                            e.backActive = true
-                            e.backEdge = BackEventCompat.EDGE_LEFT
-                            dx = 0f
-                            dy = 0f
-                        }
+                    val instant = reduceMotion() || (currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f
+                    val now = withFrameNanos { it }
+                    if (instant) {
+                        springState[0] = targetDrag
+                        springState[1] = 0f
+                        lastNanos = now
                     } else {
-                        // 连同这一帧里攒下的历史点一起算速度：快速往回甩的几个点常挤在同一帧里
-                        tracker.addPointerInputChange(ch)
-                        ch.consume()
-                        dx += ch.position.x - ch.previousPosition.x
-                        dy += ch.position.y - ch.previousPosition.y
-                        val x = dx.coerceAtLeast(0f)
-                        if (e.source == null) {
-                            pendingSlide = (base - x / w).coerceIn(0f, 1f)
-                            dragSignal.trySend(Unit)
-                        } else {
-                            e.backDy = dy
-                            pendingBack = (baseBack + x / (w * FullSwipeSourceSpan)).coerceIn(0f, 1f)
-                            dragSignal.trySend(Unit)
-                        }
+                        val dt = if (lastNanos == 0L) defaultDt else ((now - lastNanos) / 1e9f).coerceIn(1e-4f, 0.05f)
+                        lastNanos = now
+                        stepBackFollowSpring(springState, targetDrag, dt)
+                    }
+                    val cur = springState[0]
+                    if (!isSource) {
+                        e.progress.snapTo((startP - cur).coerceIn(0f, 1f))
+                    } else if (sideMode) {
+                        e.callerSideExit?.progress?.snapTo((startSide + cur).coerceIn(0f, 1f))
+                    } else {
+                        e.progress.snapTo((startP - cur).coerceIn(0f, 1f))
+                        e.move.snapTo((startM - cur).coerceIn(0f, 1f))
+                        e.clip.snapTo((startC - cur).coerceIn(0f, 1f))
                     }
                 }
-                val finalSlide = pendingSlide
-                val finalBack = pendingBack
-                pendingSlide = Float.NaN
-                pendingBack = Float.NaN
-                if (!claimed || abortedByClose || e.closing || e !in nav.entries) return@awaitEachGesture
-                val v = tracker.calculateVelocity().x
-                val back = e.source == null
-                val isTop = nav.entries.lastOrNull { !it.closing } === e
-                // 提交前确认 e 仍是栈顶非关闭页：若拖动期间已推入新页，不误弹新页，改为将 e 弹回原位
-                // 只要还在起点右边就看松手速度：明显往左甩是取消，往右或停住都返回（不用先划过一半）
-                val commit = isTop && (dx > 0f || (!back && baseBack > 0f)) && v > -FullSwipeCancelVelocity.toPx()
-                e.backActive = false
-                if (commit) {
-                    if (back) {
-                        if (!finalSlide.isNaN()) {
-                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                e.progress.snapTo(finalSlide)
-                                e.barProgress.snapTo(finalSlide)
+            }
+        }
+
+        try {
+            while (true) {
+                val ev = awaitPointerEvent()
+                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                if (!ch.pressed) break
+                if (e.closing || e !in nav.entries) {
+                    abortedByClose = true
+                    break
+                }
+                if (!claimed) {
+                    if (ch.isConsumed) return@awaitEachGesture
+                    dx += ch.position.x - ch.previousPosition.x
+                    dy += ch.position.y - ch.previousPosition.y
+                    if (abs(dy) > slop && abs(dy) >= abs(dx)) return@awaitEachGesture
+                    if (dx < -slop) return@awaitEachGesture
+                    if (dx > slop && dx > abs(dy) * 1.2f) {
+                        ch.consume()
+                        claimed = true
+                        e.started = true
+                        baseP = e.progress.value.coerceIn(0f, 1f)
+                        baseM = e.move.value.coerceIn(0f, 1f)
+                        baseC = effectiveClip(e).coerceIn(0f, 1f)
+                        e.backActive = true
+                        e.backEdge = BackEventCompat.EDGE_LEFT
+                        if (e.source != null) {
+                            val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
+                            if (snap != null && snap.hasVisibleCaller(geo.size)) {
+                                snap.beginReturn(baseM, geo.currentVisualTopLeft(e))
+                                e.callerReturnStarted = true
+                                e.clipIndependent = true
+                            } else {
+                                useSideExit = true
+                                snap?.resumeOpen(baseM)
+                                e.clipIndependent = true
+                                val sideExit = e.callerSideExit ?: CallerSideExit(baseM, baseP, baseC).also {
+                                    e.callerSideExit = it
+                                }
+                                baseSide = sideExit.progress.value.coerceIn(0f, 1f)
                             }
                         }
-                        val relV = -(v / w).coerceAtLeast(0f)
-                        e.releaseVelocity = relV
-                        e.releaseBarVelocity = relV.coerceAtLeast(-MaxBarReleaseVelocity)
-                    }
-                    nav.pop()
-                } else if (back) {
-                    val cancelVel = if (isTop) -v / w else 0f
-                    scope.launch {
-                        if (!finalSlide.isNaN()) {
-                            e.progress.snapTo(finalSlide)
-                            e.barProgress.snapTo(finalSlide)
-                        }
-                        launch {
-                            e.barProgress.animateTo(
-                                1f,
-                                SharedBarSpring,
-                                initialVelocity = cancelVel.coerceIn(-MaxBarReleaseVelocity, MaxBarReleaseVelocity),
-                            )
-                        }
-                        e.progress.animateTo(1f, geo.spec.push, initialVelocity = cancelVel)
+                        dx = 0f
+                        dy = 0f
+                        targetDrag = 0f
+                        startFollowDriver()
                     }
                 } else {
-                    scope.launch {
-                        if (!finalBack.isNaN()) e.back.snapTo(finalBack)
-                        e.back.animateTo(0f, geo.spec.cancel)
-                    }
+                    tracker.addPointerInputChange(ch)
+                    ch.consume()
+                    dx += ch.position.x - ch.previousPosition.x
+                    dy += ch.position.y - ch.previousPosition.y
+                    if (e.back.value != 0f) e.backDy = dy
+                    val u = dx.coerceAtLeast(0f) / w
+                    targetDrag = dampedBackDrag(u, sourceMorph = e.source != null && !useSideExit)
+                    dragSignal.trySend(Unit)
                 }
-            } catch (c: CancellationException) {
-                pendingSlide = Float.NaN
-                pendingBack = Float.NaN
-                if (claimed && !e.closing && e in nav.entries) {
-                    e.backActive = false
-                    if (e.source == null) {
-                        scope.launch {
-                            launch { e.barProgress.animateTo(1f, SharedBarSpring) }
-                            e.progress.animateTo(1f, geo.spec.push)
-                        }
-                    } else {
-                        scope.launch { e.back.animateTo(0f, geo.spec.cancel) }
-                    }
-                }
-                throw c
-            } finally {
-                if (claimed) e.backActive = false
             }
+            driverJob?.cancel()
+            driverJob = null
+            dragSignal.close()
+            if (!claimed || abortedByClose || e.closing || e !in nav.entries) return@awaitEachGesture
+
+            val vx = tracker.calculateVelocity().x
+            val isSlide = e.source == null
+            val isTop = nav.entries.lastOrNull { !it.closing } === e
+            val commit = isTop && dx > 0f && vx > -FullSwipeCancelVelocity.toPx()
+            val springVelP = -springState[1]
+            val rawVelU = (vx / w).coerceAtLeast(0f)
+            e.backActive = false
+
+            if (commit) {
+                val relVel = min(springVelP, -rawVelU * 0.75f).coerceIn(-8f, 0f)
+                if (isSlide) {
+                    e.releaseVelocity = relVel
+                    nav.pop()
+                } else if (useSideExit) {
+                    nav.pop()
+                    e.sideExitVelocity = max(springState[1], rawVelU * 0.75f).coerceIn(0f, 8f)
+                } else {
+                    nav.pop()
+                    e.turnVelocity = relVel
+                    e.turnMoveVelocity = relVel
+                    e.turnClipVelocity = relVel
+                }
+            } else {
+                val cancelVel = if (isTop) max(springVelP.coerceAtLeast(0f), (-vx / w).coerceAtLeast(0f)).coerceAtMost(8f) else 0f
+                if (isSlide) {
+                    scope.launch {
+                        e.beginAnimating()
+                        try {
+                            e.progress.animateToSteady(1f, geo.spec.push, cancelVel, framePeriodNanos) { }
+                        } finally {
+                            e.endAnimating()
+                        }
+                    }
+                } else if (useSideExit) {
+                    scope.launch {
+                        e.beginAnimating()
+                        try {
+                            val sideExit = e.callerSideExit
+                            if (sideExit != null) {
+                                val sideCancelVel = -max((-springState[1]).coerceAtLeast(0f), (-vx / w).coerceAtLeast(0f)).coerceAtMost(8f)
+                                sideExit.progress.animateToSteady(0f, geo.spec.cancel, sideCancelVel, framePeriodNanos) { }
+                                if (!e.closing && !e.backActive && e.callerSideExit === sideExit) {
+                                    e.callerSideExit = null
+                                    if (e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
+                                        e.clipIndependent = false
+                                    }
+                                }
+                            }
+                        } finally {
+                            e.endAnimating()
+                        }
+                    }
+                } else {
+                    e.callerSnapshot?.resumeOpen(e.move.value)
+                    e.callerReturnStarted = false
+                    scope.launch {
+                        e.beginAnimating()
+                        try {
+                            coroutineScope {
+                                launch { e.move.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos) { } }
+                                launch { e.clip.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos) { } }
+                                launch { e.progress.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos) { } }
+                            }
+                            if (!e.closing && !e.backActive && e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
+                                e.clipIndependent = false
+                            }
+                        } finally {
+                            e.endAnimating()
+                        }
+                    }
+                }
+            }
+        } catch (c: CancellationException) {
+            driverJob?.cancel()
+            driverJob = null
+            dragSignal.close()
+            if (claimed && !e.closing && e in nav.entries) {
+                e.backActive = false
+                if (e.source == null) {
+                    scope.launch {
+                        e.beginAnimating()
+                        try {
+                            e.progress.animateToSteady(1f, geo.spec.push, 0f, framePeriodNanos) { }
+                        } finally {
+                            e.endAnimating()
+                        }
+                    }
+                } else if (useSideExit) {
+                    scope.launch {
+                        e.beginAnimating()
+                        try {
+                            val sideExit = e.callerSideExit
+                            if (sideExit != null) {
+                                sideExit.progress.animateToSteady(0f, geo.spec.cancel, 0f, framePeriodNanos) { }
+                                if (!e.closing && !e.backActive && e.callerSideExit === sideExit) {
+                                    e.callerSideExit = null
+                                }
+                            }
+                        } finally {
+                            e.endAnimating()
+                        }
+                    }
+                } else {
+                    e.callerSnapshot?.resumeOpen(e.move.value)
+                    e.callerReturnStarted = false
+                    scope.launch {
+                        e.beginAnimating()
+                        try {
+                            coroutineScope {
+                                launch { e.move.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos) { } }
+                                launch { e.clip.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos) { } }
+                                launch { e.progress.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos) { } }
+                            }
+                            if (!e.closing && !e.backActive && e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
+                                e.clipIndependent = false
+                            }
+                        } finally {
+                            e.endAnimating()
+                        }
+                    }
+                }
+            }
+            throw c
+        } finally {
+            driverJob?.cancel()
+            dragSignal.close()
+            if (claimed) e.backActive = false
         }
-    } finally {
-        driverJob.cancel()
-        dragSignal.close()
     }
 }
-
-/** 从来源打开的页：手指划过屏幕宽的这么多，缩小到底 */
-private const val FullSwipeSourceSpan = 0.7f
 
 /** 松手时往左快过这个就取消返回 */
 private val FullSwipeCancelVelocity = 150.dp

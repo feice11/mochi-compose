@@ -47,8 +47,12 @@ import kotlin.math.sin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiAvatarButton
+import ui.feice.mochi.basic.MochiBrowserSheet
 import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.ProvideMochiBrowserUriHandler
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.mochiSheetBackdrop
+import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.common.AppIcon
@@ -62,11 +66,13 @@ import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListDisclosure
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.rememberMochiHaptics
@@ -74,6 +80,7 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 internal const val GUIDE_ROUTE = "integration-guide"
 
 private const val GitHub = "https://github.com/feice11"
+private const val Telegram = "https://t.me/mochicompose"
 private const val Bilibili = "https://space.bilibili.com/626797481"
 private const val Afdian = "https://afdian.com/a/feice"
 
@@ -86,19 +93,12 @@ internal fun AboutPage(onWhatsNew: () -> Unit, onGuide: () -> Unit, modifier: Mo
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
+    val browser = rememberMochiBrowserState()
     val toast = rememberMochiToastState()
     val haptics = rememberMochiHaptics()
     val scope = rememberCoroutineScope()
     val version = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
-    }
-    val open: (String) -> Unit = { url ->
-        runCatching { uriHandler.openUri(url) }.onFailure {
-            // 没有能打开链接的应用：复制下来，让用户自己粘贴
-            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Mochi", url))
-            toast.show(tr("已复制链接"), subtitle = url)
-        }
     }
 
     val poke = remember { Animatable(0f) }
@@ -116,173 +116,214 @@ internal fun AboutPage(onWhatsNew: () -> Unit, onGuide: () -> Unit, modifier: Mo
         egg = RibbonEggState(center)
     }
 
-    Box(modifier.fillMaxSize().onPlaced { coords[0] = it }) {
-        var more by rememberSaveable { mutableStateOf(false) }
-        MochiLazyCompactTitleScaffold(
-            title = tr("关于"),
-            modifier = Modifier.ribbonEggEffect(egg),
-            navigationIcon = { MochiBackButton(history = ::routeTitle) },
-        ) {
-            demoItem {
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        Modifier
-                            .size(136.dp)
-                            .onPlaced { coords[1] = it }
-                            .pointerInput(Unit) {
-                                awaitEachGesture {
-                                    awaitFirstDown()
-                                    val job = scope.launch {
-                                        coroutineScope {
-                                            val ticker = launch {
-                                                var step = 0
-                                                snapshotFlow { (charge.value * 4).toInt() }.collect {
-                                                    if (it > step) {
-                                                        step = it
-                                                        haptics.tick()
-                                                    }
-                                                }
-                                            }
-                                            charge.animateTo(1f, tween(ChargeMillis, easing = LinearEasing))
-                                            ticker.cancel()
-                                        }
-                                        haptics.confirm()
-                                        startEgg()
-                                        scope.launch { charge.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 240f)) }
-                                    }
-                                    val up = waitForUpOrCancellation()
-                                    if (job.isActive) {
-                                        job.cancel()
-                                        val tap = up != null && charge.value < 0.3f
-                                        scope.launch { charge.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 420f)) }
-                                        if (tap) {
-                                            haptics.tick()
-                                            scope.launch {
-                                                poke.animateTo(1f, tween(70))
-                                                poke.animateTo(0f, spring(dampingRatio = 0.3f, stiffness = 480f))
-                                            }
-                                            if (++taps == 5) toast.show(tr("试试长按团子？"), subtitle = tr("按住别松手"))
-                                        }
-                                    }
-                                }
-                            },
-                    ) {
-                        DangoMark(
-                            Modifier.fillMaxSize(),
-                            poke = { poke.value },
-                            swell = { charge.value },
-                            tremble = { charge.value.let { c -> 2.5f * c * sin(c * 70f) } },
-                        )
-                    }
-                    Text("Mochi", style = ts.largeTitle, modifier = Modifier.padding(top = 4.dp))
-                    Text(tr("麻薯"), style = ts.titleMedium.emphasized(), color = Dango.Top)
-                    Text(
-                        tr("Jetpack Compose 组件库"),
-                        style = ts.subhead.copy(textAlign = TextAlign.Center),
-                        color = cs.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    Tag("v$version", cs.surfaceContainerHigh, cs.onSurfaceVariant, Modifier.padding(top = 12.dp))
-                }
-            }
-            demoItem {
-                MochiListSection {
-                    MochiListRow(tr("更新内容"), onClick = onWhatsNew, chevron = true)
-                    MochiListRow(tr("应用接入指南"), onClick = onGuide, chevron = true)
-                }
-            }
-            demoItem {
-                MochiListSection(
-                    header = tr("开发者"),
-                    footer = tr("Mochi 由我一个人在业余时间开发维护，免费开源。"),
-                ) {
-                    MochiListRow(
-                        tr("稽品飞车"),
-                        subtitle = tr("Mochi 作者（feice11）"),
-                        leading = {
-                            MochiAvatarButton(onClick = { open(GitHub) }, size = 48.dp) {
-                                Image(
-                                    painterResource(R.drawable.avatar_feice),
-                                    contentDescription = tr("稽品飞车的头像"),
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.matchParentSize(),
-                                )
-                            }
-                        },
-                    )
-                    LinkRow("GitHub", "feice11", DemoIcons.GITHUB, IconColors(Color(0xFF24292F), Color.White)) { open(GitHub) }
-                    LinkRow(tr("哔哩哔哩"), "UID 626797481", DemoIcons.BILIBILI, IconColors(Color(0xFFFB7299), Color.White)) { open(Bilibili) }
-                    LinkRow(tr("爱发电"), "feice", DemoIcons.HEART, IconColors(Color(0xFF946CE6), Color.White)) { open(Afdian) }
-                }
-            }
-            // 群号由爱发电在赞助后私信发出，这里只写步骤
-            demoItem {
-                MochiListSection(header = tr("加入交流群"), footer = tr("交流群只对赞助者开放，申请入群时会核对订单号。")) {
-                    StepRow(1, tr("在爱发电赞助任意一档"), onClick = { open(Afdian) })
-                    StepRow(2, tr("赞助成功后，私信里会收到群号"))
-                    StepRow(3, tr("申请入群时填写爱发电订单号"), subtitle = tr("在爱发电「我的订单」里可以看到"))
-                }
-            }
-            demoItem {
-                MochiListSection(header = tr("鸣谢")) {
-                    LinkRow(
-                        "Kyant0",
-                        null,
-                        DemoIcons.GITHUB,
-                        Tone.Neutral.tile(),
-                        subtitle = tr("提供了圆角算法。"),
-                    ) { open("https://github.com/Kyant0") }
-                    LinkRow(
-                        "Bear",
-                        null,
-                        DemoIcons.GITHUB,
-                        Tone.Neutral.tile(),
-                        subtitle = tr("做了计数器的滚轮动画。"),
-                    ) { open("https://github.com/mif9499") }
-                    LinkRow(
-                        "Nevoit",
-                        null,
-                        DemoIcons.GITHUB,
-                        Tone.Neutral.tile(),
-                        subtitle = tr("参与了越界回弹的实现。"),
-                    ) { open("https://github.com/Nevodev") }
-                    MochiListDisclosure(
-                        tr("其他开源项目"),
-                        expanded = more,
-                        onExpandedChange = { more = it },
-                        leading = {
-                            AppIcon(
-                                DemoIcons.GIFT,
-                                Tone.Neutral.tile(),
-                                MochiListDefaults.LeadingSize,
-                                corner = MochiListDefaults.LeadingCorner,
-                            )
-                        },
-                    ) {
-                        MochiListRow("MaterialKolor", subtitle = tr("Material 3 动态取色"), chevron = true, onClick = {
-                            open("https://github.com/jordond/MaterialKolor")
-                        })
-                        MochiListRow("Ionicons", subtitle = tr("演示里的图标"), chevron = true, onClick = {
-                            open("https://github.com/ionic-team/ionicons")
-                        })
-                        MochiListRow("miuix", subtitle = tr("工程规范参考"), chevron = true, onClick = {
-                            open("https://github.com/compose-miuix-ui/miuix")
-                        })
-                    }
-                }
-            }
-            demoItem {
-                Text(
-                    tr("由稽品飞车开发，按 Apache-2.0 许可开源"),
-                    style = ts.footnote.copy(textAlign = TextAlign.Center),
-                    color = cs.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    ProvideMochiBrowserUriHandler(browser) {
+        val uriHandler = LocalUriHandler.current
+        val open: (String) -> Unit = { url ->
+            runCatching { uriHandler.openUri(url) }.onFailure {
+                // 没有能打开链接的应用：复制下来，让用户自己粘贴
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Mochi", url))
+                toast.show(tr("已复制链接"), subtitle = url)
             }
         }
+        Box(modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .mochiSheetBackdrop(browser.sheetState)
+                    .fillMaxSize()
+                    .background(MochiDefaults.groupedBackground())
+                    .onPlaced { coords[0] = it },
+            ) {
+                var more by rememberSaveable { mutableStateOf(false) }
+                MochiLazyCompactTitleScaffold(
+                    title = tr("关于"),
+                    modifier = Modifier.ribbonEggEffect(egg),
+                    navigationIcon = { MochiBackButton(history = ::routeTitle) },
+                ) {
+                    demoItem {
+                        Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier
+                                    .size(136.dp)
+                                    .onPlaced { coords[1] = it }
+                                    .pointerInput(Unit) {
+                                        awaitEachGesture {
+                                            awaitFirstDown()
+                                            val job = scope.launch {
+                                                coroutineScope {
+                                                    val ticker = launch {
+                                                        var step = 0
+                                                        snapshotFlow { (charge.value * 8).toInt() }.collect {
+                                                            if (it > step) {
+                                                                step = it
+                                                                haptics.chargeTick(charge.value)
+                                                            }
+                                                        }
+                                                    }
+                                                    charge.animateTo(1f, tween(ChargeMillis, easing = LinearEasing))
+                                                    ticker.cancel()
+                                                }
+                                                haptics.heartbeat()
+                                                startEgg()
+                                                scope.launch { charge.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 240f)) }
+                                            }
+                                            val up = waitForUpOrCancellation()
+                                            if (job.isActive) {
+                                                job.cancel()
+                                                val tap = up != null && charge.value < 0.3f
+                                                scope.launch { charge.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 420f)) }
+                                                if (tap) {
+                                                    haptics.tick()
+                                                    scope.launch {
+                                                        poke.animateTo(1f, tween(70))
+                                                        poke.animateTo(0f, spring(dampingRatio = 0.3f, stiffness = 480f))
+                                                    }
+                                                    if (++taps == 5) toast.show(tr("试试长按团子？"), subtitle = tr("按住别松手"))
+                                                }
+                                            }
+                                        }
+                                    },
+                            ) {
+                                DangoMark(
+                                    Modifier.fillMaxSize(),
+                                    poke = { poke.value },
+                                    swell = { charge.value },
+                                    tremble = { charge.value.let { c -> 2.5f * c * sin(c * 70f) } },
+                                )
+                            }
+                            Text("Mochi", style = ts.largeTitle, modifier = Modifier.padding(top = 4.dp))
+                            Text(tr("麻薯"), style = ts.titleMedium.emphasized(), color = Dango.Top)
+                            Text(
+                                tr("Jetpack Compose 组件库"),
+                                style = ts.subhead.copy(textAlign = TextAlign.Center),
+                                color = cs.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                            Tag("v$version", cs.surfaceContainerHigh, cs.onSurfaceVariant, Modifier.padding(top = 12.dp))
+                        }
+                    }
+                    demoItem {
+                        MochiListSection {
+                            MochiListRow(tr("更新内容"), onClick = onWhatsNew, chevron = true)
+                            MochiListRow(tr("应用接入指南"), onClick = onGuide, chevron = true)
+                        }
+                    }
+                    demoItem {
+                        MochiListSection(
+                            header = tr("开发者"),
+                            footer = tr("Mochi 由我一个人在业余时间开发维护，免费开源。"),
+                        ) {
+                            MochiListRow(
+                                tr("稽品飞车"),
+                                subtitle = tr("Mochi 作者（feice11）"),
+                                leadingStyle = MochiListLeadingStyle.Tile,
+                                leading = {
+                                    MochiAvatarButton(onClick = { open(GitHub) }, size = 48.dp) {
+                                        Image(
+                                            painterResource(R.drawable.avatar_feice),
+                                            contentDescription = tr("稽品飞车的头像"),
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.matchParentSize(),
+                                        )
+                                    }
+                                },
+                            )
+                            LinkRow("GitHub", "feice11", DemoIcons.GITHUB, IconColors(Color(0xFF24292F), Color.White)) {
+                                open(GitHub)
+                            }
+                            LinkRow(tr("哔哩哔哩"), "UID 626797481", DemoIcons.BILIBILI, IconColors(Color(0xFFFB7299), Color.White)) {
+                                open(Bilibili)
+                            }
+                            LinkRow(tr("爱发电"), "feice", DemoIcons.HEART, IconColors(Color(0xFF946CE6), Color.White)) {
+                                open(Afdian)
+                            }
+                        }
+                    }
+                    demoItem {
+                        MochiListSection(header = tr("社区")) {
+                            LinkRow("Telegram", "Mochi Community", DemoIcons.SEND, IconColors(Color(0xFF2AABEE), Color.White)) {
+                                open(Telegram)
+                            }
+                        }
+                    }
+                    // 群号由爱发电在赞助后私信发出，这里只写步骤
+                    demoItem {
+                        MochiListSection(header = tr("加入交流群"), footer = tr("交流群只对赞助者开放，申请入群时会核对订单号。")) {
+                            StepRow(1, tr("在爱发电赞助任意一档"), onClick = { open(Afdian) })
+                            StepRow(2, tr("赞助成功后，私信里会收到群号"))
+                            StepRow(3, tr("申请入群时填写爱发电订单号"), subtitle = tr("在爱发电「我的订单」里可以看到"))
+                        }
+                    }
+                    demoItem {
+                        MochiListSection(header = tr("鸣谢")) {
+                            LinkRow(
+                                "Kyant0",
+                                null,
+                                DemoIcons.GITHUB,
+                                Tone.Neutral.tile(),
+                                subtitle = tr("提供了圆角算法。"),
+                            ) { open("https://github.com/Kyant0") }
+                            LinkRow(
+                                "Bear",
+                                null,
+                                DemoIcons.GITHUB,
+                                Tone.Neutral.tile(),
+                                subtitle = tr("做了计数器的滚轮动画。"),
+                            ) { open("https://github.com/mif9499") }
+                            LinkRow(
+                                "Nevoit",
+                                null,
+                                DemoIcons.GITHUB,
+                                Tone.Neutral.tile(),
+                                subtitle = tr("参与了越界回弹的实现。"),
+                            ) { open("https://github.com/Nevodev") }
+                            LinkRow(
+                                "Xenith",
+                                null,
+                                DemoIcons.GITHUB,
+                                Tone.Neutral.tile(),
+                                subtitle = tr("参与了页面菜单玻璃和共享顶栏的改进。"),
+                            ) { open("https://github.com/xenith198") }
+                            MochiListDisclosure(
+                                tr("其他开源项目"),
+                                expanded = more,
+                                onExpandedChange = { more = it },
+                                leadingStyle = MochiListLeadingStyle.Tile,
+                                leading = {
+                                    AppIcon(
+                                        DemoIcons.GIFT,
+                                        Tone.Neutral.tile(),
+                                        MochiListDefaults.LeadingSize,
+                                        corner = MochiListDefaults.LeadingCorner,
+                                    )
+                                },
+                            ) {
+                                MochiListRow("MaterialKolor", subtitle = tr("Material 3 动态取色"), chevron = true, onClick = {
+                                    open("https://github.com/jordond/MaterialKolor")
+                                })
+                                MochiListRow("Lucide", subtitle = tr("内置矢量图标"), chevron = true, onClick = {
+                                    open("https://github.com/lucide-icons/lucide")
+                                })
+                                MochiListRow("miuix", subtitle = tr("工程规范参考"), chevron = true, onClick = {
+                                    open("https://github.com/compose-miuix-ui/miuix")
+                                })
+                            }
+                        }
+                    }
+                    demoItem {
+                        Text(
+                            tr("由稽品飞车开发，按 Apache-2.0 许可开源"),
+                            style = ts.footnote.copy(textAlign = TextAlign.Center),
+                            color = cs.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
 
-        egg?.let { state -> RibbonEggOverlay(state, onClose = { egg = null }) }
-        MochiToastHost(toast)
+                egg?.let { state -> RibbonEggOverlay(state, onClose = { egg = null }) }
+            }
+            MochiToastHost(toast)
+            MochiBrowserSheet(browser)
+        }
     }
 }
 
@@ -301,6 +342,7 @@ private fun LinkRow(
         value = value,
         subtitle = subtitle,
         chevron = true,
+        leadingStyle = MochiListLeadingStyle.Tile,
         leading = { AppIcon(icon, colors, MochiListDefaults.LeadingSize, corner = MochiListDefaults.LeadingCorner) },
     )
 }
@@ -313,6 +355,7 @@ private fun StepRow(n: Int, title: String, subtitle: String? = null, onClick: ((
         subtitle = subtitle,
         onClick = onClick,
         chevron = onClick != null,
+        leadingStyle = MochiListLeadingStyle.Tile,
         leading = {
             Box(
                 Modifier.size(MochiListDefaults.LeadingSize).background(cs.secondaryContainer, MochiCapsule),

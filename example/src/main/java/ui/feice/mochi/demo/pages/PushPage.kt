@@ -3,38 +3,70 @@
 
 package ui.feice.mochi.demo.pages
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
+import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.effect.glow.mochiPressGlow
+import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.navigation.LocalMochiNavTitleSharedKey
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.navigation.MochiNavigator
+import ui.feice.mochi.navigation.mochiNavSharedElement
+import ui.feice.mochi.navigation.mochiNavSource
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiTheme
 
-/** 侧推：iOS 的推入与返回，转场可随时打断。 */
+/** 侧推与卡片展开 */
 @Composable
 fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val scope = rememberCoroutineScope()
     DemoPage(entry, modifier) {
-        demoItem {
+        demoItem(key = "push") {
             MochiListSection(
                 header = tr("推入"),
-                footer = tr("从屏幕任意位置往右滑返回；长按返回按钮跳回更早的一页。"),
+                footer = tr("往右滑返回；长按返回按钮跳回更早的一页。"),
             ) {
                 PushRow(tr("推入下一页"), DemoIcons.TRANSITION, Tone.Primary) { nav?.push("push/1") }
                 PushRow(tr("连续推入三页"), DemoIcons.PLUS, Tone.Secondary) {
@@ -48,40 +80,219 @@ fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-    }
-}
-
-/** 侧推演示的「第 N 页」（路由 "push/N"） */
-@Composable
-fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
-    val nav = MochiNavigator.current
-    MochiLazyCompactTitleScaffold(
-        title = tr("第 $depth 页", "Page $depth", "Página $depth"),
-        modifier = modifier,
-        navigationIcon = { MochiBackButton(history = ::routeTitle) },
-    ) {
-        demoItem {
-            MochiListSection(
-                header = tr("侧推"),
-                footer = tr("转场途中点返回或再点「下一页」。"),
+        demoItem(key = "source") {
+            DemoSection(
+                tr("从卡片展开"),
+                footer = tr("点卡片展开详情，往右滑缩回原位。"),
+                container = false,
             ) {
-                PushRow(
-                    tr("下一页"),
-                    DemoIcons.TRANSITION,
-                    Tone.Primary,
-                    value = tr("第 ${depth + 1} 页", "Page ${depth + 1}", "Página ${depth + 1}"),
-                ) {
-                    nav?.push("push/${depth + 1}")
+                SourceCards.forEachIndexed { index, card ->
+                    SourceDemoCard(
+                        card = card,
+                        onClick = { nav?.push("push/${-index}", from = card.sourceKey) },
+                    )
                 }
             }
         }
-        demoItem {
-            MochiListSection(header = tr("占位内容")) {
-                Rows.forEach { (title, icon) -> PushRow(title, icon, Tone.Neutral) {} }
+        demoItem(key = "code") {
+            DemoSection(tr("用法")) {
+                Code(
+                    "Modifier.mochiNavSource(key, radius, bg)\n" +
+                        "Modifier.mochiNavSharedElement(coverKey, shape)\n" +
+                        "nav.push(route, from = key)",
+                )
             }
         }
     }
 }
+
+/** 侧推子页（depth > 0）与卡片详情页（depth <= 0） */
+@Composable
+fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
+    val nav = MochiNavigator.current
+    val card = if (depth <= 0) SourceCards[(-depth).coerceIn(0, SourceCards.lastIndex)] else null
+    val tile = card?.tone?.tile()
+    val neutralTile = if (card != null) Tone.Neutral.tile() else null
+    CompositionLocalProvider(LocalMochiNavTitleSharedKey provides card?.titleKey) {
+        MochiLazyCompactTitleScaffold(
+            title = card?.title ?: tr("第 $depth 页", "Page $depth", "Página $depth"),
+            modifier = modifier,
+            navigationIcon = { MochiBackButton(history = ::routeTitle) },
+        ) {
+            if (card != null && tile != null && neutralTile != null) {
+                demoItem(key = "cover") {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.6f)
+                            .mochiNavSharedElement(card.coverKey, shape = SourceCardShape)
+                            .background(tile.container, SourceCardShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Glyph(card.icon, tile.content, size = 84, filled = true)
+                    }
+                }
+                demoItem(key = "meta") {
+                    MochiListSection(
+                        header = tr("详情"),
+                        footer = tr("往右滑可跟手缩回原卡片。"),
+                    ) {
+                        MochiListRow(
+                            tr("地点"),
+                            value = card.location,
+                            leadingStyle = MochiListLeadingStyle.Tile,
+                            leading = {
+                                AppIcon(DemoIcons.PIN, neutralTile, MochiListDefaults.LeadingSize, corner = MochiListDefaults.LeadingCorner)
+                            },
+                        )
+                        MochiListRow(
+                            tr("日期"),
+                            value = card.date,
+                            leadingStyle = MochiListLeadingStyle.Tile,
+                            leading = {
+                                AppIcon(
+                                    DemoIcons.CALENDAR,
+                                    neutralTile,
+                                    MochiListDefaults.LeadingSize,
+                                    corner = MochiListDefaults.LeadingCorner,
+                                )
+                            },
+                        )
+                        MochiListRow(
+                            tr("数量"),
+                            value = card.count,
+                            leadingStyle = MochiListLeadingStyle.Tile,
+                            leading = {
+                                AppIcon(
+                                    DemoIcons.IMAGE,
+                                    neutralTile,
+                                    MochiListDefaults.LeadingSize,
+                                    corner = MochiListDefaults.LeadingCorner,
+                                )
+                            },
+                        )
+                    }
+                }
+            } else {
+                demoItem {
+                    MochiListSection(
+                        header = tr("侧推"),
+                        footer = tr("转场途中点返回或再点「下一页」。"),
+                    ) {
+                        PushRow(
+                            tr("下一页"),
+                            DemoIcons.TRANSITION,
+                            Tone.Primary,
+                            value = tr("第 ${depth + 1} 页", "Page ${depth + 1}", "Página ${depth + 1}"),
+                        ) {
+                            nav?.push("push/${depth + 1}")
+                        }
+                    }
+                }
+                demoItem {
+                    MochiListSection(header = tr("占位内容")) {
+                        Rows.forEach { (title, icon) -> PushRow(title, icon, Tone.Neutral) {} }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceDemoCard(card: SourceCardSpec, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val bg = MochiDefaults.groupedContainer()
+    val glow = rememberMochiGlowState()
+    val tile = card.tone.tile()
+    val cs = MochiTheme.colorScheme
+    val ts = MochiTheme.textStyles
+    val listColors = MochiListDefaults.colors()
+    Row(
+        modifier
+            .fillMaxWidth()
+            .mochiNavSource(card.sourceKey, MochiListDefaults.SectionCorner, bg)
+            .mochiPressDeform()
+            .background(bg, SourceCardShape)
+            .mochiPressGlow(glow, SourceCardShape)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(MochiListDefaults.RowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MochiListDefaults.RowPadding),
+    ) {
+        Box(
+            Modifier
+                .size(width = 96.dp, height = 60.dp)
+                .mochiNavSharedElement(card.coverKey, shape = SourceCoverShape)
+                .background(tile.container, SourceCoverShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Glyph(card.icon, tile.content, size = 28, filled = true)
+        }
+        Column(
+            Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SupportingTextGap),
+        ) {
+            Text(
+                card.title,
+                style = ts.navTitle,
+                color = cs.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.mochiNavSharedElement(card.titleKey, contentScale = ContentScale.Fit),
+            )
+            Text(
+                card.subtitle,
+                style = ts.subhead,
+                color = cs.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Glyph(DemoIcons.CHEVRON_RIGHT, listColors.chevron, size = 18)
+    }
+}
+
+@Immutable
+private class SourceCardSpec(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val icon: DemoIcon,
+    val tone: Tone,
+    val location: String,
+    val date: String,
+    val count: String,
+) {
+    val sourceKey: String = "push.source.$id"
+    val coverKey: String = "push.cover.$id"
+    val titleKey: String = "push.title.$id"
+}
+
+private val SourceCardShape = MochiRoundedRectangle(MochiListDefaults.SectionCorner)
+private val SourceCoverShape = MochiRoundedRectangle(MochiListDefaults.SectionCorner - MochiListDefaults.RowPadding)
+
+private val SourceCards get() = listOf(
+    SourceCardSpec(
+        id = "coast",
+        title = tr("海岸日出"),
+        subtitle = tr("18 张照片"),
+        icon = DemoIcons.SUN,
+        tone = Tone.Primary,
+        location = tr("东山岛"),
+        date = tr("5 月 12 日"),
+        count = tr("18 张"),
+    ),
+    SourceCardSpec(
+        id = "camp",
+        title = tr("山谷露营"),
+        subtitle = tr("9 张照片"),
+        icon = DemoIcons.MOON,
+        tone = Tone.Tertiary,
+        location = tr("四姑娘山"),
+        date = tr("6 月 3 日"),
+        count = tr("9 张"),
+    ),
+)
 
 private val Rows get() = listOf(
     tr("便签") to DemoIcons.NOTE,
@@ -100,6 +311,7 @@ internal fun PushRow(title: String, icon: DemoIcon, tone: Tone, value: String? =
         onClick = onClick,
         value = value,
         chevron = true,
+        leadingStyle = MochiListLeadingStyle.Tile,
         leading = { AppIcon(icon, tone.tile(), MochiListDefaults.LeadingSize, corner = MochiListDefaults.LeadingCorner) },
     )
 }

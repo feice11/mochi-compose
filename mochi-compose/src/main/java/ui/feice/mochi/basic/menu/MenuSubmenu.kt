@@ -41,9 +41,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -87,6 +86,7 @@ import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.gesture.MochiController
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lerp
+import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
 /** 子菜单打开时父级菜单缩小的比例（照 Cirro PopupMenu 的 0.06）。 */
@@ -111,12 +111,20 @@ internal fun Rect.scaledAround(pivot: Offset, scale: Float): Rect = if (scale ==
 }
 
 /** 计算父菜单中第 [index] 行在浮层坐标系里的矩形，作为二级菜单水滴融球展开的起点。 */
-internal fun submenuSourceRowRect(parentTarget: Rect, index: Int, px: MochiPx, headerPx: Float, scroll: Float): Rect {
+internal fun submenuSourceRowRect(
+    parentTarget: Rect,
+    index: Int,
+    px: MochiPx,
+    headerPx: Float,
+    scroll: Float,
+    items: List<MochiItem>? = null,
+): Rect {
     val left = parentTarget.left + px.panelPadding
     val right = max(left + 1f, parentTarget.right - px.panelPadding)
     val minTop = parentTarget.top + px.panelPadding + headerPx
     val maxTop = max(minTop, parentTarget.bottom - px.panelPadding - px.itemHeight)
-    val top = (minTop + index * px.itemHeight - scroll).coerceIn(minTop, maxTop)
+    val rowOffset = items?.itemTopPx(index, px.itemHeight, px.dividerSpace) ?: (index * px.itemHeight)
+    val top = (minTop + rowOffset - scroll).coerceIn(minTop, maxTop)
     val bottom = min(parentTarget.bottom - px.panelPadding, top + px.itemHeight).coerceAtLeast(top + 1f)
     return Rect(left, top, right, bottom)
 }
@@ -135,6 +143,7 @@ internal fun computeSubmenuTarget(
     safeBottom: Float,
     overlapPx: Float,
     contentHeight: Float? = null,
+    dividerCount: Int = 0,
 ): Rect {
     val maxW = (container.width - px.margin * 2f).coerceAtLeast(1f)
     val w = min(parentTarget.width, maxW)
@@ -142,7 +151,7 @@ internal fun computeSubmenuTarget(
     val floor = container.height - safeBottom - px.margin
     val minH = px.itemHeight + px.panelPadding * 2f
     val maxH = max(floor - ceil, minH)
-    val wanted = contentHeight ?: (itemCount * px.itemHeight + px.panelPadding * 2f)
+    val wanted = contentHeight ?: (itemCount * px.itemHeight + dividerCount * px.dividerSpace + px.panelPadding * 2f)
     val h = min(max(wanted, minH), maxH)
     val left = parentTarget.left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
     val innerTop = max(ceil, parentTarget.top)
@@ -179,8 +188,20 @@ internal class SubmenuPage(
     var exiting by mutableStateOf(false)
     val controller = MochiController()
     var settledProvider: () -> Float = { progress.value.coerceIn(0f, 1f) }
+    var revealProvider: () -> Float = { progress.value.coerceIn(0f, 1f) }
+    var contentAlphaProvider: () -> Float = { progress.value.coerceIn(0f, 1f) }
+    var surfaceAlphaProvider: () -> Float = { progress.value.coerceIn(0f, 1f) }
+    var panelBoundsProvider: () -> Rect = { sourceBounds }
 
     fun currentSettled(): Float = settledProvider()
+
+    fun currentReveal(): Float = revealProvider()
+
+    fun currentContentAlpha(): Float = contentAlphaProvider()
+
+    fun currentSurfaceAlpha(): Float = surfaceAlphaProvider()
+
+    fun currentPanelBounds(): Rect = panelBoundsProvider()
 
     fun beginClose() {
         if (exiting) return
@@ -256,6 +277,7 @@ internal fun SubmenuSurface(
     rootTarget: Rect,
     rootFrame: () -> DropdownFrame,
     rootSettled: () -> Float,
+    rootReveal: () -> Float,
     overlayOrigin: Offset,
     containerSize: Size,
     safeTop: Float,
@@ -302,6 +324,7 @@ internal fun SubmenuSurface(
         contentHeight = customPanel?.let {
             if (panelContentHeight > 0f) panelContentHeight else px.itemHeight * 3f + px.panelPadding * 2f
         },
+        dividerCount = shownItems.totalDividers(),
     )
     val viewport = target.height - px.panelPadding * 2f
     val controller = page.controller
@@ -309,8 +332,11 @@ internal fun SubmenuSurface(
     DisposableEffect(scroller) { onDispose { scroller.stop() } }
 
     val currentShown by rememberUpdatedState(shownItems)
+    val shownContentHeight = shownItems.itemsContentHeightPx(px.itemHeight, px.dividerSpace)
     controller.itemCount = shownItems.size
     controller.itemHeightPx = px.itemHeight
+    controller.dividerSpacePx = px.dividerSpace
+    controller.items = shownItems
     controller.paddingPx = px.panelPadding
     controller.headerPx = 0f
     controller.contentReady = { page.currentSettled() > 0.3f || reduceMotion }
@@ -318,7 +344,7 @@ internal fun SubmenuSurface(
     SideEffect {
         controller.panelOnScreen = target.translate(overlayOrigin)
         controller.upward = target.center.y < page.sourceBounds.center.y
-        controller.maxScroll = max(0f, shownItems.size * px.itemHeight - viewport)
+        controller.maxScroll = max(0f, shownContentHeight - viewport)
         scroller.viewport = viewport
     }
 
@@ -424,9 +450,18 @@ internal fun SubmenuSurface(
             }
         }
     }
-    SideEffect {
-        page.settledProvider = { morphState.value.settled }
+    val currentRootExpanded by rememberUpdatedState(rootExpanded)
+    val currentRootFrame by rememberUpdatedState(rootFrame)
+    val currentRootSettled by rememberUpdatedState(rootSettled)
+    val currentRootReveal by rememberUpdatedState(rootReveal)
+
+    fun computeRootSurfaceFade(): Float = if (currentRootExpanded) {
+        1f
+    } else {
+        smoothstep(0.15f, 0.55f, currentRootSettled().coerceIn(0f, 1f))
     }
+
+    fun computeSurfaceAlpha(m: MorphFrame): Float = smoothstep(0f, 0.18f, m.settled) * (1f - m.absorbed) * computeRootSurfaceFade()
 
     val innerRadiusPx = with(density) { (style.panelCornerRadius - style.panelPadding).coerceAtLeast(4.dp).toPx() }
     val frameState = remember(page, target, child, px, elastic, reduceMotion, innerRadiusPx) {
@@ -436,14 +471,37 @@ internal fun SubmenuSurface(
             val shrink = if (reduceMotion) 1f else 1f - SubmenuParentShrink * childSettled
             val k = m.settled * elastic
             val stretched = m.platter.rubberStretched(Offset(rubber.pull.x * k, rubber.pull.y * k))
-            val panel = stretched.scaledAround(target.topLeft, shrink)
+            val basePanel = stretched.scaledAround(target.topLeft, shrink)
+            val baseRadius = m.radius * shrink
             val pill = min(m.droplet.width, m.droplet.height) / 2f
             val ratio = m.droplet.width / page.sourceBounds.width.coerceAtLeast(1f)
-            val dropletCorner = min(pill, innerRadiusPx * ratio)
-            DropdownFrame(m.droplet, dropletCorner, panel, m.radius * shrink, m.blend, 1f, 1f, 0f)
+            val baseDropletCorner = min(pill, innerRadiusPx * ratio)
+            if (currentRootExpanded) {
+                DropdownFrame(m.droplet, baseDropletCorner, basePanel, baseRadius, m.blend, 1f, 1f, 0f)
+            } else {
+                val closeT = 1f - currentRootSettled().coerceIn(0f, 1f)
+                val rf = currentRootFrame()
+                val panel = lerp(basePanel, rf.panel, closeT)
+                val panelRadius = lerp(baseRadius, rf.panelRadius, closeT)
+                val droplet = lerp(m.droplet, rf.panel, closeT)
+                val dropletPill = min(droplet.width, droplet.height) / 2f
+                val dropletCorner = min(dropletPill, lerp(baseDropletCorner, rf.panelRadius, closeT))
+                val blend = m.blend * (1f - closeT)
+                DropdownFrame(droplet, dropletCorner, panel, panelRadius, blend, 1f, 1f, 0f)
+            }
         }
     }
     val frame = { frameState.value }
+    SideEffect {
+        page.settledProvider = { morphState.value.settled }
+        page.revealProvider = { morphState.value.reveal }
+        page.contentAlphaProvider = {
+            val m = morphState.value
+            if (currentRootExpanded) m.reveal else m.reveal * currentRootReveal().coerceIn(0f, 1f)
+        }
+        page.surfaceAlphaProvider = { computeSurfaceAlpha(morphState.value) }
+        page.panelBoundsProvider = { frameState.value.panel }
+    }
     val targetFrame = remember(target, px) { DropdownFrame(target, px.panelRadius, target, px.panelRadius, 0f, 1f, 1f, 0f) }
     val clipShapeCache = remember(page) { PanelClipShapeCache() }
 
@@ -467,7 +525,7 @@ internal fun SubmenuSurface(
                     currentOnTick()
                     controller.hover = -1
                     val childIdx = i - 1
-                    val rowRect = submenuSourceRowRect(currentTarget, i, px, 0f, controller.scroll)
+                    val rowRect = submenuSourceRowRect(currentTarget, i, px, 0f, controller.scroll, items = currentShown)
                     currentOnOpenChild(depth, childIdx, item, currentTarget, rowRect)
                 }
 
@@ -478,36 +536,10 @@ internal fun SubmenuSurface(
 
     val acceptsInput = interactive && isTopActive && !page.exiting && rootExpanded
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                if (!rootExpanded) {
-                    val s = rootSettled().coerceIn(0f, 1f)
-                    val rp = rootFrame().panel
-                    val scale = (rp.width / rootTarget.width.coerceAtLeast(1f)).coerceIn(0f, 1.2f)
-                    transformOrigin = TransformOrigin(
-                        (rootTarget.center.x / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                        (rootTarget.center.y / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f),
-                    )
-                    compositingStrategy = if (abs(scale - 1f) > 0.002f) {
-                        CompositingStrategy.Offscreen
-                    } else {
-                        CompositingStrategy.Auto
-                    }
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = rp.center.x - rootTarget.center.x
-                    translationY = rp.center.y - rootTarget.center.y
-                    alpha = smoothstep(0.1f, 0.7f, s)
-                } else {
-                    compositingStrategy = CompositingStrategy.Auto
-                }
-            },
-    ) {
-        val sweep = remember(page.sourceBounds, target, px) {
+    Box(Modifier.fillMaxSize()) {
+        val sweep = remember(page.sourceBounds, target, rootTarget, px) {
             val margin = px.rubberMax + 0.1f * max(target.width, target.height)
-            page.sourceBounds.unionWith(target).inflate(margin)
+            page.sourceBounds.unionWith(target).unionWith(rootTarget).inflate(margin)
         }
         // 1) 融球 shader 层（非液态玻璃模式）
         if (!liquidGlass) {
@@ -518,10 +550,27 @@ internal fun SubmenuSurface(
                     .graphicsLayer()
                     .drawBehind {
                         val m = morphState.value
+                        val surfaceAlpha = computeSurfaceAlpha(m)
+                        if (surfaceAlpha <= 0.001f) return@drawBehind
                         val f = frame()
+                        val colors = if (surfaceAlpha < 0.999f) {
+                            val fill = style.panelColor.copy(alpha = style.panelColor.alpha * surfaceAlpha)
+                            MochiMetaballColors(fill, fill, style.shadowColor)
+                        } else {
+                            metaballColors
+                        }
+                        val shadowVis = (m.settled * surfaceAlpha).coerceIn(0f, 1f)
                         val dark = style.panelColor.luminance() < 0.5f
-                        val shadow = lerp(shadows.rest, shadows.floating, m.settled).resolve(this, dark, m.settled)
-                        drawMochiMetaball(renderer, f.metaball, metaballColors, shadow, style.g2Smoothing, glow, glowOrigin = overlayOrigin)
+                        val shadow = lerp(shadows.rest, shadows.floating, m.settled).resolve(this, dark, shadowVis)
+                        drawMochiMetaball(
+                            renderer,
+                            f.metaball,
+                            colors,
+                            shadow,
+                            style.g2Smoothing,
+                            glow,
+                            glowOrigin = overlayOrigin,
+                        )
                     },
             )
         } else if (glass != null) {
@@ -537,39 +586,11 @@ internal fun SubmenuSurface(
                 shadowScale = { morphState.value.settled },
                 freezeBackdrop = AlwaysFreezeBackdrop,
             ) {
-                val m = morphState.value
-                smoothstep(0f, 0.18f, m.settled) * (1f - m.absorbed)
+                computeSurfaceAlpha(morphState.value)
             }
         }
 
-        // 2) 水滴里的触发项克隆：开合初末跟着水滴缩进托盘、抬回父项位置（纯视觉层，不进无障碍树）
-        with(density) {
-            val src = page.sourceBounds
-            Box(
-                Modifier
-                    .offset { src.topLeft.round() }
-                    .size(src.width.toDp(), src.height.toDp())
-                    .clearAndSetSemantics { hideFromAccessibility() }
-                    .graphicsLayer {
-                        val m = morphState.value
-                        translationX = m.droplet.center.x - src.center.x
-                        translationY = m.droplet.center.y - src.center.y
-                        scaleX = m.droplet.width / src.width.coerceAtLeast(1f)
-                        scaleY = m.droplet.height / src.height.coerceAtLeast(1f)
-                        alpha = m.glyphAlpha
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                    },
-            ) {
-                SubmenuHeaderRow(
-                    item = headerItem,
-                    style = style,
-                    arrowProgress = { morphState.value.settled },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
-
-        // 2b) 非液态玻璃的面板玻璃移出裁剪盒之外，避免切掉外投影与 G2 超圆肩部高光
+        // 2) 非液态玻璃的面板玻璃移出裁剪盒之外，避免切掉外投影与 G2 超圆肩部高光
         if (glass != null && !liquidGlass) {
             with(density) {
                 Box(Modifier.offset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
@@ -580,7 +601,10 @@ internal fun SubmenuSurface(
                         style.panelCornerRadius,
                         sweep = { sweep },
                         freezeBackdrop = AlwaysFreezeBackdrop,
-                    ) { morphState.value.settled }
+                    ) {
+                        val m = morphState.value
+                        m.settled * (1f - m.absorbed) * computeRootSurfaceFade()
+                    }
                 }
             }
         }
@@ -596,7 +620,8 @@ internal fun SubmenuSurface(
                         page.progress.value < 0.995f ||
                         abs(rubber.pull.x) > 0.5f ||
                         abs(rubber.pull.y) > 0.5f ||
-                        child?.progress?.isRunning == true
+                        child?.progress?.isRunning == true ||
+                        !currentRootExpanded
                     clip = true
                     shape = clipShapeCache.get(
                         f.panel,
@@ -617,8 +642,20 @@ internal fun SubmenuSurface(
                             val f = frame()
                             val childSettled = (child?.currentSettled() ?: 0f).coerceIn(0f, 1f)
                             val shrink = if (reduceMotion) 1f else 1f - SubmenuParentShrink * childSettled
-                            val s = m.contentScale * shrink
-                            alpha = m.reveal
+                            val rootScale = if (currentRootExpanded) {
+                                1f
+                            } else {
+                                min(
+                                    f.panel.width / target.width.coerceAtLeast(1f),
+                                    f.panel.height / target.height.coerceAtLeast(1f),
+                                ).coerceIn(0f, 1.2f)
+                            }
+                            val s = m.contentScale * shrink * rootScale
+                            alpha = if (currentRootExpanded) {
+                                m.reveal
+                            } else {
+                                m.reveal * currentRootReveal().coerceIn(0f, 1f)
+                            }
                             // 缩放形变期临时 Offscreen 缓存字形纹理，停稳后切回 ModulateAlpha
                             compositingStrategy = if (abs(s - 1f) > 0.002f) {
                                 CompositingStrategy.Offscreen
@@ -764,23 +801,14 @@ internal fun SubmenuSurface(
                                         },
                                     ),
                             )
-                            Spacer(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .drawBehind {
-                                        val h = 1f.coerceAtLeast(0.5.dp.toPx().roundToInt().toFloat())
-                                        val inset = 12.dp.toPx()
-                                        drawRect(dividerColor, Offset(inset, 0f), Size(size.width - inset * 2f, h))
-                                    },
-                            )
+                            MenuGroupDivider(dividerColor)
                             Column(Modifier.fillMaxWidth().padding(contentPadding)) {
                                 customPanel(onCloseMenu)
                             }
                         }
                     } else {
                         val itemH = px.itemHeight
-                        val levelMaxScroll = max(0f, shownItems.size * itemH - viewport)
+                        val levelMaxScroll = max(0f, shownItems.itemsContentHeightPx(itemH, px.dividerSpace) - viewport)
                         MochiList(
                             items = shownItems,
                             selectedIndex = -1,
@@ -819,7 +847,7 @@ internal fun SubmenuSurface(
                                         .drawBehind {
                                             val a = barAlpha.value
                                             if (a <= 0.01f) return@drawBehind
-                                            val content = shownItems.size * itemH
+                                            val content = shownItems.itemsContentHeightPx(itemH, px.dividerSpace)
                                             val maxSc = content - size.height
                                             if (maxSc <= 0f || size.height <= 0f) return@drawBehind
                                             val sc = controller.scroll
@@ -852,7 +880,7 @@ internal fun SubmenuSurface(
                     .fillMaxSize()
                     .drawBehind {
                         val childSettled = (child?.currentSettled() ?: 0f).coerceIn(0f, 1f)
-                        val dim = if (reduceMotion) 0f else SubmenuParentDim * childSettled
+                        val dim = if (reduceMotion) 0f else SubmenuParentDim * childSettled * computeRootSurfaceFade()
                         if (dim > 0.001f) drawRect(Color.Black, alpha = dim)
                     },
             )

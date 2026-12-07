@@ -28,6 +28,7 @@ internal fun popoverPlacement(
     safeBottom: Float,
     cover: Boolean,
     align: MochiAlign,
+    rtl: Boolean = false,
 ): PopoverPlacement {
     val w = min(width, (container.width - margin * 2f).coerceAtLeast(1f))
     val floor = container.height - safeBottom - margin
@@ -36,7 +37,13 @@ internal fun popoverPlacement(
     val above = if (cover) anchor.bottom - ceil else anchor.top - gap - ceil
     val upward = below < contentHeight && above > below
     val h = min(contentHeight, max(if (upward) above else below, 0f))
-    var left = when (align) {
+    val effectiveAlign = when {
+        !rtl -> align
+        align == MochiAlign.Start -> MochiAlign.End
+        align == MochiAlign.End -> MochiAlign.Start
+        else -> MochiAlign.Center
+    }
+    var left = when (effectiveAlign) {
         MochiAlign.Start -> anchor.left
         MochiAlign.Center -> anchor.center.x - w / 2f
         MochiAlign.End -> anchor.right - w

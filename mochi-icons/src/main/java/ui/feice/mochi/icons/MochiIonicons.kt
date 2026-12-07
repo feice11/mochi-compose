@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import java.text.Normalizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.theme.LocalContentColor
@@ -33,16 +32,16 @@ import ui.feice.mochi.theme.LocalMochiIconProvider
 import ui.feice.mochi.theme.LocalMochiSymbolWeight
 
 /**
- * 同一个图标的三种画法（Ionicons 的三套）。按 iOS 的习惯用：
- * - [Outline] 描边：菜单项、工具栏按钮、未选中的标签、行首符号
- * - [Filled] 实心：图标块（设置行、目录卡片）、选中的标签、需要强调的地方
+ * 同一个图标的三种画法。按 iOS 的习惯用：
+ * - [Outline] 描边：菜单项、工具栏按钮、未选中的标签、行首符号（默认 1.5dp 圆角描边，随 [LocalMochiSymbolWeight] 调粗细）
+ * - [Filled] 实心 / 重磅强调：图标块（设置行、目录卡片）、选中的标签、收藏星标与心形（核心状态图标使用几何实心镂空变体，其余线条图标采用 2.25dp 加粗描边）
  * - [Sharp] 直角：拐角和线头都是方的，整套界面偏硬朗时统一换成它，不和另外两种混用
  */
 public enum class MochiIconStyle { Outline, Filled, Sharp }
 
 /**
- * 目录里的一个图标：[name] 是基础名（不带 -outline / -sharp），[tags] 是 Ionicons 自带的英文关键词，
- * [keywordsZh]、[keywordsEs] 分别提供中文和西班牙语检索词。
+ * 目录里的一个图标：[name] 是 Lucide 主图标名，[tags] 是英文标签与历史别名词，
+ * [keywordsZh] 是中文关键词（「heart」→ 心 喜欢 收藏），给中文界面的图标选择器搜索用
  */
 @Immutable
 public class MochiIconInfo internal constructor(
@@ -50,19 +49,12 @@ public class MochiIconInfo internal constructor(
     public val tags: List<String>,
     public val keywordsZh: List<String>,
     private val styleBits: Int,
-    public val keywordsEs: List<String> = emptyList(),
 ) {
-    internal val foldedKeywordsEs = keywordsEs.map(::foldSpanish)
-
-    /** 这个图标有没有这种画法（品牌图标 logo-* 大多只有实心） */
+    /** 这个图标有没有这种画法 */
     public fun has(style: MochiIconStyle): Boolean = styleBits and style.bit != 0
 
     override fun toString(): String = name
 }
-
-private val combiningMarks = Regex("\\p{M}+")
-
-private fun foldSpanish(word: String): String = Normalizer.normalize(word, Normalizer.Form.NFD).replace(combiningMarks, "")
 
 private val MochiIconStyle.bit: Int
     get() = when (this) {
@@ -72,24 +64,24 @@ private val MochiIconStyle.bit: Int
     }
 
 /**
- * 内置的全套 [Ionicons](https://ionic.io/ionicons)（MIT），版本 [Version]：515 个图标，大多有描边、实心、直角三种画法。
- * 数据是模块里的一份资源，第一次用到时读进来（约 600KB 文本，几十毫秒），启动时可以先在后台调 [preload]。
+ * 兼容旧版 Ionicons 命名的内置图标门面，底层已迁移为全套 [Lucide](https://lucide.dev)（ISC 协议，版本 [Version]）。
+ * 新代码可使用更中性的 [MochiLucide] 与 [MochiLucideIcon]；现有 `MochiIonicon("...")` 调用无需改动即可通过内置映射表继续工作。
  *
  * 默认做光学归一：每个图标按墨迹面积缩放到同一个「看起来的大小」，按视觉重心居中（SF Symbols 的做法），
  * 圆的不显大、扁的不显小。跟着文字走的符号（箭头、对勾、关闭、加号）传 optical = false，保持原画布里的大小。
  */
 public object MochiIonicons {
-    public const val Version: String = "8.1.0"
+    public const val Version: String = MochiLucide.Version
 
     /** 全部图标，按名字排序（会读资源，第一次调用放到后台线程） */
     public fun catalog(context: Context): List<MochiIconInfo> = IconStore.index(context)
 
-    /** 有没有叫这个名字的图标（基础名或带 -outline / -sharp 的全名） */
-    public fun exists(context: Context, name: String): Boolean = IconStore.has(context, name)
+    /** 有没有叫这个名字的图标（支持 Lucide 名、旧 Ionicons 基础名及 `-outline` / `-sharp` 全名） */
+    public fun exists(context: Context, name: String): Boolean = IconStore.exists(context, name, legacy = true)
 
     /**
-     * 取一个图标。[name] 写基础名（"heart"）时按 [style] 选画法，这种画法没有就退回实心；
-     * 写全名（"heart-outline"）时忽略 [style]。[weight] 让描边跟着旁边文字的字重变粗变细（实心的不变）。
+     * 取一个图标。[name] 写基础名（"heart"）时按 [style] 选画法；
+     * 写带后缀的旧全名（"heart-outline" / "add-sharp"）时固定为对应画法。[weight] 让描边跟着旁边文字的字重变粗变细。
      * 名字不存在返回 null
      */
     public fun vector(
@@ -98,13 +90,10 @@ public object MochiIonicons {
         style: MochiIconStyle = MochiIconStyle.Outline,
         weight: FontWeight = FontWeight.Normal,
         optical: Boolean = true,
-    ): ImageVector? {
-        val file = resolveFile(context, name, style) ?: return null
-        return IconStore.vector(context, file, strokeScale(weight.weight), optical)
-    }
+    ): ImageVector? = IconStore.vector(context, name, style, weight.weight, optical, legacy = true)
 
     /**
-     * 按名字、英文标签、中西文关键词搜索（不分大小写，空格分开的几个词都要命中）。
+     * 按名字、英文标签、中文关键词搜索（不分大小写，空格分开的几个词都要命中）。
      * 排序：名字完全一样 → 名字开头一样 → 名字里有 → 只有关键词命中；同一档按名字排
      */
     public fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo> {
@@ -112,16 +101,14 @@ public object MochiIonicons {
         if (trimmed.isEmpty()) return catalog
         val terms = trimmed.lowercase().split(' ').filter { it.isNotEmpty() }
         if (terms.isEmpty()) return catalog
-        val spanishTerms = terms.map(::foldSpanish)
         fun rank(info: MochiIconInfo): Int {
             var worst = 0
-            for ((i, t) in terms.withIndex()) {
+            for (t in terms) {
                 val r = when {
                     info.name == t -> 0
                     info.name.startsWith(t) -> 1
                     info.name.contains(t) -> 2
                     info.keywordsZh.any { it.contains(t) } || info.tags.any { it.startsWith(t) } -> 3
-                    spanishTerms[i].isNotEmpty() && info.foldedKeywordsEs.any { it.startsWith(spanishTerms[i]) } -> 4
                     else -> return -1
                 }
                 if (r > worst) worst = r
@@ -163,28 +150,14 @@ public object MochiIonicons {
     /** 在后台把资源读进来，之后第一次画图标不再卡这一下 */
     public suspend fun preload(context: Context) {
         withContext(Dispatchers.IO) {
-            IconStore.has(context, "")
+            IconStore.warmUp(context)
             IconStore.index(context)
-        }
-    }
-
-    private fun resolveFile(context: Context, name: String, style: MochiIconStyle): String? {
-        if (name.endsWith("-outline") || name.endsWith("-sharp")) return name.takeIf { IconStore.has(context, it) }
-        val wanted = when (style) {
-            MochiIconStyle.Outline -> "$name-outline"
-            MochiIconStyle.Filled -> name
-            MochiIconStyle.Sharp -> "$name-sharp"
-        }
-        return when {
-            IconStore.has(context, wanted) -> wanted
-            IconStore.has(context, name) -> name
-            else -> null
         }
     }
 }
 
 /**
- * [MochiIonicon] 不写 style 时用的样式。应用想整体换成实心（或直角）图标时在根部提供一次，
+ * [MochiIonicon] 与 [MochiLucideIcon] 不写 style 时用的样式。应用想整体换成实心（或直角）图标时在根部提供一次，
  * 页面里不用逐个写 style；名字里自带 -outline / -sharp 的仍按名字画
  */
 public val LocalMochiIconStyle: androidx.compose.runtime.ProvidableCompositionLocal<MochiIconStyle> =
@@ -197,19 +170,22 @@ public object MochiIoniconDefaults {
 }
 
 /**
- * 取一个内置图标，描边粗细跟着 [LocalMochiSymbolWeight]（列表行会放进标题的字重）。
+ * 取一个内置图标（兼容旧 Ionicons 名与 Lucide 名），描边粗细跟着 [LocalMochiSymbolWeight]（列表行会放进标题的字重）。
  * 当前主题装了 [ui.feice.mochi.theme.MochiIconProvider]（应用自己的图标集）并且认得这个名字时，用主题的。
  */
 @Composable
 public fun rememberMochiIonicon(name: String, style: MochiIconStyle = LocalMochiIconStyle.current, optical: Boolean = true): ImageVector? {
-    LocalMochiIconProvider.current?.resolve(name, style == MochiIconStyle.Filled)?.let { return it }
+    val provider = LocalMochiIconProvider.current
+    if (provider != null && provider !== MochiLucide.Provider) {
+        provider.resolve(name, style == MochiIconStyle.Filled)?.let { return it }
+    }
     val context = LocalContext.current
     val weight = LocalMochiSymbolWeight.current
     return remember(name, style, optical, weight) { MochiIonicons.vector(context, name, style, weight, optical) }
 }
 
 /**
- * 画一个内置图标（Ionicons 名字，见 [MochiIonicons]）。默认描边、22dp、用当前内容色。
+ * 画一个内置图标（兼容旧 Ionicons 名字与 Lucide 名字，见 [MochiIonicons] / [MochiLucide]）。默认描边、22dp、用当前内容色。
  * 图标本身就是按钮的唯一内容时写 [contentDescription]；旁边有文字时留空，读屏只读文字。
  * 名字写错时什么也不画（调试包里会抛异常，方便早发现）。
  * 外面提供了 [LocalMochiIconDraw]（比如对话框的图标位）时按它的进度描绘出场：描边一段一段画出来，实心部分最后淡入
@@ -226,23 +202,35 @@ public fun MochiIonicon(
 ) {
     val vector = rememberMochiIonicon(name, style, optical)
     if (vector == null) {
-        check(!LocalContext.current.isDebuggable()) { "没有叫 \"$name\" 的图标，名字见 MochiIonicons.catalog()" }
+        check(!LocalContext.current.isDebuggable()) { "没有叫 \"$name\" 的图标，名字见 MochiLucide.catalog()" }
         return
     }
+    RenderMochiVectorIcon(vector, tint, size, contentDescription, modifier)
+}
+
+@Composable
+internal fun RenderMochiVectorIcon(
+    vector: ImageVector,
+    tint: Color,
+    size: Dp,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    val iconModifier = modifier.size(size)
     val draw = LocalMochiIconDraw.current
     if (draw != null) {
-        DrawnIcon(vector, draw, tint, contentDescription, modifier.size(size))
+        DrawnIcon(vector, draw, tint, contentDescription, iconModifier)
         return
     }
     Image(
         rememberVectorPainter(vector),
         contentDescription = contentDescription,
-        modifier = modifier.size(size),
-        colorFilter = ColorFilter.tint(tint),
+        modifier = iconModifier,
+        colorFilter = if (tint != Color.Unspecified) ColorFilter.tint(tint) else null,
     )
 }
 
-private fun Context.isDebuggable(): Boolean = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+internal fun Context.isDebuggable(): Boolean = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
 
 /**
  * 按进度描绘一个图标：描边路径依次从起点画到终点（后一段比前一段晚一点起笔，互相接上），

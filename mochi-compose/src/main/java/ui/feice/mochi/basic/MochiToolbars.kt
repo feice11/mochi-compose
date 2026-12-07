@@ -26,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -44,10 +45,14 @@ import ui.feice.mochi.R
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
+import ui.feice.mochi.effect.glass.GlassRole
+import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBarBackdrop
+import ui.feice.mochi.effect.glass.rememberUnderTintBackdrop
 import ui.feice.mochi.effect.mask.MochiSmoothGradient
 import ui.feice.mochi.navigation.mochiNavOccluder
 import ui.feice.mochi.theme.MochiDefaults
@@ -68,33 +73,59 @@ public fun MochiBottomToolbar(
     windowInsets: WindowInsets = WindowInsets.navigationBars,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            // 浮在内容上面的栏：从这一页的卡片打开时先盖在变形的容器上再淡掉
-            .mochiNavOccluder()
-            .drawWithCache {
-                val fadeHeight = size.height * 0.6f
-                val fadeBrush = if (edgeColor.alpha > 0f && fadeHeight > 0f) {
-                    MochiSmoothGradient.vertical(edgeColor.copy(alpha = 0f), edgeColor, 0f, fadeHeight)
-                } else {
-                    null
-                }
-                onDrawBehind {
-                    if (fadeBrush != null) {
-                        // 上半段渐隐、下半段实色，S 曲线接头，看不到渐变的起止线
-                        drawRect(fadeBrush)
-                        drawRect(edgeColor, Offset(0f, fadeHeight), Size(size.width, size.height - fadeHeight))
+    val controlGlass = glassOn(GlassRole.Control)
+    val currentGlassSources = LocalGlassSources.current
+    val under = if (controlGlass) currentGlassSources.bar ?: LocalMochiBackdrop.current?.source else null
+    val currentEdgeColor by rememberUpdatedState(edgeColor)
+    val barSource = if (under != null && edgeColor.alpha > 0f) {
+        val tintProvider = remember {
+            {
+                val c = currentEdgeColor
+                val a = c.alpha * BottomToolbarUnderTintScale
+                if (a <= 0.001f) Color.Unspecified else c.copy(alpha = a)
+            }
+        }
+        val layer = rememberUnderTintBackdrop(under.layer, tintProvider)
+        val face = if (under.face === under.layer) layer else rememberUnderTintBackdrop(under.face, tintProvider)
+        remember(layer, face, under.demand) { GlassSource(layer, face, under.demand) }
+    } else {
+        null
+    }
+    val providedGlassSources = remember(currentGlassSources, barSource) {
+        if (barSource != null) currentGlassSources.copy(bar = barSource) else currentGlassSources
+    }
+    CompositionLocalProvider(LocalGlassSources provides providedGlassSources) {
+        Row(
+            modifier
+                .fillMaxWidth()
+                // 浮在内容上面的栏：从这一页的卡片打开时先盖在变形的容器上再淡掉
+                .mochiNavOccluder()
+                .drawWithCache {
+                    val fadeHeight = size.height * 0.6f
+                    val fadeBrush = if (edgeColor.alpha > 0f && fadeHeight > 0f) {
+                        MochiSmoothGradient.vertical(edgeColor.copy(alpha = 0f), edgeColor, 0f, fadeHeight)
+                    } else {
+                        null
+                    }
+                    onDrawBehind {
+                        if (fadeBrush != null) {
+                            // 上半段渐隐、下半段实色，S 曲线接头，看不到渐变的起止线
+                            drawRect(fadeBrush)
+                            drawRect(edgeColor, Offset(0f, fadeHeight), Size(size.width, size.height - fadeHeight))
+                        }
                     }
                 }
-            }
-            .windowInsetsPadding(windowInsets)
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
+                .windowInsetsPadding(windowInsets)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
 }
+
+/** 底栏渐变与实色区在栏内控件及模糊采样范围内的等效平均遮盖比例，对齐窗口级背景捕获看到的实际底色 */
+private const val BottomToolbarUnderTintScale = 0.85f
 
 /**
  * 键盘工具栏（inputAccessoryView）：只在键盘弹出时出现，贴在键盘上方（自带 imePadding），跟着键盘一起升降。

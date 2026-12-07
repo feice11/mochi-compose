@@ -3,7 +3,10 @@
 
 package ui.feice.mochi.picker
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.hct.Hct
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cbrt
 import kotlin.math.cos
@@ -12,17 +15,23 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * 选色面板「色谱」用到的色彩空间换算：sRGB ↔ CIE Lab / LCH（D65），HCT 走 materialkolor。
+ * 选色面板用到的色彩空间换算：HSB / HSL 纯标量快路径、sRGB ↔ CIE Lab / LCH（D65），以及 HCT（materialkolor）。
  *
  * Lab / LCH 里很多组合在 sRGB 里显示不出来。这里不把超出的分量截到 0..1（那样色相、明度都会跑偏，
  * 平面上会出现一块块的色带），而是保持明度和色相、把彩度降到刚好能显示为止（CSS Color 4 的色域映射思路），
  * 所以给出的 RGB 每个分量都本来就在 0..1 里。
  */
 internal object ColorSpaces {
-    /** 一个 sRGB 颜色（各分量 0..1）打包成 ARGB */
+    /** 一个 sRGB 颜色（各分量 0..1）打包成不透明 ARGB（0xFFRRGGBB） */
     fun argb(r: Float, g: Float, b: Float): Int {
-        fun ch(v: Float) = (v * 255f + 0.5f).toInt()
+        fun ch(v: Float) = (v.coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
         return (0xFF shl 24) or (ch(r) shl 16) or (ch(g) shl 8) or ch(b)
+    }
+
+    /** 将不透明度（0..1）合成到未预乘 RGB 整型（保留底色低 24 位 RRGGBB） */
+    fun argbWithAlpha(alpha: Float, rgbArgb: Int): Int {
+        val a = (alpha.coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
+        return (a shl 24) or (rgbArgb and 0x00FFFFFF)
     }
 
     // —— sRGB 传递函数 ——
@@ -129,5 +138,233 @@ internal object ColorSpaces {
     fun argbToHct(argb: Int): DoubleArray {
         val h = Hct.fromInt(argb)
         return doubleArrayOf(h.hue, h.chroma, h.tone)
+    }
+}
+
+/** HSB/HSV → ARGB（h 角度 0..360，s、v 0..1）：纯标量计算，零 ColorSpace 分配 */
+internal fun hsvToArgb(h: Float, s: Float, v: Float): Int {
+    val sat = s.coerceIn(0f, 1f)
+    val value = v.coerceIn(0f, 1f)
+    val c = value * sat
+    val hue = h.mod(360f) / 60f
+    val x = c * (1f - abs(hue.mod(2f) - 1f))
+    val m = value - c
+    val r: Float
+    val g: Float
+    val b: Float
+    when (hue.toInt()) {
+        0 -> {
+            r = c
+            g = x
+            b = 0f
+        }
+
+        1 -> {
+            r = x
+            g = c
+            b = 0f
+        }
+
+        2 -> {
+            r = 0f
+            g = c
+            b = x
+        }
+
+        3 -> {
+            r = 0f
+            g = x
+            b = c
+        }
+
+        4 -> {
+            r = x
+            g = 0f
+            b = c
+        }
+
+        else -> {
+            r = c
+            g = 0f
+            b = x
+        }
+    }
+    return ColorSpaces.argb(r + m, g + m, b + m)
+}
+
+/**
+ * RGB（0..1）→ HSB/HSV：h 0..360，s、v 0..1。
+ * 灰阶（max == min）无色相定义时继承 [fallbackHue]，避免黑白灰跳回 0° 大红。
+ */
+internal fun rgbToHsv(r: Float, g: Float, b: Float, fallbackHue: Float = 0f, out: FloatArray = FloatArray(3)): FloatArray {
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val d = max - min
+    val s = if (max <= 1e-6f) 0f else (d / max).coerceIn(0f, 1f)
+    val h = if (d <= 1e-6f) {
+        fallbackHue.coerceIn(0f, 360f)
+    } else {
+        var deg = when (max) {
+            r -> 60f * (((g - b) / d).mod(6f))
+            g -> 60f * ((b - r) / d + 2f)
+            else -> 60f * ((r - g) / d + 4f)
+        }
+        if (deg < 0f) deg += 360f
+        // 当上一帧停在 360° 右边界且新颜色色相仍在 0°/360° 邻域内时保留 360°，避免滑条或平面游标左跳
+        if (fallbackHue >= 359.99f && (deg <= 0.5f || deg >= 359.5f)) 360f else deg
+    }
+    out[0] = h
+    out[1] = s
+    out[2] = max.coerceIn(0f, 1f)
+    return out
+}
+
+/** Color → HSB/HSV：h 0..360，s、v 0..1 */
+internal fun argbToHsv(c: Color, fallbackHue: Float = 0f): FloatArray = rgbToHsv(c.red, c.green, c.blue, fallbackHue)
+
+/** HSL → ARGB（h 角度，s、l 0..1）：纯标量计算，零 ColorSpace 校验开销 */
+internal fun hslToArgb(h: Float, s: Float, l: Float): Int {
+    val sat = s.coerceIn(0f, 1f)
+    val lit = l.coerceIn(0f, 1f)
+    val c = (1f - abs(2f * lit - 1f)) * sat
+    val hue = h.mod(360f) / 60f
+    val x = c * (1f - abs(hue.mod(2f) - 1f))
+    val m = lit - c / 2f
+    val r: Float
+    val g: Float
+    val b: Float
+    when (hue.toInt()) {
+        0 -> {
+            r = c
+            g = x
+            b = 0f
+        }
+
+        1 -> {
+            r = x
+            g = c
+            b = 0f
+        }
+
+        2 -> {
+            r = 0f
+            g = c
+            b = x
+        }
+
+        3 -> {
+            r = 0f
+            g = x
+            b = c
+        }
+
+        4 -> {
+            r = x
+            g = 0f
+            b = c
+        }
+
+        else -> {
+            r = c
+            g = 0f
+            b = x
+        }
+    }
+    return ColorSpaces.argb(r + m, g + m, b + m)
+}
+
+/** ARGB → HSL：h 0..360，s、l 0..1；灰阶时色相继承 [fallbackHue] */
+internal fun argbToHsl(c: Color, fallbackHue: Float = 0f): FloatArray {
+    val r = c.red
+    val g = c.green
+    val b = c.blue
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val l = (max + min) / 2f
+    val d = max - min
+    if (d < 1e-6f) return floatArrayOf(fallbackHue.coerceIn(0f, 360f), 0f, l)
+    val s = (d / (1f - abs(2f * l - 1f))).coerceIn(0f, 1f)
+    var h = when (max) {
+        r -> 60f * (((g - b) / d).mod(6f))
+        g -> 60f * ((b - r) / d + 2f)
+        else -> 60f * ((r - g) / d + 4f)
+    }
+    if (h < 0f) h += 360f
+    if (fallbackHue >= 359.99f && (h <= 0.5f || h >= 359.5f)) h = 360f
+    return floatArrayOf(h, s, l)
+}
+
+/**
+ * 色谱的一种色彩模型：平面两个轴 + 滑条一个轴，三个都归一化到 0..1。
+ * - [HSB]：横轴饱和度 S，纵轴 1 - V（上亮下黑），滑条调色相 0°..360°（支持 GPU 双层解析渐变直绘）
+ * - [HSL]：横轴色相，纵轴 1 - L（上白下黑），滑条调饱和度 0%..100%
+ * - [HCT]：横轴色相，纵轴 1 - Tone/100，滑条调彩度 0..150
+ * - [Lab]：横轴 a（绿 → 红），纵轴 b（黄 → 蓝），滑条调明度 L 0..100
+ * - [LCH]：横轴色相，纵轴 1 - L/100，滑条调彩度 C 0..150
+ */
+internal enum class SpectrumModel(val sliderLabel: String, val sliderMax: Int, val sliderSuffix: String) {
+    HSB("色相", 360, "°"),
+    HSL("饱和度", 100, "%"),
+    HCT("彩度", 150, ""),
+    Lab("明度", 100, ""),
+    LCH("彩度", 150, ""),
+    ;
+
+    /** 平面上 (x, y)、滑条 z 处的颜色（ARGB，已映射到 sRGB 色域内） */
+    fun argb(x: Float, y: Float, z: Float, scratch: FloatArray = FloatArray(3)): Int = when (this) {
+        HSB -> hsvToArgb(z * 360f, x, 1f - y)
+
+        HSL -> hslToArgb(x * 360f, z, 1f - y)
+
+        HCT -> ColorSpaces.hctToArgb(x * 360.0, z * 150.0, (1f - y) * 100.0)
+
+        Lab -> {
+            ColorSpaces.labToSrgb(z * 100.0, (x * 2f - 1f) * 128.0, (1f - y * 2f) * 128.0, scratch)
+            ColorSpaces.argb(scratch[0], scratch[1], scratch[2])
+        }
+
+        LCH -> {
+            ColorSpaces.lchToSrgb((1f - y) * 100.0, z * 150.0, x * 360.0, scratch)
+            ColorSpaces.argb(scratch[0], scratch[1], scratch[2])
+        }
+    }
+
+    /** 颜色在这个模型里的位置 (x, y, z) */
+    fun locate(c: Color): FloatArray = when (this) {
+        HSB -> {
+            val hsv = argbToHsv(c)
+            floatArrayOf(hsv[1], 1f - hsv[2], hsv[0] / 360f)
+        }
+
+        HSL -> {
+            val hsl = argbToHsl(c)
+            floatArrayOf(hsl[0] / 360f, 1f - hsl[2], hsl[1])
+        }
+
+        HCT -> {
+            val h = ColorSpaces.argbToHct(c.toArgb())
+            floatArrayOf((h[0] / 360.0).toFloat(), (1.0 - h[2] / 100.0).toFloat(), (h[1] / 150.0).toFloat().coerceAtMost(1f))
+        }
+
+        Lab -> {
+            val lab = ColorSpaces.srgbToLab(c.red, c.green, c.blue)
+            floatArrayOf((lab[1] / 256.0 + 0.5).toFloat(), (0.5 - lab[2] / 256.0).toFloat(), (lab[0] / 100.0).toFloat())
+        }
+
+        LCH -> {
+            val lch = ColorSpaces.srgbToLch(c.red, c.green, c.blue)
+            floatArrayOf((lch[2] / 360.0).toFloat(), (1.0 - lch[0] / 100.0).toFloat(), (lch[1] / 150.0).toFloat().coerceAtMost(1f))
+        }
+    }
+
+    /** 滑条在 z 时整张平面的样子（小图，画的时候双线性放大） */
+    fun render(z: Float, w: Int, h: Int, out: IntArray = IntArray(w * h), active: () -> Boolean): IntArray? {
+        val scratch = FloatArray(3)
+        for (j in 0 until h) {
+            if (!active()) return null
+            val y = (j + 0.5f) / h
+            for (i in 0 until w) out[j * w + i] = argb((i + 0.5f) / w, y, z, scratch)
+        }
+        return out
     }
 }

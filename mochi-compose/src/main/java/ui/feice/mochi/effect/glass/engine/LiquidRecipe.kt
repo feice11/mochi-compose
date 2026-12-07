@@ -51,6 +51,7 @@ internal data class LiquidRecipe(
     val kfAmount: Float,
     val kfBias: Float,
     val highlight: Float,
+    val darkAmount: Float = if (dark) 1f else 0f,
 ) {
     /** @2 高光层的 vibrantColorMatrix，样式各一套、深浅共用 */
     val highlightMatrix: Matrix34 get() = if (highlight == 2f) HighlightClear else HighlightRegular
@@ -58,8 +59,8 @@ internal data class LiquidRecipe(
     /** 高光法线向椭圆混合的比例：regular 0.5，clear 0 */
     val highlightOval: Float get() = if (highlight == 2f) 0f else 0.5f
 
-    /** 染色层往外扩的量：浅色 0.5pt，深色 0 */
-    val tintGrow: Float get() = if (dark) 0f else 0.5f
+    /** 染色层往外扩的量：浅色 0.5pt，深色 0，中间按深色比例连续插值 */
+    val tintGrow: Float get() = 0.5f * (1f - darkAmount)
 
     /** 投影、环形阴影画到玻璃外多远（pt）：erf 多项式在 ±2 个半径外饱和，再加 8pt 的偏移 */
     val reach: Float get() = if (shadowOpacity > 0f || ringOpacity > 0f) ShadowOffsetY + 2f * max(shadowRadius, RingRadius) + 2f else 2f
@@ -74,6 +75,7 @@ internal data class LiquidRecipe(
         if (other !is LiquidRecipe) return false
         return clear == other.clear &&
             dark == other.dark &&
+            darkAmount == other.darkAmount &&
             innerAmt == other.innerAmt &&
             innerInvH == other.innerInvH &&
             outerAmt == other.outerAmt &&
@@ -110,6 +112,7 @@ internal data class LiquidRecipe(
         if (h != 0) return h
         h = if (clear) 1231 else 1237
         h = 31 * h + (if (dark) 1231 else 1237)
+        h = 31 * h + darkAmount.toBits()
         h = 31 * h + innerAmt.toBits()
         h = 31 * h + outerAmt.toBits()
         h = 31 * h + blurPt.toBits()
@@ -164,6 +167,15 @@ private fun saturate(s: Float, k: Float, o: Float): Matrix34 {
 // 背景再暗也只压到 0.72；深色透出 30%，黑抬到 32/255、白只到 0.43，接近 iOS 深色菜单的深灰。色相和彩度保留
 private val FaceThickLight = saturate(1.8f, 0.25f * 1.1f, 0.75f * 0.96f)
 private val FaceThickDark = saturate(1.5f, 0.3f, 32f / 255f)
+
+// 毛玻璃配方：浅色保持 k + o >= 1.01 且零亮度压减，纯白背景不发灰；深色保留层次与暗部底色
+private val FaceFrostedLight = saturate(1.85f, 0.28f, 0.73f)
+private val FaceFrostedThickLight = saturate(1.90f, 0.20f, 0.81f)
+private val FaceFrostedDark = saturate(1.85f, 0.23f, 0.13f)
+private val FaceFrostedThickDark = saturate(1.80f, 0.18f, 0.15f)
+
+private fun frostedThickFactor(h: Float, thick: Float): Float = ((h - 56f) / 48f).coerceIn(0f, 1f) * thick.coerceIn(0f, 1f)
+
 private val HighlightClear =
     floatArrayOf(1.3193f, -0.047791f, -0.0046997f, 0.19995f, -0.014198f, 1.2852f, -0.0047989f, 0.19995f, -0.014198f, -0.047607f, 1.3281f, 0.19995f)
 private val HighlightRegular =
@@ -178,13 +190,34 @@ private val BleedDarkenLight = floatArrayOf(1f, 0f)
 internal fun liquidRecipe(style: MochiGlassStyle, dark: Boolean, h: Float, thick: Float = 1f): LiquidRecipe {
     val regular = regularRecipe(dark, h)
     if (style == MochiGlassStyle.Frosted) {
+        val ft = frostedThickFactor(h, thick)
+        val baseFace = if (dark) FaceFrostedDark else FaceFrostedLight
+        val thickFace = if (dark) FaceFrostedThickDark else FaceFrostedThickLight
+        val face = when {
+            ft <= 0f -> baseFace
+            ft >= 1f -> thickFace
+            else -> FloatArray(12) { baseFace[it] + (thickFace[it] - baseFace[it]) * ft }
+        }
         return regular.copy(
             innerAmt = 0f,
             outerAmt = 0f,
             refrOpacity = 0f,
-            bleedAmt = 0f,
-            bleedOpacity = 0f,
+            blurPt = 22f + 8f * ft,
             blurAlpha = BlurAlphaFrosted,
+            bleedAmt = 0f,
+            bleedBlurPt = 0f,
+            bleedOpacity = 0f,
+            ringOpacity = 0f,
+            bfEnabled = 0f,
+            bfRadiusPt = 0f,
+            bfDarken = 0f,
+            bfLighten = 0f,
+            bfNormal = 0f,
+            face = face,
+            lumaComp = if (dark) 0.16f else 0f,
+            clampLimit = 1f,
+            kfAmount = 0f,
+            kfBias = 0f,
         )
     }
     if (style == MochiGlassStyle.Thick) {
@@ -196,6 +229,95 @@ internal fun liquidRecipe(style: MochiGlassStyle, dark: Boolean, h: Float, thick
         return regular.copy(blurPt = 8f + 8f * t, face = FloatArray(12) { regular.face[it] + (face[it] - regular.face[it]) * t })
     }
     return regular
+}
+
+/**
+ * 连续深浅插值版配方：[darkAmount] ∈ 0..1（0 = 浅色玻璃，1 = 深色玻璃）。
+ * 两端（≤ 0.001 或 ≥ 0.999）直接复用布尔版配方，静止态零额外数组分配；过渡段对所有深浅差异项平滑线性混合。
+ */
+internal fun liquidRecipe(style: MochiGlassStyle, darkAmount: Float, h: Float, thick: Float = 1f): LiquidRecipe {
+    val d = darkAmount.coerceIn(0f, 1f)
+    if (d <= 0.001f) return liquidRecipe(style, dark = false, h = h, thick = thick)
+    if (d >= 0.999f) return liquidRecipe(style, dark = true, h = h, thick = thick)
+    val a0 = ((h - 64f) / 120f).coerceIn(0f, 0.8f)
+    val full = h > 64f
+    val frosted = style == MochiGlassStyle.Frosted
+    val isThick = style == MochiGlassStyle.Thick
+    val t = if (isThick) thick.coerceIn(0f, 1f) else 0f
+    val ft = if (frosted) frostedThickFactor(h, thick) else 0f
+    val lightBleedOpacity = 0.625f * a0
+    val bleedOpacity = if (!full || frosted) 0f else lightBleedOpacity + (a0 - lightBleedOpacity) * d
+    val bleedDarken = FloatArray(2) { BleedDarkenLight[it] + (BleedDarkenDark[it] - BleedDarkenLight[it]) * d }
+    val bleed = FloatArray(12) { BleedRegularLight[it] + (BleedRegularDark[it] - BleedRegularLight[it]) * d }
+    val shadowOpacity = if (!full) {
+        0f
+    } else {
+        val shLight = (0.1f + (h - 80f) * 0.00375f).coerceIn(0f, 0.4f)
+        val shDark = (0.1333f + (h - 80f) * 0.0058333f).coerceIn(0f, 0.6f)
+        shLight + (shDark - shLight) * d
+    }
+    val face = when {
+        frosted -> FloatArray(12) { i ->
+            val fl = when {
+                ft <= 0f -> FaceFrostedLight[i]
+                ft >= 1f -> FaceFrostedThickLight[i]
+                else -> FaceFrostedLight[i] + (FaceFrostedThickLight[i] - FaceFrostedLight[i]) * ft
+            }
+            val fd = when {
+                ft <= 0f -> FaceFrostedDark[i]
+                ft >= 1f -> FaceFrostedThickDark[i]
+                else -> FaceFrostedDark[i] + (FaceFrostedThickDark[i] - FaceFrostedDark[i]) * ft
+            }
+            fl + (fd - fl) * d
+        }
+
+        isThick -> FloatArray(12) { i ->
+            val fl = if (t >= 1f) FaceThickLight[i] else FaceRegularLight[i] + (FaceThickLight[i] - FaceRegularLight[i]) * t
+            val fd = if (t >= 1f) FaceThickDark[i] else FaceRegularDark[i] + (FaceThickDark[i] - FaceRegularDark[i]) * t
+            fl + (fd - fl) * d
+        }
+
+        else -> FloatArray(12) { i -> FaceRegularLight[i] + (FaceRegularDark[i] - FaceRegularLight[i]) * d }
+    }
+    val darkLumaComp = (0.4f + (h - 64f) / 160f).coerceIn(0.4f, 0.65f)
+    return LiquidRecipe(
+        clear = false,
+        dark = d >= 0.5f,
+        innerAmt = if (frosted) 0f else -min(h / 2f, 60f),
+        innerInvH = 1f / min(20f, h / 4f),
+        outerAmt = if (frosted) 0f else max(h / 4f, 16f),
+        outerInvH = 1f / max(h / 5f, 16f),
+        refrOpacity = if (frosted) 0f else 0.6f,
+        blurPt = when {
+            frosted -> 22f + 8f * ft
+            isThick -> 8f + 8f * t
+            else -> 8f
+        },
+        blurAlpha = if (frosted) BlurAlphaFrosted else floatArrayOf(a0, a0 / 2f, a0 / 2f - 0.5f, -0.5f),
+        blurDist = floatArrayOf(-h / 2f, -1f, 0f, 0f),
+        bleedAmt = if (frosted) 0f else 0.35f * h,
+        bleedInvH = 1f / (0.35f * h),
+        bleedBlurPt = if (frosted) 0f else 0.28f * h,
+        bleedOpacity = bleedOpacity,
+        bleedDarken = bleedDarken,
+        bleed = bleed,
+        shadowRadius = ((5f * h - 224f) / 24f).coerceIn(1f, 24f),
+        shadowOpacity = shadowOpacity,
+        ringOpacity = if (full && !frosted) 0.06f else 0f,
+        bfEnabled = if (frosted) 0f else 1f,
+        bfRadiusPt = if (frosted) 0f else 12.79688f,
+        bfDarken = if (frosted) 0f else 0.8999f * d,
+        bfLighten = if (frosted) 0f else 0.8999f * (1f - d),
+        bfNormal = if (frosted) 0f else 0.5f,
+        face = face,
+        lumaComp = if (frosted) 0.16f * d else 0.06f + (darkLumaComp - 0.06f) * d,
+        clampLimit = if (frosted) 1f else 1.03106f + (1.12993f - 1.03106f) * d,
+        kfSpread = -0.27563f + (0.25879f - (-0.27563f)) * d,
+        kfAmount = if (frosted) 0f else 0.5f,
+        kfBias = if (frosted) 0f else -0.25f,
+        highlight = 1f,
+        darkAmount = d,
+    )
 }
 
 private fun regularRecipe(dark: Boolean, h: Float): LiquidRecipe {

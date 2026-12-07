@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,9 +29,11 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
+import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
@@ -48,6 +49,9 @@ import ui.feice.mochi.effect.glass.GlassDrawSuppression
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
+import ui.feice.mochi.effect.glass.blobPairFuse
+import ui.feice.mochi.effect.glass.engine.LiquidGlassNodeTraverseKey
+import ui.feice.mochi.effect.glass.engine.LiquidGlassToneSource
 import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
@@ -133,15 +137,17 @@ internal sealed class BarHandle(var id: String) {
     }
 }
 
-/** 形状：胶囊或圆角矩形 + 底色 + 外阴影进度 */
+/** 形状：胶囊或圆角矩形 + 底色 + 外阴影进度 + 玻璃实时深浅值 */
 internal class BarShapeHandle(id: String) : BarHandle(id) {
     var color: Color = Color.Transparent
     var cornerRadius: Float = -1f
     var glass: GlassFill? = null
     var shadow: () -> Float = DefaultShadow
+    var darkAmount: () -> Float = UnknownDarkAmount
 }
 
 private val DefaultShadow: () -> Float = { 1f }
+private val UnknownDarkAmount: () -> Float = { Float.NaN }
 
 /** 内容：录下来的图标 / 文字 */
 internal class BarContentHandle(id: String) : BarHandle(id) {
@@ -194,18 +200,26 @@ private class NavBarNode(val handle: BarHandle) :
     private var recordedSize: Size = Size.Unspecified
     private var contentVersion: Int = 0
     private var recordedContentVersion: Int = -1
+    private var suppressedGlass: Boolean = false
+    private val readBarDarkAmount: () -> Float = { resolveBarDarkAmount() }
 
-    private val suppressedWakeups = LinkedHashSet<() -> Unit>(2)
-    private val suppressionSignal: () -> Boolean = {
-        val curNav = nav
-        curNav != null && curNav.hasSlideTransition && curNav.isBarCarried(handle)
-    }
-
-    private fun flushSuppressedWakeups() {
-        if (suppressedWakeups.isEmpty()) return
-        val pending = suppressedWakeups.toList()
-        suppressedWakeups.clear()
-        for (i in pending.indices) pending[i]()
+    private fun resolveBarDarkAmount(): Float {
+        if (!isAttached) return Float.NaN
+        val h = handle as? BarShapeHandle ?: return Float.NaN
+        if (h.glass == null) return Float.NaN
+        var found = Float.NaN
+        runCatching {
+            traverseDescendants(LiquidGlassNodeTraverseKey) { node ->
+                val tone = node as? LiquidGlassToneSource
+                if (tone != null) {
+                    found = tone.renderedDarkAmount
+                    TraverseDescendantsAction.CancelTraversal
+                } else {
+                    TraverseDescendantsAction.ContinueTraversal
+                }
+            }
+        }
+        return found
     }
 
     // 导航器和所在的页对一个节点来说一辈子不变（换页会换节点），挂上时读一次就够；图层仅在侧推转场期按需创建，静止态零 GraphicsLayer
@@ -218,6 +232,7 @@ private class NavBarNode(val handle: BarHandle) :
         handle.flex = currentValueOf(LocalBarFlex)
         if (handle is BarShapeHandle) {
             handle.shadow = currentValueOf(LocalMochiGlassShadow)
+            handle.darkAmount = readBarDarkAmount
         }
         n.registerBar(handle)
     }
@@ -226,7 +241,10 @@ private class NavBarNode(val handle: BarHandle) :
         nav?.unregisterBar(handle)
         nav = null
         pendingInvalidate = false
-        suppressedWakeups.clear()
+        suppressedGlass = false
+        if (handle is BarShapeHandle) {
+            handle.darkAmount = UnknownDarkAmount
+        }
         handle.layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
         handle.layer = null
         handle.coords = null
@@ -240,6 +258,16 @@ private class NavBarNode(val handle: BarHandle) :
         recordedContentKey = null
         recordedSize = Size.Unspecified
         recordedContentVersion = -1
+    }
+
+    private fun restoreSuppressedGlass() {
+        if (!suppressedGlass) return
+        suppressedGlass = false
+        if (!isAttached) return
+        traverseDescendants(LiquidGlassNodeTraverseKey) { node ->
+            (node as? LiquidGlassToneSource)?.onDrawSuppressionEnded()
+            TraverseDescendantsAction.ContinueTraversal
+        }
     }
 
     fun updateContentKey(contentKey: Any?) {
@@ -285,9 +313,9 @@ private class NavBarNode(val handle: BarHandle) :
             }
             if (handle is BarShapeHandle) {
                 handle.shadow = currentValueOf(LocalMochiGlassShadow)
-                flushSuppressedWakeups()
             }
             handle.size = size
+            restoreSuppressedGlass()
             drawContent()
             return
         }
@@ -302,13 +330,19 @@ private class NavBarNode(val handle: BarHandle) :
                         handle.layer = null
                     }
                 }
-                flushSuppressedWakeups()
+                restoreSuppressedGlass()
                 drawContent()
                 return
             }
+            // 被接管时仍执行子内容绘制（录进抛弃层），确保新页里的 BarContentHandle 第一帧就录好自己的画面；
+            // 同时抑制隐藏按钮内的 LiquidGlassNode，避免往抛弃层重复跑金字塔与 AGSL 着色器
             val layer = handle.layer ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
-            GlassDrawSuppression.withSignal(suppressionSignal, suppressedWakeups) {
+            suppressedGlass = true
+            GlassDrawSuppression.depth++
+            try {
                 layer.record { this@draw.drawContent() }
+            } finally {
+                GlassDrawSuppression.depth--
             }
             return
         }
@@ -410,24 +444,28 @@ private fun DrawScope.drawMorphShapes(shapes: List<MorphShape>, envelope: Float,
         sorted[j + 1] = item
     }
 
+    val fuseMax = FuseRadius.toPx() * envelope
+    val reach = FuseReach.toPx()
     if (paths.joined.size < count) paths.joined = BooleanArray(count * 2)
     val joined = paths.joined
     for (i in 0 until count) joined[i] = false
-    if (MochiGraphics.shaders && envelope > 0.001f) {
-        for (i in 0 until count - 1) {
-            val a = sorted[i]
-            val b = sorted[i + 1]
-            if (a.leading != b.leading || abs(a.alpha - b.alpha) > 0.02f || a.alpha < 0.99f) continue
-            val fuse = sharedBarShapePairFuse(a, b, a.rect, b.rect, envelope, density)
-            if (fuse <= 0.5f) continue
-            joined[i] = true
-            joined[i + 1] = true
-            drawMochiMetaball(
-                paths.renderer,
-                MochiMetaballFrame(MochiBlob(a.rect, a.radius), MochiBlob(b.rect, b.radius), fuse),
-                MochiMetaballColors(a.color, b.color, Color.Transparent),
-            )
-        }
+    for (i in 0 until count - 1) {
+        if (joined[i]) continue
+        val a = sorted[i]
+        val b = sorted[i + 1]
+        if (a.leading != b.leading || abs(a.alpha - b.alpha) > 0.02f || a.alpha <= 0.01f || b.alpha <= 0.01f) continue
+        val colorA = if (a.alpha >= 0.999f) a.color else a.color.copy(alpha = (a.color.alpha * a.alpha).coerceIn(0f, 1f))
+        val colorB = if (b.alpha >= 0.999f) b.color else b.color.copy(alpha = (b.color.alpha * b.alpha).coerceIn(0f, 1f))
+        val fuse = if (MochiGraphics.shaders && fuseMax > 0.5f) blobPairFuse(a.rect, b.rect, fuseMax, reach) else 0f
+        val translucentOverlap = (colorA.alpha < 0.999f || colorB.alpha < 0.999f) && a.rect.overlaps(b.rect)
+        if (fuse <= 0.5f && !translucentOverlap) continue
+        joined[i] = true
+        joined[i + 1] = true
+        drawMochiMetaball(
+            paths.renderer,
+            MochiMetaballFrame(MochiBlob(a.rect, a.radius), MochiBlob(b.rect, b.radius), fuse),
+            MochiMetaballColors(colorA, colorB, Color.Transparent),
+        )
     }
     for (i in 0 until count) {
         if (!joined[i]) {
@@ -463,7 +501,6 @@ private fun MochiGlass.forSharedBar(): MochiGlass = if (adaptive) copy(adaptive 
 @Composable
 internal fun SharedBarGlass(frame: () -> SharedBarFrame?, fill: GlassFill?) {
     val density = LocalDensity.current
-    val densityScale = density.density
     val fusePx = with(density) { FuseRadius.toPx() }
     val reachPx = with(density) { FuseReach.toPx() }
     val barSidePx = with(density) { MochiButtonDefaults.BarItemSize.toPx() }
@@ -524,23 +561,7 @@ internal fun SharedBarGlass(frame: () -> SharedBarFrame?, fill: GlassFill?) {
                 reach = { reachPx },
                 recipeSide = { barSidePx },
                 shadowScale = { currentSlots()[index]?.shadow ?: 1f },
-                pairFuse = { aRect, bRect ->
-                    val slot = currentSlots()[index]
-                    val env = frame()?.envelope ?: 0f
-                    if (slot == null || env <= 0.001f) {
-                        0f
-                    } else {
-                        var sa: MorphShape? = null
-                        var sb: MorphShape? = null
-                        val shapes = slot.shapes
-                        for (si in 0 until shapes.size) {
-                            val cand = shapes[si]
-                            if (sa == null && cand.rect == aRect) sa = cand
-                            if (sb == null && cand.rect == bRect) sb = cand
-                        }
-                        sharedBarShapePairFuse(sa, sb, aRect, bRect, env, densityScale)
-                    }
-                },
+                darkAmount = { currentSlots()[index]?.darkAmount ?: Float.NaN },
             )
         }
     }

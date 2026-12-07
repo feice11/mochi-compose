@@ -107,6 +107,7 @@ import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
 import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.navigation.MochiBackButton
@@ -450,7 +451,6 @@ private fun GlassDango(modifier: Modifier = Modifier, startDelay: Long = 0L) {
 
 @Composable
 private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
-    val haptics = rememberMochiHaptics()
     PageColumn {
         PageHeading(tr("选择主题"), tr("主题决定配色和控件样式。"), t)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -459,7 +459,6 @@ private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
                     val selected = appearance.style == style
                     MochiSelectFrame(selected, cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth().aspectRatio(0.56f), onClick = {
                         if (!selected) {
-                            haptics.confirm()
                             appearance.style = style
                         }
                     }) {
@@ -474,10 +473,9 @@ private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
         }
         Spacer(Modifier.height(MochiListDefaults.SectionSpacing))
         MochiListSection(modifier = Modifier.pop(t, 4)) {
-            for ((label, style) in listOf("iOS" to DemoStyle.Ios, "Studio" to DemoStyle.Studio)) {
+            for ((label, style) in listOf("iOS" to DemoStyle.Ios)) {
                 MochiListRow(label, checked = appearance.style == style, onClick = {
                     if (appearance.style != style) {
-                        haptics.confirm()
                         appearance.style = style
                     }
                 })
@@ -508,16 +506,19 @@ private fun StylePreview(style: DemoStyle, appearance: DemoAppearance) {
                         MochiListRow(
                             tr("无线局域网"),
                             value = "Mochi",
+                            leadingStyle = MochiListLeadingStyle.Tile,
                             leading = { AppIcon(DemoIcons.WIFI, Tone.Primary.tile(), lead, corner = corner) },
                         )
                         MochiListRow(
                             tr("勿扰模式"),
+                            leadingStyle = MochiListLeadingStyle.Tile,
                             leading = { AppIcon(DemoIcons.MOON, Tone.Secondary.tile(), lead, corner = corner) },
                             trailing = { MochiSwitch(true, null) },
                         )
                         MochiListRow(
                             tr("通知"),
                             chevron = true,
+                            leadingStyle = MochiListLeadingStyle.Tile,
                             leading = { AppIcon(DemoIcons.BELL, Tone.Tertiary.tile(), lead, corner = corner) },
                         )
                     }
@@ -581,7 +582,6 @@ private fun Shade.nothingMode(): NothingMode = when (this) {
 private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
     val fixedPalette = appearance.style != DemoStyle.Mochi
     val reveal = appearance.reveal
-    val haptics = rememberMochiHaptics()
     val controller = appearance.controller
     PageColumn {
         PageHeading(
@@ -597,7 +597,6 @@ private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     MochiSelectFrame(s == shade, cornerRadius = 20.dp, modifier = Modifier.width(84.dp).aspectRatio(0.56f), onClick = {
                         if (s != shade) {
-                            haptics.tick()
                             val toDark = if (fixedPalette) s.nothingMode().isDark(systemDark) else mochiMode(s, false).isDark(systemDark)
                             reveal.revealIfShadeChanges(nowDark, toDark) {
                                 if (fixedPalette) {
@@ -742,7 +741,7 @@ private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean
         delay(260)
         launch { pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 260f)) }
         ring.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
-        haptics.confirm()
+        haptics.success()
         tick.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
     }
     val cs = MochiTheme.colorScheme
@@ -803,8 +802,6 @@ private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean
 
 private fun summary(appearance: DemoAppearance): String = when (appearance.style) {
     DemoStyle.Nothing -> "Nothing · ${appearance.nothingMode.shade().summary()}"
-
-    DemoStyle.Studio -> "Studio · ${appearance.nothingMode.shade().summary()}"
 
     DemoStyle.Ios -> "iOS · ${appearance.nothingMode.shade().summary()}"
 

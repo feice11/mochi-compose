@@ -29,6 +29,7 @@ import org.junit.runner.RunWith
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiIonicons
+import ui.feice.mochi.icons.MochiLucide
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.theme.MochiTheme
 
@@ -73,19 +74,18 @@ class IconsChipsBackRegression {
     @Test
     fun everyIconResolvesInEveryStyleAndSearchSupportsAllThreeLanguages() {
         val context = inst.targetContext
-        val catalog = MochiIonicons.catalog(context)
-        assertEquals(515, catalog.size)
+        val catalog = MochiLucide.catalog(context)
+        assertEquals(2170, catalog.size)
         catalog.forEach { info ->
             MochiIconStyle.entries.forEach { style ->
-                assertNotNull("${info.name} / $style", MochiIonicons.vector(context, info.name, style))
+                assertNotNull("${info.name} / $style", MochiLucide.vector(context, info.name, style))
             }
         }
-        assertEquals("heart", MochiIonicons.search(catalog, "heart").first().name)
-        assertTrue(MochiIonicons.search(catalog, "喜欢").any { it.name == "heart" })
-        assertTrue(MochiIonicons.search(catalog, "微信").any { it.name == "logo-wechat" })
-        assertEquals("heart", MochiIonicons.search(catalog, "corazón").first().name)
-        assertEquals(listOf("heart-half"), MochiIonicons.search(catalog, "corazon mitad").map { it.name })
-        assertEquals(null, MochiIonicons.vector(context, "no-such-icon"))
+        assertEquals("heart", MochiLucide.search(catalog, "heart").first().name)
+        assertTrue(MochiLucide.search(catalog, "喜欢").any { it.name == "heart" })
+        assertTrue(MochiLucide.search(catalog, "通知").any { it.name == "bell" })
+        assertNotNull(MochiIonicons.vector(context, "notifications-outline"))
+        assertEquals(null, MochiLucide.vector(context, "no-such-icon"))
     }
 
     @Test

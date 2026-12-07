@@ -224,7 +224,8 @@ In `ui.feice.mochi.list`.
 | `leading` | `(@Composable () -> Unit)?` | `null` | Optional leading icon slot. |
 | `enabled` | `Boolean` | `true` | Enables interaction when `true`. |
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | List row colors. |
-| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Tile` | Leading icon style (`Tile` for a `28.dp` icon tile or `Symbol` for a `24.dp` bare symbol slot). |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | Leading icon style (`Symbol` by default for a `24.dp` bare symbol slot; `Tile` for a `28.dp` icon tile). |
+| `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | Side length of the leading box in `Tile` mode (`28.dp` by default). |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | Optional slot placed immediately after the title text. |
 
 ### `MochiDate` and `MochiTime`

@@ -100,8 +100,11 @@ public data class MochiButtonGroupBehavior(
 )
 
 public object MochiButtonDefaults {
-    /** 文字按钮的内边距 */
-    public val ContentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+    /** 文字按钮的内边距（默认水平 24dp，受限窄容器内对称让步至最低 12dp） */
+    public val ContentPadding: PaddingValues = PaddingValues(
+        horizontal = ButtonHorizontalPadding,
+        vertical = ButtonVerticalPadding,
+    )
 
     /** 按钮高度 */
     public val Height: Dp = 48.dp
@@ -139,8 +142,35 @@ public object MochiButtonDefaults {
         }
     }
 
-    /** 图标按钮的尺寸 */
+    /** 紧凑辅助纯图标按钮尺寸（36dp，外部点击热区仍自动外扩至至少 44dp） */
+    public val IconSizeSmall: Dp = 36.dp
+
+    /** 常规纯图标按钮默认尺寸（48dp） */
     public val IconSize: Dp = 48.dp
+
+    /** 悬浮主操作圆形按钮（[MochiFloatingActionButton]）默认尺寸（56dp） */
+    public val FloatingActionSize: Dp = 56.dp
+
+    /** 页面单一主操作大圆纯图标按钮尺寸（64dp） */
+    public val IconSizeLarge: Dp = 64.dp
+
+    /** 全屏媒体、录音或快门舞台主操作超大圆按钮尺寸（72dp） */
+    public val IconSizeHero: Dp = 72.dp
+
+    /** 与 [IconSizeSmall] 匹配的推荐内部图标尺寸（18dp） */
+    public val IconGlyphSmall: Dp = 18.dp
+
+    /** 与 [IconSize] 匹配的推荐内部图标尺寸（22dp） */
+    public val IconGlyphMedium: Dp = 22.dp
+
+    /** 与 [FloatingActionSize] 匹配的推荐内部图标尺寸（24dp） */
+    public val IconGlyphFloating: Dp = 24.dp
+
+    /** 与 [IconSizeLarge] 匹配的推荐内部图标尺寸（28dp） */
+    public val IconGlyphLarge: Dp = 28.dp
+
+    /** 与 [IconSizeHero] 匹配的推荐内部图标尺寸（32dp） */
+    public val IconGlyphHero: Dp = 32.dp
 
     @Composable
     public fun colors(style: MochiButtonStyle = MochiButtonStyle.Filled): MochiButtonColors {
@@ -165,6 +195,19 @@ public object MochiButtonDefaults {
         yieldToScroll: Boolean = false,
     ): MochiButtonBehavior = MochiButtonBehavior(pressScale, follow, cancelSlop, maxGrow, fuseGroup, yieldToScroll)
 
+    /**
+     * 大圆主操作按钮的按压手感预设：放宽 [maxGrow] 上限（8dp）与 [follow] 跟手位移（5dp），
+     * 保持 56–72dp 正圆按压膨胀与跟手拉伸比例自然。
+     */
+    public fun heroBehavior(
+        pressScale: Float = 1.08f,
+        follow: Dp = 5.dp,
+        cancelSlop: Dp = 56.dp,
+        maxGrow: Dp = 8.dp,
+        fuseGroup: Any? = null,
+        yieldToScroll: Boolean = false,
+    ): MochiButtonBehavior = MochiButtonBehavior(pressScale, follow, cancelSlop, maxGrow, fuseGroup, yieldToScroll)
+
     public fun groupBehavior(
         fuseRadius: Dp = 20.dp,
         reach: Dp = 20.dp,
@@ -179,6 +222,13 @@ internal const val SheetGlassContainerAlpha: Float = 0.5f
 /** 背景模糊（无玻璃）时顶栏按钮底色的不透明度 */
 internal const val BlurBarContainerAlpha: Float = 0.75f
 
+/** 文字按钮默认水平内边距、窄容器对称让步下限与垂直内边距 */
+internal val ButtonHorizontalPadding: Dp = 24.dp
+internal val ButtonMinHorizontalPadding: Dp = 12.dp
+internal val ButtonVerticalPadding: Dp = 12.dp
+
+/** 按钮内单行文字默认最小字号缩放比例 */
+internal const val ButtonTextMinFontScale: Float = 0.80f
 internal fun defaultButtonColors(
     style: MochiButtonStyle,
     cs: MochiColorScheme,
@@ -240,8 +290,19 @@ internal fun defaultButtonColors(
     }
 }
 
-internal fun buttonContentColor(face: Color, preferred: Color): Color =
-    if (contrastRatio(preferred.compositeOver(face), face) >= 4.5f) preferred else contrastingContentColor(face, preferred, 7f)
+/**
+ * 按钮文字默认用主题给的语义色（iOS 的红、蓝在白底上只有 3~4:1，这是设计本意），
+ * 只有低到 [MinButtonContentContrast] 以下、基本看不清时才换成同色相的高对比色
+ */
+internal fun buttonContentColor(face: Color, preferred: Color): Color = if (contrastRatio(preferred.compositeOver(face), face) >=
+    MinButtonContentContrast
+) {
+    preferred
+} else {
+    contrastingContentColor(face, preferred, 7f)
+}
+
+internal const val MinButtonContentContrast: Float = 2f
 
 @Composable
 internal fun rememberButtonContentColor(face: Color, preferred: Color): Color {

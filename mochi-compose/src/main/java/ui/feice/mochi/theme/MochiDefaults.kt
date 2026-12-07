@@ -10,9 +10,20 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /** 各组件共用的几个数值，统一在这里，免得每个组件各写一个差不多的数 */
 public object MochiDefaults {
+    /** 页面正文左右对齐基准线（16dp，与顶栏按钮外缘及列表卡片外缘共线） */
+    public val PageHorizontalPadding: Dp = 16.dp
+
+    /** 页面相邻区块之间的标准纵向间距（28dp） */
+    public val SectionSpacing: Dp = 28.dp
+
+    /** 无卡片主操作舞台与周边区块的宽松呼吸间距（36dp） */
+    public val StageSpacing: Dp = 36.dp
+
     /** Switch/slider knob color; the default Mochi appearance keeps its white knob. */
     @Composable
     @ReadOnlyComposable

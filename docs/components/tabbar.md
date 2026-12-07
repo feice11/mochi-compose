@@ -14,7 +14,7 @@ import ui.feice.mochi.basic.MochiTabBarSearch
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.MochiTabReselectHandler
 import ui.feice.mochi.navigation.MochiTabScaffold
@@ -38,16 +38,16 @@ val tabs = remember {
     persistentListOf(
         MochiTabItem(
             label = "Catalog",
-            selectedIcon = { tint -> MochiIonicon("grid", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("grid-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("layout-grid", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("layout-grid", tint = tint) },
         MochiTabItem(
             label = "Inspect",
-            selectedIcon = { tint -> MochiIonicon("scan", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("scan-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("scan", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("scan", tint = tint) },
         MochiTabItem(
             label = "Settings",
-            selectedIcon = { tint -> MochiIonicon("settings", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("settings-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("settings", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("settings", tint = tint) },
     )
 }
 val tabState = rememberMochiTabScaffoldState()
@@ -115,16 +115,16 @@ val items = remember {
     persistentListOf(
         MochiTabItem(
             label = "Home",
-            selectedIcon = { tint -> MochiIonicon("home", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("home-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("house", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("house", tint = tint) },
         MochiTabItem(
             label = "Search",
-            selectedIcon = { tint -> MochiIonicon("search", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("search-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("search", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("search", tint = tint) },
         MochiTabItem(
             label = "Profile",
-            selectedIcon = { tint -> MochiIonicon("person", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("person-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("user", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("user", tint = tint) },
     )
 }
 
@@ -146,7 +146,7 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
-Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which transitions continuously between `colors.content` and `colors.selectedContent` as the indicator crosses each tab. Pass `tint` directly to `MochiIonicon`.
+Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which transitions continuously between `colors.content` and `colors.selectedContent` as the indicator crosses each tab. Pass `tint` directly to `MochiLucideIcon`.
 
 ### MochiTabBar Parameters
 
@@ -327,7 +327,7 @@ MochiTabBar(
 Attach `Modifier.mochiHideWhenCovered()` when placing a standalone `MochiTabBar` inside a `MochiNavHost` page (`MochiTabScaffold` applies this automatically):
 
 - **Push transitions**: Matches iOS `hidesBottomBarWhenPushed` by keeping the bar inside the underlying page so it translates left underneath the incoming screen and returns horizontally on pop with zero vertical motion.
-- **Source-card transitions (`mochiNavSource`)**: Slides the bar downward off screen along an eased curve tied to transition progress (completing by `60%` expansion) and slides it back up on return, staying continuous across partial back gestures and mid-flight reversals.
+- **Source-card transitions (`mochiNavSource`)**: Slides the bar downward off screen along an eased curve tied to transition progress (completing by `75%` expansion) and slides it back up on return, staying continuous across partial back gestures and mid-flight reversals.
 
 ## Liquid Glass Tab Bar
 
@@ -335,29 +335,29 @@ When `material` is non-null (bar glass enabled in any theme appearance), `MochiT
 
 ### Appearance and Adaptive Contrast
 
-- **Liquid glass capsule**: At its default `64.dp` height (`52.dp` in icon-only mode), the bar renders via the shared `GlassBody` pipeline (superellipse SDF, inner and outer refraction, blur pyramid, face color matrix, stroke, and diffuse highlights; with a short side of `64.dp` or less, the recipe omits drop shadow and edge bleed). The search button/field and top accessory share the identical glass recipe and backdrop source. See [Effects › Performance](../guide/effects.md) for render-node details.
-- **Layered indicator and icons**: At rest, the indicator is a translucent neutral capsule (`colors.indicator`, or black interpolated between `10%` and `30%` alpha when `glass.adaptive` is active). Both selected and unselected icons render filled; selected icons and labels always use `colors.selectedContent` in light and dark appearances, drawn crisp above the indicator and clipped to its capsule outline.
+- **Liquid glass capsule**: At its default `64.dp` height (`52.dp` in icon-only mode), the bar renders via the shared liquid glass pipeline (superellipse SDF, inner and outer refraction, blur pyramid, face color matrix, stroke, and diffuse highlights; with a short side of `64.dp` or less, the recipe omits drop shadow and edge bleed). The search button/field and top accessory share the identical glass recipe and backdrop source. See [Effects › Performance](../guide/effects.md) for render-node details.
+- **Layered indicator and icons**: At rest, the indicator sits inset `4.dp` from all four edges of the bar as a translucent neutral capsule (`colors.indicator`, or black interpolated between `10%` and `30%` alpha when `glass.adaptive` is active). Both selected and unselected icons render filled; selected icons and labels always use `colors.selectedContent` in light and dark appearances, drawn crisp above the indicator and clipped to its capsule outline.
 - **Single-sampler adaptive luma**: When `glass.adaptive` is enabled, the bar samples average color from a `16.dp`-tall strip `8.dp` above its top edge every `100ms` (with exponential smoothing and a dead band), flipping tone with dual luma hysteresis (below `0.1` to dark and above `0.3` back in light mode; above `0.9` to light and below `0.7` back in dark mode). Once 2 consecutive samples agree, a `450ms` transition drives both the glass tone and unselected content color (interpolating between black and white) without a second sampler inside the glass body.
 
 ### Lens Bubble and Springs
 
-- **Press lens inflation**: Pressing anywhere expands the indicator by `8.dp` on all four sides into a liquid lens bubble that travels to the pressed item. The resting gray indicator fades out as the lens fades in (`10.dp` refraction height and `14.dp` refraction amount with chromatic aberration, omitted for `MochiGlassStyle.Frosted`, plus default highlight, outer shadow, and `8.dp` inner shadow). All bar icons scale to `1.16×`, and the bar body scales to `1.0355×` while lighting up its internal matrix layer and fingertip Gaussian glow.
-- **Drag stretch and release**: Dragging moves the bubble with the finger, stretching horizontally and compressing vertically with speed, shifts the bar by `1.17%` of drag distance (plus `+0.0000206` X and `-0.0000404` Y scale per `dp`), and ticks across tab boundaries. Releasing snaps the bubble to the nearest tab while shrinking back into the resting indicator and invoking `onSelect` or `onReselect`. External `selectedIndex` updates (such as page swipes) slide the indicator directly without inflating the lens.
-- **Minimal offscreen passes**: At rest, the indicator samples only `barGlass`; while pressed or settling, the lens reads the combined backdrop (`page + barGlass + glow and selected-color icons`) directly while shadows, highlights, and surface finish composite in a single shader pass.
+- **Concentric lens inflation and convex droplet optics**: Pressing a tab inflates the `4.dp`-inset indicator equally on all four sides (`13.dp` per side), swelling into a concentric liquid-glass lens capsule that protrudes `9.dp` concentrically past the top, bottom, and outer ends of the tab bar with concentric corner curvature. As the resting translucent indicator fades out, the bubble applies convex droplet lens refraction with chromatic dispersion (omitting refraction for `MochiGlassStyle.Frosted`), highlight, outer shadow, and inner shadow: the outermost droplet meniscus lip frames a uniform concentric ring of refracted page background around the top, bottom, and outer edge of the inner tab bar capsule, while magnifying the focused tab's icon and label by overlap (`1.0×` anchored neighbors) and scaling the bar body slightly as its internal matrix layer and fingertip Gaussian glow light up.
+- **Tab-centered press, drag tracking, and release**: An initial press centers the lens bubble on the tapped tab; dragging past touch slop smoothly tracks the finger across tabs with bounded `tanh` edge rubber-banding, damped bar follow with subtle axial deformation, and haptic ticks across tab boundaries, while horizontal motion applies bounded velocity-driven horizontal stretch and vertical compression to the lens. Releasing settles the bubble onto the nearest tab while shrinking back into the resting translucent indicator and invoking `onSelect` or `onReselect`. External `selectedIndex` updates (such as horizontal page swipes) slide the indicator directly without inflating the lens.
+- **On-demand offscreen compositing**: At rest and during scroll, the indicator draws directly without allocating extra offscreen layers; while pressed or settling, the lens composites the page backdrop, bar glass (including internal glow), and selected-color tab layer on demand, evaluating refraction, dispersion, highlight, shadows, and surface finish in a single shader pass.
 
-Spring parameters are fitted from per-frame layer recordings of iOS 26.5 `_UILiquidLensView` presses (listed as `response` in seconds / `dampingRatio`; velocity stretch is an approximation):
+All animation channels step in a single-slot closed-form harmonic oscillator loop (listed as `response` in seconds / `dampingRatio`; velocity stretch is an approximation):
 
 | Animation Channel | Press | Drag Follow | Release / External Slide |
 |---|---|---|---|
-| Press progress `pressProgress` | `0.25s` / `1.0` | — | `0.25s` / `1.0` |
-| Lens expansion (`8.dp` per side) | `0.60s` / `0.85` | — | `0.25s` / `1.0` |
-| Lens / indicator position | `0.40s` / `0.85` | `0.20s` / `0.85` | `0.40s` / `0.85` |
-| Bar scale and drag pan | `0.33s` / `0.62` | `0.30s` / `0.85` | `0.44s` / `0.63` |
+| Press progress | `0.20s` / `0.88` | — | `0.26s` / `0.92` |
+| Concentric lens expansion (all four sides) | `0.26s` / `0.74` | — | `0.26s` / `0.92` |
+| Lens / indicator position | `0.40s` / `0.85` | `0.10s` / `0.86` | `0.40s` / `0.85` |
+| Bar scale and drag pan | `0.30s` / `0.64` | `0.18s` / `0.86` | `0.44s` / `0.63` |
 | Velocity stretch (fitted approximation) | `0.60s` / `0.21` | `0.60s` / `0.21` | `0.60s` / `0.21` |
 | Fingertip glow (in / scale / out) | In `0.20s` / `0.82` | 2× scale `0.50s` / `1.0` | 4× scale `0.63s` / `0.90`, out `0.65s` / `0.87` |
 
 ### Navigation Occlusion and Offscreen Bounds
 
-- **Extended sampling bounds**: Because pressing scales the bar and expands the lens `8.dp` beyond every edge, both the `barGlass` recording and the pressed-icon offscreen layer extend `24.dp` around all four sides of the bar so dragging the lens to either end never refracts a clipped straight edge.
-- **Source-card transition fallback**: When a page opens over the screen via `mochiNavSource`, the glass fades smoothly to its translucent fallback color before expansion reaches `35%`; past `35%`, the glass layer reaches zero alpha so the system skips glass evaluation altogether, reversing on pop. Alpha is applied on `GlassBody`'s outer outline layer (which encloses the outer shadow), not on the bar's layout bounds, preventing rectangular offscreen clipping at the capsule corners. Push transitions cache the underlying page as a texture and require no fallback fade.
+- **Extended sampling bounds**: Because pressing scales and shifts the bar while expanding the lens concentrically on all four sides and allowing edge rubber-banding beyond the bar's layout bounds, both the bar-glass recording and the selected-tab offscreen layer extend `32.dp` around all four sides of the bar so dragging the lens to either end never refracts a clipped straight edge.
+- **Source-card transition fallback**: When a page opens over the screen via `mochiNavSource`, the glass fades smoothly to its translucent fallback color before expansion reaches `35%`; past `35%`, the glass layer reaches zero alpha so the system skips glass evaluation altogether, reversing on pop. Alpha is applied on the glass outer outline layer (which encloses the outer shadow), not on the bar's layout bounds, preventing rectangular offscreen clipping at the capsule corners. Push transitions cache the underlying page as a texture and require no fallback fade.
 - **Occluder copy outset**: During a source-card transition, `MochiNavHost` composites a fading copy of underlying bars (`mochiNavOccluder`) above the morphing container. That copy's isolated fade layer extends `40.dp` beyond the bar's rectangle on all sides, keeping glass outer shadows, rims, and solid-bar shadows intact until the real bar resumes.

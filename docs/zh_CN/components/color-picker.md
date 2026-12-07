@@ -32,7 +32,10 @@ MochiListRow(
 )
 
 // 自行管理面板开关与最近使用列表
-val sheetState = rememberMochiSheetState(listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large))
+val sheetState = rememberMochiSheetState(
+    detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+    initial = MochiSheetDetent.Large,
+)
 MochiColorPickerSheet(
     state = sheetState,
     color = accent,
@@ -61,13 +64,13 @@ MochiSeedPalette(
 
 色块默认直径 `52.dp`，按容器宽度与最小间距（`12.dp`）自动计算列数；每行两端对齐等距排布，末行与上方列保持左对齐。选中的色块向内收缩留出 `3.dp` 间隙，外圈淡入 `2.5.dp` 宽的主色同心环；按压时产生弹性形变，切换种子色时触发刻度轻震，整页主题配色由 `MochiTheme` 平滑过渡（详见[主题](../guide/theme.md)）。
 
-开启 `custom = true` 时，末尾追加一枚彩虹加号色块，点击弹出禁用不透明度的 `MochiColorPickerSheet`；拖动选色期间仅实时更新该色块预览，关闭面板后才调用 `onSelect` 提交给主题，避免拖动过程中整页高频重组。当 `selected` 不在 `seeds` 列表中时，自动映射到末尾彩虹环色块；传入 `null` 表示未选中任何预设或自定义种子色（例如正在跟随系统壁纸取色）。需要单独渲染一枚色块时可直接使用 `MochiSeedSwatch`。
+开启 `custom = true` 时，末尾追加一枚彩虹加号色块，点击弹出默认展开至 `Large` 档（支持下拉停靠 `Medium` 档）且禁用不透明度的 `MochiColorPickerSheet`。自定义种子色通过 `rememberSaveable` 保存；面板内拖动选色期间仅实时更新该色块预览，实际修改过颜色并关闭面板后才调用 `onSelect` 提交给主题，避免拖动过程中整页高频重组；若先切回预设种子色后再点开自定义面板但未做修改直接关闭，不会将已选预设色误覆盖回旧草稿色。当 `selected` 不在 `seeds` 列表中时，自动映射到末尾彩虹环色块；传入 `null` 表示未选中任何预设或自定义种子色（例如正在跟随系统壁纸取色）。需要单独渲染一枚色块时可直接使用 `MochiSeedSwatch`。
 
 ## 参数
 
 ### `MochiColorWell`
 
-绘制带外圈彩虹环的圆形当前色块（颜色含透明度时内衬棋盘格，棋盘格向内缩进 `1.dp` 以消除边缘抗锯齿叠色），点击打开内置的半屏/全屏两档 `MochiColorPickerSheet`，并在关闭面板时将本次颜色记入最近使用列表（最多保留 8 个）。
+绘制带外圈彩虹环的圆形当前色块（颜色含透明度时内衬 `1.dp` 内缩棋盘格以消除边缘抗锯齿叠色），具备 `44.dp` 外扩触控热区与弹性按压形变，点击默认以 `Large` 档打开内置的半屏/全屏两档 `MochiColorPickerSheet`，并在关闭面板时将本次颜色按 ARGB 去重记入最近使用列表（最多保留 8 个）。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -75,8 +78,8 @@ MochiSeedPalette(
 | `onColorChange` | `(Color) -> Unit` | 必填 | 颜色变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `title` | `String` | `"颜色"` | 选色面板顶栏标题及色块的无障碍说明。 |
-| `supportsAlpha` | `Boolean` | `true` | 是否在面板中显示不透明度滑块。 |
-| `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | 色块整体直径。 |
+| `supportsAlpha` | `Boolean` | `true` | 是否在面板中显示不透明度滑块并支持 8 位 `#RRGGBBAA` 十六进制输入。 |
+| `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | 色块视觉直径。 |
 
 ### `MochiColorPickerSheet`
 
@@ -87,8 +90,8 @@ MochiSeedPalette(
 | `onColorChange` | `(Color) -> Unit` | 必填 | 颜色变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `title` | `String` | `"颜色"` | 面板顶栏标题。 |
-| `supportsAlpha` | `Boolean` | `true` | 是否显示不透明度滑条（`0%..100%`）。 |
-| `recents` | `List<Color>` | `emptyList()` | 底部展示的最近使用颜色列表（最多取前 `MochiColorPickerDefaults.RecentCount` 项）。 |
+| `supportsAlpha` | `Boolean` | `true` | 是否显示不透明度渐变滑块（`0%..100%`）并支持 8 位 `#RRGGBBAA` 输入。 |
+| `recents` | `List<Color>` | `emptyList()` | 底部横向滚动展示的最近使用颜色列表（最多取前 `MochiColorPickerDefaults.RecentCount` 项）。 |
 | `onDismiss` | `() -> Unit` | `{}` | 面板收起后的回调。 |
 
 ### `MochiSeedPalette`
@@ -96,7 +99,7 @@ MochiSeedPalette(
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `selected` | `Color?` | 必填 | 当前选中的种子色；不在 `seeds` 中时归入末尾自定义色块，为 `null` 时全部未选中。 |
-| `onSelect` | `(Color) -> Unit` | 必填 | 选定新种子色（或自定义面板关闭提交）后的回调。 |
+| `onSelect` | `(Color) -> Unit` | 必填 | 选定新种子色（或修改后的自定义面板关闭提交）后的回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `seeds` | `ImmutableList<Color>` | `MochiSeedPaletteDefaults.Seeds` | 预设种子色列表。 |
 | `style` | `PaletteStyle` | `PaletteStyle.TonalSpot` | 生成色块三色预览所用的取色风格，应与 `ThemeController.paletteStyle` 保持一致。 |
@@ -118,22 +121,25 @@ MochiSeedPalette(
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `MochiColorPickerDefaults.WellSize` | `28.dp` | `MochiColorWell` 默认直径。 |
+| `MochiColorPickerDefaults.WellSize` | `28.dp` | `MochiColorWell` 默认视觉直径（最小触控热区 `44.dp`）。 |
 | `MochiColorPickerDefaults.RecentCount` | `8` | 最近使用颜色最多保留并展示的数量。 |
 | `MochiSeedPaletteDefaults.SwatchSize` | `52.dp` | 莫奈色板单个色块的默认直径。 |
 | `MochiSeedPaletteDefaults.MinGap` | `12.dp` | 莫奈色板相邻色块之间的最小水平间距。 |
 | `MochiSeedPaletteDefaults.Seeds` | 10 个预设 `Color` | 色相均匀分布的 10 个默认主题种子色。 |
 
-## 选色面板模式与色域映射
+## 选色面板模式、连续色彩会话与色域映射
 
-`MochiColorPickerSheet` 顶部分段选择器可在三种拾色方式间切换（切换时通过 `MochiBlurCrossfade` 模糊过渡，所有滑条右侧数值使用 `MochiCounterText` 滚动更新）：
+`MochiColorPickerSheet` 在面板顶层维护会话级连续色彩状态（并通过 `rememberSaveable` 保存当前模式、色谱色彩空间与滑块子模式），通过 `MochiBlurCrossfade` 切换模式时不会丢失连续坐标。拖到纯黑（`V = 0` / `L = 0`）、纯白（`S = 0` / `L = 1`）、灰阶或全透明（`alpha = 0`）时完整保留原有色相、饱和度与未预乘 RGB 底色，不会跳回 `0°` 大红或纯黑；横轴右边界 `360°`（`1.0`）保持原位不回绕。
 
-1. **网格**：`12 × 10` 色盘，首行为纯白至纯黑的灰阶，其余 9 行为 12 种色相由暗到亮排列，支持点选与按住连续拖选，命中格绘制白色 G2 连续曲率圆角描边。
-2. **色谱**：通过二级分段选择器切换四种色彩空间，在二维平面上点选或连续拖动，并用底部滑条调节第三维（平面采样在 `Dispatchers.Default` 后台计算）：
-   - **HSL**：横轴色相（`0°..360°`），纵轴亮度（上白下黑），滑条调节饱和度（`0%..100%`）。
-   - **HCT**（Material 色相/彩度/色调）：横轴色相，纵轴色调 Tone（上 `100` 下 `0`），滑条调节彩度（`0..150`）。
-   - **Lab**：横轴 `a`（左绿右红），纵轴 `b`（上黄下蓝），滑条调节明度 `L`（`0..100`）。
-   - **LCH**：横轴色相，纵轴明度 `L`（上 `100` 下 `0`），滑条调节彩度 `C`（`0..150`）。
+1. **网格（`网格`）**：`12 × 10` 色盘，首行为纯白至纯黑的灰阶，其余 9 行为 12 种色相由暗到亮排列。支持点选与防手势抢占的按住拖选，跨格时触发刻度轻震；四角格的外侧角与 `12.dp` 外框保持同心圆角，浅色格（如 `#FFFFFF`）自动叠加深色内外细衬边，按住时在触点正上方 `44.dp` 弹出 `38.dp` 跟手预览圆盘。
+2. **色谱（`色谱`）**：通过二级分段选择器切换五种色彩空间，外层不裁切高对比度同心游标与浮起预览圆盘，底部配实时渐变滑块调节第三维：
+   - **HSB**（默认）：横轴饱和度（`0%..100%`），纵轴明度（上 `100%` 下 `0%`），底部滑块调节色相（`0°..360°`），采用 GPU 双层解析渐变直绘，零 Bitmap 分配。
+   - **HSL**：横轴色相（`0°..360°`），纵轴亮度（上白下黑），滑块调节饱和度（`0%..100%`）。
+   - **HCT**（Material 色相/彩度/色调）：横轴色相，纵轴色调 Tone（上 `100` 下 `0`），滑块调节彩度（`0..150`）。
+   - **Lab**：横轴 `a`（左绿右红），纵轴 `b`（上黄下蓝），滑块调节明度 `L`（`0..100`）。
+   - **LCH**：横轴色相，纵轴明度 `L`（上 `100` 下 `0`），滑块调节彩度 `C`（`0..150`）。
 
-   对于 HCT、Lab 与 LCH 中超出 sRGB 显示范围的坐标点，采样器会固定明度与色相并将彩度降至 sRGB 边界，避免按 RGB 通道硬截断造成平面色相偏移或断层色带。
-3. **滑块**：红、绿、蓝三条通道滑条（`0..255`）。面板底部常驻可选的不透明度滑条、带棋盘格底衬的当前颜色方块以及圆形最近使用色块。
+   `HSL`、`HCT`、`Lab` 与 `LCH` 首帧同步预渲染并在 `Dispatchers.Default` 后台更新滑块变化（保留上一有效帧不闪灰）；从纯白或纯黑切入时保持饱满的第三维饱和度/彩度，使二维平面呈现完整色谱。对于超出 sRGB 显示范围的 HCT、Lab 与 LCH 坐标点，采样器固定明度与色相并将彩度降至 sRGB 边界，避免平面色相偏移或色带断层。
+3. **滑块（`滑块`）**：支持在 **RGB**（红、绿、蓝 `0..255`）与 **HSB**（色相 `0°..360°`、饱和度 `0%..100%`、明度 `0%..100%`）两组 `24.dp` 高 G2 胶囊实时渐变滑块间切换（`44.dp` 触控热区）。按在拇指热区走无跳变相对微调，轻点空白轨道直接跳达并触发 `MochiCounterText` 滚动，拖动中直接显示等宽 `tnum` 读数。
+
+面板底部常驻可选的棋盘格不透明度渐变滑块、`48.dp` 双半原色/当前色对比块（改色后点按左半一键还原初始色）、`#RRGGBB` / `#RRGGBBAA` 十六进制输入胶囊（支持回车/失焦提交 3 位 `#RGB` 简写，编辑期保护半成品输入与输入法组合选区），以及横向滚动的最近使用色块（`recents` 为空时不显示分隔竖线）。

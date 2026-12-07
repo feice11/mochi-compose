@@ -1,30 +1,47 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist") // LocalButtonGroupRowHeight：按钮组内部传递同行目标最小高度
+
 package ui.feice.mochi.basic
 
 import android.os.Build
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
+import ui.feice.mochi.theme.MochiTheme
 
 /**
  * 按钮：按下轻微放大，从手指处亮起高光（光心带阻尼地跟手），并朝手指方向偏一点、略微拉长（跟手形变）；
@@ -48,13 +65,64 @@ public fun MochiButton(
     behavior: MochiButtonBehavior = MochiButtonDefaults.behavior(),
     content: @Composable RowScope.() -> Unit,
 ) {
+    MochiButtonImpl(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = style,
+        colors = colors,
+        cornerRadius = cornerRadius,
+        contentPadding = contentPadding,
+        minHeight = minHeight,
+        behavior = behavior,
+        playTapHaptic = true,
+        content = content,
+    )
+}
+
+@Composable
+internal fun MochiButtonImpl(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: MochiButtonStyle = MochiButtonStyle.Filled,
+    colors: MochiButtonColors = MochiButtonDefaults.colors(style),
+    cornerRadius: Dp? = null,
+    contentPadding: PaddingValues = MochiButtonDefaults.ContentPadding,
+    minHeight: Dp = MochiButtonDefaults.Height,
+    behavior: MochiButtonBehavior = MochiButtonDefaults.behavior(),
+    playTapHaptic: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
     val spec = bodyGlassSpec(style, colors, enabled)
-    CompositionLocalProvider(LocalBarControlGlass provides (bodyGlass(spec) ?: LocalBarControlGlass.current)) {
-        ButtonCore(onClick, enabled, colors, cornerRadius, behavior, modifier.defaultMinSize(minHeight = minHeight), spec) {
-            Row(
-                Modifier.padding(contentPadding),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
+    val groupRowHeight = LocalButtonGroupRowHeight.current
+    val buttonModifier = modifier
+        .defaultMinSize(minHeight = minHeight)
+        .then(if (groupRowHeight != null) GroupMinHeightElement(groupRowHeight) else Modifier)
+    val contentModifier = when {
+        contentPadding === MochiButtonDefaults.ContentPadding -> DefaultElasticButtonPadding
+        contentPadding === MochiButtonDefaults.BarContentPadding -> BarElasticButtonPadding
+        else -> Modifier.padding(contentPadding)
+    }
+    CompositionLocalProvider(
+        LocalBarControlGlass provides (bodyGlass(spec) ?: LocalBarControlGlass.current),
+        LocalMochiSingleLineButtonText provides true,
+        LocalButtonGroupRowHeight provides null,
+    ) {
+        ButtonCore(
+            onClick = onClick,
+            enabled = enabled,
+            colors = colors,
+            cornerRadius = cornerRadius,
+            behavior = behavior,
+            modifier = buttonModifier,
+            glassSpec = spec,
+            playTapHaptic = playTapHaptic,
+        ) {
+            MochiButtonContentRow(
+                modifier = contentModifier,
+                horizontalSpacing = 8.dp,
+                centerContent = true,
                 content = content,
             )
         }
@@ -83,6 +151,35 @@ public fun MochiIconButton(
 }
 
 /**
+ * 页面单一主操作大圆纯图标按钮（如媒体播放/暂停、录音启停、计时开始、快门）：
+ * 默认 64dp（[MochiButtonDefaults.IconSizeLarge]）正圆、实色填充（[MochiButtonStyle.Filled]）与 [MochiButtonDefaults.heroBehavior] 手感。
+ * 全屏沉浸式舞台可传 `size = MochiButtonDefaults.IconSizeHero`（72dp）；若需悬浮在滚动内容上方并实时折射背景，请使用 [MochiFloatingActionButton]。
+ */
+@Composable
+public fun MochiHeroIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: MochiButtonStyle = MochiButtonStyle.Filled,
+    colors: MochiButtonColors = MochiButtonDefaults.colors(style),
+    size: Dp = MochiButtonDefaults.IconSizeLarge,
+    behavior: MochiButtonBehavior = MochiButtonDefaults.heroBehavior(),
+    content: @Composable () -> Unit,
+) {
+    MochiIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = style,
+        colors = colors,
+        cornerRadius = null,
+        size = size,
+        behavior = behavior,
+        content = content,
+    )
+}
+
+/**
  * 按钮组：里面的 [MochiButton] / [MochiIconButton] 的底色由组统一画。按下的按钮放大后，
  * 和间距小于 [MochiButtonGroupBehavior.reach] 的邻居用融球颈连起来（像 iOS 26 工具栏里挨着的按钮），邻居也朝它靠过去一点。
  * 组里的按钮建议用不透明底色（填充 / 色调）。
@@ -95,6 +192,7 @@ public fun MochiButtonGroup(
     content: @Composable RowScope.() -> Unit,
 ) {
     val group = remember { ButtonGroupState() }
+    val rowHeight = remember { GroupRowHeightHolder() }
     val renderer = rememberMochiMetaballRenderer()
     val density = LocalDensity.current
     with(density) {
@@ -112,14 +210,57 @@ public fun MochiButtonGroup(
             val materials = group.buttons.mapNotNull { it.groupGlass?.material }.distinct()
             for (m in materials) key(m) { GroupGlassLayer(group, m) }
         }
-        Row(
-            Modifier
+        MochiButtonGroupRow(
+            rowHeight = rowHeight,
+            modifier = Modifier
                 .onPlaced { group.coords = it }
                 .drawBehind { group.draw(this@drawBehind, renderer) },
-            horizontalArrangement = Arrangement.spacedBy(spacing),
-            verticalAlignment = Alignment.CenterVertically,
+            spacing = spacing,
         ) {
-            CompositionLocalProvider(LocalMochiButtonGroup provides group) { content() }
+            CompositionLocalProvider(
+                LocalMochiButtonGroup provides group,
+                LocalButtonGroupRowHeight provides rowHeight,
+            ) {
+                content()
+            }
         }
     }
+}
+
+private val LocalButtonGroupRowHeight = staticCompositionLocalOf<GroupRowHeightHolder?> { null }
+
+private data class GroupMinHeightElement(val holder: GroupRowHeightHolder) : ModifierNodeElement<GroupMinHeightNode>() {
+    override fun create(): GroupMinHeightNode = GroupMinHeightNode(holder)
+
+    override fun update(node: GroupMinHeightNode) {
+        node.holder = holder
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiGroupMinHeight"
+    }
+}
+
+private class GroupMinHeightNode(var holder: GroupRowHeightHolder) :
+    Modifier.Node(),
+    LayoutModifierNode {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val targetMin = maxOf(constraints.minHeight, holder.minHeightPx).coerceAtMost(constraints.maxHeight)
+        val placeable = measurable.measure(constraints.copy(minHeight = targetMin))
+        return layout(placeable.width, placeable.height) {
+            placeable.placeRelative(0, 0)
+        }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        measurable.minIntrinsicWidth(height)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        measurable.maxIntrinsicWidth(height)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        measurable.minIntrinsicHeight(width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        measurable.maxIntrinsicHeight(width)
 }

@@ -31,7 +31,7 @@ import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiSheetState
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 
@@ -52,7 +52,7 @@ MochiSheet(
         title = "加入网络",
         navigationIcon = {
             MochiBarIconButton(onClick = { sheet.hide() }) {
-                MochiIonicon("close", contentDescription = "关闭")
+                MochiLucideIcon("x", contentDescription = "关闭")
             }
         },
         actions = {
@@ -63,7 +63,7 @@ MochiSheet(
                 },
                 colors = MochiButtonDefaults.colors(MochiButtonStyle.Filled),
             ) {
-                MochiIonicon("checkmark", contentDescription = "确认")
+                MochiLucideIcon("check", contentDescription = "确认")
             }
         },
     )
@@ -76,8 +76,8 @@ MochiSheet(
 ```
 
 - **嵌套滚动联动**：`MochiSheetContent` 内置竖向滚动，无需在外层或内层再套滚动容器。内容超出一屏时，向上推会先把面板拉至最高档位再滚动正文；正文滚回顶部后继续向下拖则直接拖动面板，松手按速度投影吸附或关闭。
+- **直接排布与分组卡片按需选择**：`MochiSheetContent` 并不局限于包裹 `MochiListSection`；对于配对连接、单项授权、快捷确认或状态焦点面板，可直接在 `MochiSheetContent` 内居中编排图标、标题、简短说明与主按钮，靠间距自然呼吸。当面板内确有多项设置或选项需要装入分组卡片时，面板内部已自动提供 `LocalMochiElevated = true`，直接使用默认的 `MochiListDefaults.colors()`（浅色模式为白底，深色模式为浮起层级的分组容器色，与面板底色始终拉开一档层次），无需手动覆盖为 `surfaceContainerHigh`，也不在卡片内再套子卡片。
 - **仅全屏档位**：传入 `rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))`。
-- **分组卡片层级色**：面板内部自动提供 `LocalMochiElevated = true`。面板内的选项卡片与分组列表直接使用默认的 `MochiListDefaults.colors()`（浅色模式为白底，深色模式为浮起层级的分组容器色，与面板底色始终拉开一档层次），无需手动覆盖为 `surfaceContainerHigh`。
 
 ### 悬浮固定头部（`MochiSheetScaffold`）
 
@@ -91,7 +91,7 @@ MochiSheet(sheet) {
                 title = "颜色",
                 navigationIcon = {
                     MochiBarIconButton(onClick = { sheet.hide() }) {
-                        MochiIonicon("close", contentDescription = "关闭")
+                        MochiLucideIcon("x", contentDescription = "关闭")
                     }
                 },
             )
@@ -191,7 +191,7 @@ MochiSheet(sheet, navigator = nav) {
                                 onClick = { sheet.hide() },
                                 navId = "sheet.leading",
                                 contentKey = "close",
-                            ) { MochiIonicon("close", contentDescription = "关闭") }
+                            ) { MochiLucideIcon("x", contentDescription = "关闭") }
                         },
                         actions = {
                             MochiBarButton(
@@ -230,7 +230,7 @@ MochiSheet(sheet, navigator = nav) {
   - 半屏悬浮及竖向拖动途中，侧推页面裁切全部四角，底部两角严格落在面板当前可见底边上。
   - 全屏停稳开启补底后（包括向上橡皮筋过拉及弹簧回程），侧推仅保留顶部两角圆角，底部两角保持直角（`0px`），避免在底部导航区切出缺口。
   - 无转场静止时，圆角裁切完全由面板外层表面承担，不叠加静态裁切层。
-- **无下层压暗与图层高度分离**：面板内侧推子页时，下层页不叠加压暗遮罩，滑入的前景页也不带边缘投影，仅保留连续圆角轮廓。导航转场图层跟随面板包含底部导航区在内的当前可见高度伸缩，而各页正文固定按最高档位的安全高度（扣除导航栏与键盘重叠高度）测量，避免拖动时反复排版；不要在内部 `MochiNavHost` 外侧额外追加底部安全区内边距。
+- **无下层压暗与图层高度分离**：面板内侧推子页时，下层页不叠加压暗遮罩，滑入的前景页也不带边缘投影，仅保留连续圆角轮廓。导航转场图层跟随面板包含底部导航区在内的当前可见高度伸缩，各页容器直达窗口物理底边（仅扣减键盘重叠高度），而底部导航栏安全区内边距下沉到 `MochiSheetContent` 与 `MochiSheetScaffold` 的滚动内容末尾，使列表在滚动中可通透滑过手势条并在触底时停在安全区上方；不要在内部 `MochiNavHost` 外侧额外追加底部安全区内边距。
 
 ## 同心几何、系统栏与键盘
 
@@ -250,8 +250,8 @@ MochiSheet(sheet, navigator = nav) {
 
 ### 系统导航栏与预测性返回
 
-- **窗口透明导航栏**：只要窗口中存在挂载的 `MochiSheet`，窗口系统导航栏背景与分隔线（Android 9+）即设为透明，并在 Android 10+ 关闭系统强制导航栏对比度遮罩（`isNavigationBarContrastEnforced = false`），使全屏面板底色延伸至导航图标背后。该规则独立于 `hideNavigationBar`（设为 `false` 同样保持透明）；多个面板共存时按引用计数共享设置，最后一个面板卸载时恢复窗口原始配置。
-- **悬浮自动隐藏导航栏**：`hideNavigationBar = true` 时，包含 `Medium` 档位的面板在请求打开以及从 `Large` 向下拖离全屏时立即隐藏系统导航栏（手势小白条），从屏幕底边上滑仍可临时呼出；到达 `Large` 或关闭时恢复显示，仅支持 `Large` 的面板则全程保留显示。面板正文固定预留 `WindowInsets.navigationBarsIgnoringVisibility`（横屏下同时避让左右 `displayCutout`），导航栏显隐切换不会引起内容跳动。
+- **窗口透明导航栏**：只要窗口中存在挂载的 `MochiSheet`，所在 `DialogWindowProvider` 或 Activity 窗口的系统导航栏背景与分隔线（Android 9+）即设为透明，并在 Android 10+ 关闭系统强制导航栏对比度遮罩（`isNavigationBarContrastEnforced = false`），使全屏面板底色与可滚动内容直达导航图标背后而不留实色底条。该规则独立于 `hideNavigationBar`（设为 `false` 同样保持透明）；多个面板共存时按引用计数共享设置，最后一个面板卸载时恢复窗口原始配置。
+- **悬浮自动隐藏导航栏**：`hideNavigationBar = true` 时，包含 `Medium` 档位的面板在停稳于 `Large` 以下时自动隐藏系统导航栏（手势小白条），从屏幕底边上滑仍可临时呼出；到达 `Large` 或关闭时恢复显示，仅支持 `Large` 的面板则全程保留显示。`MochiSheetContent` 与 `MochiSheetScaffold` 在可滚动内容内部预留 `WindowInsets.navigationBarsIgnoringVisibility`（外层容器在横屏下同时避让左右 `displayCutout`），内容滚动时通透穿过导航区，导航栏显隐切换也不会引起跳动。
 - **预测性返回**：在根页执行系统返回手势时，面板以可见底边中心为原点跟手缩小（最大缩至 `90%`），松手提交关闭，滑回则按弹簧恢复原尺寸。
 
 ### 键盘联动
@@ -259,7 +259,7 @@ MochiSheet(sheet, navigator = nav) {
 面板内输入框唤起软键盘时，面板按逐帧读取的 `WindowInsets.ime` 分两段平滑让位：
 
 1. **整体抬升**：面板尚未到达 `Large` 顶边时，整块面板随键盘逐帧向上平移（最高抬至 `largeTop`），仅改变摆放偏移而不修改 `state.top`、停靠档位换算或背景页缩放。
-2. **正文视口缩减**：抬至 `largeTop` 后仍被键盘遮挡的高度（扣除已预留的导航栏安全区高度，避免双重叠加）从面板正文及内部 `MochiNavHost` 页面底部同步扣减，使聚焦输入框与键盘同步起步滚至键盘上方，而面板外层表面依旧铺至窗口底边。
+2. **正文视口缩减**：抬至 `largeTop` 后仍被键盘遮挡的高度从直达窗口底边的 `MochiSheet` 与内部 `MochiNavHost` 页面容器底部同步扣减，同时 `MochiSheetContent` 与 `MochiSheetScaffold` 内部的导航栏底部留白随键盘升起等量收拢至 `0`（避免双重叠加），使聚焦输入框与键盘同步起步滚至键盘上方，而面板外层表面依旧铺至窗口底边。
 
 键盘开启状态下关闭面板时，面板先主动清除焦点（`clearFocus(force = true)`），让软键盘与面板同步向下收起。
 

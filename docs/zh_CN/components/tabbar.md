@@ -14,7 +14,7 @@ import ui.feice.mochi.basic.MochiTabBarSearch
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.MochiTabReselectHandler
 import ui.feice.mochi.navigation.MochiTabScaffold
@@ -38,16 +38,16 @@ val tabs = remember {
     persistentListOf(
         MochiTabItem(
             label = "目录",
-            selectedIcon = { tint -> MochiIonicon("grid", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("grid-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("layout-grid", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("layout-grid", tint = tint) },
         MochiTabItem(
             label = "检测",
-            selectedIcon = { tint -> MochiIonicon("scan", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("scan-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("scan", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("scan", tint = tint) },
         MochiTabItem(
             label = "设置",
-            selectedIcon = { tint -> MochiIonicon("settings", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("settings-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("settings", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("settings", tint = tint) },
     )
 }
 val tabState = rememberMochiTabScaffoldState()
@@ -115,16 +115,16 @@ val items = remember {
     persistentListOf(
         MochiTabItem(
             label = "首页",
-            selectedIcon = { tint -> MochiIonicon("home", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("home-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("house", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("house", tint = tint) },
         MochiTabItem(
             label = "搜索",
-            selectedIcon = { tint -> MochiIonicon("search", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("search-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("search", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("search", tint = tint) },
         MochiTabItem(
             label = "我的",
-            selectedIcon = { tint -> MochiIonicon("person", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("person-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("user", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("user", tint = tint) },
     )
 }
 
@@ -146,7 +146,7 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
-`icon` 与 `selectedIcon` 接收当前帧插值后的 `tint` 颜色：指示块滑过标签时，该颜色在 `colors.content` 与 `colors.selectedContent` 之间连续过渡，直接将其传给 `MochiIonicon` 的 `tint` 参数即可。
+`icon` 与 `selectedIcon` 接收当前帧插值后的 `tint` 颜色：指示块滑过标签时，该颜色在 `colors.content` 与 `colors.selectedContent` 之间连续过渡，直接将其传给 `MochiLucideIcon` 的 `tint` 参数即可。
 
 ### MochiTabBar 参数
 
@@ -327,7 +327,7 @@ MochiTabBar(
 在 `MochiNavHost` 页面中自建 `MochiTabBar` 时，添加 `Modifier.mochiHideWhenCovered()`（`MochiTabScaffold` 已内置）：
 
 - **侧推转场**：遵循 iOS `hidesBottomBarWhenPushed`，标签栏留在下层页内随页面一同向左平移并被新页覆盖，返回时随下层页水平移回，无纵向位移。
-- **来源卡片转场（`mochiNavSource`）**：标签栏沿转场进度叠加缓动向下滑出屏幕（展开至 `60%` 进度时完全移出视口），返回时沿原路径滑回，手势中途停顿或反向拖拽都保持连续。
+- **来源卡片转场（`mochiNavSource`）**：标签栏沿转场进度叠加缓动向下滑出屏幕（展开至 `75%` 进度时完全移出视口），返回时沿原路径滑回，手势中途停顿或反向拖拽都保持连续。
 
 ## 液态玻璃标签栏
 
@@ -335,29 +335,29 @@ MochiTabBar(
 
 ### 外观与自适应对比度
 
-- **液态玻璃胶囊本体**：默认高度 `64.dp`（仅图标模式 `52.dp`），基于共享 `GlassBody` 渲染超椭圆距离场、内外折射、模糊金字塔、面色矩阵、描边与漫反射高光（短边不超过 `64.dp`，按材质规格不附加外投影与边缘渗色）。搜索圆钮/输入框与上方附件条共享同一份玻璃配方与背景来源。更多渲染开销说明见 [效果 › 性能](../guide/effects.md)。
-- **图标与指示块分层**：静止时选中指示块为半透明中性胶囊（非自适应下取 `colors.indicator`，自适应下随明暗在 `10%` 与 `30%` 透明黑之间插值）；选中与未选中图标都使用实心样式，选中图标与文字在浅色、深色外观下始终使用 `colors.selectedContent`，直接绘制在指示块上方并按指示块胶囊轮廓裁剪，保持图标边缘清晰。
+- **液态玻璃胶囊本体**：默认高度 `64.dp`（仅图标模式 `52.dp`），基于共享液态玻璃管线渲染超椭圆距离场、内外折射、模糊金字塔、面色矩阵、描边与漫反射高光（短边不超过 `64.dp`，按材质规格不附加外投影与边缘渗色）。搜索圆钮/输入框与上方附件条共享同一份玻璃配方与背景来源。更多渲染开销说明见 [效果 › 性能](../guide/effects.md)。
+- **图标与指示块分层**：静止时选中指示块内缩于底栏四周 `4.dp` 处，呈半透明中性胶囊（非自适应下取 `colors.indicator`，自适应下随明暗在 `10%` 与 `30%` 透明黑之间插值）；选中与未选中图标都使用实心样式，选中图标与文字在浅色、深色外观下始终使用 `colors.selectedContent`，直接绘制在指示块上方并按指示块胶囊轮廓裁剪，保持图标边缘清晰。
 - **单次采样自适应明暗**：开启 `glass.adaptive` 时，标签栏每 `100ms` 对上沿外 `8.dp` 处一条 `16.dp` 高的背景区域采样平均色（经指数平滑与死区过滤），按双阈值迟滞判定明暗翻转（浅色模式下亮度低于 `0.1` 翻深、高于 `0.3` 翻回；深色模式下高于 `0.9` 翻浅、低于 `0.7` 翻回），连续 2 次采样一致后以 `450ms` 动画同步驱动玻璃本体明暗与未选中内容色（在黑、白之间过渡），玻璃层内部不重复采样。
 
 ### 透镜气泡与弹簧参数
 
-- **按压透镜膨胀**：按下底栏任意位置时，指示块四边各外扩 `8.dp` 化为液态透镜气泡并移向手指所在项；原位灰色指示块淡出，透镜气泡按按压进度显现（`10.dp` 折射高度、`14.dp` 折射量并带色散，`MochiGlassStyle.Frosted` 毛玻璃样式下关闭折射，叠加默认高光、外阴影与 `8.dp` 内阴影）。底栏全体图标放大至 `1.16` 倍，整条底栏放大至 `1.0355` 倍并点亮内部矩阵层与指尖高斯光晕。
-- **跟手拉伸与释放**：按住拖拽时透镜气泡跟随手指，随移动速度横向拉长、纵向压扁，整条底栏随拖拽距离平移 `1.17%`（每拖动 `1dp` 叠加横向 `+0.0000206`、纵向 `-0.0000404` 的微幅形变），跨过标签时触发轻震；松手后透镜滑向最近标签并缩回半透明指示块，触发 `onSelect` 或 `onReselect`。外部修改 `selectedIndex`（如左右滑页面）时指示块直接平移，不鼓起为透镜。
-- **离屏通道复用**：静止时指示块仅读取底栏玻璃 `barGlass`；按压或透镜缩回期间直接读取「页面 + `barGlass` + 光晕与选中色图标」的组合背景，投影、高光与表面收尾在同一着色器通道内完成。
+- **同心透镜膨胀与凸面水滴折射**：点按标签时，原本内缩 `4.dp` 的指示块向四周等距外扩（单侧 `13.dp`），鼓起为与底栏同心的液态玻璃透镜胶囊，在底栏上下沿及首尾外端同心探出 `9.dp` 并保持同心圆角曲率。原位半透明指示块淡出的同时，透镜气泡施加带色散的凸面水滴透镜折射（`MochiGlassStyle.Frosted` 毛玻璃样式下关闭折射）并叠加高光、外阴影与内阴影：水滴最外圈弯月面唇边沿着内层底栏胶囊的上、下及外端框出一圈均匀同心的底层页面折射背景环，同时按重合度放大当前聚焦标签的图标与文字（未选中的相邻标签保持 `1.0×` 锚定），整条底栏轻微放大并点亮内部矩阵层与指尖高斯光晕。
+- **居中起按、跨阈值跟手与释放**：初次按下时透镜气泡居中对齐所点按的标签；手指拖过触摸阈值后连续平滑追踪手指跨标签滑选，首尾两端支持受限的 `tanh` 橡皮筋阻尼越界，整条底栏随拖拽受阻尼牵引平移并带微幅轴向形变，跨过标签边界时触发轻震；横向运动期间透镜随移动速度产生受限的横向拉伸与纵向压扁。松手后透镜收敛至最近标签并缩回半透明指示块，触发 `onSelect` 或 `onReselect`。外部修改 `selectedIndex`（如左右滑页面）时指示块直接平移，不膨胀为透镜。
+- **按需离屏合成**：静止与滚动期间指示块直接绘制，不分配额外离屏层；按压或透镜缩回期间按需组合页面背景、底栏玻璃（含内部光晕）与选中色标签层，在同一着色器通道内完成折射、色散、高光、内外阴影与表面收尾。
 
-各动画通道的弹簧参数根据 iOS 26.5 `_UILiquidLensView` 按压过程的逐帧图层记录拟合（记为 `response` 秒 / `dampingRatio`，速度驱动的拉伸项为近似拟合）：
+各动画通道均由单槽闭合二阶弹簧驱动（记为 `response` 秒 / `dampingRatio`，速度驱动的拉伸项为近似拟合）：
 
 | 动画通道 | 按下 | 拖拽跟手 | 松手 / 外部切换 |
 |---|---|---|---|
-| 按压进度 `pressProgress` | `0.25s` / `1.0` | — | `0.25s` / `1.0` |
-| 透镜气泡外扩（四边 `8.dp`） | `0.60s` / `0.85` | — | `0.25s` / `1.0` |
-| 透镜 / 指示块横向位置 | `0.40s` / `0.85` | `0.20s` / `0.85` | `0.40s` / `0.85` |
-| 底栏整体缩放与拖拽平移 | `0.33s` / `0.62` | `0.30s` / `0.85` | `0.44s` / `0.63` |
+| 按压进度 | `0.20s` / `0.88` | — | `0.26s` / `0.92` |
+| 透镜气泡四周同心外扩 | `0.26s` / `0.74` | — | `0.26s` / `0.92` |
+| 透镜 / 指示块横向位置 | `0.40s` / `0.85` | `0.10s` / `0.86` | `0.40s` / `0.85` |
+| 底栏整体缩放与拖拽平移 | `0.30s` / `0.64` | `0.18s` / `0.86` | `0.44s` / `0.63` |
 | 透镜速度拉伸（近似拟合） | `0.60s` / `0.21` | `0.60s` / `0.21` | `0.60s` / `0.21` |
 | 指尖光斑（淡入 / 放大 / 淡出） | 淡入 `0.20s` / `0.82` | 放大 2× `0.50s` / `1.0` | 放大 4× `0.63s` / `0.90`，淡出 `0.65s` / `0.87` |
 
 ### 导航遮挡与离屏边界
 
-- **折射采样外扩边界**：按压时底栏放大且透镜气泡向四边外扩 `8.dp` 会超出底栏原始布局矩形。`barGlass` 录制层与选中色图标离屏层各向底栏四周外扩 `24.dp`，确保透镜拖至左右两端时折射取样不会切出硬直边界。
-- **来源卡片转场退避**：当新页面通过 `mochiNavSource` 从卡片展开覆盖屏幕时，底栏在展开进度达到 `35%` 之前平滑退化为半透明备用色，超过 `35%` 后玻璃图层透明度归零，渲染管线直接跳过每帧玻璃计算；返回时沿原曲线恢复。该透明度直接作用于包含外阴影的 `GlassBody` 外轮廓层，不挂在底栏布局矩形上，避免半透明离屏缓冲在胶囊四角外切出直角阴影。侧推转场下层页整页缓存为静态纹理，无需退避处理。
+- **折射采样外扩边界**：按压时底栏放大牵引，且透镜气泡向四周同心外扩并支持边缘橡皮筋探出。底栏玻璃录制层与选中色标签离屏层各向底栏四周外扩 `32.dp`，确保透镜拖至左右两端时边缘折射取样不会切出硬直边界。
+- **来源卡片转场退避**：当新页面通过 `mochiNavSource` 从卡片展开覆盖屏幕时，底栏在展开进度达到 `35%` 之前平滑退化为半透明备用色，超过 `35%` 后玻璃图层透明度归零，渲染管线直接跳过每帧玻璃计算；返回时沿原曲线恢复。该透明度直接作用于包含外阴影的玻璃外轮廓层，不挂在底栏布局矩形上，避免半透明离屏缓冲在胶囊四角外切出直角阴影。侧推转场下层页整页缓存为静态纹理，无需退避处理。
 - **遮挡物副本外扩**：来源卡片转场期间，导航主机将下层页底栏（`mochiNavOccluder`）复制一份绘制在变形容器上方并随进度淡出。该副本的隔离淡出层向栏矩形四周外扩 `40.dp`，完整保留玻璃外阴影、亮边以及纯色栏的柔和投影，消除转场结束切回真实底栏时的阴影跳变。

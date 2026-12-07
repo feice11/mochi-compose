@@ -64,10 +64,10 @@ class TransitionShots {
         shot("back_cancelled")
 
         // 拖到底 → 提交，缩回卡片
-        back { it.dispatchOnBackStarted(BackEventCompat(1070f, 1200f, 0f, BackEventCompat.EDGE_RIGHT)) }
+        back { it.dispatchOnBackStarted(BackEventCompat(10f, 1200f, 0f, BackEventCompat.EDGE_LEFT)) }
         for (i in 1..16) {
             val p = i / 20f
-            back { it.dispatchOnBackProgressed(BackEventCompat(1070f - 600f * p, 1200f, p, BackEventCompat.EDGE_RIGHT)) }
+            back { it.dispatchOnBackProgressed(BackEventCompat(10f + 600f * p, 1200f, p, BackEventCompat.EDGE_LEFT)) }
             Thread.sleep(16)
         }
         Thread.sleep(300)

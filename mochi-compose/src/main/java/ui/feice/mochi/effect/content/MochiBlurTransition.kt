@@ -147,7 +147,10 @@ private class BlurSlot<T>(val key: T, initial: Float) {
     /** 隐去时往哪边偏：+1 往下、−1 往上（乘上内容高度和 slide） */
     var sign by mutableFloatStateOf(0f)
 
-    /** 正在退场（缩放按 [MochiBlurTransition.exitScale] 算）。 */
+    /** 隐去态缩放基准（仅在起止静止点刷新，半途折返不跳变） */
+    var hiddenScale by mutableFloatStateOf(1f)
+
+    /** 正在退场 */
     var leaving by mutableStateOf(false)
     var job: Job? = null
 
@@ -250,20 +253,26 @@ public fun <T> MochiBlurCrossfade(
         val d = dir.coerceIn(-1, 1).toFloat()
         for (s in slots.toList()) {
             if (s.key == targetState) continue
-            // 旧内容往 direction 那边走掉（往上 = 负的 y）
-            s.sign = -d
+            // 仅从静止态出发退场时刷新方向与缩放；半途被打断时沿当前几何原路退回，避免位移或缩放瞬跳
+            if (s.p.value >= 0.98f) {
+                s.sign = -d
+                s.hiddenScale = spec.exitScale
+            }
             s.leaving = true
             s.job?.cancel()
             s.job = scope.launch {
-                // 淡到看不见就拿掉（不等弹簧那段很长的尾巴）：少一个图层、少一次离屏模糊
                 s.p.animateTo(0f, spec.exit) { if (value < 0.01f) slots.remove(s) }
                 slots.remove(s)
             }
         }
         val s = slots.firstOrNull { it.key == targetState } ?: BlurSlot(targetState, 0f).also {
-            // 新内容从反方向来
             it.sign = d
+            it.hiddenScale = spec.scale
             slots.add(it)
+        }
+        if (s.p.value <= 0.02f) {
+            s.sign = d
+            s.hiddenScale = spec.scale
         }
         s.leaving = false
         s.job?.cancel()
@@ -414,7 +423,7 @@ private class BlurSlotTransformNode<T>(var slot: BlurSlot<T>, var transition: Mo
                     if (tr.overflow > 0.dp && a < 1f) compositingStrategy = CompositingStrategy.ModulateAlpha
                     // 缩放和位移用没截断的进度：snappy 弹簧收尾那一点点回弹在这里看得到（透明度、模糊照样截断）
                     val raw = s.p.value
-                    val hiddenScale = if (s.leaving) tr.exitScale else tr.scale
+                    val hiddenScale = s.hiddenScale
                     val k = hiddenScale + (1f - hiddenScale) * raw
                     scaleX = k
                     scaleY = k
@@ -457,6 +466,14 @@ public fun MochiBlurText(
     contentAlignment: Alignment = Alignment.CenterStart,
 ) {
     MochiBlurCrossfade(text, modifier, transition, contentAlignment = contentAlignment) {
-        Text(it, color = color, style = style, maxLines = maxLines, overflow = overflow, minFontScale = minFontScale)
+        Text(
+            text = it,
+            color = color,
+            style = style,
+            maxLines = maxLines,
+            overflow = overflow,
+            softWrap = maxLines != 1,
+            minFontScale = minFontScale,
+        )
     }
 }

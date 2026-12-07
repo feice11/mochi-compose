@@ -7,3 +7,10 @@
     public static ** TraverseKey;
 }
 -keep,allowobfuscation,allowshrinking class androidx.compose.foundation.gestures.ScrollableContainerNode$TraverseKey
+# 禁止 R8 横向类合并将 TraversableNode 实现类与无关节点或 Lambda 合并，保证 traverseAncestors / traverseDescendants 类型隔离安全
+-keep,allowobfuscation,allowshrinking class * implements androidx.compose.ui.node.TraversableNode
+# 可选 RichTap SDK 与系统动态触感反射桥接：若宿主集成了 RichTap AAR，保留其入口签名并对缺失类静默告警
+-dontwarn com.apprichtap.haptic.**
+-keep class com.apprichtap.haptic.** { *; }
+-dontwarn miui.view.**
+-dontwarn miui.util.**

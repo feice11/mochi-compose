@@ -13,11 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
@@ -29,8 +28,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireGraphicsContext
@@ -39,7 +40,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.shape.MochiRoundedRectangle
-import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
@@ -91,9 +91,12 @@ private class SharedElementNode(key: String, shape: CornerBasedShape) :
     Modifier.Node(),
     CompositionLocalConsumerModifierNode,
     LayoutAwareModifierNode,
+    GlobalPositionAwareModifierNode,
+    UnplacedAwareModifierNode,
     DrawModifierNode {
     val handle = SharedHandle(key, shape)
     private var nav: MochiNavigator? = null
+    private var localCoords: LayoutCoordinates? = null
 
     @SuppressLint("SuspiciousCompositionLocalModifierRead")
     override fun onAttach() {
@@ -104,35 +107,64 @@ private class SharedElementNode(key: String, shape: CornerBasedShape) :
     }
 
     override fun onDetach() {
+        clearCoords()
         nav?.unregisterShared(handle)
         nav = null
-        handle.coords = null
         handle.layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
         handle.layer = null
     }
 
+    override fun onUnplaced() {
+        clearCoords()
+    }
+
+    private fun clearCoords() {
+        if (handle.coords === localCoords) {
+            val wasPlaced = handle.placed
+            handle.placed = false
+            handle.coords = null
+            if (wasPlaced) nav?.notifySharedPlacementChanged()
+        }
+        localCoords = null
+    }
+
     override fun onPlaced(coordinates: LayoutCoordinates) {
+        val wasPlaced = handle.placed
+        localCoords = coordinates
+        handle.placed = true
         handle.coords = coordinates
+        if (!wasPlaced) nav?.notifySharedPlacementChanged()
+    }
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        val wasPlaced = handle.placed
+        localCoords = coordinates
+        handle.placed = true
+        handle.coords = coordinates
+        if (!wasPlaced) nav?.notifySharedPlacementChanged()
     }
 
     override fun ContentDrawScope.draw() {
-        // 仅在共享元素飞行期间懒创建并录制离屏 GraphicsLayer，静止态零离屏层与零重录开销；
-        // 读 isSharedActive 订阅栈与转场状态，转场开始 / 结束时自动重画切换
-        val active = nav?.isSharedActive(handle) == true
+        val n = nav
+        val active = n?.isSharedActive(handle) == true
         handle.size = size
         handle.layoutDirection = layoutDirection
-        if (!active) {
-            handle.layer?.let {
-                requireGraphicsContext().releaseGraphicsLayer(it)
-                handle.layer = null
-            }
-            drawContent()
+        if (size.width < 1f || size.height < 1f) {
+            if (!active) drawContent()
             return
         }
-        if (size.width < 1f || size.height < 1f) return
-        val layer = handle.layer ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
-        layer.compositingStrategy = CompositingStrategy.Offscreen
+        val existing = handle.layer
+        // 静止态采用 Auto 策略常驻保留轻量 RenderNode 显示列表（零离屏纹理分配），转场激活期切至 Offscreen：
+        // 确保 HardwareRenderer 按 dirtyLayers 注册顺序先更新宿主根层 geo.drawShared 时，源端与目标端图层已就绪，彻底消除首帧闪烁
+        val layer = existing ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
+        layer.compositingStrategy = if (active) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         layer.record { this@draw.drawContent() }
+        if (existing == null) {
+            n?.notifyOverlayLayerReady()
+        }
+        if (!active) {
+            drawLayer(layer)
+        }
     }
 }
 
@@ -141,6 +173,7 @@ internal class SharedHandle(var key: String, var shape: CornerBasedShape) {
     var contentScale: ContentScale = ContentScale.Crop
     var entry: MochiNavEntry? = null
     var coords: LayoutCoordinates? = null
+    var placed: Boolean = false
     var layer: GraphicsLayer? = null
     var size: Size = Size.Zero
     var density: Density = Density(1f)
@@ -169,83 +202,136 @@ internal class SharedHandle(var key: String, var shape: CornerBasedShape) {
     }
 }
 
-private val SharedRadiiA = FloatArray(4)
-private val SharedRadiiB = FloatArray(4)
-private val SharedFlightPath = Path()
-private val SharedFlightPaint = Paint()
-private var cachedFlightW = Float.NaN
-private var cachedFlightH = Float.NaN
-private var cachedFlightC0 = Float.NaN
-private var cachedFlightC1 = Float.NaN
-private var cachedFlightC2 = Float.NaN
-private var cachedFlightC3 = Float.NaN
+/** 实例级可复用缓冲区，避免同屏多共享元素或并发宿主互踩静态可变缓存 */
+internal class SharedFlightScratch {
+    val radiiA = FloatArray(4)
+    val radiiB = FloatArray(4)
+    val maskLayerPaint = Paint()
+    val alphaPaint = Paint()
+}
 
 /**
- * 画转场中飞行的共享元素（屏幕坐标，画在所有页面上面）。[from] 是来源页里的元素（下层页坐标 → 屏幕要乘下层页缩放），
- * [to] 是目标页里的元素（页面按容器宽度缩放、钉在容器左上角画）
+ * 在容器局部坐标空间内绘制飞行中的共享元素：
+ * - 单次 `saveLayer` 内配合 `drawG2CornerMasks` 擦除真 G2 圆角；
+ * - `ContentScale.Crop` 下底层 `from.layer` 在 `mix < 0.996f` 期间以 `alpha = 1f` 不透明垫底，消除双半透明发灰渗漏。
  */
-internal fun DrawScope.drawSharedFlight(from: SharedHandle, to: SharedHandle, r: Rect, fromScale: Float, toScale: Float, t: Float) {
-    val a = from.layer ?: return
-    val b = to.layer ?: return
-    if (from.size.width <= 0f || to.size.width <= 0f) return
+internal fun DrawScope.drawSharedFlight(
+    from: SharedHandle,
+    to: SharedHandle,
+    r: Rect,
+    fromScale: Float,
+    toScale: Float,
+    t: Float,
+    scratch: SharedFlightScratch = SharedFlightScratch(),
+) {
+    val a = from.layer
+    val b = to.layer
+    if (a == null && b == null) return
     if (r.width <= 0.5f || r.height <= 0.5f) return
-    val ra = SharedRadiiA.also { from.radiiInto(it) }
-    val rb = SharedRadiiB.also { to.radiiInto(it) }
+    val aReady = a != null && from.size.width > 0f && from.size.height > 0f
+    val bReady = b != null && to.size.width > 0f && to.size.height > 0f
+    if (!aReady && !bReady) return
+
     val tc = t.coerceIn(0f, 1f)
-    val c0 = lerp(ra[0] * fromScale, rb[0] * toScale, tc)
-    val c1 = lerp(ra[1] * fromScale, rb[1] * toScale, tc)
-    val c2 = lerp(ra[2] * fromScale, rb[2] * toScale, tc)
-    val c3 = lerp(ra[3] * fromScale, rb[3] * toScale, tc)
-    // 两边画面中途交叉淡化：同一张图时看不出交接，比例不同时也不会一下跳
+    val c0: Float
+    val c1: Float
+    val c2: Float
+    val c3: Float
+    if (aReady && bReady) {
+        val ra = scratch.radiiA.also { from.radiiInto(it) }
+        val rb = scratch.radiiB.also { to.radiiInto(it) }
+        c0 = lerp(ra[0] * fromScale, rb[0] * toScale, tc)
+        c1 = lerp(ra[1] * fromScale, rb[1] * toScale, tc)
+        c2 = lerp(ra[2] * fromScale, rb[2] * toScale, tc)
+        c3 = lerp(ra[3] * fromScale, rb[3] * toScale, tc)
+    } else if (aReady) {
+        val ra = scratch.radiiA.also { from.radiiInto(it) }
+        c0 = ra[0] * fromScale
+        c1 = ra[1] * fromScale
+        c2 = ra[2] * fromScale
+        c3 = ra[3] * fromScale
+    } else {
+        val rb = scratch.radiiB.also { to.radiiInto(it) }
+        c0 = rb[0] * toScale
+        c1 = rb[1] * toScale
+        c2 = rb[2] * toScale
+        c3 = rb[3] * toScale
+    }
     val mix = smoothstep(0.3f, 0.7f, tc)
+    val localBounds = Rect(Offset.Zero, r.size)
+    val opaqueBase = from.contentScale == ContentScale.Crop && to.contentScale == ContentScale.Crop
+
+    fun DrawScope.drawActiveContent() {
+        if (aReady && bReady) {
+            drawFlightLayers(a, from, b, to, r.size, mix, opaqueBase, scratch.alphaPaint)
+        } else if (aReady) {
+            drawScaled(a, from.size, r.size, from.contentScale, 1f, scratch.alphaPaint)
+        } else if (b != null) {
+            drawScaled(b, to.size, r.size, to.contentScale, 1f, scratch.alphaPaint)
+        }
+    }
+
     translate(r.left, r.top) {
-        if (c0 <= 0.5f && c1 <= 0.5f && c2 <= 0.5f && c3 <= 0.5f) {
-            clipRect(0f, 0f, r.width, r.height) {
-                drawScaled(a, from.size, r.size, from.contentScale, 1f - mix)
-                drawScaled(b, to.size, r.size, to.contentScale, mix)
-            }
-        } else {
-            if (cachedFlightW != r.width ||
-                cachedFlightH != r.height ||
-                cachedFlightC0 != c0 ||
-                cachedFlightC1 != c1 ||
-                cachedFlightC2 != c2 ||
-                cachedFlightC3 != c3
-            ) {
-                cachedFlightW = r.width
-                cachedFlightH = r.height
-                cachedFlightC0 = c0
-                cachedFlightC1 = c1
-                cachedFlightC2 = c2
-                cachedFlightC3 = c3
-                SharedFlightPath.rewind()
-                SharedFlightPath.addG2RoundRect(Rect(Offset.Zero, r.size), c0, c1, c2, c3)
-            }
-            clipPath(SharedFlightPath) {
-                drawScaled(a, from.size, r.size, from.contentScale, 1f - mix)
-                drawScaled(b, to.size, r.size, to.contentScale, mix)
+        clipRect(0f, 0f, r.width, r.height) {
+            if (c0 <= 0.5f && c1 <= 0.5f && c2 <= 0.5f && c3 <= 0.5f) {
+                drawActiveContent()
+            } else {
+                drawIntoCanvas { canvas ->
+                    scratch.maskLayerPaint.alpha = 1f
+                    scratch.maskLayerPaint.blendMode = BlendMode.SrcOver
+                    canvas.saveLayer(localBounds, scratch.maskLayerPaint)
+                    try {
+                        drawActiveContent()
+                        drawG2CornerMasks(localBounds, c0, c1, c2, c3)
+                    } finally {
+                        canvas.restore()
+                    }
+                }
             }
         }
     }
 }
 
-/** 把录下来的画面按 [contentScale] 缩放、居中画进 [box]；透明度用离屏层（改 layer.alpha 在渲染线程上才生效，见 NavGeometry.drawOver） */
-private fun DrawScope.drawScaled(layer: GraphicsLayer, content: Size, box: Size, contentScale: ContentScale, alpha: Float) {
+private fun DrawScope.drawFlightLayers(
+    a: GraphicsLayer,
+    from: SharedHandle,
+    b: GraphicsLayer,
+    to: SharedHandle,
+    box: Size,
+    mix: Float,
+    opaqueBase: Boolean,
+    paint: Paint,
+) {
+    if (opaqueBase) {
+        if (mix < 0.996f) {
+            drawScaled(a, from.size, box, from.contentScale, 1f, paint)
+        }
+        if (mix > 0.004f) {
+            drawScaled(b, to.size, box, to.contentScale, mix, paint)
+        }
+    } else {
+        drawScaled(a, from.size, box, from.contentScale, 1f - mix, paint)
+        drawScaled(b, to.size, box, to.contentScale, mix, paint)
+    }
+}
+
+private fun DrawScope.drawScaled(layer: GraphicsLayer, content: Size, box: Size, contentScale: ContentScale, alpha: Float, paint: Paint) {
     if (alpha <= 0.004f || content.width <= 0f || content.height <= 0f) return
     val f = contentScale.computeScaleFactor(content, box)
     val dx = (box.width - content.width * f.scaleX) / 2f
     val dy = (box.height - content.height * f.scaleY) / 2f
-    drawIntoCanvas { canvas ->
-        if (alpha < 0.996f) {
-            SharedFlightPaint.alpha = alpha
-            canvas.saveLayer(Rect(Offset.Zero, box), SharedFlightPaint)
+    if (alpha < 0.996f) {
+        drawIntoCanvas { canvas ->
+            paint.alpha = alpha
+            paint.blendMode = BlendMode.SrcOver
+            canvas.saveLayer(Rect(Offset.Zero, box), paint)
             try {
                 translate(dx, dy) { scale(f.scaleX, f.scaleY, pivot = Offset.Zero) { drawLayer(layer) } }
             } finally {
                 canvas.restore()
             }
-        } else {
-            translate(dx, dy) { scale(f.scaleX, f.scaleY, pivot = Offset.Zero) { drawLayer(layer) } }
         }
+    } else {
+        translate(dx, dy) { scale(f.scaleX, f.scaleY, pivot = Offset.Zero) { drawLayer(layer) } }
     }
 }

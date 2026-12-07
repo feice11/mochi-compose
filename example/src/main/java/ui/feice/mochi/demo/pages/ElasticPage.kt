@@ -61,6 +61,7 @@ import ui.feice.mochi.effect.elastic.mochiJelly
 import ui.feice.mochi.effect.elastic.mochiRubberBand
 import ui.feice.mochi.effect.elastic.rememberMochiRubberBandState
 import ui.feice.mochi.shape.MochiConcentric
+import ui.feice.mochi.shape.MochiConcentricContainer
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 
@@ -69,12 +70,12 @@ import ui.feice.mochi.theme.emphasized
 fun ElasticPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("橡皮筋"), footer = tr("按住通知往任意方向拖。")) {
+            DemoSection(tr("橡皮筋"), container = false, footer = tr("按住通知往任意方向拖。")) {
                 LockScreen()
             }
         }
         demoItem {
-            DemoSection(tr("果冻")) {
+            DemoSection(tr("果冻"), container = false) {
                 FocusSwitch()
             }
         }
@@ -89,49 +90,51 @@ private fun LockScreen() {
     var pointer by remember { mutableStateOf<Offset?>(null) }
     var card by remember { mutableStateOf(Rect.Zero) }
     val rubber = rememberMochiRubberBandState(pointer = { pointer }, bounds = { card })
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(300.dp)
-            .background(cs.surfaceContainerHigh, MochiConcentric.shape())
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    if (!card.contains(down.position)) return@awaitEachGesture
-                    pointer = down.position
-                    while (true) {
-                        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!c.pressed) break
-                        pointer = c.position
-                        c.consume()
-                    }
-                    pointer = null
-                }
-            },
-    ) {
-        Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(tr("10月17日 星期六"), style = ts.subhead.emphasized(), color = cs.onSurfaceVariant)
-            Text("9:41", style = ts.displayLarge.emphasized().copy(fontFeatureSettings = "tnum"), color = cs.onSurface)
-        }
-        Row(
+    MochiConcentricContainer(28.dp, 12.dp) {
+        Box(
             Modifier
-                .align(Alignment.BottomCenter)
-                .padding(12.dp)
                 .fillMaxWidth()
-                .onPlaced { card = it.boundsInParent() }
-                .mochiRubberBand(rubber)
-                .background(cs.surfaceContainerHighest, MochiConcentric.shape(extraInset = 12.dp))
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .height(300.dp)
+                .background(cs.surfaceContainerHigh, MochiTheme.shapes.extraLarge)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        if (!card.contains(down.position)) return@awaitEachGesture
+                        pointer = down.position
+                        while (true) {
+                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!c.pressed) break
+                            pointer = c.position
+                            c.consume()
+                        }
+                        pointer = null
+                    }
+                },
         ) {
-            AppIcon(DemoIcons.NOTE, Tone.Tertiary.tile(), 40.dp)
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("备忘录"), style = ts.subhead.emphasized(), color = cs.onSurface, modifier = Modifier.weight(1f))
-                    Text(tr("现在"), style = ts.footnote, color = cs.onSurfaceVariant)
+            Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tr("10月17日 星期六"), style = ts.subhead.emphasized(), color = cs.onSurfaceVariant)
+                Text("9:41", style = ts.displayLarge.emphasized().copy(fontFeatureSettings = "tnum"), color = cs.onSurface)
+            }
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(12.dp)
+                    .fillMaxWidth()
+                    .onPlaced { card = it.boundsInParent() }
+                    .mochiRubberBand(rubber)
+                    .background(cs.surfaceContainerHighest, MochiConcentric.shape())
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AppIcon(DemoIcons.NOTE, Tone.Tertiary.tile(), 40.dp)
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("备忘录"), style = ts.subhead.emphasized(), color = cs.onSurface, modifier = Modifier.weight(1f))
+                        Text(tr("现在"), style = ts.footnote, color = cs.onSurfaceVariant)
+                    }
+                    Text(tr("下午 3 点设计评审，记得带样稿"), style = ts.subhead, color = cs.onSurface, maxLines = 2)
                 }
-                Text(tr("下午 3 点设计评审，记得带样稿"), style = ts.subhead, color = cs.onSurface, maxLines = 2)
             }
         }
     }

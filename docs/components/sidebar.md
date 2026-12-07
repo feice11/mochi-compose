@@ -14,7 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.MochiSidebarHeader
 import ui.feice.mochi.navigation.MochiSidebarHeaderButton
@@ -41,7 +41,7 @@ fun ChatWorkspace(conversations: List<String>, selectedIndex: Int, onSelect: (In
                 placeholder = "Search chats",
                 action = {
                     MochiSidebarHeaderButton(onClick = { sidebar.close() }) {
-                        MochiIonicon("create-outline")
+                        MochiLucideIcon("square-pen")
                     }
                 },
             )

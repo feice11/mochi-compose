@@ -254,9 +254,9 @@ fun CustomListScreen() {
 | 样式 | 行为与默认预设（`MochiScrollEdge.of(style)`） |
 |---|---|
 | `MochiTopBarStyle.Frosted` | 默认样式（iOS 27 均匀毛玻璃，`MochiScrollEdge.Default`）：顶栏区域均匀高斯模糊（`blur = 16.dp`），叠加半透明页面底色（浅色 `fill = 0.78f`、深色 `fillDark = 0.72f`），在栏下沿硬边截断并绘制一条 `0.5.dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白） |
-| `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` 柔和阴影边渐变模糊：栏下沿内缩 `inset = 3.dp` 处设 `50%` 阴影分界线（柔和度 `softness = 21.5.dp`），遮罩内执行逐像素变半径高斯模糊（满处 `blur = 2.dp`）并按同一条收紧遮罩叠加 `85%` 页面底色；底栏采用对应的无模糊阴影边遮罩（`softnessBottom = 28.dp`、`insetBottom = -1.dp`） |
+| `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` 柔和阴影边渐变模糊：栏下沿内缩 `inset = 3.dp` 处设 `50%` 阴影分界线（柔和度 `softness = 28.dp`），遮罩内执行逐像素变半径高斯模糊（满处 `blur = 8.dp`）并按同一条收紧遮罩叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）；底栏采用对应的无模糊阴影边遮罩（`softnessBottom = 28.dp`、`insetBottom = -1.dp`） |
 | `MochiTopBarStyle.SolidFade` | 栏内铺满不透明页面底色，向内容侧延伸 `extent`（`16.dp`）平滑渐隐至透明，不模糊。当 `materials.scrollEdge == null` 或在 Android 12 及以下运行模糊样式时自动回退为此样式 |
-| `MochiTopBarStyle.TranslucentFade` | 栏内铺半透明页面底色（浅色 `0.86f`、深色 `0.8f`），向内容侧延伸 `extent`（`20.dp`）渐隐至透明，不模糊 |
+| `MochiTopBarStyle.TranslucentFade` | 从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块），不模糊 |
 
 底栏调用 `Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp, alpha = ...)` 时始终只绘制页面底色向内容侧的渐隐遮罩，不执行模糊。顶栏上的标题与副标题固定使用主题文字颜色（`onSurface` / `onSurfaceVariant`）；`MochiScrollEdgeTone`（`darkText` 恒为 `null`）与 `MochiScrollEdgeDefaults.textColor(...)` 保留作自定义栏的源码兼容接口。`ui.feice.mochi.navigation.mochiScrollFadeMask` 已废弃，局部滚动容器边缘渐隐请使用 `ui.feice.mochi.effect.mask.mochiScrollFadeMask`。
 
@@ -278,7 +278,7 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiSearchBar
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 @Composable
 fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () -> Unit) {
@@ -294,7 +294,7 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
             height = MochiButtonDefaults.BarItemSize,
         )
         MochiBarIconButton(onClick = onFilter, navId = "app.filter", contentKey = "filter") {
-            MochiIonicon("options-outline")
+            MochiLucideIcon("sliders-horizontal")
         }
     }
 }

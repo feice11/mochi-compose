@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -86,12 +87,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurAlpha
+import ui.feice.mochi.effect.glass.GlassMotion
+import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassScroll
+import ui.feice.mochi.effect.glass.LocalGlassMotion
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.engine.BackdropSampler
 import ui.feice.mochi.effect.glass.engine.GlassBody
@@ -102,17 +105,18 @@ import ui.feice.mochi.effect.glass.mochiLayerBackdrop
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.glass.rememberMochiCombinedBackdrop
+import ui.feice.mochi.effect.metaball.LiquidTopologyTracker
+import ui.feice.mochi.effect.metaball.computeSaddleDistancePx
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.navigation.LocalMochiNavEntry
 import ui.feice.mochi.navigation.LocalMochiNavigator
 import ui.feice.mochi.navigation.mochiNavOccluder
-import ui.feice.mochi.navigation.rememberMochiNavCarriedBackdrop
-import ui.feice.mochi.navigation.rememberMochiNavCoverBackdrop
 import ui.feice.mochi.overlay.hasMochiOverlay
 import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
@@ -122,8 +126,8 @@ import ui.feice.mochi.utils.smoothstep
  * - 底栏是一块液态玻璃胶囊（[GlassBody]：超圆距离场、内外折射、模糊金字塔、面色矩阵、边缘渗色、描边和漫反射高光）；
  *   按下时玻璃里有矩阵层和手指处的光晕
  * - 选中块平时是一块半透明灰胶囊，里面的图标是选中色——颜色变化被选中块的轮廓裁着，滑过去时一半蓝一半黑
- * - 按下（任意位置）：选中块鼓成一颗比底栏还高的透明玻璃泡（Kyant catalog 的透镜），跑到手指下面，里面的图标被放大、
- *   染成选中色，边缘折射、色散；底栏整体微微放大。拖动时玻璃泡跟手，按速度横向拉长、纵向压扁；底栏被带着挪一点
+ * - 按下（任意位置）：选中块在所点标签上鼓成一颗与底栏同心外扩的透明玻璃泡（[lens]），里面的图标被放大、
+ *   染成选中色，四周等宽透出折射背景并带边缘色散；底栏整体微微放大。越过阈值拖动时玻璃泡平滑跟手，按速度横向拉长、纵向压扁；底栏被带着挪一点
  * - 松手：玻璃泡滑到最近的标签，快到时缩回灰色选中块；滑过标签时轻震
  * - 布局和纯色标签栏一样（[tabBarFrame]）：只有图标、只在选中时显示标签（竖排，或只有图标时横排在右边）、
  *   滚动收起成只剩当前图标的小圆、右边的搜索圆钮展开成搜索框、上方的附件条；搜索框和附件条也是同一种玻璃
@@ -150,9 +154,11 @@ internal fun MochiGlassTabBar(
     val n = items.size
     val view = LocalView.current
     val density = LocalDensity.current
+    val currentDensity by rememberUpdatedState(density)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
-    val haptics = remember(view, behavior.hapticProfile) { MochiHaptics(view, behavior.hapticProfile) }
+    val feedback = rememberMochiFeedback(behavior.hapticProfile)
+    val currentFeedback by rememberUpdatedState(feedback)
     val scope = rememberCoroutineScope()
     val selected by rememberUpdatedState(selectedIndex.coerceIn(0, n - 1))
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -185,15 +191,10 @@ internal fun MochiGlassTabBar(
         }
     }
 
-    // 页面来源 + 从来源打开转场中正盖上来的那一页：栏留在变形的容器上面时，玻璃里透出的是容器，不是被盖住的旧内容
-    val pageSource: Backdrop = backdrop?.layer ?: emptyBackdrop()
-    val cover = rememberMochiNavCoverBackdrop()
-    val pageAndCover: Backdrop = if (cover == null) pageSource else rememberMochiCombinedBackdrop(pageSource, cover)
-    // 栏被导航主机代画着往下滑时，背景按滑下去的量挪回来，不和栏一起错位
-    val page: Backdrop = rememberMochiNavCarriedBackdrop(pageAndCover)
-    val faceSource = backdrop?.face ?: pageSource
-    val faceAndCover = if (cover == null) faceSource else rememberMochiCombinedBackdrop(faceSource, cover)
-    val pageFace = rememberMochiNavCarriedBackdrop(faceAndCover)
+    // 底栏作为 mochiHideWhenCovered 整条刚体下滑浮层直接采样页面自身背景源，转场全程复用静态共享金字塔与烘焙纹理，
+    // 消除 NavCoverBackdrop 1 帧滞后拆建金字塔与 CarriedBackdrop 向屏幕底边外越界取样导致的闪烁
+    val page: Backdrop = backdrop?.layer ?: emptyBackdrop()
+    val pageFace: Backdrop = backdrop?.face ?: page
     // 底栏玻璃本身（不含图标）仅在有背景来源且按压透镜活跃期按需录制：静止与滚动期间零离屏录制
     val barGlass = if (backdrop != null) rememberMochiBackdrop(Color.Transparent) else null
     // 浅色 / 深色玻璃：默认跟 App 深浅色。自适应时每 50ms 取一次栏上方那条背景的平均色（平滑过、带死区），
@@ -214,85 +215,16 @@ internal fun MochiGlassTabBar(
     val sampleHeight = with(density) { 16.dp.roundToPx() }
     val navigator = LocalMochiNavigator.current
     val navEntry = LocalMochiNavEntry.current
+    val outerMotion = LocalGlassMotion.current
+    // 独立局部 GlassMotion：仅在底栏自身搜索展开形变期置 active，避免外层导航转场的 NavGlassMotionObserver 误将底栏降 4 倍分辨率
+    val barMotion = remember { GlassMotion() }
 
-    // 「从来源打开」的页正盖上来时，玻璃要透过变形中的容器每帧重算（rememberMochiNavCoverBackdrop）。
-    // 盖到 CoverFadeEnd 之前平滑退成半透明的备用色，之后玻璃图层完全透明、系统直接跳过它，不再算玻璃；
-    // 返回时跟着露出来的进度原路恢复。侧推转场不用：下层页整页缓存成纹理，玻璃本来就不重算
-    fun coverFade(): Float {
-        val nav = navigator ?: return 0f
-        val e = navEntry ?: return 0f
-        if (nav.above(e)?.source == null) return 0f
-        return (nav.coverOf(e) / CoverFadeEnd).coerceIn(0f, 1f)
-    }
-    val showCoverFallback by remember(navigator, navEntry) { derivedStateOf { coverFade() > 0f } }
     // 下面的取样循环和几个 derivedStateOf 只建一次，材质要从这里读最新的（深浅色切换、拖通透度都会换一份材质）。
     // 取样循环要是读启动时捕获的 glass，拖完通透度一滚动就又按旧材质生成配方，预览跳回旧的通透度
     val latestGlass by rememberUpdatedState(glass)
     fun pressProgress(): Float = state.pressProgress
     fun growProgress(): Float = state.growProgress
     fun lensStretch(): Float = state.stretch
-    if (glass.adaptive && backdrop != null) {
-        LaunchedEffect(selected) { sampleSignal.trySend(Unit) }
-        DisposableEffect(sampleSignal) {
-            val watcher: () -> Unit = { if (!GlassScroll.active) sampleSignal.trySend(Unit) }
-            GlassScroll.watch(watcher)
-            onDispose { GlassScroll.unwatch(watcher) }
-        }
-    }
-    LaunchedEffect(dark, glass.adaptive, backdrop) {
-        var flipped = false
-        var flipVotes = 0
-        var smooth: Color? = null
-        if (!glass.adaptive) {
-            // 不自适应：图标、选中块的颜色按中灰背后算、定死，不停在关掉之前最后取到的颜色上
-            launch { backdropColor.animateTo(Color(0.5f, 0.5f, 0.5f), ColorSpring) }
-        }
-        toneAnim.animateTo(if (dark) 0f else 1f, tween(ToneMillis))
-        if (!glass.adaptive || backdrop == null) return@LaunchedEffect
-
-        fun sampleOnce(): Boolean {
-            if (GlassScroll.active || (navEntry != null && navigator?.isMovingOrCovered(navEntry) == true)) return false
-            if (view.hasMochiOverlay()) return false
-            val top = (barBounds.top - sampleGap - sampleHeight).coerceAtLeast(0)
-            sampleRect.set(barBounds.left, top, barBounds.right, top + sampleHeight)
-            sampler?.request(view, sampleRect)
-            val raw = sampler?.average ?: return false
-            // 防抖：采样先做指数平滑，和当前目标差得不多就不重新起动画（内容滚动时平均色每次都在小幅跳）
-            val avg = smooth?.let { androidx.compose.ui.graphics.lerp(it, raw, SampleSmoothing) } ?: raw
-            smooth = avg
-            val l = 0.2126f * avg.red + 0.7152f * avg.green + 0.0722f * avg.blue
-            if (backdropColor.targetValue.distanceTo(avg) > ColorDeadBand) {
-                launch { backdropColor.animateTo(avg, ColorSpring) }
-            }
-            // 网页版（DesignLibrary 的自适应玻璃）的两道迟滞：浅色底 0.1 翻深、0.3 翻回；深色底 0.9 翻浅、0.7 翻回
-            val want = if (dark) {
-                if (flipped) l > FlipLightBack else l > FlipLight
-            } else {
-                if (flipped) l < FlipDarkBack else l < FlipDark
-            }
-            // 深浅翻转要连续几次采样都同意才翻，滑过一小块很亮 / 很暗的内容不会来回闪
-            flipVotes = if (want != flipped) flipVotes + 1 else 0
-            if (flipVotes >= FlipSamples) {
-                flipped = want
-                flipVotes = 0
-            }
-            val target = if (dark != flipped) 0f else 1f
-            if (toneAnim.targetValue != target) launch { toneAnim.animateTo(target, tween(ToneMillis)) }
-            return flipVotes > 0
-        }
-
-        // 事件驱动 + 低频兜底：挂载、切标签、滚动停稳、栏位置变化时立即连采几帧收敛，静止时仅 1Hz 低频兜底
-        sampleSignal.trySend(Unit)
-        while (isActive) {
-            withTimeoutOrNull(IdleSampleMillis) { sampleSignal.receive() }
-            var remaining = FlipSamples + 2
-            while (isActive && remaining-- > 0) {
-                delay(SampleMillis.toLong())
-                val voting = sampleOnce()
-                if (voting && remaining == 0) remaining = 1
-            }
-        }
-    }
     fun light(): Float = toneAnim.value
     fun indicatorColor(): Color = if (glass.adaptive) {
         androidx.compose.ui.graphics.lerp(
@@ -305,9 +237,10 @@ internal fun MochiGlassTabBar(
     }
 
     val latestColors by rememberUpdatedState(colors)
-    // 玻璃按当前明暗画（自适应由这里的取样决定，玻璃自己不再取一次）
+    // 玻璃按当前连续明暗画（自适应由这里的取样决定，随 450ms toneAnim 连续插值配方，不在 0.5 处硬切）
     val bodyGlass = remember(glass) { glass.copy(adaptive = false) }
     val glassDark: () -> Boolean = { light() < 0.5f }
+    val glassDarkAmount: () -> Float = { (1f - light()).coerceIn(0f, 1f) }
     val fallback = glass.fallbackColor(dark)
     fun resolveContentColor(): Color = if (latestGlass.adaptive) {
         androidx.compose.ui.graphics.lerp(Color.White, Color.Black, light())
@@ -321,14 +254,6 @@ internal fun MochiGlassTabBar(
     // 搜索展开进度：和纯色标签栏一样，和滚动收起同一种弹簧
     val searchActive = search?.active == true
     val searchProgress = remember { Animatable(if (searchActive) 1f else 0f) }
-    LaunchedEffect(searchActive, reduce) {
-        val target = if (searchActive) 1f else 0f
-        if (reduce) {
-            searchProgress.snapTo(target)
-        } else {
-            searchProgress.animateTo(target, MochiMotions.responseSpring(0.42f, 0.82f))
-        }
-    }
     if (search != null) BackHandler(enabled = searchActive) { search.onActiveChange(false) }
     val currentSearch by rememberUpdatedState(search)
     val frameCache = remember { TabBarFrameCache() }
@@ -360,7 +285,10 @@ internal fun MochiGlassTabBar(
     val rowTop = if (accessory != null) accPx + gapPx else 0f
     val indicatorHeight = behavior.height - BarInset * 2
     val indicatorHeightPx = with(density) { indicatorHeight.toPx() }
-    val lensGrowPx = with(density) { LensGrow.toPx() }
+    val lensGrowXPx = with(density) { LensGrowX.toPx() }
+    val lensGrowYPx = with(density) { LensGrowY.toPx() }
+    val maxBarShiftPx = with(density) { BarMaxDragShift.toPx() }
+    val barDragSpanPx = with(density) { BarDragSpan.toPx() }
     // 普通 Layout 在测量闭包写入最大宽度状态，彻底消除 BoxWithConstraints 的 Subcomposition 开销
     var maxPxState by remember { mutableFloatStateOf(0f) }
 
@@ -368,8 +296,11 @@ internal fun MochiGlassTabBar(
     fun fullPx(): Float = min(maxPxState - searchSlot - maxExtra, maxBarWidthPx).coerceAtLeast(minBarWidthPx)
     fun tabPx(): Float = (fullPx() - insetPx * 2f) / n
 
-    // 第 i 项此刻的选中程度（选中块经过时连续变化）
-    fun selectedness(i: Int): Float = (1f - abs(state.value - i)).coerceIn(0f, 1f)
+    // 第 i 项此刻的选中程度（选中块经过时连续变化；首尾橡皮筋越界时边缘项保持 1.0 聚焦，不因越界缩水）
+    fun selectedness(i: Int): Float {
+        val clampedPos = state.value.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat())
+        return (1f - abs(clampedPos - i)).coerceIn(0f, 1f)
+    }
 
     // 第 i 格的左边和宽度（横排标签时选中的格子变宽；否则等宽），底栏坐标
     fun cellLeft(i: Int): Float {
@@ -389,7 +320,7 @@ internal fun MochiGlassTabBar(
         return w
     }
 
-    // 选中块 / 玻璃泡停在第 x 项（可以是小数）时的宽度和中心：落在两格之间时按比例插值
+    // 选中块 / 玻璃泡停在第 x 项（可以是小数）时的宽度和中心：落在两格之间时按比例插值，首尾越界时平滑外延
     fun slotWidth(x: Float): Float {
         if (!inlineLabel) return tabPx()
         val k = x.toInt().coerceIn(0, n - 1)
@@ -399,13 +330,27 @@ internal fun MochiGlassTabBar(
 
     fun slotCenter(x: Float): Float {
         if (!inlineLabel) return insetPx + (x + 0.5f) * tabPx()
-        val k = x.toInt().coerceIn(0, n - 1)
-        val f = (x - k).coerceIn(0f, 1f)
+        val k = if (x < 0f) 0 else x.toInt().coerceAtMost(n - 1)
+        val f = x - k
         val a = cellLeft(k) + cellWidth(k) / 2f
-        return if (k + 1 < n && f > 0f) lerp(a, cellLeft(k + 1) + cellWidth(k + 1) / 2f, f) else a
+        return if (k + 1 < n && f > 0f) lerp(a, cellLeft(k + 1) + cellWidth(k + 1) / 2f, f) else a + f * tabPx()
     }
 
-    fun collapse(): Float = scrollBehavior?.fraction?.value ?: 0f
+    // 按住滑选期间单调锁定不高于按下时刻的收起比例，并阻止列表惯性触发收起将玻璃泡裁成两半或引起 RTL 坐标跳变
+    val holdMaxCollapse = remember { floatArrayOf(1f) }
+    LaunchedEffect(state.held, scrollBehavior?.collapsed) {
+        if (state.held && scrollBehavior?.collapsed == true) {
+            scrollBehavior.expand()
+        }
+    }
+
+    fun collapse(): Float {
+        val raw = scrollBehavior?.fraction?.value ?: 0f
+        if (!state.held) return raw
+        val capped = min(raw, holdMaxCollapse[0])
+        holdMaxCollapse[0] = capped
+        return capped
+    }
 
     // 标签栏收成小圆的程度：滚动收起、进入搜索都会收
     fun barCollapse(): Float = max(collapse(), searchProgress.value)
@@ -424,14 +369,105 @@ internal fun MochiGlassTabBar(
         search = searchProgress.value,
     )
 
+    LaunchedEffect(searchActive, reduce, search != null) {
+        val target = if (searchActive) 1f else 0f
+        if (reduce || search == null) {
+            searchProgress.snapTo(target)
+        } else if (abs(searchProgress.value - target) < 1e-4f && !searchProgress.isRunning) {
+            searchProgress.snapTo(target)
+        } else {
+            searchProgress.animateTo(target, MochiMotions.responseSpring(0.42f, 0.82f))
+        }
+    }
+
+    val barSettledForSample = !outerMotion.active &&
+        !barMotion.active &&
+        (navEntry == null || navigator?.isMovingOrCovered(navEntry) != true)
+    if (glass.adaptive && backdrop != null) {
+        LaunchedEffect(selected, accessory != null, barSettledForSample) {
+            if (barSettledForSample) sampleSignal.trySend(Unit)
+        }
+        DisposableEffect(sampleSignal) {
+            val watcher: () -> Unit = { if (!GlassScroll.active) sampleSignal.trySend(Unit) }
+            GlassScroll.watch(watcher)
+            onDispose { GlassScroll.unwatch(watcher) }
+        }
+    }
+    LaunchedEffect(dark, glass.adaptive, backdrop) {
+        var flipped = false
+        var flipVotes = 0
+        var smooth: Color? = null
+        if (!glass.adaptive) {
+            // 不自适应：图标、选中块的颜色按中灰背后算、定死，不停在关掉之前最后取到的颜色上
+            launch { backdropColor.animateTo(Color(0.5f, 0.5f, 0.5f), ColorSpring) }
+        }
+        toneAnim.animateTo(if (dark) 0f else 1f, tween(ToneMillis))
+        if (!glass.adaptive || backdrop == null) return@LaunchedEffect
+
+        fun sampleOnce(): Boolean {
+            if (
+                GlassScroll.active ||
+                outerMotion.active ||
+                barMotion.active ||
+                (navEntry != null && navigator?.isMovingOrCovered(navEntry) == true)
+            ) {
+                return false
+            }
+            if (view.hasMochiOverlay()) return false
+            val f = frame()
+            val accessoryOverhead = if (accessory != null && f.accessoryAlpha > 0.01f) {
+                (f.main.top - f.accessory.top).coerceAtLeast(0f).roundToInt()
+            } else {
+                0
+            }
+            val top = (barBounds.top - accessoryOverhead - sampleGap - sampleHeight).coerceAtLeast(0)
+            sampleRect.set(barBounds.left, top, barBounds.right, top + sampleHeight)
+            sampler?.request(view, sampleRect)
+            val raw = sampler?.average ?: return false
+            // 防抖：采样先做指数平滑，和当前目标差得不多就不重新起动画（内容滚动时平均色每次都在小幅跳）
+            val avg = smooth?.let { androidx.compose.ui.graphics.lerp(it, raw, SampleSmoothing) } ?: raw
+            smooth = avg
+            val l = 0.2126f * avg.red + 0.7152f * avg.green + 0.0722f * avg.blue
+            if (backdropColor.targetValue.distanceTo(avg) > ColorDeadBand) {
+                launch { backdropColor.animateTo(avg, ColorSpring) }
+            }
+            // 网页版（DesignLibrary 的自适应玻璃）的两道迟滞：浅色底 0.1 翻深、0.3 翻回；深色底 0.9 翻浅、0.7 翻回
+            val want = if (dark) {
+                if (flipped) l > FlipLightBack else l > FlipLight
+            } else {
+                if (flipped) l < FlipDarkBack else l < FlipDark
+            }
+            // 深浅翻转要连续几次采样都同意才翻，滑过一小块很亮 / 很暗的内容不会来回闪
+            flipVotes = if (want != flipped) flipVotes + 1 else 0
+            if (flipVotes >= FlipSamples) {
+                flipped = want
+                flipVotes = 0
+            }
+            val target = if (dark != flipped) 0f else 1f
+            if (toneAnim.targetValue != target) launch { toneAnim.animateTo(target, tween(ToneMillis)) }
+            return flipVotes > 0
+        }
+
+        // 纯事件驱动收敛：挂载、切标签、滚动停稳、动效结束、栏位置或附属栏变化时连采几帧收敛，静止时零后台轮询
+        sampleSignal.trySend(Unit)
+        while (isActive) {
+            sampleSignal.receive()
+            var remaining = FlipSamples + 2
+            while (isActive && remaining-- > 0) {
+                delay(SampleMillis.toLong())
+                val voting = sampleOnce()
+                if (voting && remaining == 0) remaining = 1
+            }
+        }
+    }
+
     // 展开时的内容（各项图标、选中块、玻璃泡）：收起途中先淡掉，再换成只有当前图标的小圆
     fun expandedAlpha(): Float = 1f - smoothstep(0f, 0.6f, barCollapse())
 
-    // 整条底栏跟着按压放大、被拖动的手指带着平移并略微横向拉长（iOS 26.5 实测：放大到 1.0355，
-    // 平移是拖动距离的 1.17%，每拖 1pt 横向 +0.0000206、纵向 −0.0000404）
+    // 整条底栏跟着按压放大、被拖动的手指带着阻尼牵引平移并略微横向拉长
     fun barScaleX(): Float = 1f + BarPressScale * state.barProgress + BarDragStretchX * abs(state.panValue) / density.density
     fun barScaleY(): Float = 1f + BarPressScale * state.barProgress - BarDragStretchY * abs(state.panValue) / density.density
-    fun barShift(): Float = BarDragShift * state.panValue
+    fun barShift(): Float = barDragShiftPx(state.panValue, barDragSpanPx, maxBarShiftPx)
 
     fun glowPhysX(localX: Float): Float {
         val m = frame().main
@@ -448,7 +484,7 @@ internal fun MochiGlassTabBar(
     }
 
     val mainHoldCache = remember { MainHoldCache() }
-    val flexPadPx = with(density) { 8.dp.toPx() }
+    val flexPadPx = with(density) { 16.dp.toPx() }
     fun mainHold(): Rect? {
         val maxW = maxPxState
         if (maxW <= 0f) return null
@@ -465,13 +501,13 @@ internal fun MochiGlassTabBar(
 
     fun indexAt(x: Float, width: Float): Float {
         val localX = if (rtl) width - x else x
-        val tp = tabPx()
-        if (!inlineLabel) return ((localX - insetPx) / tp - 0.5f).coerceIn(0f, n - 1f)
-        // 格子不等宽：找到手指所在的格子，按格内位置换算成小数的「第几项」
+        val tp = tabPx().coerceAtLeast(1f)
+        if (!inlineLabel) return (localX - insetPx) / tp - 0.5f
+        // 格子不等宽：找到手指所在的格子，按格内位置换算成小数的「第几项」；首尾之外按格宽自然外推供橡皮筋阻尼消费
         for (i in 0 until n) {
             val l = cellLeft(i)
             val w = cellWidth(i).coerceAtLeast(1f)
-            if (localX < l + w || i == n - 1) return (i + (localX - l) / w - 0.5f).coerceIn(0f, n - 1f)
+            if (localX < l + w || i == n - 1) return i + (localX - l) / w - 0.5f
         }
         return n - 1f
     }
@@ -500,26 +536,18 @@ internal fun MochiGlassTabBar(
         )
     }
 
-    // 搜索框、附件条的底板：同一份配方、同一个背景来源的玻璃；被从来源打开的页盖上时一样退成备用色
+    // 搜索框、附件条的底板：同一份配方、同一个背景来源的玻璃，全程保持 1.0f 真实液态玻璃外观
     val plate = remember(backdrop, page, bodyGlass, pageFace, fallback) {
         TabBarPlate(
             under = {
                 if (backdrop != null) {
-                    if (showCoverFallback) {
-                        Box(
-                            Modifier
-                                .matchParentSize()
-                                .graphicsLayer { alpha = coverFade() }
-                                .background(fallback, MochiCapsule),
-                        )
-                    }
                     GlassBody(
                         backdrop = page,
                         glass = bodyGlass,
                         faceBackdrop = pageFace,
                         modifier = Modifier.matchParentSize(),
-                        alpha = { 1f - coverFade() },
                         dark = glassDark,
+                        darkAmount = glassDarkAmount,
                     )
                 } else {
                     Box(Modifier.matchParentSize().background(fallback, MochiCapsule))
@@ -528,396 +556,427 @@ internal fun MochiGlassTabBar(
         )
     }
 
-    Layout(
-        content = {
-            Box(Modifier.fillMaxWidth().height(with(density) { (rowTop + hPx).toDp() })) {
-                if (accessory != null || search != null) {
-                    val plateContentColor = resolveContentColor()
-                    val plateColors = remember(colors, plateContentColor) {
-                        colors.copy(content = plateContentColor, selectedContent = plateContentColor)
-                    }
-                    if (accessory != null) {
-                        TabBarAccessory(
-                            rect = { frame().accessory },
-                            alpha = { frame().accessoryAlpha },
-                            inline = scrollBehavior?.collapsed == true,
-                            blocked = searchActive,
-                            colors = plateColors,
-                            plate = plate,
-                            content = accessory,
-                        )
-                    }
-                    if (search != null) {
-                        TabBarSearchField(
-                            search = search,
-                            rect = { frame().search },
-                            progress = { searchProgress.value },
-                            height = behavior.height,
-                            colors = plateColors,
-                            plate = plate,
-                        )
-                    }
-                }
-                // 仅在按下 / 放大 / 松手透镜活跃期捕获底栏玻璃与挂载玻璃泡 drawBackdrop；
-                // 静止与滚动期间零 barGlass 离屏录制、零隐藏 Cells 子树
-                val lensActiveState = remember { derivedStateOf { pressProgress() > 0f || growProgress() > 0f } }
-                // 主胶囊玻璃固定在行容器最大尺寸上，通过 hold + fillMerge 传入动态胶囊矩形，
-                // 避免滚动收起或搜索展开时每帧改变 GlassBody 布局宽反复撞穿 bucket64 重建 finishLayer 与 l0
-                if (backdrop != null && barGlass != null) {
-                    MainTabBarGlassLayer(
-                        rowTop = rowTop,
-                        height = behavior.height,
-                        heightPx = hPx,
-                        barGlass = barGlass,
-                        capture = { lensActiveState.value },
-                        backdrop = page,
-                        glass = bodyGlass,
-                        faceBackdrop = pageFace,
-                        glow = barGlow,
-                        dark = glassDark,
-                        alpha = { 1f - coverFade() },
-                        scaleX = { barScaleX() },
-                        scaleY = { barScaleY() },
-                        hold = ::mainHold,
-                        fillMerge = { buf ->
-                            val m = frame().main
-                            if (maxPxState <= 0f || m.width <= 0f || m.height <= 0f) {
-                                false
-                            } else {
-                                val shift = barShift()
-                                val physL = (if (rtl) maxPxState - m.right else m.left) + shift
-                                val physR = (if (rtl) maxPxState - m.left else m.right) + shift
-                                buf.setMain(physL, 0f, physR, hPx, hPx * 0.5f)
-                                true
-                            }
-                        },
-                    )
-                }
-                Box(
-                    Modifier
-                        // 收起、进入搜索时宽度连续变窄（只重新布局，不重组）
-                        .placedAt { frame().main }
-                        .then(
-                            if (glass.adaptive && backdrop != null) {
-                                Modifier.onGloballyPositioned {
-                                    val b = it.boundsInWindow()
-                                    val l = b.left.toInt()
-                                    val t = b.top.toInt()
-                                    val r = b.right.toInt()
-                                    val bt = b.bottom.toInt()
-                                    if (barBounds.left != l || barBounds.top != t || barBounds.right != r || barBounds.bottom != bt) {
-                                        barBounds.set(l, t, r, bt)
-                                        sampleSignal.trySend(Unit)
-                                    }
-                                }
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .pointerInput(enabled, n, inlineLabel, rtl) {
-                            if (!enabled) return@pointerInput
-                            awaitEachGesture {
-                                val down = awaitFirstDown()
-                                if (barCollapse() > 0.5f) {
-                                    // 收成小圆时点它：搜索中退出搜索，滚动收起时展开
-                                    down.consume()
-                                    if (waitForUpOrCancellation() != null) {
-                                        val s = currentSearch
-                                        if (s != null && s.active) s.onActiveChange(false) else scrollBehavior?.expand()
-                                    }
-                                    return@awaitEachGesture
-                                }
-                                state.press(indexAt(down.position.x, size.width.toFloat()), down.position.x)
-                                var tick = state.target.roundToInt()
-                                var dragging = false
-                                var released = false
-                                var target = selected
-                                try {
-                                    while (true) {
-                                        val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!ch.pressed) {
-                                            released = true
-                                            break
-                                        }
-                                        val dx = ch.position.x - down.position.x
-                                        if (!dragging && abs(dx) > viewConfiguration.touchSlop) dragging = true
-                                        if (dragging) {
-                                            state.drag(indexAt(ch.position.x, size.width.toFloat()), dx, ch.position.x)
-                                            val t = state.target.roundToInt()
-                                            if (t != tick) {
-                                                tick = t
-                                                haptics.tick()
-                                            }
-                                        }
-                                        ch.consume()
-                                    }
-                                    if (released) target = state.target.roundToInt().coerceIn(0, n - 1)
-                                } finally {
-                                    state.release((if (released) target else selected).toFloat())
-                                }
-                                if (released) {
-                                    if (target != selected) currentOnSelect(target) else currentOnReselect?.invoke(target)
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    // 被盖上来的页挡住时代替玻璃的备用色（见 coverFade）；平时不挂载备用色图层，避免滚动收起每帧重算胶囊轮廓
-                    if (backdrop != null) {
-                        if (showCoverFallback) {
-                            Box(
-                                Modifier
-                                    .matchParentSize()
-                                    .graphicsLayer {
-                                        translationX = barShift()
-                                        alpha = coverFade()
-                                    }
-                                    .background(fallback, MochiCapsule),
+    CompositionLocalProvider(LocalGlassMotion provides barMotion) {
+        GlassMotionWhile(searchProgress.isRunning)
+        Layout(
+            content = {
+                Box(Modifier.fillMaxWidth().height(with(density) { (rowTop + hPx).toDp() })) {
+                    if (accessory != null || search != null) {
+                        val plateContentColor = resolveContentColor()
+                        val plateColors = remember(colors, plateContentColor) {
+                            colors.copy(content = plateContentColor, selectedContent = plateContentColor)
+                        }
+                        if (accessory != null) {
+                            TabBarAccessory(
+                                rect = { frame().accessory },
+                                alpha = { frame().accessoryAlpha },
+                                inline = scrollBehavior?.collapsed == true,
+                                blocked = searchActive,
+                                colors = plateColors,
+                                plate = plate,
+                                content = accessory,
                             )
                         }
-                    } else {
-                        Box(Modifier.matchParentSize().graphicsLayer { translationX = barShift() }.background(fallback, MochiCapsule))
+                        if (search != null) {
+                            TabBarSearchField(
+                                search = search,
+                                rect = { frame().search },
+                                progress = { searchProgress.value },
+                                height = behavior.height,
+                                colors = plateColors,
+                                plate = plate,
+                            )
+                        }
                     }
-                    val lensActive = lensActiveState.value
-                    val settled by remember { derivedStateOf { !lensActiveState.value && abs(state.value - selected) < 0.001f } }
-
-                    // 展开时的内容：按展开的宽度排版（不跟着变窄重排），收起途中淡掉、裁在变窄的玻璃里
+                    // 仅在按下 / 放大 / 松手透镜活跃期捕获底栏玻璃与挂载玻璃泡 drawBackdrop；
+                    // 静止与滚动期间零 barGlass 离屏录制、零隐藏 Cells 子树
+                    val lensActiveState = remember { derivedStateOf { pressProgress() > 0f || growProgress() > 0f } }
+                    // 主胶囊玻璃固定在行容器最大尺寸上，通过 hold + fillMerge 传入动态胶囊矩形，
+                    // 避免滚动收起或搜索展开时每帧改变 GlassBody 布局宽反复撞穿 bucket64 重建 finishLayer 与 l0
+                    if (backdrop != null && barGlass != null) {
+                        MainTabBarGlassLayer(
+                            rowTop = rowTop,
+                            height = behavior.height,
+                            heightPx = hPx,
+                            barGlass = barGlass,
+                            capture = { lensActiveState.value },
+                            backdrop = page,
+                            glass = bodyGlass,
+                            faceBackdrop = pageFace,
+                            glow = barGlow,
+                            dark = glassDark,
+                            darkAmount = glassDarkAmount,
+                            scaleX = { barScaleX() },
+                            scaleY = { barScaleY() },
+                            hold = ::mainHold,
+                            fillMerge = { buf ->
+                                val m = frame().main
+                                if (maxPxState <= 0f || m.width <= 0f || m.height <= 0f) {
+                                    false
+                                } else {
+                                    val shift = barShift()
+                                    val physL = (if (rtl) maxPxState - m.right else m.left) + shift
+                                    val physR = (if (rtl) maxPxState - m.left else m.right) + shift
+                                    buf.setMain(physL, 0f, physR, hPx, hPx * 0.5f)
+                                    true
+                                }
+                            },
+                        )
+                    }
                     Box(
                         Modifier
-                            .wrapContentWidth(Alignment.Start, unbounded = true)
-                            .layout { measurable, constraints ->
-                                val w = barW().roundToInt().coerceAtLeast(0)
-                                val p = measurable.measure(Constraints.fixed(w, constraints.maxHeight.coerceAtLeast(0)))
-                                layout(w, constraints.maxHeight) { p.place(0, 0) }
-                            }
-                            .graphicsLayer { alpha = expandedAlpha() }
-                            .drawWithContent {
-                                if (expandedAlpha() <= 0.001f) return@drawWithContent
-                                if (barCollapse() > 0f) {
-                                    val visibleW = frame().main.width
-                                    if (layoutDirection == LayoutDirection.Rtl) {
-                                        clipRect(left = size.width - visibleW) { this@drawWithContent.drawContent() }
-                                    } else {
-                                        clipRect(right = visibleW) { this@drawWithContent.drawContent() }
+                            // 收起、进入搜索时宽度连续变窄（只重新布局，不重组）
+                            .placedAt { frame().main }
+                            .then(
+                                if (glass.adaptive && backdrop != null) {
+                                    Modifier.onGloballyPositioned {
+                                        val b = it.boundsInWindow()
+                                        val l = b.left.toInt()
+                                        val t = b.top.toInt()
+                                        val r = b.right.toInt()
+                                        val bt = b.bottom.toInt()
+                                        if (barBounds.left != l || barBounds.top != t || barBounds.right != r || barBounds.bottom != bt) {
+                                            barBounds.set(l, t, r, bt)
+                                            sampleSignal.trySend(Unit)
+                                        }
                                     }
                                 } else {
-                                    drawContent()
+                                    Modifier
+                                },
+                            )
+                            .pointerInput(enabled, n, inlineLabel, rtl, density) {
+                                if (!enabled) return@pointerInput
+                                val dragTracker = TabDragTracker(TabDragSlop.toPx(), TabDragHandoffSpan.toPx())
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    if (barCollapse() > 0.5f) {
+                                        // 收成小圆时点它：搜索中退出搜索，滚动收起时展开
+                                        down.consume()
+                                        if (waitForUpOrCancellation() != null) {
+                                            currentFeedback.perform(MochiSoundCue.Light)
+                                            val s = currentSearch
+                                            if (s != null && s.active) s.onActiveChange(false) else scrollBehavior?.expand()
+                                        }
+                                        return@awaitEachGesture
+                                    }
+                                    holdMaxCollapse[0] = scrollBehavior?.fraction?.value ?: 0f
+                                    scrollBehavior?.expand()
+                                    val initialTab = dragTracker.onDown(down.position.x, n) { indexAt(it, size.width.toFloat()) }
+                                    state.press(initialTab.toFloat(), down.position.x)
+                                    var tick = initialTab
+                                    var dragged = false
+                                    var released = false
+                                    var target = selected
+                                    try {
+                                        while (true) {
+                                            val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                            if (!ch.pressed) {
+                                                released = true
+                                                break
+                                            }
+                                            if (scrollBehavior?.collapsed == true) scrollBehavior.expand()
+                                            val x = ch.position.x
+                                            if (dragTracker.onMove(x) { indexAt(it, size.width.toFloat()) }) {
+                                                dragged = true
+                                                state.drag(dragTracker.currentIndex, dragTracker.effectiveDragDx(x), x)
+                                                val t = state.target.roundToInt().coerceIn(0, n - 1)
+                                                if (t != tick) {
+                                                    tick = t
+                                                    currentFeedback.tick()
+                                                }
+                                            }
+                                            ch.consume()
+                                        }
+                                        if (released) target = state.target.roundToInt().coerceIn(0, n - 1)
+                                    } finally {
+                                        state.release((if (released) target else selected).toFloat())
+                                    }
+                                    if (released) {
+                                        if (target != selected) {
+                                            if (!dragged) currentFeedback.perform(MochiSoundCue.Selection)
+                                            currentOnSelect(target)
+                                        } else {
+                                            currentOnReselect?.let { onReselectTab ->
+                                                if (!dragged) currentFeedback.tap()
+                                                onReselectTab(target)
+                                            }
+                                        }
+                                    }
                                 }
                             },
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        fun tabSemantics(i: Int): Modifier = Modifier.clearAndSetSemantics {
-                            role = Role.Tab
-                            contentDescription = items[i].label
-                            this.selected = i == selected
-                            if (!enabled) {
-                                disabled()
-                            } else {
-                                onClick {
-                                    if (i != selected) currentOnSelect(i) else currentOnReselect?.invoke(i)
-                                    true
-                                }
+                        if (backdrop == null) {
+                            Box(Modifier.matchParentSize().graphicsLayer { translationX = barShift() }.background(fallback, MochiCapsule))
+                        }
+                        val lensActive = lensActiveState.value
+                        val activeIndex by remember(link, n) { derivedStateOf { link?.shown(n) ?: selected } }
+                        val settled by remember(state, link, n) {
+                            derivedStateOf {
+                                isGlassTabSettled(
+                                    state = state,
+                                    targetIndex = link?.shown(n) ?: selected,
+                                    lensActive = lensActiveState.value,
+                                    swiping = link != null && !link.swipe.isNaN(),
+                                )
                             }
                         }
 
-                        // 选中块 / 玻璃泡：平时是选中块；按下时四边各外扩 LensGrow，里面的选中块按 1 − p 淡掉。
-                        // 玻璃泡本身照 Kyant catalog 的 LiquidBottomTabs：透镜折射 10 / 14 带色散、默认高光、外阴影、内阴影，都乘按压进度 p。
-                        // 它在底栏里面，跟着底栏一起放大、平移；自己再按速度拉伸。横排标签时宽度跟着所在的格子
-                        val indicatorModifier = Modifier
-                            .graphicsLayer {
-                                val bp = barW()
-                                val w = slotWidth(state.value) + lensGrowPx * 2f * growProgress()
-                                val rawCenter = slotCenter(state.value)
-                                val x0 = if (rtl) bp - rawCenter else rawCenter
-                                val cx = bp / 2f + (x0 - bp / 2f) * barScaleX() + barShift()
-                                val baseCenter = if (rtl) bp - w / 2f else w / 2f
-                                translationX = cx - baseCenter
-                                if (!lensActive) {
-                                    val u = lensStretch()
-                                    scaleX = barScaleX() * (1f + LensStretchX * u)
-                                    scaleY = barScaleY() * (1f - LensStretchY * u)
+                        // 展开时的内容：按展开的宽度排版（不跟着变窄重排），收起途中淡掉、裁在变窄的玻璃里
+                        Box(
+                            Modifier
+                                .wrapContentWidth(Alignment.Start, unbounded = true)
+                                .layout { measurable, constraints ->
+                                    val w = barW().roundToInt().coerceAtLeast(0)
+                                    val p = measurable.measure(Constraints.fixed(w, constraints.maxHeight.coerceAtLeast(0)))
+                                    layout(w, constraints.maxHeight) { p.place(0, 0) }
                                 }
-                            }
-                            .layout { measurable, _ ->
-                                val g = lensGrowPx * growProgress()
-                                val w = (slotWidth(state.value) + g * 2f).roundToInt().coerceAtLeast(0)
-                                val h = (indicatorHeightPx + g * 2f).roundToInt().coerceAtLeast(0)
-                                val placeable = measurable.measure(Constraints.fixed(w, h))
-                                layout(w, h) { placeable.place(0, 0) }
-                            }
-
-                        if (settled) {
-                            // 静止态单树快路径：选中块在底、仅渲染一棵 SettledGlassCells（选中项直接用选中色），
-                            // 彻底消除重复 Cells 子树与每帧 clipPath(capsulePath)
-                            Box(
-                                indicatorModifier.drawWithCache {
-                                    val outline = MochiCapsule.createOutline(size, layoutDirection, this)
-                                    onDrawBehind { drawOutline(outline, indicatorColor()) }
-                                },
-                            )
-                            SettledGlassCells(
-                                items = items,
-                                selectedIndex = selected,
-                                selectedTint = { accentColor },
-                                unselectedTint = ::resolveContentColor,
-                                behavior = behavior,
-                                inline = inlineLabel,
-                                extras = extras,
-                                colors = colors,
-                                left = ::cellLeft,
-                                width = ::cellWidth,
-                                selectedness = ::selectedness,
-                                cellModifier = ::tabSemantics,
-                                modifier = Modifier.fillMaxSize().graphicsLayer {
-                                    translationX = barShift()
-                                    scaleX = barScaleX()
-                                    scaleY = barScaleY()
-                                },
-                            )
-                        } else {
-                            // 未选中色的图标（和选中的一样用实心图标）
-                            Cells(
-                                tint = ::resolveContentColor,
-                                modifier = Modifier,
-                                cellModifier = { i ->
-                                    tabSemantics(i).graphicsLayer {
-                                        val s = 1f + IconPressScale * pressProgress()
-                                        scaleX = s
-                                        scaleY = s
+                                .graphicsLayer { alpha = expandedAlpha() }
+                                .drawWithContent {
+                                    if (expandedAlpha() <= 0.001f) return@drawWithContent
+                                    if (barCollapse() > 0f) {
+                                        val visibleW = frame().main.width
+                                        if (layoutDirection == LayoutDirection.Rtl) {
+                                            clipRect(left = size.width - visibleW) { this@drawWithContent.drawContent() }
+                                        } else {
+                                            clipRect(right = visibleW) { this@drawWithContent.drawContent() }
+                                        }
+                                    } else {
+                                        drawContent()
                                     }
                                 },
-                            )
-
-                            if (lensActive) {
-                                // 仅在按压透镜活跃期按需分配 tabsBackdrop / glassBackdrop，静止与滚动期间零闲置 GraphicsLayer
-                                val tabsBackdrop = rememberLayerBackdrop()
-                                val glassBackdrop = if (barGlass != null) {
-                                    rememberMochiCombinedBackdrop(page, barGlass.layer, tabsBackdrop)
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            fun tabSemantics(i: Int): Modifier = Modifier.clearAndSetSemantics {
+                                role = Role.Tab
+                                contentDescription = items[i].label
+                                this.selected = i == selected
+                                if (!enabled) {
+                                    disabled()
                                 } else {
-                                    rememberMochiCombinedBackdrop(page, tabsBackdrop)
-                                }
-                                Box(
-                                    Modifier
-                                        .matchParentSize()
-                                        .sampleOutset()
-                                        .clearAndSetSemantics {}
-                                        .alpha(0f)
-                                        .mochiLayerBackdrop(tabsBackdrop),
-                                ) {
-                                    Box(Modifier.padding(SampleMargin).fillMaxSize()) {
-                                        Cells(
-                                            // 选中块会把下面这份图标也过一遍它的矩阵（平时全强度，按下时渐渐没有），先反过来抵消
-                                            tint = { accentColor },
-                                            modifier = Modifier,
-                                            cellModifier = {
-                                                Modifier.graphicsLayer {
-                                                    val s = 1f + IconPressScale * pressProgress()
-                                                    scaleX = s
-                                                    scaleY = s
-                                                    alpha = pressProgress()
-                                                }
-                                            },
-                                        )
+                                    onClick {
+                                        if (i != selected) {
+                                            currentFeedback.perform(MochiSoundCue.Selection)
+                                            currentOnSelect(i)
+                                        } else {
+                                            currentOnReselect?.let { onReselectTab ->
+                                                currentFeedback.tap()
+                                                onReselectTab(i)
+                                            }
+                                        }
+                                        true
                                     }
                                 }
-                                Box(
-                                    indicatorModifier.drawBackdrop(
-                                        backdrop = glassBackdrop,
-                                        shape = { MochiCapsule },
-                                        effects = {
-                                            val p = pressProgress()
-                                            if (p > 0.002f && glass.style != MochiGlassStyle.Frosted) {
-                                                lens(
-                                                    LensRefractionHeight.toPx() * p,
-                                                    LensRefractionAmount.toPx() * p,
-                                                    chromaticAberration = true,
-                                                )
-                                            }
-                                        },
-                                        highlight = {
-                                            val p = pressProgress()
-                                            if (p > 0.002f) Highlight.Default.copy(alpha = p) else null
-                                        },
-                                        shadow = {
-                                            val p = pressProgress()
-                                            if (p > 0.002f) Shadow(alpha = p) else null
-                                        },
-                                        innerShadow = {
-                                            val p = pressProgress()
-                                            if (p > 0.002f) InnerShadow(radius = LensInnerShadow * p, alpha = p) else null
-                                        },
-                                        layerBlock = {
-                                            val u = lensStretch()
-                                            scaleX = barScaleX() * (1f + LensStretchX * u)
-                                            scaleY = barScaleY() * (1f - LensStretchY * u)
-                                        },
-                                        onDrawSurface = {
-                                            val p = pressProgress()
-                                            if (p < 0.999f) drawRect(indicatorColor(), alpha = 1f - p)
-                                            if (p > 0.001f) drawRect(Color.Black.copy(alpha = 0.03f * p))
-                                        },
-                                    ),
-                                )
-                            } else {
+                            }
+
+                            // 选中块 / 玻璃泡：平时是选中块；按下时横向外扩 LensGrowX、纵向外扩 LensGrowY，里面的选中块按 1 − p 淡掉。
+                            // 玻璃泡透镜折射带色散、默认高光、外阴影、内阴影，都乘按压进度 p。
+                            // 它在底栏里面，跟着底栏一起放大、平移；自己再按速度拉伸。横排标签时宽度跟着所在的格子
+                            val indicatorModifier = Modifier
+                                .graphicsLayer {
+                                    val bp = barW()
+                                    val grow = growProgress().coerceAtLeast(0f)
+                                    val w = slotWidth(state.value) + lensGrowXPx * 2f * grow
+                                    val rawCenter = slotCenter(state.value)
+                                    val x0 = if (rtl) bp - rawCenter else rawCenter
+                                    val cx = bp / 2f + (x0 - bp / 2f) * barScaleX() + barShift()
+                                    val baseCenter = if (rtl) bp - w / 2f else w / 2f
+                                    translationX = cx - baseCenter
+                                    if (!lensActive) {
+                                        val u = lensStretch()
+                                        scaleX = barScaleX() * lensStretchScaleX(u)
+                                        scaleY = barScaleY() * lensStretchScaleY(u)
+                                    }
+                                }
+                                .layout { measurable, _ ->
+                                    val grow = growProgress().coerceAtLeast(0f)
+                                    val gx = lensGrowXPx * grow
+                                    val gy = lensGrowYPx * grow
+                                    val w = (slotWidth(state.value) + gx * 2f).roundToInt().coerceAtLeast(0)
+                                    val h = (indicatorHeightPx + gy * 2f).roundToInt().coerceAtLeast(0)
+                                    val placeable = measurable.measure(Constraints.fixed(w, h))
+                                    layout(w, h) { placeable.place(0, 0) }
+                                }
+
+                            if (settled) {
+                                // 静止态单树快路径：选中块在底、仅渲染一棵 SettledGlassCells（选中项直接用选中色），
+                                // 彻底消除重复 Cells 子树与每帧 clipPath(capsulePath)
                                 Box(
                                     indicatorModifier.drawWithCache {
                                         val outline = MochiCapsule.createOutline(size, layoutDirection, this)
                                         onDrawBehind { drawOutline(outline, indicatorColor()) }
                                     },
                                 )
-                            }
+                                SettledGlassCells(
+                                    items = items,
+                                    selectedIndex = activeIndex,
+                                    selectedTint = { accentColor },
+                                    unselectedTint = ::resolveContentColor,
+                                    behavior = behavior,
+                                    inline = inlineLabel,
+                                    extras = extras,
+                                    colors = colors,
+                                    left = ::cellLeft,
+                                    width = ::cellWidth,
+                                    selectedness = ::selectedness,
+                                    cellModifier = ::tabSemantics,
+                                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                                        translationX = barShift()
+                                        scaleX = barScaleX()
+                                        scaleY = barScaleY()
+                                    },
+                                )
+                            } else {
+                                // 仅按当前玻璃泡与格子的重合程度 selectedness(i) 局部放大聚焦项，未选中的邻居标签保持 1.0f 稳定锚定
+                                fun cellPressScale(i: Int): Float =
+                                    1f + IconPressScale * pressProgress().coerceAtLeast(0f) * selectedness(i)
 
-                            // 平时的选中色图标：画在选中块上面、按选中块（玻璃泡）当前的轮廓裁着。iOS 的选中块模糊在图标后面，图标本身是清楚的；
-                            // 按下时淡掉，换成玻璃泡里那份（会被折射）
-                            Cells(
-                                tint = { accentColor },
-                                modifier = Modifier
-                                    .clearAndSetSemantics {}
-                                    .drawWithContent {
-                                        if (pressProgress() >= 0.999f) return@drawWithContent
-                                        val bp = barW()
-                                        val g = lensGrowPx * growProgress()
-                                        val w = (slotWidth(state.value) + g * 2f) * barScaleX() * (1f + LensStretchX * lensStretch())
-                                        val h = (indicatorHeightPx + g * 2f) * barScaleY() * (1f - LensStretchY * lensStretch())
-                                        val rawCenter = slotCenter(state.value)
-                                        val x0 = if (layoutDirection == LayoutDirection.Rtl) bp - rawCenter else rawCenter
-                                        val cx = bp / 2f + (x0 - bp / 2f) * barScaleX() + barShift()
-                                        val clip = iconClip.get(w, h, cx - w / 2f, size.height / 2f - h / 2f)
-                                        clipPath(clip) { this@drawWithContent.drawContent() }
+                                // 未选中色的图标（和选中的一样用实心图标）
+                                Cells(
+                                    tint = ::resolveContentColor,
+                                    modifier = Modifier,
+                                    cellModifier = { i ->
+                                        tabSemantics(i).graphicsLayer {
+                                            val s = cellPressScale(i)
+                                            scaleX = s
+                                            scaleY = s
+                                        }
+                                    },
+                                )
+
+                                if (lensActive) {
+                                    // 仅在按压透镜活跃期按需分配 tabsBackdrop / glassBackdrop，静止与滚动期间零闲置 GraphicsLayer
+                                    val tabsBackdrop = rememberLayerBackdrop()
+                                    val glassBackdrop = if (barGlass != null) {
+                                        rememberMochiCombinedBackdrop(page, barGlass.layer, tabsBackdrop)
+                                    } else {
+                                        rememberMochiCombinedBackdrop(page, tabsBackdrop)
                                     }
-                                    .graphicsLayer { alpha = 1f - pressProgress() },
-                                cellModifier = {
-                                    Modifier.graphicsLayer {
-                                        val s = 1f + IconPressScale * pressProgress()
-                                        scaleX = s
-                                        scaleY = s
+                                    Box(
+                                        Modifier
+                                            .matchParentSize()
+                                            .sampleOutset()
+                                            .clearAndSetSemantics {}
+                                            .alpha(0f)
+                                            .mochiLayerBackdrop(tabsBackdrop),
+                                    ) {
+                                        Box(Modifier.padding(SampleMargin).fillMaxSize()) {
+                                            Cells(
+                                                // 透镜内的折射选中图标保持 alpha = 1f，与外层 1 - p 的清晰图标合成恒定 1.0 不透明度，消除中段 25% 变暗凹陷
+                                                tint = { accentColor },
+                                                modifier = Modifier,
+                                                cellModifier = { i ->
+                                                    Modifier.graphicsLayer {
+                                                        val s = cellPressScale(i)
+                                                        scaleX = s
+                                                        scaleY = s
+                                                    }
+                                                },
+                                            )
+                                        }
                                     }
-                                },
-                            )
+                                    Box(
+                                        indicatorModifier.drawBackdrop(
+                                            backdrop = glassBackdrop,
+                                            shape = { MochiCapsule },
+                                            effects = {
+                                                val p = pressProgress().coerceAtLeast(0f)
+                                                if (p > 0.002f && glass.style != MochiGlassStyle.Frosted) {
+                                                    lens(
+                                                        LensRefractionHeight.toPx() * p,
+                                                        LensRefractionAmount.toPx() * p,
+                                                        chromaticAberration = true,
+                                                    )
+                                                }
+                                            },
+                                            highlight = {
+                                                val p = pressProgress().coerceIn(0f, 1f)
+                                                if (p > 0.002f) Highlight.Default.copy(alpha = p) else null
+                                            },
+                                            shadow = {
+                                                val p = pressProgress().coerceIn(0f, 1f)
+                                                if (p > 0.002f) Shadow(alpha = p) else null
+                                            },
+                                            innerShadow = {
+                                                val p = pressProgress().coerceIn(0f, 1f)
+                                                if (p > 0.002f) InnerShadow(radius = LensInnerShadow * p, alpha = p) else null
+                                            },
+                                            layerBlock = {
+                                                val u = lensStretch()
+                                                scaleX = barScaleX() * lensStretchScaleX(u)
+                                                scaleY = barScaleY() * lensStretchScaleY(u)
+                                            },
+                                            onDrawSurface = {
+                                                val p = pressProgress().coerceIn(0f, 1f)
+                                                if (p < 0.999f) drawRect(indicatorColor(), alpha = 1f - p)
+                                                if (p > 0.001f) drawRect(Color.Black.copy(alpha = 0.03f * p))
+                                            },
+                                        ),
+                                    )
+                                } else {
+                                    Box(
+                                        indicatorModifier.drawWithCache {
+                                            val outline = MochiCapsule.createOutline(size, layoutDirection, this)
+                                            onDrawBehind { drawOutline(outline, indicatorColor()) }
+                                        },
+                                    )
+                                }
+
+                                // 平时的选中色图标：画在选中块上面、按选中块（玻璃泡）当前的轮廓裁着。iOS 的选中块模糊在图标后面，图标本身是清楚的；
+                                // 按下时淡掉，换成玻璃泡里那份（会被折射）
+                                Cells(
+                                    tint = { accentColor },
+                                    modifier = Modifier
+                                        .clearAndSetSemantics {}
+                                        .drawWithContent {
+                                            if (pressProgress() >= 0.999f) return@drawWithContent
+                                            val bp = barW()
+                                            val grow = growProgress().coerceAtLeast(0f)
+                                            val gx = lensGrowXPx * grow
+                                            val gy = lensGrowYPx * grow
+                                            val u = lensStretch()
+                                            val w = (slotWidth(state.value) + gx * 2f) * barScaleX() * lensStretchScaleX(u)
+                                            val h = (indicatorHeightPx + gy * 2f) * barScaleY() * lensStretchScaleY(u)
+                                            val rawCenter = slotCenter(state.value)
+                                            val x0 = if (layoutDirection == LayoutDirection.Rtl) bp - rawCenter else rawCenter
+                                            val cx = bp / 2f + (x0 - bp / 2f) * barScaleX() + barShift()
+                                            val clip = iconClip.get(w, h, cx - w / 2f, size.height / 2f - h / 2f)
+                                            clipPath(clip) { this@drawWithContent.drawContent() }
+                                        }
+                                        .graphicsLayer { alpha = (1f - pressProgress()).coerceIn(0f, 1f) },
+                                    cellModifier = { i ->
+                                        Modifier.graphicsLayer {
+                                            val s = cellPressScale(i)
+                                            scaleX = s
+                                            scaleY = s
+                                        }
+                                    },
+                                )
+                            }
+                        }
+
+                        // 收成小圆后：只剩当前项的图标，在圆心
+                        val showCollapsed by remember { derivedStateOf { barCollapse() > 0f } }
+                        if (showCollapsed) {
+                            Box(
+                                Modifier
+                                    .size(behavior.height)
+                                    .graphicsLayer { alpha = smoothstep(0.4f, 1f, barCollapse()) },
+                                contentAlignment = Alignment.Center,
+                            ) { (items[activeIndex].selectedIcon ?: items[activeIndex].icon)(accentColor) }
                         }
                     }
-
-                    // 收成小圆后：只剩当前项的图标，在圆心
-                    val showCollapsed by remember { derivedStateOf { barCollapse() > 0f } }
-                    if (showCollapsed) {
-                        Box(
-                            Modifier
-                                .size(behavior.height)
-                                .graphicsLayer { alpha = smoothstep(0.4f, 1f, barCollapse()) },
-                            contentAlignment = Alignment.Center,
-                        ) { (items[selected].selectedIcon ?: items[selected].icon)(accentColor) }
-                    }
                 }
+            },
+            modifier = modifier.mochiNavOccluder().windowInsetsPadding(windowInsets).fillMaxWidth(),
+        ) { measurables, constraints ->
+            val w = constraints.maxWidth.toFloat()
+            if (maxPxState != w) maxPxState = w
+            state.unitDp = tabPx() / density.density
+            val p = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+            layout(max(constraints.minWidth, p.width), max(constraints.minHeight, p.height)) {
+                p.place(0, 0)
             }
-        },
-        modifier = modifier.mochiNavOccluder().windowInsetsPadding(windowInsets).fillMaxWidth(),
-    ) { measurables, constraints ->
-        val w = constraints.maxWidth.toFloat()
-        if (maxPxState != w) maxPxState = w
-        state.unitDp = tabPx() / density.density
-        val p = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
-        layout(max(constraints.minWidth, p.width), max(constraints.minHeight, p.height)) {
-            p.place(0, 0)
         }
     }
 }
@@ -944,7 +1003,8 @@ private fun SettledGlassCells(
     Layout(
         content = {
             items.forEachIndexed { i, item ->
-                val tint = if (i == selectedIndex) selectedTint else unselectedTint
+                val isSelected = i == selectedIndex
+                val tint = if (isSelected) selectedTint else unselectedTint
                 val icon = @Composable {
                     Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
                         (item.selectedIcon ?: item.icon)(tint())
@@ -976,6 +1036,17 @@ private fun SettledGlassCells(
                             icon()
                         }
                         if (behavior.showLabels) {
+                            val labelModifier = if (shift > 0.dp) {
+                                Modifier
+                                    .graphicsLayer {
+                                        val s = selectedness(i)
+                                        mochiBlurAlpha(labelAlpha(s), labelBlur(s))
+                                        translationY = shift.toPx() * (1f - s)
+                                    }
+                                    .mochiBlur { labelBlur(selectedness(i)) }
+                            } else {
+                                Modifier
+                            }
                             BasicText(
                                 item.label,
                                 style = labelStyle,
@@ -983,17 +1054,7 @@ private fun SettledGlassCells(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 softWrap = false,
-                                modifier = if (shift > 0.dp) {
-                                    Modifier
-                                        .graphicsLayer {
-                                            val s = selectedness(i)
-                                            mochiBlurAlpha(labelAlpha(s), labelBlur(s))
-                                            translationY = shift.toPx() * (1f - s)
-                                        }
-                                        .mochiBlur { labelBlur(selectedness(i)) }
-                                } else {
-                                    Modifier
-                                },
+                                modifier = labelModifier,
                             )
                         }
                     }
@@ -1033,7 +1094,7 @@ private fun MainTabBarGlassLayer(
     faceBackdrop: Backdrop,
     glow: GlassGlowState,
     dark: () -> Boolean,
-    alpha: () -> Float,
+    darkAmount: () -> Float,
     scaleX: () -> Float,
     scaleY: () -> Float,
     hold: () -> Rect?,
@@ -1057,11 +1118,10 @@ private fun MainTabBarGlassLayer(
                 faceBackdrop = faceBackdrop,
                 glow = glow,
                 dark = dark,
+                darkAmount = darkAmount,
                 modifier = Modifier
                     .padding(SampleMargin)
                     .fillMaxSize(),
-                // 淡出交给 GlassBody：透明度挂在外部会按矩形离屏，外阴影被切成直角
-                alpha = alpha,
                 scaleX = scaleX,
                 scaleY = scaleY,
                 hold = hold,
@@ -1089,6 +1149,3 @@ private class MainHoldCache {
         return Rect(left, top, right, bottom).also { cached = it }
     }
 }
-
-/** 自适应亮度静止时的低频兜底间隔（事件触发时按 SampleMillis 立即收敛） */
-private const val IdleSampleMillis = 1000L

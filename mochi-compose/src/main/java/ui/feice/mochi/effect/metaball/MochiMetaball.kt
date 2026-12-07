@@ -36,7 +36,6 @@ import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.g2Corner
 import ui.feice.mochi.theme.MochiGraphics
-import ui.feice.mochi.theme.MochiHdr
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
@@ -44,7 +43,7 @@ import ui.feice.mochi.utils.smoothstep
  * 形变连接（融球 / metaball）：两块连续曲率圆角矩形 a、b，靠得够近时像两滴水一样用「颈」连起来。
  * - 颈的粗细由 fuse（smooth-min 半径，px）决定，0 = 不连
  * - 颜色从 a 色按「离谁更近」平滑过渡到 b 色；merge = 1 时 a 整块变成 b 色（按钮长成面板的包裹式展开）
- * - 自带两层柔和投影；可以叠加按压高光（亮边沿着融合后的外轮廓走，连接处里面没有亮边）
+ * - 自带两层柔和投影；可以叠加柔和无描边的按压体积高光
  * - API 33+ 用 AGSL；以下自动降级成两块纯色形状（没有颈）
  *
  * 性能：只在需要的像素上跑贵的 shader，每一步都不改变画出来的结果——
@@ -196,11 +195,19 @@ public fun DrawScope.drawMochiMetaball(
     glow: MochiGlowState? = null,
     glowOrigin: Offset = Offset.Zero,
 ) {
-    val f = frame
     val hasShadow = colors.shadow.alpha > 0f && (shadow.ambientAlpha > 0f || shadow.keyAlpha > 0f)
     val glowVal = glow?.intensity ?: 0f
     val hasGlow = glowVal > 0.001f
     if (colors.a.alpha <= 0.001f && colors.b.alpha <= 0.001f && !hasShadow && !hasGlow) return
+    val f = if (colors.a.alpha > 0.001f && colors.b.alpha <= 0.001f && frame.merge <= 0.001f) {
+        if (frame.aCoincidesB && frame.fuse <= 0f && frame.blend <= 0f && frame.merge <= 0f) {
+            frame
+        } else {
+            MochiMetaballFrame(frame.a, frame.a, fuse = 0f, blend = 0f, merge = 0f)
+        }
+    } else {
+        frame
+    }
 
     val geomChanged = renderer.hasLastFrame && (
         renderer.lastARect != f.a.rect ||
@@ -220,7 +227,7 @@ public fun DrawScope.drawMochiMetaball(
     // 动态形变帧优先走硬件原生圆角 drawRoundRect，彻底省掉每帧 G2PathCache 生成、saveLayer 离屏缓冲与双团 AGSL。
     if (!hasShadow) {
         if (colors.b.alpha <= 0.001f) {
-            val colorA = lerpColor(colors.a, colors.b, f.merge)
+            val colorA = if (f.merge <= 0.001f) colors.a else lerpColor(colors.a, colors.b, f.merge)
             if (colorA.alpha <= 0.001f && !hasGlow) return
             if (!hasGlow || shaders == null) {
                 if (colorA.alpha > 0.001f) {
@@ -232,21 +239,16 @@ public fun DrawScope.drawMochiMetaball(
                 }
             } else {
                 val pathA = renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing)
-                shaders.update(
-                    f,
-                    smoothing,
-                    blendWidth = 5.dp.toPx(),
-                    shadow = shadow,
-                    colors = MochiMetaballColors(colorA, colorA, colors.shadow),
+                shaders.updateSingle(
+                    blob = f.a,
+                    smoothing = smoothing,
+                    color = colorA,
                     touch = (glow?.center ?: Offset.Zero) - glowOrigin,
                     glow = glowVal,
                     glowRadius = glow?.radius ?: 1f,
                     glowColor = glow?.spec?.color ?: Color.Transparent,
-                    needUnder = false,
-                    needBody = false,
-                    needFill = true,
                 )
-                drawPath(pathA, shaders.fillBrush)
+                drawPath(pathA, shaders.bodyBrush)
             }
             return
         }
@@ -264,21 +266,16 @@ public fun DrawScope.drawMochiMetaball(
                 }
             } else {
                 val pathB = renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing)
-                shaders.update(
-                    f,
-                    smoothing,
-                    blendWidth = 5.dp.toPx(),
-                    shadow = shadow,
-                    colors = MochiMetaballColors(colorB, colorB, colors.shadow),
+                shaders.updateSingle(
+                    blob = f.b,
+                    smoothing = smoothing,
+                    color = colorB,
                     touch = (glow?.center ?: Offset.Zero) - glowOrigin,
                     glow = glowVal,
                     glowRadius = glow?.radius ?: 1f,
                     glowColor = glow?.spec?.color ?: Color.Transparent,
-                    needUnder = false,
-                    needBody = false,
-                    needFill = true,
                 )
-                drawPath(pathB, shaders.fillBrush)
+                drawPath(pathB, shaders.bodyBrush)
             }
             return
         }
@@ -349,11 +346,12 @@ public fun DrawScope.drawMochiMetaball(
     val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
     val hole = renderer.holeScratch
     val hasHole = opaque && !uniformColor && bodyHoleInto(f, smoothing, blendWidth, hole)
-    val needBody = !uniformColor
-    val needFill = (uniformColor && hasGlow) || hasHole
+    val needBody = !uniformColor || hasGlow
+    val needFill = hasHole
     if (needUnder || needBody || needFill) {
         shaders.update(
-            f, smoothing,
+            f = f,
+            smoothing = smoothing,
             blendWidth = blendWidth,
             shadow = shadow,
             colors = colors,
@@ -387,8 +385,8 @@ public fun DrawScope.drawMochiMetaball(
             if (!f.aCoincidesB) drawPath(pathA, flat)
             drawPath(pathB, flat)
         } else {
-            if (!f.aCoincidesB) drawPath(pathA, shaders.fillBrush)
-            drawPath(pathB, shaders.fillBrush)
+            if (!f.aCoincidesB) drawPath(pathA, shaders.bodyBrush)
+            drawPath(pathB, shaders.bodyBrush)
         }
         return
     }
@@ -420,17 +418,19 @@ public fun DrawScope.drawMochiMetaball(
  * 乘上最大融合半径就是 [MochiMetaballFrame.fuse]。
  */
 public fun proximityFuse(a: Rect, b: Rect, restGap: Float): Float {
-    if (restGap <= 0f) return 0f
+    if (restGap <= 0f || restGap.isNaN()) return 0f
     val dx = max(0f, max(a.left - b.right, b.left - a.right))
     val dy = max(0f, max(a.top - b.bottom, b.top - a.bottom))
-    return 1f - smoothstep(0f, restGap, sqrt(dx * dx + dy * dy))
+    val dist = sqrt(dx * dx + dy * dy)
+    if (dist.isNaN()) return 0f
+    return 1f - smoothstep(0f, restGap, dist)
 }
 
 /**
  * b 里可以用便宜 shader 的整像素矩形，没有就返回 Rect.Zero。
- * 洞里任一像素 p：离 b 的边超过「角区长度 + 亮边宽 + 2px」→ db ≤ −(亮边宽 + 2)，亮边项恒为 0；
- * 离 a 的包围盒（切比雪夫距离）≥ 过渡带宽 + 2 → da − db > 过渡带宽，融色系数恒为 max(blend, merge)
- * （merge ≥ blend 时不论离 a 多近都成立）。所以便宜公式和完整公式在洞里结果一样。
+ * 洞里任一像素 p：离 b 的边超过「角区长度 + 2px」且离 a 的包围盒（切比雪夫距离）≥ 过渡带宽 + 2 →
+ * da − db > 过渡带宽，融色系数恒为 max(blend, merge)（merge ≥ blend 时不论离 a 多近都成立）。
+ * 所以便宜公式和完整公式在洞里结果一样。
  */
 internal fun bodyHole(f: MochiMetaballFrame, smoothing: Float, blendWidth: Float): Rect {
     val out = FloatArray(4)
@@ -611,7 +611,7 @@ half4 main(float2 fc) {
     if (uTranslucent <= 0.5 && cov >= 1.0) {
         float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
         float4 fill = mix(float4(uBtnColor), float4(uPanColor), w);
-        return half4(glowOver(fill, fc));
+        return half4(glowOver(fill, fc, d));
     }
 
     float4 shc = float4(uShadowColor);
@@ -643,7 +643,7 @@ half4 main(float2 fc) {
     if (cov <= 0.0) return half4(shadow);
     float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
     float4 fill = mix(float4(uBtnColor), float4(uPanColor), w);
-    float4 fillP = glowOver(fill, fc) * cov;
+    float4 fillP = glowOver(fill, fc, d) * cov;
     return (uTranslucent > 0.5) ? half4(fillP + shadow) : half4(fillP + shadow * (1.0 - fillP.a));
 }
 """
@@ -653,9 +653,9 @@ internal class SinglePassMetaballShader {
     private val shader = RuntimeShader(MOCHI_SINGLE_PASS_AGSL)
     val brush = ShaderBrush(shader)
 
-    private val floats = FloatArray(33) { Float.NaN }
+    private val floats = FloatArray(32) { Float.NaN }
     private val colors = IntArray(4)
-    private val scratch = FloatArray(33)
+    private val scratch = FloatArray(32)
     private var initialized = false
 
     fun update(
@@ -683,13 +683,13 @@ internal class SinglePassMetaballShader {
         val panHh = max(b.height / 2f, 0.5f)
         val bw = max(blendWidth, 0.5f)
         val k = max(f.fuse, 0.01f)
+        val effectiveBlend = if (colors.a.alpha > 0.001f && colors.b.alpha <= 0.001f && f.merge <= 0.001f) 0f else f.blend
         val trans = if (colors.a.alpha < 1f || colors.b.alpha < 1f) 1f else 0f
         val coincide = if (f.aCoincidesB) 1f else 0f
         val saSigma = max(shadow.ambientSigma, 0.5f)
         val skSigma = max(shadow.keySigma, 0.5f)
         val clampedGlow = glow.coerceIn(0f, 1f)
         val clampedGlowR = max(glowRadius, 1f)
-        val boost = MochiHdr.boost
         val btnArgb = colors.a.toArgb()
         val panArgb = colors.b.toArgb()
         val shArgb = colors.shadow.toArgb()
@@ -724,7 +724,7 @@ internal class SinglePassMetaballShader {
         s[10] = pc.extent
         s[11] = pc.exponent
         s[12] = k
-        s[13] = f.blend
+        s[13] = effectiveBlend
         s[14] = f.merge
         s[15] = trans
         s[16] = bw
@@ -739,11 +739,10 @@ internal class SinglePassMetaballShader {
         s[25] = touch.y
         s[26] = clampedGlow
         s[27] = clampedGlowR
-        s[28] = boost
-        s[29] = btnShadowR
-        s[30] = panShadowR
-        s[31] = hullShadowR
-        s[32] = coincide
+        s[28] = btnShadowR
+        s[29] = panShadowR
+        s[30] = hullShadowR
+        s[31] = coincide
 
         val colorsMatch = initialized &&
             this.colors[0] == btnArgb &&
@@ -751,7 +750,7 @@ internal class SinglePassMetaballShader {
             this.colors[2] == shArgb &&
             this.colors[3] == glowArgb
         var floatsMatch = true
-        for (i in 0 until 33) {
+        for (i in 0 until 32) {
             if (floats[i] != s[i]) {
                 floatsMatch = false
                 floats[i] = s[i]
@@ -775,7 +774,7 @@ internal class SinglePassMetaballShader {
         shader.setFloatUniform("uHullCorner", hullCornerExt, hullCornerExp)
         shader.setFloatUniform("uShadowRadii", btnShadowR, panShadowR, hullShadowR)
         shader.setFloatUniform("uK", k)
-        shader.setFloatUniform("uBlend", f.blend)
+        shader.setFloatUniform("uBlend", effectiveBlend)
         shader.setFloatUniform("uCover", f.merge)
         shader.setFloatUniform("uTranslucent", trans)
         shader.setFloatUniform("uCoincide", coincide)
@@ -790,6 +789,5 @@ internal class SinglePassMetaballShader {
         shader.setColorUniform("uPanColor", panArgb)
         shader.setColorUniform("uShadowColor", shArgb)
         shader.setColorUniform("uGlowColor", glowArgb)
-        shader.setFloatUniform("uBoost", boost)
     }
 }

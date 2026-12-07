@@ -9,9 +9,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -108,18 +111,29 @@ public fun MochiDownloadButton(
     val plateState = animateFloatAsState(if (ring) 0f else 1f, DownloadPlateSpring, label = "downloadPlate")
     val glow = rememberMochiGlowState()
     val plateCache = remember { G2PathCache() }
+    val feedback = MochiTheme.feedback
+    val currentFeedback by rememberUpdatedState(feedback)
     val currentOnClick by rememberUpdatedState(onClick)
+    val prevState = remember { arrayOf(state) }
+    LaunchedEffect(state) {
+        val prev = prevState[0]
+        prevState[0] = state
+        if (prev !is MochiDownloadState.Done && state is MochiDownloadState.Done) {
+            currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Success)
+        }
+    }
     val labelColor = remember(cs, enabled) {
         if (enabled) buttonContentColor(cs.secondaryContainer.compositeOver(cs.surface), cs.primary) else cs.onSurfaceVariant
     }
     val ringColor = remember(cs, enabled) { if (enabled) buttonContentColor(cs.surface, cs.primary) else cs.primary }
     Box(
         modifier
-            .layout { measurable, _ ->
+            .layout { measurable, constraints ->
                 val wPx = widthState.value.roundToPx().coerceAtLeast(0)
+                val clampedW = if (constraints.hasBoundedWidth) wPx.coerceAtMost(constraints.maxWidth) else wPx
                 val hPx = h.roundToPx().coerceAtLeast(0)
-                val placeable = measurable.measure(Constraints.fixed(wPx, hPx))
-                layout(wPx, hPx) { placeable.place(0, 0) }
+                val placeable = measurable.measure(Constraints.fixed(clampedW, hPx))
+                layout(clampedW, hPx) { placeable.place(0, 0) }
             }
             .then(if (enabled) Modifier.mochiPressDeform() else Modifier)
             .drawBehind {
@@ -135,6 +149,7 @@ public fun MochiDownloadButton(
                     disabled()
                 } else {
                     onClick {
+                        currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                         currentOnClick()
                         true
                     }
@@ -142,7 +157,12 @@ public fun MochiDownloadButton(
             }
             .then(
                 if (enabled) {
-                    Modifier.mochiPointerInput(Unit) { detectTapGestures { currentOnClick() } }
+                    Modifier.mochiPointerInput(Unit) {
+                        detectTapGestures {
+                            currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
+                            currentOnClick()
+                        }
+                    }
                 } else {
                     Modifier
                 },
@@ -169,12 +189,22 @@ public fun MochiDownloadButton(
                     Box(Modifier.size(9.dp).background(ringColor, StopSquareShape))
                 }
 
-                else -> Text(if (k == 3) doneLabel else label, style = style, color = labelColor, maxLines = 1, softWrap = false)
+                else -> CompositionLocalProvider(LocalMochiSingleLineButtonText provides !ring) {
+                    Text(
+                        text = if (k == 3) doneLabel else label,
+                        modifier = Modifier.padding(horizontal = DownloadMinHorizontalPadding),
+                        style = style,
+                        color = labelColor,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }
 }
 
+private val DownloadMinHorizontalPadding = 10.dp
 private val DownloadWidthSpring = spring<Dp>(dampingRatio = 0.82f, stiffness = MochiMotions.stiffnessFor(0.4f))
 private val DownloadPlateSpring = MochiMotions.responseSpring(0.3f, 1f)
 private val StopSquareShape = MochiRoundedRectangle(2.dp)

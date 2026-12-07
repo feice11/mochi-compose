@@ -227,7 +227,7 @@ private fun outlinePath(shape: Shape, size: Size, density: Density): Path =
         is Outline.Rectangle -> Path().apply { addRect(o.rect) }
     }
 
-/** 曲率梳：沿轮廓等距取点往外画线，长度 ∝ 曲率，齿尖连成包络线；按尺寸和形状缓存为两条 Path，重绘零分配。 */
+/** 曲率梳：沿轮廓等距取点往外画线，长度正比于曲率，齿尖连成包络线。 */
 @Composable
 private fun CurvatureComb(shape: Shape, color: Color, modifier: Modifier = Modifier, scale: Float = 1f) {
     val colorState = rememberUpdatedState(color)
@@ -254,7 +254,7 @@ private fun CurvatureComb(shape: Shape, color: Color, modifier: Modifier = Modif
                     xs[i] = p.x
                     ys[i] = p.y
                 }
-                // 三点外接圆算曲率（比切线差分稳）；5 点无分配中值滤波去掉曲线拼接处极小折角造成的尖刺
+                // 三点外接圆算曲率（比切线差分稳），中值滤波去掉拼接处的折角尖刺
                 val raw = FloatArray(n) { i ->
                     val i0 = (i - 2 + n) % n
                     val i2 = (i + 2) % n
@@ -316,7 +316,7 @@ private fun CurvatureComb(shape: Shape, color: Color, modifier: Modifier = Modif
     Spacer(modifier.fillMaxSize().then(drawModifier))
 }
 
-/** 5 个浮点数的无分配中位数（排序网络取第 3 大） */
+/** 5 个数的中位数 */
 private fun median5(v0: Float, v1: Float, v2: Float, v3: Float, v4: Float): Float {
     var a = v0
     var b = v1

@@ -58,7 +58,7 @@ internal const val MorphBlendDp = 28f
 private const val RimDepthDp = 8f
 
 /** 有阻尼的弹簧从 0 走到 1（初速 0），t 秒时的位置 */
-private fun spring(stiffness: Float, ratio: Float, t: Float): Float {
+internal fun menuDampedSpring(stiffness: Float, ratio: Float, t: Float): Float {
     if (t <= 0f) return 0f
     val w = sqrt(stiffness)
     val zw = ratio * w
@@ -66,9 +66,9 @@ private fun spring(stiffness: Float, ratio: Float, t: Float): Float {
     return 1f - exp(-zw * t) * (cos(wd * t) + zw / wd * sin(wd * t))
 }
 
-private fun openSpring(t: Float) = spring(400f, 0.754f, t)
-private fun cornersLeft(t: Float) = 1f - spring(324f, 0.75f, t)
-private fun dropletSpring(t: Float) = spring(165f, 0.8f, t)
+internal fun menuOpenSpring(t: Float) = menuDampedSpring(400f, 0.754f, t)
+private fun cornersLeft(t: Float) = 1f - menuDampedSpring(324f, 0.75f, t)
+private fun dropletSpring(t: Float) = menuDampedSpring(165f, 0.8f, t)
 
 /** 在 [peak] 秒升到 1 再落回，iOS 27 水滴的过冲和鼓起 */
 internal fun riseAndFall(t: Float, peak: Float, sharpness: Float): Float {
@@ -107,7 +107,7 @@ internal class MorphFrame(
 private class Opening(val platter: Rect, val radius: Float, val droplet: Rect, val progress: Float)
 
 private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float): Opening {
-    val progress = openSpring(t)
+    val progress = menuOpenSpring(t)
     val cw = card.width.coerceAtLeast(1f)
     val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / cw, 1f, progress)
     val height = lerp(card.width, card.height, progress)
@@ -297,19 +297,24 @@ internal fun MorphFrame.detached(): MorphFrame =
  * @param closeFrom 开始收起时的进度
  * @param value 此刻的进度
  */
-internal fun morphReopenProgress(closeFrom: Float, value: Float): Float {
+internal fun morphReopenProgress(closeFrom: Float, value: Float, grow: Boolean = false): Float {
     val t = (1f - value / closeFrom.coerceAtLeast(1e-3f)).coerceIn(0f, 1f) * MorphCloseSeconds
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
-    val closing = 1f + (dropletSpring(t) - 1f) * ringing
-    val opened = if (closeFrom >= 1f) 1f else openSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
-    val settled = (1f - closing).coerceIn(0f, 1f) * opened
+    val opened = if (closeFrom >= 1f) 1f else menuOpenSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
+    val settled = if (grow) {
+        val k = menuDampedSpring(420f, 0.9f, t)
+        (opened * (1f - k) * ringing).coerceIn(0f, 1f)
+    } else {
+        val closing = 1f + (dropletSpring(t) - 1f) * ringing
+        (1f - closing).coerceIn(0f, 1f) * opened
+    }
     // 打开弹簧在过冲前是单调的：找第一个到达 settled 的时刻
     var lo = 0f
     var hi = 0.2f
-    if (openSpring(hi) < settled) return hi / MorphOpenSeconds
+    if (menuOpenSpring(hi) < settled) return hi / MorphOpenSeconds
     repeat(20) {
         val mid = (lo + hi) / 2f
-        if (openSpring(mid) < settled) lo = mid else hi = mid
+        if (menuOpenSpring(mid) < settled) lo = mid else hi = mid
     }
     return (hi / MorphOpenSeconds).coerceIn(0f, 1f)
 }
@@ -339,7 +344,7 @@ private fun smooth01(a: Float, b: Float, x: Float): Float {
 }
 
 internal fun growOpen(t: Float, anchor: Rect, anchorRadius: Float, card: Rect, cardRadius: Float): MorphFrame {
-    val p = openSpring(t)
+    val p = menuOpenSpring(t)
     val pc = p.coerceIn(0f, 1f)
     val (rect, radius) = growShape(p, anchor, anchorRadius, card, cardRadius)
     val reveal = smooth01(0.15f, 0.75f, pc)
@@ -360,14 +365,14 @@ internal fun growOpen(t: Float, anchor: Rect, anchorRadius: Float, card: Rect, c
 }
 
 internal fun growClose(t: Float, startT: Float?, anchor: Rect, anchorRadius: Float, card: Rect, cardRadius: Float): MorphFrame {
-    val from = startT?.let { openSpring(it).coerceIn(0f, 1f) } ?: 1f
+    val from = startT?.let { menuOpenSpring(it).coerceIn(0f, 1f) } ?: 1f
     // 临界阻尼附近的弹簧收回，最后 100ms 收住，结束时正好落在按钮上
-    val k = spring(420f, 0.9f, t)
+    val k = menuDampedSpring(420f, 0.9f, t)
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
     val p = (from * (1f - k) * ringing).coerceAtLeast(0f)
     val (rect, radius) = growShape(p, anchor, anchorRadius, card, cardRadius)
     val out = EaseOut.transform((t / ContentOut).coerceIn(0f, 1f))
-    val startReveal = startT?.let { smooth01(0.15f, 0.75f, openSpring(it).coerceIn(0f, 1f)) } ?: 1f
+    val startReveal = startT?.let { smooth01(0.15f, 0.75f, menuOpenSpring(it).coerceIn(0f, 1f)) } ?: 1f
     val reveal = startReveal * (1f - out)
     val glyph = 1f - smooth01(0f, GrowSolidOut, p)
     return MorphFrame(

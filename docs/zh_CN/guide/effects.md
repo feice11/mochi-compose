@@ -7,13 +7,14 @@ Mochi 组件底层的物理交互、光影与合成能力通过 `ui.feice.mochi.
 | 卡片高度 | `ui.feice.mochi.effect.content` | `Modifier.mochiAnimateHeight` |
 | 按压高光 | `ui.feice.mochi.effect.glow` | `rememberMochiGlowState`、`Modifier.mochiPressGlow`、`Modifier.mochiGlow`、`MochiGlowDefaults` |
 | 弹性形变 | `ui.feice.mochi.effect.elastic` | `Modifier.mochiPressDeform`、`rubberBand`、`rememberMochiRubberBandState`、`Modifier.mochiRubberBand`、`Modifier.mochiJelly`、`MochiFollowSpring` |
-| 融球连接 | `ui.feice.mochi.effect.metaball` | `rememberMochiMetaballRenderer`、`DrawScope.drawMochiMetaball`、`proximityFuse`、`MochiMetaballShadow` |
+| 融球连接 | `ui.feice.mochi.effect.metaball` | `rememberMochiMetaballRenderer`、`DrawScope.drawMochiMetaball`、`proximityFuse`、`MochiMetaballShadow`、`MochiLiquidBridgeTracker`、`rememberMochiLiquidBridgeTracker` |
 | 渐变遮罩与边缘模糊 | `ui.feice.mochi.effect.mask` | `Modifier.mochiFadeMask`、`Modifier.mochiScrollFadeMask`、`Modifier.mochiProgressiveBlur`、`Modifier.mochiScrollEdgeBlur`、`MochiSmoothGradient` |
 | 柔和投影 | `ui.feice.mochi.effect.shadow` | `DrawScope.drawMochiShadow` |
 | 液态玻璃 | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`、`Modifier.mochiBackdropSource`、`MochiGlassSurface`、`MochiGlassCapsule`、`MochiGlassGroup`、`MochiGlassBlobs`、`MochiVibrant` |
 | 内容变换与主题揭开 | `ui.feice.mochi.effect.content` | `MochiMorphIcon`、`MochiBlurCrossfade`、`MochiBlurText`、`MochiBlurVisibility`、`MochiCounterText`、`MochiThemeRevealHost`，详见[内容变换](content-transitions.md) |
-| HDR 高光（实验性） | `ui.feice.mochi.effect.hdr`、`ui.feice.mochi.theme` | `MochiHdr`、`MochiHdrPalette`、`MochiEdgeGlow`、`mochiHdrBrush`，详见 [HDR 高光](hdr.md) |
+| 符号效果 | `ui.feice.mochi.effect.symbol` | `MochiSymbol`、`Modifier.mochiSymbolEffect`、`MochiSymbolVisibility`、`MochiVariableColorSymbol`，详见[符号效果](../components/symbol-effects.md) |
 | 越界回弹 | `ui.feice.mochi.effect.overscroll` | `ProvideMochiOverscroll`、`rememberMochiOverscrollEffect`、`Modifier.mochiContainedScroll`、`MochiScrollDefaults.flingBehavior`，详见[越界回弹](overscroll.md) |
+| 滚动指示器、过渡与弹性头图 | `ui.feice.mochi.effect.scroll` | `Modifier.mochiScrollIndicator`、`Modifier.mochiScrollTransition`、`MochiStretchyHeader`，详见[滚动效果](../components/scroll-effects.md) |
 
 ## 卡片高度
 
@@ -44,7 +45,7 @@ Column(
 
 ## 按压高光
 
-按压高光从触点中心向四周辐射柔光，光心通过二维阻尼弹簧追随手指移动。光效使用相加混合（`BlendMode.Plus`，权重 `0.28f`）点亮表面，不描绘形状边缘亮线（避免按下的元素出现生硬外框），也不使用颜色减淡（避免浅色底板过曝发白而降低文字对比度）。当 `MochiHdr` 开启且已知底色时，触点附近还会在线性光空间叠加一层保持原色相的提亮光泽（峰值达可用余量的 `60%`）。
+按压高光从触点中心向四周辐射柔光，光心通过二维阻尼弹簧追随手指移动。光效使用相加混合（`BlendMode.Plus`，权重 `0.28f`）点亮表面，不描绘形状边缘亮线（避免按下的元素出现生硬外框），也不使用颜色减淡（避免浅色底板过曝发白而降低文字对比度）。
 
 使用 `Modifier.mochiPressGlow` 同时接入触摸手势与绘制：
 
@@ -186,6 +187,7 @@ Spacer(
 - **距离系数**。当 `restGap` 为正时，`proximityFuse(a, b, restGap)` 在两者接触时返回 `1f`，随着间距增大逐渐减小，在间距达到 `restGap` 时降至 `0f`。若 `restGap` 为零或负数，则始终返回 `0f`。将该系数乘以最大融合半径即可得到 `fuse`。
 - **阴影解析**：主题内优先使用 `MochiTheme.shadows.<level>.resolve(density, dark, visibility)`（见[阴影档位](theme.md#阴影档位mochishadows)）；连续高度插值可使用 `MochiMetaballShadow.elevated(density, elevation, dark, visibility)`，无阴影传 `MochiMetaballShadow.None`。
 - **不透明与半透明绘制**：不透明填充时，`b` 内部安全区运行免 SDF 轻量着色器，仅边缘带与投影环运行完整 SDF 着色器；半透明填充（如 iOS 半透明语义色）在独立离屏层内合并精确 G2 轮廓后单次合成上屏，重叠区不会累加不透明度，外部投影也不会透进表面内部，调用方无需在底层重复绘制形状本体。G2 路径按尺寸自动缓存。
+- **液态桥接触感追踪（`MochiLiquidBridgeTracker`）**：通过 `rememberMochiLiquidBridgeTracker()` 在手势协程或帧循环（勿放入 `DrawScope`）中调用 `onPairFrame(a, radiusA, b, radiusB, fusePx, dtSec)`，按与着色器同构的二次多项式 `smin` 鞍点有向距离及双阈值迟滞（接近越过 `-1.0dp` 融合、拉开越过 `+1.5dp` 崩断，单帧 `> 48dp` 布局瞬移自动静默锁存），精准触发 `liquidCoalesce` 与 `liquidPinchOff` 张力反馈，详见 [触感反馈](haptics.md#液态表面张力追踪器mochiliquidbridgetracker)。
 
 ## 渐变遮罩与边缘模糊
 
@@ -217,7 +219,7 @@ Box(Modifier.mochiFadeMask(MochiFadeEdges.vertical()) { edge -> /* ... */ }) { /
 
 `mochiFadeMask` 仅改变不透明度。需要边缘模糊时可按场景选用以下修饰符（需要 Android 13+，Android 12 及以下原样绘制）：
 
-- **`Modifier.mochiProgressiveBlur(edges, blur = 4.dp, amount = { 1f })`**：逐像素变半径高斯模糊（对应 iOS `variableBlur`），可与同边长的 `mochiFadeMask` 叠用。每个像素的模糊 `sigma = blur × 遮罩值`（`< 0.3px` 时跳过），执行横竖两遍可分离高斯（每侧 `16` 点，共 `33` 点覆盖 `±3σ`）。
+- **`Modifier.mochiProgressiveBlur(edges, blur = 12.dp, amount = { 1f })`**：逐像素变半径各向同性高斯模糊（对应 iOS `variableBlur`），可与同边长的 `mochiFadeMask` 叠用。底层在条带区构建 `L0` 原生清晰层与 `L1..L6` 13 点旋转对称二维高斯金字塔，按 `sigma = blur × m^1.15` 做双三次 B 样条三线性连续插值（低半径段使用旋转微核平滑起手，并附带光学微提饱和与防色带抖动），消除传统横竖分离核在变半径梯度下的十字条纹。
 - **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**：顶栏下方的滚动内容模糊，挂在滚动容器上。模糊参数读取 `MochiTheme.materials.scrollEdge`（为 `null` 时不生效）：`Frosted` 样式对 `top` 以上的条带调用系统硬件降采样模糊并在 `top` 处硬截断；`GradientBlur` 样式在栏下沿附近执行逐像素变半径模糊。`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold` 与 `MochiSheetScaffold` 已内置接入；自定义页面将 `top` 设为顶栏下沿距容器顶边的距离，`alpha` 与顶栏的 `backgroundProgress` 共用即可。它与导航包中为栏自身铺设半透明底色和细线的 `mochiScrollEdgeFade` 配合使用，直接模糊容器内容，无需额外录制背景源。
 
 两类边缘模糊只在需要模糊的条带区域内执行，其余区域直接回放原图层；且在视口边界处采用镜像反射取样（`TileMode.MIRROR` / 反射核坐标），防止滚动经过视口边缘的单行高对比像素被拉宽成闪烁亮带。
@@ -280,13 +282,12 @@ Box(
 | 能力 | `Mid`（中） | `High`（高，默认） | `Extra`（超高） |
 |---|---|---|---|
 | 模糊（`MochiGraphics.blur`，Android 12+） | 开启（`1.0×`） | 开启（`1.0×`） | 开启（半径 `1.5×`，`blurScale = 1.5f`） |
-| AGSL 着色器（`MochiGraphics.shaders`：融球、液态玻璃、边缘流光、导航栏融合，Android 13+） | 关闭（走纯色回退） | 开启 | 开启 |
+| AGSL 着色器（`MochiGraphics.shaders`：融球、液态玻璃、导航栏融合，Android 13+） | 关闭（走纯色回退） | 开启 | 开启 |
 | 柔和阴影（`MochiGraphics.softShadows`，Android 9+） | 开启 | 开启 | 开启 |
 | 主题揭开边缘（`MochiGraphics.softReveal`） | 清晰硬边 | 羽化边缘 + 光晕 | 羽化边缘 + 光晕 |
 | 屏幕刷新率 | 跟随系统 | 跟随系统 | 请求当前分辨率下最高刷新率 |
 
 - **系统能力边界**：硬件或系统版本不支持的能力（Android 12 以下无 `RenderEffect` 模糊，Android 13 以下无 AGSL 着色器，Android 9 以下无任意路径柔和阴影）在任何档位下都保持关闭。
-- **HDR 独立控制**：`Extra` 档位不会自动开启 HDR；HDR 高光由 [`MochiHdr.enabled`](hdr.md) 独立控制。
 - **窗口刷新率托管**：最外层 `MochiTheme` 根据档位设置窗口的 `preferredDisplayModeId`（仅在当前物理分辨率匹配的显示模式中选择最高刷新率），离开组合时恢复原窗口设置。
 - **自定义效果接入**：编写自定义特效时应读取 `MochiGraphics.blur`、`shaders`、`softShadows`、`blurScale`、`reveal`、`softReveal`，无需重复判断 `Build.VERSION.SDK_INT`，保证同一档位下整套界面表现一致。
 

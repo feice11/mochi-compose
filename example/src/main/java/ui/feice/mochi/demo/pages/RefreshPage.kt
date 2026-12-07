@@ -119,7 +119,7 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 private val Notes get() = listOf(
     tr(
-        "晨会纪要",
+        tr("晨会纪要"),
     ),
     tr("设计评审"), tr("周报草稿"), tr("旅行清单"), tr("读书笔记"), tr("采购清单"), tr("健身计划"), tr("电影片单"), tr("装修预算"), tr("面试题库"), tr("家庭账本"), tr("播客摘录"),
 )

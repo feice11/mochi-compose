@@ -25,7 +25,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -270,24 +269,6 @@ class NothingAppearanceRegression {
     }
 
     @Test
-    fun studioColorsKeepTextReadableInBothModes() {
-        for (dark in listOf(false, true)) {
-            val colors = studioColorScheme(dark)
-            assertEquals(dark, colors.isDark)
-            for ((ink, surface) in listOf(
-                colors.primary to colors.background,
-                colors.onPrimary to colors.primary,
-                colors.onSurface to colors.surface,
-                colors.onPrimaryContainer to colors.primaryContainer,
-            )) {
-                val a = ink.luminance() + 0.05f
-                val b = surface.luminance() + 0.05f
-                assertTrue("Studio text contrast in dark=$dark", maxOf(a, b) / minOf(a, b) >= 4.5f)
-            }
-        }
-    }
-
-    @Test
     fun persistedAppearancesStayIndependent() {
         val prefs = inst.targetContext.getSharedPreferences("appearance-regression", 0)
         prefs.edit().clear().commit()
@@ -325,13 +306,9 @@ class NothingAppearanceRegression {
             assertFalse(prefs.contains("nothingPalette"))
             prefs.edit().putString("style", "Ios").putBoolean("nothingPalette", true).commit()
             assertEquals(DemoStyle.Ios, DemoAppearance(prefs).style)
-            restored.style = DemoStyle.Studio
-            restored.nothingMode = NothingMode.Dark
-            restored.markDirty()
-            restored.persist()
-            val studio = DemoAppearance(prefs)
-            assertEquals(DemoStyle.Studio, studio.style)
-            assertEquals(NothingMode.Dark, studio.nothingMode)
+            // 旧版本存下的 Studio 外观已移除，回到 Mochi
+            prefs.edit().putString("style", "Studio").commit()
+            assertEquals(DemoStyle.Mochi, DemoAppearance(prefs).style)
         } finally {
             prefs.edit().clear().commit()
         }

@@ -12,11 +12,13 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -26,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -35,6 +38,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -43,14 +47,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.effect
 import kotlin.math.max
 import kotlin.math.min
 import ui.feice.mochi.effect.glass.LocalMochiGlassDark
 import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
 import ui.feice.mochi.effect.glass.MochiGlassContent
+import ui.feice.mochi.effect.glass.hasLiveSource
+import ui.feice.mochi.effect.glass.mochiBackdropBlur
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.LocalContentColor
@@ -149,18 +152,26 @@ internal fun GlassBody(
     dark: (() -> Boolean)? = null,
     hold: (() -> Rect?)? = null,
     recipeSide: (() -> Float?)? = null,
+    holdRecipeSide: (() -> Float?)? = null,
     recipeThick: (() -> Float)? = null,
     anchorRecipeSide: Float = 0f,
     shadowScale: () -> Float = DefaultGlassUnit,
     freezeBackdrop: (() -> Boolean)? = null,
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
+    darkAmount: (() -> Float)? = null,
+    contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val themeDark = MochiTheme.colorScheme.isDark
     val density = LocalDensity.current.density
     // 图形档位关闭着色器（如 Mid）时直接回落纯色底，不运行任何 AGSL 着色器或背景模糊
     if (MochiGraphics.level < MochiGraphicsLevel.High) {
-        val isDark = dark?.invoke() ?: themeDark
+        val explicitAmount = darkAmount?.invoke()
+        val isDark = if (explicitAmount != null && !explicitAmount.isNaN()) {
+            explicitAmount >= 0.5f
+        } else {
+            dark?.invoke() ?: themeDark
+        }
         val shape = remember(cornerRadius) { cornerRadius?.let { MochiRoundedRectangle(it) } ?: MochiCapsule }
         val fallbackColor = glass.fallbackColor(isDark)
         val hasMerge = merge != null || fillMerge != null
@@ -196,6 +207,7 @@ internal fun GlassBody(
                         }
                         drawOutline(out, fallbackColor)
                     },
+                contentAlignment = contentAlignment,
                 content = content,
             )
             return
@@ -212,53 +224,121 @@ internal fun GlassBody(
                 }
                 .background(fallbackColor, shape)
         }
-        Box(fallbackModifier, content = content)
+        Box(fallbackModifier, contentAlignment = contentAlignment, content = content)
         return
     }
     if (!MochiGraphics.shaders || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         val outline = remember(cornerRadius) { cornerRadius?.let { MochiRoundedRectangle(it) } ?: MochiCapsule }
         val hasMerge = merge != null || fillMerge != null
         val mergeBuf = if (hasMerge) remember { GlassMergeBuffer() } else null
+        val explicitAmount = darkAmount?.invoke()
+        val isDark = if (explicitAmount != null && !explicitAmount.isNaN()) {
+            explicitAmount >= 0.5f
+        } else {
+            dark?.invoke() ?: themeDark
+        }
+        val fallbackColor = glass.fallbackColor(isDark)
+        val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MochiGraphics.blur
+        val targetSigma = if (glass.style == MochiGlassStyle.Thick) 16.dp else 10.dp
+        val contentColor = if (glass.tint == null) MochiGlassContent.label(isDark) else LocalContentColor.current
         Box(
-            modifier.drawBackdrop(
-                backdrop = backdrop,
-                shape = {
-                    val mergeOutline = if (mergeBuf != null) {
-                        buildMergeFallbackOutline(
-                            dens = density,
-                            cornerRadius = cornerRadius,
-                            cornerRadiusPx = cornerRadiusPx,
-                            sx = scaleX(),
-                            sy = scaleY(),
-                            merge = merge,
-                            fillMerge = fillMerge,
-                            mergeBuf = mergeBuf,
+            modifier.graphicsLayer {
+                val mergeOutline = if (mergeBuf != null) {
+                    buildMergeFallbackOutline(
+                        dens = density,
+                        cornerRadius = cornerRadius,
+                        cornerRadiusPx = cornerRadiusPx,
+                        sx = scaleX(),
+                        sy = scaleY(),
+                        merge = merge,
+                        fillMerge = fillMerge,
+                        mergeBuf = mergeBuf,
+                    )
+                } else {
+                    null
+                }
+                shape = when {
+                    mergeOutline != null -> FixedOutlineShape(mergeOutline)
+                    cornerRadiusPx != null -> MochiRoundedRectangle((cornerRadiusPx() / density).dp)
+                    else -> outline
+                }
+                clip = true
+                val usingMerge = fillMerge != null || merge?.invoke() != null
+                this.scaleX = if (usingMerge) 1f else scaleX()
+                this.scaleY = if (usingMerge) 1f else scaleY()
+                val a = alpha()
+                this.alpha = if (a >= 0.999f) 1f else a
+            },
+            propagateMinConstraints = true,
+        ) {
+            if (canBlur) {
+                Spacer(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            if (backdrop.hasLiveSource()) {
+                                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                                renderEffect = Api31LegacyGlassFilter.forStyle(glass.style, isDark)
+                            } else {
+                                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Auto
+                                renderEffect = null
+                            }
+                        }
+                        .mochiBackdropBlur(
+                            backdrop = backdrop,
+                            sigma = targetSigma,
+                            padEdges = true,
+                            layerBlock = {
+                                val usingMerge = fillMerge != null || merge?.invoke() != null
+                                this.scaleX = if (usingMerge) 1f else scaleX()
+                                this.scaleY = if (usingMerge) 1f else scaleY()
+                            },
                         )
-                    } else {
-                        null
-                    }
-                    when {
-                        mergeOutline != null -> FixedOutlineShape(mergeOutline)
-                        cornerRadiusPx != null -> MochiRoundedRectangle((cornerRadiusPx() / density).dp)
-                        else -> outline
-                    }
-                },
-                effects = { legacyGlass(glass, dark?.invoke() ?: themeDark) },
-                highlight = null,
-                shadow = null,
-                layerBlock = {
-                    val usingMerge = fillMerge != null || merge?.invoke() != null
-                    this.scaleX = if (usingMerge) 1f else scaleX()
-                    this.scaleY = if (usingMerge) 1f else scaleY()
-                    this.alpha = alpha()
-                },
-            ),
-            content = content,
-        )
+                        .drawBehind {
+                            if (!backdrop.hasLiveSource()) {
+                                drawRect(fallbackColor)
+                            }
+                        },
+                )
+            } else {
+                Spacer(Modifier.matchParentSize().drawBehind { drawRect(fallbackColor) })
+            }
+            CompositionLocalProvider(
+                LocalMochiGlassDark provides isDark,
+                LocalContentColor provides contentColor,
+            ) {
+                Box(contentAlignment = contentAlignment, content = content)
+            }
+        }
         return
     }
     val shadow = LocalMochiGlassShadow.current
     var adapted by remember { mutableStateOf<Boolean?>(null) }
+    val toneTracker = remember { AdaptiveToneTracker(themeDark) }
+    if (toneTracker.lastThemeDark != themeDark) {
+        toneTracker.lastThemeDark = themeDark
+        adapted = null
+        toneTracker.hasAdaptedInTheme = false
+    } else if (!glass.adaptive) {
+        toneTracker.hasAdaptedInTheme = false
+    } else if (adapted != null) {
+        toneTracker.hasAdaptedInTheme = true
+    }
+
+    val glassDark = if (glass.adaptive) (adapted ?: themeDark) else themeDark
+    val adaptDarkState = if (glass.adaptive && darkAmount == null && dark == null) {
+        animateFloatAsState(
+            targetValue = if (glassDark) 1f else 0f,
+            animationSpec = if (toneTracker.hasAdaptedInTheme) {
+                tween(AdaptRecipeMillis, easing = AdaptContentEasing)
+            } else {
+                snap()
+            },
+            label = "glassDarkAmount",
+        )
+    } else {
+        null
+    }
 
     val glassState = rememberUpdatedState(glass)
     val themeDarkState = rememberUpdatedState(themeDark)
@@ -271,14 +351,40 @@ internal fun GlassBody(
     val mergeState = rememberUpdatedState(merge)
     val fillMergeState = rememberUpdatedState(fillMerge)
     val darkState = rememberUpdatedState(dark)
+    val darkAmountState = rememberUpdatedState(darkAmount)
+    val adaptDarkStateRef = rememberUpdatedState(adaptDarkState)
     val holdState = rememberUpdatedState(hold)
     val freezeBackdropState = rememberUpdatedState(freezeBackdrop)
     val recipeSideState = rememberUpdatedState(recipeSide)
+    val holdRecipeSideState = rememberUpdatedState(holdRecipeSide)
     val recipeThickState = rememberUpdatedState(recipeThick)
     val anchorRecipeSideState = rememberUpdatedState(anchorRecipeSide)
     val shadowScaleState = rememberUpdatedState(shadowScale)
     val shadowState = rememberUpdatedState(shadow)
     val mergeBuf = remember { GlassMergeBuffer() }
+
+    val readDarkAmount: () -> Float = remember {
+        {
+            val explicitAmount = darkAmountState.value?.invoke()
+            if (explicitAmount != null && !explicitAmount.isNaN()) {
+                explicitAmount.coerceIn(0f, 1f)
+            } else {
+                val explicitDark = darkState.value?.invoke()
+                if (explicitDark != null) {
+                    if (explicitDark) 1f else 0f
+                } else {
+                    val anim = adaptDarkStateRef.value
+                    if (glassState.value.adaptive && anim != null && toneTracker.hasAdaptedInTheme) {
+                        anim.value.coerceIn(0f, 1f)
+                    } else if (themeDarkState.value) {
+                        1f
+                    } else {
+                        0f
+                    }
+                }
+            }
+        }
+    }
 
     val fillFrame: (LiquidFrame, Size, Float) -> Unit = remember {
         { out, full, dens ->
@@ -385,8 +491,9 @@ internal fun GlassBody(
             }
             out.style = currentGlass.style
             out.dark = darkState.value?.invoke() ?: currentThemeDark
+            out.darkAmount = readDarkAmount()
             out.tint = currentGlass.tint
-            out.adaptive = currentGlass.adaptive
+            out.adaptive = currentGlass.adaptive && darkAmountState.value == null && darkState.value == null
             val shortSide = min(mainWidth, mainHeight) / dens
             val currentGlow = glowState.value
             if (currentGlow != null) {
@@ -414,13 +521,19 @@ internal fun GlassBody(
             } else {
                 out.hasRecipeSide = false
             }
+            val hrs = holdRecipeSideState.value?.invoke()
+            if (hrs != null) {
+                out.hasHoldRecipeSide = true
+                out.holdRecipeSide = hrs / dens
+            } else {
+                out.hasHoldRecipeSide = false
+            }
             out.recipeThick = recipeThickState.value?.invoke() ?: 1f
             out.anchorRecipeSide = anchorRecipeSideState.value / dens
         }
     }
     val onAdapt: (Boolean?) -> Unit = remember { { adapted = it } }
 
-    val glassDark = if (glass.adaptive) (adapted ?: themeDark) else themeDark
     // 网页版：没染色的玻璃上文字用 label 色（浅玻璃黑 86%、深玻璃白 94%）；仅自适应开启时创建 animateColorAsState
     val base = LocalContentColor.current
     val target = when {
@@ -430,50 +543,58 @@ internal fun GlassBody(
     }
     val contentColor = if (glass.adaptive) {
         val away = glassDark != themeDark
-        animateColorAsState(
+        val animatedColor = animateColorAsState(
             target,
-            if (away) tween(180, delayMillis = 110, easing = AdaptContentEasing) else snap(),
+            when {
+                !toneTracker.hasAdaptedInTheme -> snap()
+                away -> tween(180, delayMillis = 110, easing = AdaptContentEasing)
+                else -> tween(AdaptReturnContentMillis, easing = AdaptContentEasing)
+            },
             label = "glassContent",
         ).value
+        if (toneTracker.hasAdaptedInTheme) animatedColor else target
     } else {
         target
     }
-    Box(modifier.graphicsLayer()) {
-        Box(
+    // 仅背景玻璃节点使用 matchParentSize，前景容器正常参与测量并继承外层最小尺寸约束，
+    // 使固定宽高与 wrap-content（如横幅通知、自适应胶囊）两种用法都能测出真实非零高度。
+    Box(modifier.graphicsLayer(), propagateMinConstraints = true) {
+        Spacer(
             Modifier
                 .matchParentSize()
-                .liquidNode(backdrop, faceBackdrop, fillFrame, onAdapt),
+                .liquidNode(backdrop, faceBackdrop, fillFrame, readDarkAmount, onAdapt),
         )
         val contentModifier = if (alpha === DefaultGlassUnit) {
-            Modifier.matchParentSize()
+            Modifier
         } else {
-            Modifier.matchParentSize().graphicsLayer {
+            Modifier.graphicsLayer {
                 val a = alpha()
                 this.alpha = if (a >= 0.999f) 1f else a
             }
         }
-        CompositionLocalProvider(LocalMochiGlassDark provides glassDark, LocalContentColor provides contentColor) {
-            Box(contentModifier, content = content)
+        CompositionLocalProvider(
+            LocalMochiGlassDark provides glassDark,
+            LocalContentColor provides contentColor,
+        ) {
+            Box(contentModifier, contentAlignment = contentAlignment, content = content)
         }
     }
 }
 
-private val AdaptContentEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
-
-/** Android 12：系统模糊（按 8pt）加面色矩阵，没有折射和高光 */
-internal fun com.kyant.backdrop.BackdropEffectScope.legacyGlass(glass: MochiGlass, dark: Boolean) {
-    val sigma = 8f.dp.toPx()
-    blur((sigma - 0.5f) / 0.57735f)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        effect(Api31LegacyGlassFilter.forStyle(glass.style, dark))
-    }
+private class AdaptiveToneTracker(initialThemeDark: Boolean) {
+    var lastThemeDark: Boolean = initialThemeDark
+    var hasAdaptedInTheme: Boolean = false
 }
+
+private const val AdaptRecipeMillis = 260
+private const val AdaptReturnContentMillis = 240
+private val AdaptContentEasing = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
 @RequiresApi(Build.VERSION_CODES.S)
 private object Api31LegacyGlassFilter {
-    private val cache = arrayOfNulls<RenderEffect>(MochiGlassStyle.entries.size * 2)
+    private val cache = arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(MochiGlassStyle.entries.size * 2)
 
-    fun forStyle(style: MochiGlassStyle, dark: Boolean): RenderEffect {
+    fun forStyle(style: MochiGlassStyle, dark: Boolean): androidx.compose.ui.graphics.RenderEffect {
         val idx = style.ordinal * 2 + (if (dark) 1 else 0)
         cache[idx]?.let { return it }
         val m = liquidRecipe(style, dark, 44f).face
@@ -483,7 +604,9 @@ private object Api31LegacyGlassFilter {
             m[8], m[9], m[10], 0f, m[11] * 255f,
             0f, 0f, 0f, 1f, 0f,
         )
-        return RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(ColorMatrix(cm))).also { cache[idx] = it }
+        return RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(ColorMatrix(cm))).asComposeRenderEffect().also {
+            cache[idx] = it
+        }
     }
 }
 

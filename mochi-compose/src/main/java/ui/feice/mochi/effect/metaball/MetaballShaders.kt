@@ -15,11 +15,10 @@ import kotlin.math.min
 import ui.feice.mochi.effect.glow.GLOW_AGSL
 import ui.feice.mochi.effect.glow.GLOW_UNIFORMS
 import ui.feice.mochi.shape.g2Corner
-import ui.feice.mochi.theme.MochiHdr
 
 /**
- * 面板内部（离边、离按钮都足够远）用的便宜 shader：没有 SDF，只有融色 + 柔光。
- * 那块区域里完整公式的融色系数恒等于 max(uBlend, uCover)、亮边恒为 0（见 bodyHole），所以结果和完整 shader 一样
+ * 面板内部（离边、离按钮都足够远）用的便宜 shader：没有 SDF，只有融色 + 柔光体积光。
+ * 那块区域里完整公式的融色系数恒等于 max(uBlend, uCover)（见 bodyHole），所以结果和完整 shader 一样。
  */
 internal const val MOCHI_FILL_AGSL = """
 layout(color) uniform half4 uBtnColor;
@@ -27,7 +26,7 @@ layout(color) uniform half4 uPanColor;
 uniform float uW;
 """ + GLOW_UNIFORMS + GLOW_AGSL + """
 half4 main(float2 fc) {
-    return half4(glowOver(mix(float4(uBtnColor), float4(uPanColor), uW), fc));
+    return half4(glowOver(mix(float4(uBtnColor), float4(uPanColor), uW), fc, -100.0));
 }
 """
 
@@ -44,7 +43,14 @@ float sdG2(float2 p, float2 c, float2 h, float2 corner) {
 }
 """
 
-/** 本体过渡区 shader：只算两块 G2 距离差做颜色过渡 + 按压发光，免去外包 hull 与双层阴影 SDF */
+private const val SMIN_AGSL = """
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0) / k;
+    return min(a, b) - h * h * k * 0.25;
+}
+"""
+
+/** 本体过渡区与单形状受光 shader：算 G2 距离与融合外边界距离做颜色过渡 + 按压柔光，免去双层阴影 SDF */
 internal const val MOCHI_BODY_AGSL = """
 uniform float2 uBtnCenter;
 uniform float2 uBtnHalf;
@@ -52,18 +58,20 @@ uniform float2 uBtnCorner;
 uniform float2 uPanCenter;
 uniform float2 uPanHalf;
 uniform float2 uPanCorner;
+uniform float uK;
 uniform float uBlendWidth;
 uniform float uBlend;
 uniform float uCover;
 layout(color) uniform half4 uBtnColor;
 layout(color) uniform half4 uPanColor;
-""" + GLOW_UNIFORMS + SD_G2_AGSL + GLOW_AGSL + """
+""" + GLOW_UNIFORMS + SD_G2_AGSL + SMIN_AGSL + GLOW_AGSL + """
 half4 main(float2 fc) {
     float db = sdG2(fc, uBtnCenter, uBtnHalf, uBtnCorner);
     float dp = sdG2(fc, uPanCenter, uPanHalf, uPanCorner);
+    float d = (uK <= 0.02) ? min(db, dp) : smin(db, dp, uK);
     float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
     float4 fill = mix(float4(uBtnColor), float4(uPanColor), w);
-    return half4(glowOver(fill, fc));
+    return half4(glowOver(fill, fc, d));
 }
 """
 
@@ -99,12 +107,7 @@ layout(color) uniform half4 uShadowColor;
 uniform float uBlend;        // 0..1，颜色过渡开关（开头是纯按钮色）
 uniform float uCover;        // 包裹模式：按钮颜色整块过渡成面板色
 uniform float uTranslucent;  // translucent surfaces must not show their own underpaint
-""" + GLOW_UNIFORMS + SD_G2_AGSL + """
-float smin(float a, float b, float k) {
-    float h = max(k - abs(a - b), 0.0) / k;
-    return min(a, b) - h * h * k * 0.25;
-}
-
+""" + GLOW_UNIFORMS + SD_G2_AGSL + SMIN_AGSL + """
 float sdRoundRect(float2 p, float2 c, float2 h, float r) {
     float2 q = abs(p - c) - h + r;
     return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -165,14 +168,14 @@ half4 main(float2 fc) {
     float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
     float4 fill = mix(float4(uBtnColor), float4(uPanColor), w);
     // 颈部和本体用同一个发光公式：颜色和本体逐像素一致，本体 Path 的抗锯齿边压在颈上也看不出接缝
-    float4 fillP = glowOver(fill, fc) * neck;
+    float4 fillP = glowOver(fill, fc, d) * neck;
     return half4(fillP + shadow * (1.0 - fillP.a));
 }
 """
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class MetaballShaders {
-    // 三个专用实例：一个画阴影 + 颈，一个画本体颜色过渡带，一个是面板内部 / 同色本体的便宜 shader
+    // 三个专用实例：一个画阴影 + 颈，一个画本体颜色过渡带与按压柔光，一个是面板内部的便宜 shader
     private val under = RuntimeShader(MOCHI_AGSL)
     private val bodyShader = RuntimeShader(MOCHI_BODY_AGSL)
     private val fillShader = RuntimeShader(MOCHI_FILL_AGSL)
@@ -180,7 +183,7 @@ internal class MetaballShaders {
     val bodyBrush = ShaderBrush(bodyShader)
     val fillBrush = ShaderBrush(fillShader)
 
-    private val underFloats = FloatArray(32) { Float.NaN }
+    private val underFloats = FloatArray(31) { Float.NaN }
     private val underColors = IntArray(4)
     private var underInit = false
 
@@ -188,11 +191,73 @@ internal class MetaballShaders {
     private val bodyColors = IntArray(3)
     private var bodyInit = false
 
-    private val fillFloats = FloatArray(6) { Float.NaN }
+    private val fillFloats = FloatArray(5) { Float.NaN }
     private val fillColors = IntArray(3)
     private var fillInit = false
 
-    private val scratch = FloatArray(32)
+    private val scratch = FloatArray(31)
+
+    fun updateSingle(blob: MochiBlob, smoothing: Float, color: Color, touch: Offset, glow: Float, glowRadius: Float, glowColor: Color) {
+        val r = blob.rect
+        val c = g2Corner(blob.cornerRadius, r.width / 2f, r.height / 2f, smoothing)
+        val cx = r.center.x
+        val cy = r.center.y
+        val hw = max(r.width / 2f, 0.5f)
+        val hh = max(r.height / 2f, 0.5f)
+        val clampedGlow = glow.coerceIn(0f, 1f)
+        val clampedGlowR = max(glowRadius, 1f)
+        val colArgb = color.toArgb()
+        val glowArgb = glowColor.toArgb()
+
+        val s = scratch
+        s[0] = cx
+        s[1] = cy
+        s[2] = hw
+        s[3] = hh
+        s[4] = c.extent
+        s[5] = c.exponent
+        s[6] = cx
+        s[7] = cy
+        s[8] = hw
+        s[9] = hh
+        s[10] = c.extent
+        s[11] = c.exponent
+        s[12] = 0f
+        s[13] = 0f
+        s[14] = 0f
+        s[15] = 1f
+        s[16] = touch.x
+        s[17] = touch.y
+        s[18] = clampedGlow
+        s[19] = clampedGlowR
+        val colorsMatch = bodyInit &&
+            bodyColors[0] == colArgb &&
+            bodyColors[1] == colArgb &&
+            bodyColors[2] == glowArgb
+        val floatsMatch = matchesAndStore(bodyFloats, s, 20)
+        if (!colorsMatch || !floatsMatch) {
+            bodyInit = true
+            bodyColors[0] = colArgb
+            bodyColors[1] = colArgb
+            bodyColors[2] = glowArgb
+            bodyShader.setFloatUniform("uBtnCenter", cx, cy)
+            bodyShader.setFloatUniform("uBtnHalf", hw, hh)
+            bodyShader.setFloatUniform("uBtnCorner", c.extent, c.exponent)
+            bodyShader.setFloatUniform("uPanCenter", cx, cy)
+            bodyShader.setFloatUniform("uPanHalf", hw, hh)
+            bodyShader.setFloatUniform("uPanCorner", c.extent, c.exponent)
+            bodyShader.setFloatUniform("uK", 0f)
+            bodyShader.setFloatUniform("uBlend", 0f)
+            bodyShader.setFloatUniform("uCover", 0f)
+            bodyShader.setFloatUniform("uBlendWidth", 1f)
+            bodyShader.setFloatUniform("uTouch", touch.x, touch.y)
+            bodyShader.setFloatUniform("uGlow", clampedGlow)
+            bodyShader.setFloatUniform("uGlowR", clampedGlowR)
+            bodyShader.setColorUniform("uBtnColor", colArgb)
+            bodyShader.setColorUniform("uPanColor", colArgb)
+            bodyShader.setColorUniform("uGlowColor", glowArgb)
+        }
+    }
 
     fun update(
         f: MochiMetaballFrame,
@@ -208,7 +273,6 @@ internal class MetaballShaders {
         needBody: Boolean = true,
         needFill: Boolean = true,
     ) {
-        val boost = MochiHdr.boost
         val clampedGlow = glow.coerceIn(0f, 1f)
         val clampedGlowR = max(glowRadius, 1f)
         val btnArgb = colors.a.toArgb()
@@ -229,9 +293,10 @@ internal class MetaballShaders {
             val panHw = max(b.width / 2f, 0.5f)
             val panHh = max(b.height / 2f, 0.5f)
             val bw = max(blendWidth, 0.5f)
+            val k = if (f.aCoincidesB) 0f else max(f.fuse, 0.01f)
 
             if (needUnder) {
-                val k = max(f.fuse, 0.01f)
+                val kUnder = max(f.fuse, 0.01f)
                 val trans = if (colors.a.alpha < 1f || colors.b.alpha < 1f) 1f else 0f
                 val saSigma = max(shadow.ambientSigma, 0.5f)
                 val skSigma = max(shadow.keySigma, 0.5f)
@@ -263,7 +328,7 @@ internal class MetaballShaders {
                 s[9] = panHh
                 s[10] = pc.extent
                 s[11] = pc.exponent
-                s[12] = k
+                s[12] = kUnder
                 s[13] = f.blend
                 s[14] = f.merge
                 s[15] = trans
@@ -279,16 +344,15 @@ internal class MetaballShaders {
                 s[25] = touch.y
                 s[26] = clampedGlow
                 s[27] = clampedGlowR
-                s[28] = boost
-                s[29] = btnShadowR
-                s[30] = panShadowR
-                s[31] = hullShadowR
+                s[28] = btnShadowR
+                s[29] = panShadowR
+                s[30] = hullShadowR
                 val colorsMatch = underInit &&
                     underColors[0] == btnArgb &&
                     underColors[1] == panArgb &&
                     underColors[2] == shArgb &&
                     underColors[3] == glowArgb
-                val floatsMatch = matchesAndStore(underFloats, s, 32)
+                val floatsMatch = matchesAndStore(underFloats, s, 31)
                 if (!colorsMatch || !floatsMatch) {
                     underInit = true
                     underColors[0] = btnArgb
@@ -305,7 +369,7 @@ internal class MetaballShaders {
                     under.setFloatUniform("uHullHalf", hullHw, hullHh)
                     under.setFloatUniform("uHullCorner", hullCornerExt, hullCornerExp)
                     under.setFloatUniform("uShadowRadii", btnShadowR, panShadowR, hullShadowR)
-                    under.setFloatUniform("uK", k)
+                    under.setFloatUniform("uK", kUnder)
                     under.setFloatUniform("uBlend", f.blend)
                     under.setFloatUniform("uCover", f.merge)
                     under.setFloatUniform("uTranslucent", trans)
@@ -320,7 +384,6 @@ internal class MetaballShaders {
                     under.setColorUniform("uPanColor", panArgb)
                     under.setColorUniform("uShadowColor", shArgb)
                     under.setColorUniform("uGlowColor", glowArgb)
-                    under.setFloatUniform("uBoost", boost)
                 }
             }
 
@@ -338,14 +401,14 @@ internal class MetaballShaders {
                 s[9] = panHh
                 s[10] = pc.extent
                 s[11] = pc.exponent
-                s[12] = f.blend
-                s[13] = f.merge
-                s[14] = bw
-                s[15] = touch.x
-                s[16] = touch.y
-                s[17] = clampedGlow
-                s[18] = clampedGlowR
-                s[19] = boost
+                s[12] = k
+                s[13] = f.blend
+                s[14] = f.merge
+                s[15] = bw
+                s[16] = touch.x
+                s[17] = touch.y
+                s[18] = clampedGlow
+                s[19] = clampedGlowR
                 val colorsMatch = bodyInit &&
                     bodyColors[0] == btnArgb &&
                     bodyColors[1] == panArgb &&
@@ -362,6 +425,7 @@ internal class MetaballShaders {
                     bodyShader.setFloatUniform("uPanCenter", panCx, panCy)
                     bodyShader.setFloatUniform("uPanHalf", panHw, panHh)
                     bodyShader.setFloatUniform("uPanCorner", pc.extent, pc.exponent)
+                    bodyShader.setFloatUniform("uK", k)
                     bodyShader.setFloatUniform("uBlend", f.blend)
                     bodyShader.setFloatUniform("uCover", f.merge)
                     bodyShader.setFloatUniform("uBlendWidth", bw)
@@ -371,7 +435,6 @@ internal class MetaballShaders {
                     bodyShader.setColorUniform("uBtnColor", btnArgb)
                     bodyShader.setColorUniform("uPanColor", panArgb)
                     bodyShader.setColorUniform("uGlowColor", glowArgb)
-                    bodyShader.setFloatUniform("uBoost", boost)
                 }
             }
         }
@@ -384,12 +447,11 @@ internal class MetaballShaders {
             s[2] = touch.y
             s[3] = clampedGlow
             s[4] = clampedGlowR
-            s[5] = boost
             val colorsMatch = fillInit &&
                 fillColors[0] == btnArgb &&
                 fillColors[1] == panArgb &&
                 fillColors[2] == glowArgb
-            val floatsMatch = matchesAndStore(fillFloats, s, 6)
+            val floatsMatch = matchesAndStore(fillFloats, s, 5)
             if (!colorsMatch || !floatsMatch) {
                 fillInit = true
                 fillColors[0] = btnArgb
@@ -402,7 +464,6 @@ internal class MetaballShaders {
                 fillShader.setFloatUniform("uGlow", clampedGlow)
                 fillShader.setFloatUniform("uGlowR", clampedGlowR)
                 fillShader.setColorUniform("uGlowColor", glowArgb)
-                fillShader.setFloatUniform("uBoost", boost)
             }
         }
     }

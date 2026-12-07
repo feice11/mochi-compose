@@ -1,45 +1,92 @@
-# Haptics
+# Haptics & Sound Feedback
 
-In `ui.feice.mochi.utils`. Mochi applies a consistent, restrained haptic model across the library: pulses fire only when a discrete state changes or when crossing a threshold changes what releasing the finger will commit. Ordinary taps to open a menu and rubber-band overscroll pulls remain silent by default.
+Unified sensory feedback APIs live in `ui.feice.mochi.haptic` (`MochiFeedback`, `MochiHaptic`), original physical-modeling sound APIs live in `ui.feice.mochi.sound` (`MochiSound`), the liquid bridge tracker lives in `ui.feice.mochi.effect.metaball`, and the backwards-compatible handle lives in `ui.feice.mochi.utils` (`MochiHaptics`).
 
-## Usage
+Mochi follows a restrained, layered tactile model inspired by iOS Taptic Engine:
+- **Light, differentiated daily interactions**: Under the default `IosLike` profile, ordinary buttons, toolbar icons, and navigation rows stay quiet rather than buzzing on every tap. Segmented switches, tab bars, chips, calendars, and swatches emit a delicate `Selection` cue; keypad digits, clear icons, and removable chips emit `Light`; switches, magnetic detents, gesture thresholds, long-press lifts, and drag settles each carry distinct envelopes and primitive pairs.
+- **Strong haptics reserved for critical moments**: Higher amplitudes and low-frequency impacts are reserved strictly for `Error` and `Destructive` confirmations.
+- **Frame-aligned sound & haptics**: Every semantic cue pairs its haptic recipe with an original physically modeled acoustic cue (borosilicate glass, hardwood, polycarbonate/PBT keycap modal synthesis with 3 non-repeating micro-variants per cue), dispatched on the same frame via `MochiFeedback.perform(cue)` (`< 1ms` delta) with matched dynamic weight.
 
-Call `rememberMochiHaptics` in custom components to share the same haptic rules as built-in controls:
+## Unified entry point and theme setup
+
+Configure `hapticSpec` and `soundSpec` on the root `MochiTheme`, and trigger feedback inside components through `MochiTheme.feedback.perform(...)` or `rememberMochiFeedback()`:
 
 ```kotlin
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.haptic.MochiFeedback
+import ui.feice.mochi.haptic.MochiHapticScope
+import ui.feice.mochi.haptic.MochiHapticSpec
+import ui.feice.mochi.sound.MochiSoundScope
+import ui.feice.mochi.sound.MochiSoundSpec
+import ui.feice.mochi.theme.MochiTheme
 
-val haptics = rememberMochiHaptics(profile = MochiHapticProfile.IosLike)
+MochiTheme(
+    colors = colors,
+    hapticSpec = MochiHapticSpec.Default,
+    soundSpec = MochiSoundSpec.Default,
+) {
+    val feedback = MochiTheme.feedback
+    feedback.perform(MochiFeedback.Selection)
+    feedback.perform(MochiFeedback.toggle(checked = true))
 
-// Trigger when crossing into a new step or option
-haptics.tick()
+    // Locally retune haptics or mute sound in a subtree
+    MochiHapticScope(spec = MochiHapticSpec.Gentle) {
+        MochiSoundScope(spec = MochiSoundSpec.Off) {
+            /* Descendant components read the scoped specs */
+        }
+    }
+}
 ```
 
-Built-in interactive controls accept a profile directly (`hapticProfile` on `MochiSwitch`, `MochiSlider`, `MochiListSliderRow`, and `MochiSwipeRow`, or `hapticProfile` inside `MochiDropdownBehavior`, `MochiSegmentedBehavior`, and `MochiTabBarBehavior`).
+## Specs (`MochiHapticSpec` & `MochiSoundSpec`)
 
-## Semantic methods (`MochiHaptics`)
+| Property | Default | Description |
+|---|---|---|
+| `MochiHapticSpec.profile` | `MochiHapticProfile.IosLike` | `IosLike` (default; ordinary taps stay silent), `Rich` (enables subtle `Tap`, continuous texture, and lower-threshold overscroll bounce), `Off`, `Inherit` |
+| `MochiHapticSpec.intensityScale` | `1.0f` | Global amplitude multiplier, clamped to `0.2f..1.5f` |
+| `MochiHapticSpec.sharpnessBias` | `0.0f` | Global sharpness offset, clamped to `-0.5f..0.5f` |
+| `MochiHapticSpec.liquidTension` | `true` | Enables active liquid-glass and metaball bridge coalescence (`Coalesce`) and neck snap (`PinchOff`) feedback |
+| `MochiHapticSpec.continuousTexture` | `false` | Enables stepless continuous micro-texture streams on linear actuators |
+| `MochiHapticSpec.backendPolicy` | `MochiHapticBackend.Auto` | Backend policy: `Auto`, `XiaomiCrisp`, `RichTap`, `Android16Envelope`, `AndroidComposition`, `SystemView` |
+| `MochiHapticSpec.respectSystemSettings` | `true` | Honors the system Touch Feedback toggle; set `false` in preview labs |
+| `MochiSoundSpec.enabled` | `true` | Enables paired UI sound effects |
+| `MochiSoundSpec.volumeScale` | `1.0f` | Global volume multiplier, clamped to `0f..1.5f` (applied over restrained `0.14..0.42` per-cue base gains) |
+| `MochiSoundSpec.respectSystemSettings` | `true` | Honors system Touch Sounds (`SOUND_EFFECTS_ENABLED`), Silent/Vibrate ringer modes, and Do Not Disturb |
 
-| Method | Trigger | Active profiles | Composition primitive & platform fallback |
-|---|---|---|---|
-| `tick()` | Sliding onto a new menu item, slider step/detent, wheel picker item, or switch midpoint (throttled to `24ms`) | `IosLike`, `Rich` | `PRIMITIVE_TICK` (`0.7f`) → `PRIMITIVE_LOW_TICK` (`1.0f`) → `SEGMENT_TICK` / `CLOCK_TICK` |
-| `longPress()` | Opening a context menu or preview on long press | `IosLike`, `Rich` | `PRIMITIVE_CLICK` (`0.8f`) → `LONG_PRESS` |
-| `threshold()` | Crossing a release-to-commit threshold in either direction (swipe-to-delete, pull-to-refresh arming, bottom sheet dismiss) | `IosLike`, `Rich` | `PRIMITIVE_CLICK` (`0.6f`) → `GESTURE_THRESHOLD_ACTIVATE` / `CONFIRM` / `VIRTUAL_KEY` |
-| `confirm()` | Committing a discrete selection (toggling a switch, releasing to select a menu item, picking an option) | `IosLike`, `Rich` | `PRIMITIVE_CLICK` (`0.55f`) → `CONFIRM` / `VIRTUAL_KEY` |
-| `tapOpen()` | Tapping to open a dropdown or radial menu | `Rich` only | `PRIMITIVE_TICK` (`0.5f`) → `VIRTUAL_KEY` |
+## Semantic tiers (`MochiFeedbackCue`)
 
-## Profiles (`MochiHapticProfile`)
+| Cue | Shortcut / factory | Composition primitives (API 30+) | Acoustic material | Typical components |
+|---|---|---|---|---|
+| `Tap` | `MochiFeedback.Tap` | `TICK(0.18)` (`Rich` only) | Soft matte keycap micro-tap | Ordinary buttons, bar icons, navigation rows |
+| `Selection` | `MochiFeedback.Selection` | `TICK(0.22)` | Warm hardwood click | Segmented controls, tab bars, filter chips, calendar days, color swatches |
+| `Light` | `MochiFeedback.Light` | `TICK(0.24)` | Crisp short PBT keycap transient | Keypad digits, text clear icon, password eye toggle, removable chips |
+| `Micro` | `MochiFeedback.Micro` | `LOW_TICK(0.14)` | Ultra-fine pick grain | Fine slider texture (muted on ERM rotors) |
+| `Tick(v, s)` | `MochiFeedback.tick` / `wheelTick` / `stepperTick` | `LOW_TICK` or `TICK(0.16..0.34)` | Hardwood ratchet tick | Wheel pickers, step sliders, auto-repeat steppers, index bars, slide-select |
+| `SoftTick` | `MochiFeedback.SoftTick` | `LOW_TICK(0.18)` | Warm low-frequency tick | Chart deselection, fast repeat tail |
+| `ToggleOn` | `MochiFeedback.ToggleOn` | `LOW_TICK(0.20) -> 16ms -> CLICK(0.32)` | Two-note ascending latch | `MochiSwitch`, `MochiCheckbox` on |
+| `ToggleOff` | `MochiFeedback.ToggleOff` | `TICK(0.22) -> 14ms -> LOW_TICK(0.18)` | Two-note descending release | `MochiSwitch`, `MochiCheckbox` off |
+| `Snap` | `MochiFeedback.Snap` | `LOW_TICK(0.18) -> 12ms -> TICK(0.30)` | Magnetic detent lock | Slider origin/detents, sheet detents |
+| `PullOut` | `MochiFeedback.PullOut` | `TICK(0.20)` | Subtle detent release | Pulling out of a magnetic detent |
+| `ThresholdActivate` | `MochiFeedback.ThresholdActivate` | `QUICK_RISE(0.30) -> 18ms -> CLICK(0.36)` | Rising commit threshold | Pull-to-refresh ready, swipe action armed, pull-down search |
+| `ThresholdDeactivate` | `MochiFeedback.ThresholdDeactivate` | `LOW_TICK(0.18)` | Descending disarm | Retreating back below commit threshold |
+| `Rise` | `MochiFeedback.Rise` | `QUICK_RISE(0.34) -> 20ms -> CLICK(0.38)` | Borosilicate harmonic lift | Context menu pop, spotlight lift, scrollbar scrub grab |
+| `Pickup` | `MochiFeedback.Pickup` | `QUICK_RISE(0.30)` | Light upward lift | Reorderable list pickup, metaball pickup |
+| `Settle` | `MochiFeedback.Settle` | `LOW_TICK(0.24) -> 16ms -> TICK(0.20)` | Warm damped settle | Reorder drop, menu item commit, send message, primary dialog confirm |
+| `Boundary(v)` | `MochiFeedback.boundary(v)` | `THUD(0.20..0.52) + TICK` | Damped shell stop | Slider ends, stepper bounds, non-looping wheel edges |
+| `Coalesce(v)` | `MochiFeedbackCue.Coalesce(v)` | `THUD(0.24..0.44) -> LOW_TICK` | Upward surface-tension droplet merge | Active liquid-glass and metaball fusion |
+| `PinchOff(v)` | `MochiFeedbackCue.PinchOff(v)` | `QUICK_FALL(0.26..0.46) -> CLICK` | Capillary neck snap | Active liquid-glass and metaball separation |
+| `Success` | `MochiFeedback.Success` | `TICK(0.26) -> 68ms -> CLICK(0.38)` | Clear glass ascending fifth | Passcode unlock, OTP completion, download complete |
+| `Warning` | `MochiFeedback.Warning` | `CLICK(0.36) -> 86ms -> CLICK(0.32)` | Double wood alert | Warning banners and alerts |
+| `Error` | `MochiFeedback.Error` | `CLICK(0.54) -> CLICK(0.42) -> LOW_TICK(0.28)` | Three-pulse descending staccato | Passcode reject shake, validation failure |
+| `Destructive` | `MochiFeedback.Destructive` | `THUD(0.58) -> 24ms -> QUICK_FALL(0.52)` | Deep damped impact | Destructive row/dialog confirm, hold-to-confirm completion |
 
-`rememberMochiHaptics(profile: MochiHapticProfile = MochiHapticProfile.IosLike)` supports three profiles:
+## Layered hardware fallback & semantic throttling
 
-| Profile | Description |
-|---|---|
-| `IosLike` | **Default**. Vibrates on long-press open, step/item ticks, commit thresholds, and selection confirmation; silent on tap-to-open |
-| `Rich` | Includes all `IosLike` events plus a light pulse on `tapOpen()` |
-| `Off` | Disables all haptic calls |
+1. **Xiaomi / HyperOS Direct Crisp**: Under `Auto` at normal intensity, Xiaomi linear actuators invoke factory-calibrated `MiuiHapticFeedbackConstants` (`MESH_LIGHT`, `TAP_LIGHT`, `FLICK_LIGHT`, `SWITCH`) directly without minimum duration floors or coarse buzz fallbacks.
+2. **Android 11+ `VibrationEffect.Composition`**: Uses supported `PRIMITIVE_TICK / LOW_TICK / CLICK / THUD / SPIN / QUICK_RISE / SLOW_RISE / QUICK_FALL` with true inter-primitive pauses (`pauseMillis`); recipes requiring unsupported `THUD` or `QUICK_FALL` yield to Tier 2 amplitude waveforms rather than collapsing into `CLICK`.
+3. **API 26+ `AmplitudeWaveform`**: Synthesizes short multi-segment `VibrationEffect.createWaveform(timings, amplitudes, -1)` envelopes on amplitude-capable motors lacking composition primitives.
+4. **Predefined & View Fallback**: Falls back to `VibrationEffect.createPredefined` (`EFFECT_HEAVY_CLICK` reserved strictly for `Destructive` / `HeavyClick`) and crisp `View.performHapticFeedback` chains only when amplitude control is absent.
+5. **Semantic Throttling**: Continuous `Tick` streams use a single `10ms` intake gate plus an 8-slot bounded worker queue so wheel and slider steps track 1:1 without dropping ticks; same-millisecond duplicate discrete triggers coalesce without swallowing subsequent `Snap` or `Boundary` cues.
 
-## Platform dispatch & permissions
+## Custom `.he` DSL & liquid bridge tracking
 
-- **Composition primitives first (Android 13+)**: On Android 13 (API 33) and higher, when the host app holds `android.permission.VIBRATE` and the device actuator supports `VibrationEffect.Composition` primitives, `MochiHaptics` dispatches vendor-calibrated short pulses tagged with `VibrationAttributes.USAGE_TOUCH` so intensity scales with the user's system Touch Feedback level. Raw duration waveforms (`VibrationEffect.createOneShot`) are never used, avoiding muddy motor ring-down.
-- **Tick throttling & primitive choice**: `tick()` prefers `PRIMITIVE_TICK` (`PRIMITIVE_LOW_TICK` is imperceptibly faint on some actuators) and enforces a `24ms` minimum interval so fast swipes across dense steps stay distinct without merging into a buzz.
-- **View feedback fallback**: Without `VIBRATE` permission, below Android 13, or on hardware lacking composition primitives, calls fall back to `View.performHapticFeedback` with `HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING`, bypassing accidental per-view `isHapticFeedbackEnabled = false` overrides while still respecting the global system Touch Feedback setting.
+For continuous micro-texture or custom RichTap `.he` waveforms, use `MochiTheme.haptic` and `mochiHeEffect`. For custom liquid-glass or metaball pairs, `rememberMochiLiquidBridgeTracker()` routes coalescence and pinch-off events through `MochiFeedback` automatically. `rememberMochiHaptics()` remains available as a delegating compatibility wrapper over `MochiFeedback`.

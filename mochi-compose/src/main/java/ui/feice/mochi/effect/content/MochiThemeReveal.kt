@@ -25,6 +25,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -156,27 +157,26 @@ public class MochiThemeRevealState internal constructor(private val scope: Corou
         pending += change
         // 立刻取消上一轮尚未完成的截屏请求，避免连点时排队积压多张整屏位图
         capturing?.cancel()
+        var enteredTry = false
         capturing = scope.launch {
-            val shot = captureWindow(view, b)
-            if (gen != generation) {
-                // 这张截图已被更新的点击取代且从未赋给 frozen 上屏，安全立即回收底层硬件缓冲
-                shot?.recycleSafely()
-                return@launch
-            }
-            capturing = null
-            running?.cancel()
-            running = coroutineContext[Job]
-            if (shot == null) {
-                frozen = null
-                isRevealing = false
-                flush()
-                return@launch
-            }
-            val chained = frozen != null
-            crossfading = fade
-            // 两种转场期间配色都一步到位：新画面盖在截图下面，不需要再插值；
-            // try/finally 包住整个上屏与等待阶段，确保任何协程取消都不会永久残留 frozen 或漏掉待执行变更
+            enteredTry = true
+            // try/finally 包住整个截屏、上屏与等待阶段，确保任何协程取消都不会永久残留 frozen 或漏掉待执行变更
             try {
+                val shot = captureWindow(view, b)
+                if (gen != generation) {
+                    // 这张截图已被更新的点击取代且从未赋给 frozen 上屏，安全立即回收底层硬件缓冲
+                    shot?.recycleSafely()
+                    return@launch
+                }
+                capturing = null
+                running?.cancel()
+                running = coroutineContext[Job]
+                if (shot == null) {
+                    return@launch
+                }
+                val chained = frozen != null
+                crossfading = fade
+                // 两种转场期间配色都一步到位：新画面盖在截图下面，不需要再插值
                 isRevealing = true
                 frozen = shot
                 this@MochiThemeRevealState.origin = from
@@ -196,6 +196,18 @@ public class MochiThemeRevealState internal constructor(private val scope: Corou
                 progress.animateTo(1f, tween(millis, easing = if (fade) FadeEasing else RevealEasing))
             } finally {
                 if (gen == generation) {
+                    capturing = null
+                    running = null
+                    flush()
+                    frozen = null
+                    isRevealing = false
+                }
+            }
+        }.also { job ->
+            job.invokeOnCompletion { cause ->
+                if (!enteredTry && cause != null && gen == generation) {
+                    capturing = null
+                    running = null
                     flush()
                     frozen = null
                     isRevealing = false
@@ -237,7 +249,9 @@ private suspend fun captureWindow(view: View, bounds: Rect): ImageBitmap? {
 @RequiresApi(26)
 private object Api26PixelCopy {
     suspend fun capture(window: Window, src: android.graphics.Rect): ImageBitmap? {
-        val bitmap = runCatching { Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888) }.getOrNull() ?: return null
+        val bitmap = runCatching {
+            Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888)
+        }.getOrNull() ?: return null
         val ok = suspendCancellableCoroutine { cont ->
             try {
                 PixelCopy.request(
@@ -314,9 +328,19 @@ public fun rememberMochiThemeRevealState(): MochiThemeRevealState {
  */
 @Composable
 public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    state.view = LocalView.current
+    val currentView = LocalView.current
+    state.view = currentView
     state.corners = rememberMochiScreenCorners()
     state.reduceMotion = mochiReduceMotion()
+    DisposableEffect(state, currentView) {
+        state.view = currentView
+        onDispose {
+            if (state.view === currentView) {
+                state.view = null
+                state.abortOnResize()
+            }
+        }
+    }
     val revealShader = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             runCatching { Api33RevealShader() }.getOrNull()
@@ -418,8 +442,8 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
                             val s = 1f + CrossfadeScaleDelta * p
                             scaleX = s
                             scaleY = s
-                            val blurIn = smoothstep(0f, CrossfadeBlurInEnd, p)
-                            mochiBlurAlpha((1f - p) * blurIn, FadeOutBlur)
+                            val a1 = crossfadeBlurredAlpha(p)
+                            mochiBlurAlpha(a1, FadeOutBlur)
                         }
                         .mochiBlur(continuous = false) { FadeOutBlur },
                 ) { drawImage(shot) }
@@ -431,8 +455,7 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
                             val s = 1f + CrossfadeScaleDelta * p
                             scaleX = s
                             scaleY = s
-                            val blurIn = smoothstep(0f, CrossfadeBlurInEnd, p)
-                            alpha = (1f - p) * (1f - blurIn)
+                            alpha = crossfadeSharpAlpha(p)
                         },
                 ) { drawImage(shot) }
             } else {
@@ -444,7 +467,7 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
                             val s = 1f + CrossfadeScaleDelta * p
                             scaleX = s
                             scaleY = s
-                            alpha = 1f - p
+                            alpha = (1f - p).coerceIn(0f, 1f)
                         },
                 ) { drawImage(shot) }
             }
@@ -583,6 +606,18 @@ private const val FadeMillis = 500
 private val FadeOutBlur = 18.dp
 private const val CrossfadeBlurInEnd = 0.35f
 private const val CrossfadeScaleDelta = 0.015f
+
+internal fun crossfadeSharpAlpha(progress: Float): Float {
+    val p = progress.coerceIn(0f, 1f)
+    val blurIn = smoothstep(0f, CrossfadeBlurInEnd, p)
+    return ((1f - p) * (1f - blurIn)).coerceIn(0f, 1f)
+}
+
+internal fun crossfadeBlurredAlpha(progress: Float): Float {
+    val p = progress.coerceIn(0f, 1f)
+    val a2 = crossfadeSharpAlpha(p)
+    return (((1f - p) - a2) / (1f - a2).coerceAtLeast(1e-4f)).coerceIn(0f, 1f)
+}
 
 // 模糊交叉淡化：和配色插值（420ms FastOutSlowIn）差不多的节奏
 private val FadeEasing = CubicBezierEasing(0.33f, 0f, 0.2f, 1f)

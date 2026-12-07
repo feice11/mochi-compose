@@ -9,9 +9,9 @@ import ui.feice.mochi.navigation.MochiScreenCorners
 /** 面板表面拥有真实可见高度：上拉超过最高停靠点时也必须一直铺到屏幕底边。 */
 internal data class SheetFrame(val x: Int, val y: Int, val width: Int, val height: Int)
 
-/** The shell and internal navigation must use exactly the same visible bottom edge. */
+/** The shell and internal navigation must use exactly the same visible bottom edge, including upward spring overshoot. */
 internal fun sheetSurfaceHeight(frame: SheetFrame, fixedHeight: Int, fillsBottom: Boolean): Int =
-    if (fillsBottom) frame.height else minOf(frame.height, fixedHeight)
+    if (fillsBottom || frame.height > fixedHeight) frame.height else minOf(frame.height, fixedHeight)
 
 internal fun sheetFrame(windowWidth: Int, windowHeight: Int, top: Float, largeness: Float, inset: Float): SheetFrame {
     val gap = (inset * (1f - largeness.coerceIn(0f, 1f))).roundToInt().coerceIn(0, windowWidth / 2)
@@ -30,15 +30,15 @@ internal fun sheetKeyboardLift(top: Float, largeTop: Float, ime: Int): Int {
 }
 
 /**
- * 抬起之后键盘还盖住正文多少（px）：正文（固定测量高度 [contentHeight]、底部已让出 [navigationBottom]）
- * 落在键盘顶边以下的那一截，最多是键盘高出导航栏安全区的部分——安全区那段正文本来就让过了，不重复叠加。
- * 半屏时正文本来就比可见部分长（下面一截被面板裁掉），这里按键盘高度封顶，正文只随键盘连续缩短，不会一下跳掉一大截。
+ * 抬起之后键盘还盖住正文多少（px）：正文容器（固定测量高度 [contentHeight]，铺满至窗口物理底边）
+ * 落在键盘顶边以下的那一截，按键盘高度封顶——半屏时正文本来就比可见部分长（下面一截被面板裁掉），
+ * 封顶保证正文只随键盘连续缩短，不会一下跳掉一大截。
  */
-internal fun sheetKeyboardPadding(windowHeight: Int, top: Float, lift: Int, contentHeight: Int, navigationBottom: Int, ime: Int): Int {
-    if (top.isNaN() || ime <= navigationBottom) return 0
+internal fun sheetKeyboardPadding(windowHeight: Int, top: Float, lift: Int, contentHeight: Int, ime: Int): Int {
+    if (top.isNaN() || ime <= 0) return 0
     val y = top.roundToInt().coerceAtMost(windowHeight) - lift
-    val overlap = y + contentHeight - navigationBottom - (windowHeight - ime)
-    return overlap.coerceIn(0, ime - navigationBottom)
+    val overlap = y + contentHeight - (windowHeight - ime)
+    return overlap.coerceIn(0, ime)
 }
 
 /** 顶部圆角有独立上限；移动中的底部保留原来的连续圆角，不提前补齐。 */

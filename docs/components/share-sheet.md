@@ -1,0 +1,175 @@
+# MochiShareSheet
+
+In `ui.feice.mochi.basic`. An iOS 26 `UIActivityViewController`-style system share and action sheet built directly atop `MochiSheet`, an internal `MochiNavHost`, `MochiListSection`, and `rememberMochiReorderState`.
+
+- **Floating liquid glass and full-height card stack**: Opens at `MochiSheetDetent.Medium` by default and drags up to `MochiSheetDetent.Large`. When sheet glass is enabled (`MochiTheme.materials.sheetGlass`), the floating medium detent refracts the underlying window content and crossfades to an opaque sheet background as it expands to full height, while a root page carrying `Modifier.mochiSheetBackdrop(state)` scales back into a rounded stacked card.
+- **Concentric preview header**: Reads the sheet's active top corner radius so the trailing `44.dp` circular close button aligns concentrically with the `48.dp` G2 rounded thumbnail, title, subtitle, and optional options pill; scrolling body content underneath engages scroll-edge blur and a subtle bottom hairline.
+- **Recent contacts and app target strips**: Both horizontal `LazyRow` strips apply `mochiScrollFadeMask` edge fading and `mochiContainedScroll` rubber-band overscroll so horizontal flings stay contained within each strip.
+- **Grouped actions and in-sheet edit navigation**: Pinned actions (`pinned = true`) render in a dedicated top favorites section, while remaining actions group by `group` into separate `MochiListSection` cards. Providing `onActionsOrderChange` reveals a bottom edit button (`editActionsLabel`) that pushes an internal `"编辑操作"` subpage where users can add or remove favorites and long-press drag-reorder pinned items (with automatic divider fade and per-row haptic ticks). System Back pops the edit subpage back to the main share view before closing the sheet, and unmounting the sheet resets navigation to the root route for the next presentation.
+
+## Usage
+
+```kotlin
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiAvatar
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiShareAction
+import ui.feice.mochi.basic.MochiShareContact
+import ui.feice.mochi.basic.MochiSharePreview
+import ui.feice.mochi.basic.MochiShareSheet
+import ui.feice.mochi.basic.MochiShareSheetDefaults
+import ui.feice.mochi.basic.MochiShareTarget
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.mochiSheetBackdrop
+import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.icons.MochiLucideIcon
+
+val shareSheet = rememberMochiSheetState()
+var actions by remember {
+    mutableStateOf(
+        persistentListOf(
+            MochiShareAction(
+                id = "copy",
+                label = "Copy Link",
+                pinned = true,
+                icon = { tint -> MochiLucideIcon("copy", tint = tint) },
+                onClick = { /* Copy to clipboard */ },
+            ),
+            MochiShareAction(
+                id = "bookmark",
+                label = "Add Bookmark",
+                group = 0,
+                icon = { tint -> MochiLucideIcon("star", tint = tint) },
+                onClick = { /* Save bookmark */ },
+            ),
+        ),
+    )
+}
+
+Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().mochiSheetBackdrop(shareSheet)) {
+        MochiButton(onClick = { shareSheet.show() }) {
+            Text("Share")
+        }
+    }
+
+    MochiShareSheet(
+        state = shareSheet,
+        preview = MochiSharePreview(
+            title = "Design Guidelines.pdf",
+            subtitle = "PDF Document, 24 pages",
+            optionsLabel = "Options",
+            onOptionsClick = { /* Open format options */ },
+        ),
+        contacts = persistentListOf(
+            MochiShareContact(
+                id = "lin",
+                name = "Zhixia Lin",
+                channelLabel = "AirDrop",
+                avatar = {
+                    MochiAvatar("ZL", size = MochiShareSheetDefaults.ContactAvatarSize)
+                },
+                onClick = { /* Share to contact */ },
+            ),
+        ),
+        targets = persistentListOf(
+            MochiShareTarget(
+                id = "notes",
+                label = "Notes",
+                icon = { MochiLucideIcon("file-text") },
+                onClick = { /* Share to Notes */ },
+            ),
+        ),
+        actions = actions,
+        onActionsOrderChange = { updated ->
+            actions = updated.toImmutableList()
+        },
+    )
+}
+```
+
+## Parameters
+
+### `MochiShareSheet`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `MochiSheetState` | Required | Sheet state controller created via `rememberMochiSheetState`. |
+| `preview` | `MochiSharePreview` | Required | Header preview metadata for the shared item. |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the underlying `MochiSheet` surface container. |
+| `contacts` | `ImmutableList<MochiShareContact>` | `persistentListOf()` | First-row quick-share contact items; omitted when empty. |
+| `targets` | `ImmutableList<MochiShareTarget>` | `persistentListOf()` | Second-row app and system share targets; omitted when empty. |
+| `actions` | `ImmutableList<MochiShareAction>` | `persistentListOf()` | Grouped action rows displayed below the horizontal strips. |
+| `editActionsLabel` | `String` | `"编辑操作…"` | Label for the bottom button that pushes the edit-actions subpage. |
+| `onActionsOrderChange` | `((updatedActions: List<MochiShareAction>) -> Unit)?` | `null` | Callback invoked when pinning, unpinning, or reordering actions in the edit subpage; `null` hides the edit button. |
+| `dismissOnSelect` | `Boolean` | `true` | Automatically calls `state.hide()` after tapping a contact, target, or action row. |
+| `hideNavigationBar` | `Boolean` | `true` | Hides the system navigation gesture pill while floating below `Large`. |
+| `colors` | `MochiShareSheetColors` | `MochiShareSheetDefaults.colors()` | Color tokens for the share sheet. |
+
+### Models
+
+#### `MochiSharePreview`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | Required | Single-line primary title (`body.emphasized()`, ellipsized on overflow). |
+| `subtitle` | `String?` | `null` | Single-line secondary metadata (`footnote`). |
+| `optionsLabel` | `String?` | `null` | Optional options button label rendered beneath the subtitle as `optionsLabel ›`. |
+| `onOptionsClick` | `(() -> Unit)?` | `null` | Callback invoked when tapping the options pill. |
+| `thumbnail` | `(@Composable () -> Unit)?` | `null` | Leading `48.dp` continuous-corner thumbnail slot. |
+
+#### `MochiShareContact`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `id` | `String` | Required | Stable unique identifier for the contact item. |
+| `name` | `String` | Required | Contact or group display name. |
+| `channelLabel` | `String?` | `null` | Optional delivery channel caption (such as AirDrop or Messages). |
+| `avatar` | `@Composable () -> Unit` | Required | `56.dp` circular avatar slot. |
+| `badge` | `(@Composable () -> Unit)?` | `null` | Bottom-end `20.dp` channel badge slot. |
+| `onClick` | `() -> Unit` | Required | Callback invoked when the contact is tapped. |
+
+#### `MochiShareTarget`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `id` | `String` | Required | Stable unique identifier for the target item. |
+| `label` | `String` | Required | App or target label (centered, up to two lines). |
+| `icon` | `@Composable () -> Unit` | Required | `54.dp` continuous-corner squircle icon slot. |
+| `onClick` | `() -> Unit` | Required | Callback invoked when the target is tapped. |
+
+#### `MochiShareAction`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `id` | `String` | Required | Stable unique identifier used for pinning and drag-reordering. |
+| `label` | `String` | Required | Primary action label. |
+| `subtitle` | `String?` | `null` | Optional supporting subtitle. |
+| `destructive` | `Boolean` | `false` | Renders the action label and icon in the theme error color. |
+| `pinned` | `Boolean` | `false` | Places the action in the top favorites card. |
+| `group` | `Int` | `0` | Grouping key for unpinned actions; matching keys share a `MochiListSection` card. |
+| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Trailing `22.dp` symbol icon slot. |
+| `onClick` | `() -> Unit` | Required | Callback invoked when the action row is tapped. |
+
+## Defaults (`MochiShareSheetDefaults`)
+
+| Name | Value | Description |
+|---|---|---|
+| `PreviewThumbnailSize` | `48.dp` | Edge length of the header preview thumbnail. |
+| `PreviewThumbnailCorner` | `12.dp` | G2 continuous corner radius of the preview thumbnail. |
+| `ContactCellWidth` | `74.dp` | Width of each cell in the contacts strip. |
+| `ContactAvatarSize` | `56.dp` | Diameter of each circular contact avatar. |
+| `ContactBadgeSize` | `20.dp` | Diameter of the bottom-end channel badge on contact avatars. |
+| `TargetCellWidth` | `72.dp` | Width of each cell in the app targets strip. |
+| `TargetIconSize` | `54.dp` | Edge length of each app target icon tile. |
+| `TargetIconCorner` | `54.dp * 0.2237f` | Continuous corner radius of app target tiles (`22.37%` of side length). |
+| `ActionIconSize` | `22.dp` | Size of the trailing symbol slot on action rows. |
+| `colors(...)` | `MochiShareSheetColors` | Resolves default share-sheet colors from `MochiDefaults.sheetBackground()` and `MochiTheme.colorScheme`. |

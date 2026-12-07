@@ -44,12 +44,14 @@ internal object DemoLanguage {
 
 private val englishStrings by lazy {
     demoStringsCore + demoStringsControls + demoStringsEffects + demoStringsLists +
-        demoStringsNavigation + demoStringsInputs + demoStringsAbout + demoStringsAdditions
+        demoStringsNavigation + demoStringsInputs + demoStringsAbout + demoStringsAdditions +
+        demoStringsPagesA + demoStringsPagesB + demoStringsPagesC
 }
 
 private val spanishStrings by lazy {
     spanishStringsCore + spanishStringsControls + spanishStringsEffects + spanishStringsLists +
-        spanishStringsNavigation + spanishStringsInputs + spanishStringsAbout + spanishStringsAdditions
+        spanishStringsNavigation + spanishStringsInputs + spanishStringsAbout + spanishStringsAdditions +
+        spanishStringsPagesA + spanishStringsPagesB + spanishStringsPagesC
 }
 
 internal fun tr(chinese: String): String = when (DemoLanguage.locale) {

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,7 +119,7 @@ public fun MochiTitleBar(
         val edge = MochiTheme.materials.scrollEdge
         val dark = MochiTheme.colorScheme.isDark
         val tintScale = remember(edge, dark) {
-            val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             val style = when {
                 edge == null -> MochiTopBarStyle.SolidFade
                 edge.style.blurs && (!canBlur || edge.blur.value <= 0f) -> MochiTopBarStyle.SolidFade
@@ -128,7 +129,8 @@ public fun MochiTitleBar(
             when (style) {
                 MochiTopBarStyle.SolidFade -> 1f
                 MochiTopBarStyle.GradientBlur -> fill * 0.8f
-                MochiTopBarStyle.Frosted, MochiTopBarStyle.TranslucentFade -> fill
+                MochiTopBarStyle.Frosted -> fill
+                MochiTopBarStyle.TranslucentFade -> fill * 0.5f
             }
         }
         val currentBg by rememberUpdatedState(background)
@@ -202,63 +204,87 @@ private fun TitleBarRow(
     textColor: Color,
     subColor: Color,
 ) {
-    Box(
-        Modifier
+    Layout(
+        modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
             .height(barHeight)
             // 只挪绘制位置，不改占位：栏的背景高度、正文的顶部留白都不变
             .offset(y = -MochiTitleBarDefaults.ContentLift)
             .padding(horizontal = MochiButtonDefaults.BarHorizontalPadding),
-    ) {
-        if (navigationIcon != null) {
-            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) { navigationIcon() }
-        }
-        if (!LocalMochiFloatingTopBarControls.current) {
+        content = {
+            if (navigationIcon != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) { navigationIcon() }
+            }
             Column(
-                Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 64.dp)
-                    .mochiBlurReveal(titleProgress, rise = 6.dp),
+                Modifier.mochiBlurReveal(titleProgress, rise = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // 标题换了（切换对话、改名）原地模糊替换，不瞬切
-                // 页面登记了标题共享 key 时，从来源卡片打开的转场里卡片上的名字飞成这个标题
-                val sharedKey = LocalMochiNavTitleSharedKey.current
-                MochiBlurText(
-                    title,
-                    modifier = if (sharedKey != null) {
-                        Modifier.mochiNavSharedElement(sharedKey, contentScale = ContentScale.Fit)
-                    } else {
-                        Modifier
-                    },
-                    style = MochiTheme.textStyles.navTitle,
-                    color = textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    contentAlignment = Alignment.Center,
-                )
-                if (subtitle != null) {
-                    val footnote = MochiTheme.textStyles.footnote
-                    val subtitleStyle = remember(footnote) { footnote.copy(fontSize = 12.sp, lineHeight = 14.sp) }
+                // 悬浮顶栏控件模式只保留导航和操作按钮，标题位置留空（仍占一个 measurable，保持布局索引不变）
+                if (!LocalMochiFloatingTopBarControls.current) {
+                    // 标题换了（切换对话、改名）原地模糊替换，不瞬切
+                    // 页面登记了标题共享 key 时，从来源卡片打开的转场里卡片上的名字飞成这个标题
+                    val sharedKey = LocalMochiNavTitleSharedKey.current
                     MochiBlurText(
-                        subtitle,
-                        style = subtitleStyle,
-                        color = subColor,
+                        title,
+                        modifier = if (sharedKey != null) {
+                            Modifier.mochiNavSharedElement(sharedKey, contentScale = ContentScale.Fit)
+                        } else {
+                            Modifier
+                        },
+                        style = MochiTheme.textStyles.navTitle,
+                        color = textColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         contentAlignment = Alignment.Center,
                     )
+                    if (subtitle != null) {
+                        val footnote = MochiTheme.textStyles.footnote
+                        val subtitleStyle = remember(footnote) { footnote.copy(fontSize = 12.sp, lineHeight = 14.sp) }
+                        MochiBlurText(
+                            subtitle,
+                            style = subtitleStyle,
+                            color = subColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            contentAlignment = Alignment.Center,
+                        )
+                    }
                 }
             }
-        }
-        if (actions != null) {
-            Row(
-                Modifier.align(Alignment.CenterEnd),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions,
-            )
+            if (actions != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        var idx = 0
+        val nav = if (navigationIcon != null) measurables[idx++].measure(loose) else null
+        val titleMeasurable = measurables[idx++]
+        val act = if (actions != null) measurables[idx].measure(loose) else null
+        val navW = nav?.width ?: 0
+        val actW = act?.width ?: 0
+        val clearGap = TitleBarControlGap.roundToPx()
+        val sideInset = maxOf(
+            TitleBarMinSideInset.roundToPx(),
+            if (navW > 0) navW + clearGap else 0,
+            if (actW > 0) actW + clearGap else 0,
+        )
+        val titleMaxW = (constraints.maxWidth - sideInset * 2).coerceAtLeast(0)
+        val titlePl = titleMeasurable.measure(loose.copy(maxWidth = titleMaxW))
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        layout(w, h) {
+            nav?.placeRelative(0, (h - nav.height) / 2)
+            titlePl.place((w - titlePl.width) / 2, (h - titlePl.height) / 2)
+            act?.placeRelative(w - act.width, (h - act.height) / 2)
         }
     }
 }
+
+private val TitleBarMinSideInset = 64.dp
+private val TitleBarControlGap = 16.dp

@@ -6,6 +6,7 @@ package ui.feice.mochi.navigation
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -41,11 +42,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -96,6 +99,7 @@ import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.MochiSearchBarDefaults
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.haptic.MochiFeedback
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
@@ -119,6 +123,7 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     internal val anim = Animatable(if (initiallyOpen) 1f else 0f)
     internal var spec: AnimationSpec<Float> = MochiMotionTokens.Page
     internal var scope: CoroutineScope? = null
+    internal var feedback: MochiFeedback? = null
 
     /** 目标状态：打开中、已打开为 true；拖动途中按松手前的目标算 */
     public var isOpen: Boolean by mutableStateOf(initiallyOpen)
@@ -127,11 +132,20 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     /** 此刻的打开程度，0 = 收起，1 = 完全打开（读它会在每帧变化时触发重组，绘制里读更好） */
     public val progress: Float get() = anim.value
 
-    public fun open(): Unit = settle(true)
+    public fun open() {
+        if (!isOpen) feedback?.tap()
+        settle(true)
+    }
 
-    public fun close(): Unit = settle(false)
+    public fun close() {
+        if (isOpen) feedback?.tap()
+        settle(false)
+    }
 
-    public fun toggle(): Unit = settle(!isOpen)
+    public fun toggle() {
+        feedback?.tap()
+        settle(!isOpen)
+    }
 
     /** 挂起直到动画停稳 */
     public suspend fun animateTo(open: Boolean) {
@@ -266,9 +280,12 @@ public fun MochiSidebarLayout(
 ) {
     val scope = rememberCoroutineScope()
     val spec = MochiNavDefaults.spec().push
+    val feedback = MochiTheme.feedback
+    val currentFeedback = rememberUpdatedState(feedback)
     SideEffect {
         state.scope = scope
         state.spec = spec
+        state.feedback = feedback
     }
     val density = LocalDensity.current
     val screen = rememberMochiScreenCorners()
@@ -288,7 +305,7 @@ public fun MochiSidebarLayout(
         modifier = modifier
             .fillMaxSize()
             .pointerInput(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx) {
-                sidebarGestures(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx, scope)
+                sidebarGestures(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx, scope, currentFeedback)
             },
         content = {
             Box(Modifier.fillMaxSize()) { content() }
@@ -414,25 +431,67 @@ public fun MochiSidebarLayout(
     }
     // 放在内容后面登记：比页面里（包括内部导航）的返回处理更晚注册，打开时优先收起侧边栏
     val predictiveBack = LocalMochiPredictiveBack.current
-    BackHandler(enabled = !predictiveBack && state.isOpen) { state.close() }
+    BackHandler(enabled = !predictiveBack && state.isOpen) { state.settle(false) }
     PredictiveBackHandler(enabled = predictiveBack && state.isOpen) { events ->
-        var lastP = 0f
+        var first = true
+        var ignorePreview = false
+        var touchMoved = false
+        var startOpen = 1f
+        var startX = 0f
+        var lastOpen = 1f
         var lastT = 0L
         var vel = 0f
         try {
-            events.collect { e ->
+            events.collect { ev ->
                 val t = System.nanoTime()
-                if (lastT != 0L) {
-                    val dt = (t - lastT) / 1e9f
-                    if (dt > 0f) vel = lerp(vel, (e.progress - lastP) / dt, 0.5f)
+                if (first) {
+                    first = false
+                    if (ev.swipeEdge == BackEventCompat.EDGE_RIGHT) {
+                        ignorePreview = true
+                    } else {
+                        startOpen = state.anim.value.coerceIn(0f, 1f)
+                        startX = ev.touchX
+                        val u = ev.progress.coerceAtLeast(0f)
+                        val damped = (SidebarBackGain * u) / (1f + (SidebarBackGain / SidebarBackMax) * u)
+                        val open = (startOpen - damped).coerceIn(0f, 1f)
+                        lastOpen = open
+                        lastT = t
+                        state.anim.snapTo(open)
+                    }
+                } else if (!ignorePreview) {
+                    if (ev.touchX != startX) touchMoved = true
+                    val travel = metrics.travel.coerceAtLeast(1f)
+                    val dx = (ev.touchX - startX).coerceAtLeast(0f)
+                    val u = if (touchMoved) {
+                        (dx / travel).coerceAtLeast(0f)
+                    } else {
+                        ev.progress.coerceAtLeast(0f)
+                    }
+                    val damped = (SidebarBackGain * u) / (1f + (SidebarBackGain / SidebarBackMax) * u)
+                    val open = (startOpen - damped).coerceIn(0f, 1f)
+                    val elapsed = t - lastT
+                    if (elapsed > SidebarBackStaleNanos) {
+                        vel = 0f
+                    } else if (elapsed > 0L) {
+                        val dt = elapsed / 1e9f
+                        vel = lerp(vel, (open - lastOpen) / dt, 0.5f)
+                    }
+                    lastOpen = open
+                    lastT = t
+                    state.anim.snapTo(open)
                 }
-                lastP = e.progress
-                lastT = t
-                state.anim.snapTo(1f - SidebarBackFollow * e.progress)
             }
-            state.settle(false, -SidebarBackFollow * vel.coerceAtLeast(0f))
+            if (ignorePreview || first) {
+                state.settle(false)
+            } else {
+                val releaseVel = if (System.nanoTime() - lastT > SidebarBackStaleNanos) 0f else vel.coerceAtMost(0f)
+                state.settle(false, releaseVel)
+            }
         } catch (c: CancellationException) {
-            state.settle(true)
+            if (!first && !ignorePreview) {
+                val releaseVel = if (System.nanoTime() - lastT > SidebarBackStaleNanos) 0f else vel.coerceAtLeast(0f)
+                state.settle(true, releaseVel)
+            }
             throw c
         }
     }
@@ -457,6 +516,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
     insetPx: Float,
     flingPx: Float,
     scope: CoroutineScope,
+    currentFeedback: State<MochiFeedback>,
 ) {
     val tracker = VelocityTracker()
     var pendingProgress = Float.NaN
@@ -490,6 +550,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
             var dy = 0f
             var claimed = false
             var base = 0f
+            var crossedOpen = false
             try {
                 while (true) {
                     val ev = awaitPointerEvent(if (onMain) PointerEventPass.Initial else PointerEventPass.Main)
@@ -526,13 +587,22 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
                             ch.consume()
                             claimed = true
                             base = state.anim.value.coerceIn(0f, 1f)
+                            crossedOpen = base > 0.5f
                             pendingProgress = base
                             dragSignal.trySend(Unit)
                             dx = 0f
                             dy = 0f
                         }
                     } else {
-                        pendingProgress = (base + dx / travel).coerceIn(0f, 1f)
+                        val nextProgress = (base + dx / travel).coerceIn(0f, 1f)
+                        if (!crossedOpen && nextProgress > 0.52f) {
+                            crossedOpen = true
+                            currentFeedback.value.threshold(true)
+                        } else if (crossedOpen && nextProgress < 0.48f) {
+                            crossedOpen = false
+                            currentFeedback.value.threshold(false)
+                        }
+                        pendingProgress = nextProgress
                         dragSignal.trySend(Unit)
                     }
                 }
@@ -559,8 +629,12 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
 /** 甩得比这快就按方向开合 */
 private val SidebarFlingVelocity = 500.dp
 
-/** 预测性返回拖到底时侧边栏收起多少 */
-private const val SidebarBackFollow = 0.35f
+/** 左边缘预测性返回渐进阻尼：初始跟手斜率与渐近上限（与主导航侧推一致） */
+private const val SidebarBackGain = 0.95f
+private const val SidebarBackMax = 2.20f
+
+/** 预测性返回松手前停顿超过该时长（80ms）时清零残余速度，避免停稳松手仍带旧动量 */
+private const val SidebarBackStaleNanos = 80_000_000L
 
 /** 浮动面板顶角：搜索框圆头半径 + 离边 10dp，和搜索框同心；底角不小于它 */
 private val FloatingTopCorner = MochiSearchBarDefaults.Height / 2 + MochiSidebarDefaults.ItemInset
@@ -731,6 +805,7 @@ private fun SidebarRow(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val feedback = MochiTheme.feedback
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val sel = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Settle, label = "selected")
@@ -749,7 +824,14 @@ private fun SidebarRow(
                     if (p > 0f) drawOutline(outline, colors.pressed, alpha = p.coerceIn(0f, 1f))
                 }
             }
-            .clickable(interaction, indication = null, onClick = onClick)
+            .clickable(
+                interaction,
+                indication = null,
+                onClick = {
+                    if (!selected) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection) else feedback.tap()
+                    onClick()
+                },
+            )
             .semantics { this.selected = selected }
             .padding(horizontal = MochiSidebarDefaults.ItemPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

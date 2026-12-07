@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiRemovableChip
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 // Single selection: color indicates selection; scrolls horizontally with automatic edge fade
 MochiChipGroup {
@@ -57,7 +57,7 @@ MochiChip(
     label = "Unread",
     selected = unreadOnly,
     onClick = { unreadOnly = !unreadOnly },
-    leadingIcon = { MochiIonicon("mail-unread", size = 17.dp) },
+    leadingIcon = { MochiLucideIcon("mail-dot", size = 17.dp) },
 )
 
 // Active filter: tapping anywhere on the chip removes it; the trailing close icon is a visual cue

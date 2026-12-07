@@ -53,6 +53,7 @@ import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiSwipeAction
 import ui.feice.mochi.list.MochiSwipeRow
@@ -227,6 +228,7 @@ class RowSymmetryRegression {
                                     },
                                     value = if (textOnly) "14:30" else null,
                                     enabled = !(mode == "single" && i == 2),
+                                    leadingStyle = MochiListLeadingStyle.Tile,
                                     leading = if (textOnly) {
                                         null
                                     } else {

@@ -152,14 +152,14 @@ private fun photoLuma(@DrawableRes photo: Int, top: Float, bottom: Float): Float
 /** 深浅的分界：材质区平均亮度低于它就用深色材质、白字 */
 private const val DarkBelow = 0.5f
 
-/** 两组 4×5 矩阵按 [t] 逐项插值（0 = [a]，1 = [b]）；两端静止时直接复用原列表零分配 */
+/** 两组 4×5 矩阵按 [t] 逐项插值 */
 private fun lerpMatrix(a: List<Float>, b: List<Float>, t: Float): List<Float> = when {
     t <= 0f -> a
     t >= 1f -> b
     else -> List(20) { a[it] + (b[it] - a[it]) * t }
 }
 
-/** 当前照片的深浅（0 浅 … 1 深）读取器：换照片时 600ms 过渡，延迟至绘制/叶节点读取，不触发整卡重组 */
+/** 当前照片的深浅（0 浅 … 1 深），换图时平滑过渡 */
 @Composable
 private fun rememberDarknessProvider(@DrawableRes photo: Int, top: Float, bottom: Float): () -> Float {
     val luma = photoLuma(photo, top, bottom)
@@ -191,7 +191,7 @@ private fun Vibrant(backdrop: MochiBackdrop, level: IosVibrancyLevel, darkness: 
 private val LightMaterialColorFilter = materialColorFilter(0f, 0.7f)
 private val DarkMaterialColorFilter = materialColorFilter(1f, 0.7f)
 
-/** 浅色（scale=0.6, offset=0.4）与深色（scale=darkScale, offset=0）材质按 [darkness] 合成的颜色滤镜 */
+/** 浅色与深色材质按 [darkness] 合成的颜色滤镜 */
 private fun materialColorFilter(darkness: Float, darkScale: Float, reuse: FloatArray = FloatArray(20)): ColorFilter {
     val scale = 0.6f + (darkScale - 0.6f) * darkness
     val offset = 0.4f * (1f - darkness) * 255f
@@ -206,7 +206,7 @@ private fun materialColorFilter(darkness: Float, darkScale: Float, reuse: FloatA
     return ColorFilter.colorMatrix(ColorMatrix(reuse))
 }
 
-/** 照片轮播背景：清晰照片上叠一层预模糊材质，分段标准 drawImage 绘制（仅 20% 过渡带局部离屏，下半部零离屏），darkness 仅在 draw 阶段读取 */
+/** 照片轮播背景：清晰原图下半部叠一层渐隐的预模糊图 */
 @Composable
 private fun PhotoCarouselBackground(
     backdrop: MochiBackdrop,
@@ -241,7 +241,7 @@ private fun SoftMaterialOverlay(bitmap: ImageBitmap, darkness: () -> Float, modi
                 ((size.height - dstH) / 2f).roundToInt(),
             )
             val dstSize = IntSize(dstW, dstH)
-            // 整像素对齐过渡带底边 y1，确保局部 saveLayer 与下方 clipRect 零接缝、零硬切边
+            // 整像素对齐底边 y1，避免局部离屏层与下方裁切区产生接缝
             val y0 = floor(size.height * 0.3f)
             val y1 = floor(size.height * 0.5f)
             val transitionBounds = Rect(0f, y0, size.width, y1)
@@ -261,7 +261,7 @@ private fun SoftMaterialOverlay(bitmap: ImageBitmap, darkness: () -> Float, modi
                     d >= 1f -> DarkMaterialColorFilter
                     else -> materialColorFilter(d, darkScale = 0.7f, reuse = tempMatrix)
                 }
-                // [0, 0.3h] 完全透明直接跳过；[0.3h, 0.5h] 仅对 20% 过渡带开局部 saveLayer 做渐隐
+                // 仅对中间过渡带开 saveLayer 做渐隐
                 if (y1 > y0) {
                     val canvas = drawContext.canvas
                     canvas.saveLayer(transitionBounds, layerPaint)
@@ -283,7 +283,6 @@ private fun SoftMaterialOverlay(bitmap: ImageBitmap, darkness: () -> Float, modi
                         canvas.restore()
                     }
                 }
-                // [0.5h, 1.0h] 下半部不透明区零 saveLayer，直接裁切绘制并开启硬件双线性过滤
                 if (size.height > y1) {
                     clipRect(0f, y1, size.width, size.height) {
                         drawImage(

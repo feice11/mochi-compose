@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
@@ -60,8 +61,10 @@ import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBarBackdrop
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
+import ui.feice.mochi.haptic.MochiHapticBackend
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSliderRow
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
@@ -72,17 +75,16 @@ import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.picker.MochiSeedPalette
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.MochiDefaults
-import ui.feice.mochi.theme.MochiHdr
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.PaletteStyle
 import ui.feice.mochi.theme.ThemeController
 import ui.feice.mochi.theme.isDark
+import ui.feice.mochi.utils.MochiHapticProfile
 
 private val StyleOptions = listOf(
     "Mochi" to DemoStyle.Mochi,
     "Nothing" to DemoStyle.Nothing,
     "iOS" to DemoStyle.Ios,
-    "Studio" to DemoStyle.Studio,
 )
 private val LanguageOptions = DemoLocale.entries.map { it.nativeName to it }
 private val GlassOpticsOptions get() = listOf(tr("折射") to false, tr("毛玻璃") to true)
@@ -99,6 +101,11 @@ private val PaletteStyleOptions get() = listOf(
     tr("Vibrant") to PaletteStyle.Vibrant,
     tr("Neutral") to PaletteStyle.Neutral,
 )
+private val HapticProfileOptions get() = listOf(
+    tr("关闭") to MochiHapticProfile.Off,
+    tr("标准") to MochiHapticProfile.IosLike,
+    tr("丰富") to MochiHapticProfile.Rich,
+)
 
 /** 主题页的分组。 */
 internal enum class ThemeSection(val originalTitle: String) {
@@ -106,11 +113,11 @@ internal enum class ThemeSection(val originalTitle: String) {
     Appearance("外观"),
     Toolbar("顶栏"),
     Materials("材质"),
+    Haptics("触感"),
     Colors("配色"),
     Seed("主题色"),
     Palette("主题色板"),
     Surfaces("表面层级"),
-    Experimental("实验性"),
     Onboarding("引导"),
     ;
 
@@ -119,7 +126,7 @@ internal enum class ThemeSection(val originalTitle: String) {
     companion object {
         fun visible(hasAppearance: Boolean, style: DemoStyle?) = entries.filter {
             when (it) {
-                Appearance, Toolbar, Materials, Onboarding -> hasAppearance
+                Appearance, Toolbar, Materials, Haptics, Onboarding -> hasAppearance
                 Seed -> !hasAppearance || style == DemoStyle.Mochi
                 else -> true
             }
@@ -252,6 +259,59 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                             }
                         }
 
+                        ThemeSection.Haptics -> appearance?.let { settings ->
+                            val caps = MochiTheme.haptic.capabilities
+                            DemoSettingsSection(
+                                section.title,
+                                footer = hapticFooter(settings.hapticProfile),
+                            ) {
+                                Toggles(tr("触感档位"), HapticProfileOptions, settings.hapticProfile) {
+                                    settings.hapticProfile = it
+                                }
+                                if (settings.hapticProfile != MochiHapticProfile.Off) {
+                                    MochiListSliderRow(
+                                        value = ((settings.hapticIntensity - 0.2f) / 1.3f).coerceIn(0f, 1f),
+                                        onValueChange = { frac ->
+                                            settings.hapticIntensity = (0.2f + frac * 1.3f).coerceIn(0.2f, 1.5f)
+                                        },
+                                        title = tr("触感强度"),
+                                        valueText = "${(settings.hapticIntensity * 100f).roundToInt()}%",
+                                        detents = HapticUnitDetent,
+                                    )
+                                    MochiListRow(
+                                        tr("融合张力"),
+                                        subtitle = tr("控件粘连或拉断时反馈"),
+                                        trailing = {
+                                            MochiSwitch(settings.hapticLiquidTension, { settings.hapticLiquidTension = it })
+                                        },
+                                    )
+                                }
+                                MochiListRow(
+                                    tr("交互音效"),
+                                    subtitle = tr("随系统触摸提示音与静音状态启停"),
+                                    trailing = {
+                                        MochiSwitch(settings.soundEnabled, { settings.soundEnabled = it })
+                                    },
+                                )
+                                if (settings.soundEnabled) {
+                                    MochiListSliderRow(
+                                        value = settings.soundVolume.coerceIn(0f, 1f),
+                                        onValueChange = { v ->
+                                            settings.soundVolume = v.coerceIn(0f, 1f)
+                                        },
+                                        title = tr("音效音量"),
+                                        valueText = "${(settings.soundVolume.coerceIn(0f, 1f) * 100f).roundToInt()}%",
+                                    )
+                                }
+                                MochiListRow(
+                                    tr("触感与音效实验室"),
+                                    value = hapticBackendLabel(caps.activeBackend),
+                                    chevron = true,
+                                    onClick = { nav?.push("haptics") },
+                                )
+                            }
+                        }
+
                         ThemeSection.Colors -> DemoSettingsSection(section.title) {
                             if (appearance != null && appearance.style != DemoStyle.Mochi) {
                                 Toggles(tr("模式"), NothingModeOptions, appearance.nothingMode) {
@@ -294,19 +354,6 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
 
                         ThemeSection.Surfaces -> ThemeSurfaceLevels(section.title)
 
-                        ThemeSection.Experimental -> DemoSettingsSection(
-                            section.title,
-                            footer = if (MochiHdr.supported) {
-                                tr("开启后屏幕会提高背光，更耗电。")
-                            } else {
-                                tr("HDR 高光需要 Android 14 以上和支持 HDR 的屏幕，这台设备上不可用。")
-                            },
-                        ) {
-                            MochiListRow(tr("HDR 高光"), trailing = {
-                                MochiSwitch(MochiHdr.enabled && MochiHdr.supported, { MochiHdr.enabled = it }, enabled = MochiHdr.supported)
-                            })
-                        }
-
                         ThemeSection.Language -> DemoSettingsSection(section.title) {
                             Toggles(tr("选择界面语言"), LanguageOptions, DemoLanguage.locale, stackWhenNarrow = true) { language ->
                                 if (language != DemoLanguage.locale) {
@@ -337,4 +384,21 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
             backdrop = barBackdrop,
         )
     }
+}
+
+private val HapticUnitDetent = listOf((1.0f - 0.2f) / 1.3f).toImmutableList()
+
+internal fun hapticBackendLabel(backend: MochiHapticBackend): String = when (backend) {
+    MochiHapticBackend.Auto -> tr("自动")
+    MochiHapticBackend.XiaomiCrisp -> tr("小米高清")
+    MochiHapticBackend.RichTap -> "RichTap"
+    MochiHapticBackend.Android16Envelope -> tr("Android 16 包络")
+    MochiHapticBackend.AndroidComposition -> tr("组合原语")
+    MochiHapticBackend.SystemView -> tr("系统视图")
+}
+
+private fun hapticFooter(profile: MochiHapticProfile): String = when (profile) {
+    MochiHapticProfile.Off -> tr("关闭所有控件的触感反馈。")
+    MochiHapticProfile.Rich -> tr("滚动触底、无刻度滑块和轻点展开也会有轻微震动。")
+    else -> tr("只在切换开关、拨动滚筒和越过阈值时震动。")
 }

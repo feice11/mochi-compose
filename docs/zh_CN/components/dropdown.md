@@ -52,7 +52,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiIconDropdown
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 var moreOpen by remember { mutableStateOf(false) }
 
@@ -62,18 +62,18 @@ MochiIconDropdown(
     items = persistentListOf(
         MochiItem(
             label = "分享",
-            icon = { tint -> MochiIonicon("share", tint = tint) },
+            icon = { tint -> MochiLucideIcon("share", tint = tint) },
         ),
         MochiItem(
             label = "删除",
             destructive = true,
             divider = true,
-            icon = { tint -> MochiIonicon("trash", tint = tint) },
+            icon = { tint -> MochiLucideIcon("trash", tint = tint) },
         ),
     ),
     onItemClick = { index -> /* 处理一级菜单点击 */ },
 ) {
-    MochiIonicon("ellipsis-horizontal", contentDescription = "更多操作")
+    MochiLucideIcon("ellipsis", contentDescription = "更多操作")
 }
 ```
 
@@ -122,7 +122,7 @@ MochiIconDropdown(
 | `label` | `String` | 必填 | 菜单项标题文本（单行省略，最小字号缩放 `0.85f`） |
 | `destructive` | `Boolean` | `false` | 是否为危险操作（文字与图标使用 `colors.destructiveColor`） |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 图标插槽，参数 `tint` 为当前项解析后的前景色 |
-| `divider` | `Boolean` | `false` | 在当前项上沿绘制分组分隔线（首项忽略，左右内缩 `12.dp`）；压在行界上，不额外占据行高 |
+| `divider` | `Boolean` | `false` | 在当前项上方绘制分组分隔线（首项忽略，左右内缩 `12.dp`，上下各留 `4.dp` 间距，共占据 `8.dp` 分组间距） |
 | `submenu` | `ImmutableList<MochiItem>?` | `null` | 二级子菜单列表；非空时行尾显示 `›`，选中后在父菜单上方展开独立子菜单卡片，支持多层嵌套 |
 | `checked` | `Boolean` | `false` | 是否显示勾选标记；二级子菜单无 `selectedIndex`，通过该字段标记当前生效项（一级菜单中与 `selectedIndex` 叠加生效） |
 | `onClick` | `(() -> Unit)?` | `null` | 菜单项独立点击回调；在一级菜单中早于 `onItemClick` 执行，在子菜单中作为唯一回调 |
@@ -210,7 +210,7 @@ MochiIconDropdown(
 
 - **水滴融球层叠展开**：子菜单以父面板内触发行的实时矩形为起点（目标顶边相对触发行上移 `12.dp` 并夹入安全区，宽度与父面板一致），按相同的 `450ms` / `500ms` 水滴托盘曲线在父面板上方展开独立卡片；液态玻璃模式下子菜单同样与触发行水滴融合为单层实时玻璃。
 - **父级退后与压暗**：子菜单展开到位期间，下层父菜单缩小 `6%`（一级菜单绕对齐角缩放，中间层子菜单绕左上角缩放）并在面板本体内叠加 `5%` 黑色压暗，不污染外层投影；开启系统「减弱动态效果」时跳过缩放与压暗。
-- **首行返回与多级栈**：开合初末由水滴内的首行克隆衔接过渡；子菜单首行保留父项的文字、图标与危险色，行尾 `13.dp` 箭头随展开进度从 `0°`（`›`）顺时针旋转至 `90°`（`⌄`），下方附带分组分隔线。点击首行、点击面板外侧或按系统返回键逐级收起最顶层子菜单；直接关闭根菜单时，所有已展开的子菜单随根托盘同步缩放淡出。
+- **首行返回与多级栈**：子菜单首行保留父项的文字、图标与危险色，行尾 `13.dp` 箭头随展开进度从 `0°`（`›`）顺时针旋转至 `90°`（`⌄`），下方附带分组分隔线；下层父菜单触发行在开合全程保持可见，水滴内不叠加首行克隆层，避免收起时双字重影。点击首行、点击面板外侧或按系统返回键逐级收起最顶层子菜单；直接关闭根菜单时，已展开的子菜单内容在 `100ms` 内快速淡出，并随子菜单面板向根托盘几何收敛消融。
 - **回调分发**：子菜单支持任意层级嵌套；子菜单内的叶子项通过各自的 `MochiItem.onClick` 响应操作并通过 `MochiItem.checked` 显示对勾，根组件的 `onItemClick` 仅接收一级菜单下标。
 
 ## 长列表与手势细节
@@ -241,7 +241,7 @@ MochiIconDropdown(
 
 - **单次布局着色器形变（`LiquidPanelGlass`）**：在 Android 13+ 上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。开合与子菜单动画运行期间通过 `GlassMotionWhile` 自动切换为半分辨率运动档采样，静止后立即以全分辨率重绘。
 - **单调步进采样框（`SweepStep`）**：背景采样区域初始取按钮与目标面板的并集并向外留出 `rubberMax + 10%` 长边余量；若弹簧过冲或橡皮筋拉出越界，采样框按 `32px` 步长向外取整单调扩大，回弹途中不反复重录背景。
-- **玻璃触发器与纯色触发器交接**：当触发器自身已是栏玻璃（`MochiBarIconDropdown`、带历史菜单的 `MochiBackButton` 或玻璃 `MochiBarGroup`）时，水滴与托盘全程合并为同一块液态玻璃，折射与厚度在栏控件与菜单面板之间平滑过渡，整个过程使用菜单的背景采样范围。当触发器为纯色按钮时，按钮底色按 `1 - settled` 淡出，玻璃托盘在 `settled` 的 `0.12..0.55` 区间交叉淡入并在回收末段（`1 - absorbed`）淡出，消除交接帧双层叠影。
+- **玻璃触发器与纯色触发器交接**：当触发器自身已是栏玻璃（`MochiBarIconDropdown`、带历史菜单的 `MochiBackButton` 或玻璃 `MochiBarGroup`）时，水滴与托盘全程合并为同一块液态玻璃，材质配方尺寸（`recipeSide`）与厚度（`recipeThick`）随 `settled` 从小型栏控件平滑插值至厚实菜单面板；当触发器为纯色按钮时，按钮底色按 `1 - settled` 淡出，玻璃托盘在 `settled` 的 `0.12..0.55` 区间交叉淡入并在回收末段（`1 - absorbed`）淡出，消除交接帧双层叠影。
 - **顶栏按钮组融合（`MochiBarGroupDropdownItem`）**：在 `MochiBarGroup` 内展开菜单时，原位按钮组隐藏，浮层接管整条按钮组胶囊（保留当帧 `_UIFlexInteraction` 缩放与偏移）及录制的组内图标层作为水滴参与开合形变（玻璃与纯色按钮组行为一致）；按下触发格时该格图标不透明度降至 `0.23f`，按压形变与流光交由按钮组表面统一绘制。
 
 ## 菜单与页面转场
@@ -251,7 +251,7 @@ MochiIconDropdown(
 ```kotlin
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiPageMenuHost
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiCompactTitleScaffold
 
 MochiPageMenuHost {
@@ -269,7 +269,7 @@ MochiPageMenuHost {
                 navId = "docs.more",
                 contentKey = "more",
             ) {
-                MochiIonicon("ellipsis-horizontal", contentDescription = "更多")
+                MochiLucideIcon("ellipsis", contentDescription = "更多")
             }
         },
     ) {

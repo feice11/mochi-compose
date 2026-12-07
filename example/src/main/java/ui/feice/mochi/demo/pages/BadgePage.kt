@@ -43,7 +43,7 @@ fun BadgePage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var dot by rememberSaveable { mutableStateOf(true) }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("徽标")) {
+            DemoSection(tr("徽标"), container = false) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     BadgedAppIcon(tr("通知"), DemoIcons.BELL, Tone.Tertiary, if (count > 0) count.toString() else null)
                     BadgedAppIcon(tr("收藏"), DemoIcons.HEART, Tone.Primary, if (dot) "" else null)

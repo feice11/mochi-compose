@@ -31,7 +31,7 @@ import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiSheetState
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 
@@ -52,7 +52,7 @@ MochiSheet(
         title = "Join Network",
         navigationIcon = {
             MochiBarIconButton(onClick = { sheet.hide() }) {
-                MochiIonicon("close", contentDescription = "Close")
+                MochiLucideIcon("x", contentDescription = "Close")
             }
         },
         actions = {
@@ -63,7 +63,7 @@ MochiSheet(
                 },
                 colors = MochiButtonDefaults.colors(MochiButtonStyle.Filled),
             ) {
-                MochiIonicon("checkmark", contentDescription = "Confirm")
+                MochiLucideIcon("check", contentDescription = "Confirm")
             }
         },
     )
@@ -76,8 +76,8 @@ MochiSheet(
 ```
 
 - **Coordinated nested scrolling**: `MochiSheetContent` includes vertical scrolling—do not wrap another vertical scroll container inside or around it. When content overflows, dragging upward raises the sheet to its highest detent before scrolling the body; dragging downward once scrolled to the top moves the sheet itself and snaps or dismisses by velocity on release.
+- **Unboxed layouts vs. grouped cards**: `MochiSheetContent` does not require wrapping everything in `MochiListSection`. Device pairing, single-permission prompts, quick confirmations, and focal status sheets read cleaner when icons, titles, concise copy, and primary buttons are arranged directly on the sheet canvas with generous spacing. When a sheet does present multi-row options or settings in grouped cards, `MochiSheet` provides `LocalMochiElevated = true` automatically so `MochiListDefaults.colors()` stays one tone step above the sheet surface (white in light mode, elevated grouped container in dark mode) without manually overriding `surfaceContainerHigh` or nesting cards inside cards.
 - **Full-height only**: Pass `rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))`.
-- **Elevated grouped card colors**: `MochiSheet` provides `LocalMochiElevated = true`. Option cards and list sections inside a sheet use standard `MochiListDefaults.colors()` (white in light mode and the elevated grouped container in dark mode, staying one tone step above the sheet background in both modes); do not manually override card colors with `surfaceContainerHigh`.
 
 ### Floating Header (`MochiSheetScaffold`)
 
@@ -91,7 +91,7 @@ MochiSheet(sheet) {
                 title = "Color",
                 navigationIcon = {
                     MochiBarIconButton(onClick = { sheet.hide() }) {
-                        MochiIonicon("close", contentDescription = "Close")
+                        MochiLucideIcon("x", contentDescription = "Close")
                     }
                 },
             )
@@ -191,7 +191,7 @@ MochiSheet(sheet, navigator = nav) {
                                 onClick = { sheet.hide() },
                                 navId = "sheet.leading",
                                 contentKey = "close",
-                            ) { MochiIonicon("close", contentDescription = "Close") }
+                            ) { MochiLucideIcon("x", contentDescription = "Close") }
                         },
                         actions = {
                             MochiBarButton(
@@ -230,7 +230,7 @@ MochiSheet(sheet, navigator = nav) {
   - While floating (`Medium` or mid-drag), push transitions clip all four corners, placing both bottom corners on the sheet's current visible bottom edge.
   - Once settled at `Large` with bottom fill active (including upward rubber-band overpull and spring return), push transitions round only the top two corners and keep both bottom corners square (`0px`) so transitions never cut gaps in the navigation bar area.
   - At rest, clipping is owned solely by the outer sheet surface without an extra static clip layer.
-- **No under-page dimming and separated surface height**: Push transitions inside a sheet neither dim the outgoing lower page nor cast an edge shadow on the incoming page, separating pages cleanly with the continuous rounded outline alone. Transition layers resize with the sheet's full visible height (including the bottom navigation bar area at `Large`), while page content stays measured at the fixed safe height of the highest detent (minus navigation bar and keyboard overlap). Do not add extra bottom safe-area padding outside the internal `MochiNavHost`.
+- **No under-page dimming and separated surface height**: Push transitions inside a sheet neither dim the outgoing lower page nor cast an edge shadow on the incoming page, separating pages cleanly with the continuous rounded outline alone. Transition layers resize with the sheet's full visible height (including the bottom navigation bar area at `Large`), while page containers extend full-bleed to the window bottom (minus keyboard overlap) and `MochiSheetContent` / `MochiSheetScaffold` apply the bottom navigation-bar safe inset inside their scroll content so items glide transparently behind the gesture pill and rest above it at the end. Do not add extra bottom safe-area padding outside the internal `MochiNavHost`.
 
 ## Concentric Geometry, System Bars, and Keyboard
 
@@ -250,8 +250,8 @@ MochiSheet(sheet, navigator = nav) {
 
 ### System Navigation Bar and Predictive Back
 
-- **Transparent window navigation bar**: While any `MochiSheet` is composed, the Activity window's navigation-bar background and divider (Android 9+) are set to transparent and `isNavigationBarContrastEnforced` (Android 10+) is disabled so full-height sheet backgrounds extend cleanly behind navigation icons. This policy is independent of `hideNavigationBar` (`false` retains the transparent bar); multiple sheets share the window override via reference counting and restore the window's original settings when the last sheet unmounts.
-- **Hiding the navigation bar while floating**: When `hideNavigationBar = true` and `Medium` is in `detents`, the system navigation bar (gesture pill) hides immediately when opening is requested or when dragging downward below `Large` (swiping up from the bottom edge reveals it transiently), and reappears at `Large` or upon closing; `Large`-only sheets keep it visible throughout. Sheet content always reserves `WindowInsets.navigationBarsIgnoringVisibility` (plus horizontal `displayCutout` insets in landscape), preventing layout jumps when bar visibility changes.
+- **Transparent window navigation bar**: While any `MochiSheet` is composed, the enclosing `DialogWindowProvider` or Activity window's navigation-bar background and divider (Android 9+) are set to transparent and `isNavigationBarContrastEnforced` (Android 10+) is disabled so full-height sheet surfaces and scrollable content extend edge-to-edge behind navigation icons without an opaque bottom bar. This policy is independent of `hideNavigationBar` (`false` retains the transparent bar); multiple sheets share the window override via reference counting and restore the window's original settings when the last sheet unmounts.
+- **Hiding the navigation bar while floating**: When `hideNavigationBar = true` and `Medium` is in `detents`, the system navigation bar (gesture pill) hides once settled below `Large` (swiping up from the bottom edge reveals it transiently), and reappears at `Large` or upon closing; `Large`-only sheets keep it visible throughout. `MochiSheetContent` and `MochiSheetScaffold` reserve `WindowInsets.navigationBarsIgnoringVisibility` inside their scrollable content (while the outer sheet reserves horizontal `displayCutout` insets in landscape), letting content scroll transparently behind the bar without layout jumps when bar visibility changes.
 - **Predictive back**: Swiping system Back at the root shrinks the sheet toward its visible bottom-center (down to `90%` scale); releasing dismisses, and canceling springs back.
 
 ### Keyboard Tracking
@@ -259,7 +259,7 @@ MochiSheet(sheet, navigator = nav) {
 When a text field inside the sheet opens the software keyboard, the sheet tracks `WindowInsets.ime` frame by frame in two stages:
 
 1. **Whole-sheet lift**: While below `Large`, the sheet translates upward (`keyboardLift`) to ride above the keyboard up to `largeTop`, adjusting placement offset alone without mutating `state.top`, detent snapping, or `mochiSheetBackdrop` progress.
-2. **Content viewport reduction**: Any keyboard overlap remaining once lifted to `largeTop` (subtracting the already-reserved navigation-bar safe inset so bottom padding never double-stacks) reduces the measured content height of both `MochiSheet` and internal `MochiNavHost` pages, scrolling focused fields above the keyboard in lockstep while the outer sheet surface stays anchored to the window bottom.
+2. **Content viewport reduction**: Any keyboard overlap remaining once lifted to `largeTop` reduces the full-bleed measured content height of both `MochiSheet` and internal `MochiNavHost` pages, while the bottom navigation-bar padding inside `MochiSheetContent` and `MochiSheetScaffold` collapses proportionally to `0` so bottom padding never double-stacks, scrolling focused fields above the keyboard in lockstep while the outer sheet surface stays anchored to the window bottom.
 
 Dismissing the sheet while the keyboard is open clears focus first (`clearFocus(force = true)`) so the keyboard and sheet animate down together.
 

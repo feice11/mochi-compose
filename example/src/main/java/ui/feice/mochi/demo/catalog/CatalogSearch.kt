@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo.catalog
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,7 +25,6 @@ import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiSearchBar
-import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
@@ -36,10 +34,10 @@ import ui.feice.mochi.demo.about.whatsNewSearchSections
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
+import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
-import ui.feice.mochi.demo.pages.DemoHdrPalette
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.searchAliases
 import ui.feice.mochi.demo.theme.GlassPresetRoute
@@ -47,7 +45,6 @@ import ui.feice.mochi.demo.theme.ThemeSection
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.rows
 import ui.feice.mochi.navigation.MochiBackButton
@@ -141,12 +138,7 @@ private class SearchDestination(
         return section?.let { SearchHit(this, 7, it.key) }
     }
 
-    fun routeFor(section: String?): String {
-        if (route == "hdr" && section != null) {
-            DemoHdrPalette.entries.firstOrNull { it.labelKey == section }?.let { return "hdr/${it.name}" }
-        }
-        return route
-    }
+    fun routeFor(section: String?): String = route
 }
 
 private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: DemoStyle?): List<SearchDestination> = buildList {
@@ -284,13 +276,12 @@ internal fun CatalogSearchPage(onWhatsNew: () -> Unit, onCatalogView: (Boolean) 
     ) {
         if (query.isBlank()) {
             item(key = "examples") {
-                Column {
-                    MochiListSectionHeader(tr("试试搜索", "Try searching for", "Prueba a buscar"))
-                    Text(
-                        tr("使用目录顶部的视图按钮切换列表与网格，也可以在此搜索。"),
-                        style = MochiTheme.textStyles.footnote,
-                        color = MochiTheme.colorScheme.onSurfaceVariant,
-                    )
+                // 和芯片演示页同一种分组：小标题、芯片和卡片外边对齐、说明放在下面
+                DemoSection(
+                    tr("试试搜索", "Try searching for", "Prueba a buscar"),
+                    footer = tr("使用目录顶部的视图按钮切换列表与网格，也可以在此搜索。"),
+                    container = false,
+                ) {
                     MochiChipGroup(contentPadding = PaddingValues(0.dp), wrap = true) {
                         listOf(tr("键盘工具栏"), tr("颜色选择"), tr("液态玻璃"), "Siri", tr("语言"), tr("目录列表视图"), tr("目录网格视图")).forEach { example ->
                             MochiChip(example, selected = false, onClick = { changeQuery(example) })
@@ -421,9 +412,8 @@ private val sectionKeys = mapOf(
     "mask" to listOf("滚动区域", "横向滚动", "任意容器", "渐进模糊"),
     "corners" to listOf("曲率梳", "并排看", "超椭圆图标", "同心", "三层嵌套"),
     "vibrancy" to listOf("对照"),
-    "hdr" to listOf("屏幕边缘流光", "状态", "HDR 高光", "亮度余量", "按压高光", "开关和滑块", "开关", "强度") + DemoHdrPalette.entries.map { it.labelKey },
     "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
-    "Appearance" to listOf("Mochi", "Nothing", "iOS", "Studio", "衬线体标题", "预测性返回"),
+    "Appearance" to listOf("Mochi", "Nothing", "iOS", "衬线体标题", "预测性返回"),
     "Toolbar" to listOf("仅显示悬浮控件", "顶栏样式", "模糊效果", "顶栏", "毛玻璃", "渐变模糊", "实色渐隐", "半透明渐隐"),
     "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃"),
     "Colors" to listOf("模式", "取色算法", "跟随系统", "系统取色", "浅", "深"),
@@ -481,10 +471,9 @@ private val synonyms = mapOf(
     "mask" to "gradient mask progressive blur edge fade degradado máscara desenfoque bordes 遮罩 渐变 模糊",
     "corners" to "radius continuous corner superellipse rounding radio curvatura esquinas redondeadas 连续圆角 曲率 超椭圆",
     "vibrancy" to "vibrancy vibrant text contrast blend texto vibrancia contraste mezcla 混合字 对比度",
-    "hdr" to "high dynamic range brightness headroom display highlights brillo luminancia reflejos pantalla 高动态 亮度 高光",
     "Language" to "language settings English Spanish Chinese español inglés chino idioma lenguajes idiomas 中文 英语 西班牙语 语言",
     "Appearance" to
-        "theme settings system iOS Nothing Studio cinema cine 影院 电影 font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",
+        "theme settings system iOS Nothing font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",
     "Materials" to
         "theme glass blur refraction frosted liquid tint translucency vidrio cristal desenfoque refracción esmerilado tinte 玻璃 模糊 折射 染色",
     "Colors" to "theme colors dark light mode and dynamic wallpaper esquema modo oscuro claro dinámico fondo 主题 配色 深色 浅色",

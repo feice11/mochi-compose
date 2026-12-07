@@ -13,15 +13,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiIntensitySlider
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 // 无级连续调节（带两端图标与 0.5 默认吸附点）
 var power by remember { mutableFloatStateOf(0.5f) }
 MochiIntensitySlider(
     value = power,
     onValueChange = { power = it },
-    startIcon = { tint -> MochiIonicon("sparkles", size = 18.dp, tint = tint) },
-    endIcon = { tint -> MochiIonicon("flash", size = 18.dp, tint = tint) },
+    startIcon = { tint -> MochiLucideIcon("sparkles", size = 18.dp, tint = tint) },
+    endIcon = { tint -> MochiLucideIcon("zap", size = 18.dp, tint = tint) },
 )
 
 // 离散分档：共 5 档，value 取值为 档位索引 / 4f

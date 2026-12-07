@@ -69,4 +69,35 @@ class SheetGeometryTest {
             assertTrue(frame.width >= 0 && frame.height >= 0)
         }
     }
+
+    @Test
+    fun keyboardOverlapUsesFullBleedWindowBottomWithoutSubtractingNavBar() {
+        assertEquals(0, sheetKeyboardPadding(2400, Float.NaN, 0, 2280, 800))
+        assertEquals(0, sheetKeyboardPadding(2400, 120f, 0, 2280, 0))
+
+        // 全屏停靠：正文容器直达窗口物理底边，键盘刚越过底边即线性扣减重叠量，与内层安全区平滑交接
+        val fullLift = sheetKeyboardLift(top = 120f, largeTop = 120f, ime = 800)
+        assertEquals(0, fullLift)
+        assertEquals(40, sheetKeyboardPadding(2400, 120f, fullLift, 2280, 40))
+        assertEquals(800, sheetKeyboardPadding(2400, 120f, fullLift, 2280, 800))
+
+        // 半屏悬浮：先按键盘高度抬起面板，剩余重叠按 ime 封顶，不因被裁掉的下半截跳变
+        val mediumLift = sheetKeyboardLift(top = 1200f, largeTop = 120f, ime = 800)
+        assertEquals(800, mediumLift)
+        assertEquals(800, sheetKeyboardPadding(2400, 1200f, mediumLift, 2280, 800))
+    }
+
+    @Test
+    fun fullScreenSpringOvershootBeforeSettleStillReachesWindowBottom() {
+        val windowW = 1080
+        val windowH = 2400
+        val largeTop = 120f
+        val fixedHeight = (windowH - largeTop).toInt()
+        // 即使弹簧过冲阶段 top < largeTop 且 fillsBottom 尚未置为 true，可见表面底边也必须贴齐窗口底边，不能缺一截
+        for (overshootTop in listOf(118f, 96f, 64f, 0f, -36f)) {
+            val frame = sheetFrame(windowW, windowH, overshootTop, largeness = 1f, inset = 24f)
+            val surfaceH = sheetSurfaceHeight(frame, fixedHeight, fillsBottom = false)
+            assertEquals("top=$overshootTop 时表面底边应始终等于窗口高度", windowH, frame.y + surfaceH)
+        }
+    }
 }

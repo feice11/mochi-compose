@@ -40,7 +40,7 @@ public fun mochiReduceMotion(): Boolean {
 }
 
 internal fun CompositionLocalConsumerModifierNode.isReduceMotion(): Boolean =
-    currentValueOf(LocalMochiReduceMotion) ?: SystemReduceMotion.isDisabled(currentValueOf(LocalContext))
+    if (!node.isAttached) true else currentValueOf(LocalMochiReduceMotion) ?: SystemReduceMotion.isDisabled(currentValueOf(LocalContext))
 
 internal fun isSystemAnimatorDisabled(context: Context): Boolean = SystemReduceMotion.isDisabled(context)
 

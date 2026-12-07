@@ -92,12 +92,12 @@ import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 MochiEmptyState(
     title = "No Notes",
     message = "Notes you create appear here.",
-    icon = { MochiIonicon("document-text", size = 48.dp) },
+    icon = { MochiLucideIcon("file-text", size = 48.dp) },
     action = {
         MochiButton(onClick = { createNote() }, style = MochiButtonStyle.Tonal) {
             Text("New Note")
@@ -164,6 +164,33 @@ MochiProgressRing(progress = downloadProgress, size = 56.dp, strokeWidth = 6.dp)
 ```
 
 For an App Store-style pill button that morphs elastically between a text label, waiting spinner, determinate progress ring with stop icon, and completion label, use `MochiDownloadButton` in [Buttons](button.md). For labeled circular and linear gauges with tick marks, rolling counters, and range bounds, use `MochiGauge` and `MochiLinearGauge` in [Badges, avatars, and gauges](badge.md).
+
+### Wavy progress indicators (MochiWavyProgressBar, MochiWavyProgressRing)
+
+Designed for media playback, transcoding, and long-running transfers where distinguishing active processing from paused or completed states matters at a glance:
+
+- **`MochiWavyProgressBar`**: Renders a sinusoidal active segment (`4.dp` stroke width, `3.dp` amplitude, and `24.dp` wavelength by default) multiplied by a smooth endpoint envelope so both `StrokeCap.Round` tips stay anchored on the centerline instead of bobbing vertically. In determinate mode, a clean `gap` (`6.dp` by default) separates the active wave from the straight rounded-cap remaining track (mirroring automatically in RTL layouts); in indeterminate mode (`progress = null`), an expanding and contracting wavy segment sweeps across the track.
+- **`MochiWavyProgressRing`**: Radial sinusoidal ring indicator (`48.dp` outer diameter, `4.dp` stroke width, `2.2.dp` amplitude, and `8` full waves per revolution by default). Determinate progress advances clockwise from 12 o'clock with clean track clearance and an optional centered `content` slot (such as `MochiCounterText`); indeterminate progress rotates continuously while breathing in arc length without seam jumps.
+- **Amplitude damping and zero idle drain**: Setting `active = false` (paused) or reaching `progress = 1f` (completed) smoothly flattens the wave into a straight line or pure circle via `MochiMotionTokens.Settle` (snapping immediately under reduced motion). The phase clock runs only while the window is focused and wave amplitude is visible, incurring zero background CPU/GPU wakeups when settled.
+
+```kotlin
+import kotlin.math.roundToInt
+import ui.feice.mochi.basic.MochiWavyProgressBar
+import ui.feice.mochi.basic.MochiWavyProgressRing
+import ui.feice.mochi.effect.content.MochiCounterText
+import ui.feice.mochi.theme.MochiTheme
+
+MochiWavyProgressBar(progress = transcodeProgress, active = isRunning)
+MochiWavyProgressBar(progress = null, active = isRunning) // Indeterminate wavy bar
+
+MochiWavyProgressRing(progress = transcodeProgress, active = isRunning) {
+    MochiCounterText(
+        value = (transcodeProgress * 100f).roundToInt().toLong(),
+        style = MochiTheme.textStyles.footnote,
+        format = { "$it%" },
+    )
+}
+```
 
 ### Skeleton placeholder (MochiSkeleton)
 
@@ -255,3 +282,46 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 |---|---|---|
 | `TrackAlpha` | `0.3f` | Default track alpha multiplier relative to the active progress color for bars and rings |
 | `activityColor()` | `Black 60%` in light / `White 80%` in dark | Default spoke color for `MochiActivityIndicator` and `MochiRefreshIndicator` |
+
+`MochiWavyProgressBar` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `progress` | `Float?` | Required | Determinate progress in `0f..1f`, or `null` for an indeterminate sweeping wave |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer bar container |
+| `active` | `Boolean` | `true` | Keeps waves animating while `true`; smoothly flattens the wave and freezes phase when `false` |
+| `color` | `Color` | `MochiTheme.colorScheme.primary` | Active wave stroke color |
+| `trackColor` | `Color` | `color.copy(alpha = MochiProgressDefaults.TrackAlpha)` | Remaining straight track stroke color |
+| `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.LinearStrokeWidth` | Rounded stroke width for both wave and track |
+| `amplitude` | `Dp` | `MochiWavyProgressDefaults.LinearAmplitude` | Peak wave displacement above and below the centerline |
+| `wavelength` | `Dp` | `MochiWavyProgressDefaults.LinearWavelength` | Spatial distance between consecutive wave crests |
+| `gap` | `Dp` | `MochiWavyProgressDefaults.TrackGap` | Clear gap between the active rounded cap and the remaining track cap |
+
+`MochiWavyProgressRing` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `progress` | `Float?` | Required | Determinate progress in `0f..1f`, or `null` for continuous indeterminate rotation |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer ring box |
+| `active` | `Boolean` | `true` | Keeps radial waves animating while `true`; smoothly flattens into a pure arc and freezes phase when `false` |
+| `size` | `Dp` | `MochiWavyProgressDefaults.RingSize` | Overall outer diameter of the ring |
+| `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.RingStrokeWidth` | Rounded stroke width for both active wave and track arc |
+| `amplitude` | `Dp` | `MochiWavyProgressDefaults.RingAmplitude` | Peak radial displacement inside and outside the base circle |
+| `waves` | `Int` | `MochiWavyProgressDefaults.RingWaves` | Number of complete sine waves around a full `360°` revolution |
+| `color` | `Color` | `MochiTheme.colorScheme.primary` | Active wavy arc color |
+| `trackColor` | `Color` | `color.copy(alpha = MochiProgressDefaults.TrackAlpha)` | Background circular track color |
+| `content` | `(@Composable () -> Unit)?` | `null` | Optional composable centered inside the ring |
+
+`MochiWavyProgressDefaults` constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `LinearStrokeWidth` | `4.dp` | Default stroke width for `MochiWavyProgressBar` |
+| `LinearAmplitude` | `3.dp` | Default wave amplitude for `MochiWavyProgressBar` |
+| `LinearWavelength` | `24.dp` | Default wavelength for `MochiWavyProgressBar` |
+| `TrackGap` | `6.dp` | Default clear gap between the active wave and remaining track |
+| `RingSize` | `48.dp` | Default outer diameter for `MochiWavyProgressRing` |
+| `RingStrokeWidth` | `4.dp` | Default stroke width for `MochiWavyProgressRing` |
+| `RingAmplitude` | `2.2.dp` | Default radial wave amplitude for `MochiWavyProgressRing` |
+| `RingWaves` | `8` | Default complete wave count around `360°` for `MochiWavyProgressRing` |
+| `PhasePeriodMillis` | `1100` | Duration in milliseconds for one full `2π` wave phase cycle |

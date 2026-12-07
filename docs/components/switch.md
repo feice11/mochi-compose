@@ -1,6 +1,6 @@
 # MochiSwitch
 
-In `ui.feice.mochi.basic`. Covers the capsule toggle `MochiSwitch` and the circular check control `MochiCheckbox`. The switch uses a capsule track and thumb. The checkbox is a circular control.
+In `ui.feice.mochi.basic`. Covers the capsule toggle `MochiSwitch` and the circular check control `MochiCheckbox`. Both are in-content controls rendered with solid tracks and vector geometry without liquid glass.
 
 ## Usage
 
@@ -34,9 +34,7 @@ MochiListSection {
 
 - **Geometry**: Draws a `64×28dp` outer track and a `38×24dp` inner thumb (`2dp` inset), both using G2 continuous-curvature capsule paths, and publishes concentric bounds to enclosing list cards via `mochiConcentricOutline()`.
 - **Tap to toggle**: Tapping drives the thumb across with spring velocity, stretching along the direction of travel and settling with a slight bounce while interpolating the track color continuously with thumb position.
-- **Press and drag.** The standard pressed thumb widens to 1.22 times its resting width and grows to 1.34 times its height. Start on the thumb and drag horizontally. Releasing past the track midpoint commits the new state, even on a quick swipe before the thumb’s spring catches up. With iOS Liquid Glass, even a small horizontal movement starts moving the lens. Reversing direction at the end immediately draws the lens back along the track. A vertical drag can scroll the containing list.
-- **iOS Liquid Glass.** At rest the thumb is opaque. Hold it to see the colored track through the clear lens and the refraction around its rim. During a full press, the switch samples the green or gray track at 75% scale. It refracts that image inside a 40×24dp lens, then magnifies it to 60×36dp. Releasing restores the solid face. Refraction requires Android 13 or later and the High or Extra graphics setting. High contrast, Frosted optics, and turning off Liquid Glass keep the thumb solid.
-- In the demo, choosing iOS for the first time enables **Liquid Glass** with **Refraction**. Change either under **Theme → Materials**. The demo remembers iOS material settings independently when switching appearances.
+- **Press and drag**: Holding enlarges the thumb past the track (`1.22×` width, `1.34×` height) with a deeper shadow and pointer-tracking glow. Dragging horizontally tracks the finger, applies rubber-band resistance beyond either end, and resolves to on or off upon release based on whether the thumb crossed the midpoint.
 - **Haptic feedback**: Plays a confirmation haptic whenever the state changes. Under `MochiHapticProfile.IosLike`, tapping also plays a light tick; dragging across the midpoint ticks at the crossing and skips a duplicate tick on release.
 - **Control palette and disabled state**: `MochiSwitchDefaults.colors()` reads `MochiDefaults.switchTrack()`, `controlTrack()`, and `controlThumb()` from the active theme and `LocalMochiControlPalette` (defaulting to theme `primary` for the active track, `MochiDefaults.fill()` for the inactive track, and `Color.White` for the thumb; `MochiIosTheme` supplies system green for `switchTrack`). Explicit `colors` arguments always take precedence. When `enabled = false`, the entire control composites offscreen at `0.4f` alpha so the track color never bleeds through the thumb.
 

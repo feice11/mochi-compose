@@ -52,7 +52,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiIconDropdown
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 var moreOpen by remember { mutableStateOf(false) }
 
@@ -62,18 +62,18 @@ MochiIconDropdown(
     items = persistentListOf(
         MochiItem(
             label = "Share",
-            icon = { tint -> MochiIonicon("share", tint = tint) },
+            icon = { tint -> MochiLucideIcon("share", tint = tint) },
         ),
         MochiItem(
             label = "Delete",
             destructive = true,
             divider = true,
-            icon = { tint -> MochiIonicon("trash", tint = tint) },
+            icon = { tint -> MochiLucideIcon("trash", tint = tint) },
         ),
     ),
     onItemClick = { index -> /* Handle first-level item click */ },
 ) {
-    MochiIonicon("ellipsis-horizontal", contentDescription = "More actions")
+    MochiLucideIcon("ellipsis", contentDescription = "More actions")
 }
 ```
 
@@ -122,7 +122,7 @@ MochiIconDropdown(
 | `label` | `String` | Required | Item title text (single-line ellipsis with `0.85f` minimum font scale) |
 | `destructive` | `Boolean` | `false` | Marks a destructive action (tints label and icon with `colors.destructiveColor`) |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Icon slot receiving the resolved foreground `tint` color |
-| `divider` | `Boolean` | `false` | Draws a `12.dp`-inset group separator along the top edge of this row (ignored on index `0`); takes no extra layout height |
+| `divider` | `Boolean` | `false` | Draws a group separator above this item (ignored on index `0`, inset `12.dp` horizontally with `4.dp` vertical spacing above and below for an `8.dp` total group gap) |
 | `submenu` | `ImmutableList<MochiItem>?` | `null` | Second-level submenu items; adds a trailing `›` chevron and expands an independent stacked child card above the parent menu, supporting arbitrary nesting |
 | `checked` | `Boolean` | `false` | Shows a checkmark; marks active values inside submenus where `selectedIndex` does not apply (combines with `selectedIndex` at the root level) |
 | `onClick` | `(() -> Unit)?` | `null` | Per-item click callback; runs before `onItemClick` at the root level and serves as the sole callback inside submenus |
@@ -210,7 +210,7 @@ When `MochiItem.submenu` is non-null, the row displays a trailing `›` chevron 
 
 - **Droplet-metaball stacked morph**: The child card originates from the trigger row's live rect inside the parent panel (positioning its top edge `12.dp` above the row within safe bounds at the parent's width) and runs the same `450ms` / `500ms` droplet-platter choreography; in liquid glass mode, the submenu also merges with its trigger-row droplet on one live glass surface.
 - **Parent scale-down and dim**: As the child card settles, the parent menu scales down by `6%` (around its alignment pivot at the root level, or `topLeft` on intermediate levels) and overlays `5%` black dimming inside its panel body without darkening external shadows (skipped when reduce-motion is active).
-- **Header row and multi-level stack**: A visual header clone rides inside the shrinking/re-emerging droplet while the submenu's first row retains the parent item's label, icon, and destructive color, rotating its `13.dp` chevron clockwise from `0°` (`›`) to `90°` (`⌄`) above a group divider. Tapping the header row, tapping outside, or pressing Back collapses the topmost submenu; closing the root menu scales and fades any open submenus down with the root platter.
+- **Header row and multi-level stack**: The submenu's first row retains the parent item's label, icon, and destructive color, rotating its `13.dp` chevron clockwise from `0°` (`›`) to `90°` (`⌄`) above a group divider; the underlying parent trigger row stays visible throughout opening and closing with no duplicate header clone inside the droplet, preventing double-text ghosting on collapse. Tapping the header row, tapping outside, or pressing Back collapses the topmost submenu; closing the root menu directly fades out any open submenu content in `100ms` as the submenu panels geometrically converge and dissolve into the root platter.
 - **Callback dispatch**: Submenus can nest arbitrarily. Leaf items invoke their own `MochiItem.onClick` and display checkmarks via `MochiItem.checked`, while root `onItemClick` receives first-level indices only.
 
 ## Long Lists and Gesture Details
@@ -241,7 +241,7 @@ Metrics read from iOS 26.0 (`24A435`) UIKit `_UIContextMenuPlatformMetrics_Glass
 
 - **Single-layout shader morphing (`LiquidPanelGlass`)**: On Android 13+, `GlassSurface` fills the overlay once without per-frame relayout; live panel bounds, corner radius, `settled`-scaled glass shadows, and droplet smooth-union geometry (`LiquidMergeCache`) update per frame in shader space. While opening, closing, or animating submenus, `GlassMotionWhile` runs glass sampling in half-resolution motion mode and re-renders at full resolution once settled.
 - **Monotonic backdrop sweep (`SweepStep`)**: The backdrop sampling rect starts at the union of trigger and target inflated by `rubberMax + 10%` of the long side; if spring overshoot or rubber-band pull crosses it, the rect expands monotonically in `32px` steps so bounce frames never re-record the backdrop.
-- **Glass vs. solid trigger handoff**: When the trigger itself renders bar glass (`MochiBarIconDropdown`, `MochiBackButton(history = ...)`, or a glass `MochiBarGroup`), the droplet and platter merge into one continuous glass union while its refraction and thickness interpolate between the resting control and the menu. The backdrop capture retains the menu’s sampling area throughout the transition. When the trigger is solid, the solid button fill fades out by `1 - settled` while the glass platter crossfades in across `0.12..0.55` of `settled` and fades out on absorption (`1 - absorbed`), preventing double-layered flashes at handoff.
+- **Glass vs. solid trigger handoff**: When the trigger itself renders bar glass (`MochiBarIconDropdown`, `MochiBackButton(history = ...)`, or a glass `MochiBarGroup`), the droplet and platter merge into one continuous glass union while recipe dimension (`recipeSide`) and thickness (`recipeThick`) interpolate by `settled` from the compact bar control to the menu panel. When the trigger is solid, the solid button fill fades out by `1 - settled` while the glass platter crossfades in across `0.12..0.55` of `settled` and fades out on absorption (`1 - absorbed`), preventing double-layered flashes at handoff.
 - **Toolbar button group fusion (`MochiBarGroupDropdownItem`)**: Opening a menu from inside `MochiBarGroup` hides the in-place group and hands its entire flexed capsule (`mergeGroup.visual`) and recorded icon layer to the overlay as the shrinking/re-emerging droplet (in both glass and solid modes). Pressing the trigger cell dims its icon to `0.23f` alpha while delegating press flex and glow to the group surface.
 
 ## Page Navigation
@@ -251,7 +251,7 @@ Wrap the full destination (outside title bars and scroll containers) in `MochiPa
 ```kotlin
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiPageMenuHost
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiCompactTitleScaffold
 
 MochiPageMenuHost {
@@ -269,7 +269,7 @@ MochiPageMenuHost {
                 navId = "docs.more",
                 contentKey = "more",
             ) {
-                MochiIonicon("ellipsis-horizontal", contentDescription = "More")
+                MochiLucideIcon("ellipsis", contentDescription = "More")
             }
         },
     ) {

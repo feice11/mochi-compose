@@ -52,7 +52,7 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("弹出层"), footer = tr("按住右边的加号可以直接滑选。")) {
+            DemoSection(tr("弹出层"), container = false, footer = tr("按住右边的加号可以直接滑选。")) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -89,7 +89,7 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem {
-            DemoSection(tr("提示"), footer = tr("轻点星星收藏，长按星星展开提示气泡。")) {
+            DemoSection(tr("提示"), container = false, footer = tr("轻点星星收藏，长按星星展开提示气泡。")) {
                 MochiTipCard(
                     tr("试试长按"),
                     visible = tipCard,

@@ -74,6 +74,16 @@ public class MochiSheetState internal constructor(internal val detents: List<Moc
     /** 往下甩关闭时松手的速度（px/s，state.top 的单位，向下为正），交给收起动画后清零 */
     internal var releaseVelocity = 0f
 
+    /** 是否由拖拽松手显式传入关闭速度 */
+    internal var hasReleaseVelocity = false
+
+    /** 面板当前运动速度（px/s，向下为正），供开合或换档动画中途反向打断时继承动量 */
+    internal var currentVelocity = 0f
+
+    /** 当前请求的目标停靠档位 */
+    internal var targetDetent by mutableStateOf(initial)
+    internal var detentRequestSeq by mutableIntStateOf(0)
+
     /** 往下甩关闭时同步记录的松手位置，由关闭分支在同协程内对齐，避免异步 snapTo 竞态 */
     internal var pendingCloseTop = Float.NaN
 
@@ -124,10 +134,29 @@ public class MochiSheetState internal constructor(internal val detents: List<Moc
     public fun show() {
         dragging = false
         predictingBack = false
+        hasReleaseVelocity = false
         releaseVelocity = 0f
         pendingCloseTop = Float.NaN
+        targetDetent = initial
         composed = true
         requested = true
+    }
+
+    internal fun animateTo(detent: MochiSheetDetent) {
+        val resolved = if (detent in detents) detent else detents.first()
+        dragging = false
+        predictingBack = false
+        hasReleaseVelocity = false
+        releaseVelocity = 0f
+        pendingCloseTop = Float.NaN
+        if (resolved != MochiSheetDetent.Large) bottomFilled = false
+        targetDetent = resolved
+        composed = true
+        if (!requested) {
+            requested = true
+        } else {
+            detentRequestSeq++
+        }
     }
 
     public fun hide() {

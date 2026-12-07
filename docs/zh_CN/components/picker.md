@@ -218,7 +218,8 @@ MochiListSection(header = "日程") {
 | `leading` | `(@Composable () -> Unit)?` | `null` | 行首图标插槽。 |
 | `enabled` | `Boolean` | `true` | 是否可交互。 |
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 列表行颜色配置。 |
-| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Tile` | 行首图标布局样式（`Tile` 为 `28.dp` 图标块，`Symbol` 为 `24.dp` 符号槽）。 |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | 行首图标布局样式（默认 `Symbol` 为 `24.dp` 符号槽；`Tile` 为 `28.dp` 彩色图标块）。 |
+| `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | `Tile` 模式下行首图标块的边长（默认 `28.dp`）。 |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | 紧随标题文字右侧的附加内容插槽。 |
 
 ### `MochiDate` 与 `MochiTime`

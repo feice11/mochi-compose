@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiRemovableChip
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 // 单选：靠底色区分，超出宽度时横向滑动，可继续滑动的一侧自动渐隐
 MochiChipGroup {
@@ -57,7 +57,7 @@ MochiChip(
     label = "未读",
     selected = unreadOnly,
     onClick = { unreadOnly = !unreadOnly },
-    leadingIcon = { MochiIonicon("mail-unread", size = 17.dp) },
+    leadingIcon = { MochiLucideIcon("mail-dot", size = 17.dp) },
 )
 
 // 已生效的筛选条件：点击整枚芯片即可移除，末尾关闭图标作为视觉提示

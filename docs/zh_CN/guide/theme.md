@@ -2,7 +2,7 @@
 
 位于 `ui.feice.mochi.theme` 包。可选外观预设见 [Nothing 外观](nothing-theme.md)与 [iOS 外观与玻璃材质](ios-theme.md)。接入应用前请先阅读[应用接入规范的「主题接入」](application-integration.md#主题接入在根部接一次页面里不写主题分支)：主题在应用根部统一挂载一次，页面内部不编写外观或材质分支。
 
-`MochiTheme` 提供 Material 3 Expressive 的配色、字阶、连续曲率形状、动效、材质和阴影档位 token。组件库内的所有组件从 `MochiTheme` 读取样式令牌，不硬编码颜色或圆角。
+`MochiTheme` 提供 Material 3 Expressive 的配色、字阶、连续曲率形状、动效、材质、阴影档位与自适应触感规格 token。组件库内的所有组件从 `MochiTheme` 读取样式令牌，不硬编码颜色或圆角。
 
 ## 示例应用外观
 
@@ -45,6 +45,8 @@ MochiTheme.shapes.largeIncreased
 MochiTheme.motionScheme.defaultSpatial
 MochiTheme.materials.bar
 MochiTheme.shadows.floating
+MochiTheme.hapticSpec
+MochiTheme.haptic
 ```
 
 `MochiTheme` 同时在根部提供 `LocalContentColor`（`colors.onSurface`）和 `LocalTextStyle`（`textStyles.bodyLarge`）。未包裹在特定表面容器内的 `Text` 与图标也会在浅色与深色模式下获得匹配的前景色。
@@ -62,6 +64,7 @@ MochiTheme.shadows.floating
 | `systemBarAppearance` | `Boolean` | `true` | 是否由最外层主题同步状态栏和导航栏图标深浅 |
 | `materials` | `MochiMaterials` | `LocalMochiMaterials.current` | 浮动栏、菜单、弹窗与面板的液态玻璃及顶栏滚动边缘配置 |
 | `shadows` | `MochiShadows` | `LocalMochiShadows.current` | 全局双层柔和阴影档位表 |
+| `hapticSpec` | `MochiHapticSpec` | `LocalMochiHapticSpec.current` | 全局触觉配置规格（档位、强度缩放、锐度偏置、液态张力与后端策略） |
 | `content` | `@Composable () -> Unit` | 必填 | 主题作用域内的界面内容 |
 
 ## 材质：液态玻璃与滚动边缘
@@ -97,9 +100,9 @@ MochiTheme(
 | `sheet` | `MochiGlass?` | `null`（回退至 `bar`） | 底部面板（半屏悬浮时渲染玻璃，展开至全屏时平滑过渡为不透明面板底色） |
 | `scrollEdge` | `MochiScrollEdge?` | `MochiScrollEdge.Default` | 顶栏滚动边缘模糊与底色遮罩 |
 
-- **作用域边界**：`MochiMaterials` 用于浮在内容上方的栏、菜单、面板、弹窗及栏内控件。iOS 外观开启液态玻璃折射时，开关与滑条的滑块在按住期间也会采样自身轨道。正文中的列表搜索框、分段选择器始终保持实心或半透明填充；正文按钮仅在显式声明 `MochiButtonStyle.ProminentGlass` 或 `MochiButtonStyle.Glass` 且 `controlGlass != null` 时渲染玻璃，`Filled`、`Tonal` 等样式始终保持纯色（见[按钮](../components/button.md)）。
+- **作用域边界**：`MochiMaterials` 仅作用于浮在内容上方的栏、菜单、面板、弹窗及栏内控件，不改变页面正文控件。正文中的列表搜索框、分段选择器始终保持实心或半透明填充；正文按钮仅在显式声明 `MochiButtonStyle.ProminentGlass` 或 `MochiButtonStyle.Glass` 且 `controlGlass != null` 时渲染玻璃，`Filled`、`Tonal` 等样式始终保持纯色（见[按钮](../components/button.md)）。
 - **顶栏滚动边缘（`MochiScrollEdge`）**：默认 `MochiScrollEdge.Default` 采用 `MochiTopBarStyle.Frosted`（毛玻璃样式）：在 Android 13+（API 33+）上，内容滚入顶栏下方后，顶栏区域按 `blur = 16.dp` 均匀模糊，叠加半透明页面底色（浅色 `fill = 0.78f`、深色 `fillDark = 0.72f`），在栏下沿硬边截断并绘制 `0.5dp`（至少 `1px`）细线。还可通过 `MochiScrollEdge.of(style)` 切换 `GradientBlur`（iOS 26.5 阴影边变半径模糊）、`TranslucentFade`（半透明渐隐）或 `SolidFade`（实心渐隐）。当 `scrollEdge = null`（如 `iosMaterials(blur = false)`）或在 Android 12 及以下系统运行时，顶栏自动回退为 `SolidFade`（栏后铺不透明页面底色，向栏下沿外 `extent` 距离平滑渐隐）。底栏始终使用页面底色的渐变遮罩，不执行模糊。
-- **默认值与局部覆盖**：不传 `materials` 时默认为 `MochiMaterials()`（无液态玻璃，启用默认滚动边缘效果）。若需在包含 `WebView` 等特定页面子树内局部关闭玻璃，使用 `MochiMaterialsScope(MochiMaterials()) { … }`，仅替换材质而不重置配色与字阶。液态玻璃每帧实时采样并渲染背景图层，功耗高于纯色表面，建议作为用户可选项提供并说明耗电影响。
+- **默认值与局部覆盖**：不传 `materials` 时默认为 `MochiMaterials()`（无液态玻璃，启用默认滚动边缘效果）。应用内打开外部或协议网页优先使用已内置背景隔离的 [`MochiBrowserSheet`](../components/browser-sheet.md)；若需在包含自定义 `WebView` 的页面子树内局部关闭玻璃，使用 `MochiMaterialsScope(MochiMaterials()) { … }`，仅替换材质而不重置配色与字阶。液态玻璃每帧实时采样并渲染背景图层，功耗高于纯色表面，建议作为用户可选项提供并说明耗电影响。
 
 ### 液态玻璃（`MochiGlass`）
 
@@ -329,7 +332,8 @@ MochiConcentricContainer(corner = corner, padding = padding) {
 
 ## 共用默认值与控件配色
 
-- **分组表面与填充（`MochiDefaults`）**：
+- **分组表面、页面留白与填充（`MochiDefaults`）**：
+  - `PageHorizontalPadding`（`16.dp`）、`SectionSpacing`（`28.dp`）与 `StageSpacing`（`36.dp`）：与列表包解耦的页面级排版令牌——正文左右基准边距为 `16.dp`（与顶栏按钮及列表卡片外缘共线），常规相邻区块间距为 `28.dp`，无卡片主操作舞台与周边区块的宽松呼吸间距为 `36.dp`。
   - `groupedBackground()` / `groupedContainer()`：iOS 内嵌分组列表（inset grouped）的页面背景与卡片表面色（浅色灰底白卡片；深色纯黑或最深底配亮一档卡片）。在底部面板内部（`LocalMochiElevated.current == true`）自动切换为 elevated 层级色阶；在玻璃面板内部自动返回透明页面底与半透明卡片色以透出面板玻璃。
   - `sheetBackground()`：底部面板表面背景色（浅色 `surfaceContainer`、深色 `surfaceContainerLow`，玻璃面板内读取为透明）。
   - `fill()`：控件底槽半透明填充色（默认浅色 `onSurface` `12%`、深色 `24%`），用于关闭态开关轨道、滑块未填充段与分段选择器底槽，在白卡片与灰页面底上都能清晰分辨。
@@ -337,6 +341,27 @@ MochiConcentricContainer(corner = corner, padding = padding) {
 - **外观控件配色（`MochiControlPalette`）**：外观模块通过 `LocalMochiControlPalette` 覆盖开关与滑块圆钮（`thumb`、`sliderThumb`）、未激活轨道（`inactiveTrack`）、开关激活轨道（`switchTrack`）、控件底槽填充（`fill`）、列表右箭头（`listChevron`）、列表分隔线（`listDivider`）及标签栏选中色（`tabSelected`），未指定的角色保持 `Color.Unspecified` 并回退至 Mochi 默认规则。
 - **全局图形档位（`MochiGraphics`）**：`MochiGraphics.level` 提供 `Mid`（保留系统模糊与柔和阴影，关闭 AGSL 着色器与揭开羽化以省电）、`High`（默认完整效果）与 `Extra`（模糊半径乘 `1.5×` 并在当前分辨率下请求屏幕最高刷新率）三档可观察全局配置。
 
-## HDR 高光（实验性）
+## 触觉引擎与规格（`MochiTheme.haptic`）
 
-将 `MochiHdr.enabled` 设为 `true` 后，在 Android 14+（API 34+）且屏幕支持 HDR 的设备上，最外层 `MochiTheme` 会将窗口切换至扩展动态范围模式（API 35+ 自动请求最高 `3×` 亮度余量），按钮与融球的按压高光、开关和滑块按住时的圆钮以及 `MochiEdgeGlow` 边缘流光将以高于 SDR 白且严格限幅不过曝的线性光渲染。详见 [HDR 高光](hdr.md)。
+`MochiTheme(hapticSpec = …)` 在根部统一声明全局触觉配置规格（`MochiHapticSpec`），组件与业务层通过零分配只读属性 `MochiTheme.haptic`（或 `rememberMochiHaptic()`）触发反馈，局部子树可通过 `MochiHapticScope` 覆盖规格：
+
+```kotlin
+MochiTheme(
+    controller = controller,
+    hapticSpec = MochiHapticSpec.Default,
+) {
+    val haptic = MochiTheme.haptic
+    MochiHapticScope(spec = MochiHapticSpec.Off) {
+        // 局部子树静音
+    }
+}
+```
+
+| 主题侧 API | 说明 |
+|---|---|
+| `MochiTheme.haptic`（`MochiHaptic`） | 绑定当前 `View` 与 `MochiHapticSpec` 的零分配自适应触觉控制器（含 4 槽弱引用环形缓存与后台无锁优先级调度器） |
+| `MochiTheme.hapticSpec`（`MochiHapticSpec`） | 读取当前作用域的不可变触觉配置规格（`profile`、`intensityScale`、`sharpnessBias`、`liquidTension`、`continuousTexture`、`backendPolicy`、`respectSystemSettings`） |
+| `MochiHapticScope(spec: MochiHapticSpec)` | 在局部子树覆盖 `LocalMochiHapticSpec`，不重置配色、字阶或材质 |
+| `MochiHapticSpec` 预设 | `Default`（默认 `IosLike`）、`Rich`（开启轻点展开、越界回弹与连续纹理）、`Mechanical`（清脆正偏置）、`Gentle`（温润负偏置）、`Off`（全局静音） |
+
+完整的五层硬件后端路由（小米澎湃高清触感、RichTap / IEEE 2861.3 `.he`、Android 16 包络谐振、API 30+ 多原语组合、系统视图回退）、语义方法表及 `MochiLiquidBridgeTracker` 详见 [触感反馈](haptics.md)。

@@ -28,7 +28,7 @@ MochiDialog(
 )
 ```
 
-Pass `ui.feice.mochi.icons.MochiIonicon` to the `icon` slot to display a header symbol: as the card scales into place, the icon traces its strokes sequentially without caller animation code:
+Pass `ui.feice.mochi.icons.MochiLucideIcon` to the `icon` slot to display a header symbol: as the card scales into place, the icon traces its strokes sequentially without caller animation code:
 
 ```kotlin
 MochiDialog(
@@ -36,7 +36,7 @@ MochiDialog(
     onDismissRequest = { show = false },
     title = "Enable Liquid Glass?",
     message = "Real-time refraction and blur run on every frame and use additional power.",
-    icon = { MochiIonicon("warning", tint = MochiTheme.colorScheme.error, size = 44.dp) },
+    icon = { MochiLucideIcon("triangle-exclamation-point", tint = MochiTheme.colorScheme.error, size = 44.dp) },
     actions = persistentListOf(
         MochiDialogAction("Cancel", MochiDialogActionRole.Cancel),
         MochiDialogAction("Enable", MochiDialogActionRole.Primary) { enableGlass() },
@@ -58,7 +58,7 @@ Use a standard tap action for consent prompts (such as power or mobile-data noti
 | `actions` | `ImmutableList<MochiDialogAction>` | Required | Bottom capsule actions (build with `persistentListOf(...)`). |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the dialog card container. |
 | `message` | `String?` | `null` | Leading-aligned body message (`15.sp`, `20.sp` line height). |
-| `icon` | `(@Composable () -> Unit)?` | `null` | Header icon slot above `title`; drives stroke-by-stroke draw-in on `MochiIonicon` via `LocalMochiIconDraw`. |
+| `icon` | `(@Composable () -> Unit)?` | `null` | Header icon slot above `title`; drives stroke-by-stroke draw-in on `MochiLucideIcon` via `LocalMochiIconDraw`. |
 | `dismissOnOutsideTap` | `Boolean` | `false` | Whether tapping the scrim outside the card invokes `onDismissRequest` (off by default, matching iOS alerts). |
 | `dismissOnBack` | `Boolean` | `true` | Whether the system Back key or predictive back gesture dismisses the dialog; when `false`, predictive back shrinks the card slightly and springs back on release. |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | Colors for the card, scrim, and action roles. |
@@ -160,7 +160,7 @@ MochiDialog(
 ### Entry, Exit, and Stroke-by-Stroke Icon Draw-in
 
 - **Scale and opacity choreography**: On a fresh open, the overlay waits for the initial frame to settle (`awaitFrameSettle`), then scales the card from `1.12×` to `1.0×` (`MochiMotionTokens.Pop`) while fading in over the first `35%` of progress and dimming the background; closing shrinks the card to `0.94×` (`MochiMotionTokens.Settle`) and fades out early.
-- **Stroke-by-stroke icon draw-in**: When `icon` is provided, `MochiDialog` starts a `720ms` linear draw progression (`LocalMochiIconDraw`) `90ms` after opening. Any `MochiIonicon` in the slot traces its vector strokes sequentially and fades in filled regions at the end (see [Icons](icons.md)); reopening mid-close continues smoothly from the current draw progress.
+- **Stroke-by-stroke icon draw-in**: When `icon` is provided, `MochiDialog` starts a `720ms` linear draw progression (`LocalMochiIconDraw`) `90ms` after opening. Any `MochiLucideIcon` in the slot traces its vector strokes sequentially and fades in filled regions at the end (see [Icons](icons.md)); reopening mid-close continues smoothly from the current draw progress.
 
 ### Press and Slide Selection
 

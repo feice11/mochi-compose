@@ -25,7 +25,7 @@ private data class BlurKey(val res: Int, val width: Int, val radius: Int)
 
 private val BlurredCache = HashMap<BlurKey, ImageBitmap>()
 
-/** [photos] 的模糊版，后台逐张算好并缓存复用；默认 96 宽、三遍半径 5 的盒式模糊逼近高斯，消除大面积放大马赛克 */
+/** 后台预计算并缓存 [photos] 的模糊图 */
 @Composable
 internal fun rememberBlurredPhotos(photos: List<Int>, width: Int = 96, radius: Int = 5): Map<Int, ImageBitmap> {
     val resources = LocalContext.current.resources
@@ -59,7 +59,7 @@ private fun blurredBitmap(resources: Resources, @DrawableRes res: Int, w: Int, r
     return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
-/** 可分离的盒式模糊（先横后竖），直接数组下标访问零装箱，边缘取最近的像素 */
+/** 可分离盒式模糊（先横后竖），边缘取最近像素 */
 private fun boxBlur(px: IntArray, tmp: IntArray, w: Int, h: Int, r: Int) {
     val n = 2 * r + 1
     // 横向：px -> tmp

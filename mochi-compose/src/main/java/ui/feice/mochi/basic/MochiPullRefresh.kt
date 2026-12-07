@@ -23,12 +23,15 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -42,7 +45,7 @@ import ui.feice.mochi.utils.smoothstep
 @Stable
 public class MochiRefreshState internal constructor(
     private val overscroll: MochiOverscrollEffect,
-    private val triggerPx: Float,
+    internal val triggerPx: Float,
     private val holdPx: Float,
     internal val rearmPx: Float,
 ) {
@@ -52,6 +55,8 @@ public class MochiRefreshState internal constructor(
 
     /** 刷新中「停住」的程度：1 = 内容停在转圈下面，结束时弹簧收回 0 */
     internal val holding = Animatable(0f)
+
+    internal val isUserPulling: Boolean get() = overscroll.dragging
 
     /** 还没刷新时拉了多少（0..1），辐条按它一根根显出来 */
     public fun pullFraction(): Float = (overscroll.offset.y / triggerPx).coerceIn(0f, 1f)
@@ -111,35 +116,69 @@ public fun rememberMochiRefreshState(
             )
         }
     }
-    if (onRefresh == null) return state
-    val current by rememberUpdatedState(onRefresh)
-    val haptics = rememberMochiHaptics(MochiHapticProfile.IosLike)
+    if (onRefresh == null && !state.isRefreshing && state.holding.value == 0f) return state
+    val currentOnRefresh by rememberUpdatedState(onRefresh)
+    val currentListState by rememberUpdatedState(listState)
+    val feedback = rememberMochiFeedback()
+    val currentFeedback by rememberUpdatedState(feedback)
+    val deactivateHysteresisPx = with(density) { 8.dp.toPx() }
+    val currentHysteresisPx by rememberUpdatedState(deactivateHysteresisPx)
     val scope = rememberCoroutineScope()
     LaunchedEffect(state) {
         var armed = true
-        snapshotFlow { overscroll.offset.y }.collect { y ->
-            // 收回到一小段以内才能再次触发，免得刷新刚结束、手还拉着又触发一次
-            if (y < state.rearmPx) armed = true
+        var thresholdLatched = false
+        var generation = 0
+        var refreshJob: Job? = null
+        snapshotFlow { overscroll.offset.y to overscroll.dragging }.collect { (y, dragging) ->
+            // 收回到一小段以内、或上一次下拉已松手后才能再次触发，免得刷新刚结束、手还拉着又触发一次
+            if (!dragging) {
+                armed = true
+                thresholdLatched = false
+            } else {
+                val disarmPx = (state.triggerPx - currentHysteresisPx).coerceAtLeast(0f)
+                if (thresholdLatched && !state.isRefreshing && y <= disarmPx) {
+                    thresholdLatched = false
+                    currentFeedback.threshold(false)
+                }
+                if (y < state.rearmPx) armed = true
+            }
             // 只认手指拉过阈值：快速一甩撞到顶的回弹位移再大也不触发（iOS 也是这样）
-            if (armed && !state.isRefreshing && overscroll.dragging && state.pullFraction() >= 1f) {
+            val refresh = currentOnRefresh
+            if (refresh != null && armed && !state.isRefreshing && dragging && state.pullFraction() >= 1f) {
                 armed = false
+                thresholdLatched = true
+                val token = ++generation
+                refreshJob?.cancel()
                 state.isRefreshing = true
-                haptics.threshold()
-                scope.launch {
-                    state.holding.snapTo(1f)
+                currentFeedback.threshold(true)
+                refreshJob = scope.launch {
                     try {
-                        current()
-                        // 还在顶上：钉住第 0 项，最前面插进来的新内容才看得见（下一次排版生效，不跳）
-                        listState?.let {
-                            if (it.firstVisibleItemIndex == 0 &&
-                                it.firstVisibleItemScrollOffset == 0
-                            ) {
-                                it.requestScrollToItem(0)
+                        try {
+                            state.holding.snapTo(1f)
+                            refresh()
+                            // 还在顶上：钉住第 0 项，最前面插进来的新内容才看得见（下一次排版生效，不跳）
+                            currentListState?.let {
+                                if (it.firstVisibleItemIndex == 0 &&
+                                    it.firstVisibleItemScrollOffset == 0
+                                ) {
+                                    it.requestScrollToItem(0)
+                                }
+                            }
+                        } finally {
+                            if (generation == token) {
+                                state.isRefreshing = false
                             }
                         }
+                        if (generation == token) {
+                            state.holding.animateTo(0f, MochiMotionTokens.Page)
+                        }
                     } finally {
-                        state.holding.animateTo(0f, MochiMotionTokens.Page)
-                        state.isRefreshing = false
+                        if (generation == token) {
+                            state.isRefreshing = false
+                            if (state.holding.value != 0f) {
+                                withContext(NonCancellable) { state.holding.snapTo(0f) }
+                            }
+                        }
                     }
                 }
             }
@@ -167,6 +206,9 @@ public fun MochiRefreshIndicator(
 ) {
     val active by remember(state) { derivedStateOf { state.isRefreshing || state.gap() > 0.5f } }
     if (!active) return
+    val spinning by remember(state) {
+        derivedStateOf { state.isRefreshing || (!state.isUserPulling && state.holding.value > 0.001f) }
+    }
     MochiActivityIndicator(
         modifier.graphicsLayer {
             val gap = state.gap()
@@ -175,6 +217,6 @@ public fun MochiRefreshIndicator(
         },
         size = MochiRefreshDefaults.IndicatorSize,
         color = color,
-        reveal = if (state.isRefreshing) null else ({ state.pullFraction() }),
+        reveal = if (spinning) null else ({ max(state.pullFraction(), state.holding.value) }),
     )
 }

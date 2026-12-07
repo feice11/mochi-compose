@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -50,26 +51,38 @@ import ui.feice.mochi.basic.menu.Overlay
 import ui.feice.mochi.basic.menu.rememberMochiEngine
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiHapticProfile
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.windowOriginOnScreen
 
 /**
- * 长按预览（iOS 的 context menu，不做模糊和玻璃）。菜单用的是和 [MochiDropdown] 完全同一个引擎（[rememberMochiEngine]）：
- * 面板从卡片里带融球颈、果冻长出来，滑出面板被橡皮筋拉住，面板按压发光、两层投影，长列表能滚、贴边自动滚，
- * 滑过选项轻震、选中项高光——下拉菜单演示页里有的，这里全都有。
+ * 长按预览与操作菜单（对应 iOS `UIContextMenuInteraction`），与 [MochiDropdown] 共用同一套菜单引擎（[rememberMochiEngine]）：
+ * - 按住蓄力时目标平滑微缩至 `0.95×`，中途抬手或外层列表滚动立即弹簧复位；
+ * - 达到长按时长后触发触觉反馈，默认将整屏页面背景熔化为 `22.dp` 实时毛玻璃（[blurBackdrop]），并按双模式展示预览主体：
+ *   - `preview == null`：卡片原位抬起，若贴近屏幕顶/底导致附件或菜单越界则自动纵向避让，收起时 1:1 落回原位；
+ *   - `preview != null`：容器从来源轮廓（[cornerRadius]）平滑形变展开为富预览托盘（[previewCornerRadius]），并从内容交叉淡换到 [preview]；
+ * - 支持不松手直接滑选菜单项、多级 [MochiItem.submenu] / [MochiItem.panel]、气泡侧 [accessory]（如 [MochiReactionBar]），
+ *   以及轻点已展开预览卡片触发 [onPreviewClick] 提交跳转。
  *
- * - 按住时内容慢慢缩小一点（告诉你「再按一会儿会发生什么」），松手或滑动就恢复，交给内容自己的点击 / 外面的滚动
- * - 按满时长：轻震，背景变暗，菜单从卡片里长出来；下面放不下就往上开，都放不下就变矮、可以滚
- * - 不松手直接滑到菜单项上松手 = 选中；松手在别处菜单保持打开，点外面或按返回关闭
+ * `content` 在原位布局与浮层预览中各组合一次，请将可变状态提升至 `MochiContextMenu` 外部。
  *
- * 内容会在浮层里再组合一次（预览用），所以里面不要放有内部状态的东西。
- *
- * 菜单项的 [MochiItem.onClick] 会被执行（一级菜单在 [onItemClick] 之前），[MochiItem.submenu] 以水滴融球动画展开叠加的二级菜单，
- * [MochiItem.checked] 显示对勾——和 [MochiDropdown] 完全一样。每项都带 onClick 时 onItemClick 可以不传。
- * @param accessory 卡片另一侧的附件（比如 iOS Telegram 气泡上方的一排表情回应）：优先摆在卡片上方，和卡片同侧对齐，
- *   跟着菜单从靠卡片的角弹出来、收起时缩回去。参数 close 关掉整个菜单。里面可以放横向滚动的列表、自己会变大的面板
- * @param shape 内容的外形
- * @param cornerRadius 内容的圆角（浮层里卡片的投影、和面板之间的融球颈按它算），和 [shape] 一致
- * @param colors / behavior / physics / motion 和 [MochiDropdown] 的同名参数一样
+ * @param items 菜单项列表；为空时不拦截长按手势
+ * @param onItemClick 一级菜单项选中回调（在该项自身的 [MochiItem.onClick] 之后执行）
+ * @param modifier 作用于包裹容器的修饰符
+ * @param enabled 是否启用长按手势与无障碍长按动作
+ * @param shape 来源内容的外形轮廓
+ * @param cornerRadius 来源内容的圆角半径，应与 [shape] 一致
+ * @param colors 菜单面板、高亮、危险项与阴影配色
+ * @param behavior 菜单排版、触觉档位与收起延迟配置
+ * @param physics G2 连续曲率平滑度与面板外橡皮筋上限
+ * @param motion 菜单项错开显影动效配置
+ * @param menuWidth 菜单面板宽度
+ * @param blurBackdrop 是否在展开期间对窗口底层页面施加实时毛玻璃模糊（API 31+ 且高图形档位生效，其余环境自动回退为压暗遮罩）
+ * @param previewCornerRadius 传入 [preview] 时展开后富预览托盘的目标圆角半径
+ * @param onPreviewClick 轻点已展开预览卡片时的提交回调（触发确认震动、收起菜单并执行回调）；为 `null` 时仅收起菜单
+ * @param preview 可选的展开态富预览内容（如 [MochiWebPreviewCard]、会话速览卡片或大图预览）
+ * @param accessory 卡片空闲侧附件插槽（如 [MochiReactionBar]）；调用参数 `close()` 可关闭整个上下文菜单
+ * @param content 被包裹的目标内容
  */
 // 内容故意组合两次：原位一份、浮层里预览一份（见上面的说明）
 @Suppress("ktlint:compose:content-slot-reused")
@@ -86,6 +99,10 @@ public fun MochiContextMenu(
     physics: MochiDropdownPhysics = MochiDropdownDefaults.physics(),
     motion: MochiMotion = MochiTheme.motionScheme.menu,
     menuWidth: Dp = MochiDropdownDefaults.MenuWidth,
+    blurBackdrop: Boolean = true,
+    previewCornerRadius: Dp = 24.dp,
+    onPreviewClick: (() -> Unit)? = null,
+    preview: (@Composable () -> Unit)? = null,
     accessory: (@Composable (close: () -> Unit) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -126,6 +143,9 @@ public fun MochiContextMenu(
     )
     val scope = rememberCoroutineScope()
     val hold = remember { Animatable(1f) }
+    val haptics = rememberMochiHaptics(behavior.hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
+    val currentEnabled by rememberUpdatedState(enabled)
     val moreActions = stringResource(R.string.mochi_more_actions)
     val currentItems by rememberUpdatedState(items)
 
@@ -147,7 +167,7 @@ public fun MochiContextMenu(
             }
             .semantics {
                 onLongClick(label = moreActions) {
-                    if (enabled && currentItems.isNotEmpty()) engine.callbacks.open(true)
+                    if (currentEnabled && currentItems.isNotEmpty()) engine.callbacks.open(true)
                     true
                 }
             }
@@ -156,19 +176,28 @@ public fun MochiContextMenu(
                     Modifier.pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            if (engine.callbacks.isExpanded() || currentItems.isEmpty()) return@awaitEachGesture
+                            if (engine.callbacks.isExpanded() || !currentEnabled || currentItems.isEmpty()) return@awaitEachGesture
                             val slop = viewConfiguration.touchSlop
+                            val longPressMs = viewConfiguration.longPressTimeoutMillis
                             var shrink: Job? = null
+                            var charging = false
                             var openedMenu = false
                             var moved = false
                             var completed = false
                             val controller = engine.controller
                             try {
                                 shrink = scope.launch {
-                                    hold.animateTo(HoldScale, tween(viewConfiguration.longPressTimeoutMillis.toInt()))
+                                    launch { hold.animateTo(HoldScale, tween(longPressMs.toInt())) }
+                                    val chargeDelay = PressDelayMillis.coerceAtMost(longPressMs)
+                                    delay(chargeDelay)
+                                    val delegate = currentHaptics.delegate
+                                    if (delegate.spec.effectiveProfile == MochiHapticProfile.Rich) {
+                                        charging = true
+                                        delegate.startLongPressCharge((longPressMs - chargeDelay).toInt().coerceAtLeast(120))
+                                    }
                                 }
                                 // 按满时长才算长按；中途松手或滑动都算放弃（交给内容自己的点击 / 外面的滚动）
-                                val cancelled = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                val cancelled = withTimeoutOrNull(longPressMs) {
                                     while (true) {
                                         val e = awaitPointerEvent(PointerEventPass.Initial)
                                         val c = e.changes.firstOrNull { it.id == down.id }
@@ -179,6 +208,10 @@ public fun MochiContextMenu(
                                 shrink.cancel()
                                 shrink = null
                                 if (cancelled != null) {
+                                    if (charging) {
+                                        charging = false
+                                        currentHaptics.cancel()
+                                    }
                                     scope.launch { hold.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f)) }
                                     completed = true
                                     return@awaitEachGesture
@@ -212,6 +245,10 @@ public fun MochiContextMenu(
                                 completed = true
                             } finally {
                                 shrink?.cancel()
+                                if (!openedMenu && charging) {
+                                    charging = false
+                                    currentHaptics.cancel()
+                                }
                                 controller.autoScroll = false
                                 controller.pointer = null
                                 if (!openedMenu && !completed) {
@@ -245,10 +282,56 @@ public fun MochiContextMenu(
         matchAnchorWidth = false,
         allowSubmenuPanel = true,
         detach = true,
+        blurBackdrop = blurBackdrop,
+        previewCornerRadius = previewCornerRadius,
+        onPreviewClick = onPreviewClick,
+        preview = preview,
         accessory = accessory?.let { a -> { a { expanded = false } } },
         contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 10.dp),
     ) { content() }
 }
 
+/** 保持旧版 13 参数调用方的二进制兼容桥接 */
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun MochiContextMenu(
+    items: List<MochiItem>,
+    onItemClick: (Int) -> Unit = {},
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = MochiTheme.shapes.extraLarge,
+    cornerRadius: Dp = 28.dp,
+    colors: MochiDropdownColors = MochiDropdownDefaults.dropdownColors(),
+    behavior: MochiDropdownBehavior = MochiDropdownDefaults.behavior(),
+    physics: MochiDropdownPhysics = MochiDropdownDefaults.physics(),
+    motion: MochiMotion = MochiTheme.motionScheme.menu,
+    menuWidth: Dp = MochiDropdownDefaults.MenuWidth,
+    accessory: (@Composable (close: () -> Unit) -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    MochiContextMenu(
+        items = items,
+        onItemClick = onItemClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = shape,
+        cornerRadius = cornerRadius,
+        colors = colors,
+        behavior = behavior,
+        physics = physics,
+        motion = motion,
+        menuWidth = menuWidth,
+        blurBackdrop = true,
+        previewCornerRadius = 24.dp,
+        onPreviewClick = null,
+        preview = null,
+        accessory = accessory,
+        content = content,
+    )
+}
+
 /** 按住时内容缩到多少 */
 private const val HoldScale = 0.95f
+
+/** 长按蓄力震动起振延迟：高于常规轻点按压时长（100–160ms），确保普通点击从不触发长按蓄力 */
+private const val PressDelayMillis = 165L

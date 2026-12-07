@@ -22,15 +22,18 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -52,18 +55,23 @@ import kotlinx.coroutines.flow.first
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.GlassMergeMax
+import ui.feice.mochi.effect.glass.engine.LiquidMaxElements
 import ui.feice.mochi.effect.glass.engine.LiquidPressSpec
 import ui.feice.mochi.effect.glass.engine.LiquidSpring
 import ui.feice.mochi.effect.glass.engine.LiquidTrack
 import ui.feice.mochi.effect.glass.engine.LiquidTracks
 import ui.feice.mochi.effect.glass.engine.at
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
+import ui.feice.mochi.effect.metaball.LiquidTopologyTracker
+import ui.feice.mochi.effect.metaball.computeSaddleDistancePx
+import ui.feice.mochi.haptic.MochiFeedback
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiHapticProfile
 
 /** 玻璃块位置或尺寸的弹簧：角频率 [omega]（rad/s）、阻尼比 [damping] */
 @Immutable
@@ -87,9 +95,16 @@ public class MochiGlassItem internal constructor(
     visible: Boolean,
     positionSpring: MochiGlassSpring,
     sizeSpring: MochiGlassSpring,
+    fuseGroup: Any? = null,
 ) {
     /** 圆角；null 是胶囊 */
     public var cornerRadius: Dp? by mutableStateOf(cornerRadius)
+
+    /**
+     * 液态融合触觉分组标识：相同 [fuseGroup]（默认均为 `null`）的可见玻璃块靠近融合或拉开崩断时触发液态张力触感；
+     * 不同分组的玻璃块之间不触发融合触觉。
+     */
+    public var fuseGroup: Any? = fuseGroup
 
     /** 是否显示：长出来 / 收回去请用 [MochiGlassGroupState.bloom]、[MochiGlassGroupState.pop] */
     public var visible: Boolean by mutableStateOf(visible)
@@ -147,6 +162,7 @@ public class MochiGlassItem internal constructor(
 @Stable
 public class MochiGlassGroupState {
     internal val items = ArrayList<MochiGlassItem>()
+    internal val topology = LiquidTopologyTracker(LiquidMaxElements)
     internal var tick by mutableIntStateOf(0)
     internal var wake by mutableIntStateOf(0)
     internal var pressed: MochiGlassItem? = null
@@ -154,17 +170,26 @@ public class MochiGlassGroupState {
     internal var onPress: ((Offset) -> Unit)? = null
     internal var onRelease: (() -> Unit)? = null
 
-    /** 新建一块，按添加顺序融合（第一块是主形状）；[positionSpring] / [sizeSpring] 换掉默认弹簧（网页版的通知、搜索面板各有一组） */
+    /** 新建一块，按添加顺序融合（第一块是主形状）；[positionSpring] / [sizeSpring] 换掉默认弹簧，[fuseGroup] 指定液态张力触觉分组 */
     public fun item(
         cornerRadius: Dp? = null,
         visible: Boolean = true,
         positionSpring: MochiGlassSpring = MochiGlassSpring.Position,
         sizeSpring: MochiGlassSpring = MochiGlassSpring.Size,
-    ): MochiGlassItem = MochiGlassItem(cornerRadius, visible, positionSpring, sizeSpring).also {
+        fuseGroup: Any? = null,
+    ): MochiGlassItem = MochiGlassItem(cornerRadius, visible, positionSpring, sizeSpring, fuseGroup).also {
         it.owner = this
         items += it
         wake++
     }
+
+    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
+    public fun item(
+        cornerRadius: Dp? = null,
+        visible: Boolean = true,
+        positionSpring: MochiGlassSpring = MochiGlassSpring.Position,
+        sizeSpring: MochiGlassSpring = MochiGlassSpring.Size,
+    ): MochiGlassItem = item(cornerRadius, visible, positionSpring, sizeSpring, null)
 
     /** 移走一块 */
     public fun remove(item: MochiGlassItem) {
@@ -176,12 +201,22 @@ public class MochiGlassGroupState {
         if (item.owner === this) {
             item.owner = null
         }
-        items -= item
+        val idx = items.indexOf(item)
+        if (idx >= 0) {
+            if (idx == items.lastIndex) {
+                topology.invalidateItem(idx, items.size)
+            } else {
+                topology.invalidateItem(idx, items.size)
+                topology.resetAll()
+            }
+            items.removeAt(idx)
+        }
         wake++
     }
 
     /** 把 [item] 放到中心 [center]、大小 [size]（px）；[snap] 为 true 时不走弹簧直接到位（拖动时用） */
     public fun place(item: MochiGlassItem, center: Offset, size: Size = Size(item.w, item.h), snap: Boolean = false) {
+        val initialPlace = item.rw == 0f
         item.tx = center.x
         item.ty = center.y
         item.w = size.width
@@ -192,12 +227,26 @@ public class MochiGlassGroupState {
         item.py.target = center.y
         item.pw.target = size.width
         item.ph.target = size.height
-        if (snap || item.rw == 0f) {
+        if (snap || initialPlace) {
             item.px.snap(center.x)
             item.py.snap(center.y)
             item.pw.snap(size.width)
             item.ph.snap(size.height)
+            syncItemVisual(item)
+            if (initialPlace) {
+                val idx = items.indexOf(item)
+                if (idx >= 0) topology.invalidateItem(idx, items.size)
+            }
+            tick++
         }
+    }
+
+    private fun syncItemVisual(e: MochiGlassItem) {
+        e.rw = max(0f, e.pw.x * e.press.x)
+        e.rh = max(0f, e.ph.x * e.press.x)
+        val grow = if (e.w > 0f && e.h > 0f) min(e.pw.x / e.w, e.ph.x / e.h) else 0f
+        if (e.op < 0f) e.op = e.dim
+        e.opacity = if (e.visible) ((grow - 0.45f) / 0.45f).coerceIn(0f, 1f) * e.op else 0f
     }
 
     /** 按下 [item]（[at] 是容器里的 px）：放大 1.875%，玻璃里亮起矩阵层和光晕 */
@@ -252,8 +301,13 @@ public class MochiGlassGroupState {
                 e.visible = true
                 e.px.x = sx
                 e.py.x = sy
+                e.px.v = 0f
+                e.py.v = 0f
                 e.pw.x = e.w * 0.2f
                 e.ph.x = e.h * 0.2f
+                e.pw.v = 0f
+                e.ph.v = 0f
+                syncItemVisual(e)
             }
             e.leaving = leaving
             val delay = max(0, i - 1) * 0.035f
@@ -290,10 +344,14 @@ public class MochiGlassGroupState {
         item.py.x += offset.y
         item.pw.x = from?.width ?: (item.w * scale)
         item.ph.x = from?.height ?: (item.h * scale)
+        syncItemVisual(item)
+        val idx = items.indexOf(item)
+        if (idx >= 0) topology.invalidateItem(idx, items.size)
         if (contentBlur > 0f) {
             item.blurT = 0f
             item.blurS = contentBlur
         }
+        tick++
         wake++
     }
 
@@ -306,24 +364,35 @@ public class MochiGlassGroupState {
         }
         item.visible = false
         item.leaving = false
+        item.opacity = 0f
+        val idx = items.indexOf(item)
+        if (idx >= 0) topology.invalidateItem(idx, items.size)
+        tick++
         wake++
     }
 
-    /** 不带轨迹地出现（从 55% 弹到原大小）/ 消失（缩到 30% 后隐藏） */
+    /** 不带轨迹地出现（从 55% 弹到原大小）/ 消失（连续缩没后隐藏） */
     public fun pop(item: MochiGlassItem, show: Boolean) {
         if (show) {
             if (!item.visible) {
                 item.visible = true
                 item.pw.x = item.w * 0.55f
                 item.ph.x = item.h * 0.55f
+                item.pw.v = 0f
+                item.ph.v = 0f
+                syncItemVisual(item)
+                tick++
+            } else {
+                if (item.pw.v < 0f) item.pw.v = 0f
+                if (item.ph.v < 0f) item.ph.v = 0f
             }
             item.leaving = false
             item.pw.target = item.w
             item.ph.target = item.h
         } else {
             item.leaving = true
-            item.pw.target = item.w * 0.3f
-            item.ph.target = item.h * 0.3f
+            item.pw.target = 0f
+            item.ph.target = 0f
         }
         wake++
     }
@@ -360,6 +429,7 @@ public class MochiGlassGroupState {
                     if (e.leaving) {
                         e.leaving = false
                         e.visible = false
+                        topology.invalidateItem(idx, items.size)
                     }
                     place(e, Offset(e.tx, e.ty), Size(e.w, e.h), snap = true)
                 }
@@ -378,9 +448,12 @@ public class MochiGlassGroupState {
                     place(e, Offset(e.tx, e.ty), Size(e.w, e.h), snap = true)
                 }
             }
-            if (e.leaving && e.kf == null && e.pw.x < e.w * 0.36f) {
+            if (e.leaving && e.kf == null && e.pw.x < min(1.5f, e.w * 0.04f).coerceAtLeast(1e-3f)) {
                 e.visible = false
                 e.leaving = false
+                e.pw.snap(0f)
+                e.ph.snap(0f)
+                topology.invalidateItem(idx, items.size)
             }
             e.blur = 0f
             if (e.blurT >= 0f) {
@@ -401,6 +474,46 @@ public class MochiGlassGroupState {
         return moving
     }
 
+    private fun itemRadiusPx(e: MochiGlassItem, density: Float): Float {
+        val safeW = max(e.w, 1e-3f)
+        val safeH = max(e.h, 1e-3f)
+        val base = e.cornerRadius?.let { it.value * density } ?: (min(safeW, safeH) / 2f)
+        val scale = if (e.w > 0f && e.h > 0f) min(e.rw / safeW, e.rh / safeH) else 1f
+        return min(base * scale, min(e.rw, e.rh) / 2f).coerceAtLeast(0f)
+    }
+
+    /** 步进同 [MochiGlassItem.fuseGroup] 可见玻璃对的鞍点有向距离，驱动液态融合与颈部崩断反馈 */
+    internal fun stepTopology(dt: Float, density: Float, spacingPx: Float, feedback: MochiFeedback) {
+        val n = min(items.size, LiquidMaxElements)
+        if (n < 2 || spacingPx <= 0f) return
+        val haptic = feedback.haptic
+        if (feedback === MochiFeedback.NoOp || !haptic.spec.liquidTension) {
+            return
+        }
+        for (i in 0 until n) {
+            val a = items[i]
+            if (!a.visible || a.rw <= 0.5f || a.rh <= 0.5f) {
+                topology.invalidateItem(i, n)
+                continue
+            }
+            val ahw = a.rw * 0.5f
+            val ahh = a.rh * 0.5f
+            val rectA = Rect(a.px.x - ahw, a.py.x - ahh, a.px.x + ahw, a.py.x + ahh)
+            val radA = itemRadiusPx(a, density)
+            for (j in (i + 1) until n) {
+                val b = items[j]
+                if (!b.visible || b.rw <= 0.5f || b.rh <= 0.5f) continue
+                if (a.fuseGroup != b.fuseGroup) continue
+                val bhw = b.rw * 0.5f
+                val bhh = b.rh * 0.5f
+                val rectB = Rect(b.px.x - bhw, b.py.x - bhh, b.px.x + bhw, b.py.x + bhh)
+                val radB = itemRadiusPx(b, density)
+                val saddle = computeSaddleDistancePx(rectA, radA, rectB, radB, spacingPx)
+                topology.stepPair(topology.pairIndex(i, j), saddle, dt, density, feedback)
+            }
+        }
+    }
+
     /** 零分配填充所有可见块到 [out]，无可见块时返回 false */
     internal fun fillMerge(density: Float, spacing: Float, out: GlassMergeBuffer): Boolean {
         var main: MochiGlassItem? = null
@@ -413,16 +526,9 @@ public class MochiGlassGroupState {
             }
         }
         val first = main ?: return false
-        fun radius(e: MochiGlassItem): Float {
-            val safeW = max(e.w, 1e-3f)
-            val safeH = max(e.h, 1e-3f)
-            val base = e.cornerRadius?.let { it.value * density } ?: (min(safeW, safeH) / 2f)
-            val scale = if (e.w > 0f && e.h > 0f) min(e.rw / safeW, e.rh / safeH) else 1f
-            return min(base * scale, min(e.rw, e.rh) / 2f).coerceAtLeast(0f)
-        }
         val fhw = first.rw * 0.5f
         val fhh = first.rh * 0.5f
-        out.setMain(first.px.x - fhw, first.py.x - fhh, first.px.x + fhw, first.py.x + fhh, radius(first))
+        out.setMain(first.px.x - fhw, first.py.x - fhh, first.px.x + fhw, first.py.x + fhh, itemRadiusPx(first, density))
         if (visibleCount > 1) {
             var seenFirst = false
             for (i in items.indices) {
@@ -434,7 +540,14 @@ public class MochiGlassGroupState {
                 }
                 val ihw = item.rw * 0.5f
                 val ihh = item.rh * 0.5f
-                out.addPartner(item.px.x - ihw, item.py.x - ihh, item.px.x + ihw, item.py.x + ihh, radius(item), spacing)
+                out.addPartner(
+                    item.px.x - ihw,
+                    item.py.x - ihh,
+                    item.px.x + ihw,
+                    item.py.x + ihh,
+                    itemRadiusPx(item, density),
+                    spacing,
+                )
                 if (out.partnerCount >= GlassMergeMax) break
             }
         }
@@ -474,6 +587,12 @@ public fun MochiGlassGroup(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val density = LocalDensity.current.density
+    val spacingPx = (material?.spacing?.value ?: 8f) * density
+    val topologySpacingPx = if (material != null) spacingPx else 0f
+    val feedback = MochiTheme.feedback
+    val currentDensity by rememberUpdatedState(density)
+    val currentTopologySpacingPx by rememberUpdatedState(topologySpacingPx)
+    val currentFeedback by rememberUpdatedState(feedback)
     val glow = rememberGlassGlowState()
     DisposableEffect(state, glow) {
         val pressHandler: (Offset) -> Unit = { glow.press(it) }
@@ -487,11 +606,20 @@ public fun MochiGlassGroup(
     }
     LaunchedEffect(state) {
         var last = -1L
+        var lastTopoNanos = -1L
         while (true) {
             val moving = withFrameNanos { now ->
                 val dt = if (last < 0) 0f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+                val topoDt = if (lastTopoNanos > 0L && now - lastTopoNanos <= 120_000_000L) {
+                    ((now - lastTopoNanos) / 1e9f).coerceIn(1e-4f, 0.05f)
+                } else {
+                    dt
+                }
                 last = now
-                state.step(dt)
+                lastTopoNanos = now
+                val stillMoving = state.step(dt)
+                state.stepTopology(topoDt, currentDensity, currentTopologySpacingPx, currentFeedback)
+                stillMoving
             }
             if (!moving) {
                 val w = state.wake
@@ -500,7 +628,6 @@ public fun MochiGlassGroup(
             }
         }
     }
-    val spacingPx = (material?.spacing?.value ?: 8f) * density
     val source = backdrop?.source
     Box(modifier) {
         if (material != null && source != null && MochiGraphics.level >= MochiGraphicsLevel.High) {
@@ -535,16 +662,32 @@ public fun MochiGlassGroup(
             // 订阅 state.wake，确保动态 item() / remove() 增删玻璃块时降级分支及时重组
             state.wake
             val color = material?.fallbackColor(MochiTheme.colorScheme.isDark) ?: MochiTheme.colorScheme.surfaceContainer
-            for (item in state.items) {
-                key(item) {
-                    Box(
-                        Modifier
-                            .mochiGlassItem(state, item, contentOnly = false)
-                            .background(color, item.cornerRadius?.let { MochiRoundedRectangle(it) } ?: MochiCapsule),
-                    )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        state.tick
+                        var anyVisible = false
+                        for (i in state.items.indices) {
+                            if (state.items[i].visible) {
+                                anyVisible = true
+                                break
+                            }
+                        }
+                        this.alpha = if (!anyVisible) 0f else alpha().coerceIn(0f, 1f)
+                    },
+            ) {
+                for (item in state.items) {
+                    key(item) {
+                        Box(
+                            Modifier
+                                .mochiGlassItem(state, item, contentOnly = false)
+                                .background(color, item.cornerRadius?.let { MochiRoundedRectangle(it) } ?: MochiCapsule),
+                        )
+                    }
                 }
+                content()
             }
-            content()
         }
     }
 }

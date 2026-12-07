@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,6 +78,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.basic.parts.lucideScaledPath
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurAlpha
 import ui.feice.mochi.effect.content.mochiRevealBlur
@@ -88,7 +90,6 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 @Composable
 internal fun dialogAwareCaret(color: Color): SolidColor {
@@ -102,7 +103,7 @@ internal fun dialogAwareCaret(color: Color): SolidColor {
 @Composable
 internal fun rememberMochiShake(trigger: Any?): Animatable<Float, AnimationVector1D> {
     val offset = remember { Animatable(0f) }
-    val haptics = rememberMochiHaptics()
+    val feedback = MochiTheme.feedback
     val first = remember { booleanArrayOf(true) }
     LaunchedEffect(trigger) {
         if (first[0]) {
@@ -110,7 +111,7 @@ internal fun rememberMochiShake(trigger: Any?): Animatable<Float, AnimationVecto
             return@LaunchedEffect
         }
         if (trigger == null || trigger == false) return@LaunchedEffect
-        haptics.threshold()
+        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Error)
         offset.snapTo(0f)
         // 欠阻尼弹簧：初速度把它甩出去约 10dp，来回衰减四五下停住
         offset.animateTo(0f, spring(dampingRatio = 0.16f, stiffness = 1100f), initialVelocity = 360f)
@@ -226,6 +227,7 @@ internal fun FieldSlot(modifier: Modifier = Modifier, content: @Composable () ->
  */
 @Composable
 internal fun ClearSlot(visible: Boolean, onClear: () -> Unit, color: Color, hole: Color, modifier: Modifier = Modifier) {
+    val feedback = MochiTheme.feedback
     val clearLabel = stringResource(R.string.mochi_clear)
     val vState = animateFloatAsState(if (visible) 1f else 0f, MochiMotionTokens.Settle, label = "clear")
     val showBadge by remember { derivedStateOf { visible || vState.value > 0.001f } }
@@ -234,7 +236,10 @@ internal fun ClearSlot(visible: Boolean, onClear: () -> Unit, color: Color, hole
         modifier.then(
             if (visible) {
                 Modifier
-                    .clickable(remember { MutableInteractionSource() }, indication = null) { onClear() }
+                    .clickable(remember { MutableInteractionSource() }, indication = null) {
+                        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
+                        onClear()
+                    }
                     .semantics { contentDescription = clearLabel }
             } else {
                 Modifier
@@ -273,7 +278,7 @@ internal fun ClearBadge(color: Color, hole: Color) {
     }
 }
 
-/** 小眼睛：[slash] 0 = 睁眼，1 = 斜杠画满（密码正在显示，点了会藏起来） */
+/** 小眼睛（Lucide `eye` 轮廓与空心瞳孔）：[slash] 0 = 睁眼，1 = 斜杠画满（密码正在显示，点了会藏起来） */
 @Composable
 internal fun EyeGlyph(color: Color, slash: () -> Float) {
     val needsOffscreen by remember(slash) { derivedStateOf { slash() > 0.01f } }
@@ -285,27 +290,26 @@ internal fun EyeGlyph(color: Color, slash: () -> Float) {
                 .drawWithCache {
                     val w = size.width
                     val h = size.height
-                    val sw = w * 0.085f
-                    val stroke = Stroke(sw)
-                    val eye = Path().apply {
-                        moveTo(w * 0.06f, h * 0.5f)
-                        quadraticTo(w * 0.5f, h * 0.02f, w * 0.94f, h * 0.5f)
-                        quadraticTo(w * 0.5f, h * 0.98f, w * 0.06f, h * 0.5f)
-                        close()
-                    }
+                    val sw = (w * (1.65f / 24f)).coerceAtLeast(1.4.dp.toPx())
+                    val stroke = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val eye: Path = lucideScaledPath(
+                        "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+                        w,
+                        h,
+                    )
                     val pupilCenter = Offset(w * 0.5f, h * 0.5f)
-                    val pupilRadius = w * 0.14f
-                    val a = Offset(w * 0.16f, h * 0.14f)
-                    val b = Offset(w * 0.84f, h * 0.86f)
+                    val pupilRadius = w * (3f / 24f)
+                    val a = Offset(w * (2f / 24f), h * (2f / 24f))
+                    val b = Offset(w * (22f / 24f), h * (22f / 24f))
                     onDrawBehind {
                         drawPath(eye, color, style = stroke)
-                        drawCircle(color, radius = pupilRadius, center = pupilCenter)
+                        drawCircle(color, radius = pupilRadius, center = pupilCenter, style = stroke)
                         val s = slash()
                         if (s > 0.01f) {
                             val clamped = s.coerceIn(0f, 1f)
                             val e = Offset(lerp(a.x, b.x, clamped), lerp(a.y, b.y, clamped))
-                            // 先挖一道缝，斜杠和眼睛之间留白（SF Symbols 的 eye.slash）
-                            drawLine(Color.Black, a, e, sw * 3f, StrokeCap.Round, blendMode = BlendMode.Clear)
+                            // 先挖一道缝，斜杠和眼睛之间留白（Lucide `eye-off` 贯通斜杠）
+                            drawLine(Color.Black, a, e, sw * 2.8f, StrokeCap.Round, blendMode = BlendMode.Clear)
                             drawLine(color, a, e, sw, StrokeCap.Round)
                         }
                     }
@@ -338,6 +342,7 @@ internal fun FormRowShell(
     info.ownsVerticalInsets = grouped
     val press = info.press
     val scope = rememberCoroutineScope()
+    val currentFeedback by rememberUpdatedState(MochiTheme.feedback)
     val currentOnClick by rememberUpdatedState(onClick)
     Row(
         modifier
@@ -378,11 +383,17 @@ internal fun FormRowShell(
                                     }
                                 }
                             },
-                            onTap = { currentOnClick() },
+                            onTap = {
+                                currentFeedback.tap()
+                                currentOnClick()
+                            },
                         )
                     }
                 } else {
-                    Modifier.clickable(remember { MutableInteractionSource() }, indication = null) { currentOnClick() }
+                    Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {
+                        currentFeedback.tap()
+                        currentOnClick()
+                    }
                 },
             )
             .padding(start = MochiListDefaults.TextRowPadding, end = endPadding)

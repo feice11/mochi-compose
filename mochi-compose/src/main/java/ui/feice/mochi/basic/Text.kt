@@ -1,23 +1,30 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist") // LocalMochiSingleLineButtonText：按钮内部单行排版信号，不出这个包
+
 package ui.feice.mochi.basic
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalTextStyle
@@ -27,7 +34,7 @@ import ui.feice.mochi.theme.LocalTextStyle
  * 所以放在按钮、菜单这些容器里会自动拿到容器的前景色。
  *
  * @param minFontScale 放不下时先把字号缩小（最小缩到 字号 × minFontScale），还放不下才按 [overflow] 省略。
- *   iOS 标题的做法：长标题宁可小一点也尽量显示全。1 = 不缩（默认）
+ *   iOS 标题的做法：长标题宁可小一点也尽量显示全。1 = 不缩（默认；位于 [MochiButton] 内且未显式要求多行时默认按 0.8 柔和缩字并省略截断）
  */
 @Composable
 public fun Text(
@@ -40,8 +47,27 @@ public fun Text(
     softWrap: Boolean = true,
     minFontScale: Float = 1f,
 ) {
-    MochiMeasuredText(text, modifier, color, style, maxLines, overflow, softWrap, minFontScale)
+    val singleLineButton = LocalMochiSingleLineButtonText.current &&
+        (maxLines == Int.MAX_VALUE || maxLines == 1) &&
+        !text.contains('\n')
+    val effectiveMaxLines = if (singleLineButton) 1 else maxLines
+    val effectiveSoftWrap = if (singleLineButton) false else softWrap
+    val effectiveOverflow = if (singleLineButton && overflow == TextOverflow.Clip) TextOverflow.Ellipsis else overflow
+    val effectiveMinFontScale = if (singleLineButton && minFontScale == 1f) ButtonTextMinFontScale else minFontScale
+    MochiMeasuredText(
+        text = text,
+        modifier = modifier,
+        color = color,
+        style = style,
+        maxLines = effectiveMaxLines,
+        overflow = effectiveOverflow,
+        softWrap = effectiveSoftWrap,
+        minFontScale = effectiveMinFontScale,
+    )
 }
+
+/** 按钮容器为内部单行 [Text]（默认或显式 `maxLines = 1`）提供禁止折行 + 缩字 + 省略兜底信号；显式多行（`maxLines >= 2` 或含换行符）保持原参数 */
+internal val LocalMochiSingleLineButtonText = staticCompositionLocalOf { false }
 
 /**
  * 设为 true 时，这棵子树里的 [Text] 换字体（字族、字重、字号这些排版属性）时原位模糊替换：旧字体的文字变糊淡出，
@@ -65,24 +91,45 @@ internal fun MochiMeasuredText(
     minFontScale: Float = 1f,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
-    val c = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
     val size = style.fontSize
-    val autoSize = if (minFontScale < 1f && size.isSpecified) {
+    val autoSize = if (minFontScale < 1f && size.isSp && size.value > 0f) {
         val minFontSize = size * minFontScale.coerceIn(0.3f, 1f)
         remember(minFontSize, size) {
-            TextAutoSize.StepBased(minFontSize = minFontSize, maxFontSize = size, stepSize = 0.5.sp)
+            MochiScaleAutoSize(minFontSize = minFontSize, maxFontSize = size)
         }
     } else {
         null
     }
-    val colorProducer = remember(c) { ColorProducer { c } }
+    val activeBrush: Brush?
+    val activeBrushAlpha: Float
+    val renderStyle: TextStyle
+    val colorProducer: ColorProducer?
+    if (style.brush != null) {
+        activeBrush = style.brush
+        activeBrushAlpha = style.alpha
+        renderStyle = style
+        colorProducer = null
+    } else {
+        val resolved = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+        activeBrush = null
+        activeBrushAlpha = Float.NaN
+        renderStyle = style
+        colorProducer = remember(resolved) { ColorProducer { resolved } }
+    }
     if (LocalMochiFontCrossfade.current) {
-        // 按排版属性比（去掉颜色）：配色插值每帧都在变颜色，不能每帧都触发一次替换
-        val font = if (style.color == Color.Unspecified) style else remember(style) { style.copy(color = Color.Unspecified) }
+        // 按排版属性比（去掉颜色和画刷）：配色插值变化时，不能每帧都触发一次替换
+        val font = if (style.color == Color.Unspecified && style.brush == null) {
+            style
+        } else {
+            remember(style) {
+                val noBrush = if (style.brush != null) style.copy(brush = null, alpha = Float.NaN) else style
+                if (noBrush.color != Color.Unspecified) noBrush.copy(color = Color.Unspecified) else noBrush
+            }
+        }
         MochiBlurCrossfade(font, modifier, contentAlignment = Alignment.TopStart) { s ->
             BasicText(
                 text = text,
-                style = s,
+                style = if (activeBrush != null) s.copy(brush = activeBrush, alpha = activeBrushAlpha) else s,
                 color = colorProducer,
                 maxLines = maxLines,
                 overflow = overflow,
@@ -91,19 +138,81 @@ internal fun MochiMeasuredText(
                 onTextLayout = if (s == font) onTextLayout else null,
             )
         }
-        return
+    } else {
+        BasicText(
+            text = text,
+            modifier = modifier,
+            style = renderStyle,
+            color = colorProducer,
+            maxLines = maxLines,
+            overflow = overflow,
+            softWrap = softWrap,
+            autoSize = autoSize,
+            onTextLayout = onTextLayout,
+        )
     }
-    BasicText(
-        text = text,
-        modifier = modifier,
-        style = style,
-        color = colorProducer,
-        maxLines = maxLines,
-        overflow = overflow,
-        softWrap = softWrap,
-        autoSize = autoSize,
-        onTextLayout = onTextLayout,
-    )
 }
+
+/**
+ * 优先尝试原始 [maxFontSize]：未溢出时零额外测量并保持精确字号，避免 `TextAutoSize.StepBased` 因步长取整令充裕按钮被缩字，
+ * 同时规避 Compose Foundation 1.8 在 `TextOverflow.Ellipsis` 下 `StepBased` 误判溢出的缺陷。
+ */
+internal data class MochiScaleAutoSize(val minFontSize: TextUnit, val maxFontSize: TextUnit) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        if (text.isEmpty() || (!constraints.hasBoundedWidth && !constraints.hasBoundedHeight)) {
+            return maxFontSize
+        }
+        val full = performLayout(constraints, text, maxFontSize)
+        if (!full.hasAutoSizeOverflow(constraints)) return maxFontSize
+
+        val maxSp = maxFontSize.value
+        val minSp = minFontSize.value.coerceAtMost(maxSp)
+        if (maxSp - minSp <= 1e-4f) return maxFontSize
+
+        val minResult = performLayout(constraints, text, minFontSize)
+        if (minResult.hasAutoSizeOverflow(constraints)) {
+            // Compose 1.8 的 performLayout 内部用 Clip 排版并存入 lastLayoutResult；
+            // 连最小字号也溢出且需要省略号时，刷新缓存字号以触发外层按真实 Ellipsis 重新生成尾省略号。
+            if (minResult.layoutInput.overflow != TextOverflow.Clip &&
+                minResult.layoutInput.overflow != TextOverflow.Visible
+            ) {
+                performLayout(constraints, text, maxFontSize)
+            }
+            return minFontSize
+        }
+
+        val stepsBelow = ceil((maxSp - minSp) / AutoSizeStepSp).toInt()
+        var low = 1
+        var high = stepsBelow - 1
+        var best = minFontSize
+        var lastTested = minFontSize
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val candidate = (maxSp - (stepsBelow - mid) * AutoSizeStepSp).coerceAtLeast(minSp).sp
+            lastTested = candidate
+            if (!performLayout(constraints, text, candidate).hasAutoSizeOverflow(constraints)) {
+                best = candidate
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        if (lastTested != best) {
+            performLayout(constraints, text, best)
+        }
+        return best
+    }
+}
+
+private fun TextLayoutResult.hasAutoSizeOverflow(constraints: Constraints): Boolean {
+    if (didOverflowWidth || didOverflowHeight) return true
+    if (constraints.hasBoundedWidth && ceil(multiParagraph.width).toInt() > constraints.maxWidth) return true
+    for (line in 0 until lineCount) {
+        if (isLineEllipsized(line)) return true
+    }
+    return false
+}
+
+private const val AutoSizeStepSp = 0.5f
 
 private inline fun Color.takeOrElse(block: () -> Color): Color = if (this != Color.Unspecified) this else block()

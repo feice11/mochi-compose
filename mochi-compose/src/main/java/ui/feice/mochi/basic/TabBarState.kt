@@ -198,10 +198,14 @@ internal class TabBarState(initial: Float) {
      * 同时起步、时长相近，选中块到位时带一点过冲是选中块自己的果冻感，保留，不为了和页面一致改成临界阻尼。
      */
     suspend fun run(n: Int, selected: () -> Int, haptics: MochiHaptics, bar: Size, maxShift: Offset, link: TabBarLink? = null) {
-        run(n, selected, haptics, { bar }, maxShift, link)
+        run(n, selected, { haptics.tick() }, { bar }, maxShift, link)
     }
 
     suspend fun run(n: Int, selected: () -> Int, haptics: MochiHaptics, bar: () -> Size, maxShift: Offset, link: TabBarLink? = null) {
+        run(n, selected, { haptics.tick() }, bar, maxShift, link)
+    }
+
+    suspend fun run(n: Int, selected: () -> Int, onTick: () -> Unit, bar: () -> Size, maxShift: Offset, link: TabBarLink? = null) {
         val spring = MochiFollowSpring(0.42f, 0.72f)
         // 水滴只稍慢于选中块；拖动时更紧，松手仍沿同一弹簧连续追上。
         val tailSpring = MochiFollowSpring(0.24f, 0.9f)
@@ -227,7 +231,7 @@ internal class TabBarState(initial: Float) {
                     tailSpring.snapTo(Offset(t, 0f))
                     shift.snapTo(Offset.Zero)
                     val k = pos.roundToInt().coerceIn(0, (n - 1).coerceAtLeast(0))
-                    if (held && k != nearest) haptics.tick()
+                    if (held && k != nearest) onTick()
                     nearest = k
                     if (!held && !swiping && settle == null) {
                         wakeChannel.receive()
@@ -268,7 +272,7 @@ internal class TabBarState(initial: Float) {
                 }
                 offset = shift.step(shiftTarget, dt)
                 val k = pos.roundToInt().coerceIn(0, n - 1)
-                if (held && k != nearest) haptics.tick()
+                if (held && k != nearest) onTick()
                 nearest = k
             }
         } finally {

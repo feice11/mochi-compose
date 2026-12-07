@@ -1,0 +1,138 @@
+# MochiComposerBar
+
+In `ui.feice.mochi.basic`. An iOS 26 Messages and AI chat dock bar supporting concentric multi-line height growth, inline quote-reply banners, attachment preview chips, a rotating `+` expandable tray, and bouncy morphing between secondary and send actions.
+
+- **Concentric auto-growing platter and liquid glass**: The center input platter has a `42.dp` single-line minimum height and a fixed `21.dp` continuous corner radius—forming a true G2 capsule on a single line and growing smoothly via `mochiAnimateHeight` into a concentric continuous rounded rectangle when text wraps or when `replyBanner` / `attachmentsRow` appear. When control or bar glass is active in `MochiTheme.materials` with a non-null `backdrop` (for example inside `MochiToolbarScaffold`), both the platter and the leading expand button refract scrolling chat bubbles underneath and adapt foreground contrast automatically; in solid mode they render opaque bar surfaces with subtle hairline borders.
+- **Bottom alignment and focus/tray coordination**: The `38.dp` leading and trailing circles align to the bottom of the platter with a `2.dp` optical baseline offset—sharing the exact centerline of the `42.dp` single-line capsule and staying anchored at the bottom corners as the platter grows taller. Tapping the leading `+` button rotates the glyph `45°` (`MochiMotionTokens.Control`) into `×`, dismisses the software keyboard, and expands `attachmentTray`; focusing the text field or pressing Back collapses an open tray automatically.
+- **IME composition safety and bouncy send morphing**: Wraps `BasicTextField` in `ProvideMochiTextToolbar` (enabling Mochi's horizontal capsule selection menu) while preserving active IME composition ranges (such as uncommitted Pinyin text). When `canSend` becomes `true`, the trailing slot crossfades via `MochiBlurCrossfade` and `MochiMotionTokens.Pop` into an accent circle with an upward arrow, triggering confirmation haptics and `onSend` on tap or keyboard `ImeAction.Send`; when `canSend` is `false`, it crossfades to `secondaryAction` (such as a voice input button) or a `0.38f`-alpha disabled send circle.
+- **Built-in reply banner**: Includes `MochiComposerReplyBanner` with a `3.dp` primary accent bar, sender title, single-line message preview, and dismiss button so applications do not need to assemble quote headers manually.
+
+## Usage
+
+```kotlin
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiChipGroup
+import ui.feice.mochi.basic.MochiComposerBar
+import ui.feice.mochi.basic.MochiComposerIconButton
+import ui.feice.mochi.basic.MochiComposerReplyBanner
+import ui.feice.mochi.basic.MochiRemovableChip
+import ui.feice.mochi.basic.MochiToolbarScaffold
+import ui.feice.mochi.icons.MochiLucideIcon
+
+var text by rememberSaveable { mutableStateOf("") }
+var trayExpanded by rememberSaveable { mutableStateOf(false) }
+var replying by rememberSaveable { mutableStateOf(true) }
+var attachments by rememberSaveable { mutableStateOf(listOf("Sample.JPG")) }
+
+MochiToolbarScaffold(
+    modifier = Modifier.fillMaxSize(),
+    toolbar = {
+        MochiComposerBar(
+            value = text,
+            onValueChange = { text = it },
+            onSend = {
+                sendMessage(text, attachments)
+                text = ""
+                attachments = emptyList()
+                replying = false
+            },
+            modifier = Modifier.align(Alignment.BottomCenter),
+            canSend = text.isNotBlank() || attachments.isNotEmpty(),
+            trayExpanded = trayExpanded,
+            onTrayExpandedChange = { trayExpanded = it },
+            replyBanner = if (replying) {
+                {
+                    MochiComposerReplyBanner(
+                        sender = "Zhixia Lin",
+                        previewText = "Please verify the bottom concentric corner alignment",
+                        onDismiss = { replying = false },
+                    )
+                }
+            } else {
+                null
+            },
+            attachmentsRow = if (attachments.isNotEmpty()) {
+                {
+                    MochiChipGroup(contentPadding = PaddingValues(0.dp)) {
+                        attachments.forEach { name ->
+                            MochiRemovableChip(
+                                label = name,
+                                onRemove = { attachments = attachments - name },
+                            )
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+            secondaryAction = {
+                MochiComposerIconButton(onClick = { /* Start voice input */ }) {
+                    MochiLucideIcon("mic", contentDescription = "Voice Input")
+                }
+            },
+            attachmentTray = {
+                /* Album / Camera / File attachment grid */
+            },
+        )
+    },
+) {
+    LazyColumn(Modifier.fillMaxSize()) {
+        /* Chat message bubbles */
+    }
+}
+```
+
+## Parameters
+
+### `MochiComposerBar`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `value` | `String` | Required | Current input text. |
+| `onValueChange` | `(String) -> Unit` | Required | Callback invoked on text edits (preserves active IME composition ranges and selection). |
+| `onSend` | `() -> Unit` | Required | Invoked when tapping the send button or triggering software keyboard `ImeAction.Send`. |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer dock container (includes navigation-bar and `WindowInsets.ime` padding). |
+| `enabled` | `Boolean` | `true` | Enables text input and leading/trailing button interactions. |
+| `placeholder` | `String` | `"发消息…"` | Animated placeholder text displayed while the input is empty. |
+| `maxLines` | `Int` | `6` | Maximum visible lines before internal vertical scrolling engages. |
+| `canSend` | `Boolean` | `value.isNotBlank()` | Whether sending is currently enabled (pass `value.isNotBlank() \|\| attachments.isNotEmpty()` when standalone attachments are allowed). |
+| `trayExpanded` | `Boolean` | `false` | Whether the expandable bottom attachment tray is open. |
+| `onTrayExpandedChange` | `((Boolean) -> Unit)?` | `null` | Callback for toggling the attachment tray; renders the default rotating `+` button when non-null and `leadingButton` is `null`. |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Backdrop source sampled for liquid-glass refraction. |
+| `colors` | `MochiComposerBarColors` | `MochiComposerBarDefaults.colors()` | Surface, text, and action colors for the composer bar. |
+| `replyBanner` | `(@Composable () -> Unit)?` | `null` | Concentric quote-reply banner slot at the top of the platter (animated via `MochiBlurVisibility`). |
+| `attachmentsRow` | `(@Composable () -> Unit)?` | `null` | Horizontal attachment chips preview slot inside the platter (animated via `MochiBlurVisibility`). |
+| `leadingButton` | `(@Composable () -> Unit)?` | `null` | Custom leading control slot; `null` renders the default `+` expand button when `onTrayExpandedChange` is provided. |
+| `secondaryAction` | `(@Composable () -> Unit)?` | `null` | Trailing control shown while `canSend` is `false` (for example a voice button); `null` renders a `0.38f`-alpha disabled send circle. |
+| `attachmentTray` | `(@Composable () -> Unit)?` | `null` | Expandable tray content animated below the bar row via `mochiAnimateHeight` and `MochiBlurVisibility`. |
+
+### `MochiComposerReplyBanner`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `sender` | `String` | Required | Quoted message sender name (single-line emphasized primary text). |
+| `previewText` | `String` | Required | Single-line quoted message summary (ellipsized on overflow). |
+| `onDismiss` | `() -> Unit` | Required | Callback invoked when tapping the trailing dismiss button. |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the banner container. |
+
+## Defaults (`MochiComposerBarDefaults`)
+
+| Name | Value | Description |
+|---|---|---|
+| `ButtonSize` | `38.dp` | Diameter of the leading expand circle and trailing send circle. |
+| `PlatterMinHeight` | `42.dp` | Minimum single-line height of the center input platter. |
+| `PlatterCornerRadius` | `21.dp` | Fixed G2 continuous corner radius of the input platter (`PlatterMinHeight / 2`). |
+| `BannerInset` | `6.dp` | Concentric inset around the inline reply banner (producing a `15.dp` inner radius). |
+| `HorizontalPadding` | `12.dp` | Outer start and end padding of the composer bar. |
+| `VerticalPadding` | `8.dp` | Outer top and bottom padding of the composer bar. |
+| `ItemSpacing` | `8.dp` | Horizontal spacing between the leading button, platter, and trailing action. |
+| `colors(...)` | `MochiComposerBarColors` | Resolves default composer-bar colors from `MochiTheme.colorScheme`, `MochiDefaults`, and `MochiButtonDefaults.barColors()`. |

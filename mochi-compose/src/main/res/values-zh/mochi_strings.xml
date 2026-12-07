@@ -25,7 +25,7 @@
     <string name="mochi_close">关闭</string>
     <string name="mochi_grid">网格</string>
     <string name="mochi_spectrum">色谱</string>
-    <string name="mochi_sliders">滑条</string>
+    <string name="mochi_sliders">滑块</string>
     <string name="mochi_opacity">不透明度</string>
     <string name="mochi_saturation">饱和度</string>
     <string name="mochi_chroma">彩度</string>

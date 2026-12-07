@@ -6,12 +6,23 @@ package ui.feice.mochi.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.Build
+import android.view.Display
+import android.view.View
 import android.view.Window
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import java.util.WeakHashMap
 
@@ -147,7 +158,7 @@ private object SystemBarsWindows {
 }
 
 /**
- * 按 [Window] 隔离的可观察最外层主题所有权栈（供 HDR / 广色域与图形刷新率窗口效果共用）。
+ * 按 [Window] 隔离的可观察最外层主题所有权栈（供广色域与图形刷新率窗口效果共用）。
  * 栈内只存轻量 token，不反向引用 Window/View，Activity 销毁后自动随 WeakHashMap 释放。
  */
 internal class PerWindowOwnerStack<S>(private val captureInitial: (Window) -> S, private val restoreInitial: (Window, S) -> Unit) {
@@ -186,6 +197,82 @@ internal class PerWindowOwnerStack<S>(private val captureInitial: (Window) -> S,
         }
         return false
     }
+}
+
+private val wideGamutWindowOwners = PerWindowOwnerStack<Int>(
+    captureInitial = { window -> if (Build.VERSION.SDK_INT >= 26) WideGamutApi26.getColorMode(window) else 0 },
+    restoreInitial = { window, savedMode ->
+        if (Build.VERSION.SDK_INT >= 26) WideGamutApi26.setColorMode(window, savedMode)
+    },
+)
+
+private fun View.findColorWindow(): Window? {
+    var p = this.parent
+    while (p != null) {
+        if (p is DialogWindowProvider) return p.window
+        p = p.parent
+    }
+    return (this as? DialogWindowProvider)?.window ?: context.findWindowActivity()?.window
+}
+
+/**
+ * 根部 [MochiTheme] 在广色域屏幕上默认请求 [ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT]（Display P3），
+ * 并在该窗口最后一个主题离开组合时恢复原窗口色彩模式。
+ */
+@Composable
+internal fun MochiWideGamutWindowEffect() {
+    if (Build.VERSION.SDK_INT < 26) return
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    val rawWindow = view.findColorWindow() ?: return
+    if (rawWindow.peekDecorView()?.let { view.rootView !== it } == true) return
+    val token = remember { Any() }
+    DisposableEffect(rawWindow, token) {
+        wideGamutWindowOwners.acquire(rawWindow, token)
+        onDispose { wideGamutWindowOwners.release(rawWindow, token) }
+    }
+    if (!wideGamutWindowOwners.isActiveOrUnclaimed(rawWindow, token)) return
+
+    val configuration = LocalConfiguration.current
+    var display by remember(view, configuration) { mutableStateOf(view.display) }
+    DisposableEffect(view) {
+        val listener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                display = v.display
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                display = null
+            }
+        }
+        view.addOnAttachStateChangeListener(listener)
+        if (view.isAttachedToWindow) display = view.display
+        onDispose { view.removeOnAttachStateChangeListener(listener) }
+    }
+
+    val originalMode = wideGamutWindowOwners.initialOf(rawWindow) ?: WideGamutApi26.getColorMode(rawWindow)
+    val targetMode = if (originalMode == ActivityInfo.COLOR_MODE_DEFAULT && WideGamutApi26.isWideColorGamut(display, configuration)) {
+        ActivityInfo.COLOR_MODE_WIDE_COLOR_GAMUT
+    } else {
+        originalMode
+    }
+    SideEffect {
+        if (wideGamutWindowOwners.isActiveOrUnclaimed(rawWindow, token) && WideGamutApi26.getColorMode(rawWindow) != targetMode) {
+            WideGamutApi26.setColorMode(rawWindow, targetMode)
+        }
+    }
+}
+
+@RequiresApi(26)
+private object WideGamutApi26 {
+    fun getColorMode(window: Window): Int = window.colorMode
+
+    fun setColorMode(window: Window, mode: Int) {
+        window.colorMode = mode
+    }
+
+    fun isWideColorGamut(display: Display?, configuration: Configuration): Boolean =
+        display?.isWideColorGamut ?: configuration.isScreenWideColorGamut
 }
 
 internal tailrec fun Context.findWindowActivity(): Activity? = when (this) {

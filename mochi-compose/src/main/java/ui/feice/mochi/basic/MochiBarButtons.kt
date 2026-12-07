@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -168,7 +169,11 @@ public fun MochiBarGroup(
     handle.view = LocalView.current
     handle.layer = if (handle.dropdownCount > 0) rememberGraphicsLayer() else null
     val anyEnabled by remember(handle) { derivedStateOf { handle.hasAnyEnabled } }
-    CompositionLocalProvider(LocalContentColor provides colors.content, LocalBarGroup provides handle) {
+    CompositionLocalProvider(
+        LocalContentColor provides colors.content,
+        LocalBarGroup provides handle,
+        LocalMochiSingleLineButtonText provides true,
+    ) {
         Row(
             modifier
                 .barShape(navId, colors, glass = null)
@@ -258,6 +263,9 @@ public fun RowScope.MochiBarGroupItem(
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val feedback = MochiTheme.feedback
+    val currentFeedback by rememberUpdatedState(feedback)
+    val currentOnClick by rememberUpdatedState(onClick)
     val group = LocalBarGroup.current
     val entry = remember { BarGroupItemEntry() }
     entry.enabled = enabled
@@ -272,7 +280,16 @@ public fun RowScope.MochiBarGroupItem(
             .size(width, MochiButtonDefaults.BarItemSize)
             .onPlaced { entry.coords = it }
             .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = MochiDefaults.DisabledAlpha })
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = {
+                    currentFeedback.tap()
+                    currentOnClick()
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(navItem(navId, contentKey), contentAlignment = Alignment.Center) { content() }
@@ -311,6 +328,7 @@ private fun GlassBarGroup(
         LocalContentColor provides colors.content,
         LocalBarGroup provides handle,
         LocalBarFlex provides barFlex,
+        LocalMochiSingleLineButtonText provides true,
     ) {
         Box(
             modifier
@@ -498,7 +516,7 @@ internal fun barGlass(colors: MochiButtonColors): GlassFill? {
 }
 
 /** [glass]：按钮画成玻璃，侧推转场里共享顶栏也按玻璃画（见 MochiNavBarItem.kt） */
-private fun Modifier.barShape(navId: String?, colors: MochiButtonColors, glass: GlassFill?): Modifier =
+internal fun Modifier.barShape(navId: String?, colors: MochiButtonColors, glass: GlassFill?): Modifier =
     if (navId != null) navBarShape(navId, colors.container, glass = glass) else this
 
 /** 按钮组里每一项的宽度，和单个圆按钮一样大，组里的图标间距和分开的按钮一致 */
@@ -508,4 +526,4 @@ private val GroupItemWidth = 44.dp
 private val GroupPadding = PaddingValues(horizontal = 2.dp)
 
 /** 登记了 navId 的栏按钮内容参与共享顶栏转场，没登记就是普通内容 */
-private fun navItem(navId: String?, contentKey: Any?): Modifier = navId?.let { Modifier.mochiNavBarItem(it, contentKey) } ?: Modifier
+internal fun navItem(navId: String?, contentKey: Any?): Modifier = navId?.let { Modifier.mochiNavBarItem(it, contentKey) } ?: Modifier

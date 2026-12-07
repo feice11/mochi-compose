@@ -92,6 +92,7 @@ public fun MochiSearchBar(
 ) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
+    val feedback = MochiTheme.feedback
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
@@ -173,7 +174,10 @@ public fun MochiSearchBar(
                         .then(
                             if (query.isNotEmpty()) {
                                 Modifier
-                                    .clickable(remember { MutableInteractionSource() }, indication = null) { onQueryChange("") }
+                                    .clickable(remember { MutableInteractionSource() }, indication = null) {
+                                        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
+                                        onQueryChange("")
+                                    }
                                     .semantics { contentDescription = clearLabel }
                             } else {
                                 Modifier
@@ -249,12 +253,12 @@ internal fun MagnifierGlyph(color: Color, glyphSize: Dp = 18.dp) {
         Spacer(
             slot.drawWithCache {
                 val s = size.width
-                val strokeWidth = s * 0.11f
+                val strokeWidth = (s * (1.75f / 24f)).coerceAtLeast(1.4.dp.toPx())
                 val stroke = Stroke(strokeWidth, cap = StrokeCap.Round)
-                val radius = s * 0.3f
-                val center = Offset(s * 0.43f, s * 0.43f)
-                val handleStart = Offset(s * 0.66f, s * 0.66f)
-                val handleEnd = Offset(s * 0.88f, s * 0.88f)
+                val radius = s * (8f / 24f)
+                val center = Offset(s * (11f / 24f), s * (11f / 24f))
+                val handleStart = Offset(s * (16.66f / 24f), s * (16.66f / 24f))
+                val handleEnd = Offset(s * (21f / 24f), s * (21f / 24f))
                 onDrawBehind {
                     drawCircle(color, radius = radius, center = center, style = stroke)
                     drawLine(color, handleStart, handleEnd, strokeWidth = strokeWidth, cap = StrokeCap.Round)
@@ -268,12 +272,13 @@ private val SearchBarKeyboardOptions = KeyboardOptions(imeAction = ImeAction.Sea
 
 @Composable
 internal fun ClearGlyph(color: Color, glyphSize: Dp = 8.dp, stroke: Dp = 1.6.dp) {
-    MochiIcon("close", Modifier.size(glyphSize), tint = color) { slot ->
+    MochiIcon("x", Modifier.size(glyphSize), tint = color) { slot ->
         Spacer(
             slot.drawBehind {
                 val w = stroke.toPx()
-                drawLine(color, Offset.Zero, Offset(size.width, size.height), w, StrokeCap.Round)
-                drawLine(color, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
+                val pad = w * 0.35f
+                drawLine(color, Offset(pad, pad), Offset(size.width - pad, size.height - pad), w, StrokeCap.Round)
+                drawLine(color, Offset(size.width - pad, pad), Offset(pad, size.height - pad), w, StrokeCap.Round)
             },
         )
     }

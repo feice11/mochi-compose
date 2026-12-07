@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
+import kotlin.math.min
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.effect.glass.GlassSurface
@@ -42,11 +43,14 @@ import ui.feice.mochi.effect.glass.engine.GlassMergePartner
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
 import ui.feice.mochi.effect.glass.rememberSolidBackdrop
 import ui.feice.mochi.effect.glow.drawGlow
+import ui.feice.mochi.effect.metaball.LiquidTopologyTracker
 import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
+import ui.feice.mochi.effect.metaball.computeSaddleDistancePx
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
+import ui.feice.mochi.haptic.MochiHaptic
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiTheme
@@ -473,3 +477,5 @@ internal class ButtonGroupState {
 }
 
 internal val LocalMochiButtonGroup = staticCompositionLocalOf<ButtonGroupState?> { null }
+
+private const val MaxTrackedGroupButtons = 16

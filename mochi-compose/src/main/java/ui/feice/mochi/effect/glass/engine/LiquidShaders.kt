@@ -134,8 +134,7 @@ float3 faceMatrix(float3 c) {
         float k = clamp(1.0 - L * uLumaComp, 0.0, 1.0);
         x = mix(float3(k * L), k * c, (1.0 - k) * 0.300048828125 + 1.0);
     }
-    return float3(dot(x, uFace0.xyz), dot(x, uFace1.xyz), dot(x, uFace2.xyz))
-        + float3(uFace0.w, uFace1.w, uFace2.w);
+    return float3(dot(x, uFace0.xyz), dot(x, uFace1.xyz), dot(x, uFace2.xyz)) + float3(uFace0.w, uFace1.w, uFace2.w);
 }
 float2 shapeAt(float2 P, out float d, float maxGradDist) {
     if (uCount < 1.5) {
@@ -286,8 +285,7 @@ half4 main(float2 coord) {
     if (uBleedOpacity > 0.0 && d < 1.0) {
         float bd = bevel(uBleedAmt, uBleedInvH, d);
         float3 b = applyUnderTint(toStraight(samplePrecomp(uv + bd * dispN, uBleedLod, uBleedLod.x + uBleedLod.y)));
-        float3 bc = float3(dot(b, uBleed0.xyz), dot(b, uBleed1.xyz), dot(b, uBleed2.xyz))
-            + float3(uBleed0.w, uBleed1.w, uBleed2.w);
+        float3 bc = float3(dot(b, uBleed0.xyz), dot(b, uBleed1.xyz), dot(b, uBleed2.xyz)) + float3(uBleed0.w, uBleed1.w, uBleed2.w);
         float f = ramp(d, 1.0, 0.0);
         float L = clamp(dot(c, float3(0.2125, 0.7154, 0.0721)), 0.0, 1.0);
         float k = uBleedDarken.x * L + uBleedDarken.y;
@@ -300,10 +298,88 @@ half4 main(float2 coord) {
 """
 
 /**
- * 收尾：投影、环形阴影、描边式高光、染色、按压（矩阵层 + 光晕）、@2 漫反射高光，按网页版的合成顺序。
+ * 收尾与微镜面光学共用段（供 [LIQUID_FINISH_AGSL]、[LIQUID_COMBINED_AGSL]、[LIQUID_SOLID_AGSL] 共享）。
+ */
+private const val LIQUID_FINISH_OPTICS_AGSL = """
+float4 applyLiquidTint(float4 res, float3 dst, float tA, float4 tm0, float4 tm1, float4 tm2) {
+    float3 v = clamp(
+        float3(dot(dst, tm0.xyz), dot(dst, tm1.xyz), dot(dst, tm2.xyz)) + float3(tm0.w, tm1.w, tm2.w),
+        0.0,
+        1.0
+    );
+    return float4(tA * v + (1.0 - tA) * res.rgb, tA + (1.0 - tA) * res.a);
+}
+
+float4 applyLiquidPress(float4 res, float3 dst, float ci, float2 P, float4 pr, float prS) {
+    float3 v = clamp(
+        float3(
+            dot(dst, float3(1.1575, -0.1431, -0.0144)),
+            dot(dst, float3(-0.0425, 1.057, -0.0145)),
+            dot(dst, float3(-0.0426, -0.143, 1.1856))
+        ) + 0.05,
+        0.0,
+        1.0
+    );
+    float ab = pr.x * ci;
+    res = float4(ab * v + (1.0 - ab) * res.rgb, ab + (1.0 - ab) * res.a);
+    float2 dg = (P - pr.zw) / prS;
+    float ag = pr.y * 0.33 * exp(-0.5 * dot(dg, dg)) * ci;
+    return float4(float3(ag) + (1.0 - ag) * res.rgb, ag + (1.0 - ag) * res.a);
+}
+
+float4 applyLiquidHighlight2(float4 res, float3 dst, float H, float4 hlm0, float4 hlm1, float4 hlm2) {
+    float3 v = clamp(
+        1.0864 * (float3(dot(dst, hlm0.xyz), dot(dst, hlm1.xyz), dot(dst, hlm2.xyz)) + float3(hlm0.w, hlm1.w, hlm2.w)),
+        -0.75,
+        1.0859375
+    );
+    return H <= 1.0
+        ? float4(H * v + (1.0 - H) * res.rgb, H + (1.0 - H) * res.a)
+        : float4(clamp(mix(dst, v, H), 0.0, 1.0), 1.0);
+}
+
+float4 finalizeLiquidOutput(float4 res) {
+    return clamp(res, 0.0, 1.0);
+}
+
+float3 frostedFace(float3 s) {
+    float3 c = clamp(s, 0.0, 1.0);
+    float isDark = clamp((0.45 - uFace0.w) * 3.0, 0.0, 1.0);
+    if (isDark > 0.001) {
+        c = c / (1.0 + 0.32 * isDark * c);
+    } else {
+        float luma = dot(c, float3(0.2126, 0.7152, 0.0722));
+        float shadowLift = (1.0 - smoothstep(0.0, 0.35, luma)) * 0.06;
+        c = c + shadowLift * (1.0 - min(c, float3(1.0)));
+    }
+    float3 fm = min(faceMatrix(c), float3(1.0));
+    float3 lo = max(0.06 - fm, float3(0.0));
+    fm = max(fm, float3(0.06)) - 0.06 * (lo / (0.06 + lo));
+    return fm;
+}
+
+float4 applyFrostedHairline(float4 res, float cov, float d, float2 n, float fw, float densityVal) {
+    if (cov <= 1e-4) return res;
+    float strokePt = max(0.65, 1.0 / max(densityVal, 0.5));
+    float X = -d;
+    float aaInner = clamp((strokePt - X) / fw + 0.5, 0.0, 1.0);
+    if (aaInner <= 1e-4) return res;
+    float topFactor = clamp(0.5 - 0.5 * n.y, 0.0, 1.0);
+    float darkFactor = clamp((0.72 - uFace0.w) / 0.58, 0.0, 1.0);
+    float lightRim = mix(0.22, 0.52, topFactor);
+    float darkRim = mix(0.07, 0.16, topFactor);
+    float rimAlpha = aaInner * mix(lightRim, darkRim, darkFactor);
+    float rimPeak = 1.0;
+    res.rgb = mix(res.rgb, float3(rimPeak * res.a), rimAlpha);
+    return res;
+}
+"""
+
+/**
+ * 收尾：投影、环形阴影、描边式高光、染色、按压（矩阵层 + 光晕）、@2 漫反射与微镜面高光，按网页版的合成顺序。
  * 输入从 (0, 0) 起排 [面色 | 局部裁切 l0]（按面积择优横排或竖排），输出从 (0, 0) 起每 pt [uDensity] 个像素，左上角对应 [uFinishOrigin]（pt）
  */
-internal const val LIQUID_FINISH_AGSL = LIQUID_COMMON_AGSL + """
+internal const val LIQUID_FINISH_AGSL = LIQUID_COMMON_AGSL + LIQUID_FINISH_OPTICS_AGSL + """
 uniform float uDensity;
 uniform float2 uFinishOrigin;
 uniform float uFinishW;
@@ -355,7 +431,8 @@ float tintGrad(float x) {
 }
 float3 page(float2 uv) {
     if (uSolidOn > 0.5) return uSolidBg;
-    float2 p = clamp(uv, float2(0.5), uValid);
+    float2 maxCoord = max(float2(0.5), min(uValid, uBackSize - 0.5));
+    float2 p = clamp(uv, float2(0.5), maxCoord);
     return applyUnderTint(toStraight(float4(content.eval(uLane0 + p))));
 }
 
@@ -369,9 +446,10 @@ half4 main(float2 coord) {
     float cov = clamp(0.5 - d / fw, 0.0, 1.0);
     float2 uv = (P - uBackOrigin) * uBackScale;
 
-    // 描边式 key/fill 高光（stroke_mode 1）
+    // 描边式 key/fill 高光（stroke_mode 1；毛玻璃跳过液态描边）
+    bool isFrosted = uFaceOn < 0.5 && uSolidOn < 0.5;
     float hl = 0.0;
-    {
+    if (!isFrosted) {
         float eo = -0.5 + d;
         if (!(eo >= fw * 0.5 || cov >= 1.0)) {
             float w = (1.0 - cov) * clamp(-eo / fw + 0.5, 0.0, 1.0);
@@ -431,7 +509,7 @@ half4 main(float2 coord) {
         } else if (uFaceOn < 0.5) {
             pageSample = page(uv);
             hasPageSample = true;
-            res = float4(faceMatrix(pageSample), 1.0);
+            res = float4(frostedFace(pageSample), 1.0);
         } else {
             float2 fp = (P - uFaceOrigin) * uFaceRes + float2(uFaceX, 0.0);
             res = float4(float3(content.eval(fp).rgb), 1.0);
@@ -476,15 +554,9 @@ half4 main(float2 coord) {
             }
             dst += (1.0 - res.a) * pageSample;
         }
-        float3 v = clamp(
-            float3(dot(dst, uTM0.xyz), dot(dst, uTM1.xyz), dot(dst, uTM2.xyz))
-                + float3(uTM0.w, uTM1.w, uTM2.w),
-            0.0,
-            1.0
-        );
-        res = float4(tA * v + (1.0 - tA) * res.rgb, tA + (1.0 - tA) * res.a);
+        res = applyLiquidTint(res, dst, tA, uTM0, uTM1, uTM2);
     }
-    // 按压：单个活跃槽位（先提饱和矩阵，再手指处白色高斯光晕）
+    // 按压：单个活跃槽位（先提饱和矩阵，再手指处高斯光晕）
     if (uPrIdx >= 0.0) {
         float ci = uCount < 1.5 ? cov : clamp(0.5 - supercircle(abs(P - uPrEl.xy), uPrEl.zw, uPrElR.x, uPrElR.yz).x / fw, 0.0, 1.0);
         if (ci > 0.0) {
@@ -496,20 +568,15 @@ half4 main(float2 coord) {
                 }
                 dst += (1.0 - res.a) * pageSample;
             }
-            float3 v = clamp(
-                float3(dot(dst, float3(1.1575, -0.1431, -0.0144)), dot(dst, float3(-0.0425, 1.057, -0.0145)), dot(dst, float3(-0.0426, -0.143, 1.1856))) + 0.05,
-                0.0,
-                1.0
-            );
-            float ab = uPr.x * ci;
-            res = float4(ab * v + (1.0 - ab) * res.rgb, ab + (1.0 - ab) * res.a);
-            float2 dg = (P - uPr.zw) / uPrS;
-            float ag = uPr.y * 0.33 * exp(-0.5 * dot(dg, dg)) * ci;
-            res = float4(float3(ag) + (1.0 - ag) * res.rgb, ag + (1.0 - ag) * res.a);
+            res = applyLiquidPress(res, dst, ci, P, uPr, uPrS);
         }
     }
-    // @2 层：直接复用 shapeAt 已算出的 d 和 n，不再重复调用 supercircle
-    if (uHL > 0.0 && d > -10.0) {
+    // @2 层：毛玻璃仅绘制 0.65dp 精细蚀刻镜面内描边，跳过 8pt 宽幅果冻漫反射
+    if (isFrosted) {
+        if (d > -3.0) {
+            res = applyFrostedHairline(res, cov, d, n, fw, uDensity);
+        }
+    } else if (uHL > 0.0 && d > -10.0) {
         float dh = d;
         float2 nh = n;
         if (uCount < 1.5 && uHLOval > 0.0) {
@@ -541,17 +608,14 @@ half4 main(float2 coord) {
                 }
                 dst += (1.0 - res.a) * pageSample;
             }
-            float3 v = clamp(
-                1.0864 * (float3(dot(dst, uHLM0.xyz), dot(dst, uHLM1.xyz), dot(dst, uHLM2.xyz)) + float3(uHLM0.w, uHLM1.w, uHLM2.w)),
-                -0.75,
-                1.0859375
-            );
-            res = H <= 1.0
-                ? float4(H * v + (1.0 - H) * res.rgb, H + (1.0 - H) * res.a)
-                : float4(clamp(mix(dst, v, H), 0.0, 1.0), 1.0);
+            res = applyLiquidHighlight2(res, dst, H, uHLM0, uHLM1, uHLM2);
         }
     }
-    res = clamp(res, 0.0, 1.0);
+    res = finalizeLiquidOutput(res);
+    if (uFaceOn < 0.5 && cov > 0.0) {
+        float ign = fract(52.9829189 * fract(dot(coord, float2(0.06711056, 0.00583715)))) - 0.5;
+        res.rgb = clamp(res.rgb + (ign / 255.0) * res.a, float3(0.0), max(float3(res.a), res.rgb));
+    }
     return half4(res * uFade);
 }
 """
@@ -560,7 +624,7 @@ half4 main(float2 coord) {
  * 单 pass 合并液态玻璃着色器（备用）：从 (0, 0) 读取 2 行紧凑金字塔，完整内联面色折射/背景滤镜/渗色与全分辨率收尾效果，
  * 全程 FP32 精度且与 [LIQUID_FACE_AGSL] + [LIQUID_FINISH_AGSL] 光学公式完全一致。
  */
-internal const val LIQUID_COMBINED_AGSL = LIQUID_COMMON_AGSL + """
+internal const val LIQUID_COMBINED_AGSL = LIQUID_COMMON_AGSL + LIQUID_FINISH_OPTICS_AGSL + """
 uniform float uInnerAmt;
 uniform float uInnerInvH;
 uniform float uOuterAmt;
@@ -650,7 +714,7 @@ half4 main(float2 coord) {
 
     // 描边式 key/fill 高光
     float hl = 0.0;
-    {
+    if (uHL < 2.5) {
         float eo = -0.5 + d;
         if (!(eo >= fw * 0.5 || cov >= 1.0)) {
             float w = (1.0 - cov) * clamp(-eo / fw + 0.5, 0.0, 1.0);
@@ -727,8 +791,7 @@ half4 main(float2 coord) {
         if (uBleedOpacity > 0.0 && d < 1.0) {
             float bd = bevel(uBleedAmt, uBleedInvH, d);
             float3 b = applyUnderTint(toStraight(samplePrecomp(uv + bd * dispN, uBleedLod, uBleedLod.x + uBleedLod.y)));
-            float3 bc = float3(dot(b, uBleed0.xyz), dot(b, uBleed1.xyz), dot(b, uBleed2.xyz))
-                + float3(uBleed0.w, uBleed1.w, uBleed2.w);
+            float3 bc = float3(dot(b, uBleed0.xyz), dot(b, uBleed1.xyz), dot(b, uBleed2.xyz)) + float3(uBleed0.w, uBleed1.w, uBleed2.w);
             float f = ramp(d, 1.0, 0.0);
             float L = clamp(dot(c, float3(0.2125, 0.7154, 0.0721)), 0.0, 1.0);
             float k = uBleedDarken.x * L + uBleedDarken.y;
@@ -779,13 +842,7 @@ half4 main(float2 coord) {
             }
             dst += (1.0 - res.a) * pageSample;
         }
-        float3 v = clamp(
-            float3(dot(dst, uTM0.xyz), dot(dst, uTM1.xyz), dot(dst, uTM2.xyz))
-                + float3(uTM0.w, uTM1.w, uTM2.w),
-            0.0,
-            1.0
-        );
-        res = float4(tA * v + (1.0 - tA) * res.rgb, tA + (1.0 - tA) * res.a);
+        res = applyLiquidTint(res, dst, tA, uTM0, uTM1, uTM2);
     }
     if (uPrIdx >= 0.0) {
         float ci = uCount < 1.5 ? cov : clamp(0.5 - supercircle(abs(P - uPrEl.xy), uPrEl.zw, uPrElR.x, uPrElR.yz).x / fw, 0.0, 1.0);
@@ -798,19 +855,14 @@ half4 main(float2 coord) {
                 }
                 dst += (1.0 - res.a) * pageSample;
             }
-            float3 v = clamp(
-                float3(dot(dst, float3(1.1575, -0.1431, -0.0144)), dot(dst, float3(-0.0425, 1.057, -0.0145)), dot(dst, float3(-0.0426, -0.143, 1.1856))) + 0.05,
-                0.0,
-                1.0
-            );
-            float ab = uPr.x * ci;
-            res = float4(ab * v + (1.0 - ab) * res.rgb, ab + (1.0 - ab) * res.a);
-            float2 dg = (P - uPr.zw) / uPrS;
-            float ag = uPr.y * 0.33 * exp(-0.5 * dot(dg, dg)) * ci;
-            res = float4(float3(ag) + (1.0 - ag) * res.rgb, ag + (1.0 - ag) * res.a);
+            res = applyLiquidPress(res, dst, ci, P, uPr, uPrS);
         }
     }
-    if (uHL > 0.0 && d > -10.0) {
+    if (uHL > 2.5) {
+        if (d > -3.0) {
+            res = applyFrostedHairline(res, cov, d, n, fw, uDensity);
+        }
+    } else if (uHL > 0.0 && d > -10.0) {
         float dh = d;
         float2 nh = n;
         if (uCount < 1.5 && uHLOval > 0.0) {
@@ -842,27 +894,20 @@ half4 main(float2 coord) {
                 }
                 dst += (1.0 - res.a) * pageSample;
             }
-            float3 v = clamp(
-                1.0864 * (float3(dot(dst, uHLM0.xyz), dot(dst, uHLM1.xyz), dot(dst, uHLM2.xyz)) + float3(uHLM0.w, uHLM1.w, uHLM2.w)),
-                -0.75,
-                1.0859375
-            );
-            res = H <= 1.0
-                ? float4(H * v + (1.0 - H) * res.rgb, H + (1.0 - H) * res.a)
-                : float4(clamp(mix(dst, v, H), 0.0, 1.0), 1.0);
+            res = applyLiquidHighlight2(res, dst, H, uHLM0, uHLM1, uHLM2);
         }
     }
-    res = clamp(res, 0.0, 1.0);
+    res = finalizeLiquidOutput(res);
     return half4(res * uFade);
 }
 """
 
 /**
  * 纯色背景零 FBO 直绘着色器（无 `uniform shader content`）：与 [LIQUID_FINISH_AGSL] 开启 `uSolidOn = 1`
- * 时逐像素光学完全等价（超圆距离场、描边高光、@2 漫反射高光、环形阴影、erf 投影、染色、按压光晕），
+ * 时逐像素光学完全等价（超圆距离场、描边高光、@2 漫反射与微镜面高光、环形阴影、erf 投影、染色、按压光晕），
  * 直接作为 `Paint.shader` 画到当前 Canvas，零离屏 FBO、零 RenderEffect。
  */
-internal const val LIQUID_SOLID_AGSL = LIQUID_GEOM_AGSL + """
+internal const val LIQUID_SOLID_AGSL = LIQUID_GEOM_AGSL + LIQUID_FINISH_OPTICS_AGSL + """
 uniform float uDensity;
 uniform float2 uFinishOrigin;
 uniform float uFinishW;
@@ -916,7 +961,7 @@ half4 main(float2 coord) {
     float cov = clamp(0.5 - d / fw, 0.0, 1.0);
 
     float hl = 0.0;
-    {
+    if (uHL < 2.5) {
         float eo = -0.5 + d;
         if (!(eo >= fw * 0.5 || cov >= 1.0)) {
             float w = (1.0 - cov) * clamp(-eo / fw + 0.5, 0.0, 1.0);
@@ -992,31 +1037,20 @@ half4 main(float2 coord) {
     }
     if (tA > 0.0) {
         float3 dst = res.rgb + (1.0 - res.a) * uSolidBg;
-        float3 v = clamp(
-            float3(dot(dst, uTM0.xyz), dot(dst, uTM1.xyz), dot(dst, uTM2.xyz))
-                + float3(uTM0.w, uTM1.w, uTM2.w),
-            0.0,
-            1.0
-        );
-        res = float4(tA * v + (1.0 - tA) * res.rgb, tA + (1.0 - tA) * res.a);
+        res = applyLiquidTint(res, dst, tA, uTM0, uTM1, uTM2);
     }
     if (uPrIdx >= 0.0) {
         float ci = uCount < 1.5 ? cov : clamp(0.5 - supercircle(abs(P - uPrEl.xy), uPrEl.zw, uPrElR.x, uPrElR.yz).x / fw, 0.0, 1.0);
         if (ci > 0.0) {
             float3 dst = res.rgb + (1.0 - res.a) * uSolidBg;
-            float3 v = clamp(
-                float3(dot(dst, float3(1.1575, -0.1431, -0.0144)), dot(dst, float3(-0.0425, 1.057, -0.0145)), dot(dst, float3(-0.0426, -0.143, 1.1856))) + 0.05,
-                0.0,
-                1.0
-            );
-            float ab = uPr.x * ci;
-            res = float4(ab * v + (1.0 - ab) * res.rgb, ab + (1.0 - ab) * res.a);
-            float2 dg = (P - uPr.zw) / uPrS;
-            float ag = uPr.y * 0.33 * exp(-0.5 * dot(dg, dg)) * ci;
-            res = float4(float3(ag) + (1.0 - ag) * res.rgb, ag + (1.0 - ag) * res.a);
+            res = applyLiquidPress(res, dst, ci, P, uPr, uPrS);
         }
     }
-    if (uHL > 0.0 && d > -10.0) {
+    if (uHL > 2.5) {
+        if (d > -3.0) {
+            res = applyFrostedHairline(res, cov, d, n, fw, uDensity);
+        }
+    } else if (uHL > 0.0 && d > -10.0) {
         float dh = d;
         float2 nh = n;
         if (uCount < 1.5 && uHLOval > 0.0) {
@@ -1041,17 +1075,10 @@ half4 main(float2 coord) {
         float H = X < -5.0 ? 0.0 : K + F + DK / (1.0 + 11.336 * (1.0 - DK)) + DF / (1.0 + 11.336 * (1.0 - DF));
         if (H > 1e-4) {
             float3 dst = res.rgb + (1.0 - res.a) * uSolidBg;
-            float3 v = clamp(
-                1.0864 * (float3(dot(dst, uHLM0.xyz), dot(dst, uHLM1.xyz), dot(dst, uHLM2.xyz)) + float3(uHLM0.w, uHLM1.w, uHLM2.w)),
-                -0.75,
-                1.0859375
-            );
-            res = H <= 1.0
-                ? float4(H * v + (1.0 - H) * res.rgb, H + (1.0 - H) * res.a)
-                : float4(clamp(mix(dst, v, H), 0.0, 1.0), 1.0);
+            res = applyLiquidHighlight2(res, dst, H, uHLM0, uHLM1, uHLM2);
         }
     }
-    res = clamp(res, 0.0, 1.0);
+    res = finalizeLiquidOutput(res);
     return half4(res * uFade);
 }
 """

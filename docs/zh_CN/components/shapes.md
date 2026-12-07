@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiContainedMorphIndicator
 import ui.feice.mochi.basic.MochiMorphBox
 import ui.feice.mochi.basic.MochiMorphIndicator
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiExpressiveShapes
 import ui.feice.mochi.shape.MochiPolygon
 import ui.feice.mochi.shape.MochiShapeCategory
@@ -98,7 +98,7 @@ MochiMorphBox(
     onClick = { favorited = !favorited },
     modifier = Modifier.size(56.dp),
 ) {
-    MochiIonicon("star", contentDescription = "收藏")
+    MochiLucideIcon("star", contentDescription = "收藏")
 }
 
 // 6. 中英文目录检索与按名称查找

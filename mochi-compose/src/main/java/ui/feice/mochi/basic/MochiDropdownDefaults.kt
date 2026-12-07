@@ -20,7 +20,7 @@ import ui.feice.mochi.utils.MochiHapticProfile
 /**
  * 菜单项。icon 是一个拿到当前文字颜色的插槽，用什么图标库都行。
  *
- * @param divider 在这一项上面画一条分组分割线（第一项忽略）。分割线压在两行的分界上，不占高度，滑选手感不变
+ * @param divider 在这一项上方画一条上下各留 4dp 边距的分组分隔线（第一项忽略）；按住滑选跨过分隔线时仍平滑衔接相邻项
  * @param submenu 二级菜单：选中这一项不关菜单，在其上方以水滴融球动画展开独立子菜单卡片（首行保留父项并把行尾箭头旋至向下，点击首行、外侧或返回键收起），可以再嵌套。
  *   这一项行尾显示 ›；子菜单里的项用自己的 [onClick] 响应（不走菜单的 onItemClick）
  * @param panel 自定义二级面板：选中这一项不关菜单，在其上方以水滴融球动画展开独立子面板（首行保留父项，点击收起），
@@ -99,7 +99,7 @@ public data class MochiDropdownBehavior(
     val trigger: MochiTrigger = MochiTrigger.Press,
     val pressStyle: MochiPressStyle = MochiPressStyle.Grow,
     val itemLayout: MochiItemLayout = MochiItemLayout.Material,
-    val hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+    val hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
     val align: MochiAlign = MochiAlign.Start,
     /** 选中后等多久再收起（让选中块滑过去） */
     val dismissDelayMillis: Long = 150,
@@ -206,7 +206,7 @@ public object MochiDropdownDefaults {
         trigger: MochiTrigger = MochiTrigger.Press,
         pressStyle: MochiPressStyle = MochiPressStyle.Grow,
         itemLayout: MochiItemLayout = MochiItemLayout.Material,
-        hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+        hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
         align: MochiAlign = MochiAlign.Start,
         dismissDelayMillis: Long = 150,
         liquidCover: Boolean = true,

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
@@ -165,7 +166,14 @@ private fun FieldButton(
         buttonMinHeight = 34.dp,
     ) {
         MochiBlurCrossfade(text, transition = MochiBlurTransitions.Replace, contentAlignment = Alignment.CenterStart) { value ->
-            BasicText(value, style = bodyStyle, color = { colorState.value }, maxLines = 1)
+            BasicText(
+                value,
+                style = bodyStyle,
+                color = { colorState.value },
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

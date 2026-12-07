@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -26,18 +25,12 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorFilter
-import ui.feice.mochi.theme.MochiGraphics
 
 /**
- * 活力（vibrancy，iOS 的 UIVibrancyEffect / vibrantColorMatrix）：[content] 只当遮罩用，形状里填的是背后的内容——
- * 先模糊 [blur]，再过一遍 [matrix]——所以文字、图标会带上背后的颜色，同时被矩阵拉开明暗，压在照片或材质上也看得清。
+ * 活力取色（vibrancy）：[content] 作为遮罩，内部填充背后内容经过高斯模糊 [blur] 与 4×5 色矩阵 [matrix] 处理后的颜色。
  *
- * [matrix] 是 4×5 的色矩阵（行主序 20 个数，第 5 列是 0..1 的偏移，和 iOS 的 inputColorMatrix 同一个写法）。
- * [matrix] 或 [backdrop] 为 null 时照常画 [content]（用它自己的颜色）。Android 10 以下没有图层混合，也照常画。
- * Android 12 以下没有 RenderEffect：不模糊，矩阵改由图层画笔套上，字照样拉得开明暗。
+ * [matrix] 或 [backdrop] 为 `null`、或 Android 10 以下时照常绘制 [content]。
+ * Android 12 以下无 RenderEffect：不模糊，仅对背景套用色矩阵。
  */
 @Composable
 public fun MochiVibrant(
@@ -53,40 +46,33 @@ public fun MochiVibrant(
         return
     }
     require(matrix.size == 20) { "matrix 要 4×5 = 20 个数" }
-    // Android 的 ColorMatrix 偏移按 0..255 算，按 matrix 记住避免每次重组重建 ColorFilter
     val filter = remember(matrix) {
         ColorFilter.colorMatrix(ColorMatrix(FloatArray(20) { i -> if (i % 5 == 4) matrix[i] * 255f else matrix[i] }))
     }
+
     Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }, contentAlignment) {
         content()
-        // 只留内容不透明的地方（SrcIn）：形状是内容的，颜色是背后过了矩阵的
         Box(
             Modifier
                 .matchParentSize()
                 .graphicsLayer { blendMode = BlendMode.SrcIn }
-                .then(if (Build.VERSION.SDK_INT < 31) MatrixLayerElement(filter) else Modifier)
-                .drawBackdrop(
+                .then(MatrixLayerElement(filter))
+                .mochiBackdropBlur(
                     backdrop = backdrop.layer,
-                    shape = { RectangleShape },
-                    // 31 以下 Kyant 不跑这里的效果（见上面的 MatrixLayerElement）
-                    effects = {
-                        if (blur > 0.dp && MochiGraphics.blur) blur(blur.toPx() * MochiGraphics.blurScale)
-                        colorFilter(filter)
-                    },
-                    highlight = null,
-                    shadow = null,
+                    sigma = blur,
+                    padEdges = blur > 0.dp,
                 ),
         )
     }
 }
 
-/** 把下面画的东西整层过一遍 [filter]（saveLayer 的画笔），复用 Paint 避免每帧分配 */
 private data class MatrixLayerElement(val filter: ColorFilter) : ModifierNodeElement<MatrixLayerNode>() {
     override fun create(): MatrixLayerNode = MatrixLayerNode(filter)
 
     override fun update(node: MatrixLayerNode) {
         if (node.filter != filter) {
-            node.updateFilter(filter)
+            node.filter = filter
+            node.invalidateDraw()
         }
     }
 
@@ -95,31 +81,21 @@ private data class MatrixLayerElement(val filter: ColorFilter) : ModifierNodeEle
     }
 }
 
-private class MatrixLayerNode(var filter: ColorFilter) :
+private class MatrixLayerNode(filter: ColorFilter) :
     Modifier.Node(),
     DrawModifierNode {
-    private val paint = Paint().apply { colorFilter = filter }
-    private var cachedW = -1f
-    private var cachedH = -1f
-    private var cachedRect = Rect.Zero
-
-    fun updateFilter(next: ColorFilter) {
-        filter = next
-        paint.colorFilter = next
-        invalidateDraw()
-    }
+    private val paint = Paint().also { it.colorFilter = filter }
+    var filter: ColorFilter = filter
+        set(v) {
+            field = v
+            paint.colorFilter = v
+        }
 
     override fun ContentDrawScope.draw() {
-        if (size.width <= 0f || size.height <= 0f) return
-        if (size.width != cachedW || size.height != cachedH) {
-            cachedW = size.width
-            cachedH = size.height
-            cachedRect = Rect(0f, 0f, cachedW, cachedH)
-        }
-        drawIntoCanvas { canvas ->
-            canvas.saveLayer(cachedRect, paint)
+        drawIntoCanvas { c ->
+            c.saveLayer(Rect(0f, 0f, size.width, size.height), paint)
             drawContent()
-            canvas.restore()
+            c.restore()
         }
     }
 }

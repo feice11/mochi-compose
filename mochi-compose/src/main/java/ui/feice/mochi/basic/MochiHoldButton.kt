@@ -9,11 +9,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -21,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -40,17 +36,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.elastic.mochiClaimedPressDeform
 import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 长按确认按钮的颜色 */
 @Immutable
@@ -101,13 +98,15 @@ public fun MochiHoldButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
-    val haptics = rememberMochiHaptics(MochiHapticProfile.IosLike)
+    val feedback = rememberMochiFeedback()
+    val currentFeedback by rememberUpdatedState(feedback)
     val confirm by rememberUpdatedState(onConfirm)
     val reduce by rememberUpdatedState(mochiReduceMotion())
     val scope = rememberCoroutineScope()
     val capsuleCache = remember { G2PathCache() }
-    Row(
-        modifier
+    val resetTracker = remember { HoldResetTracker() }
+    MochiButtonContentRow(
+        modifier = modifier
             .defaultMinSize(minHeight = MochiHoldButtonDefaults.Height)
             .then(if (enabled) Modifier.mochiClaimedPressDeform() else Modifier)
             .drawBehind {
@@ -128,6 +127,7 @@ public fun MochiHoldButton(
                     disabled()
                 } else {
                     onLongClick {
+                        currentFeedback.perform(MochiSoundCue.Success)
                         confirm()
                         true
                     }
@@ -141,28 +141,53 @@ public fun MochiHoldButton(
                         awaitEachGesture {
                             val down = awaitFirstDown()
                             down.consume()
+                            val wasResetting = resetTracker.resetting
+                            if (wasResetting) {
+                                resetTracker.resetting = false
+                                resetTracker.resetJob?.cancel()
+                                resetTracker.resetJob = null
+                            }
                             var confirmed = false
                             val safeHold = holdMillis.coerceAtLeast(1)
-                            val job = scope.launch {
-                                var lastStep = (progress.value * 10f).toInt()
+                            var job: Job? = null
+                            job = scope.launch {
+                                if (wasResetting || progress.value >= 0.999f) {
+                                    if (reduce) {
+                                        progress.snapTo(0f)
+                                    } else {
+                                        progress.animateTo(0f, tween(80))
+                                    }
+                                }
+                                var nextMilestone = HoldChargeMilestones.indexOfFirst { it > progress.value }
+                                    .let { if (it < 0) HoldChargeMilestones.size else it }
                                 progress.animateTo(
                                     1f,
                                     tween(((1f - progress.value) * safeHold).toInt().coerceAtLeast(1), easing = LinearEasing),
                                 ) {
-                                    val step = (value * 10f).toInt()
-                                    if (step != lastStep) {
-                                        lastStep = step
-                                        if (step in 1..9) haptics.tick()
+                                    while (nextMilestone < HoldChargeMilestones.size && value >= HoldChargeMilestones[nextMilestone]) {
+                                        nextMilestone++
+                                        if (value < 0.995f) {
+                                            currentFeedback.chargeTick(value)
+                                        }
                                     }
                                 }
                                 confirmed = true
-                                haptics.threshold()
-                                confirm()
-                                delay(250)
-                                if (reduce) {
-                                    progress.snapTo(0f)
-                                } else {
-                                    progress.animateTo(0f, HoldResetSpring)
+                                resetTracker.resetting = true
+                                resetTracker.resetJob = job
+                                try {
+                                    currentFeedback.perform(MochiSoundCue.Success)
+                                    confirm()
+                                    delay(250)
+                                    if (reduce) {
+                                        progress.snapTo(0f)
+                                    } else {
+                                        progress.animateTo(0f, HoldResetSpring)
+                                    }
+                                } finally {
+                                    if (resetTracker.resetJob === job) {
+                                        resetTracker.resetting = false
+                                        resetTracker.resetJob = null
+                                    }
                                 }
                             }
                             try {
@@ -178,7 +203,7 @@ public fun MochiHoldButton(
                                     scope.launch {
                                         if (reduce) {
                                             progress.snapTo(0f)
-                                        } else {
+                                        } else if (progress.value != 0f) {
                                             progress.animateTo(0f, HoldCancelSpring)
                                         }
                                     }
@@ -188,12 +213,15 @@ public fun MochiHoldButton(
                     }
                 },
             )
-            .padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            .then(DefaultElasticButtonPadding),
+        horizontalSpacing = 8.dp,
+        centerContent = true,
     ) {
         val textColor = if (enabled) colors.content else colors.content.copy(alpha = MochiDefaults.DisabledAlpha)
-        CompositionLocalProvider(LocalContentColor provides textColor) {
+        CompositionLocalProvider(
+            LocalContentColor provides textColor,
+            LocalMochiSingleLineButtonText provides true,
+        ) {
             content()
         }
     }
@@ -208,5 +236,11 @@ internal fun holdButtonContentColor(container: Color, progress: Color, surface: 
     return buttonContentColor(face, preferred)
 }
 
+private class HoldResetTracker {
+    var resetJob: Job? = null
+    var resetting: Boolean = false
+}
+
+private val HoldChargeMilestones = floatArrayOf(0.16f, 0.32f, 0.46f, 0.58f, 0.69f, 0.78f, 0.86f, 0.92f, 0.97f)
 private val HoldResetSpring = spring<Float>(dampingRatio = 1f, stiffness = 300f)
 private val HoldCancelSpring = spring<Float>(dampingRatio = 1f, stiffness = 500f)

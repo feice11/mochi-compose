@@ -69,7 +69,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val windowFocused = LocalWindowInfo.current.isWindowFocused
-    // 计时状态提升到列表外并按真实单调时钟推进：滑出视口不停表，窗口进后台零唤醒
+    // 提升到列表外，按单调时钟推进：滚出屏幕不停表，进后台暂停
     var running by rememberSaveable { mutableStateOf(false) }
     var baseSeconds by rememberSaveable { mutableLongStateOf(0L) }
     var startedAtMs by rememberSaveable { mutableLongStateOf(0L) }

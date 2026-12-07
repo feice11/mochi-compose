@@ -30,7 +30,7 @@ MochiMorphIcon(
 
 - **Same-kind contour pairing**: Filled contours pair only with fills and stroked contours pair only with strokes, matched greedily by center distance plus arc-length difference. Closed contours rotate their start index to minimize point travel while preserving winding direction so cut-out holes stay intact.
 - **Unpaired strokes & midpoint blur**: Unpaired contours grow from or collapse into their own centroid while stroke widths interpolate continuously. A sine-shaped blur peaking halfway through (`1.5dp` by default) softens irregular intermediate geometry. Changing `icon` mid-animation retargets smoothly from the current interpolated shape.
-- **Dissimilar icons**: When two icons share too little geometry for a clean path morph, use blur replacement instead: `MochiBlurCrossfade(iconName) { MochiIonicon(it, size = 24.dp) }`.
+- **Dissimilar icons**: When two icons share too little geometry for a clean path morph, use blur replacement instead: `MochiBlurCrossfade(iconName) { MochiLucideIcon(it, size = 24.dp) }`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -57,7 +57,7 @@ When `drawn` becomes `true`, stroked contours trace from start to end along thei
 ### Triggered bounce (`Modifier.mochiBounce`)
 
 ```kotlin
-MochiIonicon(
+MochiLucideIcon(
     name = "heart",
     modifier = Modifier.mochiBounce(trigger = tapCount.takeIf { it > 0 }, depth = 0.2f),
 )

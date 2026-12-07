@@ -80,17 +80,16 @@ public fun MochiBackButton(
     val chevron: @Composable () -> Unit = remember {
         {
             val color = LocalContentColor.current
-            MochiIcon("chevron-back", Modifier.size(22.dp), tint = color) { slot ->
+            MochiIcon("chevron-left", Modifier.size(22.dp), tint = color) { slot ->
                 Spacer(
                     slot.drawWithCache {
                         val p = Path().apply {
-                            // 「‹」按视觉重心居中：包围盒居中时开口那侧显得空、整体看着偏右，
-                            // 按两笔围成的三角形取重心（在包围盒中心往开口方向 1/6 宽处），整体朝尖端挪回这么多（22dp 里约 1.1dp）
-                            moveTo(size.width * 0.607f, size.height * 0.16f)
-                            lineTo(size.width * 0.287f, size.height * 0.5f)
-                            lineTo(size.width * 0.607f, size.height * 0.84f)
+                            // 「‹」按 Lucide `chevron-left` 90° 对称折角绘制，并按视觉重心微向尖端平移约 1dp
+                            moveTo(size.width * 0.58f, size.height * 0.22f)
+                            lineTo(size.width * 0.30f, size.height * 0.5f)
+                            lineTo(size.width * 0.58f, size.height * 0.78f)
                         }
-                        val stroke = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                         onDrawBehind {
                             drawPath(p, color, style = stroke)
                         }

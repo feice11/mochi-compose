@@ -29,6 +29,7 @@ import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -60,12 +61,13 @@ private fun SettingRow(icon: DemoIcon, label: String, checked: Boolean, onChange
     val on = Tone.Primary.tile()
     val off = Tone.Neutral.tile()
     val active = checked && onChange != null
-    // 不在 SettingRow 组合阶段解包动画色：底色延迟至 drawBehind，图标着色隔离在叶节点，点击开关不再逐帧重组整行
+    // 颜色交给子节点在绘制阶段读取，避免开关过渡时重组整行
     val containerState = animateColorAsState(if (active) on.container else off.container, label = "tile")
     val contentState = animateColorAsState(if (active) on.content else off.content, label = "glyph")
     MochiListRow(
         label,
         enabled = onChange != null,
+        leadingStyle = MochiListLeadingStyle.Tile,
         leading = { AnimatedSettingIcon(icon, { containerState.value }, { contentState.value }) },
         trailing = { MochiSwitch(checked, onChange, enabled = onChange != null) },
     )

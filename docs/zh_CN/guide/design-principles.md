@@ -1,8 +1,8 @@
 # 设计规范
 
-Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [设计理念](philosophy.md)，规范未覆盖的边界场景可由该篇推导。本文聚焦设计规则、几何约束与交互边界，具体 API 与参数详见各章节链接。提交代码前请逐项核对文末「检查清单」。
+Mochi 的组件与示例遵循本规范。规则背后的取舍逻辑见 [设计理念](philosophy.md)，未覆盖的边界场景可由该篇推导。本文聚焦构图秩序、几何关系与交互边界，具体 API 与参数详见各章节链接。
 
-使用本库开发业务应用时，请按 [应用接入规范](application-integration.md) 逐项接入；参与组件库开发时请遵循 [新增组件](adding-components.md) 与贡献指南。适用侧推页使用已登记的共享顶栏控件，来源卡片打开走整页变形转场；组件按真实业务场景选用，不为展示控件凭空增加功能。
+使用本库开发应用时，请结合 [应用接入规范](application-integration.md) 阅读；参与组件库开发时请参考 [新增组件](adding-components.md) 与贡献指南。组件按真实业务场景按需选用，以清晰的视觉重心与留白优先，不为展示控件增加多余元素。
 
 ## 定位
 
@@ -11,30 +11,36 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 | 配色、字阶、动效令牌 | Material 3 Expressive | Tonal 色阶与系统壁纸动态取色，同时适配浅色与深色模式 |
 | 形状 | Kyant G2 连续圆角 | `Kyant0/Capsule` 默认 G2 连续曲率圆角，半径拉满时平滑过渡为胶囊 |
 | 交互与动态 | iOS 26 | 菜单自按钮长出、按住滑选、橡皮筋越界回弹、指尖按压高光、内容原位过渡 |
-| 材质 | 实色画布 + 可选浮层玻璃 | 页面背景与内容卡片使用实色分组表面（`groupedBackground` + `groupedContainer`）；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选 AGSL 液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
-| 工程规范 | miuix | 统一参数顺序、`XxxDefaults` 默认值对象、显式 API 模式、中英文同步文档 |
+| 材质 | 实色画布 + 可选浮层玻璃 | 页面画布使用 `groupedBackground` 实色背景，无卡片区块直接排布在画布上，分组卡片使用 `groupedContainer` 实色表面；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选 AGSL 液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
+| 工程规范 | miuix | 参数顺序一致、`XxxDefaults` 默认值对象、显式 API 模式、中英文同步文档 |
 
-默认配色与字阶基于 Material 3 Expressive。可选的 [Nothing 外观](nothing-theme.md) 与 [iOS 外观](ios-theme.md) 通过同一套语义令牌替换配色、字体族、控件色板（`LocalMochiControlPalette`）或玻璃材质，几何尺寸、同心布局与交互规则保持一致。中文标题统一采用清晰的无衬线或衬线字体，不使用点阵字体。
+默认配色与字阶基于 Material 3 Expressive。可选的 [Nothing 外观](nothing-theme.md) 与 [iOS 外观](ios-theme.md) 通过同一套语义令牌替换配色、字体族、控件色板（`LocalMochiControlPalette`）或玻璃材质，几何尺寸、同心布局与交互规则保持一致。中文标题采用清晰的无衬线或衬线字体，不使用点阵字体。
 
 ## 优先级：规则冲突时听谁的
 
 从上到下依次递减，排在前面的规则优先：
 
 1. 跟手与可用性：手指移动期间界面逐帧 1:1 跟随，不因过渡效果产生拖尾。系统关闭动画时停用所有弹性效果。字号跟随系统字号缩放，可点击热区不小于 `44dp`。
-2. 零裁切与零过曝：内容不得被裁断或遮挡相邻元素，HDR 高光各通道不得超出峰值。亮度与尺寸宁可收敛，也不允许发白过曝或露出拼接缝。
+2. 零裁切与零过曝：内容不被裁断或遮挡相邻元素，按压高光与玻璃高光不过曝发白。亮度与尺寸宁可收敛，也不冲淡前景对比度或露出拼接缝。
 3. 几何关系：G2 连续曲率圆角、内外同心内缩、胶囊端距相等。
-4. 光学平衡：图标与文字按视觉重心对齐；光学微调严格约束在几何框架之内，不推翻同心关系。
+4. 光学平衡：图标与文字按视觉重心对齐；光学微调约束在几何框架之内，不推翻同心关系。
 5. 内容不瞬切：动态内容变化平滑过渡。与第 1 条冲突时服从第 1 条，拖动中逐帧变化的读数直接显示。
 6. iOS 细节还原：在可实现范围内对齐原生细节，受平台限制的差异在文档中注明；与 Material 3 Expressive 的配色或字阶冲突时，采用 Material 3 Expressive 令牌。
-7. 性能与兼容降级：渲染效果按系统与硬件档位降级，业务功能不降级。低版本省去液态玻璃、融球与柔和阴影，手势、动画节奏与交互结果保持一致。
+7. 性能与兼容降级：渲染效果按系统与硬件档位降级，业务功能保持完整。低版本省去液态玻璃、融球与柔和阴影，手势、动画节奏与交互结果保持一致。
 
 > 例：拖动滑块时旁侧数值逐帧直接跳变（1 > 5）；松手后由程序修改数值时才启用计数器滚动过渡（5）。
-> 例：大面积 HDR 边缘流光容易刺眼，因此柔光层仅轻微提亮，高倍 HDR 亮度集中于贴边细线（2 > 6）。
 > 例：分组列表的每一行自带上下各 `15dp` 留白与 `52dp` 最小行高（iOS 26），首末行自然避开 `26dp` 卡片圆角，卡片无需在首末边界额外叠加留白（3、6）。
+
+## 构图、留白与主次层级
+
+- **单一视觉重心**：每一屏围绕一个主要视觉对象展开（例如媒体封面与中心播放键、核心大字号读数、实时预览舞台或当前主任务），其余辅助信息退居 `subhead` / `footnote` 字阶与 `onSurfaceVariant` 次要色，避免满屏铺设权重相等的卡片与按钮。
+- **主次尺寸梯度**：通过字阶对比（`displaySmall` / `headlineMedium` → `body` → `footnote`）与控件尺寸梯度传达主次。单一高频主操作使用 `MochiHeroIconButton`（`64dp` / `72dp`）或悬浮的 `MochiFloatingActionButton`（`56dp`），常规操作使用 `48dp` 按钮，紧凑辅助控件使用 `32～36dp`（`IconSizeSmall`）。
+- **用大间距呼吸分隔，鼓励无卡片区块**：区块之间优先使用 `MochiDefaults.SectionSpacing`（`28.dp`）或 `MochiDefaults.StageSpacing`（`36.dp`）的页面留白，直接在 `groupedBackground` 上对齐 `MochiDefaults.PageHorizontalPadding`（`16.dp`）左右边距自然分段。头图、核心指标、主操作控制区、媒体播放、遥控器与空状态直接排布在画布上更通透；仅在归拢设置项、键值行或同构条目集合时使用 `MochiListSection` / `MochiListCard`。
+- **正文最多一层卡片，信息密度宁低勿高**：卡片内部依靠留白、`0.5dp` 分隔线与字阶区分层次，不在卡片内再套子卡片、圆角框或成串胶囊底板。列表行默认只写清晰的 `title`（简短状态或数量放行尾 `value`），确有补充事实时再传 `subtitle`；通用动作优先用纯图标，文字按钮保持纯文字，仅语义成对的操作才放入 `MochiButtonGroup`。
 
 ## 一、形状
 
-- 圆角矩形与胶囊统一使用 `MochiRoundedRectangle` / `MochiCapsule`（`MochiContinuity`），不使用 `RoundedCornerShape`。正圆可使用 `CircleShape`。
+- 圆角矩形与胶囊使用 `MochiRoundedRectangle` / `MochiCapsule`（`MochiContinuity`），不使用 `RoundedCornerShape`。正圆可使用 `CircleShape`。
 - 圆角半径从 `MochiTheme.shapes` 读取。通用卡片与底部面板使用 `28dp`（`extraLarge`），演示介绍卡片使用 `32dp`（`extraLargeIncreased`），分组列表卡片使用 `26dp`（`MochiListDefaults.SectionCorner`）。
 - 应用图标类方块使用超椭圆 `MochiSuperellipse`（默认 `n = 5f`），整条边曲率连续过渡，无切线接缝。
 - 导航转场读取物理屏幕圆角半径并保持 G2 连续轮廓；来源卡片转场（`mochiNavSource`）默认保持底层页面静止，录制图层通过外部透明度蒙版裁出四角；底部面板后方页面（`mochiSheetBackdrop`）从物理屏幕圆角连续插值过渡至面板顶部圆角。
@@ -43,11 +49,11 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 
 ## 二、同心与光学平衡
 
-1. 同形同心：圆角容器内距离边缘 `padding` 放置的圆角元素，其内圆角等于 `(外圆角 - padding).coerceAtLeast(4.dp)`（`MochiConcentric.inner` / `MochiConcentricContainer`）。典型场景包括标签栏选中胶囊、面板头部 `44dp` 按钮（边距 `max(12dp, 顶部圆角 - 22dp)`）以及输入框内嵌发送按钮（`Height - 2 × TrailingInset`）。靠边元素不得刺入外层圆角弧线，应向内缩进或采用同心圆角。
+1. 同形同心：圆角容器内距离边缘 `padding` 放置的圆角元素，其内圆角等于 `(外圆角 - padding).coerceAtLeast(4.dp)`（`MochiConcentric.inner` / `MochiConcentricContainer`）。典型场景包括标签栏选中胶囊、面板头部 `44dp` 按钮（边距 `max(12dp, 顶部圆角 - 22dp)`）以及输入框内嵌发送按钮（`Height - 2 × TrailingInset`）。靠边元素向内缩进或采用同心圆角，避免刺入外层圆角弧线。
 2. 四周等距：胶囊内的图标到外侧端点的距离等于到上下边缘的距离。
-3. 图标按墨迹居中：`›`、返回箭头、对勾、转圈加载与放大镜按字形实际墨迹中心对齐，不按包围盒居中。大写字母高度（cap-height，`H`）仅决定列表右箭头的字形尺寸（约 `0.6 × capHeight` 宽、`capHeight` 高、`1.8dp` 线宽），不决定其纵向位置。
-4. 布局消化留白：列表与卡片留白完全通过布局内边距与自然换行计算，保持主题字号、图标尺寸与控件尺寸不变；不从卡片高度或行数反算整体缩放比例，也不缩小字号或按固定高度裁切正文。
-5. 统一文字起点：纯文字列表行、分组小标题（`MochiListSectionHeader`）与分组说明（`MochiListSectionFooter`）统一从 `16dp`（`MochiListDefaults.TextRowPadding`）起排。
+3. 图标按墨迹居中：`›`、返回箭头、对勾、转圈加载与放大镜按字形实际墨迹中心对齐，不按包围盒居中。大写字母高度（cap-height，`H`）决定列表右箭头的字形尺寸（约 `0.6 × capHeight` 宽、`capHeight` 高、`1.8dp` 线宽），不决定其纵向位置。
+4. 布局消化留白：列表与卡片留白通过布局内边距与自然换行计算，保持主题字号、图标尺寸与控件尺寸不变；不从卡片高度或行数反算整体缩放比例，不先缩窄正文宽度再整层放大填白，也不缩小字号或按固定高度裁切正文。
+5. 对齐文字起点：纯文字列表行、分组小标题（`MochiListSectionHeader`）与分组说明（`MochiListSectionFooter`）从 `16dp`（`MochiListDefaults.TextRowPadding`）起排。
 
 ### 分组列表尺寸与行内对齐
 
@@ -66,19 +72,19 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 
 #### 标准行高与双行对齐
 
-首行、中间行、末行与单行卡片共用相同的 `15dp` 上下留白与 `52dp` 最小行高，`MochiListCard` 与 `MochiListSection` 不对标准行的首末边界额外增加留白；同样式、相同行数的行高、点击热区与内容中心完全一致。仅当 `MochiListCard` 直接放入非标准自定义内容时，才由容器读取 `ConcentricTop` / `ConcentricBottom` 对齐线提供圆角安全回退留白。
+首行、中间行、末行与单行卡片共用相同的 `15dp` 上下留白与 `52dp` 最小行高，`MochiListCard` 与 `MochiListSection` 不对标准行的首末边界额外增加留白；同样式、相同行数的行高、点击热区、内容中心与分隔线计算基准一致。仅当 `MochiListCard` 直接放入非标准自定义内容时，由容器读取 `ConcentricTop` / `ConcentricBottom` 对齐线提供圆角安全回退留白；此时行首图标、标题与副标题组成的整体文字块及所有行尾元素共用同一个整体中心偏移（`contentCenterOffset`），不单独挪动某个行尾控件，也不把边界偏移反馈为缩放。
 
-带 `subtitle` 或 `status` 的双行场景中，标题（`body`，`17/22sp`，单行省略）与副标题（`subhead`，`15/20sp`，最多两行）关闭字体内边距（`includeFontPadding = false`）并裁去外侧行高留白（`LineHeightStyle.Trim.Both`），中间相隔 `SupportingTextGap`（`4dp`），副标题内部折行保留主题行高。行首图标、标题与副标题组成的整体文字块，以及行尾的 `›`、对勾、`MochiActivityIndicator`、开关、分段选择器与步进器（步进器数字与按钮共用中心）按完整行高垂直居中；`value` 文字与标题共享实测首行基线（`FirstBaseline`），有副标题或状态时缩小为 `subhead` 排入标题行右侧。分隔线固定从文字起点画至卡片右边缘，不随行尾控件类型变化，并在行按下高亮时同步淡出与淡回。
+带 `subtitle` 或 `status` 的双行场景中，标题（`body`，`17/22sp`，单行省略）与副标题（`subhead`，`15/20sp`，最多两行）关闭字体内边距（`includeFontPadding = false`）并裁去外侧行高留白（`LineHeightStyle.Trim.Both`），中间相隔 `SupportingTextGap`（`4dp`），副标题内部折行保留主题行高。行首图标、标题与副标题组成的整体文字块，以及行尾的 `›`、对勾、`MochiActivityIndicator`、开关（距卡片右边缘 `16dp`）、分段选择器与步进器（步进器数字与按钮共用中心）按完整行高垂直居中；`value` 文字与标题共享实测首行基线（`FirstBaseline`），有副标题或状态时缩小为 `subhead` 排入标题行右侧。分隔线固定从文字起点画至卡片右边缘，不随行尾控件类型变化，并在行按下高亮时同步淡出与淡回。
 
 #### 状态标记与滑动操作
 
-标题右侧的 `MochiListRow.titleTrailing` 仅放置紧凑的未读小圆点，日期保留在标题行最右侧。置顶、标记等具名只读状态使用 `MochiListStatusChip`（`MochiCapsule` 实心胶囊，`14dp` 图标、`4dp` 图文间距、`13sp` Semibold `footnote` 文字、横向 `8dp` / 纵向 `3dp` 内边距），放入右下角 `status` 插槽并与副标题底部对齐（间距 `8dp`）；无副标题时在标题下方独占一行，显隐切换搭配 `MochiBlurVisibility`。
+标题右侧的 `MochiListRow.titleTrailing` 放置紧凑的未读小圆点，日期保留在标题行最右侧。置顶、标记等具名只读状态使用 `MochiListStatusChip`（`MochiCapsule` 实心胶囊，`14dp` 图标、`4dp` 图文间距、`13sp` Semibold `footnote` 文字、横向 `8dp` / 纵向 `3dp` 内边距），放入右下角 `status` 插槽并与副标题底部对齐（间距 `8dp`）；无副标题时在标题下方独占一行，显隐切换搭配 `MochiBlurVisibility`。
 
-`MochiSwipeRow` 左右两侧滑动操作采用完整圆头的 `MochiCapsule`。完全展开后，胶囊距上、下及外侧行边界均为 `8dp`，多颗胶囊间距亦为 `8dp`，高度与位置按完整可见行高计算（大字号与多行同样对齐）。露出过程中按钮从小圆点长成正圆再横向拉长为胶囊，展开、拉满触发（`fullSwipeFraction = 0.6f`）与收起共用同一套几何。按压形变、跟手偏移与阈值鼓起在同一层合并并限制在槽位与容器安全边界内，不依赖外层硬裁切；触发删除时，行高（含自定义内容的卡片边界留白）随滑出动画连续归零后再执行移除回调。
+`MochiSwipeRow` 左右两侧滑动操作采用完整圆头的 `MochiCapsule`。完全展开后，胶囊距上、下及外侧行边界均为 `8dp`，多颗胶囊间距亦为 `8dp`，相对包含卡片首末补白在内的完整可见行高计算（大字号与多行同样对齐）；按钮尺寸、摆放位置、按压形变边界与删除裁切共用同一完整可见行区域，不按内部正文高度另算一套。露出过程中按钮从小圆点长成正圆再横向拉长为胶囊，展开、拉满触发（`fullSwipeFraction = 0.6f`）与收起共用同一套几何。按压形变、跟手偏移与阈值鼓起在同一层合并并限制在槽位与容器安全边界内，不依赖外层硬裁切；触发删除时，行高（含自定义内容的卡片边界留白）随滑出动画连续归零后再执行移除回调。
 
 #### 设置分组与演示卡片
 
-业务设置项使用 `MochiListSection` / `MochiListRow`（演示工程设置区使用封装它们的 `DemoSettingsSection`），不使用通用卡片包裹裸 `Row`。演示介绍卡片使用 `24dp` 内容内边距与主题 `32dp`（`extraLargeIncreased`）外圆角，图标底块与目录页入口共用 `MochiSuperellipse(5f)`，展示图标、标题与简介；演示首页各目录标签在展开大标题与折叠顶栏中共用「共 X 个」条目计数副标题，主题标签不显示副标题。
+业务设置项使用 `MochiListSection` / `MochiListRow`（应用内设置默认使用纯文字或单色 `Symbol` 行；演示工程设置区使用封装它们的 `DemoSettingsSection`），不在外层套通用卡片内边距或包裹裸 `Row`。演示介绍卡片使用 `24dp` 内容内边距与主题 `32dp`（`extraLargeIncreased`）外圆角，图标底块与目录页入口共用 `MochiSuperellipse(5f)`，展示图标、标题与简介；演示首页各目录标签在展开大标题与折叠顶栏中共用「共 X 个」条目计数副标题，主题标签不显示副标题。
 
 详见 [主题 → 同心与光学平衡](theme.md#同心与光学平衡)、[列表](../components/list.md)。
 
@@ -92,7 +98,7 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 
 ### 浮层材质与图形档位
 
-浮在内容上的栏、菜单、警告框、底部面板及栏内控件读取 `MochiTheme.materials`（可通过 `mochiGlassMaterials()` 或 `iosMaterials(glass, blur)` 配置）。AGSL 液态玻璃（`MochiGlass`：`Regular`、`Thick`、`Frosted`）与顶栏滚动边缘模糊（`MochiScrollEdge`，默认 `MochiScrollEdge.Default` 毛玻璃样式）是两个独立开关，任何外观都可开启。正文卡片与列表内嵌控件采用实色表面。iOS 外观开启液态玻璃折射时，按住开关或滑条的滑块可透过玻璃看到轨道，松手后恢复实色。正文按钮默认使用纯色样式（`Filled`、`Tonal`），仅在显式选用玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且 `materials.controlGlass` 非空时绘制玻璃。需要局部关闭玻璃（如包含 `WebView` 的页面）时使用 `MochiMaterialsScope(MochiMaterials())`。
+浮在内容上的栏、菜单、警告框、底部面板及栏内控件读取 `MochiTheme.materials`（可通过 `mochiGlassMaterials()` 或 `iosMaterials(glass, blur)` 配置）。AGSL 液态玻璃（`MochiGlass`：`Regular`、`Thick`、`Frosted`）与顶栏滚动边缘模糊（`MochiScrollEdge`，默认 `MochiScrollEdge.Default` 毛玻璃样式）是两个独立开关，任何外观都可开启。正文卡片与列表内嵌控件始终保持实色；正文按钮默认使用纯色样式（`Filled`、`Tonal`），仅在显式选用玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且 `materials.controlGlass` 非空时绘制玻璃。应用内打开网页链接使用已内置背景隔离的 [`MochiBrowserSheet`](../components/browser-sheet.md)；自定义 `WebView` 页面需局部关闭玻璃时使用 `MochiMaterialsScope(MochiMaterials())`。
 
 阴影保持宽柔分层、无色带断层（`MochiTheme.shadows`）。模糊、AGSL 着色器、柔和阴影与高刷新率等高开销特性通过 `MochiGraphics` 图形档位统一控制，不散落系统版本分支；最低图形档位以简化画法保留完整交互功能。
 
@@ -155,7 +161,7 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 
 ### 并排尺寸、图层裁切、描边与系统栏
 
-- 同行并排的输入框、文字按钮与图标按钮共用 `MochiButtonDefaults.Height`（`48dp`，`MochiTextFieldDefaults.Height` 与 `MochiIconButton` 默认尺寸同为该值）；容器内嵌按钮按同心关系由外层高度推导（如输入框内发送键 `TrailingButtonSize = Height - 2 × TrailingInset`）。浮在软键盘上方的工具栏不铺底色，仅保留带 `colors.outline` 细描边的按钮。
+- 在表单行内与输入框同行并排放置时，文字按钮与图标按钮对齐 `MochiButtonDefaults.Height`（`48dp`，`MochiTextFieldDefaults.Height` 与 `MochiIconButton` 默认尺寸同为该值）；在播放控制、快门或主操作舞台等独立动作区，则按主次角色拉开尺寸梯度（如中心 `56～72dp` 大圆 `MochiIconButton` 搭配两侧 `44～48dp` 辅助纯图标按钮）。容器内嵌按钮按同心关系由外层高度推导（如输入框内发送键 `TrailingButtonSize = Height - 2 × TrailingInset`）。浮在软键盘上方的工具栏不铺底色，保留带 `colors.outline` 细描边的按钮。
 - 连续曲率形状的描边使用 `Modifier.mochiBorder`（沿内缩半个线宽的同形路径描边，避免 Compose 原生 `border` 在 Android 上因 `clipPath` 缺少抗锯齿产生圆角锯齿；正圆与普通圆角矩形可继续用 `border`）。`Canvas` / `drawBehind` 中自绘的高亮块、指示点、进度条与选中胶囊使用 `drawG2RoundRect`，不使用圆弧 `drawRoundRect`。两条形状边缘重合时（如色块下方的棋盘格、描边下方的填充），将下层内缩或裁入上层轮廓使同一条边只有一层抗锯齿，不透明颜色不绘制底层棋盘格。
 - 果冻、橡皮筋与形变位移缩放置于 `CompositingStrategy.Offscreen` 渐变遮罩外层，且遮罩未生效时自动关闭离屏缓冲（`mochiFadeMask` 已内置），防止形变内容移出原矩形时被裁出直边；形变表面的圆角裁切、底色、阴影与内容同步变换。阴影或外描边超出节点边界的表面（液态玻璃、浮动栏）在淡出时，将 `alpha` 作用于包住阴影的外层容器或玻璃自身的 `alpha` 参数，避免节点自身开离屏缓冲将圆角外阴影裁成直角灰块。
 - 液态玻璃仅用于浮在滚动内容之上的栏与浮层；纯色底板上的工具栏按钮不提供背景取样源，直接按纯色绘制。玻璃外阴影仅在背后有内容滚入时显现：库内顶栏在列表停于顶部时无阴影、内容滚入栏下时渐显，正文按钮、选择芯片与面板标题行不画外阴影；自定义浮动栏背后可能变空时通过 `LocalMochiGlassShadow` 传入相同进度。
@@ -204,45 +210,45 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 
 - 按下时立即从指尖位置亮起柔光并伴随轻微缩放与跟手形变（`mochiPressGlow` / `mochiPressDeform`），不在元素边缘描绘硬亮框，高光平滑衰减不留白斑。
 - 滚动容器内的触摸节奏通过 `awaitMochiPress` 协调：非滚动容器内按下立即触发反馈；位于滚动容器（列表、网格）内部时，按下后先等待 `90ms`（`PressDelayMillis`），手指未发生滚动才点亮反馈，一旦外层滚动接管便立即撤回；小于 `90ms` 的快速轻点仍自动补齐一次至少保持 `90ms`（`TapPulseMillis`）的完整按下与回弹，与点击触发的页面转场并行播放。`mochiPressDeform` 与 `mochiPressGlow` 共用 `awaitMochiPress`，始终同起同停；扩展按压效果统一接入该原语。
-- 实验性 HDR 高光在线性光空间中仅放大颜色的彩色分量，多层之间不作线性相加，也不向白色混合；大面积柔光保持 SDR 范围。详见 [HDR 高光](hdr.md)。
 
 ## 八、触感
 
-触感反馈坚持少而精确：仅在业务状态实际改变，或越过动作阈值改变「此刻松手将执行的结果」时触发震动；普通轻点与松手默认静音。库内统一通过 `rememberMochiHaptics` 调用 `VibrationEffect.Composition` 原语，不使用固定时长的 `vibrate(ms)`。详见 [触感](haptics.md)。
+触感反馈坚持少而精确：仅在离散状态实际改变、跨过手势生效阈值，或发生极值碰撞与液态表面张力桥接时触发反馈；常规按钮轻点、打开菜单与普通橡皮筋拖拽默认保持静默（`MochiHapticProfile.IosLike`）。全库在根部通过 `MochiTheme(hapticSpec = …)` 统一配置 `MochiHapticSpec`，组件内部通过 `MochiTheme.haptic`（或兼容层 `rememberMochiHaptics`）由后台无锁优先级调度器异步驱动小米澎湃高清触感、RichTap / IEEE 2861.3 `.he`、Android 16 包络谐振、API 30+ `VibrationEffect.Composition` 多原语组合及系统视图回退，不在转子马达上播放细碎微刻度或粗暴定长嗡鸣。详见 [触感反馈](haptics.md)。
 
 ## 九、复用
 
-- 下拉菜单与上下文菜单统一使用 `MochiDropdown` / `MochiIconDropdown` / `MochiContextMenu`，按钮统一使用 `MochiButton` / `MochiBarIconButton`，列表与设置统一使用 `MochiListSection` / `MochiListRow`，不拆取局部外观自行重绘。
+- 下拉菜单与上下文菜单使用 `MochiDropdown` / `MochiIconDropdown` / `MochiContextMenu`，按钮按语义使用 `MochiIconButton` / `MochiButton` / `MochiBarIconButton`，列表与设置使用 `MochiListSection` / `MochiListRow`，不拆取局部外壳自行重绘；页面的整体留白与无卡片构图则按业务场景自由编排。
 - 通用视觉与手势能力不足时，在保持向后兼容的前提下扩展 `effect/` 模块，不在单个业务组件内复制一套私有着色器或手势循环。
 
 ## 十、长页面用懒加载列表
 
-超出一屏高度的长页面（多分组设置、长数据页）统一采用懒加载列表：`MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold`，或自定义 `LazyColumn` + `MochiTitleBar`。每个普通分组作为一个列表项（`item { MochiListSection(…) }`），不将整页塞进单个 `item`；包含数十至上百行的分组使用 `LazyListScope.mochiListSection`，使每行独立回收同时保持单张圆角卡片的外观与分隔线联动（不要每行单套一张 `MochiListCard`，也不要将分组小标题拆成独立列表项）。
+超出一屏高度的长页面（多分组设置、长数据页）采用懒加载列表：`MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold`，或自定义 `LazyColumn` + `MochiTitleBar`。每个普通区块或分组作为一个列表项（`item { … }`），不将整页塞进单个 `item`；包含数十至上百行的分组使用 `LazyListScope.mochiListSection`，使每行独立回收同时保持单张圆角卡片的外观与分隔线联动（避免每行单套一张 `MochiListCard`，也避免将分组小标题拆成独立列表项）。
 
 普通 `Column` + `verticalScroll` 会让整页节点常驻组合树。每滚动一帧，Compose 都需更新整棵树的位置索引；系统开启无障碍服务时还需同步重算语义树，耗时随节点数线性增长。在约 40 行的示例「列表」页实测（Compose UI 1.10）：普通滚动主线程 42% 耗时在位置索引、26% 耗时在语义树；懒加载列表仅保留视口附近节点。
 
 - 滚出屏幕的列表项会被销毁回收，项内可由用户修改的状态（开关、输入文本、选中态）使用 `rememberSaveable` 保存，跨项共享状态提升至列表外部。
-- 一屏内即可完整展示且无需滚动的短页面，可继续使用 `MochiLargeTitleScaffold` / `MochiCompactTitleScaffold`。
+- 一屏内即可完整展示且无需滚动的短页面，可直接使用 `MochiLargeTitleScaffold` / `MochiCompactTitleScaffold`。
 - 页面内部嵌套的局部滚动区域（预览舞台、卡片内嵌列表）挂载 `Modifier.mochiContainedScroll(effect)`，滚至边界时独立橡皮筋回弹，不带动外层页面。
 
 ## 十一、文案说事实，不写口号
 
-- 界面上的每一句文案都应传递具体事实：当前页面的用途、配置项的含义、故障原因或下一步操作。删去空洞的宣传形容词（如「沉浸式」「极致」「丝滑」「赋能」）与口号式副标题。
+- 界面上的每一句文案传递具体事实：当前页面的用途、配置项的含义、故障原因或下一步操作。删去空洞的宣传形容词（如「沉浸式」「极致」「丝滑」「赋能」）与口号式副标题。
 - 标题与数量、状态与解释之间不用「·」强行拼接（同一对象的并列元数据如「歌手 · 时长」除外）：数量放入行尾 `value`，补充信息放入 `subtitle`，或组织为完整自然的句子。
-- 界面图标统一使用 `mochi-icons`（`MochiIonicon`），不使用 emoji；表面颜色统一取自主题，不添加装饰性渐变底色；动画仅用于表达状态变化。
+- 界面图标使用 `mochi-icons`（`MochiLucideIcon`），不使用 emoji；表面颜色取自主题，不添加装饰性渐变底色；动画用于表达真实状态变化。
 - 完整改写对照见 [应用接入规范第 5 节](application-integration.md#5-文案与视觉不要用模板式的默认写法)。
 
 ## 检查清单
 
-提交组件或演示页前逐项核对：
+提交组件或演示页前核对：
 
 - [ ] 未使用 `RoundedCornerShape`，圆角半径取自 `MochiTheme.shapes` 或组件默认值令牌
 - [ ] 圆角容器内的子元素满足同心关系；分组列表纯文字行、小标题与说明从 `16dp` 起排
-- [ ] 颜色、材质与字阶全部取自 `MochiTheme`，浅色与深色模式都已核对
+- [ ] 颜色、材质与字阶取自 `MochiTheme`，浅色与深色模式都已核对
+- [ ] 页面具备清晰的单一视觉重心与留白，正文未出现卡片套卡片
 - [ ] 动态内容变化配有连续过渡；拖动过程中逐帧变化的读数直接显示
 - [ ] 卡片高度默认通过 `mochiAnimateHeight` 平滑过渡，首次布局直接呈现，中途打断平滑衔接，未与手势或逐帧高度动画重复叠加
 - [ ] 按压具备指尖高光或跟手形变，滚动容器内遵循 `awaitMochiPress` 节奏，中途打断连续衔接
-- [ ] 触感反馈仅在状态改变或越过阈值时触发；关闭系统动画后所有功能正常可用
+- [ ] 触感反馈在状态改变或越过阈值时触发；关闭系统动画后所有功能正常可用
 - [ ] 调大系统字号后多行自然增高，无文字裁切或重叠
 - [ ] Android 13（API 33）以下设备降级渲染效果后功能完整一致
 - [ ] 中英文文档与示例工程保持同步；修改既有演示行为时已递增 `EXAMPLE_VERSION_CODE`
@@ -250,5 +256,5 @@ Mochi 的组件与示例统一遵循本规范。规则背后的取舍逻辑见 [
 ## 应用接入验收
 
 - [ ] 适用侧推页顶栏已使用库内顶栏控件并登记稳定的 `navId` 与图标 `contentKey`，按钮组子项无遗漏。
-- [ ] 来源卡片转场（`mochiNavSource`）与侧推转场选型准确；`mochiSharedElement` 已废弃且无实际效果，请使用 `mochiNavSource`。
-- [ ] 已按应用接入清单逐项标注「已接入 + 代码位置」或「不适用 + 原因」，并将编译检查、自动化测试与实机验收证据分开汇报。
+- [ ] 来源卡片转场（`mochiNavSource`）与侧推转场选型准确；未使用已废弃的 `mochiSharedElement`。
+- [ ] 交付说明中已列出本次实际接入的机制与代码位置（无需罗列未用到的组件），并将编译检查、自动化测试与实机验收分开汇报。

@@ -4,11 +4,13 @@
 package ui.feice.mochi
 
 import android.graphics.HardwareRenderer
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.RuntimeShader
+import android.graphics.Shader
 import android.hardware.HardwareBuffer
 import android.media.ImageReader
 import android.os.Build
@@ -20,13 +22,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.ceil
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import ui.feice.mochi.effect.mask.BlurBoost
-import ui.feice.mochi.effect.mask.maskedBlur
 
 /**
  * 渐进模糊（滚动边缘、渐变遮罩边）的离屏渲染基准：旧实现（整层过两遍 25 抽头、每个取样算 exp）vs 现在（只在要模糊的那块上跑、13 抽头、常数权重）。
@@ -198,18 +200,30 @@ class MochiEdgeBlurBenchmark {
                 setRenderEffect(oldEffect(s))
             }
         }
-        // 新实现：几条带子合成外接矩形，只开一层，往里多录 3σ
+        // 新实现：条带裁剪 + 0.5x 输入降采样 + 双遍常数权重高斯着色器
+        val scale = 0.5f
+        val sw = ceil(ew * scale).toInt().coerceAtLeast(1)
+        val sh = ceil(eh * scale).toInt().coerceAtLeast(1)
+        val invSx = ew / sw.toFloat()
+        val invSy = eh / sh.toFloat()
+        val maskShader = buildBandMaskShader(
+            s.cw.toFloat(),
+            s.ch.toFloat(),
+            s.mode,
+            s.len,
+            s.amt,
+            el.toFloat(),
+            et.toFloat(),
+            sw.toFloat(),
+            sh.toFloat(),
+            invSx,
+            invSy,
+        )
+        val bandRadius = s.sigma * 2f * scale
         val bands = List(Copies) {
             RenderNode("band").apply {
-                setPosition(0, 0, er - el, eb - et)
-                setRenderEffect(
-                    maskedBlur(s.sigma, BlurBoost, ew, eh, s.cw.toFloat(), s.ch.toFloat()) {
-                        setFloatUniform("uMode", s.mode)
-                        setFloatUniform("uLen", s.len)
-                        setFloatUniform("uAmt", s.amt)
-                        setFloatUniform("uFrame", el.toFloat(), et.toFloat(), ew, eh)
-                    },
-                )
+                setPosition(0, 0, sw, sh)
+                setRenderEffect(bandMaskedBlurEffect(bandRadius, sw.toFloat(), sh.toFloat(), maskShader))
             }
         }
         for (i in 0 until warm + n) {
@@ -238,12 +252,14 @@ class MochiEdgeBlurBenchmark {
                         }
                         val node = bands[k]
                         val bc = node.beginRecording()
+                        bc.scale(sw.toFloat() / ew, sh.toFloat() / eh)
                         bc.translate(-el.toFloat(), -et.toFloat())
                         bc.drawRenderNode(content)
                         node.endRecording()
                         c.save()
                         c.clipRect(union[0], union[1], union[2], union[3])
                         c.translate(el.toFloat(), et.toFloat())
+                        c.scale(invSx, invSy)
                         c.drawRenderNode(node)
                         c.restore()
                     }
@@ -337,3 +353,107 @@ half4 main(float2 p) {
 
 /** 每帧画几份 */
 private const val Copies = 8
+
+private fun buildBandMaskShader(
+    cw: Float,
+    ch: Float,
+    mode: FloatArray,
+    len: FloatArray,
+    amt: FloatArray,
+    el: Float,
+    et: Float,
+    sw: Float,
+    sh: Float,
+    invSx: Float,
+    invSy: Float,
+): Shader {
+    val stops = 24
+    val horizontal = len[2] > 0f || len[3] > 0f
+    val colors = IntArray(stops)
+    val positions = FloatArray(stops)
+    for (i in 0 until stops) {
+        val f = i / (stops - 1f)
+        positions[i] = f
+        val px = el + (if (horizontal) f * sw * invSx else sw * invSx * 0.5f)
+        val py = et + (if (horizontal) sh * invSy * 0.5f else f * sh * invSy)
+        val m = if (mode[0] < 0.5f) {
+            val z = (mode[2] - py) / mode[3]
+            (1.25f / (1f + exp(-1.702f * z)) - 0.25f).coerceIn(0f, 1f)
+        } else {
+            fun ef(d: Float, l: Float, a: Float): Float {
+                if (l <= 0f || a <= 0f) return 0f
+                val t = (d / l).coerceIn(0f, 1f)
+                return a * (1f - t * t * (3f - 2f * t))
+            }
+            max(
+                max(ef(py, len[0], amt[0]), ef(ch - py, len[1], amt[1])),
+                max(ef(px, len[2], amt[2]), ef(cw - px, len[3], amt[3])),
+            )
+        }
+        colors[i] = ((m * 255f).roundToInt().coerceIn(0, 255)) shl 24
+    }
+    return LinearGradient(
+        0f,
+        0f,
+        if (horizontal) sw else 0f,
+        if (horizontal) 0f else sh,
+        colors,
+        positions,
+        Shader.TileMode.CLAMP,
+    )
+}
+
+private fun bandMaskedBlurEffect(blurRadiusPx: Float, w: Float, h: Float, mask: Shader): RenderEffect {
+    fun pass(vertical: Boolean): RenderEffect {
+        val sh = RuntimeShader(if (vertical) BAND_VERT_AGSL else BAND_HORIZ_AGSL).apply {
+            setFloatUniform("blurRadius", blurRadiusPx)
+            setFloatUniform("crop", 0f, 0f, w, h)
+            setInputShader("mask", mask)
+        }
+        return RenderEffect.createRuntimeShaderEffect(sh, "content")
+    }
+    return RenderEffect.createChainEffect(pass(vertical = true), pass(vertical = false))
+}
+
+private fun makeBandBlurAgsl(vertical: Boolean): String = """
+uniform shader content;
+uniform float blurRadius;
+uniform vec4 crop;
+uniform shader mask;
+const half maxRadius = 150.0;
+float gaussian(float x, float sigma) { return exp(-(x * x) / (2.0 * sigma * sigma)); }
+vec4 blur(vec2 coord, float radius) {
+    half r = floor(radius);
+    float sigma = max(radius / 2.0, 1.0);
+    float weightSum = 1.0;
+    vec4 result = content.eval(coord);
+    for (half i = 1.0; i < maxRadius; i += 2.0) {
+        if (i >= r) { break; }
+        float weightL = gaussian(i, sigma);
+        float weightH = gaussian(i + 1.0, sigma);
+        float weight = weightL + weightH;
+        vec2 offset = ${if (vertical) "vec2(0.0, i + weightH / weight)" else "vec2(i + weightH / weight, 0.0)"};
+        vec2 newCoord = coord - offset;
+        if (newCoord.x >= crop[0] && newCoord.y >= crop[1]) { result += weight * content.eval(newCoord); weightSum += weight; }
+        newCoord = coord + offset;
+        if (newCoord.x < crop[2] && newCoord.y < crop[3]) { result += weight * content.eval(newCoord); weightSum += weight; }
+    }
+    if (r < maxRadius && mod(r, 2.0) == 1.0) {
+        float weight = gaussian(r, sigma);
+        vec2 offset = ${if (vertical) "vec2(0.0, r)" else "vec2(r, 0.0)"};
+        vec2 newCoord = coord - offset;
+        if (newCoord.x >= crop[0] && newCoord.y >= crop[1]) { result += weight * content.eval(newCoord); weightSum += weight; }
+        newCoord = coord + offset;
+        if (newCoord.x < crop[2] && newCoord.y < crop[3]) { result += weight * content.eval(newCoord); weightSum += weight; }
+    }
+    return result / weightSum;
+}
+vec4 main(vec2 coord) {
+    vec2 maskCoord = max(coord - crop.xy, vec2(0.0, 0.0));
+    float intensity = mask.eval(maskCoord).a;
+    return blur(coord, mix(0.0, blurRadius, intensity));
+}
+"""
+
+private val BAND_VERT_AGSL = makeBandBlurAgsl(true)
+private val BAND_HORIZ_AGSL = makeBandBlurAgsl(false)

@@ -123,12 +123,14 @@ internal fun MochiList(
     // 玻璃菜单和 iOS 布局一样：对勾在左、选中不铺底色
     val ios = style.itemLayout == MochiItemLayout.Ios || style.liquid
     val itemH = px.itemHeight
+    val dividerSpace = px.dividerSpace
     // 子菜单首行保留父项图标，但不让没有图标的子项凭空多出一列空白
     val icons = remember(items) { items.any { !it.back && it.icon != null } }
     val hlPathCache = remember { G2PathCache() }
+    val currentItems by rememberUpdatedState(items)
     val currentHover by rememberUpdatedState(hover)
     val currentPointer by rememberUpdatedState(pointer)
-    var width by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var width by remember { mutableFloatStateOf(0f) }
 
     // 高亮块：前缘快、后缘慢 → 滑动时被拉长；拉长时横向收窄一点
     val hlTop = remember { Animatable(0f) }
@@ -161,7 +163,7 @@ internal fun MochiList(
                 launch { hlAlpha.animateTo(0f, MochiMotions.responseSpring(0.18f, 1f)) }
                 return@collect
             }
-            val top = i * itemH
+            val top = currentItems.itemTopPx(i, itemH, dividerSpace)
             val bot = top + itemH
             if (p < 0 || hlAlpha.value < 0.05f) {
                 hlTop.snapTo(top)
@@ -185,7 +187,7 @@ internal fun MochiList(
     // 保留为 State<Float>，只在 offset {} 摆放阶段读取，避免指示块滑动时整张列表每帧重组
     val indicatorYState: State<Float>? = if (showIndicator) {
         animateFloatAsState(
-            targetValue = selectedIndex.coerceAtLeast(0) * itemH,
+            targetValue = items.itemTopPx(selectedIndex, itemH, dividerSpace),
             animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f), // M3E fast spatial
             label = "indicator",
         )
@@ -235,13 +237,27 @@ internal fun MochiList(
             )
         }
         // 只组合视口里（加上橡皮筋多露出的）那几项
-        val first by remember(itemH) { derivedStateOf { (scroll().coerceAtLeast(0f) / itemH).toInt() } }
+        val first by remember(items, itemH, dividerSpace) {
+            derivedStateOf {
+                val s = scroll().coerceAtLeast(0f)
+                var idx = 0
+                val last = items.size - 1
+                var top = 0f
+                while (idx < last) {
+                    if (items.hasDividerBefore(idx)) top += dividerSpace
+                    if (top + itemH > s) break
+                    top += itemH
+                    idx++
+                }
+                idx
+            }
+        }
         val from = first.coerceIn(0, max(0, items.size - 1))
         val until = min(items.size, from + window)
         Column(
             Modifier
                 .wrapContentHeight(Alignment.Top, unbounded = true)
-                .offset { IntOffset(0, (from * itemH - scroll()).roundToInt()) },
+                .offset { IntOffset(0, (items.itemSlotTopPx(from, itemH, dividerSpace) - scroll()).roundToInt()) },
         ) {
             val dividerColor = style.onPanelColor.copy(alpha = if (style.liquid) 0.16f else 0.12f)
             for (i in from until until) {
@@ -270,19 +286,20 @@ internal fun MochiList(
                             }
                         }
                     }
-                    val row = Modifier
-                        // 不错开出现的曲线不给每一行单独开 layer
-                        .then(
-                            if (motion.stagger > 0f) {
-                                Modifier.graphicsLayer {
-                                    val t = staggered(effects(), i, items.size, motion.stagger)
-                                    alpha = t
-                                    translationY = (1f - t) * dir * 8.dp.toPx()
-                                }
-                            } else {
-                                Modifier
-                            },
-                        )
+                    // 不错开出现的曲线不给每一行单独开 layer；分割线同步挂与当前行一致的错开显影
+                    val staggerModifier = if (motion.stagger > 0f) {
+                        Modifier.graphicsLayer {
+                            val t = staggered(effects(), i, items.size, motion.stagger)
+                            alpha = t
+                            translationY = (1f - t) * dir * 8.dp.toPx()
+                        }
+                    } else {
+                        Modifier
+                    }
+                    if (items.hasDividerBefore(i)) {
+                        MenuGroupDivider(dividerColor, staggerModifier)
+                    }
+                    val row = staggerModifier
                         .semantics(mergeDescendants = true) {
                             role = Role.Button
                             if (!itemEnabled) disabled()
@@ -297,19 +314,6 @@ internal fun MochiList(
                         }
                         .fillMaxWidth()
                         .height(style.itemHeight)
-                        // 分组分割线压在这一行的上沿（两行的分界），不占高度：行高、滑选、滚动的换算都不变。
-                        // 返回行下面也画一条，把「上一级」和这一级的选项分开
-                        .then(
-                            if ((item.divider && i > 0) || items.getOrNull(i - 1)?.back == true) {
-                                Modifier.drawBehind {
-                                    val h = 1f.coerceAtLeast(0.5.dp.toPx().roundToInt().toFloat())
-                                    val inset = 12.dp.toPx()
-                                    drawRect(dividerColor, Offset(inset, -h / 2f), Size(size.width - inset * 2f, h))
-                                }
-                            } else {
-                                Modifier
-                            },
-                        )
                     if (item.back) {
                         SubmenuHeaderRow(item, style, row, staticColor, headerArrowProgress)
                     } else if (style.liquid) {
@@ -354,6 +358,21 @@ internal fun MochiList(
 @Composable
 private fun TintedSlot(color: () -> Color, content: @Composable (Color) -> Unit) {
     content(color())
+}
+
+/** 菜单分组分割线：占 [MenuDividerSpace]（上下各 4dp 边距），0.5dp 细线垂直居中、水平各内缩 12dp */
+@Composable
+internal fun MenuGroupDivider(color: Color, modifier: Modifier = Modifier) {
+    Spacer(
+        modifier
+            .fillMaxWidth()
+            .height(MenuDividerSpace)
+            .drawBehind {
+                val h = 1f.coerceAtLeast(0.5.dp.toPx().roundToInt().toFloat())
+                val inset = 12.dp.toPx()
+                drawRect(color, Offset(inset, (size.height - h) / 2f), Size((size.width - inset * 2f).coerceAtLeast(0f), h))
+            },
+    )
 }
 
 /**

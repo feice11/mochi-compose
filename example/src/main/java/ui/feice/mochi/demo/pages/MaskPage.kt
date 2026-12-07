@@ -130,7 +130,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         demoItem {
             DemoSection(
                 tr("渐进模糊"),
-                footer = tr("需要 Android 13 以上。"),
+                footer = tr("需要 Android 12 以上。"),
                 padding = 0.dp,
             ) {
                 val bg = remember(cs.tertiaryContainer, cs.primaryContainer) {
@@ -163,7 +163,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
 private val Tags get() = listOf(
     tr(
-        "全部",
+        tr("全部"),
     ),
     tr("收藏"), tr("最近"), tr("照片"), tr("视频"), tr("文档"), tr("音乐"), tr("下载"), tr("共享"), tr("归档"), tr("回收站"),
 )

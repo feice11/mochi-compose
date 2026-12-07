@@ -85,7 +85,7 @@ public data class MochiTabBarBehavior(
     val gel: Float = 0.6f,
     val fuseRadius: Dp = 22.dp,
     val pressScale: Float = 1.12f,
-    val hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+    val hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
     val showLabels: Boolean = true,
     val selectedLabelOnly: Boolean = false,
 )
@@ -135,7 +135,7 @@ public object MochiTabBarDefaults {
         gel: Float = 0.6f,
         fuseRadius: Dp = 22.dp,
         pressScale: Float = 1.12f,
-        hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+        hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
         showLabels: Boolean = true,
         selectedLabelOnly: Boolean = false,
     ): MochiTabBarBehavior =
@@ -148,7 +148,7 @@ public object MochiTabBarDefaults {
         gel: Float = 0.6f,
         fuseRadius: Dp = 18.dp,
         pressScale: Float = 1.12f,
-        hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+        hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
         selectedLabelOnly: Boolean = false,
     ): MochiTabBarBehavior =
         MochiTabBarBehavior(height, itemWidth, gel, fuseRadius, pressScale, hapticProfile, showLabels = false, selectedLabelOnly)

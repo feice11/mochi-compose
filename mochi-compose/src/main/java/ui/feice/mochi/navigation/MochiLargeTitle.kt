@@ -51,11 +51,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.core.view.ViewCompat
@@ -75,6 +77,7 @@ import ui.feice.mochi.basic.rememberMochiRefreshState
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurAlpha
+import ui.feice.mochi.effect.content.mochiBlurReveal
 import ui.feice.mochi.effect.content.mochiRevealBlur
 import ui.feice.mochi.effect.glass.GlassScroll
 import ui.feice.mochi.effect.glass.LocalGlassSources
@@ -213,7 +216,7 @@ public fun MochiLazyLargeTitleScaffold(
         title = title,
         modifier = modifier,
         subtitle = subtitle,
-        scroll = rememberTitleScroll(listState),
+        scroll = rememberTitleScroll(listState, contentSpacing),
         navigationIcon = navigationIcon,
         actions = actions,
         searchBar = searchBar,
@@ -247,7 +250,7 @@ public fun MochiLazyCompactTitleScaffold(
         title = title,
         modifier = modifier,
         subtitle = subtitle,
-        scroll = rememberTitleScroll(listState),
+        scroll = rememberTitleScroll(listState, contentSpacing),
         navigationIcon = navigationIcon,
         actions = actions,
         searchBar = searchBar,
@@ -266,24 +269,61 @@ private class TitleScroll(
     val list: LazyListState?,
     val value: () -> Float,
     val scrolling: () -> Boolean,
+    val canScrollForward: () -> Boolean,
+    val maxScroll: () -> Float,
     val snap: suspend (Int) -> Unit,
 )
 
 @Composable
 private fun rememberTitleScroll(state: ScrollState): TitleScroll = remember(state) {
-    TitleScroll(state, null, { state.value.toFloat() }, { state.isScrollInProgress }, { state.animateScrollTo(it) })
+    TitleScroll(
+        key = state,
+        list = null,
+        value = { state.value.toFloat() },
+        scrolling = { state.isScrollInProgress },
+        canScrollForward = { state.canScrollForward },
+        maxScroll = { state.maxValue.toFloat() },
+        snap = { state.animateScrollTo(it) },
+    )
 }
 
 @Composable
-private fun rememberTitleScroll(state: LazyListState): TitleScroll = remember(state) {
-    val pastFirst = derivedStateOf { state.firstVisibleItemIndex > 0 }
-    TitleScroll(
-        state,
-        state,
-        { if (pastFirst.value) Float.MAX_VALUE / 4f else state.firstVisibleItemScrollOffset.toFloat() },
-        { state.isScrollInProgress },
-        { state.animateScrollToItem(0, it) },
-    )
+private fun rememberTitleScroll(state: LazyListState, contentSpacing: Dp): TitleScroll {
+    val spacingPx = with(LocalDensity.current) { contentSpacing.roundToPx() }
+    return remember(state, spacingPx) {
+        val pastFirst = derivedStateOf { state.firstVisibleItemIndex > 0 }
+        TitleScroll(
+            key = state,
+            list = state,
+            value = { if (pastFirst.value) Float.MAX_VALUE / 4f else state.firstVisibleItemScrollOffset.toFloat() },
+            scrolling = { state.isScrollInProgress },
+            canScrollForward = { state.canScrollForward },
+            maxScroll = {
+                if (pastFirst.value) {
+                    Float.MAX_VALUE / 4f
+                } else if (!state.canScrollForward) {
+                    state.firstVisibleItemScrollOffset.toFloat()
+                } else {
+                    val info = state.layoutInfo
+                    val items = info.visibleItemsInfo
+                    val last = items.lastOrNull()
+                    if (last == null || last.index < info.totalItemsCount - 2) {
+                        Float.MAX_VALUE / 4f
+                    } else {
+                        val viewportEnd = info.viewportEndOffset - info.afterContentPadding
+                        val endOffset = if (last.index == info.totalItemsCount - 1) {
+                            last.offset + last.size
+                        } else {
+                            last.offset + last.size + spacingPx
+                        }
+                        val remaining = (endOffset - viewportEnd).coerceAtLeast(0)
+                        state.firstVisibleItemScrollOffset.toFloat() + remaining
+                    }
+                }
+            },
+            snap = { state.animateScrollToItem(0, it) },
+        )
+    }
 }
 
 /** 正文容器拿到的东西：容器自己的修饰（铺满 + 顶栏下的模糊）、越界效果、紧凑页的刷新留白、顶部留白、分组间距、标题区（没有时 null） */
@@ -435,6 +475,31 @@ private fun MochiTitleScaffold(
         }
     }
     val refresh = rememberMochiRefreshState(overscroll, scroll.list, onRefresh = onRefresh)
+    if (searchBar != null) {
+        val feedback = MochiTheme.feedback
+        val defaultThresholdPx = with(density) { SearchPullThreshold.toPx() }
+        val minThresholdPx = with(density) { 36.dp.toPx() }
+        val maxThresholdPx = with(density) { 64.dp.toPx() }
+        val rearmPx = with(density) { SearchPullRearm.toPx() }
+        LaunchedEffect(overscroll, scroll.key) {
+            var armed = true
+            snapshotFlow { overscroll.offset.y to overscroll.dragging }.collect { (pullY, dragging) ->
+                if (pullY < rearmPx || !dragging) {
+                    armed = true
+                }
+                val rawSearchH = (headerPx - if (largeTitle) titlePx else 0).toFloat()
+                val thresholdPx = if (rawSearchH > 0f) {
+                    rawSearchH.coerceIn(minThresholdPx, maxThresholdPx)
+                } else {
+                    defaultThresholdPx
+                }
+                if (armed && dragging && !refresh.isRefreshing && scroll.value() <= 1f && pullY >= thresholdPx) {
+                    armed = false
+                    feedback.perform(ui.feice.mochi.sound.MochiSoundCue.ThresholdActivate)
+                }
+            }
+        }
+    }
     // 顶栏下沿离屏幕顶多远：正文在这一段自己均匀模糊（主题有滚动边缘效果时）
     val barBottom = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + barHeight
     val edgeFade = with(density) { 8.dp.toPx() }
@@ -455,7 +520,9 @@ private fun MochiTitleScaffold(
     // 惯性阶段就改落点：滑动松手时预判惯性停在哪，落在标题区半中间就让惯性直接停到展开或收起，不先停住再起一段动画
     val baseFling = MochiScrollDefaults.flingBehavior()
     val fling = if (largeTitle) {
-        remember(baseFling, scroll, snapTarget) { TitleSnapFling(baseFling, scroll.value, { headerPx }, snapTarget) }
+        remember(baseFling, scroll, snapTarget) {
+            TitleSnapFling(baseFling, scroll.value, scroll.canScrollForward, scroll.maxScroll, { headerPx }, snapTarget)
+        }
     } else {
         baseFling
     }
@@ -492,8 +559,13 @@ private fun MochiTitleScaffold(
                     if (currentLargeTitle) {
                         val limit = headerPx
                         val v = scroll.value()
-                        if (limit > 0 && v >= 1f && v < limit && snapJob?.isActive != true) {
-                            snapJob = launch { scroll.snap(snapTarget(v).roundToInt()) }
+                        val maxS = scroll.maxScroll()
+                        val atShortBottom = !scroll.canScrollForward() && maxS < limit
+                        if (limit > 0 && v >= 1f && v < limit && !atShortBottom && snapJob?.isActive != true) {
+                            val clampedTarget = snapTarget(v).coerceAtMost(maxS)
+                            if (abs(clampedTarget - v) >= 0.5f) {
+                                snapJob = launch { scroll.snap(clampedTarget.roundToInt()) }
+                            }
                         }
                     }
                 }
@@ -658,6 +730,7 @@ private fun TitleHeader(
     ) {
         if (largeTitle) {
             val largeTitleStyle = MochiTheme.textStyles.largeTitle
+            val layoutDirection = LocalLayoutDirection.current
             val titleBlurRadius = remember(titleVisible) { { mochiRevealBlur(titleVisible(), 4.dp) } }
             Text(
                 title,
@@ -672,15 +745,17 @@ private fun TitleHeader(
                         // 往上滚进顶栏下面时模糊淡出（和顶栏小标题的模糊淡入交接），跟着滚动位置走
                         val vis = titleVisible()
                         mochiBlurAlpha(vis, mochiRevealBlur(vis, 4.dp))
+                        val rtl = layoutDirection == LayoutDirection.Rtl
                         if (largeTitleStyle.fontSize.isSpecified) {
-                            translationX = -largeTitleStyle.fontSize.toPx() * LargeTitleOpticalLeadingEm
+                            val shift = largeTitleStyle.fontSize.toPx() * LargeTitleOpticalLeadingEm
+                            translationX = if (rtl) shift else -shift
                         }
-                        // 往下拉：以左边为原点放大，最多 1.12 倍
+                        // 往下拉：以起始边为原点放大，最多 1.12 倍
                         val pull = overscroll.offset.y.coerceAtLeast(0f)
                         val s = 1f + (pull / 160.dp.toPx()).coerceAtMost(1f) * 0.12f
                         scaleX = s
                         scaleY = s
-                        transformOrigin = TransformOrigin(0f, 1f)
+                        transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 1f)
                     }
                     // 模糊结果缓存着：跟着滚动、下拉放大时不重新模糊
                     .mochiBlur(radius = titleBlurRadius),
@@ -692,8 +767,10 @@ private fun TitleHeader(
                     color = MochiTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    // 紧贴大标题
-                    modifier = Modifier.padding(top = 2.dp),
+                    // 紧贴大标题；滚进顶栏下面时同步模糊淡出
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .mochiBlurReveal(titleVisible),
                 )
             }
         }
@@ -707,6 +784,10 @@ private fun TitleHeader(
 
 /** 顶栏小标题从大标题滚过这个比例开始淡入，到整个大标题滚进去时完全显出 */
 private const val BarTitleFadeFrom = 0.5f
+
+/** 隐藏式下拉搜索框默认展开卡扣阈值与重新武装回退距离 */
+private val SearchPullThreshold = 44.dp
+private val SearchPullRearm = 12.dp
 
 /** 惯性改落点时初速最多放大到原来的几倍；要放大更多（滑得太轻、够不着吸附点）就改用弹簧吸附 */
 private const val SnapFlingMaxBoost = 2.5f
@@ -722,6 +803,8 @@ private const val SnapFlingMaxBoost = 2.5f
 private class TitleSnapFling(
     private val base: FlingBehavior,
     private val offset: () -> Float,
+    private val canScrollForward: () -> Boolean,
+    private val maxScroll: () -> Float,
     private val limit: () -> Int,
     private val snapTarget: (Float) -> Float,
 ) : FlingBehavior {
@@ -733,11 +816,15 @@ private class TitleSnapFling(
     override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
         val lim = limit().toFloat()
         val start = offset()
-        if (lim <= 0f || start >= lim) return with(base) { performFling(initialVelocity) }
+        val maxS = maxScroll()
+        if (lim <= 0f || start >= lim || (!canScrollForward() && maxS < lim && initialVelocity >= 0f)) {
+            return with(base) { performFling(initialVelocity) }
+        }
         val dist = decay.calculateTargetValue(0f, initialVelocity)
         val landing = start + dist
-        if (landing <= 0f || landing >= lim) return with(base) { performFling(initialVelocity) }
-        val need = snapTarget(landing) - start
+        val effectiveLim = minOf(lim, maxS)
+        if (landing <= 0f || landing >= effectiveLim) return with(base) { performFling(initialVelocity) }
+        val need = snapTarget(landing).coerceAtMost(maxS) - start
         if (abs(need) < 0.5f) {
             scrollBy(need)
             return 0f

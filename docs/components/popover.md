@@ -172,14 +172,14 @@ Provides an inline tip card (`MochiTipCard`, matching Apple TipKit's `TipView`) 
 ```kotlin
 import ui.feice.mochi.basic.MochiTipCard
 import ui.feice.mochi.basic.MochiTipPopover
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 MochiTipCard(
     title = "Try Long-Press Preview",
     visible = showInlineTip,
     onDismiss = { showInlineTip = false },
     message = "Press and hold a photo to preview it and slide straight onto an action.",
-    icon = { MochiIonicon("sparkles") },
+    icon = { MochiLucideIcon("sparkles") },
 )
 
 MochiTipPopover(
@@ -187,10 +187,10 @@ MochiTipPopover(
     visible = showPopoverTip,
     onVisibleChange = { showPopoverTip = it },
     message = "Tap the star to favorite this item, or long-press anytime to view this tip.",
-    icon = { MochiIonicon("heart") },
+    icon = { MochiLucideIcon("heart") },
     onClick = { starred = !starred },
 ) {
-    MochiIonicon("star", contentDescription = "Favorite")
+    MochiLucideIcon("star", contentDescription = "Favorite")
 }
 ```
 
@@ -246,7 +246,7 @@ import ui.feice.mochi.basic.MochiRadialItem
 import ui.feice.mochi.basic.MochiRadialMenu
 import ui.feice.mochi.basic.mochiRadialMenuAnchor
 import ui.feice.mochi.basic.rememberMochiRadialMenuState
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 val radialState = rememberMochiRadialMenuState()
 var handleOffset by remember { mutableStateOf(Offset.Zero) }
@@ -261,7 +261,7 @@ MochiIconButton(
             onHoldDrag = { delta -> handleOffset += delta },
         ),
 ) {
-    MochiIonicon("apps", contentDescription = "Quick actions")
+    MochiLucideIcon("layout-grid", contentDescription = "Quick actions")
 }
 
 MochiRadialMenu(
@@ -270,12 +270,12 @@ MochiRadialMenu(
         MochiRadialItem(
             id = "screenshot",
             label = "Capture",
-            icon = { MochiIonicon("camera") },
+            icon = { MochiLucideIcon("camera") },
         ),
         MochiRadialItem(
             id = "fps",
             label = "Frame Rate",
-            icon = { MochiIonicon("speedometer") },
+            icon = { MochiLucideIcon("gauge") },
             children = persistentListOf(
                 MochiRadialItem("fps_60", "60 Hz", checked = fps == 60),
                 MochiRadialItem("fps_90", "90 Hz", checked = fps == 90),
@@ -285,7 +285,7 @@ MochiRadialMenu(
         MochiRadialItem(
             id = "mute",
             label = "Mute",
-            icon = { MochiIonicon("volume-mute") },
+            icon = { MochiLucideIcon("volume-x") },
         ),
     ),
     onSelect = { item ->

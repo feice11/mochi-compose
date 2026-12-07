@@ -30,7 +30,7 @@ MochiMorphIcon(
 
 - **同类轮廓配对**：填充轮廓仅与填充轮廓配对，描边轮廓仅与描边轮廓配对，按「中心距离 + 长度差」贪心匹配；闭合轮廓自动旋转起点使对应顶点移动总路程最短，同时保持绕向不变以保留镂空孔洞。
 - **增减笔画与中段模糊**：未配对的笔画从自身几何中心生长或收缩消失，描边线宽同步插值；过渡中点叠加正弦曲线模糊（默认峰值 `1.5dp`）柔化中间过渡形态。中途再次切换图标时从当前插值形态连续接力。
-- **大跨度图标替代方案**：当两个图标几何结构差异过大、不适合逐笔变形时，改用模糊替换：`MochiBlurCrossfade(iconName) { MochiIonicon(it, size = 24.dp) }`。
+- **大跨度图标替代方案**：当两个图标几何结构差异过大、不适合逐笔变形时，改用模糊替换：`MochiBlurCrossfade(iconName) { MochiLucideIcon(it, size = 24.dp) }`。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -57,7 +57,7 @@ MochiDrawIcon(
 ### 触发回弹（`Modifier.mochiBounce`）
 
 ```kotlin
-MochiIonicon(
+MochiLucideIcon(
     name = "heart",
     modifier = Modifier.mochiBounce(trigger = tapCount.takeIf { it > 0 }, depth = 0.2f),
 )

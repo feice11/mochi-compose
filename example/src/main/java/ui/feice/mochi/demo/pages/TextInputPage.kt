@@ -164,7 +164,7 @@ private fun InlineEditSection() {
             AppIcon(DemoIcons.NOTE, Tone.Primary.tile(), 44.dp, corner = 12.dp)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 MochiInlineTextField(name, { name = it }, editing, { editing = it }, style = ts.navTitle)
-                Text(tr("12 KB · 今天 09:41"), style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
+                Text(tr("12 KB，今天 09:41"), style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
             }
             MochiBlurVisibility(!editing) {
                 MochiButton(

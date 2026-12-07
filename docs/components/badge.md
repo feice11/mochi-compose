@@ -21,11 +21,11 @@ import ui.feice.mochi.basic.MochiBadgedBox
 import ui.feice.mochi.basic.MochiFramedAvatar
 import ui.feice.mochi.basic.MochiGauge
 import ui.feice.mochi.basic.MochiLinearGauge
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 // Badge: "" renders a dot, non-empty renders a counter pill, null hides it
 MochiBadgedBox(badge = "3") {
-    MochiIonicon("notifications")
+    MochiLucideIcon("bell")
 }
 MochiBadge(text = "99+")
 

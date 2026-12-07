@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import com.kyant.backdrop.Backdrop
+import kotlin.math.abs
 import ui.feice.mochi.effect.glass.IdleSkipBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.effect.glass.MotionKeyedBackdrop
@@ -42,7 +43,7 @@ internal fun rememberMochiNavCoverBackdrop(): Backdrop? {
     return remember(nav, entry) { NavCoverBackdrop(nav, entry) }
 }
 
-private class NavCoverBackdrop(private val nav: MochiNavigator, private val entry: MochiNavEntry) :
+internal class NavCoverBackdrop(private val nav: MochiNavigator, private val entry: MochiNavEntry) :
     Backdrop,
     MotionKeyedBackdrop,
     IdleSkipBackdrop {
@@ -50,11 +51,10 @@ private class NavCoverBackdrop(private val nav: MochiNavigator, private val entr
 
     override fun isBackdropIdle(coordinates: LayoutCoordinates?): Boolean {
         val top = nav.above(entry) ?: return true
-        return top.source == null || !top.inTransition || nav.coverOf(entry) <= 0f
+        return top.source == null || !top.inTransition || nav.coverOf(entry) <= 0f || top.coverLayer == null
     }
 
-    override fun motionKey(coordinates: LayoutCoordinates, out: MutableList<Any>): Boolean =
-        nav.above(entry)?.let { it.source == null || !it.inTransition } ?: true
+    override fun motionKey(coordinates: LayoutCoordinates, out: MutableList<Any>): Boolean = isBackdropIdle(coordinates)
     private val matrix = Matrix()
 
     override fun DrawScope.drawBackdrop(density: Density, coordinates: LayoutCoordinates?, layerBlock: (GraphicsLayerScope.() -> Unit)?) {
@@ -83,34 +83,36 @@ internal fun rememberMochiNavCarriedBackdrop(inner: Backdrop): Backdrop {
     return remember(nav, entry, inner) { CarriedBackdrop(inner, nav, entry) }
 }
 
-private class CarriedBackdrop(private val inner: Backdrop, private val nav: MochiNavigator, private val entry: MochiNavEntry) :
+internal class CarriedBackdrop(private val inner: Backdrop, private val nav: MochiNavigator, private val entry: MochiNavEntry) :
     Backdrop,
     MotionKeyedBackdrop,
     SharedPyramidProvider {
     override val isCoordinatesDependent: Boolean = true
 
-    override fun activeSharedBackdrop(coordinates: LayoutCoordinates?): MochiLayerBackdrop? {
+    private fun effectiveShift(coordinates: LayoutCoordinates?, unknownWhenNull: Boolean = false): Float {
         val c = coordinates?.takeIf { it.isAttached }
         val dy = if (c != null) {
             nav.carriedShift(entry, c)
-        } else if (nav.coverOf(entry) > 0f && nav.above(entry)?.source != null) {
+        } else if (unknownWhenNull && coordinates == null && nav.coverOf(entry) > 0f && nav.above(entry)?.source != null) {
             1f
         } else {
             0f
         }
-        return if (dy == 0f) inner.resolveSharedBackdrop(coordinates) else null
+        return if (abs(dy) < 0.5f) 0f else dy
     }
+
+    override fun activeSharedBackdrop(coordinates: LayoutCoordinates?): MochiLayerBackdrop? =
+        if (effectiveShift(coordinates, unknownWhenNull = true) == 0f) inner.resolveSharedBackdrop(coordinates) else null
 
     override fun underTint(): Color = inner.resolveUnderTint()
 
     override fun motionKey(coordinates: LayoutCoordinates, out: MutableList<Any>): Boolean {
-        val dy = if (coordinates.isAttached) nav.carriedShift(entry, coordinates) else 0f
-        out += dy
+        out += effectiveShift(coordinates)
         return inner.motionKey(coordinates, out)
     }
 
     override fun DrawScope.drawBackdrop(density: Density, coordinates: LayoutCoordinates?, layerBlock: (GraphicsLayerScope.() -> Unit)?) {
-        val dy = coordinates?.takeIf { it.isAttached }?.let { nav.carriedShift(entry, it) } ?: 0f
+        val dy = effectiveShift(coordinates)
         if (dy == 0f) {
             with(inner) { drawBackdrop(density, coordinates, layerBlock) }
         } else {

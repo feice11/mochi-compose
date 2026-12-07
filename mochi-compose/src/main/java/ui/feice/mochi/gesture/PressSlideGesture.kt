@@ -11,12 +11,18 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.min
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiTrigger
+import ui.feice.mochi.basic.menu.hasDividerBefore
 
 // ───────────────────────── 交互状态 ─────────────────────────
 
@@ -30,6 +36,8 @@ internal class MochiController {
     var upward by mutableStateOf(false)
     var itemCount = 0
     var itemHeightPx = 1f
+    var dividerSpacePx = 0f
+    var items: List<MochiItem> = emptyList()
     var paddingPx = 0f
 
     /** 选项上面的说明文字（操作确认的标题）占的高度：手指在它上面不算任何选项 */
@@ -44,20 +52,47 @@ internal class MochiController {
     /** 从按钮按住滑选中：手指贴近面板上下沿时列表自动滚动 */
     var autoScroll by mutableStateOf(false)
 
+    fun isReady(): Boolean = panelOnScreen != Rect.Zero && itemCount > 0 && itemHeightPx > 0f && contentReady()
+
+    fun retrackIfReady() {
+        val p = pointer ?: return
+        if (isReady()) {
+            track(p)
+        }
+    }
+
     fun track(p: Offset) {
         pointer = p
         touchOnScreen = p
         hover = hitTest(p)
     }
 
-    private fun hitTest(p: Offset): Int {
+    internal fun hitTest(p: Offset): Int {
         val r = panelOnScreen
         if (r == Rect.Zero || itemCount <= 0 || itemHeightPx <= 0f || !contentReady()) return -1
         if (p.x < r.left || p.x > r.right) return -1
         val y = p.y - r.top - paddingPx - headerPx
         if (y < 0f || y > r.height - paddingPx * 2f - headerPx) return -1
-        val idx = ((y + scroll.coerceIn(0f, maxScroll.coerceAtLeast(0f))) / itemHeightPx).toInt().coerceIn(0, itemCount - 1)
+        val contentY = y + scroll.coerceIn(0f, maxScroll.coerceAtLeast(0f))
+        val idx = resolveRowIndex(contentY)
         return if (isItemEnabled(idx)) idx else -1
+    }
+
+    private fun resolveRowIndex(contentY: Float): Int {
+        val list = items
+        val space = dividerSpacePx
+        if (space <= 0f || list.size <= 1) {
+            return (contentY / itemHeightPx).toInt().coerceIn(0, itemCount - 1)
+        }
+        val count = min(itemCount, list.size)
+        if (count <= 1) return 0
+        var bottom = itemHeightPx
+        for (i in 1 until count) {
+            val gap = if (list.hasDividerBefore(i)) space else 0f
+            if (contentY < bottom + gap * 0.5f) return i - 1
+            bottom += gap + itemHeightPx
+        }
+        return count - 1
     }
 }
 
@@ -84,108 +119,114 @@ internal fun Modifier.mochiButtonGesture(
     topLeftOnScreen: () -> Offset,
     cb: MochiCallbacks,
 ): Modifier = pointerInput(trigger, controller) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        down.consume()
-        val wasOpen = cb.isExpanded()
-        val slop = viewConfiguration.touchSlop
-        controller.touchOnScreen = topLeftOnScreen() + down.position
-        var pressActive = true
-        cb.pressed(true)
-        var opened = false
-        var moved = false
-        var completed = false
-        try {
-            if (!wasOpen) {
-                if (trigger == MochiTrigger.Press) {
-                    cb.open(false)
-                    opened = true
-                } else {
-                    val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                        var o = PressOutcome.Up
-                        while (true) {
-                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                            if (c == null || !c.pressed) {
-                                o = PressOutcome.Up
-                                break
-                            }
-                            controller.touchOnScreen = topLeftOnScreen() + c.position
-                            if ((c.position - down.position).getDistance() > slop) {
-                                o = PressOutcome.Moved
-                                break
-                            }
-                        }
-                        o
-                    }
-                    when (outcome) {
-                        null -> {
-                            cb.open(true)
-                            opened = true
-                        }
-
-                        // 没按满时长就松手 = 轻点
-                        PressOutcome.Up -> {
-                            pressActive = false
-                            cb.pressed(false)
-                            val tap = cb.tap
-                            if (tap != null) tap() else cb.open(false)
-                            completed = true
-                            return@awaitEachGesture
-                        }
-
-                        // 轻点也能开
-                        PressOutcome.Moved -> {
-                            pressActive = false
-                            cb.pressed(false)
-                            completed = true
-                            return@awaitEachGesture
-                        } // 滑走了，不是给我们的
-                    }
-                }
-            }
-
-            while (true) {
-                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                val onScreen = topLeftOnScreen() + c.position
-                controller.touchOnScreen = onScreen
-                if (!moved && (c.position - down.position).getDistance() > slop) {
-                    moved = true
-                    controller.autoScroll = true
-                }
-                // 先真的滑动才开始选：包裹模式下面板盖住按钮，轻点不能误选第一项
-                if (moved) controller.track(onScreen)
-                c.consume()
-                if (!c.pressed) break
-            }
-            completed = true
-        } finally {
-            controller.autoScroll = false
-            controller.pointer = null
-            if (pressActive) {
-                pressActive = false
-                cb.pressed(false)
-            }
-            if (!completed) {
-                controller.hover = -1
-            }
+    coroutineScope {
+        launch {
+            snapshotFlow { controller.pointer != null && controller.isReady() }
+                .collect { ready -> if (ready) controller.retrackIfReady() }
         }
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            down.consume()
+            val wasOpen = cb.isExpanded()
+            val slop = viewConfiguration.touchSlop
+            controller.touchOnScreen = topLeftOnScreen() + down.position
+            var pressActive = true
+            cb.pressed(true)
+            var opened = false
+            var moved = false
+            var completed = false
+            try {
+                if (!wasOpen) {
+                    if (trigger == MochiTrigger.Press) {
+                        cb.open(false)
+                        opened = true
+                    } else {
+                        val outcome = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                            var o = PressOutcome.Up
+                            while (true) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                if (c == null || !c.pressed) {
+                                    o = PressOutcome.Up
+                                    break
+                                }
+                                controller.touchOnScreen = topLeftOnScreen() + c.position
+                                if ((c.position - down.position).getDistance() > slop) {
+                                    o = PressOutcome.Moved
+                                    break
+                                }
+                            }
+                            o
+                        }
+                        when (outcome) {
+                            null -> {
+                                cb.open(true)
+                                opened = true
+                            }
 
-        val h = controller.hover
-        when {
-            cb.isExpanded() && h >= 0 && moved -> cb.select(h)
+                            // 没按满时长就松手 = 轻点
+                            PressOutcome.Up -> {
+                                pressActive = false
+                                cb.pressed(false)
+                                val tap = cb.tap
+                                if (tap != null) tap() else cb.open(false)
+                                completed = true
+                                return@awaitEachGesture
+                            }
 
-            wasOpen && !moved -> {
-                controller.hover = -1
-                cb.close()
+                            // 轻点也能开
+                            PressOutcome.Moved -> {
+                                pressActive = false
+                                cb.pressed(false)
+                                completed = true
+                                return@awaitEachGesture
+                            } // 滑走了，不是给我们的
+                        }
+                    }
+                }
+
+                while (true) {
+                    val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    val onScreen = topLeftOnScreen() + c.position
+                    controller.touchOnScreen = onScreen
+                    if (!moved && (c.position - down.position).getDistance() > slop) {
+                        moved = true
+                        controller.autoScroll = true
+                    }
+                    // 先真的滑动才开始选：包裹模式下面板盖住按钮，轻点不能误选第一项
+                    if (moved) controller.track(onScreen)
+                    c.consume()
+                    if (!c.pressed) break
+                }
+                completed = true
+            } finally {
+                controller.autoScroll = false
+                controller.pointer = null
+                if (pressActive) {
+                    pressActive = false
+                    cb.pressed(false)
+                }
+                if (!completed) {
+                    controller.hover = -1
+                }
             }
 
-            opened && moved -> {
-                controller.hover = -1
-                cb.close()
-            }
+            val h = controller.hover
+            when {
+                cb.isExpanded() && h >= 0 && moved -> cb.select(h)
 
-            // 拖到外面松手 = 取消
-            else -> controller.hover = -1 // 轻点打开后保持打开
+                wasOpen && !moved -> {
+                    controller.hover = -1
+                    cb.close()
+                }
+
+                opened && moved -> {
+                    controller.hover = -1
+                    cb.close()
+                }
+
+                // 拖到外面松手 = 取消
+                else -> controller.hover = -1 // 轻点打开后保持打开
+            }
         }
     }
 }

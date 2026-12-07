@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -52,8 +53,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlin.math.abs
@@ -325,6 +328,7 @@ private fun PopoverOverlay(
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val px = remember(style, density) { MochiPx(style, density) }
     val renderer = rememberMochiMetaballRenderer()
     var origin by remember { mutableStateOf<Offset?>(null) }
@@ -345,6 +349,7 @@ private fun PopoverOverlay(
                 containerSize = it.size.toSize()
             }
             .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val o = origin ?: return@Box
         if (containerSize == Size.Zero) return@Box
@@ -363,6 +368,7 @@ private fun PopoverOverlay(
             safeBottom = safeBottom,
             cover = cover,
             align = style.align,
+            rtl = rtl,
         )
         val target = placement.rect
         val upward = placement.upward
@@ -395,19 +401,31 @@ private fun PopoverOverlay(
                 // 会先盖出一块锚点形状的实色块；开头一小段淡入，收起时同样淡出
                 .graphicsLayer { if (singleBlob) alpha = smoothstep(0f, 0.3f, progress.value) }
                 .drawBehind {
+                    val gAlpha = if (glass != null) smoothstep(0f, 0.6f, progress.value) else 0f
                     // 玻璃已完全不透明覆盖面板且无箭头时提前短路，跳过不可见的融球 saveLayer 与 AGSL
-                    if (glass != null && progress.value >= 0.6f) return@drawBehind
+                    if (glass != null && gAlpha >= 0.999f) return@drawBehind
                     val f = frame()
                     val cl = progress.value.coerceIn(0f, 1f)
                     val dark = colors.panel.luminance() < 0.5f
-                    val shadow = lerp(shadows.rest, shadows.floating, cl).resolve(this, dark, smoothstep(0f, 0.35f, progress.value))
+                    val shadowVis = smoothstep(0f, 0.35f, progress.value) * (1f - gAlpha)
+                    val shadow = lerp(shadows.rest, shadows.floating, cl).resolve(this, dark, shadowVis)
                     val mf = if (singleBlob) {
                         val blob = MochiBlob(f.panel, f.panelRadius)
                         MochiMetaballFrame(blob, blob, 0f)
                     } else {
                         f.metaball
                     }
-                    drawMochiMetaball(renderer, mf, metaColors, shadow, style.g2Smoothing)
+                    val drawColors = if (gAlpha > 0f) {
+                        val fade = 1f - gAlpha
+                        MochiMetaballColors(
+                            if (singleBlob) metaColors.a.copy(alpha = metaColors.a.alpha * fade) else metaColors.a,
+                            metaColors.b.copy(alpha = metaColors.b.alpha * fade),
+                            metaColors.shadow,
+                        )
+                    } else {
+                        metaColors
+                    }
+                    drawMochiMetaball(renderer, mf, drawColors, shadow, style.g2Smoothing)
                     if (arrowH > 0f && glass == null) {
                         val a = smoothstep(0.55f, 1f, cl)
                         if (a > 0f) {
@@ -435,7 +453,11 @@ private fun PopoverOverlay(
                 anchor.unionWith(target).inflate(0.12f * max(target.width, target.height))
             }
             with(density) {
-                Box(Modifier.offset { target.topLeft.round() }.size(target.width.toDp(), target.height.coerceAtLeast(1f).toDp())) {
+                Box(
+                    Modifier
+                        .absoluteOffset { target.topLeft.round() }
+                        .size(target.width.toDp(), target.height.coerceAtLeast(1f).toDp()),
+                ) {
                     PanelGlass(
                         glass,
                         target,
@@ -464,11 +486,12 @@ private fun PopoverOverlay(
                         fast = moving,
                     )
                 },
+            contentAlignment = AbsoluteAlignment.TopLeft,
         ) {
             with(density) {
                 Box(
                     Modifier
-                        .offset { target.topLeft.round() }
+                        .absoluteOffset { target.topLeft.round() }
                         .size(target.width.toDp(), target.height.coerceAtLeast(1f).toDp())
                         // 面板里没被内容接住的点按不算「点外面」
                         .pointerInput(Unit) { detectTapGestures { } }

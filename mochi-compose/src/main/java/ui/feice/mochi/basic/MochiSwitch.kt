@@ -5,7 +5,6 @@ package ui.feice.mochi.basic
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -13,7 +12,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -22,16 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ScaleFactor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
@@ -43,18 +40,16 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
-import ui.feice.mochi.basic.parts.LiquidThumbMotion
-import ui.feice.mochi.basic.parts.MochiThumbLayers
-import ui.feice.mochi.basic.parts.ThumbLens
+import ui.feice.mochi.basic.parts.MinTouchTarget
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.drawPillThumb
 import ui.feice.mochi.basic.parts.mochiPointerInput
-import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
@@ -63,6 +58,8 @@ import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.haptic.MochiFeedback
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.shape.mochiConcentricOutline
@@ -70,7 +67,6 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
 
 /** 开关配色 */
@@ -93,7 +89,7 @@ public object MochiSwitchDefaults {
 }
 
 /**
- * 开关（iOS 26 的样子和手感；液态玻璃外观下按住拇指时折射轨道）：64×28 的轨道 + 38×24 的胶囊拇指。
+ * 开关（iOS 26 的样子和手感，不做玻璃）：64×28 的轨道 + 38×24 的胶囊拇指。
  *
  * - 点一下：拇指带速度滑过去，沿运动方向拉长、到位压扁回弹，轨道颜色随拇指位置连续过渡
  * - 按住：拇指放大到溢出轨道、投影变深并发光；左右拖动跟手，拖出两端被橡皮筋拉住，过中线轻震；松手按位置决定开关
@@ -107,14 +103,14 @@ public fun MochiSwitch(
     enabled: Boolean = true,
     colors: MochiSwitchColors = MochiSwitchDefaults.colors(),
     gel: Float = 0.6f,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
 ) {
-    val view = LocalView.current
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
-    val haptics = remember(view, hapticProfile) { MochiHaptics(view, hapticProfile) }
-    val state = remember { SwitchState(if (checked) 1f else 0f, checked, haptics) }
+    val feedback = rememberMochiFeedback(hapticProfile)
+    val currentFeedback by rememberUpdatedState(feedback)
+    val state = remember { SwitchState(if (checked) 1f else 0f, checked, feedback) }
     val currentChecked by rememberUpdatedState(checked)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
     val glowSpec = MochiGlowDefaults.spec()
@@ -124,15 +120,13 @@ public fun MochiSwitch(
     val restShadow = remember(shadows.contact, density) { shadows.contact.resolve(density, false) }
     val staticGeom = remember(density) { SwitchStaticGeometry.obtain(density) }
     val interactive = enabled && onCheckedChange != null
-    val liquidPress = interactive && !reduce && usesLiquidThumb()
 
     SideEffect {
-        state.checked = checked
+        state.syncChecked(checked)
         state.reduceMotion = reduce
-        state.liquidMotionEnabled = liquidPress
-        state.haptics = haptics
+        state.feedback = feedback
         state.glow?.spec = glowSpec
-        val target = if (checked) 1f else 0f
+        val target = state.restTarget()
         if ((state.pos != target || state.hasPending) && !state.isRunning) {
             state.ensureRunning(scope)
         }
@@ -143,19 +137,7 @@ public fun MochiSwitch(
         val thumbW = staticGeom.thumbW
         val thumbH = staticGeom.thumbH
         val travel = staticGeom.travel
-        val dragTravel = if (liquidPress) 20.dp.toPx() else travel
-        val trackDrawing = Modifier.drawBehind {
-            val p = state.pos
-            val pc = p.coerceIn(0f, 1f)
-            val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
-            val defaultSize = size.width == staticGeom.trackW && size.height == staticGeom.trackH
-            if (defaultSize) {
-                drawPath(staticGeom.trackPath, track)
-            } else {
-                drawG2Capsule(state.obtainTrackPath(), Rect(Offset.Zero, size), track)
-            }
-        }
-        Box(
+        androidx.compose.foundation.layout.Box(
             modifier
                 .mochiConcentricOutline()
                 .size(64.dp, 28.dp)
@@ -176,8 +158,12 @@ public fun MochiSwitch(
                     if (!enabled) disabled()
                     if (interactive) {
                         onClick {
-                            haptics.confirm()
-                            currentOnChange?.invoke(!currentChecked)
+                            val next = !state.effectiveChecked(currentChecked)
+                            state.lastDragSide = next
+                            state.settle(next)
+                            state.ensureRunning(scope)
+                            currentFeedback.toggle(next)
+                            currentOnChange?.invoke(next)
                             true
                         }
                     }
@@ -186,13 +172,14 @@ public fun MochiSwitch(
                     if (!interactive) {
                         Modifier
                     } else {
-                        Modifier.mochiPointerInput(rtl, liquidPress) {
+                        Modifier.mochiPointerInput(rtl) {
                             val dirSign = if (rtl) -1f else 1f
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
-                                down.consume()
+                                if (down.isConsumed) return@awaitEachGesture
                                 state.held = true
                                 state.dragStart = state.pos
+                                state.lastDragSide = state.effectiveChecked(currentChecked)
                                 state.drag = null
                                 state.ensureRunning(scope)
                                 val glow = state.obtainGlow(currentGlowSpec, scope)
@@ -202,33 +189,59 @@ public fun MochiSwitch(
                                         MochiGlowDefaults.radius(androidx.compose.ui.geometry.Size(thumbW, thumbH), this@mochiPointerInput),
                                     )
                                 }
-                                var fingerFraction = state.dragStart
+                                val slop = viewConfiguration.touchSlop
+                                val padX = ((MinTouchTarget.toPx() - size.width) / 2f).coerceAtLeast(0f)
+                                val padY = ((MinTouchTarget.toPx() - size.height) / 2f).coerceAtLeast(0f)
+                                var dx = 0f
+                                var dy = 0f
                                 var released = false
                                 var dragged = false
+                                var cancelled = false
                                 try {
                                     while (true) {
                                         val e = awaitPointerEvent()
                                         val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (c.isConsumed) break
-                                        val dx = (c.position.x - down.position.x) * dirSign
-                                        val dy = c.position.y - down.position.y
-                                        if (!dragged && abs(dy) > viewConfiguration.touchSlop && abs(dy) > abs(dx)) break
-                                        glow.moveTo(c.position)
-                                        if (abs(dx) > viewConfiguration.touchSlop) dragged = true
-                                        fingerFraction = if (liquidPress) {
-                                            val delta = (c.position.x - c.previousPosition.x) * dirSign / dragTravel
-                                            (fingerFraction + delta).coerceIn(0f, 1f)
-                                        } else {
-                                            state.dragStart + dx / dragTravel
-                                        }
-                                        // Preview small horizontal movements while the list still owns vertical scrolling.
-                                        if (dragged || (liquidPress && (state.drag != null || (dx != 0f && abs(dx) >= abs(dy))))) {
-                                            state.drag = fingerFraction - state.dragStart
-                                        }
-                                        if (dragged) c.consume()
-                                        if (!c.pressed) {
-                                            released = true
+                                        if (c.isConsumed) {
+                                            cancelled = true
                                             break
+                                        }
+                                        val delta = c.positionChange()
+                                        dx += delta.x * dirSign
+                                        dy += delta.y
+                                        glow.moveTo(c.position)
+                                        if (state.drag == null) {
+                                            if (abs(dy) > slop && abs(dy) > abs(dx)) {
+                                                cancelled = true
+                                                break
+                                            }
+                                            if (abs(dx) > slop) {
+                                                dx -= sign(dx) * slop
+                                                state.drag = 0f
+                                                dragged = true
+                                            }
+                                        }
+                                        if (state.drag != null) {
+                                            state.drag = dx / travel
+                                            c.consume()
+                                        }
+                                        if (!c.pressed) {
+                                            val inside = c.position.x in (-padX - slop)..(size.width + padX + slop) &&
+                                                c.position.y in (-padY - slop)..(size.height + padY + slop)
+                                            if (dragged || inside) {
+                                                c.consume()
+                                                released = true
+                                            } else {
+                                                cancelled = true
+                                            }
+                                            break
+                                        }
+                                        if (state.drag == null) {
+                                            val finalEvent = awaitPointerEvent(PointerEventPass.Final)
+                                            val finalChange = finalEvent.changes.firstOrNull { it.id == down.id }
+                                            if (finalChange == null || finalChange.isConsumed) {
+                                                cancelled = true
+                                                break
+                                            }
                                         }
                                     }
                                 } finally {
@@ -237,66 +250,81 @@ public fun MochiSwitch(
                                     glow.markReleased()
                                     scope.launch { glow.release() }
                                 }
-                                if (released) {
-                                    val target = if (dragged) fingerFraction >= 0.5f else !currentChecked
+                                if (released && !cancelled) {
+                                    val activeChecked = state.effectiveChecked(currentChecked)
+                                    val target = if (dragged) (state.dragStart + dx / travel) > 0.5f else !activeChecked
                                     state.settle(target)
                                     state.ensureRunning(scope)
-                                    if (target != currentChecked) {
-                                        // 点一下切换：轻震一下（iOS 的开关有触感）；拖过中线时已经震过了，这里不重复
-                                        if (!dragged && hapticProfile != MochiHapticProfile.Rich) haptics.tick()
-                                        haptics.confirm()
+                                    if (!dragged) {
+                                        state.lastDragSide = target
+                                        if (target != activeChecked) {
+                                            currentFeedback.toggle(target)
+                                        }
+                                    } else if (state.lastDragSide != target) {
+                                        state.lastDragSide = target
+                                        currentFeedback.toggle(target)
+                                    }
+                                    if (target != activeChecked) {
                                         currentOnChange?.invoke(target)
                                     }
                                 }
                             }
                         }
                     },
-                ),
-        ) {
-            fun thumbRect(size: Size, width: Float, height: Float, optical: Boolean = false): Rect {
-                val p = state.pos
-                val stretch = if (optical) 0f else abs(jellyStretch(state.vel * travel / thumbW) * gel)
-                if (size.width == staticGeom.trackW && size.height == staticGeom.trackH &&
-                    state.press == 0f && stretch < 1e-4f && (p == 0f || p == 1f)
-                ) {
-                    return if ((p == 0f) != rtl) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
-                }
-                val w = width * (1f + stretch)
-                val h = height * jellyCrossScale(stretch)
-                val fromStart = if (optical) {
-                    inset + width / 2f + p * (staticGeom.trackW - 2f * inset - width)
-                } else {
-                    inset + thumbW / 2f + p * travel
-                }
-                val cx = if (rtl) size.width - fromStart else fromStart
-                val cy = size.height / 2f
-                return Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-            }
-            MochiThumbLayers(
-                liquid = liquidPress,
-                press = { state.press },
-                optics = ThumbLens.Toggle,
-                bounds = { thumbRect(it, thumbW * lerp(1f, 1.22f, state.press), thumbH * lerp(1f, 1.34f, state.press)) },
-                lensBounds = { size, _ ->
-                    thumbRect(size, lerp(thumbW, 40.dp.toPx(), state.press.coerceIn(0f, 1f)), thumbH, optical = true)
-                },
-                lensScale = { state.lensMotion?.scale(50f, gel) ?: ScaleFactor(1f, 1f) },
-                modifier = trackDrawing,
-            ) { rect ->
-                val glow = state.glow
-                val atLeft = rect === staticGeom.thumbLeftRect
-                if ((atLeft || rect === staticGeom.thumbRightRect) &&
-                    (glow == null || glow.intensity <= 0.01f) && MochiGraphics.softShadows
-                ) {
-                    if (colors.thumbShadow.alpha > 0f) {
-                        drawMochiShadow(rect, staticGeom.thumbR, restShadow, colors.thumbShadow, opaqueInterior = colors.thumb.alpha >= 1f)
+                )
+                .drawBehind {
+                    val p = state.pos
+                    val pc = p.coerceIn(0f, 1f)
+                    val track = lerp(colors.uncheckedTrack, colors.checkedTrack, pc)
+                    val defaultSize = size.width == staticGeom.trackW && size.height == staticGeom.trackH
+                    if (defaultSize) {
+                        drawPath(staticGeom.trackPath, track)
+                    } else {
+                        drawG2Capsule(state.obtainTrackPath(), Rect(Offset.Zero, size), track)
                     }
-                    drawPath(if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath, colors.thumb)
-                } else {
-                    drawPillThumb(rect, colors.thumb, colors.thumbShadow, state.press, shadows, glow, state.obtainThumbPath())
-                }
-            }
-        }
+                    // 拇指：静止且在两端时直接复用按密度共享的 G2 路径，滚动列表中零 G2 曲线重算
+                    val k = state.press
+                    val s = jellyStretch(state.vel * travel / thumbW) * gel
+                    val g = state.glow
+                    if (defaultSize && k == 0f && abs(s) < 1e-4f && (p == 0f || p == 1f) &&
+                        (g == null || g.intensity <= 0.01f) && MochiGraphics.softShadows
+                    ) {
+                        val atLeft = (p == 0f) != (layoutDirection == LayoutDirection.Rtl)
+                        val thumbRect = if (atLeft) staticGeom.thumbLeftRect else staticGeom.thumbRightRect
+                        val thumbG2 = if (atLeft) staticGeom.thumbLeftPath else staticGeom.thumbRightPath
+                        if (colors.thumbShadow.alpha > 0f) {
+                            drawMochiShadow(
+                                thumbRect,
+                                staticGeom.thumbR,
+                                restShadow,
+                                colors.thumbShadow,
+                                opaqueInterior = colors.thumb.alpha >= 1f,
+                            )
+                        }
+                        drawPath(thumbG2, colors.thumb)
+                        return@drawBehind
+                    }
+                    // 动画 / 按压态：按下放大到溢出轨道（偏宽），速度大时沿运动方向拉长
+                    val w = thumbW * lerp(1f, 1.22f, k) * (1f + abs(s))
+                    val h = thumbH * lerp(1f, 1.34f, k) * jellyCrossScale(abs(s))
+                    val cx = if (layoutDirection == LayoutDirection.Rtl) {
+                        size.width - inset - thumbW / 2f - p * travel
+                    } else {
+                        inset + thumbW / 2f + p * travel
+                    }
+                    val cy = size.height / 2f
+                    val rect = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
+                    drawPillThumb(
+                        rect,
+                        colors.thumb,
+                        colors.thumbShadow,
+                        k,
+                        shadows,
+                        g,
+                        state.obtainThumbPath(),
+                    )
+                },
+        )
     }
 }
 
@@ -337,7 +365,7 @@ private class SwitchStaticGeometry(density: Density) {
 
 /** 拇指位置（0 = 关，1 = 开，拖出两端可以略超出）和按压程度；静止时零常驻协程、零 MochiGlowState、零 Snapshot Observer */
 @Stable
-private class SwitchState(initial: Float, var checked: Boolean, var haptics: MochiHaptics) {
+private class SwitchState(initial: Float, var checked: Boolean, var feedback: MochiFeedback) {
     var pos by mutableFloatStateOf(initial)
         private set
     var vel by mutableFloatStateOf(0f)
@@ -345,9 +373,6 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
     var press by mutableFloatStateOf(0f)
         private set
     var held = false
-    var liquidMotionEnabled = false
-    var lensMotion: LiquidThumbMotion? by mutableStateOf(null)
-        private set
     var reduceMotion = false
     var glow: MochiGlowState? = null
         private set
@@ -370,12 +395,28 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
     /** 拖动量（以「拇指行程」为单位）；null = 没在拖 */
     var drag: Float? = null
     var dragStart = 0f
+    var lastDragSide: Boolean = checked
     private var pending: Boolean? = null
     private var pendingFrames = 0
     private var loop: Job? = null
 
     val hasPending: Boolean get() = pending != null
     val isRunning: Boolean get() = loop?.isActive == true
+
+    fun effectiveChecked(fallback: Boolean): Boolean = pending ?: fallback
+
+    fun restTarget(): Float = if (pending ?: checked) 1f else 0f
+
+    fun syncChecked(newChecked: Boolean) {
+        if (checked != newChecked) {
+            checked = newChecked
+            if (!held) lastDragSide = newChecked
+            if (pending == newChecked) {
+                pending = null
+                pendingFrames = 0
+            }
+        }
+    }
 
     fun settle(target: Boolean) {
         pending = target
@@ -393,7 +434,7 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
             val raw = dragStart + d
             val c = raw.coerceIn(0f, 1f)
             // 拖出两端：被橡皮筋拉住
-            return if (liquidMotionEnabled) c else c + rubberBand(raw - c, 1f, 0.12f)
+            return c + rubberBand(raw - c, 1f, 0.12f)
         }
         if (held) return pos
         val p = pending
@@ -409,12 +450,14 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
         spring.snapTo(Offset(pos, 0f))
         pressSpring.snapTo(Offset(press, 0f))
         var side = pos > 0.5f
+        var wasDragging = false
         while (true) {
-            val dt = spring.awaitFrameDelta()
+            val isDragging = held && drag != null
+            if (isDragging && !wasDragging) {
+                side = lastDragSide
+            }
+            wasDragging = isDragging
             val t = target()
-            if (!liquidMotionEnabled) lensMotion = null
-            if (liquidMotionEnabled && held && lensMotion == null) lensMotion = LiquidThumbMotion()
-            val motion = lensMotion
             if (reduceMotion) {
                 pos = t
                 vel = 0f
@@ -422,35 +465,35 @@ private class SwitchState(initial: Float, var checked: Boolean, var haptics: Moc
                 spring.snapTo(Offset(t, 0f))
                 pressSpring.snapTo(Offset(press, 0f))
                 val now = pos > 0.5f
-                if (held && drag != null && now != side) haptics.tick()
+                if (isDragging && now != side) {
+                    lastDragSide = now
+                    feedback.toggle(now)
+                }
                 side = now
                 if (!held && pending == null) break
+                spring.awaitFrameDelta()
                 continue
             }
             if (!held && pending == null && abs(pos - t) < 0.0005f && abs(spring.velocity.x) < 0.005f && press < 0.001f &&
-                abs(pressSpring.velocity.x) < 0.01f && motion?.atRest != false
+                abs(pressSpring.velocity.x) < 0.01f
             ) {
                 pos = t
                 vel = 0f
                 press = 0f
-                lensMotion = null
                 break
             }
+            val dt = spring.awaitFrameDelta()
             // 拖动时跟得紧；松手后带速度滑过去、有一点回弹
-            spring.response = if (liquidMotionEnabled) {
-                0.199f
-            } else if (held && drag != null) {
-                0.12f
-            } else {
-                0.36f
-            }
-            spring.dampingRatio = if (liquidMotionEnabled || (held && drag != null)) 1f else 0.68f
+            spring.response = if (isDragging) 0.12f else 0.36f
+            spring.dampingRatio = if (isDragging) 1f else 0.68f
             pos = spring.step(Offset(t, 0f), dt).x
             vel = spring.velocity.x
-            press = motion?.step(held, t - pos, pos, dt)
-                ?: pressSpring.step(Offset(if (held) 1f else 0f, 0f), dt).x.coerceAtLeast(0f)
+            press = pressSpring.step(Offset(if (held) 1f else 0f, 0f), dt).x.coerceAtLeast(0f)
             val now = pos > 0.5f
-            if (held && drag != null && now != side) haptics.tick()
+            if (isDragging && now != side) {
+                lastDragSide = now
+                feedback.toggle(now)
+            }
             side = now
         }
     }

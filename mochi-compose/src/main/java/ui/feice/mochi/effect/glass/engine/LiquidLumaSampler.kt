@@ -71,10 +71,49 @@ internal object WindowLumaCopy {
     /** 静止后最小复制间隔：拉宽节流阈值，避免 1Hz 偶发重绘反复触发 PixelCopy 造成微卡顿 */
     const val ReuseMs = 1200L
 
+    /** 转场结束后的尾帧稳定期：确保旧页残影退场、新页首帧落稳后再发起首次 PixelCopy */
+    const val PostMotionSettleMs = 180L
+
+    @Volatile
+    internal var motionActive: Boolean = false
+        private set
+
+    @Volatile
+    internal var motionEpoch: Long = 0L
+        private set
+
+    @Volatile
+    private var lastMotionChangeAt: Long = 0L
+
     private val handler: Handler by lazy { Handler(HandlerThread("MochiGlassLuma").apply { start() }.looper) }
     private val states = WeakHashMap<Window, State>()
     private val rootLoc = IntArray(2)
     private val decorLoc = IntArray(2)
+
+    private fun uptimeNow(): Long = try {
+        SystemClock.uptimeMillis()
+    } catch (_: Throwable) {
+        0L
+    }
+
+    fun onMotionStateChanged(active: Boolean) {
+        val now = uptimeNow()
+        motionActive = active
+        motionEpoch++
+        lastMotionChangeAt = now
+        if (states.isEmpty()) return
+        for (s in states.values) {
+            synchronized(s.lock) {
+                s.pixelsValid = false
+                s.copiedFrames = -1L
+                s.copiedAt = 0L
+                s.lastDrawAt = now
+                if (active) {
+                    s.pending.clear()
+                }
+            }
+        }
+    }
 
     private class Pending(
         var ol: Int,
@@ -168,7 +207,7 @@ internal object WindowLumaCopy {
     }
 
     private fun enqueue(view: View, job: Pending) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (motionActive || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val window = view.context.activity()?.window ?: return
         val decor = window.peekDecorView() ?: return
         if (!decor.isAttachedToWindow) return
@@ -200,19 +239,25 @@ internal object WindowLumaCopy {
             s.copiedFrames = -1L
             s.lastDrawAt = 0L
         }
-        val now = SystemClock.uptimeMillis()
+        val now = uptimeNow()
         synchronized(s.lock) {
+            if (motionActive) return
             val bmp = s.bitmap
             val tw = ceilDiv(w)
             val th = ceilDiv(h)
+            val lastMotion = lastMotionChangeAt
+            if (!s.pixelsValid && lastMotion > 0L && now - lastMotion < PostMotionSettleMs) {
+                return
+            }
             val waitingSettle = s.pixelsValid && s.lastDrawAt > 0L && now - s.lastDrawAt < IdleSettleMs
-            val fresh = bmp != null && !bmp.isRecycled && bmp.width == tw && bmp.height == th &&
+            val fresh = s.pixelsValid && bmp != null && !bmp.isRecycled && bmp.width == tw && bmp.height == th &&
                 (s.copiedFrames == s.frames || now - s.copiedAt < ReuseMs || waitingSettle)
             if (s.inFlight) {
                 s.pending += job
                 return
             }
             if (fresh) {
+                val startEpoch = motionEpoch
                 handler.post {
                     val valid: Boolean
                     val pw: Int
@@ -220,6 +265,7 @@ internal object WindowLumaCopy {
                     val pr: Float
                     val buf: IntArray
                     synchronized(s.lock) {
+                        if (motionEpoch != startEpoch || motionActive) return@post
                         // 这期间又开始了一次复制：等那次复制完一起算
                         if (s.inFlight) {
                             s.pending += job
@@ -250,6 +296,7 @@ internal object WindowLumaCopy {
             s.copiedFrames = s.frames
             s.copiedAt = now
             s.copyRect.set(0, 0, w, h)
+            val startEpoch = motionEpoch
             val ok = Api26WindowCopy.copy(window, s.copyRect, copyTarget, handler) { success ->
                 val jobs: ArrayList<Pending>
                 var valid = false
@@ -259,7 +306,8 @@ internal object WindowLumaCopy {
                 var buf: IntArray = s.pixels
                 synchronized(s.lock) {
                     s.inFlight = false
-                    if (success && !copyTarget.isRecycled) {
+                    val abortedByMotion = motionEpoch != startEpoch || motionActive
+                    if (success && !abortedByMotion && !copyTarget.isRecycled) {
                         pw = copyTarget.width
                         ph = copyTarget.height
                         pr = s.ratio
@@ -272,6 +320,7 @@ internal object WindowLumaCopy {
                         valid = true
                     } else {
                         s.copiedFrames = -1L
+                        s.copiedAt = 0L
                         s.pixelsValid = false
                     }
                     jobs = s.pending
@@ -281,6 +330,7 @@ internal object WindowLumaCopy {
                         s.bitmap?.recycle()
                         s.bitmap = null
                         s.pixelsValid = false
+                        valid = false
                     }
                 }
                 if (valid && pw > 0 && ph > 0) {

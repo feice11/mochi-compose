@@ -248,18 +248,37 @@ internal fun CounterWheel(digit: Int?, direction: Int, born: Boolean, glyphs: Di
         if ((t - shift.value) * shift.velocity < 0f) hold.freeze(abs(roll.velocity) + abs(shift.velocity))
         shift.animateTo(t, retargetSpring(t - shift.value, shift.velocity))
     }
+    val presenceGen = remember { mutableIntStateOf(0) }
     LaunchedEffectTarget(if (absent) 0f else 1f) { t ->
+        val gen = ++presenceGen.intValue
         if (currentReduce) {
             presence.snapTo(t)
         } else {
             presence.animateTo(t, DigitSlideSpring)
         }
-        if (t == 0f && retiring) {
-            currentOnRetire()
+        if (t == 0f && retiring && gen == presenceGen.intValue) {
+            if (!currentReduce) {
+                snapshotFlow {
+                    gen != presenceGen.intValue ||
+                        !retiring ||
+                        abs(shift.value) >= WheelFadeEndCells - 0.02f ||
+                        (!shift.isRunning && shift.targetValue == RetireShift)
+                }.first { it }
+            }
+            if (retiring && gen == presenceGen.intValue) {
+                currentOnRetire()
+            }
         }
     }
 
     val density = LocalDensity.current
+    val callerBrush = glyphs.layouts[0].layoutInput.style.brush
+    val baseBrushAlpha = if (callerBrush != null) {
+        val sa = glyphs.layouts[0].layoutInput.style.alpha
+        if (sa.isNaN()) 1f else sa.coerceIn(0f, 1f)
+    } else {
+        1f
+    }
     val w = glyphs.width
     val h = glyphs.height
     val pitch = glyphs.pitch
@@ -325,12 +344,21 @@ internal fun CounterWheel(digit: Int?, direction: Int, born: Boolean, glyphs: Di
                                 translate(cx, cy + screen * pitch)
                                 scale(zoom * sink, zoom * sink * cos(angle), pivot = Offset.Zero)
                             }) {
-                                drawText(
-                                    glyphs.layouts[track.digitAt(turn)],
-                                    color = color,
-                                    topLeft = Offset(-w / 2f, -glyphs.inkCenter),
-                                    alpha = alpha,
-                                )
+                                if (callerBrush != null) {
+                                    drawText(
+                                        textLayoutResult = glyphs.layouts[track.digitAt(turn)],
+                                        brush = callerBrush,
+                                        topLeft = Offset(-w / 2f, -glyphs.inkCenter),
+                                        alpha = (alpha * baseBrushAlpha).coerceIn(0f, 1f),
+                                    )
+                                } else {
+                                    drawText(
+                                        textLayoutResult = glyphs.layouts[track.digitAt(turn)],
+                                        color = color,
+                                        topLeft = Offset(-w / 2f, -glyphs.inkCenter),
+                                        alpha = alpha,
+                                    )
+                                }
                             }
                         }
                     }

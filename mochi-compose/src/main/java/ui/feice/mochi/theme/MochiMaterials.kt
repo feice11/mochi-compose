@@ -74,9 +74,10 @@ public fun MochiMaterialsScope(materials: MochiMaterials, content: @Composable (
  *   不按背后内容的亮度自适应换档，只分浅色 / 深色。底栏同一种遮罩（[MochiScrollEdge.softnessBottom]、[MochiScrollEdge.insetBottom]），不模糊
  * - [Frosted] 毛玻璃（iOS 27）：整块均匀模糊 + 半透明底色，到栏下沿截断，下沿一条很淡的细线
  * - [SolidFade] 实心渐隐：栏后面铺不透明的页面底色，往下多延 [MochiScrollEdge.extent] 渐隐成透明，不模糊
- * - [TranslucentFade] 半透明渐隐：和实心渐隐同样的形状，但底色是半透明的（[MochiScrollEdge.fill]），能透出后面的内容，不模糊
+ * - [TranslucentFade] 半透明渐隐：半透明底色（[MochiScrollEdge.fill] / [MochiScrollEdge.fillDark]）从栏外侧边缘到栏朝内容一侧外
+ *   [MochiScrollEdge.extent] 单段纯线性渐隐成透明，无前段平顶实底，不模糊
  *
- * 模糊的两种要 Android 13+；更早的系统退回 [SolidFade]。
+ * 模糊的两种要 Android 12+；更早的系统退回 [SolidFade]。
  */
 public enum class MochiTopBarStyle {
     GradientBlur,
@@ -102,7 +103,7 @@ public enum class MochiTopBarStyle {
  */
 @Immutable
 public data class MochiScrollEdge(
-    val blur: Dp = 16.dp,
+    val blur: Dp = 22.dp,
     val fill: Float = 0.78f,
     val fillDark: Float = 0.72f,
     val style: MochiTopBarStyle = MochiTopBarStyle.Frosted,
@@ -116,13 +117,16 @@ public data class MochiScrollEdge(
         /** 所有外观默认用的这一套 */
         public val Default: MochiScrollEdge = MochiScrollEdge()
 
-        /** 按样式取一套合适的参数：渐变模糊糊得更狠、底色更淡（越往下越清楚，靠颜色压不住），半透明渐隐的底色比毛玻璃实一点（没有模糊帮忙） */
+        /**
+         * 按样式取一套合适的参数：渐变模糊走多级各向同性高斯金字塔连续变半径模糊、底色更淡（浅色 55% / 深色 50%，
+         * 柔和过渡带 28.dp，越往下越清楚），半透明渐隐的起点底色比毛玻璃实一点（没有模糊帮忙，从栏外侧边缘单段纯线性渐隐成透明）
+         */
         public fun of(style: MochiTopBarStyle): MochiScrollEdge = when (style) {
-            // iOS 26.5 实测（iPhone 17 Pro Max 模拟器）：顶部阴影半径 18 → 等效 sigma 21.5pt、50% 线在栏下沿往上 3pt、
-            // variableBlur 满处 sigma 2pt；底部 28pt、往外 1pt、不模糊；页面底色回放 85%（普通内容那一档，不再按亮度换档）
+            // 渐变模糊：多级各向同性高斯金字塔变半径模糊、顶部柔和度 28dp、50% 线在栏下沿往上 3dp；
+            // 底部柔和度 28dp、往外 1dp、不模糊；页面底色填充调淡至浅色 55% / 深色 50%，消除顶栏上半段平顶浓雾
             MochiTopBarStyle.GradientBlur -> MochiScrollEdge(
-                blur = 2.dp, fill = 0.85f, fillDark = 0.85f, style = style, extent = 24.dp,
-                softness = 21.5.dp, inset = 3.dp, softnessBottom = 28.dp, insetBottom = (-1).dp,
+                blur = 8.dp, fill = 0.55f, fillDark = 0.50f, style = style, extent = 24.dp,
+                softness = 28.dp, inset = 3.dp, softnessBottom = 28.dp, insetBottom = (-1).dp,
             )
 
             MochiTopBarStyle.Frosted -> Default

@@ -18,14 +18,14 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.MochiTextFieldDefaults
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 var query by remember { mutableStateOf("") }
 MochiTextField(
     value = query,
     onValueChange = { query = it },
     placeholder = "Search or enter a message",
-    leading = { MochiIonicon("search", size = 20.dp) },
+    leading = { MochiLucideIcon("search", size = 20.dp) },
     trailing = {
         MochiIconButton(
             onClick = { send(query) },
@@ -33,7 +33,7 @@ MochiTextField(
             style = MochiButtonStyle.Filled,
             modifier = Modifier.size(MochiTextFieldDefaults.TrailingButtonSize),
         ) {
-            MochiIonicon("arrow-up", size = 18.dp, contentDescription = "Send")
+            MochiLucideIcon("arrow-up", size = 18.dp, contentDescription = "Send")
         }
     },
 )

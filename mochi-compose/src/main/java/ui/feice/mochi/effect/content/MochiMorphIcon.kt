@@ -269,10 +269,15 @@ private class MorphState(initial: MorphShape) {
                 val b = pr.b
                 if (!b.filled) {
                     val w = b.width * k
-                    if (w > 0f) drawPath(pr.path, tint, style = pr.stroke(w, b.cap, b.join))
+                    if (w > 0f) {
+                        val st = pr.stroke(w, b.cap, b.join)
+                        drawPath(pr.path, color = tint, style = st)
+                    }
                 }
             }
-            if (cachedHasFill) drawPath(fill, tint)
+            if (cachedHasFill) {
+                drawPath(fill, color = tint)
+            }
             return
         }
         cachedSettledTarget = null
@@ -301,11 +306,14 @@ private class MorphState(initial: MorphShape) {
                 if (w > 0f) {
                     val cap = if (half) b.cap else a.cap
                     val join = if (half) b.join else a.join
-                    drawPath(path, tint, style = pr.stroke(w, cap, join))
+                    val st = pr.stroke(w, cap, join)
+                    drawPath(path, color = tint, style = st)
                 }
             }
         }
-        if (hasFill) drawPath(fill, tint)
+        if (hasFill) {
+            drawPath(fill, color = tint)
+        }
     }
 }
 
@@ -459,10 +467,13 @@ public fun MochiDrawIcon(
                 fillAlpha = maxOf(fillAlpha, local)
             } else {
                 c.writePartialPath(contourPath, k, local)
-                drawPath(contourPath, tint, style = cache.stroke(i, c.width * k, c.join))
+                val stroke = cache.stroke(i, c.width * k, c.join)
+                drawPath(contourPath, color = tint, style = stroke)
             }
         }
-        if (fillAlpha > 0f) drawPath(fill, tint, alpha = fillAlpha)
+        if (fillAlpha > 0f) {
+            drawPath(fill, color = tint, alpha = fillAlpha)
+        }
     }
 }
 

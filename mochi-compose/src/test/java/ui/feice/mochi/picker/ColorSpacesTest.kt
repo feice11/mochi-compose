@@ -3,8 +3,12 @@
 
 package ui.feice.mochi.picker
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,7 +31,6 @@ class ColorSpacesTest {
     @Test
     fun outOfGamutLchIsMappedByChromaNotClipped() {
         val out = FloatArray(3)
-        // 很多组合显示不出来：每个分量都必须本来就在 0..1，而且明度、色相保持不变
         for (l in listOf(5.0, 30.0, 55.0, 80.0, 97.0)) {
             for (h in 0 until 360 step 15) {
                 ColorSpaces.lchToSrgb(l, 150.0, h.toDouble(), out)
@@ -55,9 +58,8 @@ class ColorSpacesTest {
     @Test
     fun spectrumModelsLocateWhatTheyProduce() {
         for (m in SpectrumModel.entries) {
-            // 色域内的点：反推的位置和原来一致（Lab 的 a、b 离中心太远时本来就显示不出来，取靠中间的点）
             val x = if (m == SpectrumModel.Lab) 0.45f else 0.3f
-            val c = androidx.compose.ui.graphics.Color(m.argb(x, 0.45f, 0.4f))
+            val c = Color(m.argb(x, 0.45f, 0.4f))
             val p = m.locate(c)
             assertEquals("$m x", x, p[0], 0.02f)
             assertEquals("$m y", 0.45f, p[1], 0.02f)
@@ -69,8 +71,8 @@ class ColorSpacesTest {
         for (h in listOf(0f, 35f, 120f, 195f, 260f, 359.5f)) {
             for (s in listOf(0f, 0.4f, 1f)) {
                 for (l in listOf(0f, 0.25f, 0.5f, 0.85f, 1f)) {
-                    val fast = androidx.compose.ui.graphics.Color(hslToArgb(h, s, l))
-                    val ref = androidx.compose.ui.graphics.Color.hsl(h, s, l)
+                    val fast = Color(hslToArgb(h, s, l))
+                    val ref = Color.hsl(h, s, l)
                     assertEquals(ref.red, fast.red, 0.01f)
                     assertEquals(ref.green, fast.green, 0.01f)
                     assertEquals(ref.blue, fast.blue, 0.01f)
@@ -80,5 +82,130 @@ class ColorSpacesTest {
         val reusable = IntArray(16 * 12)
         val rendered = SpectrumModel.LCH.render(0.5f, 16, 12, reusable) { true }
         assertTrue(rendered === reusable)
+    }
+
+    @Test
+    fun fastHsvMatchesComposeHsvAndPreservesFallbackHueOnAchromatic() {
+        for (h in listOf(0f, 42f, 120f, 210f, 295f, 360f)) {
+            for (s in listOf(0f, 0.35f, 0.8f, 1f)) {
+                for (v in listOf(0f, 0.3f, 0.75f, 1f)) {
+                    val fast = Color(hsvToArgb(h, s, v))
+                    val ref = Color.hsv(h.mod(360f), s, v)
+                    assertEquals(ref.red, fast.red, 0.01f)
+                    assertEquals(ref.green, fast.green, 0.01f)
+                    assertEquals(ref.blue, fast.blue, 0.01f)
+                }
+            }
+        }
+        // 纯白、纯黑、中性灰反推时继承 fallbackHue，不跳回 0°
+        assertEquals(215f, argbToHsv(Color.White, fallbackHue = 215f)[0], 0.001f)
+        assertEquals(215f, argbToHsv(Color.Black, fallbackHue = 215f)[0], 0.001f)
+        assertEquals(215f, argbToHsv(Color(0.5f, 0.5f, 0.5f), fallbackHue = 215f)[0], 0.001f)
+        // 360° 右边界纯红保持 360°
+        assertEquals(360f, argbToHsv(Color(1f, 0f, 0f), fallbackHue = 360f)[0], 0.001f)
+    }
+
+    @Test
+    fun sessionPreservesHueAndRgbAcrossBlackWhiteGrayAlphaZeroAnd8BitRoundTrip() {
+        val initial = Color(0xFF0A84FF)
+        val session = ColorPickerSession(initial)
+        val initialHue = session.hue
+        val initialSat = session.hsbS
+        assertTrue(initialHue in 205f..215f)
+
+        // 1. HSB 明度拉到 0（纯黑）并模拟外部 8-bit ARGB 往返：色相与饱和度 100% 保持
+        val blackOut = session.updateHsb(newV = 0f)
+        assertEquals(0xFF000000.toInt(), blackOut.toArgb())
+        session.syncExternal(Color(blackOut.toArgb()), supportsAlpha = true)
+        assertEquals(initialHue, session.hue, 0.01f)
+        assertEquals(initialSat, session.hsbS, 0.01f)
+        val restoredFromBlack = session.updateHsb(newV = 1f)
+        assertEquals(initial.toArgb(), restoredFromBlack.toArgb())
+
+        // 2. HSB 饱和度拉到 0（纯白）并经过 8-bit 往返：色相保持不跳回 0° 红
+        val whiteOut = session.updateHsb(newS = 0f, newV = 1f)
+        assertEquals(0xFFFFFFFF.toInt(), whiteOut.toArgb())
+        session.syncExternal(Color(whiteOut.toArgb()), supportsAlpha = true)
+        assertEquals(initialHue, session.hue, 0.01f)
+
+        // 3. RGB 滑块拉到中性灰与纯黑：色相保持
+        session.updateRgb(0.5f, 0.5f, 0.5f)
+        assertEquals(initialHue, session.hue, 0.01f)
+        session.updateRgb(0f, 0f, 0f)
+        assertEquals(initialHue, session.hue, 0.01f)
+
+        // 4. 恢复蓝色后将 alpha 拉到 0f：未预乘底色与色相完整保留
+        session.selectFullColor(initial, supportsAlpha = true)
+        val transparentOut = session.updateAlpha(0f)
+        assertEquals(0f, transparentOut.alpha, 0.0001f)
+        assertEquals(0xFF0A84FF.toInt(), session.rgbArgb)
+        session.syncExternal(Color(transparentOut.toArgb()), supportsAlpha = true)
+        assertEquals(0xFF0A84FF.toInt(), session.rgbArgb)
+        assertEquals(initialHue, session.hue, 0.01f)
+        assertEquals(0xFF0A84FF.toInt(), session.updateAlpha(1f).toArgb())
+    }
+
+    @Test
+    fun sessionKeepsRightEdge360AndVividSpectrumOnExtremeBlackAndWhite() {
+        // 横轴最右端 360° (planeX = 1.0f) 经过同步与模型切换后保持 1.0f，不回跳到 0.0f
+        val redSession = ColorPickerSession(Color(0xFFFF0000), initialModel = SpectrumModel.HSL)
+        val rightEdge = redSession.pickFromSpectrum(SpectrumModel.HSL, x = 1f, y = 0.5f, z = 1f)
+        redSession.syncExternal(Color(rightEdge.toArgb()), supportsAlpha = true)
+        assertEquals(1f, redSession.planeX, 0.0001f)
+        assertEquals(360f, redSession.hue, 0.01f)
+        redSession.selectSpectrumModel(SpectrumModel.HSB)
+        assertEquals(1f, redSession.planeZ, 0.0001f)
+        redSession.selectSpectrumModel(SpectrumModel.HSL)
+        assertEquals(1f, redSession.planeX, 0.0001f)
+
+        // 纯白与纯黑切入 HSL / HCT / LCH 时：颜色严格仍为纯白/纯黑，但第三维饱和度/彩度保持鲜艳可用
+        for (extreme in listOf(Color.White, Color.Black)) {
+            val s = ColorPickerSession(extreme, initialModel = SpectrumModel.HSB)
+            s.selectSpectrumModel(SpectrumModel.HSL)
+            assertEquals(extreme.toArgb(), s.currentColor.toArgb())
+            assertEquals(1f, s.planeZ, 0.001f)
+
+            s.selectSpectrumModel(SpectrumModel.HCT)
+            assertEquals(extreme.toArgb(), s.currentColor.toArgb())
+            assertTrue(s.planeZ >= 0.64f)
+
+            s.selectSpectrumModel(SpectrumModel.LCH)
+            assertEquals(extreme.toArgb(), s.currentColor.toArgb())
+            assertTrue(s.planeZ >= 0.64f)
+        }
+    }
+
+    @Test
+    fun hexSanitizerAndParsersHandleRealtimeShorthandAndInvalidInputs() {
+        assertEquals("0A84FF", sanitizeHexInput("#0a84ff-xyz", supportsAlpha = false))
+        assertEquals("0A84FF80", sanitizeHexInput("#0a84ff8099", supportsAlpha = true))
+        assertEquals("0A84FF", sanitizeHexInput("#0a84ff80", supportsAlpha = false))
+
+        assertNull(parseRealtimeHex("F0A", supportsAlpha = true))
+        assertNull(parseRealtimeHex("0A84F", supportsAlpha = true))
+        assertNull(parseRealtimeHex("0A84FF8", supportsAlpha = true))
+
+        val six = parseRealtimeHex("0A84FF", supportsAlpha = true)
+        assertNotNull(six)
+        assertEquals(0xFF0A84FF.toInt(), six!!.rgbArgb)
+        assertNull(six.alpha)
+
+        val eight = parseRealtimeHex("0A84FF80", supportsAlpha = true)
+        assertNotNull(eight)
+        assertEquals(0xFF0A84FF.toInt(), eight!!.rgbArgb)
+        assertEquals(0x80 / 255f, eight.alpha!!, 0.002f)
+
+        val short3 = parseCommittedHex("#f0a", supportsAlpha = true)
+        assertNotNull(short3)
+        assertEquals(0xFFFF00AA.toInt(), short3!!.rgbArgb)
+        assertNull(short3.alpha)
+
+        assertNull(parseCommittedHex("12", supportsAlpha = true))
+        assertNull(parseCommittedHex("1234", supportsAlpha = true))
+        assertNull(parseCommittedHex("GGGGGG", supportsAlpha = true))
+
+        assertEquals("0A84FF", formatHexDigits(0xFF0A84FF.toInt(), 1f, supportsAlpha = true))
+        assertEquals("0A84FF80", formatHexDigits(0xFF0A84FF.toInt(), 0x80 / 255f, supportsAlpha = true))
+        assertEquals("0A84FF", formatHexDigits(0xFF0A84FF.toInt(), 0.5f, supportsAlpha = false))
     }
 }

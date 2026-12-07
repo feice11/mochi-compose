@@ -48,10 +48,11 @@ import ui.feice.mochi.basic.parts.MochiThumbLayers
 import ui.feice.mochi.basic.parts.ThumbLens
 import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 分档滑条的配色 */
 @Immutable
@@ -115,7 +116,8 @@ public fun MochiStepSlider(
     val n = count.coerceAtLeast(2)
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val haptics = rememberMochiHaptics()
+    val feedback = rememberMochiFeedback()
+    val currentFeedback by rememberUpdatedState(feedback)
     val scope = rememberCoroutineScope()
     val pos = remember { Animatable(value.coerceIn(0, n - 1).toFloat()) }
     val press = remember { Animatable(0f) }
@@ -141,7 +143,11 @@ public fun MochiStepSlider(
                 progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(0, n - 1).toFloat(), 0f..(n - 1).toFloat(), n - 2)
                 if (enabled) {
                     setProgress { target ->
-                        if (!target.isNaN()) change(target.roundToInt().coerceIn(0, n - 1))
+                        if (!target.isNaN()) {
+                            val next = target.roundToInt().coerceIn(0, n - 1)
+                            if (next != current) currentFeedback.perform(MochiSoundCue.Selection)
+                            change(next)
+                        }
                         true
                     }
                 }
@@ -196,7 +202,11 @@ public fun MochiStepSlider(
                                         val near = f.roundToInt().coerceIn(0, n - 1)
                                         if (near != lastStep) {
                                             lastStep = near
-                                            haptics.tick()
+                                            if (near == 0 || near == n - 1) {
+                                                currentFeedback.boundary(0.45f)
+                                            } else {
+                                                currentFeedback.tick()
+                                            }
                                             if (near != current) change(near)
                                         }
                                         c.consume()
@@ -224,7 +234,7 @@ public fun MochiStepSlider(
                                         fraction(lastPos.x)
                                     }
                                     ).roundToInt().coerceIn(0, n - 1)
-                                if (!claimed && target != lastStep) haptics.tick()
+                                if (!claimed && target != lastStep) currentFeedback.perform(MochiSoundCue.Selection)
                                 val start = if (claimed) lastDrag else Float.NaN
                                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     if (!start.isNaN()) pos.snapTo(start)

@@ -174,8 +174,9 @@ private class PressDeformNode(
                 s.snapTo(Offset(pressScale, 0f))
                 o.snapTo(Offset(shiftX, shiftY))
                 while (true) {
-                    if (isReduceMotion()) break
+                    if (!isAttached || isReduceMotion()) break
                     val dt = s.awaitFrameDelta()
+                    if (!isAttached) break
                     val nextPress = s.step(Offset(if (held) scale else 1f, 0f), dt)
                     val nextShift = o.step(shiftTarget(), dt)
                     pressScale = nextPress.x

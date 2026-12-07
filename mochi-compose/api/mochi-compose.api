@@ -102,10 +102,44 @@ public final class ui/feice/mochi/anim/MochiTransition$Companion {
 	public final fun getDefault ()Lui/feice/mochi/anim/MochiTransition;
 }
 
+public final class ui/feice/mochi/basic/ComposableSingletons$BrowserGlyphsKt {
+	public static final field INSTANCE Lui/feice/mochi/basic/ComposableSingletons$BrowserGlyphsKt;
+	public fun <init> ()V
+	public final fun getLambda$1258685571$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1981976004$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$535395138$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class ui/feice/mochi/basic/ComposableSingletons$MochiBrowserSheetKt {
+	public static final field INSTANCE Lui/feice/mochi/basic/ComposableSingletons$MochiBrowserSheetKt;
+	public fun <init> ()V
+	public final fun getLambda$-1049777563$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1541857315$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1893253242$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-569911282$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1244138397$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1438265076$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1556145373$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$300894030$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$472917319$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class ui/feice/mochi/basic/ComposableSingletons$MochiMorphBoxKt {
 	public static final field INSTANCE Lui/feice/mochi/basic/ComposableSingletons$MochiMorphBoxKt;
 	public fun <init> ()V
 	public final fun getLambda$1012868836$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class ui/feice/mochi/basic/ComposableSingletons$MochiNotificationKt {
+	public static final field INSTANCE Lui/feice/mochi/basic/ComposableSingletons$MochiNotificationKt;
+	public fun <init> ()V
+	public final fun getLambda$-774064592$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class ui/feice/mochi/basic/ComposableSingletons$MochiSearchOverlayKt {
+	public static final field INSTANCE Lui/feice/mochi/basic/ComposableSingletons$MochiSearchOverlayKt;
+	public fun <init> ()V
+	public final fun getLambda$1966080159$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/basic/ComposableSingletons$MochiTipKt {
@@ -161,6 +195,188 @@ public final class ui/feice/mochi/basic/MochiBarButtonsKt {
 	public static final fun MochiBarGroupItem-0vH8DBg (Landroidx/compose/foundation/layout/RowScope;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Ljava/lang/Object;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiBarIconButton (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonColors;Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiBarIconDropdown (ZLkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZILui/feice/mochi/basic/MochiButtonColors;Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/basic/MochiBlurSheetColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun copy-t635Npw (JJJJJ)Lui/feice/mochi/basic/MochiBlurSheetColors;
+	public static synthetic fun copy-t635Npw$default (Lui/feice/mochi/basic/MochiBlurSheetColors;JJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiBlurSheetColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFallbackScrimColor-0d7_KjU ()J
+	public final fun getFrostedScrimColor-0d7_KjU ()J
+	public final fun getHandleColor-0d7_KjU ()J
+	public final fun getHeaderTintColor-0d7_KjU ()J
+	public final fun getSheetContainerColor-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiBlurSheetDefaults {
+	public static final field $stable I
+	public static final field ExpandedFraction F
+	public static final field HalfFraction F
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiBlurSheetDefaults;
+	public final fun colors-zjMxDiM (JJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiBlurSheetColors;
+	public final fun getMaxBackdropBlurRadius-D9Ej5fM ()F
+	public final fun getMaxHeaderBlurSigma-D9Ej5fM ()F
+	public final fun getTopCornerRadius-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiBlurSheetDetent : java/lang/Enum {
+	public static final field Expanded Lui/feice/mochi/basic/MochiBlurSheetDetent;
+	public static final field Half Lui/feice/mochi/basic/MochiBlurSheetDetent;
+	public static final field Hidden Lui/feice/mochi/basic/MochiBlurSheetDetent;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/basic/MochiBlurSheetDetent;
+	public static fun values ()[Lui/feice/mochi/basic/MochiBlurSheetDetent;
+}
+
+public final class ui/feice/mochi/basic/MochiBlurSheetKt {
+	public static final fun MochiBlurSheet-vCe147k (Lui/feice/mochi/basic/MochiBlurSheetState;Landroidx/compose/ui/Modifier;ZLandroidx/compose/foundation/lazy/LazyListState;Lui/feice/mochi/effect/glass/MochiBackdrop;FFLui/feice/mochi/basic/MochiBlurSheetColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun rememberMochiBlurSheetState (Lui/feice/mochi/basic/MochiBlurSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiBlurSheetState;
+}
+
+public final class ui/feice/mochi/basic/MochiBlurSheetState {
+	public static final field $stable I
+	public final fun expand ()V
+	public final fun getTargetDetent ()Lui/feice/mochi/basic/MochiBlurSheetDetent;
+	public final fun hide ()V
+	public final fun isVisible ()Z
+	public final fun moveTo (Lui/feice/mochi/basic/MochiBlurSheetDetent;)V
+	public final fun showHalf ()V
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserBehavior {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lui/feice/mochi/basic/MochiBrowserDismissStyle;Lui/feice/mochi/basic/MochiBrowserExternalPolicy;ZZZZZZZ)V
+	public synthetic fun <init> (Lui/feice/mochi/basic/MochiBrowserDismissStyle;Lui/feice/mochi/basic/MochiBrowserExternalPolicy;ZZZZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Lui/feice/mochi/basic/MochiBrowserDismissStyle;Lui/feice/mochi/basic/MochiBrowserExternalPolicy;ZZZZZZZ)Lui/feice/mochi/basic/MochiBrowserBehavior;
+	public static synthetic fun copy$default (Lui/feice/mochi/basic/MochiBrowserBehavior;Lui/feice/mochi/basic/MochiBrowserDismissStyle;Lui/feice/mochi/basic/MochiBrowserExternalPolicy;ZZZZZZZILjava/lang/Object;)Lui/feice/mochi/basic/MochiBrowserBehavior;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollapseBarsOnScroll ()Z
+	public final fun getDismissStyle ()Lui/feice/mochi/basic/MochiBrowserDismissStyle;
+	public final fun getDomStorageEnabled ()Z
+	public final fun getExternalPolicy ()Lui/feice/mochi/basic/MochiBrowserExternalPolicy;
+	public final fun getGrabber ()Z
+	public final fun getHideNavigationBar ()Z
+	public final fun getJavaScriptEnabled ()Z
+	public final fun getShowBottomBar ()Z
+	public final fun getSupportZoom ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-FD3wquc (JJJJJJJJ)Lui/feice/mochi/basic/MochiBrowserColors;
+	public static synthetic fun copy-FD3wquc$default (Lui/feice/mochi/basic/MochiBrowserColors;JJJJJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiBrowserColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottomEdge-0d7_KjU ()J
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getDivider-0d7_KjU ()J
+	public final fun getProgress-0d7_KjU ()J
+	public final fun getSecurityIcon-0d7_KjU ()J
+	public final fun getTitle-0d7_KjU ()J
+	public final fun getTopBar-0d7_KjU ()J
+	public final fun getWarningIcon-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiBrowserDefaults;
+	public final fun behavior (Lui/feice/mochi/basic/MochiBrowserDismissStyle;Lui/feice/mochi/basic/MochiBrowserExternalPolicy;ZZZZZZZ)Lui/feice/mochi/basic/MochiBrowserBehavior;
+	public static synthetic fun behavior$default (Lui/feice/mochi/basic/MochiBrowserDefaults;Lui/feice/mochi/basic/MochiBrowserDismissStyle;Lui/feice/mochi/basic/MochiBrowserExternalPolicy;ZZZZZZZILjava/lang/Object;)Lui/feice/mochi/basic/MochiBrowserBehavior;
+	public final fun colors-oq7We08 (JJJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiBrowserColors;
+	public final fun getHeaderHeight-D9Ej5fM ()F
+	public final fun getProgressHeight-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserDismissStyle : java/lang/Enum {
+	public static final field Close Lui/feice/mochi/basic/MochiBrowserDismissStyle;
+	public static final field Done Lui/feice/mochi/basic/MochiBrowserDismissStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/basic/MochiBrowserDismissStyle;
+	public static fun values ()[Lui/feice/mochi/basic/MochiBrowserDismissStyle;
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserError {
+	public static final field $stable I
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()I
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getFailingUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserExternalPolicy : java/lang/Enum {
+	public static final field Allow Lui/feice/mochi/basic/MochiBrowserExternalPolicy;
+	public static final field Ask Lui/feice/mochi/basic/MochiBrowserExternalPolicy;
+	public static final field Block Lui/feice/mochi/basic/MochiBrowserExternalPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/basic/MochiBrowserExternalPolicy;
+	public static fun values ()[Lui/feice/mochi/basic/MochiBrowserExternalPolicy;
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserSecurity : java/lang/Enum {
+	public static final field Cleartext Lui/feice/mochi/basic/MochiBrowserSecurity;
+	public static final field Https Lui/feice/mochi/basic/MochiBrowserSecurity;
+	public static final field Internal Lui/feice/mochi/basic/MochiBrowserSecurity;
+	public static final field Untrusted Lui/feice/mochi/basic/MochiBrowserSecurity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/basic/MochiBrowserSecurity;
+	public static fun values ()[Lui/feice/mochi/basic/MochiBrowserSecurity;
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserSheetKt {
+	public static final fun MochiBrowserSheet (Lui/feice/mochi/basic/MochiBrowserState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiBrowserColors;Lui/feice/mochi/basic/MochiBrowserBehavior;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiBrowserView (Lui/feice/mochi/basic/MochiBrowserState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiBrowserColors;Lui/feice/mochi/basic/MochiBrowserBehavior;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserState {
+	public static final field $stable I
+	public fun <init> (Lui/feice/mochi/basic/MochiSheetState;Ljava/lang/String;)V
+	public synthetic fun <init> (Lui/feice/mochi/basic/MochiSheetState;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun dismiss ()V
+	public final fun getCanGoBack ()Z
+	public final fun getCanGoForward ()Z
+	public final fun getCurrentUrl ()Ljava/lang/String;
+	public final fun getDesktopMode ()Z
+	public final fun getDisplayHost ()Ljava/lang/String;
+	public final fun getLastError ()Lui/feice/mochi/basic/MochiBrowserError;
+	public final fun getPageTitle ()Ljava/lang/String;
+	public final fun getProgress ()F
+	public final fun getSecurity ()Lui/feice/mochi/basic/MochiBrowserSecurity;
+	public final fun getSheetState ()Lui/feice/mochi/basic/MochiSheetState;
+	public final fun goBack ()Z
+	public final fun goForward ()Z
+	public final fun isLoading ()Z
+	public final fun isVisible ()Z
+	public final fun loadHtml (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun loadHtml$default (Lui/feice/mochi/basic/MochiBrowserState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun loadUrl (Ljava/lang/String;)V
+	public final fun open (Ljava/lang/String;)V
+	public final fun openHtml (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun openHtml$default (Lui/feice/mochi/basic/MochiBrowserState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun reload ()V
+	public final fun stopLoading ()V
+	public final fun toggleDesktopMode ()V
+}
+
+public final class ui/feice/mochi/basic/MochiBrowserStateKt {
+	public static final fun ProvideMochiBrowserUriHandler (Lui/feice/mochi/basic/MochiBrowserState;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun rememberMochiBrowserState (Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;Lui/feice/mochi/basic/MochiSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiBrowserState;
 }
 
 public final class ui/feice/mochi/basic/MochiButtonBehavior {
@@ -221,10 +437,21 @@ public final class ui/feice/mochi/basic/MochiButtonDefaults {
 	public final fun getBarHorizontalPadding-D9Ej5fM ()F
 	public final fun getBarItemSize-D9Ej5fM ()F
 	public final fun getContentPadding ()Landroidx/compose/foundation/layout/PaddingValues;
+	public final fun getFloatingActionSize-D9Ej5fM ()F
 	public final fun getHeight-D9Ej5fM ()F
+	public final fun getIconGlyphFloating-D9Ej5fM ()F
+	public final fun getIconGlyphHero-D9Ej5fM ()F
+	public final fun getIconGlyphLarge-D9Ej5fM ()F
+	public final fun getIconGlyphMedium-D9Ej5fM ()F
+	public final fun getIconGlyphSmall-D9Ej5fM ()F
 	public final fun getIconSize-D9Ej5fM ()F
+	public final fun getIconSizeHero-D9Ej5fM ()F
+	public final fun getIconSizeLarge-D9Ej5fM ()F
+	public final fun getIconSizeSmall-D9Ej5fM ()F
 	public final fun groupBehavior-DRUOcmI (FFFZ)Lui/feice/mochi/basic/MochiButtonGroupBehavior;
 	public static synthetic fun groupBehavior-DRUOcmI$default (Lui/feice/mochi/basic/MochiButtonDefaults;FFFZILjava/lang/Object;)Lui/feice/mochi/basic/MochiButtonGroupBehavior;
+	public final fun heroBehavior-3I3CZnE (FFFFLjava/lang/Object;Z)Lui/feice/mochi/basic/MochiButtonBehavior;
+	public static synthetic fun heroBehavior-3I3CZnE$default (Lui/feice/mochi/basic/MochiButtonDefaults;FFFFLjava/lang/Object;ZILjava/lang/Object;)Lui/feice/mochi/basic/MochiButtonBehavior;
 }
 
 public final class ui/feice/mochi/basic/MochiButtonGroupBehavior {
@@ -249,6 +476,7 @@ public final class ui/feice/mochi/basic/MochiButtonGroupBehavior {
 public final class ui/feice/mochi/basic/MochiButtonKt {
 	public static final fun MochiButton-X5dpqXE (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonStyle;Lui/feice/mochi/basic/MochiButtonColors;Landroidx/compose/ui/unit/Dp;Landroidx/compose/foundation/layout/PaddingValues;FLui/feice/mochi/basic/MochiButtonBehavior;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiButtonGroup-DzVHIIc (Landroidx/compose/ui/Modifier;FLui/feice/mochi/basic/MochiButtonGroupBehavior;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiHeroIconButton-eHTjO5g (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonStyle;Lui/feice/mochi/basic/MochiButtonColors;FLui/feice/mochi/basic/MochiButtonBehavior;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiIconButton-yuyZigY (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonStyle;Lui/feice/mochi/basic/MochiButtonColors;Landroidx/compose/ui/unit/Dp;FLui/feice/mochi/basic/MochiButtonBehavior;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -264,6 +492,101 @@ public final class ui/feice/mochi/basic/MochiButtonStyle : java/lang/Enum {
 	public final fun isGlass ()Z
 	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/basic/MochiButtonStyle;
 	public static fun values ()[Lui/feice/mochi/basic/MochiButtonStyle;
+}
+
+public final class ui/feice/mochi/basic/MochiCapsuleHudColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun copy-t635Npw (JJJJJ)Lui/feice/mochi/basic/MochiCapsuleHudColors;
+	public static synthetic fun copy-t635Npw$default (Lui/feice/mochi/basic/MochiCapsuleHudColors;JJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiCapsuleHudColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorderColor-0d7_KjU ()J
+	public final fun getContentColor-0d7_KjU ()J
+	public final fun getFrostedContainerColor-0d7_KjU ()J
+	public final fun getSecondaryColor-0d7_KjU ()J
+	public final fun getSolidContainerColor-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiCapsuleHudData {
+	public static final field $stable I
+	public final fun getDurationMillis ()J
+	public final fun getExpandedContent ()Lkotlin/jvm/functions/Function2;
+	public final fun getLeading ()Lkotlin/jvm/functions/Function2;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getTrailingText ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiCapsuleHudDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiCapsuleHudDefaults;
+	public final fun colors-zjMxDiM (JJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiCapsuleHudColors;
+	public final fun getCompactCornerRadius-D9Ej5fM ()F
+	public final fun getExpandedCornerRadius-D9Ej5fM ()F
+	public final fun getSurfaceBlurRadius-D9Ej5fM ()F
+	public final fun getTopMargin-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiCapsuleHudKt {
+	public static final fun MochiCapsuleHudHost-GHTll3U (Lui/feice/mochi/basic/MochiCapsuleHudState;Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/glass/MochiBackdrop;ZFLui/feice/mochi/basic/MochiCapsuleHudColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberMochiCapsuleHudState (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/basic/MochiCapsuleHudState;
+}
+
+public final class ui/feice/mochi/basic/MochiCapsuleHudState {
+	public static final field $stable I
+	public final fun dismiss ()V
+	public final fun getCurrent ()Lui/feice/mochi/basic/MochiCapsuleHudData;
+	public final fun getExpanded ()Z
+	public final fun setExpanded (Z)V
+	public final fun show (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun show$default (Lui/feice/mochi/basic/MochiCapsuleHudState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public final fun toggleExpanded ()V
+}
+
+public final class ui/feice/mochi/basic/MochiCardStackColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-4JmcsL4 (JJJJJJJ)Lui/feice/mochi/basic/MochiCardStackColors;
+	public static synthetic fun copy-4JmcsL4$default (Lui/feice/mochi/basic/MochiCardStackColors;JJJJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiCardStackColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackContainerColor-0d7_KjU ()J
+	public final fun getCollapseContainerColor-0d7_KjU ()J
+	public final fun getCollapseContentColor-0d7_KjU ()J
+	public final fun getContainerColor-0d7_KjU ()J
+	public final fun getContentColor-0d7_KjU ()J
+	public final fun getGlowColor-0d7_KjU ()J
+	public final fun getHeaderTitleColor-0d7_KjU ()J
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/basic/MochiCardStackDefaults {
+	public static final field $stable I
+	public static final field BackAlphaStep F
+	public static final field DismissThresholdFraction F
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiCardStackDefaults;
+	public static final field MaxVisibleBackCards I
+	public static final field PressScale F
+	public static final field ScaleStep F
+	public final fun colors-69fazGs (JJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiCardStackColors;
+	public final fun getCardSpacing-D9Ej5fM ()F
+	public final fun getCollapseButtonHeight-D9Ej5fM ()F
+	public final fun getCollapseButtonPadding ()Landroidx/compose/foundation/layout/PaddingValues;
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getDismissVelocityThreshold-D9Ej5fM ()F
+	public final fun getHeaderSpacing-D9Ej5fM ()F
+	public final fun getPeekOffset-D9Ej5fM ()F
+	public final fun getPressFollow-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiCardStackKt {
+	public static final fun MochiCardStack-i9mZqm4 (Lkotlinx/collections/immutable/ImmutableList;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiCardStackColors;FIFFFLui/feice/mochi/utils/MochiHapticProfile;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class ui/feice/mochi/basic/MochiCarouselDefaults {
@@ -344,6 +667,64 @@ public final class ui/feice/mochi/basic/MochiChipKt {
 	public static final fun MochiRemovableChip (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Lui/feice/mochi/basic/MochiChipColors;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/basic/MochiComposerBarColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component10-0d7_KjU ()J
+	public final fun component11-0d7_KjU ()J
+	public final fun component12-0d7_KjU ()J
+	public final fun component13-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun component8-0d7_KjU ()J
+	public final fun component9-0d7_KjU ()J
+	public final fun copy-daRQuJA (JJJJJJJJJJJJJ)Lui/feice/mochi/basic/MochiComposerBarColors;
+	public static synthetic fun copy-daRQuJA$default (Lui/feice/mochi/basic/MochiComposerBarColors;JJJJJJJJJJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiComposerBarColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBannerContainer-0d7_KjU ()J
+	public final fun getButtonContainer-0d7_KjU ()J
+	public final fun getButtonContent-0d7_KjU ()J
+	public final fun getCursor-0d7_KjU ()J
+	public final fun getDisabledSendContainer-0d7_KjU ()J
+	public final fun getDisabledSendContent-0d7_KjU ()J
+	public final fun getDivider-0d7_KjU ()J
+	public final fun getGlow-0d7_KjU ()J
+	public final fun getPlaceholder-0d7_KjU ()J
+	public final fun getPlatterContainer-0d7_KjU ()J
+	public final fun getSendContainer-0d7_KjU ()J
+	public final fun getSendContent-0d7_KjU ()J
+	public final fun getText-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiComposerBarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiComposerBarDefaults;
+	public final fun colors-kwJvTHA (JJJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Lui/feice/mochi/basic/MochiComposerBarColors;
+	public final fun getBannerInset-D9Ej5fM ()F
+	public final fun getButtonSize-D9Ej5fM ()F
+	public final fun getHorizontalPadding-D9Ej5fM ()F
+	public final fun getItemSpacing-D9Ej5fM ()F
+	public final fun getPlatterCornerRadius-D9Ej5fM ()F
+	public final fun getPlatterMinHeight-D9Ej5fM ()F
+	public final fun getVerticalPadding-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiComposerBarDefaultsKt {
+	public static final fun MochiComposerIconButton--b7W0Lw (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZFLui/feice/mochi/effect/glass/MochiBackdrop;Lui/feice/mochi/basic/MochiComposerBarColors;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiComposerBarKt {
+	public static final fun MochiComposerBar (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLjava/lang/String;IZZLkotlin/jvm/functions/Function1;Lui/feice/mochi/effect/glass/MochiBackdrop;Lui/feice/mochi/basic/MochiComposerBarColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiComposerReplyBanner (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class ui/feice/mochi/basic/MochiConfirmationDialogDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/basic/MochiConfirmationDialogDefaults;
@@ -356,7 +737,42 @@ public final class ui/feice/mochi/basic/MochiConfirmationDialogKt {
 }
 
 public final class ui/feice/mochi/basic/MochiContextMenuKt {
-	public static final fun MochiContextMenu-FdO7Sx8 (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;FLui/feice/mochi/basic/MochiDropdownColors;Lui/feice/mochi/basic/MochiDropdownBehavior;Lui/feice/mochi/basic/MochiDropdownPhysics;Lui/feice/mochi/anim/MochiMotion;FLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final synthetic fun MochiContextMenu-FdO7Sx8 (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;FLui/feice/mochi/basic/MochiDropdownColors;Lui/feice/mochi/basic/MochiDropdownBehavior;Lui/feice/mochi/basic/MochiDropdownPhysics;Lui/feice/mochi/anim/MochiMotion;FLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiContextMenu-ddyGp-g (Ljava/util/List;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;FLui/feice/mochi/basic/MochiDropdownColors;Lui/feice/mochi/basic/MochiDropdownBehavior;Lui/feice/mochi/basic/MochiDropdownPhysics;Lui/feice/mochi/anim/MochiMotion;FZFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/basic/MochiDepthStackColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun copy-jRlVdoo (JJJJ)Lui/feice/mochi/basic/MochiDepthStackColors;
+	public static synthetic fun copy-jRlVdoo$default (Lui/feice/mochi/basic/MochiDepthStackColors;JJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiDepthStackColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorderColor-0d7_KjU ()J
+	public final fun getContainerColor-0d7_KjU ()J
+	public final fun getContentColor-0d7_KjU ()J
+	public final fun getDepthFogColor-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiDepthStackDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiDepthStackDefaults;
+	public static final field ScaleStep F
+	public static final field VisibleCount I
+	public final fun colors-ro_MJ88 (JJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiDepthStackColors;
+	public final fun getBlurStep-D9Ej5fM ()F
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getFlingVelocityThreshold-D9Ej5fM ()F
+	public final fun getVerticalOffset-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiDepthStackKt {
+	public static final fun MochiDepthStack-5lAWyr4 (Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function1;IFFFFLui/feice/mochi/basic/MochiDepthStackColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class ui/feice/mochi/basic/MochiDialogAction {
@@ -589,6 +1005,67 @@ public final class ui/feice/mochi/basic/MochiDropdownPhysics {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class ui/feice/mochi/basic/MochiEditMenuColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun copy-4JmcsL4 (JJJJJJJ)Lui/feice/mochi/basic/MochiEditMenuColors;
+	public static synthetic fun copy-4JmcsL4$default (Lui/feice/mochi/basic/MochiEditMenuColors;JJJJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiEditMenuColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorder-0d7_KjU ()J
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getContent-0d7_KjU ()J
+	public final fun getDestructive-0d7_KjU ()J
+	public final fun getDivider-0d7_KjU ()J
+	public final fun getHighlight-0d7_KjU ()J
+	public final fun getShadow-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiEditMenuDefaults {
+	public static final field $stable I
+	public static final field AnchorPressScale F
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiEditMenuDefaults;
+	public final fun colors-69fazGs (JJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiEditMenuColors;
+	public final fun getAnchorGap-D9Ej5fM ()F
+	public final fun getArrowHalfWidth-D9Ej5fM ()F
+	public final fun getArrowHeight-D9Ej5fM ()F
+	public final fun getChevronWidth-D9Ej5fM ()F
+	public final fun getDividerVerticalInset-D9Ej5fM ()F
+	public final fun getHighlightInset-D9Ej5fM ()F
+	public final fun getIconSize-D9Ej5fM ()F
+	public final fun getIconSpacing-D9Ej5fM ()F
+	public final fun getItemHorizontalPadding-D9Ej5fM ()F
+	public final fun getItemVerticalPadding-D9Ej5fM ()F
+	public final fun getMinHeight-D9Ej5fM ()F
+	public final fun getScreenMargin-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiEditMenuItem {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function3;ZZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function3;ZZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDestructive ()Z
+	public final fun getEnabled ()Z
+	public final fun getIcon ()Lkotlin/jvm/functions/Function3;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class ui/feice/mochi/basic/MochiEditMenuKt {
+	public static final fun MochiEditMenu (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/geometry/Rect;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZZZLui/feice/mochi/basic/MochiEditMenuColors;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiEditMenuBox (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/basic/MochiEditMenuColors;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun mochiEditMenu (Landroidx/compose/ui/Modifier;Lkotlinx/collections/immutable/ImmutableList;ZZLui/feice/mochi/basic/MochiEditMenuColors;Landroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+}
+
 public final class ui/feice/mochi/basic/MochiEmptyStateDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/basic/MochiEmptyStateDefaults;
@@ -597,6 +1074,59 @@ public final class ui/feice/mochi/basic/MochiEmptyStateDefaults {
 
 public final class ui/feice/mochi/basic/MochiEmptyStateKt {
 	public static final fun MochiEmptyState (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiFloatingActionButtonKt {
+	public static final fun MochiFloatingActionButton-_-WMjBM (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZFLui/feice/mochi/basic/MochiButtonColors;Lui/feice/mochi/basic/MochiButtonBehavior;Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiFocusLensColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun copy-t635Npw (JJJJJ)Lui/feice/mochi/basic/MochiFocusLensColors;
+	public static synthetic fun copy-t635Npw$default (Lui/feice/mochi/basic/MochiFocusLensColors;JJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiFocusLensColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFallbackScrimColor-0d7_KjU ()J
+	public final fun getInnerRimColor-0d7_KjU ()J
+	public final fun getLensBackgroundColor-0d7_KjU ()J
+	public final fun getOuterRimColor-0d7_KjU ()J
+	public final fun getScrimColor-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiFocusLensDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiFocusLensDefaults;
+	public static final field Magnification F
+	public final fun colors-zjMxDiM (JJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiFocusLensColors;
+	public final fun getBackdropBlur-D9Ej5fM ()F
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getFingerOffset-D9Ej5fM ()F
+	public final fun getLensSize-MYxV2XQ ()J
+}
+
+public final class ui/feice/mochi/basic/MochiFocusLensKt {
+	public static final fun MochiFocusLens-KL8Ip0g (Lui/feice/mochi/basic/MochiFocusLensState;Landroidx/compose/ui/Modifier;ZJFFFFLui/feice/mochi/basic/MochiFocusLensColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun rememberMochiFocusLensState-YqVAtuI (ZJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiFocusLensState;
+}
+
+public final class ui/feice/mochi/basic/MochiFocusLensState {
+	public static final field $stable I
+	public final fun dismiss ()V
+	public final fun focusAt-3MmeM6k (JZ)V
+	public static synthetic fun focusAt-3MmeM6k$default (Lui/feice/mochi/basic/MochiFocusLensState;JZILjava/lang/Object;)V
+	public final fun getCenter-F1C5BW0 ()J
+	public final fun getPinned ()Z
+	public final fun getPressing ()Z
+	public final fun isVisible ()Z
+	public final fun setCenter-k-4lQ0M (J)V
+	public final fun setPinned (Z)V
 }
 
 public final class ui/feice/mochi/basic/MochiGaugeDefaults {
@@ -713,6 +1243,100 @@ public final class ui/feice/mochi/basic/MochiItemLayout : java/lang/Enum {
 	public static fun values ()[Lui/feice/mochi/basic/MochiItemLayout;
 }
 
+public final class ui/feice/mochi/basic/MochiKeypadColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun copy-jRlVdoo (JJJJ)Lui/feice/mochi/basic/MochiKeypadColors;
+	public static synthetic fun copy-jRlVdoo$default (Lui/feice/mochi/basic/MochiKeypadColors;JJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiKeypadColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getContent-0d7_KjU ()J
+	public final fun getPressedContainer-0d7_KjU ()J
+	public final fun getSecondaryContent-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiKeypadDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiKeypadDefaults;
+	public static final field ReleaseFadeMillis I
+	public final fun colors-ro_MJ88 (JJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiKeypadColors;
+	public final fun getHorizontalSpacing-D9Ej5fM ()F
+	public final fun getKeySize-D9Ej5fM ()F
+	public final fun getLetters ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getMinKeySize-D9Ej5fM ()F
+	public final fun getVerticalSpacing-D9Ej5fM ()F
+	public final fun wallpaperColors-ro_MJ88 (JJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiKeypadColors;
+}
+
+public final class ui/feice/mochi/basic/MochiKeypadKt {
+	public static final fun MochiKeypad (Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiKeypadColors;ZZLui/feice/mochi/basic/MochiKeypadVibrancy;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/basic/MochiKeypadVibrancy {
+	public static final field $stable I
+	public synthetic fun <init> (Lui/feice/mochi/effect/glass/MochiBackdrop;Ljava/util/List;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lui/feice/mochi/effect/glass/MochiBackdrop;Ljava/util/List;FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lui/feice/mochi/effect/glass/MochiBackdrop;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3-D9Ej5fM ()F
+	public final fun copy-wH6b6FI (Lui/feice/mochi/effect/glass/MochiBackdrop;Ljava/util/List;F)Lui/feice/mochi/basic/MochiKeypadVibrancy;
+	public static synthetic fun copy-wH6b6FI$default (Lui/feice/mochi/basic/MochiKeypadVibrancy;Lui/feice/mochi/effect/glass/MochiBackdrop;Ljava/util/List;FILjava/lang/Object;)Lui/feice/mochi/basic/MochiKeypadVibrancy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackdrop ()Lui/feice/mochi/effect/glass/MochiBackdrop;
+	public final fun getBlur-D9Ej5fM ()F
+	public final fun getMatrix ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiLightboxColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun copy-jRlVdoo (JJJJ)Lui/feice/mochi/basic/MochiLightboxColors;
+	public static synthetic fun copy-jRlVdoo$default (Lui/feice/mochi/basic/MochiLightboxColors;JJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiLightboxColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChromeContainerColor-0d7_KjU ()J
+	public final fun getChromeContentColor-0d7_KjU ()J
+	public final fun getFallbackScrimColor-0d7_KjU ()J
+	public final fun getFrostedScrimColor-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiLightboxDefaults {
+	public static final field $stable I
+	public static final field DoubleTapZoom F
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiLightboxDefaults;
+	public final fun colors-ro_MJ88 (JJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiLightboxColors;
+	public final fun getBlurRadius-D9Ej5fM ()F
+	public final fun getDismissDragThreshold-D9Ej5fM ()F
+	public final fun getDismissVelocityThreshold-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiLightboxKt {
+	public static final fun MochiLightbox-_-WMjBM (Lui/feice/mochi/basic/MochiLightboxState;Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/glass/MochiBackdrop;FFLui/feice/mochi/basic/MochiLightboxColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun mochiLightboxSource--jt2gSs (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiLightboxState;Ljava/lang/Object;FLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+	public static final fun rememberMochiLightboxState (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/basic/MochiLightboxState;
+}
+
+public final class ui/feice/mochi/basic/MochiLightboxState {
+	public static final field $stable I
+	public final fun dismiss ()V
+	public final fun getActiveKey ()Ljava/lang/Object;
+	public final fun isItemHidden (Ljava/lang/Object;)Z
+	public final fun open (Ljava/lang/Object;)V
+}
+
 public final class ui/feice/mochi/basic/MochiListTextFieldDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/basic/MochiListTextFieldDefaults;
@@ -781,6 +1405,67 @@ public final class ui/feice/mochi/basic/MochiMorphIndicatorKt {
 	public static final fun MochiMorphIndicator-FkIzlsw (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;FJLui/feice/mochi/basic/MochiMorphIndicatorColors;Landroidx/compose/ui/graphics/Shape;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/basic/MochiNotificationColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun copy-t635Npw (JJJJJ)Lui/feice/mochi/basic/MochiNotificationColors;
+	public static synthetic fun copy-t635Npw$default (Lui/feice/mochi/basic/MochiNotificationColors;JJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiNotificationColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getGlow-0d7_KjU ()J
+	public final fun getMessage-0d7_KjU ()J
+	public final fun getTime-0d7_KjU ()J
+	public final fun getTitle-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiNotificationData {
+	public static final field $stable I
+	public final fun getDurationMillis ()J
+	public final fun getFeedback ()Lui/feice/mochi/haptic/MochiFeedbackKind;
+	public final fun getIcon ()Lkotlin/jvm/functions/Function2;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTime ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiNotificationDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiNotificationDefaults;
+	public final fun colors-zjMxDiM (JJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiNotificationColors;
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getHorizontalMargin-D9Ej5fM ()F
+	public final fun getIconSize-D9Ej5fM ()F
+	public final fun getMaxWidth-D9Ej5fM ()F
+	public final fun getTopMargin-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiNotificationDefaultsKt {
+	public static final fun rememberMochiNotificationState (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/basic/MochiNotificationState;
+}
+
+public final class ui/feice/mochi/basic/MochiNotificationKt {
+	public static final fun MochiNotificationHost--jt2gSs (Lui/feice/mochi/basic/MochiNotificationState;Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiNotificationColors;FLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiNotificationState {
+	public static final field $stable I
+	public final fun dismiss ()V
+	public final fun isVisible ()Z
+	public final synthetic fun show (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;JLkotlin/jvm/functions/Function0;)V
+	public final fun show (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;JLui/feice/mochi/haptic/MochiFeedbackKind;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun show$default (Lui/feice/mochi/basic/MochiNotificationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;JLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static synthetic fun show$default (Lui/feice/mochi/basic/MochiNotificationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;JLui/feice/mochi/haptic/MochiFeedbackKind;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+}
+
 public final class ui/feice/mochi/basic/MochiOpenMode : java/lang/Enum {
 	public static final field Cover Lui/feice/mochi/basic/MochiOpenMode;
 	public static final field Detach Lui/feice/mochi/basic/MochiOpenMode;
@@ -823,6 +1508,54 @@ public final class ui/feice/mochi/basic/MochiPageControlKt {
 
 public final class ui/feice/mochi/basic/MochiPageMenuHostKt {
 	public static final fun MochiPageMenuHost (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiPasscodeColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun copy--OWjLjI (JJ)Lui/feice/mochi/basic/MochiPasscodeColors;
+	public static synthetic fun copy--OWjLjI$default (Lui/feice/mochi/basic/MochiPasscodeColors;JJILjava/lang/Object;)Lui/feice/mochi/basic/MochiPasscodeColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFill-0d7_KjU ()J
+	public final fun getOutline-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiPasscodeDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiPasscodeDefaults;
+	public static final field RejectDelayMillis J
+	public static final field ShakeCycles I
+	public static final field ShakeMillis I
+	public final fun colors-dgg9oW8 (JJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiPasscodeColors;
+	public final fun getDotSize-D9Ej5fM ()F
+	public final fun getDotSpacing-D9Ej5fM ()F
+	public final fun getKeypadSpacing-D9Ej5fM ()F
+	public final fun getOutlineWidth-D9Ej5fM ()F
+	public final fun getShakeAmplitude-D9Ej5fM ()F
+	public final fun getTitleSpacing-D9Ej5fM ()F
+	public final fun wallpaperColors-dgg9oW8 (JJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiPasscodeColors;
+}
+
+public final class ui/feice/mochi/basic/MochiPasscodeKt {
+	public static final fun MochiPasscodeField-tOXsyB8 (Lui/feice/mochi/basic/MochiPasscodeState;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiPasscodeColors;FFZZLandroidx/compose/runtime/Composer;II)V
+	public static final fun MochiPasscodePad (Lui/feice/mochi/basic/MochiPasscodeState;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiKeypadColors;Lui/feice/mochi/basic/MochiPasscodeColors;Lui/feice/mochi/basic/MochiKeypadVibrancy;ZZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun rememberMochiPasscodeState (ILkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiPasscodeState;
+}
+
+public final class ui/feice/mochi/basic/MochiPasscodeState {
+	public static final field $stable I
+	public final fun append (I)Z
+	public final fun clear ()V
+	public final fun deleteLast ()Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getLength ()I
+	public final fun isComplete ()Z
+	public final fun isRejecting ()Z
+	public final fun reject ()V
 }
 
 public final class ui/feice/mochi/basic/MochiPopoverColors {
@@ -920,6 +1653,56 @@ public final class ui/feice/mochi/basic/MochiRadialMenuState {
 	public final fun isOpen ()Z
 }
 
+public final class ui/feice/mochi/basic/MochiReactionBarColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun component8-0d7_KjU ()J
+	public final fun copy-FD3wquc (JJJJJJJJ)Lui/feice/mochi/basic/MochiReactionBarColors;
+	public static synthetic fun copy-FD3wquc$default (Lui/feice/mochi/basic/MochiReactionBarColors;JJJJJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiReactionBarColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorder-0d7_KjU ()J
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getContent-0d7_KjU ()J
+	public final fun getMoreContainer-0d7_KjU ()J
+	public final fun getMoreContent-0d7_KjU ()J
+	public final fun getSelectedContainer-0d7_KjU ()J
+	public final fun getSelectedContent-0d7_KjU ()J
+	public final fun getShadow-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiReactionBarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiReactionBarDefaults;
+	public final fun colors-oq7We08 (JJJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiReactionBarColors;
+	public final fun getBarHeight-D9Ej5fM ()F
+	public final fun getHorizontalPadding-D9Ej5fM ()F
+	public final fun getItemSize-D9Ej5fM ()F
+	public final fun getItemSpacing-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiReactionBarKt {
+	public static final fun MochiReactionBar (Lkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiReactionBarColors;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiReactionItem {
+	public static final field $stable I
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function3;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContentDescription ()Ljava/lang/String;
+	public final fun getIcon ()Lkotlin/jvm/functions/Function3;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getSelectedTint-0d7_KjU ()J
+}
+
 public final class ui/feice/mochi/basic/MochiRefreshDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/basic/MochiRefreshDefaults;
@@ -945,6 +1728,38 @@ public final class ui/feice/mochi/basic/MochiSearchBarDefaults {
 
 public final class ui/feice/mochi/basic/MochiSearchBarKt {
 	public static final fun MochiSearchBar-egy_3UM (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;FLandroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiSearchOverlayColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun copy-t635Npw (JJJJJ)Lui/feice/mochi/basic/MochiSearchOverlayColors;
+	public static synthetic fun copy-t635Npw$default (Lui/feice/mochi/basic/MochiSearchOverlayColors;JJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiSearchOverlayColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBarContainerColor-0d7_KjU ()J
+	public final fun getContentColor-0d7_KjU ()J
+	public final fun getFallbackOverlayColor-0d7_KjU ()J
+	public final fun getFrostedOverlayColor-0d7_KjU ()J
+	public final fun getSecondaryColor-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiSearchOverlayDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiSearchOverlayDefaults;
+	public final fun colors-zjMxDiM (JJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSearchOverlayColors;
+	public final fun getBlurRadius-D9Ej5fM ()F
+	public final fun getPullDismissThreshold-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiSearchOverlayKt {
+	public static final fun MochiSearchOverlay-TCVpFMg (ZLkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Lui/feice/mochi/effect/glass/MochiBackdrop;FLkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiSearchOverlayColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class ui/feice/mochi/basic/MochiSegmentedBehavior {
@@ -991,7 +1806,6 @@ public final class ui/feice/mochi/basic/MochiSegmentedColors {
 }
 
 public final class ui/feice/mochi/basic/MochiSegmentedControlKt {
-	public static final fun MochiGlassSegmentedControl-egy_3UM (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSegmentedColors;Lui/feice/mochi/basic/MochiSegmentedBehavior;FLandroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSegmentedControl (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSegmentedColors;Lui/feice/mochi/basic/MochiSegmentedBehavior;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -1015,6 +1829,99 @@ public final class ui/feice/mochi/basic/MochiSelectFrameDefaults {
 public final class ui/feice/mochi/basic/MochiSelectFrameKt {
 	public static final fun MochiSelectFrame-hGBTI10 (ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSelectionCheck (ZLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiShareAction {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;)Lui/feice/mochi/basic/MochiShareAction;
+	public static synthetic fun copy$default (Lui/feice/mochi/basic/MochiShareAction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lui/feice/mochi/basic/MochiShareAction;
+	public final fun getDestructive ()Z
+	public final fun getGroup ()I
+	public final fun getIcon ()Lkotlin/jvm/functions/Function3;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getPinned ()Z
+	public final fun getSubtitle ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiShareContact {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAvatar ()Lkotlin/jvm/functions/Function2;
+	public final fun getBadge ()Lkotlin/jvm/functions/Function2;
+	public final fun getChannelLabel ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+}
+
+public final class ui/feice/mochi/basic/MochiSharePreview {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getOnOptionsClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getOptionsLabel ()Ljava/lang/String;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getThumbnail ()Lkotlin/jvm/functions/Function2;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiShareSheetColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun component8-0d7_KjU ()J
+	public final fun copy-FD3wquc (JJJJJJJJ)Lui/feice/mochi/basic/MochiShareSheetColors;
+	public static synthetic fun copy-FD3wquc$default (Lui/feice/mochi/basic/MochiShareSheetColors;JJJJJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiShareSheetColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccent-0d7_KjU ()J
+	public final fun getDestructive-0d7_KjU ()J
+	public final fun getDivider-0d7_KjU ()J
+	public final fun getSheetBackground-0d7_KjU ()J
+	public final fun getSubtitle-0d7_KjU ()J
+	public final fun getTargetContainer-0d7_KjU ()J
+	public final fun getThumbnailContainer-0d7_KjU ()J
+	public final fun getTitle-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiShareSheetDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiShareSheetDefaults;
+	public final fun colors-oq7We08 (JJJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiShareSheetColors;
+	public final fun getActionIconSize-D9Ej5fM ()F
+	public final fun getContactAvatarSize-D9Ej5fM ()F
+	public final fun getContactBadgeSize-D9Ej5fM ()F
+	public final fun getContactCellWidth-D9Ej5fM ()F
+	public final fun getPreviewThumbnailCorner-D9Ej5fM ()F
+	public final fun getPreviewThumbnailSize-D9Ej5fM ()F
+	public final fun getTargetCellWidth-D9Ej5fM ()F
+	public final fun getTargetIconCorner-D9Ej5fM ()F
+	public final fun getTargetIconSize-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiShareSheetKt {
+	public static final fun MochiShareSheet (Lui/feice/mochi/basic/MochiSheetState;Lui/feice/mochi/basic/MochiSharePreview;Landroidx/compose/ui/Modifier;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ZZLui/feice/mochi/basic/MochiShareSheetColors;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/basic/MochiShareTarget {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)V
+	public final fun getIcon ()Lkotlin/jvm/functions/Function2;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
 }
 
 public final class ui/feice/mochi/basic/MochiSheetDetent : java/lang/Enum {
@@ -1076,6 +1983,42 @@ public final class ui/feice/mochi/basic/MochiSliderDefaults {
 
 public final class ui/feice/mochi/basic/MochiSliderKt {
 	public static final fun MochiSlider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Float;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiSliderColors;FLui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/basic/MochiSpotlightColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun copy--OWjLjI (JJ)Lui/feice/mochi/basic/MochiSpotlightColors;
+	public static synthetic fun copy--OWjLjI$default (Lui/feice/mochi/basic/MochiSpotlightColors;JJILjava/lang/Object;)Lui/feice/mochi/basic/MochiSpotlightColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFallbackScrimColor-0d7_KjU ()J
+	public final fun getScrimColor-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiSpotlightDefaults {
+	public static final field $stable I
+	public static final field FocusScale F
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiSpotlightDefaults;
+	public final fun colors-dgg9oW8 (JJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSpotlightColors;
+	public final fun getBlurRadius-D9Ej5fM ()F
+	public final fun getDismissDragThreshold-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiSpotlightKt {
+	public static final fun MochiSpotlightItem-GHTll3U (Lui/feice/mochi/basic/MochiSpotlightState;Ljava/lang/Object;Landroidx/compose/ui/Modifier;ZFZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiSpotlightStage-QUQKfQE (Lui/feice/mochi/basic/MochiSpotlightState;Landroidx/compose/ui/Modifier;ZFJLui/feice/mochi/basic/MochiSpotlightColors;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberMochiSpotlightState (Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSpotlightState;
+}
+
+public final class ui/feice/mochi/basic/MochiSpotlightState {
+	public static final field $stable I
+	public final fun dismiss ()V
+	public final fun focus (Ljava/lang/Object;)V
+	public final fun getActiveKey ()Ljava/lang/Object;
 }
 
 public final class ui/feice/mochi/basic/MochiStepSliderColors {
@@ -1294,6 +2237,19 @@ public final class ui/feice/mochi/basic/MochiTextFieldKt {
 	public static final fun MochiTextField-Ies8JzA (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZIZLjava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ZLandroidx/compose/foundation/text/KeyboardOptions;Landroidx/compose/foundation/text/KeyboardActions;Ljava/lang/Object;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/text/TextStyle;Lui/feice/mochi/basic/MochiTextFieldColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;IIII)V
 }
 
+public final class ui/feice/mochi/basic/MochiTextToolbar : androidx/compose/ui/platform/TextToolbar {
+	public static final field $stable I
+	public fun getStatus ()Landroidx/compose/ui/platform/TextToolbarStatus;
+	public fun hide ()V
+	public fun showMenu (Landroidx/compose/ui/geometry/Rect;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+	public fun showMenu (Landroidx/compose/ui/geometry/Rect;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class ui/feice/mochi/basic/MochiTextToolbarKt {
+	public static final fun ProvideMochiTextToolbar (Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiEditMenuColors;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberMochiTextToolbar (ZLui/feice/mochi/basic/MochiEditMenuColors;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiTextToolbar;
+}
+
 public final class ui/feice/mochi/basic/MochiTipKt {
 	public static final fun MochiTipCard (Ljava/lang/String;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiTipPopover-gKLzdoI (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLui/feice/mochi/basic/MochiDropdownColors;Lui/feice/mochi/basic/MochiAlign;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
@@ -1320,6 +2276,7 @@ public final class ui/feice/mochi/basic/MochiToastColors {
 public final class ui/feice/mochi/basic/MochiToastData {
 	public static final field $stable I
 	public final fun getDurationMillis ()J
+	public final fun getFeedback ()Lui/feice/mochi/haptic/MochiFeedbackKind;
 	public final fun getIcon ()Lkotlin/jvm/functions/Function3;
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
 	public final fun getSubtitle ()Ljava/lang/String;
@@ -1342,8 +2299,10 @@ public final class ui/feice/mochi/basic/MochiToastKt {
 public final class ui/feice/mochi/basic/MochiToastState {
 	public static final field $stable I
 	public final fun dismiss ()V
-	public final fun show (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLkotlin/jvm/functions/Function0;)V
+	public final synthetic fun show (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLkotlin/jvm/functions/Function0;)V
+	public final fun show (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLui/feice/mochi/haptic/MochiFeedbackKind;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun show$default (Lui/feice/mochi/basic/MochiToastState;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static synthetic fun show$default (Lui/feice/mochi/basic/MochiToastState;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLui/feice/mochi/haptic/MochiFeedbackKind;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 }
 
 public final class ui/feice/mochi/basic/MochiToolbarsKt {
@@ -1363,6 +2322,66 @@ public final class ui/feice/mochi/basic/MochiTrigger : java/lang/Enum {
 	public static fun values ()[Lui/feice/mochi/basic/MochiTrigger;
 }
 
+public final class ui/feice/mochi/basic/MochiWavyProgressDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiWavyProgressDefaults;
+	public static final field PhasePeriodMillis I
+	public static final field RingWaves I
+	public final fun getLinearAmplitude-D9Ej5fM ()F
+	public final fun getLinearStrokeWidth-D9Ej5fM ()F
+	public final fun getLinearWavelength-D9Ej5fM ()F
+	public final fun getRingAmplitude-D9Ej5fM ()F
+	public final fun getRingSize-D9Ej5fM ()F
+	public final fun getRingStrokeWidth-D9Ej5fM ()F
+	public final fun getTrackGap-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiWavyProgressKt {
+	public static final fun MochiWavyProgressBar-l69fT-s (Ljava/lang/Float;Landroidx/compose/ui/Modifier;ZJJFFFFLandroidx/compose/runtime/Composer;II)V
+	public static final fun MochiWavyProgressRing-6jHKK28 (Ljava/lang/Float;Landroidx/compose/ui/Modifier;ZFFFIJJLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiWebPreviewCardKt {
+	public static final fun MochiWebPreviewCard-qKj4JfE (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;FFLui/feice/mochi/basic/MochiWebPreviewColors;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/basic/MochiWebPreviewColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun component8-0d7_KjU ()J
+	public final fun copy-FD3wquc (JJJJJJJJ)Lui/feice/mochi/basic/MochiWebPreviewColors;
+	public static synthetic fun copy-FD3wquc$default (Lui/feice/mochi/basic/MochiWebPreviewColors;JJJJJJJJILjava/lang/Object;)Lui/feice/mochi/basic/MochiWebPreviewColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getDivider-0d7_KjU ()J
+	public final fun getDomain-0d7_KjU ()J
+	public final fun getHeader-0d7_KjU ()J
+	public final fun getProgress-0d7_KjU ()J
+	public final fun getSecurityIcon-0d7_KjU ()J
+	public final fun getSubtitle-0d7_KjU ()J
+	public final fun getWarningIcon-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/basic/MochiWebPreviewDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiWebPreviewDefaults;
+	public final fun colors-oq7We08 (JJJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiWebPreviewColors;
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getHeaderHeight-D9Ej5fM ()F
+	public final fun getProgressHeight-D9Ej5fM ()F
+	public final fun getViewportHeight-D9Ej5fM ()F
+	public final fun getWidth-D9Ej5fM ()F
+}
+
 public final class ui/feice/mochi/basic/TextKt {
 	public static final fun Text-EHcNGM8 (Ljava/lang/String;Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/text/TextStyle;IIZFLandroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalMochiFontCrossfade ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -1372,12 +2391,173 @@ public final class ui/feice/mochi/basic/menu/ComposableSingletons$MenuListKt {
 	public static final field INSTANCE Lui/feice/mochi/basic/menu/ComposableSingletons$MenuListKt;
 	public fun <init> ()V
 	public final fun getLambda$1812617968$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
-	public final fun getLambda$3801841$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$956924904$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class ui/feice/mochi/chart/MochiBarArrangement : java/lang/Enum {
+	public static final field Grouped Lui/feice/mochi/chart/MochiBarArrangement;
+	public static final field Stacked Lui/feice/mochi/chart/MochiBarArrangement;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/chart/MochiBarArrangement;
+	public static fun values ()[Lui/feice/mochi/chart/MochiBarArrangement;
+}
+
+public final class ui/feice/mochi/chart/MochiBarChartKt {
+	public static final fun MochiBarChart-WSk2ftU (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;Lui/feice/mochi/chart/MochiBarArrangement;FIILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/chart/MochiChartColors;Lui/feice/mochi/chart/MochiChartBehavior;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiBarChart-zulA9TQ (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;JFIILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/chart/MochiChartColors;Lui/feice/mochi/chart/MochiChartBehavior;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/chart/MochiChartBehavior {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZZFZZLui/feice/mochi/utils/MochiHapticProfile;)V
+	public synthetic fun <init> (ZZFZZLui/feice/mochi/utils/MochiHapticProfile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()F
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Lui/feice/mochi/utils/MochiHapticProfile;
+	public final fun copy (ZZFZZLui/feice/mochi/utils/MochiHapticProfile;)Lui/feice/mochi/chart/MochiChartBehavior;
+	public static synthetic fun copy$default (Lui/feice/mochi/chart/MochiChartBehavior;ZZFZZLui/feice/mochi/utils/MochiHapticProfile;ILjava/lang/Object;)Lui/feice/mochi/chart/MochiChartBehavior;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimate ()Z
+	public final fun getAnnotationAboveChart ()Z
+	public final fun getDimAlpha ()F
+	public final fun getHapticProfile ()Lui/feice/mochi/utils/MochiHapticProfile;
+	public final fun getKeepSelection ()Z
+	public final fun getSelectable ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/chart/MochiChartColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJLkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun copy-nl4AeYM (JJJJJJLkotlinx/collections/immutable/ImmutableList;)Lui/feice/mochi/chart/MochiChartColors;
+	public static synthetic fun copy-nl4AeYM$default (Lui/feice/mochi/chart/MochiChartColors;JJJJJJLkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lui/feice/mochi/chart/MochiChartColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnnotationContainer-0d7_KjU ()J
+	public final fun getAnnotationLabel-0d7_KjU ()J
+	public final fun getAnnotationValue-0d7_KjU ()J
+	public final fun getAxisLabel-0d7_KjU ()J
+	public final fun getGrid-0d7_KjU ()J
+	public final fun getPalette ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getRule-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/chart/MochiChartDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/chart/MochiChartDefaults;
+	public static final field SectorInnerRadiusRatio F
+	public static final field YTickCount I
+	public final fun axisLabelStyle (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/text/TextStyle;
+	public final fun behavior (ZZFZZLui/feice/mochi/utils/MochiHapticProfile;)Lui/feice/mochi/chart/MochiChartBehavior;
+	public static synthetic fun behavior$default (Lui/feice/mochi/chart/MochiChartDefaults;ZZFZZLui/feice/mochi/utils/MochiHapticProfile;ILjava/lang/Object;)Lui/feice/mochi/chart/MochiChartBehavior;
+	public final fun colors-mg7eHwg (JJJJJJLkotlinx/collections/immutable/ImmutableList;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/chart/MochiChartColors;
+	public final fun formatValue (F)Ljava/lang/String;
+	public final fun getBarCornerRadius-D9Ej5fM ()F
+	public final fun getHeight-D9Ej5fM ()F
+	public final fun getLineWidth-D9Ej5fM ()F
+	public final fun getPointRadius-D9Ej5fM ()F
+	public final fun getSectorAngularInset-D9Ej5fM ()F
+	public final fun getSectorCornerRadius-D9Ej5fM ()F
+	public final fun getValueFormatter ()Lkotlin/jvm/functions/Function1;
+	public final fun palette (Landroidx/compose/runtime/Composer;I)Lkotlinx/collections/immutable/ImmutableList;
+}
+
+public final class ui/feice/mochi/chart/MochiChartPoint {
+	public static final field $stable I
+	public synthetic fun <init> (Ljava/lang/String;FJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;FJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()F
+	public final fun component3-0d7_KjU ()J
+	public final fun copy-mxwnekA (Ljava/lang/String;FJ)Lui/feice/mochi/chart/MochiChartPoint;
+	public static synthetic fun copy-mxwnekA$default (Lui/feice/mochi/chart/MochiChartPoint;Ljava/lang/String;FJILjava/lang/Object;)Lui/feice/mochi/chart/MochiChartPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor-0d7_KjU ()J
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getValue ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/chart/MochiChartSeries {
+	public static final field $stable I
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun component3-0d7_KjU ()J
+	public final fun copy-mxwnekA (Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;J)Lui/feice/mochi/chart/MochiChartSeries;
+	public static synthetic fun copy-mxwnekA$default (Lui/feice/mochi/chart/MochiChartSeries;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;JILjava/lang/Object;)Lui/feice/mochi/chart/MochiChartSeries;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColor-0d7_KjU ()J
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPoints ()Lkotlinx/collections/immutable/ImmutableList;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/chart/MochiLineChartKt {
+	public static final fun MochiLineChart-ZLuiUxw (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZZZZFFIILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/chart/MochiChartColors;Lui/feice/mochi/chart/MochiChartBehavior;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiLineChart-osdMdeY (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;JZZZZFFIILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/chart/MochiChartColors;Lui/feice/mochi/chart/MochiChartBehavior;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/chart/MochiSectorChartKt {
+	public static final fun MochiSectorChart-TxD2sAc (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;FFFLkotlin/jvm/functions/Function1;Lui/feice/mochi/chart/MochiChartColors;Lui/feice/mochi/chart/MochiChartBehavior;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class ui/feice/mochi/effect/content/MochiAnimateHeightKt {
 	public static final fun mochiAnimateHeight (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;ZLandroidx/compose/animation/core/AnimationSpec;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun mochiAnimateHeight$default (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;ZLandroidx/compose/animation/core/AnimationSpec;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class ui/feice/mochi/effect/content/MochiAxisBlurKt {
+	public static final fun mochiAxisBlur-ziNgDLE (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiAxisBlur-ziNgDLE$default (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class ui/feice/mochi/effect/content/MochiBlurPortalDefaults {
+	public static final field $stable I
+	public static final field FarScale F
+	public static final field INSTANCE Lui/feice/mochi/effect/content/MochiBlurPortalDefaults;
+	public static final field NearScale F
+	public final fun getMaxBlur-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/effect/content/MochiBlurPortalKt {
+	public static final fun MochiBlurPortal-HBs_OLw (Ljava/lang/Object;Landroidx/compose/ui/Modifier;ZFJLandroidx/compose/animation/core/FiniteAnimationSpec;ZLjava/lang/Object;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/effect/content/MochiBlurRevealDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/content/MochiBlurRevealDefaults;
+	public final fun getMaxBlur-D9Ej5fM ()F
+	public final fun getSlideOffset-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/effect/content/MochiBlurRevealTextKt {
+	public static final fun MochiBlurRevealText-t41osdI (Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLjava/lang/Object;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/effect/content/MochiBlurRevealUnit;FFIJLandroidx/compose/ui/text/TextStyle;ILandroidx/compose/runtime/Composer;III)V
+}
+
+public final class ui/feice/mochi/effect/content/MochiBlurRevealUnit : java/lang/Enum {
+	public static final field Character Lui/feice/mochi/effect/content/MochiBlurRevealUnit;
+	public static final field Line Lui/feice/mochi/effect/content/MochiBlurRevealUnit;
+	public static final field Word Lui/feice/mochi/effect/content/MochiBlurRevealUnit;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/content/MochiBlurRevealUnit;
+	public static fun values ()[Lui/feice/mochi/effect/content/MochiBlurRevealUnit;
 }
 
 public final class ui/feice/mochi/effect/content/MochiBlurTransition {
@@ -1465,6 +2645,29 @@ public final class ui/feice/mochi/effect/content/MochiMorphIconKt {
 	public static final fun MochiMorphIcon-d9nkM4w (Landroidx/compose/ui/graphics/vector/ImageVector;Landroidx/compose/ui/Modifier;JFLandroidx/compose/animation/core/AnimationSpec;FLandroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/effect/content/MochiMotionTickerDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/content/MochiMotionTickerDefaults;
+	public final fun getMaxBlur-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/effect/content/MochiMotionTickerKt {
+	public static final fun MochiMotionTicker-hsb5A9U (JLandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/ranges/LongRange;FJLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/effect/content/MochiProgressiveImageDefaults {
+	public static final field $stable I
+	public static final field DurationMillis I
+	public static final field INSTANCE Lui/feice/mochi/effect/content/MochiProgressiveImageDefaults;
+	public final fun getMaxBlur-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/effect/content/MochiProgressiveImageKt {
+	public static final fun MochiProgressiveImage--Jzc0e8 (Landroidx/compose/ui/graphics/ImageBitmap;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/ImageBitmap;Ljava/lang/String;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/graphics/Shape;FZJLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun createMochiBlurThumbnail (Landroidx/compose/ui/graphics/ImageBitmap;I)Landroidx/compose/ui/graphics/ImageBitmap;
+	public static synthetic fun createMochiBlurThumbnail$default (Landroidx/compose/ui/graphics/ImageBitmap;IILjava/lang/Object;)Landroidx/compose/ui/graphics/ImageBitmap;
+}
+
 public final class ui/feice/mochi/effect/content/MochiThemeRevealKt {
 	public static final fun MochiThemeRevealHost (Lui/feice/mochi/effect/content/MochiThemeRevealState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun crossfadeOrChange (Lui/feice/mochi/effect/content/MochiThemeRevealState;Lkotlin/jvm/functions/Function0;)V
@@ -1540,7 +2743,7 @@ public final class ui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassGr
 public final class ui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt {
 	public static final field INSTANCE Lui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt;
 	public fun <init> ()V
-	public final fun getLambda$-367294679$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-115637039$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/effect/glass/MochiBackdrop {
@@ -1584,7 +2787,9 @@ public final class ui/feice/mochi/effect/glass/MochiGlassGroupState {
 	public static synthetic fun appear-a4SUFjU$default (Lui/feice/mochi/effect/glass/MochiGlassGroupState;Lui/feice/mochi/effect/glass/MochiGlassItem;JFLandroidx/compose/ui/geometry/Size;FILjava/lang/Object;)V
 	public final fun bloom (Lui/feice/mochi/effect/glass/MochiGlassItem;Ljava/util/List;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun hide (Lui/feice/mochi/effect/glass/MochiGlassItem;)V
-	public final fun item-pZQ9_oo (Landroidx/compose/ui/unit/Dp;ZLui/feice/mochi/effect/glass/MochiGlassSpring;Lui/feice/mochi/effect/glass/MochiGlassSpring;)Lui/feice/mochi/effect/glass/MochiGlassItem;
+	public final fun item-B-JOX-Q (Landroidx/compose/ui/unit/Dp;ZLui/feice/mochi/effect/glass/MochiGlassSpring;Lui/feice/mochi/effect/glass/MochiGlassSpring;Ljava/lang/Object;)Lui/feice/mochi/effect/glass/MochiGlassItem;
+	public static synthetic fun item-B-JOX-Q$default (Lui/feice/mochi/effect/glass/MochiGlassGroupState;Landroidx/compose/ui/unit/Dp;ZLui/feice/mochi/effect/glass/MochiGlassSpring;Lui/feice/mochi/effect/glass/MochiGlassSpring;Ljava/lang/Object;ILjava/lang/Object;)Lui/feice/mochi/effect/glass/MochiGlassItem;
+	public final synthetic fun item-pZQ9_oo (Landroidx/compose/ui/unit/Dp;ZLui/feice/mochi/effect/glass/MochiGlassSpring;Lui/feice/mochi/effect/glass/MochiGlassSpring;)Lui/feice/mochi/effect/glass/MochiGlassItem;
 	public static synthetic fun item-pZQ9_oo$default (Lui/feice/mochi/effect/glass/MochiGlassGroupState;Landroidx/compose/ui/unit/Dp;ZLui/feice/mochi/effect/glass/MochiGlassSpring;Lui/feice/mochi/effect/glass/MochiGlassSpring;ILjava/lang/Object;)Lui/feice/mochi/effect/glass/MochiGlassItem;
 	public final fun place-4L21HEs (Lui/feice/mochi/effect/glass/MochiGlassItem;JJZ)V
 	public static synthetic fun place-4L21HEs$default (Lui/feice/mochi/effect/glass/MochiGlassGroupState;Lui/feice/mochi/effect/glass/MochiGlassItem;JJZILjava/lang/Object;)V
@@ -1596,13 +2801,16 @@ public final class ui/feice/mochi/effect/glass/MochiGlassGroupState {
 
 public final class ui/feice/mochi/effect/glass/MochiGlassItem {
 	public static final field $stable I
+	public synthetic fun <init> (Landroidx/compose/ui/unit/Dp;ZLui/feice/mochi/effect/glass/MochiGlassSpring;Lui/feice/mochi/effect/glass/MochiGlassSpring;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getCenter-F1C5BW0 ()J
 	public final fun getCornerRadius-lTKBWiU ()Landroidx/compose/ui/unit/Dp;
 	public final fun getDim ()F
+	public final fun getFuseGroup ()Ljava/lang/Object;
 	public final fun getSize-NH-jbRc ()J
 	public final fun getVisible ()Z
 	public final fun setCornerRadius-YLDhkOg (Landroidx/compose/ui/unit/Dp;)V
 	public final fun setDim (F)V
+	public final fun setFuseGroup (Ljava/lang/Object;)V
 }
 
 public final class ui/feice/mochi/effect/glass/MochiGlassSpring {
@@ -1640,7 +2848,7 @@ public final class ui/feice/mochi/effect/glass/MochiVibrantKt {
 public final class ui/feice/mochi/effect/glass/engine/ComposableSingletons$GlassBodyKt {
 	public static final field INSTANCE Lui/feice/mochi/effect/glass/engine/ComposableSingletons$GlassBodyKt;
 	public fun <init> ()V
-	public final fun getLambda$-1651065105$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-1835312482$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/effect/glow/MochiGlowDefaults {
@@ -1695,34 +2903,6 @@ public final class ui/feice/mochi/effect/glow/MochiGlowState {
 	public final fun press-OXZ2vZY (Landroidx/compose/ui/geometry/Offset;FFLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun press-OXZ2vZY$default (Lui/feice/mochi/effect/glow/MochiGlowState;Landroidx/compose/ui/geometry/Offset;FFLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun release (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class ui/feice/mochi/effect/hdr/HdrBrushKt {
-	public static final fun mochiHdrBrush-DxMtmZc (JF)Landroidx/compose/ui/graphics/Brush;
-	public static synthetic fun mochiHdrBrush-DxMtmZc$default (JFILjava/lang/Object;)Landroidx/compose/ui/graphics/Brush;
-}
-
-public final class ui/feice/mochi/effect/hdr/MochiEdgeGlowKt {
-	public static final fun MochiEdgeGlow-YlGCr2M (ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/effect/hdr/MochiHdrPalette;FFFFLandroidx/compose/runtime/Composer;II)V
-}
-
-public final class ui/feice/mochi/effect/hdr/MochiHdrPalette {
-	public static final field $stable I
-	public static final field Companion Lui/feice/mochi/effect/hdr/MochiHdrPalette$Companion;
-	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Ljava/util/List;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getColors ()Ljava/util/List;
-	public fun hashCode ()I
-}
-
-public final class ui/feice/mochi/effect/hdr/MochiHdrPalette$Companion {
-	public final fun getAurora ()Lui/feice/mochi/effect/hdr/MochiHdrPalette;
-	public final fun getIntelligence ()Lui/feice/mochi/effect/hdr/MochiHdrPalette;
-	public final fun getOcean ()Lui/feice/mochi/effect/hdr/MochiHdrPalette;
-	public final fun getSiri ()Lui/feice/mochi/effect/hdr/MochiHdrPalette;
-	public final fun getSunset ()Lui/feice/mochi/effect/hdr/MochiHdrPalette;
-	public final fun getWhite ()Lui/feice/mochi/effect/hdr/MochiHdrPalette;
 }
 
 public final class ui/feice/mochi/effect/mask/MochiEdgeBlurKt {
@@ -1815,6 +2995,17 @@ public final class ui/feice/mochi/effect/metaball/MochiBlob {
 	public fun <init> (Landroidx/compose/ui/geometry/Rect;F)V
 	public final fun getCornerRadius ()F
 	public final fun getRect ()Landroidx/compose/ui/geometry/Rect;
+}
+
+public final class ui/feice/mochi/effect/metaball/MochiLiquidBridgeTracker {
+	public static final field $stable I
+	public final fun invalidateItem (II)V
+	public final fun onPairFrame (Landroidx/compose/ui/geometry/Rect;FLandroidx/compose/ui/geometry/Rect;FFF)V
+	public final fun reset ()V
+}
+
+public final class ui/feice/mochi/effect/metaball/MochiLiquidBridgeTrackerKt {
+	public static final fun rememberMochiLiquidBridgeTracker (ILui/feice/mochi/haptic/MochiHaptic;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/effect/metaball/MochiLiquidBridgeTracker;
 }
 
 public final class ui/feice/mochi/effect/metaball/MochiMetaballColors {
@@ -1946,9 +3137,927 @@ public final class ui/feice/mochi/effect/overscroll/MochiScrollDefaults {
 	public final fun flingBehavior (FLandroidx/compose/runtime/Composer;II)Landroidx/compose/foundation/gestures/FlingBehavior;
 }
 
+public final class ui/feice/mochi/effect/scroll/MochiScrollIndicatorDefaults {
+	public static final field $stable I
+	public static final field Alpha F
+	public static final field AutoHideMillis J
+	public static final field ExpandMillis I
+	public static final field FadeInMillis I
+	public static final field FadeOutMillis I
+	public static final field HideDelayMillis J
+	public static final field INSTANCE Lui/feice/mochi/effect/scroll/MochiScrollIndicatorDefaults;
+	public static final field LongPressMillis J
+	public static final field RetractMillis I
+	public final fun getCompressedMinLength-D9Ej5fM ()F
+	public final fun getDragHitSlop-D9Ej5fM ()F
+	public final fun getEdgeInset-D9Ej5fM ()F
+	public final fun getEdgePadding-D9Ej5fM ()F
+	public final fun getEndPadding-D9Ej5fM ()F
+	public final fun getExpandedThickness-D9Ej5fM ()F
+	public final fun getInsets ()Landroidx/compose/foundation/layout/PaddingValues;
+	public final fun getMinLength-D9Ej5fM ()F
+	public final fun getMinimumLength-D9Ej5fM ()F
+	public final fun getMinimumOverscrollLength-D9Ej5fM ()F
+	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
+	public final fun getStartPadding-D9Ej5fM ()F
+	public final fun getThickness-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiScrollIndicatorGeometry {
+	public static final field Companion Lui/feice/mochi/effect/scroll/MochiScrollIndicatorGeometry$Companion;
+	public static final synthetic fun box-impl (J)Lui/feice/mochi/effect/scroll/MochiScrollIndicatorGeometry;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getEndPx-impl (J)F
+	public static final fun getLengthPx-impl (J)F
+	public static final fun getStartPx-impl (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun isVisible-impl (J)Z
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiScrollIndicatorGeometry$Companion {
+	public final fun getEmpty-rN6LtnU ()J
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiScrollIndicatorKt {
+	public static final fun calculateMochiScrollIndicator (FFFFFFFZFF)J
+	public static synthetic fun calculateMochiScrollIndicator$default (FFFFFFFZFFILjava/lang/Object;)J
+	public static final fun drawMochiScrollIndicator (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/scroll/MochiScrollIndicatorMetrics;Landroidx/compose/foundation/gestures/Orientation;Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun drawMochiScrollIndicator$default (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/scroll/MochiScrollIndicatorMetrics;Landroidx/compose/foundation/gestures/Orientation;Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun mochiScrollIndicator (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/gestures/ScrollableState;Landroidx/compose/foundation/gestures/Orientation;Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function0;Landroidx/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiScrollIndicator$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/gestures/ScrollableState;Landroidx/compose/foundation/gestures/Orientation;Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function0;Landroidx/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun mochiScrollIndicator-PE3pjmc (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;ZLandroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJ)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiScrollIndicator-PE3pjmc$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;ZLandroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun mochiScrollIndicator-kKL39v8 (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJ)Landroidx/compose/ui/Modifier;
+	public static final fun mochiScrollIndicator-kKL39v8 (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/grid/LazyGridState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJ)Landroidx/compose/ui/Modifier;
+	public static final fun mochiScrollIndicator-kKL39v8 (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJ)Landroidx/compose/ui/Modifier;
+	public static final fun mochiScrollIndicator-kKL39v8 (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJ)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiScrollIndicator-kKL39v8$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiScrollIndicator-kKL39v8$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/grid/LazyGridState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiScrollIndicator-kKL39v8$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiScrollIndicator-kKL39v8$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/pager/PagerState;Landroidx/compose/foundation/layout/PaddingValues;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;ZJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public abstract interface class ui/feice/mochi/effect/scroll/MochiScrollIndicatorMetrics {
+	public abstract fun getContentSize ()I
+	public abstract fun getScrollOffset ()I
+	public abstract fun getViewportSize ()I
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec$Companion;
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/Shape;JFFFFFLandroidx/compose/foundation/layout/PaddingValues;FFIIJZJFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/Shape;JFFFFFLandroidx/compose/foundation/layout/PaddingValues;FFIIJZJFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Landroidx/compose/ui/graphics/Shape;
+	public final fun component10-D9Ej5fM ()F
+	public final fun component11 ()I
+	public final fun component12 ()I
+	public final fun component13 ()J
+	public final fun component14 ()Z
+	public final fun component15 ()J
+	public final fun component16-D9Ej5fM ()F
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-D9Ej5fM ()F
+	public final fun component4-D9Ej5fM ()F
+	public final fun component5-D9Ej5fM ()F
+	public final fun component6-D9Ej5fM ()F
+	public final fun component7-D9Ej5fM ()F
+	public final fun component8 ()Landroidx/compose/foundation/layout/PaddingValues;
+	public final fun component9-D9Ej5fM ()F
+	public final fun copy-1MdvWp8 (Landroidx/compose/ui/graphics/Shape;JFFFFFLandroidx/compose/foundation/layout/PaddingValues;FFIIJZJF)Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;
+	public static synthetic fun copy-1MdvWp8$default (Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;Landroidx/compose/ui/graphics/Shape;JFFFFFLandroidx/compose/foundation/layout/PaddingValues;FFIIJZJFILjava/lang/Object;)Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoHideMillis ()J
+	public final fun getColor-0d7_KjU ()J
+	public final fun getDragHitSlop-D9Ej5fM ()F
+	public final fun getDraggable ()Z
+	public final fun getEdgePadding-D9Ej5fM ()F
+	public final fun getEndPadding-D9Ej5fM ()F
+	public final fun getExpandedThickness-D9Ej5fM ()F
+	public final fun getFadeInMillis ()I
+	public final fun getFadeOutMillis ()I
+	public final fun getInsets ()Landroidx/compose/foundation/layout/PaddingValues;
+	public final fun getLongPressMillis ()J
+	public final fun getMinimumLength-D9Ej5fM ()F
+	public final fun getMinimumOverscrollLength-D9Ej5fM ()F
+	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
+	public final fun getStartPadding-D9Ej5fM ()F
+	public final fun getThickness-D9Ej5fM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec$Companion {
+	public final fun getDefault ()Lui/feice/mochi/effect/scroll/MochiScrollIndicatorSpec;
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiScrollTransitionKt {
+	public static final fun mochiScrollTransition (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/gestures/Orientation;Landroidx/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function2;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiScrollTransition$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/gestures/Orientation;Landroidx/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiScrollTransitions {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/scroll/MochiScrollTransitions;
+	public final fun carousel (FF)Lkotlin/jvm/functions/Function2;
+	public static synthetic fun carousel$default (Lui/feice/mochi/effect/scroll/MochiScrollTransitions;FFILjava/lang/Object;)Lkotlin/jvm/functions/Function2;
+	public final fun edgeFade (FF)Lkotlin/jvm/functions/Function2;
+	public static synthetic fun edgeFade$default (Lui/feice/mochi/effect/scroll/MochiScrollTransitions;FFILjava/lang/Object;)Lkotlin/jvm/functions/Function2;
+	public final fun parallax-kHDZbjc (FFFLandroidx/compose/foundation/gestures/Orientation;)Lkotlin/jvm/functions/Function2;
+	public static synthetic fun parallax-kHDZbjc$default (Lui/feice/mochi/effect/scroll/MochiScrollTransitions;FFFLandroidx/compose/foundation/gestures/Orientation;ILjava/lang/Object;)Lkotlin/jvm/functions/Function2;
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiStretchyHeaderDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/scroll/MochiStretchyHeaderDefaults;
+	public static final field ParallaxRatio F
+	public final fun barProgress-WMci_g0 (Lui/feice/mochi/effect/scroll/MochiStretchyHeaderState;FFLandroidx/compose/runtime/Composer;II)Lkotlin/jvm/functions/Function0;
+	public final fun getBarFadeSpan-D9Ej5fM ()F
+	public final fun getHeight-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiStretchyHeaderKt {
+	public static final fun MochiStretchyHeader-Uww-Ezs (Landroidx/compose/ui/Modifier;FLui/feice/mochi/effect/scroll/MochiStretchyHeaderState;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;FLandroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun mochiStretchyHeader (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/scroll/MochiStretchyHeaderState;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;F)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiStretchyHeader$default (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/scroll/MochiStretchyHeaderState;Lui/feice/mochi/effect/overscroll/MochiOverscrollEffect;FILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun rememberMochiStretchyHeaderState (Landroidx/compose/foundation/ScrollState;Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/effect/scroll/MochiStretchyHeaderState;
+	public static final fun rememberMochiStretchyHeaderState (Landroidx/compose/foundation/lazy/LazyListState;ILandroidx/compose/runtime/Composer;II)Lui/feice/mochi/effect/scroll/MochiStretchyHeaderState;
+	public static final fun rememberMochiStretchyHeaderState (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/effect/scroll/MochiStretchyHeaderState;
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiStretchyHeaderState {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun collapseProgress (F)F
+	public static synthetic fun collapseProgress$default (Lui/feice/mochi/effect/scroll/MochiStretchyHeaderState;FILjava/lang/Object;)F
+	public final fun getHeightPx ()F
+	public final fun getProgress ()Lkotlin/jvm/functions/Function0;
+	public final fun getPullPx ()F
+	public final fun getScrollPx ()F
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiVelocityBlurDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/scroll/MochiVelocityBlurDefaults;
+	public final fun getDeadZoneVelocity-D9Ej5fM ()F
+	public final fun getFullBlurVelocity-D9Ej5fM ()F
+	public final fun getMaxBlur-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/effect/scroll/MochiVelocityBlurKt {
+	public static final fun mochiVelocityBlur-10urn00 (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;Landroidx/compose/foundation/gestures/Orientation;ZFFF)Landroidx/compose/ui/Modifier;
+	public static final fun mochiVelocityBlur-10urn00 (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/gestures/Orientation;ZFFF)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiVelocityBlur-10urn00$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;Landroidx/compose/foundation/gestures/Orientation;ZFFFILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiVelocityBlur-10urn00$default (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/gestures/Orientation;ZFFFILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun mochiVelocityBlur-K3kv9t0 (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;ZFFF)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiVelocityBlur-K3kv9t0$default (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;ZFFFILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
 public final class ui/feice/mochi/effect/shadow/MochiShadowKt {
 	public static final fun drawMochiShadow-g2O1Hgs (Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/ui/graphics/Path;Lui/feice/mochi/effect/metaball/MochiMetaballShadow;J)V
 	public static final fun drawMochiShadow-xwkQ0AY (Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/ui/geometry/Rect;FLui/feice/mochi/effect/metaball/MochiMetaballShadow;J)V
+}
+
+public abstract interface class ui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect : ui/feice/mochi/effect/symbol/MochiSymbolEffect {
+}
+
+public abstract interface class ui/feice/mochi/effect/symbol/MochiIndefiniteSymbolEffect : ui/feice/mochi/effect/symbol/MochiSymbolEffect {
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolBounceDirection : java/lang/Enum {
+	public static final field Down Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;
+	public static final field Up Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;
+	public static fun values ()[Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolDefaults {
+	public static final field $stable I
+	public static final field BlurFraction F
+	public static final field INSTANCE Lui/feice/mochi/effect/symbol/MochiSymbolDefaults;
+	public static final field LargeScale F
+	public static final field ReplaceScale F
+	public static final field SmallScale F
+	public final fun getSize-D9Ej5fM ()F
+	public final fun replaceTransition-3ABfNKs (Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;F)Lui/feice/mochi/effect/content/MochiBlurTransition;
+	public static synthetic fun replaceTransition-3ABfNKs$default (Lui/feice/mochi/effect/symbol/MochiSymbolDefaults;Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;FILjava/lang/Object;)Lui/feice/mochi/effect/content/MochiBlurTransition;
+	public final fun visibilityTransition-wH6b6FI (Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;F)Lui/feice/mochi/effect/content/MochiBlurTransition;
+	public static synthetic fun visibilityTransition-wH6b6FI$default (Lui/feice/mochi/effect/symbol/MochiSymbolDefaults;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;FILjava/lang/Object;)Lui/feice/mochi/effect/content/MochiBlurTransition;
+}
+
+public abstract interface class ui/feice/mochi/effect/symbol/MochiSymbolEffect {
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffect$Bounce : ui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;)V
+	public synthetic fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;
+	public final fun copy (Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Bounce;
+	public static synthetic fun copy$default (Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Bounce;Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;ILjava/lang/Object;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Bounce;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Lui/feice/mochi/effect/symbol/MochiSymbolBounceDirection;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffect$Breathe : ui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect, ui/feice/mochi/effect/symbol/MochiIndefiniteSymbolEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Breathe;
+	public static synthetic fun copy$default (Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Breathe;ZILjava/lang/Object;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Breathe;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPulse ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffect$Pulse : ui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect, ui/feice/mochi/effect/symbol/MochiIndefiniteSymbolEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Pulse;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffect$Rotate : ui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect, ui/feice/mochi/effect/symbol/MochiIndefiniteSymbolEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;)V
+	public synthetic fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;
+	public final fun copy (Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Rotate;
+	public static synthetic fun copy$default (Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Rotate;Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;ILjava/lang/Object;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Rotate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffect$Scale : ui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect, ui/feice/mochi/effect/symbol/MochiIndefiniteSymbolEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;)V
+	public synthetic fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;
+	public final fun copy (Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Scale;
+	public static synthetic fun copy$default (Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Scale;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;ILjava/lang/Object;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Scale;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffect$Wiggle : ui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;)V
+	public synthetic fun <init> (Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public final fun copy (Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Wiggle;
+	public static synthetic fun copy$default (Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Wiggle;Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;ILjava/lang/Object;)Lui/feice/mochi/effect/symbol/MochiSymbolEffect$Wiggle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffectDefaults {
+	public static final field $stable I
+	public static final field BounceDownDepth F
+	public static final field BounceLift F
+	public static final field BounceSink F
+	public static final field BounceUpPeak F
+	public static final field BounceUpSquash F
+	public static final field BreatheMinAlpha F
+	public static final field BreathePeriodMillis I
+	public static final field BreatheScale F
+	public static final field INSTANCE Lui/feice/mochi/effect/symbol/MochiSymbolEffectDefaults;
+	public static final field PulseMinAlpha F
+	public static final field PulsePeriodMillis I
+	public static final field ReducedDip F
+	public static final field ReducedDipMillis I
+	public static final field RotatePeriodMillis I
+	public static final field RotateResponseMillis I
+	public static final field ScaleDown F
+	public static final field ScaleUp F
+	public static final field WiggleAngle F
+	public static final field WiggleDurationMillis I
+	public static final field WiggleOffset F
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffectModifierKt {
+	public static final fun mochiSymbolEffect-xw-wwJg (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect;Ljava/lang/Object;Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;J)Landroidx/compose/ui/Modifier;
+	public static final fun mochiSymbolEffect-xw-wwJg (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/symbol/MochiIndefiniteSymbolEffect;ZLui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;J)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiSymbolEffect-xw-wwJg$default (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/symbol/MochiDiscreteSymbolEffect;Ljava/lang/Object;Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;JILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiSymbolEffect-xw-wwJg$default (Landroidx/compose/ui/Modifier;Lui/feice/mochi/effect/symbol/MochiIndefiniteSymbolEffect;ZLui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;JILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffectOptions {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (IF)V
+	public synthetic fun <init> (IFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()F
+	public final fun copy (IF)Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;
+	public static synthetic fun copy$default (Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;IFILjava/lang/Object;)Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRepeatCount ()I
+	public final fun getSpeed ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolEffectOptions$Companion {
+	public final fun getDefault ()Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolKt {
+	public static final fun MochiSymbol-bbrV0mI (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Landroidx/compose/ui/Modifier;JFZLui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiSymbolVisibility-WH-ejsw (ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle : java/lang/Enum {
+	public static final field DownUp Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;
+	public static final field Magic Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;
+	public static final field OffUp Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;
+	public static final field UpUp Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;
+	public static fun values ()[Lui/feice/mochi/effect/symbol/MochiSymbolReplaceStyle;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolRotateDirection : java/lang/Enum {
+	public static final field Clockwise Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;
+	public static final field CounterClockwise Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;
+	public static fun values ()[Lui/feice/mochi/effect/symbol/MochiSymbolRotateDirection;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolScaleDirection : java/lang/Enum {
+	public static final field Down Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;
+	public static final field Up Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;
+	public static fun values ()[Lui/feice/mochi/effect/symbol/MochiSymbolScaleDirection;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection : java/lang/Enum {
+	public static final field Backward Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static final field Clockwise Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static final field CounterClockwise Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static final field Down Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static final field Forward Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static final field Left Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static final field Right Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static final field Up Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+	public static fun values ()[Lui/feice/mochi/effect/symbol/MochiSymbolWiggleDirection;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiVariableColorDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/symbol/MochiVariableColorDefaults;
+	public static final field InactiveAlpha F
+	public static final field StepMillis I
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiVariableColorStyle {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZZZ)V
+	public synthetic fun <init> (ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (ZZZ)Lui/feice/mochi/effect/symbol/MochiVariableColorStyle;
+	public static synthetic fun copy$default (Lui/feice/mochi/effect/symbol/MochiVariableColorStyle;ZZZILjava/lang/Object;)Lui/feice/mochi/effect/symbol/MochiVariableColorStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCumulative ()Z
+	public final fun getHideInactiveLayers ()Z
+	public final fun getReversing ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/effect/symbol/MochiVariableColorSymbolKt {
+	public static final fun MochiVariableColorSymbol-1R6IqNo (Lkotlinx/collections/immutable/ImmutableList;Ljava/lang/String;Landroidx/compose/ui/Modifier;JFFLjava/lang/Object;ZLui/feice/mochi/effect/symbol/MochiVariableColorStyle;Lui/feice/mochi/effect/symbol/MochiSymbolEffectOptions;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/haptic/MochiEnvelopePoint {
+	public static final field $stable I
+	public fun <init> (FFJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDurationMillis ()J
+	public final fun getIntensity ()F
+	public final fun getSharpness ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiFeedback {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/haptic/MochiFeedback$Companion;
+	public final fun arrival (Lui/feice/mochi/haptic/MochiFeedbackKind;Z)V
+	public static synthetic fun arrival$default (Lui/feice/mochi/haptic/MochiFeedback;Lui/feice/mochi/haptic/MochiFeedbackKind;ZILjava/lang/Object;)V
+	public final fun boundary (F)V
+	public static synthetic fun boundary$default (Lui/feice/mochi/haptic/MochiFeedback;FILjava/lang/Object;)V
+	public final fun cancel ()V
+	public final fun chargeTick (F)V
+	public final fun coalesce (F)V
+	public static synthetic fun coalesce$default (Lui/feice/mochi/haptic/MochiFeedback;FILjava/lang/Object;)V
+	public final fun getHaptic ()Lui/feice/mochi/haptic/MochiHaptic;
+	public final fun getSound ()Lui/feice/mochi/sound/MochiSound;
+	public final fun perform (Lui/feice/mochi/sound/MochiSoundCue;FF)V
+	public static synthetic fun perform$default (Lui/feice/mochi/haptic/MochiFeedback;Lui/feice/mochi/sound/MochiSoundCue;FFILjava/lang/Object;)V
+	public final fun pinchOff (F)V
+	public static synthetic fun pinchOff$default (Lui/feice/mochi/haptic/MochiFeedback;FILjava/lang/Object;)V
+	public final fun softTick (F)V
+	public static synthetic fun softTick$default (Lui/feice/mochi/haptic/MochiFeedback;FILjava/lang/Object;)V
+	public final fun stepperTick (F)V
+	public final fun tap ()V
+	public final fun threshold (Z)V
+	public final fun tick (FF)V
+	public static synthetic fun tick$default (Lui/feice/mochi/haptic/MochiFeedback;FFILjava/lang/Object;)V
+	public final fun toggle (Z)V
+	public final fun wheelTick (F)V
+}
+
+public final class ui/feice/mochi/haptic/MochiFeedback$Companion {
+	public final fun getNoOp ()Lui/feice/mochi/haptic/MochiFeedback;
+	public final fun perform (Landroid/view/View;Lui/feice/mochi/sound/MochiSoundCue;Lui/feice/mochi/haptic/MochiHapticSpec;Lui/feice/mochi/sound/MochiSoundSpec;FF)V
+	public static synthetic fun perform$default (Lui/feice/mochi/haptic/MochiFeedback$Companion;Landroid/view/View;Lui/feice/mochi/sound/MochiSoundCue;Lui/feice/mochi/haptic/MochiHapticSpec;Lui/feice/mochi/sound/MochiSoundSpec;FFILjava/lang/Object;)V
+}
+
+public final class ui/feice/mochi/haptic/MochiFeedbackKind : java/lang/Enum {
+	public static final field Error Lui/feice/mochi/haptic/MochiFeedbackKind;
+	public static final field None Lui/feice/mochi/haptic/MochiFeedbackKind;
+	public static final field Subtle Lui/feice/mochi/haptic/MochiFeedbackKind;
+	public static final field Success Lui/feice/mochi/haptic/MochiFeedbackKind;
+	public static final field Warning Lui/feice/mochi/haptic/MochiFeedbackKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/haptic/MochiFeedbackKind;
+	public static fun values ()[Lui/feice/mochi/haptic/MochiFeedbackKind;
+}
+
+public final class ui/feice/mochi/haptic/MochiFeedbackKt {
+	public static final fun rememberMochiFeedback (Lui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/haptic/MochiFeedback;
+}
+
+public final class ui/feice/mochi/haptic/MochiHaptic {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/haptic/MochiHaptic$Companion;
+	public final fun boundaryHit (F)V
+	public static synthetic fun boundaryHit$default (Lui/feice/mochi/haptic/MochiHaptic;FILjava/lang/Object;)V
+	public final fun cancel ()V
+	public final fun chargeTick (F)V
+	public final fun confirm ()V
+	public final fun destructive ()V
+	public final fun detentPullOut ()V
+	public final fun detentSnapIn ()V
+	public final fun dragDrop ()V
+	public final fun dragPickup ()V
+	public final fun feedbackArrival (Lui/feice/mochi/haptic/MochiFeedbackKind;Z)V
+	public static synthetic fun feedbackArrival$default (Lui/feice/mochi/haptic/MochiHaptic;Lui/feice/mochi/haptic/MochiFeedbackKind;ZILjava/lang/Object;)V
+	public final fun getCapabilities ()Lui/feice/mochi/haptic/MochiHapticCapabilities;
+	public final fun getSpec ()Lui/feice/mochi/haptic/MochiHapticSpec;
+	public final fun heartbeat ()V
+	public final fun heavyConfirm ()V
+	public final fun lightClick ()V
+	public final fun liquidCoalesce (F)V
+	public static synthetic fun liquidCoalesce$default (Lui/feice/mochi/haptic/MochiHaptic;FILjava/lang/Object;)V
+	public final fun liquidPinchOff (F)V
+	public static synthetic fun liquidPinchOff$default (Lui/feice/mochi/haptic/MochiHaptic;FILjava/lang/Object;)V
+	public final fun longPressPop ()V
+	public final fun lowTick ()V
+	public final fun microTick ()V
+	public final fun originCross ()V
+	public final fun overscrollBounce (F)V
+	public final fun perform (Lui/feice/mochi/haptic/MochiHapticEffect;)V
+	public final fun reject ()V
+	public final fun selection ()V
+	public final fun startLongPressCharge (I)V
+	public static synthetic fun startLongPressCharge$default (Lui/feice/mochi/haptic/MochiHaptic;IILjava/lang/Object;)V
+	public final fun stepperRepeatTick (F)V
+	public final fun stopContinuousTexture ()V
+	public final fun success ()V
+	public final fun tapOpen ()V
+	public final fun thresholdActivate ()V
+	public final fun thresholdDeactivate ()V
+	public final fun tick (FF)V
+	public static synthetic fun tick$default (Lui/feice/mochi/haptic/MochiHaptic;FFILjava/lang/Object;)V
+	public final fun toggle (Z)V
+	public final fun updateContinuousTexture (FFZ)V
+	public static synthetic fun updateContinuousTexture$default (Lui/feice/mochi/haptic/MochiHaptic;FFZILjava/lang/Object;)V
+	public final fun warning ()V
+	public final fun wheelTick (F)V
+}
+
+public final class ui/feice/mochi/haptic/MochiHaptic$Companion {
+	public final fun getNoOp ()Lui/feice/mochi/haptic/MochiHaptic;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticBackend : java/lang/Enum {
+	public static final field Android16Envelope Lui/feice/mochi/haptic/MochiHapticBackend;
+	public static final field AndroidComposition Lui/feice/mochi/haptic/MochiHapticBackend;
+	public static final field Auto Lui/feice/mochi/haptic/MochiHapticBackend;
+	public static final field RichTap Lui/feice/mochi/haptic/MochiHapticBackend;
+	public static final field SystemView Lui/feice/mochi/haptic/MochiHapticBackend;
+	public static final field XiaomiCrisp Lui/feice/mochi/haptic/MochiHapticBackend;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/haptic/MochiHapticBackend;
+	public static fun values ()[Lui/feice/mochi/haptic/MochiHapticBackend;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticCapabilities {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/haptic/MochiHapticCapabilities$Companion;
+	public fun <init> (ZZZZLui/feice/mochi/haptic/MochiHapticBackend;ZZZZZZIFFFFF)V
+	public final fun getActiveBackend ()Lui/feice/mochi/haptic/MochiHapticBackend;
+	public final fun getHasAmplitudeControl ()Z
+	public final fun getHasLinearActuator ()Z
+	public final fun getHasVibratePermission ()Z
+	public final fun getHasVibrator ()Z
+	public final fun getMaxAccelerationGs ()F
+	public final fun getMaxFrequencyHz ()F
+	public final fun getMinFrequencyHz ()F
+	public final fun getQFactor ()F
+	public final fun getResonantFrequencyHz ()F
+	public final fun getRichTapRealtimeLoop ()Z
+	public final fun getSupportedPrimitivesMask ()I
+	public final fun getSupportsAndroid16Envelope ()Z
+	public final fun getSupportsComposition ()Z
+	public final fun getSupportsResonantSweep ()Z
+	public final fun getSupportsRichTap ()Z
+	public final fun getSupportsXiaomiCrisp ()Z
+	public final fun supportsPrimitive (I)Z
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticCapabilities$Companion {
+}
+
+public abstract interface class ui/feice/mochi/haptic/MochiHapticEffect {
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Boundary : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getImpactVelocity ()F
+	public final fun getV ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Click : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Click;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$ContinuousTexture : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getI ()F
+	public final fun getIntensity ()F
+	public final fun getS ()F
+	public final fun getSharpness ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$CustomEnvelope : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> (FLkotlinx/collections/immutable/ImmutableList;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getControlPoints ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getInitialSharpness ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$CustomHe : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;II)V
+	public synthetic fun <init> (Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmplitude ()I
+	public final fun getClampedAmplitude ()I
+	public final fun getClampedFreqOffset ()I
+	public final fun getFreqOffset ()I
+	public final fun getHeJson ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Destructive : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Destructive;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$DetentPullOut : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$DetentPullOut;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$DetentSnap : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$DetentSnap;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$DragDrop : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$DragDrop;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$DragPickup : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$DragPickup;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Error : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Error;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Heartbeat : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Heartbeat;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$HeavyClick : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$HeavyClick;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$LightClick : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$LightClick;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$LiquidCoalesce : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getV ()F
+	public final fun getVelocity ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$LiquidPinchOff : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getV ()F
+	public final fun getVelocity ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$LongPressCharge : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClampedDurationMillis ()I
+	public final fun getDurationMillis ()I
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$LongPressPop : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$LongPressPop;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$LowTick : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$LowTick;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$MicroTick : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$MicroTick;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$OverscrollBounce : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getV ()F
+	public final fun getVelocity ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Selection : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Selection;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$SoundPaired : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCue ()Lui/feice/mochi/sound/MochiSoundCue;
+	public final fun getS ()F
+	public final fun getScale ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Success : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Tap : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Tap;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$ThresholdActivate : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$ThresholdActivate;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$ThresholdDeactivate : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$ThresholdDeactivate;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Tick : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getS ()F
+	public final fun getSharpness ()F
+	public final fun getV ()F
+	public final fun getVelocity ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$ToggleOff : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$ToggleOff;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$ToggleOn : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$ToggleOn;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticEffect$Warning : ui/feice/mochi/haptic/MochiHapticEffect {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiHapticEffect$Warning;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticKt {
+	public static final fun MochiHapticScope (Lui/feice/mochi/haptic/MochiHapticSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalMochiHapticSpec ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun rememberMochiHaptic (Lui/feice/mochi/haptic/MochiHapticSpec;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/haptic/MochiHaptic;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticRecipesKt {
+	public static final fun envelopeTrace (Lui/feice/mochi/haptic/MochiHapticEffect;FF)Lkotlin/Pair;
+	public static synthetic fun envelopeTrace$default (Lui/feice/mochi/haptic/MochiHapticEffect;FFILjava/lang/Object;)Lkotlin/Pair;
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticSpec {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/haptic/MochiHapticSpec$Companion;
+	public fun <init> ()V
+	public fun <init> (Lui/feice/mochi/utils/MochiHapticProfile;FFZZLui/feice/mochi/haptic/MochiHapticBackend;Z)V
+	public synthetic fun <init> (Lui/feice/mochi/utils/MochiHapticProfile;FFZZLui/feice/mochi/haptic/MochiHapticBackend;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Lui/feice/mochi/utils/MochiHapticProfile;FFZZLui/feice/mochi/haptic/MochiHapticBackend;Z)Lui/feice/mochi/haptic/MochiHapticSpec;
+	public static synthetic fun copy$default (Lui/feice/mochi/haptic/MochiHapticSpec;Lui/feice/mochi/utils/MochiHapticProfile;FFZZLui/feice/mochi/haptic/MochiHapticBackend;ZILjava/lang/Object;)Lui/feice/mochi/haptic/MochiHapticSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackendPolicy ()Lui/feice/mochi/haptic/MochiHapticBackend;
+	public final fun getClampedIntensity ()F
+	public final fun getClampedSharpnessBias ()F
+	public final fun getContinuousTexture ()Z
+	public final fun getEffectiveProfile ()Lui/feice/mochi/utils/MochiHapticProfile;
+	public final fun getIntensityScale ()F
+	public final fun getLiquidTension ()Z
+	public final fun getProfile ()Lui/feice/mochi/utils/MochiHapticProfile;
+	public final fun getRespectSystemSettings ()Z
+	public final fun getSharpnessBias ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/haptic/MochiHapticSpec$Companion {
+	public final fun getDefault ()Lui/feice/mochi/haptic/MochiHapticSpec;
+	public final fun getGentle ()Lui/feice/mochi/haptic/MochiHapticSpec;
+	public final fun getMechanical ()Lui/feice/mochi/haptic/MochiHapticSpec;
+	public final fun getOff ()Lui/feice/mochi/haptic/MochiHapticSpec;
+	public final fun getRich ()Lui/feice/mochi/haptic/MochiHapticSpec;
+}
+
+public final class ui/feice/mochi/haptic/MochiHeBuilderKt {
+	public static final fun mochiHeEffect (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun mochiHeEffect$default (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/haptic/MochiHeBuilderScope {
+	public static final field $stable I
+	public final fun continuous (IIIILkotlin/jvm/functions/Function1;)V
+	public static synthetic fun continuous$default (Lui/feice/mochi/haptic/MochiHeBuilderScope;IIIILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun transient (III)V
+	public static synthetic fun transient$default (Lui/feice/mochi/haptic/MochiHeBuilderScope;IIIILjava/lang/Object;)V
+}
+
+public final class ui/feice/mochi/haptic/MochiHeCurveScope {
+	public static final field $stable I
+	public final fun point (IFI)V
+	public static synthetic fun point$default (Lui/feice/mochi/haptic/MochiHeCurveScope;IFIILjava/lang/Object;)V
+}
+
+public final class ui/feice/mochi/haptic/MochiSoundHaptics {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/haptic/MochiSoundHaptics;
+	public final fun effectFor (Lui/feice/mochi/sound/MochiSoundCue;F)Lui/feice/mochi/haptic/MochiHapticEffect;
+	public static synthetic fun effectFor$default (Lui/feice/mochi/haptic/MochiSoundHaptics;Lui/feice/mochi/sound/MochiSoundCue;FILjava/lang/Object;)Lui/feice/mochi/haptic/MochiHapticEffect;
+	public final fun onsetMillis (Lui/feice/mochi/sound/MochiSoundCue;)[I
 }
 
 public final class ui/feice/mochi/list/MochiAnimatedLazyItemsKt {
@@ -2029,9 +4138,10 @@ public final class ui/feice/mochi/list/MochiListEditState {
 }
 
 public final class ui/feice/mochi/list/MochiListExtrasKt {
-	public static final fun MochiListDisclosure (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lui/feice/mochi/list/MochiListColors;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiListPickerRow (Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;ZLui/feice/mochi/list/MochiListColors;Lui/feice/mochi/list/MochiListLeadingStyle;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiSelectableRow (Lui/feice/mochi/list/MochiListEditState;Ljava/lang/Object;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lui/feice/mochi/list/MochiListColors;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiListDisclosure-J1qPv4o (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lui/feice/mochi/list/MochiListColors;Lui/feice/mochi/list/MochiListLeadingStyle;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiListIconTile-M3kwWrM (JLandroidx/compose/ui/Modifier;JFFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiListPickerRow-J1qPv4o (Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;ZLui/feice/mochi/list/MochiListColors;Lui/feice/mochi/list/MochiListLeadingStyle;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiSelectableRow-yKJFJhA (Lui/feice/mochi/list/MochiListEditState;Ljava/lang/Object;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lui/feice/mochi/list/MochiListColors;Lui/feice/mochi/list/MochiListLeadingStyle;FLandroidx/compose/runtime/Composer;III)V
 	public static final fun rememberMochiListEditState (ZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/list/MochiListEditState;
 }
 
@@ -2793,6 +4903,83 @@ public final class ui/feice/mochi/shape/MochiSuperellipse : androidx/compose/ui/
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class ui/feice/mochi/sound/MochiSound {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/sound/MochiSound$Companion;
+	public final fun getSpec ()Lui/feice/mochi/sound/MochiSoundSpec;
+	public final fun play (Lui/feice/mochi/sound/MochiSoundCue;FF)Z
+	public static synthetic fun play$default (Lui/feice/mochi/sound/MochiSound;Lui/feice/mochi/sound/MochiSoundCue;FFILjava/lang/Object;)Z
+}
+
+public final class ui/feice/mochi/sound/MochiSound$Companion {
+	public final fun getNoOp ()Lui/feice/mochi/sound/MochiSound;
+}
+
+public final class ui/feice/mochi/sound/MochiSoundCue : java/lang/Enum {
+	public static final field Boundary Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Destructive Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Error Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Light Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field LiquidCoalesce Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field LiquidPinchOff Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Pickup Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field PullOut Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Rise Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Selection Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Settle Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Snap Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field SoftTick Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Success Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Tap Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field ThresholdActivate Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field ThresholdDeactivate Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Tick Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field ToggleOff Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field ToggleOn Lui/feice/mochi/sound/MochiSoundCue;
+	public static final field Warning Lui/feice/mochi/sound/MochiSoundCue;
+	public final fun getAssetPrefix ()Ljava/lang/String;
+	public final fun getBaseGain ()F
+	public final fun getDurationMillis ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/sound/MochiSoundCue;
+	public static fun values ()[Lui/feice/mochi/sound/MochiSoundCue;
+}
+
+public final class ui/feice/mochi/sound/MochiSoundKt {
+	public static final fun MochiSoundScope (Lui/feice/mochi/sound/MochiSoundSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getLocalMochiSoundSpec ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun rememberMochiSound (Lui/feice/mochi/sound/MochiSoundSpec;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/sound/MochiSound;
+}
+
+public final class ui/feice/mochi/sound/MochiSoundSpec {
+	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/sound/MochiSoundSpec$Companion;
+	public fun <init> ()V
+	public fun <init> (ZFZ)V
+	public synthetic fun <init> (ZFZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (ZFZ)Lui/feice/mochi/sound/MochiSoundSpec;
+	public static synthetic fun copy$default (Lui/feice/mochi/sound/MochiSoundSpec;ZFZILjava/lang/Object;)Lui/feice/mochi/sound/MochiSoundSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClampedVolume ()F
+	public final fun getEnabled ()Z
+	public final fun getRespectSystemSettings ()Z
+	public final fun getVolumeScale ()F
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/sound/MochiSoundSpec$Companion {
+	public final fun getDefault ()Lui/feice/mochi/sound/MochiSoundSpec;
+	public final fun getGentle ()Lui/feice/mochi/sound/MochiSoundSpec;
+	public final fun getOff ()Lui/feice/mochi/sound/MochiSoundSpec;
+	public final fun getPreview ()Lui/feice/mochi/sound/MochiSoundSpec;
+}
+
+public final class ui/feice/mochi/sound/MochiSoundWaveformKt {
+	public static final fun durationMillis (Lui/feice/mochi/sound/MochiSoundCue;Landroid/content/Context;)J
+	public static final fun waveformTrace (Lui/feice/mochi/sound/MochiSoundCue;Landroid/content/Context;I)Lkotlinx/collections/immutable/ImmutableList;
+	public static synthetic fun waveformTrace$default (Lui/feice/mochi/sound/MochiSoundCue;Landroid/content/Context;IILjava/lang/Object;)Lkotlinx/collections/immutable/ImmutableList;
+}
+
 public final class ui/feice/mochi/theme/ColorSchemeMode : java/lang/Enum {
 	public static final field Dark Lui/feice/mochi/theme/ColorSchemeMode;
 	public static final field Light Lui/feice/mochi/theme/ColorSchemeMode;
@@ -2938,6 +5125,9 @@ public final class ui/feice/mochi/theme/MochiDefaults {
 	public final fun controlThumb-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun controlTrack-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun fill-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun getPageHorizontalPadding-D9Ej5fM ()F
+	public final fun getSectionSpacing-D9Ej5fM ()F
+	public final fun getStageSpacing-D9Ej5fM ()F
 	public final fun groupedBackground-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun groupedContainer-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun scrim-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
@@ -3014,21 +5204,6 @@ public final class ui/feice/mochi/theme/MochiGraphicsLevel : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/theme/MochiGraphicsLevel;
 	public static fun values ()[Lui/feice/mochi/theme/MochiGraphicsLevel;
-}
-
-public final class ui/feice/mochi/theme/MochiHdr {
-	public static final field $stable I
-	public static final field INSTANCE Lui/feice/mochi/theme/MochiHdr;
-	public final fun getEnabled ()Z
-	public final fun getHeadroom ()F
-	public final fun getStrength ()F
-	public final fun getSupported ()Z
-	public final fun setEnabled (Z)V
-	public final fun setStrength (F)V
-}
-
-public final class ui/feice/mochi/theme/MochiHdrKt {
-	public static final fun hdr-DxMtmZc (JF)J
 }
 
 public abstract interface class ui/feice/mochi/theme/MochiIconProvider {
@@ -3307,16 +5482,21 @@ public final class ui/feice/mochi/theme/MochiTheme {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/theme/MochiTheme;
 	public final fun getColorScheme (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiColorScheme;
+	public final fun getFeedback (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/haptic/MochiFeedback;
+	public final fun getHaptic (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/haptic/MochiHaptic;
+	public final fun getHapticSpec (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/haptic/MochiHapticSpec;
 	public final fun getMaterials (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiMaterials;
 	public final fun getMotionScheme (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiMotionScheme;
 	public final fun getShadows (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiShadows;
 	public final fun getShapes (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiShapes;
+	public final fun getSound (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/sound/MochiSound;
+	public final fun getSoundSpec (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/sound/MochiSoundSpec;
 	public final fun getTextStyles (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiTextStyles;
 }
 
 public final class ui/feice/mochi/theme/MochiThemeKt {
-	public static final fun MochiTheme (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiTheme (Lui/feice/mochi/theme/ThemeController;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiTheme (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lui/feice/mochi/haptic/MochiHapticSpec;Lui/feice/mochi/sound/MochiSoundSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiTheme (Lui/feice/mochi/theme/ThemeController;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lui/feice/mochi/haptic/MochiHapticSpec;Lui/feice/mochi/sound/MochiSoundSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun animateMochiColorScheme (Lui/feice/mochi/theme/MochiColorScheme;ZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;
 	public static final fun getLocalContentColor ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalTextStyle ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -3370,6 +5550,7 @@ public final class ui/feice/mochi/utils/MochiEdgeToEdgeKt {
 }
 
 public final class ui/feice/mochi/utils/MochiHapticProfile : java/lang/Enum {
+	public static final field Inherit Lui/feice/mochi/utils/MochiHapticProfile;
 	public static final field IosLike Lui/feice/mochi/utils/MochiHapticProfile;
 	public static final field Off Lui/feice/mochi/utils/MochiHapticProfile;
 	public static final field Rich Lui/feice/mochi/utils/MochiHapticProfile;
@@ -3380,11 +5561,55 @@ public final class ui/feice/mochi/utils/MochiHapticProfile : java/lang/Enum {
 
 public final class ui/feice/mochi/utils/MochiHaptics {
 	public static final field $stable I
+	public static final field Companion Lui/feice/mochi/utils/MochiHaptics$Companion;
+	public final fun boundaryHit (F)V
+	public static synthetic fun boundaryHit$default (Lui/feice/mochi/utils/MochiHaptics;FILjava/lang/Object;)V
+	public final fun cancel ()V
+	public final fun chargeTick (F)V
 	public final fun confirm ()V
+	public final fun destructive ()V
+	public final fun detentPullOut ()V
+	public final fun detentSnapIn ()V
+	public final fun dragDrop ()V
+	public final fun dragPickup ()V
+	public final fun feedbackArrival (Lui/feice/mochi/haptic/MochiFeedbackKind;Z)V
+	public static synthetic fun feedbackArrival$default (Lui/feice/mochi/utils/MochiHaptics;Lui/feice/mochi/haptic/MochiFeedbackKind;ZILjava/lang/Object;)V
+	public final fun getDelegate ()Lui/feice/mochi/haptic/MochiHaptic;
+	public final fun heartbeat ()V
+	public final fun heavyConfirm ()V
+	public final fun lightClick ()V
+	public final fun liquidCoalesce (F)V
+	public static synthetic fun liquidCoalesce$default (Lui/feice/mochi/utils/MochiHaptics;FILjava/lang/Object;)V
+	public final fun liquidPinchOff (F)V
+	public static synthetic fun liquidPinchOff$default (Lui/feice/mochi/utils/MochiHaptics;FILjava/lang/Object;)V
 	public final fun longPress ()V
+	public final fun lowTick ()V
+	public final fun microTick ()V
+	public final fun originCross ()V
+	public final fun overscrollBounce (F)V
+	public final fun perform (Lui/feice/mochi/haptic/MochiHapticEffect;)V
+	public final fun reject ()V
+	public final fun selection ()V
+	public final fun startLongPressCharge (I)V
+	public static synthetic fun startLongPressCharge$default (Lui/feice/mochi/utils/MochiHaptics;IILjava/lang/Object;)V
+	public final fun stepperRepeatTick (F)V
+	public final fun stopContinuousTexture ()V
+	public final fun success ()V
 	public final fun tapOpen ()V
 	public final fun threshold ()V
-	public final fun tick ()V
+	public final fun thresholdActivate ()V
+	public final fun thresholdDeactivate ()V
+	public final fun tick (FF)V
+	public static synthetic fun tick$default (Lui/feice/mochi/utils/MochiHaptics;FFILjava/lang/Object;)V
+	public final fun toggle (Z)V
+	public final fun updateContinuousTexture (FFZ)V
+	public static synthetic fun updateContinuousTexture$default (Lui/feice/mochi/utils/MochiHaptics;FFZILjava/lang/Object;)V
+	public final fun warning ()V
+	public final fun wheelTick (F)V
+}
+
+public final class ui/feice/mochi/utils/MochiHaptics$Companion {
+	public final fun getNoOp ()Lui/feice/mochi/utils/MochiHaptics;
 }
 
 public final class ui/feice/mochi/utils/MochiHapticsKt {

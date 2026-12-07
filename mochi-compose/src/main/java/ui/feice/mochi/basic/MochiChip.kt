@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -115,14 +116,18 @@ public fun MochiChip(
     leadingIcon: (@Composable () -> Unit)? = null,
     colors: MochiChipColors = MochiChipDefaults.colors(),
 ) {
+    val feedback = MochiTheme.feedback
     ChipCore(
         selected = selected,
-        onClick = onClick,
+        onClick = {
+            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
+            onClick()
+        },
         modifier = modifier.semantics { this.selected = selected },
         enabled = enabled,
         colors = colors,
     ) { contentColorState ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        MochiButtonContentRow(horizontalSpacing = 0.dp, centerContent = true) {
             if (showCheck || leadingIcon != null) {
                 ChipLeading(showCheck, selected, leadingIcon, if (enabled) contentColorState else null)
             }
@@ -144,9 +149,13 @@ public fun MochiRemovableChip(
     removeDescription: String = stringResource(R.string.mochi_remove_label, label),
     colors: MochiChipColors = MochiChipDefaults.colors(),
 ) {
+    val feedback = MochiTheme.feedback
     ChipCore(
         selected = false,
-        onClick = onRemove,
+        onClick = {
+            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
+            onRemove()
+        },
         modifier = modifier.semantics { contentDescription = removeDescription },
         enabled = enabled,
         colors = colors,
@@ -267,7 +276,7 @@ private fun ChipCore(
     }
     val isDark = MochiTheme.colorScheme.isDark
     val body: @Composable RowScope.() -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        MochiButtonContentRow(horizontalSpacing = 6.dp, centerContent = true) {
             content(contentColorProvider)
         }
     }
@@ -312,7 +321,7 @@ private fun ChipButton(
             disabledContent = disabledContent,
         )
     }
-    MochiButton(
+    MochiButtonImpl(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
@@ -321,6 +330,7 @@ private fun ChipButton(
         minHeight = MochiChipDefaults.Height,
         // 芯片常排在横向滑动的一行里：手指一过阈值就让给外层滚动，不跟手
         behavior = ChipBehavior,
+        playTapHaptic = false,
         content = content,
     )
 }
@@ -344,9 +354,23 @@ private fun ChipLeading(
 
 @Composable
 private fun ChipLabelText(label: String, style: TextStyle, contentColorProvider: (() -> Color)?) {
-    if (contentColorProvider == null || LocalMochiFontCrossfade.current) {
-        Text(label, maxLines = 1, style = style, color = contentColorProvider?.invoke() ?: Color.Unspecified)
+    if (contentColorProvider == null || LocalMochiFontCrossfade.current || style.brush != null) {
+        Text(
+            text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+            style = style,
+            color = contentColorProvider?.invoke() ?: Color.Unspecified,
+        )
         return
+    }
+    val size = style.fontSize
+    val autoSize = if (LocalMochiSingleLineButtonText.current && size.isSp && size.value > 0f) {
+        val minFontSize = size * ButtonTextMinFontScale
+        remember(minFontSize, size) { MochiScaleAutoSize(minFontSize = minFontSize, maxFontSize = size) }
+    } else {
+        null
     }
     val producer = remember(contentColorProvider) { ColorProducer { contentColorProvider() } }
     BasicText(
@@ -354,6 +378,9 @@ private fun ChipLabelText(label: String, style: TextStyle, contentColorProvider:
         style = style,
         color = producer,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        autoSize = autoSize,
     )
 }
 

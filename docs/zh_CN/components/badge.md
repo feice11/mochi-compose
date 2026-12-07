@@ -21,11 +21,11 @@ import ui.feice.mochi.basic.MochiBadgedBox
 import ui.feice.mochi.basic.MochiFramedAvatar
 import ui.feice.mochi.basic.MochiGauge
 import ui.feice.mochi.basic.MochiLinearGauge
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 // 徽标："" 为小红点，非空字符串为计数胶囊，null 为隐藏
 MochiBadgedBox(badge = "3") {
-    MochiIonicon("notifications")
+    MochiLucideIcon("bell")
 }
 MochiBadge(text = "99+")
 

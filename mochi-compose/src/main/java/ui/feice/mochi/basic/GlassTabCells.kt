@@ -3,9 +3,6 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,9 +34,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.effect.content.mochiBlur
@@ -152,6 +154,20 @@ private fun GlassTabCell(
             Box(Modifier.graphicsLayer { translationY = shift.toPx() * (1f - currentSelectedness()) }) { icon() }
         }
         if (behavior.showLabels) {
+            val labelModifier = when {
+                shift <= 0.dp || settledVisible -> Modifier
+
+                settledHidden -> Modifier.drawWithContent {}
+
+                else ->
+                    Modifier
+                        .graphicsLayer {
+                            val s = currentSelectedness()
+                            mochiBlurAlpha(labelAlpha(s), labelBlur(s))
+                            translationY = shift.toPx() * (1f - s)
+                        }
+                        .mochiBlur { labelBlur(currentSelectedness()) }
+            }
             BasicText(
                 item.label,
                 style = labelStyle,
@@ -159,46 +175,72 @@ private fun GlassTabCell(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
-                modifier = when {
-                    shift <= 0.dp || settledVisible -> Modifier
-
-                    settledHidden -> Modifier.drawWithContent {}
-
-                    else ->
-                        Modifier
-                            .graphicsLayer {
-                                val s = currentSelectedness()
-                                mochiBlurAlpha(labelAlpha(s), labelBlur(s))
-                                translationY = shift.toPx() * (1f - s)
-                            }
-                            .mochiBlur { labelBlur(currentSelectedness()) }
-                },
+                modifier = labelModifier,
             )
         }
     }
 }
 
 /**
- * 按压状态。弹簧都按 iOS 26.5 标签栏按压时（_UILiquidLensView）逐帧记下的图层拟合，写成 response（秒）/ dampingRatio：
- * - 按压进度 p：按下、松手都是 0.25 / 1
- * - 玻璃泡四边外扩：按下 0.6 / 0.85，松手和 p 一样 0.25 / 1
- * - 玻璃泡位置：按下时去手指下那一项 0.4 / 0.85；拖起来跟手 0.2 / 0.85；松手回最近一项 0.4 / 0.85
- * - 整条底栏：放大按下 0.33 / 0.62、松手 0.44 / 0.63；拖动平移 0.3 / 0.85，松手和放大一起回去
- * - 玻璃泡拉伸：被玻璃泡的移动速度驱动的弹簧 0.6 / 0.21（近似，iOS 的拉伸不是简单的线性滤波）
- * - 光斑：按下淡入 0.2 / 0.82；拖起来放大到 2 倍 0.5 / 1，中心跟手 0.2 / 0.85；松手放大到 4 倍 0.63 / 0.9、淡出 0.65 / 0.87
+ * 按压与透镜运动状态。
+ *
+ * 采用单槽帧驱动二阶弹簧解析积分（而非每次手势移动重新 `launch { Animatable.animateTo(...) }`）：
+ * 在 120Hz/240Hz 触摸下，`Choreographer` 的输入阶段先于动画阶段执行，逐事件重启 `Animatable` 会导致每帧抢占
+ * `mutatorMutex` 并把动画重置回首帧起点而黏滞；单槽帧循环仅更新连续目标并完整保留瞬时速度，零协程分配、零跟手迟滞。
+ *
+ * 弹簧参数（response 秒 / dampingRatio）：
+ * - 按压进度 p：按下 0.20 / 0.88，松手 0.26 / 0.92
+ * - 玻璃泡横纵外扩：按下 0.26 / 0.74（干脆饱满微弹），松手 0.26 / 0.92
+ * - 玻璃泡位置：点选跳去手指下 0.40 / 0.85；手指拖动紧致跟手 0.10 / 0.86（首尾带 tanh 橡皮筋越界）；松手收敛回整数项 0.40 / 0.85
+ * - 整条底栏：按下放大 0.30 / 0.64，拖动牵引 0.18 / 0.86，松手回正 0.44 / 0.63
+ * - 玻璃泡拉伸：由玻璃泡瞬时移速驱动的欠阻尼弹簧 0.60 / 0.21
+ * - 光斑：按下淡入 0.20 / 0.82；拖动放大到 2 倍 0.50 / 1.0、中心跟手 0.10 / 0.86；松手放大到 4 倍 0.63 / 0.90、淡出 0.65 / 0.87
  */
 @Stable
 internal class GlassTabState(private val scope: CoroutineScope, initial: Float) {
-    private val position = Animatable(initial, 0.0005f)
-    private val press = Animatable(0f, 0.0005f)
-    private val grow = Animatable(0f, 0.0005f)
-    private val bar = Animatable(0f, 0.0005f)
-    private val pan = Animatable(0f, 0.05f)
-    private val glow = Animatable(0f, 0.0005f)
-    private val glowSize = Animatable(1f, 0.0005f)
-    private val glowPos = Animatable(0f, 0.05f)
-    private var stretchVelocity = 0f
-    private var stretchJob: Job? = null
+    private var posTarget = initial
+    private var posVel = 0f
+    private var posResp = PositionResponse
+    private var posDamp = PositionDamping
+
+    private var pressTarget = 0f
+    private var pressVel = 0f
+    private var pressResp = PressInResponse
+    private var pressDamp = PressInDamping
+
+    private var growTarget = 0f
+    private var growVel = 0f
+    private var growResp = GrowInResponse
+    private var growDamp = GrowInDamping
+
+    private var barTarget = 0f
+    private var barVel = 0f
+    private var barResp = BarInResponse
+    private var barDamp = BarInDamping
+
+    private var panTarget = 0f
+    private var panVel = 0f
+    private var panResp = PanInResponse
+    private var panDamp = PanInDamping
+
+    private var glowTarget = 0f
+    private var glowVel = 0f
+    private var glowResp = GlowInResponse
+    private var glowDamp = GlowInDamping
+
+    private var glowScaleTarget = 1f
+    private var glowScaleVel = 0f
+    private var glowScaleResp = GlowDragResponse
+    private var glowScaleDamp = GlowDragDamping
+
+    private var glowXTarget = 0f
+    private var glowXVel = 0f
+
+    private var stretchVel = 0f
+    private var dragGlowStarted = false
+    private var motionJob: Job? = null
+    private val stepOut = FloatArray(2)
+
     var last = 0f
     var reduceMotion = false
 
@@ -211,72 +253,173 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
     var stretch by mutableFloatStateOf(0f)
         private set
 
-    val value: Float get() = position.value
-    val target: Float get() = position.targetValue
-    val pressProgress: Float get() = press.value
-    val growProgress: Float get() = grow.value
-    val barProgress: Float get() = bar.value
-    val panValue: Float get() = pan.value
+    var value by mutableFloatStateOf(initial)
+        private set
+    var target by mutableFloatStateOf(initial)
+        private set
+    var pressProgress by mutableFloatStateOf(0f)
+        private set
+    var growProgress by mutableFloatStateOf(0f)
+        private set
+    var barProgress by mutableFloatStateOf(0f)
+        private set
+    var panValue by mutableFloatStateOf(0f)
+        private set
 
     /** 光斑：强度、放大倍数、中心（底栏里的 x，px） */
-    val glowProgress: Float get() = glow.value
-    val glowScale: Float get() = glowSize.value
-    val glowX: Float get() = glowPos.value
+    var glowProgress by mutableFloatStateOf(0f)
+        private set
+    var glowScale by mutableFloatStateOf(1f)
+        private set
+    var glowX by mutableFloatStateOf(0f)
+        private set
+
+    /** 当前玻璃泡横向运动速度（项 / 秒） */
+    val velocity: Float get() = posVel
 
     fun press(index: Float, x: Float) {
         held = true
+        dragGlowStarted = false
+        val damped = dampEdgeIndex(index, last)
+        target = damped
+        posTarget = damped
+        glowX = x
+        glowXTarget = x
+        glowXVel = 0f
+        glowScale = 1f
+        glowScaleTarget = 1f
+        glowScaleVel = 0f
         if (reduceMotion) {
-            scope.launch { glowPos.snapTo(x) }
-            scope.launch { glowSize.snapTo(1f) }
-            scope.launch { glow.snapTo(1f) }
-            scope.launch { press.snapTo(1f) }
-            scope.launch { grow.snapTo(1f) }
-            scope.launch { bar.snapTo(1f) }
-            go(index, GlassPositionSpring)
+            cancelMotion()
+            value = damped
+            posVel = 0f
+            pressProgress = 1f
+            pressTarget = 1f
+            pressVel = 0f
+            growProgress = 1f
+            growTarget = 1f
+            growVel = 0f
+            barProgress = 1f
+            barTarget = 1f
+            barVel = 0f
+            panValue = 0f
+            panTarget = 0f
+            panVel = 0f
+            glowProgress = 1f
+            glowTarget = 1f
+            glowVel = 0f
+            stretch = 0f
+            stretchVel = 0f
             return
         }
-        scope.launch { glowPos.snapTo(x) }
-        scope.launch { glowSize.snapTo(1f) }
-        scope.launch { glow.animateTo(1f, GlassGlowInSpring) }
-        scope.launch { press.animateTo(1f, GlassPressSpring) }
-        scope.launch { grow.animateTo(1f, GlassGrowInSpring) }
-        scope.launch { bar.animateTo(1f, GlassBarInSpring) }
-        go(index, GlassPositionSpring)
+        glowTarget = 1f
+        glowResp = GlowInResponse
+        glowDamp = GlowInDamping
+        pressTarget = 1f
+        pressResp = PressInResponse
+        pressDamp = PressInDamping
+        growTarget = 1f
+        growResp = GrowInResponse
+        growDamp = GrowInDamping
+        barTarget = 1f
+        barResp = BarInResponse
+        barDamp = BarInDamping
+        panTarget = 0f
+        panResp = PanInResponse
+        panDamp = PanInDamping
+        posResp = PositionResponse
+        posDamp = PositionDamping
+        ensureMotionLoop()
     }
 
-    /** 拖动：玻璃泡跟手；[dx] 是从按下处算起的横向距离（px） */
+    /** 拖动：玻璃泡紧致跟手（首尾带橡皮筋阻尼）；[dx] 是从按下处算起的横向距离（px） */
     fun drag(index: Float, dx: Float, x: Float) {
-        go(index, GlassFollowSpring)
+        val damped = dampEdgeIndex(index, last)
+        target = damped
+        posTarget = damped
+        glowXTarget = x
         if (reduceMotion) {
-            scope.launch { glowPos.snapTo(x) }
-            scope.launch { pan.snapTo(0f) }
+            cancelMotion()
+            value = damped
+            posVel = 0f
+            glowX = x
+            glowXVel = 0f
+            panValue = 0f
+            panTarget = 0f
+            panVel = 0f
+            stretch = 0f
+            stretchVel = 0f
             return
         }
-        scope.launch { glowPos.animateTo(x, GlassFollowSpring) }
-        if (glowSize.targetValue < 2f) scope.launch { glowSize.animateTo(2f, GlassGlowDragSpring) }
-        scope.launch { pan.animateTo(dx, GlassPanInSpring) }
+        posResp = FollowResponse
+        posDamp = FollowDamping
+        if (!dragGlowStarted) {
+            dragGlowStarted = true
+            glowScaleTarget = 2f
+            glowScaleResp = GlowDragResponse
+            glowScaleDamp = GlowDragDamping
+        }
+        panTarget = dx
+        panResp = PanInResponse
+        panDamp = PanInDamping
+        ensureMotionLoop()
     }
 
-    /** 松手：回到 [index] 那一项，同时缩回 */
+    /** 松手：严格收敛回 [0, last] 内的整数项，同时缩回玻璃泡 */
     fun release(index: Float) {
         held = false
+        dragGlowStarted = false
+        val maxIndex = last.roundToInt().coerceAtLeast(0)
+        val settled = index.roundToInt().coerceIn(0, maxIndex).toFloat()
+        target = settled
+        posTarget = settled
         if (reduceMotion) {
-            scope.launch { press.snapTo(0f) }
-            scope.launch { grow.snapTo(0f) }
-            scope.launch { bar.snapTo(0f) }
-            scope.launch { pan.snapTo(0f) }
-            scope.launch { glow.snapTo(0f) }
-            scope.launch { glowSize.snapTo(1f) }
-            go(index, GlassPositionSpring)
+            cancelMotion()
+            value = settled
+            posVel = 0f
+            pressProgress = 0f
+            pressTarget = 0f
+            pressVel = 0f
+            growProgress = 0f
+            growTarget = 0f
+            growVel = 0f
+            barProgress = 0f
+            barTarget = 0f
+            barVel = 0f
+            panValue = 0f
+            panTarget = 0f
+            panVel = 0f
+            glowProgress = 0f
+            glowTarget = 0f
+            glowVel = 0f
+            glowScale = 1f
+            glowScaleTarget = 1f
+            glowScaleVel = 0f
+            stretch = 0f
+            stretchVel = 0f
             return
         }
-        scope.launch { press.animateTo(0f, GlassPressSpring) }
-        scope.launch { grow.animateTo(0f, GlassPressSpring) }
-        scope.launch { bar.animateTo(0f, GlassBarOutSpring) }
-        scope.launch { pan.animateTo(0f, GlassBarOutSpring) }
-        scope.launch { glow.animateTo(0f, GlassGlowOutSpring) }
-        scope.launch { glowSize.animateTo(4f, GlassGlowSizeOutSpring) }
-        go(index, GlassPositionSpring)
+        pressTarget = 0f
+        pressResp = PressOutResponse
+        pressDamp = PressOutDamping
+        growTarget = 0f
+        growResp = PressOutResponse
+        growDamp = PressOutDamping
+        barTarget = 0f
+        barResp = BarOutResponse
+        barDamp = BarOutDamping
+        panTarget = 0f
+        panResp = BarOutResponse
+        panDamp = BarOutDamping
+        glowTarget = 0f
+        glowResp = GlowOutResponse
+        glowDamp = GlowOutDamping
+        glowScaleTarget = 4f
+        glowScaleResp = GlowSizeOutResponse
+        glowScaleDamp = GlowSizeOutDamping
+        posResp = PositionResponse
+        posDamp = PositionDamping
+        ensureMotionLoop()
     }
 
     /**
@@ -285,67 +428,207 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
      * 横向是透镜的原生值 0.4 / 0.85（欠阻尼），页面是临界阻尼的 MochiMotionTokens.Page（0.42 / 1）：两者同时起步、
      * 时长相近，透镜到位时那一点过冲是原生的，保留，不为了和页面一致改成临界阻尼
      */
-    fun slideTo(index: Float, velocity: Float? = null) = go(index, GlassPositionSpring, velocity)
-
-    /** 左右拖页面时跟着拖动进度：和按住拖动同一档跟手弹簧 0.2 / 0.85，不鼓起 */
-    fun follow(index: Float) = go(index, GlassFollowSpring)
-
-    private fun go(index: Float, spec: AnimationSpec<Float>, velocity: Float? = null) {
+    fun slideTo(index: Float, velocity: Float? = null) {
         val clamped = index.coerceIn(0f, last.coerceAtLeast(0f))
+        target = clamped
+        posTarget = clamped
         if (reduceMotion) {
-            stretchJob?.cancel()
+            cancelMotion()
+            value = clamped
+            posVel = 0f
             stretch = 0f
-            stretchVelocity = 0f
-            scope.launch { position.snapTo(clamped) }
+            stretchVel = 0f
             return
         }
-        scope.launch { position.animateTo(clamped, spec, velocity ?: position.velocity) }
-        runStretch()
+        if (velocity != null) posVel = velocity
+        posResp = PositionResponse
+        posDamp = PositionDamping
+        ensureMotionLoop()
     }
 
-    private fun runStretch() {
-        if (stretchJob?.isActive == true) return
-        stretchJob = scope.launch {
-            var prevTime = withFrameNanos { it }
-            var prevX = position.value
-            var quiet = 0
-            while (quiet < 3 && !reduceMotion) {
-                val time = withFrameNanos { it }
-                val dt = ((time - prevTime) / 1e9f).coerceIn(1e-4f, 0.05f)
-                val v = abs(position.value - prevX) * unitDp / dt / 1000f
-                prevTime = time
-                prevX = position.value
-                val w = StretchOmega
-                stretchVelocity += (w * w * (v - stretch) - 2f * StretchDamping * w * stretchVelocity) * dt
-                stretch += stretchVelocity * dt
-                quiet = if (!held && v < 1e-3f && abs(stretch) < 1e-4f && abs(stretchVelocity) < 1e-3f) quiet + 1 else 0
-            }
+    /** 左右拖页面时跟着拖动进度平滑跟随，不鼓起 */
+    fun follow(index: Float) {
+        val damped = dampEdgeIndex(index, last)
+        target = damped
+        posTarget = damped
+        if (reduceMotion) {
+            cancelMotion()
+            value = damped
+            posVel = 0f
             stretch = 0f
-            stretchVelocity = 0f
+            stretchVel = 0f
+            return
         }
+        posResp = PageFollowResponse
+        posDamp = FollowDamping
+        ensureMotionLoop()
+    }
+
+    private fun cancelMotion() {
+        motionJob?.cancel()
+        motionJob = null
+    }
+
+    private fun ensureMotionLoop() {
+        if (motionJob?.isActive == true) return
+        var launched: Job? = null
+        launched = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                var prevNanos = withFrameNanos { it }
+                var idleHoldFrames = 0
+                while (!reduceMotion) {
+                    val now = withFrameNanos { it }
+                    val dt = ((now - prevNanos) / 1e9f).coerceIn(1e-4f, 0.05f)
+                    prevNanos = now
+                    if (stepFrame(dt)) {
+                        idleHoldFrames = 0
+                    } else if (!held || ++idleHoldFrames >= MaxIdleHoldFrames) {
+                        break
+                    }
+                }
+            } finally {
+                if (motionJob === launched) motionJob = null
+            }
+        }
+        if (launched.isActive) motionJob = launched
+    }
+
+    private fun stepFrame(dt: Float): Boolean {
+        val prevPos = value
+        var active = false
+
+        if (stepSpring(value, posVel, posTarget, posResp, posDamp, dt, UnitThreshold, stepOut)) active = true
+        if (value != stepOut[0]) value = stepOut[0]
+        posVel = stepOut[1]
+
+        if (stepSpring(pressProgress, pressVel, pressTarget, pressResp, pressDamp, dt, UnitThreshold, stepOut)) active = true
+        if (pressProgress != stepOut[0]) pressProgress = stepOut[0]
+        pressVel = stepOut[1]
+
+        if (stepSpring(growProgress, growVel, growTarget, growResp, growDamp, dt, UnitThreshold, stepOut)) active = true
+        if (growProgress != stepOut[0]) growProgress = stepOut[0]
+        growVel = stepOut[1]
+
+        if (stepSpring(barProgress, barVel, barTarget, barResp, barDamp, dt, UnitThreshold, stepOut)) active = true
+        if (barProgress != stepOut[0]) barProgress = stepOut[0]
+        barVel = stepOut[1]
+
+        if (stepSpring(panValue, panVel, panTarget, panResp, panDamp, dt, PixelThreshold, stepOut)) active = true
+        if (panValue != stepOut[0]) panValue = stepOut[0]
+        panVel = stepOut[1]
+
+        if (stepSpring(glowProgress, glowVel, glowTarget, glowResp, glowDamp, dt, UnitThreshold, stepOut)) active = true
+        if (glowProgress != stepOut[0]) glowProgress = stepOut[0]
+        glowVel = stepOut[1]
+
+        if (stepSpring(glowScale, glowScaleVel, glowScaleTarget, glowScaleResp, glowScaleDamp, dt, UnitThreshold, stepOut)) active = true
+        if (glowScale != stepOut[0]) glowScale = stepOut[0]
+        glowScaleVel = stepOut[1]
+
+        if (stepSpring(glowX, glowXVel, glowXTarget, FollowResponse, FollowDamping, dt, PixelThreshold, stepOut)) active = true
+        if (glowX != stepOut[0]) glowX = stepOut[0]
+        glowXVel = stepOut[1]
+
+        val speed = abs(value - prevPos) * unitDp / dt / 1000f
+        val stretchResp = if (!held && speed < 0.02f) StretchSettleResponse else StretchResponse
+        val stretchDamp = if (!held && speed < 0.02f) StretchSettleDamping else StretchDamping
+        if (stepSpring(stretch, stretchVel, speed, stretchResp, stretchDamp, dt, StretchThreshold, stepOut) || speed > 1e-3f) {
+            active = true
+        }
+        if (stretch != stepOut[0]) stretch = stepOut[0]
+        stretchVel = stepOut[1]
+
+        return active
     }
 }
 
-/** iOS 的弹簧写法（response 秒、dampingRatio）换成 Compose 的 spring（质量 1） */
-private fun iosSpring(response: Float, dampingRatio: Float): AnimationSpec<Float> {
-    val w = 2f * PI.toFloat() / response
-    return spring(dampingRatio = dampingRatio, stiffness = w * w, visibilityThreshold = 0.0005f)
+/** 二阶谐振子闭合解析步进（质量 1），返回是否仍在运动，收敛时精确吸附到 [target] */
+private fun stepSpring(
+    current: Float,
+    velocity: Float,
+    target: Float,
+    response: Float,
+    dampingRatio: Float,
+    dt: Float,
+    threshold: Float,
+    out: FloatArray,
+): Boolean {
+    val x0 = current - target
+    if (x0 == 0f && velocity == 0f) {
+        out[0] = target
+        out[1] = 0f
+        return false
+    }
+    val omega = 2f * PI.toFloat() / response
+    val nextX: Float
+    val nextV: Float
+    if (dampingRatio < 0.9999f) {
+        val zeta = dampingRatio.coerceAtLeast(0f)
+        val omegaD = omega * sqrt(1f - zeta * zeta)
+        val b = (velocity + zeta * omega * x0) / omegaD
+        val env = exp(-zeta * omega * dt)
+        val angle = omegaD * dt
+        val c = cos(angle)
+        val s = sin(angle)
+        nextX = target + env * (x0 * c + b * s)
+        nextV = env * ((b * omegaD - zeta * omega * x0) * c - (x0 * omegaD + zeta * omega * b) * s)
+    } else {
+        val b = velocity + omega * x0
+        val env = exp(-omega * dt)
+        val term = x0 + b * dt
+        nextX = target + env * term
+        nextV = env * (b - omega * term)
+    }
+    if (abs(nextX - target) <= threshold && abs(nextV) <= threshold * omega) {
+        out[0] = target
+        out[1] = 0f
+        return false
+    }
+    out[0] = nextX
+    out[1] = nextV
+    return true
 }
 
-private val GlassPositionSpring = iosSpring(0.4f, 0.85f)
-private val GlassFollowSpring = iosSpring(0.2f, 0.85f)
-private val GlassGlowInSpring = iosSpring(0.2f, 0.82f)
-private val GlassPressSpring = iosSpring(0.25f, 1f)
-private val GlassGrowInSpring = iosSpring(0.6f, 0.85f)
-private val GlassBarInSpring = iosSpring(0.33f, 0.62f)
-private val GlassGlowDragSpring = iosSpring(0.5f, 1f)
-private val GlassPanInSpring = iosSpring(0.3f, 0.85f)
-private val GlassBarOutSpring = iosSpring(0.44f, 0.63f)
-private val GlassGlowOutSpring = iosSpring(0.65f, 0.87f)
-private val GlassGlowSizeOutSpring = iosSpring(0.63f, 0.9f)
+private const val UnitThreshold = 0.0005f
+private const val PixelThreshold = 0.05f
+private const val StretchThreshold = 0.0001f
+private const val MaxIdleHoldFrames = 6
 
-/** 按下时底栏上的图标放大多少（1 + 0.16p） */
-internal const val IconPressScale = 0.16f
+private const val PositionResponse = 0.40f
+private const val PositionDamping = 0.85f
+private const val FollowResponse = 0.10f
+private const val FollowDamping = 0.86f
+private const val PageFollowResponse = 0.16f
+
+private const val PressInResponse = 0.20f
+private const val PressInDamping = 0.88f
+private const val PressOutResponse = 0.26f
+private const val PressOutDamping = 0.92f
+private const val GrowInResponse = 0.26f
+private const val GrowInDamping = 0.74f
+
+private const val BarInResponse = 0.30f
+private const val BarInDamping = 0.64f
+private const val BarOutResponse = 0.44f
+private const val BarOutDamping = 0.63f
+private const val PanInResponse = 0.18f
+private const val PanInDamping = 0.86f
+
+private const val GlowInResponse = 0.20f
+private const val GlowInDamping = 0.82f
+private const val GlowDragResponse = 0.50f
+private const val GlowDragDamping = 1.0f
+private const val GlowOutResponse = 0.65f
+private const val GlowOutDamping = 0.87f
+private const val GlowSizeOutResponse = 0.63f
+private const val GlowSizeOutDamping = 0.90f
+
+private const val StretchResponse = 0.60f
+private const val StretchSettleResponse = 0.24f
+private const val StretchSettleDamping = 0.85f
+
+/** 按下时聚焦于当前玻璃泡内的标签放大比例（1 + 0.22p × focus），未选中邻居保持 1.0 稳定锚定 */
+internal const val IconPressScale = 0.22f
 
 /** 缓存一条平移过的连续曲率胶囊路径：尺寸和位置都没变时直接返回同一个 [Path]，零数组分配 */
 internal class CapsuleClip {

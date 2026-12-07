@@ -10,20 +10,25 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.pages.AvatarPage
 import ui.feice.mochi.demo.pages.BadgePage
+import ui.feice.mochi.demo.pages.BrowserPage
 import ui.feice.mochi.demo.pages.ButtonPage
 import ui.feice.mochi.demo.pages.CalendarPage
+import ui.feice.mochi.demo.pages.CardStackPage
 import ui.feice.mochi.demo.pages.CarouselPage
+import ui.feice.mochi.demo.pages.ChartPage
 import ui.feice.mochi.demo.pages.ChipPage
 import ui.feice.mochi.demo.pages.ColorPickerPage
+import ui.feice.mochi.demo.pages.ComposerBarPage
 import ui.feice.mochi.demo.pages.ContentPage
 import ui.feice.mochi.demo.pages.ContextMenuPage
 import ui.feice.mochi.demo.pages.CornersPage
 import ui.feice.mochi.demo.pages.DialogPage
 import ui.feice.mochi.demo.pages.DropdownPage
+import ui.feice.mochi.demo.pages.EditMenuPage
 import ui.feice.mochi.demo.pages.ElasticPage
 import ui.feice.mochi.demo.pages.GaugePage
 import ui.feice.mochi.demo.pages.GlowPage
-import ui.feice.mochi.demo.pages.HdrPage
+import ui.feice.mochi.demo.pages.HapticsPage
 import ui.feice.mochi.demo.pages.IconsPage
 import ui.feice.mochi.demo.pages.IndexBarPage
 import ui.feice.mochi.demo.pages.KeyboardDemoAvailable
@@ -35,22 +40,27 @@ import ui.feice.mochi.demo.pages.MaskPage
 import ui.feice.mochi.demo.pages.MetaballPage
 import ui.feice.mochi.demo.pages.NavBarPage
 import ui.feice.mochi.demo.pages.OverscrollPage
+import ui.feice.mochi.demo.pages.PasscodePage
 import ui.feice.mochi.demo.pages.PickerPage
 import ui.feice.mochi.demo.pages.PopoverPage
 import ui.feice.mochi.demo.pages.PushPage
 import ui.feice.mochi.demo.pages.RefreshPage
+import ui.feice.mochi.demo.pages.ScrollEffectsPage
 import ui.feice.mochi.demo.pages.SegmentedPage
 import ui.feice.mochi.demo.pages.ShapesPage
+import ui.feice.mochi.demo.pages.ShareSheetPage
 import ui.feice.mochi.demo.pages.SharedBarPage
 import ui.feice.mochi.demo.pages.SheetPage
 import ui.feice.mochi.demo.pages.SidebarPage
 import ui.feice.mochi.demo.pages.SliderPage
 import ui.feice.mochi.demo.pages.StepperPage
 import ui.feice.mochi.demo.pages.SwitchPage
+import ui.feice.mochi.demo.pages.SymbolEffectPage
 import ui.feice.mochi.demo.pages.TabBarPage
 import ui.feice.mochi.demo.pages.TextInputPage
 import ui.feice.mochi.demo.pages.ToastPage
 import ui.feice.mochi.demo.pages.ToolbarPage
+import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
 import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
 import ui.feice.mochi.demo.tr
 
@@ -141,6 +151,22 @@ val catalog: List<CatalogEntry> = listOf(
         page = { TextInputPage(it) },
     ),
     CatalogEntry(
+        id = "composer-bar",
+        title = "消息输入栏",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.COMPOSER_BAR,
+        tone = Tone.Secondary,
+        page = { ComposerBarPage(it) },
+    ),
+    CatalogEntry(
+        id = "passcode",
+        title = "密码键盘",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.PASSCODE,
+        tone = Tone.Secondary,
+        page = { PasscodePage(it) },
+    ),
+    CatalogEntry(
         id = "keyboard",
         title = "键盘",
         group = CatalogGroup.Components,
@@ -166,12 +192,28 @@ val catalog: List<CatalogEntry> = listOf(
         page = { ContextMenuPage(it) },
     ),
     CatalogEntry(
+        id = "edit-menu",
+        title = "编辑菜单",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.EDIT_MENU,
+        tone = Tone.Primary,
+        page = { EditMenuPage(it) },
+    ),
+    CatalogEntry(
         id = "popover",
         title = "弹出层",
         group = CatalogGroup.Components,
         glyph = DemoIcons.POPOVER,
         tone = Tone.Secondary,
         page = { PopoverPage(it) },
+    ),
+    CatalogEntry(
+        id = "share-sheet",
+        title = "分享面板",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.SHARE_SHEET,
+        tone = Tone.Primary,
+        page = { ShareSheetPage(it) },
     ),
     CatalogEntry(
         id = "dialog",
@@ -273,6 +315,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { CarouselPage(it) },
     ),
     CatalogEntry(
+        id = "card-stack",
+        title = "堆叠卡片",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.CARD_STACK,
+        tone = Tone.Secondary,
+        page = { CardStackPage(it) },
+    ),
+    CatalogEntry(
         id = "badge",
         title = "徽标",
         group = CatalogGroup.Components,
@@ -295,6 +345,14 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.GAUGE,
         tone = Tone.Secondary,
         page = { GaugePage(it) },
+    ),
+    CatalogEntry(
+        id = "chart",
+        title = "图表",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.CHART,
+        tone = Tone.Secondary,
+        page = { ChartPage(it) },
     ),
     CatalogEntry(
         id = "icons",
@@ -354,6 +412,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { SheetPage(it) },
     ),
     CatalogEntry(
+        id = "browser",
+        title = "内置浏览器",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.BROWSER,
+        tone = Tone.Primary,
+        page = { BrowserPage(it) },
+    ),
+    CatalogEntry(
         id = "sidebar",
         title = "侧边栏",
         group = CatalogGroup.Navigation,
@@ -395,12 +461,28 @@ val catalog: List<CatalogEntry> = listOf(
         page = { ContentPage(it) },
     ),
     CatalogEntry(
+        id = "symbol-effect",
+        title = "符号效果",
+        group = CatalogGroup.Effects,
+        glyph = DemoIcons.SYMBOL_EFFECT,
+        tone = Tone.Tertiary,
+        page = { SymbolEffectPage(it) },
+    ),
+    CatalogEntry(
         id = "overscroll",
         title = "越界回弹",
         group = CatalogGroup.Effects,
         glyph = DemoIcons.BOUNCE,
         tone = Tone.Tertiary,
         page = { OverscrollPage(it) },
+    ),
+    CatalogEntry(
+        id = "scroll-effects",
+        title = "滚动效果",
+        group = CatalogGroup.Effects,
+        glyph = DemoIcons.SCROLL_EFFECTS,
+        tone = Tone.Tertiary,
+        page = { ScrollEffectsPage(it) },
     ),
     CatalogEntry(
         id = "mask",
@@ -419,6 +501,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { CornersPage(it) },
     ),
     CatalogEntry(
+        id = "blur-fx",
+        title = "模糊特效",
+        group = CatalogGroup.Effects,
+        glyph = DemoIcons.BLUR_FX,
+        tone = Tone.Tertiary,
+        page = { BlurFxPage(it) },
+    ),
+    CatalogEntry(
         id = "vibrancy",
         title = "混合字",
         group = CatalogGroup.Effects,
@@ -427,11 +517,11 @@ val catalog: List<CatalogEntry> = listOf(
         page = { VibrancyPage(it) },
     ),
     CatalogEntry(
-        id = "hdr",
-        title = "HDR 高光",
+        id = "haptics",
+        title = "触感反馈",
         group = CatalogGroup.Effects,
-        glyph = DemoIcons.HDR,
+        glyph = DemoIcons.HAPTICS,
         tone = Tone.Tertiary,
-        page = { HdrPage(it) },
+        page = { HapticsPage(it) },
     ),
 ).filter { it.id != "keyboard" || KeyboardDemoAvailable }

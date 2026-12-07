@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,8 +99,8 @@ import ui.feice.mochi.theme.rememberCapBand
  * @param destructive 标题用警示色（「退出登录」）
  * @param titleTrailing 标题右侧的紧凑状态标记，与标题垂直居中；日期等行尾值仍靠右
  * @param status 右下角的具名状态 chip，与副标题底部对齐；无副标题时独占标题下方一行
- * @param leadingStyle [leading] 是图标块还是符号图标，决定它占的位置和到文字的距离
- * @param leadingSize 图标块（[MochiListLeadingStyle.Tile]）的边长，默认 28；应用列表这类需要认图标的行可以放大
+ * @param leadingStyle [leading] 是符号图标（默认 [MochiListLeadingStyle.Symbol]，无底块、强调色并随标题字重调节线宽）还是「设置」式彩色图标块（[MochiListLeadingStyle.Tile]）
+ * @param leadingSize 图标块（[MochiListLeadingStyle.Tile]）的边长，默认 28；应用列表或头像行需使用自定义边长时请同时传 `leadingStyle = MochiListLeadingStyle.Tile`
  */
 @Composable
 public fun MochiListRow(
@@ -118,7 +119,7 @@ public fun MochiListRow(
     colors: MochiListColors = MochiListDefaults.colors(),
     titleTrailing: (@Composable () -> Unit)? = null,
     status: (@Composable () -> Unit)? = null,
-    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Tile,
+    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Symbol,
     leadingSize: Dp = MochiListDefaults.LeadingSize,
 ) {
     ListRowImpl(
@@ -148,10 +149,11 @@ internal fun ListRowImpl(
     colors: MochiListColors = MochiListDefaults.colors(),
     titleTrailing: (@Composable () -> Unit)? = null,
     status: (@Composable () -> Unit)? = null,
-    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Tile,
+    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Symbol,
     leadingSize: Dp = MochiListDefaults.LeadingSize,
     prefixWidth: Dp = 0.dp,
     prefix: (@Composable () -> Unit)? = null,
+    playTapHaptic: Boolean = true,
 ) {
     val density = LocalDensity.current
     val body = MochiTheme.textStyles.body
@@ -166,11 +168,19 @@ internal fun ListRowImpl(
     }
     // 分隔线从文字起点开始，右端到卡片边
     val inset = prefixWidth + MochiListDefaults.RowPadding + leadWidth
-    val ownInfo = remember(inset, leading != null) { ListItemInfo(inset, leading != null) }
+    val ownInfo = remember { ListItemInfo(inset, leading != null) }
     val info = LocalListRowGeometry.current ?: ownInfo
+    info.inset = inset
+    info.leading = leading != null
     val clickable = onClick != null && enabled
     val scope = if (clickable) rememberCoroutineScope() else null
-    val currentOnClick by rememberUpdatedState(onClick)
+    val feedback = MochiTheme.feedback
+    val handleTap by rememberUpdatedState {
+        if (playTapHaptic) {
+            if (destructive) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive) else feedback.tap()
+        }
+        onClick?.invoke()
+    }
     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
     val capHeight = if (chevron) rememberCapBand(body).capHeight else 0f
     val hasSupporting = subtitle != null || status != null
@@ -197,7 +207,7 @@ internal fun ListRowImpl(
                 checked = checked,
                 scope = scope,
                 info = info,
-                onTap = { currentOnClick?.invoke() },
+                onTap = { handleTap() },
             ),
         content = {
             Row(Modifier.layoutId(ListRowSlot.Main), verticalAlignment = Alignment.CenterVertically) {
@@ -446,9 +456,15 @@ public fun MochiListButton(
     val minHeight = maxOf(MochiListDefaults.RowMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
     val ownInfo = remember { ListItemInfo(MochiListDefaults.TextRowPadding) }
     val info = LocalListRowGeometry.current ?: ownInfo
+    info.inset = MochiListDefaults.TextRowPadding
+    info.leading = false
     info.ownsVerticalInsets = true
     val scope = rememberCoroutineScope()
-    val currentOnClick by rememberUpdatedState(onClick)
+    val feedback = MochiTheme.feedback
+    val handleTap by rememberUpdatedState {
+        if (destructive) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive) else feedback.tap()
+        onClick()
+    }
     val disclosureFade = LocalListDisclosureFade.current
     val textStyle = if (centered) remember(body) { body.copy(textAlign = TextAlign.Center) } else body
     Box(
@@ -464,7 +480,7 @@ public fun MochiListButton(
                 checked = false,
                 scope = scope,
                 info = info,
-                onTap = { currentOnClick() },
+                onTap = { handleTap() },
             )
             .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = MochiListDefaults.RowVerticalPadding),
         contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart,
@@ -568,16 +584,21 @@ private fun Modifier.rowTapAndSemantics(
 @Composable
 private fun ChevronGlyph(color: Color, capHeight: Float, modifier: Modifier = Modifier) {
     val h = with(LocalDensity.current) { capHeight.toDp() }
-    // iOS 的 › ：约 7×12、半粗、三级文字色
-    // 墨迹（连同圆头）正好是大写字母那么高，宽约 0.6 倍
+    // 行尾右折角 › ：保持大写字母高度与 0.6 倍宽槽位，线宽对齐 Lucide 1.65dp 圆角描边
     MochiIcon("list.chevron", modifier.size(width = h * 0.6f, height = h), tint = color) { slot ->
         Spacer(
             slot.drawWithCache {
-                val w = 1.8.dp.toPx()
+                val w = 1.65.dp.toPx()
                 val p = Path().apply {
-                    moveTo(w / 2f, w / 2f)
-                    lineTo(size.width - w / 2f, size.height / 2f)
-                    lineTo(w / 2f, size.height - w / 2f)
+                    if (layoutDirection == LayoutDirection.Rtl) {
+                        moveTo(size.width - w / 2f, w / 2f)
+                        lineTo(w / 2f, size.height / 2f)
+                        lineTo(size.width - w / 2f, size.height - w / 2f)
+                    } else {
+                        moveTo(w / 2f, w / 2f)
+                        lineTo(size.width - w / 2f, size.height / 2f)
+                        lineTo(w / 2f, size.height - w / 2f)
+                    }
                 }
                 val stroke = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 onDrawBehind {

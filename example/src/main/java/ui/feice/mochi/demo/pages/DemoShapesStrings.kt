@@ -73,11 +73,11 @@ internal val MochiShapeCategory.localizedTitle: String
 
 internal fun MochiShapeInfo.description(prop: String): String {
     val property = "MochiExpressiveShapes.$prop"
-    val source = tr(
-        if (isMaterialExpressive) "Material 3 Expressive 标准形状集。" else "Mochi 扩展形状集。",
-        if (isMaterialExpressive) "the Material 3 Expressive collection" else "the Mochi extension collection",
-        if (isMaterialExpressive) "la colección Material 3 Expressive" else "la colección adicional de Mochi",
-    )
+    val source = if (isMaterialExpressive) {
+        tr("Material 3 Expressive 标准形状集。", "the Material 3 Expressive collection", "la colección Material 3 Expressive")
+    } else {
+        tr("Mochi 扩展形状集。", "the Mochi extension collection", "la colección adicional de Mochi")
+    }
     return when (DemoLanguage.locale) {
         DemoLocale.Chinese -> buildString {
             append("英文名为 $titleEn（属性名 $property，短横线标识 $kebabName），归属「${category.titleZh}」分类，来自 $source")

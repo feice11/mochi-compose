@@ -28,7 +28,7 @@ MochiDialog(
 )
 ```
 
-需要展示顶部警示图标时，将 `ui.feice.mochi.icons.MochiIonicon` 传入 `icon` 插槽：卡片放大落位的同时，图标自动逐笔描绘出场，无需调用方编写动画代码：
+需要展示顶部警示图标时，将 `ui.feice.mochi.icons.MochiLucideIcon` 传入 `icon` 插槽：卡片放大落位的同时，图标自动逐笔描绘出场，无需调用方编写动画代码：
 
 ```kotlin
 MochiDialog(
@@ -36,7 +36,7 @@ MochiDialog(
     onDismissRequest = { show = false },
     title = "启用液态玻璃？",
     message = "开启后每一帧会执行实时折射与模糊渲染，耗电量更高。",
-    icon = { MochiIonicon("warning", tint = MochiTheme.colorScheme.error, size = 44.dp) },
+    icon = { MochiLucideIcon("triangle-exclamation-point", tint = MochiTheme.colorScheme.error, size = 44.dp) },
     actions = persistentListOf(
         MochiDialogAction("取消", MochiDialogActionRole.Cancel),
         MochiDialogAction("启用", MochiDialogActionRole.Primary) { enableGlass() },
@@ -58,7 +58,7 @@ MochiDialog(
 | `actions` | `ImmutableList<MochiDialogAction>` | 必填 | 底部操作按钮列表（使用 `persistentListOf(...)` 构建）。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于对话框卡片容器的修饰符。 |
 | `message` | `String?` | `null` | 靠左对齐的说明正文（`15.sp`，行高 `20.sp`）。 |
-| `icon` | `(@Composable () -> Unit)?` | `null` | 标题上方的图标插槽；弹出时通过 `LocalMochiIconDraw` 驱动 `MochiIonicon` 逐笔描绘出场。 |
+| `icon` | `(@Composable () -> Unit)?` | `null` | 标题上方的图标插槽；弹出时通过 `LocalMochiIconDraw` 驱动 `MochiLucideIcon` 逐笔描绘出场。 |
 | `dismissOnOutsideTap` | `Boolean` | `false` | 点击卡片外部遮罩区域是否触发 `onDismissRequest`（与 iOS 警告框一致默认关闭）。 |
 | `dismissOnBack` | `Boolean` | `true` | 系统返回键与预测性返回手势是否允许关闭对话框；设为 `false` 时返回手势仅让卡片轻微缩小并在松手后弹回。 |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | 卡片、背景压暗与各角色按钮配色。 |
@@ -160,7 +160,7 @@ MochiDialog(
 ### 出场、退场与图标逐笔描绘
 
 - **缩放与透明度编排**：新打开对话框时先等待首帧组合与排版稳帧（`awaitFrameSettle`），随后卡片从 `1.12×` 按弹簧（`MochiMotionTokens.Pop`）缩放到位，透明度在前 `35%` 进度内提前显清，下层页面同步压暗；关闭时卡片轻微缩至 `0.94×`（`MochiMotionTokens.Settle`）并提前淡出。
-- **图标逐笔描绘**：传入 `icon` 时，对话框在打开 `90ms` 后启动 `720ms` 线性描绘进度（`LocalMochiIconDraw`）：插槽内的 `MochiIonicon` 依次沿路径画出各段描边，实心填充部分在末尾淡入（详见[图标](icons.md)）；若在关闭途中再次打开，描绘进度从当前位置连续补完。
+- **图标逐笔描绘**：传入 `icon` 时，对话框在打开 `90ms` 后启动 `720ms` 线性描绘进度（`LocalMochiIconDraw`）：插槽内的 `MochiLucideIcon` 依次沿路径画出各段描边，实心填充部分在末尾淡入（详见[图标](icons.md)）；若在关闭途中再次打开，描绘进度从当前位置连续补完。
 
 ### 按下与滑选
 

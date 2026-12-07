@@ -11,134 +11,148 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
-import ui.feice.mochi.icons.rememberMochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.icons.rememberMochiLucideIcon
 import ui.feice.mochi.theme.MochiTheme
 
-/** Ionicons 图标的描边 / 实心两种样式：图标块和选中标签用实心，菜单、工具栏和未选中标签用描边（同 iOS）。 */
+/** Lucide 图标的描边 / 实心两种样式：图标块和选中标签用实心，菜单、工具栏和未选中标签用描边（同 iOS）。 */
 @Immutable
 class DemoIcon(val name: String, val optical: Boolean = true) {
     @Composable
     internal fun vector(filled: Boolean = false): ImageVector =
-        checkNotNull(rememberMochiIonicon(name, if (filled) MochiIconStyle.Filled else MochiIconStyle.Outline, optical)) { name }
+        checkNotNull(rememberMochiLucideIcon(name, if (filled) MochiIconStyle.Filled else MochiIconStyle.Outline, optical)) { name }
 }
 
-/** 演示 app 用到的图标（语义名 → Ionicons） */
+/** 演示 app 用到的图标（语义名 → Lucide） */
 internal object DemoIcons {
     // 通用
     val SHARE = DemoIcon("share")
     val WIFI = DemoIcon("wifi")
-    val USER = DemoIcon("person")
+    val USER = DemoIcon("user")
     val PIN = DemoIcon("pin")
-    val LOCK = DemoIcon("lock-closed")
-    val NOTE = DemoIcon("document-text")
+    val LOCK = DemoIcon("lock")
+    val NOTE = DemoIcon("file-text")
     val FOLDER = DemoIcon("folder")
     val MOON = DemoIcon("moon")
     val HEART = DemoIcon("heart")
     val STAR = DemoIcon("star")
-    val BELL = DemoIcon("notifications")
+    val BELL = DemoIcon("bell")
     val TRASH = DemoIcon("trash")
     val CAMERA = DemoIcon("camera")
-    val VOLUME_HIGH = DemoIcon("volume-high")
-    val VOLUME_LOW = DemoIcon("volume-low")
+    val VOLUME_HIGH = DemoIcon("volume-2")
+    val VOLUME_LOW = DemoIcon("volume-1")
     val SEARCH = DemoIcon("search")
-    val FILTER = DemoIcon("filter")
+    val FILTER = DemoIcon("funnel")
     val SCAN = DemoIcon("scan")
-    val PLUS = DemoIcon("add", optical = false)
-    val PLANE = DemoIcon("airplane")
+    val PLUS = DemoIcon("plus", optical = false)
+    val PLANE = DemoIcon("plane")
     val MIC = DemoIcon("mic")
     val LINK = DemoIcon("link")
-    val HOME = DemoIcon("home")
-    val EDIT = DemoIcon("create")
+    val HOME = DemoIcon("house")
+    val EDIT = DemoIcon("square-pen")
     val COPY = DemoIcon("copy")
     val FLAG = DemoIcon("flag")
     val BLUETOOTH = DemoIcon("bluetooth")
     val LAPTOP = DemoIcon("laptop")
-    val PHONE = DemoIcon("phone-portrait")
-    val DESKTOP = DemoIcon("desktop")
-    val SUN = DemoIcon("sunny")
-    val SNOW = DemoIcon("snow")
-    val PULSE = DemoIcon("pulse")
-    val SIDEBAR = DemoIcon("reorder-two")
+    val PHONE = DemoIcon("smartphone")
+    val DESKTOP = DemoIcon("monitor")
+    val SUN = DemoIcon("sun")
+    val SNOW = DemoIcon("snowflake")
+    val PULSE = DemoIcon("activity")
+    val SIDEBAR = DemoIcon("equal")
     val FLAME = DemoIcon("flame")
 
     // 下面几个跟着文字的字面大小走，不做光学归一
-    val BACK = DemoIcon("chevron-back", optical = false)
-    val CHEVRON_RIGHT = DemoIcon("chevron-forward", optical = false)
-    val CLOSE = DemoIcon("close", optical = false)
-    val CHECK = DemoIcon("checkmark", optical = false)
+    val BACK = DemoIcon("chevron-left", optical = false)
+    val CHEVRON_RIGHT = DemoIcon("chevron-right", optical = false)
+    val CLOSE = DemoIcon("x", optical = false)
+    val CHECK = DemoIcon("check", optical = false)
     val ARROW_UP = DemoIcon("arrow-up", optical = false)
 
-    val CHAT = DemoIcon("chatbubbles")
+    val CHAT = DemoIcon("messages-square")
     val IMAGE = DemoIcon("image")
+    val FILM = DemoIcon("film")
     val TRANSITION = DemoIcon("expand")
+    val QR_CODE = DemoIcon("qr-code")
+    val BARCODE = DemoIcon("barcode")
+    val SEND = DemoIcon("send")
 
     // 目录：组件（每项一个，不重复）
-    val BUTTON = DemoIcon("radio-button-on")
-    val CHIP = DemoIcon("pricetags")
-    val SEGMENTED = DemoIcon("swap-horizontal")
-    val SWITCH = DemoIcon("toggle")
-    val SLIDER = DemoIcon("options")
-    val STEPPER = DemoIcon("add-circle")
-    val TEXT_INPUT = DemoIcon("text")
-    val KEYBOARD = DemoIcon("keypad")
-    val DROPDOWN = DemoIcon("chevron-down-circle")
+    val BUTTON = DemoIcon("circle-dot")
+    val CHIP = DemoIcon("tags")
+    val SEGMENTED = DemoIcon("arrow-left-right")
+    val SWITCH = DemoIcon("toggle-right")
+    val SLIDER = DemoIcon("sliders-horizontal")
+    val STEPPER = DemoIcon("circle-plus")
+    val TEXT_INPUT = DemoIcon("a-large-small")
+    val COMPOSER_BAR = DemoIcon("send")
+    val PASSCODE = DemoIcon("key")
+    val KEYBOARD = DemoIcon("grip")
+    val DROPDOWN = DemoIcon("circle-chevron-down")
     val CONTEXT = DemoIcon("layers")
-    val POPOVER = DemoIcon("information-circle")
-    val DIALOG = DemoIcon("alert-circle")
-    val TOAST = DemoIcon("chatbubble-ellipses")
+    val EDIT_MENU = DemoIcon("scissors")
+    val POPOVER = DemoIcon("info")
+    val SHARE_SHEET = DemoIcon("share-2")
+    val DIALOG = DemoIcon("circle-exclamation-point")
+    val TOAST = DemoIcon("message-circle-more")
     val LIST = DemoIcon("list")
-    val LIST_EDIT = DemoIcon("checkmark-done")
-    val INDEX_BAR = DemoIcon("people")
-    val REFRESH = DemoIcon("refresh")
-    val TOOLBAR = DemoIcon("build")
+    val LIST_EDIT = DemoIcon("check-check")
+    val INDEX_BAR = DemoIcon("users")
+    val REFRESH = DemoIcon("rotate-cw")
+    val TOOLBAR = DemoIcon("wrench")
     val LOADING = DemoIcon("hourglass")
-    val PICKER = DemoIcon("time")
+    val PICKER = DemoIcon("clock")
     val CALENDAR = DemoIcon("calendar")
-    val COLOR = DemoIcon("eyedrop")
+    val COLOR = DemoIcon("pipette")
     val CAROUSEL = DemoIcon("images")
-    val BADGE = DemoIcon("notifications")
-    val AVATAR = DemoIcon("person-circle")
-    val GAUGE = DemoIcon("speedometer")
+    val CARD_STACK = DemoIcon("layers-2")
+    val BADGE = DemoIcon("bell")
+    val AVATAR = DemoIcon("circle-user")
+    val GAUGE = DemoIcon("gauge")
+    val CHART = DemoIcon("chart-no-axes-column-increasing")
     val ICONS = DemoIcon("shapes")
     val SHAPES = DemoIcon("sparkles")
 
     // 目录：导航
     val NAVBAR = DemoIcon("compass")
     val SHARED_BAR = DemoIcon("git-merge")
-    val PUSH = DemoIcon("arrow-forward-circle")
-    val TABBAR = DemoIcon("albums")
-    val SHEET = DemoIcon("reader")
+    val PUSH = DemoIcon("circle-arrow-right")
+    val TABBAR = DemoIcon("gallery-vertical-end")
+    val SHEET = DemoIcon("book-open-text")
+    val BROWSER = DemoIcon("globe")
     val SIDEBAR_ENTRY = DemoIcon("menu")
 
     // 目录：效果
-    val GLOW = DemoIcon("bulb")
-    val ELASTIC = DemoIcon("resize")
-    val METABALL = DemoIcon("water")
+    val GLOW = DemoIcon("lightbulb")
+    val ELASTIC = DemoIcon("maximize-2")
+    val METABALL = DemoIcon("droplet")
     val CONTENT = DemoIcon("shuffle")
-    val BOUNCE = DemoIcon("swap-vertical")
+    val SYMBOL_EFFECT = DemoIcon("wand-sparkles")
+    val BOUNCE = DemoIcon("arrow-up-down")
+    val SCROLL_EFFECTS = DemoIcon("chevrons-up-down")
     val MASK = DemoIcon("contrast")
     val CORNERS = DemoIcon("square")
-    val VIBRANCY = DemoIcon("color-filter")
-    val HDR = DemoIcon("flash")
+    val VIBRANCY = DemoIcon("blend")
+    val BLUR_FX = DemoIcon("aperture")
+    val HAPTICS = DemoIcon("radio")
 
     // 首页标签
-    val GRID = DemoIcon("apps")
-    val EFFECTS = DemoIcon("prism")
-    val NAVIGATION = DemoIcon("navigate")
-    val PALETTE = DemoIcon("color-palette")
+    val GRID = DemoIcon("layout-grid")
+    val EFFECTS = DemoIcon("pyramid")
+    val NAVIGATION = DemoIcon("navigation")
+    val PALETTE = DemoIcon("palette")
 
     // 关于页
-    val GITHUB = DemoIcon("logo-github")
+    val GITHUB = DemoIcon("git-branch")
     val BILIBILI = DemoIcon("tv")
-    val GROUP = DemoIcon("people")
+    val GROUP = DemoIcon("users")
     val GIFT = DemoIcon("gift")
 }
 
 /** 图标，默认 22dp = 17sp 正文旁的符号框（iOS body）。 */
 @Composable
 internal fun Glyph(icon: DemoIcon, tint: Color, modifier: Modifier = Modifier, size: Int = 22, filled: Boolean = false) {
-    MochiIonicon(
+    MochiLucideIcon(
         icon.name,
         modifier,
         style = if (filled) MochiIconStyle.Filled else MochiIconStyle.Outline,

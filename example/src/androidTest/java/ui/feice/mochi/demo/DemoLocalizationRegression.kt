@@ -84,7 +84,7 @@ class DemoLocalizationRegression {
     private fun switchLanguage(theme: String, choice: String, components: String, expected: DemoLocale) {
         ui.onNodeWithContentDescription(theme).performClick()
         val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
-        for (option in listOf("English", "Español", "简体中文", "Mochi", "Nothing", "iOS", "Studio")) {
+        for (option in listOf("English", "Español", "简体中文", "Mochi", "Nothing", "iOS")) {
             ui.onNode(hasText(option) and tab).assertIsDisplayed()
         }
         ui.onNode(hasText(choice) and tab).performClick()
@@ -106,36 +106,8 @@ class DemoLocalizationRegression {
             input.performTextReplacement(query)
             ui.onNode(hasText("Materials") and hasText("Theme", substring = true) and hasClickAction()).assertIsDisplayed()
         }
-        input.performTextReplacement("Studio")
-        ui.onNode(hasText("Appearance") and hasText("Theme · Studio") and hasClickAction()).assertIsDisplayed()
-    }
-
-    @Test
-    fun partialAndMisspelledPaletteNamesOpenTheirLivePreview() {
-        ui.onNodeWithContentDescription("Search the demo").performClick()
-        ui.mainClock.advanceTimeBy(1_500)
-        val input = ui.onNode(hasSetTextAction())
-        val hdr = ui.runOnIdle { tr("HDR 高光") }
-        for ((query, preset) in listOf(
-            "intelig" to "Intelligence",
-            "intelligence" to "Intelligence",
-            "intellgience" to "Intelligence",
-            "Aurora" to "Aurora",
-            "oceano" to "Ocean",
-            "海" to "Ocean",
-            "Siri" to "Siri",
-        )) {
-            input.performTextReplacement(query)
-            ui.onNode(hasText(hdr) and hasText("Effects · $preset") and hasClickAction()).assertIsDisplayed()
-        }
-        ui.onNode(hasText("What’s New") and hasText("About · Siri") and hasClickAction()).assertIsDisplayed()
-        ui.onNode(hasText(hdr) and hasText("Effects · Siri") and hasClickAction()).performClick()
-        ui.mainClock.advanceTimeBy(1_500)
-        ui.onNode(hasText("Siri") and isSelected()).assertIsDisplayed()
-        ui.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        ui.mainClock.advanceTimeBy(1_500)
-        input.performTextReplacement("qzxvplk")
-        ui.onNodeWithText("No results for “qzxvplk”").assertIsDisplayed()
+        input.performTextReplacement("Nothing")
+        ui.onNode(hasText("Appearance") and hasText("Theme · Nothing") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
@@ -248,14 +220,13 @@ class DemoLocalizationRegression {
 
     @Test
     fun formattingButtonsHaveReadableLabelsAndMatchingHeights() {
-        for ((page, section) in listOf("按钮" to "按钮组", "HDR 高光" to "按压高光")) {
+        for ((page, section) in listOf("按钮" to "按钮组")) {
             for ((locale, labels, symbols) in listOf(
                 Triple(DemoLocale.English, listOf("Bold", "Italic", "Underline"), "BIU"),
                 Triple(DemoLocale.Spanish, listOf("Negrita", "Cursiva", "Subrayado"), "NCS"),
                 Triple(DemoLocale.Chinese, listOf("粗体", "斜体", "下划线"), "BIU"),
             )) {
-                val searchQuery = if (page == "HDR 高光") "hdr" else null
-                openComponent(locale, page, searchQuery)
+                openComponent(locale, page)
                 scrollTo(ui.runOnIdle { tr(section) })
                 val heights = labels.mapIndexed { index, label ->
                     val accessibleButton = hasContentDescription(label) and hasClickAction()
@@ -266,7 +237,7 @@ class DemoLocalizationRegression {
                     height
                 }
                 for (height in heights) assertEquals("$page $locale button heights", heights.first(), height)
-                returnToCatalog(viaSearch = searchQuery != null)
+                returnToCatalog()
             }
         }
     }

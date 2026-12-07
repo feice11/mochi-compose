@@ -54,7 +54,6 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiGraphics
-import ui.feice.mochi.theme.MochiHdr
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -187,7 +186,6 @@ internal class RibbonShader private constructor(private val shader: RuntimeShade
         val t1 = s.touches[1]
         shader.setFloatUniform("uTouch0", t0.position.x, t0.position.y, t0.strength.value)
         shader.setFloatUniform("uTouch1", t1.position.x, t1.position.y, t1.strength.value)
-        shader.setFloatUniform("uHdr", if (MochiHdr.enabled && MochiHdr.supported) 2.2f else 1f)
         return RenderEffect.createRuntimeShaderEffect(shader, "content")
     }
 
@@ -236,7 +234,6 @@ uniform float2 uOrigin;
 uniform float uOpen;
 uniform float3 uTouch0;
 uniform float3 uTouch1;
-uniform float uHdr;
 
 float hash2(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
 
@@ -365,6 +362,7 @@ half4 main(float2 p) {
     col *= 1.0 - 0.06 * inside * o;
 
     // 飘带材质
+    float3 linCol = max(float3(toLinearSrgb(col)), 0.0);
     for (int k = 0; k < 3; k++) {
         float u;
         float phi;
@@ -372,19 +370,22 @@ half4 main(float2 p) {
         float edgePx;
         float a = ribbon(k, p, m, t, reach, touch, u, phi, nrm, edgePx);
         if (a > 0.0) {
-        float c = cos(phi);
-        float sn = sin(phi);
-        float facing = smoothstep(-0.35, 0.35, c);
-        half3 body = mix(mix(tint(k), half3(1.0), 0.45), tint(k), facing);
-        col = mix(col, body, a * (0.12 + 0.08 * facing));
-        float nt = sn * 0.9 + u * 0.3 * c;
-        float sb = (nt + 0.25) / 0.2;
-        float spec = exp(-sb * sb);
-        float rim = exp(-edgePx * edgePx / 2.0);
-        half3 sheen = mix(half3(1.0), iris(u * 0.3 + phi * 0.15 + float(k) * 0.4), 0.35);
-        col += sheen * (spec * 0.3 * uHdr + rim * 0.26) * a;
+            float c = cos(phi);
+            float sn = sin(phi);
+            float facing = smoothstep(-0.35, 0.35, c);
+            half3 body = mix(mix(tint(k), half3(1.0), 0.45), tint(k), facing);
+            float3 bodyLin = max(float3(toLinearSrgb(body)), 0.0);
+            linCol = mix(linCol, bodyLin, a * (0.12 + 0.08 * facing));
+            float nt = sn * 0.9 + u * 0.3 * c;
+            float sb = (nt + 0.25) / 0.2;
+            float spec = exp(-sb * sb);
+            float rim = exp(-edgePx * edgePx / 2.0);
+            half3 sheen = mix(half3(1.0), iris(u * 0.3 + phi * 0.15 + float(k) * 0.4), 0.35);
+            float3 sheenLin = max(float3(toLinearSrgb(sheen)), 0.0);
+            float glintW = (spec * 0.30 + rim * 0.26) * a;
+            linCol = min(linCol + sheenLin * glintW, 1.0);
         }
     }
-    return half4(col, c0.a);
+    return half4(fromLinearSrgb(half3(linCol)), c0.a);
 }
 """

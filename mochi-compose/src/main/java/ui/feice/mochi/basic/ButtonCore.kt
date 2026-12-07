@@ -67,7 +67,6 @@ import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.elastic.MochiFollowSpring
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassRole
-import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.engine.glassFlexSpec
 import ui.feice.mochi.effect.glass.engine.glassFlexTarget
@@ -160,6 +159,7 @@ internal fun ButtonCore(
     modifier: Modifier = Modifier,
     glassSpec: BodyGlassSpec? = null,
     slide: ButtonSlideHandle? = null,
+    playTapHaptic: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -169,9 +169,13 @@ internal fun ButtonCore(
     val glassGlow = if (glass != null) rememberGlassGlowState() else null
     val groupGlass = glassSpec.takeIf { group != null && group.glassOn }
     val visual = remember { ButtonVisual() }
-    LocalBarFlex.current?.visual = visual
+    val barFlex = LocalBarFlex.current
+    barFlex?.visual = visual
     val glow = rememberMochiGlowState(remember(colors.glow) { MochiGlowSpec(colors.glow) })
     val scope = rememberCoroutineScope()
+    val feedback = MochiTheme.feedback
+    val currentFeedback by rememberUpdatedState(feedback)
+    val currentPlayTapHaptic by rememberUpdatedState(playTapHaptic)
     val currentOnClick by rememberUpdatedState(onClick)
     val path = remember { G2PathCache() }
     val radiusPx = cornerRadius?.let { with(density) { it.toPx() } }
@@ -196,7 +200,9 @@ internal fun ButtonCore(
     if (group != null) {
         DisposableEffect(group, visual) {
             group.buttons += visual
-            onDispose { group.buttons -= visual }
+            onDispose {
+                group.buttons -= visual
+            }
         }
     }
 
@@ -251,6 +257,7 @@ internal fun ButtonCore(
                 if (!enabled) disabled()
                 onClick {
                     if (enabled) {
+                        if (currentPlayTapHaptic) currentFeedback.tap()
                         currentOnClick()
                         true
                     } else {
@@ -313,7 +320,10 @@ internal fun ButtonCore(
                         glassGlow?.release()
                         groupGlow?.release()
                     }
-                    if (click) currentOnClick()
+                    if (click) {
+                        if (currentPlayTapHaptic) currentFeedback.tap()
+                        currentOnClick()
+                    }
                 }
             }
             // 放大 + 跟手：仅在按压形变进行中挂载图层，静止态零硬件图层；底色在组里时由组画（才能和邻居融在一起）
@@ -352,10 +362,17 @@ internal fun ButtonCore(
                 scaleY = { visual.flexY },
             )
             Box(Modifier.pressTransformLayer(visual), contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalContentColor provides contentColor, LocalBarControlGlass provides null) { content() }
+                CompositionLocalProvider(
+                    LocalContentColor provides contentColor,
+                    LocalBarControlGlass provides null,
+                    content = content,
+                )
             }
         } else {
-            CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+            CompositionLocalProvider(
+                LocalContentColor provides contentColor,
+                content = content,
+            )
         }
     }
 }
@@ -494,7 +511,7 @@ internal class ButtonVisual {
         private set
     var shift by mutableStateOf(Offset.Zero)
         private set
-    var held = false
+    var held by mutableStateOf(false)
     var finger = Offset.Zero
     var coords: LayoutCoordinates? by mutableStateOf(null)
     var container: Color by mutableStateOf(Color.Transparent)

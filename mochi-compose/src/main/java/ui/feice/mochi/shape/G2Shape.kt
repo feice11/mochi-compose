@@ -27,8 +27,8 @@ internal fun continuityFor(smoothing: Float): Continuity = if (smoothing <= 0f) 
 
 /** 往 Path 里加一个连续曲率圆角矩形（rect 是绝对坐标） */
 internal fun Path.addG2RoundRect(rect: Rect, radius: Float, smoothing: Float) {
-    if (rect.width <= 0f || rect.height <= 0f) return
-    val r = radius.coerceIn(0f, min(rect.width, rect.height) / 2f)
+    if (rect.width <= 0f || rect.height <= 0f || !rect.width.isFinite() || !rect.height.isFinite()) return
+    val r = sanitizeCornerPx(radius, min(rect.width, rect.height) / 2f)
     if (r <= 0f) {
         addRect(rect)
         return
@@ -41,12 +41,12 @@ internal fun Path.addG2RoundRect(rect: Rect, radius: Float, smoothing: Float) {
 
 /** 四个角各自半径的连续曲率圆角矩形（rect 是绝对坐标；顺序：左上、右上、右下、左下） */
 internal fun Path.addG2RoundRect(rect: Rect, topLeft: Float, topRight: Float, bottomRight: Float, bottomLeft: Float) {
-    if (rect.width <= 0f || rect.height <= 0f) return
+    if (rect.width <= 0f || rect.height <= 0f || !rect.width.isFinite() || !rect.height.isFinite()) return
     val half = min(rect.width, rect.height) / 2f
-    val tl = topLeft.coerceIn(0f, half)
-    val tr = topRight.coerceIn(0f, half)
-    val br = bottomRight.coerceIn(0f, half)
-    val bl = bottomLeft.coerceIn(0f, half)
+    val tl = sanitizeCornerPx(topLeft, half)
+    val tr = sanitizeCornerPx(topRight, half)
+    val br = sanitizeCornerPx(bottomRight, half)
+    val bl = sanitizeCornerPx(bottomLeft, half)
     if (tl <= 0f && tr <= 0f && br <= 0f && bl <= 0f) {
         addRect(rect)
         return
@@ -61,6 +61,12 @@ internal fun Path.addG2RoundRect(rect: Rect, topLeft: Float, topRight: Float, bo
             bl.toDouble(),
         )
         .buildConvexPathInto(this, rect.left, rect.top)
+}
+
+private fun sanitizeCornerPx(radius: Float, half: Float): Float = when {
+    radius.isNaN() || radius <= 0f -> 0f
+    radius == Float.POSITIVE_INFINITY -> half
+    else -> radius.coerceIn(0f, half)
 }
 
 /**

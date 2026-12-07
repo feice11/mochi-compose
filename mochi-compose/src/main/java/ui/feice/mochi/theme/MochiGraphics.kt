@@ -21,13 +21,13 @@ import ui.feice.mochi.effect.content.MochiBlurWarmup
 
 /** 图形档位：中、高、超高。默认 [High]。 */
 public enum class MochiGraphicsLevel {
-    /** 中：模糊和柔和阴影照常；着色器关闭（融球、玻璃、边缘流光走纯色画法），揭开转场是硬边。省电 */
+    /** 中：模糊和柔和阴影照常；着色器关闭（融球、玻璃走纯色画法），揭开转场是硬边。省电 */
     Mid,
 
     /** 高：完整效果。默认 */
     High,
 
-    /** 超高：在高的基础上模糊加强（半径 ×1.5），并请求屏幕最高的刷新率。更耗电；不会打开 HDR（那是单独的开关） */
+    /** 超高：在高的基础上模糊加强（半径 ×1.5），并请求屏幕最高的刷新率。更耗电 */
     Extra,
 }
 
@@ -44,7 +44,7 @@ public object MochiGraphics {
     public val blur: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    /** AGSL 着色器（融球、玻璃、边缘流光、导航栏融合）：高及以上，Android 13+ */
+    /** AGSL 着色器（融球、玻璃、导航栏融合）：高及以上，Android 13+ */
     public val shaders: Boolean
         get() = level >= MochiGraphicsLevel.High && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
@@ -78,7 +78,7 @@ private fun setPreferredDisplayModeIfChanged(window: Window, targetModeId: Int) 
 
 /**
  * 按档位请求刷新率：超高档在当前分辨率下选最高刷新率，中、高保持窗口原始设置。
- * 和 HDR 一样按窗口只由最外层的 MochiTheme 管理，根主题切换无缝移交，最后一个离开时恢复。
+ * 按窗口只由最外层的 MochiTheme 管理，根主题切换无缝移交，最后一个离开时恢复。
  */
 @Composable
 internal fun MochiGraphicsWindowEffect() {

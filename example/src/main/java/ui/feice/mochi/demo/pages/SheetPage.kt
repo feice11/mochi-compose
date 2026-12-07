@@ -25,7 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
@@ -61,20 +63,26 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var active by remember { mutableStateOf(both) }
     var last by remember { mutableStateOf<String?>(null) }
 
-    // 稳定挂接 mochiSheetBackdrop：空闲时零 GraphicsLayer，切换面板仅原地更新 state，避免动态增删根修饰符链
+    // 始终挂在根上，切换面板只换 state，避免重组根修饰符链
     DemoPage(entry, modifier.mochiSheetBackdrop(active)) {
         demoItem {
-            DemoSection(tr("试一试"), footer = last ?: tr("往上拉到全屏，往下甩关闭。")) {
-                DemoActionButtons(
-                    DemoAction(tr("半屏 / 全屏"), MochiButtonStyle.ProminentGlass) {
-                        active = both
-                        both.show()
-                    },
-                    DemoAction(tr("只有全屏"), MochiButtonStyle.Glass) {
-                        active = large
-                        large.show()
-                    },
-                )
+            DemoSection(tr("试一试"), container = false, footer = last ?: tr("往上拉到全屏，往下甩关闭。")) {
+                MochiButtonGroup {
+                    MochiButton(
+                        onClick = {
+                            active = both
+                            both.show()
+                        },
+                        style = MochiButtonStyle.ProminentGlass,
+                    ) { Text(tr("半屏 / 全屏")) }
+                    MochiButton(
+                        onClick = {
+                            active = large
+                            large.show()
+                        },
+                        style = MochiButtonStyle.Glass,
+                    ) { Text(tr("只有全屏")) }
+                }
             }
         }
     }

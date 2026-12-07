@@ -62,7 +62,7 @@ Deterministic geometric relationships produce lasting visual order without hand-
 - Concentric insets: a rounded element inset by padding inside a rounded container uses inner radius = outer radius − inset (`MochiConcentric`).
 - Equal capsule end margins: an icon inside a capsule sits at the same distance from the outer end as from the top and bottom edges.
 - Optical balance within geometric bounds: icons center by actual glyph ink and text aligns symmetrically by line-box centers; optical adjustments fine-tune placement without overriding concentric geometry.
-- Layout absorbs whitespace without scaling content: overflowing text wraps and grows container height naturally without shrinking font sizes or hard-clipping to a fixed height.
+- Layout absorbs whitespace without scaling content: overflowing text wraps and grows container height naturally without shrinking font sizes, clipping to a fixed height, or deriving scale factors from container bounds.
 
 **Anti-patterns**:
 - Adding an isolated `offset(y = 2.dp)` to make one row look centered.
@@ -71,30 +71,30 @@ Deterministic geometric relationships produce lasting visual order without hand-
 
 **Self-check**: can this dimension be derived from surrounding geometry? If not, should it be promoted to a semantic token?
 
-## 4. Solid canvas and disciplined materials: grounded surfaces, clear hierarchy
+## 4. Grounded canvas, breathing room, and disciplined materials
 
-Page backgrounds and content cards always use solid grouped surfaces (`groupedBackground` and `groupedContainer`); body content is never wrapped in decorative glass or colorful gradients. Floating chrome above content (bars, menus, bottom sheets, dialogs, and bar controls) supports optional AGSL liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)`.
+Pages rest on a solid canvas (`groupedBackground`). Hero visuals, large focal readouts, single-action stages, and empty states can sit directly on that canvas with generous spacing and size contrast; use solid grouped cards (`groupedContainer`) when clustering settings, key-value attributes, or homogeneous rows, keeping at most one card layer in the body without nesting child cards or wrapping body content in decorative glass or gradients. Floating chrome above content (bars, menus, bottom sheets, dialogs, and bar controls) supports optional AGSL liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)`.
 
-- Read colors exclusively from `MochiTheme.colorScheme` and `MochiDefaults`, supporting both light and dark modes without hardcoded color literals inside components.
-- Keep material boundaries strict: `MochiMaterials` governs floating bars and overlays while lists and body containers stay solid; body buttons default to solid styles (`Filled`, `Tonal`) and render liquid glass only when explicitly given a glass style (`MochiButtonStyle.ProminentGlass` / `Glass`) with control glass enabled in the theme.
-- Restrict gradients to functional solid-to-transparent fades (scroll-edge effects, fade masks) built with S-curve `MochiSmoothGradient`, never as surface decoration.
+- Read colors from `MochiTheme.colorScheme` and `MochiDefaults`, supporting both light and dark modes without hardcoded color literals inside components.
+- Keep material boundaries clear: `MochiMaterials` styles floating bars and overlays while lists and body cards remain solid; body buttons default to solid styles (`Filled`, `Tonal`) and render liquid glass when explicitly given a glass style (`MochiButtonStyle.ProminentGlass` / `Glass`) with control glass enabled in the theme.
+- Reserve gradients for functional solid-to-transparent fades (scroll-edge effects, fade masks) built with S-curve `MochiSmoothGradient` rather than surface decoration.
 - Express press feedback through a soft fingertip glow and subtle follow deformation (`mochiPressGlow`, `mochiPressDeform`), without bright rim outlines or blown-out white spots.
-- Keep haptics sparse and precise, firing only when state commits or an action threshold is crossed.
+- Keep haptics sparse and precise, responding when discrete state commits or an action threshold is crossed.
 
 **Anti-patterns**:
+- Boxing every section into a card or nesting rounded plates and capsules inside an outer card.
 - Applying colorful gradients or decorative background blur to body cards.
 - Using translucent solid fills as button backgrounds.
-- Triggering haptic vibration on every ordinary tap.
 
-**Self-check**: if this visual decoration is removed, is any hierarchy or information lost? If not, remove it.
+**Self-check**: if this outer card box or visual decoration is removed, does the screen's focal point actually stand out more clearly? If so, remove it.
 
-## 5. Implement once, reuse everywhere: the library owns the interaction details
+## 5. Implement once, reuse everywhere: the library owns control mechanics
 
-Each interaction pattern has a single canonical implementation in the library. Reusing the component brings every gesture, transition, and edge case with it; redrawing a lookalike drops half the behavior.
+Each interactive control has a canonical implementation in the library. Reusing interactive controls brings press physics, drag-out cancellation, and accessibility handling automatically, while overall screen composition, spacing, and visual hierarchy remain free to fit the product.
 
-- Reuse complete library components without reimplementing their shells:
+- Reuse complete interactive controls without redrawing partial shells:
   - `MochiDropdown` / `MochiContextMenu` for dropdown and context menus.
-  - `MochiButton` / `MochiBarIconButton` for buttons.
+  - `MochiIconButton` (icon-only and large circular hero actions), `MochiButton` (text-only actions), and `MochiBarIconButton` (top-bar actions) matched to action semantics.
   - `MochiListSection` / `MochiListRow` for settings and key-value rows.
 - Centralize shared visual and gesture primitives in `effect/` (glow, deformation, liquid glass, metaball, content transitions, fade masks) for both library components and apps.
 - One animation owner per property: dimensions such as height or offset are driven by a single animation at a time; outer containers never chase inner intermediate frames or stack a second smoothing pass.
@@ -109,7 +109,7 @@ Each interaction pattern has a single canonical implementation in the library. R
 
 ## 6. Visual effects degrade gracefully; functionality stays complete
 
-Across OS versions and hardware tiers, gesture tracking, motion cadence, and functional outcomes stay identical; lower tiers simplify only expensive rendering passes (liquid glass, metaball, soft shadows, HDR highlights).
+Across OS versions and hardware tiers, gesture tracking, motion cadence, and functional outcomes stay identical; lower tiers simplify only expensive rendering passes (liquid glass, metaball, soft shadows).
 
 - Gate visual effects by graphics tier and API level while preserving full feature parity (see [Compatibility](compatibility.md)).
 - Drive transitions through `graphicsLayer` properties without per-frame relayout.
@@ -132,12 +132,12 @@ Validate component quality in realistic domain workflows with minimal tuning con
   - Frame realistic scenarios (lock-screen notifications, Control Center, inbox lists, photo albums).
   - Keep interactions live and responsive.
   - Expose at most one or two parameters that meaningfully shape tactile feel.
-- App integration: select components strictly by product requirements; mark unused checklist items as "not applicable + reason", and never invent features just to exercise extra widgets.
+- App integration: select components strictly for real product workflows and report only the capabilities actually wired with their code locations; skip listing unused components as "not applicable + reason", and never invent features just to exercise extra widgets.
 - Tuned defaults first: `XxxDefaults` provides production-ready metrics, overridden only when domain semantics require it.
 
 **Anti-patterns**:
 - A demo page filled with stiffness, damping, and offset sliders over placeholder boxes.
-- Forcing an unneeded tab bar into an app solely to exercise the component.
+- Crowding unrelated widgets onto a screen just to check off more items in a component table.
 
 **Self-check**: with all explanatory captions hidden, can the user immediately recognize what workflow the screen serves?
 
@@ -159,18 +159,18 @@ When principles pull in opposite directions, apply the [priority order](design-p
 
 Examples:
 - Slider readouts update directly on every drag frame (tracking > no instant swaps).
-- Large-area HDR soft light brightens conservatively while peak HDR headroom stays on the thin rim line (zero overexposure > iOS fidelity).
 
 ## Decision order when writing code
 
 1. Identify the workflow: separate "building an app with Mochi" from "modifying the Mochi library" and follow the corresponding checklist.
-2. Check existing primitives: use full library components and `effect/` modifiers directly; do not redraw partial lookalikes.
-3. Read semantic tokens: obtain colors, typography, corner radii, materials, spacing, and motion specs from `MochiTheme` or `XxxDefaults`.
-4. Verify continuity: assign an explicit transition to every changing value (Principle 1); ensure animations are interruptible, preserve velocity, and have a single owner per property.
-5. Verify tracking: confirm drag gestures move 1:1 with the pointer and transfer release velocity into springs.
-6. Verify geometry: check concentric corner radii, equal capsule end insets, and natural multi-line growth without clipping.
-7. Verify occlusion and layer order: register floating chrome with `mochiNavOccluder()` and keep offscreen compositing outside elastic transforms.
-8. Report verification tracks distinctly: state what compiled, what passed automated tests, and what requires on-device inspection.
+2. Establish focal point and whitespace rhythm first: pick a single visual anchor per screen, set clear primary-to-secondary size contrast, and decide which sections breathe directly on the page canvas versus which belong in a single-layer grouped card instead of mechanically repeating `"header + card + caption"`.
+3. Match existing interactive controls: choose circular icon-only hero buttons, icon-only utility buttons, or text-only buttons by action semantics, reusing library controls and `effect/` modifiers directly rather than redrawing partial lookalikes.
+4. Read semantic tokens: obtain colors, typography, corner radii, materials, spacing, and motion specs from `MochiTheme` or `XxxDefaults`.
+5. Verify continuity: assign an explicit transition to changing values (Principle 1); ensure animations are interruptible, preserve velocity, and have a single owner per property.
+6. Verify tracking: confirm drag gestures move 1:1 with the pointer and transfer release velocity into springs.
+7. Verify geometry: check concentric corner radii, equal capsule end insets, and natural multi-line growth without clipping.
+8. Verify occlusion and layer order: register floating chrome with `mochiNavOccluder()` and keep offscreen compositing outside elastic transforms.
+9. Report verification tracks distinctly: state what compiled, what passed automated tests, and what requires on-device inspection.
 
 ## Anti-pattern quick reference
 
@@ -180,7 +180,8 @@ Examples:
 | `Text(count.toString())` in-place mutation | Continuity | `MochiCounterText` |
 | `RoundedCornerShape(n.dp)` | Geometry | `MochiTheme.shapes.*` / `MochiRoundedRectangle` |
 | Hardcoded `Color(0xFF…)` | Material restraint | `MochiTheme.colorScheme` / `MochiDefaults` |
-| Decorative gradients or body-card glass | Material restraint | Solid theme surfaces (`groupedBackground` / `groupedContainer`) |
+| Wall-to-wall cards, nested cards, or decorative gradients/glass on body cards | Grounded canvas & breathing room | Place hero and primary stages directly on `groupedBackground`; use at most one layer of solid `groupedContainer` cards |
+| Pairing icons with text on every button or forcing equal-weight twin pills | Grounded canvas & breathing room | Use `MochiIconButton` for universal glyphs (`56–72dp` circle for hero actions) and text-only `MochiButton` for labeled actions |
 | `clickable` with default Material ripple | Material restraint | `mochiPressDeform` + `mochiPressGlow` with `indication = null` |
 | Plain button + custom popup surface | Reuse | `MochiDropdown` / `MochiPopoverButton` |
 | Bare `Row`s inside a generic card for settings | Reuse | `MochiListSection` / `MochiListRow` |

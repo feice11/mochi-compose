@@ -5,19 +5,29 @@
 
 package ui.feice.mochi.list
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -29,12 +39,18 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiTransition
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiAlign
 import ui.feice.mochi.basic.MochiCheckCircle
 import ui.feice.mochi.basic.MochiCheckboxColors
@@ -44,10 +60,36 @@ import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.opaqueButtonColor
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.rememberMochiHaptics
+
+/**
+ * 列表行首的彩色圆角图标块（iOS 26「设置」顶层目录的 28×28 G2 连续圆角方块，默认圆角为边长的 22.37%）：
+ * 仅在系统级顶层目录等确实需要色块分组识别的行中，显式搭配 `leadingStyle = MochiListLeadingStyle.Tile` 使用。
+ * 常规业务设置页与操作列表无需使用此组件，直接将单色图标传入 [MochiListRow] 的 `leading`（默认 [MochiListLeadingStyle.Symbol]）即可。
+ */
+@Composable
+public fun MochiListIconTile(
+    containerColor: Color,
+    modifier: Modifier = Modifier,
+    contentColor: Color = Color.White,
+    size: Dp = MochiListDefaults.LeadingSize,
+    cornerRadius: Dp = size * 0.2237f,
+    content: @Composable () -> Unit,
+) {
+    val shape = remember(cornerRadius) { MochiRoundedRectangle(cornerRadius) }
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(containerColor, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+    }
+}
 
 /**
  * 可展开的分组行（iOS 的 DisclosureGroup / 设置里的展开行）：放在 [MochiListCard] / [MochiListSection] 里，
@@ -65,29 +107,107 @@ public fun MochiListDisclosure(
     value: String? = null,
     leading: (@Composable () -> Unit)? = null,
     colors: MochiListColors = MochiListDefaults.colors(),
+    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Symbol,
+    leadingSize: Dp = MochiListDefaults.LeadingSize,
     content: @Composable () -> Unit,
 ) {
-    val angleState = animateFloatAsState(if (expanded) 90f else 0f, MochiTransition.current.spatial, label = "disclosure")
+    val reduce = mochiReduceMotion()
+    val transition = MochiTransition.current
+    val collapsedAngle = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 180f else 0f
+    val angleState = animateFloatAsState(
+        if (expanded) 90f else collapsedAngle,
+        if (reduce) snap() else transition.spatial,
+        label = "disclosure",
+    )
+    val currentExpanded by rememberUpdatedState(expanded)
+    val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
+    // tracker[0]: 上次同步的 expanded (0/1)；tracker[1]: 待生效的 pending (-1 = 无, 0 = false, 1 = true)
+    val clickState = remember { intArrayOf(if (expanded) 1 else 0, -1) }
+    val pendingAtMs = remember { longArrayOf(0L) }
+    SideEffect {
+        val cur = if (expanded) 1 else 0
+        if (clickState[0] != cur) {
+            clickState[0] = cur
+            if (clickState[1] == cur) clickState[1] = -1
+        } else if (clickState[1] == cur) {
+            clickState[1] = -1
+        }
+    }
+
+    val feedback = MochiTheme.feedback
     MochiListRow(
         title,
         modifier,
-        onClick = { onExpandedChange(!expanded) },
+        onClick = {
+            val now = android.os.SystemClock.uptimeMillis()
+            val pending = clickState[1]
+            val effective = if (pending >= 0 && now - pendingAtMs[0] <= 100L) {
+                pending == 1
+            } else {
+                clickState[1] = -1
+                currentExpanded
+            }
+            val next = !effective
+            clickState[1] = if (next) 1 else 0
+            pendingAtMs[0] = now
+            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
+            currentOnExpandedChange(next)
+        },
         subtitle = subtitle,
         value = value,
         leading = leading,
         trailing = { MochiGlyphs.Chevron(colors.chevron, size = 14.dp, rotation = { angleState.value }) },
         colors = colors,
+        leadingStyle = leadingStyle,
+        leadingSize = leadingSize,
     )
-    // 子行展开时淡入；收起时先淡出（FadeOut，120ms）再移除，卡片高度随后用同一档收起，不露出一块空白卡片面
-    val fade = animateFloatAsState(
-        if (expanded) 1f else 0f,
-        if (expanded) MochiMotionTokens.Fade else MochiMotionTokens.FadeOut,
-        label = "disclosureFade",
-    )
-    val showChildren by remember(fade) { derivedStateOf { fade.value > 0f } }
-    if (expanded || showChildren) {
-        // 只在绘制阶段读透明度，淡入淡出不让子行重组
-        val read: () -> Float = remember(fade) { { fade.value } }
+    // 子行展开时淡入；收起时先淡出再移除，卡片高度随后用同一档收起；快速双击反转时与卡片剩余开合度同步，避免空白闪烁
+    val fadeAnim = remember { Animatable(if (expanded) 1f else 0f) }
+    val cardExpansion = remember { Animatable(if (expanded) 1f else 0f, visibilityThreshold = 0.005f) }
+    val showChildren by remember(fadeAnim) { derivedStateOf { fadeAnim.value > 0f } }
+    val mounted = expanded || showChildren
+
+    LaunchedEffect(expanded, reduce) {
+        if (expanded) {
+            val start = max(fadeAnim.value, if (fadeAnim.value == 0f) cardExpansion.value else 0f).coerceIn(0f, 1f)
+            if (start > fadeAnim.value) fadeAnim.snapTo(start)
+            val duration = (DisclosureFadeInMs * (1f - start)).roundToInt()
+            if (reduce || duration <= 0) {
+                fadeAnim.snapTo(1f)
+            } else {
+                fadeAnim.animateTo(1f, tween(duration, easing = FastOutSlowInEasing))
+            }
+        } else {
+            val duration = (DisclosureFadeOutMs * fadeAnim.value * cardExpansion.value).roundToInt()
+            if (reduce || duration <= 0) {
+                fadeAnim.snapTo(0f)
+            } else {
+                fadeAnim.animateTo(0f, tween(duration, easing = FastOutLinearInEasing))
+            }
+        }
+    }
+
+    LaunchedEffect(mounted, reduce, transition.spatial) {
+        val goal = if (mounted) 1f else 0f
+        if (reduce) {
+            cardExpansion.snapTo(goal)
+        } else if (cardExpansion.value != goal) {
+            cardExpansion.animateTo(goal, transition.spatial)
+        }
+    }
+
+    if (mounted) {
+        // 只在绘制阶段读透明度，淡入淡出不让子行重组；收起未完重开首帧直接对齐当前卡片开合比例，消除单帧全透明闪白
+        val read: () -> Float = remember(fadeAnim, cardExpansion) {
+            {
+                val f = fadeAnim.value
+                if (currentExpanded && f == 0f && cardExpansion.value > 0f) {
+                    cardExpansion.value.coerceIn(0f, 1f)
+                } else {
+                    f.coerceIn(0f, 1f)
+                }
+            }
+        }
         CompositionLocalProvider(LocalListDisclosureFade provides read) { content() }
     }
 }
@@ -155,8 +275,10 @@ public fun MochiSelectableRow(
     value: String? = null,
     leading: (@Composable () -> Unit)? = null,
     colors: MochiListColors = MochiListDefaults.colors(),
+    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Symbol,
+    leadingSize: Dp = MochiListDefaults.LeadingSize,
 ) {
-    val haptics = rememberMochiHaptics(MochiHapticProfile.IosLike)
+    val haptics = rememberMochiHaptics()
     val editState = animateFloatAsState(if (state.editing) 1f else 0f, MochiMotionTokens.Control, label = "edit")
     val showPrefix by remember(state, editState) { derivedStateOf { state.editing || editState.value > 0.001f } }
     val checked = if (showPrefix) state.isSelected(key) else false
@@ -167,18 +289,25 @@ public fun MochiSelectableRow(
     ListRowImpl(
         title,
         modifier,
-        onClick = {
-            if (state.editing) {
-                haptics.tick()
-                state.toggle(key)
-            } else {
-                onClick?.invoke()
+        onClick = if (state.editing || onClick != null) {
+            {
+                if (state.editing) {
+                    val next = !state.isSelected(key)
+                    haptics.toggle(next)
+                    state.toggle(key)
+                } else {
+                    onClick?.invoke()
+                }
             }
+        } else {
+            null
         },
         subtitle = subtitle,
         value = value,
         leading = leading,
         colors = colors,
+        leadingStyle = leadingStyle,
+        leadingSize = leadingSize,
         prefixWidth = if (state.editing) CheckSlot else 0.dp,
         prefix = if (showPrefix) {
             {
@@ -188,7 +317,7 @@ public fun MochiSelectableRow(
                             val w = (CheckSlot.toPx() * editState.value).roundToInt().coerceAtLeast(0)
                             val p = measurable.measure(constraints.copy(minWidth = 0))
                             val h = p.height.coerceAtLeast(constraints.minHeight)
-                            layout(w, h) { p.place(0, (h - p.height) / 2) }
+                            layout(w, h) { p.placeRelative(0, (h - p.height) / 2) }
                         }
                         .clipToBounds(),
                     contentAlignment = Alignment.CenterStart,
@@ -203,6 +332,7 @@ public fun MochiSelectableRow(
         } else {
             null
         },
+        playTapHaptic = !state.editing,
     )
 }
 
@@ -221,7 +351,8 @@ public fun MochiListPickerRow(
     leading: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     colors: MochiListColors = MochiListDefaults.colors(),
-    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Tile,
+    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Symbol,
+    leadingSize: Dp = MochiListDefaults.LeadingSize,
     titleTrailing: (@Composable () -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -232,6 +363,7 @@ public fun MochiListPickerRow(
         leading = leading,
         titleTrailing = titleTrailing,
         leadingStyle = leadingStyle,
+        leadingSize = leadingSize,
         enabled = enabled,
         colors = colors,
         trailing = {
@@ -252,7 +384,13 @@ public fun MochiListPickerRow(
                 buttonMinHeight = PickerChipHeight,
                 buttonPadding = PaddingValues(start = 12.dp, end = 10.dp),
             ) {
-                MochiBlurText(options.getOrElse(selectedIndex) { "" }, style = MochiTheme.textStyles.body, maxLines = 1)
+                MochiBlurText(
+                    options.getOrElse(selectedIndex) { "" },
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MochiTheme.textStyles.body,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.width(6.dp))
                 MochiGlyphs.UpDown(colors.secondary, size = 13.dp)
             }
@@ -264,3 +402,6 @@ public fun MochiListPickerRow(
 private val PickerChipHeight = 34.dp
 
 private val CheckSlot = 40.dp
+
+private const val DisclosureFadeInMs = 150f
+private const val DisclosureFadeOutMs = 120f

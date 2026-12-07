@@ -23,20 +23,22 @@ internal class LiquidUniformBuffers {
     val zeroMatrix = FloatArray(12)
     val solidFaceScratch = FloatArray(3)
 
-    private var lastTintColor = Color.Unspecified
-    private var lastTintDarkVariant = false
-    private var cachedTintMatrix: Matrix34? = null
+    private var lastTintLightColor = Color.Unspecified
+    private var cachedTintLightMatrix: Matrix34? = null
+    private var lastTintDarkColor = Color.Unspecified
+    private var cachedTintDarkMatrix: Matrix34? = null
+    private val blendedTintScratch = FloatArray(12)
 
-    val faceFloats = FloatArray(48 + LiquidMaxElements * 6)
+    val faceFloats = FloatArray(64 + LiquidMaxElements * 6)
     var faceLen = -1
     var faceRecipe: LiquidRecipe? = null
 
-    val finishFloats = FloatArray(48 + LiquidMaxElements * 6)
+    val finishFloats = FloatArray(64 + LiquidMaxElements * 6)
     var finishLen = -1
     var finishRecipe: LiquidRecipe? = null
     var finishTint: Color? = null
 
-    val scratch = FloatArray(48 + LiquidMaxElements * 6)
+    val scratch = FloatArray(64 + LiquidMaxElements * 6)
 
     fun resetKeys() {
         faceLen = -1
@@ -47,13 +49,32 @@ internal class LiquidUniformBuffers {
     }
 
     fun tintMatrix(tint: Color, darkVariant: Boolean): Matrix34 {
-        val prev = cachedTintMatrix
-        if (prev != null && tint == lastTintColor && darkVariant == lastTintDarkVariant) return prev
-        return liquidTintMatrix(tint.red, tint.green, tint.blue, darkVariant).also {
-            lastTintColor = tint
-            lastTintDarkVariant = darkVariant
-            cachedTintMatrix = it
+        if (darkVariant) {
+            val prev = cachedTintDarkMatrix
+            if (prev != null && tint == lastTintDarkColor) return prev
+            return liquidTintMatrix(tint.red, tint.green, tint.blue, true).also {
+                lastTintDarkColor = tint
+                cachedTintDarkMatrix = it
+            }
         }
+        val prev = cachedTintLightMatrix
+        if (prev != null && tint == lastTintLightColor) return prev
+        return liquidTintMatrix(tint.red, tint.green, tint.blue, false).also {
+            lastTintLightColor = tint
+            cachedTintLightMatrix = it
+        }
+    }
+
+    fun tintMatrix(tint: Color, r: LiquidRecipe): Matrix34 {
+        if (r.clear || r.darkAmount <= 0.001f) return tintMatrix(tint, false)
+        if (r.darkAmount >= 0.999f) return tintMatrix(tint, true)
+        val light = tintMatrix(tint, false)
+        val dark = tintMatrix(tint, true)
+        val d = r.darkAmount
+        for (i in 0 until 12) {
+            blendedTintScratch[i] = light[i] + (dark[i] - light[i]) * d
+        }
+        return blendedTintScratch
     }
 
     fun checkAndUpdateFace(recipe: LiquidRecipe, len: Int): Boolean {
@@ -225,7 +246,7 @@ internal class LiquidUniformBuffers {
         val tint = f.tint
         if (tint != null && tint.alpha > 0f) {
             sh.setFloatUniform("uTintA", tint.alpha)
-            sh.setMatrix34("uTM0", "uTM1", "uTM2", tintMatrix(tint, !r.clear && r.dark))
+            sh.setMatrix34("uTM0", "uTM1", "uTM2", tintMatrix(tint, r))
         } else {
             sh.setFloatUniform("uTintA", 0f)
             sh.setMatrix34("uTM0", "uTM1", "uTM2", zeroMatrix)
@@ -344,7 +365,7 @@ internal class LiquidUniformBuffers {
 private fun lodForRadius(r: Float): Float = if (r <= 0f) 0f else max(0f, log2(if (r < 2f) r * 0.5f + 1f else r))
 
 /** 与 [LIQUID_FACE_AGSL] 中的 faceMatrix 等价，供纯色背景快路径直接计算面色 */
-private fun applyFaceMatrix(r: LiquidRecipe, c: Color, out: FloatArray) {
+internal fun applyFaceMatrix(r: LiquidRecipe, c: Color, out: FloatArray) {
     var x0 = c.red
     var x1 = c.green
     var x2 = c.blue

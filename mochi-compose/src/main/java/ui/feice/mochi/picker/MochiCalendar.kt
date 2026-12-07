@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import java.text.DateFormatSymbols
@@ -67,10 +70,10 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.addG2RoundRect
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 日历选中的是什么 */
 @Immutable
@@ -159,10 +162,20 @@ public fun MochiCalendar(
     val pager = rememberPagerState(initialPage) { pageCount }
     val scope = rememberCoroutineScope()
     var wheels by remember { mutableStateOf(false) }
-    val haptics = rememberMochiHaptics(MochiHapticProfile.IosLike)
+    var pendingTargetPage by remember { mutableIntStateOf(-1) }
+    val navToken = remember { intArrayOf(0) }
+    val feedback = rememberMochiFeedback()
     val current by rememberUpdatedState(selection)
     val change by rememberUpdatedState(onSelectionChange)
-    val (shownYear, shownMonth) = CalendarGeometry.monthAt(pager.currentPage.coerceIn(0, pageCount - 1), loMin.year, loMin.month)
+    val effectivePage = (if (pendingTargetPage >= 0) pendingTargetPage else pager.targetPage).coerceIn(0, pageCount - 1)
+    val lastMonthPage = remember { intArrayOf(effectivePage) }
+    LaunchedEffect(effectivePage, wheels) {
+        if (effectivePage != lastMonthPage[0]) {
+            lastMonthPage[0] = effectivePage
+            if (!wheels) feedback.tick()
+        }
+    }
+    val (shownYear, shownMonth) = CalendarGeometry.monthAt(effectivePage, loMin.year, loMin.month)
     val monthNames = remember(locale) { DateFormatSymbols.getInstance(locale).months }
     val monthYearFormat = remember(locale) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale) }
     val title = remember(monthYearFormat, shownYear, shownMonth) {
@@ -189,8 +202,8 @@ public fun MochiCalendar(
     }
 
     fun pick(date: MochiDate) {
-        haptics.tick()
-        val next = when (val s = current) {
+        val prev = current
+        val next = when (val s = prev) {
             is MochiDateSelection.Single -> MochiDateSelection.Single(date)
 
             is MochiDateSelection.Range -> when {
@@ -199,6 +212,7 @@ public fun MochiCalendar(
                 else -> MochiDateSelection.Range(s.start, date)
             }
         }
+        if (next != prev) feedback.perform(MochiSoundCue.Selection)
         change(next)
     }
 
@@ -209,10 +223,16 @@ public fun MochiCalendar(
             Row(
                 Modifier
                     .padding(start = 4.dp)
-                    .pointerInput(Unit) { detectTapGestures { wheels = !wheels } }
+                    .pointerInput(Unit) {
+                        detectTapGestures {
+                            feedback.perform(MochiSoundCue.Light)
+                            wheels = !wheels
+                        }
+                    }
                     .semantics {
                         role = Role.Button
                         onClick {
+                            feedback.perform(MochiSoundCue.Light)
                             wheels = !wheels
                             true
                         }
@@ -234,18 +254,42 @@ public fun MochiCalendar(
                 if (!w) {
                     Row {
                         MochiIconButton(
-                            onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
+                            onClick = {
+                                val base = if (pendingTargetPage >= 0) pendingTargetPage else pager.targetPage
+                                val prev = (base - 1).coerceAtLeast(0)
+                                pendingTargetPage = prev
+                                val token = ++navToken[0]
+                                scope.launch {
+                                    try {
+                                        pager.animateScrollToPage(prev)
+                                    } finally {
+                                        if (navToken[0] == token) pendingTargetPage = -1
+                                    }
+                                }
+                            },
                             modifier = Modifier.semantics { contentDescription = previousMonth },
                             style = MochiButtonStyle.Text,
                             size = 40.dp,
-                            enabled = pager.currentPage > 0,
+                            enabled = effectivePage > 0,
                         ) { MochiGlyphs.Chevron(colors.accent, size = 18.dp, rotation = { 180f }) }
                         MochiIconButton(
-                            onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(pageCount - 1)) } },
+                            onClick = {
+                                val base = if (pendingTargetPage >= 0) pendingTargetPage else pager.targetPage
+                                val next = (base + 1).coerceAtMost(pageCount - 1)
+                                pendingTargetPage = next
+                                val token = ++navToken[0]
+                                scope.launch {
+                                    try {
+                                        pager.animateScrollToPage(next)
+                                    } finally {
+                                        if (navToken[0] == token) pendingTargetPage = -1
+                                    }
+                                }
+                            },
                             modifier = Modifier.semantics { contentDescription = nextMonth },
                             style = MochiButtonStyle.Text,
                             size = 40.dp,
-                            enabled = pager.currentPage < pageCount - 1,
+                            enabled = effectivePage < pageCount - 1,
                         ) { MochiGlyphs.Chevron(colors.accent, size = 18.dp) }
                     }
                 }
@@ -263,8 +307,11 @@ public fun MochiCalendar(
                     cjk = cjk,
                     monthNames = monthNames,
                     onChange = { y, m ->
+                        val page = CalendarGeometry.monthIndex(y, m, loMin.year, loMin.month).coerceIn(0, pageCount - 1)
+                        pendingTargetPage = -1
+                        navToken[0]++
                         scope.launch {
-                            pager.scrollToPage(CalendarGeometry.monthIndex(y, m, loMin.year, loMin.month).coerceIn(0, pageCount - 1))
+                            pager.scrollToPage(page)
                         }
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = MochiCalendarDefaults.CellHeight),
@@ -340,6 +387,7 @@ private fun MonthGrid(
     val selYmd = if (selected != null) selected.year * 10000 + selected.month * 100 + selected.day else -1
     val endYmd = if (end != null) end.year * 10000 + end.month * 100 + end.day else -1
     val disabledColor = colors.secondaryContent.copy(alpha = 0.4f)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val currentPick by rememberUpdatedState(onPick)
 
     fun normCenterOf(d: MochiDate): Offset {
@@ -359,12 +407,22 @@ private fun MonthGrid(
         } else if (presence.value < 0.05f) {
             pos.snapTo(target)
             presence.animateTo(1f, MochiMotionTokens.Pop)
-        } else if (pos.value != target) {
-            // 同 MochiMotionTokens.Control，这里是归一化格子 Offset
-            pos.animateTo(target, SelectionMoveSpring)
+        } else {
+            if (presence.value != 1f) {
+                launch { presence.animateTo(1f, MochiMotionTokens.Pop) }
+            }
+            if (pos.value != target) {
+                // 同 MochiMotionTokens.Control，这里是归一化格子 Offset
+                pos.animateTo(target, SelectionMoveSpring)
+            }
         }
     }
     val endTarget = if (end != null && end.year == year && end.month == month) normCenterOf(end) else null
+    var lastEndTarget by remember(year, month, firstDayOfWeek) { mutableStateOf(endTarget) }
+    if (endTarget != null) {
+        lastEndTarget = endTarget
+    }
+    val drawnEndTarget = endTarget ?: lastEndTarget
     val endPresence = remember { Animatable(if (endTarget != null) 1f else 0f) }
     LaunchedEffect(endTarget) {
         val goal = if (endTarget != null) 1f else 0f
@@ -392,13 +450,14 @@ private fun MonthGrid(
     Spacer(
         Modifier
             .fillMaxSize()
-            .pointerInput(year, month, firstDayOfWeek, minYmd, maxYmd) {
+            .pointerInput(year, month, firstDayOfWeek, minYmd, maxYmd, rtl) {
                 detectTapGestures { p ->
                     val cellW = size.width / 7f
                     val cellH = MochiCalendarDefaults.CellHeight.toPx()
                     if (cellW <= 0f || cellH <= 0f) return@detectTapGestures
                     val r = (p.y / cellH).toInt()
-                    val c = (p.x / cellW).toInt().coerceIn(0, 6)
+                    val rawCol = (p.x / cellW).toInt().coerceIn(0, 6)
+                    val c = if (rtl) 6 - rawCol else rawCol
                     if (r < 0) return@detectTapGestures
                     val d = CalendarGeometry.dayAt(year, month, firstDayOfWeek, r, c) ?: return@detectTapGestures
                     val ymd = ymBase + d
@@ -406,6 +465,7 @@ private fun MonthGrid(
                 }
             }
             .drawWithCache {
+                val isRtl = layoutDirection == LayoutDirection.Rtl
                 val cellW = size.width / 7f
                 val cellH = MochiCalendarDefaults.CellHeight.toPx()
                 val selPx = MochiCalendarDefaults.SelectionSize.toPx()
@@ -416,11 +476,15 @@ private fun MonthGrid(
                         for (i in segments.indices) {
                             val seg = segments[i]
                             val top = (seg.row + 0.5f) * cellH - selPx / 2f
-                            val left = if (seg.roundStart) (seg.startCol + 0.5f) * cellW - selPx / 2f else seg.startCol * cellW
-                            val right = if (seg.roundEnd) (seg.endCol + 0.5f) * cellW + selPx / 2f else (seg.endCol + 1) * cellW
+                            val leftCol = if (isRtl) 6 - seg.endCol else seg.startCol
+                            val rightCol = if (isRtl) 6 - seg.startCol else seg.endCol
+                            val roundLeft = if (isRtl) seg.roundEnd else seg.roundStart
+                            val roundRight = if (isRtl) seg.roundStart else seg.roundEnd
+                            val left = if (roundLeft) (leftCol + 0.5f) * cellW - selPx / 2f else leftCol * cellW
+                            val right = if (roundRight) (rightCol + 0.5f) * cellW + selPx / 2f else (rightCol + 1) * cellW
                             // 起止端是半圆头，换行处是直边（贴到格子边，和下一行的段接上）
-                            val l = if (seg.roundStart) selPx / 2f else 0f
-                            val r = if (seg.roundEnd) selPx / 2f else 0f
+                            val l = if (roundLeft) selPx / 2f else 0f
+                            val r = if (roundRight) selPx / 2f else 0f
                             addG2RoundRect(Rect(left, top, right, top + selPx), l, r, r, l)
                         }
                     }
@@ -431,25 +495,32 @@ private fun MonthGrid(
                         drawPath(rangePath, colors.rangeFill, alpha = ra)
                     }
                     val pr = presence.value
+                    val pv = pos.value
                     if (pr > 0f) {
-                        val pv = pos.value
-                        drawCircle(colors.accent, radius = selPx / 2f * pr, center = Offset(pv.x * cellW, pv.y * cellH))
+                        val sx = if (isRtl) 7f - pv.x else pv.x
+                        drawCircle(colors.accent, radius = selPx / 2f * pr, center = Offset(sx * cellW, pv.y * cellH))
                     }
                     val er = endPresence.value
-                    if (er > 0f && endTarget != null) {
-                        drawCircle(colors.accent, radius = selPx / 2f * er, center = Offset(endTarget.x * cellW, endTarget.y * cellH))
+                    if (er > 0f && drawnEndTarget != null) {
+                        val ex = if (isRtl) 7f - drawnEndTarget.x else drawnEndTarget.x
+                        drawCircle(colors.accent, radius = selPx / 2f * er, center = Offset(ex * cellW, drawnEndTarget.y * cellH))
                     }
 
                     for (d in 1..daysInMonth) {
                         val idx = blanks + d - 1
                         val r = idx / 7
                         val c = idx % 7
+                        val visCol = if (isRtl) 6 - c else c
                         val ymd = ymBase + d
                         val isSel = ymd == selYmd || ymd == endYmd
                         val isToday = ymd == todayYmd
+                        val cellCenter = Offset(c + 0.5f, r + 0.5f)
+                        val coveredBySelection = (ymd == selYmd && pr > 0.5f && (pv - cellCenter).getDistance() < 0.55f) ||
+                            (ymd == endYmd && er > 0.5f) ||
+                            (pr > 0.5f && (pv - cellCenter).getDistance() < 0.35f)
                         val color = when {
                             ymd < minYmd || ymd > maxYmd -> disabledColor
-                            isSel -> colors.onAccent
+                            coveredBySelection -> colors.onAccent
                             isToday -> colors.accent
                             else -> colors.content
                         }
@@ -458,7 +529,7 @@ private fun MonthGrid(
                             layout,
                             color = color,
                             topLeft = Offset(
-                                (c + 0.5f) * cellW - layout.size.width / 2f,
+                                (visCol + 0.5f) * cellW - layout.size.width / 2f,
                                 (r + 0.5f) * cellH - layout.size.height / 2f,
                             ),
                         )

@@ -52,7 +52,12 @@ public fun MochiIcon(
         fallback(modifier)
     } else {
         Box(modifier, contentAlignment = Alignment.Center) {
-            Image(rememberVectorPainter(vector), contentDescription, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(tint))
+            Image(
+                painter = rememberVectorPainter(vector),
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                colorFilter = if (tint != Color.Unspecified) ColorFilter.tint(tint) else null,
+            )
         }
     }
 }
@@ -66,7 +71,7 @@ public val LocalMochiSymbolWeight: androidx.compose.runtime.ProvidableCompositio
 
 /**
  * 图标的描绘进度（0 还没画 … 1 画完），在组合里读。带图标的对话框等在图标出现时提供它：
- * 图标库（mochi-icons 的 MochiIonicon）按它把描边一笔一笔画出来、最后填上实心部分，所有带图标的对话框是同一种出场。
+ * 图标库（mochi-icons 的 MochiLucideIcon / MochiIonicon）按它把描边一笔一笔画出来、最后填上实心部分，所有带图标的对话框是同一种出场。
  * null（默认）= 直接画完整的图标。自己画的图标也可以读它做同样的出场
  */
 public val LocalMochiIconDraw: androidx.compose.runtime.ProvidableCompositionLocal<(() -> Float)?> =

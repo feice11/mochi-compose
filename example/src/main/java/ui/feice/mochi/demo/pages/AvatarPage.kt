@@ -42,7 +42,7 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val visiblePeople = remember(people) { People.take(people).toImmutableList() }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("头像")) {
+            DemoSection(tr("头像"), container = false) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     MochiAvatar(tr("王"))
                     MochiAvatar("LM", size = 48.dp)
@@ -52,7 +52,7 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    MochiAvatarGroup(visiblePeople, borderColor = MochiDefaults.groupedContainer())
+                    MochiAvatarGroup(visiblePeople, borderColor = MochiDefaults.groupedBackground())
                 }
                 DemoActionButtons(
                     DemoAction(tr("加一人"), MochiButtonStyle.Glass) { people = (people + 1).coerceAtMost(People.size) },

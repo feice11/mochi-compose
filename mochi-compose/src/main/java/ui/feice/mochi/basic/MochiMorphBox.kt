@@ -37,7 +37,7 @@ import ui.feice.mochi.shape.rememberMochiInteractivePolygonShape
 import ui.feice.mochi.shape.rememberMochiMorphShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
-import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.theme.MochiTheme
 
 /**
  * 表现力动态多边形容器：[shape] 改变时原位弹簧变形。
@@ -90,7 +90,7 @@ public fun MochiMorphBox(
         contentColor = colors.contentColor,
         borderColor = colors.borderColor,
         borderWidth = borderWidth,
-        hapticOnClick = false,
+        selectedForHaptic = null,
         contentAlignment = contentAlignment,
         content = content,
     )
@@ -148,7 +148,7 @@ public fun MochiMorphBox(
         contentColor = fg,
         borderColor = colors.borderColor,
         borderWidth = borderWidth,
-        hapticOnClick = true,
+        selectedForHaptic = selected,
         contentAlignment = contentAlignment,
         content = content,
     )
@@ -164,13 +164,13 @@ private fun MorphBoxSurface(
     contentColor: androidx.compose.ui.graphics.Color,
     borderColor: androidx.compose.ui.graphics.Color,
     borderWidth: Dp,
-    hapticOnClick: Boolean,
+    selectedForHaptic: Boolean?,
     contentAlignment: Alignment,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val glow = if (onClick != null) rememberMochiGlowState() else null
-    val haptics = if (onClick != null && hapticOnClick) rememberMochiHaptics() else null
+    val feedback = MochiTheme.feedback
     val alphaModifier = if (enabled) Modifier else Modifier.graphicsLayer { alpha = MochiDefaults.DisabledAlpha }
     val pressModifier = if (onClick != null && enabled) Modifier.mochiPressDeform() else Modifier
     val glowModifier = if (glow != null && enabled) Modifier.mochiPressGlow(glow, animatedShape) else Modifier
@@ -186,7 +186,11 @@ private fun MorphBoxSurface(
             enabled = enabled,
             role = Role.Button,
             onClick = {
-                haptics?.confirm()
+                if (selectedForHaptic != null) {
+                    feedback.toggle(!selectedForHaptic)
+                } else {
+                    feedback.tap()
+                }
                 onClick()
             },
         )

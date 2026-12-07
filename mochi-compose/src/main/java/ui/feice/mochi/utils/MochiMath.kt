@@ -17,6 +17,12 @@ internal fun lerpRect(a: Rect, b: Rect, t: Float): Rect = if (t == 0f) {
 }
 
 internal fun smoothstep(e0: Float, e1: Float, x: Float): Float {
-    val t = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
+    if (x.isNaN() || e0.isNaN() || e1.isNaN()) return 0f
+    if (e1 <= e0) return if (x <= e0) 0f else 1f
+    val d = e1 - e0
+    if (!d.isFinite() || d <= 0f) return if (x <= e0) 0f else 1f
+    val raw = (x - e0) / d
+    if (raw.isNaN()) return 0f
+    val t = raw.coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
 }

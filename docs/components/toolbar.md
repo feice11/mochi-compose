@@ -25,7 +25,7 @@ import ui.feice.mochi.basic.MochiSearchToolbar
 import ui.feice.mochi.basic.MochiSelectionToolbar
 import ui.feice.mochi.basic.MochiToolbarScaffold
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiLazyLargeTitleScaffold
 import ui.feice.mochi.theme.MochiTheme
 ```
@@ -38,8 +38,8 @@ Mochi title scaffolds (`MochiLargeTitleScaffold`, `MochiLazyLargeTitleScaffold`,
 MochiToolbarScaffold(
     toolbar = {
         MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter)) {
-            MochiBarGroupItem(onClick = onFilter) { MochiIonicon("funnel-outline") }
-            MochiBarGroupItem(onClick = onShare) { MochiIonicon("share-outline") }
+            MochiBarGroupItem(onClick = onFilter) { MochiLucideIcon("funnel") }
+            MochiBarGroupItem(onClick = onShare) { MochiLucideIcon("share") }
         }
     },
 ) {
@@ -48,8 +48,8 @@ MochiToolbarScaffold(
 ```
 
 - Records `content` as a bar backdrop source (`rememberMochiBarBackdrop(background)`) and provides it to `toolbar` via `LocalMochiBackdrop` (clearing any outer `LocalGlassSources.current.bar` so controls sample this page's content).
-- `toolbar` runs inside a `BoxScope`; position the bar with `Modifier.align(Alignment.BottomCenter)`.
-- When `controlGlass` is disabled in the theme, no backdrop layer is recorded and `MochiBarGroup`, `MochiBarButton`, `MochiBarIconButton`, and `MochiSearchBar` render solid fills.
+- `toolbar` runs inside a `BoxScope`; position bottom bars with `Modifier.align(Alignment.BottomCenter)` (or place a bottom-end circular [`MochiFloatingActionButton`](button.md#mochifloatingactionbutton)).
+- When `controlGlass` is disabled in the theme, no backdrop layer is recorded and `MochiFloatingActionButton`, `MochiBarGroup`, `MochiBarButton`, `MochiBarIconButton`, and `MochiSearchBar` render solid fills.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -67,12 +67,12 @@ MochiToolbarScaffold(
     toolbar = {
         MochiBottomToolbar(Modifier.align(Alignment.BottomCenter)) {
             MochiBarGroup {
-                MochiBarGroupItem(onClick = onBack) { MochiIonicon("chevron-back") }
-                MochiBarGroupItem(onClick = onForward) { MochiIonicon("chevron-forward") }
+                MochiBarGroupItem(onClick = onBack) { MochiLucideIcon("chevron-left") }
+                MochiBarGroupItem(onClick = onForward) { MochiLucideIcon("chevron-right") }
             }
             Spacer(Modifier.weight(1f))
             MochiBarIconButton(onClick = onShare) {
-                MochiIonicon("share-outline", contentDescription = "Share")
+                MochiLucideIcon("share", contentDescription = "Share")
             }
         }
     },
@@ -100,23 +100,23 @@ A centered single-capsule floating toolbar modeled on the bottom bar in iOS 26 P
 var menuExpanded by remember { mutableStateOf(false) }
 val moreItems = remember {
     persistentListOf(
-        MochiItem("Play Slideshow", icon = { tint -> MochiIonicon("play-outline", tint = tint) }),
-        MochiItem("Hide Selected", icon = { tint -> MochiIonicon("eye-off-outline", tint = tint) }),
+        MochiItem("Play Slideshow", icon = { tint -> MochiLucideIcon("play", tint = tint) }),
+        MochiItem("Hide Selected", icon = { tint -> MochiLucideIcon("eye-off", tint = tint) }),
     )
 }
 
 MochiToolbarScaffold(
     toolbar = {
         MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter)) {
-            MochiBarGroupItem(onClick = onZoomOut) { MochiIonicon("remove") }
-            MochiBarGroupItem(onClick = onZoomIn) { MochiIonicon("add") }
+            MochiBarGroupItem(onClick = onZoomOut) { MochiLucideIcon("minus") }
+            MochiBarGroupItem(onClick = onZoomIn) { MochiLucideIcon("plus") }
             MochiBarGroupDropdownItem(
                 expanded = menuExpanded,
                 onExpandedChange = { menuExpanded = it },
                 items = moreItems,
                 onItemClick = { index -> handleAction(index) },
             ) {
-                MochiIonicon("ellipsis-horizontal")
+                MochiLucideIcon("ellipsis")
             }
         }
     },
@@ -153,7 +153,7 @@ MochiToolbarScaffold(
                     onClick = onDeleteSelected,
                     colors = MochiButtonDefaults.barColors().copy(content = MochiTheme.colorScheme.error),
                 ) {
-                    MochiIonicon("trash-outline", contentDescription = "Delete selected")
+                    MochiLucideIcon("trash", contentDescription = "Delete selected")
                 }
             },
         )
@@ -192,7 +192,7 @@ MochiToolbarScaffold(
             placeholder = "Search Notes",
             trailing = {
                 MochiBarIconButton(onClick = onCompose) {
-                    MochiIonicon("create-outline", contentDescription = "Compose")
+                    MochiLucideIcon("square-pen", contentDescription = "Compose")
                 }
             },
         )
@@ -257,7 +257,7 @@ MochiHoldButton(
     onConfirm = { viewModel.deleteAllRecords() },
     modifier = Modifier.fillMaxWidth(),
 ) {
-    MochiIonicon("trash-outline", size = 20.dp)
+    MochiLucideIcon("trash", size = 20.dp)
     Text("Hold to Delete All Records")
 }
 ```

@@ -169,11 +169,13 @@ internal fun GlassSurface(
     merge: (() -> GlassMerge?)? = null,
     hold: (() -> Rect?)? = null,
     recipeSide: (() -> Float?)? = null,
+    holdRecipeSide: (() -> Float?)? = null,
     recipeThick: (() -> Float)? = null,
     anchorRecipeSide: Float = 0f,
     shadowScale: () -> Float = DefaultGlassUnit,
     freezeBackdrop: (() -> Boolean)? = null,
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
+    darkAmount: (() -> Float)? = null,
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -191,14 +193,16 @@ internal fun GlassSurface(
         merge = merge,
         hold = hold,
         recipeSide = recipeSide,
+        holdRecipeSide = holdRecipeSide,
         recipeThick = recipeThick,
         anchorRecipeSide = anchorRecipeSide,
         shadowScale = shadowScale,
         freezeBackdrop = freezeBackdrop,
         fillMerge = fillMerge,
-    ) {
-        Box(Modifier.matchParentSize(), contentAlignment, content = content)
-    }
+        darkAmount = darkAmount,
+        contentAlignment = contentAlignment,
+        content = content,
+    )
 }
 
 /**

@@ -22,8 +22,6 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiSlider
-import ui.feice.mochi.basic.MochiSliderDefaults
-import ui.feice.mochi.basic.MochiSliderImpl
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
@@ -62,7 +60,7 @@ public fun MochiListSliderRow(
     valueText: String? = null,
     supportingText: String? = null,
     onValueChangeFinished: (() -> Unit)? = null,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
 ) {
     val info = remember { ListItemInfo(MochiListDefaults.RowPadding) }
     val grouped = LocalListCardClip.current != null
@@ -139,19 +137,18 @@ private fun TitledSliderRow(
     // 自己带完整的上下留白（文字行 15、说明下 15），卡片不再按锚点补首末白
     info.ownsVerticalInsets = grouped
     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
-    val hasAccessories = leading != null || trailing != null
-    val rowPadding = Modifier.padding(horizontal = MochiListDefaults.RowPadding)
     val body = MochiTheme.textStyles.body
     val valueStyle = remember(body) { body.copy(fontFeatureSettings = "tnum") }
     Column(
         modifier
             .layoutId(info)
             .fillMaxWidth()
+            .padding(horizontal = MochiListDefaults.RowPadding)
             .shiftByRowCenter(info),
     ) {
         Spacer(Modifier.height(MochiListDefaults.RowVerticalPadding))
         if (title != null) {
-            Row(Modifier.fillMaxWidth().then(rowPadding)) {
+            Row(Modifier.fillMaxWidth()) {
                 ListText(
                     title,
                     style = body,
@@ -171,26 +168,24 @@ private fun TitledSliderRow(
             }
         }
         Row(
-            Modifier.fillMaxWidth().then(if (hasAccessories) rowPadding else Modifier),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CompositionLocalProvider(LocalContentColor provides colors.secondary) {
                 leading?.invoke()
-                MochiSliderImpl(
+                MochiSlider(
                     value,
                     onValueChange,
+                    Modifier.weight(1f),
                     enabled = enabled,
                     valueRange = valueRange,
                     steps = steps,
                     origin = origin,
                     detents = detents,
                     onValueChangeFinished = onValueChangeFinished,
-                    colors = MochiSliderDefaults.colors(),
                     gel = gel,
                     hapticProfile = hapticProfile,
-                    rowInset = if (hasAccessories) 0.dp else MochiListDefaults.RowPadding,
-                    modifier = Modifier.weight(1f),
                 )
                 trailing?.invoke()
             }
@@ -198,7 +193,6 @@ private fun TitledSliderRow(
         if (supportingText != null) {
             ListText(
                 supportingText,
-                modifier = rowPadding,
                 style = MochiTheme.textStyles.footnote,
                 color = colors.secondary.copy(alpha = alpha),
                 maxLines = 3,

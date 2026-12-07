@@ -26,6 +26,9 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        noCompress += "wav"
+    }
     testOptions {
         targetSdk = 35
         // 截图测试（Robolectric + Roborazzi）要读库里的资源

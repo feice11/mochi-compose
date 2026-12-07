@@ -254,9 +254,9 @@ Configure top-bar scroll-edge behavior via `MochiMaterials(scrollEdge = ...)` (s
 | Style | Behavior and preset (`MochiScrollEdge.of(style)`) |
 |---|---|
 | `MochiTopBarStyle.Frosted` | Default style (iOS 27 uniform frosted bar, `MochiScrollEdge.Default`): blurs content uniformly (`blur = 16.dp`), overlays translucent page `color` (`fill = 0.78f` light / `fillDark = 0.72f` dark), cuts off cleanly at the bar's bottom edge, and draws a `0.5.dp` (at least `1px`) hairline (`10%` black in light mode, `12%` white in dark mode) |
-| `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` soft pocket blur: places a `50%` shadow-edge line `inset = 3.dp` above the bar bottom (`softness = 21.5.dp`), applying a per-pixel variable Gaussian blur (`blur = 2.dp` max sigma) and matching tightened logistic color mask (`85%` page fill); bottom bars use the corresponding unblurred soft mask (`softnessBottom = 28.dp`, `insetBottom = -1.dp`) |
+| `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` soft pocket blur: places a `50%` shadow-edge line `inset = 3.dp` above the bar bottom (`softness = 28.dp`), applying a per-pixel variable Gaussian blur (`blur = 8.dp` max sigma) and matching tightened shadow-edge color mask (`fill = 0.55f` light / `fillDark = 0.50f` dark); bottom bars use the corresponding unblurred soft mask (`softnessBottom = 28.dp`, `insetBottom = -1.dp`) |
 | `MochiTopBarStyle.SolidFade` | Covers the bar with opaque page `color` and fades out over `extent` (`16.dp`) toward content without blur. Used automatically when `materials.scrollEdge == null` or on Android 12 and below for blur styles |
-| `MochiTopBarStyle.TranslucentFade` | Covers the bar with translucent page `color` (`0.86f` light / `0.8f` dark) and fades out over `extent` (`20.dp`) toward content without blur |
+| `MochiTopBarStyle.TranslucentFade` | Runs a single purely linear fade from the bar's start edge to the end of its outer extension (total span `barHeight + extent`, default `extent = 20.dp`), ramping linearly from peak page `color` (`0.86f` light / `0.8f` dark) down to `0` with no flat solid plateau at the leading segment and no blur |
 
 Bottom bars (`Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp, alpha = ...)`) draw only the upward page-color fade without blurring. Top-bar titles and subtitles always use theme text colors (`onSurface` / `onSurfaceVariant`); `MochiScrollEdgeTone` (`darkText` is always `null`) and `MochiScrollEdgeDefaults.textColor(...)` remain for source compatibility with custom bars. `ui.feice.mochi.navigation.mochiScrollFadeMask` is deprecated; use `ui.feice.mochi.effect.mask.mochiScrollFadeMask` for local scroll-container edge fades.
 
@@ -278,7 +278,7 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiSearchBar
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 @Composable
 fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () -> Unit) {
@@ -295,7 +295,7 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
             height = MochiButtonDefaults.BarItemSize,
         )
         MochiBarIconButton(onClick = onFilter, navId = "app.filter", contentKey = "filter") {
-            MochiIonicon("options-outline")
+            MochiLucideIcon("sliders-horizontal")
         }
     }
 }

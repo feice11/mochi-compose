@@ -14,7 +14,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -197,10 +201,11 @@ private fun SectionSegment(
         else -> RectangleShape
     }
     val spacing = if (last) 0.dp else LocalMochiListItemSpacing.current
-    val link = if (last) {
+    val link = if (first && last) {
         null
     } else {
-        remember(section, index) { SectionSegmentLink(section, index) }.also {
+        remember(section, index) { SectionSegmentLink(section, index, !last) }.also {
+            it.hasNext = !last
             DisposableEffect(it) { onDispose { it.release() } }
         }
     }
@@ -248,23 +253,33 @@ private fun Modifier.coverItemSpacing(spacing: Dp): Modifier = layout { measurab
     layout(p.width, p.height - cut) { p.place(0, shiftDown) }
 }
 
-/** 懒加载分组里相邻两段互相找到对方：段间分隔线要跟着下一段第一行的按下一起淡出 */
+/** 懒加载分组里相邻两段互相找到对方：段间分隔线要跟着下一段第一行的按下或收起一起淡出 */
 @Stable
-internal class SectionSegmentLink(section: Any, index: Int) {
+internal class SectionSegmentLink(section: Any, index: Int, hasNext: Boolean = true) {
+    private val prevKey = SegmentKey(section, index - 1)
     private val self = SegmentKey(section, index)
     private val nextKey = SegmentKey(section, index + 1)
+    var hasNext: Boolean by mutableStateOf(hasNext)
+    private var nextEpoch by mutableIntStateOf(0)
     private var published: ListItemInfo? = null
 
     fun publish(info: ListItemInfo?) {
-        if (info === published) return
+        if (info === published && Links[self] === (if (info == null) null else this)) return
         published = info
-        if (info == null) Links.remove(self) else Links[self] = info
+        if (info == null) Links.remove(self) else Links[self] = this
+        Links[prevKey]?.nextEpoch++
     }
 
-    fun next(): ListItemInfo? = Links[nextKey]
+    fun next(): ListItemInfo? {
+        nextEpoch
+        return Links[nextKey]?.published
+    }
 
     fun release() {
-        if (published != null && Links[self] === published) Links.remove(self)
+        if (Links[self] === this) {
+            Links.remove(self)
+            Links[prevKey]?.nextEpoch++
+        }
         published = null
     }
 
@@ -272,6 +287,6 @@ internal class SectionSegmentLink(section: Any, index: Int) {
 
     private companion object {
         // 只在主线程的测量 / 绘制里读写
-        val Links = HashMap<SegmentKey, ListItemInfo>()
+        val Links = HashMap<SegmentKey, SectionSegmentLink>()
     }
 }

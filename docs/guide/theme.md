@@ -2,7 +2,7 @@
 
 In `ui.feice.mochi.theme`. For optional appearance modules, see [Nothing appearance](nothing-theme.md) and [iOS appearance and glass materials](ios-theme.md). When building an application, start with [Theme integration in the application integration guide](application-integration.md#theme-integration-once-at-the-root-no-theme-branches-in-pages): mount the theme once at the root and keep appearance or material branches out of individual screens.
 
-`MochiTheme` provides Material 3 Expressive color, typography, G2 continuous-corner shape, motion, material, and shadow tokens. Every component in the library reads its styling tokens from `MochiTheme`, with no hardcoded colors or corner radii.
+`MochiTheme` provides Material 3 Expressive color, typography, G2 continuous-corner shape, motion, material, shadow, and adaptive haptic spec tokens. Every component in the library reads its styling tokens from `MochiTheme`, with no hardcoded colors or corner radii.
 
 ## Demo appearances
 
@@ -45,6 +45,8 @@ MochiTheme.shapes.largeIncreased
 MochiTheme.motionScheme.defaultSpatial
 MochiTheme.materials.bar
 MochiTheme.shadows.floating
+MochiTheme.hapticSpec
+MochiTheme.haptic
 ```
 
 `MochiTheme` also provides `LocalContentColor` (`colors.onSurface`) and `LocalTextStyle` (`textStyles.bodyLarge`) at the root, ensuring `Text` and icons placed outside explicit surface containers render with legible foreground colors in both light and dark modes.
@@ -62,6 +64,7 @@ MochiTheme.shadows.floating
 | `systemBarAppearance` | `Boolean` | `true` | Whether the outermost theme updates status and navigation bar icon appearance |
 | `materials` | `MochiMaterials` | `LocalMochiMaterials.current` | Liquid glass and top-bar scroll-edge configuration for bars and overlays |
 | `shadows` | `MochiShadows` | `LocalMochiShadows.current` | Dual-layer soft shadow level table |
+| `hapticSpec` | `MochiHapticSpec` | `LocalMochiHapticSpec.current` | Global haptic configuration spec (profile, intensity scale, sharpness bias, liquid tension, and backend policy) |
 | `content` | `@Composable () -> Unit` | Required | Composable hierarchy scoped to the theme |
 
 ## Materials: liquid glass and scroll edge
@@ -97,9 +100,9 @@ MochiTheme(
 | `sheet` | `MochiGlass?` | `null` (falls back to `bar`) | Bottom sheets (renders glass at floating detents and crossfades to the opaque sheet background at full screen) |
 | `scrollEdge` | `MochiScrollEdge?` | `MochiScrollEdge.Default` | Top-bar scroll-edge blur and background mask |
 
-- **Scope boundary**: `MochiMaterials` styles floating bars, menus, sheets, dialogs, and controls inside bars. When the iOS appearance uses liquid refraction, switch and slider thumbs also sample their own tracks while pressed. Search fields in lists and segmented controls remain solid or translucent-filled, and body buttons draw glass only when given `MochiButtonStyle.ProminentGlass` or `MochiButtonStyle.Glass` while `controlGlass != null`; solid styles such as `Filled` and `Tonal` always stay solid (see [Button](../components/button.md)).
+- **Scope boundary**: `MochiMaterials` styles only floating bars, menus, sheets, dialogs, and controls inside bars—never ordinary body content. Search fields in lists and segmented controls remain solid or translucent-filled, and body buttons draw glass only when given `MochiButtonStyle.ProminentGlass` or `MochiButtonStyle.Glass` while `controlGlass != null`; solid styles such as `Filled` and `Tonal` always stay solid (see [Button](../components/button.md)).
 - **Top-bar scroll edge (`MochiScrollEdge`)**: `MochiScrollEdge.Default` uses `MochiTopBarStyle.Frosted`: on Android 13+ (API 33+), once content scrolls under the top bar, the bar region blurs uniformly (`blur = 16.dp`), overlays a translucent page background (`fill = 0.78f` light / `fillDark = 0.72f` dark), clips cleanly at the bottom edge, and draws a `0.5dp` (minimum `1px`) hairline. Call `MochiScrollEdge.of(style)` to select `GradientBlur` (iOS 26.5 shadow-edge variable blur), `TranslucentFade`, or `SolidFade`. Passing `scrollEdge = null` (for example `iosMaterials(blur = false)`) or running on Android 12 and below falls back to `SolidFade` (an opaque page background behind the bar that fades smoothly over `extent` below the edge). Bottom bars always use a page-background gradient mask without blur.
-- **Defaults and local overrides**: Omitting `materials` defaults to `MochiMaterials()` (solid surfaces with `MochiScrollEdge.Default` enabled). Wrap a subtree such as a `WebView` screen in `MochiMaterialsScope(MochiMaterials()) { … }` to swap materials locally without resetting colors or typography. Because liquid glass samples and composites the backdrop every frame, it consumes more power than solid surfaces; expose it as a user-controlled option and note the battery trade-off.
+- **Defaults and local overrides**: Omitting `materials` defaults to `MochiMaterials()` (solid surfaces with `MochiScrollEdge.Default` enabled). Prefer [`MochiBrowserSheet`](../components/browser-sheet.md) for opening web links in-app (which isolates its `WebView` outside backdrop capture trees out of the box); wrap custom `WebView` subtrees in `MochiMaterialsScope(MochiMaterials()) { … }` to swap materials locally without resetting colors or typography. Because liquid glass samples and composites the backdrop every frame, it consumes more power than solid surfaces; expose it as a user-controlled option and note the battery trade-off.
 
 ### Liquid glass (`MochiGlass`)
 
@@ -329,7 +332,8 @@ Presets built via `MochiMotions.springPreset` use critical damping (`ζ = 1.0`) 
 
 ## Shared defaults and control palette
 
-- **Grouped surfaces and fills (`MochiDefaults`)**:
+- **Grouped surfaces, page spacing, and fills (`MochiDefaults`)**:
+  - `PageHorizontalPadding` (`16.dp`), `SectionSpacing` (`28.dp`), and `StageSpacing` (`36.dp`): Page-level layout tokens decoupled from the list package—`16.dp` horizontal alignment rail (collinear with top-bar buttons and list card outer edges), `28.dp` vertical spacing between standard sections, and `36.dp` open breathing spacing around unboxed focal stages.
   - `groupedBackground()` / `groupedContainer()`: iOS inset-grouped page and card colors (light gray page with white cards in light mode; deepest surface with one-step-brighter cards in dark mode). Inside bottom sheets (`LocalMochiElevated.current == true`), both automatically step up to the elevated surface pair; inside glass sheets, `groupedBackground()` becomes transparent and `groupedContainer()` becomes translucent so the sheet's glass shows through.
   - `sheetBackground()`: Bottom sheet surface color (`surfaceContainer` in light mode, `surfaceContainerLow` in dark mode, or transparent inside a glass sheet).
   - `fill()`: Translucent control track fill (`onSurface` at `12%` in light mode, `24%` in dark mode by default) used for inactive switch tracks, unfilled slider/progress segments, and segmented control wells so tracks remain visible on both white cards and gray pages.
@@ -337,6 +341,27 @@ Presets built via `MochiMotions.springPreset` use critical damping (`ζ = 1.0`) 
 - **Appearance control overrides (`MochiControlPalette`)**: Appearance modules provide `LocalMochiControlPalette` to override switch and slider knobs (`thumb`, `sliderThumb`), inactive tracks (`inactiveTrack`), active switch tracks (`switchTrack`), control wells (`fill`), list row chevrons (`listChevron`), list dividers (`listDivider`), and selected tab tint (`tabSelected`). Roles left as `Color.Unspecified` fall back to Mochi's defaults.
 - **Global graphics tier (`MochiGraphics`)**: `MochiGraphics.level` exposes three observable tiers: `Mid` (keeps system blur and soft shadows while turning off AGSL shaders and reveal feathering to save power), `High` (full pipeline, default), and `Extra` (`1.5×` blur radius multiplier plus requesting the display's highest refresh rate at the current resolution).
 
-## HDR highlights (experimental)
+## Haptic engine and spec (`MochiTheme.haptic`)
 
-Setting `MochiHdr.enabled = true` switches the outermost `MochiTheme` window into extended dynamic range mode on Android 14+ (API 34+) HDR-capable displays (requesting up to `3×` headroom on API 35+), rendering press glows, metaball press lights, held switch and slider thumbs, and `MochiEdgeGlow` brighter than SDR white in linear light without clipping channels. See [HDR highlights](hdr.md).
+`MochiTheme(hapticSpec = …)` declares the global haptic configuration (`MochiHapticSpec`) at the root. Components and screens trigger feedback through the zero-allocation read-only `MochiTheme.haptic` property (or `rememberMochiHaptic()`), while subtrees override configuration locally via `MochiHapticScope`:
+
+```kotlin
+MochiTheme(
+    controller = controller,
+    hapticSpec = MochiHapticSpec.Default,
+) {
+    val haptic = MochiTheme.haptic
+    MochiHapticScope(spec = MochiHapticSpec.Off) {
+        // Mute a local subtree
+    }
+}
+```
+
+| Theme API | Description |
+|---|---|
+| `MochiTheme.haptic` (`MochiHaptic`) | Zero-allocation adaptive haptic controller bound to the active `View` and `MochiHapticSpec` (backed by a 4-slot weak-reference ring cache and background lock-free priority dispatcher) |
+| `MochiTheme.hapticSpec` (`MochiHapticSpec`) | Reads the immutable haptic spec for the current scope (`profile`, `intensityScale`, `sharpnessBias`, `liquidTension`, `continuousTexture`, `backendPolicy`, `respectSystemSettings`) |
+| `MochiHapticScope(spec: MochiHapticSpec)` | Overrides `LocalMochiHapticSpec` for a subtree without resetting colors, typography, or materials |
+| `MochiHapticSpec` presets | `Default` (default `IosLike`), `Rich` (adds tap-to-open, overscroll bounce, and continuous texture), `Mechanical` (crisp positive bias), `Gentle` (warm negative bias), `Off` (global mute) |
+
+For the five-tier hardware backend chain (Xiaomi HyperOS crisp constants, RichTap / IEEE 2861.3 `.he`, Android 16 envelopes and resonant sweeps, API 30+ multi-primitive composition, and system View fallback), semantic methods, and `MochiLiquidBridgeTracker`, see [Haptics](haptics.md).

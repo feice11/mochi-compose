@@ -16,16 +16,24 @@ import androidx.compose.ui.unit.Dp
 import com.kyant.capsule.Continuity
 import com.kyant.capsule.ContinuousCapsule
 import com.kyant.capsule.ContinuousRoundedRectangle
+import com.kyant.capsule.continuities.G1Continuity
 import com.kyant.capsule.continuities.G2Continuity
 import com.kyant.capsule.continuities.G2ContinuityProfile
+import com.kyant.capsule.continuities.lerp
+import com.kyant.capsule.core.CubicBezier
+import com.kyant.capsule.core.Point
 import com.kyant.capsule.path.PathSegment
+import com.kyant.capsule.path.PathSegmentsBuilder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
@@ -34,11 +42,28 @@ import kotlin.math.tan
  *
  * 库里所有圆角（[ui.feice.mochi.theme.MochiShapes]、同心圆角、按钮、菜单、面板）默认都用它；
  * 也可以直接传给 Kyant 的 `ContinuousRoundedRectangle(radius, MochiContinuity)`。
+ *
+ * 四角半径不相等时，修正上游 `capsule:2.1.3` 右上角圆弧误读左下角 `arcFraction` 导致斜切或凹折的问题，
+ * 每个角按自身钳制后的半径独立生成对应象限的 G2 曲线。
  */
 @Stable
-public object MochiContinuity : Continuity by Continuity.Default {
-    // 和普通圆弧等价的 G2 曲线：面板背景从屏幕圆角过渡到连续圆角时的起点
-    private val Circular = G2Continuity(G2ContinuityProfile.G1Equivalent, G2ContinuityProfile.G1Equivalent)
+public object MochiContinuity : Continuity {
+    override fun createRoundedRectanglePathSegments(
+        width: Double,
+        height: Double,
+        topLeft: Double,
+        topRight: Double,
+        bottomRight: Double,
+        bottomLeft: Double,
+    ): List<PathSegment> = createRoundedRectanglePathSegments(
+        width = width,
+        height = height,
+        topLeft = topLeft,
+        topRight = topRight,
+        bottomRight = bottomRight,
+        bottomLeft = bottomLeft,
+        smoothing = 1.0,
+    )
 
     /** smoothing 0 = 普通圆弧，1 = 连续圆角，中间按 Kyant 的曲线参数插值，动画里不会突然换一种轮廓 */
     internal fun createRoundedRectanglePathSegments(
@@ -50,8 +75,37 @@ public object MochiContinuity : Continuity by Continuity.Default {
         bottomLeft: Double,
         smoothing: Double,
     ): List<PathSegment> {
-        val c = if (smoothing >= 1.0) this else Circular.lerp(Continuity.Default, smoothing.coerceAtLeast(0.0))
-        return c.createRoundedRectanglePathSegments(width, height, topLeft, topRight, bottomRight, bottomLeft)
+        if (width <= 0.0 || height <= 0.0 || !width.isFinite() || !height.isFinite()) {
+            return emptyList()
+        }
+        val halfMin = min(width, height) * 0.5
+        val tl = cleanCornerRadius(topLeft, halfMin)
+        val tr = cleanCornerRadius(topRight, halfMin)
+        val br = cleanCornerRadius(bottomRight, halfMin)
+        val bl = cleanCornerRadius(bottomLeft, halfMin)
+        val s = if (smoothing.isNaN()) 1.0 else smoothing.coerceIn(0.0, 1.0)
+        if (s >= 1.0 && tl == tr && tr == br && br == bl) {
+            return Continuity.Default.createRoundedRectanglePathSegments(width, height, tl, tl, tl, tl)
+        }
+        val profile: G2ContinuityProfile
+        val capsuleProfile: G2ContinuityProfile
+        when {
+            s >= 1.0 -> {
+                profile = G2ContinuityProfile.RoundedRectangle
+                capsuleProfile = G2ContinuityProfile.Capsule
+            }
+
+            s <= 0.0 -> {
+                profile = G2ContinuityProfile.G1Equivalent
+                capsuleProfile = G2ContinuityProfile.G1Equivalent
+            }
+
+            else -> {
+                profile = lerp(G2ContinuityProfile.G1Equivalent, G2ContinuityProfile.RoundedRectangle, s)
+                capsuleProfile = lerp(G2ContinuityProfile.G1Equivalent, G2ContinuityProfile.Capsule, s)
+            }
+        }
+        return buildG2RoundedRectangleSegments(width, height, tl, tr, br, bl, profile, capsuleProfile)
     }
 
     // 主线程独占无锁 128 项 LRU + 64 槽 2-hit 晋升过滤器：动画形变的一次性尺寸不污染静态卡片缓存
@@ -139,13 +193,111 @@ public object MochiContinuity : Continuity by Continuity.Default {
             ).toConvexPath(),
         )
 
-    // 委托给 Continuity.Default 的默认方法不会回调上面的覆盖，胶囊要单独接过来
     override fun createCapsuleOutline(size: Size): Outline {
         val r = size.minDimension / 2f
         return createRoundedRectangleOutline(size, r, r, r, r)
     }
 
+    override fun lerp(stop: Continuity, fraction: Double): Continuity {
+        val t = if (fraction.isNaN()) 0.0 else fraction.coerceIn(0.0, 1.0)
+        if (t <= 0.0 || stop === this || stop == Continuity.Default) return this
+        if (t >= 1.0 && stop !is G2Continuity) return stop
+        return when (stop) {
+            is G1Continuity -> InterpolatedG2Continuity(
+                profile = lerp(G2ContinuityProfile.RoundedRectangle, G2ContinuityProfile.G1Equivalent, t),
+                capsuleProfile = lerp(G2ContinuityProfile.Capsule, G2ContinuityProfile.G1Equivalent, t),
+            )
+
+            is G2Continuity -> InterpolatedG2Continuity(
+                profile = lerp(G2ContinuityProfile.RoundedRectangle, stop.profile, t),
+                capsuleProfile = lerp(G2ContinuityProfile.Capsule, stop.capsuleProfile, t),
+            )
+
+            is InterpolatedG2Continuity -> InterpolatedG2Continuity(
+                profile = lerp(G2ContinuityProfile.RoundedRectangle, stop.profile, t),
+                capsuleProfile = lerp(G2ContinuityProfile.Capsule, stop.capsuleProfile, t),
+            )
+
+            else -> Continuity.Default.lerp(stop, fraction)
+        }
+    }
+
     override fun toString(): String = "MochiContinuity"
+}
+
+private data class InterpolatedG2Continuity(val profile: G2ContinuityProfile, val capsuleProfile: G2ContinuityProfile) : Continuity {
+    override fun createRoundedRectanglePathSegments(
+        width: Double,
+        height: Double,
+        topLeft: Double,
+        topRight: Double,
+        bottomRight: Double,
+        bottomLeft: Double,
+    ): List<PathSegment> {
+        if (width <= 0.0 || height <= 0.0 || !width.isFinite() || !height.isFinite()) return emptyList()
+        val halfMin = min(width, height) * 0.5
+        return buildG2RoundedRectangleSegments(
+            width = width,
+            height = height,
+            tl = cleanCornerRadius(topLeft, halfMin),
+            tr = cleanCornerRadius(topRight, halfMin),
+            br = cleanCornerRadius(bottomRight, halfMin),
+            bl = cleanCornerRadius(bottomLeft, halfMin),
+            profile = profile,
+            capsuleProfile = capsuleProfile,
+        )
+    }
+
+    override fun createRoundedRectangleOutline(
+        size: Size,
+        topLeft: Float,
+        topRight: Float,
+        bottomRight: Float,
+        bottomLeft: Float,
+    ): Outline {
+        if (topLeft <= 0f && topRight <= 0f && bottomRight <= 0f && bottomLeft <= 0f) {
+            return Outline.Rectangle(size.toRect())
+        }
+        return Outline.Generic(
+            createRoundedRectanglePathSegments(
+                size.width.toDouble(),
+                size.height.toDouble(),
+                topLeft.toDouble(),
+                topRight.toDouble(),
+                bottomRight.toDouble(),
+                bottomLeft.toDouble(),
+            ).toConvexPath(),
+        )
+    }
+
+    override fun lerp(stop: Continuity, fraction: Double): Continuity {
+        val t = if (fraction.isNaN()) 0.0 else fraction.coerceIn(0.0, 1.0)
+        if (t <= 0.0 || stop == this) return this
+        if (t >= 1.0 && stop !is G2Continuity) return stop
+        return when (stop) {
+            is MochiContinuity -> InterpolatedG2Continuity(
+                profile = lerp(profile, G2ContinuityProfile.RoundedRectangle, t),
+                capsuleProfile = lerp(capsuleProfile, G2ContinuityProfile.Capsule, t),
+            )
+
+            is G1Continuity -> InterpolatedG2Continuity(
+                profile = lerp(profile, G2ContinuityProfile.G1Equivalent, t),
+                capsuleProfile = lerp(capsuleProfile, G2ContinuityProfile.G1Equivalent, t),
+            )
+
+            is G2Continuity -> InterpolatedG2Continuity(
+                profile = lerp(profile, stop.profile, t),
+                capsuleProfile = lerp(capsuleProfile, stop.capsuleProfile, t),
+            )
+
+            is InterpolatedG2Continuity -> InterpolatedG2Continuity(
+                profile = lerp(profile, stop.profile, t),
+                capsuleProfile = lerp(capsuleProfile, stop.capsuleProfile, t),
+            )
+
+            else -> G2Continuity(profile, capsuleProfile).lerp(stop, fraction)
+        }
+    }
 }
 
 /** 轮廓 LRU 缓存上限 */
@@ -280,8 +432,7 @@ internal fun List<PathSegment>.buildConvexPathInto(path: Path, offsetX: Float = 
 
             is PathSegment.Arc -> {
                 if (abs(s.sweepAngle) < 1e-9 || s.radius < Epsilon) continue
-                // 个别尺寸下 Kyant 给的圆弧起点和上一段终点对不上（只圆两个相邻角、半径 8dp 左右时见过），
-                // 和它自己用 arcTo 画的一样先连一段直线过去，形状保持原样（这种路径仍然不是凸的）
+                // MochiContinuity 已修复上游 capsule:2.1.3 右上角圆弧起点错位，此处仅对外部传入的分段做与 arcTo 一致的防御衔接
                 if (abs(s.from.x - x0) >= Epsilon || abs(s.from.y - y0) >= Epsilon) {
                     pushLine(s.from.x, s.from.y)
                 }
@@ -446,3 +597,507 @@ private const val JointUlps = 8
 
 /** 小于这个距离（px）的点当成同一个点 */
 private const val Epsilon = 1e-3
+
+/** 判定单角达到半短边胶囊象限的浮点容差 */
+private const val CornerCapsuleEps = 1e-6
+
+private const val HalfPi = PI * 0.5
+private val InvSqrt2 = 1.0 / sqrt(2.0)
+
+private fun cleanCornerRadius(radius: Double, halfMin: Double): Double = when {
+    radius.isNaN() || radius <= 0.0 -> 0.0
+    radius == Double.POSITIVE_INFINITY -> halfMin
+    else -> radius.coerceIn(0.0, halfMin)
+}
+
+private fun lerpDouble(start: Double, stop: Double, fraction: Double): Double = start + (stop - start) * fraction
+
+/**
+ * 按四角各自钳制后的半径独立生成对应象限的 G2 曲线段并用轴对齐直线连接：
+ * 1. `r == 0` 退化为直角顶点；
+ * 2. `0 < r < min(w, h) / 2` 与 Kyant `G2Continuity.createStandardRoundedRectanglePathSegments` 对称公式一致，
+ *    并修正右上角圆弧 `startAngle` / `center` 误引左下角 `arcFraction` 的上游 bug；
+ * 3. `r == min(w, h) / 2` 切出与 Kyant `createCapsulePathSegments`（横胶囊 / 竖胶囊 / 正圆）严格一致的单象限曲线。
+ */
+private fun buildG2RoundedRectangleSegments(
+    width: Double,
+    height: Double,
+    tl: Double,
+    tr: Double,
+    br: Double,
+    bl: Double,
+    profile: G2ContinuityProfile,
+    capsuleProfile: G2ContinuityProfile,
+): List<PathSegment> {
+    val halfW = width * 0.5
+    val halfH = height * 0.5
+    val halfMin = min(halfW, halfH)
+    if (
+        width == height &&
+        tl >= halfMin - CornerCapsuleEps &&
+        tr >= halfMin - CornerCapsuleEps &&
+        br >= halfMin - CornerCapsuleEps &&
+        bl >= halfMin - CornerCapsuleEps
+    ) {
+        return listOf(PathSegment.Circle(Point(halfMin, halfMin), halfMin))
+    }
+    val builder = PathSegmentsBuilder()
+    emitTopLeftCorner(builder, width, height, halfW, halfH, halfMin, tl, profile, capsuleProfile)
+    emitTopRightCorner(builder, width, height, halfW, halfH, halfMin, tr, profile, capsuleProfile)
+    emitBottomRightCorner(builder, width, height, halfW, halfH, halfMin, br, profile, capsuleProfile)
+    emitBottomLeftCorner(builder, width, height, halfW, halfH, halfMin, bl, profile, capsuleProfile)
+    builder.close()
+    return builder.build()
+}
+
+private fun emitTopLeftCorner(
+    builder: PathSegmentsBuilder,
+    width: Double,
+    height: Double,
+    halfW: Double,
+    halfH: Double,
+    halfMin: Double,
+    r: Double,
+    profile: G2ContinuityProfile,
+    capsuleProfile: G2ContinuityProfile,
+) {
+    if (r <= 0.0) {
+        builder.moveTo(0.0, 0.0)
+        return
+    }
+    if (r >= halfMin - CornerCapsuleEps) {
+        val rCap = halfMin
+        if (width == height) {
+            builder.moveTo(0.0, rCap)
+            builder.arcTo(Point(rCap, rCap), rCap, PI, HalfPi)
+            return
+        }
+        val extC = capsuleProfile.extendedFraction
+        val arcC = capsuleProfile.arcFraction
+        val phi = (HalfPi - HalfPi * arcC) * 0.5
+        val quadSweep = HalfPi - phi
+        if (width > height) {
+            val frac = if (extC <= 0.0) 1.0 else ((halfW / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.moveTo(0.0, rCap)
+            if (quadSweep > 0.0) builder.arcTo(Point(rCap, rCap), rCap, PI, quadSweep)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    rCap - bez.p2.x * rCap,
+                    bez.p2.y * rCap,
+                    rCap - bez.p1.x * rCap,
+                    bez.p1.y * rCap,
+                    rCap - max(bez.p0.x * rCap, offset),
+                    bez.p0.y * rCap,
+                )
+            }
+        } else {
+            val frac = if (extC <= 0.0) 1.0 else ((halfH / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.moveTo(0.0, rCap - offset)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    bez.p1.y * rCap,
+                    rCap - bez.p1.x * rCap,
+                    bez.p2.y * rCap,
+                    rCap - bez.p2.x * rCap,
+                    bez.p3.y * rCap,
+                    rCap - bez.p3.x * rCap,
+                )
+            }
+            if (quadSweep > 0.0) builder.arcTo(Point(rCap, rCap), rCap, -(PI - phi), quadSweep)
+        }
+        return
+    }
+    val extP = profile.extendedFraction
+    val fracV = if (extP <= 0.0) 1.0 else ((halfH / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val fracH = if (extP <= 0.0) 1.0 else ((halfW / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val minF = min(fracV, fracH)
+    val baseExt = lerpDouble(capsuleProfile.extendedFraction, extP, minF)
+    val extV = baseExt * fracV
+    val extH = baseExt * fracH
+    val offsetV = -r * extV
+    val offsetH = -r * extH
+    val curvV = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracV)
+    val curvH = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracH)
+    val arcFrac = lerpDouble(capsuleProfile.arcFraction, profile.arcFraction, minF)
+    val arcCurv = lerpDouble(capsuleProfile.arcCurvatureScale, profile.arcCurvatureScale, minF)
+    val bezV = computeBaseBezier(extV, arcFrac, curvV, arcCurv)
+    val bezH = computeBaseBezier(extH, arcFrac, curvH, arcCurv)
+    builder.moveTo(0.0, r - offsetV)
+    builder.cubicTo(bezV.p1.y * r, r - bezV.p1.x * r, bezV.p2.y * r, r - bezV.p2.x * r, bezV.p3.y * r, r - bezV.p3.x * r)
+    arcToWithScaledRadius(builder, Point(r, r), r, 1.0 / arcCurv, PI + HalfPi * (1.0 - arcFrac) * 0.5, HalfPi * arcFrac)
+    builder.cubicTo(
+        r - bezH.p2.x * r,
+        bezH.p2.y * r,
+        r - bezH.p1.x * r,
+        bezH.p1.y * r,
+        r - max(bezH.p0.x * r, offsetH),
+        bezH.p0.y * r,
+    )
+}
+
+private fun emitTopRightCorner(
+    builder: PathSegmentsBuilder,
+    width: Double,
+    height: Double,
+    halfW: Double,
+    halfH: Double,
+    halfMin: Double,
+    r: Double,
+    profile: G2ContinuityProfile,
+    capsuleProfile: G2ContinuityProfile,
+) {
+    if (r <= 0.0) {
+        builder.lineTo(width, 0.0)
+        return
+    }
+    if (r >= halfMin - CornerCapsuleEps) {
+        val rCap = halfMin
+        val ox = width - rCap
+        if (width == height) {
+            builder.lineTo(ox, 0.0)
+            builder.arcTo(Point(ox, rCap), rCap, -HalfPi, HalfPi)
+            return
+        }
+        val extC = capsuleProfile.extendedFraction
+        val arcC = capsuleProfile.arcFraction
+        val phi = (HalfPi - HalfPi * arcC) * 0.5
+        val quadSweep = HalfPi - phi
+        if (width > height) {
+            val frac = if (extC <= 0.0) 1.0 else ((halfW / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.lineTo(ox + offset, 0.0)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    ox + bez.p1.x * rCap,
+                    bez.p1.y * rCap,
+                    ox + bez.p2.x * rCap,
+                    bez.p2.y * rCap,
+                    ox + bez.p3.x * rCap,
+                    bez.p3.y * rCap,
+                )
+            }
+            if (quadSweep > 0.0) builder.arcTo(Point(ox, rCap), rCap, -quadSweep, quadSweep)
+        } else {
+            val frac = if (extC <= 0.0) 1.0 else ((halfH / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.lineTo(ox, 0.0)
+            if (quadSweep > 0.0) builder.arcTo(Point(ox, rCap), rCap, -HalfPi, quadSweep)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    width - bez.p2.y * rCap,
+                    rCap - bez.p2.x * rCap,
+                    width - bez.p1.y * rCap,
+                    rCap - bez.p1.x * rCap,
+                    width - bez.p0.y * rCap,
+                    rCap - max(bez.p0.x * rCap, offset),
+                )
+            }
+        }
+        return
+    }
+    val extP = profile.extendedFraction
+    val fracH = if (extP <= 0.0) 1.0 else ((halfW / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val fracV = if (extP <= 0.0) 1.0 else ((halfH / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val minF = min(fracH, fracV)
+    val baseExt = lerpDouble(capsuleProfile.extendedFraction, extP, minF)
+    val extH = baseExt * fracH
+    val extV = baseExt * fracV
+    val offsetH = -r * extH
+    val offsetV = -r * extV
+    val curvH = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracH)
+    val curvV = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracV)
+    val arcFrac = lerpDouble(capsuleProfile.arcFraction, profile.arcFraction, minF)
+    val arcCurv = lerpDouble(capsuleProfile.arcCurvatureScale, profile.arcCurvatureScale, minF)
+    val bezH = computeBaseBezier(extH, arcFrac, curvH, arcCurv)
+    val bezV = computeBaseBezier(extV, arcFrac, curvV, arcCurv)
+    val ox = width - r
+    builder.lineTo(ox + offsetH, 0.0)
+    builder.cubicTo(ox + bezH.p1.x * r, bezH.p1.y * r, ox + bezH.p2.x * r, bezH.p2.y * r, ox + bezH.p3.x * r, bezH.p3.y * r)
+    arcToWithScaledRadius(builder, Point(ox, r), r, 1.0 / arcCurv, -HalfPi + HalfPi * (1.0 - arcFrac) * 0.5, HalfPi * arcFrac)
+    builder.cubicTo(
+        width - bezV.p2.y * r,
+        r - bezV.p2.x * r,
+        width - bezV.p1.y * r,
+        r - bezV.p1.x * r,
+        width - bezV.p0.y * r,
+        r - max(bezV.p0.x * r, offsetV),
+    )
+}
+
+private fun emitBottomRightCorner(
+    builder: PathSegmentsBuilder,
+    width: Double,
+    height: Double,
+    halfW: Double,
+    halfH: Double,
+    halfMin: Double,
+    r: Double,
+    profile: G2ContinuityProfile,
+    capsuleProfile: G2ContinuityProfile,
+) {
+    if (r <= 0.0) {
+        builder.lineTo(width, height)
+        return
+    }
+    if (r >= halfMin - CornerCapsuleEps) {
+        val rCap = halfMin
+        val ox = width - rCap
+        val oy = height - rCap
+        if (width == height) {
+            builder.lineTo(width, oy)
+            builder.arcTo(Point(ox, oy), rCap, 0.0, HalfPi)
+            return
+        }
+        val extC = capsuleProfile.extendedFraction
+        val arcC = capsuleProfile.arcFraction
+        val phi = (HalfPi - HalfPi * arcC) * 0.5
+        val quadSweep = HalfPi - phi
+        if (width > height) {
+            val frac = if (extC <= 0.0) 1.0 else ((halfW / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.lineTo(width, oy)
+            if (quadSweep > 0.0) builder.arcTo(Point(ox, oy), rCap, 0.0, quadSweep)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    ox + bez.p2.x * rCap,
+                    height - bez.p2.y * rCap,
+                    ox + bez.p1.x * rCap,
+                    height - bez.p1.y * rCap,
+                    ox + max(bez.p0.x * rCap, offset),
+                    height - bez.p0.y * rCap,
+                )
+            }
+        } else {
+            val frac = if (extC <= 0.0) 1.0 else ((halfH / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.lineTo(width, oy + offset)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    width - bez.p1.y * rCap,
+                    oy + bez.p1.x * rCap,
+                    width - bez.p2.y * rCap,
+                    oy + bez.p2.x * rCap,
+                    width - bez.p3.y * rCap,
+                    oy + bez.p3.x * rCap,
+                )
+            }
+            if (quadSweep > 0.0) builder.arcTo(Point(ox, oy), rCap, phi, quadSweep)
+        }
+        return
+    }
+    val extP = profile.extendedFraction
+    val fracV = if (extP <= 0.0) 1.0 else ((halfH / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val fracH = if (extP <= 0.0) 1.0 else ((halfW / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val minF = min(fracV, fracH)
+    val baseExt = lerpDouble(capsuleProfile.extendedFraction, extP, minF)
+    val extV = baseExt * fracV
+    val extH = baseExt * fracH
+    val offsetV = -r * extV
+    val offsetH = -r * extH
+    val curvV = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracV)
+    val curvH = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracH)
+    val arcFrac = lerpDouble(capsuleProfile.arcFraction, profile.arcFraction, minF)
+    val arcCurv = lerpDouble(capsuleProfile.arcCurvatureScale, profile.arcCurvatureScale, minF)
+    val bezV = computeBaseBezier(extV, arcFrac, curvV, arcCurv)
+    val bezH = computeBaseBezier(extH, arcFrac, curvH, arcCurv)
+    val ox = width - r
+    val oy = height - r
+    builder.lineTo(width, oy + offsetV)
+    builder.cubicTo(
+        width - bezV.p1.y * r,
+        oy + bezV.p1.x * r,
+        width - bezV.p2.y * r,
+        oy + bezV.p2.x * r,
+        width - bezV.p3.y * r,
+        oy + bezV.p3.x * r,
+    )
+    arcToWithScaledRadius(builder, Point(ox, oy), r, 1.0 / arcCurv, HalfPi * (1.0 - arcFrac) * 0.5, HalfPi * arcFrac)
+    builder.cubicTo(
+        ox + bezH.p2.x * r,
+        height - bezH.p2.y * r,
+        ox + bezH.p1.x * r,
+        height - bezH.p1.y * r,
+        ox + max(bezH.p0.x * r, offsetH),
+        height - bezH.p0.y * r,
+    )
+}
+
+private fun emitBottomLeftCorner(
+    builder: PathSegmentsBuilder,
+    width: Double,
+    height: Double,
+    halfW: Double,
+    halfH: Double,
+    halfMin: Double,
+    r: Double,
+    profile: G2ContinuityProfile,
+    capsuleProfile: G2ContinuityProfile,
+) {
+    if (r <= 0.0) {
+        builder.lineTo(0.0, height)
+        return
+    }
+    if (r >= halfMin - CornerCapsuleEps) {
+        val rCap = halfMin
+        val oy = height - rCap
+        if (width == height) {
+            builder.lineTo(rCap, height)
+            builder.arcTo(Point(rCap, oy), rCap, HalfPi, HalfPi)
+            return
+        }
+        val extC = capsuleProfile.extendedFraction
+        val arcC = capsuleProfile.arcFraction
+        val phi = (HalfPi - HalfPi * arcC) * 0.5
+        val quadSweep = HalfPi - phi
+        if (width > height) {
+            val frac = if (extC <= 0.0) 1.0 else ((halfW / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.lineTo(rCap - offset, height)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    rCap - bez.p1.x * rCap,
+                    height - bez.p1.y * rCap,
+                    rCap - bez.p2.x * rCap,
+                    height - bez.p2.y * rCap,
+                    rCap - bez.p3.x * rCap,
+                    height - bez.p3.y * rCap,
+                )
+            }
+            if (quadSweep > 0.0) builder.arcTo(Point(rCap, oy), rCap, HalfPi + phi, quadSweep)
+        } else {
+            val frac = if (extC <= 0.0) 1.0 else ((halfH / rCap - 1.0) / extC).coerceIn(0.0, 1.0)
+            val ext = extC * frac
+            val offset = -rCap * ext
+            val curv = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, frac)
+            builder.lineTo(rCap, height)
+            if (quadSweep > 0.0) builder.arcTo(Point(rCap, oy), rCap, HalfPi, quadSweep)
+            if (phi > 1e-9 || ext > 1e-9) {
+                val bez = computeBaseBezier(ext, arcC, curv, 1.0)
+                builder.cubicTo(
+                    bez.p2.y * rCap,
+                    oy + bez.p2.x * rCap,
+                    bez.p1.y * rCap,
+                    oy + bez.p1.x * rCap,
+                    bez.p0.y * rCap,
+                    oy + max(bez.p0.x * rCap, offset),
+                )
+            }
+        }
+        return
+    }
+    val extP = profile.extendedFraction
+    val fracH = if (extP <= 0.0) 1.0 else ((halfW / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val fracV = if (extP <= 0.0) 1.0 else ((halfH / r - 1.0) / extP).coerceIn(0.0, 1.0)
+    val minF = min(fracH, fracV)
+    val baseExt = lerpDouble(capsuleProfile.extendedFraction, extP, minF)
+    val extH = baseExt * fracH
+    val extV = baseExt * fracV
+    val offsetH = -r * extH
+    val offsetV = -r * extV
+    val curvH = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracH)
+    val curvV = lerpDouble(capsuleProfile.bezierCurvatureScale, profile.bezierCurvatureScale, fracV)
+    val arcFrac = lerpDouble(capsuleProfile.arcFraction, profile.arcFraction, minF)
+    val arcCurv = lerpDouble(capsuleProfile.arcCurvatureScale, profile.arcCurvatureScale, minF)
+    val bezH = computeBaseBezier(extH, arcFrac, curvH, arcCurv)
+    val bezV = computeBaseBezier(extV, arcFrac, curvV, arcCurv)
+    val oy = height - r
+    builder.lineTo(r - offsetH, height)
+    builder.cubicTo(
+        r - bezH.p1.x * r,
+        height - bezH.p1.y * r,
+        r - bezH.p2.x * r,
+        height - bezH.p2.y * r,
+        r - bezH.p3.x * r,
+        height - bezH.p3.y * r,
+    )
+    arcToWithScaledRadius(builder, Point(r, oy), r, 1.0 / arcCurv, HalfPi + HalfPi * (1.0 - arcFrac) * 0.5, HalfPi * arcFrac)
+    builder.cubicTo(
+        bezV.p2.y * r,
+        oy + bezV.p2.x * r,
+        bezV.p1.y * r,
+        oy + bezV.p1.x * r,
+        bezV.p0.y * r,
+        oy + max(bezV.p0.x * r, offsetV),
+    )
+}
+
+private fun arcToWithScaledRadius(
+    builder: PathSegmentsBuilder,
+    center: Point,
+    radius: Double,
+    radiusScale: Double,
+    startAngle: Double,
+    sweepAngle: Double,
+) {
+    val midAngle = startAngle + sweepAngle * 0.5
+    val shift = radius * (1.0 - radiusScale)
+    val scaledCenter = Point(center.x + cos(midAngle) * shift, center.y + sin(midAngle) * shift)
+    builder.arcTo(scaledCenter, radius * radiusScale, startAngle, sweepAngle)
+}
+
+/** 与 `G2ContinuityProfile.createBaseBezier` 完全一致的单位圆角 G2 过渡三次贝塞尔生成 */
+private fun computeBaseBezier(
+    extendedFraction: Double,
+    arcFraction: Double,
+    bezierCurvatureScale: Double,
+    arcCurvatureScale: Double,
+): CubicBezier {
+    val arcAngle = HalfPi * arcFraction
+    val phi = (HalfPi - arcAngle) * 0.5
+    val sinPhi = sin(phi)
+    val cosPhi = cos(phi)
+    if (bezierCurvatureScale == 1.0 && arcCurvatureScale == 1.0) {
+        val k = sinPhi / (1.0 + cosPhi)
+        return CubicBezier(
+            Point(-extendedFraction, 0.0),
+            Point((1.0 - 1.5 / (1.0 + cosPhi)) * k, 0.0),
+            Point(k, 0.0),
+            Point(sinPhi, 1.0 - cosPhi),
+        )
+    }
+    val radiusScale = 1.0 / arcCurvatureScale
+    val shift = 1.0 - radiusScale
+    val p0x = -extendedFraction
+    val p3x = InvSqrt2 * shift + sinPhi * radiusScale
+    val p3y = 1.0 - InvSqrt2 * shift - cosPhi * radiusScale
+    if (abs(sinPhi) < 1e-12) {
+        return CubicBezier(Point(p0x, 0.0), Point(p0x, 0.0), Point(p3x, p3y), Point(p3x, p3y))
+    }
+    val c = 1.5 * bezierCurvatureScale
+    val det = sinPhi
+    val dx = p3x - p0x
+    val dy = p3y
+    val u = -dy
+    val v = dy * cosPhi - dx * sinPhi
+    val len0 = -v / det - c * u * u / det / det / det
+    val len1 = -u / det
+    return CubicBezier(
+        Point(p0x, 0.0),
+        Point(p0x + len0.coerceAtLeast(0.0), 0.0),
+        Point(p3x - (len1 * cosPhi).coerceAtLeast(0.0), p3y - (len1 * sinPhi).coerceAtLeast(0.0)),
+        Point(p3x, p3y),
+    )
+}

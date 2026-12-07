@@ -7,13 +7,14 @@ Mochi exposes the physical interaction, lighting, masking, shadow, and compositi
 | Card height | `ui.feice.mochi.effect.content` | `Modifier.mochiAnimateHeight` |
 | Press glow | `ui.feice.mochi.effect.glow` | `rememberMochiGlowState`, `Modifier.mochiPressGlow`, `Modifier.mochiGlow`, `MochiGlowDefaults` |
 | Elastic deformation | `ui.feice.mochi.effect.elastic` | `Modifier.mochiPressDeform`, `rubberBand`, `rememberMochiRubberBandState`, `Modifier.mochiRubberBand`, `Modifier.mochiJelly`, `MochiFollowSpring` |
-| Metaball | `ui.feice.mochi.effect.metaball` | `rememberMochiMetaballRenderer`, `DrawScope.drawMochiMetaball`, `proximityFuse`, `MochiMetaballShadow` |
+| Metaball | `ui.feice.mochi.effect.metaball` | `rememberMochiMetaballRenderer`, `DrawScope.drawMochiMetaball`, `proximityFuse`, `MochiMetaballShadow`, `MochiLiquidBridgeTracker`, `rememberMochiLiquidBridgeTracker` |
 | Fade mask & edge blur | `ui.feice.mochi.effect.mask` | `Modifier.mochiFadeMask`, `Modifier.mochiScrollFadeMask`, `Modifier.mochiProgressiveBlur`, `Modifier.mochiScrollEdgeBlur`, `MochiSmoothGradient` |
 | Soft shadow | `ui.feice.mochi.effect.shadow` | `DrawScope.drawMochiShadow` |
 | Liquid glass | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`, `Modifier.mochiBackdropSource`, `MochiGlassSurface`, `MochiGlassCapsule`, `MochiGlassGroup`, `MochiGlassBlobs`, `MochiVibrant` |
 | Content transitions & theme reveal | `ui.feice.mochi.effect.content` | `MochiMorphIcon`, `MochiBlurCrossfade`, `MochiBlurText`, `MochiBlurVisibility`, `MochiCounterText`, `MochiThemeRevealHost`; see [Content transitions](content-transitions.md) |
-| HDR highlights (experimental) | `ui.feice.mochi.effect.hdr`, `ui.feice.mochi.theme` | `MochiHdr`, `MochiHdrPalette`, `MochiEdgeGlow`, `mochiHdrBrush`; see [HDR highlights](hdr.md) |
+| Symbol effects | `ui.feice.mochi.effect.symbol` | `MochiSymbol`, `Modifier.mochiSymbolEffect`, `MochiSymbolVisibility`, `MochiVariableColorSymbol`; see [Symbol effects](../components/symbol-effects.md) |
 | Overscroll | `ui.feice.mochi.effect.overscroll` | `ProvideMochiOverscroll`, `rememberMochiOverscrollEffect`, `Modifier.mochiContainedScroll`, `MochiScrollDefaults.flingBehavior`; see [Overscroll](overscroll.md) |
+| Scroll indicators, transitions & stretchy header | `ui.feice.mochi.effect.scroll` | `Modifier.mochiScrollIndicator`, `Modifier.mochiScrollTransition`, `MochiStretchyHeader`; see [Scroll effects](../components/scroll-effects.md) |
 
 ## Card height
 
@@ -44,7 +45,7 @@ Pass `enabled = false` when a gesture or frame-driven animation already owns the
 
 ## Press glow
 
-Press glow illuminates a surface radially from the touch point, with the glow center trailing the finger through a 2D damped spring. It uses additive blending (`BlendMode.Plus` with `0.28f` weight) to brighten the surface from the touch center without outlining the perimeter (which makes pressed controls look framed) or applying color dodge (which blows light surfaces out to white and reduces label contrast). When `MochiHdr` is active and a surface base color is known, an additional linear-light hue-preserving sheen lifts the touch area up to `60%` of the available HDR headroom peak.
+Press glow illuminates a surface radially from the touch point, with the glow center trailing the finger through a 2D damped spring. It uses additive blending (`BlendMode.Plus` with `0.28f` weight) to brighten the surface from the touch center without outlining the perimeter (which makes pressed controls look framed) or applying color dodge (which blows light surfaces out to white and reduces label contrast).
 
 Use `Modifier.mochiPressGlow` to attach both gesture handling and rendering:
 
@@ -186,6 +187,7 @@ Spacer(
 - **Proximity factor.** With a positive `restGap`, `proximityFuse(a, b, restGap)` returns `1f` on contact and fades to `0f` at the specified gap. A zero or negative `restGap` always returns `0f`. Multiply the factor by the maximum fuse radius to compute `fuse`.
 - **Shadow resolution**: Prefer `MochiTheme.shadows.<level>.resolve(density, dark, visibility)` inside themed components (see [Shadow levels](theme.md#shadow-levels-mochishadows)); use `MochiMetaballShadow.elevated(density, elevation, dark, visibility)` for continuous elevation progress or `MochiMetaballShadow.None` for no shadow.
 - **Opaque and translucent fills**: For opaque colors, `b`'s interior safe rect runs an SDF-free fill shader while the full SDF shader runs only along the perimeter band and shadow ring. Translucent fills (such as iOS translucent semantic fills) combine exact G2 contours inside an isolated layer and composite onto the page once, preserving uniform alpha across overlaps and keeping the shadow outside the surface; callers do not need to paint the bodies separately underneath. G2 paths are cached by size.
+- **Liquid bridge haptic tracking (`MochiLiquidBridgeTracker`)**: Call `onPairFrame(a, radiusA, b, radiusB, fusePx, dtSec)` via `rememberMochiLiquidBridgeTracker()` inside a gesture coroutine or frame loop (never inside `DrawScope`). It evaluates the exact quadratic `smin` saddle distance shared with the shader, applying dual-threshold hysteresis (`-1.0dp` coalesce, `+1.5dp` pinch-off, and silent re-latching across `> 48dp` layout jumps) to trigger `liquidCoalesce` and `liquidPinchOff`; see [Haptics](haptics.md#liquid-surface-tension-tracker-mochiliquidbridgetracker).
 
 ## Fade mask & edge blur
 
@@ -217,7 +219,7 @@ Box(Modifier.mochiFadeMask(MochiFadeEdges.vertical()) { edge -> /* ... */ }) { /
 
 `mochiFadeMask` modulates alpha only. For edge blur on Android 13+ (drawn unchanged on Android 12 and below):
 
-- **`Modifier.mochiProgressiveBlur(edges, blur = 4.dp, amount = { 1f })`**: True per-pixel variable-radius Gaussian blur (matching iOS `variableBlur`), typically paired with a `mochiFadeMask` of the same `edges`. Each pixel evaluates `sigma = blur * mask` (skipped below `0.3px`) in two separable 33-tap Gaussian passes (`16` taps per side spanning `±3σ`).
+- **`Modifier.mochiProgressiveBlur(edges, blur = 12.dp, amount = { 1f })`**: True per-pixel isotropic variable-radius Gaussian blur (matching iOS `variableBlur`), typically paired with a `mochiFadeMask` of the same `edges`. Packs a full-resolution `L0` slice with `L1..L6` 13-tap rotationally symmetric 2D Gaussian mip levels and interpolates `sigma = blur * m^1.15` continuously via bicubic B-spline trilinear sampling (with rotated micro-blur below `L1`, subtle vibrancy boost, and IGN dithering), eliminating the cross-axis T-ghosting of separable passes.
 - **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**: Blurs scrolling content underneath a top bar when attached to the scrolling container. Parameters come from `MochiTheme.materials.scrollEdge` (no-op when `null`): `Frosted` applies hardware-downsampled `RenderEffect` blur uniformly above `top` with a crisp cutoff at the bar's bottom edge, while `GradientBlur` runs a variable-radius pocket blur across the bar boundary. `MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, and `MochiSheetScaffold` wire this automatically; on custom layouts, set `top` to the bar's bottom offset from the container top and share `alpha` with the bar's `backgroundProgress`. It complements `mochiScrollEdgeFade` (which paints the bar's translucent tint and bottom hairline) and blurs the container's own content directly without a backdrop source.
 
 Both blur modifiers execute strictly within the active edge band while drawing the rest of the container untouched, and both reflect samples at the viewport boundary (`TileMode.MIRROR` / reflected kernel coordinates) so a single scrolling high-contrast pixel row at the edge is never stretched into a flickering band.
@@ -280,13 +282,12 @@ Box(
 | Capability | `Mid` | `High` (default) | `Extra` |
 |---|---|---|---|
 | Blur (`MochiGraphics.blur`, Android 12+) | On (`1.0×`) | On (`1.0×`) | On (`1.5×` radius, `blurScale = 1.5f`) |
-| AGSL shaders (`MochiGraphics.shaders`: metaball, liquid glass, edge glow, nav bar fusion, Android 13+) | Off (solid fallbacks) | On | On |
+| AGSL shaders (`MochiGraphics.shaders`: metaball, liquid glass, nav bar fusion, Android 13+) | Off (solid fallbacks) | On | On |
 | Soft shadows (`MochiGraphics.softShadows`, Android 9+) | On | On | On |
 | Theme reveal edge (`MochiGraphics.softReveal`) | Crisp hard edge | Feathered edge + glow | Feathered edge + glow |
 | Display refresh rate | System default | System default | Highest refresh rate at current resolution |
 
 - **Platform capability bounds**: Effects unsupported by the OS (no `RenderEffect` blur below Android 12, no AGSL shaders below Android 13, no arbitrary-path soft shadow below Android 9) remain disabled regardless of `level`.
-- **Independent HDR switch**: `Extra` does not enable HDR; HDR highlights are controlled separately via [`MochiHdr.enabled`](hdr.md).
 - **Window refresh rate management**: The outermost `MochiTheme` sets `preferredDisplayModeId` on the `Window` (selecting only among modes matching the current physical resolution) and restores the previous mode on disposal.
 - **Custom effects**: Query `MochiGraphics.blur`, `shaders`, `softShadows`, `blurScale`, `reveal`, and `softReveal` instead of checking `Build.VERSION.SDK_INT` manually so custom surfaces stay consistent with the active tier.
 

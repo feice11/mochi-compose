@@ -8,40 +8,112 @@ By default (`yieldToScroll = false`), a press that starts on a button belongs to
 
 In page content, liquid glass is controlled explicitly by `MochiButtonStyle`: `Filled`, `Tonal`, `Outlined`, and `Text` always render solid colors; `ProminentGlass` and `Glass` render liquid glass when `MochiTheme.materials.controlGlass` is present and fall back to `Filled` and `Tonal` otherwise. Bar buttons (`MochiBarButton`, `MochiBarIconButton`, `MochiBarGroup`, `MochiBarIconDropdown`) automatically adopt bar glass when the bar provides a backdrop source and `controlGlass`.
 
+## Choosing buttons and page composition
+
+Match button size and form to the action's role and the screen's visual focal point instead of defaulting every control to `"leading icon + label"` or full-width twin pills:
+
+| Scenario | Recommended form | Composition notes |
+|---|---|---|
+| Single in-page primary action (play / pause, start recording, shutter, cast connect) | `MochiHeroIconButton` (`64.dp` `IconSizeLarge` and `Filled` by default; pass `72.dp` `IconSizeHero` on full-screen stages) | Make the large circular icon-only button the visual anchor directly on the page background with generous breathing room; pair flanking secondary actions at `48.dp` (`IconSize`) or `36.dp` (`IconSizeSmall`) for clear size hierarchy |
+| Floating primary action over scrolling content (compose note, add photo) | `MochiFloatingActionButton` (`56.dp` `FloatingActionSize` default) | Place in the `toolbar` slot of `MochiToolbarScaffold`; refracts live scrolling content when `controlGlass` is enabled and draws a dual-layer elevated shadow in solid mode |
+| Universal single-action glyph (close, add, send, share, refresh, favorite) | `MochiIconButton` (`48.dp` default) or top-bar `MochiBarIconButton` (`44.dp`) | Prefer icon-only with `contentDescription` rather than pairing an icon and text |
+| Specific action that needs words (`"Save track"`, `"Export logs"`, `"Retry"`) | Text-only `MochiButton` | Write a concrete `"Verb + Object"` label without a leading icon by default; wrap natural content width (centered or start-aligned), reserving `fillMaxWidth()` for bottom form submissions |
+| Paired controls acting on the same target (undo / redo, decrement / increment, text formatting) | `MochiButtonGroup` (or `MochiBarGroup` for adjacent bar items) | Group only semantically paired actions that benefit from metaball fusion; let independent primary and secondary actions keep their natural widths rather than forcing equal-weight twin capsules |
+
 ## Usage
 
 ```kotlin
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiFloatingActionButton
+import ui.feice.mochi.basic.MochiHeroIconButton
 import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiToolbarScaffold
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.effect.content.MochiBlurCrossfade
+import ui.feice.mochi.effect.content.MochiCounterText
+import ui.feice.mochi.icons.MochiIconStyle
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiTheme
 
-MochiButton(onClick = { onSave() }) {
-    Text("Save")
-}
-
-MochiButton(
-    onClick = { onCancel() },
-    style = MochiButtonStyle.Tonal,
+// 1. Unboxed focal stage: generous whitespace + MochiHeroIconButton flanked by 48dp secondary actions
+Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = MochiDefaults.SectionSpacing),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(24.dp),
 ) {
-    Text("Cancel")
+    MochiCounterText(elapsedSeconds, style = MochiTheme.textStyles.displaySmall, format = { "${it / 60}:${"%02d".format(it % 60)}" })
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MochiIconButton(onClick = { onRewind() }, style = MochiButtonStyle.Tonal) {
+            MochiLucideIcon("skip-back", style = MochiIconStyle.Filled, size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "Previous")
+        }
+        MochiHeroIconButton(onClick = { playing = !playing }) {
+            MochiBlurCrossfade(playing) { isPlaying ->
+                MochiLucideIcon(
+                    if (isPlaying) "pause" else "play",
+                    style = MochiIconStyle.Filled,
+                    size = MochiButtonDefaults.IconGlyphLarge,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                )
+            }
+        }
+        MochiIconButton(onClick = { onForward() }, style = MochiButtonStyle.Tonal) {
+            MochiLucideIcon("skip-forward", style = MochiIconStyle.Filled, size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "Next")
+        }
+    }
 }
 
-// Adjacent buttons of the same kind fuse with a metaball neck while pressed
+// 2. Floating primary action over scrolling content: live liquid glass refraction
+MochiToolbarScaffold(
+    toolbar = {
+        MochiFloatingActionButton(
+            onClick = { onCreateNote() },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(MochiDefaults.PageHorizontalPadding),
+        ) {
+            MochiLucideIcon("plus", size = MochiButtonDefaults.IconGlyphFloating, contentDescription = "Create")
+        }
+    },
+) {
+    NotesList()
+}
+
+// 3. Text-only action button: natural content width, no redundant leading icon
+MochiButton(onClick = { onSave() }) {
+    Text("Save Track")
+}
+
+// 4. Semantically paired actions: fuse with a metaball neck inside MochiButtonGroup
 MochiButtonGroup {
-    MochiIconButton(onClick = { onBack() }) {
-        MochiIonicon("arrow-undo", size = 22.dp, contentDescription = "Undo")
+    MochiIconButton(onClick = { onUndo() }) {
+        MochiLucideIcon("undo-2", size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "Undo")
     }
-    MochiIconButton(onClick = { onForward() }) {
-        MochiIonicon("arrow-redo", size = 22.dp, contentDescription = "Redo")
+    MochiIconButton(onClick = { onRedo() }) {
+        MochiLucideIcon("redo-2", size = MochiButtonDefaults.IconGlyphMedium, contentDescription = "Redo")
     }
 }
 ```
 
-Buttons provide their active foreground color through `LocalContentColor`, which `Text` and `MochiIonicon` read automatically.
+Buttons provide their active foreground color through `LocalContentColor`, which `Text` and `MochiLucideIcon` read automatically. Unless multi-line parameters or line breaks are specified explicitly, `Text` inside `MochiButton` defaults to a single line, scaling down to `0.8f` before truncating with an ellipsis.
 
 Default button labels and icons retain the theme foreground when it reaches 4.5:1 contrast against the intended fill. Filled, tonal and glass buttons use their respective colors. Outlined and text buttons use the theme surface. Icon buttons and groups inherit the same foreground. Bar buttons, download buttons and dialog actions use their own backgrounds. Hold-to-confirm accounts for both the resting fill and the progress overlay. You can set `MochiButtonColors.content` for a button placed over a custom background.
 
@@ -57,7 +129,7 @@ Default button labels and icons retain the theme foreground when it reaches 4.5:
 | `style` | `MochiButtonStyle` | `MochiButtonStyle.Filled` | Visual style controlling default colors and body liquid glass rendering |
 | `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | Container, content, outline, pressed overlay, glow, and disabled colors |
 | `cornerRadius` | `Dp?` | `null` | Corner radius; draws a capsule when `null` or a G2 continuous-curvature rounded rectangle when specified |
-| `contentPadding` | `PaddingValues` | `MochiButtonDefaults.ContentPadding` | Inner padding around content (`24.dp` horizontal, `12.dp` vertical by default) |
+| `contentPadding` | `PaddingValues` | `MochiButtonDefaults.ContentPadding` | Inner padding around content (`24.dp` horizontal, `12.dp` vertical by default; when using the default token under bounded width, horizontal padding compresses symmetrically down to `12.dp`) |
 | `minHeight` | `Dp` | `MochiButtonDefaults.Height` | Minimum button height (`48.dp` by default; use `44.dp` `MochiBarButton` in top bars) |
 | `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.behavior()` | Press scale, follow offset, cancel slop, growth cap, fusion group, and scroll handoff for solid buttons |
 | `content` | `@Composable RowScope.() -> Unit` | Required | Horizontally centered row slot with `8.dp` spacing between items |
@@ -72,9 +144,36 @@ Default button labels and icons retain the theme foreground when it reaches 4.5:
 | `style` | `MochiButtonStyle` | `MochiButtonStyle.Tonal` | Button style, tonal by default |
 | `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | Button color set |
 | `cornerRadius` | `Dp?` | `null` | Corner radius; draws a circle when `null` or a G2 continuous-curvature rounded square when specified |
-| `size` | `Dp` | `MochiButtonDefaults.IconSize` | Width and height of the button (`48.dp` by default) |
+| `size` | `Dp` | `MochiButtonDefaults.IconSize` | Width and height of the button (`48.dp` by default; sizes below `44.dp` automatically expand touch bounds to `44.dp`) |
 | `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.behavior()` | Press and group fusion parameters |
 | `content` | `@Composable () -> Unit` | Required | Centered icon content |
+
+### MochiHeroIconButton
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | Required | Callback invoked on click |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the button |
+| `enabled` | `Boolean` | `true` | Controls the enabled state |
+| `style` | `MochiButtonStyle` | `MochiButtonStyle.Filled` | Hero button style (solid primary fill by default; pass `ProminentGlass` for body glass) |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | Button color set |
+| `size` | `Dp` | `MochiButtonDefaults.IconSizeLarge` | Circle diameter (`64.dp` by default; pass `IconSizeHero` `72.dp` on full-screen stages) |
+| `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.heroBehavior()` | Large-circle press physics preset (`maxGrow = 8.dp`, `follow = 5.dp`, `cancelSlop = 56.dp`) |
+| `content` | `@Composable () -> Unit` | Required | Centered icon content (pair with `IconGlyphLarge` or `IconGlyphHero`) |
+
+### MochiFloatingActionButton
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | Required | Callback invoked on click |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the button (`mochiNavOccluder()` is attached automatically) |
+| `enabled` | `Boolean` | `true` | Controls the enabled state |
+| `size` | `Dp` | `MochiButtonDefaults.FloatingActionSize` | Circle diameter (`56.dp` by default) |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(MochiButtonStyle.Filled)` | Button colors; tints the live backdrop glass with `container` when bar glass is active |
+| `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.heroBehavior()` | Press physics used in solid fallback mode |
+| `navId` | `String?` | `null` | Shared-bar transition ID; leave `null` for standard bottom-end floating buttons |
+| `contentKey` | `Any?` | `null` | Icon identity key paired with `navId` |
+| `content` | `@Composable () -> Unit` | Required | Centered icon content (pair with `IconGlyphFloating` `24.dp`) |
 
 ### MochiButtonGroup
 
@@ -83,7 +182,7 @@ Default button labels and icons retain the theme foreground when it reaches 4.5:
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the group container |
 | `spacing` | `Dp` | `8.dp` | Horizontal spacing between adjacent buttons |
 | `behavior` | `MochiButtonGroupBehavior` | `MochiButtonDefaults.groupBehavior()` | Metaball neck radius, reach distance, neighbor attraction, and cross-kind fusion behavior |
-| `content` | `@Composable RowScope.() -> Unit` | Required | Row slot holding `MochiButton` or `MochiIconButton` children |
+| `content` | `@Composable RowScope.() -> Unit` | Required | Row slot holding `MochiButton` or `MochiIconButton` children; `MochiButton` items automatically match the tallest item height in the row |
 
 ### MochiButtonStyle
 
@@ -103,14 +202,14 @@ Default button labels and icons retain the theme foreground when it reaches 4.5:
 
 ### MochiButtonBehavior
 
-Create an instance with `MochiButtonDefaults.behavior(...)`:
+Create an instance with `MochiButtonDefaults.behavior(...)` or `MochiButtonDefaults.heroBehavior(...)`:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `pressScale` | `Float` | `1.08f` | Target scale factor while pressed on solid buttons |
-| `follow` | `Dp` | `4.dp` | Maximum follow shift toward the finger during a press drag |
-| `cancelSlop` | `Dp` | `48.dp` | Distance outside the button bounds past which releasing cancels the click |
-| `maxGrow` | `Dp` | `6.dp` | Maximum per-side expansion while pressed so wide buttons stay within card edges (dialogs use `3.dp`; pass `Dp.Unspecified` for uncapped scaling) |
+| `follow` | `Dp` | `4.dp` (`5.dp` in `heroBehavior`) | Maximum follow shift toward the finger during a press drag |
+| `cancelSlop` | `Dp` | `48.dp` (`56.dp` in `heroBehavior`) | Distance outside the button bounds past which releasing cancels the click |
+| `maxGrow` | `Dp` | `6.dp` (`8.dp` in `heroBehavior`) | Maximum per-side expansion while pressed so wide buttons stay within card edges (dialogs use `3.dp`; pass `Dp.Unspecified` for uncapped scaling) |
 | `fuseGroup` | `Any?` | `null` | Explicit fusion group key inside `MochiButtonGroup`; when `null`, buttons match automatically by equal `container`, `content`, and glass material |
 | `yieldToScroll` | `Boolean` | `false` | Set `true` inside horizontally scrollable rows or chip strips so pointer movement past `touchSlop` releases deformation and hands the gesture to parent scrolling |
 
@@ -144,34 +243,25 @@ Create an instance with `MochiButtonDefaults.groupBehavior(...)`:
 | Name | Value | Description |
 |---|---|---|
 | `Height` | `48.dp` | Default `minHeight` for `MochiButton` |
-| `IconSize` | `48.dp` | Default `size` for `MochiIconButton` |
+| `IconSizeSmall` | `36.dp` | Compact secondary icon-button size (touch bounds automatically expand to at least `44.dp`) |
+| `IconSize` | `48.dp` | Default regular `size` for `MochiIconButton` |
+| `FloatingActionSize` | `56.dp` | Default circle diameter for `MochiFloatingActionButton` |
+| `IconSizeLarge` | `64.dp` | Default circle diameter for `MochiHeroIconButton` |
+| `IconSizeHero` | `72.dp` | Full-screen media, recorder, or shutter stage hero circle diameter |
+| `IconGlyphSmall` / `IconGlyphMedium` / `IconGlyphFloating` / `IconGlyphLarge` / `IconGlyphHero` | `18.dp` / `22.dp` / `24.dp` / `28.dp` / `32.dp` | Recommended inner icon glyph sizes matching the five circular button size tiers |
 | `ContentPadding` | `PaddingValues(horizontal = 24.dp, vertical = 12.dp)` | Default inner padding for `MochiButton` |
 | `BarItemSize` | `44.dp` | Shared height and circle diameter for top-bar buttons and bar groups |
 | `BarHorizontalPadding` | `16.dp` | Horizontal bar inset aligning outer button edges with list cards below |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | Horizontal padding for `MochiBarButton` |
 | `colors(style)` | `MochiButtonColors` | Default body button colors for a `MochiButtonStyle` |
 | `barColors()` | `MochiButtonColors` | Top-bar button colors (`surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode; `75%` alpha when scroll-edge blur is active without `controlGlass`) |
+| `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | Factory functions for standard and large hero button press physics |
 
 ## Button Groups and Metaball Fusion
 
-`MochiButtonGroup` draws the containers of all buttons inside it directly, including translucent theme fills. When a pressed button connects to equal-alpha translucent neighbors on one or both sides, the connected cluster composites once as an opaque intermediate surface before applying alpha so anti-aliased joins never double-darken; do not add a separate background modifier behind grouped buttons. Solid metaball necks use AGSL on Android 13+ (API 33) at the High or Extra graphics setting. Other configurations retain press scaling and neighbor attraction.
+`MochiButtonGroup` draws the containers of all buttons inside it directly, including translucent theme fills. When a pressed button connects to equal-alpha translucent neighbors on one or both sides, the connected cluster composites once as an opaque intermediate surface before applying alpha so anti-aliased joins never double-darken; do not add a separate background modifier behind grouped buttons. Solid metaball necks require Android 13+ (API 33, AGSL); Android 12 and lower apply press scaling and neighbor attraction without neck fusion.
 
 By default (`fuseAcrossKinds = false`), a pressed button forms a metaball neck only with neighbors of the same kind: identical `container`, `content`, and glass material, or an equal non-null `MochiButtonBehavior.fuseGroup`. Neighbors with contrasting semantics or styles (such as "Cancel" beside "Done", or "Cancel" beside a destructive red "Delete") stay separate and lean only `0.35×` of `attraction` toward the pressed button, whereas paired controls such as `-` / `+` fuse. Pass `MochiButtonDefaults.groupBehavior(fuseAcrossKinds = true)` to fuse all adjacent buttons regardless of kind.
-
-### Tune a group in the catalog
-
-Open **Button → Button Group → Playground**. Choose **Round buttons** or **Pills**, select two or four buttons, then hold one of the preview buttons while watching its nearest neighbor. Each group keeps its own settings when you switch. Choose the selector style and tune its press scale and refraction. **Copy Code** includes Kotlin for the selector and the current button group.
-
-| Playground control | Kotlin setting | Effect |
-|---|---|---|
-| Neck thickness | `groupBehavior(fuseRadius = …)` | Increases the width of the bridge while pressed. Set it to `0.dp` to disable the bridge. |
-| Connection reach | `groupBehavior(reach = …)` | Sets how far apart the edges can be before the connection fades out. At `0.dp`, both the bridge and neighbor attraction turn off. |
-| Pull distance | `groupBehavior(attraction = …)` | Sets how far a neighbor can move toward the pressed button. |
-| Button spacing | `MochiButtonGroup(spacing = …)` | Sets the edge-to-edge gap at rest. Reduce the gap to bring the buttons closer. |
-| Corner radius | Child button’s `cornerRadius` | Smaller radii give a squarer outline. A radius of half the button height makes the ends fully rounded. |
-| Button width | Child button’s width modifier | At equal width and height, fully rounded ends form a circle. Increasing only the width makes a pill. |
-
-For example, keep the buttons `48.dp` tall and make them `72.dp` wide with a `24.dp` corner radius. Set the group spacing to `4.dp`, then hold and release a button. Increase the neck thickness and hold it again to compare the join.
 
 ## Bar buttons
 
@@ -186,7 +276,7 @@ import ui.feice.mochi.basic.MochiBarGroupDropdownItem
 import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 // Single text capsule ("Edit" -> "Done" crossfades via MochiBlurText)
 MochiBarButton(
@@ -202,7 +292,7 @@ MochiBarGroup(navId = "notes.actions") {
         navId = "notes.share",
         contentKey = "share",
     ) {
-        MochiIonicon("share", size = 22.dp, contentDescription = "Share")
+        MochiLucideIcon("share", size = 22.dp, contentDescription = "Share")
     }
     MochiBarGroupDropdownItem(
         expanded = menuOpen,
@@ -212,7 +302,7 @@ MochiBarGroup(navId = "notes.actions") {
         navId = "notes.more",
         contentKey = "more",
     ) {
-        MochiIonicon("ellipsis-horizontal", size = 22.dp, contentDescription = "More")
+        MochiLucideIcon("ellipsis", size = 22.dp, contentDescription = "More")
     }
 }
 
@@ -225,7 +315,7 @@ MochiBarIconDropdown(
     navId = "notes.more",
     contentKey = "more",
 ) {
-    MochiIonicon("ellipsis-horizontal", size = 22.dp, contentDescription = "More")
+    MochiLucideIcon("ellipsis", size = 22.dp, contentDescription = "More")
 }
 ```
 
@@ -335,7 +425,7 @@ Glass buttons in both page content and bars follow `_UIFlexInteraction` (metrics
 
 ### Floating Buttons Over Scrolling Content
 
-Do not use `MochiButtonStyle.Glass` for controls floating directly over scrolling content (such as a chat composer's attachment button, a "jump to latest" button, or bottom toolbar actions). Because body glass samples a static solid canvas, placing it beside bar glass that samples live scrolling content makes it look heavier and flatter. Place the scrolling content inside a backdrop source (`MochiToolbarScaffold` or `Modifier.mochiBackdropSource(...)`) and use `MochiBarIconButton`, `MochiBarButton`, or `MochiGlassSurface` so the control samples the live backdrop underneath. Passing accent `colors` to a bar button tints the shared bar glass material.
+Do not use `MochiButtonStyle.Glass` for controls floating directly over scrolling content (such as a bottom-end floating action button, a chat composer's attachment button, a "jump to latest" button, or bottom toolbar actions). Because body glass samples a static solid canvas, placing it beside bar glass that samples live scrolling content makes it look heavier and flatter. Place the scrolling content inside a backdrop source (`MochiToolbarScaffold` or `Modifier.mochiBackdropSource(...)`) and use `MochiFloatingActionButton`, `MochiBarIconButton`, `MochiBarButton`, or `MochiGlassSurface` so the control samples the live backdrop underneath. Passing accent `colors` to a bar button or `MochiFloatingActionButton` tints the shared bar glass material.
 
 Never apply `Modifier.clip(...)` to `MochiGlassSurface`: rim highlights and drop shadows draw outside the layout bounds (see `mochiGlassOverflow()`), so clipping leaves a hollow ring. Pass `interactionSource` directly to `MochiGlassSurface` for press illumination; do not attach a separate `indication`. Back buttons with history menus (`MochiBackButton(history = ...)`) and `MochiBarIconDropdown` also render as bar glass with drag stretch when a backdrop source is present, without pre-expansion glass press glow.
 

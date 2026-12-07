@@ -47,6 +47,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSprings
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiChip
 import ui.feice.mochi.basic.MochiChipGroup
@@ -59,15 +61,10 @@ import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
-import ui.feice.mochi.demo.DemoLanguage
-import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
-import ui.feice.mochi.demo.common.DemoAction
-import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
@@ -79,9 +76,10 @@ import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.content.mochiBounce
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
-import ui.feice.mochi.icons.MochiIonicons
+import ui.feice.mochi.icons.MochiLucide
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.LocalMochiListItemSpacing
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListSection
@@ -98,7 +96,7 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
-/** 表现力形状与动态变形：40 种预置多边形、9 档连续圆角刻度、变形指示器与多边形生成器。 */
+/** 形状与变形 */
 @Composable
 fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
@@ -119,24 +117,21 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val currentShape = remember(pickedId, catalog) {
         MochiExpressiveShapes.byId(pickedId) ?: catalog.first()
     }
-    val locale = DemoLanguage.locale
-    val filters = remember(locale) { shapeFilters() }
-    val filter = filters[filterIndex]
-    val terms = remember(query) { localizedSearchTerms(query) }
-    val polygonResults = remember(query, filter, locale) {
+    val filter = ShapeFilters[filterIndex]
+    val polygonResults = remember(query, filter) {
         if (filter.cornersOnly) {
             emptyList()
         } else {
             val source = if (filter.materialOnly) MochiExpressiveShapes.materialCatalog else MochiExpressiveShapes.catalog
-            val matches = MochiExpressiveShapes.search(query = query, category = filter.category, source = source)
-            if (locale == DemoLocale.Spanish && terms.isNotEmpty()) {
-                matches +
-                    source.filter {
-                        it !in matches && (filter.category == null || it.category == filter.category) &&
-                            it.matchesSpanish(terms)
-                    }
+            val found = MochiExpressiveShapes.search(query = query, category = filter.category, source = source)
+            val terms = localizedSearchTerms(query)
+            if (terms.isEmpty()) {
+                found
             } else {
-                matches
+                val extra = source.filter { info ->
+                    (filter.category == null || info.category == filter.category) && info !in found && info.matchesSpanish(terms)
+                }
+                found + extra
             }
         }
     }
@@ -146,26 +141,25 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
             filterIndex == 0 && query.isBlank() -> MochiShapeCategory.entries.mapNotNull { cat ->
                 val group = polygonResults.filter { it.category == cat }
-                group.takeIf { it.isNotEmpty() }?.let { counted(cat.localizedTitle, it.size) to it }
+                group.takeIf { it.isNotEmpty() }?.let { countTitle(cat.localizedTitle, it.size) to it }
             }
 
-            query.isNotBlank() -> listOf(
-                counted(tr("匹配的多边形", "Matching polygons", "Polígonos encontrados"), polygonResults.size) to polygonResults,
-            )
+            query.isNotBlank() -> listOf(countTitle(tr("结果"), polygonResults.size) to polygonResults)
 
-            else -> listOf(counted(filter.sectionTitle, polygonResults.size) to polygonResults)
+            else -> listOf(countTitle(filter.sectionTitle, polygonResults.size) to polygonResults)
         }
     }
-    val cornerResults = remember(query, filter, locale) {
-        if (!filter.includeCorners) {
-            emptyList()
-        } else {
-            val matches = MochiExpressiveShapes.searchCorners(query)
-            if (locale == DemoLocale.Chinese || terms.isEmpty()) {
-                matches
+    val cornerResults = remember(query, filter) {
+        if (filter.includeCorners) {
+            val found = MochiExpressiveShapes.searchCorners(query)
+            val terms = localizedSearchTerms(query)
+            if (terms.isEmpty()) {
+                found
             } else {
-                matches + MochiExpressiveShapes.cornerScaleCatalog.filter { it !in matches && it.matchesLocalized(terms) }
+                found + MochiExpressiveShapes.cornerScaleCatalog.filter { it !in found && it.matchesLocalized(terms) }
             }
+        } else {
+            emptyList()
         }
     }
     val columns = ((LocalConfiguration.current.screenWidthDp - 32 - 16) / 76).coerceIn(4, 7)
@@ -197,11 +191,11 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         { code: String ->
             context.getSystemService(ClipboardManager::class.java)
                 ?.setPrimaryClip(ClipData.newPlainText("Mochi", code))
-            toast.show(tr("已复制代码", "Code copied", "Código copiado"), subtitle = code.lineSequence().firstOrNull().orEmpty())
+            toast.show(tr("已复制代码"), subtitle = code.lineSequence().firstOrNull().orEmpty())
         }
     }
 
-    DemoPage(entry, modifier.mochiSheetBackdrop(sheet), list = list) {
+    DemoPage(entry, modifier, list = list) {
         demoItem(key = "stage") {
             MorphStageSection(currentShape, onStep = stepShape, onRandom = randomShape)
         }
@@ -216,19 +210,15 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem(key = "catalog-filter") {
             Column(Modifier.fillMaxWidth()) {
-                MochiListSectionHeader(tr("全部形状检索与图鉴", "Shape catalog", "Catálogo de formas"))
+                MochiListSectionHeader(tr("全部形状"))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiSearchBar(
                         query,
                         { query = it },
-                        placeholder = tr(
-                            "搜索 40 种多边形与 9 档圆角，支持中英文",
-                            "Search 40 shapes and 9 corner sizes",
-                            "Busca entre 40 formas y 9 radios de esquina",
-                        ),
+                        placeholder = tr("搜索形状，中英文都行"),
                     )
                     MochiChipGroup(contentPadding = PaddingValues(0.dp), bleed = 16.dp) {
-                        filters.forEachIndexed { i, item ->
+                        ShapeFilters.forEachIndexed { i, item ->
                             MochiChip(item.label, selected = filterIndex == i, onClick = { filterIndex = i })
                         }
                     }
@@ -238,13 +228,9 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         if (sectionRows.isEmpty() && cornerResults.isEmpty()) {
             demoItem(key = "empty") {
                 MochiEmptyState(
-                    tr("没有找到「$query」", "No results for “$query”", "Sin resultados para «$query»"),
-                    message = tr(
-                        "换个词试试：可搜英文名（Cookie9Sided）、标签（scallop）或中文（曲奇、幽灵、胶囊）",
-                        "Try a shape name like Cookie9Sided or a tag like scallop.",
-                        "Prueba un nombre como «galleta», un identificador como Cookie9Sided o una etiqueta como «fantasma».",
-                    ),
-                    icon = { MochiIonicon("search", tint = cs.onSurfaceVariant, size = 44.dp) },
+                    tr("没有找到「$query」", "No Results for “$query”", "Sin resultados para «$query»"),
+                    message = tr("换个词试试：可搜英文名（Cookie9Sided）、标签（scallop）或中文（曲奇、幽灵、胶囊）"),
+                    icon = { MochiLucideIcon("search", tint = cs.onSurfaceVariant, size = 44.dp) },
                 )
             }
         }
@@ -265,12 +251,8 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         if (cornerResults.isNotEmpty()) {
             mochiListSection(
                 key = "corner-scale",
-                header = counted(tr("连续圆角刻度", "Continuous corner sizes", "Radios de esquina"), cornerResults.size),
-                footer = tr(
-                    "点按任意圆角档位即可复制对应的 MochiTheme.shapes 调用代码。",
-                    "Tap a corner size to copy its MochiTheme.shapes property.",
-                    "Toca un radio para copiar su propiedad de MochiTheme.shapes.",
-                ),
+                header = if (query.isNotBlank()) countTitle(tr("圆角档位"), cornerResults.size) else tr("圆角档位"),
+                footer = tr("点一行复制对应的代码。"),
             ) {
                 rows(cornerResults, key = { it.id }) { corner ->
                     CornerScaleRow(corner, onCopy = onCopy)
@@ -278,12 +260,12 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         demoItem(key = "usage") {
-            DemoSection(tr("用法", "Usage", "Uso")) {
+            DemoSection(tr("用法")) {
                 Code(
                     "val shape = rememberMochiMorphShape(MochiExpressiveShapes.Cookie9Sided)\n" +
                         "MochiMorphBox(shape = MochiExpressiveShapes.Sunny, onClick = { }) { }\n" +
                         "MochiMorphIndicator(progress = { progress })\n" +
-                        "MochiExpressiveShapes.search(\"" + tr("曲奇", "cookie", "cookie") + "\")",
+                        "MochiExpressiveShapes.search(\"曲奇\")",
                 )
             }
         }
@@ -293,7 +275,6 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     MochiToastHost(toast)
 }
 
-/** 顶部动态变形舞台：大尺寸 MochiMorphBox、三种渲染画法、弹性节奏与失焦自动暂停轮播。 */
 @Composable
 private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, onRandom: () -> Unit) {
     val cs = MochiTheme.colorScheme
@@ -327,7 +308,7 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
     }
     val outlineMorphShape = rememberMochiMorphShape(current.shape, spec = activeSpec)
     val iconName = remember(current.id, current.category) { stageIconFor(current) }
-    val vector = remember(iconName) { MochiIonicons.vector(context, iconName, MochiIconStyle.Filled) }
+    val vector = remember(iconName) { MochiLucide.vector(context, iconName, MochiIconStyle.Filled) }
 
     val centerTitle = remember(ts.titleMedium) { ts.titleMedium.copy(textAlign = TextAlign.Center) }
     val centerSub = remember(ts.footnote) { ts.footnote.copy(textAlign = TextAlign.Center) }
@@ -337,14 +318,7 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
         MochiMorphBoxDefaults.colors()
     }
 
-    DemoSection(
-        tr("动态变形舞台", "Shape morphing", "Transformación de formas"),
-        footer = tr(
-            "按住中央形状感受柔光与按压变形，松手触发弹性恢复。",
-            "Hold the shape to see it glow and change shape. Release to let it spring back.",
-            "Mantén pulsada la forma para que brille y cambie de contorno. Suelta para que recupere su forma.",
-        ),
-    ) {
+    DemoSection(tr("试一试"), container = false, footer = tr("按住形状变形，点一下弹起。")) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -377,7 +351,7 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
                 contentAlignment = Alignment.Center,
             )
             MochiBlurText(
-                withDetail(current.kotlinPropertyName(), current.category.localizedTitle),
+                countTitle(current.kotlinPropertyName(), current.category.localizedTitle),
                 style = centerSub,
                 color = cs.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
@@ -385,27 +359,22 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
             )
         }
         MochiSegmentedControl(renderMode, { renderMode = it }, StageRenderModes, Modifier.fillMaxWidth())
-        DemoActionButtons(
-            DemoAction(tr("上一个", "Prev", "Ant."), MochiButtonStyle.Tonal) { onStep(-1) },
-            DemoAction(tr("随机变形", "Random", "Al azar"), MochiButtonStyle.Tonal, onClick = onRandom),
-            DemoAction(tr("下一个", "Next", "Sig."), MochiButtonStyle.Tonal) { onStep(1) },
-        )
+        MochiButtonGroup(Modifier.fillMaxWidth()) {
+            MochiButton({ onStep(-1) }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("上一个")) }
+            MochiButton(onRandom, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("换一个", "Shuffle", "Aleatorio")) }
+            MochiButton({ onStep(1) }, Modifier.weight(1f), style = MochiButtonStyle.Tonal) { Text(tr("下一个")) }
+        }
     }
     DemoSettingsSection(title = null) {
-        Toggles(tr("弹性节奏", "Spring feel", "Rebote"), SpringPresetOptions, springIndex) { springIndex = it }
+        Toggles(tr("弹性"), SpringPresetOptions, springIndex) { springIndex = it }
         MochiListRow(
-            tr("自动轮播", "Autoplay", "Reproducción automática"),
-            subtitle = tr(
-                "每 1.8 秒切换下一个形状，窗口失焦自动暂停",
-                "Shows the next shape every 1.8 seconds. Pauses when the window loses focus.",
-                "Muestra la siguiente forma cada 1,8 segundos. Se detiene cuando la ventana pierde el foco.",
-            ),
+            tr("自动轮播"),
+            subtitle = tr("每 1.8 秒切换下一个形状"),
             trailing = { MochiSwitch(autoPlay, { autoPlay = it }) },
         )
     }
 }
 
-/** 网格行：首末列贴齐页面左右基准线，中间等距分布。 */
 private fun LazyListScope.shapeRows(
     section: String,
     rows: List<List<MochiShapeInfo>>,
@@ -506,8 +475,9 @@ private fun CornerScaleRow(corner: MochiCornerScaleInfo, onCopy: (String) -> Uni
     val tokenCode = "MochiTheme.shapes.${corner.id}"
     MochiListRow(
         title = corner.localizedTitle,
-        subtitle = withDetail(corner.localizedUsage, tokenCode),
-        value = if (corner.radiusDp < 0) tr("胶囊", "Capsule", "Cápsula") else "${corner.radiusDp} dp",
+        subtitle = countTitle(corner.localizedUsage, tokenCode),
+        value = if (corner.radiusDp < 0) tr("胶囊") else "${corner.radiusDp} dp",
+        leadingStyle = MochiListLeadingStyle.Tile,
         leadingSize = 36.dp,
         leading = {
             Box(
@@ -550,16 +520,19 @@ private fun Modifier.keepBelow(gap: Dp): Modifier {
 
 private fun stageIconFor(info: MochiShapeInfo): String = when {
     info.kebabName.contains("heart") -> "heart"
-    info.kebabName.contains("sunny") -> "sunny"
-    info.kebabName.contains("shield") -> "shield-checkmark"
-    info.kebabName.contains("drop") -> "water"
+    info.kebabName.contains("sunny") -> "sun"
+    info.kebabName.contains("shield") -> "shield-check"
+    info.kebabName.contains("drop") -> "droplet"
     info.kebabName.contains("flower") || info.kebabName.contains("clover") -> "flower"
     info.kebabName.contains("arrow") -> "arrow-up"
     info.category == MochiShapeCategory.BurstAndStar -> "sparkles"
     info.category == MochiShapeCategory.CookieAndOrganic -> "leaf"
-    info.category == MochiShapeCategory.PlayfulAndSymbol -> "happy"
+    info.category == MochiShapeCategory.PlayfulAndSymbol -> "face-slightly-smiling"
     else -> "shapes"
 }
+
+/** 「标题（数量）」：中文用全角括号，其他语言用半角 */
+private fun countTitle(title: String, count: Any): String = tr("$title（$count）", "$title ($count)", "$title ($count)")
 
 private class ShapeFilter(
     val label: String,
@@ -570,40 +543,17 @@ private class ShapeFilter(
     val cornersOnly: Boolean = false,
 )
 
-private fun withDetail(label: String, detail: String): String = tr("$label（$detail）", "$label ($detail)", "$label ($detail)")
-
-private fun counted(label: String, count: Int): String = withDetail(label, count.toString())
-
-private fun categoryFilter(category: MochiShapeCategory) = ShapeFilter(category.localizedTitle, category.localizedTitle, category)
-
-private fun shapeFilters() = listOf(
-    ShapeFilter(tr("全部", "All", "Todas"), tr("全部形状", "All shapes", "Todas las formas"), includeCorners = true),
-    categoryFilter(MochiShapeCategory.Geometric),
-    categoryFilter(MochiShapeCategory.CookieAndOrganic),
-    categoryFilter(MochiShapeCategory.BurstAndStar),
-    categoryFilter(MochiShapeCategory.PlayfulAndSymbol),
-    ShapeFilter(
-        tr("MD3E 标准 (35)", "Material 3 (35)", "Material 3 (35)"),
-        tr("Material 3 Expressive 标准", "Material 3 Expressive shapes", "Formas de Material 3 Expressive"),
-        materialOnly = true,
-    ),
-    ShapeFilter(
-        tr("圆角刻度 (9)", "Corners (9)", "Esquinas (9)"),
-        tr("连续圆角刻度", "Continuous corner sizes", "Radios de esquina"),
-        includeCorners = true,
-        cornersOnly = true,
-    ),
+private val ShapeFilters get() = listOf(
+    ShapeFilter(tr("全部"), tr("全部形状"), includeCorners = true),
+    ShapeFilter(tr("基础几何"), tr("基础几何"), category = MochiShapeCategory.Geometric),
+    ShapeFilter(tr("曲奇与花叶"), tr("曲奇与花叶"), category = MochiShapeCategory.CookieAndOrganic),
+    ShapeFilter(tr("星芒光辉"), tr("星芒光辉"), category = MochiShapeCategory.BurstAndStar),
+    ShapeFilter(tr("符号与趣味"), tr("符号与趣味"), category = MochiShapeCategory.PlayfulAndSymbol),
+    ShapeFilter("Material 3", tr("Material 3 形状"), materialOnly = true),
+    ShapeFilter(tr("圆角档位"), tr("圆角档位"), includeCorners = true, cornersOnly = true),
 )
 
-private val StageRenderModes get() = persistentListOf(
-    tr("纯色填充", "Fill", "Relleno"),
-    tr("轮廓描边", "Outline", "Contorno"),
-    tr("嵌变形图标", "Icon", "Icono"),
-)
-private val SpringPresetOptions get() = listOf(
-    tr("干脆", "Snappy", "Ágil") to 0,
-    tr("高弹", "Bouncy", "Elástico") to 1,
-    tr("沉稳", "Calm", "Suave") to 2,
-)
+private val StageRenderModes get() = persistentListOf(tr("填充"), tr("描边"), tr("带图标"))
+private val SpringPresetOptions get() = listOf(tr("干脆") to 0, tr("高弹") to 1, tr("沉稳") to 2)
 private val ShapeTileSize = 60.dp
 private val ShapeTileBgShape = MochiRoundedRectangle(18.dp)

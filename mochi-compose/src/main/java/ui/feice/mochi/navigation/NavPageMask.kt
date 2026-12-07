@@ -3,18 +3,17 @@
 
 package ui.feice.mochi.navigation
 
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import ui.feice.mochi.shape.addG2RoundRect
 
 /** Page contour with independent corners for sheets. */
 internal data class NavPageOutline(val rect: Rect, val tl: Float, val tr: Float, val br: Float, val bl: Float) {
@@ -50,54 +49,60 @@ internal class NavPageClip {
             if (outline.isRectangular) {
                 path.addRect(outline.rect)
             } else {
-                // 转场动态裁切使用硬件原生 RRect 路径（SkPath::isRRect），避免每帧对 G2 贝塞尔路径做软件遮罩光栅化
-                path.addRoundRect(
-                    RoundRect(
-                        outline.rect,
-                        CornerRadius(outline.tl),
-                        CornerRadius(outline.tr),
-                        CornerRadius(outline.br),
-                        CornerRadius(outline.bl),
-                    ),
-                )
+                path.addG2RoundRect(outline.rect, outline.tl, outline.tr, outline.br, outline.bl)
             }
         }
         return path
     }
 }
 
-/** Masks the exterior of occluder copies in their isolated fade layer. */
+/** Masks the exterior of occluder copies and offscreen containers with true G2 corner masks. */
 internal class NavPageMask {
-    private val outside = Path().apply { fillType = PathFillType.EvenOdd }
-    private var previous: NavPageOutline? = null
-    private var viewport = Size.Unspecified
-
     // The caller owns an isolated capture/saveLayer. Clear never touches the lower page.
     fun clearOutside(scope: DrawScope, outline: NavPageOutline) {
-        if (outline.isRectangular &&
-            outline.rect.left <= 0f &&
-            outline.rect.top <= 0f &&
-            outline.rect.right >= scope.size.width &&
-            outline.rect.bottom >= scope.size.height
-        ) {
+        val r = outline.rect
+        val w = scope.size.width
+        val h = scope.size.height
+        if (w <= 0f || h <= 0f) return
+        if (outline.isRectangular && r.left <= 0f && r.top <= 0f && r.right >= w && r.bottom >= h) {
             return
         }
-        if (outline != previous || scope.size != viewport) {
-            previous = outline
-            viewport = scope.size
-            outside.rewind()
-            outside.addRect(Rect(0f, 0f, scope.size.width, scope.size.height))
-            outside.addRoundRect(
-                RoundRect(
-                    outline.rect,
-                    CornerRadius(outline.tl),
-                    CornerRadius(outline.tr),
-                    CornerRadius(outline.br),
-                    CornerRadius(outline.bl),
-                ),
-            )
+        if (r.width <= 0f || r.height <= 0f || !r.overlaps(Rect(0f, 0f, w, h))) {
+            scope.drawRect(Color.Black, blendMode = BlendMode.DstOut)
+            return
         }
-        scope.drawPath(outside, Color.Black, blendMode = BlendMode.DstOut)
+        if (r.top > 0f) {
+            scope.drawRect(Color.Black, topLeft = Offset.Zero, size = Size(w, r.top.coerceAtMost(h)), blendMode = BlendMode.DstOut)
+        }
+        if (r.bottom < h) {
+            val top = r.bottom.coerceAtLeast(0f)
+            scope.drawRect(Color.Black, topLeft = Offset(0f, top), size = Size(w, h - top), blendMode = BlendMode.DstOut)
+        }
+        val midTop = r.top.coerceIn(0f, h)
+        val midBottom = r.bottom.coerceIn(0f, h)
+        val midH = midBottom - midTop
+        if (midH > 0f) {
+            if (r.left > 0f) {
+                scope.drawRect(
+                    Color.Black,
+                    topLeft = Offset(0f, midTop),
+                    size = Size(r.left.coerceAtMost(w), midH),
+                    blendMode = BlendMode.DstOut,
+                )
+            }
+            if (r.right < w) {
+                val left = r.right.coerceAtLeast(0f)
+                scope.drawRect(
+                    Color.Black,
+                    topLeft = Offset(left, midTop),
+                    size = Size(w - left, midH),
+                    blendMode = BlendMode.DstOut,
+                )
+            }
+        }
+        if (!outline.isRectangular) {
+            scope.drawG2CornerMasks(r, outline.tl, outline.tr, outline.br, outline.bl)
+        }
     }
 }
 

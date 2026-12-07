@@ -39,11 +39,11 @@ import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.mochiPointerInput
+import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.MochiHapticProfile
-import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 页面指示器的颜色 */
 @Immutable
@@ -120,7 +120,8 @@ private fun PageControlImpl(
 ) {
     if (pageCount <= 0) return
     val safeMaxVisible = maxVisible.coerceAtLeast(1)
-    val haptics = rememberMochiHaptics(MochiHapticProfile.IosLike)
+    val feedback = rememberMochiFeedback()
+    val currentFeedback by rememberUpdatedState(feedback)
     val tapSelect by rememberUpdatedState(onTapSelect)
     val scrubSelect by rememberUpdatedState(onScrubSelect)
     val scrub = remember { Animatable(0f) }
@@ -165,14 +166,14 @@ private fun PageControlImpl(
                         val forward = if (rtl) down.position.x < size.width / 2f else down.position.x >= size.width / 2f
                         val next = if (forward) cur + 1 else cur - 1
                         if (next in 0 until pageCount) {
-                            haptics.tick()
+                            currentFeedback.tick()
                             tapSelect(next)
                         }
                         return@awaitEachGesture
                     }
                     if (up == false) return@awaitEachGesture
                     scope.launch { scrub.animateTo(1f, MochiMotionTokens.PressDown) }
-                    haptics.longPress()
+                    currentFeedback.perform(MochiSoundCue.Rise)
                     var last = position().takeUnless(Float::isNaN)?.roundToInt()?.coerceIn(0, pageCount - 1) ?: 0
                     try {
                         while (true) {
@@ -185,7 +186,11 @@ private fun PageControlImpl(
                             val i = PageControlGeometry.indexAt(dx, curPos, pageCount, safeMaxVisible, pitch)
                             if (i != last) {
                                 last = i
-                                haptics.tick()
+                                if (pageCount > 1 && (i == 0 || i == pageCount - 1)) {
+                                    currentFeedback.boundary(0.4f)
+                                } else {
+                                    currentFeedback.tick()
+                                }
                                 scrubSelect(i)
                             }
                         }

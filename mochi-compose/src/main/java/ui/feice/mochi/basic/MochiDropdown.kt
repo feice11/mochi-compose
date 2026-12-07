@@ -3,11 +3,9 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -61,6 +59,7 @@ import ui.feice.mochi.shape.continuityFor
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.windowOriginOnScreen
 
 /** 内部用的扁平参数表（各个公开参数合起来） */
@@ -330,6 +329,8 @@ internal fun DropdownCore(
     val currentExpanded by rememberUpdatedState(expanded)
     val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
     val currentOnClick by rememberUpdatedState(onClick)
+    val haptics = rememberMochiHaptics(style.hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
     LaunchedEffect(enabled) {
         if (!enabled && currentExpanded) currentOnExpandedChange(false)
     }
@@ -373,11 +374,18 @@ internal fun DropdownCore(
                 if (enabled) {
                     onClick {
                         val c = currentOnClick
-                        if (c != null) c() else currentOnExpandedChange(!currentExpanded)
+                        if (c != null) {
+                            currentHaptics.tapOpen()
+                            c()
+                        } else {
+                            if (!currentExpanded) currentHaptics.tapOpen()
+                            currentOnExpandedChange(!currentExpanded)
+                        }
                         true
                     }
                     if (currentOnClick != null) {
                         onLongClick {
+                            currentHaptics.longPress()
                             currentOnExpandedChange(true)
                             true
                         }
@@ -426,12 +434,22 @@ internal fun DropdownCore(
         contentAlignment = Alignment.Center,
     ) {
         if (buttonGlass != null) GlassSurface(buttonGlass, null, null, Modifier.matchParentSize())
-        Row(
-            Modifier.padding(buttonPadding),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+        val resolvedButtonPad = if (buttonPadding === MochiDropdownDefaults.ButtonPadding) {
+            DropdownElasticButtonPadding
+        } else {
+            Modifier.padding(buttonPadding)
+        }
+        CompositionLocalProvider(
+            LocalContentColor provides style.onButtonColor,
+            LocalBarControlGlass provides null,
+            LocalMochiSingleLineButtonText provides true,
         ) {
-            CompositionLocalProvider(LocalContentColor provides style.onButtonColor, LocalBarControlGlass provides null) { buttonContent() }
+            MochiButtonContentRow(
+                modifier = resolvedButtonPad,
+                horizontalSpacing = 0.dp,
+                centerContent = true,
+                content = buttonContent,
+            )
         }
     }
 
