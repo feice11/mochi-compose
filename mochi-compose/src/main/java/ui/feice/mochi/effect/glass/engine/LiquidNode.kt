@@ -422,7 +422,17 @@ private class LiquidGlassNode(
     }
 
     override fun ContentDrawScope.draw() {
-        if (GlassDrawSuppression.depth > 0) return
+        if (GlassDrawSuppression.depth > 0) {
+            GlassDrawSuppression.observe(refresh)
+            hasRelKey = false
+            l0Recorded = false
+            hasLastFrozenTheme = false
+            if (motion.active && !lowered) {
+                lowered = true
+                motion.markLowered(refresh)
+            }
+            return
+        }
         drawContent()
         if (size.width < 1f || size.height < 1f) {
             hasLastFrozenTheme = false

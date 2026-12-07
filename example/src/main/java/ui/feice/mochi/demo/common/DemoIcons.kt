@@ -32,6 +32,7 @@ internal object DemoIcons {
     val PIN = DemoIcon("pin")
     val LOCK = DemoIcon("lock-closed")
     val NOTE = DemoIcon("document-text")
+    val FOLDER = DemoIcon("folder")
     val MOON = DemoIcon("moon")
     val HEART = DemoIcon("heart")
     val STAR = DemoIcon("star")

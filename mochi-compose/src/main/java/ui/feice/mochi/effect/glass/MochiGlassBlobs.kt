@@ -70,6 +70,7 @@ internal fun GlassBlobs(
     reach: () -> Float = fuse,
     recipeSide: (() -> Float?)? = null,
     shadowScale: () -> Float = { 1f },
+    pairFuse: ((a: Rect, b: Rect) -> Float)? = null,
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         // 没有着色器，玻璃节点不会按并集裁形状：每块单独一块
@@ -112,12 +113,17 @@ internal fun GlassBlobs(
                 } else {
                     val mr = main.rect
                     out.setMain(mr.left, mr.top, mr.right, mr.bottom, main.cornerRadius)
-                    val k = fuse()
-                    val r = reach()
+                    val customPair = pairFuse
+                    val k = if (customPair == null) fuse() else 0f
+                    val r = if (customPair == null) reach() else 0f
                     for (i in 1 until mergedScratch.size) {
                         val b = mergedScratch[i]
                         var neck = 0f
-                        if (k > 0f && r > 0f) {
+                        if (customPair != null) {
+                            for (prev in 0 until i) {
+                                neck = maxOf(neck, customPair(b.rect, mergedScratch[prev].rect))
+                            }
+                        } else if (k > 0f && r > 0f) {
                             for (prev in 0 until i) {
                                 neck = maxOf(neck, blobPairFuse(b.rect, mergedScratch[prev].rect, k, r))
                             }

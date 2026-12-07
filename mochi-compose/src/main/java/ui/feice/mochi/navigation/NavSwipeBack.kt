@@ -36,6 +36,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(e: MochiNavEntry, geo: NavG
             if (!s.isNaN()) {
                 pendingSlide = Float.NaN
                 e.progress.snapTo(s)
+                e.barProgress.snapTo(s)
             }
             val b = pendingBack
             if (!b.isNaN()) {
@@ -84,6 +85,9 @@ internal suspend fun PointerInputScope.fullSwipeBack(e: MochiNavEntry, geo: NavG
                             // 从此刻的打开进度 / 返回进度接着往回拖，不先跳回起点
                             base = e.progress.value.coerceIn(0f, 1f)
                             baseBack = e.back.value.coerceIn(0f, 1f)
+                            if (e.source == null && base >= 0.92f) {
+                                e.morphReverse = true
+                            }
                             // 侧推页的进度改由手指控制；从来源打开的页拖的是 back，打开动画照常走完
                             if (e.source == null) {
                                 pendingSlide = base
@@ -125,14 +129,32 @@ internal suspend fun PointerInputScope.fullSwipeBack(e: MochiNavEntry, geo: NavG
                 e.backActive = false
                 if (commit) {
                     if (back) {
-                        if (!finalSlide.isNaN()) scope.launch(start = CoroutineStart.UNDISPATCHED) { e.progress.snapTo(finalSlide) }
-                        e.releaseVelocity = -(v / w).coerceAtLeast(0f)
+                        if (!finalSlide.isNaN()) {
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                e.progress.snapTo(finalSlide)
+                                e.barProgress.snapTo(finalSlide)
+                            }
+                        }
+                        val relV = -(v / w).coerceAtLeast(0f)
+                        e.releaseVelocity = relV
+                        e.releaseBarVelocity = relV.coerceAtLeast(-MaxBarReleaseVelocity)
                     }
                     nav.pop()
                 } else if (back) {
+                    val cancelVel = if (isTop) -v / w else 0f
                     scope.launch {
-                        if (!finalSlide.isNaN()) e.progress.snapTo(finalSlide)
-                        e.progress.animateTo(1f, geo.spec.push, initialVelocity = if (isTop) -v / w else 0f)
+                        if (!finalSlide.isNaN()) {
+                            e.progress.snapTo(finalSlide)
+                            e.barProgress.snapTo(finalSlide)
+                        }
+                        launch {
+                            e.barProgress.animateTo(
+                                1f,
+                                SharedBarSpring,
+                                initialVelocity = cancelVel.coerceIn(-MaxBarReleaseVelocity, MaxBarReleaseVelocity),
+                            )
+                        }
+                        e.progress.animateTo(1f, geo.spec.push, initialVelocity = cancelVel)
                     }
                 } else {
                     scope.launch {
@@ -146,7 +168,10 @@ internal suspend fun PointerInputScope.fullSwipeBack(e: MochiNavEntry, geo: NavG
                 if (claimed && !e.closing && e in nav.entries) {
                     e.backActive = false
                     if (e.source == null) {
-                        scope.launch { e.progress.animateTo(1f, geo.spec.push) }
+                        scope.launch {
+                            launch { e.barProgress.animateTo(1f, SharedBarSpring) }
+                            e.progress.animateTo(1f, geo.spec.push)
+                        }
                     } else {
                         scope.launch { e.back.animateTo(0f, geo.spec.cancel) }
                     }

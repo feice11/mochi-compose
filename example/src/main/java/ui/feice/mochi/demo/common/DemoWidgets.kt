@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,6 +109,8 @@ internal fun DemoPage(
     entry: CatalogEntry,
     modifier: Modifier = Modifier,
     list: LazyListState = rememberLazyListState(),
+    barHeight: Dp = TopBarHeight,
+    actions: (@Composable RowScope.() -> Unit)? = null,
     overlay: (@Composable BoxScope.() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
@@ -118,7 +121,7 @@ internal fun DemoPage(
     // 页面自己的坐标系：大标题位置按它算，不用 positionInRoot——打开转场里整页在缩放，
     // 按根坐标算每帧都在变，大标题的模糊图层会跟着每帧更新；几何值只在绘制阶段读取，避免触发重组
     val geometry = remember { DemoTitleGeometry() }
-    val barBottomPx = WindowInsets.statusBars.getTop(density) + with(density) { TopBarHeight.toPx() }
+    val barBottomPx = WindowInsets.statusBars.getTop(density) + with(density) { barHeight.toPx() }
     val barBottomDp = with(density) { barBottomPx.toDp() }
     // 同步接入 GlassScrollWhile：滚动任意演示页时顶栏玻璃自动切到运动分辨率
     val edgeProgress = MochiScrollEdgeDefaults.progress(list, extent = 8.dp)
@@ -213,7 +216,8 @@ internal fun DemoPage(
         MochiTitleBar(
             title = entry.title,
             navigationIcon = { MochiBackButton(history = ::routeTitle) },
-            barHeight = TopBarHeight,
+            actions = actions,
+            barHeight = barHeight,
             // 大标题钻到顶栏下面以后模糊淡入（iOS 26）
             titleProgress = barTitleProgress,
             backgroundProgress = edgeProgress,
@@ -468,14 +472,14 @@ internal fun Chevron(up: Boolean) {
     }
 }
 
-private val MoreDotFractions = floatArrayOf(0.23f, 0.5f, 0.77f)
+private val MoreDotFractions = floatArrayOf(0.145f, 0.5f, 0.855f)
 
-/** 「更多」的三个点（选择列表、导航栏的按钮共用） */
+/** 「更多」的三个点（选择列表、导航栏的按钮共用，按 iOS 26 顶栏符号实测点径与点距绘制） */
 @Composable
 internal fun MoreDots(color: Color = LocalContentColor.current) {
-    MochiIcon("ellipsis-horizontal", Modifier.size(22.dp), tint = color) { slot ->
+    MochiIcon("ellipsis-horizontal", Modifier.size(24.dp), tint = color) { slot ->
         Canvas(slot) {
-            val r = size.width * 0.085f
+            val r = size.width * 0.0885f
             val cy = size.height / 2f
             for (x in MoreDotFractions) {
                 drawCircle(color, r, Offset(size.width * x, cy))

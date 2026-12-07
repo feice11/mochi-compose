@@ -17,8 +17,8 @@ import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.pages.PushStepPage
-import ui.feice.mochi.demo.pages.SharedBarStepPage
-import ui.feice.mochi.demo.pages.sharedBarTitle
+import ui.feice.mochi.demo.pages.SharedBarRoutePage
+import ui.feice.mochi.demo.pages.sharedBarRouteTitle
 import ui.feice.mochi.demo.theme.GlassPresetPage
 import ui.feice.mochi.demo.theme.GlassPresetRoute
 import ui.feice.mochi.demo.theme.ThemeTab
@@ -47,7 +47,7 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier) {
 
                 route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
 
-                route.startsWith("bar/") -> SharedBarStepPage(route.removePrefix("bar/").toIntOrNull() ?: 1)
+                route.startsWith("bar/") -> SharedBarRoutePage(route.removePrefix("bar/"))
 
                 else -> {
                     val entry = catalog.firstOrNull { it.id == route }
@@ -65,7 +65,7 @@ internal fun routeTitle(route: String): String = when {
     route == GlassPresetRoute -> "玻璃样式"
     route == "peer" || route.startsWith("app/") -> catalog.firstOrNull { it.id == "push" }?.title ?: route
     route.startsWith("push/") -> "第 ${route.removePrefix("push/")} 页"
-    route.startsWith("bar/") -> sharedBarTitle(route.removePrefix("bar/").toIntOrNull() ?: 0)
+    route.startsWith("bar/") -> sharedBarRouteTitle(route.removePrefix("bar/"))
     else -> catalog.firstOrNull { it.id == route }?.title ?: route
 }
 

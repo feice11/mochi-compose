@@ -196,6 +196,9 @@ public fun MochiNavHost(
         var lastP = 0f
         var lastT = 0L
         var vel = 0f
+        if (e.source == null && e.progress.value >= 0.92f) {
+            e.morphReverse = true
+        }
         e.backActive = true
         predictiveBackEntry[0] = e
         try {
@@ -220,8 +223,11 @@ public fun MochiNavHost(
                         // 侧推页：把此刻的画面换算回打开进度，关闭动画从这里、以手势速度连续地接着走
                         val pv = slideProgress(e)
                         e.progress.snapTo(pv)
+                        e.barProgress.snapTo(pv)
                         e.back.snapTo(0f)
-                        e.releaseVelocity = -SlideBackFollow * vel.coerceAtLeast(0f)
+                        val relV = -SlideBackFollow * vel.coerceAtLeast(0f)
+                        e.releaseVelocity = relV
+                        e.releaseBarVelocity = relV.coerceAtLeast(-MaxBarReleaseVelocity)
                     }
                     navigator.pop()
                 } else {
@@ -315,7 +321,7 @@ public fun MochiNavHost(
                 for (i in 0 until n) {
                     val e = entries[i]
                     key(e.id) {
-                        val steadyVel = remember { FloatArray(2) }
+                        val steadyVel = remember { FloatArray(3) }
                         // 侧推的前景页不带投影：下层页只压暗（见 NavGeometry.drawOver）
                         if (i >= first) {
                             EntryLayer(e, geo, surface) {
@@ -331,27 +337,37 @@ public fun MochiNavHost(
                             // animateToSteady 走 snapTo 也会清零 progress.velocity，优先接上 steadyVel 保证掉头速度连续
                             val turnV = if (e.turnVelocity != 0f) e.turnVelocity else steadyVel[0]
                             val turnMoveV = if (e.turnMoveVelocity != 0f) e.turnMoveVelocity else steadyVel[1]
+                            val turnBarV = if (e.turnBarVelocity != 0f) e.turnBarVelocity else steadyVel[2]
                             e.turnVelocity = 0f
                             e.turnMoveVelocity = 0f
+                            e.turnBarVelocity = 0f
                             if (!e.closing) {
                                 // 新打开的页：先等它组合、排版、绘制完、帧率回稳（第一次打开时类加载、首屏子组合可能要几百毫秒）
                                 // 再开始动，不然动画的开头几帧被这几帧吞掉，看起来是从卡片一下跳到半屏。等待期间画面还停在起点
                                 if (e.progress.value == 0f && !e.started && !reduceMotion) awaitFrameSettle(framePeriod)
                                 if (e.closing) return@LaunchedEffect
+                                if (slide && e.progress.value <= 0.08f) e.morphReverse = false
                                 e.started = true
                                 if (reduceMotion) {
                                     steadyVel[0] = 0f
                                     steadyVel[1] = 0f
+                                    steadyVel[2] = 0f
                                     e.fadeClosing = false
                                     e.fade.snapTo(1f)
                                     e.move.snapTo(1f)
                                     e.progress.snapTo(1f)
+                                    e.barProgress.snapTo(1f)
                                     return@LaunchedEffect
                                 }
                                 // 打开；关闭途中又被 push 回来时也走这里，从当前位置和速度掉头
                                 if (slide) {
-                                    if (e.progress.value != 1f || turnV != 0f) {
+                                    if (e.progress.value != 1f || e.barProgress.value != 1f || turnV != 0f || turnBarV != 0f) {
                                         coroutineScope {
+                                            val barJob = launch {
+                                                e.barProgress.animateToSteady(1f, SharedBarSpring, turnBarV, framePeriod) {
+                                                    steadyVel[2] = it
+                                                }
+                                            }
                                             val animJob = launch {
                                                 e.progress.animateToSteady(1f, geo.spec.push, turnV, framePeriod) {
                                                     steadyVel[0] = it
@@ -360,9 +376,12 @@ public fun MochiNavHost(
                                             val watchJob = launch {
                                                 snapshotFlow { e.backActive && predictiveBackEntry[0] !== e }.first { it }
                                                 steadyVel[0] = 0f
+                                                steadyVel[2] = 0f
+                                                barJob.cancel()
                                                 animJob.cancel()
                                             }
                                             animJob.join()
+                                            barJob.join()
                                             watchJob.cancel()
                                         }
                                     }
@@ -394,7 +413,9 @@ public fun MochiNavHost(
                             if (reduceMotion) {
                                 steadyVel[0] = 0f
                                 steadyVel[1] = 0f
+                                steadyVel[2] = 0f
                                 e.progress.snapTo(0f)
+                                e.barProgress.snapTo(0f)
                                 e.move.snapTo(0f)
                                 e.back.snapTo(0f)
                                 if (!e.closing) return@LaunchedEffect
@@ -404,11 +425,21 @@ public fun MochiNavHost(
                                 return@LaunchedEffect
                             }
                             if (slide) {
-                                // 侧推：同一条弹簧直接往 0 走，打开途中返回也是从当前位置连续掉头
+                                // 侧推：页面与共享顶栏各自走临界阻尼弹簧（共享顶栏限制最大松手速度），两者均落稳后再移除页面条目
                                 val v = e.releaseVelocity
+                                val bv = e.releaseBarVelocity
                                 e.releaseVelocity = 0f
+                                e.releaseBarVelocity = 0f
                                 val initV = if (v != 0f) v else turnV
-                                e.progress.animateToSteady(0f, geo.spec.push, initV, framePeriod) { steadyVel[0] = it }
+                                val initBarV = if (bv != 0f) bv else turnBarV.coerceIn(-MaxBarReleaseVelocity, MaxBarReleaseVelocity)
+                                coroutineScope {
+                                    launch {
+                                        e.barProgress.animateToSteady(0f, SharedBarSpring, initBarV, framePeriod) {
+                                            steadyVel[2] = it
+                                        }
+                                    }
+                                    e.progress.animateToSteady(0f, geo.spec.push, initV, framePeriod) { steadyVel[0] = it }
+                                }
                                 if (!e.closing) return@LaunchedEffect
                                 navigator.remove(e)
                                 holder.removeState(e.id)
