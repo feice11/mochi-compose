@@ -151,6 +151,13 @@ MochiBrowserSheet(
 | `detents` | `ImmutableList<MochiSheetDetent>` | `persistentListOf(MochiSheetDetent.Large)` | 底部面板允许停靠的高度档位列表（传入空列表时回退为 `Large`）。 |
 | `initialDetent` | `MochiSheetDetent` | `detents.firstOrNull() ?: MochiSheetDetent.Large` | 首次展开面板时的目标初始档位。 |
 
+`MochiBrowserState(sheetState: MochiSheetState, initialUrl: String? = null)` 构造参数（不经 `rememberMochiBrowserState` 直接实例化时使用）：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `sheetState` | `MochiSheetState` | 必填 | 驱动浏览器面板显隐与停靠档位的底层面板状态控制器。 |
+| `initialUrl` | `String?` | `null` | 可选初始网址；非空白时在构造阶段立即入队等待加载。 |
+
 `MochiBrowserState` 可观察属性：
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -183,7 +190,22 @@ MochiBrowserSheet(
 | `stopLoading` | `fun stopLoading()` | — | 中止当前正在进行的页面加载。 |
 | `toggleDesktopMode` | `fun toggleDesktopMode()` | — | 在移动端与桌面端站点模式之间切换并刷新当前页。 |
 
+`MochiBrowserError` 属性：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `code` | `Int` | 必填 | 主框架加载失败对应的系统 `WebViewClient` 错误码。 |
+| `description` | `String` | 必填 | 在错误态展示给用户的失败原因说明。 |
+| `failingUrl` | `String` | 必填 | 加载失败的主框架目标网址。 |
+
 ### `MochiBrowserDefaults`、样式与安全枚举
+
+`MochiBrowserDefaults` 几何常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `HeaderHeight` | `56.dp` | 浏览器顶部标题栏最小高度。 |
+| `ProgressHeight` | `2.5.dp` | 顶栏底部加载进度条高度。 |
 
 `MochiBrowserDefaults.behavior(...)` 参数：
 
@@ -225,7 +247,7 @@ MochiBrowserSheet(
 |---|---|---|---|
 | `Ask` | `MochiBrowserExternalPolicy` | 默认项 | 仅当导航由真实用户手势触发时弹出 `MochiDialog` 询问用户确认，确认后再唤起外部应用。 |
 | `Allow` | `MochiBrowserExternalPolicy` | — | 经用户手势触发的合法外部应用深链直接调起系统 `Intent`，无需二次弹窗确认。 |
-| `Block` | `MochiBrowserExternalPolicy` | — | 拦截所有非 HTTP(S) 外部协议与 `intent://` 跳转，始终留在当前面板内。 |
+| `Block` | `MochiBrowserExternalPolicy` | — | 拦截所有非 HTTP(S) 外部协议与 `intent://` 外部应用拉起；当 `intent://` 携带 HTTP(S) `S.browser_fallback_url` 时，在当前面板内加载该回退网页。 |
 
 `MochiBrowserSecurity` 枚举值：
 
@@ -246,7 +268,7 @@ MochiBrowserSheet(
 
 ### 外部深链防护与弹窗路由
 
-- **防重定向劫持**：广告脚本或 302 重定向链在无用户点击的情况下尝试拉起 `intent://` 或第三方应用 Scheme 时，浏览器检测到缺少有效用户交互手势会直接丢弃请求，即使 `externalPolicy` 设为 `Ask` 或 `Allow` 也不会弹出骚扰确认框或跳出应用。解析 `intent://` 失败且携带 `S.browser_fallback_url`（限 `https` / `http`）时自动在面板内加载回退网页。
+- **防重定向劫持**：广告脚本或 302 重定向链在无用户点击的情况下尝试拉起 `intent://` 或第三方应用 Scheme 时，浏览器检测到缺少有效用户交互手势会直接丢弃请求，即使 `externalPolicy` 设为 `Ask` 或 `Allow` 也不会弹出骚扰确认框或跳出应用。当 `intent://` 被 `MochiBrowserExternalPolicy.Block` 拦截、缺少用户手势或未匹配到外部应用，且携带 `S.browser_fallback_url`（限 `https` / `http`）时，自动在当前面板内加载回退网页。
 - **新窗口页内打开**：遇到带用户手势的 `target="_blank"` 链接或 `window.open()` 调用时，浏览器在当前面板内承接目标 HTTP(S) 地址并压入同一历史栈，用户可直接后退回原页面。
 
 ### Vulkan 安全的液态玻璃栏

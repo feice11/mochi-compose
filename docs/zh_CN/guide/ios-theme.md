@@ -28,10 +28,27 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 
 ### `MochiIosTheme` 参数
 
+```kotlin
+@Composable
+public fun MochiIosTheme(
+    isDark: Boolean = isSystemInDarkTheme(),
+    highContrast: Boolean = false,
+    textStyles: MochiTextStyles = defaultTextStyles(),
+    shapes: MochiShapes = defaultShapes(),
+    motionScheme: MochiMotionScheme = defaultMotionScheme(),
+    glass: Boolean = true,
+    blur: Boolean = true,
+    glassMaterial: MochiGlass = MochiGlassDefaults.Regular,
+    materials: MochiMaterials = iosMaterials(glass = glass, blur = blur, glassMaterial = glassMaterial),
+    hapticSpec: MochiHapticSpec = LocalMochiHapticSpec.current,
+    content: @Composable () -> Unit,
+)
+```
+
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `isDark` | `Boolean` | `isSystemInDarkTheme()` | 是否启用深色外观 |
-| `highContrast` | `Boolean` | `false` | 是否启用对应 iOS「增强对比度」的色板 |
+| `highContrast` | `Boolean` | `false` | 是否启用对应 iOS「增强对比度」的色板，并同步关闭液态玻璃拇指折射（`LocalMochiLiquidThumbs`） |
 | `textStyles` | `MochiTextStyles` | `defaultTextStyles()` | 字阶配置 |
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 连续曲率圆角形状表 |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | 动效弹簧 token |
@@ -39,7 +56,10 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 | `blur` | `Boolean` | `true` | 是否启用顶栏滚动边缘模糊（`MochiScrollEdge.Default`）；`false` 时顶栏回退为实心渐隐 |
 | `glassMaterial` | `MochiGlass` | `MochiGlassDefaults.Regular` | 栏、栏内控件与面板使用的玻璃材质（菜单与警告框默认自动搭配 `MochiGlassDefaults.Thick`，若 `glassMaterial` 为 `Frosted` 则统一使用 `Frosted`） |
 | `materials` | `MochiMaterials` | `iosMaterials(glass, blur, glassMaterial)` | 完整材质表，可直接覆盖 |
+| `hapticSpec` | `MochiHapticSpec` | `LocalMochiHapticSpec.current` | 透传给底层 `MochiTheme` 的全局触觉配置规格 |
 | `content` | `@Composable () -> Unit` | 必填 | 主题作用域内的界面内容 |
+
+除 `LocalIosPalette` 与 `LocalMochiControlPalette` 外，`MochiIosTheme` 同时注入 `LocalMochiLiquidThumbs provides !highContrast`，在未开启增强对比度时自动启用 `MochiStepSlider` 与 `MochiIntensitySlider` 按住拇指期间的液态玻璃轨道实时折射。
 
 ### 在其他外观中使用 `iosMaterials`
 
@@ -145,9 +165,9 @@ fun HomeScaffold(
 
 所有外观的顶栏统一通过顶栏上的 `Modifier.mochiScrollEdgeFade` 与滚动容器上的 `Modifier.mochiScrollEdgeBlur` 协同绘制（标题脚手架与 `MochiSheetScaffold` 已内置接入）：
 
-- **默认毛玻璃样式（`MochiTopBarStyle.Frosted`，`MochiScrollEdge.Default`）**：参数按 iOS `CoreMaterial` 毛玻璃质感标定。在 Android 13+（API 33+）上，内容滚入顶栏下方后，顶栏区域按 `sigma = blur × 滚动进度`（默认 `blur = 22.dp`）执行整块均匀模糊与色彩鲜艳度提亮，上方覆盖半透明页面底色（浅色 `fill = 0.78f`、深色 `fillDark = 0.72f`），在栏下沿硬边截断并附带一条 `0.5dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白）。顶栏文字固定使用主题前景色（`MochiScrollEdgeTone` 保留 API 兼容，`darkText` 恒为 `null`）。
-- **iOS 26.5 渐变模糊样式（`MochiScrollEdge.of(MochiTopBarStyle.GradientBlur)`）**：基于模拟器 `ScrollEdgeEffectView`（`soft` 样式）矩形边缘高斯阴影遮罩（顶部 `softness = 28.dp`、`50%` 线位于栏下沿上方 `inset = 3.dp`；底栏无模糊阴影边遮罩 `softnessBottom = 28.dp`、`insetBottom = -1.dp`），经 `1.25 · a − 0.25` 收紧后，在 Android 13+ 上驱动多级金字塔逐像素变半径模糊（满处 `blur = 8.dp`），并以模糊先行、底色滞后的平滑曲线叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）。
-- **关闭模糊与无模糊渐隐样式**：当 `MochiMaterials.scrollEdge` 设为 `null`（如 `iosMaterials(blur = false)`）、显式选用 `MochiTopBarStyle.SolidFade`，或在 Android 12 及以下系统运行时，顶栏不执行模糊，自动按 `SolidFade` 在栏后铺满不透明页面底色，并向栏下沿外延伸 `extent`（默认 `16.dp`）平滑渐隐为透明；显式选用 `MochiTopBarStyle.TranslucentFade` 时，从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块，不模糊）。
+- **默认毛玻璃样式（`MochiTopBarStyle.Frosted`，`MochiScrollEdge.Default`）**：参数按 iOS `CoreMaterial` 毛玻璃质感标定。在 Android 12+（API 31+）上，内容滚入顶栏下方后，顶栏区域按默认 `blur = 22.dp` 执行降采样 `RenderEffect` 整块均匀模糊与色彩鲜艳度提亮（`1.28×` 饱和度，随滚动进度线性淡入），上方覆盖半透明页面底色（浅色 `fill = 0.78f`、深色 `fillDark = 0.72f`），在栏下沿硬边截断并附带一条 `0.5dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白）。顶栏文字固定使用主题前景色（`MochiScrollEdgeTone` 保留 API 兼容，`darkText` 恒为 `null`）。
+- **iOS 26.5 渐变模糊样式（`MochiScrollEdge.of(MochiTopBarStyle.GradientBlur)`）**：基于模拟器 `ScrollEdgeEffectView`（`soft` 样式）矩形边缘高斯阴影遮罩（顶部 `softness = 28.dp`、`50%` 线位于栏下沿上方 `inset = 3.dp`；底栏无模糊阴影边遮罩 `softnessBottom = 28.dp`、`insetBottom = -1.dp`），经 `1.25 · a − 0.25` 收紧后，在 Android 12+（API 31+）上驱动硬件模糊——Android 13+（API 33+）走多级 `ProgressivePyramid` 逐像素变半径模糊（满处 `blur = 8.dp`），Android 12（API 31–32）走 `RenderEffect` 模糊加平滑阴影边遮罩混合——并以模糊先行、底色滞后的平滑曲线叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）。
+- **关闭模糊与无模糊渐隐样式**：当 `MochiMaterials.scrollEdge` 设为 `null`（如 `iosMaterials(blur = false)`）、显式选用 `MochiTopBarStyle.SolidFade`，或在 Android 11 及以下（API <= 30）系统运行时，顶栏不执行模糊，自动按 `SolidFade` 在栏后铺满不透明页面底色，并向栏下沿外延伸 `extent`（默认 `16.dp`）平滑渐隐为透明；显式选用 `MochiTopBarStyle.TranslucentFade` 时，从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块，不模糊）。
 - **底栏与渐进模糊**：底栏（`mochiScrollEdgeFade(bottom = true)`，如标签栏下方）始终仅绘制页面底色渐变遮罩而不模糊。通用边缘遮罩（`mochiFadeMask`、`mochiScrollFadeMask`）仅控制透明度渐隐；需要越靠边越模糊的独立容器效果可叠加 `Modifier.mochiProgressiveBlur`，详见[效果](effects.md)。
 
 ## 活力文字与图标（`IosVibrant`）

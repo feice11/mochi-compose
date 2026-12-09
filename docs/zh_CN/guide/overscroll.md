@@ -7,6 +7,7 @@
 | `ProvideMochiOverscroll(spec) { ... }` | 通过 `LocalOverscrollFactory` 为子树中的 `LazyColumn`、`LazyRow`、`verticalScroll`、`horizontalScroll` 提供越界回弹 |
 | `MochiOverscrollFactory(spec)` | 实现 Compose `OverscrollFactory`，可显式配置到自定义 `CompositionLocalProvider` |
 | `rememberMochiOverscrollEffect(spec)` | 创建并记住单个滚动容器专用的 `MochiOverscrollEffect` 实例 |
+| `MochiOverscrollEffect(spec = MochiOverscrollSpec())` | 公开 `OverscrollEffect` 实现类，持有可观察的可变属性 `var spec: MochiOverscrollSpec`（原位热更新参数而无需重建节点）与 `val offset: Offset` |
 | `MochiOverscrollSpec` | 配置指数阻力系数与回弹弹簧参数 |
 | `MochiOverscrollEffect.offset` | 图层当前实际显示的越界像素位移（`Offset`），供折叠大标题放大与下拉刷新实时联动 |
 | `Modifier.mochiContainedScroll(effect)` | 将内嵌滚动区域的边界剩余拖拽与惯性速度留在自身 `effect` 内回弹，不向外层页面传递 |
@@ -38,8 +39,9 @@ LazyColumn(
 
 - **越界阻力曲线**：向外拖拽越过边界时，可见位移按指数饱和曲线计算：
   $$\operatorname{visible}(x) = \operatorname{sign}(x) \cdot d \cdot \left(1 - e^{-|x \cdot c / d|}\right)$$
-  其中 $x$ 为累计原始越界量，$d$ 为容器在当前轴向上的实际测量视口尺寸，$c$ 为 `MochiOverscrollSpec.rubberBand`（对应 Cresto 的指数系数 `maxFraction`）。可见位移按整像素取整，`effect.offset` 返回与图层完全一致的值。
+  其中 $x$ 为累计原始越界量，$d$ 为容器在当前轴向上的实际测量视口尺寸，$c$ 为 `MochiOverscrollSpec.rubberBand`（对应 Cresto 的指数系数 `maxFraction`）。`visibleOffset` 直接输出连续亚像素 `Float` 图层位移（`translationX` / `translationY`，与 `effect.offset` 完全一致），仅在 `abs(v) < 0.05f` 时归零并彻底卸载 `placeWithLayer` 硬件图层，静止态与常规界内滚动保持零 `RenderNode` 开销。
 - **反向跟手收回与速度交接**：手指反向往回拖时按可见位移 `1:1` 即时收回越界再滚动内容，即使在边缘大幅拉扯也不会产生空行程；松手时在回弹弹簧与内容滚动之间交接剩余位移与速度，惯性滑行撞击边界后自动按剩余速度拉起回弹弹簧。
+- **高速惯性撞边触感反馈**：当 `LocalMochiHapticSpec.current.effectiveProfile == MochiHapticProfile.Rich` 且列表自界内（`offset == 0f`）以超过 `2200.dp/s` 的残余速度撞击滚动边界时，`OffsetOverscrollEffect` 将 `2200..7200 dp/s` 经 smoothstep 映射至 `0.16f..1.0f` 并触发 `MochiHaptic.overscrollBounce(u)`（默认 `IosLike` 档位及转子马达保持静默）。
 - **点击响应**：`effect.isInProgress` 保持 `false`，视觉回弹期间的新点按直接分发给列表子项，不会被消耗为停滚手势。
 
 ### `MochiOverscrollSpec` 参数

@@ -45,18 +45,28 @@ MochiListSection {
 | `checked` | `Boolean` | Required | Current checked state |
 | `onCheckedChange` | `((Boolean) -> Unit)?` | Required | Callback invoked when state changes; pass `null` for display-only mode so an enclosing row can own the tap target |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the switch |
-| `enabled` | `Boolean` | `true` | Whether the switch is interactive; composites at `0.4f` alpha when `false` |
+| `enabled` | `Boolean` | `true` | Whether the switch is interactive; composites offscreen at `0.4f` alpha when `false` |
 | `colors` | `MochiSwitchColors` | `MochiSwitchDefaults.colors()` | Active track, inactive track, thumb, and thumb shadow colors |
 | `gel` | `Float` | `0.6f` | Velocity-based jelly stretch factor; `0f` disables deformation |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile |
 
 ## MochiSwitchDefaults
 
 | Name | Value | Description |
 |---|---|---|
 | `IosGreen` | `Color(0xFF34C759)` | iOS system green constant for `MochiSwitchDefaults.colors(checkedTrack = MochiSwitchDefaults.IosGreen)` |
+| `colors(...)` | `MochiSwitchColors` | Creates a switch color set using theme and `LocalMochiControlPalette` defaults |
 
-`MochiSwitchDefaults.colors(...)` defaults to `checkedTrack = MochiDefaults.switchTrack()`, `uncheckedTrack = MochiDefaults.controlTrack()`, `thumb = MochiDefaults.controlThumb()`, and `thumbShadow = Color.Black.copy(alpha = 0.22f)`.
+### MochiSwitchColors
+
+Obtain an instance via `MochiSwitchDefaults.colors(...)`:
+
+| Name | Default | Description |
+|---|---|---|
+| `checkedTrack` | `MochiDefaults.switchTrack()` | Active track color when checked (theme `primary` by default, or system green under `MochiIosTheme`) |
+| `uncheckedTrack` | `MochiDefaults.controlTrack()` | Inactive track color when unchecked (`MochiDefaults.fill()` by default) |
+| `thumb` | `MochiDefaults.controlThumb()` | Capsule thumb fill color (`Color.White` by default) |
+| `thumbShadow` | `Color.Black.copy(alpha = 0.22f)` | Soft contact shadow color beneath the thumb |
 
 ## MochiCheckbox
 
@@ -88,5 +98,14 @@ When the entire row is clickable, pass `onCheckedChange = null` and handle the c
 | Name | Value | Description |
 |---|---|---|
 | `Size` | `24.dp` | Check circle diameter |
+| `colors(...)` | `MochiCheckboxColors` | Creates a checkbox color set derived from `MochiTheme.colorScheme` |
 
-`MochiCheckboxDefaults.colors(...)` defaults to `checked = MochiTheme.colorScheme.primary`, `checkmark = MochiTheme.colorScheme.onPrimary`, and `ring = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)`.
+### MochiCheckboxColors
+
+Obtain an instance via `MochiCheckboxDefaults.colors(...)`:
+
+| Name | Default | Description |
+|---|---|---|
+| `checked` | `MochiTheme.colorScheme.primary` | Solid disc fill color when checked |
+| `checkmark` | `MochiTheme.colorScheme.onPrimary` | Checkmark stroke color inside the disc |
+| `ring` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)` | Unchecked `1.5.dp` ring stroke color |

@@ -110,8 +110,17 @@ Public members of `MochiPasscodeState`: `length: Int`, `code: String`, `isComple
 | `RejectDelayMillis` | `120L` | Delay in milliseconds after the last dot fills before shaking begins |
 | `TitleSpacing` | `20.dp` | Spacing from title to dot row in `MochiPasscodePad` |
 | `KeypadSpacing` | `52.dp` | Spacing from dot row to the top keypad row in `MochiPasscodePad` |
+| `colors(...)` | `MochiPasscodeColors` | Creates theme-surface dot colors |
+| `wallpaperColors(...)` | `MochiPasscodeColors` | Creates white lock-screen dot colors for wallpapers and dark imagery |
 
-`MochiPasscodeDefaults.colors(...)` defaults to `fill = MochiTheme.colorScheme.onSurface` and `outline = MochiTheme.colorScheme.onSurface`; `MochiPasscodeDefaults.wallpaperColors(...)` defaults both to `Color.White`.
+### MochiPasscodeColors
+
+Obtain an instance via `MochiPasscodeDefaults.colors(...)` or `MochiPasscodeDefaults.wallpaperColors(...)`:
+
+| Name | Default (`colors()` / `wallpaperColors()`) | Description |
+|---|---|---|
+| `fill` | `MochiTheme.colorScheme.onSurface` / `Color.White` | Filled dot disc color |
+| `outline` | `MochiTheme.colorScheme.onSurface` / `Color.White` | Empty dot `1.25.dp` ring stroke color |
 
 ## MochiKeypad parameters
 
@@ -129,6 +138,14 @@ Public members of `MochiPasscodeState`: `length: Int`, `code: String`, `isComple
 | `bottomStart` | `(@Composable BoxScope.() -> Unit)?` | `null` | Optional slot in the bottom-start grid cell |
 | `bottomEnd` | `(@Composable BoxScope.() -> Unit)?` | `null` | Optional slot in the bottom-end grid cell |
 
+### MochiKeypadVibrancy
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `backdrop` | `MochiBackdrop` | Required | Backdrop source sampled behind the 10 numeric key circles (must not enclose the keypad itself) |
+| `matrix` | `List<Float>` | Required | Row-major 20-element 4×5 color matrix (fifth column in `0..1` offset units, such as `IosVibrancy.fill(level, isDark)`) |
+| `blur` | `Dp` | `0.dp` | Blur radius applied to `backdrop` before passing through `matrix` |
+
 ## MochiKeypadDefaults
 
 | Name | Value | Description |
@@ -139,8 +156,19 @@ Public members of `MochiPasscodeState`: `length: Int`, `code: String`, `isComple
 | `MinKeySize` | `56.dp` | Minimum key diameter floor when shrinking to fit narrow widths |
 | `ReleaseFadeMillis` | `420` | Release fade duration from pressed back to idle color in milliseconds |
 | `Letters` | `ImmutableList<String>` | Letter subtitles indexed `0`–`9` (`ABC` through `WXYZ` for `2`–`9`, empty strings for `0` and `1`) |
+| `colors(...)` | `MochiKeypadColors` | Creates theme-surface keypad colors |
+| `wallpaperColors(...)` | `MochiKeypadColors` | Creates translucent white keypad colors for wallpapers and photos |
 
-`MochiKeypadDefaults.colors(...)` defaults to `container = MochiDefaults.fill()`, `pressedContainer = MochiTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.45f else 0.28f)`, `content = MochiTheme.colorScheme.onSurface`, and `secondaryContent = MochiTheme.colorScheme.onSurface`; `MochiKeypadDefaults.wallpaperColors(...)` defaults to `20%` white idle circles, `62%` white pressed circles, and solid white labels.
+### MochiKeypadColors
+
+Obtain an instance via `MochiKeypadDefaults.colors(...)` or `MochiKeypadDefaults.wallpaperColors(...)`:
+
+| Name | Default (`colors()` / `wallpaperColors()`) | Description |
+|---|---|---|
+| `container` | `MochiDefaults.fill()` / `Color.White.copy(alpha = 0.2f)` | Idle circular key fill color (omitted when `vibrancy` is active on Android 10+) |
+| `pressedContainer` | `onSurface` (`0.28f` light, `0.45f` dark) / `Color.White.copy(alpha = 0.62f)` | Key circle color on press (fades back over `ReleaseFadeMillis`, or overlays the vibrancy layer when `vibrancy` is active) |
+| `content` | `MochiTheme.colorScheme.onSurface` / `Color.White` | Primary digit color (also inherited by `bottomStart`, `bottomEnd`, and `MochiPasscodePad` `title`) |
+| `secondaryContent` | `MochiTheme.colorScheme.onSurface` / `Color.White` | Letter subtitle (`ABC`, `DEF`, …) and `+` color beneath digits |
 
 ## MochiPasscodePad parameters
 

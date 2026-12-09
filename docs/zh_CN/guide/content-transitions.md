@@ -12,7 +12,12 @@ Mochi 组件遵循「离散内容变更不瞬切」的统一规范：图标、�
 | 任意内容替换 | `MochiBlurCrossfade` | 通用原位模糊交叉组件，`MochiBlurText` 与 `MochiBlurVisibility` 基于它构建 |
 | 数字增减 | `MochiCounterText` | 发生变化的数位按 `0–9` 弧面滚轮转动，速度越快越模糊，落定带轻微回弹 |
 | 流式文本 | `MochiFlyInText` | 追加字符如软纸带从近处飞入并卷平落定，修改或清空的旧字符向远处退开淡出 |
+| 逐单元模糊揭示文本 | `MochiBlurRevealText` | 多行文本按字、按词或按行波前模糊揭示与隐退，支持 6 桶共享模糊合批与手势进度驱动 |
+| 轴向运动模糊里程表 | `MochiMotionTicker` | 等宽 `0–9` 滚筒数位叠加纯纵向快门模糊，可选按数位垂直拖动拨轮调数 |
+| 渐进图片模糊显影 | `MochiProgressiveImage` | 加载期展示一次性预模糊的极小缩略图（API 23+），原图就绪后散焦收敛并在稳态释放模糊层 |
+| 双向景深门户 | `MochiBlurPortal` | 沿前后景深轴（远 `0.92f` / 近 `1.06f` + 模糊）切换状态，可选水平右滑跟手回退预览 |
 | 滚动联动显隐 | `Modifier.mochiBlurReveal` | 按 `0f..1f` 连续进度实时控制透明度、模糊与位移，无计时器延迟 |
+| 轴向各向异性模糊 | `Modifier.mochiAxisBlur` | 绘制阶段独立控制 X/Y 模糊半径，Android 12+ 分轴 `1×` / `2×` / `4×` 降采样，静止态零图层 |
 
 ## 图标变形、描绘与回弹
 
@@ -168,6 +173,188 @@ MochiFlyInText(
 - **单行溢出与裁切边界**：文本超出可用宽度时自动靠右展示最新字符，左侧生成 `28dp` 平滑渐隐并通过弹簧滚动让位；清空字符串时旧字退开淡出且宽度收回 `0`。飞行中的字符会超出单行上下与左侧边界，父容器不要裁切其上、下、左边。
 - **全版本兼容**：模糊基于每字符预光栅化的清晰与半分辨率模糊位图按速度混合（LRU 缓存最近 `96` 个字形），落定后合并为常规单次文本绘制，无需 Android 12+。
 
+## 逐单元模糊揭示文本（`MochiBlurRevealText`）
+
+`MochiBlurRevealText` 支持多行自动排版段落按字（`Character`）、按词（`Word`）或按行（`Line`）逐单元模糊揭示与隐退，支持波前中途打断反转、点击重播与 `0f..1f` 连续手势进度驱动：
+
+```kotlin
+MochiBlurRevealText(
+    text = quote,
+    visible = visible,
+    trigger = replaySeed,
+    unit = MochiBlurRevealUnit.Word,
+    style = MochiTheme.textStyles.titleMedium,
+)
+```
+
+- **已落定区间零离屏层与 6 桶波前合批**：已收敛清晰的文本切片直接在主画布裁剪绘制（全部落定后合并为单次整段 `drawText`），不占用任何离屏图层。在 Android 12+ 下，处于过渡波前的切片按模糊半径归入最多 `6` 个共享 `GraphicsLayer` 模糊桶合批渲染，无需逐字创建离屏层；Android 12 以下保留逐切片上浮与透明度淡入。
+- **总错峰上限与中途反转**：整段文本的总起飞错峰时长自动限制在 `0.56s` 以内，长段落不会拖沓。播放途中翻转 `visible` 会从当前波前平滑反向隐退；可见态下变更 `trigger` 会先快速模糊隐退已有字形再开启新一轮揭示；传入非空 `progress` 回调时改由外部手势或滚动位置确定性驱动每个切片。
+
+`MochiBlurRevealUnit` 枚举值：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Character` | 按字符 | 逐个切分非空白 Unicode 码点 |
+| `Word` | 按词 / 中日韩单字 | 同行连续非空白拉丁字母与数字归为一词，中日韩表意文字按单字切分 |
+| `Line` | 按排版行 | 按 `TextLayoutResult` 折行后的每一行作为单个揭示切片 |
+
+`MochiBlurRevealText` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `text` | `String` | 必填 | 待测量与揭示的多行文本（无障碍语义直接暴露完整 `AnnotatedString`） |
+| `modifier` | `Modifier` | `Modifier` | 作用于文本布局节点的修饰符 |
+| `visible` | `Boolean` | `true` | 自动波前模式下的目标可见态；设为 `false` 时从当前进度模糊下沉隐退 |
+| `trigger` | `Any` | `Unit` | 重播触发键；`visible` 为 `true` 时变更为新值会触发一次重播 |
+| `progress` | `(() -> Float)?` | `null` | 可选的外部归一化进度（`0f..1f`）；非空时接管自动波前时序 |
+| `unit` | `MochiBlurRevealUnit` | `MochiBlurRevealUnit.Character` | 切分粒度（`Character`、`Word` 或 `Line`） |
+| `maxBlur` | `Dp` | `MochiBlurRevealDefaults.MaxBlur` | Android 12+ 下完全隐去态的最大模糊半径 |
+| `slideOffset` | `Dp` | `MochiBlurRevealDefaults.SlideOffset` | 完全隐去态向下的偏移距离 |
+| `staggerMillis` | `Int` | `75`（`Line`）/ `28`（`Character`、`Word`） | 相邻切片起飞间隔（毫秒，整段总错峰上限 `560ms`） |
+| `color` | `Color` | `Color.Unspecified` | 文本颜色；未指定时依次取 `style.color` 与 `LocalContentColor.current` |
+| `style` | `TextStyle` | `LocalTextStyle.current` | 段落测量与绘制使用的文本样式 |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | 最大折行行数 |
+
+`MochiBlurRevealDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `MaxBlur` | `10.dp` | 切片揭示起点的默认峰值模糊半径 |
+| `SlideOffset` | `8.dp` | 切片揭示起点的默认向下偏移量 |
+
+## 轴向运动模糊里程表（`MochiMotionTicker`）
+
+`MochiMotionTicker` 渲染 `Long` 整数滚筒里程表，数字高速翻滚时通过 `Modifier.mochiAxisBlur` 施加纯纵向快门动态模糊，并支持按触点所在数位垂直拖动拨轮调数：
+
+```kotlin
+MochiMotionTicker(
+    value = count,
+    onValueChange = { count = it },
+    range = 0L..999_999L,
+    style = MochiTheme.textStyles.displayMedium,
+    format = { "%,d".format(java.util.Locale.US, it) },
+)
+```
+
+- **纯纵向快门模糊与跨度自适应阻尼**：翻滚中的数位仅在垂直方向施加模糊（`radiusX = 0.dp`，`radiusY` 最高 `maxBlur`），并在峰值角速度下伴随最高 `10%` 纵向微拉伸与 `30%` 透明度柔化，停稳后释放全部离屏图层。大跨度跳变时弹簧阻尼比从 `0.84` 自动收紧至 `0.92`，防止回弹露出邻位数字。内部强制启用等宽数字（`tnum`），非数字符号（千分位逗号、货币符号）通过 `MochiBlurTransitions.Subtle` 过渡。
+- **按数位垂直拖动拨轮**：传入非空 `onValueChange` 后，在组件上垂直拖动每满 `18.dp` 步进一格（每格触发 `MochiTheme.feedback.tick(...)`，松手惯性步进触发 `MochiSoundCue.Settle`），步进倍率按触点自右向左所在的数位列自动确定（个位 `×1`、十位 `×10`、百位 `×100`、千位 `×1_000`，最高 `×10_000`），并严格限制在 `range` 范围内。
+
+`MochiMotionTicker` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `value` | `Long` | 必填 | 当前整数数值 |
+| `modifier` | `Modifier` | `Modifier` | 作用于里程表外层行的修饰符 |
+| `onValueChange` | `((Long) -> Unit)?` | `null` | 非空时启用垂直拖动与快甩拨轮调数 |
+| `range` | `LongRange` | `0L..999_999L` | 手势拨轮调数允许的数值上下界 |
+| `maxBlur` | `Dp` | `MochiMotionTickerDefaults.MaxBlur` | 高速翻滚时的峰值纵向运动模糊半径（Android 12+） |
+| `color` | `Color` | `Color.Unspecified` | 数字与符号颜色；未指定时依次取 `style.color` 与 `LocalContentColor.current` |
+| `style` | `TextStyle` | `LocalTextStyle.current` | 排版样式（内部自动合并 `fontFeatureSettings = "tnum"`） |
+| `format` | `(Long) -> String` | `{ it.toString() }` | 将 `value` 格式化为展示字符串的函数 |
+
+`MochiMotionTickerDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `MaxBlur` | `8.dp` | 数字高速翻滚时的默认峰值纵向快门模糊半径 |
+
+## 渐进式图片模糊显影（`MochiProgressiveImage`）
+
+`MochiProgressiveImage` 在原图加载期间展示一次性 CPU 预模糊的极小缩略图，待完整位图就绪后从散焦微放大平滑收敛至清晰画面：
+
+```kotlin
+val tinyThumb = remember(previewBitmap) {
+    previewBitmap?.createMochiBlurThumbnail(maxDimension = 36)
+}
+
+MochiProgressiveImage(
+    image = loadedBitmap,
+    thumbnail = tinyThumb,
+    shape = MochiRoundedRectangle(20.dp),
+    modifier = Modifier
+        .fillMaxWidth()
+        .height(188.dp),
+)
+```
+
+- **API 23+ 预烘焙散景缩略图**：`ImageBitmap.createMochiBlurThumbnail(maxDimension = 36)` 将源图长边缩小至不超过 `maxDimension` 像素，并在 CPU 上执行三遍对称盒式模糊（总像素 `< 1300`），在 Android 6.0+（API 23+）全版本生成一致的柔和彩色散景占位图，等待加载期间零逐帧 GPU 模糊开销。
+- **散焦落定与稳态零离屏层**：当 `image` 从 `null`（或前一张位图）切换为就绪位图时，在 `420ms`（`MochiProgressiveImageDefaults.DurationMillis`）内从 `1.035×` 缩放与 `maxBlur`（`18.dp`）收敛至 `1.0×` 与 `0.dp`，落定后自动释放全部离屏模糊图层。首次挂载时若 `image` 已非空且 `skipIfCached = true`（或开启 `LocalMochiReduceMotion`），直接呈现清晰原图。
+
+`MochiProgressiveImage` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `image` | `ImageBitmap?` | 必填 | 目标高清位图；加载等待期间传 `null` |
+| `modifier` | `Modifier` | `Modifier` | 作用于裁剪图片容器的修饰符 |
+| `thumbnail` | `ImageBitmap?` | `null` | 极小尺寸缩略图，在 CPU 上一次性烘焙为加载态模糊底图 |
+| `contentDescription` | `String?` | `null` | 无障碍内容描述 |
+| `contentScale` | `ContentScale` | `ContentScale.Crop` | 同时应用于 `thumbnail` 与 `image` 的缩放裁剪策略 |
+| `shape` | `Shape` | `MochiRoundedRectangle(20.dp)` | 容器裁剪与占位底色形状 |
+| `maxBlur` | `Dp` | `MochiProgressiveImageDefaults.MaxBlur` | 原图开始显影时的初始高斯模糊半径（Android 12+） |
+| `skipIfCached` | `Boolean` | `true` | 首次挂载时若 `image` 已非空，是否跳过显影动画直接显示清晰原图 |
+| `placeholderColor` | `Color` | `MochiTheme.colorScheme.surfaceContainerHighest` | `thumbnail` 为 `null` 时显示的兜底占位底色 |
+| `revealOverride` | `(() -> Float)?` | `null` | 可选的外部显影进度覆盖回调（`0f..1f`），用于手势检视或帧采样测试 |
+
+`ImageBitmap.createMochiBlurThumbnail` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `maxDimension` | `Int` | `36` | 预模糊缩略图的长边最大像素尺寸（内部下限 `8`） |
+
+`MochiProgressiveImageDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `MaxBlur` | `18.dp` | 原图刚到达时的默认最大初始高斯模糊半径 |
+| `DurationMillis` | `420` | 默认显影过渡时长（毫秒） |
+
+## 双向景深门户（`MochiBlurPortal`）
+
+`MochiBlurPortal` 沿前后光学景深轴切换任意状态，支持连续模糊缩放与水平右滑跟手回退预览：
+
+```kotlin
+MochiBlurPortal(
+    targetState = step,
+    forward = forward,
+    containerColor = MochiTheme.colorScheme.surfaceContainerLow,
+    swipeBackEnabled = step > 0,
+    previousState = (step - 1).takeIf { it >= 0 },
+    onSwipeBack = {
+        forward = false
+        step -= 1
+    },
+) { currentStep ->
+    StepCard(currentStep)
+}
+```
+
+- **双向景深轨迹**：`forward = true` 时，旧内容向远处缩小至 `FarScale`（`0.92f`）并模糊至 `maxBlur`（`14.dp`）淡出，新内容从近处 `NearScale`（`1.06f`）与 `maxBlur` 收束至 `1.0f` 清晰画面；`forward = false` 时镜像演进（旧层向 `NearScale` 散焦退场、新层自 `FarScale` 浮现）。多层交叉重叠期间自动铺绘 `containerColor` 防止半透明叠帧透底，停稳后移除临时图层。
+- **右滑跟手回退预览**：当 `swipeBackEnabled = true` 且提供了非空 `previousState` 与 `onSwipeBack` 时，向右水平拖动按容器宽度 1:1 同步驱动当前层退向 `NearScale`、上一状态层自 `FarScale` 清晰浮现；松手位移超过 `42%` 宽度或横向释放速度超过 `1.1×` 宽度/秒时触发 `onSwipeBack()`，否则通过 `MochiMotionTokens.Control` 弹回当前层。
+
+`MochiBlurPortal` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `targetState` | `T` | 必填 | 门户当前展示的目标状态 |
+| `modifier` | `Modifier` | `Modifier` | 作用于门户容器的修饰符 |
+| `forward` | `Boolean` | `true` | 景深演进方向（`true` 为向前深入，`false` 为向后返回） |
+| `maxBlur` | `Dp` | `MochiBlurPortalDefaults.MaxBlur` | 完全隐去端的峰值高斯模糊半径（Android 12+） |
+| `containerColor` | `Color` | `MochiDefaults.groupedBackground()` | 多状态交叉过渡期间绘制的不透明衬底色 |
+| `spec` | `FiniteAnimationSpec<Float>` | `MochiMotionTokens.Page` | 驱动缩放、模糊与不透明度进度的弹簧规格 |
+| `swipeBackEnabled` | `Boolean` | `false` | 是否允许水平右滑跟手预览并回退至 `previousState` |
+| `previousState` | `T?` | `null` | 右滑回退手势期间预览的上一状态 |
+| `onSwipeBack` | `(() -> Unit)?` | `null` | 右滑松手达到回退阈值时执行的回调 |
+| `contentAlignment` | `Alignment` | `Alignment.Center` | 子状态层在门户容器内的对齐方式 |
+| `content` | `@Composable (T) -> Unit` | 必填 | 给定状态的内容渲染插槽 |
+
+`MochiBlurPortalDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `MaxBlur` | `14.dp` | 隐去端的默认峰值高斯模糊半径 |
+| `FarScale` | `0.92f` | 远景退后缩放比例 |
+| `NearScale` | `1.06f` | 近景散焦缩放比例 |
+
 ## 滚动联动显隐（`mochiBlurReveal`）
 
 折叠大标题与顶栏小标题等与滚动位移绑定的元素使用 `mochiBlurReveal` 按连续进度 `0f..1f` 驱动透明度、模糊和纵向偏移，手势停在半途时画面同步停在对应进度：
@@ -233,9 +420,32 @@ Box(
 ```
 
 - **自适应降采样**：大半径模糊自动将内容缩小至 `1/2`、`1/4` 或 `1/8` 分辨率，扣除双线性放大带来的插值柔化后以等效小半径执行高斯模糊再放大回原尺寸（整体误差小于 `5%`，像素填充量减少 `4–64` 倍）；接近清晰的小半径恢复全分辨率以保证收尾锐利。
-- **分档纹理缓存与连续模式**：默认 `continuous = false` 将半径按 `1.5×` 比例分档，一次完整过渡每层仅重算约 `8` 次模糊，并将结果存入带 `3σ` 外溢边距的离屏缓存层，档位不变时的平移、缩放与淡化仅合成缓存纹理。整页推入推出等大面积模糊可传 `continuous = true` 逐帧连续改变半径并省去外层缓存切换。`MochiTheme` 启动时会在后台线程预热各档模糊着色器，避免首次过渡编译掉帧。
+- **分档纹理缓存与连续模式**：默认 `continuous = false` 将半径按 `1.5×` 比例分档，一次完整过渡每层仅重算约 `8` 次模糊；在自适应降采样倍数 `k > 1` 的较大半径区间，模糊结果会存入带 `3σ` 外溢边距的 `outer`（`CompositingStrategy.Offscreen`）离屏缓存层，使档位不变时的平移、缩放与淡化仅合成缓存纹理，而在接近清晰的小半径区间（`k == 1`）则直接跳过分配 `outer` 缓存层以省去一次离屏渲染目标切换。整页推入推出等大面积模糊可传 `continuous = true` 逐帧连续改变半径并同样省去 `outer` 缓存层。`MochiTheme` 启动时会在后台线程预热各档模糊着色器，避免首次过渡编译掉帧。
 - **零额外离屏透明度（`mochiBlurAlpha`）**：在外层 `graphicsLayer` 中调用 `mochiBlurAlpha(alpha, blur, continuous)`，模糊激活期间自动切换为 `CompositingStrategy.ModulateAlpha`，将不透明度直接乘在已缓存的单张模糊纹理上，省去手机 GPU 上高昂的整层透明度离屏开销。
 - **外溢边距与裁切顺序**：包裹带外投影的液态玻璃时传入 `overflow = mochiGlassOverflow()`（或在 `MochiBlurTransition` 中设置 `overflow = mochiGlassOverflow()`），使离屏层额外录制外部阴影范围而不将其裁成直角。需要将模糊软边一并裁掉时把 `clip` 放在 `mochiBlur` 外侧；需要保留模糊软边时放在内侧。
+
+### 轴向各向异性模糊（`mochiAxisBlur`）
+
+当水平与垂直方向的模糊半径需要独立变化（例如 `mochiVelocityBlur` 的单轴滚动运动模糊或 `MochiMotionTicker` 的滚筒纵向快门模糊）时，使用 `Modifier.mochiAxisBlur`：
+
+```kotlin
+Box(
+    Modifier.mochiAxisBlur(
+        overflow = 0.dp,
+        radiusX = { horizontalBlurDp },
+        radiusY = { verticalBlurDp },
+    ),
+)
+```
+
+- **分轴独立降采样**：在 Android 12+（`API 31+`）且开启 `MochiGraphics.blur` 时，水平与垂直轴各自独立按高斯 sigma 选择 `1×`、`2×`（`sigma >= 3.0`）或 `4×`（`sigma >= 6.5`）降采样并扣除该轴双线性放大柔化量，量化半径不变时跨帧复用同一个 `BlurEffect`（`TileMode.Decal`）。
+- **静止态零离屏层**：当两个轴的缩放后模糊半径均低于 `0.75px`（或运行于 Android 12 以下 / 关闭 `MochiGraphics.blur`）时，`mochiAxisBlur` 立即释放 `GraphicsLayer` 并直接绘制原内容。
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `overflow` | `Dp` | `0.dp` | 模糊前在布局边界四周额外录制的外溢留白 |
+| `radiusX` | `() -> Dp` | `{ 0.dp }` | 绘制阶段读取的水平方向高斯模糊半径 |
+| `radiusY` | `() -> Dp` | `{ 0.dp }` | 绘制阶段读取的垂直方向高斯模糊半径 |
 
 ### `MochiSprings` 弹簧预设
 

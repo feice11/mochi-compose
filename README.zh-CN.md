@@ -2,7 +2,7 @@
   <img src="docs/assets/mochi-cover.svg" alt="Mochi Compose" width="100%">
 </p>
 
-<p align="center">Jetpack Compose 界面组件库：iOS 式交互与动效、G2 连续曲率圆角、AGSL 液态玻璃。</p>
+<p align="center">鱼与熊掌两可兼得的 Jetpack Compose 界面组件库：既有 Monet 动态取色与 MD3E 形状，也有 iOS 的设计规范、组件、交互、动效与液态玻璃。</p>
 
 <p align="center">
   <a href="https://central.sonatype.com/artifact/io.github.feice11/mochi-compose"><img src="https://img.shields.io/maven-central/v/io.github.feice11/mochi-compose?label=Maven%20Central" alt="Maven Central"></a>
@@ -20,7 +20,14 @@
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-zh.svg" alt="在爱发电赞助 Mochi" height="68"></a>
 </p>
 
-Mochi 是面向 Android 的 Jetpack Compose 界面组件库。配色与字阶遵循 Material 3 Expressive，交互与动效参考 iOS 26：控件按住时随手指弹性拉伸，菜单从触发按钮展开，页面侧推与预测性返回全程使用可打断弹簧，`MochiHaptic` 自适应驱动小米澎湃高清触感、RichTap `.he`、Android 16 包络谐振与多原语组合。库本身不依赖 `material3`。
+## 特色
+
+Mochi 是面向 Android 的 Jetpack Compose 界面组件库（不依赖 `material3`），将 Android 原生色彩形状表现力与 iOS 的排版、组件、手势及材质细节融于一体，鱼与熊掌两可兼得：
+
+- **Monet 动态取色与多套外观**：内置 Android 系统壁纸动态取色与 Material 3 Expressive 色阶、字阶，切换种子色与深浅模式平滑过渡；同时提供可选的 [iOS 外观](docs/zh_CN/guide/ios-theme.md) 与 [Nothing 外观](docs/zh_CN/guide/nothing-theme.md)。
+- **MD3E 形状与 G2 连续圆角**：完整收录 35 种 Material 3 Expressive 归一化多边形与扩展形状（`MochiExpressiveShapes`），支持可打断弹簧变形；容器与胶囊统一采用 G2 连续曲率圆角与内外同心内缩。
+- **iOS 设计规范与完整组件**：遵循 iOS 26 的分组列表度量、大标题折叠、光学对齐与留白秩序，涵盖按钮、下拉与上下文菜单、底部面板、滚筒与日历选择器、图表、搜索及导航脚手架。
+- **跟手交互、弹簧动效与液态玻璃**：控件按住随指尖柔光弹性形变，菜单自触发按钮长出并原路缩回，页面侧推、来源卡片展开与预测性返回全程可打断；浮动栏与浮层支持可选 AGSL 液态玻璃与滚动边缘模糊，并由 `MochiFeedback` 同帧驱动五层自适应触感与物理合成音效。
 
 <table>
   <tr>
@@ -31,7 +38,7 @@ Mochi 是面向 Android 的 Jetpack Compose 界面组件库。配色与字阶遵
   </tr>
 </table>
 
-示例应用可在「主题 → 语言」中切换 English、Español 和简体中文。在「组件」「效果」或「导航」中，轻点搜索旁的视图菜单可切换网格和列表。搜索也能找到示例和预设，例如 Siri 或极光。在「关于 → 更新内容」中查看改动，或打开「关于 → 应用接入指南」复制 Compose 示例。
+示例应用可在「主题 → 语言」中切换 English、Español 和简体中文。在「组件」「效果」或「导航」中，轻点搜索旁的视图菜单可切换网格和列表。搜索也能找到示例和预设，例如极光或毛玻璃。在「关于 → 更新内容」中查看改动，或打开「关于 → 应用接入指南」复制 Compose 示例。
 
 ## 安装
 
@@ -80,14 +87,14 @@ MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
 
 ## 组件
 
-- 控件：[按钮、按钮组与下载按钮](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择器](docs/zh_CN/components/segmented.md)、[开关](docs/zh_CN/components/switch.md)、[滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md)、[文字输入](docs/zh_CN/components/textfield.md)、[信息流输入坞与附件栏](docs/zh_CN/components/composer-bar.md)、[密码键盘](docs/zh_CN/components/passcode.md)
-- 菜单与浮层：[下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与长按预览](docs/zh_CN/components/context-menu.md)、[编辑菜单与文本工具栏](docs/zh_CN/components/edit-menu.md)、[弹出层、操作确认与轮盘菜单](docs/zh_CN/components/popover.md)、[对话框](docs/zh_CN/components/dialog.md)、[顶部提示与横幅通知](docs/zh_CN/components/toast.md)、[底部面板](docs/zh_CN/components/sheet.md)、[分享与活动面板](docs/zh_CN/components/share-sheet.md)、[系统浏览器面板](docs/zh_CN/components/browser-sheet.md)
+- 控件：[按钮、按钮组与下载按钮](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择器](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md)、[滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md)、[文字输入](docs/zh_CN/components/textfield.md)、[信息流输入坞与附件栏](docs/zh_CN/components/composer-bar.md)、[密码键盘](docs/zh_CN/components/passcode.md)
+- 菜单与浮层：[下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与长按预览](docs/zh_CN/components/context-menu.md)、[编辑菜单与文本工具栏](docs/zh_CN/components/edit-menu.md)、[弹出层、操作确认与轮盘菜单](docs/zh_CN/components/popover.md)、[对话框](docs/zh_CN/components/dialog.md)、[顶部提示、横幅通知与顶部胶囊](docs/zh_CN/components/toast.md)、[底部面板与毛玻璃面板](docs/zh_CN/components/sheet.md)、[分享与活动面板](docs/zh_CN/components/share-sheet.md)、[系统浏览器面板](docs/zh_CN/components/browser-sheet.md)、[聚光检视、图片灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)
 - 列表与工具栏：[分组列表、列表编辑与字母索引](docs/zh_CN/components/list.md)、[下拉刷新、空状态与波浪加载进度](docs/zh_CN/components/refresh.md)、[底部、浮动与键盘工具栏](docs/zh_CN/components/toolbar.md)
 - 选择器：[滚筒与时间日期](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色选择](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md)
-- 展示：[轮播与页码指示器](docs/zh_CN/components/pager.md)、[通知堆叠卡片](docs/zh_CN/components/card-stack.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[图表](docs/zh_CN/components/chart.md)、[图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[表现力形状与动态变形](docs/zh_CN/components/shapes.md)
-- 导航与滚动：[大标题与搜索栏](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[滚动指示器、滚动过渡与弹性头图](docs/zh_CN/components/scroll-effects.md)、[页面转场与预测性返回](docs/zh_CN/guide/navigation.md)
+- 展示：[轮播与页码指示器](docs/zh_CN/components/pager.md)、[通知堆叠与景深卡片堆叠](docs/zh_CN/components/card-stack.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[图表](docs/zh_CN/components/chart.md)、[图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[表现力形状与动态变形](docs/zh_CN/components/shapes.md)
+- 导航与滚动：[大标题、搜索栏与搜索浮层](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[滚动指示器、滚动过渡、弹性头图与速度模糊](docs/zh_CN/components/scroll-effects.md)、[页面转场与预测性返回](docs/zh_CN/guide/navigation.md)
 
-指南：[设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[主题与材质](docs/zh_CN/guide/theme.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md)、[触感](docs/zh_CN/guide/haptics.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md)、[兼容性](docs/zh_CN/guide/compatibility.md)。
+指南：[设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[主题与材质](docs/zh_CN/guide/theme.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md)、[触感与音效](docs/zh_CN/guide/haptics.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md)、[兼容性](docs/zh_CN/guide/compatibility.md)。
 
 ## 兼容性
 
@@ -97,8 +104,8 @@ MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
 |---|---|---|
 | 液态玻璃 | Android 13（API 33，AGSL） | Android 12：系统模糊加面色矩阵；Android 11 及以下：纯色表面 |
 | 融球、程序化阴影、颜色融合 | Android 13（`RuntimeShader`） | 独立的连续曲率圆角形状 |
-| 内容模糊、渐进模糊、系统动态取色 | Android 12（`RenderEffect` / Monet） | 透明度与缩放过渡；按种子色生成色板 |
-| 自适应触感（`MochiHaptic`） | 小米澎湃高清触感、RichTap / IEEE 2861.3 `HapticPlayer`、Android 16（API 36）包络与谐振扫频 | Android 11–15：`Composition` 多原语组合；更低版本或未声明 `VIBRATE` 权限：`View` 视图触感（转子马达自动静默微刻度） |
+| 内容模糊、滚动边缘与渐进模糊、毛玻璃浮层、系统动态取色 | Android 12（`RenderEffect` / Monet；Android 13+ 启用多频段空间变半径模糊） | 透明度与缩放过渡、实色或半透明底色遮罩；按种子色生成色板 |
+| 自适应触感与物理合成音效（`MochiFeedback` / `MochiHaptic` / `MochiSound`） | 小米澎湃高清触感、RichTap / IEEE 2861.3 `HapticPlayer`、Android 16（API 36）包络与谐振扫频；PCM 物理模态合成音效支持 API 23+ | Android 11–15：`Composition` 多原语组合；API 26+：幅度波形；更低版本或未声明 `VIBRATE` 权限：`View` 视图触感（转子马达自动静默微刻度） |
 
 在系统「开发者选项」中关闭动画后，弹簧过冲与弹性拉伸效果会自动停用；应用也可通过 `LocalMochiReduceMotion` 主动控制。
 

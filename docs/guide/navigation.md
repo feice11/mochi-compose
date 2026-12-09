@@ -14,19 +14,22 @@ In `ui.feice.mochi.navigation`. Provides a `String`-route back stack, source-con
 |---|---|
 | `rememberMochiNavigator(root)` | Creates and saves a `String`-route stack via `rememberSaveable` across rotation and process recreation |
 | `MochiNavigator.current` | Returns the enclosing `MochiNavHost`'s navigator, or `null` outside a host |
+| `backStack` / `current` / `canPop` / `isTransitioning` | `MochiNavigator` observable state: `backStack: List<String>` (active routes excluding closing entries), `current: String` (active top route), `canPop: Boolean` (more than the root entry remains), and `isTransitioning: Boolean` (any entry is opening, closing, or dragging back) |
 | `push(route, from = key)` / `push(route)` | Morphs from a registered source container when `from` is given; pushes horizontally when omitted |
 | `pop()` / `popTo(index)` | Pops one page, or pops back to `backStack[index]` (`0` is the root page) |
 | `MochiNavHost(...)` | Displays the active stack, driving transition layers, system predictive back, full-screen swipe-back, and shared toolbars |
+| `LocalMochiPredictiveBack` | `ProvidableCompositionLocal<Boolean>` (default `true`) controlling system predictive-back gesture previews in `MochiNavHost` and `MochiSheet` |
 | `MochiBackButton(...)` | 44dp circular top-bar back button with automatic shared-toolbar registration and optional long-press history menu |
-| `Modifier.mochiNavSource(key, cornerRadius, color)` | Registers a card or icon container that morphs into a destination page |
-| `Modifier.mochiNavSharedElement(key, shape, contentScale)` | Flies matching `key` elements between source and destination pages inside a morphing source container |
+| `Modifier.mochiNavSource(key: String, cornerRadius: Dp, color: Color)` | Registers a card or icon container that morphs into a destination page |
+| `Modifier.mochiNavSharedElement(key: String, shape: CornerBasedShape = MochiRoundedRectangle(0.dp), contentScale: ContentScale = ContentScale.Crop)` | Flies matching `key` elements between source and destination pages inside a morphing source container |
 | `LocalMochiNavTitleSharedKey` | Registers a title scaffold's `navTitle` as a shared element so a card title can fly into `MochiTitleBar` |
 | `Modifier.mochiNavOccluder()` | Marks floating bars over content so they stay above a morphing source container and fade out with progress (built into `MochiTitleBar`, `mochiScrollEdgeFade`, `MochiTabBar`, and `MochiBottomToolbar`) |
 | `Modifier.mochiHideWhenCovered()` | Collapses a bottom bar when covered by a pushed or source-opened page (built into `MochiTabScaffold`) |
+| `Modifier.mochiScrollEdgeFade` / `MochiScrollEdgeDefaults` / `MochiScrollEdgeTone` | Top- and bottom-bar scroll-edge tint, hairline, and scroll-progress helpers in `ui.feice.mochi.navigation`; see [Navigation bar and title scaffolds](../components/navbar.md) |
 | `rememberMochiNavSettled()` | Returns `State<Boolean>` indicating whether the enclosing page has finished opening and is not closing |
 | `rememberMochiScreenCorners()` / `MochiScreenCorners` | Reads the display's four physical corner radii in `px` for G2 continuous transition contours |
 
-`mochiSharedElement` is deprecated and has no effect; use `mochiNavSource` instead (use `mochiNavSharedElement` for element flight inside a source morph, and `navId` on bar controls for shared toolbars during pushes).
+`Modifier.mochiSharedElement(key: String)` is deprecated and has no effect; use `mochiNavSource` instead (use `mochiNavSharedElement` for element flight inside a source morph, and `navId` on bar controls for shared toolbars during pushes).
 
 ## MochiNavHost and transition parameters
 
@@ -50,8 +53,8 @@ Override individual motion or color tokens through `MochiNavDefaults.spec(...)`:
 | `close` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | Size spring when returning into a source (`350ms` with `0.1` subtle bounce; bottom-edge clip and scrim stay bounce-free) |
 | `openMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(375, visibilityThreshold = 0.0002f)` | Top-left position and page-reveal progress spring when opening from a source (`375ms` smooth settle with zero bounce) |
 | `closeMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | Container position spring when returning into a source (`350ms` with `0.1` subtle bounce) |
-| `cancel` | `AnimationSpec<Float>` | `MochiMotions.responseSpring(0.35f, 1f)` | Spring restoring full screen when predictive back or swipe-back cancels |
-| `push` | `AnimationSpec<Float>` | `MochiMotionTokens.Page` | Critically damped spring shared by push open and close, preserving velocity on mid-flight reversal |
+| `cancel` | `AnimationSpec<Float>` | `MochiMotions.responseSpring(0.35f, 1f)` | Critically damped spring restoring full screen when cancelling a predictive-back or swipe-back gesture on a `mochiNavSource` container-morph page (`source != null`) |
+| `push` | `AnimationSpec<Float>` | `MochiMotionTokens.Page` | Critically damped spring shared by side-push (`source == null`) open, close, and cancelled back-gesture snap-back, preserving velocity on mid-flight reversal |
 | `underScale` | `Float` | `1f` | Scale of the covered page during source morphs; `1f` keeps it stationary, values below `1f` scale around center |
 | `backScale` | `Float` | `0.86f` | Retained compatibility preview scale factor (left-edge predictive back and in-page right-swipe back follow the finger in real time with progressive damping tension along the page's return trajectory) |
 | `scrim` | `Color` | Light `Black 18%` / Dark `Black 40%` | Dimming overlay on the receding page during side pushes (skipped inside sheets) |
@@ -140,8 +143,8 @@ Calling `nav.push("detail")` without `from` runs a horizontal push: the incoming
 
 ### Predictive back and full-screen swipe-back
 
-- **System predictive back**: Set `android:enableOnBackInvokedCallback="true"` on `<application>` in `AndroidManifest.xml` to enable gesture previews (three-button navigation or `predictiveBack = false` still plays the committed exit transition). Dragging inward from the left screen edge drives the page's return transition progress in real time with progressive damping tension (push pages track laterally with the finger and carry live momentum on release, source-opened pages progress live along the container's shrink-to-card trajectory, and sliding back left retraces smoothly along the same curve; canceling springs back full screen via `spec.cancel` and committing completes the return). Swiping inward from the right screen edge does not trigger a predictive-back preview: the page remains stationary while dragging and plays the regular return animation once released to commit.
-- **Full-screen right-swipe back**: Dragging right anywhere inside the active top page (without starting from the screen edge, including mid-open before settling) likewise drives the page's return progress in real time with progressive damping tension, retracing smoothly along the same curve when dragged back left. Only horizontal drags (`dx > touchSlop && dx > abs(dy) * 1.2f`) left unconsumed by child components are claimed, so horizontal lists, sliders, switches, and swipe rows keep gesture priority. On release right of the touch-down point, horizontal velocity decides: flinging left faster than `150.dp/s` cancels, while moving right or pausing commits `pop()` with no halfway distance requirement. Claiming the drag consumes the pointer event immediately so an outer [Sidebar](../components/sidebar.md) or parent `MochiNavHost` never claims the same gesture: swiping right on a child page pops back, and swiping right on the root page opens the sidebar.
+- **System predictive back**: Set `android:enableOnBackInvokedCallback="true"` on `<application>` in `AndroidManifest.xml` to enable gesture previews (three-button navigation or `predictiveBack = false` still plays the committed exit transition). Dragging inward from the left screen edge drives the page's return transition progress in real time with progressive damping tension (push pages track laterally with the finger and carry live momentum on release, source-opened pages progress live along the container's shrink-to-card trajectory, and sliding back left retraces smoothly along the same curve; cancelling snaps side-push pages back to full screen via `spec.push` and snaps `mochiNavSource` container-morph pages back via `spec.cancel`, while committing completes the return). Swiping inward from the right screen edge does not trigger a predictive-back preview: the page remains stationary while dragging and plays the regular return animation once released to commit.
+- **Full-screen right-swipe back**: Dragging right anywhere inside the active top page (without starting from the screen edge, including mid-open before settling) likewise drives the page's return progress in real time with progressive damping tension, retracing smoothly along the same curve when dragged back left. Only horizontal drags (`dx > touchSlop && dx > abs(dy) * 1.2f`) left unconsumed by child components are claimed, so horizontal lists, sliders, switches, and swipe rows keep gesture priority. On release right of the touch-down point, horizontal velocity decides: flinging left faster than `150.dp/s` cancels (snapping side-push pages back via `spec.push` and source-morph pages back via `spec.cancel`), while moving right or pausing commits `pop()` with no halfway distance requirement. Claiming the drag consumes the pointer event immediately so an outer [Sidebar](../components/sidebar.md) or parent `MochiNavHost` never claims the same gesture: swiping right on a child page pops back, and swiping right on the root page opens the sidebar.
 
 ## Shared toolbar
 
@@ -158,7 +161,7 @@ Applicable push pages in apps should register shared toolbar IDs by default (`na
 - `MochiBarIconButton` / `MochiBarIconDropdown`: pass a stable `navId` and a value-equal icon `contentKey` (such as an icon name string).
 - `MochiBarButton`: pass a stable `navId`; its `text` acts automatically as the internal `contentKey` and blur-replaces when the label changes.
 - `MochiBarGroup`: pass `navId` on the group to register its capsule shape, and pass individual `navId` and `contentKey` values on every `MochiBarGroupItem` / `MochiBarGroupDropdownItem` inside it. A group's shape `navId` and its primary item's content `navId` may share the same string (such as `"app.primary"`) because shapes and contents pair in separate namespaces.
-- `Modifier.mochiNavBarItem(id, contentKey)`: registers custom non-button bar content for position tracking and blur replacement only, without a button capsule or click semantics.
+- `Modifier.mochiNavBarItem(id: String, contentKey: Any? = null)`: registers custom non-button bar content for position tracking and blur replacement only, without a button capsule or click semantics.
 
 Reuse semantic `navId` strings across pages while keeping distinct items on the same page unique; never embed route prefixes, random IDs, or transient lambdas into an identity.
 

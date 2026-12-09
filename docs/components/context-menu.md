@@ -47,7 +47,7 @@ MochiContextMenu(
 
 ### Rich Preview Platter Morph and Live Webpage Preview (`MochiWebPreviewCard`)
 
-Pass `preview` and `onPreviewClick` to morph a compact link bubble or bookmark row into a Safari / Messages-style live webpage preview card connected to [`MochiBrowserSheet`](browser.md):
+Pass `preview` and `onPreviewClick` to morph a compact link bubble or bookmark row into a Safari / Messages-style live webpage preview card connected to [`MochiBrowserSheet`](browser-sheet.md):
 
 ```kotlin
 import androidx.compose.ui.unit.dp
@@ -96,7 +96,7 @@ MochiBrowserSheet(browser)
 
 ### Chat Tapback Reaction Strip (`MochiReactionBar`)
 
-Attach `MochiReactionBar` to the `accessory` slot on chat bubbles. Items pop in from `0.35×` at `18ms` intervals using `MochiMotionTokens.Bounce` and automatically adopt liquid glass refraction when menu glass is enabled:
+Attach `MochiReactionBar` to the `accessory` slot on chat bubbles. Inside `MochiContextMenu`, items bind directly to the menu morph spring clock and grow from `0.38×` at `16ms` stagger intervals (`stiffness = 460f`, `dampingRatio = 0.64f`); mounted standalone, items pop in from `0.4×` at `16ms` intervals using `MochiMotionTokens.Bounce`. The strip supports horizontal overflow scrolling, press-and-scrub horizontal magnification (`+24%` scale and `-4.dp` lift with per-item haptic ticks), and frosted liquid-glass refraction when `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled:
 
 ```kotlin
 import androidx.compose.ui.graphics.Color
@@ -178,12 +178,46 @@ MochiContextMenu(
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `items` | `ImmutableList<MochiReactionItem>` | Required | Reaction items, each defining `id`, `contentDescription`, optional `selectedTint`, and `icon(selected)` |
-| `onSelect` | `(Int) -> Unit` | Required | Invoked with the tapped item index after firing confirmation haptics |
+| `items` | `ImmutableList<MochiReactionItem>` | Required | Reaction items displayed in the strip |
+| `onSelect` | `(Int) -> Unit` | Required | Invoked with the selected item index on tap or scrub release |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the capsule (`46.dp` height, `38.dp` circular targets, `4.dp` spacing, `6.dp` horizontal padding) |
 | `selectedIndex` | `Int` | `-1` | Currently selected item index; `-1` indicates no active selection |
 | `onMoreClick` | `(() -> Unit)?` | `null` | Optional callback for a trailing circular `+` button; omitted when `null` |
-| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | Solid container fill, specular border, floating shadow, and default selection colors |
+| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | Solid container fill, hairline border, floating shadow, and default selection colors |
+
+### `MochiReactionItem`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `id` | `String` | Required | Stable unique identifier used as the item composition key |
+| `contentDescription` | `String` | Required | Accessibility label announced by screen readers |
+| `selectedTint` | `Color` | `Color.Unspecified` | Accent color for the selected icon and translucent selection pill; uses `MochiReactionBarColors` when `Color.Unspecified` |
+| `icon` | `@Composable (selected: Boolean) -> Unit` | Required | Icon slot receiving whether this item is selected (`LocalContentColor` is pre-populated) |
+
+### `MochiReactionBarDefaults` & `MochiReactionBarColors`
+
+`MochiReactionBarDefaults` metrics and color factory:
+
+| Name | Value | Description |
+|---|---|---|
+| `BarHeight` | `46.dp` | Overall capsule bar height |
+| `ItemSize` | `38.dp` | Circular hit-target diameter for each reaction item and the trailing `+` button |
+| `ItemSpacing` | `4.dp` | Horizontal gap between adjacent items |
+| `HorizontalPadding` | `6.dp` | Start and end inner padding of the capsule |
+| `colors(...)` | `MochiReactionBarColors` | Builds theme-aware reaction bar colors |
+
+`MochiReactionBarColors` (`MochiReactionBarDefaults.colors(...)`):
+
+| Name | Default | Description |
+|---|---|---|
+| `container` | `Color.White` (light) / `surfaceContainerHigh` (dark) | Solid capsule fill color when menu glass is inactive |
+| `content` | `MochiTheme.colorScheme.onSurface` | Unselected reaction icon color in solid mode (adapts to `MochiGlassContent.label` on glass) |
+| `selectedContainer` | `primary.copy(alpha = 0.14f)` (light) / `0.24f` (dark) | Default circular highlight fill behind a selected reaction when `selectedTint` is `Color.Unspecified` |
+| `selectedContent` | `MochiTheme.colorScheme.primary` | Default icon tint for a selected reaction when `selectedTint` is `Color.Unspecified` |
+| `moreContainer` | `onSurface.copy(alpha = 0.07f)` (light) / `0.14f` (dark) | Circular fill of the optional trailing `+` button in solid mode |
+| `moreContent` | `MochiTheme.colorScheme.onSurfaceVariant` | Plus glyph tint of the trailing `+` button in solid mode |
+| `border` | `Color.Black.copy(alpha = 0.06f)` (light) / `Color.White.copy(alpha = 0.12f)` (dark) | `0.5.dp` hairline border color in solid mode |
+| `shadow` | `MochiTheme.colorScheme.shadow` | Floating dual-layer capsule shadow base color in solid mode |
 
 ### `MochiWebPreviewCard`
 
@@ -194,13 +228,39 @@ MochiContextMenu(
 | `title` | `String?` | `null` | Optional preset page title; falls back to the `<title>` resolved by `WebView` |
 | `html` | `String?` | `null` | Optional inline HTML string rendered with zero network latency via `loadDataWithBaseURL` |
 | `baseUrl` | `String?` | `null` | Base URL paired with inline `html`; defaults to `url` |
-| `width` | `Dp` | `324.dp` | Card width (`MochiWebPreviewDefaults.Width`) |
-| `viewportHeight` | `Dp` | `320.dp` | Live webpage viewport height (`MochiWebPreviewDefaults.ViewportHeight`) |
+| `width` | `Dp` | `MochiWebPreviewDefaults.Width` (`348.dp`) | Card width |
+| `viewportHeight` | `Dp` | `MochiWebPreviewDefaults.ViewportHeight` (`400.dp`) | Live webpage viewport height |
 | `colors` | `MochiWebPreviewColors` | `MochiWebPreviewDefaults.colors()` | Header, domain, divider hairline, loading progress bar, and viewport surface colors |
-| `leadingIcon` | `(@Composable () -> Unit)?` | `null` | Optional leading header icon slot; defaults to a protocol-aware lock or globe glyph |
+| `leadingIcon` | `(@Composable () -> Unit)?` | `null` | Optional leading header icon slot; defaults to a protocol-aware lock, warning, or globe glyph |
+
+### `MochiWebPreviewDefaults` & `MochiWebPreviewColors`
+
+`MochiWebPreviewDefaults` metrics and color factory:
+
+| Name | Value | Description |
+|---|---|---|
+| `Width` | `348.dp` | Default preview card width |
+| `ViewportHeight` | `400.dp` | Default live `WebView` viewport height |
+| `CornerRadius` | `24.dp` | Default G2 continuous corner radius of the preview card |
+| `HeaderHeight` | `42.dp` | Compact Safari-style top address header height |
+| `ProgressHeight` | `2.dp` | Bottom-of-header loading progress bar thickness |
+| `colors(...)` | `MochiWebPreviewColors` | Builds theme-aware web preview card colors |
+
+`MochiWebPreviewColors` (`MochiWebPreviewDefaults.colors(...)`):
+
+| Name | Default | Description |
+|---|---|---|
+| `container` | `surfaceContainerLowest` (light) / `surfaceContainerLow` (dark) | Opaque `WebView` viewport surface background color |
+| `header` | `surfaceContainerLow` (light) / `surfaceContainer` (dark) | Compact top address header background color |
+| `domain` | `MochiTheme.colorScheme.onSurface` | Primary host domain text color |
+| `subtitle` | `MochiTheme.colorScheme.onSurfaceVariant` | Resolved page title text color in the header |
+| `securityIcon` | `MochiTheme.colorScheme.onSurfaceVariant` | HTTPS lock and generic globe icon tint |
+| `warningIcon` | `MochiTheme.colorScheme.error` | Cleartext HTTP warning icon tint |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)` | `0.5.dp` hairline separator at the bottom of the header |
+| `progress` | `MochiTheme.colorScheme.primary` | Animated loading progress bar color |
 
 ## Submenus, Custom Panels, and Shared Engine
 
 - **Nested submenus (`MochiItem.submenu`) and custom panels (`MochiItem.panel`)**: Selecting a row with `submenu` or `panel` keeps the menu open and expands an independent stacked child card above the parent using the droplet-platter morph while shrinking the parent by `6%` and dimming its body by `5%`. Tap the top header row, tap outside, or press Back to collapse one level.
-- **Detached droplet seed and liquid glass**: In both in-place lift and rich preview morph modes, `detachSeed` (`<= 36.dp`) anchors on the edge of the preview platter facing the menu so the action list blooms organically from that edge and retracts cleanly on close. When `MochiTheme.materials.menu` is enabled, the menu panel and `MochiReactionBar` share the same window backdrop source for live liquid glass refraction.
+- **Detached droplet seed and liquid glass**: In both in-place lift and rich preview morph modes, `detachSeed` (`<= 36.dp`) anchors on the edge of the preview platter facing the menu so the action list blooms organically from that edge and retracts cleanly on close. When `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled, the menu panel and `MochiReactionBar` share the same window backdrop source for live liquid glass refraction.
 - **`WebView` material isolation and lifecycle**: `MochiWebPreviewCard` wraps its subtree in `MochiMaterialsScope(MochiMaterials())` for Vulkan-safe backdrop isolation, intercepts touch dispatch on its viewport frame so taps pass straight through to `onPreviewClick`, and stops loading, clears to `about:blank`, and destroys the `WebView` instance on disposal.

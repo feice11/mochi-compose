@@ -47,7 +47,7 @@ MochiContextMenu(
 
 ### 富预览容器形变与网页预览卡片（`MochiWebPreviewCard`）
 
-传入 `preview` 与 `onPreviewClick` 可将紧凑链接或单行书签形变展开为 Safari / Messages 风格的实时网页预览卡片，并与[面板浏览器](browser.md)联动：
+传入 `preview` 与 `onPreviewClick` 可将紧凑链接或单行书签形变展开为 Safari / Messages 风格的实时网页预览卡片，并与[面板浏览器](browser-sheet.md)联动：
 
 ```kotlin
 import androidx.compose.ui.unit.dp
@@ -96,7 +96,7 @@ MochiBrowserSheet(browser)
 
 ### 聊天气泡快捷表情回应条（`MochiReactionBar`）
 
-消息气泡可通过 `accessory` 插槽挂载 `MochiReactionBar`，各回应项按 `18ms` 间隔以 `MochiMotionTokens.Bounce` 错峰弹出，并在启用菜单液态玻璃时自动渲染为折射玻璃胶囊：
+消息气泡可通过 `accessory` 插槽挂载 `MochiReactionBar`。位于 `MochiContextMenu` 内时，各回应项直接绑定菜单形变弹簧时钟，从 `0.38×` 按 `16ms` 错峰间隔生长展开（`stiffness = 460f`、`dampingRatio = 0.64f`）；独立挂载在普通页面中时，各回应项从 `0.4×` 按 `16ms` 间隔以 `MochiMotionTokens.Bounce` 错峰弹出。回应条支持内容超宽横向滚动、按住横向滑选放大（悬停项放大 `+24%` 并上浮 `4.dp`，逐项触发刻度轻震），并在启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时自动渲染为毛玻璃液态折射胶囊：
 
 ```kotlin
 import androidx.compose.ui.graphics.Color
@@ -178,12 +178,46 @@ MochiContextMenu(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `items` | `ImmutableList<MochiReactionItem>` | 必填 | 回应项列表，每项包含 `id`、`contentDescription`、可选 `selectedTint` 与 `icon(selected)` 插槽 |
-| `onSelect` | `(Int) -> Unit` | 必填 | 点击回应项时触发确认震动并回调对应下标 |
+| `items` | `ImmutableList<MochiReactionItem>` | 必填 | 回应条展示的回应项列表 |
+| `onSelect` | `(Int) -> Unit` | 必填 | 点击或按住滑选松手时触发的下标回调 |
 | `modifier` | `Modifier` | `Modifier` | 外部修饰符（默认条高 `46.dp`，单项热区 `38.dp`，间距 `4.dp`，左右内边距 `6.dp`） |
 | `selectedIndex` | `Int` | `-1` | 当前已选中的回应项下标；`-1` 表示无选中项 |
-| `onMoreClick` | `(() -> Unit)?` | `null` | 可选的尾部圆形「+」更多表情按钮回调；为 `null` 时不显示 |
-| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | 纯色胶囊底色、高光描边、浮动阴影与默认选中态配色 |
+| `onMoreClick` | `(() -> Unit)?` | `null` | 可选的尾部圆形「`+`」更多表情按钮回调；为 `null` 时不显示 |
+| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | 纯色胶囊底色、细描边、浮动阴影与默认选中态配色 |
+
+### `MochiReactionItem`
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `id` | `String` | 必填 | 稳定唯一标识，用作回应项组合键 |
+| `contentDescription` | `String` | 必填 | 无障碍读屏播报描述 |
+| `selectedTint` | `Color` | `Color.Unspecified` | 选中态图标与半透明圆底强调色；为 `Color.Unspecified` 时采用 `MochiReactionBarColors` 默认选中色 |
+| `icon` | `@Composable (selected: Boolean) -> Unit` | 必填 | 图标内容插槽，参数指示当前项是否处于选中态（内部已注入 `LocalContentColor`） |
+
+### `MochiReactionBarDefaults` 与 `MochiReactionBarColors`
+
+`MochiReactionBarDefaults` 尺寸常量与配色工厂：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `BarHeight` | `46.dp` | 回应条胶囊整体高度 |
+| `ItemSize` | `38.dp` | 单个回应项与尾部「`+`」圆钮的圆形热区直径 |
+| `ItemSpacing` | `4.dp` | 相邻回应项水平间距 |
+| `HorizontalPadding` | `6.dp` | 胶囊左右内边距 |
+| `colors(...)` | `MochiReactionBarColors` | 构建适配当前主题深浅色的回应条配色 |
+
+`MochiReactionBarColors`（`MochiReactionBarDefaults.colors(...)`）：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `container` | 浅色 `Color.White` / 深色 `surfaceContainerHigh` | 未启用菜单玻璃时的纯色胶囊底色 |
+| `content` | `MochiTheme.colorScheme.onSurface` | 纯色模式下未选中回应图标颜色（启用玻璃时切换为 `MochiGlassContent.label`） |
+| `selectedContainer` | 浅色 `primary.copy(alpha = 0.14f)` / 深色 `0.24f` | `selectedTint` 未指定时的选中态圆形高亮底色 |
+| `selectedContent` | `MochiTheme.colorScheme.primary` | `selectedTint` 未指定时的选中态图标颜色 |
+| `moreContainer` | 浅色 `onSurface.copy(alpha = 0.07f)` / 深色 `0.14f` | 纯色模式下尾部可选「`+`」圆钮底色 |
+| `moreContent` | `MochiTheme.colorScheme.onSurfaceVariant` | 纯色模式下尾部「`+`」圆钮图标着色 |
+| `border` | 浅色 `Color.Black.copy(alpha = 0.06f)` / 深色 `Color.White.copy(alpha = 0.12f)` | 纯色模式下的 `0.5.dp` 细描边颜色 |
+| `shadow` | `MochiTheme.colorScheme.shadow` | 纯色模式下的双层浮动胶囊投影基色 |
 
 ### `MochiWebPreviewCard`
 
@@ -194,13 +228,39 @@ MochiContextMenu(
 | `title` | `String?` | `null` | 可选的预设页面标题；为空时自动采用网页加载解析出的 `<title>` |
 | `html` | `String?` | `null` | 可选的内联 HTML 字符串；非空时通过 `loadDataWithBaseURL` 零延迟渲染 |
 | `baseUrl` | `String?` | `null` | 内联 `html` 的基准地址；为空时使用 `url` |
-| `width` | `Dp` | `324.dp` | 预览卡片宽度（`MochiWebPreviewDefaults.Width`） |
-| `viewportHeight` | `Dp` | `320.dp` | 网页内容视口高度（`MochiWebPreviewDefaults.ViewportHeight`） |
+| `width` | `Dp` | `MochiWebPreviewDefaults.Width`（`348.dp`） | 预览卡片宽度 |
+| `viewportHeight` | `Dp` | `MochiWebPreviewDefaults.ViewportHeight`（`400.dp`） | 实时网页内容视口高度 |
 | `colors` | `MochiWebPreviewColors` | `MochiWebPreviewDefaults.colors()` | 顶栏、域名、分隔细线、加载进度条与视口底色配置 |
-| `leadingIcon` | `(@Composable () -> Unit)?` | `null` | 可选的顶栏行首图标插槽；为空时按协议自动显示锁或地球符号 |
+| `leadingIcon` | `(@Composable () -> Unit)?` | `null` | 可选的顶栏行首图标插槽；为空时按协议自动显示加密锁、警告或地球符号 |
+
+### `MochiWebPreviewDefaults` 与 `MochiWebPreviewColors`
+
+`MochiWebPreviewDefaults` 尺寸常量与配色工厂：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Width` | `348.dp` | 预览卡片默认宽度 |
+| `ViewportHeight` | `400.dp` | 下方实时 `WebView` 视口默认高度 |
+| `CornerRadius` | `24.dp` | 预览卡片默认 G2 连续曲率圆角半径 |
+| `HeaderHeight` | `42.dp` | 顶部紧凑 Safari 风格地址栏高度 |
+| `ProgressHeight` | `2.dp` | 顶栏底部加载进度条高度 |
+| `colors(...)` | `MochiWebPreviewColors` | 从当前主题构建网页预览卡片配色 |
+
+`MochiWebPreviewColors`（`MochiWebPreviewDefaults.colors(...)`）：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `container` | 浅色 `surfaceContainerLowest` / 深色 `surfaceContainerLow` | 网页 `WebView` 视口区域的不透明底色 |
+| `header` | 浅色 `surfaceContainerLow` / 深色 `surfaceContainer` | 顶部紧凑地址栏底色 |
+| `domain` | `MochiTheme.colorScheme.onSurface` | 顶栏主域名文字颜色 |
+| `subtitle` | `MochiTheme.colorScheme.onSurfaceVariant` | 顶栏网页标题文字颜色 |
+| `securityIcon` | `MochiTheme.colorScheme.onSurfaceVariant` | HTTPS 加密锁与通用地球图标着色 |
+| `warningIcon` | `MochiTheme.colorScheme.error` | 明文 HTTP 连接警告图标着色 |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)` | 顶栏底部 `0.5.dp` 分隔细线颜色 |
+| `progress` | `MochiTheme.colorScheme.primary` | 顶栏加载进度条颜色 |
 
 ## 子菜单、自定义面板与共享引擎
 
 - **多级子菜单（`MochiItem.submenu`）与二级面板（`MochiItem.panel`）**：选中带 `submenu` 或 `panel` 的菜单项不会关闭菜单，而是在父菜单上方以水滴托盘动画展开独立叠加卡片，父菜单同步缩小 `6%` 并压暗 `5%`；点击顶部返回行、外部区域或按返回键逐级收起。
-- **分离式水滴种子与液态玻璃**：无论原位抬起还是富预览托盘形变，菜单面板的水滴种子（`detachSeed`，最大 `36.dp`）始终锚定在预览卡片朝向菜单一侧的边缘，展开时自预览托盘边缘自然生长，收起时原路缩回；主题启用 `MochiTheme.materials.menu` 时，菜单面板与 `MochiReactionBar` 同步采用液态玻璃实时折射并共享同一份窗口背景图层。
+- **分离式水滴种子与液态玻璃**：无论原位抬起还是富预览托盘形变，菜单面板的水滴种子（`detachSeed`，最大 `36.dp`）始终锚定在预览卡片朝向菜单一侧的边缘，展开时自预览托盘边缘自然生长，收起时原路缩回；主题启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时，菜单面板与 `MochiReactionBar` 同步采用液态玻璃实时折射并共享同一份窗口背景图层。
 - **`WebView` 渲染隔离与生命周期**：`MochiWebPreviewCard` 内部自动包裹 `MochiMaterialsScope(MochiMaterials())` 隔离玻璃采样，视口容器拦截触摸事件使轻点手势透传给外层 `onPreviewClick`，并在浮层卸载时停止加载、清空页面并销毁内核实例。

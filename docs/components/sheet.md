@@ -122,7 +122,14 @@ MochiSheet(sheet) {
 | `navigator` | `MochiNavigator?` | `null` | Navigator instance shared with an internal `MochiNavHost`; inner subpages and active exit transitions handle Back first. |
 | `content` | `@Composable ColumnScope.() -> Unit` | Required | Sheet content (typically `MochiSheetHeader` + `MochiSheetContent`, `MochiSheetScaffold`, or `MochiNavHost`). |
 
-### `rememberMochiSheetState`, `MochiSheetState`, and Backdrop Modifier
+### `MochiSheetDetent`, `rememberMochiSheetState`, `MochiSheetState`, and Backdrop Modifier
+
+`MochiSheetDetent` values:
+
+| Name | Value | Description |
+|---|---|---|
+| `Medium` | Half-screen floating | Top edge rests at `50%` window height; left, right, and bottom edges float `8.dp` inside the window bounds with top corner radii capped at `48.dp`. |
+| `Large` | Full-height | Top edge stops `12.dp` below the status bar or display cutout; left, right, and bottom edges extend flush to the window bounds while `mochiSheetBackdrop` scales the underlying page back. |
 
 `rememberMochiSheetState` parameters:
 
@@ -155,7 +162,7 @@ MochiSheet(sheet) {
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the scrollable body column. |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | Vertical arrangement and spacing between child items. |
-| `content` | `@Composable ColumnScope.() -> Unit` | Required | Scrollable body content with dynamic four-sided concentric insets aligned to header controls. |
+| `content` | `@Composable ColumnScope.() -> Unit` | Required | Scrollable body content with stable four-sided concentric insets aligned to header controls without reflow during detent drags. |
 
 ### `MochiSheetScaffold`
 
@@ -241,18 +248,19 @@ MochiSheet(sheet, navigator = nav) {
   The `48.dp` cap is a fixed maximum derived from a `58.dp` physical-corner reference display (`58.dp - 10.dp`); displays with smaller physical radii keep their unreduced value without subtracting `10.dp`, and displays reporting zero physical radius fall back to `32.dp`.
 - **Bottom corners and full-height bottom fill**: While floating or dragging downward, bottom corners follow `max(physicalRadius, 32.dp) - floatingGap` to stay concentric with physical screen corners. When the animation to `Large` settles (or a drag starts from a settled `Large` detent), bottom fill engages: bottom corners drop to `0px` and remain square across upward overpull and spring return so a single continuous surface reaches the window bottom without seams or system elevation shadows (`shadowElevation = 0f`). Dragging downward away from `Large`, closing, or starting predictive back clears bottom fill immediately.
 - **Backdrop interpolation (`mochiSheetBackdrop`)**: Preserves the complete underlying page without cropping its lower half. At the start of expansion from `Medium`, corner outlines match circular physical screen arcs; both corner radii and continuous-curvature Bezier control points interpolate continuously with `largeness`, converging at `Large` to the sheet's top-left and top-right continuous corner radii on both top and bottom (divided by the `0.93×` scale factor), and reset cleanly upon returning to `Medium`.
-- **Fixed content measurement and first-frame settle**: Sheet body content is measured at the highest detent's fixed height and reused across vertical drag frames, changing only the outer surface viewport height without reflowing text or cards (remeasuring only when horizontal width changes as the `8.dp` side insets close). On initial open, the spring animation waits for the first overlay frame to compose, lay out, and draw (`awaitFrameSettle`) so opening frames never stutter.
+- **Fixed content measurement and first-frame settle**: The outer sheet shell measures at constant full window width (closing the `8.dp` side gaps via hardware `graphicsLayer` clipping) and body content is measured at the highest detent's fixed height, changing only the outer surface viewport height across vertical drag frames without remeasuring or reflowing text and cards. On initial open, the spring animation waits for the first overlay frame to compose, lay out, and draw (`awaitFrameSettle`) so opening frames never stutter.
 
 ### Header and Content Concentric Insets
 
-- `MochiSheetHeader` positions `44.dp` (`MochiButtonDefaults.BarItemSize`) leading and trailing controls at equal top, start, and end insets of `max(12.dp, sheetTopRadius - 22.dp)` so circular buttons sit concentrically inside the sheet's top corners. Controls and the centered title share a horizontal centerline with zero bottom padding on the header itself. The grabber is drawn `6.dp` below the top edge independently of header layout.
-- `MochiSheetContent` applies the same `max(12.dp, sheetTopRadius - 22.dp)` concentric inset to its start, end, top (gap below header controls), and bottom, aligning body edges with the outer edge of header buttons and updating placement without recomposition as corner radii change.
+- `MochiSheetHeader` positions `44.dp` (`MochiButtonDefaults.BarItemSize`) leading and trailing controls at equal top, start, and end insets of `max(12.dp, sheetTopRadius - 22.dp)` so circular buttons sit concentrically inside the sheet's top corners, updating button placement in the layout placement phase without remeasuring as the sheet drags between `Medium` and `Large`. Controls and the centered title share a horizontal centerline with zero bottom padding on the header itself. The grabber is drawn `6.dp` below the top edge independently of header layout.
+- `MochiSheetContent` locks its top and bottom insets to the stable full-height concentric inset `max(12.dp, fullSheetTopRadius - 22.dp)` and its horizontal inset to `max(fullInset, 20.dp)` when `Medium` is in `detents` (`12.dp + 8.dp` floating gap), keeping body width, measurement, and placement invariant across `Medium <-> Large` drags with zero text reflow while staying aligned with the outer edge of header buttons.
 
 ### System Navigation Bar and Predictive Back
 
 - **Transparent window navigation bar**: While any `MochiSheet` is composed, the enclosing `DialogWindowProvider` or Activity window's navigation-bar background and divider (Android 9+) are set to transparent and `isNavigationBarContrastEnforced` (Android 10+) is disabled so full-height sheet surfaces and scrollable content extend edge-to-edge behind navigation icons without an opaque bottom bar. This policy is independent of `hideNavigationBar` (`false` retains the transparent bar); multiple sheets share the window override via reference counting and restore the window's original settings when the last sheet unmounts.
+- **Light status-bar icons over the black backdrop**: Whenever `MochiSheet` expands past `Medium` (`largeness > 0.002f`) and reveals the black backdrop behind `Modifier.mochiSheetBackdrop`, it automatically forces light (white) status-bar icons so status indicators remain legible against the dark backdrop, restoring the theme's status-bar icon tone upon returning to `Medium` or closing.
 - **Hiding the navigation bar while floating**: When `hideNavigationBar = true` and `Medium` is in `detents`, the system navigation bar (gesture pill) hides once settled below `Large` (swiping up from the bottom edge reveals it transiently), and reappears at `Large` or upon closing; `Large`-only sheets keep it visible throughout. `MochiSheetContent` and `MochiSheetScaffold` reserve `WindowInsets.navigationBarsIgnoringVisibility` inside their scrollable content (while the outer sheet reserves horizontal `displayCutout` insets in landscape), letting content scroll transparently behind the bar without layout jumps when bar visibility changes.
-- **Predictive back**: Swiping system Back at the root shrinks the sheet toward its visible bottom-center (down to `90%` scale); releasing dismisses, and canceling springs back.
+- **Predictive back**: Swiping system Back from the left edge at the root shrinks the sheet toward its visible bottom-center (down to `90%` scale); releasing dismisses, and canceling springs back. Swiping Back from the right edge (`BackEventCompat.EDGE_RIGHT`) skips the live shrink preview and dismisses cleanly when the gesture commits.
 
 ### Keyboard Tracking
 
@@ -267,6 +275,164 @@ Dismissing the sheet while the keyboard is open clears focus first (`clearFocus(
 
 When sheet glass is active in the theme (`MochiTheme.materials.sheetGlass`, resolving `sheet ?: bar`), the sheet background follows iOS 26 UIKit `SheetLayoutInfo`:
 
-- **Floating glass to full-height opaque crossfade**: Below `Large`, the sheet renders regular liquid glass (`_UIViewGlass` `"sheet"`) sampling the undimmed window backdrop (`LocalGlassSources.current.overlay`), while the scrim dims only the area outside the sheet so glass whitening never turns pre-dimmed content gray. Sheet glass locks its tone to the active theme (`adaptive = false`), ignoring backdrop luminance. As the sheet approaches `Large`, the opaque `color` fades in linearly with `largeness` until fully opaque at full height (a continuous approximation of UIKit's discrete switch).
+- **Floating glass to full-height opaque crossfade**: Below `Large`, the sheet renders regular liquid glass (`_UIViewGlass` `"sheet"`) sampling the undimmed window backdrop (`LocalGlassSources.current.overlay`), while the scrim dims only the area outside the sheet so glass whitening never turns pre-dimmed content gray. Sheet glass locks its tone to the active theme (`adaptive = false`), ignoring backdrop luminance. As the sheet expands toward `Large`, the opaque `color` overlay computes `(largeness * 1.85f).coerceIn(0f, 1f)`, reaching full opacity (`1f`) at `largeness ≈ 0.54` so full-screen glass shader evaluation is skipped entirely across the upper half of expansion.
 - **Automatic background transparency inside sheets**: Reading `MochiDefaults.sheetBackground()` or `MochiDefaults.groupedBackground()` inside `MochiSheet { ... }` returns `Color.Transparent`, and `MochiDefaults.groupedContainer()` returns a translucent card fill (`55%` alpha in light mode, `45%` in dark mode) so grouped cards let the sheet's glass show through without per-page glass conditionals. Call these functions **inside** the `MochiSheet` content lambda; calling them outside returns their standard opaque colors.
-- **Inner navigation on glass**: At medium height inside a glass sheet, page backgrounds are transparent and the outgoing lower page fades out proportionally (`1 - cover * (1 - opaque)`) as an incoming pushed page covers it so translucent pages never overlap; at `Large`, transitions behave identically to an opaque sheet.
+- **Inner navigation on glass**: At medium height inside a glass sheet, page backgrounds are transparent and the outgoing lower page fades out proportionally (`1 - cover * (1 - opaque)`) as an incoming pushed page covers it so translucent pages never overlap; once `opaque` reaches `1f` (`largeness >= 0.54`), transitions behave identically to an opaque sheet.
+
+---
+
+## Frosted Blur Sheet (MochiBlurSheet)
+
+Use `MochiBlurSheet` when you want an in-hierarchy, `LazyColumn`-backed two-detent (`Half = 0.54f`, `Expanded = 0.92f`) drawer layered directly over a sibling `MochiBackdrop` rather than a window-level modal overlay:
+
+- **Choose `MochiSheet`** for modal flows requiring window-level `InWindowOverlay` isolation, physical-screen concentric floating corners, `mochiSheetBackdrop` root-page card scaling, two-stage software keyboard tracking, or internal multi-page `MochiNavHost` navigation.
+- **Choose `MochiBlurSheet`** for inline drawers (such as playback queues, filter trays, or inspector lists) hosted inside a `Box` beside a `Modifier.mochiBackdropSource(backdrop)` page. On Android 12+ (API 31+), the full-screen backdrop frosted veil (`maxBackdropBlur = 20.dp`) scales in opacity with sheet height (`0f..0.48f` from hidden to `Half`, `0.48f..1f` from `Half` to `Expanded`), while the pinned header's progressive edge blur (`maxHeaderBlur = 24.dp`) and `30.dp` smooth gradient tail respond jointly to `LazyColumn` scroll depth (over the first `56.dp` of scroll) and sheet expansion. Below Android 12 (or without a live backdrop), the backdrop veil falls back to `colors.fallbackScrimColor`.
+- **Nested scroll and Back stepping**: Pushing upward expands the sheet to `Expanded` before scrolling the `LazyColumn`, and pulling downward once the list reaches item `0` drags the sheet down (emitting `MochiSoundCue.Snap` when changing detents). System Back steps from `Expanded` down to `Half` first, and hides the sheet from `Half`. Inside `MochiBlurSheet`, `LocalMochiElevated = true` is provided automatically.
+
+### Usage
+
+```kotlin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiBlurSheet
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.rememberMochiBlurSheetState
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.MochiTheme
+
+val backdrop = rememberMochiBackdrop()
+val blurSheetState = rememberMochiBlurSheetState()
+val listState = rememberLazyListState()
+
+Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .mochiBackdropSource(backdrop),
+    ) {
+        MochiButton(onClick = { blurSheetState.showHalf() }) {
+            Text("Open Queue")
+        }
+    }
+
+    MochiBlurSheet(
+        state = blurSheetState,
+        listState = listState,
+        backdrop = backdrop,
+        header = { _, _ ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Up Next", style = MochiTheme.textStyles.navTitle)
+                    Text(
+                        "24 tracks",
+                        style = MochiTheme.textStyles.footnote,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                MochiButton(
+                    onClick = { blurSheetState.hide() },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = 36.dp,
+                ) {
+                    Text("Close")
+                }
+            }
+        },
+    ) {
+        items(24, key = { it }) { index ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp)
+                    .clip(MochiRoundedRectangle(18.dp))
+                    .background(MochiTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Track ${index + 1}", style = MochiTheme.textStyles.body)
+            }
+        }
+    }
+}
+```
+
+### State, Parameters, and Defaults
+
+`MochiBlurSheetDetent` values:
+
+| Name | Value | Description |
+|---|---|---|
+| `Hidden` | `0f` | Dismissed and unmounted once the settle animation completes. |
+| `Half` | `0.54f` | Resting half-height detent (`MochiBlurSheetDefaults.HalfFraction`). |
+| `Expanded` | `0.92f` | Resting expanded detent (`MochiBlurSheetDefaults.ExpandedFraction`). |
+
+`rememberMochiBlurSheetState` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `initialDetent` | `MochiBlurSheetDetent` | `MochiBlurSheetDetent.Hidden` | Initial resting detent when the state is created. |
+
+`MochiBlurSheetState` members:
+
+| Name | Type / Signature | Description |
+|---|---|---|
+| `targetDetent` | `MochiBlurSheetDetent` | Current target resting detent (`Hidden`, `Half`, or `Expanded`). |
+| `isVisible` | `Boolean` | Returns `true` whenever `targetDetent != MochiBlurSheetDetent.Hidden`. |
+| `moveTo(detent)` | `fun moveTo(detent: MochiBlurSheetDetent)` | Animates the sheet to `detent`. |
+| `showHalf()` | `fun showHalf()` | Shortcut for `moveTo(MochiBlurSheetDetent.Half)`. |
+| `expand()` | `fun expand()` | Shortcut for `moveTo(MochiBlurSheetDetent.Expanded)`. |
+| `hide()` | `fun hide()` | Shortcut for `moveTo(MochiBlurSheetDetent.Hidden)`. |
+
+`MochiBlurSheet` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `MochiBlurSheetState` | Required | Blur sheet state controller created via `rememberMochiBlurSheetState`. |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the full-size overlay host container. |
+| `enabled` | `Boolean` | `true` | Enables backdrop-tap dismissal, header/nested-scroll sheet dragging, and Back handling. |
+| `listState` | `LazyListState` | `rememberLazyListState()` | Scroll state of the internal `LazyColumn`. |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Sibling page backdrop blurred behind the sheet on Android 12+. |
+| `maxHeaderBlur` | `Dp` | `MochiBlurSheetDefaults.MaxHeaderBlurSigma` | Maximum progressive Gaussian blur sigma applied beneath the pinned header as list content scrolls under it. |
+| `maxBackdropBlur` | `Dp` | `MochiBlurSheetDefaults.MaxBackdropBlurRadius` | Gaussian blur radius applied to the underlying page backdrop on Android 12+. |
+| `colors` | `MochiBlurSheetColors` | `MochiBlurSheetDefaults.colors()` | Sheet container, header tint, drag handle, and backdrop scrim colors. |
+| `heightFractionOverride` | `(() -> Float)?` | `null` | Optional external height fraction override (`0f..1f`) for deterministic frame testing. |
+| `header` | `(@Composable (expandFraction: Float, scrollFraction: Float) -> Unit)?` | `null` | Optional header slot pinned below the `36.dp × 4.dp` drag handle, receiving quantized `expandFraction` (`0f..1f` between `Half` and `Expanded`) and `scrollFraction` (`0f..1f` over `56.dp` of list scroll). |
+| `content` | `LazyListScope.() -> Unit` | Required | `LazyColumn` body content builder. |
+
+`MochiBlurSheetDefaults` constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `MaxHeaderBlurSigma` | `24.dp` | Maximum Gaussian sigma for the progressive header edge blur. |
+| `MaxBackdropBlurRadius` | `20.dp` | Gaussian blur radius for the page backdrop veil. |
+| `TopCornerRadius` | `28.dp` | Top-start and top-end G2 continuous corner radius (`0.dp` on bottom corners). |
+| `HalfFraction` | `0.54f` | Container height fraction at `MochiBlurSheetDetent.Half`. |
+| `ExpandedFraction` | `0.92f` | Container height fraction at `MochiBlurSheetDetent.Expanded`. |
+
+`MochiBlurSheetDefaults.colors(...)` parameters (returns `@Immutable data class MochiBlurSheetColors`):
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `sheetContainerColor` | `Color` | `MochiDefaults.sheetBackground()` | Sheet surface color token. |
+| `headerTintColor` | `Color` | `sheetBackground` at `90%` alpha (dark) / `lerp(sheetBackground, Color.White, 0.72f)` at `90%` alpha (light) | Translucent header backing tint that fades in with `scrollFraction` and extends into a `30.dp` smooth gradient tail. |
+| `handleColor` | `Color` | `onSurfaceVariant` at `36%` alpha | Fill color of the centered `36.dp × 4.dp` top drag handle capsule. |
+| `frostedScrimColor` | `Color` | `scrim` at `48%` alpha (dark) / `Color.White` at `28%` alpha (light) | Backdrop veil tint when Android 12+ frosted backdrop blur is active. |
+| `fallbackScrimColor` | `Color` | `scrim` at `68%` alpha (dark) / `44%` alpha (light) | Backdrop dimming scrim used below Android 12 or without a live backdrop source. |

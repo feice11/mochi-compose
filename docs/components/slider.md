@@ -1,6 +1,6 @@
 # MochiSlider
 
-In `ui.feice.mochi.basic`. Covers the continuous/ticked slider `MochiSlider` and the discrete level selector `MochiStepSlider`. Both are in-content controls drawn with solid continuous-curvature capsules without liquid glass; use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
+In `ui.feice.mochi.basic`. Covers the continuous/ticked slider `MochiSlider` and the discrete level selector `MochiStepSlider`. `MochiSlider` always draws a solid G2 continuous-curvature pill thumb, whereas `MochiStepSlider` (like [`MochiIntensitySlider`](intensity-slider.md)) rests as a solid thumb and switches to a track-refracting liquid-glass lens while pressed or dragged on Android 13+ when `LocalMochiLiquidThumbs.current == true` and non-`Frosted` control glass is active. Use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
 
 ## Usage
 
@@ -72,7 +72,7 @@ MochiSlider(
 | `onValueChangeFinished` | `(() -> Unit)?` | `null` | Callback invoked when a drag gesture finishes |
 | `colors` | `MochiSliderColors` | `MochiSliderDefaults.colors()` | Active track, inactive track, thumb, shadow, and tick colors |
 | `gel` | `Float` | `0.6f` | Velocity-based jelly stretch factor; `0f` disables deformation |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile |
 
 ## MochiSliderDefaults
 
@@ -81,8 +81,19 @@ MochiSlider(
 | `ThumbWidth` | `38.dp` | Thumb width; tick positions inset by `ThumbWidth / 2` from each end |
 | `MaxStretch` | `10.dp` | Maximum rubber-band stretch past either end |
 | `DetentPull` | `0.025f` | Magnetic snap radius around each detent as a fraction of the full range |
+| `colors(...)` | `MochiSliderColors` | Creates a slider color set using theme and `LocalMochiControlPalette` defaults |
 
-`MochiSliderDefaults.colors(...)` defaults to `activeTrack = MochiTheme.colorScheme.primary`, `inactiveTrack = MochiDefaults.controlTrack()`, `thumb = MochiDefaults.sliderThumb()`, `thumbShadow = Color.Black.copy(alpha = 0.22f)`, and `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`.
+### MochiSliderColors
+
+Obtain an instance via `MochiSliderDefaults.colors(...)`:
+
+| Name | Default | Description |
+|---|---|---|
+| `activeTrack` | `MochiTheme.colorScheme.primary` | Filled active segment of the track |
+| `inactiveTrack` | `MochiDefaults.controlTrack()` | Unfilled background track (`MochiDefaults.fill()` by default) |
+| `thumb` | `MochiDefaults.sliderThumb()` | Capsule thumb fill color (`Color.White` by default) |
+| `thumbShadow` | `Color.Black.copy(alpha = 0.22f)` | Soft contact shadow color beneath the thumb |
+| `tick` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)` | Step dot, neutral origin mark, and detent mark color |
 
 ## MochiStepSlider
 
@@ -127,5 +138,16 @@ MochiStepSlider(
 | `Height` | `56.dp` | Overall control height |
 | `Padding` | `8.dp` | Concentric inset between the outer capsule and the inner fill capsule |
 | `ThumbRing` | `4.dp` | Width of the fill-colored ring framing the circular thumb |
+| `colors(...)` | `MochiStepSliderColors` | Creates a step slider color set derived from `MochiTheme.colorScheme` |
 
-`MochiStepSliderDefaults.colors(...)` defaults to `container = MochiDefaults.groupedContainer()`, `fill = MochiTheme.colorScheme.primary`, `thumb = Color.White`, `tick = MochiTheme.colorScheme.onSurface.copy(alpha = 0.18f)`, and `tickOnFill = Color.White.copy(alpha = 0.28f)`.
+### MochiStepSliderColors
+
+Obtain an instance via `MochiStepSliderDefaults.colors(...)`:
+
+| Name | Default | Description |
+|---|---|---|
+| `container` | `MochiDefaults.groupedContainer()` | Outer `56.dp` capsule background color |
+| `fill` | `MochiTheme.colorScheme.primary` | Inner filled capsule segment and thumb outer ring color |
+| `thumb` | `Color.White` | Circular thumb fill color at rest |
+| `tick` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.18f)` | Upcoming (unfilled) level dot color |
+| `tickOnFill` | `Color.White.copy(alpha = 0.28f)` | Passed level dot color drawn over `fill` |

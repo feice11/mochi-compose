@@ -73,6 +73,21 @@ Box {
 | `modifier` | `Modifier` | `Modifier` | 修饰符，通常对齐容器 `Alignment.TopCenter` |
 | `color` | `Color` | `MochiProgressDefaults.activityColor()` | 辐条颜色 |
 
+`MochiRefreshState` 成员：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `isRefreshing` | `val isRefreshing: Boolean` | `onRefresh` 当前是否正在执行 |
+| `pullFraction()` | `fun pullFraction(): Float` | 相对 `MochiRefreshDefaults.Trigger` 的下拉比例（`0f..1f`） |
+| `hold()` | `fun hold(): Float` | 刷新驻留与弹簧收回期间在布局顶边下方额外让出的高度（px） |
+| `gap()` | `fun gap(): Float` | 转圈所在的实时空隙高度（px，即 `overscroll.offset.y.coerceAtLeast(0f) + hold()`） |
+
+`Modifier.mochiRefreshHold` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `state` | `MochiRefreshState` | 必填 | 下拉刷新状态，在布局摆放阶段按 `state.hold()` 动态下移滚动内容 |
+
 `MochiRefreshDefaults` 常量：
 
 | 名称 | 值 | 说明 |
@@ -119,6 +134,12 @@ MochiEmptyState(
 | `message` | `String?` | `null` | 补充说明文字 |
 | `icon` | `(@Composable () -> Unit)?` | `null` | 顶部图标插槽（容器尺寸 `MochiEmptyStateDefaults.IconSize`，即 `56.dp`） |
 | `action` | `(@Composable () -> Unit)?` | `null` | 底部操作插槽，通常放置 `MochiButton` |
+
+`MochiEmptyStateDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `IconSize` | `56.dp` | `icon` 插槽的居中容器尺寸 |
 
 ## 加载与进度指示
 

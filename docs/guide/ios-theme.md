@@ -28,10 +28,27 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 
 ### `MochiIosTheme` parameters
 
+```kotlin
+@Composable
+public fun MochiIosTheme(
+    isDark: Boolean = isSystemInDarkTheme(),
+    highContrast: Boolean = false,
+    textStyles: MochiTextStyles = defaultTextStyles(),
+    shapes: MochiShapes = defaultShapes(),
+    motionScheme: MochiMotionScheme = defaultMotionScheme(),
+    glass: Boolean = true,
+    blur: Boolean = true,
+    glassMaterial: MochiGlass = MochiGlassDefaults.Regular,
+    materials: MochiMaterials = iosMaterials(glass = glass, blur = blur, glassMaterial = glassMaterial),
+    hapticSpec: MochiHapticSpec = LocalMochiHapticSpec.current,
+    content: @Composable () -> Unit,
+)
+```
+
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `isDark` | `Boolean` | `isSystemInDarkTheme()` | Whether to use the dark appearance |
-| `highContrast` | `Boolean` | `false` | Enables the palette matching iOS "Increase Contrast" |
+| `highContrast` | `Boolean` | `false` | Enables the palette matching iOS "Increase Contrast" and disables liquid-glass thumb refraction (`LocalMochiLiquidThumbs`) |
 | `textStyles` | `MochiTextStyles` | `defaultTextStyles()` | Typography tokens |
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 continuous-curvature shape scale |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | Spatial and effects spring tokens |
@@ -39,7 +56,10 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 | `blur` | `Boolean` | `true` | Enables top-bar scroll-edge blur (`MochiScrollEdge.Default`); `false` falls back to an opaque fade |
 | `glassMaterial` | `MochiGlass` | `MochiGlassDefaults.Regular` | Glass recipe for bars, bar controls, and sheets (menus and alerts pair with `MochiGlassDefaults.Thick`, or match `Frosted` when `glassMaterial.style == Frosted`) |
 | `materials` | `MochiMaterials` | `iosMaterials(glass, blur, glassMaterial)` | Complete material set override |
+| `hapticSpec` | `MochiHapticSpec` | `LocalMochiHapticSpec.current` | Global haptic configuration spec forwarded to `MochiTheme` |
 | `content` | `@Composable () -> Unit` | Required | Composable hierarchy scoped to the theme |
+
+In addition to `LocalIosPalette` and `LocalMochiControlPalette`, `MochiIosTheme` provides `LocalMochiLiquidThumbs provides !highContrast`, enabling live pressed liquid-glass thumb refraction over the track on `MochiStepSlider` and `MochiIntensitySlider` when high contrast is off.
 
 ### Using `iosMaterials` with other appearances
 
@@ -145,9 +165,9 @@ Ordinary body controls (list search bars, segmented controls, solid-style button
 
 Across all appearances, top bars coordinate `Modifier.mochiScrollEdgeFade` on the bar with `Modifier.mochiScrollEdgeBlur` on the scrolling container (wired automatically in title scaffolds and `MochiSheetScaffold`):
 
-- **Default frosted bar (`MochiTopBarStyle.Frosted`, `MochiScrollEdge.Default`)**: Calibrated to iOS `CoreMaterial` frosted platters. On Android 13+ (API 33+), once content scrolls beneath the top bar, the bar region blurs uniformly (`sigma = blur × scrollProgress`, `22.dp` by default) with chroma vibrancy boost, overlays a translucent page background (`fill = 0.78f` light / `fillDark = 0.72f` dark), clips sharply at the bottom edge, and draws a `0.5dp` (minimum `1px`) hairline (`10%` black in light mode, `12%` white in dark mode). Bar text keeps the theme foreground color (`MochiScrollEdgeTone` remains for binary/source compatibility with `darkText` always `null`).
-- **iOS 26.5 gradient blur (`MochiScrollEdge.of(MochiTopBarStyle.GradientBlur)`)**: Uses the simulator `ScrollEdgeEffectView` (`soft` style) analytic rectangle-edge shadow mask (top `softness = 28.dp`, `50%` line `inset = 3.dp` above the bar's bottom edge; bottom unblurred soft mask `softnessBottom = 28.dp`, `insetBottom = -1.dp`) tightened by `1.25 · a − 0.25` to drive multi-LOD per-pixel variable blur (`blur = 8.dp`) on Android 13+ and overlay the page background (`fill = 0.55f` light / `fillDark = 0.50f` dark) along a blur-leading, tint-lagging ramp.
-- **Blur disabled and unblurred fade styles**: When `MochiMaterials.scrollEdge` is `null` (for example `iosMaterials(blur = false)`), when `MochiTopBarStyle.SolidFade` is selected, or on Android 12 and below, top bars skip blurring and fall back to `SolidFade`—painting an opaque page background behind the bar that fades smoothly to transparent over `extent` (`16.dp` by default). Selecting `MochiTopBarStyle.TranslucentFade` runs a single purely linear fade from the bar's start edge to the end of its outer extension (total span `barHeight + extent`, default `extent = 20.dp`), ramping linearly from peak `0.86f` light / `0.8f` dark down to `0` with no flat solid plateau at the leading segment and no blur.
+- **Default frosted bar (`MochiTopBarStyle.Frosted`, `MochiScrollEdge.Default`)**: Calibrated to iOS `CoreMaterial` frosted platters. On Android 12+ (API 31+), once content scrolls beneath the top bar, the bar region blurs uniformly (`blur = 22.dp` by default, downsampled `RenderEffect` blur blended linearly by scroll progress) with chroma vibrancy boost (`1.28×` saturation), overlays a translucent page background (`fill = 0.78f` light / `fillDark = 0.72f` dark), clips sharply at the bottom edge, and draws a `0.5dp` (minimum `1px`) hairline (`10%` black in light mode, `12%` white in dark mode). Bar text keeps the theme foreground color (`MochiScrollEdgeTone` remains for binary/source compatibility with `darkText` always `null`).
+- **iOS 26.5 gradient blur (`MochiScrollEdge.of(MochiTopBarStyle.GradientBlur)`)**: Uses the simulator `ScrollEdgeEffectView` (`soft` style) analytic rectangle-edge shadow mask (top `softness = 28.dp`, `50%` line `inset = 3.dp` above the bar's bottom edge; bottom unblurred soft mask `softnessBottom = 28.dp`, `insetBottom = -1.dp`) tightened by `1.25 · a − 0.25` to drive hardware blur on Android 12+ (API 31+)—multi-LOD `ProgressivePyramid` per-pixel variable blur (`blur = 8.dp`) on Android 13+ (API 33+) and `RenderEffect` blur blended through a smooth shadow-edge gradient mask on Android 12 (API 31–32)—and overlay the page background (`fill = 0.55f` light / `fillDark = 0.50f` dark) along a blur-leading, tint-lagging ramp.
+- **Blur disabled and unblurred fade styles**: When `MochiMaterials.scrollEdge` is `null` (for example `iosMaterials(blur = false)`), when `MochiTopBarStyle.SolidFade` is selected, or on Android 11 and below (API <= 30), top bars skip blurring and fall back to `SolidFade`—painting an opaque page background behind the bar that fades smoothly to transparent over `extent` (`16.dp` by default). Selecting `MochiTopBarStyle.TranslucentFade` runs a single purely linear fade from the bar's start edge to the end of its outer extension (total span `barHeight + extent`, default `extent = 20.dp`), ramping linearly from peak `0.86f` light / `0.8f` dark down to `0` with no flat solid plateau at the leading segment and no blur.
 - **Bottom bars and progressive edge blur**: Bottom bars (`mochiScrollEdgeFade(bottom = true)`, such as beneath a tab bar) always draw a page-background gradient mask without blur. Standalone fade masks (`mochiFadeMask`, `mochiScrollFadeMask`) fade opacity only; combine them with `Modifier.mochiProgressiveBlur` when an edge-strengthening blur is needed on custom containers (see [Effects](effects.md)).
 
 ## Vibrant text and icons (`IosVibrant`)

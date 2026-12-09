@@ -6,12 +6,14 @@ Mochi 的组件与示例遵循本规范。规则背后的取舍逻辑见 [设计
 
 ## 定位
 
+Mochi 兼取 Android 与 iOS 双方所长，在同一套无 `material3` 依赖的 Compose 组件体系内实现鱼与熊掌两可兼得：
+
 | 维度 | 来源 | 说明 |
 |---|---|---|
-| 配色、字阶、动效令牌 | Material 3 Expressive | Tonal 色阶与系统壁纸动态取色，同时适配浅色与深色模式 |
-| 形状 | Kyant G2 连续圆角 | `Kyant0/Capsule` 默认 G2 连续曲率圆角，半径拉满时平滑过渡为胶囊 |
-| 交互与动态 | iOS 26 | 菜单自按钮长出、按住滑选、橡皮筋越界回弹、指尖按压高光、内容原位过渡 |
-| 材质 | 实色画布 + 可选浮层玻璃 | 页面画布使用 `groupedBackground` 实色背景，无卡片区块直接排布在画布上，分组卡片使用 `groupedContainer` 实色表面；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选 AGSL 液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
+| 配色、字阶、动效令牌 | Monet + Material 3 Expressive | 系统壁纸 Monet 动态取色与 Tonal 色阶，同时适配浅色与深色模式并平滑插值过渡 |
+| 形状与多边形变形 | MD3E 形状 + Kyant G2 连续圆角 | 收录 35 种 MD3E 归一化多边形与扩展形状（`MochiExpressiveShapes` / `MochiShapeMorph`），容器与胶囊默认采用 `Kyant0/Capsule` G2 连续曲率圆角与同心内缩 |
+| 设计规范、组件与交互动效 | iOS 26 | 分组列表度量、大标题折叠、光学对齐等版面规范与组件体系；菜单自按钮长出、按住滑选、橡皮筋越界回弹、指尖按压高光、可打断弹簧转场与内容原位过渡 |
+| 材质 | 实色画布 + 可选液态玻璃 | 页面画布使用 `groupedBackground` 实色背景，无卡片区块直接排布在画布上，分组卡片使用 `groupedContainer` 实色表面；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选 AGSL 液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
 | 工程规范 | miuix | 参数顺序一致、`XxxDefaults` 默认值对象、显式 API 模式、中英文同步文档 |
 
 默认配色与字阶基于 Material 3 Expressive。可选的 [Nothing 外观](nothing-theme.md) 与 [iOS 外观](ios-theme.md) 通过同一套语义令牌替换配色、字体族、控件色板（`LocalMochiControlPalette`）或玻璃材质，几何尺寸、同心布局与交互规则保持一致。中文标题采用清晰的无衬线或衬线字体，不使用点阵字体。
@@ -51,7 +53,7 @@ Mochi 的组件与示例遵循本规范。规则背后的取舍逻辑见 [设计
 
 1. 同形同心：圆角容器内距离边缘 `padding` 放置的圆角元素，其内圆角等于 `(外圆角 - padding).coerceAtLeast(4.dp)`（`MochiConcentric.inner` / `MochiConcentricContainer`）。典型场景包括标签栏选中胶囊、面板头部 `44dp` 按钮（边距 `max(12dp, 顶部圆角 - 22dp)`）以及输入框内嵌发送按钮（`Height - 2 × TrailingInset`）。靠边元素向内缩进或采用同心圆角，避免刺入外层圆角弧线。
 2. 四周等距：胶囊内的图标到外侧端点的距离等于到上下边缘的距离。
-3. 图标按墨迹居中：`›`、返回箭头、对勾、转圈加载与放大镜按字形实际墨迹中心对齐，不按包围盒居中。大写字母高度（cap-height，`H`）决定列表右箭头的字形尺寸（约 `0.6 × capHeight` 宽、`capHeight` 高、`1.8dp` 线宽），不决定其纵向位置。
+3. 图标按墨迹居中：`›`、返回箭头、对勾、转圈加载与放大镜按字形实际墨迹中心对齐，不按包围盒居中。大写字母高度（cap-height，`H`）决定列表右箭头的字形尺寸（约 `0.6 × capHeight` 宽、`capHeight` 高、对齐 Lucide 描边粗细的 `1.65dp` 圆头线宽），不决定其纵向位置。
 4. 布局消化留白：列表与卡片留白通过布局内边距与自然换行计算，保持主题字号、图标尺寸与控件尺寸不变；不从卡片高度或行数反算整体缩放比例，不先缩窄正文宽度再整层放大填白，也不缩小字号或按固定高度裁切正文。
 5. 对齐文字起点：纯文字列表行、分组小标题（`MochiListSectionHeader`）与分组说明（`MochiListSectionFooter`）从 `16dp`（`MochiListDefaults.TextRowPadding`）起排。
 
@@ -113,7 +115,7 @@ Mochi 的组件与示例遵循本规范。规则背后的取舍逻辑见 [设计
 页面顶栏按正文是否包含卡片外分组小标题（`MochiListSectionHeader`）决定大标题或紧凑顶栏。正文含有「配色」「主题色板」等卡片外分组小标题时，默认选用 `MochiCompactTitleScaffold`（已有滚动容器时用 `MochiTitleBar`），保留紧凑顶栏与分组小标题，不放置正文独立大标题或顶部空占位；无卡片外分组小标题的页面可使用 `MochiLargeTitleScaffold`（说明段落与卡片内部标题不影响该判断）。演示工程中「主题」页使用紧凑顶栏；「组件」「效果」「导航」目录首页初始展开大标题，上滑折叠入顶栏、滚回顶部重新展开，并按标签独立保存滚动位置。详见 [默认标题规则](../components/navbar.md#默认标题规则)。
 
 - 字号与行高取自 `MochiTheme.textStyles`，涵盖 MD3E 字阶与 iOS 语义槽位（`largeTitle`、`navTitle`、`body`、`subhead`、`footnote`）。
-- 行高上下平分，使中文字形与相邻图标中心处于同一水平线；文字默认启用 `TextMotion.Animated`（亚像素定位），缩放、平移或字号过渡时不产生逐字跳动。
+- 行高上下平分，使中文字形与相邻图标中心处于同一水平线；`largeTitle` 与 `display*` 大字号字阶默认启用 `TextMotion.Animated`（亚像素定位）以消除折叠或缩放时的逐字跳动，静态正文与列表字阶默认采用 `TextMotion.Static` 以保留 Skia 整像素字形图集缓存。
 - 长标题优先按 `minFontScale` 缩小字号，仍超出时再省略截断；大号粗体标题使用 `Modifier.mochiOpticalLeading` 消除字形内置左侧留白。
 
 详见 [主题](theme.md)。
@@ -162,7 +164,7 @@ Mochi 的组件与示例遵循本规范。规则背后的取舍逻辑见 [设计
 ### 并排尺寸、图层裁切、描边与系统栏
 
 - 在表单行内与输入框同行并排放置时，文字按钮与图标按钮对齐 `MochiButtonDefaults.Height`（`48dp`，`MochiTextFieldDefaults.Height` 与 `MochiIconButton` 默认尺寸同为该值）；在播放控制、快门或主操作舞台等独立动作区，则按主次角色拉开尺寸梯度（如中心 `56～72dp` 大圆 `MochiIconButton` 搭配两侧 `44～48dp` 辅助纯图标按钮）。容器内嵌按钮按同心关系由外层高度推导（如输入框内发送键 `TrailingButtonSize = Height - 2 × TrailingInset`）。浮在软键盘上方的工具栏不铺底色，保留带 `colors.outline` 细描边的按钮。
-- 连续曲率形状的描边使用 `Modifier.mochiBorder`（沿内缩半个线宽的同形路径描边，避免 Compose 原生 `border` 在 Android 上因 `clipPath` 缺少抗锯齿产生圆角锯齿；正圆与普通圆角矩形可继续用 `border`）。`Canvas` / `drawBehind` 中自绘的高亮块、指示点、进度条与选中胶囊使用 `drawG2RoundRect`，不使用圆弧 `drawRoundRect`。两条形状边缘重合时（如色块下方的棋盘格、描边下方的填充），将下层内缩或裁入上层轮廓使同一条边只有一层抗锯齿，不透明颜色不绘制底层棋盘格。
+- 连续曲率形状的描边使用 `Modifier.mochiBorder`（沿内缩半个线宽的同形路径描边，避免 Compose 原生 `border` 在 Android 上因 `clipPath` 缺少抗锯齿产生圆角锯齿；正圆与普通圆角矩形可继续用 `border`）。库内组件在 `Canvas` / `drawBehind` 中自绘高亮块、指示点、进度条与选中胶囊时使用库内 `internal` 辅助函数 `drawG2RoundRect`（消费端应用通过 `drawOutline` 绘制 `MochiRoundedRectangle` / `MochiCapsule` 轮廓），不使用圆弧 `drawRoundRect`。两条形状边缘重合时（如色块下方的棋盘格、描边下方的填充），将下层内缩或裁入上层轮廓使同一条边只有一层抗锯齿，不透明颜色不绘制底层棋盘格。
 - 果冻、橡皮筋与形变位移缩放置于 `CompositingStrategy.Offscreen` 渐变遮罩外层，且遮罩未生效时自动关闭离屏缓冲（`mochiFadeMask` 已内置），防止形变内容移出原矩形时被裁出直边；形变表面的圆角裁切、底色、阴影与内容同步变换。阴影或外描边超出节点边界的表面（液态玻璃、浮动栏）在淡出时，将 `alpha` 作用于包住阴影的外层容器或玻璃自身的 `alpha` 参数，避免节点自身开离屏缓冲将圆角外阴影裁成直角灰块。
 - 液态玻璃仅用于浮在滚动内容之上的栏与浮层；纯色底板上的工具栏按钮不提供背景取样源，直接按纯色绘制。玻璃外阴影仅在背后有内容滚入时显现：库内顶栏在列表停于顶部时无阴影、内容滚入栏下时渐显，正文按钮、选择芯片与面板标题行不画外阴影；自定义浮动栏背后可能变空时通过 `LocalMochiGlassShadow` 传入相同进度。
 - 横向可滚动行（选择芯片、卡片轮播）使用 `mochiScrollFadeMask(state, vertical = false)` 在可滚一侧渐隐，并在带水平内边距的容器中通过 `bleed`（`MochiChipGroup` 已内置）延伸至屏幕边缘。纯色到透明渐隐统一使用 16 段 S 曲线插值的 `MochiSmoothGradient`，只要该侧仍有被裁切内容即保持满强度遮罩（仅在距尽头最后 1/4 渐隐长度内平滑收起）。无内边距铺满卡片的内容裁入卡片 G2 轮廓。浮动顶栏、底栏与工具栏登记 `mochiNavOccluder`（库内栏组件已自带）。`Activity` 调用 `mochiEnableEdgeToEdge()`，保持状态栏与导航栏完全透明并关闭系统对比度遮罩。
@@ -213,7 +215,7 @@ Mochi 的组件与示例遵循本规范。规则背后的取舍逻辑见 [设计
 
 ## 八、触感
 
-触感反馈坚持少而精确：仅在离散状态实际改变、跨过手势生效阈值，或发生极值碰撞与液态表面张力桥接时触发反馈；常规按钮轻点、打开菜单与普通橡皮筋拖拽默认保持静默（`MochiHapticProfile.IosLike`）。全库在根部通过 `MochiTheme(hapticSpec = …)` 统一配置 `MochiHapticSpec`，组件内部通过 `MochiTheme.haptic`（或兼容层 `rememberMochiHaptics`）由后台无锁优先级调度器异步驱动小米澎湃高清触感、RichTap / IEEE 2861.3 `.he`、Android 16 包络谐振、API 30+ `VibrationEffect.Composition` 多原语组合及系统视图回退，不在转子马达上播放细碎微刻度或粗暴定长嗡鸣。详见 [触感反馈](haptics.md)。
+感官反馈坚持少而精确：仅在离散状态实际改变、跨过手势生效阈值，或发生极值碰撞与液态表面张力桥接时触发反馈；常规按钮轻点、打开菜单与普通橡皮筋拖拽默认保持静默（`MochiHapticProfile.IosLike`）。全库在根部通过 `MochiTheme(hapticSpec = …, soundSpec = …)` 统一配置 `MochiHapticSpec` 与 `MochiSoundSpec`，组件内部优先通过同帧声震协调入口 `MochiTheme.feedback`（`MochiFeedback`）或纯触觉入口 `MochiTheme.haptic` 派发反馈（旧版兼容层 `rememberMochiHaptics` 仅触发震动），由后台无锁优先级调度器异步驱动小米澎湃高清触感、RichTap / IEEE 2861.3 `.he`、Android 16 包络谐振、API 30+ `VibrationEffect.Composition` 多原语组合及系统视图回退，不在转子马达上播放细碎微刻度或粗暴定长嗡鸣。详见 [触感反馈](haptics.md)。
 
 ## 九、复用
 

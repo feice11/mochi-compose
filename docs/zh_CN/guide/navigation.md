@@ -14,19 +14,22 @@
 |---|---|
 | `rememberMochiNavigator(root)` | 创建并通过 `rememberSaveable` 保存 `String` 路由栈，跨屏幕旋转与进程重建保留 |
 | `MochiNavigator.current` | 读取当前所在 `MochiNavHost` 的导航器；不在主机内时为 `null` |
+| `backStack` / `current` / `canPop` / `isTransitioning` | `MochiNavigator` 可观察状态：`backStack: List<String>`（不含关闭中页面的活动路由栈）、`current: String`（当前栈顶路由）、`canPop: Boolean`（栈内除根页外是否还有页面）与 `isTransitioning: Boolean`（是否有页面正在打开、关闭或拖动返回） |
 | `push(route, from = key)` / `push(route)` | 传 `from` 执行来源容器变形，省略 `from` 执行侧推转场 |
 | `pop()` / `popTo(index)` | 返回上一页，或返回 `backStack[index]`（根页 `index` 为 `0`） |
 | `MochiNavHost(...)` | 承载栈顶页面，统一驱动转场图层、系统预测性返回、全屏右滑返回与共享顶栏 |
+| `LocalMochiPredictiveBack` | `ProvidableCompositionLocal<Boolean>`（默认 `true`），控制 `MochiNavHost` 与 `MochiSheet` 的系统预测性返回手势预览 |
 | `MochiBackButton(...)` | 44dp 顶栏圆形返回按钮，自动接入共享顶栏，可选长按弹出返回历史菜单 |
-| `Modifier.mochiNavSource(key, cornerRadius, color)` | 将卡片或图标登记为可展开成整页的来源容器 |
-| `Modifier.mochiNavSharedElement(key, shape, contentScale)` | 在来源容器变形期间，让来源页与目标页同 `key` 元素沿容器轮廓连续飞行 |
+| `Modifier.mochiNavSource(key: String, cornerRadius: Dp, color: Color)` | 将卡片或图标登记为可展开成整页的来源容器 |
+| `Modifier.mochiNavSharedElement(key: String, shape: CornerBasedShape = MochiRoundedRectangle(0.dp), contentScale: ContentScale = ContentScale.Crop)` | 在来源容器变形期间，让来源页与目标页同 `key` 元素沿容器轮廓连续飞行 |
 | `LocalMochiNavTitleSharedKey` | 为标题骨架登记顶栏标题的共享 `key`，使来源卡片标题飞入 `MochiTitleBar` |
 | `Modifier.mochiNavOccluder()` | 标记浮在内容上方的栏；来源变形时先留在容器上方再随进度淡出（`MochiTitleBar`、`mochiScrollEdgeFade`、`MochiTabBar`、`MochiBottomToolbar` 已内置） |
 | `Modifier.mochiHideWhenCovered()` | 标记被新页覆盖时收起的底部栏（`MochiTabScaffold` 已内置） |
+| `Modifier.mochiScrollEdgeFade` / `MochiScrollEdgeDefaults` / `MochiScrollEdgeTone` | `ui.feice.mochi.navigation` 中的顶栏与底栏滚动边缘底色、细线与滚动进度工具，详见 [导航栏与标题脚手架](../components/navbar.md) |
 | `rememberMochiNavSettled()` | 返回 `State<Boolean>`，指示当前页面是否已完成打开且未处于关闭中 |
 | `rememberMochiScreenCorners()` / `MochiScreenCorners` | 读取设备四个物理屏幕圆角（单位为 `px`），供转场生成 G2 连续曲率轮廓 |
 
-`mochiSharedElement` 已废弃且无实际效果，请使用 `mochiNavSource`（容器内局部元素飞行请使用 `mochiNavSharedElement`，侧推共享顶栏请使用栏控件的 `navId`）。
+`Modifier.mochiSharedElement(key: String)` 已废弃且无实际效果，请使用 `mochiNavSource`（容器内局部元素飞行请使用 `mochiNavSharedElement`，侧推共享顶栏请使用栏控件的 `navId`）。
 
 ## MochiNavHost 与转场参数
 
@@ -50,8 +53,8 @@
 | `close` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | 来源变形返回时的尺寸弹簧（`350ms` 带 `0.1` 微回弹；底边裁切与压暗保持无回弹） |
 | `openMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(375, visibilityThreshold = 0.0002f)` | 来源变形打开时的左上角位移与页面显影进度弹簧（`375ms` 无回弹平滑停稳） |
 | `closeMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | 来源变形返回时的容器位移弹簧（`350ms` 带 `0.1` 微回弹） |
-| `cancel` | `AnimationSpec<Float>` | `MochiMotions.responseSpring(0.35f, 1f)` | 预测性返回或右滑返回取消后弹回整屏的弹簧 |
-| `push` | `AnimationSpec<Float>` | `MochiMotionTokens.Page` | 侧推打开与关闭共用的临界阻尼弹簧，中途转向时保持速度连续 |
+| `cancel` | `AnimationSpec<Float>` | `MochiMotions.responseSpring(0.35f, 1f)` | `mochiNavSource` 来源容器变形页（`source != null`）在预测性返回或右滑返回取消后弹回整屏的临界阻尼弹簧 |
+| `push` | `AnimationSpec<Float>` | `MochiMotionTokens.Page` | 侧推页（`source == null`）打开、关闭及返回手势取消弹回整屏共用的临界阻尼弹簧，中途转向时保持速度连续 |
 | `underScale` | `Float` | `1f` | 来源变形期间下层页面的缩放比例；`1f` 保持原位，小于 `1f` 时绕屏幕中心缩小 |
 | `backScale` | `Float` | `0.86f` | 兼容保留的预演缩放比例（左边缘预测性返回与页面内右滑返回均随手指实时跟手并带渐进阻尼驱动页面返回轨迹） |
 | `scrim` | `Color` | 浅色 `Black 18%` / 深色 `Black 40%` | 侧推期间下层页面的压暗遮罩色（面板内侧推跳过压暗） |
@@ -140,8 +143,8 @@ fun NavigationBasics() {
 
 ### 预测性返回与全屏右滑返回
 
-- **系统预测性返回**：在 `AndroidManifest.xml` 的 `<application>` 上配置 `android:enableOnBackInvokedCallback="true"` 即可启用手势预览（三键导航或关闭 `predictiveBack` 时仍执行常规退出动画）。从屏幕左边缘向内拖动预测性返回时，页面返回进度随手指实时跟手并带有渐进阻尼张力（侧推页跟手侧退并在松手时继承实时动量滑出，来源变形页沿容器缩回卡片轨迹实时跟手演进，往左滑回可沿原曲线平滑退回；取消时按 `spec.cancel` 弹回整屏，提交后继续完成返回）；从屏幕右边缘向内滑动不触发预测性返回预览，拖动期间页面保持静止，松手提交时正常执行返回动画。
-- **全屏右滑返回**：在栈顶活动页面内任意位置向右拖动返回（无需从屏幕边缘起手，打开动画尚未停稳时也可直接右滑打断），页面返回进度同样随手指实时跟手并带有渐进阻尼张力，往左滑回可沿原曲线平滑退回。手势仅接管子组件未消费的横向拖动（`dx > touchSlop && dx > abs(dy) * 1.2f`），横向滚动列表、滑块、开关与左滑操作行优先响应自身手势。松手时只要触点仍在起点右侧，便按水平速度判定：向左快速甩回（超过 `150.dp/s`）取消返回，向右或停顿即提交 `pop()`，无需拖过半屏。手势一旦认领便立即消费触摸事件，外层 [侧边栏](../components/sidebar.md) 或父级 `MochiNavHost` 不会同时触发：在子页右滑始终先返回上一页，退回根页后右滑才打开侧边栏。
+- **系统预测性返回**：在 `AndroidManifest.xml` 的 `<application>` 上配置 `android:enableOnBackInvokedCallback="true"` 即可启用手势预览（三键导航或关闭 `predictiveBack` 时仍执行常规退出动画）。从屏幕左边缘向内拖动预测性返回时，页面返回进度随手指实时跟手并带有渐进阻尼张力（侧推页跟手侧退并在松手时继承实时动量滑出，来源变形页沿容器缩回卡片轨迹实时跟手演进，往左滑回可沿原曲线平滑退回；取消时侧推页按 `spec.push` 弹回整屏、`mochiNavSource` 来源变形页按 `spec.cancel` 弹回整屏，提交后继续完成返回）；从屏幕右边缘向内滑动不触发预测性返回预览，拖动期间页面保持静止，松手提交时正常执行返回动画。
+- **全屏右滑返回**：在栈顶活动页面内任意位置向右拖动返回（无需从屏幕边缘起手，打开动画尚未停稳时也可直接右滑打断），页面返回进度同样随手指实时跟手并带有渐进阻尼张力，往左滑回可沿原曲线平滑退回。手势仅接管子组件未消费的横向拖动（`dx > touchSlop && dx > abs(dy) * 1.2f`），横向滚动列表、滑块、开关与左滑操作行优先响应自身手势。松手时只要触点仍在起点右侧，便按水平速度判定：向左快速甩回（超过 `150.dp/s`）取消返回（侧推页按 `spec.push` 弹回整屏，来源变形页按 `spec.cancel` 弹回整屏），向右或停顿即提交 `pop()`，无需拖过半屏。手势一旦认领便立即消费触摸事件，外层 [侧边栏](../components/sidebar.md) 或父级 `MochiNavHost` 不会同时触发：在子页右滑始终先返回上一页，退回根页后右滑才打开侧边栏。
 
 ## 共享顶栏
 
@@ -158,7 +161,7 @@ fun NavigationBasics() {
 - `MochiBarIconButton` / `MochiBarIconDropdown`：传入稳定的 `navId` 与值相等的图标 `contentKey`（例如图标名字符串）。
 - `MochiBarButton`：传入稳定的 `navId`，按钮文本自动作为内部 `contentKey`，文字变化时原地模糊替换。
 - `MochiBarGroup`：在组上设置 `navId` 登记整块胶囊形状，并在每个 `MochiBarGroupItem` / `MochiBarGroupDropdownItem` 上分别设置各自的 `navId` 与 `contentKey`。组形状与主操作内容属于不同种类的句柄，可以共用同一个字符串（如 `"app.primary"`）。
-- `Modifier.mochiNavBarItem(id, contentKey)`：将自定义顶栏元素登记为纯内容项（仅参与位置跟随与模糊替换，不生成按钮胶囊形状或点击反馈）。
+- `Modifier.mochiNavBarItem(id: String, contentKey: Any? = null)`：将自定义顶栏元素登记为纯内容项（仅参与位置跟随与模糊替换，不生成按钮胶囊形状或点击反馈）。
 
 跨页同语义操作复用同一个稳定 `navId`，同一页内的不同内容项保持 `navId` 唯一；不要把路由前缀、随机数或临时 lambda 拼进身份标识。
 

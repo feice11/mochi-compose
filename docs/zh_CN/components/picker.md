@@ -109,7 +109,7 @@ MochiListSection(header = "日程") {
 }
 ```
 
-`MochiDateField` 与 `MochiTimeField` 对应 iOS `UIDatePicker` 的 `.compact` 样式。行尾胶囊本身是 `MochiPopoverButton`，按下时放大发光，胶囊底色连续融进弹出的[月历](calendar.md)（宽 `344.dp`）或时间滚筒弹出层（宽 `260.dp`）。弹出层展开期间胶囊文字变为强调色（`activeContent`），值变更时文字通过 `MochiBlurText` 模糊替换，点击外部收起。
+`MochiDateField` 与 `MochiTimeField` 对应 iOS `UIDatePicker` 的 `.compact` 样式。行尾胶囊本身是 `MochiPopoverButton`，按下时放大发光，胶囊底色连续融进弹出的[月历](calendar.md)（宽 `344.dp`）或时间滚筒弹出层（宽 `260.dp`）。弹出层展开期间胶囊文字变为强调色（`activeContent`），值变更时文字通过 `MochiBlurCrossfade`（`MochiBlurTransitions.Replace`）模糊替换，点击外部收起。
 
 `MochiListPickerRow` 对应 iOS `Picker` 的 `.menu` 样式。行尾胶囊（当前值 + 上下双箭头）由[下拉菜单](dropdown.md)（`MochiDropdown`）驱动（`liquidCover = false`，菜单始终从胶囊下方展开），支持点按展开或按住直接滑动选定，当前项带对勾标记。整行的交互触发区仅限行尾胶囊，行容器本身不叠加按下高亮。行首图标与 `MochiListRow` 一致，通过 `leadingStyle` 切换彩色图标块（`Tile`）或无底块符号（`Symbol`）。
 
@@ -174,9 +174,9 @@ MochiListSection(header = "日程") {
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `maxHours` | `Int` | `23` | 小时列最大值（小时列范围为 `0..maxHours`，不循环）。 |
 | `showSeconds` | `Boolean` | `true` | 是否显示秒数滚筒列；为 `false` 时仅显示时、分两列。 |
-| `hourLabel` | `String` | `"小时"` | 小时列右侧固定单位文字。 |
-| `minuteLabel` | `String` | `"分钟"` | 分钟列右侧固定单位文字。 |
-| `secondLabel` | `String` | `"秒"` | 秒数列右侧固定单位文字。 |
+| `hourLabel` | `String` | `stringResource(R.string.mochi_hours)` | 随系统语言本地化的小时列右侧固定单位文字。 |
+| `minuteLabel` | `String` | `stringResource(R.string.mochi_minutes)` | 随系统语言本地化的分钟列右侧固定单位文字。 |
+| `secondLabel` | `String` | `stringResource(R.string.mochi_seconds)` | 随系统语言本地化的秒数列右侧固定单位文字。 |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | 滚筒配色。 |
 
 ### `MochiDateField` 与 `MochiTimeField`
@@ -239,7 +239,25 @@ MochiListSection(header = "日程") {
 | `MochiWheelPickerDefaults.colors(...)` | `content = onSurface`、`disabledContent = onSurface.copy(alpha = 0.3f)`、`selection = MochiDefaults.fill()` | 滚筒默认配色。 |
 | `MochiWheelPickerDefaults.textStyle()` | `body.copy(fontSize = 21.sp, lineHeight = 26.sp)` | 滚筒文字默认字阶。 |
 | `MochiDateFieldDefaults.ContentPadding` | `PaddingValues(horizontal = 12.dp, vertical = 6.dp)` | 紧凑日期/时间胶囊内边距。 |
-| `MochiDateFieldDefaults.colors(...)` | `container = MochiDefaults.fill()`、`content = onSurface`、`activeContent = primary` | 紧凑日期/时间胶囊默认配色。 |
+| `MochiDateFieldDefaults.dateFormatter()` | `(MochiDate) -> String` | 跟随系统区域的中等长度默认日期格式化函数（`DateFormat.MEDIUM`）。 |
+| `MochiDateFieldDefaults.timeFormatter()` | `(MochiTime) -> String` | 跟随系统 12/24 小时制设置的默认时间格式化函数。 |
+| `MochiDateFieldDefaults.colors(...)` | `MochiDateFieldColors` | 构建紧凑日期/时间胶囊默认配色。 |
+
+### `MochiWheelPickerColors`（`MochiWheelPickerDefaults.colors(...)`）
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `content` | `MochiTheme.colorScheme.onSurface` | 滚筒常规候选项与固定单位文字颜色。 |
+| `disabledContent` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.3f)` | 禁用项（如越界或当月不存在日期）的文字颜色。 |
+| `selection` | `MochiDefaults.fill()` | 居中选中胶囊底色。 |
+
+### `MochiDateFieldColors`（`MochiDateFieldDefaults.colors(...)`）
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `container` | `MochiDefaults.fill()` | 胶囊静止底色（在分组卡片内预叠合后参与弹出面板融色）。 |
+| `content` | `MochiTheme.colorScheme.onSurface` | 弹出层收起时的胶囊文字颜色。 |
+| `activeContent` | `MochiTheme.colorScheme.primary` | 弹出层展开期间的胶囊文字颜色。 |
 
 ## 交互与区域排版细节
 
@@ -249,7 +267,7 @@ MochiListSection(header = "日程") {
 
 ### 触觉反馈与程序化滚动
 
-滚筒中心每跨过一格触发一次 `MochiHapticProfile.IosLike` 刻度轻震；点击上下未选中行会平滑滚向该行。外部状态修改 `selectedIndex` 时以弹簧动画滚动到位，开启 `cyclic = true` 时自动选择最短环路方向（如从 `59` 切到 `0` 只向下滚一格）。
+滚筒通过 `rememberMochiFeedback()` 获取反馈通道：中心每跨过一格触发随实时速度调制的 `wheelTick(itemsPerSec)` 棘轮刻度反馈，非循环滚筒拖拽或惯性撞击首末边界时触发 `boundary(impact)` 边界碰撞反馈。点击上下未选中行会平滑滚向该行；外部状态修改 `selectedIndex` 时以弹簧动画滚动到位，开启 `cyclic = true` 时自动选择最短环路方向（如从 `59` 切到 `0` 只向下滚一格）。
 
 ### 区域列序与边界收敛
 

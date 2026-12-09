@@ -4,7 +4,7 @@
 
 按钮在按下时轻微放大，从触点亮起带阻尼跟手的径向高光，并朝手指方向偏移与微幅拉长；拖出取消阈值后再松手不触发点击，在有效区域内松手则带回弹恢复。放进 `MochiButtonGroup` 后，按下的按钮放大并与邻近的同类按钮拉出融球颈，邻近按钮也会朝按压侧微幅靠拢。
 
-默认情况下（`yieldToScroll = false`），从按钮上起手的整次触摸都归按钮所有：按下、移动与抬起在 `Main` 事件阶段先于父容器消费，外层列表滚动、面板拖动和右滑返回不会接管手势（`MochiHoldButton` 采用相同的手势归属）。按钮禁用或手势被取消时走同一清理路径释放形变与高光，禁用状态下也不响应无障碍点击动作。
+默认情况下（`yieldToScroll = false`），从按钮上起手的整次触摸都归按钮所有：按下、移动与抬起在 `Main` 事件阶段先于父容器消费，外层列表滚动、面板拖动和右滑返回不会接管手势（[`MochiHoldButton`](toolbar.md#长按确认按钮mochiholdbutton) 采用相同的手势归属）。按钮禁用或手势被取消时走同一清理路径释放形变与高光，禁用状态下也不响应无障碍点击动作。
 
 正文按钮是否使用液态玻璃由 `MochiButtonStyle` 显式决定：`Filled`、`Tonal`、`Outlined`、`Text` 始终绘制纯色；`ProminentGlass` 与 `Glass` 在 `MochiTheme.materials.controlGlass` 存在时绘制液态玻璃，未开启玻璃时回退为 `Filled` 与 `Tonal`。顶栏按钮（`MochiBarButton`、`MochiBarIconButton`、`MochiBarGroup`、`MochiBarIconDropdown`）在顶栏提供背景来源与控件玻璃时自动绘制栏玻璃。
 
@@ -115,7 +115,7 @@ MochiButtonGroup {
 
 按钮内部通过 `LocalContentColor` 提供当前内容颜色，`Text` 与 `MochiLucideIcon` 默认自动读取；未显式指定多行或换行符时，按钮内的 `Text` 默认单行排版，空间不足时先按 `0.8f` 比例缩小字号，仍超出再以省略号截断。
 
-默认按钮文字与图标在对应底色上的对比度达到 4.5:1 时沿用主题前景色，否则自动调整。填充、色调和玻璃按钮按各自的底色计算，描边和文字按钮按主题表面色计算。图标按钮与按钮组继承相同的前景色。栏按钮、下载按钮和对话框操作按各自的背景计算。长按确认按钮同时考虑静止时的底色与进度遮罩。放在自定义背景上时，可以通过 `MochiButtonColors.content` 指定前景色。
+默认按钮文字与图标在对应底色上的对比度达到至少 `2:1` 时保留主题语义前景色，低于 `2:1` 时切换为同色相的 `7:1` 高对比度颜色。填充、色调和玻璃按钮按各自的底色计算，描边和文字按钮按主题表面色计算。图标按钮与按钮组继承相同的前景色。栏按钮、下载按钮和对话框操作按各自的背景计算，长按确认按钮（[`MochiHoldButton`](toolbar.md#长按确认按钮mochiholdbutton)）同时考虑静止时的底色与进度遮罩。放在自定义背景上时，可以通过 `MochiButtonColors.content` 显式指定前景色。
 
 ## 参数
 
@@ -253,9 +253,10 @@ MochiButtonGroup {
 | `BarItemSize` | `44.dp` | 顶栏按钮与顶栏按钮组的统一高度和圆形直径 |
 | `BarHorizontalPadding` | `16.dp` | 顶栏左右外边距，使按钮外缘与下方列表卡片外缘对齐 |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | `MochiBarButton` 文字左右内边距 |
-| `colors(style)` | `MochiButtonColors` | 按 `MochiButtonStyle` 生成正文按钮配色 |
+| `colors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | 按 `MochiButtonStyle` 生成正文按钮配色 |
 | `barColors()` | `MochiButtonColors` | 顶栏按钮配色（浅色 `surfaceContainerLowest`，深色 `surfaceContainerHigh`；开启滚动边缘模糊且无玻璃时取 `75%` 不透明度） |
 | `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | 常规按钮与大圆主操作按钮的手感工厂方法 |
+| `groupBehavior(fuseRadius = 20.dp, reach = 20.dp, attraction = 3.dp, fuseAcrossKinds = false)` | `MochiButtonGroupBehavior` | 按钮组融球颈半径、连接距离、邻近吸引与跨类融合工厂方法 |
 
 ## 按钮组与融球融合
 
@@ -371,6 +372,8 @@ MochiBarIconDropdown(
 
 ### MochiBarGroupItem
 
+声明为 `RowScope.MochiBarGroupItem`，在 `MochiBarGroup` 的行插槽内调用：
+
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `onClick` | `() -> Unit` | 必填 | 点击回调 |
@@ -382,6 +385,8 @@ MochiBarIconDropdown(
 | `content` | `@Composable () -> Unit` | 必填 | 居中显示的图标内容 |
 
 ### MochiBarGroupDropdownItem
+
+声明为 `RowScope.MochiBarGroupDropdownItem`，在 `MochiBarGroup` 的行插槽内调用：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -407,13 +412,13 @@ MochiBarIconDropdown(
 
 正文区域内的 `MochiButton` 与 `MochiIconButton` 是否绘制玻璃完全取决于 `style`：开启主题玻璃后，`Filled`、`Tonal`、`Outlined`、`Text` 依旧绘制纯色。需要液态玻璃时指定 `ProminentGlass` 或 `Glass`：当 `MochiTheme.materials.controlGlass` 非空时，二者对应 iOS 26 的 `prominentGlass` 与 `glass`（基于 `_UIViewGlass` 标准档位、关闭明暗自适应、开启弹性形变，参数取自 iOS 26.0 `24A435` UIKit）；当主题未配置 `controlGlass` 时，二者自动按 `style.solid` 回退为 `Filled` 与 `Tonal`，业务页面无需按玻璃开关编写分支。自定义 `colors`（全透明底色除外）同样支持绘制玻璃。
 
-正文控件无法对包含自身的页面图层实时取样，因此正文玻璃按钮以向外扩展 `32.dp` 的离屏纯色画布作为取样源：
+正文控件无法对包含自身的页面图层实时取样：独立的单个正文玻璃按钮，以及 `MochiButtonGroup` 内共用同一种底色的同材质按钮，直接走零金字塔单通道纯色背景路径；仅当 `MochiButtonGroup` 的同一 `MochiGlass` 材质层内混排不同容器底色时，才分配外扩 `32.dp` 的离屏画布背景：
 
-- `ProminentGlass`：画布填充 `MochiTheme.colorScheme.surface`，并将按钮当前的 `container`（禁用时为 `disabledContainer`）作为 `MochiGlass.tint` 为玻璃染色。
-- `Glass`：使用默认配色时画布填充 `controlGlass.fallbackColor(isDark)`，传入自定义配色时画布填充按钮自身的容器色，玻璃本身不额外染色。
+- `ProminentGlass`：背景基色使用 `MochiTheme.colorScheme.surface`，并将按钮当前的 `container`（禁用时为 `disabledContainer`）作为 `MochiGlass.tint` 为玻璃染色。
+- `Glass`：使用默认配色时背景基色取 `controlGlass.fallbackColor(isDark)`，传入自定义配色时取按钮自身的容器色，玻璃本身不额外染色。
 - 半透明容器色（如语义填充色或禁用底色）在进入玻璃管线前会先与不透明的 `MochiTheme.colorScheme.surface` 合成，以近似垫在按钮下方的页面底色。
 
-在 `MochiButtonGroup` 中可以混排纯色样式与玻璃样式按钮。在 Android 13+ 上，组内使用同一种 `MochiGlass` 材质的按钮合并在同一层玻璃（外扩 `24.dp`，每层最多合并 12 个形状）中渲染为并集轮廓，按压按钮与相连邻居之间通过光滑并集拉出玻璃融球颈；Android 12 及以下系统回退为纯色绘制。由于正文玻璃取样的纯色画布与屏幕位置无关，列表滚动期间不会重新录制玻璃图层，仅在按压状态、尺寸或材质配方变化时重算。
+在 `MochiButtonGroup` 中可以混排纯色样式与玻璃样式按钮。在 Android 13+ 上，组内使用同一种 `MochiGlass` 材质的按钮合并在同一层玻璃（外扩 `24.dp`，每层最多合并 12 个形状）中渲染为并集轮廓，按压按钮与相连邻居之间通过光滑并集拉出玻璃融球颈；Android 12 及以下系统回退为纯色绘制。由于正文玻璃取样的纯色或离屏背景与屏幕位置无关，列表滚动期间不会重新录制玻璃图层，仅在按压状态、尺寸或材质配方变化时重算。
 
 ### 按压与拖动形变（_UIFlexInteraction）
 

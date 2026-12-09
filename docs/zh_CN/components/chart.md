@@ -135,7 +135,7 @@ MochiBarChart(
 | `colors` | `MochiChartColors` | `MochiChartDefaults.colors()` | 图表配色；扇区默认依次取用 `colors.palette` |
 | `behavior` | `MochiChartBehavior` | `MochiChartDefaults.behavior(keepSelection = true)` | 选择手势、淡化透明度、动画与触感配置 |
 | `onSelectionChange` | `((Int?) -> Unit)?` | `null` | 选中扇区下标变化回调；未选中时传 `null` |
-| `centerContent` | `(@Composable BoxScope.(Int?) -> Unit)?` | `null` | 环形图中心插槽，参数为当前选中的扇区下标 |
+| `centerContent` | `(@Composable BoxScope.(selectedIndex: Int?) -> Unit)?` | `null` | 环形图中心插槽，参数为当前选中的扇区下标（未选中时为 `null`） |
 
 ## 数据与行为配置参数
 
@@ -152,7 +152,7 @@ MochiBarChart(
 | `MochiChartBehavior.dimAlpha` | `Float` | `0.3f` | 存在选中项时其余数据项的目标不透明度 |
 | `MochiChartBehavior.animate` | `Boolean` | `true` | 首次进入组合时是否播放生长、描线或扫开进场动画 |
 | `MochiChartBehavior.annotationAboveChart` | `Boolean` | `false` | 是否将直角坐标选择气泡浮在绘图区顶部外侧（覆盖上方摘要区） |
-| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 切换选中项时的触觉反馈配置 |
+| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 切换选中项时的触觉反馈配置 |
 
 ## MochiChartDefaults
 
@@ -166,6 +166,19 @@ MochiBarChart(
 | `SectorAngularInset` | `1.5.dp` | 扇区每侧向内平行缩进距离（相邻扇区总缝宽 `3.dp`） |
 | `SectorCornerRadius` | `5.dp` | 扇区内外四角的默认平滑圆角半径 |
 | `YTickCount` | `4` | 纵轴期望网格线与刻度数量 |
-| `ValueFormatter` | `{ formatValue(it) }` | 默认数值格式化：按当前语言分组，`≥ 100` 取整，其余最多保留两位小数 |
+| `ValueFormatter` | `{ formatValue(it) }` | 默认数值格式化函数（委托 `formatValue`） |
+| `formatValue(value: Float)` | `String` | 按系统语言分组格式化有限数值：`abs(value) ≥ 100f` 取整，其余最多保留两位小数（非有限值返回 `"–"`） |
+| `axisLabelStyle()` | `TextStyle` | 坐标轴刻度标签默认字阶（基于 `labelSmall`，常规字重 `FontWeight.Normal`，字距 `0.sp`） |
+| `palette()` | `ImmutableList<Color>` | 由主题 `primary`、`tertiary`、`secondary` 派生的 6 色调色板 |
 
-`MochiChartDefaults.colors(...)` 默认采用 `grid = LocalMochiControlPalette.current?.listDivider ?: MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)`、`axisLabel = MochiTheme.colorScheme.onSurfaceVariant`、`rule = MochiTheme.colorScheme.onSurface.copy(alpha = 0.3f)`、预先合成到卡片底色上的 `annotationContainer`、`annotationLabel = MochiTheme.colorScheme.onSurfaceVariant`、`annotationValue = MochiTheme.colorScheme.onSurface`，以及由主题 `primary`、`tertiary`、`secondary` 与其半退浅色组成的 6 色 `palette()`。
+### `MochiChartColors`（`MochiChartDefaults.colors(...)`）
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `grid` | `LocalMochiControlPalette.current?.listDivider`（回退为 `outlineVariant.copy(alpha = 0.6f)`） | 水平纵轴网格线颜色 |
+| `axisLabel` | `MochiTheme.colorScheme.onSurfaceVariant` | 横轴与纵轴刻度标签颜色 |
+| `rule` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.3f)` | 选点时的竖向规则线颜色 |
+| `annotationContainer` | `MochiDefaults.fill()` 预叠合于 `groupedContainer().compositeOver(surface)` | 选择注释气泡的不透明背景底色 |
+| `annotationLabel` | `MochiTheme.colorScheme.onSurfaceVariant` | 注释气泡内的类别名与系列名颜色 |
+| `annotationValue` | `MochiTheme.colorScheme.onSurface` | 注释气泡内的数值文字颜色 |
+| `palette` | `MochiChartDefaults.palette()` | 6 色循环调色板：依次为 `primary`、`tertiary`、`secondary`，以及三者向 `groupedContainer().compositeOver(surface)` 混合 `0.45f` 的次级浅色 |

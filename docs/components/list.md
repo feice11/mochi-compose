@@ -219,7 +219,7 @@ MochiListRow(
 Trailing slots render from left to right in the order `value` → `loading` → `trailing` → `checked` → `chevron`, sitting `16dp` (`RowPadding`) from the right card edge with at least `16dp` from main content and `8dp` between adjacent trailing items:
 
 - **Baseline vs. row-center alignment**: Only `value` shares `FirstBaseline` with `title`. On single-line rows, `value` sits in the trailing slot (`168dp` max width, `body` `17sp`); when `subtitle` or `status` is present, it moves inline to the right end of the title row in `subhead` (`15sp`). In both layouts, `value` truncates to one line with ellipsis and crossfades with blur when updated. `chevron`, `checked`, and `loading` belong to the whole row and align their optical ink centers to the vertical center of the full row even when a `subtitle` or `status` increases row height. Custom controls in `trailing` also center vertically in the row, and compound controls such as steppers keep one shared center across digits and buttons whether enabled or disabled.
-- **Chevron sizing**: The trailing `›` scales to the measured ink height of capital "H" (`capHeight`) in the current `body` font (height = `capHeight`, width = `0.6 × capHeight`, roughly `7×12dp` with a `1.8dp` round stroke). Font cap height determines only the chevron's glyph dimensions, never its vertical placement.
+- **Chevron sizing**: The trailing `›` scales to the measured ink height of capital "H" (`capHeight`) in the current `body` font (height = `capHeight`, width = `0.6 × capHeight`, roughly `7×12dp` with a `1.65.dp` round stroke). Font cap height determines only the chevron's glyph dimensions, never its vertical placement.
 - **Dividers and control palette overrides**: Dividers run from the row's text start (`16dp` on text-only rows, `59dp` after a `28dp` `Tile`, `56dp` after a `Symbol`) to the right card edge regardless of trailing control shape. `LocalMochiControlPalette.current` can override default divider and chevron colors via `listDivider` (fallback: `outlineVariant` at `60%` alpha; the iOS theme uses the system translucent separator) and `listChevron` (fallback: `onSurface` at `30%` alpha). `Color.Unspecified` keeps the Mochi defaults, and explicit `MochiListColors` values take precedence.
 
 ### Slider rows and action rows
@@ -414,7 +414,7 @@ MochiListPickerRow(
 | `dividerInset` | `Dp` | `MochiListDefaults.RowPadding` | Start inset of the divider below this row inside a grouped card |
 | `actionWidth` | `Dp` | `76.dp` | Slot width per action (including inter-capsule gap) |
 | `background` | `Color` | `MochiListDefaults.colors().container` | Opaque background drawn behind the foreground row while swiped open |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile for threshold crossing and action confirmation |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile for threshold crossing and action confirmation |
 | `content` | `@Composable () -> Unit` | Required | Foreground row composable (typically `MochiListRow`) |
 
 `MochiSwipeAction` constructor parameters:
@@ -448,7 +448,145 @@ MochiListPickerRow(
 | `valueText` | `String?` | `null` | Top-right live value string rendered with tabular numerals (`tnum`) |
 | `supportingText` | `String?` | `null` | Footnote caption below the slider (up to three lines) |
 | `onValueChangeFinished` | `(() -> Unit)?` | `null` | Callback invoked when the drag gesture finishes |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Slider haptic profile |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Slider haptic profile |
+
+### MochiListButton, headers, footers, and composition locals
+
+`MochiListButton` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | Required | Action label text (up to two lines with ellipsis) |
+| `onClick` | `() -> Unit` | Required | Callback invoked on tap |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the row |
+| `destructive` | `Boolean` | `false` | Renders `text` in `colors.destructive` instead of `colors.accent` when `true` |
+| `centered` | `Boolean` | `false` | Centers `text` horizontally instead of leading-aligning at `TextRowPadding` (`16.dp`) |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | Row color palette |
+
+`MochiListSectionHeader` and `MochiListSectionFooter` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | Required | Header (`navTitle`, single-line ellipsis) or footer (`footnote`) text |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the text element |
+| `color` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | Text color |
+
+Divider modifier and composition locals:
+
+| Name | Value | Description |
+|---|---|---|
+| `Modifier.mochiListDivider(inset: Dp)` | `Modifier` | Declares the start inset of the hairline divider drawn below a custom child inside `MochiListCard` or `MochiListSection` |
+| `LocalMochiListSupportingTextGap` | `4.dp` (`MochiListDefaults.SupportingTextGap`) | `ProvidableCompositionLocal<Dp>` overriding the vertical gap between `title` and `subtitle` / `status` |
+| `LocalMochiListItemSpacing` | `0.dp` | `ProvidableCompositionLocal<Dp>` reporting the enclosing `LazyColumn` item spacing bridged by `mochiListSection` |
+
+### MochiListStatusChip
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | Required | Single-line `13.sp` Semibold status label, ellipsized on overflow |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the capsule chip |
+| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Optional leading `14.dp` icon slot receiving `contentColor` |
+| `containerColor` | `Color` | `MochiTheme.colorScheme.primary` | Capsule background fill color |
+| `contentColor` | `Color` | `MochiTheme.colorScheme.onPrimary` | Label and icon foreground color |
+
+### LazyListScope.mochiListSection and MochiListSectionScope
+
+`LazyListScope.mochiListSection` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `key` | `Any` | Required | Section identifier unique within the `LazyColumn` |
+| `header` | `String?` | `null` | Optional section header attached above the first row segment |
+| `footer` | `String?` | `null` | Optional section footer attached below the last row segment |
+| `colors` | `MochiListColors?` | `null` | Card and row color palette (resolves `MochiListDefaults.colors()` when `null`) |
+| `content` | `MochiListSectionScope.() -> Unit` | Required | Scope block emitting lazy row segments |
+
+`MochiListSectionScope` builders:
+
+| Name | Value | Description |
+|---|---|---|
+| `row` | `fun row(key: Any? = null, contentType: Any? = null, content: @Composable () -> Unit)` | Emits a single lazy row segment |
+| `rows(count, ...)` | `fun rows(count: Int, key: ((index: Int) -> Any)? = null, contentType: (index: Int) -> Any? = { null }, content: @Composable (index: Int) -> Unit)` | Emits `count` indexed lazy row segments |
+| `rows(items, ...)` | `fun <T> rows(items: List<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, content: @Composable (item: T) -> Unit)` | Emits one lazy row segment for each item in `items` |
+
+### MochiListDisclosure
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `title` | `String` | Required | Header row primary title |
+| `expanded` | `Boolean` | Required | Whether child rows in `content` are expanded |
+| `onExpandedChange` | `(Boolean) -> Unit` | Required | Callback invoked with the toggled expansion state when the header row is tapped |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the header row |
+| `subtitle` | `String?` | `null` | Optional secondary text below `title` (up to two lines) |
+| `value` | `String?` | `null` | Optional trailing value text baseline-aligned with `title` |
+| `leading` | `(@Composable () -> Unit)?` | `null` | Optional leading icon slot |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | Header row color palette |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | Leading icon layout (`Symbol` or `Tile`) |
+| `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | Leading box side length in `Tile` mode (`28.dp` by default) |
+| `content` | `@Composable () -> Unit` | Required | Child rows rendered inside the same grouped card when expanded |
+
+### MochiSelectableRow and MochiListEditState
+
+`MochiSelectableRow` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `MochiListEditState` | Required | Shared multi-select edit state controller |
+| `key` | `Any` | Required | Stable row key tracked in `state.selected` |
+| `title` | `String` | Required | Primary row title |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the row |
+| `onClick` | `(() -> Unit)?` | `null` | Tap callback invoked when `state.editing` is `false` |
+| `subtitle` | `String?` | `null` | Optional secondary text below `title` (up to two lines) |
+| `value` | `String?` | `null` | Optional trailing value text baseline-aligned with `title` |
+| `leading` | `(@Composable () -> Unit)?` | `null` | Optional leading icon slot |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | Row color palette |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | Leading icon layout (`Symbol` or `Tile`) |
+| `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | Leading box side length in `Tile` mode (`28.dp` by default) |
+
+`rememberMochiListEditState` and `MochiListEditState` members:
+
+| Name | Value | Description |
+|---|---|---|
+| `rememberMochiListEditState` | `fun rememberMochiListEditState(editing: Boolean = false): MochiListEditState` | Remembers a `MochiListEditState` initialized with `editing` |
+| `editing` | `var editing: Boolean` | Toggles edit mode, sliding the `40.dp` leading check-circle slot in or out |
+| `selected` | `val selected: List<Any>` | Selected row keys in selection order |
+| `isSelected` | `fun isSelected(key: Any): Boolean` | Returns `true` when `key` is currently selected |
+| `toggle` | `fun toggle(key: Any)` | Adds `key` to the selection or removes it if already present |
+| `selectAll` | `fun selectAll(all: Collection<Any>)` | Replaces the selection with all distinct keys in `all` |
+| `clear` | `fun clear()` | Clears all selected keys |
+
+### Reordering and MochiIndexBar
+
+`rememberMochiReorderState` and `MochiReorderState` members:
+
+| Name | Value | Description |
+|---|---|---|
+| `rememberMochiReorderState` | `fun rememberMochiReorderState(onMove: (from: Int, to: Int) -> Unit): MochiReorderState` | Remembers drag-reorder state and calls `onMove(from, to)` on drop when the index changes |
+| `draggingKey` | `val draggingKey: Any?` | Key of the row currently held and dragged, or `null` when idle |
+| `isDragging` | `val isDragging: Boolean` | `true` while a row is actively dragged or settling into its target slot |
+
+`Modifier.mochiReorderable` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `MochiReorderState` | Required | Shared reorder state across sibling rows in the same container |
+| `key` | `Any` | Required | Stable data key identifying this row |
+| `index` | `Int` | Required | Current zero-based index of this row |
+| `liftedColor` | `Color` | Required | Rounded (`12.dp`) container fill drawn behind the lifted row while dragging or settling |
+
+`MochiIndexBar` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `labels` | `ImmutableList<String>` | Required | Ordered index labels rendered along the vertical strip |
+| `onSelect` | `(Int) -> Unit` | Required | Invoked with the active label index on initial touch and each label crossing |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer index bar box |
+
+`MochiIndexBarDefaults` constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `Width` | `20.dp` | Touch and layout width of the vertical index strip |
 
 ### MochiListDefaults
 

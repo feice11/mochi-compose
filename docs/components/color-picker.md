@@ -2,7 +2,7 @@
 
 Color picking and dynamic theme seed palette components live in `ui.feice.mochi.picker`.
 
-The family comprises two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`), automatically adapting its surface to `MochiTheme.materials.sheet` (liquid glass or solid surface).
+The family comprises two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`), automatically adapting its surface to `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
 
 ## Usage
 
@@ -77,7 +77,7 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | `color` | `Color` | Required | Currently selected color. |
 | `onColorChange` | `(Color) -> Unit` | Required | Callback invoked when the color changes. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the color well canvas. |
-| `title` | `String` | `"颜色"` | Sheet header title and accessibility `contentDescription`; pass a localized title such as `"Color"` for non-Chinese UIs. |
+| `title` | `String` | `stringResource(R.string.mochi_color)` | Localized sheet header title and accessibility `contentDescription`. |
 | `supportsAlpha` | `Boolean` | `true` | Shows the opacity slider and 8-digit `#RRGGBBAA` hex input inside the sheet when `true`. |
 | `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | Outer visual diameter of the color well. |
 
@@ -89,7 +89,7 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | `color` | `Color` | Required | Current color. |
 | `onColorChange` | `(Color) -> Unit` | Required | Callback invoked as the user picks or adjusts a color. |
 | `modifier` | `Modifier` | `Modifier` | Modifier forwarded to `MochiSheet`. |
-| `title` | `String` | `"颜色"` | Header title displayed in the sheet bar. |
+| `title` | `String` | `stringResource(R.string.mochi_color)` | Localized header title displayed in the sheet bar. |
 | `supportsAlpha` | `Boolean` | `true` | Displays the `0%..100%` opacity gradient slider and accepts 8-digit `#RRGGBBAA` hex codes when `true`. |
 | `recents` | `List<Color>` | `emptyList()` | Recent colors displayed in a horizontally scrollable bottom strip (capped to `MochiColorPickerDefaults.RecentCount`). |
 | `onDismiss` | `() -> Unit` | `{}` | Callback invoked when the sheet is dismissed. |
@@ -129,10 +129,10 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 
 ## Sheet Picking Modes, Continuous Session, and Gamut Mapping
 
-`MochiColorPickerSheet` holds a session-level continuous color state across `MochiBlurCrossfade` mode transitions (`rememberSaveable` preserves the active mode, spectrum color space, and slider mode). Dragging into pure black (`V = 0` / `L = 0`), pure white (`S = 0` / `L = 1`), grayscale, or `alpha = 0` retains the underlying hue, saturation, and unpremultiplied RGB channels without snapping back to `0°` red or black, and `360°` right-edge coordinates remain anchored at `1.0`.
+`MochiColorPickerSheet` holds a session-level continuous color state across `MochiBlurCrossfade` mode transitions (`rememberSaveable` preserves the active mode, spectrum color space, and slider mode; mode tabs localize automatically via `stringResource`). Dragging into pure black (`V = 0` / `L = 0`), pure white (`S = 0` / `L = 1`), grayscale, or `alpha = 0` retains the underlying hue, saturation, and unpremultiplied RGB channels without snapping back to `0°` red or black, and `360°` right-edge coordinates remain anchored at `1.0`.
 
-1. **Grid (`网格`)**: A `12 × 10` swatch matrix with a white-to-black grayscale top row followed by 9 lightness/saturation rows across 12 hues. Supports tap and continuous drag selection with system gesture exclusion, cross-cell haptic ticks, concentric outer G2 corner strokes on corner cells, dark inner/outer contrast hairlines on light cells (`#FFFFFF`), and a floating follow-finger `38.dp` preview loupe (`44.dp` above the touch point).
-2. **Spectrum (`色谱`)**: A secondary segmented control switches across five color spaces, pairing an unclipped high-contrast 2D cursor and floating loupe with a live-gradient slider for the third axis:
+1. **Grid**: A `12 × 10` swatch matrix with a white-to-black grayscale top row followed by 9 lightness/saturation rows across 12 hues. Supports tap and continuous drag selection with system gesture exclusion, cross-cell haptic ticks, concentric outer G2 corner strokes on corner cells, dark inner/outer contrast hairlines on light cells (`#FFFFFF`), and a floating follow-finger `38.dp` preview loupe (`44.dp` above the touch point).
+2. **Spectrum**: A secondary segmented control switches across five color spaces, pairing an unclipped high-contrast 2D cursor and floating loupe with a live-gradient slider for the third axis:
    - **HSB** (default): Saturation horizontally (`0%..100%`), brightness vertically (`100%` at top, `0%` at bottom), hue on the slider (`0°..360°`), drawn directly on the GPU with two analytic gradients and zero Bitmap allocation.
    - **HSL**: Hue horizontally (`0°..360°`), lightness vertically (white at top, black at bottom), saturation on the slider (`0%..100%`).
    - **HCT** (Material Hue–Chroma–Tone): Hue horizontally, tone vertically (`100` at top, `0` at bottom), chroma on the slider (`0..150`).
@@ -140,6 +140,6 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
    - **LCH**: Hue horizontally, lightness `L` vertically (`100` at top, `0` at bottom), chroma `C` on the slider (`0..150`).
 
    `HSL`, `HCT`, `Lab`, and `LCH` pre-render their initial frame synchronously and compute slider updates on `Dispatchers.Default` while retaining the previous valid frame (eliminating gray flashes). Entering `HSL`, `HCT`, or `LCH` from pure white or pure black keeps a vivid third-axis saturation/chroma so the 2D plane remains colorful. Out-of-gamut HCT, Lab, and LCH coordinates hold lightness and hue constant while reducing chroma to the sRGB boundary, preventing hue-shifted bands.
-3. **Sliders (`滑块`)**: Switches between **RGB** (`0..255` per channel) and **HSB** (`0°..360°` hue, `0%..100%` saturation, `0%..100%` brightness) `24.dp` G2 capsule live-gradient sliders (`44.dp` touch target). Pressing the thumb performs jump-free relative fine-tuning; tapping the open track jumps directly and rolls `MochiCounterText` (`tnum` text updates directly per frame while dragging).
+3. **Sliders**: Switches between **RGB** (`0..255` per channel) and **HSB** (`0°..360°` hue, `0%..100%` saturation, `0%..100%` brightness) `24.dp` G2 capsule live-gradient sliders (`44.dp` touch target). Pressing the thumb performs jump-free relative fine-tuning; tapping the open track jumps directly and rolls `MochiCounterText` (`tnum` text updates directly per frame while dragging).
 
 Below the active mode sit the optional checkerboard-backed opacity gradient slider, a `48.dp` G2 dual-half comparison tile (showing the session's initial color on the left half once modified—tap to revert), a `#RRGGBB` / `#RRGGBBAA` hex input capsule (supporting `#RGB` 3-digit shorthand on commit and protecting active IME input), and horizontally scrollable recent swatches (hiding the divider when `recents` is empty).

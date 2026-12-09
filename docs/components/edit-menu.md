@@ -110,17 +110,32 @@ Box(
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | Edit menu colors |
 | `content` | `@Composable () -> Unit` | Required | Subtree whose text selection toolbar is replaced |
 
+### MochiTextToolbar
+
+`MochiTextToolbar` implements `androidx.compose.ui.platform.TextToolbar`, exposing `status: TextToolbarStatus`, `hide()`, and `showMenu(...)` (both the 5-parameter overload and the 6-parameter overload with autofill; non-null callbacks assemble localized Cut, Copy, Paste, Select All, and Autofill items in order, hiding automatically when none are provided or after an item runs):
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `rect` | `Rect` | Required | Selection bounds in the host `View` coordinate space (translated to window coordinates automatically) |
+| `onCopyRequested` | `(() -> Unit)?` | Required | Copy action callback; omitted from the capsule when `null` |
+| `onPasteRequested` | `(() -> Unit)?` | Required | Paste action callback; omitted from the capsule when `null` |
+| `onCutRequested` | `(() -> Unit)?` | Required | Cut action callback; omitted from the capsule when `null` |
+| `onSelectAllRequested` | `(() -> Unit)?` | Required | Select All action callback; omitted from the capsule when `null` |
+| `onAutofillRequested` | `(() -> Unit)?` | `null` (5-arg overload) | Autofill action callback; omitted from the capsule when `null` |
+
 ### MochiEditMenuItem
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `label` | `String` | Required | Single-line action label |
-| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Optional leading icon slot (`16.dp` default box size) |
+| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Optional leading icon slot (`17.dp` default box size, `MochiEditMenuDefaults.IconSize`) |
 | `destructive` | `Boolean` | `false` | Marks destructive actions such as Delete, tinting label and icon with `colors.destructive` |
 | `enabled` | `Boolean` | `true` | Whether interactive; when `false`, multiplies alpha by `MochiDefaults.DisabledAlpha` and ignores taps |
 | `onClick` | `() -> Unit` | Required | Callback invoked when selected (followed automatically by `onDismissRequest`) |
 
 ### MochiEditMenuDefaults and MochiEditMenuColors
+
+`MochiEditMenuDefaults` metrics and color factory:
 
 | Name | Value | Description |
 |---|---|---|
@@ -137,4 +152,16 @@ Box(
 | `ArrowHeight` | `6.5.dp` | Height of the optional callout pointer arrow |
 | `ArrowHalfWidth` | `6.5.dp` | Half-width of the optional callout pointer arrow base |
 | `AnchorPressScale` | `0.97f` | Scale factor applied to the anchor element during `mochiEditMenu` long-press hold |
-| `colors(...)` | `MochiEditMenuColors` | Builds colors: `surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode, including `border` specular rim tint |
+| `colors(...)` | `MochiEditMenuColors` | Builds edit menu colors derived from `MochiTheme.colorScheme` |
+
+`MochiEditMenuColors` (`MochiEditMenuDefaults.colors(...)`):
+
+| Name | Default | Description |
+|---|---|---|
+| `container` | `surfaceContainerLowest` (light) / `surfaceContainerHigh` (dark) | Solid capsule background color when menu glass is inactive |
+| `content` | `MochiTheme.colorScheme.onSurface` | Normal action text and icon color (adapts to `MochiGlassContent.label` on glass) |
+| `destructive` | `MochiTheme.colorScheme.error` | Destructive action text and icon color (adapts via `MochiGlassContent.accent` on glass) |
+| `highlight` | `onSurface.copy(alpha = 0.08f)` (light) / `0.14f` (dark) | Inset concentric sliding highlight pill color in solid mode |
+| `divider` | `outlineVariant.copy(alpha = 0.56f)` (light) / `0.42f` (dark) | Hairline vertical divider color between adjacent cells in solid mode |
+| `shadow` | `MochiTheme.colorScheme.shadow` | Dual-layer floating capsule shadow base color in solid mode |
+| `border` | `outlineVariant.copy(alpha = 0.50f)` (light) / `Color.White.copy(alpha = 0.14f)` (dark) | `1.dp` specular rim border base color in solid mode (`Color.Transparent` default on the raw constructor) |

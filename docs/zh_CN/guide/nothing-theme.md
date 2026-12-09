@@ -28,6 +28,19 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 
 ### `MochiNothingTheme` 参数
 
+```kotlin
+@Composable
+public fun MochiNothingTheme(
+    isDark: Boolean = isSystemInDarkTheme(),
+    textStyles: MochiTextStyles = defaultTextStyles(),
+    shapes: MochiShapes = defaultShapes(),
+    motionScheme: MochiMotionScheme = defaultMotionScheme(),
+    materials: MochiMaterials = SolidNothingMaterials,
+    hapticSpec: MochiHapticSpec = MochiHapticSpec.Mechanical,
+    content: @Composable () -> Unit,
+)
+```
+
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `isDark` | `Boolean` | `isSystemInDarkTheme()` | 是否启用深色外观 |
@@ -35,6 +48,7 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 连续曲率圆角形状表 |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | 动效弹簧 token |
 | `materials` | `MochiMaterials` | `MochiMaterials()` | 材质表（默认纯色栏并开启顶栏滚动边缘模糊） |
+| `hapticSpec` | `MochiHapticSpec` | `MochiHapticSpec.Mechanical` | 针对 Nothing 工业美学调校的清脆机械触觉规格（`nothingHapticSpec()`） |
 | `content` | `@Composable () -> Unit` | 必填 | 主题作用域内的界面内容 |
 
 ## 配色与控件细节
@@ -44,9 +58,10 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 | `NothingColors.Accent` | `Color` | Nothing 标志红（`0xFFD71921`），用于主操作与选中强调角色 |
 | `nothingColorScheme(isDark)` | `MochiColorScheme` | 基于 Nothing OS 4.1 色值整理的完整语义色板，不依赖系统壁纸取色 |
 | `nothingControlPalette(isDark)` | `MochiControlPalette` | 针对中性表面与红色强调定制的开关、滑块、列表箭头与标签栏选中配色 |
+| `nothingHapticSpec()` | `MochiHapticSpec` | 返回 `MochiHapticSpec.Mechanical` 清脆正锐度偏置触觉预设 |
 
 - **表面与强调色边界**：`nothingColorScheme(isDark)` 在浅色下使用浅灰页面底（`#F2F2F2`）配纯白卡片，深色下使用纯黑页面底配炭灰卡片（`#1C1C1C`）。`NothingColors.Accent` 仅用于主操作按钮（`primary`）、激活态开关轨道、滑块已填充进度与小型选中指示；`primaryContainer`、`secondaryContainer`、`tertiaryContainer` 及列表图标块底色保持中性灰阶，错误色（`error`）独立保留语义红。
-- **控件配色（`nothingControlPalette`）**：通过 `LocalMochiControlPalette` 提供白色开关与滑块圆钮（`Color.White`）、深色模式未激活轨道（`#666666`）、不透明列表右箭头（浅色 `#666666`、深色 `#A8A8A8`；禁用行仍按 `MochiDefaults.DisabledAlpha` 衰减）以及标签栏选中色（`tabSelected = NothingColors.Accent`）。纯色标签栏保留中性选中胶囊底，选中的图标与文字自动读取 `tabSelected` 显示为红色，页面无需手动传色；组件调用处显式传入的 `colors` 始终优先。
+- **控件配色（`nothingControlPalette` 与 `LocalMochiLiquidThumbs`）**：通过 `LocalMochiControlPalette` 提供白色开关与滑块圆钮（`Color.White`）、深色模式未激活轨道（`#666666`）、不透明列表右箭头（浅色 `#666666`、深色 `#A8A8A8`；禁用行仍按 `MochiDefaults.DisabledAlpha` 衰减）以及标签栏选中色（`tabSelected = NothingColors.Accent`），同时注入 `LocalMochiLiquidThumbs provides false` 使开关与滑块圆钮保持利落实心圆钮而非液态玻璃透镜。纯色标签栏保留中性选中胶囊底，选中的图标与文字自动读取 `tabSelected` 显示为红色，页面无需手动传色；组件调用处显式传入的 `colors` 始终优先。
 
 ## 可选字体工具
 
@@ -81,4 +96,4 @@ MochiNothingTheme(
 
 ## 运行时切换外观
 
-在应用内支持多套外观（如 Mochi、iOS、Nothing）动态切换时，应保持单一稳定的根部 `MochiTheme` 调用点，原位更新传入的 `colors`、`textStyles`、`materials` 与外层 `CompositionLocalProvider(LocalMochiControlPalette provides …)`；拆分为两套顶层子树会导致 `MochiNavHost` 重建并丢失导航状态。标签栏选中色、开关圆钮与列表箭头差异由 `LocalMochiControlPalette` 承载，业务页面无需编写外观条件判断。若混合使用 Material 组件，同步映射外层 `MaterialTheme` 的 `colorScheme` 与 `typography` 即可。
+在应用内支持多套外观（如 Mochi、iOS、Nothing）动态切换时，应保持单一稳定的根部 `MochiTheme` 调用点，原位更新传入的 `colors`、`textStyles`、`materials`、`hapticSpec`（Nothing 激活时传 `nothingHapticSpec()`）与外层 `CompositionLocalProvider(LocalMochiControlPalette provides …, LocalMochiLiquidThumbs provides false)`；拆分为两套顶层子树会导致 `MochiNavHost` 重建并丢失导航状态。标签栏选中色、开关圆钮与列表箭头差异由 `LocalMochiControlPalette` 承载，业务页面无需编写外观条件判断。若混合使用 Material 组件，同步映射外层 `MaterialTheme` 的 `colorScheme` 与 `typography` 即可。

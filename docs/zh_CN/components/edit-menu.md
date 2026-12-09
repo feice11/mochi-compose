@@ -110,17 +110,32 @@ Box(
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | 编辑菜单配色 |
 | `content` | `@Composable () -> Unit` | 必填 | 需要接管文本选区工具栏的子树内容 |
 
+### MochiTextToolbar
+
+`MochiTextToolbar` 实现 `androidx.compose.ui.platform.TextToolbar`，提供 `status: TextToolbarStatus`、`hide()` 以及 `showMenu(...)`（同时实现 5 参数重载与带自动填充的 6 参数重载；按顺序将非空回调组装为本地化的「剪切、复制、粘贴、全选、自动填充」菜单项，全部为空时自动隐藏，点击任意项执行后自动收起）：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `rect` | `Rect` | 必填 | 选区在宿主 `View` 坐标系下的矩形边界（内部自动换算为窗口坐标） |
+| `onCopyRequested` | `(() -> Unit)?` | 必填 | 复制动作回调；为 `null` 时不展示该项 |
+| `onPasteRequested` | `(() -> Unit)?` | 必填 | 粘贴动作回调；为 `null` 时不展示该项 |
+| `onCutRequested` | `(() -> Unit)?` | 必填 | 剪切动作回调；为 `null` 时不展示该项 |
+| `onSelectAllRequested` | `(() -> Unit)?` | 必填 | 全选动作回调；为 `null` 时不展示该项 |
+| `onAutofillRequested` | `(() -> Unit)?` | `null`（5 参数重载） | 自动填充动作回调；为 `null` 时不展示该项 |
+
 ### MochiEditMenuItem
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `label` | `String` | 必填 | 操作项单行标题文本 |
-| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 可选前置图标插槽（默认槽位尺寸 `16.dp`） |
+| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 可选前置图标插槽（默认槽位尺寸 `17.dp`，`MochiEditMenuDefaults.IconSize`） |
 | `destructive` | `Boolean` | `false` | 是否为删除等破坏性操作（文字与图标使用警示红色） |
 | `enabled` | `Boolean` | `true` | 是否可点击；为 `false` 时乘以 `MochiDefaults.DisabledAlpha` 且忽略点按 |
 | `onClick` | `() -> Unit` | 必填 | 选中该项时执行的回调（随后自动触发 `onDismissRequest`） |
 
 ### MochiEditMenuDefaults 与 MochiEditMenuColors
+
+`MochiEditMenuDefaults` 尺寸常量与配色工厂：
 
 | 名称 | 值 | 说明 |
 |---|---|---|
@@ -137,4 +152,16 @@ Box(
 | `ArrowHeight` | `6.5.dp` | 可选气泡小尖角高度 |
 | `ArrowHalfWidth` | `6.5.dp` | 可选气泡小尖角底边半宽 |
 | `AnchorPressScale` | `0.97f` | `mochiEditMenu` 长按蓄力阶段锚点元素的缩放比例 |
-| `colors(...)` | `MochiEditMenuColors` | 构造配色：浅色 `surfaceContainerLowest`、深色 `surfaceContainerHigh`，含 `border` 边缘高光描边色 |
+| `colors(...)` | `MochiEditMenuColors` | 基于当前 `MochiTheme.colorScheme` 构建编辑菜单配色 |
+
+`MochiEditMenuColors`（`MochiEditMenuDefaults.colors(...)`）：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `container` | 浅色 `surfaceContainerLowest` / 深色 `surfaceContainerHigh` | 未启用菜单玻璃时的纯色胶囊实底色 |
+| `content` | `MochiTheme.colorScheme.onSurface` | 普通操作项的文字与图标颜色（启用玻璃时切换为 `MochiGlassContent.label`） |
+| `destructive` | `MochiTheme.colorScheme.error` | 破坏性操作项的文字与图标颜色（启用玻璃时经 `MochiGlassContent.accent` 适配） |
+| `highlight` | 浅色 `onSurface.copy(alpha = 0.08f)` / 深色 `0.14f` | 纯色模式下按住或滑选时的内缩同心高亮胶囊底色 |
+| `divider` | 浅色 `outlineVariant.copy(alpha = 0.56f)` / 深色 `0.42f` | 纯色模式下相邻操作项之间的内缩细竖向分隔线颜色 |
+| `shadow` | `MochiTheme.colorScheme.shadow` | 纯色模式下的双层柔和浮动胶囊投影基色 |
+| `border` | 浅色 `outlineVariant.copy(alpha = 0.50f)` / 深色 `Color.White.copy(alpha = 0.14f)` | 纯色模式下的 `1.dp` 边缘镜面光泽细描边基色（数据类构造函数默认值为 `Color.Transparent`） |

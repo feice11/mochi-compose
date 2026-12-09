@@ -110,8 +110,17 @@ MochiKeypad(
 | `RejectDelayMillis` | `120L` | 最后一位圆点填满到启动抖动的等待时长（毫秒） |
 | `TitleSpacing` | `20.dp` | `MochiPasscodePad` 中标题到圆点行的间距 |
 | `KeypadSpacing` | `52.dp` | `MochiPasscodePad` 中圆点行到数字键盘首行的间距 |
+| `colors(...)` | `MochiPasscodeColors` | 创建面向主题实色表面的密码圆点配色 |
+| `wallpaperColors(...)` | `MochiPasscodeColors` | 创建面向壁纸、照片或深色底图的纯白锁屏圆点配色 |
 
-`MochiPasscodeDefaults.colors(...)` 默认采用 `fill = MochiTheme.colorScheme.onSurface` 与 `outline = MochiTheme.colorScheme.onSurface`；`MochiPasscodeDefaults.wallpaperColors(...)` 默认采用纯白 `Color.White`。
+### MochiPasscodeColors
+
+通过 `MochiPasscodeDefaults.colors(...)` 或 `MochiPasscodeDefaults.wallpaperColors(...)` 获取实例：
+
+| 名称 | 默认值（`colors()` / `wallpaperColors()`） | 说明 |
+|---|---|---|
+| `fill` | `MochiTheme.colorScheme.onSurface` / `Color.White` | 已输入位数的实心圆颜色 |
+| `outline` | `MochiTheme.colorScheme.onSurface` / `Color.White` | 未输入位数的 `1.25.dp` 空心圆环描边颜色 |
 
 ## MochiKeypad 参数
 
@@ -129,6 +138,14 @@ MochiKeypad(
 | `bottomStart` | `(@Composable BoxScope.() -> Unit)?` | `null` | 第四行左侧插槽 |
 | `bottomEnd` | `(@Composable BoxScope.() -> Unit)?` | `null` | 第四行右侧插槽 |
 
+### MochiKeypadVibrancy
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `backdrop` | `MochiBackdrop` | 必填 | 10 枚数字圆键采样的底层背景源（数字键盘自身不可置于该背景源内部） |
+| `matrix` | `List<Float>` | 必填 | 行主序 20 元 4×5 色彩矩阵（第 5 列为 `0..1` 偏移量，如 `IosVibrancy.fill(level, isDark)`） |
+| `blur` | `Dp` | `0.dp` | 背景通过 `matrix` 前施加的模糊半径 |
+
 ## MochiKeypadDefaults
 
 | 名称 | 值 | 说明 |
@@ -139,8 +156,19 @@ MochiKeypad(
 | `MinKeySize` | `56.dp` | 窄容器收缩时的最小按键直径下限 |
 | `ReleaseFadeMillis` | `420` | 松手后按键底色从按下态淡回常态的时长（毫秒） |
 | `Letters` | `ImmutableList<String>` | `0`–`9` 对应的字母副标列表（`2`–`9` 为 `ABC` 至 `WXYZ`，`0` 与 `1` 为空串） |
+| `colors(...)` | `MochiKeypadColors` | 创建面向主题实色表面的数字键盘配色 |
+| `wallpaperColors(...)` | `MochiKeypadColors` | 创建面向壁纸与照片的半透明白色数字键盘配色 |
 
-`MochiKeypadDefaults.colors(...)` 默认采用 `container = MochiDefaults.fill()`、`pressedContainer = MochiTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.45f else 0.28f)`、`content = MochiTheme.colorScheme.onSurface` 与 `secondaryContent = MochiTheme.colorScheme.onSurface`；`MochiKeypadDefaults.wallpaperColors(...)` 默认采用 `20%` 白底、按下 `62%` 白底与纯白前景。
+### MochiKeypadColors
+
+通过 `MochiKeypadDefaults.colors(...)` 或 `MochiKeypadDefaults.wallpaperColors(...)` 获取实例：
+
+| 名称 | 默认值（`colors()` / `wallpaperColors()`） | 说明 |
+|---|---|---|
+| `container` | `MochiDefaults.fill()` / `Color.White.copy(alpha = 0.2f)` | 按键常态圆底填充颜色（在 Android 10+ 启用 `vibrancy` 时跳过绘制） |
+| `pressedContainer` | `onSurface`（浅色 `0.28f`、深色 `0.45f`） / `Color.White.copy(alpha = 0.62f)` | 按键按下时的圆底颜色（松手后按 `ReleaseFadeMillis` 淡回，启用 `vibrancy` 时叠加在活力层上方） |
+| `content` | `MochiTheme.colorScheme.onSurface` / `Color.White` | 主数字文字颜色（同时作为 `bottomStart`、`bottomEnd` 与 `MochiPasscodePad` `title` 的默认前景色） |
+| `secondaryContent` | `MochiTheme.colorScheme.onSurface` / `Color.White` | 数字下方的字母副标（`ABC`、`DEF` 等）与 `+` 号颜色 |
 
 ## MochiPasscodePad 参数
 

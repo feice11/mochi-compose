@@ -122,7 +122,14 @@ MochiSheet(sheet) {
 | `navigator` | `MochiNavigator?` | `null` | 与面板内部 `MochiNavHost` 共享的导航器实例；有子页或子页退出转场未结束时优先处理内部返回。 |
 | `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 面板内容（通常为 `MochiSheetHeader` + `MochiSheetContent`、`MochiSheetScaffold` 或 `MochiNavHost`）。 |
 
-### `rememberMochiSheetState`、`MochiSheetState` 与背景修饰符
+### `MochiSheetDetent`、`rememberMochiSheetState`、`MochiSheetState` 与背景修饰符
+
+`MochiSheetDetent` 枚举值：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Medium` | 半屏悬浮 | 顶边停在窗口高度 `50%` 处，左、右、底三边距窗口边缘留出 `8.dp` 悬浮边距，顶部圆角上限为 `48.dp`。 |
+| `Large` | 全屏展开 | 顶边停在状态栏或顶部显示挖孔下方 `12.dp`，左、右与底边贴合窗口边缘铺满，`mochiSheetBackdrop` 同步将下层页面缩小退后。 |
 
 `rememberMochiSheetState` 参数：
 
@@ -155,7 +162,7 @@ MochiSheet(sheet) {
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | 作用于可滚动内容列的修饰符。 |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | 子项垂直排列方式与间距。 |
-| `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 面板正文内容，自动应用与头部按钮对齐的四边动态同心内缩。 |
+| `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 面板正文内容，自动应用与头部按钮对齐的四边恒定同心内缩，换档拖动期间不触发重排。 |
 
 ### `MochiSheetScaffold`
 
@@ -241,18 +248,19 @@ MochiSheet(sheet, navigator = nav) {
   其中 `48.dp` 是根据 `58.dp` 物理圆角参考机型（`58.dp - 10.dp`）确定的固定上限；物理圆角较小的机型直接保留原值而不额外扣减 `10.dp`，系统未上报物理圆角时回退至 `32.dp`。
 - **底部圆角与全屏补底**：悬浮与向下收起途中，底部圆角按 `max(physicalRadius, 32.dp) - floatingGap` 与屏幕物理圆角保持同心。当展开至 `Large` 的动画停稳（或手势从已停稳的 `Large` 档位起拖）时开启底部补齐，底部两角变为直角，并在向上过拉及弹簧回程期间持续保持直达窗口底边的单层表面；一旦向下拖动离开 `Large`、开始关闭或进入预测性返回，立即撤回补底。面板表面全程不叠加系统高度阴影（`shadowElevation = 0f`）。
 - **下层背景页几何（`mochiSheetBackdrop`）**：完整保留下层页面内容而不裁掉下半屏。刚开始从 `Medium` 往上拉时，轮廓与屏幕物理圆弧一致；展开过程中圆角半径与连续曲率贝塞尔控制点随 `largeness` 同步连续插值，到达 `Large` 时四角收敛至面板顶部对应侧的连续圆角半径（并除以 `0.93×` 抵消图层缩放），退回 `Medium` 时复位缩放与裁切。
-- **固定正文测量与首帧稳帧**：面板正文固定按最高停靠档位的高度测量，竖向拖动仅改变外层表面视口高度而不反复重排内部文字与卡片（仅在 `8.dp` 侧边距收拢改变宽度时重新测量）。首次打开时等待浮层完成首帧组合、排版与绘制回稳（`awaitFrameSettle`）后再启动弹出弹簧，消除新建浮层首帧掉帧。
+- **固定正文测量与首帧稳帧**：面板外壳恒定按窗口全宽测量（`8.dp` 左右外缝由硬件 `graphicsLayer` 裁切），正文固定按最高停靠档位的高度测量，竖向拖动仅改变外层表面视口高度，全程不触发内部文字与卡片重测重排。首次打开时等待浮层完成首帧组合、排版与绘制回稳（`awaitFrameSettle`）后再启动弹出弹簧，消除新建浮层首帧掉帧。
 
 ### 头部与正文同心内缩
 
-- `MochiSheetHeader` 将两侧 `44.dp`（`MochiButtonDefaults.BarItemSize`）控件放置在距上、左、右边缘各 `max(12.dp, sheetTopRadius - 22.dp)` 的位置，使圆形按钮与面板顶部圆角严格同心；按钮与居中标题共用水平中心线，头部自身不附带下边距。拖动指示条独立绘制在顶边下方 `6.dp` 处，不参与头部排版。
-- `MochiSheetContent` 在左、右、上（头部按钮下沿间距）与下四侧应用相同的同心内缩 `max(12.dp, sheetTopRadius - 22.dp)`，使正文左右边缘与头部按钮外沿对齐，并在拖动圆角变化时仅更新摆放位置而不触发重组。
+- `MochiSheetHeader` 将两侧 `44.dp`（`MochiButtonDefaults.BarItemSize`）控件放置在距上、左、右边缘各 `max(12.dp, sheetTopRadius - 22.dp)` 的位置，使圆形按钮与面板顶部圆角严格同心，并在 `Medium` 与 `Large` 拖动换档期间仅在摆放阶段更新按钮坐标而不重新测量；按钮与居中标题共用水平中心线，头部自身不附带下边距。拖动指示条独立绘制在顶边下方 `6.dp` 处，不参与头部排版。
+- `MochiSheetContent` 将上下内缩锁定为全屏高度下的恒定同心内缩 `max(12.dp, fullSheetTopRadius - 22.dp)`，并在包含 `Medium` 档位时将左右水平内缩锁定为 `max(fullInset, 20.dp)`（即 `12.dp + 8.dp` 悬浮边距），使正文宽度、测量与摆放坐标在 `Medium <-> Large` 拖动全程保持恒定、零文本重排，同时与头部按钮外沿对齐。
 
 ### 系统导航栏与预测性返回
 
 - **窗口透明导航栏**：只要窗口中存在挂载的 `MochiSheet`，所在 `DialogWindowProvider` 或 Activity 窗口的系统导航栏背景与分隔线（Android 9+）即设为透明，并在 Android 10+ 关闭系统强制导航栏对比度遮罩（`isNavigationBarContrastEnforced = false`），使全屏面板底色与可滚动内容直达导航图标背后而不留实色底条。该规则独立于 `hideNavigationBar`（设为 `false` 同样保持透明）；多个面板共存时按引用计数共享设置，最后一个面板卸载时恢复窗口原始配置。
+- **黑底退后态浅色状态栏图标**：当面板越过 `Medium` 向上展开（`largeness > 0.002f`）并在 `Modifier.mochiSheetBackdrop` 后方露出纯黑底色时，自动强制系统状态栏切换为浅色（白色）图标以保证黑色背景上的可读性，退回 `Medium` 或关闭面板时恢复主题默认状态栏图标深浅。
 - **悬浮自动隐藏导航栏**：`hideNavigationBar = true` 时，包含 `Medium` 档位的面板在停稳于 `Large` 以下时自动隐藏系统导航栏（手势小白条），从屏幕底边上滑仍可临时呼出；到达 `Large` 或关闭时恢复显示，仅支持 `Large` 的面板则全程保留显示。`MochiSheetContent` 与 `MochiSheetScaffold` 在可滚动内容内部预留 `WindowInsets.navigationBarsIgnoringVisibility`（外层容器在横屏下同时避让左右 `displayCutout`），内容滚动时通透穿过导航区，导航栏显隐切换也不会引起跳动。
-- **预测性返回**：在根页执行系统返回手势时，面板以可见底边中心为原点跟手缩小（最大缩至 `90%`），松手提交关闭，滑回则按弹簧恢复原尺寸。
+- **预测性返回**：在根页从屏幕左边缘执行系统返回手势时，面板以可见底边中心为原点跟手缩小（最大缩至 `90%`），松手提交关闭，滑回则按弹簧恢复原尺寸；从屏幕右边缘（`BackEventCompat.EDGE_RIGHT`）发起返回手势时跳过实时缩小预览，松手提交后直接执行关闭动画。
 
 ### 键盘联动
 
@@ -267,6 +275,164 @@ MochiSheet(sheet, navigator = nav) {
 
 当主题配置了面板玻璃（`MochiTheme.materials.sheetGlass`，回退顺序为 `sheet ?: bar`）时，面板背景按 iOS 26 UIKit `SheetLayoutInfo` 渲染：
 
-- **半屏玻璃与全屏不透明过渡**：在 `Large` 以下档位，面板使用标准液态玻璃（`_UIViewGlass` `"sheet"`）取样浮层下方未压暗的窗口画面（`LocalGlassSources.current.overlay`），压暗遮罩仅绘制在面板外侧，避免取样压暗画面经过玻璃提亮矩阵后发灰；面板玻璃固定跟随当前主题明暗（`adaptive = false`），不随背景亮度翻转。拉向 `Large` 的过程中，不透明面板底色 `color` 随 `largeness` 线性淡入，到达全屏时完全不透明（对原生离散切换的连续近似）。
+- **半屏玻璃与全屏不透明过渡**：在 `Large` 以下档位，面板使用标准液态玻璃（`_UIViewGlass` `"sheet"`）取样浮层下方未压暗的窗口画面（`LocalGlassSources.current.overlay`），压暗遮罩仅绘制在面板外侧，避免取样压暗画面经过玻璃提亮矩阵后发灰；面板玻璃固定跟随当前主题明暗（`adaptive = false`），不随背景亮度翻转。拉向 `Large` 的过程中，不透明面板底色 `color` 的不透明度按 `(largeness * 1.85f).coerceIn(0f, 1f)` 计算，在 `largeness ≈ 0.54` 处即完全不透明（`1f`），后半程全屏拉升直接跳过整屏面积的玻璃着色器开销。
 - **透明页面底色自适应**：在 `MochiSheet { ... }` 内部读取 `MochiDefaults.sheetBackground()` 与 `MochiDefaults.groupedBackground()` 会自动返回 `Color.Transparent`，`MochiDefaults.groupedContainer()` 则返回半透明卡片色（浅色 `55%`、深色 `45%` 不透明度）以透出底下的面板玻璃，业务页面无需按玻璃开关编写条件分支。必须在 `MochiSheet` 的内容作用域内调用上述函数，在面板外部调用返回的是常规不透明颜色。
-- **玻璃面板内的侧推过渡**：半屏玻璃状态下面板内页面背景透明，侧推新页时下层页面随遮盖进度按 `1 - cover * (1 - opaque)` 淡出，避免上下两页半透明内容叠印；拉至全屏不透明状态时与常规面板一致。
+- **玻璃面板内的侧推过渡**：半屏玻璃状态下面板内页面背景透明，侧推新页时下层页面随遮盖进度按 `1 - cover * (1 - opaque)` 淡出，避免上下两页半透明内容叠印；当 `opaque` 达到 `1f`（`largeness >= 0.54`）后与常规不透明面板一致。
+
+---
+
+## 毛玻璃底部面板（MochiBlurSheet）
+
+当需要在页面层级内部直接叠放基于 `LazyColumn` 的双档位（`Half = 0.54f`、`Expanded = 0.92f`）毛玻璃抽屉，而非创建独立窗口级模态浮层时，使用 `MochiBlurSheet`：
+
+- **选用 `MochiSheet`**：适用于需要窗口级 `InWindowOverlay` 隔离、屏幕物理圆角同心悬浮、`mochiSheetBackdrop` 根页面退后缩放、两段式软键盘让位或面板内 `MochiNavHost` 多页导航的模态流程。
+- **选用 `MochiBlurSheet`**：适用于在页面 `Box` 内与 `Modifier.mochiBackdropSource(backdrop)` 同级叠放的内嵌抽屉（如播放队列、筛选抽屉或属性列表）。在 Android 12+（API 31+）下，后方全屏背景毛玻璃遮罩（`maxBackdropBlur = 20.dp`）的不透明度随面板高度分段插值（收起至 `Half` 对应 `0f..0.48f`，`Half` 至 `Expanded` 对应 `0.48f..1f`），固定头部的渐进边缘模糊（`maxHeaderBlur = 24.dp`）与 `30.dp` 平滑渐隐尾带则同时响应 `LazyColumn` 滚动深度（前 `56.dp` 滚动行程）与面板展开比例。Android 12 以下或未提供有效背景来源时，背景遮罩自动回退为 `colors.fallbackScrimColor`。
+- **嵌套滚动与分级返回**：向上推动时先将面板推高至 `Expanded` 再滚动 `LazyColumn`，列表滚回首项顶部后继续下拉则直接拖动面板（切换档位时触发 `MochiSoundCue.Snap`）。按系统返回键时，处于 `Expanded` 先退回 `Half`，处于 `Half` 再收起隐藏。面板内部自动提供 `LocalMochiElevated = true`。
+
+### 基本用法
+
+```kotlin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiBlurSheet
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.rememberMochiBlurSheetState
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.MochiTheme
+
+val backdrop = rememberMochiBackdrop()
+val blurSheetState = rememberMochiBlurSheetState()
+val listState = rememberLazyListState()
+
+Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .mochiBackdropSource(backdrop),
+    ) {
+        MochiButton(onClick = { blurSheetState.showHalf() }) {
+            Text("打开播放队列")
+        }
+    }
+
+    MochiBlurSheet(
+        state = blurSheetState,
+        listState = listState,
+        backdrop = backdrop,
+        header = { _, _ ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("接下来播放", style = MochiTheme.textStyles.navTitle)
+                    Text(
+                        "共 24 首",
+                        style = MochiTheme.textStyles.footnote,
+                        color = MochiTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                MochiButton(
+                    onClick = { blurSheetState.hide() },
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = 36.dp,
+                ) {
+                    Text("关闭")
+                }
+            }
+        },
+    ) {
+        items(24, key = { it }) { index ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp)
+                    .clip(MochiRoundedRectangle(18.dp))
+                    .background(MochiTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("曲目 ${index + 1}", style = MochiTheme.textStyles.body)
+            }
+        }
+    }
+}
+```
+
+### 状态、参数与默认值
+
+`MochiBlurSheetDetent` 枚举值：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Hidden` | `0f` | 收起隐藏，落定动画结束后从组合中卸载。 |
+| `Half` | `0.54f` | 半屏停靠档位（`MochiBlurSheetDefaults.HalfFraction`）。 |
+| `Expanded` | `0.92f` | 全屏展开停靠档位（`MochiBlurSheetDefaults.ExpandedFraction`）。 |
+
+`rememberMochiBlurSheetState` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `initialDetent` | `MochiBlurSheetDetent` | `MochiBlurSheetDetent.Hidden` | 创建状态时的初始停靠档位。 |
+
+`MochiBlurSheetState` 成员：
+
+| 名称 | 类型 / 签名 | 说明 |
+|---|---|---|
+| `targetDetent` | `MochiBlurSheetDetent` | 当前目标停靠档位（`Hidden`、`Half` 或 `Expanded`）。 |
+| `isVisible` | `Boolean` | 当 `targetDetent != MochiBlurSheetDetent.Hidden` 时返回 `true`。 |
+| `moveTo(detent)` | `fun moveTo(detent: MochiBlurSheetDetent)` | 切换并动画过渡至指定 `detent`。 |
+| `showHalf()` | `fun showHalf()` | `moveTo(MochiBlurSheetDetent.Half)` 的快捷方法。 |
+| `expand()` | `fun expand()` | `moveTo(MochiBlurSheetDetent.Expanded)` 的快捷方法。 |
+| `hide()` | `fun hide()` | `moveTo(MochiBlurSheetDetent.Hidden)` 的快捷方法。 |
+
+`MochiBlurSheet` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `state` | `MochiBlurSheetState` | 必填 | 毛玻璃面板状态控制器，由 `rememberMochiBlurSheetState` 创建。 |
+| `modifier` | `Modifier` | `Modifier` | 作用于全尺寸宿主容器的修饰符。 |
+| `enabled` | `Boolean` | `true` | 是否响应点击背景收起、头部与嵌套滚动拖拽及系统返回键。 |
+| `listState` | `LazyListState` | `rememberLazyListState()` | 内部 `LazyColumn` 的滚动状态。 |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Android 12+ 下在面板后方模糊采样的同级页面背景来源。 |
+| `maxHeaderBlur` | `Dp` | `MochiBlurSheetDefaults.MaxHeaderBlurSigma` | 列表滚入固定头部下方时的头部最大渐进高斯模糊 sigma。 |
+| `maxBackdropBlur` | `Dp` | `MochiBlurSheetDefaults.MaxBackdropBlurRadius` | Android 12+ 下后方页面背景毛玻璃的高斯模糊半径。 |
+| `colors` | `MochiBlurSheetColors` | `MochiBlurSheetDefaults.colors()` | 面板表面、头部衬底、拖拽横条及背景遮罩配色。 |
+| `heightFractionOverride` | `(() -> Float)?` | `null` | 可选的外部高度比例覆盖回调（`0f..1f`），用于确定性帧采样测试。 |
+| `header` | `(@Composable (expandFraction: Float, scrollFraction: Float) -> Unit)?` | `null` | 固定在顶部 `36.dp × 4.dp` 拖拽横条下方的头部插槽，传入量化后的 `expandFraction`（`Half` 至 `Expanded` 对应 `0f..1f`）与 `scrollFraction`（前 `56.dp` 列表滚动对应 `0f..1f`）。 |
+| `content` | `LazyListScope.() -> Unit` | 必填 | 内部 `LazyColumn` 的列表内容构建块。 |
+
+`MochiBlurSheetDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `MaxHeaderBlurSigma` | `24.dp` | 面板头部渐进边缘模糊的最大高斯 sigma。 |
+| `MaxBackdropBlurRadius` | `20.dp` | 后方页面背景毛玻璃的高斯模糊半径。 |
+| `TopCornerRadius` | `28.dp` | 面板顶部左右 G2 连续圆角半径（底部两角为 `0.dp`）。 |
+| `HalfFraction` | `0.54f` | `MochiBlurSheetDetent.Half` 对应的容器高度比例。 |
+| `ExpandedFraction` | `0.92f` | `MochiBlurSheetDetent.Expanded` 对应的容器高度比例。 |
+
+`MochiBlurSheetDefaults.colors(...)` 参数（返回 `@Immutable data class MochiBlurSheetColors`）：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `sheetContainerColor` | `Color` | `MochiDefaults.sheetBackground()` | 面板表面底色令牌。 |
+| `headerTintColor` | `Color` | 深色 `sheetBackground` `90%` / 浅色 `lerp(sheetBackground, Color.White, 0.72f)` `90%` 不透明度 | 随 `scrollFraction` 渐显并向下延伸 `30.dp` 平滑渐隐尾带的半透明头部衬底色。 |
+| `handleColor` | `Color` | `onSurfaceVariant`（`36%` 不透明度） | 顶部居中 `36.dp × 4.dp` 胶囊拖拽横条颜色。 |
+| `frostedScrimColor` | `Color` | 深色 `scrim` `48%` / 浅色 `Color.White` `28%` 不透明度 | Android 12+ 背景毛玻璃生效时的背景遮罩色。 |
+| `fallbackScrimColor` | `Color` | 深色 `scrim` `68%` / 浅色 `scrim` `44%` 不透明度 | Android 12 以下或无有效背景来源时的背景压暗遮罩色。 |

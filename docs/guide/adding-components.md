@@ -4,13 +4,13 @@ Follow this checklist when adding a new component to Mochi so its API, motion, d
 
 ## 1. Check the catalog and existing components
 
-Before writing a new component, inspect `example/src/main/java/ui/feice/mochi/demo/catalog/Catalog.kt` and the existing library packages (`basic/`, `list/`, `navigation/`, `picker/`, `effect/`) to verify that the capability is not already covered by an existing component or configuration option.
+Before writing a new component, inspect `example/src/main/java/ui/feice/mochi/demo/catalog/Catalog.kt` and the existing library packages (`basic/`, `list/`, `navigation/`, `picker/`, `chart/`, `shape/`, `effect/`, `haptic/`, `sound/`) to verify that the capability is not already covered by an existing component or configuration option.
 
 `Catalog.kt` organizes entries with `CatalogGroup` (`Components`, `Effects`, `Navigation`) and `CatalogEntry(id, title, group, glyph, tone, page)`. Register a `CatalogEntry` in `val catalog: List<CatalogEntry>` together with its working composable `page` once the component is implemented, grouped next to related entries.
 
 ## 2. File layout and API conventions
 
-Place public components in `mochi-compose/src/main/java/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`), using one group of files per component and keeping individual files under roughly 600 lines. Move internals shared by two or more components into a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`; see [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
+Place public components in `mochi-compose/src/main/java/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`, `chart/`, `shape/`, `effect/`, `haptic/`, `sound/`), using one group of files per component and keeping individual files under roughly 600 lines. Move internals shared by two or more components into a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`; see [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
 
 | File | Responsibility |
 |---|---|
@@ -55,7 +55,8 @@ Reuse the shared effect, gesture, and glass primitives (see [Effects](effects.md
 | Tracking a continuously moving target | `MochiFollowSpring` |
 | Smooth card height resizing | `Modifier.mochiAnimateHeight(shape)` (place `.background(...)` before it, target height and `.padding(...)` after it; pass `enabled = false` only when a gesture or frame-by-frame animation already owns height) |
 | Metaball / morphing out of an anchor | `rememberMochiMetaballRenderer` + `DrawScope.drawMochiMetaball`, with `proximityFuse` for proximity joining |
-| Icon, text, visibility, and numeric transitions | `MochiMorphIcon` / `MochiBlurCrossfade` / `MochiBlurText` / `MochiBlurVisibility` / `MochiCounterText` (see [Content transitions](content-transitions.md)) |
+| Synchronized haptic + sound cues and liquid bridge tension | `MochiTheme.feedback` (`ui.feice.mochi.haptic.MochiFeedback` + `ui.feice.mochi.sound.MochiSoundCue`) for same-frame sound and tactile dispatch; `rememberMochiLiquidBridgeTracker()` (`ui.feice.mochi.effect.metaball`) for metaball/glass merge and pinch-off tension feedback (see [Haptics](haptics.md)) |
+| Icon, text, visibility, numeric, image, and symbol transitions | `MochiMorphIcon` / `MochiBlurCrossfade` / `MochiBlurText` / `MochiBlurRevealText` / `MochiBlurVisibility` / `MochiCounterText` / `MochiMotionTicker` / `MochiProgressiveImage` / `MochiBlurPortal` / `Modifier.mochiAxisBlur` (see [Content transitions](content-transitions.md)), plus `Modifier.mochiSymbolEffect` (see [Symbol effects](../components/symbol-effects.md)) |
 | Window-level overlays unclipped by system bars | `overlay/InWindowOverlay` (`internal`) |
 | Press-and-slide item selection | `gesture/PressSlideGesture` (`internal`) |
 | Source-card transition and shared-toolbar push | `mochiNavSource` + `push(route, from = key)`; push transitions use `push(route)` with toolbar controls carrying `navId` (see [Navigation](navigation.md)) |

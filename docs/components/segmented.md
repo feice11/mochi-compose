@@ -46,7 +46,7 @@ MochiSegmentedControl(
 | `onSelect` | `(Int) -> Unit` | Required | Callback invoked with the newly selected segment index |
 | `items` | `ImmutableList<String>` | Required | Single-line segment labels |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the control |
-| `enabled` | `Boolean` | `true` | Controls the enabled state; lowers overall alpha to `0.38f` and disables pointer input when `false` |
+| `enabled` | `Boolean` | `true` | Controls the enabled state; lowers overall alpha to `0.4f` (`MochiDefaults.DisabledAlpha`) and disables pointer input when `false` |
 | `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | Track, thumb, selected label, unselected label, and thumb shadow colors |
 | `behavior` | `MochiSegmentedBehavior` | `MochiSegmentedDefaults.behavior()` | Height, segment padding, jelly stretch, trailing lag, press scale, and haptic profile |
 
@@ -61,7 +61,7 @@ Create an instance with `MochiSegmentedDefaults.behavior(...)`:
 | `gel` | `Float` | `0.6f` | Jelly stretch and elongation-thinning intensity during thumb travel; `0f` disables |
 | `trail` | `Float` | `0.55f` | Trailing-edge lag factor (`0f..1f`) during thumb travel; `0f` disables trailing lag in favor of symmetric velocity-based jelly stretch |
 | `pressScale` | `Float` | `1.14f` | Thumb scale factor while held on the selected segment, expanding slightly past the top and bottom track edges |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile used on segment taps and drag-scrubbing |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile used on segment taps and drag-scrubbing |
 
 ### MochiSegmentedColors
 

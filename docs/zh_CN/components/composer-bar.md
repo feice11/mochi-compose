@@ -4,7 +4,7 @@
 
 - **同心自动增高胶囊与液态玻璃**：中心输入容器单行最小高度为 `42.dp`，连续曲率圆角半径固定为 `21.dp`（单行时即为标准 G2 胶囊；换行、插入引用回复横幅 `replyBanner` 或附件行 `attachmentsRow` 时经 `mochiAnimateHeight` 平滑增高为同心连续圆角矩形）。当主题启用控件或底栏液态玻璃且提供有效 `backdrop`（如放入 `MochiToolbarScaffold`）时，输入胶囊与左侧展开圆钮实时折射底层滚动气泡并自动适配前景对比度；纯色模式下回退为带细描边的实色底栏表面。
 - **底部对齐与焦点互斥编排**：左、右 `38.dp` 圆形按钮与输入胶囊底部对齐并保留 `2.dp` 光学基线内缩，单行时与 `42.dp` 胶囊中心重合，多行时稳固停留在右下与左下角。点击左侧 `+` 圆钮时，图标按 `MochiMotionTokens.Control` 旋转 `45°` 变为 `×`，同时主动收起软键盘并展开底部 `attachmentTray`；点击输入框获焦或按系统返回键时自动收起已展开的附件面板。
-- **IME 组合态保护与发送按钮弹出**：内部封装 `ProvideMochiTextToolbar`（接管横向胶囊选词菜单）与中文拼音等 IME 组合态安全选区维护。当 `canSend` 为 `true` 时，右侧槽位通过 `MochiBlurCrossfade` 与 `MochiMotionTokens.Pop` 弹簧切换为主强调色上箭头发送圆钮，点击或触发软键盘「发送」时伴随确认触觉反馈执行 `onSend`；不可发送时平滑切换至 `secondaryAction`（如语音按钮）或半透明禁用发送圆钮。
+- **IME 组合态保护与发送按钮弹出**：内部封装 `ProvideMochiTextToolbar`（接管横向胶囊选词菜单）与中文拼音等 IME 组合态安全选区维护。当 `canSend` 为 `true` 时，右侧槽位通过 `MochiBlurCrossfade` 与 `MochiMotionTokens.Pop` 弹簧切换为主强调色上箭头发送圆钮，点击或触发软键盘「发送」时伴随确认触觉反馈执行 `onSend`；不可发送时平滑切换至 `secondaryAction`（如语音按钮）或 `0.38f` 透明度的禁用发送圆钮。
 - **内置引用回复横幅**：配套提供 `MochiComposerReplyBanner`，包含左侧 `3.dp` 主色胶囊竖条、发送者与摘要文案以及右侧取消引用按钮，业务侧无需手拼引用条。
 
 ## 基本用法
@@ -100,8 +100,8 @@ MochiToolbarScaffold(
 | `value` | `String` | 必填 | 当前输入文本。 |
 | `onValueChange` | `(String) -> Unit` | 必填 | 文本变更回调（保留未上屏的 IME 拼音组合态与选区）。 |
 | `onSend` | `() -> Unit` | 必填 | 点击发送圆钮或触发软键盘 `ImeAction.Send` 时调用。 |
-| `modifier` | `Modifier` | `Modifier` | 作用于输入坞外层容器的修饰符（内部自动避让系统导航栏与 `WindowInsets.ime`）。 |
-| `enabled` | `Boolean` | `true` | 是否启用输入与两侧按钮交互。 |
+| `modifier` | `Modifier` | `Modifier` | 作用于输入坞外层容器的修饰符（内部自动挂载 `mochiNavOccluder()`，并避让系统导航栏与 `WindowInsets.ime`）。 |
+| `enabled` | `Boolean` | `true` | 是否启用输入与两侧按钮交互；为 `false` 时输入坞整体不透明度降为 `0.4f`（`MochiDefaults.DisabledAlpha`）。 |
 | `placeholder` | `String` | `"发消息…"` | 输入框为空时的渐变占位文案。 |
 | `maxLines` | `Int` | `6` | 输入框最大可见行数。 |
 | `canSend` | `Boolean` | `value.isNotBlank()` | 当前是否处于可发送状态（存在独立附件时可传 `value.isNotBlank() \|\| attachments.isNotEmpty()`）。 |
@@ -124,6 +124,20 @@ MochiToolbarScaffold(
 | `onDismiss` | `() -> Unit` | 必填 | 点击右侧关闭按钮取消引用时的回调。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于横幅容器的修饰符。 |
 
+### `MochiComposerIconButton`
+
+专为 `leadingButton` 与 `secondaryAction` 槽位设计的 `38.dp` 圆形图标按钮，在玻璃模式下通过 `MochiGlassSurface` 与中心输入胶囊共享实时液态玻璃折射，纯色模式下回退为实色底栏圆钮与按压柔光：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | 必填 | 点击回调（触发轻点触觉反馈）。 |
+| `modifier` | `Modifier` | `Modifier` | 作用于圆钮的修饰符。 |
+| `enabled` | `Boolean` | `true` | 是否允许点击与按压形变。 |
+| `size` | `Dp` | `MochiComposerBarDefaults.ButtonSize` | 圆钮直径（默认 `38.dp`）。 |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | 开启控件或栏液态玻璃时采样的背景源。 |
+| `colors` | `MochiComposerBarColors` | `MochiComposerBarDefaults.colors()` | 纯色回退模式下的容器、图标、细描边与按压柔光配色。 |
+| `content` | `@Composable () -> Unit` | 必填 | 居中渲染的图标内容（内部自动注入对比度适配的 `LocalContentColor`）。 |
+
 ## 默认值（`MochiComposerBarDefaults`）
 
 | 名称 | 值 | 说明 |
@@ -136,3 +150,23 @@ MochiToolbarScaffold(
 | `VerticalPadding` | `8.dp` | 输入坞整体上下内边距。 |
 | `ItemSpacing` | `8.dp` | 左侧按钮、中心输入胶囊与右侧动作槽之间的间距。 |
 | `colors(...)` | `MochiComposerBarColors` | 从 `MochiTheme.colorScheme`、`MochiDefaults` 与 `MochiButtonDefaults.barColors()` 解析默认配色。 |
+
+### `MochiComposerBarColors`
+
+通过 `MochiComposerBarDefaults.colors(...)` 获取实例：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `platterContainer` | `MochiButtonDefaults.barColors().container` | 纯色模式下中心输入胶囊容器底色。 |
+| `buttonContainer` | `MochiButtonDefaults.barColors().container` | 纯色模式下左侧展开圆钮与 `MochiComposerIconButton` 底色。 |
+| `buttonContent` | `MochiTheme.colorScheme.onSurface` | 纯色模式下左侧展开圆钮与 `MochiComposerIconButton` 图标着色。 |
+| `text` | `MochiTheme.colorScheme.onSurface` | 输入正文文字颜色（保持默认 `onSurface` 且启用玻璃时自动切换为 `MochiGlassContent.label`）。 |
+| `placeholder` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)` | 占位提示文字颜色（`text` 保持默认 `onSurface` 且启用玻璃时自动切换为 `MochiGlassContent.secondary`）。 |
+| `cursor` | `MochiTheme.colorScheme.primary` | 光标与文本选区把手颜色。 |
+| `sendContainer` | `MochiTheme.colorScheme.primary` | 可发送状态下右侧发送圆钮的强调底色。 |
+| `sendContent` | `MochiTheme.colorScheme.onPrimary` | 可发送状态下右侧发送圆钮的箭头颜色。 |
+| `disabledSendContainer` | `MochiDefaults.fill()` | `secondaryAction` 为 `null` 且不可发送时的右侧发送圆钮底色。 |
+| `disabledSendContent` | `MochiTheme.colorScheme.onSurfaceVariant` | `secondaryAction` 为 `null` 且不可发送时的右侧发送圆钮箭头颜色。 |
+| `bannerContainer` | 浅色 `MochiDefaults.fill().copy(alpha = 0.10f)` / 深色 `0.22f` | 输入胶囊内部引用回复横幅的内嵌底色。 |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | 引用横幅分隔线与纯色模式 `0.5.dp` 细描边基色。 |
+| `glow` | 浅色 `Color.White.copy(alpha = 0.28f)` / 深色 `0.18f` | 纯色圆形按钮按下时的指尖径向柔光颜色。 |

@@ -2,7 +2,7 @@
 
 颜色选择与动态主题色板组件位于 `ui.feice.mochi.picker` 包。
 
-组件族分为两组：用于拾取任意颜色的色块与底部选色面板（`MochiColorWell`、`MochiColorPickerSheet`），以及用于预览和切换 Material You 动态配色的三色圆盘色板（`MochiSeedPalette`、`MochiSeedSwatch`）。`MochiColorPickerSheet` 基于[底部面板](sheet.md)（`MochiSheet`）构建，自动跟随 `MochiTheme.materials.sheet` 呈现液态玻璃或纯色面板材质。
+组件族分为两组：用于拾取任意颜色的色块与底部选色面板（`MochiColorWell`、`MochiColorPickerSheet`），以及用于预览和切换 Material You 动态配色的三色圆盘色板（`MochiSeedPalette`、`MochiSeedSwatch`）。`MochiColorPickerSheet` 基于[底部面板](sheet.md)（`MochiSheet`）构建，自动跟随 `MochiTheme.materials.sheetGlass`（`sheet ?: bar`）呈现液态玻璃或纯色面板材质。
 
 ## 基本用法
 
@@ -77,7 +77,7 @@ MochiSeedPalette(
 | `color` | `Color` | 必填 | 当前选中的颜色。 |
 | `onColorChange` | `(Color) -> Unit` | 必填 | 颜色变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `title` | `String` | `"颜色"` | 选色面板顶栏标题及色块的无障碍说明。 |
+| `title` | `String` | `stringResource(R.string.mochi_color)` | 随系统语言本地化的选色面板顶栏标题及色块无障碍说明。 |
 | `supportsAlpha` | `Boolean` | `true` | 是否在面板中显示不透明度滑块并支持 8 位 `#RRGGBBAA` 十六进制输入。 |
 | `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | 色块视觉直径。 |
 
@@ -89,7 +89,7 @@ MochiSeedPalette(
 | `color` | `Color` | 必填 | 当前颜色。 |
 | `onColorChange` | `(Color) -> Unit` | 必填 | 颜色变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `title` | `String` | `"颜色"` | 面板顶栏标题。 |
+| `title` | `String` | `stringResource(R.string.mochi_color)` | 随系统语言本地化的面板顶栏标题。 |
 | `supportsAlpha` | `Boolean` | `true` | 是否显示不透明度渐变滑块（`0%..100%`）并支持 8 位 `#RRGGBBAA` 输入。 |
 | `recents` | `List<Color>` | `emptyList()` | 底部横向滚动展示的最近使用颜色列表（最多取前 `MochiColorPickerDefaults.RecentCount` 项）。 |
 | `onDismiss` | `() -> Unit` | `{}` | 面板收起后的回调。 |
@@ -129,10 +129,10 @@ MochiSeedPalette(
 
 ## 选色面板模式、连续色彩会话与色域映射
 
-`MochiColorPickerSheet` 在面板顶层维护会话级连续色彩状态（并通过 `rememberSaveable` 保存当前模式、色谱色彩空间与滑块子模式），通过 `MochiBlurCrossfade` 切换模式时不会丢失连续坐标。拖到纯黑（`V = 0` / `L = 0`）、纯白（`S = 0` / `L = 1`）、灰阶或全透明（`alpha = 0`）时完整保留原有色相、饱和度与未预乘 RGB 底色，不会跳回 `0°` 大红或纯黑；横轴右边界 `360°`（`1.0`）保持原位不回绕。
+`MochiColorPickerSheet` 在面板顶层维护会话级连续色彩状态（通过 `rememberSaveable` 保存当前模式、色谱色彩空间与滑块子模式，模式分段文案通过 `stringResource` 自动本地化），通过 `MochiBlurCrossfade` 切换模式时不会丢失连续坐标。拖到纯黑（`V = 0` / `L = 0`）、纯白（`S = 0` / `L = 1`）、灰阶或全透明（`alpha = 0`）时完整保留原有色相、饱和度与未预乘 RGB 底色，不会跳回 `0°` 大红或纯黑；横轴右边界 `360°`（`1.0`）保持原位不回绕。
 
-1. **网格（`网格`）**：`12 × 10` 色盘，首行为纯白至纯黑的灰阶，其余 9 行为 12 种色相由暗到亮排列。支持点选与防手势抢占的按住拖选，跨格时触发刻度轻震；四角格的外侧角与 `12.dp` 外框保持同心圆角，浅色格（如 `#FFFFFF`）自动叠加深色内外细衬边，按住时在触点正上方 `44.dp` 弹出 `38.dp` 跟手预览圆盘。
-2. **色谱（`色谱`）**：通过二级分段选择器切换五种色彩空间，外层不裁切高对比度同心游标与浮起预览圆盘，底部配实时渐变滑块调节第三维：
+1. **网格**：`12 × 10` 色盘，首行为纯白至纯黑的灰阶，其余 9 行为 12 种色相由暗到亮排列。支持点选与防手势抢占的按住拖选，跨格时触发刻度轻震；四角格的外侧角与 `12.dp` 外框保持同心圆角，浅色格（如 `#FFFFFF`）自动叠加深色内外细衬边，按住时在触点正上方 `44.dp` 弹出 `38.dp` 跟手预览圆盘。
+2. **色谱**：通过二级分段选择器切换五种色彩空间，外层不裁切高对比度同心游标与浮起预览圆盘，底部配实时渐变滑块调节第三维：
    - **HSB**（默认）：横轴饱和度（`0%..100%`），纵轴明度（上 `100%` 下 `0%`），底部滑块调节色相（`0°..360°`），采用 GPU 双层解析渐变直绘，零 Bitmap 分配。
    - **HSL**：横轴色相（`0°..360°`），纵轴亮度（上白下黑），滑块调节饱和度（`0%..100%`）。
    - **HCT**（Material 色相/彩度/色调）：横轴色相，纵轴色调 Tone（上 `100` 下 `0`），滑块调节彩度（`0..150`）。
@@ -140,6 +140,6 @@ MochiSeedPalette(
    - **LCH**：横轴色相，纵轴明度 `L`（上 `100` 下 `0`），滑块调节彩度 `C`（`0..150`）。
 
    `HSL`、`HCT`、`Lab` 与 `LCH` 首帧同步预渲染并在 `Dispatchers.Default` 后台更新滑块变化（保留上一有效帧不闪灰）；从纯白或纯黑切入时保持饱满的第三维饱和度/彩度，使二维平面呈现完整色谱。对于超出 sRGB 显示范围的 HCT、Lab 与 LCH 坐标点，采样器固定明度与色相并将彩度降至 sRGB 边界，避免平面色相偏移或色带断层。
-3. **滑块（`滑块`）**：支持在 **RGB**（红、绿、蓝 `0..255`）与 **HSB**（色相 `0°..360°`、饱和度 `0%..100%`、明度 `0%..100%`）两组 `24.dp` 高 G2 胶囊实时渐变滑块间切换（`44.dp` 触控热区）。按在拇指热区走无跳变相对微调，轻点空白轨道直接跳达并触发 `MochiCounterText` 滚动，拖动中直接显示等宽 `tnum` 读数。
+3. **滑块**：支持在 **RGB**（红、绿、蓝 `0..255`）与 **HSB**（色相 `0°..360°`、饱和度 `0%..100%`、明度 `0%..100%`）两组 `24.dp` 高 G2 胶囊实时渐变滑块间切换（`44.dp` 触控热区）。按在拇指热区走无跳变相对微调，轻点空白轨道直接跳达并触发 `MochiCounterText` 滚动，拖动中直接显示等宽 `tnum` 读数。
 
 面板底部常驻可选的棋盘格不透明度渐变滑块、`48.dp` 双半原色/当前色对比块（改色后点按左半一键还原初始色）、`#RRGGBB` / `#RRGGBBAA` 十六进制输入胶囊（支持回车/失焦提交 3 位 `#RGB` 简写，编辑期保护半成品输入与输入法组合选区），以及横向滚动的最近使用色块（`recents` 为空时不显示分隔竖线）。

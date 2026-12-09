@@ -84,7 +84,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 
 - **`MochiSidebarStyle.Push`（默认）**：侧边栏宽度取 `min(容器宽度 × 0.82f, maxWidth)`（`maxWidth` 默认 `360.dp`）。打开时侧边栏从左侧滑入，主页面同步向右平移 `panelWidth * progress`，右侧保留一窄条可见区域并叠加轻量压暗遮罩 `colors.pushScrim`（浅色 `5%` 黑、深色 `24%` 黑），不添加额外投影或卡片圆角。侧边栏背景默认取 `MochiDefaults.groupedContainer()`，与常规 `groupedBackground()` 主页面拉开一层明暗对比，并自动包含状态栏与导航栏安全区内边距。
 - **`MochiSidebarStyle.Floating`**：对齐 iPadOS 26 浮动侧边栏几何。面板位于状态栏下方，距状态栏底边、屏幕底边与左侧边缘各 `8.dp`（`FloatingInset`），附带 `MochiTheme.shadows.floating` 柔和阴影（完全收起时额外外移 `32.dp` 使阴影彻底移出视口），主页面保持原位仅叠加 `colors.scrim` 压暗：
-  - **同心 G2 圆角**：面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊严格同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
+  - **同心面板圆角**：浮动面板外框采用硬件 `RoundedCornerShape` 裁剪（内部列表行高亮采用 G2 `MochiRoundedRectangle`）。面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊严格同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
   - **临时隐藏系统导航栏**：`hideNavigationBar` 默认为 `true`，面板打开期间以 `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` 隐藏底部手势横条（从屏幕底边上滑可临时呼出），关闭后自动恢复原窗口设置。主页面内贴底摆放的输入栏等组件建议使用 `WindowInsets.navigationBarsIgnoringVisibility` 读取底部安全区，避免手势横条显隐时主页面跳动。
 
 两种样式都只修改 `graphicsLayer` 变换属性，主页面始终按完整容器尺寸排版，开合过程中不触发重新测量。
@@ -123,7 +123,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 - **全屏跟手右滑**：当 `swipeToOpen = true` 时，在主页面任意位置向右拖动 `1:1` 跟手展开；松手时打开进度超过 `0.5f` 或水平甩动速度超过 `500.dp/s` 即展开，否则继承末速度收回。
 - **子组件手势优先**：收起状态下仅在 `Main` 事件阶段接管未被子组件消费的横向拖动（`dx > touchSlop && dx > abs(dy) * 1.2f`），横向滚动列表、滑块、开关与 `MochiSwipeRow` 照常响应自身手势；在侧边栏行上按下后再拖动不会误触发点击。
 - **与 `MochiNavHost` 的返回优先级**：`MochiSidebarDefaults.swipeToOpen()` 在外层 `MochiNavHost` 的非根子页内自动返回 `false`（将右滑让给页面返回），在根页或独立容器内返回 `true`。当 `MochiSidebarLayout` 包裹应用自己的 `MochiNavHost` 时，内部子页的全屏右滑返回优先认领并消费触摸，逐级退回根页后再次右滑才会拉开侧边栏。
-- **点按关闭与预测性返回**：侧边栏处于打开状态（`isOpen == true`）时，在 `Initial` 阶段拦截主页面露出的区域：轻点直接关闭侧边栏且不会误触主页面控件，横向拖动跟手开合；一旦开始收起（`isOpen` 变为 `false`），主页面点击立即恢复穿透响应。系统返回与预测性返回手势在 `content` 之后注册，打开时优先跟手收起侧边栏（预览幅度 `1f - 0.35f * progress`）。
+- **点按关闭与预测性返回**：侧边栏处于打开状态（`isOpen == true`）时，在 `Initial` 阶段拦截主页面露出的区域：轻点直接关闭侧边栏且不会误触主页面控件，横向拖动跟手开合；一旦开始收起（`isOpen` 变为 `false`），主页面点击立即恢复穿透响应。系统返回与预测性返回手势在 `content` 之后注册，打开时优先收起侧边栏，左边缘预测性返回按渐进有理阻尼 `damped = (0.95f * u) / (1f + (0.95f / 2.20f) * u)` 与 `open = (startOpen - damped).coerceIn(0f, 1f)` 跟手预览（右边缘 `EDGE_RIGHT` 跳过实时跟手预览，松手提交后收起）。
 
 ## 侧边栏行组件
 
@@ -136,7 +136,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 搜索文本变化回调 |
 | `modifier` | `Modifier` | `Modifier` | 外层行修饰符 |
-| `placeholder` | `String` | `"搜索"` | 搜索框占位文本 |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 本地化搜索框占位文本 |
 | `action` | `(@Composable () -> Unit)?` | `null` | 行尾操作插槽，通常放置 `MochiSidebarHeaderButton` |
 
 | 参数（`MochiSidebarHeaderButton`） | 类型 | 默认值 | 说明 |

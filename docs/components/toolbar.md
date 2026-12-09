@@ -211,7 +211,7 @@ MochiToolbarScaffold(
 | `query` | `String` | Required | Current search query |
 | `onQueryChange` | `(String) -> Unit` | Required | Invoked when the query text changes |
 | `modifier` | `Modifier` | `Modifier` | Modifier forwarded to `MochiBottomToolbar` |
-| `placeholder` | `String` | `"搜索"` | Search field placeholder text |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | Localized search field placeholder text |
 | `onSearch` | `(String) -> Unit` | `{}` | Invoked on keyboard `ImeAction.Search` |
 | `onCancel` | `() -> Unit` | `{}` | Invoked when tapping the focus-revealed circular cancel (`✕`) button (after clearing query and focus) |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | Scroll-edge gradient color; pass `Color.Transparent` to disable |
@@ -244,7 +244,7 @@ Box(Modifier.fillMaxSize()) {
 | `modifier` | `Modifier` | `Modifier` | Row modifier (pass `Modifier.align(Alignment.BottomCenter)` inside a full-size `Box`) |
 | `onPrevious` | `(() -> Unit)?` | `null` | Moves focus to the previous field; disables the up chevron when `null` |
 | `onNext` | `(() -> Unit)?` | `null` | Moves focus to the next field; disables the down chevron when `null` |
-| `doneLabel` | `String` | `"完成"` | Label on the trailing filled confirmation button |
+| `doneLabel` | `String` | `stringResource(R.string.mochi_done)` | Localized label on the trailing filled confirmation button |
 | `outline` | `Color` | `MochiTheme.colorScheme.outlineVariant` | Hairline border color on each button capsule; pass `Color.Transparent` to disable |
 | `content` | `(@Composable RowScope.() -> Unit)?` | `null` | Optional controls placed between the chevron group and the trailing spacer |
 
@@ -262,8 +262,8 @@ MochiHoldButton(
 }
 ```
 
-- **Claimed gesture and linear sweep**: Pressing consumes pointer events (`mochiClaimedPressDeform`) so parent scroll containers or sheet drags do not steal the hold. The capsule deforms slightly while `colors.progress` sweeps from start to end at a constant rate (`LinearEasing`), firing a light haptic tick (`IosLike`) at every `10%` decile (`10%` through `90%`).
-- **Confirmation vs early release**: Reaching `100%` fires a heavy threshold haptic, runs `onConfirm`, pauses `250ms`, and springs the fill back to `0f` (`stiffness = 300f`). Releasing or canceling before `100%` aborts the timer and springs the fill back (`stiffness = 500f`) without running `onConfirm` (snapping to `0f` immediately when system reduce-motion is enabled).
+- **Claimed gesture and linear sweep**: Pressing consumes pointer events (`mochiClaimedPressDeform`) so parent scroll containers or sheet drags do not steal the hold. The capsule deforms slightly while `colors.progress` sweeps from start to end at a constant rate (`LinearEasing`), emitting `feedback.chargeTick(value)` across 9 accelerating milestones (`16%`, `32%`, `46%`, `58%`, `69%`, `78%`, `86%`, `92%`, and `97%`).
+- **Confirmation vs early release**: Reaching `100%` fires `MochiSoundCue.Success` before calling `onConfirm`, pauses `250ms`, and springs the fill back to `0f` (`stiffness = 300f`). Releasing or canceling before `100%` aborts the timer and springs the fill back (`stiffness = 500f`) without running `onConfirm` (snapping to `0f` immediately when system reduce-motion is enabled).
 - **Accessibility**: Exposes `Role.Button` with `onLongClick` wired to `onConfirm`.
 
 ### MochiHoldButton Parameters
@@ -272,9 +272,9 @@ MochiHoldButton(
 |---|---|---|---|
 | `onConfirm` | `() -> Unit` | Required | Executed once the press is held for the full `holdMillis` duration |
 | `modifier` | `Modifier` | `Modifier` | Capsule modifier (`52.dp` minimum height, `24.dp` horizontal padding) |
-| `enabled` | `Boolean` | `true` | Enables pointer input and semantics; dims `content` to `40%` alpha when `false` |
+| `enabled` | `Boolean` | `true` | Enables pointer input and semantics; dims `content` to `MochiDefaults.DisabledAlpha` when `false` |
 | `holdMillis` | `Int` | `MochiHoldButtonDefaults.HoldMillis` | Required hold duration in milliseconds |
-| `colors` | `MochiHoldButtonColors` | `MochiHoldButtonDefaults.colors()` | Container, content, and sweeping progress colors |
+| `colors` | `MochiHoldButtonColors` | `MochiHoldButtonDefaults.colors(content = if (enabled) Color.Unspecified else MochiTheme.colorScheme.error)` | Container, content, and sweeping progress colors |
 | `content` | `@Composable RowScope.() -> Unit` | Required | Centered row content (`8.dp` item spacing) |
 
 ### Defaults and Colors
@@ -292,5 +292,5 @@ MochiHoldButton(
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `container` | `Color` | `error.copy(alpha = 0.12f)` in light, `error.copy(alpha = 0.22f)` in dark | Resting capsule background color |
-| `content` | `Color` | `error` | Icon and label color |
+| `content` | `Color` | `Color.Unspecified` | Icon and label color; when `Color.Unspecified`, resolves `MochiTheme.colorScheme.error` contrast-boosted against both `container` and `progress` over `surface` |
 | `progress` | `Color` | `error.copy(alpha = 0.24f)` in light, `error.copy(alpha = 0.40f)` in dark | Start-to-end progress fill color while held |

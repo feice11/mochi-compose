@@ -108,14 +108,14 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ## Preset Shape Catalog
 
-`MochiExpressiveShapes` ships 40 prebuilt immutable `MochiPolygon` singletons: all 35 standard Material 3 Expressive shapes (`MochiExpressiveShapes.materialCatalog`, `isMaterialExpressive = true`) plus 5 Mochi extended shapes (`isMaterialExpressive = false`), organized into four `MochiShapeCategory` groups:
+`MochiExpressiveShapes` ships 40 prebuilt immutable `MochiPolygon` singletons: all 35 standard Material 3 Expressive shapes (`MochiExpressiveShapes.materialCatalog`, `isMaterialExpressive = true`) plus 5 Mochi extended shapes (`isMaterialExpressive = false`), organized into four `MochiShapeCategory` groups (each exposing `titleEn: String` and `titleZh: String`):
 
 | Category (`MochiShapeCategory`) | Material 3 Expressive Shapes (35) | Mochi Extended Shapes (5) | Typical Placement |
 |---|---|---|---|
-| `Geometric` | `Circle`, `Square`, `Slanted`, `Arch`, `Fan`, `SemiCircle`, `Oval`, `Pill`, `Triangle`, `Diamond`, `Pentagon`, `Gem` | `Squircle`, `Hexagon`, `Octagon` | Avatar frames, geometric index tiles, decorative corner badges, and baseline resting states. |
-| `CookieAndOrganic` | `ClamShell`, `Cookie4Sided`, `Cookie6Sided`, `Cookie7Sided`, `Cookie9Sided`, `Cookie12Sided`, `Clover4Leaf`, `Clover8Leaf`, `Flower`, `Puffy`, `PuffyDiamond`, `Bun` | `Drop` | Sticker and photo cutouts, soft badge backings, media artwork frames, and intermediate morph stages. |
-| `BurstAndStar` | `Sunny`, `VerySunny`, `Burst`, `SoftBurst`, `Boom`, `SoftBoom` | — | New-item or featured callout badges, achievement emblems, and highlight markers. |
-| `PlayfulAndSymbol` | `Arrow`, `Ghostish`, `PixelCircle`, `PixelTriangle`, `Heart` | `Shield` | Like and favorite state morphs, directional callouts, security badges, and stylized stickers. |
+| `Geometric` (`"Geometric"`) | `Circle`, `Square`, `Slanted`, `Arch`, `Fan`, `Arrow`, `SemiCircle`, `Oval`, `Pill`, `Triangle`, `Diamond`, `ClamShell`, `Pentagon`, `Gem` | `Squircle`, `Hexagon`, `Octagon` | Avatar frames, geometric index tiles, directional markers, decorative corner badges, and baseline resting states. |
+| `CookieAndOrganic` (`"Cookie & Organic"`) | `Cookie4Sided`, `Cookie6Sided`, `Cookie7Sided`, `Cookie9Sided`, `Cookie12Sided`, `Clover4Leaf`, `Clover8Leaf`, `Flower`, `Puffy`, `PuffyDiamond` | — | Sticker and photo cutouts, soft badge backings, media artwork frames, and intermediate morph stages. |
+| `BurstAndStar` (`"Burst & Star"`) | `Sunny`, `VerySunny`, `Burst`, `SoftBurst`, `Boom`, `SoftBoom` | — | New-item or featured callout badges, achievement emblems, and highlight markers. |
+| `PlayfulAndSymbol` (`"Playful & Symbol"`) | `Ghostish`, `PixelCircle`, `PixelTriangle`, `Bun`, `Heart` | `Shield`, `Drop` | Like and favorite state morphs, security badges, droplet markers, and stylized stickers. |
 
 > [!NOTE]
 > `Oval` and `Pill` carry an intrinsic non-square aspect ratio inside the normalized unit box: with the default `aspectFit = false`, placing them inside a square box stretches both axes to fill the square; call `.aspectFitted(true)` to preserve their natural oval or pill proportions inside a square frame.
@@ -183,11 +183,13 @@ The `MochiPolygon` companion object provides 5 normalized polygon factory functi
 
 #### `MochiPolygon.vertices`
 
+Available in `FloatArray` and `List<Offset>` overloads:
+
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `points` | `List<Offset>` | Required | Custom vertex coordinates (at least 3 points; normalized automatically into the unit bounding box). |
+| `points` | `FloatArray` / `List<Offset>` | Required | Interleaved `[x0, y0, x1, y1, ...]` coordinates (even length `>= 6`) or `Offset` list (at least 3 vertices), normalized into the unit box. |
 | `rounding` | `Float` | `0f` | Uniform corner rounding ratio applied to every vertex. |
-| `smoothing` | `Float` | `0.6f` | Corner smoothing factor. |
+| `smoothing` | `Float` | `0.6f` | Corner smoothing factor (`0f..1f`). |
 
 ### `MochiExpressiveShapes` and Catalog Search
 
@@ -195,6 +197,7 @@ The `MochiExpressiveShapes` singleton exposes preset catalogs, corner-scale meta
 
 | Member | Signature | Description |
 |---|---|---|
+| `Version` | `const val Version: String` | Catalog specification version (`"MD3E-Mochi-1.0"`). |
 | `catalog` | `val catalog: ImmutableList<MochiShapeInfo>` | Metadata for all 40 preset shapes (35 MD3 Expressive + 5 Mochi extended). |
 | `materialCatalog` | `val materialCatalog: ImmutableList<MochiShapeInfo>` | Subset containing only the 35 standard Material 3 Expressive shapes. |
 | `cornerScaleCatalog` | `val cornerScaleCatalog: ImmutableList<MochiCornerScaleInfo>` | Metadata for all 9 G2 continuous-curvature corner tiers in `MochiTheme.shapes` (`extraSmall` through `full`). |
@@ -217,13 +220,23 @@ The `MochiExpressiveShapes` singleton exposes preset catalogs, corner-scale meta
 |---|---|---|
 | `id` | `String` | Unique `PascalCase` identifier matching the singleton property name (such as `"Cookie9Sided"`). |
 | `kebabName` | `String` | Lowercase hyphenated identifier (such as `"cookie-9-sided"`). |
-| `titleZh` | `String` | Localized Chinese display title (such as `"九边曲奇"`). |
+| `titleZh` | `String` | Localized Chinese display title (such as `"九角曲奇"`). |
 | `titleEn` | `String` | English display title (such as `"9-Sided Cookie"`). |
 | `category` | `MochiShapeCategory` | Assigned category (`Geometric`, `CookieAndOrganic`, `BurstAndStar`, or `PlayfulAndSymbol`). |
 | `shape` | `MochiPolygon` | Immutable polygon instance. |
 | `tags` | `ImmutableList<String>` | English search tags. |
 | `keywordsZh` | `ImmutableList<String>` | Chinese search keywords. |
 | `isMaterialExpressive` | `Boolean` | `true` for the 35 standard Material 3 Expressive shapes; `false` for Mochi extended shapes. |
+
+`MochiCornerScaleInfo` describes a G2 continuous-curvature corner tier in `cornerScaleCatalog`:
+
+| Member | Type | Description |
+|---|---|---|
+| `id` | `String` | Token identifier matching `MochiTheme.shapes` property names (such as `"extraLarge"` or `"full"`). |
+| `titleZh` | `String` | Localized Chinese scale name (such as `"特大圆角"`). |
+| `radiusDp` | `Int` | Corner radius in `dp` (`-1` for capsule `full`, meaning half of the shorter side). |
+| `usageZh` | `String` | Typical placement summary in Chinese. |
+| `keywords` | `ImmutableList<String>` | Bilingual search keywords and `dp` literals. |
 
 ### `MochiShapeMorph` and Dynamic Shape State Functions
 
@@ -254,7 +267,7 @@ Observes `target` changes and drives a continuous spring-animated morph from the
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `target` | `MochiPolygon` | Required | Active target polygon; changing it animates smoothly from the prior contour. |
-| `spec` | `FiniteAnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | Animation spec driving morph progress. |
+| `spec` | `AnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | Animation spec driving morph progress. |
 | `rotationDegrees` | `Float` | `0f` | Additional clockwise rotation in degrees. |
 | `aspectFit` | `Boolean` | `false` | Enables aspect-preserving centered fitting when `true`. |
 
@@ -285,6 +298,43 @@ Animates G2 continuous-curvature corner radii smoothly, available in uniform-rad
 | `bottomLeft` | `Dp` | Required (per-corner overload) | Target bottom-left corner radius. |
 | `spec` | `AnimationSpec<Dp>` | `MochiShapeMorphDefaults.CornerSpring` | Animation spec applied to each corner radius. |
 
+### Border, Superellipse, and Concentric Helpers (`ui.feice.mochi.shape`)
+
+#### `Modifier.mochiBorder`
+
+Draws an antialiased stroke inset by half the stroke width along `shape` without `clipPath` stair-stepping:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `width` | `Dp` | Required | Border stroke width; `<= 0.dp` skips drawing. |
+| `color` | `Color` | Required | Border stroke color; `alpha == 0f` skips drawing. |
+| `shape` | `Shape` | Required | Target `Shape` whose inset outline is stroked (`MochiRoundedRectangle`, `MochiCapsule`, `MochiPolygon`, etc.). |
+
+#### `MochiSuperellipse`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `exponent` | `Float` | `5f` | Lamé exponent $n$ (clamped to `>= 2f`; `4f` is rounder, `5f` matches iOS app icon tiles, `>= 8f` approaches a square). |
+
+#### `MochiConcentric` and `MochiConcentricContainer`
+
+`MochiConcentric` members:
+
+| Member | Signature | Description |
+|---|---|---|
+| `Minimum` | `val Minimum: Dp` | Minimum inner corner radius (`4.dp`) when `inset` exceeds `outer`. |
+| `inner` | `fun inner(outer: Dp, inset: Dp, minimum: Dp = Minimum): Dp` | Computes `(outer - inset).coerceAtLeast(minimum)`. |
+| `current` | `val current: Dp?` | Current concentric inner radius provided by an enclosing `MochiConcentricContainer`, or `null` outside one. |
+| `shape` | `@Composable fun shape(fallback: Dp = 16.dp, extraInset: Dp = 0.dp): Shape` | Returns a cached `MochiRoundedRectangle` using `inner(current, extraInset)` inside a container or `fallback` outside. |
+
+`MochiConcentricContainer` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `corner` | `Dp` | Required | Outer container corner radius. |
+| `padding` | `Dp` | Required | Uniform inset between the outer container and nested child surfaces. |
+| `content` | `@Composable () -> Unit` | Required | Child content receiving `MochiConcentric.inner(corner, padding)` via `MochiConcentric.current`. |
+
 ### Morphing Indicators and Morph Box (`ui.feice.mochi.basic`)
 
 #### `MochiMorphIndicator`
@@ -296,7 +346,9 @@ Loading and progress indicator that morphs continuously across a sequence of pol
 | `progress` | `() -> Float` | Required (determinate overload) | Lambda returning current progress in `0f..1f`, read during draw without triggering recomposition. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the indicator canvas. |
 | `size` | `Dp` | `MochiMorphIndicatorDefaults.Size` | Overall width and height of the indicator. |
+| `color` | `Color` | `Color.Unspecified` | Single-color override for the indicator glyph; falls back to `colors.indicatorColor` when `Color.Unspecified`. |
 | `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.colors()` | Foreground indicator color and container color pair. |
+| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | Clip shape applied when `colors.containerColor` has non-zero alpha. |
 | `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | Ordered polygon sequence (at least 2 items) traversed during cycling or progress mapping. |
 
 #### `MochiContainedMorphIndicator`
@@ -310,12 +362,38 @@ Places `MochiMorphIndicator` inside a high-contrast circular backing container f
 | `containerSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainerSize` | Outer diameter of the backing container. |
 | `indicatorSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | Inner width and height of the morphing glyph. |
 | `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.containedColors()` | Foreground glyph and container colors (`onPrimaryContainer` on `primaryContainer` by default). |
-| `containerShape` | `Shape` | `MochiCapsule` | Clip shape of the outer backing container. |
+| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | Clip shape of the outer backing container (`MochiCapsule`). |
 | `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | Ordered polygon sequence used for morphing. |
+
+`MochiMorphIndicatorColors` fields (`MochiMorphIndicatorDefaults.colors(...)` / `containedColors(...)`):
+
+| Field | Default (`colors()` / `containedColors()`) | Description |
+|---|---|---|
+| `indicatorColor` | `colorScheme.primary` / `colorScheme.onPrimaryContainer` | Fill color of the morphing polygon glyph. |
+| `containerColor` | `Color.Transparent` / `colorScheme.primaryContainer` | Background fill color of the outer container. |
 
 #### `MochiMorphBox`
 
-Interactive surface combining press tracking, three-state polygon morphing, and animated container/content color transitions. Passing a non-`null` `onClick` enables click handling and haptic feedback; `onClick = null` renders a non-interactive or state-driven morphing surface:
+Interactive surface available in two overloads: a single-target morphing overload (`shape: MochiPolygon` with optional `pressedShape`) and a three-state interactive overload (`selected: Boolean` morphing across `restShape`, `pressedShape`, and `selectedShape` with animated container/content colors). Passing a non-`null` `onClick` enables press glow, elastic press deformation, click handling, and haptic feedback; `onClick = null` renders a non-interactive or state-driven morphing surface.
+
+Single-target overload (`MochiMorphBox(shape, ...)`):
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `shape` | `MochiPolygon` | Required | Target polygon contour; changing it morphs smoothly in place. |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the box. |
+| `onClick` | `(() -> Unit)?` | `null` | Optional click callback; `null` attaches no click gesture. |
+| `enabled` | `Boolean` | `true` | Interactive enabled state; dims content and disables clicks when `false`. |
+| `pressedShape` | `MochiPolygon?` | `null` | Optional polygon contour morphed into while pressed (`onClick != null && enabled`). |
+| `colors` | `MochiMorphBoxColors` | `MochiMorphBoxDefaults.colors()` | Container, content, and border colors (`containerColor`, `contentColor`, `borderColor`). |
+| `borderWidth` | `Dp` | `0.dp` | Antialiased border width drawn with `colors.borderColor` when `> 0.dp`. |
+| `rotationDegrees` | `Float` | `0f` | Additional clockwise rotation angle in degrees. |
+| `aspectFit` | `Boolean` | `false` | Preserves natural polygon aspect ratio centered inside non-square bounds when `true`. |
+| `spec` | `AnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | Animation spec for `shape` changes (press/release with `pressedShape` uses `PressDownSpring` / `PressReleaseSpring`). |
+| `contentAlignment` | `Alignment` | `Alignment.Center` | Alignment of child content inside the box. |
+| `content` | `@Composable BoxScope.() -> Unit` | `{}` | Box content slot (receives `colors.contentColor` via `LocalContentColor`). |
+
+Three-state overload (`MochiMorphBox(selected = ..., ...)`):
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -326,22 +404,43 @@ Interactive surface combining press tracking, three-state polygon morphing, and 
 | `restShape` | `MochiPolygon` | `MochiMorphBoxDefaults.RestShape` | Resting polygon contour. |
 | `pressedShape` | `MochiPolygon` | `MochiMorphBoxDefaults.PressedShape` | Pressed polygon contour. |
 | `selectedShape` | `MochiPolygon` | `MochiMorphBoxDefaults.SelectedShape` | Selected polygon contour. |
-| `colors` | `MochiMorphBoxColors` | `MochiMorphBoxDefaults.colors()` | Container and foreground content colors for resting and selected states. |
+| `colors` | `MochiMorphBoxColors` | `MochiMorphBoxDefaults.colors()` | Container, content, and border colors for resting and selected states. |
+| `borderWidth` | `Dp` | `0.dp` | Antialiased border width drawn with `colors.borderColor` when `> 0.dp`. |
+| `rotationDegrees` | `Float` | `0f` | Additional clockwise rotation angle in degrees. |
+| `aspectFit` | `Boolean` | `false` | Preserves natural polygon aspect ratio centered inside non-square bounds when `true`. |
 | `contentAlignment` | `Alignment` | `Alignment.Center` | Alignment of child content inside the box. |
 | `content` | `@Composable BoxScope.() -> Unit` | Required | Box content slot (receives the animated state foreground color via `LocalContentColor`). |
+
+`MochiMorphBoxColors` fields (`MochiMorphBoxDefaults.colors(...)`):
+
+| Field | Default | Description |
+|---|---|---|
+| `containerColor` | `MochiTheme.colorScheme.secondaryContainer` | Resting container background color. |
+| `contentColor` | `MochiTheme.colorScheme.onSecondaryContainer` | Resting foreground content color. |
+| `selectedContainerColor` | `MochiTheme.colorScheme.primary` | Selected container background color (three-state overload). |
+| `selectedContentColor` | `MochiTheme.colorScheme.onPrimary` | Selected foreground content color (three-state overload). |
+| `borderColor` | `Color.Transparent` | Stroke color used when `borderWidth > 0.dp`. |
 
 ## Defaults
 
 | Name | Value | Description |
 |---|---|---|
-| `MochiShapeMorphDefaults.Spring` | `spring(dampingRatio = 0.6f, stiffness = 800f)` | Default spatial spring for polygon morphs (aligned with `MochiMotionScheme.fastSpatial`). |
-| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | Default spatial spring for animated corner radii (aligned with `MochiMotionScheme.defaultSpatial`). |
+| `MochiShapeMorphDefaults.Spring` | `MochiSprings.snappy(300)` | Default discrete polygon morph spring (`300ms` snappy response). |
+| `MochiShapeMorphDefaults.PressDownSpring` | `MochiMotionTokens.PressDown` | Spring used when morphing into `pressedShape` on pointer down. |
+| `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | Spring used when releasing from `pressedShape`. |
+| `MochiShapeMorphDefaults.SelectSpring` | `MochiMotionTokens.Control` | Spring used when toggling between `restShape` and `selectedShape`. |
+| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | Default spatial spring for animated G2 corner radii. |
 | `MochiMorphIndicatorDefaults.Size` | `38.dp` | Default width and height of standalone `MochiMorphIndicator`. |
-| `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | Outer container diameter of `MochiContainedMorphIndicator`. |
+| `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | Outer container diameter of `MochiContainedMorphIndicator` (alias: `ContainedSize`). |
 | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | `28.dp` | Inner morphing glyph size of `MochiContainedMorphIndicator`. |
-| `MochiMorphIndicatorDefaults.colors()` | `primary` glyph / `Color.Transparent` container | Default colors for uncontained `MochiMorphIndicator`. |
-| `MochiMorphIndicatorDefaults.containedColors()` | `onPrimaryContainer` glyph / `primaryContainer` container | Default colors for `MochiContainedMorphIndicator`. |
-| `MochiMorphBoxDefaults.colors()` | `secondaryContainer` resting / `primary` selected | Default two-state container and content colors for `MochiMorphBox`. |
+| `MochiMorphIndicatorDefaults.ActiveIndicatorScale` | `38f / 48f` | Inner glyph ratio when `MochiMorphIndicator` draws a non-transparent `containerColor`. |
+| `MochiMorphIndicatorDefaults.ContainerShape` | `MochiCapsule` | Default outer container clip shape for morphing indicators. |
+| `MochiMorphIndicatorDefaults.IndeterminatePolygons` | 7-polygon `ImmutableList` | Default cycle: `SoftBurst`, `Cookie9Sided`, `Pentagon`, `Pill`, `Sunny`, `Cookie4Sided`, `Oval`. |
+| `MochiMorphIndicatorDefaults.DeterminatePolygons` | 2-polygon `ImmutableList` | Default `0f..1f` progression from `Circle.rotated(18f)` to `SoftBurst`. |
+| `MochiMorphBoxDefaults.Size` | `56.dp` | Recommended default side length for `MochiMorphBox`. |
+| `MochiMorphBoxDefaults.RestShape` | `MochiExpressiveShapes.Circle` | Default resting contour in the three-state `MochiMorphBox`. |
+| `MochiMorphBoxDefaults.PressedShape` | `MochiExpressiveShapes.Cookie4Sided` | Default pressed contour in the three-state `MochiMorphBox`. |
+| `MochiMorphBoxDefaults.SelectedShape` | `MochiExpressiveShapes.Square` | Default selected contour in the three-state `MochiMorphBox`. |
 
 ## Geometry, Caching, and Spring Overshoot Protection
 
@@ -351,7 +450,7 @@ Interactive surface combining press tracking, three-state polygon morphing, and 
 
 ## Search Ranking and Reduced Motion
 
-- **Multi-term AND matching and four-tier ranking**: `MochiExpressiveShapes.search` normalizes queries by lowercasing and splitting on whitespace, hyphens (`-`), and underscores (`_`), requiring every query token to match across `id`, `kebabName`, `titleEn`, `titleZh`, English `tags`, or Chinese `keywordsZh`. Matching entries are ranked into four tiers:
+- **Multi-term AND matching and four-tier ranking**: `MochiExpressiveShapes.search` splits queries on whitespace into lowercased tokens and compares each token both directly and with internal hyphens (`-`) and underscores (`_`) stripped, requiring every query token to match across `id`, `kebabName`, `titleEn`, `titleZh`, English `tags`, or Chinese `keywordsZh`. Matching entries are ranked into four tiers:
   1. Exact match on `id`, `kebabName`, `titleEn`, or `titleZh` (for example, `"sunny"` ranks `Sunny` ahead of `VerySunny`, and `"burst"` ranks `Burst` ahead of `SoftBurst`);
   2. Prefix match on identifier or title (for example, `"cir"` ranks `Circle` ahead of `SemiCircle` and `PixelCircle`);
   3. Substring match on identifier or title;

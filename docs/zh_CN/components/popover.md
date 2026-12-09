@@ -1,6 +1,6 @@
 # 弹出层、确认与轮盘菜单
 
-位于 `ui.feice.mochi.basic` 包。包含承载任意内容的弹出层（`MochiPopoverButton`、`MochiPopoverBox`）、操作确认（`MochiConfirmationDialogBox`、`MochiConfirmationDialog`）、内嵌与气泡提示（`MochiTipCard`、`MochiTipPopover`），以及环形扇区轮盘菜单（`MochiRadialMenu`）。按钮锚定弹出层与[下拉菜单](dropdown.md)共用同一套水滴托盘形变引擎，非按钮锚定弹出层按 `motion` 的空间弹簧展开并在越过 `motion.contentAt` 后显影内容；主题开启菜单玻璃（`MochiTheme.materials.menu`）且存在背景采样源时，面板自动渲染为液态玻璃表面。
+位于 `ui.feice.mochi.basic` 包。包含承载任意内容的弹出层（`MochiPopoverButton`、`MochiPopoverBox`）、操作确认（`MochiConfirmationDialogBox`、`MochiConfirmationDialog`）、内嵌与气泡提示（`MochiTipCard`、`MochiTipPopover`），以及环形扇区轮盘菜单（`MochiRadialMenu`）。按钮锚定弹出层与[下拉菜单](dropdown.md)共用同一套水滴托盘形变引擎，非按钮锚定弹出层按 `motion` 的空间弹簧展开并在越过 `motion.contentAt` 后显影内容；主题开启菜单玻璃（`MochiTheme.materials.menuGlass`，解析为 `menu ?: bar`）且存在背景采样源时，面板自动渲染为液态玻璃表面。
 
 ## 弹出层
 
@@ -165,6 +165,12 @@ MochiConfirmationDialog(
 | `message` | `String?` | `null` | 辅助说明文本（`title` 非空时显示在标题下方） |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | 对话框容器、文字、按钮与遮罩配色 |
 
+### MochiConfirmationDialogDefaults
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `PopoverWidth` | `270.dp` | `MochiConfirmationDialogBox` 弹出确认面板宽度 |
+
 ## 提示
 
 提供对应 Apple TipKit 的页面内嵌提示卡（`MochiTipCard`）与按钮锚定提示气泡（`MochiTipPopover`）。两个组件都是无状态受控展示组件，`visible` 状态与已关闭状态的持久化逻辑由调用方管理。
@@ -306,7 +312,7 @@ MochiRadialMenu(
 - **二级分组（`children`）悬停与越沿下钻**：`children` 非空的项为分组项（`isGroup == true`），扇区外沿绘制短圆弧提示可继续展开。按住滑动指向分组项时，**停留满 `DwellMillis`（`340ms`）**或**继续向外滑出盘沿（`> Radius + 6.dp`）**，轮盘原地缩放淡入切换为该组的二级子项（伴随阈值触觉反馈，并以当前触点重新计算 `DeadZone`），无需抬手即可一笔滑完两级选择。处于二级轮盘时，中心圆由关闭图标（`×`）切换为「`‹` + 分组名」，手指滑入中心圆停留满 `340ms` 自动退回上一级。
 - **轻点驻留模式（Sticky Mode）**：按下入口后未滑出 `DeadZone` 即松手（轻点），或在驻留态下点击分组项，轮盘保持展开等待点选。驻留态下支持点按或按住滑选扇区、点击中心圆返回上一级（一级时关闭）、再次点击底下的入口把手或点击盘外（`> Radius + 16.dp`）收起，系统返回键同样先退回上一级再关闭轮盘。
 - **长按静止切换把手拖动（`onHoldDrag`）**：向 `mochiRadialMenuAnchor` 传入非空 `onHoldDrag` 时，按下入口并保持在 `DeadZone` 内静止超过 `HoldMillis`（`460ms`），轮盘自动收起并触发长按震动，调用 `onHoldDragStart`，随后将每次指针位移增量传给 `onHoldDrag`，松手时调用 `onHoldDragEnd`，使悬浮球兼具轮盘菜单入口与自由拖拽把手两项能力。
-- **液态玻璃与背景联动**：轮盘绘制在窗口浮层（`InWindowOverlay`）内。当 `MochiTheme.materials.menu` 开启且有背景源时，圆盘渲染为圆形液态玻璃表面（半径 `132.dp`，浅色玻璃上自动提亮强调色，背景压暗 `0.12f`）；纯色模式下使用圆形实心面板（浅色 `Color.White`、深色 `surfaceContainerHigh`，带 `24.dp` 投影，背景压暗 `0.30f`）。宿主页面可读取 `state.fraction`（`0f..1f`）为页面自身图层叠加自定义模糊或压暗。
+- **液态玻璃与背景联动**：轮盘绘制在窗口浮层（`InWindowOverlay`）内。当 `MochiTheme.materials.menuGlass`（`menu ?: bar`）开启且有背景源时，圆盘渲染为圆形液态玻璃表面（半径 `132.dp`，浅色玻璃上自动提亮强调色，背景压暗 `0.12f`）；纯色模式下使用圆形实心面板（浅色 `Color.White`、深色 `surfaceContainerHigh`，带 `24.dp` 投影，背景压暗 `0.30f`）。宿主页面可读取 `state.fraction`（`0f..1f`）为页面自身图层叠加自定义模糊或压暗。
 
 ### MochiRadialMenu
 

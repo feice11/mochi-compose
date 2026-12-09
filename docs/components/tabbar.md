@@ -199,7 +199,7 @@ Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which
 | `gel` | `Float` | `0.6f` | Velocity-driven jelly stretch strength on solid bars (`0f` disables stretch) |
 | `fuseRadius` | `Dp` | `22.dp` / `18.dp` | Metaball neck radius between trailing droplet and indicator on solid bars (`0.dp` disables the droplet) |
 | `pressScale` | `Float` | `1.12f` | Indicator scale factor while pressed on solid bars |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic tick profile when sliding across tab boundaries |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic tick profile when sliding across tab boundaries |
 | `showLabels` | `Boolean` | `true` / `false` | Shows labels permanently (`false` in `iconOnlyBehavior`) |
 | `selectedLabelOnly` | `Boolean` | `false` | Shows the label on the selected tab only (stacked below the icon, or inline to the right in icon-only mode) |
 
@@ -261,7 +261,7 @@ MochiTabBar(
 | `onActiveChange` | `(Boolean) -> Unit` | Required | Invoked with `true` when tapping the search button, or `false` when tapping the collapsed tab circle or pressing system back |
 | `query` | `String` | Required | Current search query |
 | `onQueryChange` | `(String) -> Unit` | Required | Invoked when the query text changes |
-| `placeholder` | `String` | `"搜索"` | Placeholder text and accessibility label for the search button |
+| `placeholder` | `String?` | `null` | Placeholder text and accessibility label for the search button (resolves in Compose to localized `stringResource(R.string.mochi_search)` when `null`) |
 | `onSearch` | `(String) -> Unit` | `{}` | Invoked on software keyboard `ImeAction.Search` |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Button icon; defaults to the built-in `22.dp` magnifier glyph when `null` |
 

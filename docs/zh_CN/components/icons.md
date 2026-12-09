@@ -63,16 +63,19 @@ if (vector != null) {
 
 ### `MochiLucide` 与 `MochiIconInfo`
 
-`MochiLucide` 单例（兼容别名：`MochiIonicons`）提供非组合环境下的目录查询、检索、矢量构建、后台预加载以及开箱即用的 `MochiIconProvider`：
+`MochiLucide` 单例提供非组合环境下的目录查询、检索、矢量构建、后台预加载以及开箱即用的 `MochiIconProvider`：
 
 | 方法 / 属性 | 签名 | 说明 |
 |---|---|---|
 | `Provider` | `val Provider: MochiIconProvider` | 基于内置 Lucide 图标库的提供器，可直接传给 `ProvideMochiIcons(MochiLucide.Provider)`。 |
 | `catalog` | `fun catalog(context: Context): List<MochiIconInfo>` | 返回按名称排序的全部 2,170 个图标元数据（首次调用会读取资源文件，建议在后台线程执行）。 |
 | `exists` | `fun exists(context: Context, name: String): Boolean` | 检查指定 Lucide 名称或兼容别名是否存在。 |
+| `resolveName` | `fun resolveName(context: Context, name: String): String?` | 将图标名、官方别名或旧版 Ionicons 名称解析为标准 Lucide 主图标名；无法识别时返回 `null`。 |
 | `vector` | `fun vector(context: Context, name: String, style: MochiIconStyle = MochiIconStyle.Outline, weight: FontWeight = FontWeight.Normal, optical: Boolean = true): ImageVector?` | 直接构建或从缓存读取 `ImageVector`；名称不存在时返回 `null`。 |
 | `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | 按空格分词做不区分大小写的交集匹配，检索名称、英文 `tags` 与中文 `keywordsZh`。 |
 | `preload` | `suspend fun preload(context: Context)` | 在 `Dispatchers.IO` 上预读图标路径表、兼容别名表与中英文索引。 |
+
+兼容旧版门面 `MochiIonicons` 优先应用 `@ion:` 历史映射覆盖，暴露 `Version`、`catalog`、`exists`、`vector`、`search` 与 `preload`（配合 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIoniconDefaults`，不含 `Provider` 与 `resolveName`）。
 
 `MochiIconInfo` 表示目录中的单个图标条目：
 
@@ -115,7 +118,7 @@ if (vector != null) {
 |---|---|
 | `MochiIconStyle.Outline` | 菜单项、工具栏按钮、未选中的底部标签、列表行首符号（`MochiListLeadingStyle.Symbol`），默认采用 `1.5dp` 圆角描边。 |
 | `MochiIconStyle.Filled` | 设置式彩色图标块（`MochiListLeadingStyle.Tile`）、选中的底部标签、心形/星标等已激活状态。高频闭合图形（`heart`、`star`、`bell`、`play`、`pause`、`lock`、`shield-check`、`pin`、`bookmark` 等）使用带奇偶镂空的真填充实心变体；其余开放线条图标自动加粗至 `2.25dp`（`1.5×`）描边，确保在彩色方块与选中态中饱满不发虚。 |
-| `MochiIconStyle.Sharp` | 端点与折角改为平头直角（`Butt` + `Miter`）的硬朗描边风格；整套界面采用该风格时通过 `LocalMochiIconStyle` 统一提供，不要与前两种混用。 |
+| `MochiIconStyle.Sharp` | 端点与折角改为方线头尖角（`StrokeCap.Square` + `StrokeJoin.Miter`，`strokeLineMiter = 4f`）的硬朗描边风格；整套界面采用该风格时通过 `LocalMochiIconStyle` 统一提供，不要与前两种混用。 |
 
 若 `name` 直接传入兼容旧名 `"heart-outline"` 或 `"heart-sharp"`，解析器会优先尊重后缀所指定的画法。
 
@@ -133,7 +136,7 @@ if (vector != null) {
 
 在代码中调用 `MochiLucide.search(catalog, query)` 时，检索器对空格分隔的多个词执行交集匹配，结果按「名称完全相等 → 名称前缀匹配 → 名称包含 → 英文标签前缀或中文关键词包含」四档排序，同档内按字母序排列。
 
-图标路径数据打包为约 `446KB` 的文本资源（`lucide.txt`），首次访问时建立行偏移索引，按需解析单个图标并存入容量为 512 的 `LruCache`（按解析名、画法、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiLucide.preload(context)` 预热路径表、兼容映射表与检索索引，避免首屏首次绘制时等待资源读取。
+图标路径数据打包为约 `446KB` 的文本资源（`lucide.txt`），首次访问时建立行偏移索引，按需解析单个图标并存入容量为 1024 的 `LruCache`（按解析名、画法、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiLucide.preload(context)` 预热路径表、兼容映射表与检索索引，避免首屏首次绘制时等待资源读取。
 
 ## 图标集替换与描绘出场
 

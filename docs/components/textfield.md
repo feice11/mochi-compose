@@ -1,18 +1,16 @@
 # Text input
 
-In `ui.feice.mochi.basic`. Provides six text-entry and form components tailored to distinct contexts: standalone `MochiTextField`, in-place `MochiInlineTextField`, grouped card row `MochiListTextFieldRow`, grouped card picker row `MochiListFormRow`, alert input `MochiDialogTextField`, and verification code input `MochiCodeField`. As in-content form controls, all six use solid or translucent surface fills without liquid glass.
+In `ui.feice.mochi.basic`. Provides six text-entry and form components tailored to distinct contexts—standalone `MochiTextField`, in-place `MochiInlineTextField`, grouped card row `MochiListTextFieldRow`, grouped card picker row `MochiListFormRow`, alert input `MochiDialogTextField`, and verification code input `MochiCodeField`—alongside the foundation `Text` composable and `LocalMochiFontCrossfade`. As in-content form controls, all six inputs use solid or translucent surface fills without liquid glass.
 
 ## MochiTextField
 
 Standalone text field. Renders as a borderless, underline-free capsule (`48dp` tall, `24dp` corner radius) when single-line; focusing preserves the container appearance while tinting only the cursor with the primary color.
 
 ```kotlin
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
@@ -31,7 +29,7 @@ MochiTextField(
             onClick = { send(query) },
             enabled = query.isNotBlank(),
             style = MochiButtonStyle.Filled,
-            modifier = Modifier.size(MochiTextFieldDefaults.TrailingButtonSize),
+            size = MochiTextFieldDefaults.TrailingButtonSize,
         ) {
             MochiLucideIcon("arrow-up", size = 18.dp, contentDescription = "Send")
         }
@@ -92,6 +90,22 @@ MochiTextField(
 | `LeadingControlInset` | `6.dp` | Start inset when `leading` holds a concentric capsule control (matches `TrailingInset`) |
 | `TrailingInset` | `6.dp` | Concentric inset from top, bottom, and end edges for trailing slots |
 | `TrailingButtonSize` | `36.dp` | Concentric trailing button size (`Height - TrailingInset * 2`) |
+| `colors(...)` | `MochiTextFieldColors` | Creates a text field color set derived from `MochiTheme.colorScheme` and `MochiDefaults` |
+
+### MochiTextFieldColors
+
+Obtain an instance via `MochiTextFieldDefaults.colors(...)`:
+
+| Name | Default | Description |
+|---|---|---|
+| `container` | `MochiDefaults.fill().copy(alpha = 0.08f)` (light) / `0.2f` (dark) | Resting field container fill color |
+| `content` | `MochiTheme.colorScheme.onSurface` | Input text color |
+| `placeholder` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)` | Placeholder text color |
+| `cursor` | `MochiTheme.colorScheme.primary` | Caret, text selection handle, and active `MochiCodeField` ring color |
+| `icon` | `MochiTheme.colorScheme.onSurfaceVariant` | Leading icon, clear button, and password visibility toggle tint |
+| `error` | `MochiTheme.colorScheme.error` | Error message, error caret, and limit-reached counter color |
+| `errorContainer` | `MochiTheme.colorScheme.error.copy(alpha = 0.12f)` | Container fill color when `error` is active |
+| `supporting` | `MochiTheme.colorScheme.onSurfaceVariant` | Helper text and character counter color |
 
 ## MochiInlineTextField
 
@@ -203,6 +217,12 @@ MochiListSection(header = "Contact") {
 | `labelWidth` | `Dp` | `MochiListTextFieldDefaults.LabelWidth` | Leading label column width (`88.dp` by default) |
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | List row color tokens |
 
+### MochiListTextFieldDefaults
+
+| Name | Value | Description |
+|---|---|---|
+| `LabelWidth` | `88.dp` | Default leading label column width shared across form rows in a card |
+
 ## MochiDialogTextField
 
 Capsule text field designed for the `content` slot of `MochiDialog` (such as "New Folder" or password prompts).
@@ -275,7 +295,7 @@ MochiCodeField(
 ### Behavior
 
 - **Digits and autofill**: Renders `length` cells (`6` by default, `56dp` min height, `56dp` max width, `8dp` spacing, `14dp` continuous corner radius), accepts digits only, opens the numeric keyboard, and supports full-code pasting and system SMS autofill.
-- **Active border and digit transitions**: Draws a `2dp` primary `mochiBorder` and a blinking caret on the active cell; entered digits blur and scale in, and deleted digits reverse out along the same transition.
+- **Active border and digit transitions**: Draws a `2dp` G2 continuous-curvature focus ring in `drawWithContent` using a cached G2 path (`colors.cursor`, or `colors.error` when `error = true`) alongside a blinking caret on the active cell; entered digits blur and scale in, and deleted digits reverse out along the same transition.
 - **Completion and error state**: Invokes `onComplete` as soon as `length` digits are entered. Setting `error = true` tints the cells and border with error colors, and changing `shakeTrigger` shakes the entire row with haptic feedback.
 
 ### Parameters
@@ -297,3 +317,26 @@ MochiCodeField(
 `MochiTextField`, `MochiListTextFieldRow`, and `MochiCodeField` synchronize bring-into-view requests with `WindowInsets.imeAnimationTarget`. On the first frame of keyboard expansion, the component requests the final target clearance for the entire control (including helper text, character count, and a `16dp` bottom margin) so the scroll container animates in lockstep with the keyboard, then cancels the request once the keyboard settles so taps on other buttons are never intercepted as scroll-stop gestures.
 
 Apply `Modifier.imePadding()` to scrollable containers on custom screens so their viewport shrinks with the software keyboard. `MochiDialog` and `MochiSheet` handle keyboard insets automatically.
+
+## Text and LocalMochiFontCrossfade
+
+`ui.feice.mochi.basic.Text` renders theme-aware text across Mochi components and application screens. When `color` is `Color.Unspecified` (and `style.brush` is `null`), it falls back to `style.color` and then `LocalContentColor.current`; `style` defaults to `LocalTextStyle.current`, so labels placed inside buttons, menus, headers, or list slots inherit their container's active foreground color and typography automatically.
+
+Inside `MochiButton` and `MochiBarGroup`, single-line `Text` instances without `\n` or an explicit multi-line `maxLines` automatically switch to `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.Ellipsis`, and `minFontScale = 0.8f`.
+
+### Text parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | Required | Text string to display |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the text layout |
+| `color` | `Color` | `Color.Unspecified` | Explicit text color; falls back to `style.color` and `LocalContentColor.current` when unspecified |
+| `style` | `TextStyle` | `LocalTextStyle.current` | Typography style (honors `style.brush` and `style.alpha` when a brush is set) |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | Maximum number of visible lines |
+| `overflow` | `TextOverflow` | `TextOverflow.Clip` | Visual overflow handling once `minFontScale` is exhausted |
+| `softWrap` | `Boolean` | `true` | Whether text wraps at soft line breaks |
+| `minFontScale` | `Float` | `1f` | Minimum font-size scale factor (`0.3f..1f`) tried in `0.5.sp` steps before applying `overflow`; `1f` disables auto-sizing |
+
+### LocalMochiFontCrossfade
+
+`LocalMochiFontCrossfade: ProvidableCompositionLocal<Boolean>` (defaults to `false`). When provided as `true` for a subtree, `Text` compares non-color typography attributes (font family, weight, size, and metrics—stripping `color` and `brush` so theme color interpolation never triggers transitions) and crossfades font changes in place via `MochiBlurCrossfade`. Leave `false` on long scrolling screens and enable selectively on compact previews (such as theme or font pickers).

@@ -1,6 +1,6 @@
 # Dropdown Menu
 
-In `ui.feice.mochi.basic`. Dropdown menus (`MochiDropdown`, `MochiIconDropdown`) expand from their trigger button with a droplet-metaball spring choreography: press or long-press to open, slide directly onto an item without lifting your finger, and release to select; dragging outside the panel pulls it along on a rubber band (with `0.4×` resistance back toward the trigger). When menu glass (`MochiTheme.materials.menu`) is enabled with an active backdrop source, the menu switches to the iOS 27 liquid glass layout (`LiquidMenu`) and live refracting glass union; otherwise it renders solid surfaces with AGSL metaball shading.
+In `ui.feice.mochi.basic`. Dropdown menus (`MochiDropdown`, `MochiIconDropdown`) expand from their trigger button with a droplet-metaball spring choreography: press or long-press to open, slide directly onto an item without lifting your finger, and release to select; dragging outside the panel pulls it along on a rubber band (with `0.4×` resistance back toward the trigger). When menu glass (`MochiTheme.materials.menuGlass`, resolving `menu ?: bar`) is enabled with an active backdrop source, the menu switches to the iOS 27 liquid glass layout (`LiquidMenu`) and live refracting glass union; otherwise it renders solid surfaces with AGSL metaball shading.
 
 - `MochiDropdown`: Capsule or rounded-rectangle text button, defaulting to detached placement (`MochiOpenMode.Detach`, resting `8.dp` outside the button) and start alignment (`MochiAlign.Start`).
 - `MochiIconDropdown`: Circular `48.dp` icon button (for `⋯`, `+`, and similar triggers), defaulting to cover placement (`MochiOpenMode.Cover`, resting over the button's position) and end alignment (`MochiAlign.End`), sharing one container color between button and panel.
@@ -136,7 +136,7 @@ MochiIconDropdown(
 | `trigger` | `MochiTrigger` | `MochiTrigger.Press` | `Press` (opens on touch down) or `LongPress` (opens on long-press; tapping also opens when `onClick` is `null`) |
 | `pressStyle` | `MochiPressStyle` | `MochiPressStyle.Grow` | `Grow` (scales to `1.06×` with a radial press glow) or `Shrink` (scales to `0.94×`) |
 | `itemLayout` | `MochiItemLayout` | `MochiItemLayout.Material` | `Material` (leading icon, trailing check, filled selection pill) or `Ios` (leading check column, trailing icon, no selection fill; liquid glass menus always use leading check and icon columns) |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile: `IosLike`, `Rich`, or `Off` |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile: `Inherit`, `IosLike`, `Rich`, or `Off` |
 | `align` | `MochiAlign` | `MochiAlign.Start` | Horizontal alignment of the panel relative to the button: `Start`, `Center`, or `End` |
 | `dismissDelayMillis` | `Long` | `150` | Delay in milliseconds before closing after selection so the selection indicator can settle |
 | `liquidCover` | `Boolean` | `true` | Whether liquid glass menus force cover placement: when `true`, places the glass panel over the button regardless of `openMode`; when `false`, preserves `openMode` so `Detach` opens `8.dp` outside the button (used for form pickers) |
@@ -222,7 +222,7 @@ When `MochiItem.submenu` is non-null, the row displays a trailing `›` chevron 
 
 ## Liquid Glass
 
-When the theme enables menu glass (`MochiTheme.materials.menu`) and the page or toolbar provides a backdrop source, dropdowns, submenus, and [`MochiContextMenu`](context-menu.md) switch to liquid glass rendering. Tall and scrollable menus retain full liquid glass and live refraction at all heights; scrolling affects internal item layout only. For background on the extracted metrics, see [iOS theme](../guide/ios-theme.md).
+When the theme enables menu glass (`MochiTheme.materials.menuGlass`, resolving `menu ?: bar`) and the page or toolbar provides a backdrop source, dropdowns, submenus, and [`MochiContextMenu`](context-menu.md) switch to liquid glass rendering. Tall and scrollable menus retain full liquid glass and live refraction at all heights; scrolling affects internal item layout only. For background on the extracted metrics, see [iOS theme](../guide/ios-theme.md).
 
 ### Layout Metrics (LiquidMenu)
 
@@ -278,8 +278,15 @@ MochiPageMenuHost {
 }
 ```
 
-- `MochiPageMenuHost(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)` hosts press-triggered (`MochiTrigger.Press`) item menus inside the destination's `LocalMochiNavEntry` layer so the closing menu slides away with its source page instead of floating over the incoming destination.
+- `MochiPageMenuHost` hosts press-triggered (`MochiTrigger.Press`) item menus inside the destination's `LocalMochiNavEntry` layer so the closing menu slides away with its source page instead of floating over the incoming destination.
 - Liquid glass resolves the toolbar backdrop, page backdrop, or `MochiPageMenuHost`'s on-demand content backdrop (sampling page content only, excluding the menu panel), and releases touch interception as soon as closing starts so new gestures pass straight through to the page.
+
+### MochiPageMenuHost
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the full-size host container |
+| `content` | `@Composable BoxScope.() -> Unit` | Required | Destination content (isolated in the menu's backdrop sampling layer so open menu panels never sample themselves) |
 
 ## Architecture and Platform Requirements
 

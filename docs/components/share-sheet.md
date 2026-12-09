@@ -159,6 +159,8 @@ Box(Modifier.fillMaxSize()) {
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Trailing `22.dp` symbol icon slot. |
 | `onClick` | `() -> Unit` | Required | Callback invoked when the action row is tapped. |
 
+`MochiShareAction.copy(...)` duplicates an action while overriding specified fields (for example, toggling `pinned`).
+
 ## Defaults (`MochiShareSheetDefaults`)
 
 | Name | Value | Description |
@@ -173,3 +175,16 @@ Box(Modifier.fillMaxSize()) {
 | `TargetIconCorner` | `54.dp * 0.2237f` | Continuous corner radius of app target tiles (`22.37%` of side length). |
 | `ActionIconSize` | `22.dp` | Size of the trailing symbol slot on action rows. |
 | `colors(...)` | `MochiShareSheetColors` | Resolves default share-sheet colors from `MochiDefaults.sheetBackground()` and `MochiTheme.colorScheme`. |
+
+### `MochiShareSheetColors` (`MochiShareSheetDefaults.colors(...)`)
+
+| Name | Default | Description |
+|---|---|---|
+| `sheetBackground` | `MochiDefaults.sheetBackground()` | Opaque sheet background color (floating `Medium` detent refracts window glass when enabled and crossfades to this color at `Large`). |
+| `title` | `MochiTheme.colorScheme.onSurface` | Text color for the preview title, contact names, target labels, and action titles. |
+| `subtitle` | `MochiTheme.colorScheme.onSurfaceVariant` | Text color for the preview subtitle, contact channel captions, and secondary descriptions. |
+| `accent` | `MochiTheme.colorScheme.primary` | Tint for the preview options pill and the add-to-favorites button in the edit subpage. |
+| `destructive` | `MochiTheme.colorScheme.error` | Tint for destructive action rows and the remove-from-favorites button in the edit subpage. |
+| `thumbnailContainer` | `MochiDefaults.fill()` | Background fill of the header preview thumbnail tile. |
+| `targetContainer` | Light `surfaceContainerLowest` / Dark `surfaceContainerHigh` | Surface fill of app target squircle tiles and contact channel badge backdrops. |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | Hairline divider color between the header and horizontal strips. |

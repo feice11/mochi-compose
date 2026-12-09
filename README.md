@@ -2,7 +2,7 @@
   <img src="docs/assets/mochi-cover.svg" alt="Mochi Compose" width="100%">
 </p>
 
-<p align="center">Jetpack Compose UI components with iOS-style motion, G2 continuous corners, and AGSL liquid glass.</p>
+<p align="center">The best of both worlds for Jetpack Compose: Monet dynamic color and MD3 Expressive shapes, paired with iOS design conventions, components, interaction, motion, and liquid glass.</p>
 
 <p align="center">
   <a href="https://central.sonatype.com/artifact/io.github.feice11/mochi-compose"><img src="https://img.shields.io/maven-central/v/io.github.feice11/mochi-compose?label=Maven%20Central" alt="Maven Central"></a>
@@ -20,7 +20,14 @@
   <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-en.svg" alt="Sponsor Mochi on afdian" height="68"></a>
 </p>
 
-Mochi is a Jetpack Compose UI library for Android. Color and typography follow Material 3 Expressive; interaction and motion follow iOS 26. Controls stretch toward the touch point, menus expand from their trigger buttons, page transitions use interruptible springs with predictive back, and `MochiHaptic` routes physical haptics across Xiaomi HyperOS, RichTap `.he`, Android 16 envelopes, and multi-primitive composition. Mochi has no dependency on `material3`.
+## Highlights
+
+Mochi is a Jetpack Compose UI library for Android (with no `material3` dependency) that brings Android's color and shape expressiveness together with iOS layout conventions, components, touch physics, and materials—giving you the best of both worlds without having to choose:
+
+- **Monet dynamic color & pluggable appearances**: Built-in Android wallpaper dynamic color and Material 3 Expressive tonal palettes and type scale with smooth palette and dark-mode transitions, plus optional [iOS](docs/guide/ios-theme.md) and [Nothing](docs/guide/nothing-theme.md) appearance modules.
+- **MD3 Expressive shapes & G2 continuous corners**: Ships all 35 Material 3 Expressive normalized polygons and custom extensions (`MochiExpressiveShapes`) with interruptible spring morphing, alongside G2 continuous-curvature corners and concentric insets across containers and capsules.
+- **iOS design conventions & full component suite**: Follows iOS 26 grouped-list metrics, collapsing large titles, optical alignment, and layout spacing across buttons, dropdown and context menus, sheets, wheel and calendar pickers, charts, search, and navigation scaffolds.
+- **1:1 touch interaction, spring motion & liquid glass**: Controls deform elastically with fingertip press glow, menus expand from their trigger buttons, and push, source-card, and predictive-back transitions run on interruptible springs; floating chrome supports optional AGSL liquid glass and scroll-edge blur, paired with `MochiFeedback` same-frame five-tier adaptive haptics and physical-modeling sound.
 
 <table>
   <tr>
@@ -31,7 +38,7 @@ Mochi is a Jetpack Compose UI library for Android. Color and typography follow M
   </tr>
 </table>
 
-In the demo, choose **Theme → Language** to switch between English, Español and 简体中文. In Components, Effects or Navigation, open the view menu next to Search to choose grid or list. Search also finds examples and presets, such as Siri or Aurora. Open **About → What’s New** for the changes or **About → Integration Guide** for copyable Compose examples.
+In the demo, choose **Theme → Language** to switch between English, Español and 简体中文. In Components, Effects or Navigation, open the view menu next to Search to choose grid or list. Search also finds examples and presets, such as Aurora or Frosted. Open **About → What’s New** for the changes or **About → Integration Guide** for copyable Compose examples.
 
 ## Installation
 
@@ -80,14 +87,14 @@ To bootstrap a new app, copy [MochiAppStarter.kt](example/src/main/java/ui/feice
 
 ## Components
 
-- Controls: [buttons, button groups and download button](docs/components/button.md), [chips](docs/components/chip.md), [segmented control](docs/components/segmented.md), [switch](docs/components/switch.md), [slider](docs/components/slider.md), [intensity slider](docs/components/intensity-slider.md), [stepper](docs/components/stepper.md), [text field](docs/components/textfield.md), [composer bar and attachment trays](docs/components/composer-bar.md), [passcode and keypad](docs/components/passcode.md)
-- Menus and overlays: [dropdown](docs/components/dropdown.md), [context menu and long-press preview](docs/components/context-menu.md), [edit menu and text toolbar](docs/components/edit-menu.md), [popover, confirmations and radial menu](docs/components/popover.md), [dialog](docs/components/dialog.md), [toast and banner notification](docs/components/toast.md), [sheet](docs/components/sheet.md), [share and activity sheet](docs/components/share-sheet.md), [browser sheet](docs/components/browser-sheet.md)
+- Controls: [buttons, button groups and download button](docs/components/button.md), [chips](docs/components/chip.md), [segmented control](docs/components/segmented.md), [switch and checkbox](docs/components/switch.md), [slider](docs/components/slider.md), [intensity slider](docs/components/intensity-slider.md), [stepper](docs/components/stepper.md), [text field](docs/components/textfield.md), [composer bar and attachment trays](docs/components/composer-bar.md), [passcode and keypad](docs/components/passcode.md)
+- Menus and overlays: [dropdown](docs/components/dropdown.md), [context menu and long-press preview](docs/components/context-menu.md), [edit menu and text toolbar](docs/components/edit-menu.md), [popover, confirmations and radial menu](docs/components/popover.md), [dialog](docs/components/dialog.md), [toast, banner notification and capsule HUD](docs/components/toast.md), [sheet and blur sheet](docs/components/sheet.md), [share and activity sheet](docs/components/share-sheet.md), [browser sheet](docs/components/browser-sheet.md), [spotlight, lightbox and focus lens](docs/components/spotlight.md)
 - Lists and toolbars: [grouped list, editing and index bar](docs/components/list.md), [pull to refresh, empty state and wavy progress](docs/components/refresh.md), [bottom, floating and keyboard toolbars](docs/components/toolbar.md)
 - Pickers: [wheel, date and time](docs/components/picker.md), [calendar](docs/components/calendar.md), [color picker](docs/components/color-picker.md), [selection cards](docs/components/select-frame.md)
-- Display: [carousel and page control](docs/components/pager.md), [card stack](docs/components/card-stack.md), [badges, avatars and gauges](docs/components/badge.md), [charts](docs/components/chart.md), [icons](docs/components/icons.md), [symbol effects](docs/components/symbol-effects.md), [expressive shapes and morphing](docs/components/shapes.md)
-- Navigation and scroll: [large title and search](docs/components/navbar.md), [tab bar](docs/components/tabbar.md), [sidebar](docs/components/sidebar.md), [scroll indicator, scroll transition and stretchy header](docs/components/scroll-effects.md), [page transitions and predictive back](docs/guide/navigation.md)
+- Display: [carousel and page control](docs/components/pager.md), [card stack and depth stack](docs/components/card-stack.md), [badges, avatars and gauges](docs/components/badge.md), [charts](docs/components/chart.md), [icons](docs/components/icons.md), [symbol effects](docs/components/symbol-effects.md), [expressive shapes and morphing](docs/components/shapes.md)
+- Navigation and scroll: [large title, search bar and search overlay](docs/components/navbar.md), [tab bar](docs/components/tabbar.md), [sidebar](docs/components/sidebar.md), [scroll indicator, scroll transition, stretchy header and velocity blur](docs/components/scroll-effects.md), [page transitions and predictive back](docs/guide/navigation.md)
 
-Guides: [design philosophy](docs/guide/philosophy.md), [design principles](docs/guide/design-principles.md), [theme and materials](docs/guide/theme.md), [effects](docs/guide/effects.md), [content transitions](docs/guide/content-transitions.md), [overscroll](docs/guide/overscroll.md), [haptics](docs/guide/haptics.md), [iOS appearance](docs/guide/ios-theme.md), [Nothing appearance](docs/guide/nothing-theme.md), [compatibility](docs/guide/compatibility.md).
+Guides: [design philosophy](docs/guide/philosophy.md), [design principles](docs/guide/design-principles.md), [theme and materials](docs/guide/theme.md), [effects](docs/guide/effects.md), [content transitions](docs/guide/content-transitions.md), [overscroll](docs/guide/overscroll.md), [haptics and sound](docs/guide/haptics.md), [iOS appearance](docs/guide/ios-theme.md), [Nothing appearance](docs/guide/nothing-theme.md), [compatibility](docs/guide/compatibility.md).
 
 ## Compatibility
 
@@ -97,8 +104,8 @@ Android only, `minSdk` 23. Visual effects degrade cleanly on earlier Android ver
 |---|---|---|
 | Liquid glass | Android 13 (API 33, AGSL) | Android 12: system blur with face color matrix. Android 11 and lower: solid color |
 | Metaballs, procedural shadows, color blending | Android 13 (`RuntimeShader`) | Separate continuous-corner shapes |
-| Content blur, progressive blur, dynamic color | Android 12 (`RenderEffect` / Monet) | Alpha and scale transitions; palette generated from seed color |
-| Adaptive haptics (`MochiHaptic`) | Xiaomi HyperOS crisp haptics, RichTap / IEEE 2861.3 `HapticPlayer`, Android 16 (API 36) envelopes & resonant sweeps | Android 11–15: `Composition` primitives; earlier versions or without `VIBRATE` permission: `View` haptics (ERM rotor motors mute micro-ticks) |
+| Content blur, scroll-edge & progressive blur, frosted overlays, dynamic color | Android 12 (`RenderEffect` / Monet; multi-band spatial variable blur on Android 13+) | Alpha/scale transitions, solid/translucent bars and scrims; palette generated from seed color |
+| Adaptive haptics & synthesized sound (`MochiFeedback` / `MochiHaptic` / `MochiSound`) | Xiaomi HyperOS crisp haptics, RichTap / IEEE 2861.3 `HapticPlayer`, Android 16 (API 36) envelopes & resonant sweeps; PCM physical-modeling sound on API 23+ | Android 11–15: `Composition` primitives; API 26+: amplitude waveforms; earlier versions or without `VIBRATE` permission: `View` haptics (ERM rotor motors mute micro-ticks) |
 
 Disabling animations in system Developer Options turns off spring overshoot and elastic stretch effects automatically. Apps can also override `LocalMochiReduceMotion`.
 

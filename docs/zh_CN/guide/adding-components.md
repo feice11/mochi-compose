@@ -4,13 +4,13 @@
 
 ## 1. 先核对目录与现有组件
 
-动手前先检查 `example/src/main/java/ui/feice/mochi/demo/catalog/Catalog.kt` 以及库内各包（`basic/`、`list/`、`navigation/`、`picker/`、`effect/`），确认需求无法通过现有组件或参数组合满足。
+动手前先检查 `example/src/main/java/ui/feice/mochi/demo/catalog/Catalog.kt` 以及库内各包（`basic/`、`list/`、`navigation/`、`picker/`、`chart/`、`shape/`、`effect/`、`haptic/`、`sound/`），确认需求无法通过现有组件或参数组合满足。
 
 `Catalog.kt` 通过 `CatalogGroup`（`Components`、`Effects`、`Navigation`）与 `CatalogEntry(id, title, group, glyph, tone, page)` 组织演示条目；在组件实现完成后，连同可运行的 `page` 一起加入 `val catalog: List<CatalogEntry>`，并与同类条目相邻排列。
 
 ## 2. 文件布局与 API 约定
 
-公开组件放入 `mochi-compose/src/main/java/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见 [新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
+公开组件放入 `mochi-compose/src/main/java/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`、`chart/`、`shape/`、`effect/`、`haptic/`、`sound/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见 [新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
 
 | 文件 | 职责 |
 |---|---|
@@ -55,7 +55,8 @@ API 签名约定（与 miuix 保持一致）：
 | 连续移动目标平滑跟随 | `MochiFollowSpring` |
 | 容器高度随内容平滑变化 | `Modifier.mochiAnimateHeight(shape)`（`.background(...)` 置于其前，目标高度与 `.padding(...)` 置于其后；仅在手势或已有逐帧高度动画接管时传 `enabled = false`） |
 | 形状靠近融合 / 从锚点生长 | `rememberMochiMetaballRenderer` + `DrawScope.drawMochiMetaball`，间距融合配合 `proximityFuse` |
-| 图标、文字、显隐、数字过渡 | `MochiMorphIcon` / `MochiBlurCrossfade` / `MochiBlurText` / `MochiBlurVisibility` / `MochiCounterText`（见 [内容变换](content-transitions.md)） |
+| 同帧声震反馈与液态桥接张力 | `MochiTheme.feedback`（`ui.feice.mochi.haptic.MochiFeedback` + `ui.feice.mochi.sound.MochiSoundCue`）同帧协调音效与震动；`rememberMochiLiquidBridgeTracker()`（`ui.feice.mochi.effect.metaball`）驱动融球与玻璃融合、崩断张力反馈（见 [触感反馈](haptics.md)） |
+| 图标、文字、显隐、数字、图片与符号过渡 | `MochiMorphIcon` / `MochiBlurCrossfade` / `MochiBlurText` / `MochiBlurRevealText` / `MochiBlurVisibility` / `MochiCounterText` / `MochiMotionTicker` / `MochiProgressiveImage` / `MochiBlurPortal` / `Modifier.mochiAxisBlur`（见 [内容变换](content-transitions.md)），以及 `Modifier.mochiSymbolEffect`（见 [符号效果](../components/symbol-effects.md)） |
 | 跨系统栏裁切的窗口级浮层 | `overlay/InWindowOverlay`（`internal`） |
 | 按住滑动连续选优 | `gesture/PressSlideGesture`（`internal`） |
 | 来源卡片转场与侧推共享顶栏 | `mochiNavSource` + `push(route, from = key)`；侧推转场使用 `push(route)` 配合登记 `navId` 的顶栏控件（见 [导航与页面转场](navigation.md)） |

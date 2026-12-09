@@ -151,6 +151,13 @@ Use `MochiBrowserView` when embedding the browser surface directly inside a dedi
 | `detents` | `ImmutableList<MochiSheetDetent>` | `persistentListOf(MochiSheetDetent.Large)` | Allowed resting height detents for the sheet (falls back to `Large` if empty). |
 | `initialDetent` | `MochiSheetDetent` | `detents.firstOrNull() ?: MochiSheetDetent.Large` | Initial target detent when presenting the sheet for the first time. |
 
+`MochiBrowserState(sheetState: MochiSheetState, initialUrl: String? = null)` constructor parameters (when instantiating outside `rememberMochiBrowserState`):
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `sheetState` | `MochiSheetState` | Required | Underlying sheet state controller driving browser sheet presentation and detents. |
+| `initialUrl` | `String?` | `null` | Optional initial URL queued immediately on construction when non-blank. |
+
 `MochiBrowserState` observable properties:
 
 | Parameter | Type | Default | Description |
@@ -183,7 +190,22 @@ Use `MochiBrowserView` when embedding the browser surface directly inside a dedi
 | `stopLoading` | `fun stopLoading()` | — | Stops an in-progress page load. |
 | `toggleDesktopMode` | `fun toggleDesktopMode()` | — | Toggles between mobile and desktop User-Agent / viewport modes and reloads the page. |
 
+`MochiBrowserError` properties:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `code` | `Int` | Required | Platform `WebViewClient` error code for the failed main-frame request. |
+| `description` | `String` | Required | User-facing error description rendered in the error state. |
+| `failingUrl` | `String` | Required | Target URL of the failed main-frame navigation. |
+
 ### `MochiBrowserDefaults`, Style, and Security Enums
+
+`MochiBrowserDefaults` geometry constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `HeaderHeight` | `56.dp` | Minimum height of the browser top header bar. |
+| `ProgressHeight` | `2.5.dp` | Height of the loading progress bar along the bottom edge of the top bar. |
 
 `MochiBrowserDefaults.behavior(...)` parameters:
 
@@ -225,7 +247,7 @@ Use `MochiBrowserView` when embedding the browser surface directly inside a dedi
 |---|---|---|---|
 | `Ask` | `MochiBrowserExternalPolicy` | Default | Prompts with a `MochiDialog` before launching an external app, strictly when initiated by a user gesture. |
 | `Allow` | `MochiBrowserExternalPolicy` | — | Launches resolved external app `Intent`s directly when initiated by a user gesture. |
-| `Block` | `MochiBrowserExternalPolicy` | — | Blocks all non-HTTP(S) schemes and `intent://` deep links, keeping navigation inside the sheet. |
+| `Block` | `MochiBrowserExternalPolicy` | — | Blocks external app launches for all non-HTTP(S) schemes and `intent://` deep links; when an `intent://` URI carries an HTTP(S) `S.browser_fallback_url`, loads that fallback URL inside the sheet. |
 
 `MochiBrowserSecurity` values:
 
@@ -246,7 +268,7 @@ Use `MochiBrowserView` when embedding the browser surface directly inside a dedi
 
 ### External Deep-Link Protection and Popup Routing
 
-- **Anti-redirect hijack**: Background scripts and automatic 302 redirect chains attempting to launch `intent://` URIs or third-party app schemes without an active user gesture are dropped immediately, preventing unsolicited app switches or confirmation popups even under `Ask` or `Allow`. When an `intent://` URI cannot be resolved or is not launched and carries an HTTP(S) `S.browser_fallback_url`, the browser loads that fallback URL inside the sheet.
+- **Anti-redirect hijack**: Background scripts and automatic 302 redirect chains attempting to launch `intent://` URIs or third-party app schemes without an active user gesture are dropped immediately, preventing unsolicited app switches or confirmation popups even under `Ask` or `Allow`. Whenever an `intent://` URI is blocked by `MochiBrowserExternalPolicy.Block`, lacks a user gesture, or cannot be resolved to an installed app, and carries an HTTP(S) `S.browser_fallback_url`, the browser loads that fallback URL inside the sheet.
 - **In-sheet popup routing**: User-initiated `target="_blank"` anchors and `window.open()` requests load their HTTP(S) destination inside the current sheet and push onto the same back stack so Back returns cleanly to the referring page.
 
 ### Vulkan-Safe Liquid Glass Chrome

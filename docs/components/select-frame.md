@@ -61,7 +61,7 @@ Single-choice preview card frame. Covers its children with a top-level `selectab
 | `selected` | `Boolean` | Required | Whether this card is currently selected. |
 | `onClick` | `() -> Unit` | Required | Callback invoked when the card is tapped. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer frame (typically sets width and aspect ratio). |
-| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | Continuous corner radius of the outer border; the inner preview clips concentrically to `cornerRadius - Gap`. |
+| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | Continuous corner radius of the outer border; the inner preview clips concentrically via `RoundedCornerShape((cornerRadius - Gap).coerceAtLeast(0.dp))`. |
 | `content` | `@Composable () -> Unit` | Required | Preview content rendered inside the inset frame. |
 
 ### `MochiSelectionCheck`
@@ -75,7 +75,7 @@ Circular selection badge placed beneath a card and its caption, crossfading stat
 
 ### `MochiMiniature`
 
-Measures and lays out `content` at `maxWidth / scale` by `maxHeight / scale` (`Modifier.requiredSize(...)`; the host container must supply bounded width and height constraints) and scales the graphics layer back down by `scale`, preserving exact typography, control dimensions, corner radii, and spacing proportions. Wrap `MochiMiniature` in a nested `MochiTheme` to preview alternate color schemes or material configurations side by side.
+Uses a custom `Layout` that measures `content` at `(maxWidth / scale) × (maxHeight / scale)` (`Constraints.fixed(...)`; the host container must supply bounded width and height constraints) and places it centered via `placeWithLayer` scaled back down by `scale`, preserving exact typography, control dimensions, corner radii, and spacing proportions. Wrap `MochiMiniature` in a nested `MochiTheme` to preview alternate color schemes or material configurations side by side.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -110,4 +110,4 @@ An unselected `MochiSelectFrame` rests at `0.95f` scale with a `1.5.dp` `outline
 
 ### Concentric corners and external captions
 
-The outer border uses `MochiRoundedRectangle(cornerRadius)` and the `6.dp`-inset preview box clips concentrically to `MochiRoundedRectangle(cornerRadius - 6.dp)`, keeping inner and outer curves equidistant. Place the option title and `MochiSelectionCheck` outside and below `MochiSelectFrame` so the frame interior displays an unobstructed screen preview.
+The outer border stroke draws G2 continuous curvature (`MochiRoundedRectangle(cornerRadius)`), while the `6.dp`-inset preview box clips concentrically via hardware `RoundedCornerShape((cornerRadius - 6.dp).coerceAtLeast(0.dp))` to stay on the GPU fast-path. Place the option title and `MochiSelectionCheck` outside and below `MochiSelectFrame` so the frame interior displays an unobstructed screen preview.

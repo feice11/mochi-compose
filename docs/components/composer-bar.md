@@ -100,8 +100,8 @@ MochiToolbarScaffold(
 | `value` | `String` | Required | Current input text. |
 | `onValueChange` | `(String) -> Unit` | Required | Callback invoked on text edits (preserves active IME composition ranges and selection). |
 | `onSend` | `() -> Unit` | Required | Invoked when tapping the send button or triggering software keyboard `ImeAction.Send`. |
-| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer dock container (includes navigation-bar and `WindowInsets.ime` padding). |
-| `enabled` | `Boolean` | `true` | Enables text input and leading/trailing button interactions. |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer dock container (attaches `mochiNavOccluder()`, navigation-bar padding, and `WindowInsets.ime` padding automatically). |
+| `enabled` | `Boolean` | `true` | Enables text input and leading/trailing button interactions; lowers overall dock opacity to `0.4f` (`MochiDefaults.DisabledAlpha`) when `false`. |
 | `placeholder` | `String` | `"发消息…"` | Animated placeholder text displayed while the input is empty. |
 | `maxLines` | `Int` | `6` | Maximum visible lines before internal vertical scrolling engages. |
 | `canSend` | `Boolean` | `value.isNotBlank()` | Whether sending is currently enabled (pass `value.isNotBlank() \|\| attachments.isNotEmpty()` when standalone attachments are allowed). |
@@ -124,6 +124,20 @@ MochiToolbarScaffold(
 | `onDismiss` | `() -> Unit` | Required | Callback invoked when tapping the trailing dismiss button. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the banner container. |
 
+### `MochiComposerIconButton`
+
+Circular `38.dp` action button tailored for `leadingButton` and `secondaryAction`, sharing live liquid-glass refraction (`MochiGlassSurface`) with the composer platter and falling back to solid surface fill and press glow in solid mode:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `onClick` | `() -> Unit` | Required | Callback invoked on click (plays tap feedback). |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the circular button. |
+| `enabled` | `Boolean` | `true` | Controls whether the button accepts clicks and press deformation. |
+| `size` | `Dp` | `MochiComposerBarDefaults.ButtonSize` | Circle diameter (`38.dp` by default). |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Backdrop source sampled when control or bar liquid glass is active. |
+| `colors` | `MochiComposerBarColors` | `MochiComposerBarDefaults.colors()` | Solid fallback container, icon, hairline border, and press-glow colors. |
+| `content` | `@Composable () -> Unit` | Required | Centered icon content (receives contrast-adapted `LocalContentColor`). |
+
 ## Defaults (`MochiComposerBarDefaults`)
 
 | Name | Value | Description |
@@ -136,3 +150,23 @@ MochiToolbarScaffold(
 | `VerticalPadding` | `8.dp` | Outer top and bottom padding of the composer bar. |
 | `ItemSpacing` | `8.dp` | Horizontal spacing between the leading button, platter, and trailing action. |
 | `colors(...)` | `MochiComposerBarColors` | Resolves default composer-bar colors from `MochiTheme.colorScheme`, `MochiDefaults`, and `MochiButtonDefaults.barColors()`. |
+
+### `MochiComposerBarColors`
+
+Obtain an instance via `MochiComposerBarDefaults.colors(...)`:
+
+| Name | Default | Description |
+|---|---|---|
+| `platterContainer` | `MochiButtonDefaults.barColors().container` | Solid-mode center input platter fill color. |
+| `buttonContainer` | `MochiButtonDefaults.barColors().container` | Solid-mode leading expand and `MochiComposerIconButton` fill color. |
+| `buttonContent` | `MochiTheme.colorScheme.onSurface` | Solid-mode leading expand and `MochiComposerIconButton` icon tint. |
+| `text` | `MochiTheme.colorScheme.onSurface` | Input text color (adapts to `MochiGlassContent.label` on glass when left at default `onSurface`). |
+| `placeholder` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)` | Placeholder text color (adapts to `MochiGlassContent.secondary` on glass when `text` uses default `onSurface`). |
+| `cursor` | `MochiTheme.colorScheme.primary` | Caret and text selection handle color. |
+| `sendContainer` | `MochiTheme.colorScheme.primary` | Active trailing send circle fill color. |
+| `sendContent` | `MochiTheme.colorScheme.onPrimary` | Active trailing send arrow tint. |
+| `disabledSendContainer` | `MochiDefaults.fill()` | Inactive trailing send circle fill when `secondaryAction` is `null`. |
+| `disabledSendContent` | `MochiTheme.colorScheme.onSurfaceVariant` | Inactive trailing send arrow tint when `secondaryAction` is `null`. |
+| `bannerContainer` | `MochiDefaults.fill().copy(alpha = 0.10f)` (light) / `0.22f` (dark) | Embedded reply banner background fill inside the platter. |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | Reply banner separator and solid-mode `0.5.dp` hairline border base color. |
+| `glow` | `Color.White.copy(alpha = 0.28f)` (light) / `0.18f` (dark) | Fingertip radial press-glow color on solid circular buttons. |

@@ -1,6 +1,6 @@
 # Title bars, scaffolds, and search bar
 
-Title scaffolds (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, `MochiLazyLargeTitleScaffold`, `MochiLazyCompactTitleScaffold`), `MochiTitleBar`, and `mochiScrollEdgeFade` are in `ui.feice.mochi.navigation`; `mochiScrollEdgeBlur` is in `ui.feice.mochi.effect.mask`; `MochiScrollEdge` and `MochiTopBarStyle` are in `ui.feice.mochi.theme`; `MochiSearchBar` is in `ui.feice.mochi.basic`. When `MochiTheme.materials.controlGlass` is enabled, top-bar action buttons and a `MochiSearchBar` placed inside a bar sample the recorded backdrop as liquid glass; scroll-edge blur and translucent fill follow `MochiTheme.materials.scrollEdge`.
+Title scaffolds (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, `MochiLazyLargeTitleScaffold`, `MochiLazyCompactTitleScaffold`), `MochiTitleBar`, `MochiBackButton`, `mochiNavBarItem`, `LocalMochiFloatingTopBarControls`, and `mochiScrollEdgeFade` are in `ui.feice.mochi.navigation`; `mochiScrollEdgeBlur` is in `ui.feice.mochi.effect.mask`; `MochiScrollEdge` and `MochiTopBarStyle` are in `ui.feice.mochi.theme`; `MochiSearchBar` and `MochiSearchOverlay` are in `ui.feice.mochi.basic`. When `MochiTheme.materials.controlGlass` is enabled, top-bar action buttons and a `MochiSearchBar` placed inside a bar sample the recorded backdrop as liquid glass; scroll-edge blur and translucent fill follow `MochiTheme.materials.scrollEdge`.
 
 ## Default title policy
 
@@ -36,7 +36,7 @@ fun InboxScreen(onRefresh: suspend () -> Unit) {
         subtitle = "Updated just now",
         navigationIcon = { MochiBackButton() },
         actions = { MochiBarButton("Edit", onClick = { }, navId = "app.primary") },
-        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }, placeholder = "Search", cancelText = "Cancel") },
+        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }) },
         onRefresh = onRefresh,
     ) {
         MochiListSection {
@@ -51,7 +51,7 @@ fun SettingsScreen() {
     MochiCompactTitleScaffold(
         title = "Settings",
         navigationIcon = { MochiBackButton() },
-        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }, placeholder = "Search", cancelText = "Cancel") },
+        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }) },
     ) {
         MochiListSection(header = "Connections") {
             MochiListRow("Wi-Fi", value = "Connected", chevron = true, onClick = { })
@@ -96,6 +96,7 @@ Passing `subtitle` adds an iOS 26 navigation subtitle: a `MochiTheme.textStyles.
 ### Pull to refresh and keyboard dismissal
 
 - **Pull to refresh**: Passing a non-null suspend `onRefresh` callback shows a `UIRefreshControl`-style `MochiRefreshIndicator` centered between the bar's bottom edge and the pulled content. Spokes appear one by one while pulling; crossing the threshold triggers a haptic tick and starts spinning immediately before release. Releasing settles the body below the spinner until `onRefresh` completes, then retracts smoothly. For custom scroll containers, see [Pull to refresh](refresh.md).
+- **Pull-to-search overscroll feedback**: When `searchBar` is non-null on `MochiLargeTitleScaffold`, `MochiLazyLargeTitleScaffold`, or the compact title scaffolds, pulling downward from the top (`scroll <= 1px` while not actively refreshing) fires `MochiSoundCue.ThresholdActivate` via `MochiFeedback` once overscroll crosses the measured search-bar height threshold (`44.dp` default, clamped to `36.dp..64.dp`), and re-arms after overscroll drops back below `12.dp` or the drag ends.
 - **Keyboard dismissal on scroll**: Dragging the body hides the software keyboard automatically via `LocalSoftwareKeyboardController.hide()` (matching iOS `scrollDismissesKeyboard`) without clearing focus, keeping an active `MochiSearchBar` and its circular dismiss button visible.
 
 ## Lazy scaffolds (MochiLazyLargeTitleScaffold / MochiLazyCompactTitleScaffold)
@@ -238,11 +239,35 @@ fun CustomListScreen() {
 | `Height` | `50.dp` | Standard top-bar height excluding the status-bar inset |
 | `ContentLift` | `3.dp` | Upward visual offset of buttons and titles from the bar's geometric center |
 
+### MochiBackButton, Shared Bar Items, and Floating Controls
+
+`MochiBackButton` renders a `44.dp` circular top-bar back button that automatically participates in shared-toolbar transitions (`navId = "mochi.back"`). Tapping pops `MochiNavigator.current` when possible, or falls back to the host Activity's `OnBackPressedDispatcher`. When `history` is supplied inside `MochiNavHost` and earlier routes exist on the stack, long-pressing opens an iOS-style cover-mode `MochiIconDropdown` listing earlier routes from most recent to oldest, popping directly to the selected entry:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the `44.dp` back button |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.barColors()` | Container, content, and press glow colors |
+| `history` | `((route: String) -> String)?` | `null` | Maps earlier stack route strings to labels for the long-press back-history dropdown; `null` disables long-press history |
+| `onClick` | `(() -> Unit)?` | `null` | Custom click handler; defaults to `MochiNavigator.current?.pop()` followed by `OnBackPressedDispatcher.onBackPressed()` |
+
+`Modifier.mochiNavBarItem` registers non-button top-bar content (content only, without a morphing button capsule) so it stays pinned in the top bar and blur-replaces across `MochiNavHost` push/pop transitions (bar buttons should use their built-in `navId` parameter instead):
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `id` | `String` | Required | Page-unique identifier paired across incoming and outgoing routes |
+| `contentKey` | `Any?` | `null` | Content identity key; matching non-null keys move continuously without blur replacement, while differing or `null` keys blur-crossfade |
+
+`LocalMochiFloatingTopBarControls` (`ProvidableCompositionLocal<Boolean>`):
+
+| Name | Value | Description |
+|---|---|---|
+| `LocalMochiFloatingTopBarControls` | `false` (default) | When `true`, `MochiTitleBar` omits its centered title, subtitle, and scroll-edge fade while keeping `navigationIcon`, `actions`, `mochiNavOccluder()`, and `paneTitle` semantics |
+
 ## Scroll edge effect
 
 Top-bar scroll-edge rendering splits work across two cooperating modifiers so neither samples itself and no divider line is needed when resting at the top:
 
-1. **On the scrolling container (`Modifier.mochiScrollEdgeBlur(top, alpha)`)**: in `ui.feice.mochi.effect.mask`; blurs content above `top` (status-bar inset plus `barHeight`) on Android 13 (API 33+) according to `MochiTheme.materials.scrollEdge`.
+1. **On the scrolling container (`Modifier.mochiScrollEdgeBlur(top, alpha)`)**: in `ui.feice.mochi.effect.mask`; blurs content above `top` (status-bar inset plus `barHeight`) on Android 12+ (`API 31+`, with variable per-pixel `GradientBlur` shaders on Android 13+ / `API 33+`) according to `MochiTheme.materials.scrollEdge`.
 2. **On the bar (`Modifier.mochiScrollEdgeFade(color, bottom, extent, alpha, tone)`)**: in `ui.feice.mochi.navigation`; draws the translucent or fading page fill and attaches `mochiNavOccluder()` automatically.
 
 All four title scaffolds wire both modifiers automatically (ramping `0f -> 1f` over the first `8.dp` of scroll). On custom pages, feed `MochiScrollEdgeDefaults.progress(state, extent)` (accepting `ScrollState`, `LazyListState`, or `LazyGridState`; `extent` defaults to `MochiScrollEdgeDefaults.Extent` = `16.dp`) into both `mochiScrollEdgeBlur`'s `alpha` and the bar's `backgroundProgress` so blur and fill remain `0f` until content scrolls beneath the bar. Never overlay a page-wide fade outside the bar, which would paint on top of top-bar buttons.
@@ -253,12 +278,33 @@ Configure top-bar scroll-edge behavior via `MochiMaterials(scrollEdge = ...)` (s
 
 | Style | Behavior and preset (`MochiScrollEdge.of(style)`) |
 |---|---|
-| `MochiTopBarStyle.Frosted` | Default style (iOS 27 uniform frosted bar, `MochiScrollEdge.Default`): blurs content uniformly (`blur = 16.dp`), overlays translucent page `color` (`fill = 0.78f` light / `fillDark = 0.72f` dark), cuts off cleanly at the bar's bottom edge, and draws a `0.5.dp` (at least `1px`) hairline (`10%` black in light mode, `12%` white in dark mode) |
+| `MochiTopBarStyle.Frosted` | Default style (iOS 27 uniform frosted bar, `MochiScrollEdge.Default`): blurs content uniformly (`blur = 16.dp`) on Android 12+ (`API 31+`), overlays a lightened translucent fill in light mode (`lerp(color, Color.White, 0.72f)` at `fill = 0.78f` alpha) or page `color` in dark mode (`fillDark = 0.72f` alpha), cuts off cleanly at the bar's bottom edge, and draws a `0.5.dp` (at least `1px`) hairline (`10%` black in light mode, `12%` white in dark mode) |
 | `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` soft pocket blur: places a `50%` shadow-edge line `inset = 3.dp` above the bar bottom (`softness = 28.dp`), applying a per-pixel variable Gaussian blur (`blur = 8.dp` max sigma) and matching tightened shadow-edge color mask (`fill = 0.55f` light / `fillDark = 0.50f` dark); bottom bars use the corresponding unblurred soft mask (`softnessBottom = 28.dp`, `insetBottom = -1.dp`) |
-| `MochiTopBarStyle.SolidFade` | Covers the bar with opaque page `color` and fades out over `extent` (`16.dp`) toward content without blur. Used automatically when `materials.scrollEdge == null` or on Android 12 and below for blur styles |
+| `MochiTopBarStyle.SolidFade` | Covers the bar with opaque page `color` and fades out over `extent` (`16.dp`) toward content without blur. Used automatically when `materials.scrollEdge == null` or below Android 12 (`API <= 30`) for blur styles |
 | `MochiTopBarStyle.TranslucentFade` | Runs a single purely linear fade from the bar's start edge to the end of its outer extension (total span `barHeight + extent`, default `extent = 20.dp`), ramping linearly from peak page `color` (`0.86f` light / `0.8f` dark) down to `0` with no flat solid plateau at the leading segment and no blur |
 
 Bottom bars (`Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp, alpha = ...)`) draw only the upward page-color fade without blurring. Top-bar titles and subtitles always use theme text colors (`onSurface` / `onSurfaceVariant`); `MochiScrollEdgeTone` (`darkText` is always `null`) and `MochiScrollEdgeDefaults.textColor(...)` remain for source compatibility with custom bars. `ui.feice.mochi.navigation.mochiScrollFadeMask` is deprecated; use `ui.feice.mochi.effect.mask.mochiScrollFadeMask` for local scroll-container edge fades.
+
+### `Modifier.mochiScrollEdgeFade` and `MochiScrollEdgeDefaults`
+
+`Modifier.mochiScrollEdgeFade` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `color` | `Color` | Required | Base page background color used for the bar fill or gradient fade |
+| `bottom` | `Boolean` | `false` | `false` for top bars (honoring `MochiTopBarStyle`), `true` for bottom bars (unblurred upward fade) |
+| `extent` | `Dp` | `16.dp` | Fade extension distance toward content when `MochiScrollEdge.extent` is not set |
+| `alpha` | `() -> Float` | `{ 1f }` | Draw-phase opacity callback (`0f..1f`), evaluated without recomposition |
+| `tone` | `MochiScrollEdgeTone?` | `null` | Retained source-compatibility parameter (`MochiScrollEdgeTone.darkText` is always `null`) |
+
+`MochiScrollEdgeDefaults` constants and helpers:
+
+| Name | Value | Description |
+|---|---|---|
+| `Extent` | `16.dp` | Default scroll distance over which scroll-edge progress ramps from `0f` to `1f` |
+| `Hairline` | `0.5.dp` | Bottom hairline thickness for `MochiTopBarStyle.Frosted` (clamped to at least `1px`) |
+| `progress(state, extent)` | `() -> Float` | `@Composable` overloads for `ScrollState`, `LazyListState`, and `LazyGridState` (`extent = Extent`), returning a draw-phase `0f..1f` lambda |
+| `textColor(tone, default, secondary)` | `Color` | Retained `@Composable` text-color helper (`secondary: Boolean = false`), returning `default` unless `tone.darkText` is non-null |
 
 ## MochiSearchBar
 
@@ -291,7 +337,6 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
             onQueryChange = onQueryChange,
             modifier = Modifier.weight(1f),
             placeholder = "Search mail",
-            cancelText = "Cancel",
             height = MochiButtonDefaults.BarItemSize,
         )
         MochiBarIconButton(onClick = onFilter, navId = "app.filter", contentKey = "filter") {
@@ -308,8 +353,121 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
 | `query` | `String` | Required | Current search text |
 | `onQueryChange` | `(String) -> Unit` | Required | Callback invoked when text changes or is cleared |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer `Row` |
-| `placeholder` | `String` | `"搜索"` | Placeholder text shown when `query` is empty (pass a localized string such as `"Search"` in non-Chinese UIs) |
-| `cancelText` | `String` | `"取消"` | Accessibility `contentDescription` for the focused circular `✕` button (pass `"Cancel"` in English UIs) |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | Localized placeholder text shown when `query` is empty |
+| `cancelText` | `String` | `stringResource(R.string.mochi_cancel)` | Localized accessibility `contentDescription` for the focused circular `✕` button |
 | `onSearch` | `(String) -> Unit` | `{}` | Callback invoked on the IME `Search` action |
 | `onCancel` | `() -> Unit` | `{}` | Callback invoked after tapping the circular `✕` button to clear and unfocus |
 | `height` | `Dp` | `MochiSearchBarDefaults.Height` (`36.dp`) | Height of both the input capsule and the focused circular `✕` button; pass `MochiButtonDefaults.BarItemSize` (`44.dp`) alongside top-bar buttons |
+
+`MochiSearchBarDefaults` constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `Height` | `36.dp` | Default capsule height for `MochiSearchBar` |
+
+---
+
+## Search Overlay (MochiSearchOverlay)
+
+In `ui.feice.mochi.basic`. `MochiSearchOverlay` presents a full-screen frosted search layer over a sibling `MochiBackdrop` (`LocalMochiBackdrop.current` by default) with pull-down dismissal:
+
+- **Android 12+ frosted backdrop and fallback**: On Android 12+ (`API 31+`) when `MochiGraphics.blur` is enabled and a live `MochiBackdrop` is attached, the overlay blurs the underlying page at `26.dp` (`MochiSearchOverlayDefaults.BlurRadius`) beneath `colors.frostedOverlayColor`. Below Android 12 or without a live backdrop, it falls back to `colors.fallbackOverlayColor`.
+- **Pull-down to dismiss**: Dragging downward on empty space—or continuing to pull downward after an internal scrollable results list reaches its top via nested scroll—stretches the body along a `96.dp` rubber band, triggers `MochiFeedback.threshold(armed)` across `84.dp` (`MochiSearchOverlayDefaults.PullDismissThreshold`), and passes normalized `pullDismissFraction` (`0f..1f`) to `content`. Releasing at or past `84.dp` (or flinging downward past `35%` distance with high velocity) clears focus and calls `onExpandedChange(false)`. Tapping the backdrop or the trailing dismiss button also closes the overlay.
+- **Staggered foreground blur-out**: During dismissal or pull-down, the search header and suggestion body blur out (up to `12.dp`) and fade completely over the upper half of visibility (`vis` `1.0 -> 0.46`) *before* the frosted backdrop clears (`vis` `0.46 -> 0.0`), preventing suggestion rows from overlapping sharp underlying page text.
+
+### Usage
+
+```kotlin
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiSearchOverlay
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
+
+val backdrop = rememberMochiBackdrop()
+var expanded by rememberSaveable { mutableStateOf(false) }
+var query by rememberSaveable { mutableStateOf("") }
+
+Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .mochiBackdropSource(backdrop),
+    ) {
+        MochiButton(onClick = { expanded = true }) {
+            Text("Open Search")
+        }
+    }
+
+    MochiSearchOverlay(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        query = query,
+        onQueryChange = { query = it },
+        placeholder = "Search",
+        backdrop = backdrop,
+    ) { pullProgress ->
+        MochiListSection(
+            header = when {
+                pullProgress >= 1f -> "Release to close"
+                pullProgress > 0.02f -> "Pull down to close"
+                else -> "Recent Searches"
+            },
+        ) {
+            MochiListRow(
+                title = "Flight Itinerary",
+                onClick = {
+                    query = "Flight Itinerary"
+                    expanded = false
+                },
+            )
+        }
+    }
+}
+```
+
+### Parameters and Defaults
+
+`MochiSearchOverlay` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `expanded` | `Boolean` | Required | Whether the search overlay is open |
+| `onExpandedChange` | `(Boolean) -> Unit` | Required | Invoked with `false` when dismissed via pull-down, backdrop tap, search cancel, or the trailing button |
+| `query` | `String` | Required | Current search query string |
+| `onQueryChange` | `(String) -> Unit` | Required | Invoked when the query text changes or is cleared |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the full-screen overlay host |
+| `enabled` | `Boolean` | `true` | Enables pull-down gestures, backdrop tap dismissal, and the trailing dismiss button |
+| `placeholder` | `String` | `"搜索"` | Placeholder text passed to the internal `44.dp` `MochiSearchBar` |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Sibling page backdrop blurred behind the overlay on Android 12+ |
+| `blurRadius` | `Dp` | `MochiSearchOverlayDefaults.BlurRadius` | Full-screen backdrop Gaussian blur radius |
+| `onSearch` | `(String) -> Unit` | `{}` | Invoked on the IME `Search` action |
+| `colors` | `MochiSearchOverlayColors` | `MochiSearchOverlayDefaults.colors()` | Frosted/fallback overlay, search bar container, and foreground colors |
+| `progressOverride` | `(() -> Float)?` | `null` | Optional external expansion progress override (`0f..1f`) for deterministic frame testing |
+| `content` | `@Composable ColumnScope.(pullDismissFraction: Float) -> Unit` | Required | Suggestions and results slot receiving normalized pull-to-dismiss progress (`0f..1f`) |
+
+`MochiSearchOverlayDefaults` constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `BlurRadius` | `26.dp` | Full-screen backdrop Gaussian blur radius on Android 12+ |
+| `PullDismissThreshold` | `84.dp` | Downward pull distance required to arm and commit dismissal |
+
+`MochiSearchOverlayDefaults.colors(...)` parameters (returns `@Immutable data class MochiSearchOverlayColors`):
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `frostedOverlayColor` | `Color` | `surfaceContainerLowest` at `86%` alpha (dark) / `Color.White` at `80%` alpha (light) | Translucent overlay tint drawn over the Android 12+ frosted backdrop |
+| `fallbackOverlayColor` | `Color` | `surface` at `96%` alpha | High-opacity fallback background used below Android 12 or without a live backdrop |
+| `barContainerColor` | `Color` | `MochiTheme.colorScheme.surfaceContainerHigh` | Capsule container color of the top `44.dp` search bar |
+| `contentColor` | `Color` | `MochiTheme.colorScheme.onSurface` | Primary foreground text color token |
+| `secondaryColor` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | Secondary foreground color token (also used at `35%` alpha for the `36.dp × 4.dp` top pull indicator) |

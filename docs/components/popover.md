@@ -1,6 +1,6 @@
 # Popovers, Confirmation, and Radial Menu
 
-In `ui.feice.mochi.basic`. Covers arbitrary-content popovers (`MochiPopoverButton`, `MochiPopoverBox`), confirmation dialogs (`MochiConfirmationDialogBox`, `MochiConfirmationDialog`), inline and anchored tips (`MochiTipCard`, `MochiTipPopover`), and the circular sector radial menu (`MochiRadialMenu`). Button-anchored popovers share the droplet-platter morph engine of [`MochiDropdown`](dropdown.md), while non-button popovers expand along `motion` spatial springs and reveal their content past `motion.contentAt`; when menu glass (`MochiTheme.materials.menu`) is enabled with an active backdrop source, panels render automatically as liquid glass.
+In `ui.feice.mochi.basic`. Covers arbitrary-content popovers (`MochiPopoverButton`, `MochiPopoverBox`), confirmation dialogs (`MochiConfirmationDialogBox`, `MochiConfirmationDialog`), inline and anchored tips (`MochiTipCard`, `MochiTipPopover`), and the circular sector radial menu (`MochiRadialMenu`). Button-anchored popovers share the droplet-platter morph engine of [`MochiDropdown`](dropdown.md), while non-button popovers expand along `motion` spatial springs and reveal their content past `motion.contentAt`; when menu glass (`MochiTheme.materials.menuGlass`, resolving `menu ?: bar`) is enabled with an active backdrop source, panels render automatically as liquid glass.
 
 ## Popover
 
@@ -165,6 +165,12 @@ MochiConfirmationDialog(
 | `message` | `String?` | `null` | Supporting body text shown below a non-null `title` |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | Dialog container, text, button, and scrim colors |
 
+### MochiConfirmationDialogDefaults
+
+| Name | Value | Description |
+|---|---|---|
+| `PopoverWidth` | `270.dp` | Panel width used by `MochiConfirmationDialogBox` |
+
 ## Tips
 
 Provides an inline tip card (`MochiTipCard`, matching Apple TipKit's `TipView`) and an anchored popover tip (`MochiTipPopover`, matching `popoverTip`). Both are stateless controlled composables; callers own `visible` state and "don't show again" persistence.
@@ -306,7 +312,7 @@ MochiRadialMenu(
 - **Second-level groups (`children`) via dwell or rim cross**: An item with non-empty `children` (`isGroup == true`) draws a short arc along the outer rim to indicate a nested ring. While sliding over a group sector, either **dwelling for `DwellMillis` (`340ms`)** or **sliding past the outer rim (`> Radius + 6.dp`)** drills into its `children` in place with a scale-and-fade transition, firing threshold haptics and re-arming `DeadZone` from the current pointer position so two-level selection completes in one continuous stroke. In a second level, the center hub switches from close (`×`) to back (`‹` plus the group label); dwelling inside the center hub for `340ms` steps back to the parent ring.
 - **Sticky tap mode**: Releasing before crossing `DeadZone` (a quick tap on the anchor), or tapping a group sector while open, keeps the disk open in sticky mode. In sticky mode, users can tap or drag-release on sectors to select, tap the center hub to step back (or close from the root ring), tap the underlying anchor again or tap outside (`> Radius + 16.dp`) to close, or press the system Back button (`BackHandler` pops one level before closing).
 - **Hold-to-drag handle (`onHoldDrag`)**: When `onHoldDrag` is provided to `mochiRadialMenuAnchor`, holding still within `DeadZone` for `HoldMillis` (`460ms`) closes the radial menu, fires long-press haptics, invokes `onHoldDragStart`, streams pointer deltas in pixels to `onHoldDrag`, and calls `onHoldDragEnd` on release, so a floating button acts as both a radial menu trigger and a draggable handle.
-- **Liquid glass and backdrop integration**: Draws inside `InWindowOverlay`. When `MochiTheme.materials.menu` is enabled with a backdrop source, the disk renders as a circular liquid glass surface (`132.dp` radius, adaptive accent brightening on light glass, `0.12f` backdrop dim); in solid mode it draws a circular card (`Color.White` in light mode, `surfaceContainerHigh` in dark mode, `24.dp` shadow elevation, `0.30f` backdrop dim). Host screens can read `state.fraction` (`0f..1f`) to drive custom blur or dimming on their own content layers.
+- **Liquid glass and backdrop integration**: Draws inside `InWindowOverlay`. When `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled with a backdrop source, the disk renders as a circular liquid glass surface (`132.dp` radius, adaptive accent brightening on light glass, `0.12f` backdrop dim); in solid mode it draws a circular card (`Color.White` in light mode, `surfaceContainerHigh` in dark mode, `24.dp` shadow elevation, `0.30f` backdrop dim). Host screens can read `state.fraction` (`0f..1f`) to drive custom blur or dimming on their own content layers.
 
 ### MochiRadialMenu
 

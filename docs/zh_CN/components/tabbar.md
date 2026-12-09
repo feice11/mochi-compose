@@ -199,7 +199,7 @@ Box(Modifier.fillMaxSize()) {
 | `gel` | `Float` | `0.6f` | 纯色栏指示块移动时的果冻拉伸强度，`0f` 关闭 |
 | `fuseRadius` | `Dp` | `22.dp` / `18.dp` | 纯色栏尾随水滴与指示块之间的融球颈半径，`0.dp` 关闭水滴 |
 | `pressScale` | `Float` | `1.12f` | 纯色栏按住时指示块的放大倍率 |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 按住滑过标签边界时的触感配置 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 按住滑过标签边界时的触感配置 |
 | `showLabels` | `Boolean` | `true` / `false` | 是否常驻显示标签文字（`iconOnlyBehavior` 固定为 `false`） |
 | `selectedLabelOnly` | `Boolean` | `false` | 是否仅在选中项显示标签（竖排于图标下方，或仅图标模式下横排于图标右侧） |
 
@@ -261,7 +261,7 @@ MochiTabBar(
 | `onActiveChange` | `(Boolean) -> Unit` | 必填 | 点击搜索圆钮展开（`true`），或点击左侧小圆 / 按系统返回键退出（`false`）时调用 |
 | `query` | `String` | 必填 | 当前搜索关键词 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 输入文本变更回调 |
-| `placeholder` | `String` | `"搜索"` | 占位提示文本及圆钮的无障碍说明 |
+| `placeholder` | `String?` | `null` | 占位提示文本及圆钮的无障碍说明（传 `null` 时在组合中取本地化的 `stringResource(R.string.mochi_search)`） |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 圆钮图标；传 `null` 时绘制内置 `22.dp` 放大镜 |
 

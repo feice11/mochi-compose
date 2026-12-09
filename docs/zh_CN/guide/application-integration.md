@@ -24,20 +24,20 @@
 
 | 场景 | 推荐接法与核心 API | 常见偏差 |
 |---|---|---|
-| 应用根部与系统栏 | 在 `Activity.onCreate` 的 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`；根部集中挂载一次 `MochiTheme`（配置配色、`LocalMochiControlPalette`、`MochiMaterials` 与 `hapticSpec`；最外层 `MochiTheme` 自动托管状态栏与导航栏图标深浅，并在 Android 8.0+ 广色域屏幕上请求广色域窗口）、`ProvideMochiOverscroll` 与 `rememberMochiNavigator` + `MochiNavHost` | 在每个页面重复设置 `isAppearanceLightStatusBars`；把导航宿主放在 `MochiTheme` 之外；在骨架外叠加重复的安全区内边距 |
+| 应用根部与系统栏 | 在 `Activity.onCreate` 的 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`；根部集中挂载一次 `MochiTheme`（配置配色、`LocalMochiControlPalette`、`LocalMochiLiquidThumbs`、`MochiMaterials`、`hapticSpec` 与 `soundSpec`；最外层 `MochiTheme` 自动托管状态栏与导航栏图标深浅，并在 Android 8.0+ 广色域屏幕上请求广色域窗口）、`ProvideMochiOverscroll` 与 `rememberMochiNavigator` + `MochiNavHost` | 在每个页面重复设置 `isAppearanceLightStatusBars`；把导航宿主放在 `MochiTheme` 之外；在骨架外叠加重复的安全区内边距 |
 | 顶栏标题形态选择 | 正文含「配色」「通用」等卡片外分组小标题时，使用 `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold`（已有滚动容器时配合 `MochiTitleBar`），保留分组小标题，省略独立正文大标题；无此类分组小标题的目录页或主舞台页可使用 `MochiLargeTitleScaffold` / `MochiLazyLargeTitleScaffold`（初始展开，上滑折叠进顶栏，回顶重新展开；卡片内部标题不影响判断） | 在紧凑顶栏页顶部额外留空白占位；把说明段落或卡片有无当成判断条件；在外层再套一层竖向滚动容器 |
 | 底部多标签导航 | 根路由使用 `MochiTabScaffold`：自动保留各标签状态与滚动位置、再次点击当前标签平滑回顶、通过 `LocalMochiBottomBarInset` 让正文避开底栏、推入子页时自动收起；代码切页调用 `rememberMochiTabScaffoldState().select(index)`。自定义外壳才直接使用 `MochiTabBar` + `mochiHideWhenCovered()` | 手写 `when (tab)` 切换子树丢失滚动位置；在列表末尾硬编码 `Spacer(112.dp)` |
 | 长页面（超出一屏） | 使用 `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold` 或 `LazyColumn` + `MochiTitleBar`；每个普通区块或分组作为一项，行数较多的分组用 `mochiListSection(key, header, footer)`（每行独立回收，外观仍是一张连续圆角卡片）；项内可修改状态用 `rememberSaveable`；页内局部滚动区域挂 `mochiContainedScroll`，自定义滚动容器传 `MochiScrollDefaults.flingBehavior()` | 长页面用 `Column` + `verticalScroll` 引发主线程掉帧；每行单套一张 `MochiListCard`；把分组小标题拆成独立列表项导致间距变成 `38dp` |
 | 侧推与来源卡片展开 | 层级进入调用 `nav.push(route)` 并为前后两页顶栏控件配置稳定的语义 `navId`；从卡片展开整页时在整张卡片挂 `mochiNavSource(key, cornerRadius, color)`（`color` 取卡片底色如 `MochiDefaults.groupedContainer()`）并调用 `nav.push(route, from = key)`，卡片配 `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)`；返回按钮用 `MochiBackButton` | 所有路由都传 `from`；传入高饱和度封面色闪出整屏色块；使用默认 `clickable` 露出灰色水波纹；调用已废弃的 `mochiSharedElement` |
 | 多页底部面板 | 创建独立 `MochiNavigator` 同时传给 `MochiSheet` 与内部 `MochiNavHost`（先退面板子页再关面板）；内部 `MochiNavHost` 省略 `corners` 参数以自动继承面板转场圆角（全屏高度时顶部圆角、底部直角），顶栏配合 `MochiSheetHeader` | 传 `MochiScreenCorners.None` 丢失侧推圆角；在内部 `MochiNavHost` 外追加底部安全区内边距截短转场图层 |
 | 内容变换与单动画归属 | 文字替换用 `MochiBlurText`，图标切换用 `MochiMorphIcon` 或 `MochiBlurCrossfade`，显隐切换用 `MochiBlurVisibility`，离散计数变化用 `MochiCounterText`；`MochiListCard` / `MochiListSection` 默认内置 `mochiAnimateHeight`，子项已有逐帧高度动画（如 `MochiBlurVisibility`）时传 `animateHeight = false` | 对滑块拖动等逐帧实时读数套用计数器追赶动画；叠加两层高度动画导致外框滞后 |
-| 无障碍、触感与降级 | 使用 `MochiTheme.textStyles`、保持至少 `44dp` 点击热区、为纯图标控件补充 `contentDescription`、传入真实的 `enabled = false`；复用组件内置触感（自定义手势读 `MochiTheme.haptic`，并在 `AndroidManifest.xml` 声明 `VIBRATE` 权限）；保留系统减弱动画与低版本 API 视觉自动回退 | 仅把颜色调灰而未禁用点击；因低版本玻璃回退为纯色而隐藏业务功能 |
+| 无障碍、触感与降级 | 使用 `MochiTheme.textStyles`、保持至少 `44dp` 点击热区、为纯图标控件补充 `contentDescription`、传入真实的 `enabled = false`；复用组件内置感官反馈（自定义手势读 `MochiTheme.feedback` / `MochiTheme.haptic`，并在 `AndroidManifest.xml` 声明 `VIBRATE` 权限）；保留系统减弱动画与低版本 API 视觉自动回退 | 仅把颜色调灰而未禁用点击；因低版本玻璃回退为纯色而隐藏业务功能 |
 
 ### 主题接入：在根部接一次，页面里不写主题分支
 
-在 Android 8.0（API 26）及以上的广色域屏幕上，最外层 `MochiTheme` 默认将窗口色彩模式设为广色域（`COLOR_MODE_WIDE_COLOR_GAMUT`），完整保留 Display P3 色彩内容，同时不影响既有 sRGB 颜色外观。若需在首帧绘制前即声明广色域，可在 `AndroidManifest.xml` 的对应 `<activity>` 上配置 `android:colorMode="wideColorGamut"`。全局触觉反馈规格同样在根部通过 `MochiTheme(hapticSpec = ...)` 配置（详见 [触感反馈](haptics.md)）；在 `AndroidManifest.xml` 中声明 `android.permission.VIBRATE` 权限即可解锁后台线性马达硬件通道。
+在 Android 8.0（API 26）及以上的广色域屏幕上，最外层 `MochiTheme` 默认将窗口色彩模式设为广色域（`COLOR_MODE_WIDE_COLOR_GAMUT`），完整保留 Display P3 色彩内容，同时不影响既有 sRGB 颜色外观。若需在首帧绘制前即声明广色域，可在 `AndroidManifest.xml` 的对应 `<activity>` 上配置 `android:colorMode="wideColorGamut"`。全局触觉与合成界面音效规格同样在根部通过 `MochiTheme(hapticSpec = ..., soundSpec = ...)` 配置，并通过 `MochiTheme.feedback`（`MochiFeedback`）同帧派发（详见 [触感反馈](haptics.md)）；在 `AndroidManifest.xml` 中声明 `android.permission.VIBRATE` 权限即可解锁后台线性马达硬件通道。
 
-Mochi 组件通过 `MochiTheme` 读取颜色、字阶、形状、控件配色、材质与触觉配置。在应用根部集中配置一次主题即可让全部页面自动适配不同外观与材质开关，业务页面中无需编写 `if (nothing)`、`if (ios)` 或 `if (glass)` 等条件分支：
+Mochi 组件通过 `MochiTheme` 读取颜色、字阶、形状、控件配色、材质、触觉规格与音效规格。在应用根部集中配置一次主题即可让全部页面自动适配不同外观与材质开关，业务页面中无需编写 `if (nothing)`、`if (ios)` 或 `if (glass)` 等条件分支：
 
 ```kotlin
 @Composable
@@ -47,18 +47,22 @@ fun AppTheme(
     dark: Boolean,
     glass: Boolean,
     barStyle: MochiTopBarStyle,
-    hapticSpec: MochiHapticSpec = MochiHapticSpec.Default,
+    highContrast: Boolean = false,
+    hapticSpec: MochiHapticSpec = if (style == AppStyle.Nothing) nothingHapticSpec() else MochiHapticSpec.Default,
+    soundSpec: MochiSoundSpec = MochiSoundSpec.Default,
     content: @Composable () -> Unit,
 ) {
     // 1. 配色与字阶：每套外观各对应一份配置；运行时在同一个调用点切换参数，不替换界面树
     val colors = when (style) {
         AppStyle.Mochi -> controller.colorScheme(dark)
-        AppStyle.Ios -> iosColorScheme(dark)
+        AppStyle.Ios -> iosColorScheme(dark, highContrast)
+        AppStyle.Nothing -> nothingColorScheme(dark)
     }
     // 2. 控件配色：开关圆钮、列表箭头、Nothing 标签栏红色选中态等外观差异集中在此
-    val controls = when (style) {
+    val palette = when (style) {
         AppStyle.Mochi -> null
-        AppStyle.Ios -> iosControlPalette(dark)
+        AppStyle.Ios -> iosControlPalette(dark, highContrast)
+        AppStyle.Nothing -> nothingControlPalette(dark)
     }
     // 3. 材质：液态玻璃与顶栏滚动边缘样式彼此独立，与配色解耦，任何外观都可开启
     val edge = MochiScrollEdge.of(barStyle)
@@ -67,12 +71,16 @@ fun AppTheme(
     } else {
         MochiMaterials(scrollEdge = edge)
     }
-    CompositionLocalProvider(LocalMochiControlPalette provides controls) {
+    CompositionLocalProvider(
+        LocalMochiControlPalette provides palette,
+        LocalMochiLiquidThumbs provides (style == AppStyle.Ios && !highContrast),
+    ) {
         MochiTheme(
             colors = animateMochiColorScheme(colors),
             textStyles = defaultTextStyles(),
             materials = materials,
             hapticSpec = hapticSpec,
+            soundSpec = soundSpec,
             content = content,
         )
     }
@@ -119,9 +127,12 @@ fun AppTheme(
 | 聊天/评论输入坞与系统分享面板 | 多行输入与附件条用 `MochiComposerBar` + `MochiComposerReplyBanner`；分享与活动流用 `MochiShareSheet` | 普通表单输入用 `MochiTextField` 即可，不必接入输入坞 |
 | 长按上下文预览、气泡编辑条 | 长按富预览菜单用 `MochiContextMenu`（可选配 `MochiReactionBar`、`MochiWebPreviewCard`）；文本选区与气泡横向动作条用 `ProvideMochiTextToolbar` / `Modifier.mochiEditMenu` | 简单操作菜单优先用轻量的 `MochiDropdown` |
 | 数据图表与波浪进度 | 统计图表用 `ui.feice.mochi.chart` 的 `MochiBarChart`、`MochiLineChart`、`MochiSectorChart`；富表现力任务活跃进度用 `MochiWavyProgressBar` / `MochiWavyProgressRing` | 常规加载优先用标准 `MochiProgressBar` / `MochiProgressRing` / `MochiActivityIndicator` |
-| 折叠通知堆叠与顶部横幅通知 | 通知列表折叠堆叠用 `MochiCardStack`；跨页面富文本横幅通知用 `MochiNotificationHost` | 普通轻量反馈优先用 `MochiToastHost` |
+| 折叠通知堆叠、景深卡组、顶部横幅与胶囊 HUD | 通知折叠堆叠与三维滑卡组用 `MochiCardStack`、`MochiDepthStack`（[卡片堆叠](../components/card-stack.md)）；跨页面毛玻璃顶部横幅与灵动胶囊状态条用 `MochiNotificationHost`、`MochiCapsuleHudHost`（[提示条与 HUD](../components/toast.md)） | 普通轻量反馈优先用 `MochiToastHost` |
 | 通讯录字母索引、外观缩略图选择 | 右侧 A–Z 快速定位用 `MochiIndexBar`（贴齐 `Alignment.CenterEnd`，正文右侧预留 `MochiIndexBarDefaults.Width`）；主题外观预览框用 `MochiSelectFrame` + `MochiMiniature` + `MochiSelectionCheck` | 常规列表无需添加字母索引条 |
-| 弹性视差头图、快速拖动滚动条与符号动效 | 详情页顶部下拉放大封面用 `MochiStretchyHeader`，超长列表快速定位滚动条用 `mochiScrollIndicator`，视口边缘过渡用 `mochiScrollTransition`（`ui.feice.mochi.effect.scroll`）；离散图标状态反馈用 `Modifier.mochiSymbolEffect`（`ui.feice.mochi.effect.symbol`） | 不对未激活状态的普通装饰图标常驻播放呼吸或旋转循环动效 |
+| 弹性视差头图、快速拖动滚动条、速度模糊与符号动效 | 详情页顶部下拉放大封面用 `MochiStretchyHeader`，超长列表快速定位滚动条用 `mochiScrollIndicator`，视口边缘过渡与高速滚动运动模糊用 `mochiScrollTransition`、`mochiVelocityBlur`（[滚动效果](../components/scroll-effects.md)）；离散图标状态反馈用 `Modifier.mochiSymbolEffect`（[符号效果](../components/symbol-effects.md)） | 不对未激活状态的普通装饰图标常驻播放呼吸或旋转循环动效 |
+| 聚光检视、图片灯箱与焦点镜头 | `MochiSpotlightStage`、`MochiLightbox` 与 `MochiFocusLens`（[聚光检视、图片灯箱与焦点镜头](../components/spotlight.md)） | 仅用于主体对象抽离检视、双指缩放看图或局部焦点透镜放大 |
+| 毛玻璃背景面板与全屏搜索浮层 | `MochiBlurSheet`（[底部面板](../components/sheet.md)）；`MochiSearchOverlay`（[导航栏](../components/navbar.md)） | 常规面板与页内搜索优先使用 `MochiSheet` 与 `MochiSearchBar` |
+| 表现力多边形、变形容器与高阶内容变换 | `MochiExpressiveShapes`、`MochiMorphBox` 与 `MochiMorphIndicator`（[表现力形状](../components/shapes.md)）；`MochiMotionTicker`、`MochiBlurRevealText`、`MochiProgressiveImage`、`MochiBlurPortal` 与 `Modifier.mochiAxisBlur`（[内容变换](content-transitions.md)） | 用于多边形徽章与变形加载器、分位滚轮读数、渐进清晰图片与方向模糊传送门；日常文本与计数继续用 `MochiBlurText` 与 `MochiCounterText` |
 
 ## 2. 侧推页面的共享顶栏接入
 
@@ -242,7 +253,7 @@ dependencies {
 - 软件或工具类界面不拿无关风景壁纸或抽象概念图充当封面，展示真实界面缩略图、业务数据本体或直接关联的素材。
 - 根页面直接呈现核心业务内容或高频主操作舞台，不做「大标题 + 口号 + 三张功能宣传卡」式的着陆页，也不把同一张「指示器 + 标题 + 说明 + 通栏按钮」模板卡在多处重复套用。
 - 不加逐块上浮淡入的进场动画、不让静态统计数字每次打开都从 0 滚动递增、不加常驻呼吸灯或扫光特效；动效仅用于响应用户交互与真实状态变化。
-- 智能或自动化功能按具体任务选用表意明确的图标（如 `document-text`、`analytics`、`chatbubble`），不默认放置闪光图标；删去无交互作用的 `01 / 02 / 03` 装饰编号、仿桌面窗口三色圆点及常驻的「NEW」「BETA」角标。
+- 智能或自动化功能按具体任务选用表意明确的图标（如 `file-text`、`chart-line`、`message-circle`），不默认放置闪光图标；删去无交互作用的 `01 / 02 / 03` 装饰编号、仿桌面窗口三色圆点及常驻的「NEW」「BETA」角标。
 
 ### 写完自查
 
@@ -255,7 +266,7 @@ dependencies {
 发布或交付代码时，按应用实际涉及的场景核对以下要点。**交付汇报时只需简明列出本次实际接入的 Mochi 机制与对应代码位置，并将编译检查、自动化测试与真机验收分开说明；无需逐条罗列未使用的组件或填写「不适用 + 原因」。**
 
 - [ ] 页面具备清晰的单一视觉重心、主次尺寸梯度与充足留白（区块间距 `≥ 28dp`）；无卡片套卡片，列表副标题与按钮图标克制得当。
-- [ ] `MochiTheme`（含配色、`LocalMochiControlPalette`、`MochiMaterials`、`hapticSpec`）仅在应用根部配置一次；业务页面无外观或玻璃开关条件分支，未按外观向组件逐个手传颜色。
+- [ ] `MochiTheme`（含配色、`LocalMochiControlPalette`、`LocalMochiLiquidThumbs`、`MochiMaterials`、`hapticSpec`、`soundSpec`）仅在应用根部配置一次；业务页面无外观或玻璃开关条件分支，未按外观向组件逐个手传颜色。
 - [ ] 已在 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`，系统栏图标对比度由主题托管，安全区内边距无遗漏也无重复叠加，连续圆角与内嵌元素满足同心关系。
 - [ ] 正文含卡片外分组小标题的页面使用紧凑顶栏并保留分组小标题；无此类小标题的目录页或主舞台页按需保留可折叠大标题。
 - [ ] `MochiNavHost` 准确区分来源卡片转场（`from = key`）与侧推转场，已开启预测性返回回调；参与侧推的顶栏控件、按钮组及子项均配置了稳定的语义 `navId` 与值稳定的图标 `contentKey`。

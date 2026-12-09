@@ -59,7 +59,7 @@ MochiPageControl(state = pagerState)
 | `state` | `PagerState` | `rememberPagerState { pageCount }` | Pager state controlling the current page and scroll offset. |
 | `peek` | `Dp` | `MochiCarouselDefaults.Peek` | Visible width of the neighboring cards on the left and right edges (`HorizontalPager` uses `peek + spacing` horizontal content padding). |
 | `spacing` | `Dp` | `MochiCarouselDefaults.Spacing` | Gap between adjacent cards. |
-| `cornerRadius` | `Dp` | `MochiCarouselDefaults.CornerRadius` | Continuous corner radius (`MochiRoundedRectangle`) that clips each card. |
+| `cornerRadius` | `Dp` | `MochiCarouselDefaults.CornerRadius` | Card corner radius: clips with hardware `RoundedCornerShape(cornerRadius)` while `state.isScrollInProgress` is active and G2 `MochiRoundedRectangle(cornerRadius)` at rest. |
 | `showPageControl` | `Boolean` | `true` | Renders `MochiPageControl` `8.dp` below the pager when `true` and `pageCount > 1`. |
 | `content` | `@Composable (page: Int) -> Unit` | Required | Content for `page` (already clipped to continuous rounded corners). |
 
@@ -116,7 +116,7 @@ Constructed via `MochiPageControlDefaults.colors(...)`:
 
 ### Draw-phase carousel transforms
 
-`MochiCarousel` computes each card's normalized distance `off` (`0f..1f`) from the centered page inside `graphicsLayer`, interpolating scale (`1f` to `0.92f`) and alpha (`1f` to `0.6f`) continuously without triggering recomposition.
+`MochiCarousel` computes each card's normalized distance `off` (`0f..1f`) from the centered page inside `graphicsLayer`, interpolating scale (`1f` to `0.92f`) and alpha (`1f` to `0.6f`) continuously without triggering recomposition. While `state.isScrollInProgress` is active, cards clip with hardware `RoundedCornerShape(cornerRadius)`, switching back to G2 `MochiRoundedRectangle(cornerRadius)` once at rest.
 
 ### Continuous capsule transfer and windowing
 
@@ -124,4 +124,4 @@ During swipes, `MochiPageControl` reads `position()` on every draw frame, smooth
 
 ### Tap stepping and hold-to-scrub
 
-Tapping the start half steps back one page and tapping the end half advances one page (mirrored automatically in RTL layouts). Holding still for up to `300ms` (bounded by `viewConfiguration.longPressTimeoutMillis`) enters scrub mode with a long-press haptic, scaling the bar to `1.08f` and revealing the G2 continuous-corner `track` capsule; dragging horizontally then scrubs rapidly across pages with a haptic tick per page crossed. Moving past `touchSlop` before the hold threshold yields the gesture cleanly to parent scroll containers.
+Tapping the start half steps back one page and tapping the end half advances one page with a `tick()` feedback cue (mirrored automatically in RTL layouts). Holding still for up to `300ms` (bounded by `viewConfiguration.longPressTimeoutMillis`) enters scrub mode with `MochiSoundCue.Rise`, scaling the bar to `1.08f` and revealing the G2 continuous-corner `track` capsule; dragging horizontally then scrubs across pages, firing `boundary(0.4f)` on reaching the first or last page and `tick()` on interior pages. Moving past `touchSlop` before the hold threshold yields the gesture cleanly to parent scroll containers.

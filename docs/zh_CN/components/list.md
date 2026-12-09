@@ -219,7 +219,7 @@ MochiListRow(
 行尾各插槽按 `value` → `loading` → `trailing` → `checked` → `chevron` 顺序在右侧从左往右排列，整体距卡片右边缘固定 `16dp`（`RowPadding`），与左侧正文保持至少 `16dp` 间距，相邻行尾元素之间留 `8dp`：
 
 - **基线与中心对齐**：仅 `value` 中的文字与标题共用实测首行基线（`FirstBaseline`）。单行时 `value` 位于行尾区域（最大宽度 `168dp`、字号 `body` `17sp`），存在 `subtitle` 或 `status` 时移入标题行右侧并改用 `subhead`（`15sp`）；两种布局下 `value` 均单行省略，并在数值变化时通过模糊交叉淡变替换。`chevron`、`checked` 与 `loading` 属于整行级别的指示符号，无论副标题或状态胶囊是否让行增高，其光学墨迹中心都对齐整行垂直中心；`trailing` 自定义控件同样在整行垂直居中，步进器等复合控件的数字与按钮在启用和禁用状态下共用同一几何中心。
-- **导航箭头尺寸**：行尾「›」按当前正文字体大写字母「H」的实测墨迹高度（cap-height）确定尺寸（高等于 cap-height、宽为其 `0.6` 倍，默认约 `7×12dp`，圆头描边 `1.8dp`）；cap-height 仅决定箭头字形大小，不改变其整行居中的纵向位置。
+- **导航箭头尺寸**：行尾「›」按当前正文字体大写字母「H」的实测墨迹高度（cap-height）确定尺寸（高等于 cap-height、宽为其 `0.6` 倍，默认约 `7×12dp`，圆头描边 `1.65.dp`）；cap-height 仅决定箭头字形大小，不改变其整行居中的纵向位置。
 - **分隔线与控件色板覆盖**：分隔线从文字起点（纯文字行 `16dp`、默认图标块行 `59dp`、符号图标行 `56dp`）画至卡片右边缘，不随行尾控件形状改变右端终点。`LocalMochiControlPalette.current` 的 `listDivider` 与 `listChevron` 可全局覆盖默认分隔线色（回退为 `outlineVariant` 的 `60%` 透明度；iOS 主题下使用系统半透明 separator）与箭头色（回退为 `onSurface` 的 `30%` 透明度）；设为 `Color.Unspecified` 时保留默认回退，显式传入的 `MochiListColors` 参数优先级最高。
 
 ### 滑块行与文字操作行
@@ -414,7 +414,7 @@ MochiListPickerRow(
 | `dividerInset` | `Dp` | `MochiListDefaults.RowPadding` | 位于分组卡片内时下方分隔线的起点缩进 |
 | `actionWidth` | `Dp` | `76.dp` | 单个操作槽位宽度（含胶囊间距） |
 | `background` | `Color` | `MochiListDefaults.colors().container` | 滑开期间绘制在前景行背后的不透明底色 |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 阈值与确认触感配置 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 阈值与确认触感配置 |
 | `content` | `@Composable () -> Unit` | 必填 | 前景行内容（通常为 `MochiListRow`） |
 
 `MochiSwipeAction` 构造参数：
@@ -448,7 +448,145 @@ MochiListPickerRow(
 | `valueText` | `String?` | `null` | 标题行右侧等宽数字（`tnum`）实时文本 |
 | `supportingText` | `String?` | `null` | 滑块下方的说明文字（最多三行） |
 | `onValueChangeFinished` | `(() -> Unit)?` | `null` | 松手结束拖动时的回调 |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 滑块触感配置 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 滑块触感配置 |
+
+### MochiListButton、小标题、说明与组合局部值
+
+`MochiListButton` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `text` | `String` | 必填 | 操作文字（最多两行，超出省略） |
+| `onClick` | `() -> Unit` | 必填 | 点击回调 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符 |
+| `destructive` | `Boolean` | `false` | 为 `true` 时使用 `colors.destructive` 警示色替代 `colors.accent` |
+| `centered` | `Boolean` | `false` | 为 `true` 时水平居中对齐，默认按 `TextRowPadding`（`16.dp`）靠左对齐 |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 行配色 |
+
+`MochiListSectionHeader` 与 `MochiListSectionFooter` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `text` | `String` | 必填 | 分组小标题（`navTitle`，单行省略）或分组说明（`footnote`）文字 |
+| `modifier` | `Modifier` | `Modifier` | 作用于文本组件的修饰符 |
+| `color` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | 文字颜色 |
+
+分隔线修饰符与组合局部值：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Modifier.mochiListDivider(inset: Dp)` | `Modifier` | 声明 `MochiListCard` 或 `MochiListSection` 内自定义子项下方细分隔线的起点缩进 |
+| `LocalMochiListSupportingTextGap` | `4.dp`（`MochiListDefaults.SupportingTextGap`） | `ProvidableCompositionLocal<Dp>`，局部覆盖 `title` 与 `subtitle` / `status` 之间的纵向间距 |
+| `LocalMochiListItemSpacing` | `0.dp` | `ProvidableCompositionLocal<Dp>`，告知 `mochiListSection` 外层 `LazyColumn` 的项间距以便跨段拼合卡片 |
+
+### MochiListStatusChip
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `text` | `String` | 必填 | 单行 `13.sp` Semibold 状态文案，超出省略 |
+| `modifier` | `Modifier` | `Modifier` | 作用于胶囊标签的修饰符 |
+| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 可选行首 `14.dp` 图标插槽，回调传入 `contentColor` |
+| `containerColor` | `Color` | `MochiTheme.colorScheme.primary` | 胶囊填充底色 |
+| `contentColor` | `Color` | `MochiTheme.colorScheme.onPrimary` | 文字与图标前景色 |
+
+### LazyListScope.mochiListSection 与 MochiListSectionScope
+
+`LazyListScope.mochiListSection` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `key` | `Any` | 必填 | 同一 `LazyColumn` 内唯一的分组标识 |
+| `header` | `String?` | `null` | 首段上方附带的分组小标题 |
+| `footer` | `String?` | `null` | 末段下方附带的分组说明 |
+| `colors` | `MochiListColors?` | `null` | 卡片与行配色（传 `null` 时取 `MochiListDefaults.colors()`） |
+| `content` | `MochiListSectionScope.() -> Unit` | 必填 | 添加懒加载分段行的作用域代码块 |
+
+`MochiListSectionScope` 构建方法：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `row` | `fun row(key: Any? = null, contentType: Any? = null, content: @Composable () -> Unit)` | 添加单行懒加载分段 |
+| `rows(count, ...)` | `fun rows(count: Int, key: ((index: Int) -> Any)? = null, contentType: (index: Int) -> Any? = { null }, content: @Composable (index: Int) -> Unit)` | 按数量添加 `count` 行下标分段 |
+| `rows(items, ...)` | `fun <T> rows(items: List<T>, key: ((item: T) -> Any)? = null, contentType: (item: T) -> Any? = { null }, content: @Composable (item: T) -> Unit)` | 为 `items` 中的每个元素各添加一行懒加载分段 |
+
+### MochiListDisclosure
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `title` | `String` | 必填 | 标题行主标题 |
+| `expanded` | `Boolean` | 必填 | `content` 内的子行当前是否展开 |
+| `onExpandedChange` | `(Boolean) -> Unit` | 必填 | 点击标题行切换展开/收起状态时的回调 |
+| `modifier` | `Modifier` | `Modifier` | 作用于标题行的修饰符 |
+| `subtitle` | `String?` | `null` | 标题下方的可选副标题（最多两行） |
+| `value` | `String?` | `null` | 与 `title` 共用基线的行尾可选值文本 |
+| `leading` | `(@Composable () -> Unit)?` | `null` | 行首可选图标插槽 |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 标题行配色 |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | 行首图标样式（`Symbol` 或 `Tile`） |
+| `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | `Tile` 模式下的图标块边长（默认 `28.dp`） |
+| `content` | `@Composable () -> Unit` | 必填 | 展开后在同一分组卡片内渲染的子行内容 |
+
+### MochiSelectableRow 与 MochiListEditState
+
+`MochiSelectableRow` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `state` | `MochiListEditState` | 必填 | 多选编辑状态控制器 |
+| `key` | `Any` | 必填 | 在 `state.selected` 中追踪的稳定行标识 |
+| `title` | `String` | 必填 | 主标题 |
+| `modifier` | `Modifier` | `Modifier` | 作用于行的修饰符 |
+| `onClick` | `(() -> Unit)?` | `null` | 非编辑态（`state.editing == false`）下点击行的回调 |
+| `subtitle` | `String?` | `null` | 标题下方的可选副标题（最多两行） |
+| `value` | `String?` | `null` | 与 `title` 共用基线的行尾可选值文本 |
+| `leading` | `(@Composable () -> Unit)?` | `null` | 行首可选图标插槽 |
+| `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 行配色 |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | 行首图标样式（`Symbol` 或 `Tile`） |
+| `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | `Tile` 模式下的图标块边长（默认 `28.dp`） |
+
+`rememberMochiListEditState` 与 `MochiListEditState` 成员：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `rememberMochiListEditState` | `fun rememberMochiListEditState(editing: Boolean = false): MochiListEditState` | 创建并记住初始状态为 `editing` 的 `MochiListEditState` |
+| `editing` | `var editing: Boolean` | 是否处于编辑模式（切换时滑出或收回行首 `40.dp` 勾选圈槽位） |
+| `selected` | `val selected: List<Any>` | 按勾选顺序排列的已选 key 列表 |
+| `isSelected` | `fun isSelected(key: Any): Boolean` | 判断指定 `key` 当前是否已选中 |
+| `toggle` | `fun toggle(key: Any)` | 切换指定 `key` 的选中状态 |
+| `selectAll` | `fun selectAll(all: Collection<Any>)` | 将当前选中集合替换为 `all` 中的去重 key |
+| `clear` | `fun clear()` | 清空全部已选 key |
+
+### 拖动排序与 MochiIndexBar
+
+`rememberMochiReorderState` 与 `MochiReorderState` 成员：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `rememberMochiReorderState` | `fun rememberMochiReorderState(onMove: (from: Int, to: Int) -> Unit): MochiReorderState` | 创建拖动排序状态；松手且下标变化时调用 `onMove(from, to)` |
+| `draggingKey` | `val draggingKey: Any?` | 当前正被手指按住拖动的行 key，静止时为 `null` |
+| `isDragging` | `val isDragging: Boolean` | 存在正在被拖动或松手后正在落位的行时为 `true` |
+
+`Modifier.mochiReorderable` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `state` | `MochiReorderState` | 必填 | 同一父容器内各兄弟行共享的排序状态 |
+| `key` | `Any` | 必填 | 跟随数据的稳定行标识 |
+| `index` | `Int` | 必填 | 当前行的零基下标 |
+| `liftedColor` | `Color` | 必填 | 浮起与落位期间绘制在行背后的 `12.dp` 圆角不透明底色 |
+
+`MochiIndexBar` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `labels` | `ImmutableList<String>` | 必填 | 沿竖条依次排列的索引字符列表 |
+| `onSelect` | `(Int) -> Unit` | 必填 | 按下或滑动切换到新索引项时的下标回调 |
+| `modifier` | `Modifier` | `Modifier` | 作用于外层容器的修饰符 |
+
+`MochiIndexBarDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Width` | `20.dp` | 竖向索引条的布局与触摸宽度 |
 
 ### MochiListDefaults
 

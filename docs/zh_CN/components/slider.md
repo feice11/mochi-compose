@@ -1,6 +1,6 @@
 # MochiSlider
 
-位于 `ui.feice.mochi.basic` 包。本页包含连续/刻度滑块 `MochiSlider` 与离散分档滑条 `MochiStepSlider`。两者属于正文内控件，采用纯色连续曲率胶囊绘制，不使用液态玻璃材质；在分组列表卡片中放置滑块时可使用 `ui.feice.mochi.list.MochiListSliderRow`。
+位于 `ui.feice.mochi.basic` 包。本页包含连续/刻度滑块 `MochiSlider` 与离散分档滑条 `MochiStepSlider`。`MochiSlider` 始终绘制实色 G2 连续曲率胶囊旋钮；`MochiStepSlider`（与 [`MochiIntensitySlider`](intensity-slider.md) 一致）在静止时为实色旋钮，在 Android 13+ 上当 `LocalMochiLiquidThumbs.current == true` 且启用非 `Frosted` 控件玻璃时，按住或拖动期间切换为实时折射轨道的液态玻璃镜面。在分组列表卡片中放置滑块时可使用 `ui.feice.mochi.list.MochiListSliderRow`。
 
 ## 基本用法
 
@@ -72,7 +72,7 @@ MochiSlider(
 | `onValueChangeFinished` | `(() -> Unit)?` | `null` | 拖拽结束松手时的回调 |
 | `colors` | `MochiSliderColors` | `MochiSliderDefaults.colors()` | 激活轨道、未激活轨道、旋钮、阴影与刻度配色 |
 | `gel` | `Float` | `0.6f` | 快速拖动时的旋钮果冻拉伸系数，`0f` 关闭形变 |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 触觉反馈配置 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 触觉反馈配置 |
 
 ## MochiSliderDefaults
 
@@ -81,8 +81,19 @@ MochiSlider(
 | `ThumbWidth` | `38.dp` | 旋钮宽度；两端刻度内缩量为 `ThumbWidth / 2` |
 | `MaxStretch` | `10.dp` | 拖出两端时整条滑块的最大橡皮筋拉伸距离 |
 | `DetentPull` | `0.025f` | `detents` 磁性吸附半径占总行程的比例 |
+| `colors(...)` | `MochiSliderColors` | 按当前主题与 `LocalMochiControlPalette` 默认值创建滑块配色 |
 
-`MochiSliderDefaults.colors(...)` 默认采用 `activeTrack = MochiTheme.colorScheme.primary`、`inactiveTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.sliderThumb()`、`thumbShadow = Color.Black.copy(alpha = 0.22f)` 与 `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`。
+### MochiSliderColors
+
+通过 `MochiSliderDefaults.colors(...)` 获取实例：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `activeTrack` | `MochiTheme.colorScheme.primary` | 已填充的激活轨道颜色 |
+| `inactiveTrack` | `MochiDefaults.controlTrack()` | 未填充的背景轨道颜色（默认取 `MochiDefaults.fill()`） |
+| `thumb` | `MochiDefaults.sliderThumb()` | 胶囊旋钮填充颜色（默认为 `Color.White`） |
+| `thumbShadow` | `Color.Black.copy(alpha = 0.22f)` | 旋钮下方的柔和接触投影颜色 |
+| `tick` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)` | 等分刻度圆点、中性原点短线与吸附点刻度颜色 |
 
 ## MochiStepSlider
 
@@ -127,5 +138,16 @@ MochiStepSlider(
 | `Height` | `56.dp` | 组件整体高度 |
 | `Padding` | `8.dp` | 外胶囊与内部填充段之间的四周同心内边距 |
 | `ThumbRing` | `4.dp` | 旋钮外围露出的填充色圆环宽度 |
+| `colors(...)` | `MochiStepSliderColors` | 基于当前 `MochiTheme.colorScheme` 创建分档滑条配色 |
 
-`MochiStepSliderDefaults.colors(...)` 默认采用 `container = MochiDefaults.groupedContainer()`、`fill = MochiTheme.colorScheme.primary`、`thumb = Color.White`、`tick = MochiTheme.colorScheme.onSurface.copy(alpha = 0.18f)` 与 `tickOnFill = Color.White.copy(alpha = 0.28f)`。
+### MochiStepSliderColors
+
+通过 `MochiStepSliderDefaults.colors(...)` 获取实例：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `container` | `MochiDefaults.groupedContainer()` | `56.dp` 高外层胶囊容器底色 |
+| `fill` | `MochiTheme.colorScheme.primary` | 内部填充胶囊段及旋钮外圈颜色 |
+| `thumb` | `Color.White` | 静止状态下的圆形旋钮填充颜色 |
+| `tick` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.18f)` | 未到达档位的刻度圆点颜色 |
+| `tickOnFill` | `Color.White.copy(alpha = 0.28f)` | 已越过档位（位于 `fill` 上方）的刻度圆点颜色 |

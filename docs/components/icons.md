@@ -63,16 +63,19 @@ Resolves and remembers an `ImageVector?` in composition (legacy alias: `remember
 
 ### `MochiLucide` and `MochiIconInfo`
 
-The `MochiLucide` singleton (legacy alias: `MochiIonicons`) exposes non-composable catalog inspection, search, vector construction, background preloading, and a ready-made `MochiIconProvider`:
+The `MochiLucide` singleton exposes non-composable catalog inspection, search, vector construction, background preloading, and a ready-made `MochiIconProvider`:
 
 | Member | Signature | Description |
 |---|---|---|
 | `Provider` | `val Provider: MochiIconProvider` | Built-in `MochiIconProvider` backed by the Lucide store for `ProvideMochiIcons(MochiLucide.Provider)`. |
 | `catalog` | `fun catalog(context: Context): List<MochiIconInfo>` | Returns all 2,170 canonical icon metadata entries sorted by name (reads asset files on first call; run off the main thread). |
 | `exists` | `fun exists(context: Context, name: String): Boolean` | Returns `true` if the canonical Lucide name or legacy alias resolves. |
+| `resolveName` | `fun resolveName(context: Context, name: String): String?` | Resolves an icon name, official alias, or legacy Ionicons name to its canonical Lucide name, or `null` if unknown. |
 | `vector` | `fun vector(context: Context, name: String, style: MochiIconStyle = MochiIconStyle.Outline, weight: FontWeight = FontWeight.Normal, optical: Boolean = true): ImageVector?` | Builds or retrieves a cached `ImageVector`; returns `null` if `name` is unknown. |
 | `search` | `fun search(catalog: List<MochiIconInfo>, query: String): List<MochiIconInfo>` | Performs case-insensitive multi-term AND matching across `name`, English `tags`, and Chinese `keywordsZh`. |
 | `preload` | `suspend fun preload(context: Context)` | Warms the raw path table, alias map, and bilingual search index on `Dispatchers.IO`. |
+
+The legacy `MochiIonicons` facade prioritizes `@ion:` compatibility overrides and exposes `Version`, `catalog`, `exists`, `vector`, `search`, and `preload` alongside `MochiIonicon`, `rememberMochiIonicon`, and `MochiIoniconDefaults` (without `Provider` or `resolveName`).
 
 `MochiIconInfo` describes a single catalog entry:
 
@@ -115,7 +118,7 @@ The core library provides the following interfaces, composables, and `Compositio
 |---|---|
 | `MochiIconStyle.Outline` | Menu items, toolbar buttons, unselected bottom tabs, and leading list symbols (`MochiListLeadingStyle.Symbol`) using `1.5dp` rounded strokes. |
 | `MochiIconStyle.Filled` | Settings-style colored icon tiles (`MochiListLeadingStyle.Tile`), selected bottom tabs, and active toggles. Curated closed symbols (`heart`, `star`, `bell`, `play`, `pause`, `lock`, `shield-check`, `pin`, `bookmark`, etc.) render crisp solid silhouettes with even-odd inner cutouts; open line-art icons automatically boost stroke weight to `2.25dp` (`1.5×`) so colored tiles and selected tabs stay visually grounded. |
-| `MochiIconStyle.Sharp` | Square-capped (`Butt`), miter-joined (`Miter`) stroke geometry; provide app-wide via `LocalMochiIconStyle` for a sharper visual language, and do not mix with `Outline` or `Filled`. |
+| `MochiIconStyle.Sharp` | Square-capped (`StrokeCap.Square`), miter-joined (`StrokeJoin.Miter`, `strokeLineMiter = 4f`) stroke geometry; provide app-wide via `LocalMochiIconStyle` for a sharper visual language, and do not mix with `Outline` or `Filled`. |
 
 Passing an explicit legacy suffixed name such as `"heart-outline"` or `"heart-sharp"` honors that suffix and ignores `style`.
 
@@ -133,7 +136,7 @@ The example app's Icons screen groups all 2,170 entries alphabetically with a sc
 
 Programmatically, `MochiLucide.search(catalog, query)` splits whitespace-separated terms, requires every term to match, and ranks results into four tiers: exact name match, name prefix, name substring, and English tag prefix or Chinese keyword substring, breaking ties alphabetically.
 
-Path data ships as an ~446 KB text asset (`lucide.txt`), indexed into line offsets on first access, parsed lazily per icon, and cached in a 512-entry `LruCache` keyed by resolved entry name, style, stroke scale, and `optical`. Call `MochiLucide.preload(context)` from a background coroutine at app startup to warm the path table, alias table, and search index before the first screen renders.
+Path data ships as an ~446 KB text asset (`lucide.txt`), indexed into line offsets on first access, parsed lazily per icon, and cached in a 1024-entry `LruCache` keyed by resolved entry name, style, stroke scale, and `optical`. Call `MochiLucide.preload(context)` from a background coroutine at app startup to warm the path table, alias table, and search index before the first screen renders.
 
 ## Custom Icon Providers and Draw-In Animation
 

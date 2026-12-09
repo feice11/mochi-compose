@@ -45,18 +45,28 @@ MochiListSection {
 | `checked` | `Boolean` | 必填 | 当前开关状态 |
 | `onCheckedChange` | `((Boolean) -> Unit)?` | 必填 | 状态变更回调；传 `null` 时仅展示状态、不响应手势（便于将点击交给外层整行） |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
-| `enabled` | `Boolean` | `true` | 是否启用；为 `false` 时整体离屏变淡且不响应交互 |
+| `enabled` | `Boolean` | `true` | 是否启用；为 `false` 时整体离屏降为 `0.4f` 透明度且不响应交互 |
 | `colors` | `MochiSwitchColors` | `MochiSwitchDefaults.colors()` | 开启轨道、关闭轨道、旋钮及旋钮阴影配色 |
 | `gel` | `Float` | `0.6f` | 旋钮运动时的果冻拉伸系数，`0f` 关闭形变 |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 触觉反馈配置 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 触觉反馈配置 |
 
 ## MochiSwitchDefaults
 
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `IosGreen` | `Color(0xFF34C759)` | iOS 系统绿色常量，可传给 `MochiSwitchDefaults.colors(checkedTrack = MochiSwitchDefaults.IosGreen)` |
+| `colors(...)` | `MochiSwitchColors` | 按当前主题与 `LocalMochiControlPalette` 默认值创建开关配色 |
 
-`MochiSwitchDefaults.colors(...)` 默认采用 `checkedTrack = MochiDefaults.switchTrack()`、`uncheckedTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.controlThumb()` 与 `thumbShadow = Color.Black.copy(alpha = 0.22f)`。
+### MochiSwitchColors
+
+通过 `MochiSwitchDefaults.colors(...)` 获取实例：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `checkedTrack` | `MochiDefaults.switchTrack()` | 开启状态下的轨道颜色（默认取主题 `primary`，`MochiIosTheme` 下为系统绿） |
+| `uncheckedTrack` | `MochiDefaults.controlTrack()` | 关闭状态下的轨道颜色（默认取 `MochiDefaults.fill()`） |
+| `thumb` | `MochiDefaults.controlThumb()` | 胶囊旋钮填充颜色（默认为 `Color.White`） |
+| `thumbShadow` | `Color.Black.copy(alpha = 0.22f)` | 旋钮下方的柔和接触投影颜色 |
 
 ## MochiCheckbox
 
@@ -88,5 +98,14 @@ MochiCheckbox(
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `Size` | `24.dp` | 勾选圈直径 |
+| `colors(...)` | `MochiCheckboxColors` | 基于当前 `MochiTheme.colorScheme` 创建勾选圈配色 |
 
-`MochiCheckboxDefaults.colors(...)` 默认采用 `checked = MochiTheme.colorScheme.primary`、`checkmark = MochiTheme.colorScheme.onPrimary` 与 `ring = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)`。
+### MochiCheckboxColors
+
+通过 `MochiCheckboxDefaults.colors(...)` 获取实例：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `checked` | `MochiTheme.colorScheme.primary` | 勾选状态下的实心圆填充颜色 |
+| `checkmark` | `MochiTheme.colorScheme.onPrimary` | 实心圆内部的对勾线条颜色 |
+| `ring` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)` | 未勾选状态下的 `1.5.dp` 细线圆环颜色 |

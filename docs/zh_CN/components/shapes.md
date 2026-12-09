@@ -108,14 +108,14 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ## 预设形状目录
 
-`MochiExpressiveShapes` 提供 40 个预构建的不可变 `MochiPolygon` 单例，包含全部 35 个 Material 3 Expressive 标准形状（`MochiExpressiveShapes.materialCatalog`，`isMaterialExpressive = true`）与 5 个 Mochi 扩展形状（`isMaterialExpressive = false`），按 `MochiShapeCategory` 划分为四个类别：
+`MochiExpressiveShapes` 提供 40 个预构建的不可变 `MochiPolygon` 单例，包含全部 35 个 Material 3 Expressive 标准形状（`MochiExpressiveShapes.materialCatalog`，`isMaterialExpressive = true`）与 5 个 Mochi 扩展形状（`isMaterialExpressive = false`），按 `MochiShapeCategory` 划分为四个类别（各枚举项均暴露 `titleZh: String` 与 `titleEn: String`）：
 
 | 类别（`MochiShapeCategory`） | Material 3 Expressive 标准形状（35 项） | Mochi 扩展形状（5 项） | 典型用途 |
 |---|---|---|---|
-| `Geometric`（几何基础） | `Circle`、`Square`、`Slanted`、`Arch`、`Fan`、`SemiCircle`、`Oval`、`Pill`、`Triangle`、`Diamond`、`Pentagon`、`Gem` | `Squircle`、`Hexagon`、`Octagon` | 头像框、几何编号底块、卡片装饰角标、基础状态切换起点。 |
-| `CookieAndOrganic`（曲奇与有机） | `ClamShell`、`Cookie4Sided`、`Cookie6Sided`、`Cookie7Sided`、`Cookie9Sided`、`Cookie12Sided`、`Clover4Leaf`、`Clover8Leaf`、`Flower`、`Puffy`、`PuffyDiamond`、`Bun` | `Drop` | 贴纸与相册裁切、柔和徽章底座、媒体封面与加载变形中间帧。 |
-| `BurstAndStar`（星芒与爆炸） | `Sunny`、`VerySunny`、`Burst`、`SoftBurst`、`Boom`、`SoftBoom` | — | 新品或精选角标、成就勋章底托、高亮提示标记。 |
-| `PlayfulAndSymbol`（趣味与符号） | `Arrow`、`Ghostish`、`PixelCircle`、`PixelTriangle`、`Heart` | `Shield` | 点赞与收藏状态变形、方向指示块、安全徽标与风格化贴纸。 |
+| `Geometric`（基础几何） | `Circle`、`Square`、`Slanted`、`Arch`、`Fan`、`Arrow`、`SemiCircle`、`Oval`、`Pill`、`Triangle`、`Diamond`、`ClamShell`、`Pentagon`、`Gem` | `Squircle`、`Hexagon`、`Octagon` | 头像框、几何编号底块、方向指示块、卡片装饰角标、基础状态切换起点。 |
+| `CookieAndOrganic`（曲奇与花叶） | `Cookie4Sided`、`Cookie6Sided`、`Cookie7Sided`、`Cookie9Sided`、`Cookie12Sided`、`Clover4Leaf`、`Clover8Leaf`、`Flower`、`Puffy`、`PuffyDiamond` | — | 贴纸与相册裁切、柔和徽章底座、媒体封面与加载变形中间帧。 |
+| `BurstAndStar`（星芒光辉） | `Sunny`、`VerySunny`、`Burst`、`SoftBurst`、`Boom`、`SoftBoom` | — | 新品或精选角标、成就勋章底托、高亮提示标记。 |
+| `PlayfulAndSymbol`（符号与趣味） | `Ghostish`、`PixelCircle`、`PixelTriangle`、`Bun`、`Heart` | `Shield`、`Drop` | 点赞与收藏状态变形、安全徽标、水滴标记与风格化贴纸。 |
 
 > [!NOTE]
 > `Oval` 与 `Pill` 在单位包围盒中本身带有非正方形长宽比：在默认 `aspectFit = false` 下放入正方形容器时会拉伸铺满容器，若需在正方形框内保留原始椭圆或胶囊长宽比，请调用 `.aspectFitted(true)`。
@@ -183,11 +183,13 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 #### `MochiPolygon.vertices`
 
+同时提供 `FloatArray` 与 `List<Offset>` 两个重载：
+
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `points` | `List<Offset>` | 必填 | 自定义多边形顶点坐标序列（至少 3 个点，构建后自动归一化至单位包围盒）。 |
+| `points` | `FloatArray` / `List<Offset>` | 必填 | 交错排列的 `[x0, y0, x1, y1, ...]` 坐标数组（偶数长度且 `>= 6`）或 `Offset` 列表（至少 3 个顶点），构建后自动归一化至单位包围盒。 |
 | `rounding` | `Float` | `0f` | 各顶点统一圆角半径比例。 |
-| `smoothing` | `Float` | `0.6f` | 圆角平滑过渡系数。 |
+| `smoothing` | `Float` | `0.6f` | 圆角平滑过渡系数（`0f..1f`）。 |
 
 ### `MochiExpressiveShapes` 与目录检索
 
@@ -195,6 +197,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 | 方法 / 属性 | 签名 | 说明 |
 |---|---|---|
+| `Version` | `const val Version: String` | 形状目录规范版本标识（`"MD3E-Mochi-1.0"`）。 |
 | `catalog` | `val catalog: ImmutableList<MochiShapeInfo>` | 全部 40 个预设形状的元数据列表（35 个 MD3 Expressive + 5 个 Mochi 扩展）。 |
 | `materialCatalog` | `val materialCatalog: ImmutableList<MochiShapeInfo>` | 仅包含 35 个 Material 3 Expressive 标准形状的子集列表。 |
 | `cornerScaleCatalog` | `val cornerScaleCatalog: ImmutableList<MochiCornerScaleInfo>` | 对应 `MochiTheme.shapes` 全部 9 档 G2 连续曲率圆角刻度的元数据列表（`extraSmall` 至 `full`）。 |
@@ -217,13 +220,23 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 |---|---|---|
 | `id` | `String` | 与属性名一致的 `PascalCase` 唯一标识符（如 `"Cookie9Sided"`）。 |
 | `kebabName` | `String` | 小写连字符格式名称（如 `"cookie-9-sided"`）。 |
-| `titleZh` | `String` | 中文显示名称（如 `"九边曲奇"`）。 |
+| `titleZh` | `String` | 中文显示名称（如 `"九角曲奇"`）。 |
 | `titleEn` | `String` | 英文显示名称（如 `"9-Sided Cookie"`）。 |
 | `category` | `MochiShapeCategory` | 所属分类枚举（`Geometric`、`CookieAndOrganic`、`BurstAndStar`、`PlayfulAndSymbol`）。 |
 | `shape` | `MochiPolygon` | 对应的不可变多边形实例。 |
 | `tags` | `ImmutableList<String>` | 英文检索标签列表。 |
 | `keywordsZh` | `ImmutableList<String>` | 中文检索关键词列表。 |
 | `isMaterialExpressive` | `Boolean` | 是否属于 35 个 Material 3 Expressive 官方标准形状。 |
+
+`MochiCornerScaleInfo` 描述 `cornerScaleCatalog` 中的单档 G2 连续曲率圆角刻度：
+
+| 成员 | 类型 | 说明 |
+|---|---|---|
+| `id` | `String` | 与 `MochiTheme.shapes` 属性名一致的刻度标识（如 `"extraLarge"`、`"full"`）。 |
+| `titleZh` | `String` | 中文刻度名称（如 `"特大圆角"`）。 |
+| `radiusDp` | `Int` | 圆角半径 `dp` 值（胶囊档 `full` 为 `-1`，表示取短边一半）。 |
+| `usageZh` | `String` | 该档圆角的典型适用位置说明。 |
+| `keywords` | `ImmutableList<String>` | 双语检索关键词与 `dp` 字面量列表。 |
 
 ### `MochiShapeMorph` 与动态形状状态函数
 
@@ -254,7 +267,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `target` | `MochiPolygon` | 必填 | 当前目标多边形；变更时从上一目标平滑过渡至新目标。 |
-| `spec` | `FiniteAnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | 驱动变形进度的动画规格。 |
+| `spec` | `AnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | 驱动变形进度的动画规格。 |
 | `rotationDegrees` | `Float` | `0f` | 附加旋转角度（度）。 |
 | `aspectFit` | `Boolean` | `false` | 是否启用等比居中内切。 |
 
@@ -285,6 +298,43 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `bottomLeft` | `Dp` | 必填（四角重载） | 左下角目标圆角半径。 |
 | `spec` | `AnimationSpec<Dp>` | `MochiShapeMorphDefaults.CornerSpring` | 圆角半径变化的动画规格。 |
 
+### 描边、超椭圆与同心圆角辅助（`ui.feice.mochi.shape`）
+
+#### `Modifier.mochiBorder`
+
+将 `shape` 向内缩进半个线宽后直接绘制描边，避免 `clipPath` 裁剪导致的圆角锯齿：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `width` | `Dp` | 必填 | 描边线宽；`<= 0.dp` 时不绘制。 |
+| `color` | `Color` | 必填 | 描边颜色；`alpha == 0f` 时不绘制。 |
+| `shape` | `Shape` | 必填 | 目标描边形状（`MochiRoundedRectangle`、`MochiCapsule`、`MochiPolygon` 等）。 |
+
+#### `MochiSuperellipse`
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `exponent` | `Float` | `5f` | Lamé 曲线指数 $n$（最小约束为 `2f`；`4f` 更圆润，`5f` 对应 iOS 图标块，`>= 8f` 趋近方形）。 |
+
+#### `MochiConcentric` 与 `MochiConcentricContainer`
+
+`MochiConcentric` 成员：
+
+| 成员 | 签名 | 说明 |
+|---|---|---|
+| `Minimum` | `val Minimum: Dp` | `inset` 大于 `outer` 时的保底最小内圈圆角（`4.dp`）。 |
+| `inner` | `fun inner(outer: Dp, inset: Dp, minimum: Dp = Minimum): Dp` | 计算同心内圈圆角 `(outer - inset).coerceAtLeast(minimum)`。 |
+| `current` | `val current: Dp?` | 当前外层 `MochiConcentricContainer` 提供的同心内圈圆角；容器外为 `null`。 |
+| `shape` | `@Composable fun shape(fallback: Dp = 16.dp, extraInset: Dp = 0.dp): Shape` | 在同心容器内按 `inner(current, extraInset)` 返回缓存的 `MochiRoundedRectangle`，容器外使用 `fallback`。 |
+
+`MochiConcentricContainer` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `corner` | `Dp` | 必填 | 外层容器圆角半径。 |
+| `padding` | `Dp` | 必填 | 外层容器与内部子元素之间的四周内边距。 |
+| `content` | `@Composable () -> Unit` | 必填 | 子内容插槽（通过 `MochiConcentric.current` 读取 `MochiConcentric.inner(corner, padding)`）。 |
+
 ### 变形指示器与变形容器（`ui.feice.mochi.basic`）
 
 #### `MochiMorphIndicator`
@@ -296,7 +346,9 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `progress` | `() -> Float` | 仅定进度重载必填 | 返回 `0f..1f` 当前进度的回调，在绘制阶段按需读取以避免重组。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `size` | `Dp` | `MochiMorphIndicatorDefaults.Size` | 指示器整体宽高。 |
+| `color` | `Color` | `Color.Unspecified` | 单色前景覆盖；保持 `Color.Unspecified` 时使用 `colors.indicatorColor`。 |
 | `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.colors()` | 指示器前景色与容器底色配置。 |
+| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | `colors.containerColor` 非透明时使用的底托裁剪形状。 |
 | `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | 参与循环或按进度插值的多边形序列（至少 2 项）。 |
 
 #### `MochiContainedMorphIndicator`
@@ -310,12 +362,38 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `containerSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainerSize` | 外层底托容器的整体宽高。 |
 | `indicatorSize` | `Dp` | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | 内部变形图形的宽高。 |
 | `colors` | `MochiMorphIndicatorColors` | `MochiMorphIndicatorDefaults.containedColors()` | 前景图形色与底托容器背景色（默认 `primaryContainer` 底配 `onPrimaryContainer` 图形）。 |
-| `containerShape` | `Shape` | `MochiCapsule` | 外层底托的裁剪形状。 |
+| `containerShape` | `Shape` | `MochiMorphIndicatorDefaults.ContainerShape` | 外层底托的裁剪形状（`MochiCapsule`）。 |
 | `polygons` | `ImmutableList<MochiPolygon>` | `MochiMorphIndicatorDefaults.IndeterminatePolygons` / `DeterminatePolygons` | 参与变形的多边形序列。 |
+
+`MochiMorphIndicatorColors` 字段（`MochiMorphIndicatorDefaults.colors(...)` / `containedColors(...)`）：
+
+| 字段 | 默认值（`colors()` / `containedColors()`） | 说明 |
+|---|---|---|
+| `indicatorColor` | `colorScheme.primary` / `colorScheme.onPrimaryContainer` | 变形多边形图形填充色。 |
+| `containerColor` | `Color.Transparent` / `colorScheme.primaryContainer` | 外层底托容器背景色。 |
 
 #### `MochiMorphBox`
 
-集成按压检测、三态多边形变形与容器/内容配色平滑过渡的交互容器。传入非空 `onClick` 时启用点击与触感反馈；`onClick = null` 时作为纯展示或状态驱动的变形表面：
+可交互多边形表面，提供两个重载：单目标变形重载（`shape: MochiPolygon` 配可选 `pressedShape`）与三态交互重载（随 `selected: Boolean` 在 `restShape`、`pressedShape` 与 `selectedShape` 间变形并过渡容器/内容配色）。传入非空 `onClick` 时启用指尖按压柔光、跟手弹性形变、点击处理与触感反馈；`onClick = null` 时作为纯展示或状态驱动的变形表面。
+
+单目标变形重载（`MochiMorphBox(shape, ...)`）：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `shape` | `MochiPolygon` | 必填 | 当前目标多边形轮廓；变更时原位平滑变形。 |
+| `modifier` | `Modifier` | `Modifier` | 修饰符。 |
+| `onClick` | `(() -> Unit)?` | `null` | 点击回调；为 `null` 时不挂载点击手势。 |
+| `enabled` | `Boolean` | `true` | 是否可交互；为 `false` 时降低内容不透明度并忽略点击。 |
+| `pressedShape` | `MochiPolygon?` | `null` | 可选的按压态多边形轮廓（在 `onClick != null && enabled` 且按下时变形至该形状）。 |
+| `colors` | `MochiMorphBoxColors` | `MochiMorphBoxDefaults.colors()` | 容器底色、前景内容色与描边色配置（读取 `containerColor`、`contentColor`、`borderColor`）。 |
+| `borderWidth` | `Dp` | `0.dp` | 抗锯齿描边线宽；`> 0.dp` 时按 `colors.borderColor` 绘制。 |
+| `rotationDegrees` | `Float` | `0f` | 附加顺时针旋转角度（度）。 |
+| `aspectFit` | `Boolean` | `false` | 为 `true` 时在非正方形边界内保持原始多边形长宽比居中内切。 |
+| `spec` | `AnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | `shape` 变更时的动画规格（配置了 `pressedShape` 时按下/松开使用 `PressDownSpring` / `PressReleaseSpring`）。 |
+| `contentAlignment` | `Alignment` | `Alignment.Center` | 内部子元素的对齐方式。 |
+| `content` | `@Composable BoxScope.() -> Unit` | `{}` | 容器内部内容（通过 `LocalContentColor` 注入 `colors.contentColor`）。 |
+
+三态交互重载（`MochiMorphBox(selected = ..., ...)`）：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -326,22 +404,43 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `restShape` | `MochiPolygon` | `MochiMorphBoxDefaults.RestShape` | 常态多边形轮廓。 |
 | `pressedShape` | `MochiPolygon` | `MochiMorphBoxDefaults.PressedShape` | 按压态多边形轮廓。 |
 | `selectedShape` | `MochiPolygon` | `MochiMorphBoxDefaults.SelectedShape` | 选中态多边形轮廓。 |
-| `colors` | `MochiMorphBoxColors` | `MochiMorphBoxDefaults.colors()` | 常态与选中态的容器色及内容前景色配置。 |
+| `colors` | `MochiMorphBoxColors` | `MochiMorphBoxDefaults.colors()` | 常态与选中态的容器色、前景内容色与描边色配置。 |
+| `borderWidth` | `Dp` | `0.dp` | 抗锯齿描边线宽；`> 0.dp` 时按 `colors.borderColor` 绘制。 |
+| `rotationDegrees` | `Float` | `0f` | 附加顺时针旋转角度（度）。 |
+| `aspectFit` | `Boolean` | `false` | 为 `true` 时在非正方形边界内保持原始多边形长宽比居中内切。 |
 | `contentAlignment` | `Alignment` | `Alignment.Center` | 内部子元素的对齐方式。 |
 | `content` | `@Composable BoxScope.() -> Unit` | 必填 | 容器内部内容（自动注入对应状态的 `LocalContentColor`）。 |
+
+`MochiMorphBoxColors` 字段（`MochiMorphBoxDefaults.colors(...)`）：
+
+| 字段 | 默认值 | 说明 |
+|---|---|---|
+| `containerColor` | `MochiTheme.colorScheme.secondaryContainer` | 常态容器背景色。 |
+| `contentColor` | `MochiTheme.colorScheme.onSecondaryContainer` | 常态前景内容色。 |
+| `selectedContainerColor` | `MochiTheme.colorScheme.primary` | 选中态容器背景色（三态重载）。 |
+| `selectedContentColor` | `MochiTheme.colorScheme.onPrimary` | 选中态前景内容色（三态重载）。 |
+| `borderColor` | `Color.Transparent` | `borderWidth > 0.dp` 时使用的描边颜色。 |
 
 ## 默认值
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `MochiShapeMorphDefaults.Spring` | `spring(dampingRatio = 0.6f, stiffness = 800f)` | 多边形变形默认空间弹簧（对齐 `MochiMotionScheme.fastSpatial`）。 |
-| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | 动态圆角半径过渡弹簧（对齐 `MochiMotionScheme.defaultSpatial`）。 |
+| `MochiShapeMorphDefaults.Spring` | `MochiSprings.snappy(300)` | 离散目标多边形变形默认弹簧（`300ms` 干脆微回弹）。 |
+| `MochiShapeMorphDefaults.PressDownSpring` | `MochiMotionTokens.PressDown` | 按下切入 `pressedShape` 的变形弹簧。 |
+| `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | 从 `pressedShape` 松开恢复的弹簧。 |
+| `MochiShapeMorphDefaults.SelectSpring` | `MochiMotionTokens.Control` | `restShape` 与 `selectedShape` 选中切换弹簧。 |
+| `MochiShapeMorphDefaults.CornerSpring` | `spring(dampingRatio = 0.8f, stiffness = 380f)` | 动态 G2 连续圆角半径过渡弹簧。 |
 | `MochiMorphIndicatorDefaults.Size` | `38.dp` | `MochiMorphIndicator` 独立展示时的标准宽高。 |
-| `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | `MochiContainedMorphIndicator` 外层底托容器宽高。 |
+| `MochiMorphIndicatorDefaults.ContainerSize` | `48.dp` | `MochiContainedMorphIndicator` 外层底托容器宽高（同别名 `ContainedSize`）。 |
 | `MochiMorphIndicatorDefaults.ContainedIndicatorSize` | `28.dp` | `MochiContainedMorphIndicator` 内部变形图形宽高。 |
-| `MochiMorphIndicatorDefaults.colors()` | 图形 `primary` / 底托 `Color.Transparent` | 无底托变形指示器的默认配色。 |
-| `MochiMorphIndicatorDefaults.containedColors()` | 图形 `onPrimaryContainer` / 底托 `primaryContainer` | 带底托变形指示器的默认配色。 |
-| `MochiMorphBoxDefaults.colors()` | 常态 `secondaryContainer` / 选中 `primary` | `MochiMorphBox` 的默认双态容器与前景配色。 |
+| `MochiMorphIndicatorDefaults.ActiveIndicatorScale` | `38f / 48f` | `MochiMorphIndicator` 配置非透明 `containerColor` 时内部图形占比。 |
+| `MochiMorphIndicatorDefaults.ContainerShape` | `MochiCapsule` | 变形加载指示器的默认底托裁剪形状。 |
+| `MochiMorphIndicatorDefaults.IndeterminatePolygons` | 7 项 `ImmutableList` | 默认循环序列：`SoftBurst`、`Cookie9Sided`、`Pentagon`、`Pill`、`Sunny`、`Cookie4Sided`、`Oval`。 |
+| `MochiMorphIndicatorDefaults.DeterminatePolygons` | 2 项 `ImmutableList` | 默认 `0f..1f` 推进序列：`Circle.rotated(18f)` 至 `SoftBurst`。 |
+| `MochiMorphBoxDefaults.Size` | `56.dp` | `MochiMorphBox` 的推荐默认边长。 |
+| `MochiMorphBoxDefaults.RestShape` | `MochiExpressiveShapes.Circle` | 三态 `MochiMorphBox` 的默认常态轮廓。 |
+| `MochiMorphBoxDefaults.PressedShape` | `MochiExpressiveShapes.Cookie4Sided` | 三态 `MochiMorphBox` 的默认按压轮廓。 |
+| `MochiMorphBoxDefaults.SelectedShape` | `MochiExpressiveShapes.Square` | 三态 `MochiMorphBox` 的默认选中轮廓。 |
 
 ## 几何、缓存与弹簧过冲保护
 
@@ -351,7 +450,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ## 检索排序与无障碍降级
 
-- **多词检索与相关性分档**：`MochiExpressiveShapes.search` 将查询词规范化（忽略大小写，统一拆分空白字符、连字符 `-` 与下划线 `_`），要求所有词元均命中目标条目的 `id`、`kebabName`、`titleEn`、`titleZh`、`tags` 或 `keywordsZh`（AND 交集语义）。命中结果按四档优先级排序：
+- **多词检索与相关性分档**：`MochiExpressiveShapes.search` 按空白字符将查询拆分为小写词元，并对每个词元同时比较原始文本与剥离内部连字符（`-`）和下划线（`_`）后的紧凑形式，要求所有词元均命中目标条目的 `id`、`kebabName`、`titleEn`、`titleZh`、`tags` 或 `keywordsZh`（AND 交集语义）。命中结果按四档优先级排序：
   1. `id`、`kebabName` 或中英文标题完全相等（如查询 `"sunny"` 时 `Sunny` 排在 `VerySunny` 之前，查询 `"burst"` 时 `Burst` 排在 `SoftBurst` 之前）；
   2. 名称或标题前缀匹配（如查询 `"cir"` 时 `Circle` 排在 `SemiCircle` 与 `PixelCircle` 之前）；
   3. 名称或标题子串包含；

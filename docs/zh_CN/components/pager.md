@@ -59,7 +59,7 @@ MochiPageControl(state = pagerState)
 | `state` | `PagerState` | `rememberPagerState { pageCount }` | 分页滚动状态对象。 |
 | `peek` | `Dp` | `MochiCarouselDefaults.Peek` | 左右两侧露出相邻卡片的可见宽度（内部两侧 `contentPadding` 为 `peek + spacing`）。 |
 | `spacing` | `Dp` | `MochiCarouselDefaults.Spacing` | 相邻两张卡片之间的间距。 |
-| `cornerRadius` | `Dp` | `MochiCarouselDefaults.CornerRadius` | 单张卡片的连续圆角裁剪半径（`MochiRoundedRectangle`）。 |
+| `cornerRadius` | `Dp` | `MochiCarouselDefaults.CornerRadius` | 单张卡片圆角半径：`state.isScrollInProgress` 滚动期间使用硬件 `RoundedCornerShape(cornerRadius)` 裁剪，停稳后切换为 G2 `MochiRoundedRectangle(cornerRadius)`。 |
 | `showPageControl` | `Boolean` | `true` | 为 `true` 且 `pageCount > 1` 时，在卡片下方 `8.dp` 处显示 `MochiPageControl`。 |
 | `content` | `@Composable (page: Int) -> Unit` | 必填 | 第 `page` 张卡片的内容（外层已完成连续圆角裁剪）。 |
 
@@ -116,7 +116,7 @@ MochiPageControl(state = pagerState)
 
 ### 轮播离焦变换
 
-`MochiCarousel` 根据每张卡片与视口中心的归一化偏移量 `off`（`0f..1f`），在绘制层连续插值缩放（`1f` 至 `0.92f`）与不透明度（`1f` 至 `0.6f`），不触发内容重组。
+`MochiCarousel` 根据每张卡片与视口中心的归一化偏移量 `off`（`0f..1f`），在绘制层连续插值缩放（`1f` 至 `0.92f`）与不透明度（`1f` 至 `0.6f`），不触发内容重组；`state.isScrollInProgress` 滚动进行中采用硬件 `RoundedCornerShape(cornerRadius)` 裁剪，停稳后切回 G2 `MochiRoundedRectangle(cornerRadius)`。
 
 ### 胶囊连续转移与多页窗口
 
@@ -124,4 +124,4 @@ MochiPageControl(state = pagerState)
 
 ### 点按翻页与长按拖选
 
-轻点指示器起始半区切至上一页、末尾半区切至下一页（RTL 布局下自动镜像）。手指按住原地停留满 `300ms`（不超过系统 `longPressTimeoutMillis`）后触发长按震动，指示器放大至 `1.08f` 并淡入 G2 连续曲率圆角胶囊底衬（`track`），此后横向拖动手指即可连续快速翻页，每跨过一页触发一次刻度轻震；若在等待期内手指移动超出 `touchSlop`，手势主动放弃消费并交还给外层滚动容器。
+轻点指示器起始半区切至上一页、末尾半区切至下一页并触发一次 `tick()` 刻度反馈（RTL 布局下自动镜像）。手指按住原地停留满 `300ms`（不超过系统 `longPressTimeoutMillis`）后进入拖选模式并触发 `MochiSoundCue.Rise`，指示器放大至 `1.08f` 并淡入 G2 连续曲率圆角胶囊底衬（`track`）；此后横向拖动手指可连续快速翻页，到达首页或末页时触发 `boundary(0.4f)` 边界反馈，经过中间各页时触发 `tick()`。若在等待期内手指移动超出 `touchSlop`，手势主动放弃消费并交还给外层滚动容器。

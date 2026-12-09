@@ -91,4 +91,4 @@ In `Single` mode, picking another date within the same month springs the `40.dp`
 
 ### Today indicator and haptics
 
-When unselected, today's date renders in semibold `accent` text. Out-of-bounds dates (`date !in min..max`) draw at `40%` opacity and ignore taps. Every valid date tap emits a light selection tick.
+When unselected, today's date renders in semibold `accent` text. Out-of-bounds dates (`date !in min..max`) draw at `40%` opacity and ignore taps. Tapping a valid date emits `MochiSoundCue.Selection` feedback whenever the resulting selection changes (`next != prev`).

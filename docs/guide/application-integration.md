@@ -24,20 +24,20 @@ This guide defines the architecture, composition patterns, and UI conventions fo
 
 | Scenario | Recommended setup and core APIs | Common pitfalls |
 |---|---|---|
-| App root and system bars | Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate`; mount `MochiTheme` once at the root (centralizing colors, `LocalMochiControlPalette`, `MochiMaterials`, and `hapticSpec`; the outermost `MochiTheme` owns status/navigation bar icon contrast and requests a wide-color-gamut window on Android 8.0+ wide-gamut displays), `ProvideMochiOverscroll`, and `rememberMochiNavigator` + `MochiNavHost` | Setting `isAppearanceLightStatusBars` per screen; placing the navigation host outside `MochiTheme`; adding duplicate safe-area insets outside scaffolds |
+| App root and system bars | Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate`; mount `MochiTheme` once at the root (centralizing colors, `LocalMochiControlPalette`, `LocalMochiLiquidThumbs`, `MochiMaterials`, `hapticSpec`, and `soundSpec`; the outermost `MochiTheme` owns status/navigation bar icon contrast and requests a wide-color-gamut window on Android 8.0+ wide-gamut displays), `ProvideMochiOverscroll`, and `rememberMochiNavigator` + `MochiNavHost` | Setting `isAppearanceLightStatusBars` per screen; placing the navigation host outside `MochiTheme`; adding duplicate safe-area insets outside scaffolds |
 | Choosing title scaffolds | Screens organized by outside-card section headings (such as `"Appearance"` or `"General"`) use `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold` (or `MochiTitleBar` over an existing scroller), keeping section headings while omitting a separate body large title; catalog homes or focal stages without outside-card section headings may use `MochiLargeTitleScaffold` / `MochiLazyLargeTitleScaffold` (initially expanded, collapsing on upward scroll; titles inside cards do not affect this choice) | Inserting blank top spacers on compact-bar pages; judging by body copy or card presence; wrapping another vertical scroll container around a title scaffold |
 | Root multi-tab bar | Host root tabs in `MochiTabScaffold`: preserves per-tab state and scroll position, scrolls to top on reselect, provides `LocalMochiBottomBarInset` for bottom clearance, and hides when a child route is pushed; switch tabs in code via `rememberMochiTabScaffoldState().select(index)`. Use standalone `MochiTabBar` + `mochiHideWhenCovered()` only for custom shells | Swapping pages with `when (tab)` and losing scroll positions; hardcoding `Spacer(112.dp)` at the bottom of lists |
 | Long pages (exceeding one viewport) | Use `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold`, or `LazyColumn` + `MochiTitleBar`; emit one section or unboxed block per item, and use `mochiListSection(key, header, footer)` for sections with many rows (each row recycles independently inside one continuous rounded card); store editable item state with `rememberSaveable`; attach `mochiContainedScroll` to nested scroll areas and `MochiScrollDefaults.flingBehavior()` to custom scrollers | Using `Column` + `verticalScroll` on long screens and dropping main-thread frames; wrapping each row in its own `MochiListCard`; emitting `MochiListSectionHeader` as a standalone item so the gap becomes `38dp` |
 | Push vs. source-card transitions | Call `nav.push(route)` for lateral drill-downs and assign stable semantic `navId` values on both pages' bar controls; to expand a card into a full page, attach `mochiNavSource(key, cornerRadius, color)` (matching `color` to `MochiDefaults.groupedContainer()`) on the whole card with `nav.push(route, from = key)`, pairing interactive cards with `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)`; use `MochiBackButton` for back navigation | Passing `from` on every route; passing a saturated cover color that flashes full-screen; using bare `clickable` with gray Material ripples; calling deprecated `mochiSharedElement` |
 | Multi-page bottom sheets | Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` (popping child routes before dismissing the sheet); omit `corners` on the inner `MochiNavHost` so it inherits sheet transition rounding (rounded top corners, square bottom corners at full height), paired with `MochiSheetHeader` | Passing `MochiScreenCorners.None` and losing push corner rounding; adding outer bottom safe-area padding around the internal `MochiNavHost` and cropping transition layers |
 | Content transitions and single animation owner | Use `MochiBlurText` for text changes, `MochiMorphIcon` or `MochiBlurCrossfade` for icon swaps, `MochiBlurVisibility` for show/hide, and `MochiCounterText` for discrete counters; `MochiListCard` and `MochiListSection` include `mochiAnimateHeight` by default—pass `animateHeight = false` when an inner child (such as `MochiBlurVisibility`) already animates height | Wrapping live drag readouts in counter chase animations; stacking two height springs so outer card bounds lag |
-| Accessibility, haptics, and fallbacks | Use `MochiTheme.textStyles`, keep touch targets at least `44dp`, supply `contentDescription` on icon-only controls, and pass real `enabled = false` states; rely on built-in haptics (or `MochiTheme.haptic` for custom gestures, declaring `VIBRATE` permission in `AndroidManifest.xml`); preserve reduced-motion checks and API-level visual fallbacks | Dimming colors while leaving clicks active; hiding a feature when glass steps down to solid on older Android versions |
+| Accessibility, haptics, and fallbacks | Use `MochiTheme.textStyles`, keep touch targets at least `44dp`, supply `contentDescription` on icon-only controls, and pass real `enabled = false` states; rely on built-in sensory feedback (or `MochiTheme.feedback` / `MochiTheme.haptic` for custom gestures, declaring `VIBRATE` permission in `AndroidManifest.xml`); preserve reduced-motion checks and API-level visual fallbacks | Dimming colors while leaving clicks active; hiding a feature when glass steps down to solid on older Android versions |
 
 ### Theme integration: once at the root, no theme branches in pages
 
-On Android 8.0 (API 26) and higher with a wide-color display, the outermost `MochiTheme` requests a wide-color-gamut window (`COLOR_MODE_WIDE_COLOR_GAMUT`) so Display P3 content retains its intended colors while existing sRGB colors keep their appearance. To request wide color gamut before the first frame, set `android:colorMode="wideColorGamut"` on the `<activity>` in `AndroidManifest.xml`. Global haptic configuration is likewise set once on the root `MochiTheme(hapticSpec = ...)` (see [Haptics](haptics.md)); declaring `android.permission.VIBRATE` in `AndroidManifest.xml` unlocks background linear-actuator hardware backends.
+On Android 8.0 (API 26) and higher with a wide-color display, the outermost `MochiTheme` requests a wide-color-gamut window (`COLOR_MODE_WIDE_COLOR_GAMUT`) so Display P3 content retains its intended colors while existing sRGB colors keep their appearance. To request wide color gamut before the first frame, set `android:colorMode="wideColorGamut"` on the `<activity>` in `AndroidManifest.xml`. Global haptic and synthesized UI sound configuration are likewise set once on the root `MochiTheme(hapticSpec = ..., soundSpec = ...)` and dispatched in sync through `MochiTheme.feedback` (`MochiFeedback`; see [Haptics](haptics.md)); declaring `android.permission.VIBRATE` in `AndroidManifest.xml` unlocks background linear-actuator hardware backends.
 
-Mochi components read colors, typography, shapes, control palettes, materials, and haptic specs from `MochiTheme`. Wire the theme once at the application root so every screen adapts automatically without `if (nothing)`, `if (ios)`, or `if (glass)` branches inside screen code:
+Mochi components read colors, typography, shapes, control palettes, materials, haptic specs, and sound specs from `MochiTheme`. Wire the theme once at the application root so every screen adapts automatically without `if (nothing)`, `if (ios)`, or `if (glass)` branches inside screen code:
 
 ```kotlin
 @Composable
@@ -47,18 +47,22 @@ fun AppTheme(
     dark: Boolean,
     glass: Boolean,
     barStyle: MochiTopBarStyle,
-    hapticSpec: MochiHapticSpec = MochiHapticSpec.Default,
+    highContrast: Boolean = false,
+    hapticSpec: MochiHapticSpec = if (style == AppStyle.Nothing) nothingHapticSpec() else MochiHapticSpec.Default,
+    soundSpec: MochiSoundSpec = MochiSoundSpec.Default,
     content: @Composable () -> Unit,
 ) {
     // 1. Colors and typography: one configuration per appearance; switch values at this single call site without swapping UI trees
     val colors = when (style) {
         AppStyle.Mochi -> controller.colorScheme(dark)
-        AppStyle.Ios -> iosColorScheme(dark)
+        AppStyle.Ios -> iosColorScheme(dark, highContrast)
+        AppStyle.Nothing -> nothingColorScheme(dark)
     }
     // 2. Control palette: switch thumbs, list chevrons, and appearance accents (such as Nothing's red selected tab) live here
-    val controls = when (style) {
+    val palette = when (style) {
         AppStyle.Mochi -> null
-        AppStyle.Ios -> iosControlPalette(dark)
+        AppStyle.Ios -> iosControlPalette(dark, highContrast)
+        AppStyle.Nothing -> nothingControlPalette(dark)
     }
     // 3. Materials: liquid glass and top-bar scroll-edge style are independent of the color scheme and work in any appearance
     val edge = MochiScrollEdge.of(barStyle)
@@ -67,12 +71,16 @@ fun AppTheme(
     } else {
         MochiMaterials(scrollEdge = edge)
     }
-    CompositionLocalProvider(LocalMochiControlPalette provides controls) {
+    CompositionLocalProvider(
+        LocalMochiControlPalette provides palette,
+        LocalMochiLiquidThumbs provides (style == AppStyle.Ios && !highContrast),
+    ) {
         MochiTheme(
             colors = animateMochiColorScheme(colors),
             textStyles = defaultTextStyles(),
             materials = materials,
             hapticSpec = hapticSpec,
+            soundSpec = soundSpec,
             content = content,
         )
     }
@@ -119,9 +127,12 @@ The components below target specific domain workflows. Skip them whenever your a
 | Message composer dock and system share sheet | `MochiComposerBar` + `MochiComposerReplyBanner` for multiline chat/comment docks; `MochiShareSheet` for rich share/activity workflows | Standard forms use `MochiTextField` rather than a composer dock |
 | Long-press context preview and callout edit bar | `MochiContextMenu` (with optional `MochiReactionBar` and `MochiWebPreviewCard`); `ProvideMochiTextToolbar` / `Modifier.mochiEditMenu` for text selection and horizontal bubble actions | Prefer lightweight `MochiDropdown` for simple action menus |
 | Data charts and wavy progress | `MochiBarChart`, `MochiLineChart`, `MochiSectorChart` (`ui.feice.mochi.chart`); `MochiWavyProgressBar` / `MochiWavyProgressRing` for expressive active media/sync progress | Use standard `MochiProgressBar` / `MochiProgressRing` / `MochiActivityIndicator` for routine loading |
-| Collapsible notification stacks and top banners | `MochiCardStack` for grouped notification feeds; `MochiNotificationHost` for cross-route frosted top banners | Use `MochiToastHost` for ordinary transient feedback |
+| Collapsible notification stacks, depth card decks, top banners, and capsule HUDs | `MochiCardStack` and `MochiDepthStack` ([Card stack](../components/card-stack.md)) for grouped feeds and 3D swipeable card decks; `MochiNotificationHost` and `MochiCapsuleHudHost` ([Toast and HUD](../components/toast.md)) for cross-route frosted top banners and Dynamic Island–style top capsule HUDs | Use `MochiToastHost` for ordinary transient feedback |
 | Alphabet scrubber and miniature appearance frames | `MochiIndexBar` (`Alignment.CenterEnd`, reserving `MochiIndexBarDefaults.Width` on list content) for A–Z directories; `MochiSelectFrame` + `MochiMiniature` + `MochiSelectionCheck` for live theme previews | Regular lists do not need an alphabet scrubber |
-| Stretchy hero headers, scrubbable scrollbars, and symbol effects | `MochiStretchyHeader`, `mochiScrollIndicator`, and `mochiScrollTransition` (`ui.feice.mochi.effect.scroll`); `Modifier.mochiSymbolEffect` (`ui.feice.mochi.effect.symbol`) for discrete state feedback | Do not run ambient breathing or rotation loops on idle decorative icons |
+| Stretchy hero headers, scrubbable scrollbars, velocity blur, and symbol effects | `MochiStretchyHeader`, `mochiScrollIndicator`, `mochiScrollTransition`, and `mochiVelocityBlur` ([Scroll effects](../components/scroll-effects.md)); `Modifier.mochiSymbolEffect` ([Symbol effects](../components/symbol-effects.md)) for discrete state feedback | Do not run ambient breathing or rotation loops on idle decorative icons |
+| Spotlight inspection, media lightbox, and focus lens | `MochiSpotlightStage`, `MochiLightbox`, and `MochiFocusLens` ([Spotlight, Lightbox, and Focus Lens](../components/spotlight.md)) | Reserve for hero object inspection, pinch-zoom photo viewing, or localized focus magnification over frosted backdrops |
+| Frosted backdrop sheets and full-screen search overlay | `MochiBlurSheet` ([Bottom sheet](../components/sheet.md)); `MochiSearchOverlay` ([Navigation bar](../components/navbar.md)) | Use standard `MochiSheet` and `MochiSearchBar` unless the workflow specifically requires a frosted backdrop sheet or full-screen search overlay |
+| Expressive polygon shapes, morphing badges, and rich content transitions | `MochiExpressiveShapes`, `MochiMorphBox`, and `MochiMorphIndicator` ([Expressive Shapes](../components/shapes.md)); `MochiMotionTicker`, `MochiBlurRevealText`, `MochiProgressiveImage`, `MochiBlurPortal`, and `Modifier.mochiAxisBlur` ([Content transitions](content-transitions.md)) | Use for expressive polygon badges/loaders, split-digit tickers, progressive image reveals, and directional blur portals; keep everyday text and counter updates on `MochiBlurText` and `MochiCounterText` |
 
 ## 2. Shared toolbars on push pages
 
@@ -242,7 +253,7 @@ Homogeneous, template-like screens usually stem from unexamined defaults: middle
 - Do not decorate utility or software screens with unrelated stock landscapes or abstract 3D renders; show real product UI, domain data, or directly relevant artwork.
 - Open root screens directly onto core content or the primary action stage rather than `"large title + slogan + three feature cards"` landing pages, and avoid repeating the same `"spinner/icon + title + paragraph + full-width button"` card template across multiple states.
 - Avoid staggered fade-up entrance animations on every block, static counters rolling up from zero on open, and idle breathing or shimmer loops; reserve motion for interactive state changes.
-- Represent AI or automated actions with literal task icons (`document-text`, `analytics`, `chatbubble`) rather than generic sparkles, and omit non-interactive `01 / 02 / 03` numbering, fake desktop window dots, and permanent `"NEW"` or `"BETA"` badges.
+- Represent AI or automated actions with literal task icons (`file-text`, `chart-line`, `message-circle`) rather than generic sparkles, and omit non-interactive `01 / 02 / 03` numbering, fake desktop window dots, and permanent `"NEW"` or `"BETA"` badges.
 
 ### Self-check
 
@@ -255,7 +266,7 @@ Homogeneous, template-like screens usually stem from unexamined defaults: middle
 Verify the items below that apply to your app's workflows. **When delivering application changes, list only the Mochi mechanisms actually wired with their code locations, and report compilation, automated tests, and on-device verification separately—do not enumerate unused components or write "not applicable + reason" for uninvolved widgets.**
 
 - [ ] Each screen establishes a single visual focal point, primary-to-secondary size hierarchy, and generous spacing (`≥ 28dp` between sections), with no nested cards and restrained list subtitles and button icons.
-- [ ] `MochiTheme` (colors, `LocalMochiControlPalette`, `MochiMaterials`, `hapticSpec`) is wired once at the root; screen code has no appearance or glass-switch branches and passes no per-appearance color overrides to components.
+- [ ] `MochiTheme` (colors, `LocalMochiControlPalette`, `LocalMochiLiquidThumbs`, `MochiMaterials`, `hapticSpec`, `soundSpec`) is wired once at the root; screen code has no appearance or glass-switch branches and passes no per-appearance color overrides to components.
 - [ ] `mochiEnableEdgeToEdge()` runs before `super.onCreate`, `MochiTheme` owns system bar icon contrast, safe-area insets are neither missing nor duplicated, and continuous corners stay concentric with inner elements.
 - [ ] Screens with outside-card section headings use compact title bars and retain those section headings; catalog roots or focal stages without them keep collapsible large titles where appropriate.
 - [ ] `MochiNavHost` distinguishes source-card transitions (`from = key`) from push transitions, predictive back is enabled in the manifest, and participating push-page toolbar controls, `MochiBarGroup` containers, and group items specify stable semantic `navId` and value-stable icon `contentKey` values.

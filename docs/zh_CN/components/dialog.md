@@ -57,7 +57,7 @@ MochiDialog(
 | `title` | `String` | 必填 | 靠左对齐的粗体标题（`17.sp` Semibold，即 `MochiTheme.textStyles.navTitle`；传空字符串时不渲染）。 |
 | `actions` | `ImmutableList<MochiDialogAction>` | 必填 | 底部操作按钮列表（使用 `persistentListOf(...)` 构建）。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于对话框卡片容器的修饰符。 |
-| `message` | `String?` | `null` | 靠左对齐的说明正文（`15.sp`，行高 `20.sp`）。 |
+| `message` | `String?` | `null` | 靠左对齐的说明正文（`15.sp`，行高 `20.sp`）；当 `content == null` 时自动启用竖向滚动，避免长纯文本消息顶出底部按钮。 |
 | `icon` | `(@Composable () -> Unit)?` | `null` | 标题上方的图标插槽；弹出时通过 `LocalMochiIconDraw` 驱动 `MochiLucideIcon` 逐笔描绘出场。 |
 | `dismissOnOutsideTap` | `Boolean` | `false` | 点击卡片外部遮罩区域是否触发 `onDismissRequest`（与 iOS 警告框一致默认关闭）。 |
 | `dismissOnBack` | `Boolean` | `true` | 系统返回键与预测性返回手势是否允许关闭对话框；设为 `false` 时返回手势仅让卡片轻微缩小并在松手后弹回。 |
@@ -104,10 +104,10 @@ MochiDialog(
 | `message` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | 说明正文颜色。 |
 | `scrim` | `Color` | `MochiDefaults.scrim()` | 背景压暗遮罩颜色（浅色 `30%` 黑、深色 `50%` 黑，与底部面板和上下文菜单一致）。 |
 | `button` | `Color` | 浅色 `surfaceContainerHigh` / 深色 `surfaceContainerHighest` | `Default`、`Cancel`、`Destructive` 按钮背景色。 |
-| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | `Default` 与 `Cancel` 按钮文字颜色。 |
+| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | `Default` 与 `Cancel` 按钮文字颜色（相对 `button` 叠合 `container` 后的表面自动增强对比度：低于 `2:1` 时沿同色相调整至 `7:1`）。 |
 | `primary` | `Color` | `MochiTheme.colorScheme.primary` | `Primary` 按钮背景色。 |
-| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | `Primary` 按钮文字颜色。 |
-| `destructive` | `Color` | `MochiTheme.colorScheme.error` | `Destructive` 按钮文字颜色。 |
+| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | `Primary` 按钮文字颜色（相对 `primary` 叠合 `container` 后的表面自动增强对比度：低于 `2:1` 时沿同色相调整至 `7:1`）。 |
+| `destructive` | `Color` | `MochiTheme.colorScheme.error` | `Destructive` 按钮文字颜色（相对 `button` 叠合 `container` 后的表面自动增强对比度：低于 `2:1` 时沿同色相调整至 `7:1`）。 |
 
 ## 可滚动长内容与自定义插槽
 
@@ -150,16 +150,22 @@ MochiDialog(
 | `maxHeight` | `Dp` | `MochiDialogScrollContentDefaults.MaxHeight`（`380.dp`） | 滚动区域的最大高度上限，超出后启用竖向滚动与渐隐遮罩。 |
 | `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 可滚动的自定义内容。 |
 
+`MochiDialogScrollContentDefaults`：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `MaxHeight` | `380.dp` | 启用竖向滚动与边缘渐隐前的默认可视区域最大高度。 |
+
 ### 输入框与复选项
 
-- **文字输入**：在 `content` 中放置 `MochiDialogTextField`（详见[文字输入](textfield.md)）。对话框打开时先清除下层页面的输入框焦点，防止关闭后旧焦点重新唤起键盘；软键盘弹出期间通过 `imePadding()` 将卡片保持在键盘上方居中，并在开合、返回、键盘或高度动画未停稳前隐藏输入光标（`LocalMochiDialogCaretVisible`），关闭对话框时同步收起软键盘。
+- **文字输入**：在 `content` 中放置 `MochiDialogTextField`（详见[文字输入](textfield.md)）。对话框打开时先清除下层页面的输入框焦点，防止关闭后旧焦点重新唤起键盘；软键盘弹出期间通过 `imePadding()` 将卡片保持在键盘上方居中，并在开合、返回、键盘或高度动画未停稳前暂停显示输入光标，关闭对话框时同步收起软键盘。
 - **复选行（如「不再提示」）**：在 `content` 中放置整行挂有 `Modifier.toggleable(...)` 的行容器，行首放入 `MochiCheckbox(checked = checked, onCheckedChange = null)` 仅负责状态展示。
 
 ## 交互、动效与材质
 
 ### 出场、退场与图标逐笔描绘
 
-- **缩放与透明度编排**：新打开对话框时先等待首帧组合与排版稳帧（`awaitFrameSettle`），随后卡片从 `1.12×` 按弹簧（`MochiMotionTokens.Pop`）缩放到位，透明度在前 `35%` 进度内提前显清，下层页面同步压暗；关闭时卡片轻微缩至 `0.94×`（`MochiMotionTokens.Settle`）并提前淡出。
+- **缩放与透明度编排**：新打开对话框时先等待首帧组合与排版稳帧（`awaitFrameSettle`），随后卡片从 `1.12×` 按弹簧（`MochiMotionTokens.Pop`）缩放到位，透明度在前 `65%` 进度（`0.65f`）内完成显清，下层页面同步压暗；关闭时卡片轻微缩至 `0.94×`（`MochiMotionTokens.Settle`）并在 `72%` 进度跨度（`0.72f`）内淡出，中途反向切换时从实时缩放与不透明度零跳变衔接。
 - **图标逐笔描绘**：传入 `icon` 时，对话框在打开 `90ms` 后启动 `720ms` 线性描绘进度（`LocalMochiIconDraw`）：插槽内的 `MochiLucideIcon` 依次沿路径画出各段描边，实心填充部分在末尾淡入（详见[图标](icons.md)）；若在关闭途中再次打开，描绘进度从当前位置连续补完。
 
 ### 按下与滑选
@@ -169,7 +175,7 @@ MochiDialog(
 
 ### 预测性返回与关闭控制
 
-- 系统返回手势拖动期间，卡片以中心为原点随进度缩小（最低至 `0.9×`）、朝手势滑动方向平移最多 `12.dp`，同时背景压暗最高减轻 `40%`。
+- 从屏幕左边缘拖动系统返回手势期间，卡片以中心为原点随进度缩小（最低至 `0.9×`）、朝手势滑动方向平移最多 `12.dp`，同时背景压暗最高减轻 `40%`；从右边缘发起的返回手势（`BackEventCompat.EDGE_RIGHT`）跳过跟手缩小预览，松手提交时仍按 `dismissOnBack` 执行关闭。
 - `dismissOnBack = true` 时松手触发 `onDismissRequest`，滑回则按控制弹簧（`MochiMotionTokens.Control`）复位；`dismissOnBack = false` 时松手同样弹回而不关闭，适合搭配 `holdToConfirm = true` 确保重要提示被完整阅读。
 
 ### 液态玻璃与纯色回退

@@ -61,7 +61,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 | `selected` | `Boolean` | 必填 | 当前卡片是否处于选中状态。 |
 | `onClick` | `() -> Unit` | 必填 | 点击卡片时的回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符（通常在此指定卡片宽度与宽高比）。 |
-| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | 外圈描边的连续圆角半径；内部预览区域按 `cornerRadius - Gap` 同心裁剪。 |
+| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | 外圈描边的连续圆角半径；内部预览区域按 `RoundedCornerShape((cornerRadius - Gap).coerceAtLeast(0.dp))` 同心裁剪。 |
 | `content` | `@Composable () -> Unit` | 必填 | 卡片内部展示的预览内容。 |
 
 ### `MochiSelectionCheck`
@@ -75,7 +75,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### `MochiMiniature`
 
-按 `1 / scale` 倍放大后的虚拟尺寸测量并排布子组合（`requiredSize(maxWidth / scale, maxHeight / scale)`，外层容器需具备有界宽高约束），再通过 `graphicsLayer` 整体缩放回 `scale` 倍，使字号、控件尺寸、圆角和留白保持真实界面的精确比例。外包一层 `MochiTheme` 即可在同一屏内并排预览不同配色或材质方案。
+通过自定义 `Layout` 按 `(maxWidth / scale) × (maxHeight / scale)` 的固定约束测量子组合（`Constraints.fixed(...)`，外层容器需具备有界宽高约束），并在居中摆放时通过 `placeWithLayer` 整体缩放回 `scale` 倍，使字号、控件尺寸、圆角和留白保持真实界面的精确比例。外包一层 `MochiTheme` 即可在同一屏内并排预览不同配色或材质方案。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -110,4 +110,4 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### 同心圆角与外部标签
 
-外框使用 `MochiRoundedRectangle(cornerRadius)`，内部预览容器四边同心内缩 `6.dp` 并按 `MochiRoundedRectangle(cornerRadius - 6.dp)` 裁剪，保证内外圆弧处处等距同心。选项名称与 `MochiSelectionCheck` 应排列在 `MochiSelectFrame` 下方外部，让卡片内部完整呈现目标界面画面。
+外圈描边绘制 G2 连续圆角路径（`MochiRoundedRectangle(cornerRadius)`），内部预览容器四边同心内缩 `6.dp` 并通过硬件 `RoundedCornerShape((cornerRadius - 6.dp).coerceAtLeast(0.dp))` 裁剪以保持 GPU 快路径。选项名称与 `MochiSelectionCheck` 应排列在 `MochiSelectFrame` 下方外部，让卡片内部完整呈现目标界面画面。

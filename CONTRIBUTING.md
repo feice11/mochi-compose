@@ -22,21 +22,22 @@ mochi-compose/        core library, Maven Central io.github.feice11:mochi-compos
   picker/             wheel pickers, date/time/duration pickers, calendar, color picker / 滚筒、日期时间、日历与颜色选择器
   chart/              Swift Charts-style bar, line, and sector/donut charts / 柱状图、折线图与环形图
   effect/             standalone public visual effects, one subpackage per effect / 可独立复用的公开视觉效果，按效果分包
-    content/          content transitions: blur crossfade/text/visibility, counters, morphing icons, theme reveal / 内容变换与主题揭开
+    content/          content transitions: blur crossfade/text/visibility/reveal/portal, counters, motion ticker, progressive image, morphing icons, theme reveal / 内容变换与主题揭开
     elastic/          press deformation, rubber band, follow springs / 按压形变与橡皮筋弹性
     glass/            liquid glass surfaces, groups, capsules, vibrancy, and backdrops; engine/ is the internal AGSL pipeline / 液态玻璃表面、分组与背景来源，engine/ 为内部 AGSL 管线
     glow/             press glow highlights / 按压高光光晕
     mask/             progressive edge blur, scroll fade masks, smooth gradients / 渐进边缘模糊、滚动渐隐遮罩与平滑渐变
     metaball/         metaball union, liquid bridge topology tracker, and procedural shadows / 融球并集、液态桥接追踪器与程序化阴影
     overscroll/       overscroll and fling; cresto/ holds the adapted Cresto overscroll (internal) / 越界回弹与惯性滚动，cresto/ 为改编的 Cresto 实现（内部）
-    scroll/           auto-hiding scrubbable scrollbars, scroll transitions, stretchy headers / 自动隐藏快速拖动滚动条、滚动过渡与弹性头图
+    scroll/           auto-hiding scrubbable scrollbars, scroll transitions, stretchy headers, velocity blur / 自动隐藏快速拖动滚动条、滚动过渡、弹性头图与速度模糊
     shadow/           procedural shadow drawing / 阴影绘制
     symbol/           SF Symbols-style discrete/indefinite icon effects, visibility, and variable color / 图标符号离散与状态动效、显隐替换与可变色
-  gesture/            press-and-slide gesture controllers / 按住滑选手势控制
-  haptic/             five-tier adaptive haptic engine, .he DSL, and priority dispatcher / 五层自适应触感引擎、.he DSL 与优先级调度器
+  gesture/            press-and-slide gesture controllers and touch rhythm primitives (internal) / 按住滑选手势控制与触摸节奏原语（内部）
+  haptic/             five-tier adaptive haptic engine, .he DSL, priority dispatcher, and same-frame MochiFeedback coordinator / 五层自适应触感引擎、.he DSL、优先级调度器与声震同帧协调器
+  sound/              first-party physical-modeling modal synthesized sound cues and PCM runtime / 物理模态合成音效与低延迟音频运行时
   anim/               MochiMotion / MochiMotions / MochiSprings presets and reduce-motion tokens / 弹簧曲线预设与减弱动画控制
-  shape/              G2 continuous-corner paths, capsule, superellipse, concentric radii / G2 连续曲率圆角、胶囊、超椭圆与同心圆角
-  overlay/            InWindowOverlay (DecorView window overlays) / 窗口级浮层
+  shape/              G2 continuous-corner paths, capsule, superellipse, concentric radii, expressive polygons, and morphing / G2 连续曲率圆角、胶囊、超椭圆、同心圆角与表现力多边形变形
+  overlay/            InWindowOverlay (DecorView window overlays, internal) / 窗口级浮层（内部）
   utils/              haptics facade, window coordinates, edge-to-edge, prerendering / 触感兼容层、窗口坐标、全屏边到边与预渲染
 mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): system palette, vibrancy, iosMaterials / 可选 iOS 外观模块：系统色板、活力色与 iosMaterials
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing) / 可选 Nothing 外观模块
@@ -50,14 +51,15 @@ example/              catalog demo app / 示例目录应用
     onboarding/ about/  first-run onboarding and about page / 首次启动引导与关于页
   starter/            MochiAppStarter, self-contained copyable app skeleton / 独立可复制的应用骨架
 docs/                 English documentation; docs/zh_CN/ holds 1:1 Chinese counterparts / 英文文档，中文对应版本位于 docs/zh_CN/ 同名文件
+llms.txt              compact reference index for coding assistants / 面向编程助手的精简接入索引
 spotless/             Apache-2.0 license header templates / Apache-2.0 版权头模板
 artifacts/            local debug captures and reference material (git-ignored, never committed) / 本地调试截图与对照资料（已忽略，不提交）
 ```
 
 ### Where new files go / 新文件放哪
 
-1. Put each public component in `basic/` or its domain package (`list/`, `navigation/`, `picker/`) as a focused file group: `MochiXxx.kt`, `MochiXxxDefaults.kt`, and any component-private `internal` helpers (for example `SheetGeometry.kt`) beside it.
-   公开组件放入 `basic/` 或对应领域包（`list/`、`navigation/`、`picker/`），按组件组织文件：`MochiXxx.kt`、`MochiXxxDefaults.kt`，仅服务该组件的 `internal` 辅助文件（如 `SheetGeometry.kt`）放在同目录。
+1. Put each public component in `basic/` or its domain package (`list/`, `navigation/`, `picker/`, `chart/`) as a focused file group: `MochiXxx.kt`, `MochiXxxDefaults.kt`, and any component-private `internal` helpers (for example `SheetGeometry.kt`) beside it.
+   公开组件放入 `basic/` 或对应领域包（`list/`、`navigation/`、`picker/`、`chart/`），按组件组织文件：`MochiXxx.kt`、`MochiXxxDefaults.kt`，仅服务该组件的 `internal` 辅助文件（如 `SheetGeometry.kt`）放在同目录。
 2. Place `internal` utilities shared by two or more components in a dedicated subpackage (`basic/menu/`, `basic/parts/`, `effect/glass/engine/`), never loose in `basic/`.
    两个及以上组件共用的内部实现放入专用子包（`basic/menu/`、`basic/parts/`、`effect/glass/engine/`），不要散落在 `basic/` 根目录。
 3. Expose standalone visual effects in `effect/<name>/` with public API and KDoc so components share one implementation.

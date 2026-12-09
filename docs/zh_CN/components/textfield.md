@@ -1,18 +1,16 @@
 # 文字输入
 
-位于 `ui.feice.mochi.basic` 包。提供 6 个面向不同场景的文字输入与表单组件：独立输入框 `MochiTextField`、原地编辑 `MochiInlineTextField`、分组卡片输入行 `MochiListTextFieldRow`、分组卡片选择行 `MochiListFormRow`、对话框输入框 `MochiDialogTextField` 以及验证码输入框 `MochiCodeField`。这组组件属于正文内控件，采用纯色或半透明填充底色，不使用液态玻璃材质。
+位于 `ui.feice.mochi.basic` 包。提供 6 个面向不同场景的文字输入与表单组件——独立输入框 `MochiTextField`、原地编辑 `MochiInlineTextField`、分组卡片输入行 `MochiListTextFieldRow`、分组卡片选择行 `MochiListFormRow`、对话框输入框 `MochiDialogTextField` 以及验证码输入框 `MochiCodeField`——同时提供基础文本组件 `Text` 与字体模糊切换开关 `LocalMochiFontCrossfade`。这组输入组件属于正文内控件，采用纯色或半透明填充底色，不使用液态玻璃材质。
 
 ## MochiTextField
 
 独立输入框。单行时为胶囊外形（高 `48dp`，圆角半径 `24dp`），无边框与下划线；聚焦时容器外观保持不变，仅光标使用主题主色。
 
 ```kotlin
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
@@ -31,7 +29,7 @@ MochiTextField(
             onClick = { send(query) },
             enabled = query.isNotBlank(),
             style = MochiButtonStyle.Filled,
-            modifier = Modifier.size(MochiTextFieldDefaults.TrailingButtonSize),
+            size = MochiTextFieldDefaults.TrailingButtonSize,
         ) {
             MochiLucideIcon("arrow-up", size = 18.dp, contentDescription = "发送")
         }
@@ -92,6 +90,22 @@ MochiTextField(
 | `LeadingControlInset` | `6.dp` | 行首放置同心胶囊控件时的左侧间距（等于 `TrailingInset`） |
 | `TrailingInset` | `6.dp` | 行尾槽位距容器上、下、右边缘的同心内缩距离 |
 | `TrailingButtonSize` | `36.dp` | 行尾同心按钮尺寸（`Height - TrailingInset * 2`） |
+| `colors(...)` | `MochiTextFieldColors` | 基于当前 `MochiTheme.colorScheme` 与 `MochiDefaults` 创建输入框配色 |
+
+### MochiTextFieldColors
+
+通过 `MochiTextFieldDefaults.colors(...)` 获取实例：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `container` | 浅色 `MochiDefaults.fill().copy(alpha = 0.08f)` / 深色 `0.2f` | 输入框常态容器填充底色 |
+| `content` | `MochiTheme.colorScheme.onSurface` | 输入正文文字颜色 |
+| `placeholder` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)` | 占位提示文字颜色 |
+| `cursor` | `MochiTheme.colorScheme.primary` | 光标、文本选区把手及 `MochiCodeField` 活动格聚焦描边颜色 |
+| `icon` | `MochiTheme.colorScheme.onSurfaceVariant` | 行首图标、清除按钮与密码显隐切换按钮着色 |
+| `error` | `MochiTheme.colorScheme.error` | 错误说明文字、错误态光标与字数达上限时的计数器颜色 |
+| `errorContainer` | `MochiTheme.colorScheme.error.copy(alpha = 0.12f)` | 错误态下的容器填充底色 |
+| `supporting` | `MochiTheme.colorScheme.onSurfaceVariant` | 下方辅助说明文字与字数计数器颜色 |
 
 ## MochiInlineTextField
 
@@ -203,6 +217,12 @@ MochiListSection(header = "联系人") {
 | `labelWidth` | `Dp` | `MochiListTextFieldDefaults.LabelWidth` | 左侧标签列宽度（默认 `88.dp`） |
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 列表行配色 |
 
+### MochiListTextFieldDefaults
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `LabelWidth` | `88.dp` | 同一卡片内表单行共享的默认左侧标签列宽度 |
+
 ## MochiDialogTextField
 
 专为 `MochiDialog` 正文插槽设计的胶囊输入框（适用于「新建文件夹」「输入密码」等弹窗）。
@@ -275,7 +295,7 @@ MochiCodeField(
 ### 行为说明
 
 - **输入与自动填充**：默认 6 格（单格最小高 `56dp`、最大宽 `56dp`、间距 `8dp`、`14dp` 连续圆角），仅接收数字字符并拉起数字键盘，支持整段粘贴与系统短信验证码自动填充。
-- **焦点描边与动效**：当前待输入格使用 `mochiBorder` 绘制 `2dp` 连续圆角主色描边并显示闪烁光标；输入数字时模糊放大淡入，删除时沿原路径退回。
+- **焦点描边与动效**：当前待输入格在 `drawWithContent` 中直接通过缓存的 G2 连续圆角路径绘制 `2dp` 聚焦描边（取 `colors.cursor`，报错时取 `colors.error`）并显示闪烁光标；输入数字时模糊放大淡入，删除时沿原路径退回。
 - **完成与错误态**：输入满 `length` 位时触发 `onComplete`；`error = true` 时所有格子切换为警示底色与警示描边，`shakeTrigger` 变化时整排格子横向抖动并伴随触觉反馈。
 
 ### 参数
@@ -297,3 +317,26 @@ MochiCodeField(
 `MochiTextField`、`MochiListTextFieldRow` 与 `MochiCodeField` 内置了与 `WindowInsets.imeAnimationTarget` 同步的视口滚动请求：聚焦且软键盘升起时，组件在第一帧即按软键盘目标高度将整个输入框（含下方说明、字数统计及 `16dp` 底部留白）随键盘动画同步滚入可见区域，并在键盘停稳后自动释放请求，避免拦截页面内其他按钮的首次点击。
 
 在自定义可滚动页面中使用上述输入框时，请为滚动容器添加 `Modifier.imePadding()`，使可见视口随软键盘收缩；`MochiDialog` 与 `MochiSheet` 已内置软键盘避让，无需额外配置。
+
+## Text 与 LocalMochiFontCrossfade
+
+`ui.feice.mochi.basic.Text` 是 Mochi 组件与业务页面通用的基础文本组件。当 `color` 为 `Color.Unspecified`（且 `style.brush` 为 `null`）时，依次回退读取 `style.color` 与 `LocalContentColor.current`；`style` 默认读取 `LocalTextStyle.current`，放入按钮、菜单、标题栏或列表插槽时自动继承容器的当前前景色与字阶。
+
+位于 `MochiButton` 与 `MochiBarGroup` 内部时，不含换行符 `\n` 且未显式指定多行 `maxLines` 的单行 `Text` 会自动启用 `maxLines = 1`、`softWrap = false`、`overflow = TextOverflow.Ellipsis` 与 `minFontScale = 0.8f`。
+
+### Text 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `text` | `String` | 必填 | 显示的文本字符串 |
+| `modifier` | `Modifier` | `Modifier` | 作用于文本布局的修饰符 |
+| `color` | `Color` | `Color.Unspecified` | 显式文字颜色；未指定时依次回退至 `style.color` 与 `LocalContentColor.current` |
+| `style` | `TextStyle` | `LocalTextStyle.current` | 文本排版样式（设置 `style.brush` 时按画刷与 `style.alpha` 渲染） |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | 最大可见行数 |
+| `overflow` | `TextOverflow` | `TextOverflow.Clip` | 缩字至 `minFontScale` 仍放不下时的溢出截断方式 |
+| `softWrap` | `Boolean` | `true` | 是否在软换行处自动折行 |
+| `minFontScale` | `Float` | `1f` | 溢出截断前按 `0.5.sp` 步长尝试缩小的最小字号比例（有效范围 `0.3f..1f`）；`1f` 表示不自动缩字 |
+
+### LocalMochiFontCrossfade
+
+`LocalMochiFontCrossfade: ProvidableCompositionLocal<Boolean>`（默认 `false`）。在子树中提供为 `true` 时，`Text` 会仅比较去除 `color` 与 `brush` 后的排版属性（字族、字重、字号等，避免主题颜色插值每帧触发重绘），在字体排版切换时通过 `MochiBlurCrossfade` 原位模糊过渡替换。长列表页面保持默认 `false`，仅在主题或字体预览等局部区域按需开启。

@@ -60,12 +60,30 @@ MochiIntensitySlider(
 | `TickSize` | `4.dp` | 刻度圆点直径 |
 | `IconSpacing` | `12.dp` | 两端图标与轨道之间的水平间距 |
 | `HighFrom` | `0.5f` | 高强度视觉效果开始渐显的阈值 |
+| `colors(...)` | `MochiIntensitySliderColors` | 创建强度滑条配色实例 |
 
-低值填充色 `fill` 默认取主题 `primary`；高强度渐变的蓝色 `#339CFF` 与紫色（浅色 `#924FF7`、深色 `#AD7BF9`）固定采用表达强度的语义色，不随主题色变化，可通过 `MochiIntensitySliderDefaults.colors(highBlue = ..., highPurple = ...)` 覆盖。
+### MochiIntensitySliderColors
+
+通过 `MochiIntensitySliderDefaults.colors(...)` 获取实例：
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `track` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.1f)` | 胶囊轨道静止底色 |
+| `trackBorder` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.06f)` | 轨道 `0.5.dp` 内描边颜色 |
+| `fill` | `MochiTheme.colorScheme.primary` | 低强度区间的填充段颜色 |
+| `highBlue` | `Color(0xFF339CFF)` | 高强度流动渐变与爆散粒子的蓝端颜色 |
+| `highPurple` | 浅色 `Color(0xFF924FF7)` / 深色 `Color(0xFFAD7BF9)` | 高强度流动渐变与满格爆散粒子的紫端颜色 |
+| `thumb` | `Color.White` | 静止状态下的 `28.dp` 圆形旋钮填充颜色 |
+| `thumbBorder` | 浅色 `Color.Black.copy(alpha = 0.15f)` / 深色 `Color.Black.copy(alpha = 0.2f)` | 旋钮 `0.5.dp` 描边颜色 |
+| `tickOn` | `Color.White.copy(alpha = 0.3f)` | 已越过的档位或吸附点刻度圆点颜色 |
+| `tickOff` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)` | 未越过的档位或吸附点刻度圆点颜色 |
+| `icon` | `MochiTheme.colorScheme.onSurfaceVariant` | 传给 `startIcon` 与 `endIcon` 的建议着色 |
+
+高强度渐变的 `highBlue` 与 `highPurple` 固定采用表达强度的语义色，不随主题品牌色变化，可通过 `MochiIntensitySliderDefaults.colors(highBlue = ..., highPurple = ...)` 覆盖。
 
 ## 外观与几何结构
 
-- **轨道与填充裁切**：`24dp` 高的 G2 连续曲率胶囊轨道采用 `10%` 前景色底色与 `0.5dp` 内描边。填充段在独立离屏图层中用奇偶路径（`BlendMode.DstOut`）抗锯齿擦除轨道外侧区域，保持两端圆头边缘平滑；填充右缘在中间行程对齐旋钮中心，进入最左/最右端区间时线性收拢至空轨或铺满整条轨道。
+- **轨道与填充裁切**：`24dp` 高的 G2 连续曲率胶囊轨道采用 `10%` 前景色底色与 `0.5dp` 内描边。填充段通过水平轴对齐的 `clipRect` 裁切并直接绘制抗锯齿 `trackPath`，无需离屏 `saveLayer` 或奇偶路径 `BlendMode.DstOut` 擦除；填充右缘在中间行程对齐旋钮中心，进入最左/最右端区间时线性收拢至空轨或铺满整条轨道。
 - **旋钮与刻度**：旋钮为 `28dp` 白色实心圆，带 `0.5dp` 描边与 `2dp` 柔和阴影。刻度为 `4dp` 圆点：分档模式下每档绘制一枚，无级模式下仅在 `detent` 位置绘制一枚；已越过刻度使用 `30%` 白色，未越过刻度使用 `50%` 次要文字色。
 
 ## 高强度视觉效果
@@ -78,7 +96,7 @@ MochiIntensitySlider(
 
 ## 动画生命周期与降级
 
-- **按需帧循环**：仅当 `value > 0.5f`（或满格粒子爆散尚未结束）且组件处于启用可见状态时才驱动逐帧刷新；当数值回落至 `0.5f` 以下、`enabled = false` 或组件移出组合树时立即停止帧循环，静止状态下零重绘开销。
+- **按需帧循环**：仅当 `value > 0.5f`（或满格粒子爆散尚未结束）、组件启用且处于组合树中、在窗口可视范围内可见，且所在 `MochiNavigator` 路由未被上层页面遮盖或处于转场途中时才驱动逐帧刷新；当数值回落至 `0.5f` 以下、`enabled = false`、滚出窗口可视区域、所在导航路由被遮盖或正在转场，或组件移出组合树时立即停止帧循环，静止状态下零重绘开销。
 - **系统减弱动态效果**：当系统关闭动画（`ANIMATOR_DURATION_SCALE == 0f`）时，高值渐变固定停留在第 `0` 帧，不运行逐帧循环，也不触发揭开过渡与满格爆散粒子。
 - **系统版本回退**：Android 13（API 33）及以上使用 AGSL `RuntimeShader` 渲染动态流光场；Android 12 及以下自动回退为静态横向蓝紫渐变，漂移星点与粒子效果照常绘制。
 

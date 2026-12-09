@@ -159,6 +159,8 @@ Box(Modifier.fillMaxSize()) {
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 行尾 `22.dp` 符号图标插槽。 |
 | `onClick` | `() -> Unit` | 必填 | 点击操作行时执行的回调。 |
 
+`MochiShareAction.copy(...)` 可复制当前操作项并按需覆盖指定字段（例如切换 `pinned` 状态）。
+
 ## 默认值（`MochiShareSheetDefaults`）
 
 | 名称 | 值 | 说明 |
@@ -173,3 +175,16 @@ Box(Modifier.fillMaxSize()) {
 | `TargetIconCorner` | `54.dp * 0.2237f` | 应用目标连续曲率圆角半径（边长的 `22.37%`）。 |
 | `ActionIconSize` | `22.dp` | 操作行尾部图标槽位边长。 |
 | `colors(...)` | `MochiShareSheetColors` | 读取 `MochiDefaults.sheetBackground()` 与 `MochiTheme.colorScheme` 构建默认配色。 |
+
+### `MochiShareSheetColors`（`MochiShareSheetDefaults.colors(...)`）
+
+| 名称 | 默认值 | 说明 |
+|---|---|---|
+| `sheetBackground` | `MochiDefaults.sheetBackground()` | 面板不透明态底色（开启面板玻璃时，半屏悬浮态透出底层玻璃，展开至全屏平滑过渡至此颜色）。 |
+| `title` | `MochiTheme.colorScheme.onSurface` | 预览主标题、联系人名称、目标标签与操作行主文案颜色。 |
+| `subtitle` | `MochiTheme.colorScheme.onSurfaceVariant` | 预览副标题、联系人分发渠道与次要说明文字颜色。 |
+| `accent` | `MochiTheme.colorScheme.primary` | 预览选项胶囊与编辑子页添加收藏按钮强调色。 |
+| `destructive` | `MochiTheme.colorScheme.error` | 警示操作行与编辑子页移除收藏按钮颜色。 |
+| `thumbnailContainer` | `MochiDefaults.fill()` | 顶部预览缩略图圆角底块颜色。 |
+| `targetContainer` | 浅色 `surfaceContainerLowest` / 深色 `surfaceContainerHigh` | 应用目标连续圆角方块与联系人渠道角标托底表面色。 |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | 预览头部与横向条带之间的细分隔线颜色。 |

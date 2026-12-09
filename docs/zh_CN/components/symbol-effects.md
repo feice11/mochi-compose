@@ -85,12 +85,12 @@ MochiVariableColorSymbol(
 
 | 效果 | 离散模式（`trigger`） | 持续状态模式（`isActive`） |
 |---|---|---|
-| `Bounce(direction)` | `Up` 先微压扁再弹起放大并上抬后落回；`Down` 快速下压下沉再按弹性弹簧弹回。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
-| `Wiggle(direction)` | 朝指定方向（`Left`、`Right`、`Forward`、`Backward`、`Up`、`Down` 平移，或 `Clockwise`、`CounterClockwise` 旋转）摆动两个衰减来回后停稳；`Forward` / `Backward` 自动跟随 RTL 阅读方向。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
-| `Rotate(direction)` | 按欠阻尼弹簧加速旋转整圈（带约 `1.5%` 轻微过冲）后停稳。 | `isActive = true` 时平滑加速至匀速旋转；变为 `false` 时转完当前整圈并以二次缓出停回原角度（刚起转即关闭则直接退回原位）。 |
-| `Scale(direction)` | 放大至 `ScaleUp` 或缩小至 `ScaleDown` 峰值后弹回原尺寸。 | `isActive = true` 时以 `Pop` 手感缩放到目标比例，停稳后自动结束帧循环仅保留图层缩放；变为 `false` 时临界阻尼收回。 |
+| `Bounce(direction: MochiSymbolBounceDirection = Up)` | `Up` 先微压扁再弹起放大并上抬后落回；`Down` 快速下压下沉再按弹性弹簧弹回。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
+| `Wiggle(direction: MochiSymbolWiggleDirection = Clockwise)` | 朝指定方向（`Left`、`Right`、`Forward`、`Backward`、`Up`、`Down` 平移，或 `Clockwise`、`CounterClockwise` 旋转）摆动两个衰减来回后停稳；`Forward` / `Backward` 自动跟随 RTL 阅读方向。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
+| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | 按欠阻尼弹簧加速旋转整圈（带约 `1.5%` 轻微过冲）后停稳。 | `isActive = true` 时平滑加速至匀速旋转；变为 `false` 时转完当前整圈并以二次缓出停回原角度（刚起转即关闭则直接退回原位）。 |
+| `Scale(direction: MochiSymbolScaleDirection = Up)` | 放大至 `ScaleUp` 或缩小至 `ScaleDown` 峰值后弹回原尺寸。 | `isActive = true` 时以 `Pop` 手感缩放到目标比例，停稳后自动结束帧循环仅保留图层缩放；变为 `false` 时临界阻尼收回。 |
 | `Pulse` | 透明度按余弦曲线降至 `PulseMinAlpha` 再恢复一次。 | `isActive = true` 期间周期性明暗起伏，关闭时平滑回到完全不透明。 |
-| `Breathe(pulse)` | 缓慢放大至 `BreatheScale` 再缩回一次；`pulse = true` 时透明度同步降至 `BreatheMinAlpha`。 | `isActive = true` 期间周期性呼吸起伏，关闭时平滑归位。 |
+| `Breathe(pulse: Boolean = false)` | 缓慢放大至 `BreatheScale` 再缩回一次；`pulse = true` 时透明度同步降至 `BreatheMinAlpha`。 | `isActive = true` 期间周期性呼吸起伏，关闭时平滑归位。 |
 
 - **连点衔接与防堆积**：离散效果播放途中若 `trigger` 再次变为新值，当当前周期已接近静止（偏差小于 `2%`）时直接从头重播；若正处于动作峰值阶段，则排在当前周期结束后再补播一次 `options.repeatCount` 遍，既不从半空跳回起点，也不会因快速连点积压漫长队列。
 - **状态驱动原则**：持续状态效果（`MochiIndefiniteSymbolEffect`）专用于传达正在进行的业务状态（如录音中、同步中、后台索引），切勿默认常驻开启作装饰。运行中直接切换为另一种 `MochiIndefiniteSymbolEffect` 时会自动从当前尺寸或包络平滑衔接。

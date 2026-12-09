@@ -4,7 +4,7 @@ In `ui.feice.mochi.basic` (`MochiBackButton` is in `ui.feice.mochi.navigation`).
 
 Buttons scale up slightly on press, emit a damped radial highlight from the touch point, and shift and stretch slightly toward the finger. Releasing beyond `cancelSlop` cancels the click, while releasing inside springs back with a light bounce. Inside a `MochiButtonGroup`, a pressed button enlarges and forms a metaball neck with close neighbors of the same kind while pulling nearby buttons slightly toward it.
 
-By default (`yieldToScroll = false`), a press that starts on a button belongs to the button for the entire gesture: `Down`, pointer movement, and `Up` are consumed in the `Main` pass before parent containers see them, so outer list scrolling, sheet dragging, and swipe-back gestures do not take over (`MochiHoldButton` shares this gesture ownership). Disabling a button or cancelling pointer input runs the same cleanup path to release deformation and glow, and disabled buttons suppress their accessibility click action.
+By default (`yieldToScroll = false`), a press that starts on a button belongs to the button for the entire gesture: `Down`, pointer movement, and `Up` are consumed in the `Main` pass before parent containers see them, so outer list scrolling, sheet dragging, and swipe-back gestures do not take over ([`MochiHoldButton`](toolbar.md#hold-to-confirm-button-mochiholdbutton) shares this gesture ownership). Disabling a button or cancelling pointer input runs the same cleanup path to release deformation and glow, and disabled buttons suppress their accessibility click action.
 
 In page content, liquid glass is controlled explicitly by `MochiButtonStyle`: `Filled`, `Tonal`, `Outlined`, and `Text` always render solid colors; `ProminentGlass` and `Glass` render liquid glass when `MochiTheme.materials.controlGlass` is present and fall back to `Filled` and `Tonal` otherwise. Bar buttons (`MochiBarButton`, `MochiBarIconButton`, `MochiBarGroup`, `MochiBarIconDropdown`) automatically adopt bar glass when the bar provides a backdrop source and `controlGlass`.
 
@@ -115,7 +115,7 @@ MochiButtonGroup {
 
 Buttons provide their active foreground color through `LocalContentColor`, which `Text` and `MochiLucideIcon` read automatically. Unless multi-line parameters or line breaks are specified explicitly, `Text` inside `MochiButton` defaults to a single line, scaling down to `0.8f` before truncating with an ellipsis.
 
-Default button labels and icons retain the theme foreground when it reaches 4.5:1 contrast against the intended fill. Filled, tonal and glass buttons use their respective colors. Outlined and text buttons use the theme surface. Icon buttons and groups inherit the same foreground. Bar buttons, download buttons and dialog actions use their own backgrounds. Hold-to-confirm accounts for both the resting fill and the progress overlay. You can set `MochiButtonColors.content` for a button placed over a custom background.
+Default button labels and icons preserve the theme's semantic foreground color when it reaches at least `2:1` contrast against the intended fill, and switch to a same-hue `7:1` high-contrast color when contrast falls below `2:1`. Filled, tonal, and glass buttons evaluate against their respective fills; outlined and text buttons evaluate against the theme surface. Icon buttons and groups inherit the same foreground. Bar buttons, download buttons, and dialog actions evaluate against their own backgrounds, and hold-to-confirm ([`MochiHoldButton`](toolbar.md#hold-to-confirm-button-mochiholdbutton)) accounts for both the resting fill and the progress overlay. Set `MochiButtonColors.content` explicitly when placing a button over a custom background.
 
 ## Parameters
 
@@ -253,9 +253,10 @@ Create an instance with `MochiButtonDefaults.groupBehavior(...)`:
 | `BarItemSize` | `44.dp` | Shared height and circle diameter for top-bar buttons and bar groups |
 | `BarHorizontalPadding` | `16.dp` | Horizontal bar inset aligning outer button edges with list cards below |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | Horizontal padding for `MochiBarButton` |
-| `colors(style)` | `MochiButtonColors` | Default body button colors for a `MochiButtonStyle` |
+| `colors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | Default body button colors for a `MochiButtonStyle` |
 | `barColors()` | `MochiButtonColors` | Top-bar button colors (`surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode; `75%` alpha when scroll-edge blur is active without `controlGlass`) |
 | `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | Factory functions for standard and large hero button press physics |
+| `groupBehavior(fuseRadius = 20.dp, reach = 20.dp, attraction = 3.dp, fuseAcrossKinds = false)` | `MochiButtonGroupBehavior` | Factory function for button-group metaball fusion, reach, and neighbor attraction |
 
 ## Button Groups and Metaball Fusion
 
@@ -371,6 +372,8 @@ When a top bar has only one menu icon button, use the `44.dp` circular `MochiBar
 
 ### MochiBarGroupItem
 
+Declared as `RowScope.MochiBarGroupItem` for use inside `MochiBarGroup`:
+
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `onClick` | `() -> Unit` | Required | Callback invoked on click |
@@ -382,6 +385,8 @@ When a top bar has only one menu icon button, use the `44.dp` circular `MochiBar
 | `content` | `@Composable () -> Unit` | Required | Centered icon content |
 
 ### MochiBarGroupDropdownItem
+
+Declared as `RowScope.MochiBarGroupDropdownItem` for use inside `MochiBarGroup`:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -407,13 +412,13 @@ Push destinations inside `MochiNavHost` should register stable semantic `navId` 
 
 Whether `MochiButton` and `MochiIconButton` in page content render glass is determined strictly by `style`: with theme glass enabled, `Filled`, `Tonal`, `Outlined`, and `Text` remain solid. Specify `ProminentGlass` or `Glass` to opt into liquid glass: when `MochiTheme.materials.controlGlass` is non-null, they render as iOS 26 `prominentGlass` and `glass` (`_UIViewGlass` regular variant, `adaptive = false`, flexible, metrics read from iOS 26.0 `24A435` UIKit); when `controlGlass` is `null`, they fall back via `style.solid` to `Filled` and `Tonal`, so screen code never branches on the glass setting. Custom `colors` also render as glass unless the active container is fully transparent.
 
-Because a control inside page content cannot sample a backdrop that contains itself, body glass buttons sample an offscreen solid-color canvas padded `32.dp` beyond the button bounds:
+Because a control inside page content cannot sample a backdrop that contains itself, standalone body glass buttons and uniform-fill `MochiButtonGroup` items use a zero-pyramid single-pass solid-color backdrop, allocating a `32.dp`-padded offscreen canvas backdrop only when a `MochiButtonGroup` mixes different container base colors within the same `MochiGlass` material layer:
 
-- `ProminentGlass`: Draws `MochiTheme.colorScheme.surface` on the canvas and tints the glass material with the button's `container` color (`disabledContainer` when disabled) via `MochiGlass.tint`.
-- `Glass`: Draws `controlGlass.fallbackColor(isDark)` on the canvas when using default colors, or the button's custom container color otherwise, with untinted glass.
+- `ProminentGlass`: Uses `MochiTheme.colorScheme.surface` as the backdrop base color and tints the glass material with the button's `container` color (`disabledContainer` when disabled) via `MochiGlass.tint`.
+- `Glass`: Uses `controlGlass.fallbackColor(isDark)` as the backdrop base color when using default colors, or the button's custom container color otherwise, with untinted glass.
 - Translucent container colors (such as semantic fills or disabled fills) are composited over an opaque `MochiTheme.colorScheme.surface` base before sampling to approximate the underlying page background.
 
-Inside `MochiButtonGroup`, solid and glass button styles can be mixed freely. On Android 13+, buttons sharing the same `MochiGlass` material render on one shared glass layer (padded `24.dp` beyond the group bounds, up to 12 shapes per material layer) shaped as their union, joining pressed buttons and linked neighbors with smooth metaball necks (`smin`); Android 12 and lower fall back to solid colors. Because body glass samples a position-independent solid canvas, scrolling does not re-record the backdrop; cached layers are reused until press state, size, or material recipe changes.
+Inside `MochiButtonGroup`, solid and glass button styles can be mixed freely. On Android 13+, buttons sharing the same `MochiGlass` material render on one shared glass layer (padded `24.dp` beyond the group bounds, up to 12 shapes per material layer) shaped as their union, joining pressed buttons and linked neighbors with smooth metaball necks (`smin`); Android 12 and lower fall back to solid colors. Because body glass samples a position-independent solid or offscreen backdrop, scrolling does not re-record the backdrop; cached layers are reused until press state, size, or material recipe changes.
 
 ### Press and Drag Physics (_UIFlexInteraction)
 

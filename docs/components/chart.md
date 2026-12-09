@@ -135,7 +135,7 @@ MochiBarChart(
 | `colors` | `MochiChartColors` | `MochiChartDefaults.colors()` | Chart colors; sectors without an explicit color cycle through `colors.palette` |
 | `behavior` | `MochiChartBehavior` | `MochiChartDefaults.behavior(keepSelection = true)` | Selection gesture, dim alpha, entry animation, and haptic configuration |
 | `onSelectionChange` | `((Int?) -> Unit)?` | `null` | Callback invoked when the selected sector index changes (`null` when cleared) |
-| `centerContent` | `(@Composable BoxScope.(Int?) -> Unit)?` | `null` | Center slot inside the donut hole receiving the active sector index |
+| `centerContent` | `(@Composable BoxScope.(selectedIndex: Int?) -> Unit)?` | `null` | Center slot inside the donut hole receiving the active sector index (`null` when unselected) |
 
 ## Data and behavior parameters
 
@@ -152,7 +152,7 @@ MochiBarChart(
 | `MochiChartBehavior.dimAlpha` | `Float` | `0.3f` | Target alpha applied to unselected items while a selection is active |
 | `MochiChartBehavior.animate` | `Boolean` | `true` | Plays bar growth, line reveal, or sector sweep on initial entry |
 | `MochiChartBehavior.annotationAboveChart` | `Boolean` | `false` | Places the Cartesian selection bubble above the plot area (over an external header) |
-| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile played when selection changes |
+| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile played when selection changes |
 
 ## MochiChartDefaults
 
@@ -166,6 +166,19 @@ MochiBarChart(
 | `SectorAngularInset` | `1.5.dp` | Perpendicular inset per sector side (`3.dp` total seam between adjacent sectors) |
 | `SectorCornerRadius` | `5.dp` | Default corner fillet radius on inner and outer sector corners |
 | `YTickCount` | `4` | Target number of Y-axis grid lines and tick labels |
-| `ValueFormatter` | `{ formatValue(it) }` | Default formatter: locale-grouped, integer when `≥ 100`, up to two decimals otherwise |
+| `ValueFormatter` | `{ formatValue(it) }` | Default formatter lambda delegating to `formatValue` |
+| `formatValue(value: Float)` | `String` | Formats finite values with locale grouping: integer when `abs(value) ≥ 100f`, up to two decimals otherwise (`"–"` for non-finite values) |
+| `axisLabelStyle()` | `TextStyle` | Default axis label typography (`labelSmall` with `FontWeight.Normal` and `0.sp` letter spacing) |
+| `palette()` | `ImmutableList<Color>` | 6-color series palette derived from theme `primary`, `tertiary`, and `secondary` |
 
-`MochiChartDefaults.colors(...)` defaults to `grid = LocalMochiControlPalette.current?.listDivider ?: MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)`, `axisLabel = MochiTheme.colorScheme.onSurfaceVariant`, `rule = MochiTheme.colorScheme.onSurface.copy(alpha = 0.3f)`, an opaque `annotationContainer` pre-composited over the grouped card surface, `annotationLabel = MochiTheme.colorScheme.onSurfaceVariant`, `annotationValue = MochiTheme.colorScheme.onSurface`, and a 6-color `palette()` derived from theme `primary`, `tertiary`, `secondary`, and their half-tinted variants.
+### `MochiChartColors` (`MochiChartDefaults.colors(...)`)
+
+| Name | Default | Description |
+|---|---|---|
+| `grid` | `LocalMochiControlPalette.current?.listDivider` (fallback `outlineVariant.copy(alpha = 0.6f)`) | Horizontal Y-axis grid line color |
+| `axisLabel` | `MochiTheme.colorScheme.onSurfaceVariant` | X-axis and Y-axis tick label color |
+| `rule` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.3f)` | Vertical selection rule line color |
+| `annotationContainer` | `MochiDefaults.fill()` composited over `groupedContainer().compositeOver(surface)` | Opaque background fill of the selection annotation bubble |
+| `annotationLabel` | `MochiTheme.colorScheme.onSurfaceVariant` | Category and series label color inside the annotation bubble |
+| `annotationValue` | `MochiTheme.colorScheme.onSurface` | Value text color inside the annotation bubble |
+| `palette` | `MochiChartDefaults.palette()` | 6-color cycle: `primary`, `tertiary`, `secondary`, followed by those three colors blended `0.45f` toward `groupedContainer().compositeOver(surface)` |

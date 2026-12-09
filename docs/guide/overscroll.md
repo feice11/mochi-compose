@@ -7,6 +7,7 @@
 | `ProvideMochiOverscroll(spec) { ... }` | Supplies elastic overscroll via `LocalOverscrollFactory` to `LazyColumn`, `LazyRow`, `verticalScroll`, and `horizontalScroll` in the subtree |
 | `MochiOverscrollFactory(spec)` | Implements Compose `OverscrollFactory` for explicit `CompositionLocalProvider` wiring |
 | `rememberMochiOverscrollEffect(spec)` | Creates and remembers a dedicated `MochiOverscrollEffect` for an individual scroll container |
+| `MochiOverscrollEffect(spec = MochiOverscrollSpec())` | Public `OverscrollEffect` class with observable mutable `var spec: MochiOverscrollSpec` (updating physics in place without recreating the node) and `val offset: Offset` |
 | `MochiOverscrollSpec` | Configures exponential pull resistance and return-spring parameters |
 | `MochiOverscrollEffect.offset` | Current displayed overscroll offset in pixels (`Offset`), observed by collapsing large titles and pull-to-refresh |
 | `Modifier.mochiContainedScroll(effect)` | Contains boundary drag and fling residuals inside a nested scroll area so they bounce locally without scrolling the outer page |
@@ -38,8 +39,9 @@ Each `MochiOverscrollEffect` locks onto its primary axis (vertical or horizontal
 
 - **Exponential resistance curve**: Pulling past a scroll bound maps raw overscroll $x$ to displayed pixel displacement according to:
   $$\operatorname{visible}(x) = \operatorname{sign}(x) \cdot d \cdot \left(1 - e^{-|x \cdot c / d|}\right)$$
-  where $d$ is the measured viewport size along the active axis and $c$ is `MochiOverscrollSpec.rubberBand` (corresponding to Cresto's exponential coefficient `maxFraction`). Displayed offsets round to whole pixels, and `effect.offset` reports the exact value applied to the layer.
+  where $d$ is the measured viewport size along the active axis and $c$ is `MochiOverscrollSpec.rubberBand` (corresponding to Cresto's exponential coefficient `maxFraction`). `visibleOffset` applies continuous sub-pixel `Float` translation (`translationX` / `translationY`, shared identically by `effect.offset`), snapping to `0f` only when `abs(v) < 0.05f` so resting containers unmount their `placeWithLayer` hardware layer completely with zero `RenderNode` overhead.
 - **1:1 inward retraction & velocity handoff**: Dragging back toward content retracts `visibleOffset` `1:1` with the finger before scrolling content, preventing dead travel even after a deep pull. Releasing transfers residual distance and velocity cleanly between the return spring and content fling, and flings that hit an edge transfer unconsumed velocity into an outward bounce and spring return.
+- **High-velocity boundary impact haptics**: When `LocalMochiHapticSpec.current.effectiveProfile == MochiHapticProfile.Rich` and an in-bounds fling hits a scroll boundary (`offset == 0f`) with residual speed exceeding `2200.dp/s`, `OffsetOverscrollEffect` smoothstep-maps `2200..7200 dp/s` onto `0.16f..1.0f` and dispatches `MochiHaptic.overscrollBounce(u)` (staying silent under the default `IosLike` profile and on ERM rotor motors).
 - **Tap pass-through**: `effect.isInProgress` returns `false`, so tapping an item during a visual return bounce dispatches the click directly without consuming it as a stop-scroll gesture.
 
 ### `MochiOverscrollSpec` parameters

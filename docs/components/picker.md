@@ -65,13 +65,7 @@ MochiDatePicker(
     min = MochiDate(2020, 1, 1),
     max = MochiDate(2030, 12, 31),
 )
-MochiDurationPicker(
-    seconds = seconds,
-    onSecondsChange = { seconds = it },
-    hourLabel = "hr",
-    minuteLabel = "min",
-    secondLabel = "sec",
-)
+MochiDurationPicker(seconds = seconds, onSecondsChange = { seconds = it })
 ```
 
 ## In forms
@@ -115,7 +109,7 @@ MochiListSection(header = "Schedule") {
 }
 ```
 
-`MochiDateField` and `MochiTimeField` match iOS `UIDatePicker` `.compact`. The trailing capsule is a `MochiPopoverButton` that scales and glows on press while morphing its fill color into the emerging [calendar](calendar.md) (`344.dp` wide) or time-wheel (`260.dp` wide) popover. While open, the capsule text switches to `activeContent`; value updates crossfade via `MochiBlurText`, and tapping outside dismisses the popover.
+`MochiDateField` and `MochiTimeField` match iOS `UIDatePicker` `.compact`. The trailing capsule is a `MochiPopoverButton` that scales and glows on press while morphing its fill color into the emerging [calendar](calendar.md) (`344.dp` wide) or time-wheel (`260.dp` wide) popover. While open, the capsule text switches to `activeContent`; value updates crossfade via `MochiBlurCrossfade` (`MochiBlurTransitions.Replace`), and tapping outside dismisses the popover.
 
 `MochiListPickerRow` matches iOS `Picker` `.menu`. The trailing capsule (current value + up/down chevrons) is backed by [Dropdown Menu](dropdown.md) (`MochiDropdown` with `liquidCover = false`, expanding below the capsule), supporting both tap-to-open and press-and-drag selection with a checkmark on the active item. Only the trailing capsule triggers the menu; the row container draws no redundant press highlight. Like `MochiListRow`, `leadingStyle` selects between a `28.dp` icon tile (`Tile`) and a `24.dp` bare symbol slot (`Symbol`).
 
@@ -180,9 +174,9 @@ Places multiple `MochiWheelPicker` columns side by side inside a `Row`, suppress
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the wheel group. |
 | `maxHours` | `Int` | `23` | Maximum value of the non-cyclic hours column (`0..maxHours`). |
 | `showSeconds` | `Boolean` | `true` | Appends a seconds column when `true`; shows only hours and minutes when `false`. |
-| `hourLabel` | `String` | `"小时"` | Fixed unit label next to the hours column; pass a localized string such as `"hr"` for non-Chinese UIs. |
-| `minuteLabel` | `String` | `"分钟"` | Fixed unit label next to the minutes column; pass `"min"` for non-Chinese UIs. |
-| `secondLabel` | `String` | `"秒"` | Fixed unit label next to the seconds column; pass `"sec"` for non-Chinese UIs. |
+| `hourLabel` | `String` | `stringResource(R.string.mochi_hours)` | Localized fixed unit label next to the hours column. |
+| `minuteLabel` | `String` | `stringResource(R.string.mochi_minutes)` | Localized fixed unit label next to the minutes column. |
+| `secondLabel` | `String` | `stringResource(R.string.mochi_seconds)` | Localized fixed unit label next to the seconds column. |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | Wheel colors. |
 
 ### `MochiDateField` and `MochiTimeField`
@@ -245,7 +239,25 @@ In `ui.feice.mochi.list`.
 | `MochiWheelPickerDefaults.colors(...)` | `content = onSurface`, `disabledContent = onSurface.copy(alpha = 0.3f)`, `selection = MochiDefaults.fill()` | Default wheel colors. |
 | `MochiWheelPickerDefaults.textStyle()` | `body.copy(fontSize = 21.sp, lineHeight = 26.sp)` | Default wheel label typography. |
 | `MochiDateFieldDefaults.ContentPadding` | `PaddingValues(horizontal = 12.dp, vertical = 6.dp)` | Inner padding of compact date/time capsules. |
-| `MochiDateFieldDefaults.colors(...)` | `container = MochiDefaults.fill()`, `content = onSurface`, `activeContent = primary` | Default compact date/time capsule colors. |
+| `MochiDateFieldDefaults.dateFormatter()` | `(MochiDate) -> String` | Default locale-aware medium date formatter (`DateFormat.MEDIUM`). |
+| `MochiDateFieldDefaults.timeFormatter()` | `(MochiTime) -> String` | Default time formatter following the device 12/24-hour setting. |
+| `MochiDateFieldDefaults.colors(...)` | `MochiDateFieldColors` | Resolves default compact date/time capsule colors. |
+
+### `MochiWheelPickerColors` (`MochiWheelPickerDefaults.colors(...)`)
+
+| Name | Default | Description |
+|---|---|---|
+| `content` | `MochiTheme.colorScheme.onSurface` | Text color of enabled wheel labels and fixed unit labels. |
+| `disabledContent` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.3f)` | Text color of items marked disabled (such as out-of-range dates). |
+| `selection` | `MochiDefaults.fill()` | Fill color of the center selection capsule. |
+
+### `MochiDateFieldColors` (`MochiDateFieldDefaults.colors(...)`)
+
+| Name | Default | Description |
+|---|---|---|
+| `container` | `MochiDefaults.fill()` | Resting capsule background color (composited against the grouped card surface for popover morphing). |
+| `content` | `MochiTheme.colorScheme.onSurface` | Capsule text color while the popover is closed. |
+| `activeContent` | `MochiTheme.colorScheme.primary` | Capsule text color while the popover is open. |
 
 ## Interaction and Locale Details
 
@@ -255,7 +267,7 @@ In `ui.feice.mochi.list`.
 
 ### Haptics and programmatic scrolling
 
-Passing each row boundary triggers a light `MochiHapticProfile.IosLike` tick, and tapping an off-center visible row scrolls smoothly to that row. Updating `selectedIndex` externally animates to the target row, taking the shortest wrap-around path when `cyclic = true` (moving from `59` to `0` advances one row forward).
+Wheel columns obtain feedback via `rememberMochiFeedback()`, firing velocity-modulated `wheelTick(itemsPerSec)` ticks as each row crosses the center and `boundary(impact)` impacts when non-cyclic drags or flings hit the first or last item. Tapping an off-center visible row scrolls smoothly to that row, and updating `selectedIndex` externally animates to the target row along the shortest wrap-around path when `cyclic = true` (moving from `59` to `0` advances one row forward).
 
 ### Locale column order and boundary clamping
 

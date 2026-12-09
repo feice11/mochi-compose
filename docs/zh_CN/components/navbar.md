@@ -1,6 +1,6 @@
 # 大标题页面与搜索栏
 
-标题页面骨架（`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold`、`MochiLazyLargeTitleScaffold`、`MochiLazyCompactTitleScaffold`）、紧凑顶栏 `MochiTitleBar` 与 `mochiScrollEdgeFade` 位于 `ui.feice.mochi.navigation` 包；`mochiScrollEdgeBlur` 位于 `ui.feice.mochi.effect.mask` 包；`MochiScrollEdge` 与 `MochiTopBarStyle` 位于 `ui.feice.mochi.theme` 包；`MochiSearchBar` 位于 `ui.feice.mochi.basic` 包。当 `MochiTheme.materials.controlGlass` 开启时，顶栏操作按钮与栏内搜索框自动取样背景渲染为液态玻璃；顶栏的边缘模糊与半透明底色随 `MochiTheme.materials.scrollEdge` 切换。
+标题页面骨架（`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold`、`MochiLazyLargeTitleScaffold`、`MochiLazyCompactTitleScaffold`）、紧凑顶栏 `MochiTitleBar`、`MochiBackButton`、`mochiNavBarItem`、`LocalMochiFloatingTopBarControls` 与 `mochiScrollEdgeFade` 位于 `ui.feice.mochi.navigation` 包；`mochiScrollEdgeBlur` 位于 `ui.feice.mochi.effect.mask` 包；`MochiScrollEdge` 与 `MochiTopBarStyle` 位于 `ui.feice.mochi.theme` 包；`MochiSearchBar` 与 `MochiSearchOverlay` 位于 `ui.feice.mochi.basic` 包。当 `MochiTheme.materials.controlGlass` 开启时，顶栏操作按钮与栏内搜索框自动取样背景渲染为液态玻璃；顶栏的边缘模糊与半透明底色随 `MochiTheme.materials.scrollEdge` 切换。
 
 ## 默认标题规则
 
@@ -96,6 +96,7 @@ fun SettingsScreen() {
 ### 下拉刷新与滚动收起键盘
 
 - **下拉刷新**：传入非空挂起函数 `onRefresh` 即启用 `UIRefreshControl` 风格的刷新指示器，居中显示在顶栏下沿与被拉下的正文上沿之间。下拉过程中辐条逐根显出；拉过阈值时触发一次轻触觉反馈并立即开始旋转（无需等待松手），松手后正文回弹停靠在指示器下方，待 `onRefresh` 执行完毕后平滑收回。其他自定义滚动容器需要同款刷新时，见 [下拉刷新](refresh.md)。
+- **下拉呼出搜索越界反馈**：当 `MochiLargeTitleScaffold`、`MochiLazyLargeTitleScaffold` 或紧凑标题骨架传入了非空 `searchBar` 时，在页面顶部（`scroll <= 1px` 且未处于刷新中）向下拉动越过搜索栏实测高度阈值（默认 `44.dp`，按搜索栏高度限制在 `36.dp..64.dp`）会通过 `MochiFeedback` 触发一次 `MochiSoundCue.ThresholdActivate` 卡扣反馈，并在越界距离回落至 `12.dp` 以下或松手后重新武装。
 - **滚动收起键盘**：一旦开始拖动正文，骨架自动调用 `LocalSoftwareKeyboardController.hide()` 收起软键盘（对齐 iOS `scrollDismissesKeyboard`），同时保留输入框焦点，搜索栏与右侧圆形清除按钮维持当前状态。
 
 ## 懒加载骨架（MochiLazyLargeTitleScaffold / MochiLazyCompactTitleScaffold）
@@ -238,11 +239,35 @@ fun CustomListScreen() {
 | `Height` | `50.dp` | 不含状态栏安全区的标准顶栏高度 |
 | `ContentLift` | `3.dp` | 按钮与标题相对栏几何中心向上的绘制偏移量 |
 
+### MochiBackButton、共享顶栏项与悬浮控件模式
+
+`MochiBackButton` 渲染 `44.dp` 圆形顶栏返回按钮，自动登记参与共享顶栏转场（`navId = "mochi.back"`）。轻点时优先弹出 `MochiNavigator.current` 上一页，无法弹出时回退调用宿主 Activity 的 `OnBackPressedDispatcher`。在 `MochiNavHost` 内传入 `history` 且栈中存在更早路由时，长按会弹出包裹式 `MochiIconDropdown` 返回历史菜单（按最近到最早排列），点选后直接回退至目标路由页：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `modifier` | `Modifier` | `Modifier` | 作用于 `44.dp` 返回按钮的修饰符 |
+| `colors` | `MochiButtonColors` | `MochiButtonDefaults.barColors()` | 按钮容器色、前景色与按压高光配色 |
+| `history` | `((route: String) -> String)?` | `null` | 将栈中历史路由映射为长按返回历史菜单显示标题的函数；为 `null` 时禁用长按历史菜单 |
+| `onClick` | `(() -> Unit)?` | `null` | 自定义点击回调；默认依次尝试 `MochiNavigator.current?.pop()` 与 `OnBackPressedDispatcher.onBackPressed()` |
+
+`Modifier.mochiNavBarItem` 将任意非按钮顶栏内容（仅内容、不含按钮形状胶囊）登记为共享顶栏项，使其在 `MochiNavHost` 侧推转场中留在顶栏原位执行模糊替换（顶栏按钮请直接使用各自的 `navId` 参数）：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `id` | `String` | 必填 | 页面内唯一标识，换页时与目标页相同 `id` 的节点配对连续位移 |
+| `contentKey` | `Any?` | `null` | 内容身份键；两侧非空且相等时视为同一内容原样平移，不等或为 `null` 时执行模糊交叉替换 |
+
+`LocalMochiFloatingTopBarControls`（`ProvidableCompositionLocal<Boolean>`）：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `LocalMochiFloatingTopBarControls` | `false`（默认） | 设为 `true` 时，`MochiTitleBar` 隐藏居中标题、副标题与滚动边缘渐隐，仅保留 `navigationIcon`、`actions`、`mochiNavOccluder()` 与 `paneTitle` 无障碍语义 |
+
 ## 滚动边缘效果
 
 顶栏的滚动边缘效果拆分为两个协同修饰符，无需额外绘制实体分隔线，也不会让玻璃或模糊重复取样自身：
 
-1. **滚动容器侧 `Modifier.mochiScrollEdgeBlur(top, alpha)`**（`ui.feice.mochi.effect.mask`）：挂在滚动容器上，在 Android 13（API 33）及以上将容器顶部 `top`（状态栏高度 + 顶栏高度）以内的正文按当前主题的 `MochiMaterials.scrollEdge` 模糊。
+1. **滚动容器侧 `Modifier.mochiScrollEdgeBlur(top, alpha)`**（`ui.feice.mochi.effect.mask`）：挂在滚动容器上，在 Android 12+（`API 31+`；逐像素变半径 `GradientBlur` 着色器需 Android 13+ / `API 33+`）将容器顶部 `top`（状态栏高度 + 顶栏高度）以内的正文按当前主题的 `MochiMaterials.scrollEdge` 模糊。
 2. **栏侧 `Modifier.mochiScrollEdgeFade(color, bottom, extent, alpha, tone)`**（`ui.feice.mochi.navigation`）：挂在顶栏或底栏上，绘制半透明或渐隐的页面底色，并自动包含 `mochiNavOccluder()`。
 
 四个标题骨架已自动接好两处修饰符（随最初 `8.dp` 滚动距离从 `0f` 过渡到 `1f`）。自定义页面可将 `MochiScrollEdgeDefaults.progress(state, extent)`（支持 `ScrollState`、`LazyListState` 与 `LazyGridState`，默认 `extent` 为 `MochiScrollEdgeDefaults.Extent` = `16.dp`）同时传给 `mochiScrollEdgeBlur` 的 `alpha` 与顶栏的 `backgroundProgress`：停在顶部时进度为 `0f`，内容滚入栏下后才显现模糊与底色。不要在整页外层另盖全局渐隐遮罩，否则会压在顶栏按钮上方。
@@ -253,12 +278,33 @@ fun CustomListScreen() {
 
 | 样式 | 行为与默认预设（`MochiScrollEdge.of(style)`） |
 |---|---|
-| `MochiTopBarStyle.Frosted` | 默认样式（iOS 27 均匀毛玻璃，`MochiScrollEdge.Default`）：顶栏区域均匀高斯模糊（`blur = 16.dp`），叠加半透明页面底色（浅色 `fill = 0.78f`、深色 `fillDark = 0.72f`），在栏下沿硬边截断并绘制一条 `0.5.dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白） |
+| `MochiTopBarStyle.Frosted` | 默认样式（iOS 27 均匀毛玻璃，`MochiScrollEdge.Default`）：在 Android 12+（`API 31+`）下顶栏区域均匀高斯模糊（`blur = 16.dp`），浅色模式叠加提亮底色 `lerp(color, Color.White, 0.72f)`（`fill = 0.78f` 不透明度）、深色模式叠加页面底色 `color`（`fillDark = 0.72f` 不透明度），在栏下沿硬边截断并绘制一条 `0.5.dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白） |
 | `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` 柔和阴影边渐变模糊：栏下沿内缩 `inset = 3.dp` 处设 `50%` 阴影分界线（柔和度 `softness = 28.dp`），遮罩内执行逐像素变半径高斯模糊（满处 `blur = 8.dp`）并按同一条收紧遮罩叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）；底栏采用对应的无模糊阴影边遮罩（`softnessBottom = 28.dp`、`insetBottom = -1.dp`） |
-| `MochiTopBarStyle.SolidFade` | 栏内铺满不透明页面底色，向内容侧延伸 `extent`（`16.dp`）平滑渐隐至透明，不模糊。当 `materials.scrollEdge == null` 或在 Android 12 及以下运行模糊样式时自动回退为此样式 |
+| `MochiTopBarStyle.SolidFade` | 栏内铺满不透明页面底色，向内容侧延伸 `extent`（`16.dp`）平滑渐隐至透明，不模糊。当 `materials.scrollEdge == null` 或在 Android 11 及以下（`API <= 30`）运行模糊样式时自动回退为此样式 |
 | `MochiTopBarStyle.TranslucentFade` | 从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块），不模糊 |
 
 底栏调用 `Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp, alpha = ...)` 时始终只绘制页面底色向内容侧的渐隐遮罩，不执行模糊。顶栏上的标题与副标题固定使用主题文字颜色（`onSurface` / `onSurfaceVariant`）；`MochiScrollEdgeTone`（`darkText` 恒为 `null`）与 `MochiScrollEdgeDefaults.textColor(...)` 保留作自定义栏的源码兼容接口。`ui.feice.mochi.navigation.mochiScrollFadeMask` 已废弃，局部滚动容器边缘渐隐请使用 `ui.feice.mochi.effect.mask.mochiScrollFadeMask`。
+
+### `Modifier.mochiScrollEdgeFade` 与 `MochiScrollEdgeDefaults`
+
+`Modifier.mochiScrollEdgeFade` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `color` | `Color` | 必填 | 用于栏衬底或渐隐遮罩的页面背景底色 |
+| `bottom` | `Boolean` | `false` | `false` 为顶栏模式（遵循 `MochiTopBarStyle`），`true` 为底栏模式（无模糊向上渐隐） |
+| `extent` | `Dp` | `16.dp` | 未设置 `MochiScrollEdge.extent` 时向内容侧延伸的渐隐长度 |
+| `alpha` | `() -> Float` | `{ 1f }` | 绘制阶段读取的不透明度回调（`0f..1f`），零重组开销 |
+| `tone` | `MochiScrollEdgeTone?` | `null` | 保留源码兼容的色调对象（`MochiScrollEdgeTone.darkText` 恒为 `null`） |
+
+`MochiScrollEdgeDefaults` 常量与辅助函数：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Extent` | `16.dp` | 滚动边缘进度从 `0f` 过渡至 `1f` 的默认滚动跨度 |
+| `Hairline` | `0.5.dp` | `MochiTopBarStyle.Frosted` 顶栏下沿细线粗细（至少 `1px`） |
+| `progress(state, extent)` | `() -> Float` | 支持 `ScrollState`、`LazyListState` 与 `LazyGridState` 的 `@Composable` 重载（默认 `extent = Extent`），返回绘制阶段读取的 `0f..1f` 进度回调 |
+| `textColor(tone, default, secondary)` | `Color` | 保留兼容的 `@Composable` 文字颜色辅助函数（`secondary: Boolean = false`），当 `tone.darkText` 为 `null` 时直接返回 `default` |
 
 ## MochiSearchBar
 
@@ -307,8 +353,121 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 文本输入或点击清除按钮时的回调 |
 | `modifier` | `Modifier` | `Modifier` | 外层行容器修饰符 |
-| `placeholder` | `String` | `"搜索"` | 输入为空时显示的占位文本 |
-| `cancelText` | `String` | `"取消"` | 右侧聚焦圆形 `✕` 按钮的无障碍说明（`contentDescription`） |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 输入为空时显示的本地化占位文本 |
+| `cancelText` | `String` | `stringResource(R.string.mochi_cancel)` | 右侧聚焦圆形 `✕` 按钮的本地化无障碍说明（`contentDescription`） |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `onCancel` | `() -> Unit` | `{}` | 点击右侧圆形 `✕` 按钮清空并失焦后的回调 |
 | `height` | `Dp` | `MochiSearchBarDefaults.Height`（`36.dp`） | 输入胶囊与右侧圆形 `✕` 按钮的高度；与顶栏按钮并排时传 `MochiButtonDefaults.BarItemSize`（`44.dp`） |
+
+`MochiSearchBarDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Height` | `36.dp` | `MochiSearchBar` 输入胶囊默认高度 |
+
+---
+
+## 搜索浮层（MochiSearchOverlay）
+
+位于 `ui.feice.mochi.basic` 包。`MochiSearchOverlay` 在同级 `MochiBackdrop`（默认 `LocalMochiBackdrop.current`）之上展开全屏毛玻璃搜索浮层，并支持下拉手势收起：
+
+- **Android 12+ 全屏背景毛玻璃与降级回退**：在 Android 12+（`API 31+`）开启 `MochiGraphics.blur` 且绑定了有效 `MochiBackdrop` 时，浮层对底层页面执行 `26.dp`（`MochiSearchOverlayDefaults.BlurRadius`）高斯模糊并叠加 `colors.frostedOverlayColor`；Android 12 以下或无背景来源时回退为 `colors.fallbackOverlayColor`。
+- **空白处与列表顶部下拉收起**：在空白区域向下拖动，或内部滚动结果列表到达顶部后通过嵌套滚动继续下拉时，主体沿 `96.dp` 橡皮筋阻尼跟手下移，跨越 `84.dp`（`MochiSearchOverlayDefaults.PullDismissThreshold`）时触发 `MochiFeedback.threshold(armed)`，并向 `content` 实时传入归一化下拉进度 `pullDismissFraction`（`0f..1f`）。松手位移达到 `84.dp`（或拉过 `35%` 阈值并快速下甩）时清除焦点并回调 `onExpandedChange(false)`；点击空白遮罩或右侧「收起」按钮同样关闭浮层。
+- **前景建议先行模糊淡出**：关闭或下拉收起过程中，顶部搜索栏与搜索建议区先在前半程（`vis` `1.0 -> 0.46`）施加最高 `12.dp` 模糊并淡出，随后后半程（`vis` `0.46 -> 0.0`）才消退背景毛玻璃，防止前景候选词与底层清晰正文重叠叠字。
+
+### 基本用法
+
+```kotlin
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiSearchOverlay
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
+
+val backdrop = rememberMochiBackdrop()
+var expanded by rememberSaveable { mutableStateOf(false) }
+var query by rememberSaveable { mutableStateOf("") }
+
+Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .mochiBackdropSource(backdrop),
+    ) {
+        MochiButton(onClick = { expanded = true }) {
+            Text("打开搜索")
+        }
+    }
+
+    MochiSearchOverlay(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        query = query,
+        onQueryChange = { query = it },
+        placeholder = "搜索",
+        backdrop = backdrop,
+    ) { pullProgress ->
+        MochiListSection(
+            header = when {
+                pullProgress >= 1f -> "松手关闭"
+                pullProgress > 0.02f -> "下拉关闭"
+                else -> "最近搜索"
+            },
+        ) {
+            MochiListRow(
+                title = "机票订单",
+                onClick = {
+                    query = "机票订单"
+                    expanded = false
+                },
+            )
+        }
+    }
+}
+```
+
+### 参数与默认值
+
+`MochiSearchOverlay` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `expanded` | `Boolean` | 必填 | 搜索浮层当前是否展开 |
+| `onExpandedChange` | `(Boolean) -> Unit` | 必填 | 下拉收起、点击背景、取消搜索或点击右侧收起按钮时传入 `false` 的回调 |
+| `query` | `String` | 必填 | 当前搜索词文本 |
+| `onQueryChange` | `(String) -> Unit` | 必填 | 搜索词输入或清空时的回调 |
+| `modifier` | `Modifier` | `Modifier` | 作用于全屏浮层宿主的修饰符 |
+| `enabled` | `Boolean` | `true` | 是否响应下拉收起、背景点击关闭与右侧收起按钮交互 |
+| `placeholder` | `String` | `"搜索"` | 传给内部 `44.dp` `MochiSearchBar` 的占位提示文本 |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Android 12+ 下在浮层后方模糊采样的同级页面背景来源 |
+| `blurRadius` | `Dp` | `MochiSearchOverlayDefaults.BlurRadius` | 全屏背景毛玻璃高斯模糊半径 |
+| `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
+| `colors` | `MochiSearchOverlayColors` | `MochiSearchOverlayDefaults.colors()` | 毛玻璃底色、回退底色、顶部搜索栏底色与前景色配置 |
+| `progressOverride` | `(() -> Float)?` | `null` | 可选的外部展开进度覆盖回调（`0f..1f`），用于确定性帧采样测试 |
+| `content` | `@Composable ColumnScope.(pullDismissFraction: Float) -> Unit` | 必填 | 搜索建议与结果插槽，参数传入归一化下拉收起进度（`0f..1f`） |
+
+`MochiSearchOverlayDefaults` 常量：
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `BlurRadius` | `26.dp` | Android 12+ 下全屏背景毛玻璃高斯模糊半径 |
+| `PullDismissThreshold` | `84.dp` | 触发下拉收起的距离阈值 |
+
+`MochiSearchOverlayDefaults.colors(...)` 参数（返回 `@Immutable data class MochiSearchOverlayColors`）：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `frostedOverlayColor` | `Color` | 深色 `surfaceContainerLowest` `86%` / 浅色 `Color.White` `80%` 不透明度 | Android 12+ 背景毛玻璃之上叠加的半透明覆盖底色 |
+| `fallbackOverlayColor` | `Color` | `surface`（`96%` 不透明度） | Android 12 以下或无有效背景来源时的高不透明度回退底色 |
+| `barContainerColor` | `Color` | `MochiTheme.colorScheme.surfaceContainerHigh` | 顶部 `44.dp` 搜索栏胶囊底色 |
+| `contentColor` | `Color` | `MochiTheme.colorScheme.onSurface` | 主文字前景色令牌 |
+| `secondaryColor` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | 辅助前景色令牌（同时以 `35%` 不透明度绘制顶部 `36.dp × 4.dp` 下拉指示条） |

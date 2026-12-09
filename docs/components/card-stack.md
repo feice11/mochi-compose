@@ -1,6 +1,11 @@
-# Card Stack
+# Card Stack and Depth Stack
 
-In `ui.feice.mochi.basic`. An iOS 26 Lock Screen and Notification Center–inspired notification card stack (`MochiCardStack`). When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack smoothly reveals a group header with a compact "Show Less" capsule button while fanning all cards into a uniformly spaced vertical list. Following body surface conventions, cards always use opaque `MochiDefaults.groupedContainer()` surfaces, `26.dp` G2 continuous corners (`MochiRoundedRectangle`), and soft `MochiTheme.shadows.raised` shadows rather than switching to liquid glass.
+In `ui.feice.mochi.basic`, providing two stacked card containers:
+
+- **Notification card stack (`MochiCardStack`)**: An iOS 26 Lock Screen and Notification Center–inspired card stack. When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack reveals a group header with a compact "Show Less" capsule button while fanning all cards into a uniformly spaced vertical list.
+- **Optical depth stack (`MochiDepthStack`)**: A cyclic card carousel where the front card stays sharp while rear cards step upward in perspective with progressive scale reduction, atmospheric depth fog, and Android 12+ Gaussian blur, advancing continuously on horizontal drag, fling, or tap.
+
+Following body surface conventions, both components use opaque `MochiDefaults.groupedContainer()` surfaces, G2 continuous corners (`MochiRoundedRectangle`), and `MochiTheme.shadows.raised` shadows rather than switching to liquid glass.
 
 ## Usage
 
@@ -60,7 +65,7 @@ MochiCardStack(
 | `peekOffset` | `Dp` | `MochiCardStackDefaults.PeekOffset` | Vertical peek distance exposed beneath each visible backing card when collapsed. |
 | `cardSpacing` | `Dp` | `MochiCardStackDefaults.CardSpacing` | Vertical spacing between adjacent cards when expanded. |
 | `headerSpacing` | `Dp` | `MochiCardStackDefaults.HeaderSpacing` | Vertical spacing between the expanded header row and the first card. |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile for crossing the swipe dismissal threshold and confirming removal. |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile for crossing the swipe dismissal threshold and confirming removal. |
 | `header` | `(@Composable (onCollapse: () -> Unit) -> Unit)?` | `null` | Optional custom header slot shown when expanded, receiving `onCollapse`; uses the built-in title and compact collapse capsule when `null`. |
 | `content` | `@Composable (item: T) -> Unit` | Required | Card body slot, provided with `colors.contentColor` via `LocalContentColor`. |
 
@@ -107,3 +112,98 @@ Geometry and interaction constants:
 
 - **Single-card and whole-group swipe**: Horizontal drags past `touchSlop` track the finger 1:1 while vertical scrolls yield immediately to parent lists; crossing `36%` width fires a light threshold haptic (`rememberMochiHaptics`). Releasing past the distance or velocity threshold while expanded slides the card off-screen with its release velocity while collapsing its layout slot before invoking `onDismiss`; swiping while collapsed slides the entire stack out and invokes `onDismissAll` (falling back to `onDismiss` on the top card when `onDismissAll` is `null`). When no dismiss callback is supplied, horizontal pulls are restrained by a rubber band and spring back on release.
 - **Top-card insertion and press feedback**: Prepending a new key after initial mount animates the incoming top card from `92%` scale, `-12.dp` vertical offset, and `0` opacity while continuously pushing backing layers one slot deeper (snapping immediately when Reduce Motion is enabled). Interactive cards combine `mochiPressDeform` and `mochiPressGlow`, with soft shadows drawn outside the clipped alpha layer so outer shadow bounds are never cropped into rectangular boxes during fades. Occluded backing cards in the collapsed state clear their semantics (`clearAndSetSemantics`), while the collapsed stack and expanded cards expose button roles and custom accessibility dismiss actions.
+
+---
+
+## Optical Depth Stack (MochiDepthStack)
+
+`MochiDepthStack` arranges an `ImmutableList<T>` as a cyclic depth-of-field deck driven by `activeIndex`:
+
+- **Optical depth layers**: The front card (`isTop = true`) renders sharp at `1.0f` scale, while each deeper visible layer (up to `visibleCount`, clamped to `1..5`) steps back around `TransformOrigin(0.5f, 0f)` by `scaleStep` (`0.065f` per layer, floored at `0.72f`), peeks upward by `verticalOffset` (`18.dp` per layer), overlays `colors.depthFogColor` (automatically boosted `1.45×` when hardware blur is unavailable), and applies continuous hardware Gaussian blur (`blurStep = 4.dp` per layer on Android 12+). Cards share `28.dp` G2 continuous corners, a `0.5.dp` `mochiBorder`, and `MochiTheme.shadows.raised`.
+- **Horizontal drag, fling, and tap advancement**: Horizontal drags track pointer deltas 1:1 (tilting the front card up to `±5.2°` while yielding vertical scroll gestures to parent lists) and continuously interpolate every rear card's blur radius, scale, and vertical offset forward. Crossing `34%` of stack width triggers `MochiFeedback.threshold(armed)`. Releasing past `34%` width or flinging horizontally at or above `820.dp/s` (`MochiDepthStackDefaults.FlingVelocityThreshold`)—or tapping without dragging (`MochiSoundCue.Selection`)—advances `activeIndex` to `(activeIndex + 1) % items.size`; the outgoing front card flies off-screen with progressive blur fade-out while rear cards finish advancing from their exact mid-drag depth without a step jump. Under `LocalMochiReduceMotion`, card switches snap directly without outgoing flights. Accessibility semantics expose next-card click and a custom previous-card action.
+
+### Usage
+
+```kotlin
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDepthStack
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.theme.MochiTheme
+
+val cards = persistentListOf(
+    "Autumn Maples" to "Quebec",
+    "Morning Valley" to "Washington",
+    "Evening Dunes" to "Namibia",
+)
+var activeIndex by rememberSaveable { mutableIntStateOf(0) }
+
+MochiDepthStack(
+    items = cards,
+    activeIndex = activeIndex,
+    onActiveIndexChange = { activeIndex = it },
+    key = { it.first },
+) { (title, location), _ ->
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 20.dp),
+    ) {
+        Text(title, style = MochiTheme.textStyles.body)
+        Text(
+            location,
+            style = MochiTheme.textStyles.footnote,
+            color = MochiTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+```
+
+### Parameters and Defaults
+
+`MochiDepthStack` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `items` | `ImmutableList<T>` | Required | Ordered card list; renders an empty `Spacer` when empty. |
+| `activeIndex` | `Int` | Required | Index of the sharp frontmost card (wrapped modulo `items.size`). |
+| `onActiveIndexChange` | `(Int) -> Unit` | Required | Invoked with the next wrapped index when advancing or reversing cards. |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer stack layout. |
+| `enabled` | `Boolean` | `true` | Enables horizontal drag/fling, tap-to-advance, and accessibility actions when `items.size > 1`. |
+| `key` | `((item: T) -> Any)?` | `null` | Stable key selector for card composition slots; defaults to the item index when `null`. |
+| `visibleCount` | `Int` | `MochiDepthStackDefaults.VisibleCount` | Maximum simultaneously visible card layers including the front card (clamped to `1..5`). |
+| `blurStep` | `Dp` | `MochiDepthStackDefaults.BlurStep` | Incremental Gaussian blur radius added per depth layer on Android 12+. |
+| `scaleStep` | `Float` | `MochiDepthStackDefaults.ScaleStep` | Uniform scale reduction per depth layer. |
+| `verticalOffset` | `Dp` | `MochiDepthStackDefaults.VerticalOffset` | Upward peek offset exposed per depth layer behind the front card. |
+| `cornerRadius` | `Dp` | `MochiDepthStackDefaults.CornerRadius` | G2 continuous corner radius applied to each card. |
+| `colors` | `MochiDepthStackColors` | `MochiDepthStackDefaults.colors()` | Card surface, foreground, depth fog, and border colors. |
+| `dragProgressOverride` | `(() -> Float)?` | `null` | Optional normalized horizontal drag progress override (`-1f..1f`) for deterministic frame testing. |
+| `content` | `@Composable (item: T, isTop: Boolean) -> Unit` | Required | Card body slot receiving the item and `isTop` (`true` for the front card), provided with `colors.contentColor`. |
+
+`MochiDepthStackDefaults` constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `VisibleCount` | `3` | Default number of visible card layers including the sharp front card. |
+| `BlurStep` | `4.dp` | Gaussian blur radius increment per rear layer on Android 12+. |
+| `ScaleStep` | `0.065f` | Uniform scale reduction per rear layer. |
+| `VerticalOffset` | `18.dp` | Upward reveal distance per rear layer. |
+| `CornerRadius` | `28.dp` | Default G2 continuous corner radius. |
+| `FlingVelocityThreshold` | `820.dp` | Horizontal release velocity per second required to fling to the next card. |
+
+`MochiDepthStackDefaults.colors(...)` parameters (returns `@Immutable data class MochiDepthStackColors`):
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `containerColor` | `Color` | `MochiDefaults.groupedContainer()` | Opaque card surface color. |
+| `contentColor` | `Color` | `MochiTheme.colorScheme.onSurface` | Default foreground content color provided via `LocalContentColor`. |
+| `depthFogColor` | `Color` | `Color.Black` at `28%` alpha (dark) / `surfaceContainerHighest` at `34%` alpha (light) | Atmospheric tint overlaid proportionally to layer depth on rear cards. |
+| `borderColor` | `Color` | `Color.White` at `14%` alpha (dark) / `outlineVariant` at `38%` alpha (light) | Stroke color of the `0.5.dp` G2 continuous card border. |

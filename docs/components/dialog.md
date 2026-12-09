@@ -57,7 +57,7 @@ Use a standard tap action for consent prompts (such as power or mobile-data noti
 | `title` | `String` | Required | Leading-aligned bold title (`17.sp` Semibold via `MochiTheme.textStyles.navTitle`; omitted when empty). |
 | `actions` | `ImmutableList<MochiDialogAction>` | Required | Bottom capsule actions (build with `persistentListOf(...)`). |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the dialog card container. |
-| `message` | `String?` | `null` | Leading-aligned body message (`15.sp`, `20.sp` line height). |
+| `message` | `String?` | `null` | Leading-aligned body message (`15.sp`, `20.sp` line height); scrolls vertically automatically when `content == null` so long plain messages keep `actions` visible. |
 | `icon` | `(@Composable () -> Unit)?` | `null` | Header icon slot above `title`; drives stroke-by-stroke draw-in on `MochiLucideIcon` via `LocalMochiIconDraw`. |
 | `dismissOnOutsideTap` | `Boolean` | `false` | Whether tapping the scrim outside the card invokes `onDismissRequest` (off by default, matching iOS alerts). |
 | `dismissOnBack` | `Boolean` | `true` | Whether the system Back key or predictive back gesture dismisses the dialog; when `false`, predictive back shrinks the card slightly and springs back on release. |
@@ -104,10 +104,10 @@ Geometry constants:
 | `message` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | Body message text color. |
 | `scrim` | `Color` | `MochiDefaults.scrim()` | Backdrop dimming color (`30%` black in light mode, `50%` black in dark mode, shared with sheets and context menus). |
 | `button` | `Color` | Light `surfaceContainerHigh` / Dark `surfaceContainerHighest` | Container color for `Default`, `Cancel`, and `Destructive` buttons. |
-| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | Label color for `Default` and `Cancel` buttons. |
+| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | Label color for `Default` and `Cancel` buttons (contrast-boosted against `button` composited over `container`: adjusts along the same hue to `7:1` when below `2:1`). |
 | `primary` | `Color` | `MochiTheme.colorScheme.primary` | Container color for `Primary` buttons. |
-| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | Label color for `Primary` buttons. |
-| `destructive` | `Color` | `MochiTheme.colorScheme.error` | Label color for `Destructive` buttons. |
+| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | Label color for `Primary` buttons (contrast-boosted against `primary` composited over `container`: adjusts along the same hue to `7:1` when below `2:1`). |
+| `destructive` | `Color` | `MochiTheme.colorScheme.error` | Label color for `Destructive` buttons (contrast-boosted against `button` composited over `container`: adjusts along the same hue to `7:1` when below `2:1`). |
 
 ## Scrollable Content and Custom Slots
 
@@ -150,16 +150,22 @@ MochiDialog(
 | `maxHeight` | `Dp` | `MochiDialogScrollContentDefaults.MaxHeight` (`380.dp`) | Maximum height before vertical scrolling and edge fading engage. |
 | `content` | `@Composable ColumnScope.() -> Unit` | Required | Scrollable column content. |
 
+`MochiDialogScrollContentDefaults`:
+
+| Name | Value | Description |
+|---|---|---|
+| `MaxHeight` | `380.dp` | Default maximum viewport height before vertical scrolling and edge fading engage. |
+
 ### Text Input and Checkboxes
 
-- **Text input**: Place `MochiDialogTextField` in `content` (see [Text Input](textfield.md)). Opening the dialog clears focus on the underlying page first so closing does not re-raise the page's keyboard; `imePadding()` keeps the alert centered above the software keyboard as it animates, the text caret stays hidden (`LocalMochiDialogCaretVisible`) until entry, back, IME, and height animations settle, and closing hides the keyboard in tandem.
+- **Text input**: Place `MochiDialogTextField` in `content` (see [Text Input](textfield.md)). Opening the dialog clears focus on the underlying page first so closing does not re-raise the page's keyboard; `imePadding()` keeps the alert centered above the software keyboard as it animates, the text caret stays hidden until entry, back, IME, and height animations settle, and closing hides the keyboard in tandem.
 - **Checkbox rows (such as "Don't show again")**: Add a row with `Modifier.toggleable(...)` in `content` and place `MochiCheckbox(checked = checked, onCheckedChange = null)` at the leading edge as a display-only indicator.
 
 ## Interaction, Motion, and Materials
 
 ### Entry, Exit, and Stroke-by-Stroke Icon Draw-in
 
-- **Scale and opacity choreography**: On a fresh open, the overlay waits for the initial frame to settle (`awaitFrameSettle`), then scales the card from `1.12×` to `1.0×` (`MochiMotionTokens.Pop`) while fading in over the first `35%` of progress and dimming the background; closing shrinks the card to `0.94×` (`MochiMotionTokens.Settle`) and fades out early.
+- **Scale and opacity choreography**: On a fresh open, the overlay waits for the initial frame to settle (`awaitFrameSettle`), then scales the card from `1.12×` to `1.0×` (`MochiMotionTokens.Pop`) while fading in over the first `65%` of progress (`0.65f`) and dimming the background; closing shrinks the card to `0.94×` (`MochiMotionTokens.Settle`) and fades out over `72%` of progress (`0.72f`), with mid-transition reversals anchoring from the live scale and opacity without jumps.
 - **Stroke-by-stroke icon draw-in**: When `icon` is provided, `MochiDialog` starts a `720ms` linear draw progression (`LocalMochiIconDraw`) `90ms` after opening. Any `MochiLucideIcon` in the slot traces its vector strokes sequentially and fades in filled regions at the end (see [Icons](icons.md)); reopening mid-close continues smoothly from the current draw progress.
 
 ### Press and Slide Selection
@@ -169,7 +175,7 @@ MochiDialog(
 
 ### Predictive Back and Dismissal
 
-- Dragging system Back shrinks the card from its center (down to `0.9×`), shifts it up to `12.dp` toward the swipe direction, and lightens the backdrop scrim by up to `40%`.
+- Dragging system Back from the left edge shrinks the card from its center (down to `0.9×`), shifts it up to `12.dp` toward the swipe direction, and lightens the backdrop scrim by up to `40%`; right-edge back swipes (`BackEventCompat.EDGE_RIGHT`) skip the live shrink preview while still honoring commit dismissal.
 - Releasing commits `onDismissRequest` when `dismissOnBack = true`, or springs back to rest (`MochiMotionTokens.Control`) without dismissing when `dismissOnBack = false` (useful alongside `holdToConfirm = true` so critical notices cannot be skipped).
 
 ### Liquid Glass and Solid Fallback

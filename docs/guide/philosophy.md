@@ -10,7 +10,7 @@ Each principle lists how the library implements it, common anti-patterns, and a 
 
 > The interface behaves as a believable physical object: touch it and it responds immediately, continuously, and reversibly; elements return to where they came from; the library owns the interaction mechanics while the application describes domain logic.
 
-Mochi builds on Material 3 Expressive color, typography, and motion tokens, aligns interaction physics and dynamics with iOS 26, shapes contours with Kyant's G2 continuous-curvature corners, and structures its API conventions after miuix. The sections below explain how Mochi resolves trade-offs when these influences diverge.
+Mochi brings the best of both worlds from Android and iOS into one system: Android Monet dynamic color and Material 3 Expressive palettes, typography, and expressive polygon shapes paired with Kyant's G2 continuous-curvature corners, alongside iOS 26 layout conventions, components, touch interaction, interruptible spring motion, and optional AGSL liquid glass, structured around miuix API conventions. The sections below explain how Mochi resolves trade-offs when these influences diverge.
 
 ---
 

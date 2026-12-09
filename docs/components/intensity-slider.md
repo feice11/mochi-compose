@@ -60,12 +60,30 @@ MochiIntensitySlider(
 | `TickSize` | `4.dp` | Tick dot diameter |
 | `IconSpacing` | `12.dp` | Horizontal gap between `startIcon` / `endIcon` and the track |
 | `HighFrom` | `0.5f` | Value threshold above which high-intensity visual effects begin fading in |
+| `colors(...)` | `MochiIntensitySliderColors` | Creates an intensity slider color set |
 
-`fill` defaults to theme `primary` at low values. `highBlue` (`#339CFF`) and `highPurple` (`#924FF7` light, `#AD7BF9` dark) use dedicated intensity colors independent of the theme brand color; override them via `MochiIntensitySliderDefaults.colors(highBlue = ..., highPurple = ...)` when needed.
+### MochiIntensitySliderColors
+
+Obtain an instance via `MochiIntensitySliderDefaults.colors(...)`:
+
+| Name | Default | Description |
+|---|---|---|
+| `track` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.1f)` | Resting capsule track fill color |
+| `trackBorder` | `MochiTheme.colorScheme.onSurface.copy(alpha = 0.06f)` | `0.5.dp` inner border stroke around the track |
+| `fill` | `MochiTheme.colorScheme.primary` | Low-intensity filled track segment color |
+| `highBlue` | `Color(0xFF339CFF)` | Blue stop of the high-intensity flowing gradient and burst particles |
+| `highPurple` | `Color(0xFF924FF7)` (light) / `Color(0xFFAD7BF9)` (dark) | Purple stop of the high-intensity flowing gradient and max-value burst particles |
+| `thumb` | `Color.White` | `28.dp` circular thumb fill color at rest |
+| `thumbBorder` | `Color.Black.copy(alpha = 0.15f)` (light) / `Color.Black.copy(alpha = 0.2f)` (dark) | `0.5.dp` border stroke around the thumb |
+| `tickOn` | `Color.White.copy(alpha = 0.3f)` | Passed stop or detent dot color |
+| `tickOff` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)` | Upcoming stop or detent dot color |
+| `icon` | `MochiTheme.colorScheme.onSurfaceVariant` | Suggested tint passed to `startIcon` and `endIcon` |
+
+`highBlue` and `highPurple` use dedicated intensity colors independent of the theme brand color; override them via `MochiIntensitySliderDefaults.colors(highBlue = ..., highPurple = ...)` when needed.
 
 ## Geometry and appearance
 
-- **Track and anti-aliased fill clipping**: Draws a `24dp` G2 continuous-curvature capsule track at `10%` `onSurface` with a `0.5dp` inner border. The fill renders inside an offscreen layer and masks its exterior with even-odd `BlendMode.DstOut` so the rounded ends remain smooth. Its right edge tracks the thumb center across the middle of the range and converges linearly to empty at `0f` or full width at `1f`.
+- **Track and anti-aliased fill clipping**: Draws a `24dp` G2 continuous-curvature capsule track at `10%` `onSurface` with a `0.5dp` inner border. The filled segment clips via an axis-aligned `clipRect` and draws `trackPath` directly without an offscreen `saveLayer` or even-odd `BlendMode.DstOut` pass. Its right edge tracks the thumb center across the middle of the range and converges linearly to empty at `0f` or full width at `1f`.
 - **Thumb and ticks**: Draws a `28dp` white circular thumb with a `0.5dp` border and a `2dp` shadow. Tick dots (`4dp`) appear at every stop when `stops >= 2`, or solely at `detent` when continuous; passed ticks use `30%` white and remaining ticks use `50%` `onSurfaceVariant`.
 
 ## High-intensity visual effects
@@ -78,7 +96,7 @@ Above `MochiIntensitySliderDefaults.HighFrom` (`0.5f`), high-intensity effects r
 
 ## Animation lifecycle and fallbacks
 
-- **On-demand frame loop**: Advances per-frame time only while `value > 0.5f` (or an active burst is finishing) and the control is enabled and composed. Dropping back to `0.5f` or below, setting `enabled = false`, or leaving composition stops frame invalidation completely.
+- **On-demand frame loop**: Advances per-frame time only while `value > 0.5f` (or an active burst is finishing), the control is enabled and composed, its bounds intersect the visible window, and its enclosing `MochiNavigator` route is neither covered nor mid-transition. Dropping back to `0.5f` or below, setting `enabled = false`, scrolling outside the visible window bounds, covering or transitioning its navigation route, or leaving composition stops frame invalidation completely.
 - **Reduced motion**: When system animations are disabled (`ANIMATOR_DURATION_SCALE == 0f`), the high-value gradient renders statically at frame `0` and skips the frame loop, reveal sweep, and particle burst.
 - **API level fallback**: Uses an AGSL `RuntimeShader` on Android 13 (API 33) and higher; falls back to a static horizontal blue-purple gradient on Android 12 and lower while keeping the drifting stars and max-value particle burst.
 

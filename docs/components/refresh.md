@@ -73,6 +73,21 @@ Pulling downward reveals the 8 capsule spokes clockwise from 12 o'clock accordin
 | `modifier` | `Modifier` | `Modifier` | Modifier, typically aligned to `Alignment.TopCenter` |
 | `color` | `Color` | `MochiProgressDefaults.activityColor()` | Spoke color |
 
+`MochiRefreshState` members:
+
+| Name | Value | Description |
+|---|---|---|
+| `isRefreshing` | `val isRefreshing: Boolean` | Whether `onRefresh` is currently active |
+| `pullFraction()` | `fun pullFraction(): Float` | Downward pull progress in `0f..1f` relative to `MochiRefreshDefaults.Trigger` |
+| `hold()` | `fun hold(): Float` | Extra layout height in pixels reserved below the top edge while refreshing or springing back |
+| `gap()` | `fun gap(): Float` | Active indicator gap height in pixels (`overscroll.offset.y.coerceAtLeast(0f) + hold()`) |
+
+`Modifier.mochiRefreshHold` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `MochiRefreshState` | Required | Pull-to-refresh state whose `hold()` height shifts content downward during layout placement |
+
 `MochiRefreshDefaults` constants:
 
 | Name | Value | Description |
@@ -119,6 +134,12 @@ MochiEmptyState(
 | `message` | `String?` | `null` | Supporting description below the title |
 | `icon` | `(@Composable () -> Unit)?` | `null` | Top icon slot (sized to `MochiEmptyStateDefaults.IconSize`, `56.dp`) |
 | `action` | `(@Composable () -> Unit)?` | `null` | Bottom action slot, typically holding a `MochiButton` |
+
+`MochiEmptyStateDefaults` constants:
+
+| Name | Value | Description |
+|---|---|---|
+| `IconSize` | `56.dp` | Centered container size for the `icon` slot |
 
 ## Loading and progress indicators
 

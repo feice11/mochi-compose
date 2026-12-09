@@ -46,7 +46,7 @@ MochiSegmentedControl(
 | `onSelect` | `(Int) -> Unit` | 必填 | 选中项变更回调 |
 | `items` | `ImmutableList<String>` | 必填 | 各段单行文案列表 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
-| `enabled` | `Boolean` | `true` | 是否可用；为 `false` 时整体不透明度降至 `0.38f` 并关闭手势输入 |
+| `enabled` | `Boolean` | `true` | 是否可用；为 `false` 时整体不透明度降至 `0.4f`（`MochiDefaults.DisabledAlpha`）并关闭手势输入 |
 | `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | 轨道、滑块、选中文字、未选中文字与滑块投影配色 |
 | `behavior` | `MochiSegmentedBehavior` | `MochiSegmentedDefaults.behavior()` | 高度、文字左右内边距、果冻拉伸、拖尾系数、按压放大与触感反馈配置 |
 
@@ -61,7 +61,7 @@ MochiSegmentedControl(
 | `gel` | `Float` | `0.6f` | 滑块移动过程中的果冻形变与拉长变薄强度；传 `0f` 关闭 |
 | `trail` | `Float` | `0.55f` | 滑块移动时后沿滞后比例（`0f..1f`）；传 `0f` 关闭拖尾并切换为按速度对称果冻拉伸 |
 | `pressScale` | `Float` | `1.14f` | 按住当前选中滑块时的放大倍数，滑块纵向会轻微胀出轨道上下缘 |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 点选切换与按住滑选经过分段时的触感反馈档位 |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 点选切换与按住滑选经过分段时的触感反馈档位 |
 
 ### MochiSegmentedColors
 
