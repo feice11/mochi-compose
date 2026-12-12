@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
@@ -140,7 +141,15 @@ internal fun BoxScope.MochiThumbLayers(
             8.dp,
             useControlSurface = true,
         )
-        Spacer(Modifier.matchParentSize().graphicsLayer { alpha = 1f - press().coerceIn(0f, 1f) }.then(thumb))
+        Spacer(
+            Modifier.matchParentSize()
+                .graphicsLayer {
+                    // Keep the expanding thumb visible outside the track during the fade.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    alpha = 1f - press().coerceIn(0f, 1f)
+                }
+                .then(thumb),
+        )
     }
 }
 
