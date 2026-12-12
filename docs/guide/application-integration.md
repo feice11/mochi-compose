@@ -149,7 +149,7 @@ Shared-toolbar morphing operates between routes hosted inside the same `MochiNav
 | `MochiBarButton` | Uses its `text` string internally as `contentKey` and blurs automatically when the label changes (such as `"Edit"` to `"Done"`) |
 | Shape vs. content pairing | Container shapes pair by toolbar side and positional order; inner contents pair by `navId` |
 
-See [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) for a complete working example: the list screen's `MochiBarGroup` and the detail screen's completion control (`MochiBarButton` or `MochiBarIconButton`) share `"starter.primary"`, while the second group item uses `"starter.secondary"`.
+See [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) for a working example: the home screen's add button (`MochiBarIconButton`) and the detail screen's `MochiBarButton("完成")` share `"starter.primary"`, so the toolbar control morphs between the two screens on push and pop.
 
 ### Scope boundaries and exceptions
 
@@ -158,19 +158,18 @@ See [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/Moch
 - Dropdown menus, toasts, and dialogs render in independent overlays outside the underlying screen's shared toolbar; a multi-page `MochiSheet`'s toolbar registers against the sheet's own inner `MochiNavHost`.
 - Shared-toolbar registration (`navId`) and container-morph source registration (`mochiNavSource`) solve different transitions and do not replace each other. `mochiSharedElement` is deprecated and has no effect; use `mochiNavSource` instead (and `mochiNavSharedElement` when flying matching artwork during a source morph).
 
-## 3. Copy the complete starter
+## 3. Copy the starter skeleton
 
-Copy [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) into your application source tree. Keep the `ui.feice.mochi.starter` package or rename both the package declaration and the `<activity>` entry in `AndroidManifest.xml` together. The starter depends only on public Mochi APIs, AndroidX, and Kotlin coroutines, with zero references to `demo.common` helpers.
+Copy [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) into your application source tree. Keep the `ui.feice.mochi.starter` package or rename both the package declaration and the `<activity>` entry in `AndroidManifest.xml` together. The starter depends only on public Mochi APIs and AndroidX, with zero references to `demo.common` or catalog internals.
 
-In one self-contained file, the starter demonstrates **an unboxed primary action stage**, **a restrained grouped list**, and **a card-free detail screen**, complete with root theming, system-bar synchronization, a three-route stack (`home`, `list`, `detail`), `MochiLucideIcon` glyphs, and content transitions:
+It contains only wiring: `MochiAppStarterActivity`, root theming and system-bar synchronization, `ProvideMochiOverscroll`, a two-route navigation stack (`home`, `detail`), a shared toolbar action, and a cross-route toast. Both screen bodies are intentionally empty. Before filling a screen, write down its main job, its visual focal point, and what it deliberately leaves out (or produce a wireframe in [draft mode](draft-mode.md)), then pick components from the scenario map in section 1. Do not copy layouts from the demo pages: they are a component catalog, not screen templates. Because the starter lives in the `example` module's `main` source set, Release builds compile it continuously without replacing the demo catalog launcher.
 
 | Scenario | Starter implementation |
 |---|---|
-| Home: unboxed focal stage + source card | Upper stage sits directly on `groupedBackground`: a large focal counter readout paired with a `64.dp` circular icon-only `MochiHeroIconButton` (play/pause toggle); separated by open spacing from a single-row `mochiNavSource` entry card that expands via `nav.push("list", from = "starter.list-card")` |
-| List → detail push | Lateral `nav.push("detail")` without a source; `MochiBackButton(history = ::starterTitle)` and primary actions are registered on both screens, and the list uses clean single-line plain-text `MochiListRow` items |
-| Toolbar group → single button | A switch on the list screen selects whether the detail screen renders `MochiBarButton` (text capsule) or `MochiBarIconButton` (circle icon), morphing with the group's `"starter.primary"` role |
-| Detail: completely unboxed layout | Uses zero card containers—displaying a large visit counter, a natural-width text-only `MochiButton`, and an inline note revealed via `MochiBlurVisibility` directly on the page canvas |
-| Cross-route toast | A single `rememberMochiToastState()` and `MochiToastHost` sit outside `MochiNavHost`, keeping confirmation toasts visible after `nav.pop()` |
+| Home → detail | Lateral `nav.push("detail")`; `MochiBackButton(history = ::starterTitle)` on the detail screen |
+| Shared toolbar action | The home screen's `MochiBarIconButton` and the detail screen's `MochiBarButton` share `navId = "starter.primary"`, so the control morphs across the push |
+| Cross-route toast | A single `rememberMochiToastState()` and `MochiToastHost` sit outside `MochiNavHost`, keeping the toast visible after `nav.pop()` |
+| Screen bodies | Empty on purpose; source-card transitions, lists, sheets, tabs, and search are added per screen from section 1 and the [navigation guide](navigation.md) when the content calls for them |
 
 ### Dependencies and Activity setup
 

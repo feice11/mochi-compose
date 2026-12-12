@@ -83,7 +83,7 @@ setContent {
 MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
 ```
 
-新建项目可直接复制 [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。该文件是独立可运行的三页应用骨架，示范了无卡片主操作舞台、分组列表与无卡片详情页，并已接好主题、导航、来源卡片转场与共享顶栏。页面构图与组件选用规则见 [应用接入规范](docs/zh_CN/guide/application-integration.md)；使用编程助手时可提供精简索引 [llms.txt](llms.txt)。
+新建项目可直接复制 [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。该文件是独立可运行的两页骨架，已接好主题、导航、共享顶栏与提示条，正文故意留空：每页版面按自己的内容来定，不要照搬演示页，演示页是组件目录，不是页面模板。页面构图与组件选用规则见 [应用接入规范](docs/zh_CN/guide/application-integration.md)；使用编程助手时可提供精简索引 [llms.txt](llms.txt)。
 
 ### 草稿模式
 

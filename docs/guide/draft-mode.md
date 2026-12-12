@@ -8,7 +8,7 @@ This page is the single source of rules for draft mode. [AGENTS.md](../../AGENTS
 
 - On: the user says `draft mode` or「草稿模式」.
 - Off: the user says `skip draft` or「跳过草稿」, and the assistant starts implementing directly.
-- Reminder: when building an app with Mochi, if the task creates an app, adds screens, or redesigns UI and the user has not supplied a design, the assistant mentions draft mode in one sentence in its first reply of the session. Remind once per session, and not for bug fixes, copy changes, or small adjustments. If the user does not turn it on, carry on and do not bring it up again.
+- Reminder: when building an app with Mochi, if the task creates an app, adds screens, or redesigns UI and the user has not supplied a design, the assistant mentions draft mode in one sentence in its first reply of the session. Remind once per session, and not for bug fixes, copy changes, or small adjustments. If the user does not turn it on, carry on and do not bring it up again, but still write down each new screen's main job, visual focal point, and what it leaves out before coding it (see [AGENTS.md](../../AGENTS.md)).
 
 ## Process
 

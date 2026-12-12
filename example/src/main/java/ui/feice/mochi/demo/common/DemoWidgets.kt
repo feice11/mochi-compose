@@ -77,7 +77,11 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 
-/** 演示页骨架：大标题 + [content] 里的 [DemoSection]，滚过大标题后顶栏出现小标题。 */
+/**
+ * 演示页骨架：大标题 + [content] 里的 [DemoSection]，滚过大标题后顶栏出现小标题。
+ *
+ * 演示页是组件目录，为了展示把多个组件排在一起，不是应用页面模板；开发应用时不要复制它们的版面。
+ */
 @Composable
 internal fun DemoPage(
     entry: CatalogEntry,

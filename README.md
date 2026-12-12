@@ -83,7 +83,7 @@ Liquid glass is configured once at the theme root. Components read `MochiTheme.m
 MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
 ```
 
-To bootstrap a new app, copy [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt), a runnable three-screen starter demonstrating an unboxed primary action stage, a grouped list, and a card-free detail page with theme, navigation, source-card transitions, and shared toolbars wired up. Read the [application integration guide](docs/guide/application-integration.md) for composition and component guidelines, or pass [llms.txt](llms.txt) to coding assistants.
+To bootstrap a new app, copy [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt), a runnable two-screen skeleton with theme, navigation, shared toolbars, and toasts wired up. Its screen bodies are left empty on purpose: decide each screen's layout from its own content rather than from the demo pages, which are a component catalog, not screen templates. Read the [application integration guide](docs/guide/application-integration.md) for composition and component guidelines, or pass [llms.txt](llms.txt) to coding assistants.
 
 ### Draft mode
 

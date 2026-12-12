@@ -149,7 +149,7 @@ fun AppTheme(
 | `MochiBarButton` | 无 `contentKey` 参数，内部直接使用 `text` 文案作为内容标识，文案变化时（如「编辑」变为「完成」）自动模糊替换 |
 | 几何形状与内容配对 | 容器的几何形状按顶栏左 / 右侧及排列顺序配对变形；按钮内部的内容按 `navId` 配对过渡 |
 
-完整接法可参考 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)：列表页的 `MochiBarGroup` 与详情页的完成按钮（图标按钮或文字胶囊）共用主操作标识 `"starter.primary"`，组内第二个刷新操作使用 `"starter.secondary"`。
+完整接法可参考 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)：首页的新建按钮（`MochiBarIconButton`）与详情页的 `MochiBarButton("完成")` 共用主操作标识 `"starter.primary"`，侧推和返回时顶栏按钮在两页之间变形。
 
 ### 适用边界与例外场景
 
@@ -158,19 +158,18 @@ fun AppTheme(
 - 下拉菜单、提示条、对话框等独立浮层不属于所在页面的共享顶栏；`MochiSheet` 内部的多页导航顶栏归属于面板自身的 `MochiNavHost`。
 - 共享顶栏登记（`navId`）与来源容器变形（`mochiNavSource`）分管两类转场，互不替代。`mochiSharedElement` 已废弃且无效果，请使用 `mochiNavSource`（来源转场中同源封面跨页飞行使用 `mochiNavSharedElement`）。
 
-## 3. 复制完整应用骨架
+## 3. 复制应用骨架
 
-新项目可直接将 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 复制到应用源码中；既可保留包名 `ui.feice.mochi.starter`，也可同步修改包名与 `AndroidManifest.xml` 中的 `Activity` 类名。该文件仅依赖公开的 Mochi API、AndroidX 与标准 Kotlin 协程，不引用 `demo.common` 演示辅助组件。
+新项目可直接将 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 复制到应用源码中；既可保留包名 `ui.feice.mochi.starter`，也可同步修改包名与 `AndroidManifest.xml` 中的 `Activity` 类名。该文件仅依赖公开的 Mochi API 与 AndroidX，不引用 `demo.common` 或示例目录代码。
 
-骨架在一个自包含文件中同时示范了**无卡片留白主舞台**、**克制的分组列表页**与**零卡片详情页**三种页面形态，包含完整的根主题、系统栏同步、三页导航栈（`home`、`list`、`detail`）、`MochiLucideIcon` 图标与状态过渡：
+骨架只包含接线：`MochiAppStarterActivity`、根主题与系统栏同步、`ProvideMochiOverscroll`、两页导航栈（`home`、`detail`）、一个共享顶栏操作和跨页提示条。两页正文故意留空。填写某一页之前，先写清这一页最主要做什么、视觉重心是什么、故意不放什么（或用 [草稿模式](draft-mode.md) 出线框草稿），再从第 1 节的对照表挑组件。不要从演示页复制版面：演示页是组件目录，不是页面模板。骨架位于 `example` 模块的 `main` 源集中，随 Release 构建一起编译校验，不替换演示目录的启动入口。
 
 | 场景 | 骨架中的实际接法 |
 |---|---|
-| 首页：无卡片主操作舞台 + 来源卡片 | 上半部分直接排布在 `groupedBackground` 上：大字号计时读数（单一视觉重心）搭配 `64.dp` 大圆纯图标主按钮 `MochiHeroIconButton`（播放/暂停原位切换）；充足留白下方放置挂载 `mochiNavSource` 的单行入口卡片，点击执行 `nav.push("list", from = "starter.list-card")` 整页展开 |
-| 列表页 → 详情页侧推 | 调用不带来源的 `nav.push("detail")` 触发侧推；两页的 `MochiBackButton(history = ::starterTitle)` 与右侧主操作均登记共享顶栏，列表使用简洁的无图标单行 `MochiListRow` |
-| 顶栏按钮组 → 单个按钮 | 列表页提供开关切换详情页右上角使用 `MochiBarButton`（文字胶囊）或 `MochiBarIconButton`（圆形图标），与列表页 `MochiBarGroup` 的 `"starter.primary"` 配对变形 |
-| 详情页：完全无卡片排版 | 整页不使用任何卡片容器，直接在页面背景上展示大字号访问计数、自然宽度的纯文字 `MochiButton` 以及由 `MochiBlurVisibility` 驱动高度过渡的补充说明 |
-| 跨页提示条 | `rememberMochiToastState()` 与 `MochiToastHost` 置于 `MochiNavHost` 外层，详情页点击保存执行 `nav.pop()` 后提示依然完整显示 |
+| 首页 → 详情页 | 调用 `nav.push("detail")` 侧推；详情页使用 `MochiBackButton(history = ::starterTitle)` |
+| 共享顶栏操作 | 首页的 `MochiBarIconButton` 与详情页的 `MochiBarButton` 共用 `navId = "starter.primary"`，侧推时配对变形 |
+| 跨页提示条 | `rememberMochiToastState()` 与 `MochiToastHost` 置于 `MochiNavHost` 外层，`nav.pop()` 后提示依然完整显示 |
+| 正文 | 故意留空；来源卡片转场、列表、底部面板、标签栏、搜索等按页面内容需要，参照第 1 节与 [导航文档](navigation.md) 接入 |
 
 ### 依赖与 Activity 配置
 
