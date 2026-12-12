@@ -72,15 +72,15 @@ class ScrollEdgeMaskTest {
         assertEquals(28.dp, gradientBlur.softnessBottom)
         assertEquals((-1).dp, gradientBlur.insetBottom)
 
-        assertEquals(0.78f, frosted.fill, 1e-4f)
-        assertEquals(0.72f, frosted.fillDark, 1e-4f)
+        assertEquals(0.58f, frosted.fill, 1e-4f)
+        assertEquals(0.54f, frosted.fillDark, 1e-4f)
         assertTrue(
-            "GradientBlur light fill (${gradientBlur.fill}) should be significantly lighter than Frosted (${frosted.fill})",
-            gradientBlur.fill < frosted.fill - 0.20f,
+            "GradientBlur light fill (${gradientBlur.fill}) should stay no heavier than Frosted (${frosted.fill})",
+            gradientBlur.fill <= frosted.fill,
         )
         assertTrue(
-            "GradientBlur dark fill (${gradientBlur.fillDark}) should be significantly lighter than Frosted (${frosted.fillDark})",
-            gradientBlur.fillDark < frosted.fillDark - 0.20f,
+            "GradientBlur dark fill (${gradientBlur.fillDark}) should stay no heavier than Frosted (${frosted.fillDark})",
+            gradientBlur.fillDark <= frosted.fillDark,
         )
     }
 
@@ -314,6 +314,12 @@ class ScrollEdgeMaskTest {
         val clearY = verticalPixels.height - 6
         assertEquals(1f, verticalPixels[lineX, clearY].red, 0.02f)
         assertEquals(0f, verticalPixels[lineX + 4, clearY].red, 0.02f)
+        // Inside GradientBlur with Liquid Glass OFF (MochiMaterials(scrollEdge = gradientEdge), no glass backdrop),
+        // the peak of the 2px line MUST actually be blurred rather than unblurred 1.0f!
+        assertTrue(
+            "GradientBlur with Liquid Glass OFF must blur top bar content (got peak=${verticalPixels[lineX, sampleY].red})",
+            verticalPixels[lineX, sampleY].red < 0.45f,
+        )
     }
 
     private fun captureSharpLineThroughEdgeBlur(horizontalLine: Boolean, useGradientTopBar: Boolean): PixelMap {

@@ -77,15 +77,14 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.mochiBorder
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -190,8 +189,8 @@ public fun MochiReactionBar(
     val morphClock = LocalContextMenuMorphClock.current
     val dark = MochiTheme.colorScheme.isDark
     val solidDark = colors.container.luminance() < 0.5f
-    val feedback = rememberMochiFeedback()
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = rememberMochiHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
     val reduceMotion = mochiReduceMotion()
     val currentItems by rememberUpdatedState(items)
     val currentSelectedIndex by rememberUpdatedState(selectedIndex)
@@ -208,14 +207,9 @@ public fun MochiReactionBar(
     fun triggerCellAction(cellIndex: Int) {
         val count = currentItems.size
         if (cellIndex in 0 until count) {
-            if (cellIndex == currentSelectedIndex) {
-                currentFeedback.softTick()
-            } else {
-                currentFeedback.perform(MochiSoundCue.Selection)
-            }
+            currentHaptics.confirm()
             currentOnSelect(cellIndex)
         } else if (cellIndex == count && currentOnMoreClick != null) {
-            currentFeedback.tap()
             currentOnMoreClick?.invoke()
         }
     }
@@ -272,7 +266,7 @@ public fun MochiReactionBar(
                                 scrubbing = true
                                 val initial = cellAt(latestPos)
                                 scrubHoveredIndex = initial
-                                if (initial >= 0) currentFeedback.tick()
+                                if (initial >= 0) currentHaptics.tick()
                                 break
                             }
                             val c = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
@@ -287,7 +281,7 @@ public fun MochiReactionBar(
                                     c.consume()
                                     val initial = cellAt(latestPos)
                                     scrubHoveredIndex = initial
-                                    if (initial >= 0) currentFeedback.tick()
+                                    if (initial >= 0) currentHaptics.tick()
                                 }
                             } else if (hypot(dx, dy) > slop) {
                                 // 可滚动条内未满按住时长即快速滑动：放行给 horizontalScroll
@@ -308,7 +302,7 @@ public fun MochiReactionBar(
                             }
                             if (hit != scrubHoveredIndex) {
                                 scrubHoveredIndex = hit
-                                if (hit >= 0) currentFeedback.tick()
+                                if (hit >= 0) currentHaptics.tick()
                             }
                         }
                         scrubHoveredIndex = -1

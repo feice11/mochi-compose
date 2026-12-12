@@ -25,7 +25,16 @@ internal object DemoLanguage {
     fun initialize(context: Context) {
         preferences = context.getSharedPreferences("demo_language", Context.MODE_PRIVATE)
         val tag = preferences.getString("language", null)
-        val previous = if (preferences.getBoolean("english", true)) DemoLocale.English else DemoLocale.Chinese
+        val systemFallback = when (context.resources.configuration.locales[0]?.language) {
+            "zh" -> DemoLocale.Chinese
+            "es" -> DemoLocale.Spanish
+            else -> DemoLocale.English
+        }
+        val previous = if (preferences.contains("english")) {
+            if (preferences.getBoolean("english", true)) DemoLocale.English else DemoLocale.Chinese
+        } else {
+            systemFallback
+        }
         locale = DemoLocale.entries.firstOrNull { it.tag == tag } ?: previous
     }
 

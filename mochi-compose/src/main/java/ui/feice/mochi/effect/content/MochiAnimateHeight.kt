@@ -8,7 +8,6 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -26,7 +25,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
-import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
@@ -92,8 +90,6 @@ private class AnimateHeightNode(
     private var bornAt = -1L
     private var lastWidth = -1
     private var cachedClipShape: HeightClipShape? = null
-    private var fastSurfaceSource: Shape? = null
-    private var fastSurface: Shape = RectangleShape
 
     override fun onDetach() {
         job?.cancel()
@@ -103,7 +99,6 @@ private class AnimateHeightNode(
         bornAt = -1L
         lastWidth = -1
         cachedClipShape = null
-        fastSurfaceSource = null
         onMotionChanged?.invoke(false)
     }
 
@@ -144,16 +139,10 @@ private class AnimateHeightNode(
                 p.place(0, 0)
             } else {
                 val h = height.toFloat()
-                // 高度动画期间将 G2 ContinuousRoundedRectangle 转为硬件原生 Outline.Rounded（RoundedCornerShape），
-                // 避免每帧重建 G2 Outline.Generic 路径并走硬件快速 RRect 裁切；静止后撤掉裁切层恢复 G2 轮廓
+                // 高度动画全程保持原始 G2 平滑连续圆角裁切，不再中途降级为普通圆弧 RoundedCornerShape
                 val surface = this@AnimateHeightNode.shape
-                if (surface !== fastSurfaceSource) {
-                    fastSurfaceSource = surface
-                    fastSurface = fastClipSurface(surface)
-                }
-                val activeSurface = fastSurface
-                val clipShape = cachedClipShape?.takeIf { it.surface == activeSurface && it.height == h }
-                    ?: HeightClipShape(activeSurface, h).also { cachedClipShape = it }
+                val clipShape = cachedClipShape?.takeIf { it.surface == surface && it.height == h }
+                    ?: HeightClipShape(surface, h).also { cachedClipShape = it }
                 p.placeWithLayer(0, 0) {
                     clip = true
                     this.shape = clipShape
@@ -165,17 +154,6 @@ private class AnimateHeightNode(
 
 /** 出现后这么久以内的高度变化直接跳过去，不做动画 */
 private const val SettleMs = 500L
-
-private fun fastClipSurface(surface: Shape): Shape = when (surface) {
-    is ContinuousRoundedRectangle -> RoundedCornerShape(
-        topStart = surface.topStart,
-        topEnd = surface.topEnd,
-        bottomEnd = surface.bottomEnd,
-        bottomStart = surface.bottomStart,
-    )
-
-    else -> surface
-}
 
 private data class HeightClipShape(val surface: Shape, val height: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =

@@ -109,7 +109,7 @@ public fun <T> MochiCardStack(
     peekOffset: Dp = MochiCardStackDefaults.PeekOffset,
     cardSpacing: Dp = MochiCardStackDefaults.CardSpacing,
     headerSpacing: Dp = MochiCardStackDefaults.HeaderSpacing,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
     header: (@Composable (onCollapse: () -> Unit) -> Unit)? = null,
     content: @Composable (item: T) -> Unit,
 ) {
@@ -247,8 +247,8 @@ public fun <T> MochiCardStack(
                         }
                     }
                 },
-                onThresholdChanged = { active ->
-                    if (active) currentHaptics.thresholdActivate() else currentHaptics.thresholdDeactivate()
+                onThresholdChanged = {
+                    currentHaptics.threshold()
                 },
                 onSwipedOut = { side, velocity, start, wasArmed ->
                     if (!wasArmed) currentHaptics.confirm()

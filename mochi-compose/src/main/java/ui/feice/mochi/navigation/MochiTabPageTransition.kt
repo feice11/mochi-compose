@@ -78,7 +78,6 @@ internal fun <T : Any> MochiTabPageTransition(
     val currentOnPageChange by rememberUpdatedState(onPageChange)
     val currentTarget by rememberUpdatedState(targetState)
     val currentLinkIndex by rememberUpdatedState(linkIndex)
-    val currentFeedback by rememberUpdatedState(MochiTheme.feedback)
     val layers = remember { mutableStateListOf(TabPageLayer(targetState)) }
     // 松手换页时带过去的速度（页 / 秒），换页的弹簧接着它走
     var handoffVelocity by remember { mutableFloatStateOf(0f) }
@@ -270,7 +269,6 @@ internal fun <T : Any> MochiTabPageTransition(
                     if (go) {
                         // 换页动画从这一帧的位置、缩放和速度接着走
                         // （景深：旁边那页显出的速度 = 朝它那边拖的速度）
-                        currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
                         handoffVelocity = v * sign(offset)
                         currentOnPageChange(n.key)
                     } else {

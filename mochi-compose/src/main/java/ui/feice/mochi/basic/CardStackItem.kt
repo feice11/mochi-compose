@@ -227,8 +227,8 @@ internal fun CardStackItemSurface(
                         }
                     }
                 },
-                onThresholdChanged = { active ->
-                    if (active) currentHaptics.thresholdActivate() else currentHaptics.thresholdDeactivate()
+                onThresholdChanged = {
+                    currentHaptics.threshold()
                 },
                 onSwipedOut = { side, velocity, start, wasArmed ->
                     if (!wasArmed) currentHaptics.confirm()

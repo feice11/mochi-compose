@@ -22,19 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import ui.feice.mochi.haptic.LocalMochiHapticSpec
-import ui.feice.mochi.haptic.MochiFeedback
-import ui.feice.mochi.haptic.MochiHaptic
-import ui.feice.mochi.haptic.MochiHapticSpec
-import ui.feice.mochi.haptic.currentMochiFeedback
-import ui.feice.mochi.haptic.currentMochiHaptic
-import ui.feice.mochi.sound.LocalMochiSoundSpec
-import ui.feice.mochi.sound.MochiSound
-import ui.feice.mochi.sound.MochiSoundSpec
-import ui.feice.mochi.sound.currentMochiSound
 
 /**
- * 组件库主题：MD3 Expressive 的配色 / 字阶 / 形状 / 动效 / 触感 / 音效。
+ * 组件库主题：MD3 Expressive 的配色 / 字阶 / 形状 / 动效。
  */
 @Composable
 public fun MochiTheme(
@@ -45,8 +35,6 @@ public fun MochiTheme(
     systemBarAppearance: Boolean = true,
     materials: MochiMaterials = LocalMochiMaterials.current,
     shadows: MochiShadows = LocalMochiShadows.current,
-    hapticSpec: MochiHapticSpec = LocalMochiHapticSpec.current,
-    soundSpec: MochiSoundSpec = LocalMochiSoundSpec.current,
     content: @Composable () -> Unit,
 ) {
     MochiTheme(
@@ -57,8 +45,6 @@ public fun MochiTheme(
         systemBarAppearance = systemBarAppearance,
         materials = materials,
         shadows = shadows,
-        hapticSpec = hapticSpec,
-        soundSpec = soundSpec,
         content = content,
     )
 }
@@ -105,8 +91,6 @@ public fun MochiTheme(
     systemBarAppearance: Boolean = true,
     materials: MochiMaterials = LocalMochiMaterials.current,
     shadows: MochiShadows = LocalMochiShadows.current,
-    hapticSpec: MochiHapticSpec = LocalMochiHapticSpec.current,
-    soundSpec: MochiSoundSpec = LocalMochiSoundSpec.current,
     content: @Composable () -> Unit,
 ) {
     MochiWideGamutWindowEffect()
@@ -119,15 +103,13 @@ public fun MochiTheme(
         LocalMochiMotionScheme provides motionScheme,
         LocalMochiMaterials provides materials,
         LocalMochiShadows provides shadows,
-        LocalMochiHapticSpec provides hapticSpec,
-        LocalMochiSoundSpec provides soundSpec,
         LocalContentColor provides colors.onSurface,
         LocalTextStyle provides textStyles.bodyLarge,
         content = content,
     )
 }
 
-/** 读取当前主题令牌与感官反馈句柄。 */
+/** 读取当前主题令牌。 */
 public object MochiTheme {
     public val colorScheme: MochiColorScheme
         @Composable @ReadOnlyComposable
@@ -152,27 +134,6 @@ public object MochiTheme {
     public val shadows: MochiShadows
         @Composable @ReadOnlyComposable
         get() = LocalMochiShadows.current
-
-    public val hapticSpec: MochiHapticSpec
-        @Composable @ReadOnlyComposable
-        get() = LocalMochiHapticSpec.current
-
-    public val soundSpec: MochiSoundSpec
-        @Composable @ReadOnlyComposable
-        get() = LocalMochiSoundSpec.current
-
-    public val haptic: MochiHaptic
-        @Composable @ReadOnlyComposable
-        get() = currentMochiHaptic()
-
-    public val sound: MochiSound
-        @Composable @ReadOnlyComposable
-        get() = currentMochiSound()
-
-    /** 统一声震反馈入口：组件优先调用 `MochiTheme.feedback.perform(...)`。 */
-    public val feedback: MochiFeedback
-        @Composable @ReadOnlyComposable
-        get() = currentMochiFeedback()
 }
 
 private val DefaultLightColorScheme by lazy(LazyThreadSafetyMode.PUBLICATION) { lightColorScheme() }

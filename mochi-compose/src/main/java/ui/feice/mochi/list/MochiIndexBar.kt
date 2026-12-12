@@ -57,10 +57,10 @@ import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiShadowLevel
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 索引条的几何：竖条按字母数均分，手指的纵坐标换成第几个 */
 internal object IndexBarGeometry {
@@ -88,7 +88,7 @@ public object MochiIndexBarDefaults {
 @Composable
 public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     if (labels.isEmpty()) return
-    val feedback = rememberMochiFeedback()
+    val haptics = rememberMochiHaptics()
     val select by rememberUpdatedState(onSelect)
     val activeIndex = remember { intArrayOf(-1) }
     var touching by remember { mutableStateOf(false) }
@@ -137,8 +137,7 @@ public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit,
                         down.consume()
                         val count = labels.size
                         if (count <= 0) return@awaitEachGesture
-                        var lastTickAtMs = 0L
-                        fun track(y: Float, uptimeMs: Long) {
+                        fun track(y: Float) {
                             val padPx = padPxHolder[0]
                             val contentH = (size.height - padPx * 2f).coerceAtLeast(1f)
                             val halfCell = contentH / (count * 2f)
@@ -149,26 +148,19 @@ public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit,
                             if (i != activeIndex[0]) {
                                 activeIndex[0] = i
                                 shownIndex = i
-                                val dtMs = if (lastTickAtMs == 0L) 120L else (uptimeMs - lastTickAtMs).coerceAtLeast(1L)
-                                lastTickAtMs = uptimeMs
-                                val tickVelocity = if (dtMs >= 100L) {
-                                    0.58f
-                                } else {
-                                    0.58f - 0.30f * ((100f - dtMs) / 80f).coerceIn(0f, 1f)
-                                }
-                                feedback.tick(velocity = tickVelocity)
+                                haptics.tick()
                                 select(i)
                             }
                         }
                         touching = true
                         scope.launch { bubble.animateTo(1f, MochiMotionTokens.Pop) }
                         try {
-                            track(down.position.y, down.uptimeMillis)
+                            track(down.position.y)
                             while (true) {
                                 val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                                 if (!c.pressed) break
                                 c.consume()
-                                track(c.position.y, c.uptimeMillis)
+                                track(c.position.y)
                             }
                         } finally {
                             activeIndex[0] = -1

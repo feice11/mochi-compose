@@ -40,7 +40,7 @@ public fun ColorSchemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
  */
 @Stable
 public class ThemeController(
-    colorSchemeMode: ColorSchemeMode = ColorSchemeMode.System,
+    colorSchemeMode: ColorSchemeMode = ColorSchemeMode.MonetSystem,
     keyColor: Color = DefaultKeyColor,
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,

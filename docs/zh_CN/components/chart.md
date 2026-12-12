@@ -152,7 +152,7 @@ MochiBarChart(
 | `MochiChartBehavior.dimAlpha` | `Float` | `0.3f` | 存在选中项时其余数据项的目标不透明度 |
 | `MochiChartBehavior.animate` | `Boolean` | `true` | 首次进入组合时是否播放生长、描线或扫开进场动画 |
 | `MochiChartBehavior.annotationAboveChart` | `Boolean` | `false` | 是否将直角坐标选择气泡浮在绘图区顶部外侧（覆盖上方摘要区） |
-| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 切换选中项时的触觉反馈配置 |
+| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 切换选中项时的触觉反馈配置 |
 
 ## MochiChartDefaults
 

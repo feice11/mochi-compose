@@ -7,14 +7,9 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +19,6 @@ import ui.feice.mochi.demo.onboarding.OnboardingLayer
 import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
 import ui.feice.mochi.icons.MochiLucide
-import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.utils.mochiEnableEdgeToEdge
 
 class MainActivity : ComponentActivity() {
@@ -45,23 +39,21 @@ class MainActivity : ComponentActivity() {
                 appearance.onboarding = false
                 appearance.hideNotice = true
             }
-            var noticeDismissed by rememberSaveable { mutableStateOf(false) }
             val reveal = rememberMochiThemeRevealState()
             appearance.reveal = reveal
             // 揭开转场包在主题外面，换主题时整屏（含引导层）一起揭开
             MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
                 DemoTheme(appearance) {
-                    Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground())) {
+                    Box(Modifier.fillMaxSize()) {
                         key(DemoLanguage.locale) {
                             DemoApp(
                                 controller = appearance.controller,
                                 initialRoute = startRoute ?: "home",
                                 initialBlurSection = blurSection,
-                                startupReady = startRoute == null && (noticeDismissed || appearance.hideNotice),
                             )
                             if (startRoute == null) {
                                 OnboardingLayer(appearance)
-                                DemoNotice(appearance, onCloseNotice = { noticeDismissed = true })
+                                DemoNotice(appearance)
                             }
                         }
                     }

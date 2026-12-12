@@ -125,7 +125,6 @@ public fun MochiComposerBar(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val feedback = MochiTheme.feedback
     var focused by remember { mutableStateOf(false) }
 
     BackHandler(enabled = trayExpanded && onTrayExpandedChange != null) {
@@ -307,7 +306,6 @@ public fun MochiComposerBar(
                                     keyboardActions = KeyboardActions(
                                         onSend = {
                                             if (enabled && canSend) {
-                                                feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Settle)
                                                 onSend()
                                             }
                                         },
@@ -342,10 +340,7 @@ public fun MochiComposerBar(
                             container = colors.sendContainer,
                             content = colors.sendContent,
                             glowColor = colors.glow,
-                            onClick = {
-                                feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Settle)
-                                onSend()
-                            },
+                            onClick = onSend,
                         )
                     }
 
@@ -391,7 +386,6 @@ public fun MochiComposerBar(
 @Composable
 public fun MochiComposerReplyBanner(sender: String, previewText: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
-    val feedback = MochiTheme.feedback
     val senderStyle = MochiTheme.textStyles.footnote.emphasized()
     val previewStyle = MochiTheme.textStyles.footnote
 
@@ -413,10 +407,7 @@ public fun MochiComposerReplyBanner(sender: String, previewText: String, onDismi
                     role = Role.Button
                     contentDescription = "取消回复"
                 }
-                .clickable(remember { MutableInteractionSource() }, indication = null) {
-                    feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
-                    onDismiss()
-                },
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
             MochiGlyphs.Close(cs.onSurfaceVariant, size = 10.dp)

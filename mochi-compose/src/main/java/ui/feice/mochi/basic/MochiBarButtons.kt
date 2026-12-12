@@ -178,7 +178,7 @@ public fun MochiBarGroup(
             modifier
                 .barShape(navId, colors, glass = null)
                 .onPlaced { handle.coords = it }
-                .then(if (handle.hidden) Modifier.graphicsLayer { alpha = 0f } else Modifier)
+                .graphicsLayer { alpha = if (handle.hidden) 0f else 1f }
                 .then(if (anyEnabled) Modifier.mochiPressDeform() else Modifier)
                 .height(MochiButtonDefaults.BarItemSize)
                 .background(colors.container, MochiCapsule)
@@ -263,8 +263,6 @@ public fun RowScope.MochiBarGroupItem(
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val feedback = MochiTheme.feedback
-    val currentFeedback by rememberUpdatedState(feedback)
     val currentOnClick by rememberUpdatedState(onClick)
     val group = LocalBarGroup.current
     val entry = remember { BarGroupItemEntry() }
@@ -285,10 +283,7 @@ public fun RowScope.MochiBarGroupItem(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = {
-                    currentFeedback.tap()
-                    currentOnClick()
-                },
+                onClick = { currentOnClick() },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -348,10 +343,10 @@ private fun GlassBarGroup(
                 Modifier.matchParentSize().graphicsLayer {
                     translationX = flex.shift.x
                     translationY = flex.shift.y
-                    alpha = if (handle.hidden) 0f else 1f
                 },
                 scaleX = { flex.flexX },
                 scaleY = { flex.flexY },
+                alpha = { if (handle.hidden) 0f else 1f },
             )
             Row(
                 Modifier
@@ -403,8 +398,7 @@ internal class BarGroupHandle(var color: Color? = null) {
             val v = view ?: return Rect.Zero
             return Rect(c.positionInWindow() + v.windowOriginOnScreen(), c.size.toSize())
         }
-    var overlayVisible by mutableStateOf<(() -> Boolean)?>(null)
-    val hidden: Boolean get() = overlayVisible?.invoke() == true
+    var hidden by mutableStateOf(false)
     var dropdownCount by mutableIntStateOf(0)
     var capturingCount by mutableIntStateOf(0)
     val capturing: Boolean get() = capturingCount > 0
@@ -465,12 +459,6 @@ public fun RowScope.MochiBarGroupDropdownItem(
             onDispose {
                 group.dropdownCount--
                 group.items -= entry
-            }
-        }
-        if (expanded) {
-            DisposableEffect(group) {
-                group.capturingCount++
-                onDispose { group.capturingCount-- }
             }
         }
     }

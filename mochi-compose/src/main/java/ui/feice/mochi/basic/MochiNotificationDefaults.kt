@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ui.feice.mochi.haptic.MochiFeedbackKind
 import ui.feice.mochi.theme.MochiTheme
 
 /** 单条顶部横幅通知的数据快照。 */
@@ -27,7 +26,6 @@ public class MochiNotificationData internal constructor(
     public val durationMillis: Long,
     public val onClick: (() -> Unit)?,
     internal val id: Long,
-    public val feedback: MochiFeedbackKind = MochiFeedbackKind.Subtle,
 )
 
 /** 顶部横幅通知状态控制器，通过 [show] 触发，由 [MochiNotificationHost] 渲染。 */
@@ -49,7 +47,6 @@ public class MochiNotificationState internal constructor() {
      * @param time 首行右侧时间戳
      * @param icon 左侧应用图标插槽（标准尺寸 [MochiNotificationDefaults.IconSize]）
      * @param durationMillis 自动收起前的停留时长（毫秒），按住期间暂停计时
-     * @param feedback 弹出时的语义触觉等级，默认 [MochiFeedbackKind.Subtle]
      * @param onClick 点击横幅时执行的回调（执行后收起）；为 `null` 时点击仅收起
      */
     public fun show(
@@ -59,7 +56,6 @@ public class MochiNotificationState internal constructor() {
         time: String? = null,
         icon: (@Composable () -> Unit)? = null,
         durationMillis: Long = 2800L,
-        feedback: MochiFeedbackKind = MochiFeedbackKind.Subtle,
         onClick: (() -> Unit)? = null,
     ) {
         current = MochiNotificationData(
@@ -71,29 +67,6 @@ public class MochiNotificationState internal constructor() {
             durationMillis = durationMillis,
             onClick = onClick,
             id = ++seq,
-            feedback = feedback,
-        )
-    }
-
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun show(
-        title: String,
-        subtitle: String? = null,
-        message: String? = null,
-        time: String? = null,
-        icon: (@Composable () -> Unit)? = null,
-        durationMillis: Long = 2800L,
-        onClick: (() -> Unit)? = null,
-    ) {
-        show(
-            title = title,
-            subtitle = subtitle,
-            message = message,
-            time = time,
-            icon = icon,
-            durationMillis = durationMillis,
-            feedback = MochiFeedbackKind.Subtle,
-            onClick = onClick,
         )
     }
 

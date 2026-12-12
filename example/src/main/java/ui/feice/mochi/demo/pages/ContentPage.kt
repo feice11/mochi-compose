@@ -36,13 +36,13 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoAction
-import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
@@ -192,11 +192,13 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     val counterStyle = ts.displayLarge.copy(fontFeatureSettings = "tnum")
                     MochiCounterText(n, style = counterStyle)
                 }
-                DemoActionButtons(
-                    DemoAction("−1", MochiButtonStyle.Glass) { n = (n - 1).coerceAtLeast(0) },
-                    DemoAction("+1", MochiButtonStyle.Glass) { n += 1 },
-                    DemoAction(tr("随机"), MochiButtonStyle.ProminentGlass) { n = Random.nextLong(0, 100_000) },
-                )
+                MochiButtonGroup(Modifier.fillMaxWidth()) {
+                    MochiButton({ n = (n - 1).coerceAtLeast(0) }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text("−1") }
+                    MochiButton({ n += 1 }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text("+1") }
+                    MochiButton({
+                        n = Random.nextLong(0, 100_000)
+                    }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("随机")) }
+                }
                 val locale = Locale.forLanguageTag(DemoLanguage.locale.tag)
                 val price = remember(locale) {
                     NumberFormat.getCurrencyInstance(locale).apply {
@@ -268,14 +270,18 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 ) {
                     MochiFlyInText(line, style = ts.body)
                 }
-                DemoActionButtons(
-                    DemoAction(tr("播放", "Play", "Iniciar"), MochiButtonStyle.ProminentGlass) {
+                MochiButtonGroup(Modifier.fillMaxWidth()) {
+                    MochiButton({
                         corrected = false
                         step = 0
-                    },
-                    DemoAction(tr("改写结尾"), MochiButtonStyle.Glass) { corrected = !corrected },
-                    DemoAction(tr("清空"), MochiButtonStyle.Glass, fuseGroup = "clear") { step = -1 },
-                )
+                    }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("播放", "Play", "Iniciar")) }
+                    MochiButton({ corrected = !corrected }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text(tr("改写结尾")) }
+                    MochiButton({
+                        step = -1
+                    }, Modifier.weight(1f), style = MochiButtonStyle.Glass, behavior = MochiButtonDefaults.behavior(fuseGroup = "clear")) {
+                        Text(tr("清空"))
+                    }
+                }
             }
         }
         demoItem(key = "depth") {
@@ -307,10 +313,12 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         ) { Text(it, style = ts.body) }
                     }
                 }
-                DemoActionButtons(
-                    DemoAction(tr("打下一个字母"), MochiButtonStyle.ProminentGlass) { k = (k + 1) % steps.size },
-                    DemoAction(tr("重来"), MochiButtonStyle.Glass) { k = 0 },
-                )
+                MochiButtonGroup(Modifier.fillMaxWidth()) {
+                    MochiButton({
+                        k = (k + 1) % steps.size
+                    }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("打下一个字母")) }
+                    MochiButton({ k = 0 }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text(tr("重来")) }
+                }
             }
         }
     }

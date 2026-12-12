@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -334,6 +335,22 @@ internal fun DropdownCore(
     LaunchedEffect(enabled) {
         if (!enabled && currentExpanded) currentOnExpandedChange(false)
     }
+    if (group != null) {
+        DisposableEffect(engine, group) {
+            engine.activeGroup = group
+            onDispose {
+                group.hidden = false
+                if (engine.activeGroup === group) engine.activeGroup = null
+            }
+        }
+        val capturingGroup = expanded || engine.overlayVisible
+        if (capturingGroup) {
+            DisposableEffect(group) {
+                group.capturingCount++
+                onDispose { group.capturingCount-- }
+            }
+        }
+    }
 
     val buttonShape: Shape = remember(style.buttonCornerRadius, style.g2Smoothing) {
         ContinuousRoundedRectangle(style.buttonCornerRadius, continuityFor(style.g2Smoothing))
@@ -352,7 +369,7 @@ internal fun DropdownCore(
     val barFlex = if (group == null) LocalBarFlex.current else null
     if (barFlex != null) {
         barFlex.visual = if (buttonGlass != null) flex else null
-        barFlex.extraScale = { if (engine.overlayReady) 1f else press.value }
+        barFlex.extraScale = { if (engine.overlayOwnsAnchor) 1f else press.value }
     }
     val flexScope = rememberCoroutineScope()
     // 布局里的真按钮。菜单打开期间隐藏，由浮层里的克隆 + shader 接管
@@ -398,7 +415,7 @@ internal fun DropdownCore(
                 // 浮层接手画整个按钮组时，组自己不画，这一格照常录进组的内容里（浮层按组画它）
                 // 按钮组里的一格自己从不藏：组藏不藏由浮层管（group.hidden，整组一起），
                 // 不然浮层就绪、动画还没开始的那一帧这一格先没了，组里少一个图标
-                if (engine.overlayReady && group == null) {
+                if (engine.overlayOwnsAnchor && group == null) {
                     // 浮层已接管绘制：直接隐藏并返回，不再读 press.value / flex，避免隐藏中的原按钮逐帧标脏 WindowBackdrop
                     alpha = 0f
                     return@graphicsLayer
@@ -412,8 +429,8 @@ internal fun DropdownCore(
                     1f
                 }
                 val s = if (group != null) 1f else press.value
-                // 菜单打开后按钮由浮层接手，形变不再叠上去
-                val stretch = buttonGlass != null && !engine.overlayReady
+                // 菜单打开后若浮层接管了按钮，形变不再叠上去；玻璃非包裹模式下原按钮保持原地可见，继续响应按压回弹
+                val stretch = buttonGlass != null && !engine.overlayOwnsAnchor
                 scaleX = s * (if (stretch) flex.flexX else 1f)
                 scaleY = s * (if (stretch) flex.flexY else 1f)
                 translationX = if (stretch) flex.shift.x else 0f
@@ -424,10 +441,10 @@ internal fun DropdownCore(
                 val outline = buttonShape.createOutline(size, layoutDirection, this)
                 onDrawBehind { if (buttonGlass == null) drawOutline(outline, style.buttonColor) }
             }
-            // 长按还没打开前，按钮自己画发光（打开后由浮层的融球 shader 画）；浮层就绪后停用，防止隐藏按钮继续标脏 WindowBackdrop
+            // 长按还没打开前，按钮自己画发光（打开后若浮层接管则由浮层的融球 shader 画）
             .then(
                 Modifier.mochiGlow(glow, buttonShape, origin = { anchor.rect.topLeft })
-                    .takeIf { group == null && buttonGlass == null && !engine.overlayReady }
+                    .takeIf { group == null && buttonGlass == null && !engine.overlayOwnsAnchor }
                     ?: Modifier,
             )
             .sizeIn(minWidth = buttonMinWidth, minHeight = buttonMinHeight),

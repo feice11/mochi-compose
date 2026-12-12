@@ -202,7 +202,7 @@ private fun SpectrumPlane(model: SpectrumModel, session: ColorPickerSession, onC
                                 atRight = mx == 1f
                                 atTop = my == 0f
                                 atBottom = my == 1f
-                                if (hitEdge) currentHaptics.boundaryHit(0.28f)
+                                if (hitEdge) currentHaptics.tick()
                                 if (mx != lastX || my != lastY) {
                                     lastX = mx
                                     lastY = my
@@ -457,10 +457,8 @@ internal fun ColorChannelSlider(
                         val r = currentRange
                         if (r.start.isNaN() || r.endInclusive.isNaN() || r.endInclusive <= r.start) return lastFrac
                         if (clamped != lastFrac) {
-                            if (clamped == 0f || clamped == 1f) {
-                                currentHaptics.boundaryHit(0.28f)
-                            } else if (isTrackTap) {
-                                currentHaptics.lightClick()
+                            if (clamped == 0f || clamped == 1f || isTrackTap) {
+                                currentHaptics.tick()
                             }
                             currentOnChange(r.start + clamped * (r.endInclusive - r.start))
                         }

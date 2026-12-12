@@ -38,7 +38,7 @@ LazyColumn(
 
 - **G2 胶囊与自动显隐**：指示器默认采用 `MochiCapsule` G2 连续曲率胶囊绘制（静止粗细 `3.dp`，距视口贴靠边与轨道首尾各留 `3.dp`；竖向位于阅读方向末端，横向位于底部）。可见比例 `viewport / content > 0.99` 时不显示；开始滚动或发生越界时立即显现（`fadeInMillis = 0`），停止滚动保持 `1000ms` 后在 `250ms` 内淡出，淡出途中再次滚动会从当前不透明度平滑反转。完全淡出后不再读取滚动度量，静止列表零重绘开销。
 - **橡皮筋越界压短与拖拽联动**：传入与滚动容器共享的 `overscroll`（或通用重载的 `overscrollEffect`）后，越界拉动会将胶囊贴靠在拉伸端，并随真实越界像素将长度压短至不低于 `MochiScrollIndicatorDefaults.MinimumOverscrollLength`（`7.dp`）。长按拖拽滑块越过两端时，指针像素直接送入 `overscrollEffect.applyToScroll` 拉出同款橡皮筋拉伸，并在松手后自动触发弹簧回弹。
-- **仅占滑块热区的长按变粗与增量拖拽（`draggable = true`）**：仅在可见滑块及其外扩 `dragHitSlop`（`12.dp`）范围内于 `PointerEventPass.Initial` 预留按下事件，空白轨道永不拦截列表点击；未满 `250ms` 即移动手指时平滑交还列表自身滚动。按满阈值后通过 `MochiFeedback` 触发 `MochiSoundCue.Rise` 抬升反馈，滑块在 `200ms` 内展宽至 `8.dp`，随后按 `pointerDelta * content / track` 增量映射滚动距离——即使未测量行修正了预估总长，静止手指下的内容也绝不跳动。松手后滑块在 `300ms` 内收回原粗细。
+- **仅占滑块热区的长按变粗与增量拖拽（`draggable = true`）**：仅在可见滑块及其外扩 `dragHitSlop`（`12.dp`）范围内于 `PointerEventPass.Initial` 预留按下事件，空白轨道永不拦截列表点击；未满 `250ms` 即移动手指时平滑交还列表自身滚动。按满阈值后触发 `haptics.longPress()` 反馈，滑块在 `200ms` 内展宽至 `8.dp`，随后按 `pointerDelta * content / track` 增量映射滚动距离——即使未测量行修正了预估总长，静止手指下的内容也绝不跳动。松手后滑块在 `300ms` 内收回原粗细。
 - **行高累加精确度量**：`LazyListState` 与 `LazyGridState` 将滚过的每一行（列表每项、网格同行最大主轴尺寸）缓存为有序前缀和，已滚过区间完全精确；跳页或快速惯性跳过的未测量区间仅局部插入估算间隙，检测到条目总数、间距或键值变化（筛选 / 重排）时自动重置。
 
 ### 参数与默认值

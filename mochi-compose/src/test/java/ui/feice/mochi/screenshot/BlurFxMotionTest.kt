@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,41 +61,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ui.feice.mochi.anim.LocalMochiReduceMotion
-import ui.feice.mochi.basic.MochiBlurSheet
-import ui.feice.mochi.basic.MochiBlurSheetDetent
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiCapsuleHudHost
-import ui.feice.mochi.basic.MochiDepthStack
 import ui.feice.mochi.basic.MochiDropdown
 import ui.feice.mochi.basic.MochiFocusLens
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiLightbox
-import ui.feice.mochi.basic.MochiSearchOverlay
-import ui.feice.mochi.basic.MochiSpotlightItem
-import ui.feice.mochi.basic.MochiSpotlightStage
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.menu.computeContextMenuMorphTick
 import ui.feice.mochi.basic.menu.morphReopenProgress
 import ui.feice.mochi.basic.mochiLightboxSource
-import ui.feice.mochi.basic.rememberMochiBlurSheetState
-import ui.feice.mochi.basic.rememberMochiCapsuleHudState
 import ui.feice.mochi.basic.rememberMochiFocusLensState
 import ui.feice.mochi.basic.rememberMochiLightboxState
-import ui.feice.mochi.basic.rememberMochiSpotlightState
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurPortal
 import ui.feice.mochi.effect.content.MochiBlurRevealText
 import ui.feice.mochi.effect.content.MochiBlurRevealUnit
 import ui.feice.mochi.effect.content.MochiBlurTransitions
-import ui.feice.mochi.effect.content.MochiMotionTicker
 import ui.feice.mochi.effect.content.MochiProgressiveImage
 import ui.feice.mochi.effect.content.createMochiBlurThumbnail
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.scroll.mochiVelocityBlur
-import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -192,64 +174,7 @@ class BlurFxMotionTest {
         return img
     }
 
-    /** 1. 聚光检视舞台：0% / 25% / 50% / 75% / 100%（明暗主题） */
-    @Test
-    fun spotlightKeyframes() {
-        var dark by mutableStateOf(false)
-        var prog by mutableFloatStateOf(0f)
-        rule.setContent {
-            key(dark) {
-                MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                    val state = rememberMochiSpotlightState(initialKey = "card-0")
-                    MochiSpotlightStage(
-                        state = state,
-                        modifier = Modifier.fillMaxSize(),
-                        progressOverride = { prog },
-                        detail = {
-                            Box(
-                                Modifier
-                                    .clip(MochiRoundedRectangle(14.dp))
-                                    .background(MochiTheme.colorScheme.surfaceContainerHighest)
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                            ) {
-                                Text("聚光附属说明面板", color = MochiTheme.colorScheme.onSurface)
-                            }
-                        },
-                    ) {
-                        RichBackdropPattern()
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            MochiSpotlightItem(state = state, key = "card-0", cornerRadius = 20.dp) {
-                                Box(
-                                    Modifier
-                                        .size(220.dp, 110.dp)
-                                        .background(MochiTheme.colorScheme.primaryContainer)
-                                        .padding(16.dp),
-                                ) {
-                                    Text(
-                                        "聚焦核心指标 98.4%",
-                                        style = MochiTheme.textStyles.titleMedium,
-                                        color = MochiTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        for (isDark in listOf(false, true)) {
-            dark = isDark
-            val mode = if (isDark) "dark" else "light"
-            rule.waitForIdle()
-            for (step in listOf(0, 25, 50, 75, 100)) {
-                prog = step / 100f
-                rule.waitForIdle()
-                saveRoot("01_spotlight", "${mode}_p$step")
-            }
-        }
-    }
-
-    /** 2. 速度感应运动模糊：从静止死区到峰值速度的 5 档速度帧（明暗主题） */
+    /** 速度感应运动模糊：从静止死区到峰值速度的 5 档速度帧（明暗主题） */
     @Test
     fun velocityBlurKeyframes() {
         var dark by mutableStateOf(false)
@@ -281,64 +206,7 @@ class BlurFxMotionTest {
         }
     }
 
-    /** 3. 景深卡片切换堆叠：静止态 + 手势拖到 25% / 50% / 75% / 100%（明暗主题） */
-    @Test
-    fun depthStackKeyframes() {
-        val items = persistentListOf("极光观测卡", "松林海拔卡", "沙丘风速卡")
-        var dark by mutableStateOf(false)
-        var dragFrac by mutableFloatStateOf(0f)
-        rule.setContent {
-            key(dark) {
-                MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(MochiDefaults.groupedBackground())
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MochiDepthStack(
-                            items = items,
-                            activeIndex = 0,
-                            onActiveIndexChange = {},
-                            blurStep = 5.dp,
-                            dragProgressOverride = { dragFrac },
-                        ) { title, _ ->
-                            Column(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(180.dp)
-                                    .padding(20.dp),
-                                verticalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Box(
-                                    Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(MochiTheme.colorScheme.primary),
-                                )
-                                Column {
-                                    Text(title, style = MochiTheme.textStyles.titleMedium.copy(fontWeight = FontWeight.Bold))
-                                    Text("景深模糊随拖拽连续前移", style = MochiTheme.textStyles.footnote)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        for (isDark in listOf(false, true)) {
-            dark = isDark
-            val mode = if (isDark) "dark" else "light"
-            for (step in listOf(0, 25, 50, 75, 100)) {
-                dragFrac = -(step / 100f)
-                rule.waitForIdle()
-                saveRoot("03_depth_stack", "${mode}_p$step")
-            }
-        }
-    }
-
-    /** 4. 门户模糊转场：手动时钟推进截取过渡 0%..100%（明暗主题） */
+    /** 门户模糊转场：手动时钟推进截取过渡 0%..100%（明暗主题） */
     @Test
     fun blurPortalKeyframes() {
         var dark by mutableStateOf(false)
@@ -413,49 +281,7 @@ class BlurFxMotionTest {
         rule.mainClock.autoAdvance = true
     }
 
-    /** 5. 跟手展开模糊搜索覆盖层：0% / 25% / 50% / 75% / 100%（明暗主题） */
-    @Test
-    fun searchOverlayKeyframes() {
-        var dark by mutableStateOf(false)
-        var prog by mutableFloatStateOf(0f)
-        rule.setContent {
-            key(dark) {
-                MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                    val backdrop = rememberMochiBackdrop()
-                    Box(Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) {
-                            RichBackdropPattern()
-                        }
-                        MochiSearchOverlay(
-                            expanded = true,
-                            onExpandedChange = {},
-                            query = "散景",
-                            onQueryChange = {},
-                            backdrop = backdrop,
-                            progressOverride = { prog },
-                        ) {
-                            MochiListSection(header = "搜索建议") {
-                                MochiListRow("光学景深卡片", onClick = {})
-                                MochiListRow("渐进缩略图显影", onClick = {})
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        for (isDark in listOf(false, true)) {
-            dark = isDark
-            val mode = if (isDark) "dark" else "light"
-            rule.waitForIdle()
-            for (step in listOf(0, 25, 50, 75, 100)) {
-                prog = step / 100f
-                rule.waitForIdle()
-                saveRoot("05_search_overlay", "${mode}_p$step")
-            }
-        }
-    }
-
-    /** 6. 图片查看器：全开态（0% 拖拽）至拖拽关闭过程 25% / 50% / 75% / 85%（明暗主题） */
+    /** 图片查看器：全开态（0% 拖拽）至拖拽关闭过程 25% / 50% / 75% / 85%（明暗主题） */
     @Test
     fun lightboxDragKeyframes() {
         val photo = createSyntheticPhoto(0)
@@ -506,57 +332,7 @@ class BlurFxMotionTest {
         }
     }
 
-    /** 7. 多态毛玻璃胶囊 HUD：紧凑弹出与形变展开 0% / 25% / 50% / 75% / 100%（明暗主题） */
-    @Test
-    fun capsuleHudMorphKeyframes() {
-        var dark by mutableStateOf(false)
-        var expandP by mutableFloatStateOf(0f)
-        rule.setContent {
-            key(dark) {
-                MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                    val backdrop = rememberMochiBackdrop()
-                    val hud = rememberMochiCapsuleHudState()
-                    LaunchedEffect(Unit) {
-                        hud.show(
-                            title = "空间音频已就绪",
-                            subtitle = "头部追踪已校准",
-                            trailingText = "开启",
-                            expanded = true,
-                            expandedContent = {
-                                MochiButton(onClick = {}, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal, minHeight = 36.dp) {
-                                    Text("切换立体声")
-                                }
-                            },
-                        )
-                    }
-                    Box(Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) {
-                            RichBackdropPattern()
-                        }
-                        MochiCapsuleHudHost(
-                            state = hud,
-                            backdrop = backdrop,
-                            applyStatusBarPadding = false,
-                            presenceOverride = { 1f },
-                            expandOverride = { expandP },
-                        )
-                    }
-                }
-            }
-        }
-        for (isDark in listOf(false, true)) {
-            dark = isDark
-            val mode = if (isDark) "dark" else "light"
-            rule.waitForIdle()
-            for (step in listOf(0, 25, 50, 75, 100)) {
-                expandP = step / 100f
-                rule.waitForIdle()
-                saveRoot("07_capsule_hud", "${mode}_morph$step")
-            }
-        }
-    }
-
-    /** 8. 模糊揭示文字：按字揭示 0% / 25% / 50% / 75% / 100%（明暗主题） */
+    /** 模糊揭示文字：按字揭示 0% / 25% / 50% / 75% / 100%（明暗主题） */
     @Test
     fun blurRevealTextKeyframes() {
         var dark by mutableStateOf(false)
@@ -592,117 +368,7 @@ class BlurFxMotionTest {
         }
     }
 
-    /** 9. 滚动与拖拽双联动毛玻璃面板：不同面板展开高度与列表滚动偏移组合帧（明暗主题） */
-    @Test
-    fun blurSheetDualLinkKeyframes() {
-        var dark by mutableStateOf(false)
-        var heightFrac by mutableFloatStateOf(0.25f)
-        var scrollIdx by mutableIntStateOf(0)
-        var scrollOff by mutableIntStateOf(0)
-        rule.setContent {
-            key(dark) {
-                val listState = rememberLazyListState(scrollIdx, scrollOff)
-                LaunchedEffect(scrollIdx, scrollOff) {
-                    listState.scrollToItem(scrollIdx, scrollOff)
-                }
-                MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                    val backdrop = rememberMochiBackdrop()
-                    val sheetState = rememberMochiBlurSheetState(MochiBlurSheetDetent.Half)
-                    Box(Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) {
-                            RichBackdropPattern()
-                        }
-                        MochiBlurSheet(
-                            state = sheetState,
-                            listState = listState,
-                            backdrop = backdrop,
-                            heightFractionOverride = { heightFrac },
-                            header = { exp, scr ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("双联动渐变头部", style = MochiTheme.textStyles.titleMedium.copy(fontWeight = FontWeight.Bold))
-                                    Text("${(exp * 100).toInt()}% / ${(scr * 100).toInt()}%", style = MochiTheme.textStyles.footnote)
-                                }
-                            },
-                        ) {
-                            items(15, key = { it }) { idx ->
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 5.dp)
-                                        .clip(MochiRoundedRectangle(14.dp))
-                                        .background(MochiTheme.colorScheme.surfaceContainerHigh)
-                                        .padding(14.dp),
-                                ) {
-                                    Text("队列条目 #${idx + 1} 用于检验头部渐进散景无接缝")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        val states = listOf(
-            0 to Triple(0.25f, 0, 0),
-            25 to Triple(0.54f, 0, 0),
-            50 to Triple(0.54f, 0, 48),
-            75 to Triple(0.74f, 1, 20),
-            100 to Triple(0.92f, 2, 0),
-        )
-        for (isDark in listOf(false, true)) {
-            dark = isDark
-            val mode = if (isDark) "dark" else "light"
-            rule.waitForIdle()
-            for ((pct, cfg) in states) {
-                heightFrac = cfg.first
-                scrollIdx = cfg.second
-                scrollOff = cfg.third
-                rule.waitForIdle()
-                saveRoot("09_blur_sheet", "${mode}_p$pct")
-            }
-        }
-    }
-
-    /** 10. 轴向运动模糊里程表：高速翻滚过程的中间时间点与静止落定态（明暗主题） */
-    @Test
-    fun motionTickerKeyframes() {
-        var dark by mutableStateOf(false)
-        var value by mutableLongStateOf(12_345L)
-        rule.mainClock.autoAdvance = true
-        rule.setContent {
-            key(dark) {
-                MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(MochiDefaults.groupedBackground()),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MochiMotionTicker(
-                            value = value,
-                            style = MochiTheme.textStyles.displayLarge.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
-                }
-            }
-        }
-        for (isDark in listOf(false, true)) {
-            rule.mainClock.autoAdvance = true
-            dark = isDark
-            value = 12_345L
-            rule.waitForIdle()
-            val mode = if (isDark) "dark" else "light"
-            rule.mainClock.autoAdvance = false
-            saveRoot("10_motion_ticker", "${mode}_p0")
-            value = 98_760L
-            for ((pct, dt) in listOf(25 to 64L, 50 to 80L, 75 to 96L, 100 to 400L)) {
-                rule.mainClock.advanceTimeBy(dt)
-                saveRoot("10_motion_ticker", "${mode}_p$pct")
-            }
-        }
-        rule.mainClock.autoAdvance = true
-    }
-
-    /** 11. 图片缩略图模糊渐显：0%（仅模糊缩略图）至 100%（高清锐利）5 个阶段（明暗主题） */
+    /** 图片缩略图模糊渐显：0%（仅模糊缩略图）至 100%（高清锐利）5 个阶段（明暗主题） */
     @Test
     fun progressiveImageKeyframes() {
         val full = createSyntheticPhoto(0)
@@ -932,31 +598,7 @@ class BlurFxMotionTest {
             reverseBack = { portalPage = 0 },
         )
 
-        // 2. MochiSearchOverlay：展开至 30% 立即收起
-        var searchExpanded by mutableStateOf(false)
-        verifyReversal(
-            tag = "05_search_overlay",
-            advanceBeforeReverseMs = 96L,
-            mount = {
-                val backdrop = rememberMochiBackdrop(Color(0xFFF2F2F7))
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { RichBackdropPattern() }
-                    MochiSearchOverlay(
-                        expanded = searchExpanded,
-                        onExpandedChange = { searchExpanded = it },
-                        query = "",
-                        onQueryChange = {},
-                        backdrop = backdrop,
-                    ) {
-                        Text("最近搜索")
-                    }
-                }
-            },
-            startForward = { searchExpanded = true },
-            reverseBack = { searchExpanded = false },
-        )
-
-        // 3. MochiLightbox：收起至 30% 时重新打开同一张图（检验无 snapTo(0) 跳变）
+        // 2. MochiLightbox：收起至 30% 时重新打开同一张图（检验无 snapTo(0) 跳变）
         var lightboxReq by mutableStateOf<String?>("img-0")
         verifyReversal(
             tag = "06_lightbox_reopen",
@@ -988,63 +630,7 @@ class BlurFxMotionTest {
             reverseBack = { lightboxReq = "img-0" },
         )
 
-        // 4. MochiSpotlightStage：聚焦至 30% 立即取消
-        var spotOpen by mutableStateOf(false)
-        verifyReversal(
-            tag = "01_spotlight",
-            advanceBeforeReverseMs = 96L,
-            mount = {
-                val spotState = rememberMochiSpotlightState()
-                LaunchedEffect(spotOpen) {
-                    if (spotOpen) spotState.focus("s0") else spotState.dismiss()
-                }
-                MochiSpotlightStage(
-                    state = spotState,
-                    modifier = Modifier.fillMaxSize(),
-                    detail = { Text("快捷操作") },
-                ) {
-                    RichBackdropPattern()
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        MochiSpotlightItem(state = spotState, key = "s0") {
-                            Box(Modifier.size(180.dp, 96.dp).background(Color.White).padding(16.dp)) {
-                                Text("日程卡片")
-                            }
-                        }
-                    }
-                }
-            },
-            startForward = { spotOpen = true },
-            reverseBack = { spotOpen = false },
-        )
-
-        // 5. MochiCapsuleHudHost：展开至 30% 立即收起
-        var hudExp by mutableStateOf(false)
-        verifyReversal(
-            tag = "07_capsule_hud",
-            advanceBeforeReverseMs = 96L,
-            mount = {
-                val backdrop = rememberMochiBackdrop(Color(0xFFF2F2F7))
-                val hudState = rememberMochiCapsuleHudState().apply {
-                    if (current == null) {
-                        show(
-                            title = "耳机已连接",
-                            subtitle = "电量 92%",
-                            durationMillis = 60_000L,
-                            expandedContent = { Text("降噪模式已开启") },
-                        )
-                    }
-                }
-                LaunchedEffect(hudExp) { hudState.expanded = hudExp }
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { RichBackdropPattern() }
-                    MochiCapsuleHudHost(state = hudState, backdrop = backdrop, applyStatusBarPadding = false)
-                }
-            },
-            startForward = { hudExp = true },
-            reverseBack = { hudExp = false },
-        )
-
-        // 6. MochiBlurRevealText：揭示至 30% 立即反向隐藏
+        // 3. MochiBlurRevealText：揭示至 30% 立即反向隐藏
         var revealVis by mutableStateOf(false)
         verifyReversal(
             tag = "08_blur_reveal_text",

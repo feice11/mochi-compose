@@ -1,6 +1,6 @@
 # 下拉菜单
 
-位于 `ui.feice.mochi.basic` 包。从触发按钮连续形变展开的融球下拉菜单（`MochiDropdown`、`MochiIconDropdown`）：按下或长按打开后，手指无需抬起即可滑到目标项松手选中；手指拖出面板边界时，面板受橡皮筋回弹牵引（向按钮一侧拉动按 `0.4×` 衰减）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`，解析为 `menu ?: bar`）且存在背景采样源时，自动切换为 iOS 27 液态玻璃菜单排版（`LiquidMenu`）与实时折射玻璃并集渲染；未开启玻璃时使用纯色面板与 AGSL 融球着色。
+位于 `ui.feice.mochi.basic` 包。从触发按钮连续形变展开的融球下拉菜单（`MochiDropdown`、`MochiIconDropdown`）：按下或长按打开后，手指无需抬起即可滑到目标项松手选中；手指拖出面板边界时，面板受橡皮筋回弹牵引（向按钮一侧拉动按 `0.4×` 衰减）。主题开启菜单玻璃（`MochiTheme.materials.menu`）且存在背景采样源时，自动切换为 iOS 27 液态玻璃菜单排版（`LiquidMenu`）与实时折射玻璃并集渲染；未开启玻璃时使用纯色面板与 AGSL 融球着色。
 
 - `MochiDropdown`：胶囊或圆角矩形文字按钮，默认采用分离定位（`MochiOpenMode.Detach`，面板静止于按钮外侧 `8.dp` 处）与起始对齐（`MochiAlign.Start`）。
 - `MochiIconDropdown`：`48.dp` 圆形图标按钮（适用于「`⋯`」「`+`」等操作入口），默认采用包裹定位（`MochiOpenMode.Cover`，面板覆盖按钮所在位置展开）与末尾对齐（`MochiAlign.End`），按钮与面板共用同一底色。
@@ -52,7 +52,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiIconDropdown
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.icons.MochiIonicon
 
 var moreOpen by remember { mutableStateOf(false) }
 
@@ -62,18 +62,18 @@ MochiIconDropdown(
     items = persistentListOf(
         MochiItem(
             label = "分享",
-            icon = { tint -> MochiLucideIcon("share", tint = tint) },
+            icon = { tint -> MochiIonicon("share", tint = tint) },
         ),
         MochiItem(
             label = "删除",
             destructive = true,
             divider = true,
-            icon = { tint -> MochiLucideIcon("trash", tint = tint) },
+            icon = { tint -> MochiIonicon("trash", tint = tint) },
         ),
     ),
     onItemClick = { index -> /* 处理一级菜单点击 */ },
 ) {
-    MochiLucideIcon("ellipsis", contentDescription = "更多操作")
+    MochiIonicon("ellipsis-horizontal", contentDescription = "更多操作")
 }
 ```
 
@@ -122,7 +122,7 @@ MochiIconDropdown(
 | `label` | `String` | 必填 | 菜单项标题文本（单行省略，最小字号缩放 `0.85f`） |
 | `destructive` | `Boolean` | `false` | 是否为危险操作（文字与图标使用 `colors.destructiveColor`） |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 图标插槽，参数 `tint` 为当前项解析后的前景色 |
-| `divider` | `Boolean` | `false` | 在当前项上方绘制分组分隔线（首项忽略，左右内缩 `12.dp`，上下各留 `4.dp` 间距，共占据 `8.dp` 分组间距） |
+| `divider` | `Boolean` | `false` | 在当前项上沿绘制分组分隔线（首项忽略，左右内缩 `12.dp`）；压在行界上，不额外占据行高 |
 | `submenu` | `ImmutableList<MochiItem>?` | `null` | 二级子菜单列表；非空时行尾显示 `›`，选中后在父菜单上方展开独立子菜单卡片，支持多层嵌套 |
 | `checked` | `Boolean` | `false` | 是否显示勾选标记；二级子菜单无 `selectedIndex`，通过该字段标记当前生效项（一级菜单中与 `selectedIndex` 叠加生效） |
 | `onClick` | `(() -> Unit)?` | `null` | 菜单项独立点击回调；在一级菜单中早于 `onItemClick` 执行，在子菜单中作为唯一回调 |
@@ -136,10 +136,10 @@ MochiIconDropdown(
 | `trigger` | `MochiTrigger` | `MochiTrigger.Press` | `Press`（按下即展开）或 `LongPress`（长按展开；未传 `onClick` 时轻点同样展开） |
 | `pressStyle` | `MochiPressStyle` | `MochiPressStyle.Grow` | `Grow`（按下放大至 `1.06×` 并从触点泛起柔光）或 `Shrink`（按下缩小至 `0.94×`） |
 | `itemLayout` | `MochiItemLayout` | `MochiItemLayout.Material` | `Material`（图标在左、对勾在右、选中项铺胶囊底色）或 `Ios`（对勾列在左、图标在右、选中项不铺底色；液态玻璃模式固定采用行首对勾与图标列） |
-| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | 触觉反馈档位：`Inherit`、`IosLike`、`Rich` 或 `Off` |
+| `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 触觉反馈档位：`IosLike`、`Rich` 或 `Off` |
 | `align` | `MochiAlign` | `MochiAlign.Start` | 面板相对触发按钮的水平对齐：`Start`、`Center` 或 `End` |
 | `dismissDelayMillis` | `Long` | `150` | 选中菜单项后延迟收起的毫秒数（留出选中指示块滑动到位的时间） |
-| `liquidCover` | `Boolean` | `true` | 液态玻璃菜单是否强制采用包裹定位：默认 `true` 时忽略 `openMode` 将玻璃面板定位在按钮处；设为 `false` 时保留 `openMode`（`Detach` 下玻璃面板在按钮外侧 `8.dp` 展开，适用于表单选择列表） |
+| `liquidCover` | `Boolean` | `false` | 液态玻璃菜单是否强制采用包裹定位：默认 `false` 时保留 `openMode`（`Detach` 下玻璃面板在按钮外侧 `8.dp` 展开、按钮保留原处，`Cover` 下包裹）；设为 `true` 时忽略 `openMode` 强制包裹 |
 
 ### MochiDropdownPhysics
 
@@ -210,7 +210,7 @@ MochiIconDropdown(
 
 - **水滴融球层叠展开**：子菜单以父面板内触发行的实时矩形为起点（目标顶边相对触发行上移 `12.dp` 并夹入安全区，宽度与父面板一致），按相同的 `450ms` / `500ms` 水滴托盘曲线在父面板上方展开独立卡片；液态玻璃模式下子菜单同样与触发行水滴融合为单层实时玻璃。
 - **父级退后与压暗**：子菜单展开到位期间，下层父菜单缩小 `6%`（一级菜单绕对齐角缩放，中间层子菜单绕左上角缩放）并在面板本体内叠加 `5%` 黑色压暗，不污染外层投影；开启系统「减弱动态效果」时跳过缩放与压暗。
-- **首行返回与多级栈**：子菜单首行保留父项的文字、图标与危险色，行尾 `13.dp` 箭头随展开进度从 `0°`（`›`）顺时针旋转至 `90°`（`⌄`），下方附带分组分隔线；下层父菜单触发行在开合全程保持可见，水滴内不叠加首行克隆层，避免收起时双字重影。点击首行、点击面板外侧或按系统返回键逐级收起最顶层子菜单；直接关闭根菜单时，已展开的子菜单内容在 `100ms` 内快速淡出，并随子菜单面板向根托盘几何收敛消融。
+- **首行返回与多级栈**：开合初末由水滴内的首行克隆衔接过渡；子菜单首行保留父项的文字、图标与危险色，行尾 `13.dp` 箭头随展开进度从 `0°`（`›`）顺时针旋转至 `90°`（`⌄`），下方附带分组分隔线。点击首行、点击面板外侧或按系统返回键逐级收起最顶层子菜单；直接关闭根菜单时，所有已展开的子菜单随根托盘同步缩放淡出。
 - **回调分发**：子菜单支持任意层级嵌套；子菜单内的叶子项通过各自的 `MochiItem.onClick` 响应操作并通过 `MochiItem.checked` 显示对勾，根组件的 `onItemClick` 仅接收一级菜单下标。
 
 ## 长列表与手势细节
@@ -222,7 +222,7 @@ MochiIconDropdown(
 
 ## 液态玻璃
 
-当主题配置了菜单玻璃（`MochiTheme.materials.menuGlass`，解析为 `menu ?: bar`）且当前页面或顶栏提供背景采样源时，下拉菜单、多级子菜单与[上下文菜单](context-menu.md)自动切换为液态玻璃渲染。长菜单与可滚动菜单在任意高度下都保持完整液态玻璃与实时折射，滚动仅作用于内部选项列表布局。逆向背景参见 [iOS 外观](../guide/ios-theme.md)。
+当主题配置了菜单玻璃（`MochiTheme.materials.menu`）且当前页面或顶栏提供背景采样源时，下拉菜单、多级子菜单与[上下文菜单](context-menu.md)自动切换为液态玻璃渲染。长菜单与可滚动菜单在任意高度下都保持完整液态玻璃与实时折射，滚动仅作用于内部选项列表布局。逆向背景参见 [iOS 外观](../guide/ios-theme.md)。
 
 ### 排版指标（LiquidMenu）
 
@@ -251,7 +251,7 @@ MochiIconDropdown(
 ```kotlin
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiPageMenuHost
-import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.icons.MochiIonicon
 import ui.feice.mochi.navigation.MochiCompactTitleScaffold
 
 MochiPageMenuHost {
@@ -269,7 +269,7 @@ MochiPageMenuHost {
                 navId = "docs.more",
                 contentKey = "more",
             ) {
-                MochiLucideIcon("ellipsis", contentDescription = "更多")
+                MochiIonicon("ellipsis-horizontal", contentDescription = "更多")
             }
         },
     ) {
@@ -278,15 +278,8 @@ MochiPageMenuHost {
 }
 ```
 
-- `MochiPageMenuHost` 将按下触发（`MochiTrigger.Press`）的选项菜单挂载在当前导航页（`LocalMochiNavEntry`）图层内，使收起中的菜单随来源页一同参与侧推转场，不悬停在新推入页面上方。
+- `MochiPageMenuHost(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)` 将按下触发（`MochiTrigger.Press`）的选项菜单挂载在当前导航页（`LocalMochiNavEntry`）图层内，使收起中的菜单随来源页一同参与侧推转场，不悬停在新推入页面上方。
 - 液态玻璃依次查找触发器所在的顶栏背景源、页面背景源，缺省时按需启用 `MochiPageMenuHost` 自身的页面内容采样层（不包含菜单浮层自身）；菜单进入收起阶段后立即释放手势拦截，新触摸事件直接穿透至下层页面。
-
-### MochiPageMenuHost
-
-| 参数 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `modifier` | `Modifier` | `Modifier` | 作用于全尺寸宿主容器的修饰符 |
-| `content` | `@Composable BoxScope.() -> Unit` | 必填 | 页面主体内容（独立包裹在菜单的背景采样层中，确保展开的菜单浮层不会采样到自身） |
 
 ## 架构细节与系统要求
 

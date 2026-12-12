@@ -3,18 +3,13 @@
 
 package ui.feice.mochi.basic
 
-import android.os.Build
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ui.feice.mochi.effect.glass.resolved
-import ui.feice.mochi.theme.MochiColorScheme
-import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -131,7 +126,7 @@ public object MochiButtonDefaults {
             val container = if (blurBar) solid.copy(alpha = BlurBarContainerAlpha) else solid
             MochiButtonColors(
                 container = container,
-                content = buttonContentColor(container.compositeOver(cs.surface), cs.onSurface),
+                content = cs.onSurface,
                 outline = Color.Transparent,
                 pressedContainer = Color.Transparent,
                 glow = Color.White.copy(alpha = if (cs.isDark) 0.16f else 0.3f),
@@ -175,15 +170,52 @@ public object MochiButtonDefaults {
     @Composable
     public fun colors(style: MochiButtonStyle = MochiButtonStyle.Filled): MochiButtonColors {
         val cs = MochiTheme.colorScheme
+        val glowA = if (cs.isDark) 0.16f else 0.3f
         // 玻璃面板里的色调按钮底色半透明，透出面板的玻璃（实色块压在玻璃上很突兀）
         val sheetGlass = ui.feice.mochi.theme.LocalMochiSheetGlass.current
-        val supportsTint = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        val glass = if (style.isGlass && LocalBarControlGlass.current == null && (supportsTint || LocalMochiButtonGroup.current == null)) {
-            MochiTheme.materials.bodyButtonGlass(style).resolved()
-        } else {
-            null
+        return remember(style, cs, sheetGlass) {
+            when (style) {
+                MochiButtonStyle.Filled, MochiButtonStyle.ProminentGlass -> MochiButtonColors(
+                    container = cs.primary,
+                    content = cs.onPrimary,
+                    outline = Color.Transparent,
+                    pressedContainer = Color.Transparent,
+                    glow = Color.White.copy(alpha = if (cs.isDark) 0.22f else 0.24f),
+                    disabledContainer = cs.onSurface.copy(alpha = 0.12f),
+                    disabledContent = cs.onSurface.copy(alpha = 0.38f),
+                )
+
+                MochiButtonStyle.Tonal, MochiButtonStyle.Glass -> MochiButtonColors(
+                    container = if (sheetGlass) cs.secondaryContainer.copy(alpha = SheetGlassContainerAlpha) else cs.secondaryContainer,
+                    content = cs.onSecondaryContainer,
+                    outline = Color.Transparent,
+                    pressedContainer = Color.Transparent,
+                    glow = Color.White.copy(alpha = glowA),
+                    disabledContainer = cs.onSurface.copy(alpha = 0.12f),
+                    disabledContent = cs.onSurface.copy(alpha = 0.38f),
+                )
+
+                MochiButtonStyle.Outlined -> MochiButtonColors(
+                    container = Color.Transparent,
+                    content = cs.primary,
+                    outline = cs.outlineVariant,
+                    pressedContainer = cs.primary.copy(alpha = 0.10f),
+                    glow = cs.primary.copy(alpha = 0.18f),
+                    disabledContainer = Color.Transparent,
+                    disabledContent = cs.onSurface.copy(alpha = 0.38f),
+                )
+
+                MochiButtonStyle.Text -> MochiButtonColors(
+                    container = Color.Transparent,
+                    content = cs.primary,
+                    outline = Color.Transparent,
+                    pressedContainer = cs.primary.copy(alpha = 0.10f),
+                    glow = cs.primary.copy(alpha = 0.18f),
+                    disabledContainer = Color.Transparent,
+                    disabledContent = cs.onSurface.copy(alpha = 0.38f),
+                )
+            }
         }
-        return remember(style, cs, sheetGlass, glass) { defaultButtonColors(style, cs, sheetGlass, glass, supportsTint) }
     }
 
     public fun behavior(
@@ -229,83 +261,3 @@ internal val ButtonVerticalPadding: Dp = 12.dp
 
 /** 按钮内单行文字默认最小字号缩放比例 */
 internal const val ButtonTextMinFontScale: Float = 0.80f
-internal fun defaultButtonColors(
-    style: MochiButtonStyle,
-    cs: MochiColorScheme,
-    sheetGlass: Boolean,
-    glass: MochiGlass?,
-    supportsTint: Boolean,
-): MochiButtonColors {
-    val surface = cs.surface.copy(alpha = 1f)
-    val primaryFace = if (glass != null && !supportsTint) surface else cs.primary.compositeOver(surface)
-    val tonal = if (sheetGlass) cs.secondaryContainer.copy(alpha = SheetGlassContainerAlpha) else cs.secondaryContainer
-    val glassBase = glass?.fallbackColor(cs.isDark)?.compositeOver(surface)
-    val tint = glass?.tint
-    val tonalFace = when {
-        glassBase == null -> tonal.compositeOver(surface)
-        supportsTint && tint != null -> tint.compositeOver(glassBase)
-        else -> glassBase
-    }
-    val glowA = if (cs.isDark) 0.16f else 0.3f
-    return when (style) {
-        MochiButtonStyle.Filled, MochiButtonStyle.ProminentGlass -> MochiButtonColors(
-            container = cs.primary,
-            content = buttonContentColor(primaryFace, cs.onPrimary),
-            outline = Color.Transparent,
-            pressedContainer = Color.Transparent,
-            glow = Color.White.copy(alpha = if (cs.isDark) 0.22f else 0.24f),
-            disabledContainer = cs.onSurface.copy(alpha = 0.12f),
-            disabledContent = cs.onSurface.copy(alpha = 0.38f),
-        )
-
-        MochiButtonStyle.Tonal, MochiButtonStyle.Glass -> MochiButtonColors(
-            container = tonal,
-            content = buttonContentColor(tonalFace, cs.onSecondaryContainer),
-            outline = Color.Transparent,
-            pressedContainer = Color.Transparent,
-            glow = Color.White.copy(alpha = glowA),
-            disabledContainer = cs.onSurface.copy(alpha = 0.12f),
-            disabledContent = cs.onSurface.copy(alpha = 0.38f),
-        )
-
-        MochiButtonStyle.Outlined -> MochiButtonColors(
-            container = Color.Transparent,
-            content = buttonContentColor(surface, cs.primary),
-            outline = cs.outlineVariant,
-            pressedContainer = cs.primary.copy(alpha = 0.10f),
-            glow = cs.primary.copy(alpha = 0.18f),
-            disabledContainer = Color.Transparent,
-            disabledContent = cs.onSurface.copy(alpha = 0.38f),
-        )
-
-        MochiButtonStyle.Text -> MochiButtonColors(
-            container = Color.Transparent,
-            content = buttonContentColor(surface, cs.primary),
-            outline = Color.Transparent,
-            pressedContainer = cs.primary.copy(alpha = 0.10f),
-            glow = cs.primary.copy(alpha = 0.18f),
-            disabledContainer = Color.Transparent,
-            disabledContent = cs.onSurface.copy(alpha = 0.38f),
-        )
-    }
-}
-
-/**
- * 按钮文字默认用主题给的语义色（iOS 的红、蓝在白底上只有 3~4:1，这是设计本意），
- * 只有低到 [MinButtonContentContrast] 以下、基本看不清时才换成同色相的高对比色
- */
-internal fun buttonContentColor(face: Color, preferred: Color): Color = if (contrastRatio(preferred.compositeOver(face), face) >=
-    MinButtonContentContrast
-) {
-    preferred
-} else {
-    contrastingContentColor(face, preferred, 7f)
-}
-
-internal const val MinButtonContentContrast: Float = 2f
-
-@Composable
-internal fun rememberButtonContentColor(face: Color, preferred: Color): Color {
-    val surface = MochiTheme.colorScheme.surface
-    return remember(face, preferred, surface) { buttonContentColor(face.compositeOver(surface), preferred) }
-}

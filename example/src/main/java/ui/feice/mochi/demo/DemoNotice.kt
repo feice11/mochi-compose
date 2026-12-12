@@ -50,7 +50,7 @@ internal fun DemoNotice(appearance: DemoAppearance, onCloseNotice: () -> Unit = 
                 .fillMaxWidth()
                 .padding(top = 8.dp)
                 .toggleable(dontShow, role = Role.Checkbox, interactionSource = null, indication = null) {
-                    haptics.toggle(it)
+                    haptics.tick()
                     dontShow = it
                 },
             horizontalArrangement = Arrangement.spacedBy(10.dp),

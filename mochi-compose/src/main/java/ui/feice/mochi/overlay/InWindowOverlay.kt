@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -97,7 +98,10 @@ internal fun InWindowOverlay(leaving: () -> Boolean = { false }, needsBackdrop: 
             if (existing.slots.none { it === slot }) {
                 existing.slots.add(slot)
             }
-            if (existing.visibility != View.VISIBLE) existing.visibility = View.VISIBLE
+            if (existing.visibility != View.VISIBLE) {
+                existing.visibility = View.VISIBLE
+                ViewCompat.requestApplyInsets(existing)
+            }
             existing
         } else {
             OverlayHost(hostView.context).apply {
@@ -107,6 +111,7 @@ internal fun InWindowOverlay(leaving: () -> Boolean = { false }, needsBackdrop: 
                 composeView.setParentCompositionContext(treeContext ?: parent)
                 composeView.setContent { OverlayHostContent(this) }
                 decor.addView(this, overlayParams(decor))
+                ViewCompat.requestApplyInsets(this)
             }
         }
         onDispose {
@@ -323,6 +328,11 @@ private class OverlayHost(context: Context) : FrameLayout(context) {
             composeView,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ViewCompat.requestApplyInsets(this)
     }
 
     fun resetTouchPassing() {

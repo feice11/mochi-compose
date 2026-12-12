@@ -58,7 +58,7 @@ public data class MochiChartBehavior(
     val dimAlpha: Float = 0.3f,
     val animate: Boolean = true,
     val annotationAboveChart: Boolean = false,
-    val hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    val hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 )
 
 /** 图表的默认值。几何数值照 Swift Charts（iOS 17 / 26）默认外观估的，属于近似值。 */
@@ -154,6 +154,6 @@ public object MochiChartDefaults {
         dimAlpha: Float = 0.3f,
         animate: Boolean = true,
         annotationAboveChart: Boolean = false,
-        hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+        hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
     ): MochiChartBehavior = MochiChartBehavior(selectable, keepSelection, dimAlpha, animate, annotationAboveChart, hapticProfile)
 }

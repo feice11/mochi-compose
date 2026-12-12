@@ -187,7 +187,6 @@ private fun BoxScope.SearchContent(
     requester: FocusRequester,
 ) {
     val cs = MochiTheme.colorScheme
-    val feedback = MochiTheme.feedback
     val placeholder = search.customPlaceholder ?: stringResource(R.string.mochi_search)
     val currentSearch by rememberUpdatedState(search)
     val currentProgress by rememberUpdatedState(progress)
@@ -200,10 +199,8 @@ private fun BoxScope.SearchContent(
             .clip(CircleShape)
             .clickable(remember { MutableInteractionSource() }, indication = null) {
                 if (currentSearch.active) {
-                    feedback.tap()
                     requester.requestFocus()
                 } else {
-                    feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
                     currentSearch.onActiveChange(true)
                 }
             }

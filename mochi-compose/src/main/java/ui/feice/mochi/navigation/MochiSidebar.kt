@@ -99,7 +99,6 @@ import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.MochiSearchBarDefaults
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.MochiFeedback
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
@@ -123,7 +122,6 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     internal val anim = Animatable(if (initiallyOpen) 1f else 0f)
     internal var spec: AnimationSpec<Float> = MochiMotionTokens.Page
     internal var scope: CoroutineScope? = null
-    internal var feedback: MochiFeedback? = null
 
     /** 目标状态：打开中、已打开为 true；拖动途中按松手前的目标算 */
     public var isOpen: Boolean by mutableStateOf(initiallyOpen)
@@ -133,17 +131,14 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     public val progress: Float get() = anim.value
 
     public fun open() {
-        if (!isOpen) feedback?.tap()
         settle(true)
     }
 
     public fun close() {
-        if (isOpen) feedback?.tap()
         settle(false)
     }
 
     public fun toggle() {
-        feedback?.tap()
         settle(!isOpen)
     }
 
@@ -280,12 +275,9 @@ public fun MochiSidebarLayout(
 ) {
     val scope = rememberCoroutineScope()
     val spec = MochiNavDefaults.spec().push
-    val feedback = MochiTheme.feedback
-    val currentFeedback = rememberUpdatedState(feedback)
     SideEffect {
         state.scope = scope
         state.spec = spec
-        state.feedback = feedback
     }
     val density = LocalDensity.current
     val screen = rememberMochiScreenCorners()
@@ -305,7 +297,7 @@ public fun MochiSidebarLayout(
         modifier = modifier
             .fillMaxSize()
             .pointerInput(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx) {
-                sidebarGestures(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx, scope, currentFeedback)
+                sidebarGestures(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx, scope)
             },
         content = {
             Box(Modifier.fillMaxSize()) { content() }
@@ -516,7 +508,6 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
     insetPx: Float,
     flingPx: Float,
     scope: CoroutineScope,
-    currentFeedback: State<MochiFeedback>,
 ) {
     val tracker = VelocityTracker()
     var pendingProgress = Float.NaN
@@ -550,7 +541,6 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
             var dy = 0f
             var claimed = false
             var base = 0f
-            var crossedOpen = false
             try {
                 while (true) {
                     val ev = awaitPointerEvent(if (onMain) PointerEventPass.Initial else PointerEventPass.Main)
@@ -587,22 +577,13 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
                             ch.consume()
                             claimed = true
                             base = state.anim.value.coerceIn(0f, 1f)
-                            crossedOpen = base > 0.5f
                             pendingProgress = base
                             dragSignal.trySend(Unit)
                             dx = 0f
                             dy = 0f
                         }
                     } else {
-                        val nextProgress = (base + dx / travel).coerceIn(0f, 1f)
-                        if (!crossedOpen && nextProgress > 0.52f) {
-                            crossedOpen = true
-                            currentFeedback.value.threshold(true)
-                        } else if (crossedOpen && nextProgress < 0.48f) {
-                            crossedOpen = false
-                            currentFeedback.value.threshold(false)
-                        }
-                        pendingProgress = nextProgress
+                        pendingProgress = (base + dx / travel).coerceIn(0f, 1f)
                         dragSignal.trySend(Unit)
                     }
                 }
@@ -805,7 +786,6 @@ private fun SidebarRow(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val feedback = MochiTheme.feedback
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val sel = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Settle, label = "selected")
@@ -827,10 +807,7 @@ private fun SidebarRow(
             .clickable(
                 interaction,
                 indication = null,
-                onClick = {
-                    if (!selected) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection) else feedback.tap()
-                    onClick()
-                },
+                onClick = onClick,
             )
             .semantics { this.selected = selected }
             .padding(horizontal = MochiSidebarDefaults.ItemPadding, vertical = 8.dp),

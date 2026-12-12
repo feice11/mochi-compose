@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -93,13 +94,14 @@ import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.MochiFeedback
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
 
 // MochiToastHost 与 MochiNotificationHost 共用的顶部进出场弹性轨迹参数：
@@ -130,8 +132,8 @@ public fun MochiNotificationHost(
     colors: MochiNotificationColors = MochiNotificationDefaults.colors(),
     topMargin: Dp = MochiNotificationDefaults.TopMargin,
 ) {
-    val feedback = rememberMochiFeedback()
-    val controller = rememberTopNotificationController(state, feedback)
+    val haptics = rememberMochiHaptics()
+    val controller = rememberTopNotificationController(state, haptics)
     val active = controller.shown ?: return
     val needsBackdrop = glassOn(GlassRole.Sheet)
 
@@ -140,7 +142,7 @@ public fun MochiNotificationHost(
         needsBackdrop = needsBackdrop,
     ) {
         val density = LocalDensity.current
-        val statusTopPx = WindowInsets.statusBars.getTop(density).toFloat()
+        val statusTopPx = rememberSafeStatusBarTopPx().toFloat()
         val topMarginPx = with(density) { topMargin.toPx() }
         val topInsetPx = statusTopPx + topMarginPx
         val glass = rememberGlassFill(GlassRole.Sheet)
@@ -164,7 +166,6 @@ public fun MochiNotificationHost(
                 data = active,
                 state = state,
                 controller = controller,
-                feedback = feedback,
                 glass = glass,
                 topInsetPx = topInsetPx,
                 colors = resolvedColors,
@@ -182,8 +183,8 @@ internal fun MochiNotificationBox(
     backgroundColor: Color = MochiDefaults.groupedBackground(),
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val feedback = rememberMochiFeedback()
-    val controller = rememberTopNotificationController(state, feedback)
+    val haptics = rememberMochiHaptics()
+    val controller = rememberTopNotificationController(state, haptics)
     val material = MochiTheme.materials.glassFor(GlassRole.Sheet).resolved()
     val backdrop = if (material != null) rememberMochiBackdrop(backgroundColor) else null
     val glass = rememberGlassFill(material, backdrop?.source)
@@ -216,7 +217,6 @@ internal fun MochiNotificationBox(
                     data = active,
                     state = state,
                     controller = controller,
-                    feedback = feedback,
                     glass = glass,
                     topInsetPx = topInsetPx,
                     colors = resolvedColors,
@@ -278,10 +278,18 @@ private class TopNotificationController(
         val p = presence.value.coerceIn(0f, 1f)
         return if (reduceMotion) p else smoothstep(0f, 0.30f, p)
     }
+
+    fun inMotion(): Boolean = !settled ||
+        closing ||
+        presence.isRunning ||
+        drag.isRunning ||
+        press.isRunning ||
+        abs(drag.value) > 0.1f ||
+        abs(press.value - 1f) > 0.001f
 }
 
 @Composable
-private fun rememberTopNotificationController(state: MochiNotificationState, feedback: MochiFeedback): TopNotificationController {
+private fun rememberTopNotificationController(state: MochiNotificationState, haptics: MochiHaptics): TopNotificationController {
     val reduceMotion = mochiReduceMotion()
     val presence = remember { Animatable(0f) }
     val drag = remember { Animatable(0f) }
@@ -296,7 +304,7 @@ private fun rememberTopNotificationController(state: MochiNotificationState, fee
             controller.shown = target
             controller.closing = false
             controller.settled = false
-            feedback.arrival(kind = target.feedback, isBanner = true)
+            haptics.tick()
             if (reduceMotion) {
                 drag.snapTo(0f)
                 presence.snapTo(1f)
@@ -355,7 +363,6 @@ private fun NotificationBannerSurface(
     data: MochiNotificationData,
     state: MochiNotificationState,
     controller: TopNotificationController,
-    feedback: MochiFeedback,
     glass: GlassFill?,
     topInsetPx: Float,
     colors: MochiNotificationColors,
@@ -370,7 +377,6 @@ private fun NotificationBannerSurface(
     val shadowColor = MochiTheme.colorScheme.shadow
     val shadowSpec = MochiTheme.shadows.floating
     val scope = rememberCoroutineScope()
-    val currentFeedback by rememberUpdatedState(feedback)
     val currentData by rememberUpdatedState(data)
     val glassGlow = remember(scope) { GlassGlowState(scope) }
     val solidGlow = rememberMochiGlowState(remember(colors.glow) { MochiGlowSpec(colors.glow) })
@@ -393,7 +399,6 @@ private fun NotificationBannerSurface(
                 if (action != null) {
                     role = Role.Button
                     onClick {
-                        currentFeedback.tap()
                         action()
                         state.dismiss()
                         true
@@ -464,10 +469,7 @@ private fun NotificationBannerSurface(
                         }
                         state.dismiss()
                     } else if (!moved) {
-                        currentData.onClick?.let { action ->
-                            currentFeedback.tap()
-                            action()
-                        }
+                        currentData.onClick?.invoke()
                         state.dismiss()
                     } else {
                         scope.launch {
@@ -517,6 +519,7 @@ private fun NotificationBannerSurface(
                     translationY = controller.translationY(topInsetPx)
                     alpha = controller.alpha()
                     transformOrigin = TransformOrigin.Center
+                    compositingStrategy = if (controller.inMotion()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                 },
             )
         } else {
@@ -543,7 +546,13 @@ private fun NotificationBannerSurface(
                     .background(colors.container, shape)
                     .mochiPressGlow(solidGlow, shape),
             ) {
-                NotificationBannerContent(data = data, colors = colors)
+                NotificationBannerContent(
+                    data = data,
+                    colors = colors,
+                    modifier = Modifier.graphicsLayer {
+                        compositingStrategy = if (controller.inMotion()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                    },
+                )
             }
         }
     }

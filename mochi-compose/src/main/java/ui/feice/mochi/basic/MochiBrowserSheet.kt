@@ -394,7 +394,6 @@ private fun BrowserTopBar(
     )
 
     val topBarGlassSources = rememberBrowserTopBarGlassSources(backdropController, topBarSurface, topBarBlurs, edgeProgress)
-    val feedback = MochiTheme.feedback
     val subhead = MochiTheme.textStyles.subhead
     val hostStyle = remember(subhead) { subhead.emphasized() }
     val defaultDivider = MochiTheme.colorScheme.outlineVariant
@@ -464,10 +463,7 @@ private fun BrowserTopBar(
                                 indication = null,
                                 enabled = state.currentUrl.isNotEmpty(),
                                 role = Role.Button,
-                                onClick = {
-                                    feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Success)
-                                    onCopyUrl()
-                                },
+                                onClick = onCopyUrl,
                             )
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,

@@ -244,8 +244,8 @@ class LiquidGlassTransitionTest {
         assertNull(divergentSlots[0])
         assertNotNull(divergentSlots[1])
         assertNotNull(divergentSlots[2])
-        assertEquals(0f, divergentSlots[1]!!.darkAmount, eps)
-        assertEquals(1f, divergentSlots[2]!!.darkAmount, eps)
+        assertEquals(1f, divergentSlots[1]!!.darkAmount, eps)
+        assertEquals(0f, divergentSlots[2]!!.darkAmount, eps)
     }
 
     @Test

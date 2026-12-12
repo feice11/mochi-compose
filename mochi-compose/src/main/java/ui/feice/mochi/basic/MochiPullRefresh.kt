@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
-import ui.feice.mochi.haptic.rememberMochiFeedback
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -119,38 +119,28 @@ public fun rememberMochiRefreshState(
     if (onRefresh == null && !state.isRefreshing && state.holding.value == 0f) return state
     val currentOnRefresh by rememberUpdatedState(onRefresh)
     val currentListState by rememberUpdatedState(listState)
-    val feedback = rememberMochiFeedback()
-    val currentFeedback by rememberUpdatedState(feedback)
-    val deactivateHysteresisPx = with(density) { 8.dp.toPx() }
-    val currentHysteresisPx by rememberUpdatedState(deactivateHysteresisPx)
+    val haptics = rememberMochiHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
     val scope = rememberCoroutineScope()
     LaunchedEffect(state) {
         var armed = true
-        var thresholdLatched = false
         var generation = 0
         var refreshJob: Job? = null
         snapshotFlow { overscroll.offset.y to overscroll.dragging }.collect { (y, dragging) ->
             // 收回到一小段以内、或上一次下拉已松手后才能再次触发，免得刷新刚结束、手还拉着又触发一次
             if (!dragging) {
                 armed = true
-                thresholdLatched = false
-            } else {
-                val disarmPx = (state.triggerPx - currentHysteresisPx).coerceAtLeast(0f)
-                if (thresholdLatched && !state.isRefreshing && y <= disarmPx) {
-                    thresholdLatched = false
-                    currentFeedback.threshold(false)
-                }
-                if (y < state.rearmPx) armed = true
+            } else if (y < state.rearmPx) {
+                armed = true
             }
             // 只认手指拉过阈值：快速一甩撞到顶的回弹位移再大也不触发（iOS 也是这样）
             val refresh = currentOnRefresh
             if (refresh != null && armed && !state.isRefreshing && dragging && state.pullFraction() >= 1f) {
                 armed = false
-                thresholdLatched = true
                 val token = ++generation
                 refreshJob?.cancel()
                 state.isRefreshing = true
-                currentFeedback.threshold(true)
+                currentHaptics.threshold()
                 refreshJob = scope.launch {
                     try {
                         try {

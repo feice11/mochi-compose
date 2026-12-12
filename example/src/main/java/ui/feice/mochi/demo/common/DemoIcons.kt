@@ -86,7 +86,6 @@ internal object DemoIcons {
     val STEPPER = DemoIcon("circle-plus")
     val TEXT_INPUT = DemoIcon("a-large-small")
     val COMPOSER_BAR = DemoIcon("send")
-    val PASSCODE = DemoIcon("key")
     val KEYBOARD = DemoIcon("grip")
     val DROPDOWN = DemoIcon("circle-chevron-down")
     val CONTEXT = DemoIcon("layers")
@@ -134,7 +133,6 @@ internal object DemoIcons {
     val CORNERS = DemoIcon("square")
     val VIBRANCY = DemoIcon("blend")
     val BLUR_FX = DemoIcon("aperture")
-    val HAPTICS = DemoIcon("radio")
 
     // 首页标签
     val GRID = DemoIcon("layout-grid")

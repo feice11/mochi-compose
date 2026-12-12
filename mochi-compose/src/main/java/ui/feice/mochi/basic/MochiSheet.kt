@@ -115,7 +115,6 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.resolveSharedBackdrop
 import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.navigation.LocalMochiNavSurface
 import ui.feice.mochi.navigation.LocalMochiPredictiveBack
 import ui.feice.mochi.navigation.MochiNavSurface
@@ -124,7 +123,6 @@ import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.navigation.rememberMochiScreenCorners
 import ui.feice.mochi.overlay.InWindowOverlay
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.LocalMochiElevated
 import ui.feice.mochi.theme.LocalMochiSheetGlass
 import ui.feice.mochi.theme.MochiDefaults
@@ -132,6 +130,9 @@ import ui.feice.mochi.theme.MochiForceDarkStatusBarsEffect
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.utils.rememberSafeNavigationBarBottomPx
+import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 
 @Composable
 public fun rememberMochiSheetState(
@@ -226,8 +227,8 @@ private class SheetBackdropNode(var state: MochiSheetState) :
             val tr = lerp(c.topRight.coerceAtLeast(0f), targetTr, l) * invS
             val br = lerp(c.bottomRight.coerceAtLeast(0f), targetTr, l) * invS
             val bl = lerp(c.bottomLeft.coerceAtLeast(0f), targetTl, l) * invS
-            // 始终走 HWUI 硬件 RoundedRect 快路径，避免大面积背景层触发模板裁切红条
-            shape = shapeCache.get(tl, tr, br, bl, l, fast = true)
+            // 复用双槽 G2 连续圆角缓存，退后全程保持平滑圆角且零对象分配
+            shape = shapeCache.get(tl, tr, br, bl, l, fast = s.inTransition)
             clip = true
         }
     }
@@ -241,6 +242,13 @@ private class SheetBackdropNode(var state: MochiSheetState) :
         }
     }
 }
+
+private data class SheetOpenRequest(
+    val open: Boolean,
+    val detent: MochiSheetDetent,
+    val seq: Int,
+    val targetPx: Float,
+)
 
 private const val SheetBackdropThreshold = 0.002f
 
@@ -310,16 +318,12 @@ public fun MochiSheet(
         val corners = rememberMochiScreenCorners()
         // 沉浸式（状态栏隐藏）时 statusBars 为 0：面板会顶进挖孔，顶边还落在系统下滑呼出状态栏的手势区里，
         // 抓不住、拖不下来。按「隐藏也照算」的状态栏高度和挖孔高度取大值，显隐切换时停靠点也不跳。
-        val statusTop = maxOf(
-            WindowInsets.statusBars.getTop(density),
-            WindowInsets.statusBarsIgnoringVisibility.getTop(density),
-            WindowInsets.displayCutout.getTop(density),
-        )
+        val statusTop = rememberSafeStatusBarTopPx()
         val spring = MochiMotionTokens.Present
         val inset = with(density) { FloatInset.toPx() }
         val fallback = with(density) { 32.dp.toPx() }
         val topMaximum = with(density) { SheetTopCornerMaximum.toPx() }
-        val navigationBottom = WindowInsets.navigationBarsIgnoringVisibility.getBottom(density)
+        val navigationBottom = rememberSafeNavigationBarBottomPx()
         state.screenCorners = corners
         state.fallbackCorner = with(density) { 24.dp.toPx() }
         // Insets 可能晚于首次测量到达；不能只在窗口尺寸变化时更新顶部停靠点。
@@ -418,15 +422,11 @@ public fun MochiSheet(
         // 玻璃（iOS 26 UIKitCore SheetLayoutInfo：非全屏档默认 `_UIViewGlass` regular、subvariant "sheet"；
         // 全屏档默认 systemBackgroundColor）。玻璃取样面板底下没压暗的内容，压暗只盖在玻璃外面：
         // 取压暗后的页面再过配方偏白的面色矩阵会发灰。原生是二选一，这里按往全屏走的进度把底色淡上来（近似）
-        val sources = LocalGlassSources.current
-        val under = sources.overlay
+        val under = LocalGlassSources.current.overlay
         val sheetMaterial = MochiTheme.materials.glassFor(GlassRole.Sheet).resolved()
         val glass = rememberGlassFill(sheetMaterial, under)
         // 在 largeness 达到 0.55f 前平滑淡至完全不透明，后半段全屏拉升彻底跳过全屏面积玻璃着色器
         val opaque = remember(state, glass) { { if (glass == null) 1f else (state.largeness * 1.85f).coerceIn(0f, 1f) } }
-        val sheetSources = remember(sources, opaque, color) {
-            sources.copy(sheetSurface = { if (opaque() == 1f) color else Color.Transparent })
-        }
         val navSurface = remember(
             radii,
             state,
@@ -474,8 +474,8 @@ public fun MochiSheet(
         if (glass != null) SheetGlassMotion(state)
         // 面板此刻的布局坐标：仅在拖动时按需换算窗口 y，避免每帧触发 onGloballyPositioned
         val sheetCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-        val feedback = rememberMochiFeedback()
-        val currentFeedback by rememberUpdatedState(feedback)
+        val haptics = rememberMochiHaptics()
+        val currentHaptics by rememberUpdatedState(haptics)
         val focusManager = LocalFocusManager.current
         val snapTop = remember(state) { Channel<Float>(Channel.CONFLATED) }
         LaunchedEffect(state, snapTop) {
@@ -581,7 +581,7 @@ public fun MochiSheet(
                     } else {
                         val targetDetent = state.detents.minBy { abs(state.topOf(it) - target) }
                         val from = state.detents.map { state.topOf(it) }.minBy { abs(it - dragStartTop) }
-                        if (target != from) currentFeedback.perform(MochiSoundCue.Snap)
+                        if (target != from) currentHaptics.tick()
                         state.targetDetent = targetDetent
                         val expandingToLarge = MochiSheetDetent.Large in state.detents && target == state.largeTop
                         scope.launch {
@@ -634,11 +634,14 @@ public fun MochiSheet(
             snapshotFlow { state.height }.first { it > 0f }
             snapshotFlow {
                 if (state.requested) {
-                    Triple(true, state.targetDetent, state.detentRequestSeq)
+                    val targetPx = (state.topOf(state.targetDetent) * 2f).roundToInt() / 2f
+                    SheetOpenRequest(true, state.targetDetent, state.detentRequestSeq, targetPx)
                 } else {
-                    Triple(false, state.targetDetent, 0)
+                    SheetOpenRequest(false, state.targetDetent, 0, Float.NaN)
                 }
-            }.collectLatest { (on, detent, _) ->
+            }.collectLatest { req ->
+                val on = req.open
+                val detent = req.detent
                 if (on) {
                     val target = state.topOf(detent)
                     if (reduceMotion) {
@@ -1046,7 +1049,7 @@ public fun MochiSheet(
                                         val target = targets.minBy { abs(it - projected) }
                                         // 换到另一档（半屏 ↔ 全屏）时轻震一下，和 iOS 一样
                                         val from = state.detents.map { state.topOf(it) }.minBy { abs(it - dragStartTop) }
-                                        if (target != state.height && target != from) currentFeedback.perform(MochiSoundCue.Snap)
+                                        if (target != state.height && target != from) currentHaptics.tick()
                                         if (target == state.height) {
                                             // 速度和松手位置同步交由关闭分支在同一协程内对齐，避免异步 snapTo 竞态
                                             state.hasReleaseVelocity = true
@@ -1153,7 +1156,6 @@ public fun MochiSheet(
                                 LocalMochiNavSurface provides navSurface,
                                 LocalMochiElevated provides true,
                                 LocalMochiSheetGlass provides (glass != null),
-                                LocalGlassSources provides sheetSources,
                             ) { this@Column.content() }
                         }
                     }

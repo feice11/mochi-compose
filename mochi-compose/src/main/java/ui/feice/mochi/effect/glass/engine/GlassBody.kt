@@ -56,6 +56,7 @@ import ui.feice.mochi.effect.glass.hasLiveSource
 import ui.feice.mochi.effect.glass.mochiBackdropBlur
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassStyle
@@ -154,7 +155,6 @@ internal fun GlassBody(
     recipeSide: (() -> Float?)? = null,
     holdRecipeSide: (() -> Float?)? = null,
     recipeThick: (() -> Float)? = null,
-    anchorRecipeSide: Float = 0f,
     shadowScale: () -> Float = DefaultGlassUnit,
     freezeBackdrop: (() -> Boolean)? = null,
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
@@ -358,7 +358,6 @@ internal fun GlassBody(
     val recipeSideState = rememberUpdatedState(recipeSide)
     val holdRecipeSideState = rememberUpdatedState(holdRecipeSide)
     val recipeThickState = rememberUpdatedState(recipeThick)
-    val anchorRecipeSideState = rememberUpdatedState(anchorRecipeSide)
     val shadowScaleState = rememberUpdatedState(shadowScale)
     val shadowState = rememberUpdatedState(shadow)
     val mergeBuf = remember { GlassMergeBuffer() }
@@ -529,7 +528,6 @@ internal fun GlassBody(
                 out.hasHoldRecipeSide = false
             }
             out.recipeThick = recipeThickState.value?.invoke() ?: 1f
-            out.anchorRecipeSide = anchorRecipeSideState.value / dens
         }
     }
     val onAdapt: (Boolean?) -> Unit = remember { { adapted = it } }
@@ -646,13 +644,10 @@ private fun buildMergeFallbackOutline(
         val mhw = mw * sx * 0.5f
         val mhh = mh * sy * 0.5f
         val mr = min(mergeBuf.mainRadius * min(sx, sy), min(mhw, mhh)).coerceAtLeast(0f)
-        val mainRR = RoundRect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh, CornerRadius(mr, mr))
+        val mainRect = Rect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh)
         val pCount = min(mergeBuf.partnerCount, GlassMergeMax)
-        if (pCount <= 0) {
-            return Outline.Rounded(mainRR)
-        }
         val path = Path().apply {
-            addRoundRect(mainRR)
+            addG2RoundRect(mainRect, mr, 1f)
             for (i in 0 until pCount) {
                 val pl = mergeBuf.pLeft[i]
                 val pt = mergeBuf.pTop[i]
@@ -662,7 +657,7 @@ private fun buildMergeFallbackOutline(
                 val ph = max(0f, pb - pt)
                 if (pw <= 0f || ph <= 0f) continue
                 val r = mergeBuf.pRadius[i].coerceIn(0f, min(pw, ph) * 0.5f)
-                addRoundRect(RoundRect(pl, pt, pr, pb, CornerRadius(r, r)))
+                addG2RoundRect(Rect(pl, pt, pr, pb), r, 1f)
             }
         }
         return Outline.Generic(path)
@@ -678,12 +673,9 @@ private fun buildMergeFallbackOutline(
     val halfMin = min(mw, mh) * 0.5f
     val baseR = (cornerRadiusPx?.invoke() ?: cornerRadius?.let { it.value * dens } ?: halfMin).coerceIn(0f, halfMin)
     val mr = min(baseR * min(sx, sy), min(mhw, mhh)).coerceAtLeast(0f)
-    val mainRR = RoundRect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh, CornerRadius(mr, mr))
-    if (m.partners.isEmpty()) {
-        return Outline.Rounded(mainRR)
-    }
+    val mainRect = Rect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh)
     val path = Path().apply {
-        addRoundRect(mainRR)
+        addG2RoundRect(mainRect, mr, 1f)
         val limit = min(m.partners.size, GlassMergeMax)
         for (i in 0 until limit) {
             val p = m.partners[i]
@@ -692,7 +684,7 @@ private fun buildMergeFallbackOutline(
             val ph = max(0f, pr.height)
             if (pw <= 0f || ph <= 0f) continue
             val r = p.radius.coerceIn(0f, min(pw, ph) * 0.5f)
-            addRoundRect(RoundRect(pr.left, pr.top, pr.right, pr.bottom, CornerRadius(r, r)))
+            addG2RoundRect(Rect(pr.left, pr.top, pr.right, pr.bottom), r, 1f)
         }
     }
     return Outline.Generic(path)

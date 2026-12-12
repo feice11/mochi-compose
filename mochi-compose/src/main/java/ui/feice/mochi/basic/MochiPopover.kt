@@ -90,6 +90,8 @@ import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lerp
+import ui.feice.mochi.utils.rememberSafeNavigationBarBottomPx
+import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.windowOriginOnScreen
 
@@ -354,8 +356,8 @@ private fun PopoverOverlay(
         val o = origin ?: return@Box
         if (containerSize == Size.Zero) return@Box
         val anchor = anchorOnScreen().translate(-o)
-        val safeTop = WindowInsets.statusBars.getTop(density).toFloat()
-        val safeBottom = WindowInsets.navigationBars.getBottom(density).toFloat()
+        val safeTop = rememberSafeStatusBarTopPx().toFloat()
+        val safeBottom = rememberSafeNavigationBarBottomPx().toFloat()
         val arrowH = if (arrow && !cover) with(density) { MochiPopoverDefaults.ArrowHeight.toPx() } else 0f
         val placement = popoverPlacement(
             anchor = anchor,
@@ -498,10 +500,11 @@ private fun PopoverOverlay(
                         .graphicsLayer {
                             val f = frame()
                             val ev = effects().coerceIn(0f, 1f)
+                            val moving = progress.isRunning || progress.value < 0.999f || ev < 0.999f
                             alpha = ev
                             val s = 0.94f + 0.06f * ev
-                            // 缩放形变期临时 Offscreen 缓存字形纹理，停稳后切回 ModulateAlpha
-                            compositingStrategy = if (abs(s - 1f) > 0.002f) {
+                            // 开合全程锁定 Offscreen，避免欠阻尼弹簧跨越 scale = 1.0 时中途切换光栅化策略引起文字抖动
+                            compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
                                 CompositingStrategy.Offscreen
                             } else {
                                 CompositingStrategy.ModulateAlpha

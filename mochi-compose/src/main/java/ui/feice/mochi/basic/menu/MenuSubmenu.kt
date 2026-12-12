@@ -154,13 +154,7 @@ internal fun computeSubmenuTarget(
     val wanted = contentHeight ?: (itemCount * px.itemHeight + dividerCount * px.dividerSpace + px.panelPadding * 2f)
     val h = min(max(wanted, minH), maxH)
     val left = parentTarget.left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
-    val innerTop = max(ceil, parentTarget.top)
-    val innerBottom = min(floor, parentTarget.bottom)
-    val top = if (innerBottom - innerTop >= h) {
-        (sourceRow.top - overlapPx).coerceIn(innerTop, innerBottom - h)
-    } else {
-        (sourceRow.top - overlapPx).coerceIn(ceil, max(ceil, floor - h))
-    }
+    val top = (sourceRow.top - overlapPx).coerceIn(ceil, max(ceil, floor - h))
     return Rect(left, top, left + w, top + h)
 }
 
@@ -329,7 +323,7 @@ internal fun SubmenuSurface(
     val viewport = target.height - px.panelPadding * 2f
     val controller = page.controller
     val scroller = remember(controller, density) { DropdownScroller(controller, scope, density) }
-    DisposableEffect(scroller) { onDispose { scroller.stop() } }
+    DisposableEffect(scroller) { onDispose { scroller.stop(hold = false) } }
 
     val currentShown by rememberUpdatedState(shownItems)
     val shownContentHeight = shownItems.itemsContentHeightPx(px.itemHeight, px.dividerSpace)
@@ -651,13 +645,17 @@ internal fun SubmenuSurface(
                                 ).coerceIn(0f, 1.2f)
                             }
                             val s = m.contentScale * shrink * rootScale
+                            val moving = page.progress.isRunning ||
+                                page.progress.value < 0.999f ||
+                                child?.progress?.isRunning == true ||
+                                !currentRootExpanded
                             alpha = if (currentRootExpanded) {
                                 m.reveal
                             } else {
                                 m.reveal * currentRootReveal().coerceIn(0f, 1f)
                             }
-                            // 缩放形变期临时 Offscreen 缓存字形纹理，停稳后切回 ModulateAlpha
-                            compositingStrategy = if (abs(s - 1f) > 0.002f) {
+                            // 整个开合与父子联动动画期间全程锁定 Offscreen，避免跨越 scale = 1.0 时光栅化跳变
+                            compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
                                 CompositingStrategy.Offscreen
                             } else {
                                 CompositingStrategy.ModulateAlpha
@@ -751,19 +749,20 @@ internal fun SubmenuSurface(
                                             controller.pointer = null
                                             if (!completed) {
                                                 controller.hover = -1
+                                                scroller.settle()
                                             }
                                         }
                                         if (contentOwns) {
-                                            if (caught) scroller.settle()
+                                            scroller.settle()
                                             return@awaitEachGesture
                                         }
                                         if (scrolling) {
                                             scroller.fling(-tracker.calculateVelocity().y)
                                             return@awaitEachGesture
                                         }
-                                        if (caught) {
+                                        if (caught || scroller.isOverscrolled) {
                                             scroller.settle()
-                                            return@awaitEachGesture
+                                            if (caught) return@awaitEachGesture
                                         }
                                         val h = controller.hover
                                         if (h >= 0) handleRowSelect(h) else controller.hover = -1

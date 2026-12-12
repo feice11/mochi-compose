@@ -61,12 +61,12 @@ internal class ChartSelectionState {
         if (isHoldActivation && index >= 0) {
             lastSelectAtMs = uptimeMillis
             if (index == selected) {
-                haptics?.lowTick()
+                haptics?.tick()
                 return
             }
             selected = index
             shown = index
-            haptics?.lowTick()
+            haptics?.tick()
             onChange?.invoke(index)
             return
         }
@@ -75,24 +75,12 @@ internal class ChartSelectionState {
         selected = index
         if (index >= 0) {
             shown = index
-            if (wasSelected < 0 || lastSelectAtMs == 0L) {
-                lastSelectAtMs = uptimeMillis
-                haptics?.tick(velocity = 0.55f, sharpness = 0.55f)
-            } else {
-                val dtMs = (uptimeMillis - lastSelectAtMs).coerceAtLeast(1L)
-                lastSelectAtMs = uptimeMillis
-                val tickVelocity = if (dtMs >= 110L) {
-                    0.58f
-                } else {
-                    0.58f - 0.32f * ((110f - dtMs) / 90f).coerceIn(0f, 1f)
-                }
-                val tickSharpness = if (dtMs < 40L) 0.42f else 0.55f
-                haptics?.tick(velocity = tickVelocity, sharpness = tickSharpness)
-            }
+            lastSelectAtMs = uptimeMillis
+            haptics?.tick()
         } else {
             lastSelectAtMs = 0L
             if (isUserDeselect && wasSelected >= 0) {
-                haptics?.lowTick()
+                haptics?.tick()
             }
         }
         onChange?.invoke(index.takeIf { it >= 0 })

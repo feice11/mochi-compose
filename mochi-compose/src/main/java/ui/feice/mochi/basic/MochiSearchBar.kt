@@ -92,7 +92,6 @@ public fun MochiSearchBar(
 ) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    val feedback = MochiTheme.feedback
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
@@ -116,7 +115,8 @@ public fun MochiSearchBar(
     val glass = rememberGlassFill(GlassRole.Control)
     val fieldInteraction = remember { MutableInteractionSource() }
     val glassGlow = if (glass != null) rememberGlassGlow(fieldInteraction) else null
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val bringer = rememberFieldBringer(focused)
+    Row(modifier.fillMaxWidth().mochiFieldBringer(bringer), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(height)) {
             if (glass != null) GlassSurface(glass, null, glassGlow, Modifier.matchParentSize())
             Row(
@@ -175,7 +175,6 @@ public fun MochiSearchBar(
                             if (query.isNotEmpty()) {
                                 Modifier
                                     .clickable(remember { MutableInteractionSource() }, indication = null) {
-                                        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                                         onQueryChange("")
                                     }
                                     .semantics { contentDescription = clearLabel }

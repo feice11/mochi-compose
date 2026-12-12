@@ -38,9 +38,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
-import ui.feice.mochi.haptic.LocalMochiHapticSpec
-import ui.feice.mochi.haptic.MochiHaptic
-import ui.feice.mochi.utils.MochiHapticProfile
 
 /**
  * Adapted from Nevodev/Cresto, Kyant & Nevoit (Apache-2.0).
@@ -51,11 +48,10 @@ import ui.feice.mochi.utils.MochiHapticProfile
  * measured viewport, observable axis, optional external scope, reset and standard Compose placement.
  * Source links, full license and attribution: THIRD_PARTY_NOTICES.md / META-INF/mochi-compose.
  */
-@Suppress("UNUSED_PARAMETER")
 internal class OffsetOverscrollEffect(
     private val animationSpec: () -> AnimationSpec<Float>,
     private val maxFraction: () -> Float,
-    animationScope: (() -> CoroutineScope)? = null,
+    private val animationScope: (() -> CoroutineScope)? = null,
     private val onOffsetChanged: (Offset) -> Unit = {},
 ) : OverscrollEffect {
 
@@ -81,6 +77,7 @@ internal class OffsetOverscrollEffect(
     }
 
     fun reset() {
+        userInputActive = false
         springJob?.cancel()
         springJob = null
         flingToScrollOffset = Offset.Zero
@@ -88,9 +85,20 @@ internal class OffsetOverscrollEffect(
         updateOffset(Offset.Zero)
     }
 
+    internal fun beginPointerHold() {
+        userInputActive = true
+        springJob?.cancel()
+        springJob = null
+    }
+
+    internal fun endPointerHold() {
+        userInputActive = false
+    }
+
     // visibleOffset 首次在 None 时返回 0；方向也必须可观察，否则刷新监听没有可追踪的位移依赖。
     private var axis by mutableStateOf(Axis.None)
     private var springJob: Job? = null
+    private var userInputActive = false
     internal var flingToScrollOffset = Offset.Zero
 
     /** 仅在越界位移非零时才挂载硬件图层，静止与正常滚动时零 RenderNode 开销 */
@@ -99,12 +107,14 @@ internal class OffsetOverscrollEffect(
     override val isInProgress: Boolean = false
 
     override fun applyToScroll(delta: Offset, source: NestedScrollSource, performScroll: (Offset) -> Offset): Offset {
+        if (!delta.x.isFinite() || !delta.y.isFinite()) return Offset.Zero
         if ((axis == Axis.None || (offset == Offset.Zero && flingToScrollOffset == Offset.Zero)) && delta != Offset.Zero) {
             axis = if (abs(delta.y) >= abs(delta.x)) Axis.Vertical else Axis.Horizontal
         }
 
         val isUserInput = source == NestedScrollSource.UserInput
         if (isUserInput) {
+            userInputActive = true
             springJob?.cancel()
             springJob = null
         }
@@ -128,17 +138,24 @@ internal class OffsetOverscrollEffect(
     }
 
     override suspend fun applyToFling(velocity: Velocity, performFling: suspend (Velocity) -> Velocity) {
+        userInputActive = false
+        springJob?.cancel()
+        springJob = null
+        val safeVelocity = Velocity(
+            if (velocity.x.isFinite()) velocity.x else 0f,
+            if (velocity.y.isFinite()) velocity.y else 0f,
+        )
         try {
-            if ((axis == Axis.None || offset == Offset.Zero) && velocity != Velocity.Zero) {
-                axis = if (abs(velocity.y) >= abs(velocity.x)) Axis.Vertical else Axis.Horizontal
+            if ((axis == Axis.None || offset == Offset.Zero) && safeVelocity != Velocity.Zero) {
+                axis = if (abs(safeVelocity.y) >= abs(safeVelocity.x)) Axis.Vertical else Axis.Horizontal
             }
-            var unconsumed = velocity
+            var unconsumed = safeVelocity
 
             if (offset != Offset.Zero) {
                 val startOffset = offset.toFloat()
-                val initialVel = velocity.toFloat()
+                val initialVel = safeVelocity.toFloat()
                 val handoffOnZeroCross = initialVel * startOffset < 0f
-                springJob = CoroutineScope(currentCoroutineContext()).launch {
+                val settleJob = CoroutineScope(currentCoroutineContext()).launch {
                     if (handoffOnZeroCross) {
                         AnimationState(startOffset, initialVel)
                             .animateTo(0f, animationSpec()) {
@@ -157,9 +174,13 @@ internal class OffsetOverscrollEffect(
                                 updateOffset(offset.copyWith(value))
                             }
                     }
+                    if (abs(offset.toFloat()) < 0.5f) {
+                        updateOffset(offset.copyWith(0f))
+                    }
                 }
-                springJob?.join()
-                springJob = null
+                springJob = settleJob
+                settleJob.join()
+                if (springJob === settleJob) springJob = null
                 if (offset.toFloat() != 0f) {
                     unconsumed = unconsumed.copyWith(0f)
                 }
@@ -167,13 +188,10 @@ internal class OffsetOverscrollEffect(
 
             unconsumed -= performFling(unconsumed)
 
-            val remVel = unconsumed.toFloat()
+            val remVel = unconsumed.toFloat().let { if (it.isFinite()) it else 0f }
             if (remVel != 0f) {
-                if (offset.toFloat() == 0f) {
-                    dispatchOverscrollBounceIfEligible(abs(remVel))
-                }
                 val frameTimeNanos = currentFrameNanos()
-                springJob = CoroutineScope(currentCoroutineContext()).launch {
+                val bounceJob = CoroutineScope(currentCoroutineContext()).launch {
                     if (offset.toFloat() == 0f) {
                         updateOffset(
                             animationSpec().vectorize(Float.VectorConverter).getValueFromNanos(
@@ -188,28 +206,34 @@ internal class OffsetOverscrollEffect(
                         .animateTo(0f, animationSpec()) {
                             updateOffset(offset.copyWith(value))
                         }
+                    if (abs(offset.toFloat()) < 0.5f) {
+                        updateOffset(offset.copyWith(0f))
+                    }
                 }
-                springJob?.join()
-                springJob = null
+                springJob = bounceJob
+                bounceJob.join()
+                if (springJob === bounceJob) springJob = null
             }
         } finally {
             flingToScrollOffset = Offset.Zero
+            if (offset != Offset.Zero && !userInputActive && springJob?.isActive != true) {
+                val fallbackScope = animationScope?.invoke() ?: if (node.isAttached) node.coroutineScope else null
+                if (fallbackScope != null) {
+                    val recoverJob = fallbackScope.launch {
+                        val start = offset.toFloat()
+                        if (start != 0f && start.isFinite()) {
+                            AnimationState(start, 0f).animateTo(0f, animationSpec()) {
+                                updateOffset(offset.copyWith(value))
+                            }
+                        }
+                        updateOffset(offset.copyWith(0f))
+                    }
+                    springJob = recoverJob
+                } else {
+                    updateOffset(Offset.Zero)
+                }
+            }
         }
-    }
-
-    private fun dispatchOverscrollBounceIfEligible(absVelocityPx: Float) {
-        if (!node.isAttached || !absVelocityPx.isFinite()) return
-        val consumer = node as? CompositionLocalConsumerModifierNode ?: return
-        val density = consumer.currentValueOf(LocalDensity)
-        val minVelPx = with(density) { 2200.dp.toPx() }
-        if (absVelocityPx <= minVelPx) return
-        val spec = consumer.currentValueOf(LocalMochiHapticSpec)
-        if (spec.effectiveProfile != MochiHapticProfile.Rich) return
-        val maxVelPx = with(density) { 7200.dp.toPx() }
-        val t = ((absVelocityPx - minVelPx) / (maxVelPx - minVelPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
-        val u = 0.16f + 0.84f * t * t * (3f - 2f * t)
-        val view = consumer.currentValueOf(LocalView)
-        MochiHaptic.resolve(view, spec).overscrollBounce(u)
     }
 
     private fun currentFrameNanos(): Long {

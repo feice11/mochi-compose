@@ -185,7 +185,6 @@ public fun MochiComposerIconButton(
 ) {
     val materials = MochiTheme.materials
     val glass = materials.controlGlass ?: materials.bar
-    val feedback = MochiTheme.feedback
     val interaction = remember { MutableInteractionSource() }
     val useGlass = glass != null && backdrop != null
 
@@ -195,10 +194,7 @@ public fun MochiComposerIconButton(
                 .size(size)
                 .then(if (enabled) Modifier.mochiPressDeform() else Modifier)
                 .semantics { role = Role.Button }
-                .clickable(interaction, indication = null, enabled = enabled) {
-                    feedback.tap()
-                    onClick()
-                },
+                .clickable(interaction, indication = null, enabled = enabled, onClick = onClick),
             material = glass,
             backdrop = backdrop,
             cornerRadius = null,
@@ -217,10 +213,7 @@ public fun MochiComposerIconButton(
                 .mochiBorder(0.5.dp, colors.divider.copy(alpha = 0.4f), CircleShape)
                 .then(if (enabled) Modifier.mochiPressGlow(glow, CircleShape) else Modifier)
                 .semantics { role = Role.Button }
-                .clickable(interaction, indication = null, enabled = enabled) {
-                    feedback.tap()
-                    onClick()
-                },
+                .clickable(interaction, indication = null, enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             CompositionLocalProvider(LocalContentColor provides colors.buttonContent, content = content)
@@ -272,7 +265,6 @@ internal fun ComposerExpandButton(
         animationSpec = MochiMotionTokens.Control,
         label = "composerExpandRotation",
     )
-    val feedback = MochiTheme.feedback
     val interaction = remember { MutableInteractionSource() }
     val useGlass = glass != null && backdrop != null
     val description = if (expanded) "收起附件面板" else "展开附件面板"
@@ -286,10 +278,7 @@ internal fun ComposerExpandButton(
                     role = Role.Button
                     contentDescription = description
                 }
-                .clickable(interaction, indication = null, enabled = enabled) {
-                    feedback.tap()
-                    onClick()
-                },
+                .clickable(interaction, indication = null, enabled = enabled, onClick = onClick),
             material = glass,
             backdrop = backdrop,
             cornerRadius = null,
@@ -311,10 +300,7 @@ internal fun ComposerExpandButton(
                     role = Role.Button
                     contentDescription = description
                 }
-                .clickable(interaction, indication = null, enabled = enabled) {
-                    feedback.tap()
-                    onClick()
-                },
+                .clickable(interaction, indication = null, enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             ComposerPlusGlyph(tint = colors.buttonContent, rotation = { rotationState.value })

@@ -103,7 +103,7 @@ internal fun dialogAwareCaret(color: Color): SolidColor {
 @Composable
 internal fun rememberMochiShake(trigger: Any?): Animatable<Float, AnimationVector1D> {
     val offset = remember { Animatable(0f) }
-    val feedback = MochiTheme.feedback
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val first = remember { booleanArrayOf(true) }
     LaunchedEffect(trigger) {
         if (first[0]) {
@@ -111,7 +111,7 @@ internal fun rememberMochiShake(trigger: Any?): Animatable<Float, AnimationVecto
             return@LaunchedEffect
         }
         if (trigger == null || trigger == false) return@LaunchedEffect
-        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Error)
+        haptics.reject()
         offset.snapTo(0f)
         // 欠阻尼弹簧：初速度把它甩出去约 10dp，来回衰减四五下停住
         offset.animateTo(0f, spring(dampingRatio = 0.16f, stiffness = 1100f), initialVelocity = 360f)
@@ -227,7 +227,6 @@ internal fun FieldSlot(modifier: Modifier = Modifier, content: @Composable () ->
  */
 @Composable
 internal fun ClearSlot(visible: Boolean, onClear: () -> Unit, color: Color, hole: Color, modifier: Modifier = Modifier) {
-    val feedback = MochiTheme.feedback
     val clearLabel = stringResource(R.string.mochi_clear)
     val vState = animateFloatAsState(if (visible) 1f else 0f, MochiMotionTokens.Settle, label = "clear")
     val showBadge by remember { derivedStateOf { visible || vState.value > 0.001f } }
@@ -236,10 +235,7 @@ internal fun ClearSlot(visible: Boolean, onClear: () -> Unit, color: Color, hole
         modifier.then(
             if (visible) {
                 Modifier
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {
-                        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
-                        onClear()
-                    }
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClear)
                     .semantics { contentDescription = clearLabel }
             } else {
                 Modifier
@@ -342,7 +338,6 @@ internal fun FormRowShell(
     info.ownsVerticalInsets = grouped
     val press = info.press
     val scope = rememberCoroutineScope()
-    val currentFeedback by rememberUpdatedState(MochiTheme.feedback)
     val currentOnClick by rememberUpdatedState(onClick)
     Row(
         modifier
@@ -383,15 +378,11 @@ internal fun FormRowShell(
                                     }
                                 }
                             },
-                            onTap = {
-                                currentFeedback.tap()
-                                currentOnClick()
-                            },
+                            onTap = { currentOnClick() },
                         )
                     }
                 } else {
                     Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {
-                        currentFeedback.tap()
                         currentOnClick()
                     }
                 },

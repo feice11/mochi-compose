@@ -18,13 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -45,7 +44,7 @@ import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.engine.GlassMerge
 import ui.feice.mochi.effect.glass.engine.GlassMergePartner
-import ui.feice.mochi.shape.G2RectClipShape
+import ui.feice.mochi.shape.addG2RoundRect
 
 /** 玻璃菜单扫过范围放大时的取整步长（px）：面板越出一点就整块放大，之后的过冲、回弹不再每帧变 */
 private const val SweepStep = 32f
@@ -92,7 +91,7 @@ internal fun PanelContent(
                 val ev = effects().coerceIn(0f, 1f)
                 alpha = ev
                 val s = 0.94f + 0.06f * ev
-                compositingStrategy = if (abs(s - 1f) > 0.002f) {
+                compositingStrategy = if (ev < 0.999f || abs(s - 1f) > 0.002f) {
                     CompositingStrategy.Offscreen
                 } else {
                     CompositingStrategy.ModulateAlpha
@@ -180,7 +179,6 @@ internal fun LiquidPanelGlass(
     recipeSide: (() -> Float?)? = null,
     holdRecipeSide: (() -> Float?)? = null,
     recipeThick: (() -> Float)? = null,
-    anchorRecipeSide: Float = 0f,
     shadowScale: () -> Float = { 1f },
     freezeBackdrop: (() -> Boolean)? = null,
     alpha: () -> Float,
@@ -229,7 +227,6 @@ internal fun LiquidPanelGlass(
             recipeSide = recipeSide,
             holdRecipeSide = holdRecipeSide,
             recipeThick = recipeThick,
-            anchorRecipeSide = anchorRecipeSide,
             shadowScale = shadowScale,
             freezeBackdrop = freezeBackdrop,
         )
@@ -357,34 +354,59 @@ internal fun BoxScope.PanelGlass(
     )
 }
 
-/** 菜单 / 弹出层运动期间的硬件快路径圆角裁切（Outline.Rounded → HWUI RenderNode.setOutline(RoundRect)）。 */
-internal data class FastRectClipShape(val rect: Rect, val radiusPx: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val r = radiusPx.coerceIn(0f, min(rect.width, rect.height) / 2f)
-        return Outline.Rounded(RoundRect(rect, CornerRadius(r, r)))
+private class ReusableG2PanelClipShape : Shape {
+    private val path = Path()
+    private var outline: Outline = Outline.Generic(path)
+    var version: Int = 0
+        private set
+
+    fun update(nextVersion: Int, rect: Rect, radiusPx: Float, smoothing: Float) {
+        version = nextVersion
+        path.rewind()
+        path.addG2RoundRect(rect, radiusPx, smoothing)
+        outline = Outline.Generic(path)
     }
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = outline
+
+    override fun equals(other: Any?): Boolean = other is ReusableG2PanelClipShape && other.version == version
+
+    override fun hashCode(): Int = version
 }
 
-/** 运动期间走硬件 RoundedRect 快路径，停稳后切回 G2 连续圆角并单槽复用，避免滚动 / 悬停时每帧重建 Path。 */
+/** 运动与静止全程保持 G2 平滑连续圆角裁切，双槽复用 Path 实现动画期零分配且与外层 G2 玻璃严密贴合。 */
 internal class PanelClipShapeCache {
-    private var lastFast = false
+    private val slotA = ReusableG2PanelClipShape()
+    private val slotB = ReusableG2PanelClipShape()
+    private var activeSlot: ReusableG2PanelClipShape? = null
+    private var version = 0
     private var lastRect = Rect.Zero
     private var lastRadius = -1f
     private var lastSmoothing = -1f
-    private var cached: Shape? = null
 
     fun get(rect: Rect, radiusPx: Float, smoothing: Float, fast: Boolean): Shape {
-        val prev = cached
-        if (prev != null && fast == lastFast && rect == lastRect && radiusPx == lastRadius && (fast || smoothing == lastSmoothing)) {
+        val qRect = if (fast) {
+            Rect(
+                (rect.left * 4f).roundToInt() * 0.25f,
+                (rect.top * 4f).roundToInt() * 0.25f,
+                (rect.right * 4f).roundToInt() * 0.25f,
+                (rect.bottom * 4f).roundToInt() * 0.25f,
+            )
+        } else {
+            rect
+        }
+        val qRadius = if (fast) (radiusPx * 4f).roundToInt() * 0.25f else radiusPx
+        val prev = activeSlot
+        if (prev != null && qRect == lastRect && qRadius == lastRadius && smoothing == lastSmoothing) {
             return prev
         }
-        lastFast = fast
-        lastRect = rect
-        lastRadius = radiusPx
+        lastRect = qRect
+        lastRadius = qRadius
         lastSmoothing = smoothing
-        return (if (fast) FastRectClipShape(rect, radiusPx) else G2RectClipShape(rect, radiusPx, smoothing)).also {
-            cached = it
-        }
+        val next = if (prev === slotA) slotB else slotA
+        next.update(++version, qRect, qRadius, smoothing)
+        activeSlot = next
+        return next
     }
 }
 

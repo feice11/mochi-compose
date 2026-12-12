@@ -233,7 +233,7 @@ public fun rememberMochiRubberBandState(
     val state = remember(scope) { MochiRubberBandState(max, pointer, bounds, adjust, scope) }
     state.maxPull = max
     state.reduceMotion = reduce
-    val active by remember(state) { derivedStateOf { state.target != Offset.Zero } }
+    val active by remember(state) { derivedStateOf { state.target != Offset.Zero || state.pull != Offset.Zero } }
     if (active) {
         SideEffect { state.ensureRunning() }
     }

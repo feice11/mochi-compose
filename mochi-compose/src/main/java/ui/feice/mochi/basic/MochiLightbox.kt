@@ -167,8 +167,8 @@ public fun MochiLightbox(
     val reduceMotion by rememberUpdatedState(mochiReduceMotion())
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val feedback = MochiTheme.feedback
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
 
     var shownKey by remember { mutableStateOf<Any?>(state.activeKey) }
     val openProgress = remember { Animatable(if (state.activeKey != null) 1f else 0f) }
@@ -389,7 +389,7 @@ public fun MochiLightbox(
                                     val nowArmed = abs(dy) >= dismissThresholdPx
                                     if (nowArmed != armed) {
                                         armed = nowArmed
-                                        currentFeedback.threshold(nowArmed)
+                                        currentHaptics.threshold()
                                     }
                                     scope.launch {
                                         dragX.snapTo(dx)

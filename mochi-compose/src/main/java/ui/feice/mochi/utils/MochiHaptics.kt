@@ -3,84 +3,94 @@
 
 package ui.feice.mochi.utils
 
+import android.os.Build
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import ui.feice.mochi.haptic.MochiFeedbackKind
-import ui.feice.mochi.haptic.MochiHaptic
-import ui.feice.mochi.haptic.MochiHapticEffect
-import ui.feice.mochi.haptic.MochiHapticSpec
-import ui.feice.mochi.haptic.rememberMochiHaptic
+import androidx.compose.ui.platform.LocalView
 
 public enum class MochiHapticProfile {
     IosLike,
     Rich,
     Off,
-    Inherit,
 }
 
-/** 仅驱动震动的轻量兼容句柄，不触发音效。 */
+/** 统一走系统原生 [View.performHapticFeedback] 的轻量震动封装。 */
 @Stable
-public class MochiHaptics internal constructor(public val delegate: MochiHaptic) {
-    internal constructor(view: View, profile: MochiHapticProfile) : this(
-        MochiHaptic.resolve(view, MochiHapticSpec(profile = profile)),
-    )
+public class MochiHaptics internal constructor(private val view: View?, private val profile: MochiHapticProfile) {
+    private var lastTickAt = 0L
 
-    public fun tapOpen(): Unit = delegate.tapOpen()
-    public fun lightClick(): Unit = delegate.lightClick()
-    public fun selection(): Unit = delegate.selection()
-    public fun longPress(): Unit = delegate.longPressPop()
-    public fun startLongPressCharge(durationMillis: Int = 360): Unit = delegate.startLongPressCharge(durationMillis)
-    public fun tick(velocity: Float = 0.45f, sharpness: Float = 0.52f): Unit = delegate.tick(velocity, sharpness)
-    public fun microTick(): Unit = delegate.microTick()
-    public fun lowTick(): Unit = delegate.lowTick()
-    public fun wheelTick(itemsPerSec: Float): Unit = delegate.wheelTick(itemsPerSec)
-    public fun stepperRepeatTick(accelFraction: Float): Unit = delegate.stepperRepeatTick(accelFraction)
-    public fun chargeTick(progress: Float): Unit = delegate.chargeTick(progress)
-    public fun confirm(): Unit = delegate.confirm()
-    public fun heavyConfirm(): Unit = delegate.heavyConfirm()
-    public fun toggle(checked: Boolean): Unit = delegate.toggle(checked)
-    public fun threshold(): Unit = delegate.thresholdActivate()
-    public fun thresholdActivate(): Unit = delegate.thresholdActivate()
-    public fun thresholdDeactivate(): Unit = delegate.thresholdDeactivate()
-    public fun detentSnapIn(): Unit = delegate.detentSnapIn()
-    public fun detentPullOut(): Unit = delegate.detentPullOut()
-    public fun originCross(): Unit = delegate.originCross()
-    public fun boundaryHit(impactVelocity: Float = 0.5f): Unit = delegate.boundaryHit(impactVelocity)
-    public fun liquidCoalesce(velocityFraction: Float = 0.5f): Unit = delegate.liquidCoalesce(velocityFraction)
-    public fun liquidPinchOff(velocityFraction: Float = 0.5f): Unit = delegate.liquidPinchOff(velocityFraction)
-    public fun dragPickup(): Unit = delegate.dragPickup()
-    public fun dragDrop(): Unit = delegate.dragDrop()
-    public fun overscrollBounce(velocityFraction: Float): Unit = delegate.overscrollBounce(velocityFraction)
-    public fun success(): Unit = delegate.success()
-    public fun warning(): Unit = delegate.warning()
-    public fun reject(): Unit = delegate.reject()
-    public fun destructive(): Unit = delegate.destructive()
-    public fun heartbeat(): Unit = delegate.heartbeat()
-    public fun feedbackArrival(kind: MochiFeedbackKind = MochiFeedbackKind.Subtle, isBanner: Boolean = false): Unit =
-        delegate.feedbackArrival(kind = kind, isBanner = isBanner)
+    public fun tapOpen() {
+        if (profile != MochiHapticProfile.Rich) return
+        perform(HapticFeedbackConstants.CONTEXT_CLICK)
+    }
 
-    public fun updateContinuousTexture(intensity: Float, sharpness: Float = 0.5f, force: Boolean = false): Unit =
-        delegate.updateContinuousTexture(intensity = intensity, sharpness = sharpness, force = force)
+    public fun longPress() {
+        if (profile == MochiHapticProfile.Off) return
+        perform(HapticFeedbackConstants.LONG_PRESS)
+    }
 
-    public fun stopContinuousTexture(): Unit = delegate.stopContinuousTexture()
-    public fun perform(effect: MochiHapticEffect): Unit = delegate.perform(effect)
-    public fun cancel(): Unit = delegate.cancel()
+    public fun tick() {
+        if (profile == MochiHapticProfile.Off) return
+        val now = SystemClock.uptimeMillis()
+        if (now - lastTickAt < TickGapMillis) return
+        lastTickAt = now
+        perform(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    public fun confirm() {
+        if (profile == MochiHapticProfile.Off) return
+        perform(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.CONTEXT_CLICK
+            },
+        )
+    }
+
+    public fun threshold() {
+        if (profile == MochiHapticProfile.Off) return
+        perform(
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> HapticFeedbackConstants.CONFIRM
+                else -> HapticFeedbackConstants.CONTEXT_CLICK
+            },
+        )
+    }
+
+    public fun reject() {
+        if (profile == MochiHapticProfile.Off) return
+        perform(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.REJECT
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            },
+        )
+    }
+
+    private fun perform(constant: Int) {
+        val v = view ?: return
+        if (v.isInEditMode) return
+        v.performHapticFeedback(constant)
+    }
 
     public companion object {
-        public val NoOp: MochiHaptics = MochiHaptics(MochiHaptic.NoOp)
+        public val NoOp: MochiHaptics = MochiHaptics(view = null, profile = MochiHapticProfile.Off)
     }
 }
 
+private const val TickGapMillis = 24L
+
 @Composable
-public fun rememberMochiHaptics(profile: MochiHapticProfile = MochiHapticProfile.Inherit): MochiHaptics {
-    val base = ui.feice.mochi.haptic.LocalMochiHapticSpec.current
-    val spec = remember(base, profile) {
-        if (profile == MochiHapticProfile.Inherit || profile == base.profile) base else base.copy(profile = profile)
-    }
-    val haptic = rememberMochiHaptic(spec)
-    return remember(haptic) {
-        if (haptic === MochiHaptic.NoOp) MochiHaptics.NoOp else MochiHaptics(haptic)
+public fun rememberMochiHaptics(profile: MochiHapticProfile = MochiHapticProfile.IosLike): MochiHaptics {
+    val view = LocalView.current
+    return remember(view, profile) {
+        if (profile == MochiHapticProfile.Off || view.isInEditMode) MochiHaptics.NoOp else MochiHaptics(view, profile)
     }
 }

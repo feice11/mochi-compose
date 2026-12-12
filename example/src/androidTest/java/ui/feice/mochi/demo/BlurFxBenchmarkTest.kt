@@ -35,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -63,41 +62,25 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import ui.feice.mochi.basic.MochiBlurSheet
-import ui.feice.mochi.basic.MochiBlurSheetDetent
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiCapsuleHudHost
-import ui.feice.mochi.basic.MochiDepthStack
 import ui.feice.mochi.basic.MochiFocusLens
 import ui.feice.mochi.basic.MochiLightbox
-import ui.feice.mochi.basic.MochiSearchOverlay
-import ui.feice.mochi.basic.MochiSpotlightItem
-import ui.feice.mochi.basic.MochiSpotlightStage
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiLightboxSource
-import ui.feice.mochi.basic.rememberMochiBlurSheetState
-import ui.feice.mochi.basic.rememberMochiCapsuleHudState
 import ui.feice.mochi.basic.rememberMochiFocusLensState
 import ui.feice.mochi.basic.rememberMochiLightboxState
-import ui.feice.mochi.basic.rememberMochiSpotlightState
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.effect.content.MochiBlurPortal
 import ui.feice.mochi.effect.content.MochiBlurRevealText
 import ui.feice.mochi.effect.content.MochiBlurRevealUnit
-import ui.feice.mochi.effect.content.MochiMotionTicker
 import ui.feice.mochi.effect.content.MochiProgressiveImage
 import ui.feice.mochi.effect.content.createMochiBlurThumbnail
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.scroll.mochiVelocityBlur
 import ui.feice.mochi.ios.iosColorScheme
-import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiMaterials
@@ -184,30 +167,7 @@ class BlurFxBenchmarkTest {
             lines += stat
         }
 
-        // 1. SpotlightStage (ctrl vs blur)
-        for (blurOn in listOf(false, true)) {
-            val tag = if (blurOn) "01_spotlight_blur" else "01_spotlight_ctrl"
-            runScene(tag) { start, end ->
-                var p by remember { mutableFloatStateOf(0f) }
-                val st = rememberMochiSpotlightState(initialKey = "k")
-                MochiSpotlightStage(
-                    state = st,
-                    blurRadius = if (blurOn) 18.dp else 0.dp,
-                    progressOverride = { p },
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    BenchBackdropCards()
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        MochiSpotlightItem(st, "k") {
-                            Box(Modifier.size(200.dp, 100.dp).background(MochiTheme.colorScheme.primaryContainer))
-                        }
-                    }
-                }
-                OscillateDriver(start, end) { p = it }
-            }
-        }
-
-        // 2. VelocityBlur (ctrl vs blur)
+        // VelocityBlur (ctrl vs blur)
         for (blurOn in listOf(false, true)) {
             val tag = if (blurOn) "02_velocity_blur" else "02_velocity_ctrl"
             runScene(tag) { start, end ->
@@ -253,30 +213,7 @@ class BlurFxBenchmarkTest {
             }
         }
 
-        // 3. DepthStack (ctrl vs blur)
-        for (blurOn in listOf(false, true)) {
-            val tag = if (blurOn) "03_depth_stack_blur" else "03_depth_stack_ctrl"
-            runScene(tag) { start, end ->
-                var drag by remember { mutableFloatStateOf(0f) }
-                Box(
-                    Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).padding(20.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MochiDepthStack(
-                        items = persistentListOf("Card A", "Card B", "Card C", "Card D"),
-                        activeIndex = 0,
-                        onActiveIndexChange = {},
-                        blurStep = if (blurOn) 4.dp else 0.dp,
-                        dragProgressOverride = { -drag },
-                    ) { t, _ ->
-                        Box(Modifier.fillMaxWidth().height(170.dp).padding(20.dp)) { Text(t) }
-                    }
-                }
-                OscillateDriver(start, end) { drag = it }
-            }
-        }
-
-        // 4. BlurPortal (ctrl vs blur)
+        // BlurPortal (ctrl vs blur)
         for (blurOn in listOf(false, true)) {
             val tag = if (blurOn) "04_blur_portal_blur" else "04_blur_portal_ctrl"
             runScene(tag) { start, end ->
@@ -307,34 +244,7 @@ class BlurFxBenchmarkTest {
             }
         }
 
-        // 5. SearchOverlay (ctrl vs blur)
-        for (blurOn in listOf(false, true)) {
-            val tag = if (blurOn) "05_search_overlay_blur" else "05_search_overlay_ctrl"
-            runScene(tag) { start, end ->
-                var p by remember { mutableFloatStateOf(0.1f) }
-                val backdrop = rememberMochiBackdrop()
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { BenchBackdropCards() }
-                    MochiSearchOverlay(
-                        expanded = true,
-                        onExpandedChange = {},
-                        query = "Mochi",
-                        onQueryChange = {},
-                        backdrop = backdrop,
-                        blurRadius = if (blurOn) 20.dp else 0.dp,
-                        progressOverride = { p.coerceAtLeast(0.05f) },
-                    ) {
-                        MochiListSection(header = "结果") {
-                            MochiListRow("结果项 1", onClick = {})
-                            MochiListRow("结果项 2", onClick = {})
-                        }
-                    }
-                }
-                OscillateDriver(start, end) { p = 0.08f + 0.92f * it }
-            }
-        }
-
-        // 6. Lightbox (ctrl vs blur)
+        // Lightbox (ctrl vs blur)
         for (blurOn in listOf(false, true)) {
             val tag = if (blurOn) "06_lightbox_blur" else "06_lightbox_ctrl"
             runScene(tag) { start, end ->
@@ -362,39 +272,7 @@ class BlurFxBenchmarkTest {
             }
         }
 
-        // 7. CapsuleHud (ctrl vs blur)
-        for (blurOn in listOf(false, true)) {
-            val tag = if (blurOn) "07_capsule_hud_blur" else "07_capsule_hud_ctrl"
-            runScene(tag) { start, end ->
-                var morph by remember { mutableFloatStateOf(0f) }
-                val backdrop = rememberMochiBackdrop()
-                val hud = rememberMochiCapsuleHudState()
-                LaunchedEffect(Unit) {
-                    hud.show(
-                        title = "胶囊通知基准",
-                        subtitle = "形变与顶部晕影",
-                        expanded = true,
-                        expandedContent = {
-                            MochiButton(onClick = {}, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal, minHeight = 36.dp) {
-                                Text("确认")
-                            }
-                        },
-                    )
-                }
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { BenchBackdropCards() }
-                    MochiCapsuleHudHost(
-                        state = hud,
-                        backdrop = if (blurOn) backdrop else null,
-                        presenceOverride = { 1f },
-                        expandOverride = { morph },
-                    )
-                }
-                OscillateDriver(start, end) { morph = it }
-            }
-        }
-
-        // 8. BlurRevealText (ctrl vs blur)
+        // BlurRevealText (ctrl vs blur)
         for (blurOn in listOf(false, true)) {
             val tag = if (blurOn) "08_reveal_text_blur" else "08_reveal_text_ctrl"
             runScene(tag) { start, end ->
@@ -415,77 +293,7 @@ class BlurFxBenchmarkTest {
             }
         }
 
-        // 9. BlurSheet (ctrl vs blur)
-        for (blurOn in listOf(false, true)) {
-            val tag = if (blurOn) "09_blur_sheet_blur" else "09_blur_sheet_ctrl"
-            runScene(tag) { start, end ->
-                var frac by remember { mutableFloatStateOf(0.54f) }
-                val listState = rememberLazyListState(initialFirstVisibleItemIndex = 2)
-                val backdrop = rememberMochiBackdrop()
-                val sheet = rememberMochiBlurSheetState(MochiBlurSheetDetent.Half)
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { BenchBackdropCards() }
-                    MochiBlurSheet(
-                        state = sheet,
-                        listState = listState,
-                        backdrop = backdrop,
-                        maxHeaderBlur = if (blurOn) 14.dp else 0.dp,
-                        maxBackdropBlur = if (blurOn) 18.dp else 0.dp,
-                        heightFractionOverride = { frac },
-                        header = { _, _ -> Text("面板头部渐变模糊基准", style = MochiTheme.textStyles.navTitle) },
-                    ) {
-                        items(40, key = { it }) { BenchRowCard(it) }
-                    }
-                }
-                LaunchedEffect(Unit) {
-                    repeat(20) { withFrameNanos { } }
-                    var dir = 1f
-                    listState.scroll {
-                        repeat(30) { idx ->
-                            withFrameNanos { }
-                            scrollBy(dir * 16f)
-                            frac = 0.54f + 0.36f * (0.5f - 0.5f * cos(idx * 0.12f))
-                        }
-                        start()
-                        repeat(140) { idx ->
-                            withFrameNanos { }
-                            val c = scrollBy(dir * 16f)
-                            if (abs(c) < 1f || idx % 45 == 44) dir = -dir
-                            frac = 0.54f + 0.36f * (0.5f - 0.5f * cos(idx * 0.08f))
-                        }
-                    }
-                    end()
-                }
-            }
-        }
-
-        // 10. MotionTicker (ctrl vs blur)
-        for (blurOn in listOf(false, true)) {
-            val tag = if (blurOn) "10_motion_ticker_blur" else "10_motion_ticker_ctrl"
-            runScene(tag) { start, end ->
-                var v by remember { mutableLongStateOf(10_000L) }
-                Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()), contentAlignment = Alignment.Center) {
-                    MochiMotionTicker(
-                        value = v,
-                        maxBlur = if (blurOn) 8.dp else 0.dp,
-                        style = MochiTheme.textStyles.displayLarge,
-                    )
-                }
-                LaunchedEffect(Unit) {
-                    repeat(20) { withFrameNanos { } }
-                    v += 5432L
-                    repeat(25) { withFrameNanos { } }
-                    start()
-                    repeat(7) {
-                        v += 13_579L
-                        repeat(20) { withFrameNanos { } }
-                    }
-                    end()
-                }
-            }
-        }
-
-        // 11. ProgressiveImage (ctrl vs blur)
+        // ProgressiveImage (ctrl vs blur)
         for (blurOn in listOf(false, true)) {
             val tag = if (blurOn) "11_progressive_image_blur" else "11_progressive_image_ctrl"
             runScene(tag) { start, end ->

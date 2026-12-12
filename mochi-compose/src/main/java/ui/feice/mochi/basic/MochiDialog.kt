@@ -55,8 +55,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -158,10 +158,10 @@ public object MochiDialogDefaults {
         message: Color = MochiTheme.colorScheme.onSurfaceVariant,
         scrim: Color = MochiDefaults.scrim(),
         button: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHighest else surfaceContainerHigh },
-        buttonContent: Color = rememberButtonContentColor(button.compositeOver(container), MochiTheme.colorScheme.onSurface),
+        buttonContent: Color = MochiTheme.colorScheme.onSurface,
         primary: Color = MochiTheme.colorScheme.primary,
-        onPrimary: Color = rememberButtonContentColor(primary.compositeOver(container), MochiTheme.colorScheme.onPrimary),
-        destructive: Color = rememberButtonContentColor(button.compositeOver(container), MochiTheme.colorScheme.error),
+        onPrimary: Color = MochiTheme.colorScheme.onPrimary,
+        destructive: Color = MochiTheme.colorScheme.error,
     ): MochiDialogColors = remember(container, title, message, scrim, button, buttonContent, primary, onPrimary, destructive) {
         MochiDialogColors(container, title, message, scrim, button, buttonContent, primary, onPrimary, destructive)
     }
@@ -470,6 +470,14 @@ public fun MochiDialog(
                         Column(
                             Modifier
                                 .weight(1f, fill = false)
+                                .graphicsLayer {
+                                    // 开合与预测性返回全程锁定离屏层，避免外层 alpha 在 35% 提前到达 1.0 时中途销毁离屏纹理导致文字抖动
+                                    compositingStrategy = if (!settled || back.value > 0.001f) {
+                                        CompositingStrategy.Offscreen
+                                    } else {
+                                        CompositingStrategy.Auto
+                                    }
+                                }
                                 .padding(start = 24.dp, end = 24.dp, top = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -636,8 +644,8 @@ private fun DialogButtons(
     val cachedBounds = remember(ordered.size) { Array(ordered.size) { Rect.Zero } }
     val currentOrdered by rememberUpdatedState(ordered)
     val currentOnAction by rememberUpdatedState(onAction)
-    val feedback = MochiTheme.feedback
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
     var area by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     val gap = DialogButtonGap
@@ -698,7 +706,7 @@ private fun DialogButtons(
                         c.consume()
                         val next = hit(c.position)
                         if (next != current) {
-                            if (next >= 0) currentFeedback.tick()
+                            if (next >= 0) currentHaptics.tick()
                             current = next
                         }
                         light(current, c.position)
@@ -708,11 +716,6 @@ private fun DialogButtons(
                 }
                 if (released) {
                     currentOrdered.getOrNull(current)?.takeIf { it.enabled && !it.holdToConfirm }?.let {
-                        when (it.role) {
-                            MochiDialogActionRole.Destructive -> currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive)
-                            MochiDialogActionRole.Primary -> currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Settle)
-                            else -> currentFeedback.tap()
-                        }
                         currentOnAction(it)
                     }
                 }
@@ -787,18 +790,10 @@ private fun DialogButton(
     // iOS 26 警告框的按钮是玻璃（主题有控件玻璃时）；没有玻璃时退回填充 / 色调的纯色。
     // 和 MochiButton 同一套画法，只是按下由外层的滑选手势驱动
     // 只有带色的强调按钮画玻璃；其余按钮用纯色半透明（玻璃卡片上是 label 色低透明度，见 colors.button）
-    val feedback = MochiTheme.feedback
     val spec = if (primary) bodyGlassSpec(MochiButtonStyle.ProminentGlass, c, action.enabled) else null
     CompositionLocalProvider(LocalBarControlGlass provides (bodyGlass(spec) ?: LocalBarControlGlass.current)) {
         ButtonCore(
-            onClick = {
-                when (action.role) {
-                    MochiDialogActionRole.Destructive -> feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive)
-                    MochiDialogActionRole.Primary -> feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Settle)
-                    else -> feedback.tap()
-                }
-                onClick()
-            },
+            onClick = onClick,
             enabled = action.enabled,
             colors = c,
             cornerRadius = null,

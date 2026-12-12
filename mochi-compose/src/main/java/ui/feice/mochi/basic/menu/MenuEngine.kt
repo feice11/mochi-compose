@@ -56,9 +56,8 @@ import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.overlay.InWindowOverlay
-import ui.feice.mochi.sound.MochiSoundCue
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
  * 融球菜单的「引擎」：开关动画（motion 的空间 / 显影两条弹簧）、按压放大和发光（按钮上、面板上两种大小）、
@@ -103,9 +102,24 @@ internal class MochiEngine(
     var overlayVisible by mutableStateOf(false)
         internal set
 
-    /** 浮层已经接手画按钮（原按钮可以藏起来了） */
+    /** 浮层已经就绪（首帧测量完成） */
     var overlayReady by mutableStateOf(false)
         internal set
+
+    /** 浮层是否接管了原入口按钮的绘制（包裹模式或纯色融球模式为 true；玻璃非包裹模式下原按钮保持原地可见） */
+    var overlayOwnsAnchor by mutableStateOf(false)
+        internal set
+
+    /** 当前关联的按钮组句柄：浮层在主组合关闭的同一 Snapshot 同步恢复 hidden = false，避免跨 ComposeView 延迟一帧闪没 */
+    var activeGroup: BarGroupHandle? = null
+        internal set
+
+    internal fun hideOverlay() {
+        activeGroup?.hidden = false
+        overlayVisible = false
+        overlayReady = false
+        overlayOwnsAnchor = false
+    }
 
     /** 一级菜单展开后，浮层挂上它的坐标换算，用来按触发行弹出二级菜单 */
     var openRootSubmenu: ((index: Int, item: MochiItem) -> Unit)? = null
@@ -152,7 +166,7 @@ internal fun rememberMochiEngine(
     val glow = rememberMochiGlowState(glowSpec, pointer = { controller.touchOnScreen })
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val feedback = rememberMochiFeedback(style.hapticProfile)
+    val haptics = rememberMochiHaptics(style.hapticProfile)
     val reduceMotion = mochiReduceMotion()
 
     val currentExpanded by rememberUpdatedState(expanded)
@@ -160,7 +174,7 @@ internal fun rememberMochiEngine(
     val currentItems by rememberUpdatedState(items)
     val currentOnItemClick by rememberUpdatedState(onItemClick)
     val currentAllowPanel by rememberUpdatedState(allowSubmenuPanel)
-    val currentFeedback by rememberUpdatedState(feedback)
+    val currentHaptics by rememberUpdatedState(haptics)
     val currentDismissDelay by rememberUpdatedState(dismissDelayMillis)
     val currentPressStyle by rememberUpdatedState(style.pressStyle)
     val currentOnTap by rememberUpdatedState(onTap)
@@ -180,19 +194,15 @@ internal fun rememberMochiEngine(
     val panelGlowPx = { MochiGlowDefaults.radius(controller.panelOnScreen.size, density) }
 
     val engineHolder = remember { arrayOfNulls<MochiEngine>(1) }
-    val tickHaptic = remember { { currentFeedback.tick() } }
-    val confirmHaptic = remember { { currentFeedback.perform(MochiSoundCue.Settle) } }
+    val tickHaptic = remember { { currentHaptics.tick() } }
+    val confirmHaptic = remember { { currentHaptics.confirm() } }
     val selectSubmenuLeaf = remember {
         { item: MochiItem ->
             val eng = engineHolder[0]
             if (item.itemEnabled && eng?.closingScheduled != true) {
                 eng?.closingScheduled = true
                 val session = eng?.openSession ?: 0
-                if (item.destructive) {
-                    currentFeedback.perform(MochiSoundCue.Destructive)
-                } else {
-                    currentFeedback.perform(MochiSoundCue.Settle)
-                }
+                currentHaptics.confirm()
                 item.onClick?.invoke()
                 scope.launch {
                     if (!currentReduceMotion && currentDismissDelay > 0L) delay(currentDismissDelay)
@@ -210,7 +220,7 @@ internal fun rememberMochiEngine(
         MochiCallbacks(
             isExpanded = { currentExpanded },
             open = { long ->
-                if (long) currentFeedback.perform(MochiSoundCue.Rise) else currentFeedback.tap()
+                if (long) currentHaptics.longPress() else currentHaptics.tapOpen()
                 currentOnExpandedChange(true)
             },
             close = { currentOnExpandedChange(false) },
@@ -218,7 +228,7 @@ internal fun rememberMochiEngine(
                 val item = currentItems.getOrNull(i) ?: return@MochiCallbacks
                 if (!item.itemEnabled) return@MochiCallbacks
                 if (item.submenu != null || (currentAllowPanel && item.panel != null)) {
-                    currentFeedback.tick()
+                    currentHaptics.tick()
                     controller.hover = -1
                     engineHolder[0]?.openRootSubmenu?.invoke(i, item)
                     return@MochiCallbacks
@@ -227,11 +237,7 @@ internal fun rememberMochiEngine(
                 if (eng?.closingScheduled == true) return@MochiCallbacks
                 eng?.closingScheduled = true
                 val session = eng?.openSession ?: 0
-                if (item.destructive) {
-                    currentFeedback.perform(MochiSoundCue.Destructive)
-                } else {
-                    currentFeedback.perform(MochiSoundCue.Settle)
-                }
+                currentHaptics.confirm()
                 item.onClick?.invoke()
                 currentOnItemClick(i)
                 scope.launch {
@@ -268,10 +274,7 @@ internal fun rememberMochiEngine(
             tap = if (onTap == null) {
                 null
             } else {
-                {
-                    currentFeedback.tap()
-                    currentOnTap?.invoke()
-                }
+                { currentOnTap?.invoke() }
             },
         )
     }
@@ -368,8 +371,7 @@ internal fun rememberMochiEngine(
                 glow.markReleased()
                 effects.snapTo(0f)
                 progress.snapTo(0f)
-                engine.overlayVisible = false
-                engine.overlayReady = false
+                engine.hideOverlay()
                 engine.submenus.clear()
                 return@LaunchedEffect
             }
@@ -383,8 +385,7 @@ internal fun rememberMochiEngine(
                     launch { progress.animateTo(0f, tween((MorphCloseSeconds * 1000f).toInt(), easing = LinearEasing)) }
                 }
                 engine.closing = false
-                engine.overlayVisible = false
-                engine.overlayReady = false
+                engine.hideOverlay()
                 engine.submenus.clear()
                 return@LaunchedEffect
             }
@@ -396,8 +397,7 @@ internal fun rememberMochiEngine(
             controller.pointer = null
             glow.markReleased()
             engine.closing = false
-            engine.overlayVisible = false
-            engine.overlayReady = false
+            engine.hideOverlay()
             engine.submenus.clear()
         }
     }
@@ -431,7 +431,7 @@ internal fun rememberMochiEngine(
 
     // 滑过新选项 → tick
     LaunchedEffect(controller) {
-        snapshotFlow { controller.hover }.collect { if (it >= 0) currentFeedback.tick() }
+        snapshotFlow { controller.hover }.collect { if (it >= 0) currentHaptics.tick() }
     }
 
     // 浮层挂在同一窗口里，不抢焦点（抢焦点可能打断正在进行的按住手势），返回键先收起子菜单再关主菜单
@@ -470,6 +470,7 @@ internal fun MochiEngine.Overlay(
     anchorContent: @Composable RowScope.() -> Unit,
 ) {
     if (!overlayVisible) return
+    SideEffect { activeGroup = group }
     val canUsePage = content == null && accessory == null && !detach && !blurBackdrop && preview == null
     if (!canUsePage) {
         val needsBackdrop = blurBackdrop || glassOn(GlassRole.Menu) || glassOn(GlassRole.Control)
@@ -501,9 +502,14 @@ internal fun MochiEngine.Overlay(
                 scrim = scrim,
                 matchAnchorWidth = matchAnchorWidth,
                 morph = if (morph) ({ closeFrom }) else null,
-                onReady = { overlayReady = true },
-                onDisposeOverlay = { overlayReady = false },
-                overlayVisible = { overlayVisible },
+                onReady = { ownsAnchor ->
+                    overlayOwnsAnchor = ownsAnchor
+                    overlayReady = true
+                },
+                onDisposeOverlay = {
+                    overlayReady = false
+                    overlayOwnsAnchor = false
+                },
                 header = header,
                 content = content,
                 contentPadding = contentPadding,
@@ -550,9 +556,14 @@ internal fun MochiEngine.Overlay(
             scrim = scrim,
             matchAnchorWidth = matchAnchorWidth,
             morph = if (morph) ({ closeFrom }) else null,
-            onReady = { overlayReady = true },
-            onDisposeOverlay = { overlayReady = false },
-            overlayVisible = { overlayVisible },
+            onReady = { ownsAnchor ->
+                overlayOwnsAnchor = ownsAnchor
+                overlayReady = true
+            },
+            onDisposeOverlay = {
+                overlayReady = false
+                overlayOwnsAnchor = false
+            },
             header = header,
             content = content,
             contentPadding = contentPadding,

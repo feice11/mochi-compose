@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
@@ -111,21 +110,18 @@ public fun MochiDownloadButton(
     val plateState = animateFloatAsState(if (ring) 0f else 1f, DownloadPlateSpring, label = "downloadPlate")
     val glow = rememberMochiGlowState()
     val plateCache = remember { G2PathCache() }
-    val feedback = MochiTheme.feedback
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
     val currentOnClick by rememberUpdatedState(onClick)
     val prevState = remember { arrayOf(state) }
     LaunchedEffect(state) {
         val prev = prevState[0]
         prevState[0] = state
         if (prev !is MochiDownloadState.Done && state is MochiDownloadState.Done) {
-            currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Success)
+            currentHaptics.confirm()
         }
     }
-    val labelColor = remember(cs, enabled) {
-        if (enabled) buttonContentColor(cs.secondaryContainer.compositeOver(cs.surface), cs.primary) else cs.onSurfaceVariant
-    }
-    val ringColor = remember(cs, enabled) { if (enabled) buttonContentColor(cs.surface, cs.primary) else cs.primary }
+    val content = if (enabled) cs.primary else cs.onSurfaceVariant
     Box(
         modifier
             .layout { measurable, constraints ->
@@ -149,7 +145,6 @@ public fun MochiDownloadButton(
                     disabled()
                 } else {
                     onClick {
-                        currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                         currentOnClick()
                         true
                     }
@@ -159,7 +154,6 @@ public fun MochiDownloadButton(
                 if (enabled) {
                     Modifier.mochiPointerInput(Unit) {
                         detectTapGestures {
-                            currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                             currentOnClick()
                         }
                     }
@@ -178,15 +172,10 @@ public fun MochiDownloadButton(
         }
         MochiBlurCrossfade(kind) { k ->
             when (k) {
-                1 -> MochiProgressRing(null, size = h - 2.dp, strokeWidth = 2.5.dp, color = ringColor)
+                1 -> MochiProgressRing(null, size = h - 2.dp, strokeWidth = 2.5.dp)
 
-                2 -> MochiProgressRing(
-                    (state as? MochiDownloadState.Loading)?.progress ?: 0f,
-                    size = h - 2.dp,
-                    strokeWidth = 2.5.dp,
-                    color = ringColor,
-                ) {
-                    Box(Modifier.size(9.dp).background(ringColor, StopSquareShape))
+                2 -> MochiProgressRing((state as? MochiDownloadState.Loading)?.progress ?: 0f, size = h - 2.dp, strokeWidth = 2.5.dp) {
+                    Box(Modifier.size(9.dp).background(cs.primary, StopSquareShape))
                 }
 
                 else -> CompositionLocalProvider(LocalMochiSingleLineButtonText provides !ring) {
@@ -194,7 +183,7 @@ public fun MochiDownloadButton(
                         text = if (k == 3) doneLabel else label,
                         modifier = Modifier.padding(horizontal = DownloadMinHorizontalPadding),
                         style = style,
-                        color = labelColor,
+                        color = content,
                         maxLines = 1,
                         softWrap = false,
                     )

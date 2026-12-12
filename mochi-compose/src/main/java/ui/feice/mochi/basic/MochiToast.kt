@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -88,12 +89,12 @@ import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.MochiFeedbackKind
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
 
 /** 单条顶部胶囊提示的数据快照。 */
@@ -105,7 +106,6 @@ public class MochiToastData internal constructor(
     public val durationMillis: Long,
     public val onClick: (() -> Unit)?,
     internal val id: Long,
-    public val feedback: MochiFeedbackKind = MochiFeedbackKind.Subtle,
 )
 
 /** 顶部胶囊提示状态控制器，通过 [show] 触发，由 [MochiToastHost] 渲染。 */
@@ -118,7 +118,6 @@ public class MochiToastState internal constructor() {
      * 显示顶部胶囊提示；已有提示显示时原地连续变形至新尺寸。
      *
      * @param icon 图标插槽；若依赖外部可变状态，请在调用时捕获不可变快照以供旧图标淡出
-     * @param feedback 弹出时的语义触觉等级，默认 [MochiFeedbackKind.Subtle]
      * @param onClick 点击提示时执行的回调（执行后收起）；为 `null` 时点击仅收起
      */
     public fun show(
@@ -126,28 +125,9 @@ public class MochiToastState internal constructor() {
         subtitle: String? = null,
         icon: (@Composable (tint: Color) -> Unit)? = null,
         durationMillis: Long = 2200,
-        feedback: MochiFeedbackKind = MochiFeedbackKind.Subtle,
         onClick: (() -> Unit)? = null,
     ) {
-        current = MochiToastData(title, subtitle, icon, durationMillis, onClick, ++seq, feedback)
-    }
-
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun show(
-        title: String,
-        subtitle: String? = null,
-        icon: (@Composable (tint: Color) -> Unit)? = null,
-        durationMillis: Long = 2200,
-        onClick: (() -> Unit)? = null,
-    ) {
-        show(
-            title = title,
-            subtitle = subtitle,
-            icon = icon,
-            durationMillis = durationMillis,
-            feedback = MochiFeedbackKind.Subtle,
-            onClick = onClick,
-        )
+        current = MochiToastData(title, subtitle, icon, durationMillis, onClick, ++seq)
     }
 
     /** 收起当前提示。 */
@@ -199,7 +179,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
     var held by remember { mutableStateOf(false) }
     var boxWidthPx by remember { mutableFloatStateOf(0f) }
     var boxHeightPx by remember { mutableFloatStateOf(0f) }
-    val feedback = rememberMochiFeedback()
+    val haptics = rememberMochiHaptics()
     val reduceMotion = mochiReduceMotion()
     val framePeriod = rememberFramePeriodNanos()
 
@@ -210,7 +190,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
             shown = t
             closing = false
             settled = false
-            feedback.arrival(kind = t.feedback, isBanner = false)
+            haptics.tick()
             if (reduceMotion) {
                 drag.snapTo(0f)
                 presence.snapTo(1f)
@@ -262,7 +242,6 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
 
     val dismissLabel = stringResource(R.string.mochi_dismiss_toast)
     val toast = shown ?: return
-    val currentFeedback by rememberUpdatedState(feedback)
     val currentToast by rememberUpdatedState(toast)
     val needsBackdrop = glassOn(GlassRole.Sheet)
     InWindowOverlay(leaving = { closing || state.current?.id != toast.id }, needsBackdrop = needsBackdrop) {
@@ -270,7 +249,8 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
         val density = LocalDensity.current
         val dark = MochiTheme.colorScheme.isDark
         val topMargin = 8.dp
-        val topInsetPx = WindowInsets.statusBars.getTop(density).toFloat() + with(density) { topMargin.toPx() }
+        val statusTopPx = rememberSafeStatusBarTopPx()
+        val topInsetPx = statusTopPx.toFloat() + with(density) { topMargin.toPx() }
         val holdReachPx = with(density) { 48.dp.toPx() }
         val minRecipeSidePx = with(density) { 76.dp.toPx() }
 
@@ -318,6 +298,12 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
             val p = presence.value.coerceIn(0f, 1f)
             return if (reduceMotion) p else smoothstep(0f, 0.30f, p)
         }
+        fun inMotion(): Boolean = presence.isRunning ||
+            drag.isRunning ||
+            press.isRunning ||
+            abs(presence.value - 1f) > 0.001f ||
+            abs(drag.value) > 0.1f ||
+            abs(press.value - 1f) > 0.001f
 
         Box(
             modifier
@@ -338,7 +324,6 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                         if (action != null) {
                             role = Role.Button
                             onClick {
-                                currentFeedback.tap()
                                 action()
                                 state.dismiss()
                                 true
@@ -409,10 +394,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                                 }
                                 state.dismiss()
                             } else if (!moved) {
-                                currentToast.onClick?.let { action ->
-                                    currentFeedback.tap()
-                                    action()
-                                }
+                                currentToast.onClick?.invoke()
                                 state.dismiss()
                             } else {
                                 scope.launch {
@@ -468,6 +450,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                             translationY = translationY()
                             alpha = alpha()
                             transformOrigin = TransformOrigin.Center
+                            compositingStrategy = if (inMotion()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                         },
                     )
                 } else {
@@ -493,7 +476,14 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                             .background(resolvedColors.container, MochiCapsule)
                             .mochiPressGlow(solidGlow, MochiCapsule),
                     ) {
-                        ToastCapsuleContent(toast = toast, titleStyle = titleStyle, colors = resolvedColors)
+                        ToastCapsuleContent(
+                            toast = toast,
+                            titleStyle = titleStyle,
+                            colors = resolvedColors,
+                            modifier = Modifier.graphicsLayer {
+                                compositingStrategy = if (inMotion()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                            },
+                        )
                     }
                 }
             }

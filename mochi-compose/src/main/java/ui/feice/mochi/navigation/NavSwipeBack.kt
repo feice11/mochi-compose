@@ -73,6 +73,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
             driverJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 if (!isSource) {
                     e.progress.stopSteady()
+                    e.barProgress.stopSteady()
                 } else {
                     e.progress.stopSteady()
                     e.move.stopSteady()
@@ -101,7 +102,9 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     }
                     val cur = springState[0]
                     if (!isSource) {
-                        e.progress.snapTo((startP - cur).coerceIn(0f, 1f))
+                        val nextP = (startP - cur).coerceIn(0f, 1f)
+                        e.progress.snapTo(nextP)
+                        e.barProgress.snapTo(nextP)
                     } else if (sideMode) {
                         e.callerSideExit?.progress?.snapTo((startSide + cur).coerceIn(0f, 1f))
                     } else {
@@ -135,7 +138,12 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         baseP = e.progress.value.coerceIn(0f, 1f)
                         baseM = e.move.value.coerceIn(0f, 1f)
                         baseC = effectiveClip(e).coerceIn(0f, 1f)
+                        if (e.source == null && baseP >= 0.92f) {
+                            e.morphReverse = true
+                        }
+                        e.steadyVel.fill(0f)
                         e.backActive = true
+                        e.barIndependent = false
                         e.backEdge = BackEventCompat.EDGE_LEFT
                         if (e.source != null) {
                             val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
@@ -186,6 +194,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                 val relVel = min(springVelP, -rawVelU * 0.75f).coerceIn(-8f, 0f)
                 if (isSlide) {
                     e.releaseVelocity = relVel
+                    e.releaseBarVelocity = relVel.coerceAtLeast(-MaxBarReleaseVelocity)
                     nav.pop()
                 } else if (useSideExit) {
                     nav.pop()
@@ -199,10 +208,16 @@ internal suspend fun PointerInputScope.fullSwipeBack(
             } else {
                 val cancelVel = if (isTop) max(springVelP.coerceAtLeast(0f), (-vx / w).coerceAtLeast(0f)).coerceAtMost(8f) else 0f
                 if (isSlide) {
+                    val barCancelVel = cancelVel.coerceIn(-MaxBarReleaseVelocity, MaxBarReleaseVelocity)
                     scope.launch {
                         e.beginAnimating()
                         try {
-                            e.progress.animateToSteady(1f, geo.spec.push, cancelVel, framePeriodNanos) { }
+                            coroutineScope {
+                                launch {
+                                    e.barProgress.animateToSteady(1f, SharedBarSpring, barCancelVel, framePeriodNanos) { }
+                                }
+                                e.progress.animateToSteady(1f, geo.spec.push, cancelVel, framePeriodNanos) { }
+                            }
                         } finally {
                             e.endAnimating()
                         }
@@ -256,7 +271,10 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     scope.launch {
                         e.beginAnimating()
                         try {
-                            e.progress.animateToSteady(1f, geo.spec.push, 0f, framePeriodNanos) { }
+                            coroutineScope {
+                                launch { e.barProgress.animateToSteady(1f, SharedBarSpring, 0f, framePeriodNanos) { } }
+                                e.progress.animateToSteady(1f, geo.spec.push, 0f, framePeriodNanos) { }
+                            }
                         } finally {
                             e.endAnimating()
                         }

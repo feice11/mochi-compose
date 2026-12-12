@@ -74,7 +74,17 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val second = remember { FocusRequester() }
     val focus = LocalFocusManager.current
     val moreItems = remember { persistentListOf(MochiItem(tr("复制")), MochiItem(tr("重命名")), MochiItem(tr("删除"))) }
-    Box(modifier.fillMaxSize()) {
+    MochiToolbarScaffold(
+        modifier = modifier.fillMaxSize(),
+        toolbar = {
+            MochiKeyboardToolbar(
+                onDone = { focus.clearFocus() },
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onPrevious = { first.requestFocus() },
+                onNext = { second.requestFocus() },
+            )
+        },
+    ) {
         DemoPage(entry) {
             demoItem {
                 DemoSection(
@@ -188,6 +198,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             onQueryChange = { query = it },
                             modifier = Modifier.align(Alignment.BottomCenter),
                             edgeColor = edge,
+                            windowInsets = WindowInsets(0),
                             trailing = {
                                 MochiBarIconButton({}, Modifier.semantics { contentDescription = tr("新建") }) {
                                     Glyph(DemoIcons.PLUS, cs.onSurface)
@@ -207,12 +218,6 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        MochiKeyboardToolbar(
-            onDone = { focus.clearFocus() },
-            modifier = Modifier.align(Alignment.BottomCenter),
-            onPrevious = { first.requestFocus() },
-            onNext = { second.requestFocus() },
-        )
     }
 }
 

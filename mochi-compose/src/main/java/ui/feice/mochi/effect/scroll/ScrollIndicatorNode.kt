@@ -56,12 +56,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.view.HapticFeedbackConstants
 import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
-import ui.feice.mochi.haptic.LocalMochiHapticSpec
-import ui.feice.mochi.haptic.MochiFeedback
-import ui.feice.mochi.sound.LocalMochiSoundSpec
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.LocalMochiColorScheme
 
 private val IndicatorEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
@@ -591,12 +588,7 @@ internal class ScrollIndicatorNode(
                         onStarted = {
                             dragState.start(token)
                             onDraggingChanged(true)
-                            MochiFeedback.perform(
-                                view = currentValueOf(LocalView),
-                                cue = MochiSoundCue.Rise,
-                                hapticSpec = currentValueOf(LocalMochiHapticSpec),
-                                soundSpec = currentValueOf(LocalMochiSoundSpec),
-                            )
+                            currentValueOf(LocalView).performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         },
                         onFinished = {
                             if (dragState.finish(token)) onDraggingChanged(false)

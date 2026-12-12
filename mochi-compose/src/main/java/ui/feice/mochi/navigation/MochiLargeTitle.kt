@@ -45,9 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -475,31 +479,6 @@ private fun MochiTitleScaffold(
         }
     }
     val refresh = rememberMochiRefreshState(overscroll, scroll.list, onRefresh = onRefresh)
-    if (searchBar != null) {
-        val feedback = MochiTheme.feedback
-        val defaultThresholdPx = with(density) { SearchPullThreshold.toPx() }
-        val minThresholdPx = with(density) { 36.dp.toPx() }
-        val maxThresholdPx = with(density) { 64.dp.toPx() }
-        val rearmPx = with(density) { SearchPullRearm.toPx() }
-        LaunchedEffect(overscroll, scroll.key) {
-            var armed = true
-            snapshotFlow { overscroll.offset.y to overscroll.dragging }.collect { (pullY, dragging) ->
-                if (pullY < rearmPx || !dragging) {
-                    armed = true
-                }
-                val rawSearchH = (headerPx - if (largeTitle) titlePx else 0).toFloat()
-                val thresholdPx = if (rawSearchH > 0f) {
-                    rawSearchH.coerceIn(minThresholdPx, maxThresholdPx)
-                } else {
-                    defaultThresholdPx
-                }
-                if (armed && dragging && !refresh.isRefreshing && scroll.value() <= 1f && pullY >= thresholdPx) {
-                    armed = false
-                    feedback.perform(ui.feice.mochi.sound.MochiSoundCue.ThresholdActivate)
-                }
-            }
-        }
-    }
     // 顶栏下沿离屏幕顶多远：正文在这一段自己均匀模糊（主题有滚动边缘效果时）
     val barBottom = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + barHeight
     val edgeFade = with(density) { 8.dp.toPx() }
@@ -526,9 +505,24 @@ private fun MochiTitleScaffold(
     } else {
         baseFling
     }
-    // 合并滚动状态单一监听：仅在键盘实际可见时收键盘（零无效 Binder IPC）、滚动期间玻璃降采样、大标题停在半中间时兜底吸附
+    // 合并滚动状态单一监听：滚动期间玻璃降采样、大标题停在半中间时兜底吸附。
+    // 注意：绝不能在 scroll.scrolling() 里无差别收起软键盘——当位于屏幕键盘范围内的输入框或底部搜索工具栏获焦弹出键盘时，
+    // BringIntoView 会触发程序化滚动让输入框避让键盘，若在此处调 hide() 会导致屏幕键盘刚弹出就立马收回；
+    // 收键盘改由下方 imeDismissScroll 仅在真实手指拖动（NestedScrollSource.UserInput）时触发。
     val view = LocalView.current
     val currentKeyboard by rememberUpdatedState(LocalSoftwareKeyboardController.current)
+    val imeDismissScroll = remember(view) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) {
+                    if (ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true) {
+                        currentKeyboard?.hide()
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
     val currentAnyGlass by rememberUpdatedState(MochiTheme.materials.anyGlass)
     val currentLargeTitle by rememberUpdatedState(largeTitle)
     LaunchedEffect(scroll.key) {
@@ -538,9 +532,6 @@ private fun MochiTitleScaffold(
         try {
             snapshotFlow { scroll.scrolling() }.collect { scrolling ->
                 if (scrolling) {
-                    if (ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true) {
-                        currentKeyboard?.hide()
-                    }
                     settleJob?.cancel()
                     settleJob = null
                     if (currentAnyGlass && !glassOn) {
@@ -646,9 +637,10 @@ private fun MochiTitleScaffold(
             }
         }
         val activeBarBackdrop = if (hasBarContent) barBackdrop else null
-        val bodyModifier = remember(activeBarBackdrop, barBottom, scrollEdgeProgress) {
+        val bodyModifier = remember(activeBarBackdrop, barBottom, scrollEdgeProgress, imeDismissScroll) {
             Modifier
                 .fillMaxSize()
+                .nestedScroll(imeDismissScroll)
                 // 融合「滚动边缘模糊 + 玻璃背景来源」为单次全屏录制与单次顶带 Offscreen 烘焙；无顶栏按钮时零全屏录制
                 .mochiScrollEdgeBlurSource(barBottom, scrollEdgeProgress, backdrop = activeBarBackdrop)
         }
@@ -784,10 +776,6 @@ private fun TitleHeader(
 
 /** 顶栏小标题从大标题滚过这个比例开始淡入，到整个大标题滚进去时完全显出 */
 private const val BarTitleFadeFrom = 0.5f
-
-/** 隐藏式下拉搜索框默认展开卡扣阈值与重新武装回退距离 */
-private val SearchPullThreshold = 44.dp
-private val SearchPullRearm = 12.dp
 
 /** 惯性改落点时初速最多放大到原来的几倍；要放大更多（滑得太轻、够不着吸附点）就改用弹簧吸附 */
 private const val SnapFlingMaxBoost = 2.5f

@@ -135,14 +135,12 @@ public fun MochiColorWell(
     )
     val recents = remember { mutableStateListOf<Color>() }
     val current by rememberUpdatedState(color)
-    val feedback = MochiTheme.feedback
     Spacer(
         modifier
             .size(size)
             .mochiPressDeform()
             .mochiPointerInput(Unit) {
                 detectTapGestures {
-                    feedback.tap()
                     sheet.show()
                 }
             }
@@ -150,7 +148,6 @@ public fun MochiColorWell(
                 role = Role.Button
                 contentDescription = title
                 onClick {
-                    feedback.tap()
                     sheet.show()
                     true
                 }
@@ -571,7 +568,7 @@ private fun ColorPickerBottomBar(
                         .fillMaxWidth(0.5f)
                         .mochiPointerInput(Unit) {
                             detectTapGestures {
-                                haptics.selection()
+                                haptics.tick()
                                 currentSwatchCommit(session.revertToInitial(supportsAlpha))
                             }
                         }
@@ -579,7 +576,7 @@ private fun ColorPickerBottomBar(
                             role = Role.Button
                             contentDescription = "还原初始颜色"
                             onClick {
-                                haptics.selection()
+                                haptics.tick()
                                 currentSwatchCommit(session.revertToInitial(supportsAlpha))
                                 true
                             }
@@ -608,7 +605,7 @@ private fun ColorPickerBottomBar(
                         selected = c.toArgb() == currentColor.toArgb(),
                         borderColor = borderColor,
                         onClick = {
-                            if (c.toArgb() != currentColor.toArgb()) haptics.selection()
+                            if (c.toArgb() != currentColor.toArgb()) haptics.tick()
                             currentSwatchCommit(session.selectFullColor(c, supportsAlpha))
                         },
                     )

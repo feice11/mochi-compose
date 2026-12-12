@@ -95,7 +95,7 @@ public fun MochiSeedPalette(
 ) {
     val count = seeds.size + if (custom) 1 else 0
     if (count <= 0) return
-    val feedback = MochiTheme.feedback
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val sheet = rememberMochiSheetState(
         detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
         initial = MochiSheetDetent.Large,
@@ -200,7 +200,7 @@ public fun MochiSeedPalette(
                 if (sheetDirty) {
                     sheetDirty = false
                     if (selected == null || draftArgb != selected.toArgb()) {
-                        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
+                        haptics.tick()
                     }
                     pick(Color(draftArgb))
                 }
@@ -250,7 +250,7 @@ public fun MochiSeedSwatch(
     val tones = remember(seed, style) { seed?.let { resolveSeedTones(it, style) } }
     val swatchLabel = stringResource(if (seed == null) R.string.mochi_custom_color else R.string.mochi_theme_color)
     val ring = MochiTheme.colorScheme.primary
-    val feedback = MochiTheme.feedback
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Pop, label = "swatch")
     Spacer(
         modifier
@@ -259,7 +259,7 @@ public fun MochiSeedSwatch(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {
-                    feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
+                    haptics.tick()
                     onClick()
                 },
             )

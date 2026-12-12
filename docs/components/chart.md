@@ -152,7 +152,7 @@ MochiBarChart(
 | `MochiChartBehavior.dimAlpha` | `Float` | `0.3f` | Target alpha applied to unselected items while a selection is active |
 | `MochiChartBehavior.animate` | `Boolean` | `true` | Plays bar growth, line reveal, or sector sweep on initial entry |
 | `MochiChartBehavior.annotationAboveChart` | `Boolean` | `false` | Places the Cartesian selection bubble above the plot area (over an external header) |
-| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.Inherit` | Haptic feedback profile played when selection changes |
+| `MochiChartBehavior.hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | Haptic feedback profile played when selection changes |
 
 ## MochiChartDefaults
 

@@ -43,7 +43,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.demo.catalog.CatalogGroup
@@ -54,16 +53,12 @@ import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.rememberMochiNavigator
 import ui.feice.mochi.nothing.MochiNothingTheme
 import ui.feice.mochi.nothing.nothingDotTextStyle
-import ui.feice.mochi.theme.MochiGlassDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /** Emulator-only: real demo pages, glyph loading, mixed-script layouts and representative interaction. */
 @RunWith(AndroidJUnit4::class)
 class NothingAppearanceRegression {
-    @get:Rule(order = 0)
-    val language: TestRule = DemoLocaleRule(DemoLocale.Chinese)
-
-    @get:Rule(order = 1)
+    @get:Rule
     val rule = ActivityScenarioRule(MainActivity::class.java)
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val layouts = ConcurrentHashMap<String, TextLayoutResult>()
@@ -134,7 +129,7 @@ class NothingAppearanceRegression {
     fun catalogCountsSurviveCollapseAndIntroductionsStayClean() {
         val prefs = inst.targetContext.getSharedPreferences("home-catalog-regression", 0)
         try {
-            for (style in DemoStyle.entries) {
+            for (style in listOf(DemoStyle.Mochi, DemoStyle.Ios)) {
                 val appearance = DemoAppearance(prefs).apply {
                     this.style = style
                     nothingMode = NothingMode.Light
@@ -211,104 +206,31 @@ class NothingAppearanceRegression {
     }
 
     @Test
-    fun blurEffectsSwitchPreservesTheChosenTopBarStyle() {
-        val prefs = inst.targetContext.getSharedPreferences("blur-effects-regression", 0)
-        prefs.edit().clear().putBoolean("topBarBlur", false).putString("topBarStyle", "GradientBlur").commit()
-        try {
-            val appearance = DemoAppearance(prefs)
-            assertFalse(appearance.floatingControlsOnly)
-            appearance.floatingControlsOnly = true
-            assertTrue(appearance.blurEffects)
-            assertNotNull(demoMaterials(appearance).scrollEdge)
-            appearance.blurEffects = false
-            appearance.markDirty()
-            appearance.persist()
-            val restored = DemoAppearance(prefs)
-            assertTrue(restored.floatingControlsOnly)
-            assertFalse(restored.blurEffects)
-            assertEquals(null, demoMaterials(restored).scrollEdge)
-            restored.blurEffects = true
-            assertEquals(ui.feice.mochi.theme.MochiTopBarStyle.GradientBlur, demoMaterials(restored).scrollEdge?.style)
-        } finally {
-            prefs.edit().clear().commit()
-        }
-    }
-
-    @Test
-    fun iosStartsWithRefractionAndKeepsItsOwnMaterialSettings() {
-        val prefs = inst.targetContext.getSharedPreferences("ios-control-glass-regression", 0)
-        prefs.edit().clear().putString("style", "Mochi").putBoolean("glass", false).putBoolean("frostedGlass", true).commit()
-        try {
-            val appearance = DemoAppearance(prefs)
-            assertEquals(null, demoMaterials(appearance).control)
-            appearance.style = DemoStyle.Ios
-            assertEquals(MochiGlassDefaults.Regular, demoMaterials(appearance).control)
-            appearance.frosted = true
-            appearance.glass = false
-            appearance.style = DemoStyle.Mochi
-            assertTrue(appearance.frosted)
-            assertFalse(appearance.glass)
-            appearance.glass = true
-            appearance.frosted = false
-            appearance.markDirty()
-            appearance.persist()
-
-            val restored = DemoAppearance(prefs)
-            assertEquals(MochiGlassDefaults.Regular, demoMaterials(restored).control)
-            restored.style = DemoStyle.Ios
-            assertTrue(restored.frosted)
-            assertFalse(restored.glass)
-
-            prefs.edit().clear().putString("style", "Ios").putBoolean("glass", false).putBoolean("frostedGlass", true).commit()
-            val legacy = DemoAppearance(prefs)
-            assertFalse(legacy.glass)
-            assertTrue(legacy.frosted)
-        } finally {
-            prefs.edit().clear().commit()
-        }
-    }
-
-    @Test
     fun persistedAppearancesStayIndependent() {
         val prefs = inst.targetContext.getSharedPreferences("appearance-regression", 0)
         prefs.edit().clear().commit()
         try {
-            assertEquals(DemoStyle.Nothing, DemoAppearance(prefs).style)
             prefs.edit().putString("style", "Nothing").putBoolean("topBarBlur", false).commit()
             val a = DemoAppearance(prefs)
-            assertEquals(ui.feice.mochi.theme.MochiTopBarStyle.Frosted, a.topBarStyle)
-            assertFalse(a.blurEffects)
-            assertEquals(null, demoMaterials(a).scrollEdge)
-            assertEquals(DemoStyle.Nothing, a.style)
+            assertEquals(ui.feice.mochi.theme.MochiTopBarStyle.SolidFade, a.topBarStyle)
+            assertEquals(DemoStyle.Mochi, a.style)
+            assertTrue(a.nothingPalette)
+            a.nothingPalette = false
             a.controller.colorSchemeMode = ui.feice.mochi.theme.ColorSchemeMode.MonetDark
             a.controller.paletteStyle = ui.feice.mochi.theme.PaletteStyle.Expressive
             a.controller.contrastLevel = 0.123456789
             a.style = DemoStyle.Ios
             a.nothingMode = NothingMode.Light
-            a.markDirty()
             a.persist()
             val restored = DemoAppearance(prefs)
             assertEquals(DemoStyle.Ios, restored.style)
+            assertFalse(restored.nothingPalette)
             assertEquals(NothingMode.Light, restored.nothingMode)
             assertEquals(a.controller.colorSchemeMode, restored.controller.colorSchemeMode)
             assertEquals(a.controller.paletteStyle, restored.controller.paletteStyle)
             assertEquals(a.controller.contrastLevel, restored.controller.contrastLevel, 0.0)
             restored.style = DemoStyle.Mochi
             assertEquals(a.controller.paletteStyle, restored.controller.paletteStyle)
-
-            prefs.edit().putString("style", "Mochi").putBoolean("nothingPalette", true).commit()
-            val migrated = DemoAppearance(prefs)
-            assertEquals(DemoStyle.Nothing, migrated.style)
-            assertEquals(NothingMode.Dark, migrated.nothingMode)
-            migrated.markDirty()
-            migrated.persist()
-            assertEquals(DemoStyle.Nothing, DemoAppearance(prefs).style)
-            assertFalse(prefs.contains("nothingPalette"))
-            prefs.edit().putString("style", "Ios").putBoolean("nothingPalette", true).commit()
-            assertEquals(DemoStyle.Ios, DemoAppearance(prefs).style)
-            // 旧版本存下的 Studio 外观已移除，回到 Mochi
-            prefs.edit().putString("style", "Studio").commit()
-            assertEquals(DemoStyle.Mochi, DemoAppearance(prefs).style)
         } finally {
             prefs.edit().clear().commit()
         }

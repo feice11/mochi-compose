@@ -195,6 +195,8 @@ internal fun MochiList(
         null
     }
     val radio = remember(items, selectedIndex) { selectedIndex >= 0 || items.any { !it.back && it.checked } }
+    val submenus = remember(items) { items.any { !it.back && it.opensLevel } }
+    val iconAndSubmenu = remember(items) { items.any { !it.back && it.icon != null && it.opensLevel } }
     val dir = if (upward) 1f else -1f
 
     Box(
@@ -315,7 +317,7 @@ internal fun MochiList(
                         .fillMaxWidth()
                         .height(style.itemHeight)
                     if (item.back) {
-                        SubmenuHeaderRow(item, style, row, staticColor, headerArrowProgress)
+                        SubmenuHeaderRow(item, style, row, staticColor, headerArrowProgress, leadingIconColumn = icons)
                     } else if (style.liquid) {
                         LiquidRow(item, staticColor, selected, radio, icons, row)
                     } else {
@@ -324,27 +326,54 @@ internal fun MochiList(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (ios) {
-                                // 勾在最左，单选菜单里每行都留位置，文字才对齐
+                                // 勾在最左，单选菜单里每行固定居中槽位，图标与图标对齐、文字与文字对齐
                                 if (radio) {
-                                    Box(Modifier.size(20.dp)) { if (selected) MochiGlyphs.Check(staticColor) }
+                                    Box(Modifier.size(CheckSize), contentAlignment = Alignment.Center) {
+                                        if (selected) MochiGlyphs.Check(staticColor)
+                                    }
                                     Spacer(Modifier.width(10.dp))
                                 }
                                 ItemLabel(item.label, colorProvider, Modifier.weight(1f))
-                                if (item.icon != null) {
+                                if (iconAndSubmenu) {
                                     Spacer(Modifier.width(10.dp))
-                                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { item.icon(staticColor) }
+                                    Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                                        if (item.icon != null) item.icon(staticColor)
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(Modifier.size(ChevronSlotSize), contentAlignment = Alignment.Center) {
+                                        if (item.opensLevel) MochiGlyphs.Chevron(staticColor.copy(alpha = 0.6f), size = 13.dp)
+                                    }
+                                } else if (icons || submenus) {
+                                    Spacer(Modifier.width(10.dp))
+                                    Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                                        when {
+                                            item.icon != null -> item.icon(staticColor)
+                                            item.opensLevel -> MochiGlyphs.Chevron(staticColor.copy(alpha = 0.6f), size = 13.dp)
+                                        }
+                                    }
                                 }
-                                SubmenuMark(item, staticColor)
                             } else {
-                                if (item.icon != null) {
-                                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                                        TintedSlot(colorProvider) { item.icon(it) }
+                                // Material 纯色列表：只要任意一项带图标，全列表统一预留固定宽度的居中前导图标列，保证图标与图标对齐、文字与文字对齐
+                                if (icons) {
+                                    Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                                        if (item.icon != null) {
+                                            TintedSlot(colorProvider) { item.icon(it) }
+                                        }
                                     }
                                     Spacer(Modifier.width(12.dp))
                                 }
                                 ItemLabel(item.label, colorProvider, Modifier.weight(1f))
-                                if (selected) TintedSlot(colorProvider) { MochiGlyphs.Check(it) }
-                                if (item.opensLevel) TintedSlot(colorProvider) { SubmenuMark(item, it) }
+                                if (radio || submenus) {
+                                    Spacer(Modifier.width(12.dp))
+                                    Box(Modifier.size(CheckSize), contentAlignment = Alignment.Center) {
+                                        when {
+                                            selected -> TintedSlot(colorProvider) { MochiGlyphs.Check(it) }
+                                            item.opensLevel -> TintedSlot(colorProvider) {
+                                                MochiGlyphs.Chevron(it.copy(alpha = 0.6f), size = 13.dp)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -387,7 +416,10 @@ private fun LiquidRow(item: MochiItem, color: Color, selected: Boolean, radio: B
     val colorProvider = remember(color) { { color } }
     Box(modifier.padding(end = m.Padding - m.Inset), contentAlignment = Alignment.CenterStart) {
         if (selected) {
-            Box(Modifier.offset(x = l / 2 + m.CheckOffset - m.Inset - CheckSize / 2).size(CheckSize)) { MochiGlyphs.Check(color) }
+            Box(
+                Modifier.offset(x = l / 2 + m.CheckOffset - m.Inset - CheckSize / 2).size(CheckSize),
+                contentAlignment = Alignment.Center,
+            ) { MochiGlyphs.Check(color) }
         }
         if (item.icon != null) {
             Box(
@@ -403,14 +435,6 @@ private fun LiquidRow(item: MochiItem, color: Color, selected: Boolean, radio: B
     }
 }
 
-/** 有二级菜单的项行尾的 › */
-@Composable
-private fun SubmenuMark(item: MochiItem, color: Color) {
-    if (!item.opensLevel) return
-    Spacer(Modifier.width(8.dp))
-    MochiGlyphs.Chevron(color.copy(alpha = 0.6f), size = 13.dp)
-}
-
 /**
  * 二级菜单首行（模仿 Cirro PopupMenu）：保留触发它的父项样式（文字、图标、颜色、行高），
  * 行尾箭头随展开进度从 0°（›）顺时针旋到 90°（⌄），收起时旋回 0°。
@@ -422,6 +446,7 @@ internal fun SubmenuHeaderRow(
     modifier: Modifier = Modifier,
     color: Color = if (item.destructive) style.destructiveColor else style.onPanelColor,
     arrowProgress: () -> Float = { 1f },
+    leadingIconColumn: Boolean = false,
 ) {
     val rotation = { 90f * arrowProgress().coerceIn(0f, 1f) }
     val chevronTint = color.copy(alpha = 0.6f)
@@ -436,7 +461,7 @@ internal fun SubmenuHeaderRow(
                     contentAlignment = Alignment.Center,
                 ) { item.icon(color) }
             }
-            val start = if (item.icon != null) l + m.ImageGap + m.ImageBox + m.ImageOffset else l
+            val start = if (leadingIconColumn || item.icon != null) l + m.ImageGap + m.ImageBox + m.ImageOffset else l
             ItemLabel(item.label, colorProvider, Modifier.padding(start = start - m.Inset, end = 22.dp))
             Box(Modifier.align(Alignment.CenterEnd)) {
                 MochiGlyphs.Chevron(chevronTint, size = 13.dp, rotation = rotation)
@@ -453,22 +478,36 @@ internal fun SubmenuHeaderRow(
             ItemLabel(item.label, colorProvider, Modifier.weight(1f))
             if (item.icon != null) {
                 Spacer(Modifier.width(10.dp))
-                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { item.icon(color) }
+                Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) { item.icon(color) }
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(ChevronSlotSize), contentAlignment = Alignment.Center) {
+                    MochiGlyphs.Chevron(chevronTint, size = 13.dp, rotation = rotation)
+                }
+            } else {
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                    MochiGlyphs.Chevron(chevronTint, size = 13.dp, rotation = rotation)
+                }
             }
         } else {
-            if (item.icon != null) {
-                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { item.icon(color) }
+            if (leadingIconColumn || item.icon != null) {
+                Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                    item.icon?.invoke(color)
+                }
                 Spacer(Modifier.width(12.dp))
             }
             ItemLabel(item.label, colorProvider, Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.size(CheckSize), contentAlignment = Alignment.Center) {
+                MochiGlyphs.Chevron(chevronTint, size = 13.dp, rotation = rotation)
+            }
         }
-        Spacer(Modifier.width(8.dp))
-        MochiGlyphs.Chevron(chevronTint, size = 13.dp, rotation = rotation)
     }
 }
 
 private val CheckSize = 20.dp
 private val IconSize = 22.dp
+private val ChevronSlotSize = 16.dp
 
 @Composable
 private fun ItemLabel(text: String, color: () -> Color, modifier: Modifier = Modifier) {

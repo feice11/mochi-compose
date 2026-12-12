@@ -21,10 +21,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiAvatar
 import ui.feice.mochi.basic.MochiAvatarGroup
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoAction
-import ui.feice.mochi.demo.common.DemoActionButtons
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -54,11 +55,10 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     Spacer(Modifier.weight(1f))
                     MochiAvatarGroup(visiblePeople, borderColor = MochiDefaults.groupedBackground())
                 }
-                DemoActionButtons(
-                    DemoAction(tr("加一人"), MochiButtonStyle.Glass) { people = (people + 1).coerceAtMost(People.size) },
-                    DemoAction(tr("减一人"), MochiButtonStyle.Glass) { people = (people - 1).coerceAtLeast(1) },
-                    fillButtons = false,
-                )
+                MochiButtonGroup {
+                    MochiButton({ people = (people + 1).coerceAtMost(People.size) }, style = MochiButtonStyle.Glass) { Text(tr("加一人")) }
+                    MochiButton({ people = (people - 1).coerceAtLeast(1) }, style = MochiButtonStyle.Glass) { Text(tr("减一人")) }
+                }
             }
         }
     }

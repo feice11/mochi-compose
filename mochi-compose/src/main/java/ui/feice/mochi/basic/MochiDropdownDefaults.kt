@@ -99,15 +99,15 @@ public data class MochiDropdownBehavior(
     val trigger: MochiTrigger = MochiTrigger.Press,
     val pressStyle: MochiPressStyle = MochiPressStyle.Grow,
     val itemLayout: MochiItemLayout = MochiItemLayout.Material,
-    val hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    val hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
     val align: MochiAlign = MochiAlign.Start,
     /** 选中后等多久再收起（让选中块滑过去） */
     val dismissDelayMillis: Long = 150,
     /**
-     * 玻璃菜单（iOS 27 样式）时按钮是否直接变形成菜单（包裹）。默认 true：不管 [openMode] 都包裹；
-     * false：照 [openMode] 开，Detach 时玻璃面板在按钮外面长出来、按钮留在原处（选择列表用，和纯色时一致）
+     * 玻璃菜单（iOS 27 样式）时按钮是否直接变形成菜单（包裹）。默认 false：照 [openMode] 开，
+     * Detach 时玻璃面板在按钮外面长出来、按钮留在原处（选择列表用，和纯色时一致）；true：不管 [openMode] 都包裹
      */
-    val liquidCover: Boolean = true,
+    val liquidCover: Boolean = false,
 )
 
 /** 形变参数：融球、果冻、橡皮筋 */
@@ -206,10 +206,10 @@ public object MochiDropdownDefaults {
         trigger: MochiTrigger = MochiTrigger.Press,
         pressStyle: MochiPressStyle = MochiPressStyle.Grow,
         itemLayout: MochiItemLayout = MochiItemLayout.Material,
-        hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+        hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
         align: MochiAlign = MochiAlign.Start,
         dismissDelayMillis: Long = 150,
-        liquidCover: Boolean = true,
+        liquidCover: Boolean = false,
     ): MochiDropdownBehavior =
         MochiDropdownBehavior(openMode, trigger, pressStyle, itemLayout, hapticProfile, align, dismissDelayMillis, liquidCover)
 

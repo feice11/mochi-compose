@@ -217,7 +217,7 @@ public class MochiRadialMenuState internal constructor() {
     internal fun drill(i: Int) {
         path.add(i)
         highlighted = -1
-        haptics?.thresholdActivate()
+        haptics?.threshold()
     }
 
     /** 回到上一级；已经在第一级就收起 */

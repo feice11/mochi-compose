@@ -323,14 +323,12 @@ private fun CatalogCard(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val ts = MochiTheme.textStyles
     val titleStyle = remember(ts.titleMedium) { ts.titleMedium.emphasized() }
     val nav = MochiNavigator.current
-    val feedback = MochiTheme.feedback
     val bg = MochiDefaults.groupedContainer()
     val radius = 28.dp
     val shape = MochiTheme.shapes.extraLarge
     val glow = rememberMochiGlowState()
-    val onClick: () -> Unit = remember(nav, entry.id, feedback) {
+    val onClick: () -> Unit = remember(nav, entry.id) {
         {
-            feedback.tap()
             nav?.push(entry.id, from = entry.id)
             Unit
         }

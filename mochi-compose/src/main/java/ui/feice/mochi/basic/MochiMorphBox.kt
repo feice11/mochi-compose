@@ -170,7 +170,7 @@ private fun MorphBoxSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val glow = if (onClick != null) rememberMochiGlowState() else null
-    val feedback = MochiTheme.feedback
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val alphaModifier = if (enabled) Modifier else Modifier.graphicsLayer { alpha = MochiDefaults.DisabledAlpha }
     val pressModifier = if (onClick != null && enabled) Modifier.mochiPressDeform() else Modifier
     val glowModifier = if (glow != null && enabled) Modifier.mochiPressGlow(glow, animatedShape) else Modifier
@@ -186,11 +186,7 @@ private fun MorphBoxSurface(
             enabled = enabled,
             role = Role.Button,
             onClick = {
-                if (selectedForHaptic != null) {
-                    feedback.toggle(!selectedForHaptic)
-                } else {
-                    feedback.tap()
-                }
+                if (selectedForHaptic != null) haptics.confirm()
                 onClick()
             },
         )

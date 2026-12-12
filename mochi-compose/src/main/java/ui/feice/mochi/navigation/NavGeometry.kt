@@ -39,6 +39,7 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.sin
 import ui.feice.mochi.effect.glass.GlassBackdropStripCapture
+import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
@@ -889,16 +890,16 @@ private const val OccluderFadeTo = 0.5f
 private val OccluderShadowReach = 40.dp
 
 private class SlideOutlineShape(private val outline: NavPageOutline) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = Outline.Rounded(
-        RoundRect(
-            left = 0f,
-            top = 0f,
-            right = size.width,
-            bottom = size.height,
-            topLeftCornerRadius = CornerRadius(outline.tl),
-            topRightCornerRadius = CornerRadius(outline.tr),
-            bottomRightCornerRadius = CornerRadius(outline.br),
-            bottomLeftCornerRadius = CornerRadius(outline.bl),
-        ),
-    )
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val path = Path().apply {
+            addG2RoundRect(
+                Rect(0f, 0f, size.width, size.height),
+                outline.tl,
+                outline.tr,
+                outline.br,
+                outline.bl,
+            )
+        }
+        return Outline.Generic(path)
+    }
 }

@@ -211,7 +211,7 @@ MochiToolbarScaffold(
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 搜索文本变更回调 |
 | `modifier` | `Modifier` | `Modifier` | 传给底层 `MochiBottomToolbar` 的修饰符 |
-| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 随系统语言本地化的搜索框占位提示文本 |
+| `placeholder` | `String` | `"搜索"` | 搜索框占位提示文本 |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `onCancel` | `() -> Unit` | `{}` | 点击聚焦后滑入的圆形取消钮（`✕`）时的回调（内部已清空输入并收起焦点） |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | 滚动边缘渐隐底色；传 `Color.Transparent` 关闭 |
@@ -236,17 +236,16 @@ Box(Modifier.fillMaxSize()) {
 
 - **显隐与避让**：监听 `WindowInsets.ime`，仅当键盘高度大于 `0` 时渲染，内置 `imePadding()` 并以临界阻尼弹簧（`dampingRatio = 1f`、`stiffness = 900f`）驱动透明度与 `16.dp` 纵向位移，随键盘同步升降。
 - **左右分区**：`onPrevious` 或 `onNext` 至少有一项非 `null` 时，左侧渲染「上一项 / 下一项」箭头 `MochiBarGroup`（单个回调为 `null` 时对应箭头置灰禁用；两者都为 `null` 时隐藏整组箭头）；右侧固定为 `Filled` 样式的「完成」按钮；`content` 可在两者之间插入快捷输入按钮。
-- **无底栏描边胶囊**：遵循 iOS 26 规范，整条工具栏不绘制通栏底板，仅各按钮胶囊悬浮在键盘上方；每颗按钮附加细描边 `outline`（默认 `outlineVariant`），在任意页面内容上方都能清晰辨识边界。不要在外部额外包裹背景容器。
+- **无底栏按钮与按钮组**：整条工具栏不绘制通栏底板，不添加固定外描边，直接由标准栏按钮组（`MochiBarGroup`）与栏按钮（`MochiBarButton`）悬浮在键盘上方（在 `MochiToolbarScaffold` 中且开启控件玻璃时渲染为液态玻璃，否则渲染为无描边胶囊按钮与按钮组）。不要在外部额外包裹背景容器。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `onDone` | `() -> Unit` | 必填 | 右侧确认按钮点击回调（通常用于清除焦点收起键盘） |
-| `modifier` | `Modifier` | `Modifier` | 外层行修饰符（在全屏 `Box` 中传 `Modifier.align(Alignment.BottomCenter)`） |
+| `modifier` | `Modifier` | `Modifier` | 外层行修饰符（在全屏容器底部传 `Modifier.align(Alignment.BottomCenter)`） |
 | `onPrevious` | `(() -> Unit)?` | `null` | 聚焦上一输入项的回调；传 `null` 时禁用上箭头 |
 | `onNext` | `(() -> Unit)?` | `null` | 聚焦下一输入项的回调；传 `null` 时禁用下箭头 |
-| `doneLabel` | `String` | `stringResource(R.string.mochi_done)` | 随系统语言本地化的右侧实心确认按钮文案 |
-| `outline` | `Color` | `MochiTheme.colorScheme.outlineVariant` | 按钮胶囊细描边颜色；传 `Color.Transparent` 关闭描边 |
-| `content` | `(@Composable RowScope.() -> Unit)?` | `null` | 位于前后切换组与右侧弹簧间距之间的附加按钮插槽 |
+| `doneLabel` | `String` | `"完成"` | 右侧确认按钮文案 |
+| `content` | `(@Composable RowScope.() -> Unit)?` | `null` | 位于前后切换组与右侧弹簧间距之间的附加按钮或按钮组插槽 |
 
 ## 长按确认按钮：MochiHoldButton
 
@@ -262,8 +261,8 @@ MochiHoldButton(
 }
 ```
 
-- **独占按压与匀速填充**：按下后立即消费指针事件（`mochiClaimedPressDeform`），外层滚动列表或面板拖拽不会中途抢走手势；按钮轻微弹性形变，同时 `colors.progress` 图层沿阅读方向从起点向终点线性匀速填满（`LinearEasing`），并在 9 个渐进加速刻度（`16%`、`32%`、`46%`、`58%`、`69%`、`78%`、`86%`、`92%`、`97%`）依次触发 `feedback.chargeTick(value)` 蓄力刻度反馈。
-- **确认与中断回退**：按满 `100%` 时先触发 `MochiSoundCue.Success` 确认反馈再调用 `onConfirm`，停顿 `250ms` 后以临界阻尼弹簧（`stiffness = 300f`）将填充退回起点；未按满即松手或手势取消时，立即终止计时并以更紧的弹簧（`stiffness = 500f`）退回起点，不触发 `onConfirm`（开启系统减弱动态效果时直接归零）。
+- **独占按压与匀速填充**：按下后立即消费指针事件（`mochiClaimedPressDeform`），外层滚动列表或面板拖拽不会中途抢走手势；按钮轻微弹性形变，同时 `colors.progress` 图层沿阅读方向从起点向终点线性匀速填满（`LinearEasing`），每填满 `10%`（`10%`–`90%` 共 9 次）触发一次轻震刻度反馈（`IosLike`）。
+- **确认与中断回退**：按满 `100%` 时触发重震阈值确认并调用 `onConfirm`，停顿 `250ms` 后以临界阻尼弹簧（`stiffness = 300f`）将填充退回起点；未按满即松手或手势取消时，立即终止计时并以更紧的弹簧（`stiffness = 500f`）退回起点，不触发 `onConfirm`（开启系统减弱动态效果时直接归零）。
 - **无障碍语义**：向读屏服务暴露 `Role.Button` 的 `onLongClick` 动作，可直接触发 `onConfirm`。
 
 ### MochiHoldButton 参数
@@ -272,9 +271,9 @@ MochiHoldButton(
 |---|---|---|---|
 | `onConfirm` | `() -> Unit` | 必填 | 持续按满 `holdMillis` 后执行的确认回调 |
 | `modifier` | `Modifier` | `Modifier` | 胶囊按钮修饰符（默认最小高度 `52.dp`，水平内边距 `24.dp`） |
-| `enabled` | `Boolean` | `true` | 是否启用；为 `false` 时不响应手势且内容透明度降至 `MochiDefaults.DisabledAlpha` |
+| `enabled` | `Boolean` | `true` | 是否启用；为 `false` 时不响应手势且内容透明度降至 `40%` |
 | `holdMillis` | `Int` | `MochiHoldButtonDefaults.HoldMillis` | 触发确认所需的持续按住毫秒数 |
-| `colors` | `MochiHoldButtonColors` | `MochiHoldButtonDefaults.colors(content = if (enabled) Color.Unspecified else MochiTheme.colorScheme.error)` | 底色、内容色与进度填充层配色 |
+| `colors` | `MochiHoldButtonColors` | `MochiHoldButtonDefaults.colors()` | 底色、内容色与进度填充层配色 |
 | `content` | `@Composable RowScope.() -> Unit` | 必填 | 水平居中排列的按钮内容（项间距 `8.dp`） |
 
 ### 默认值与配色
@@ -292,5 +291,5 @@ MochiHoldButton(
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `container` | `Color` | 浅色 `error.copy(alpha = 0.12f)`，深色 `error.copy(alpha = 0.22f)` | 胶囊静止底色 |
-| `content` | `Color` | `Color.Unspecified` | 按钮内图标与文字颜色；为 `Color.Unspecified` 时，按 `MochiTheme.colorScheme.error` 相对 `surface` 上 `container` 与 `progress` 的较弱一侧自动增强对比度 |
+| `content` | `Color` | `error` | 按钮内图标与文字颜色 |
 | `progress` | `Color` | 浅色 `error.copy(alpha = 0.24f)`，深色 `error.copy(alpha = 0.40f)` | 按住期间沿阅读方向扫过的进度填充色 |

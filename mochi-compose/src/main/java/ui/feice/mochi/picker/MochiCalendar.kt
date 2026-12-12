@@ -70,10 +70,9 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.addG2RoundRect
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 日历选中的是什么 */
 @Immutable
@@ -164,7 +163,7 @@ public fun MochiCalendar(
     var wheels by remember { mutableStateOf(false) }
     var pendingTargetPage by remember { mutableIntStateOf(-1) }
     val navToken = remember { intArrayOf(0) }
-    val feedback = rememberMochiFeedback()
+    val haptics = rememberMochiHaptics()
     val current by rememberUpdatedState(selection)
     val change by rememberUpdatedState(onSelectionChange)
     val effectivePage = (if (pendingTargetPage >= 0) pendingTargetPage else pager.targetPage).coerceIn(0, pageCount - 1)
@@ -172,7 +171,7 @@ public fun MochiCalendar(
     LaunchedEffect(effectivePage, wheels) {
         if (effectivePage != lastMonthPage[0]) {
             lastMonthPage[0] = effectivePage
-            if (!wheels) feedback.tick()
+            if (!wheels) haptics.tick()
         }
     }
     val (shownYear, shownMonth) = CalendarGeometry.monthAt(effectivePage, loMin.year, loMin.month)
@@ -212,7 +211,7 @@ public fun MochiCalendar(
                 else -> MochiDateSelection.Range(s.start, date)
             }
         }
-        if (next != prev) feedback.perform(MochiSoundCue.Selection)
+        if (next != prev) haptics.tick()
         change(next)
     }
 
@@ -225,14 +224,12 @@ public fun MochiCalendar(
                     .padding(start = 4.dp)
                     .pointerInput(Unit) {
                         detectTapGestures {
-                            feedback.perform(MochiSoundCue.Light)
                             wheels = !wheels
                         }
                     }
                     .semantics {
                         role = Role.Button
                         onClick {
-                            feedback.perform(MochiSoundCue.Light)
                             wheels = !wheels
                             true
                         }

@@ -73,12 +73,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import ui.feice.mochi.basic.MochiBlurSheet
-import ui.feice.mochi.basic.MochiBlurSheetDetent
 import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiCapsuleHudHost
 import ui.feice.mochi.basic.MochiContextMenu
-import ui.feice.mochi.basic.MochiDepthStack
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
@@ -88,11 +84,7 @@ import ui.feice.mochi.basic.MochiHoldButton
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiLightbox
 import ui.feice.mochi.basic.MochiPopoverButton
-import ui.feice.mochi.basic.MochiSearchOverlay
 import ui.feice.mochi.basic.MochiSheet
-import ui.feice.mochi.basic.MochiSheetDetent
-import ui.feice.mochi.basic.MochiSpotlightItem
-import ui.feice.mochi.basic.MochiSpotlightStage
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiTabBar
 import ui.feice.mochi.basic.MochiTabItem
@@ -100,12 +92,9 @@ import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiLightboxSource
 import ui.feice.mochi.basic.mochiSheetBackdrop
-import ui.feice.mochi.basic.rememberMochiBlurSheetState
-import ui.feice.mochi.basic.rememberMochiCapsuleHudState
 import ui.feice.mochi.basic.rememberMochiFocusLensState
 import ui.feice.mochi.basic.rememberMochiLightboxState
 import ui.feice.mochi.basic.rememberMochiSheetState
-import ui.feice.mochi.basic.rememberMochiSpotlightState
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.pages.blurfx.BlurSceneryIds
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
@@ -113,7 +102,6 @@ import ui.feice.mochi.effect.content.MochiBlurPortal
 import ui.feice.mochi.effect.content.MochiBlurRevealText
 import ui.feice.mochi.effect.content.MochiBlurRevealUnit
 import ui.feice.mochi.effect.content.MochiBlurVisibility
-import ui.feice.mochi.effect.content.MochiMotionTicker
 import ui.feice.mochi.effect.content.MochiProgressiveImage
 import ui.feice.mochi.effect.content.createMochiBlurThumbnail
 import ui.feice.mochi.effect.glass.mochiBackdropSource
@@ -410,37 +398,7 @@ class InterruptionStressTest {
 
         val results = ArrayList<StressResult>()
 
-        // ─────────── 一、12 个新增模糊整合组件 ───────────
-
-        // 01. SpotlightStage：高频切焦与取消
-        results += runStressCase("01_spotlight") { step ->
-            val st = rememberMochiSpotlightState()
-            LaunchedEffect(step) {
-                when (step % 3) {
-                    0 -> st.dismiss()
-                    1 -> st.focus("a")
-                    else -> st.focus("b")
-                }
-            }
-            MochiSpotlightStage(
-                state = st,
-                modifier = Modifier.fillMaxSize(),
-                detail = { k -> Text("详情 $k") },
-            ) {
-                StressBackdropPattern()
-                Row(
-                    Modifier.align(Alignment.Center).padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    MochiSpotlightItem(st, "a") {
-                        Box(Modifier.size(120.dp, 88.dp).background(Color.White).padding(12.dp)) { Text("卡片 A") }
-                    }
-                    MochiSpotlightItem(st, "b") {
-                        Box(Modifier.size(120.dp, 88.dp).background(Color.White).padding(12.dp)) { Text("卡片 B") }
-                    }
-                }
-            }
-        }
+        // ─────────── 一、模糊特效组件 ───────────
 
         // 02. VelocityBlur：滚动途中高频反向与急停
         results += runStressCase("02_velocity_blur") { step ->
@@ -484,22 +442,6 @@ class InterruptionStressTest {
             }
         }
 
-        // 03. DepthStack：快速连续翻卡切换
-        results += runStressCase("03_depth_stack") { step ->
-            val cards = remember { persistentListOf("卡 1", "卡 2", "卡 3", "卡 4") }
-            Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).padding(24.dp), contentAlignment = Alignment.Center) {
-                MochiDepthStack(
-                    items = cards,
-                    activeIndex = step % cards.size,
-                    onActiveIndexChange = {},
-                ) { title, _ ->
-                    Box(Modifier.fillMaxWidth().height(160.dp).padding(18.dp)) {
-                        Text(title, style = MochiTheme.textStyles.titleMedium)
-                    }
-                }
-            }
-        }
-
         // 04. BlurPortal：前进与后退高频折返
         results += runStressCase("04_blur_portal") { step ->
             val page = step % 3
@@ -526,24 +468,6 @@ class InterruptionStressTest {
                         .padding(24.dp),
                 ) {
                     Text("步骤 ${p + 1}", style = MochiTheme.textStyles.headlineSmall)
-                }
-            }
-        }
-
-        // 05. SearchOverlay：展开与收起中途连续反转
-        results += runStressCase("05_search_overlay") { step ->
-            val backdrop = rememberMochiBackdrop(MochiDefaults.groupedBackground())
-            val exp = step % 2 == 1
-            Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { StressBackdropPattern() }
-                MochiSearchOverlay(
-                    expanded = exp,
-                    onExpandedChange = {},
-                    query = "",
-                    onQueryChange = {},
-                    backdrop = backdrop,
-                ) {
-                    Text("最近搜索")
                 }
             }
         }
@@ -575,32 +499,6 @@ class InterruptionStressTest {
             }
         }
 
-        // 07. CapsuleHud：弹出、展开、替换内容与收起高频切换
-        results += runStressCase("07_capsule_hud") { step ->
-            val backdrop = rememberMochiBackdrop(MochiDefaults.groupedBackground())
-            val hudState = rememberMochiCapsuleHudState()
-            LaunchedEffect(step) {
-                when (step % 4) {
-                    0 -> hudState.dismiss()
-
-                    1 -> hudState.show(
-                        title = "耳机已连接",
-                        subtitle = "电量 92%",
-                        durationMillis = 30_000L,
-                        expandedContent = { Text("降噪已开启") },
-                    )
-
-                    2 -> hudState.expanded = true
-
-                    else -> hudState.expanded = false
-                }
-            }
-            Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { StressBackdropPattern() }
-                MochiCapsuleHudHost(state = hudState, backdrop = backdrop)
-            }
-        }
-
         // 08. BlurRevealText：显隐折返与重播打断
         results += runStressCase("08_blur_reveal_text") { step ->
             Box(Modifier.fillMaxSize().background(Color.White).padding(24.dp), contentAlignment = Alignment.Center) {
@@ -610,46 +508,6 @@ class InterruptionStressTest {
                     trigger = step / 3,
                     unit = MochiBlurRevealUnit.Character,
                     style = MochiTheme.textStyles.titleMedium,
-                )
-            }
-        }
-
-        // 09. BlurSheet：Hidden / Half / Expanded 三态随机折返
-        results += runStressCase("09_blur_sheet") { step ->
-            val backdrop = rememberMochiBackdrop(MochiDefaults.groupedBackground())
-            val sheetState = rememberMochiBlurSheetState()
-            LaunchedEffect(step) {
-                when (step % 3) {
-                    0 -> sheetState.hide()
-                    1 -> sheetState.showHalf()
-                    else -> sheetState.expand()
-                }
-            }
-            Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { StressBackdropPattern() }
-                MochiBlurSheet(
-                    state = sheetState,
-                    backdrop = backdrop,
-                    header = { _, _ -> Text("播放列表", style = MochiTheme.textStyles.navTitle) },
-                ) {
-                    items(12, key = { it }) { i ->
-                        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(Color.White).padding(12.dp)) {
-                            Text("曲目 ${i + 1}")
-                        }
-                    }
-                }
-            }
-        }
-
-        // 10. MotionTicker：正反向数值高频跳变
-        results += runStressCase("10_motion_ticker") { step ->
-            val target = remember(step) {
-                if (step % 2 == 0) 12_480L + step * 37L else 12_120L - step * 19L
-            }
-            Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
-                MochiMotionTicker(
-                    value = target,
-                    style = MochiTheme.textStyles.displaySmall.copy(fontWeight = FontWeight.Bold),
                 )
             }
         }

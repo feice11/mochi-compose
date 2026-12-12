@@ -49,9 +49,11 @@ import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.effect.glass.barGlassSource
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBarBackdrop
+import ui.feice.mochi.effect.glass.rememberSolidBackdrop
 import ui.feice.mochi.effect.glass.rememberUnderTintBackdrop
 import ui.feice.mochi.effect.mask.MochiSmoothGradient
 import ui.feice.mochi.navigation.mochiNavOccluder
@@ -129,14 +131,12 @@ private const val BottomToolbarUnderTintScale = 0.85f
 
 /**
  * 键盘工具栏（inputAccessoryView）：只在键盘弹出时出现，贴在键盘上方（自带 imePadding），跟着键盘一起升降。
- * 默认左边是「上一项 / 下一项」一组，右边是「完成」；[content] 可以在中间加别的按钮。
- * 放在页面最外层 Box 的底部（`Modifier.align(Alignment.BottomCenter)`）。
+ * 默认左边是「上一项 / 下一项」按钮组（[MochiBarGroup]），右边是「完成」按钮（[MochiBarButton]）；[content] 可以在中间加别的按钮或按钮组。
+ * 放在 [MochiToolbarScaffold] 的 `toolbar` 插槽或页面最外层 Box 的底部（`Modifier.align(Alignment.BottomCenter)`）。
  *
- * 整条没有底色：浮在键盘上方的只有按钮本身（iOS 26），每个按钮带一圈细描边（[outline]），
- * 下面是什么内容都分得清按钮边界。不要在外面再给它加背景。
+ * 整条没有通栏底板，不加固定外描边，直接使用标准栏按钮与栏按钮组（在 [MochiToolbarScaffold] 内且开启控件玻璃时渲染为液态玻璃，否则为无描边胶囊按钮与按钮组）。
  *
  * @param onPrevious / onNext 为 null 时那个箭头不可用
- * @param outline 按钮描边颜色；Transparent 关掉
  */
 @Composable
 public fun MochiKeyboardToolbar(
@@ -145,7 +145,6 @@ public fun MochiKeyboardToolbar(
     onPrevious: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
     doneLabel: String = stringResource(R.string.mochi_done),
-    outline: Color = MochiTheme.colorScheme.outlineVariant,
     content: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -155,46 +154,59 @@ public fun MochiKeyboardToolbar(
     val active by remember { derivedStateOf { imeVisible || shownState.value > 0.001f } }
     if (!active) return
     val settled by remember { derivedStateOf { shownState.value >= 0.999f } }
-    val bar = MochiButtonDefaults.barColors().copy(outline = outline)
-    val done = MochiButtonDefaults.colors(MochiButtonStyle.Filled).copy(outline = outline)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .imePadding()
-            .then(
-                if (settled) {
-                    Modifier
-                } else {
-                    Modifier.graphicsLayer {
-                        val s = shownState.value.coerceIn(0f, 1f)
-                        alpha = s
-                        translationY = (1f - s) * 16.dp.toPx()
-                    }
-                },
-            )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (onPrevious != null || onNext != null) {
-            val previousLabel = stringResource(R.string.mochi_previous_field)
-            val nextLabel = stringResource(R.string.mochi_next_field)
-            MochiBarGroup(colors = bar) {
-                MochiBarGroupItem(
-                    onClick = { onPrevious?.invoke() },
-                    enabled = onPrevious != null,
-                    modifier = Modifier.semantics { contentDescription = previousLabel },
-                ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { -90f }) }
-                MochiBarGroupItem(
-                    onClick = { onNext?.invoke() },
-                    enabled = onNext != null,
-                    modifier = Modifier.semantics { contentDescription = nextLabel },
-                ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { 90f }) }
+    val currentBarSource = barGlassSource()
+    val currentSources = LocalGlassSources.current
+    val fallbackBg by rememberUpdatedState(MochiDefaults.groupedBackground())
+    val fallbackSource: GlassSource? = if (currentBarSource == null && glassOn(GlassRole.Control)) {
+        currentSources.page?.source ?: currentSources.window ?: rememberSolidBackdrop { fallbackBg }.source
+    } else {
+        null
+    }
+    val providedSources = remember(currentSources, fallbackSource) {
+        if (fallbackSource != null) currentSources.copy(bar = fallbackSource) else currentSources
+    }
+    val bar = MochiButtonDefaults.barColors()
+    val done = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
+    CompositionLocalProvider(LocalGlassSources provides providedSources) {
+        Row(
+            modifier
+                .fillMaxWidth()
+                .imePadding()
+                .then(
+                    if (settled) {
+                        Modifier
+                    } else {
+                        Modifier.graphicsLayer {
+                            val s = shownState.value.coerceIn(0f, 1f)
+                            alpha = s
+                            translationY = (1f - s) * 16.dp.toPx()
+                        }
+                    },
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (onPrevious != null || onNext != null) {
+                val previousLabel = stringResource(R.string.mochi_previous_field)
+                val nextLabel = stringResource(R.string.mochi_next_field)
+                MochiBarGroup(colors = bar) {
+                    MochiBarGroupItem(
+                        onClick = { onPrevious?.invoke() },
+                        enabled = onPrevious != null,
+                        modifier = Modifier.semantics { contentDescription = previousLabel },
+                    ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { -90f }) }
+                    MochiBarGroupItem(
+                        onClick = { onNext?.invoke() },
+                        enabled = onNext != null,
+                        modifier = Modifier.semantics { contentDescription = nextLabel },
+                    ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { 90f }) }
+                }
             }
+            content?.invoke(this)
+            Spacer(Modifier.weight(1f))
+            MochiBarButton(doneLabel, onClick = onDone, colors = done)
         }
-        content?.invoke(this)
-        Spacer(Modifier.weight(1f))
-        MochiBarButton(doneLabel, onClick = onDone, colors = done)
     }
 }
 
@@ -314,13 +326,14 @@ public fun MochiSearchToolbar(
     onSearch: (String) -> Unit = {},
     onCancel: () -> Unit = {},
     edgeColor: Color = MochiDefaults.groupedBackground(),
+    windowInsets: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     MochiBottomToolbar(
         modifier,
         edgeColor = edgeColor,
-        windowInsets = WindowInsets.navigationBars.union(WindowInsets.ime),
+        windowInsets = windowInsets,
     ) {
         leading?.invoke(this)
         MochiSearchBar(

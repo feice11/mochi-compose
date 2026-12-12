@@ -60,7 +60,7 @@ public fun MochiListSliderRow(
     valueText: String? = null,
     supportingText: String? = null,
     onValueChangeFinished: (() -> Unit)? = null,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
     val info = remember { ListItemInfo(MochiListDefaults.RowPadding) }
     val grouped = LocalListCardClip.current != null

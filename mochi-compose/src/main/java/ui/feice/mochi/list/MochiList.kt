@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -61,7 +60,6 @@ import ui.feice.mochi.anim.MochiTransition
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.content.mochiAnimateHeight
-import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.shape.ConcentricBottom
 import ui.feice.mochi.shape.ConcentricTop
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -402,20 +400,14 @@ internal fun ListCardImpl(
     } else {
         Modifier
     }
-    val sources = LocalGlassSources.current
-    val cardSources = remember(sources, colors.container) {
-        sources.copy(controlSurface = colors.container.compositeOver(sources.controlSurface))
-    }
     Layout(
         content = {
-            CompositionLocalProvider(LocalGlassSources provides cardSources) {
-                if (clip != null) {
-                    CompositionLocalProvider(LocalListCardClip provides clip, LocalListRowGeometry provides null, content = content)
-                } else if (LocalListRowGeometry.current != null) {
-                    CompositionLocalProvider(LocalListRowGeometry provides null, content = content)
-                } else {
-                    content()
-                }
+            if (clip != null) {
+                CompositionLocalProvider(LocalListCardClip provides clip, LocalListRowGeometry provides null, content = content)
+            } else if (LocalListRowGeometry.current != null) {
+                CompositionLocalProvider(LocalListRowGeometry provides null, content = content)
+            } else {
+                content()
             }
         },
         modifier = modifier

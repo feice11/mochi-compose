@@ -173,9 +173,6 @@ internal fun ButtonCore(
     barFlex?.visual = visual
     val glow = rememberMochiGlowState(remember(colors.glow) { MochiGlowSpec(colors.glow) })
     val scope = rememberCoroutineScope()
-    val feedback = MochiTheme.feedback
-    val currentFeedback by rememberUpdatedState(feedback)
-    val currentPlayTapHaptic by rememberUpdatedState(playTapHaptic)
     val currentOnClick by rememberUpdatedState(onClick)
     val path = remember { G2PathCache() }
     val radiusPx = cornerRadius?.let { with(density) { it.toPx() } }
@@ -257,7 +254,6 @@ internal fun ButtonCore(
                 if (!enabled) disabled()
                 onClick {
                     if (enabled) {
-                        if (currentPlayTapHaptic) currentFeedback.tap()
                         currentOnClick()
                         true
                     } else {
@@ -293,6 +289,7 @@ internal fun ButtonCore(
                         while (true) {
                             val e = awaitPointerEvent(PointerEventPass.Main)
                             val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                            if (c.isConsumed) break
                             visual.finger = c.position
                             glow.moveTo(c.position)
                             if (!moved && (c.position - down.position).getDistance() > touchSlop) moved = true
@@ -308,9 +305,16 @@ internal fun ButtonCore(
                                 c.consume()
                                 break
                             }
-                            // 按在按钮上的这一整下都归按钮：Main 阶段先于外层消费移动，外层的滚动、面板拖动、
-                            // 右滑返回都不会接手，按钮一直跟手直到松手（拖出 cancelSlop 外松手不算点击）
-                            if (!behavior.yieldToScroll) c.consume()
+                            // 不在 Main 阶段抢先吞掉移动事件：让外层滚动容器、底部面板和右滑返回照常检测拖动；
+                            // 若外层在同帧接手并消费了移动，在 Final 阶段立即收回形变把整笔手势让给滚动
+                            val finalChange = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
+                            if (finalChange.isConsumed) break
+                            if (!finalChange.pressed) {
+                                val p = finalChange.position
+                                click = p.x > -slop && p.y > -slop && p.x < size.width + slop && p.y < size.height + slop
+                                finalChange.consume()
+                                break
+                            }
                         }
                     } finally {
                         // enabled 改变会取消 pointerInput；禁用、滚动接管和卸载也必须释放形变与高光。
@@ -321,7 +325,6 @@ internal fun ButtonCore(
                         groupGlow?.release()
                     }
                     if (click) {
-                        if (currentPlayTapHaptic) currentFeedback.tap()
                         currentOnClick()
                     }
                 }
@@ -517,7 +520,7 @@ internal class ButtonVisual {
     var container: Color by mutableStateOf(Color.Transparent)
     var content: Color = Color.Unspecified
     var fuseGroup: Any? = null
-    var radius: Float? by mutableStateOf(null)
+    var radius: Float? = null
     var glow: MochiGlowState? = null
     var pressScale = 1.08f
 

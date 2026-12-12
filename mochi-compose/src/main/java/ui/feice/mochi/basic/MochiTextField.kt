@@ -275,7 +275,6 @@ public fun MochiTextField(
                 )
             }
             if (secure) {
-                val feedback = MochiTheme.feedback
                 val visibilityLabel = stringResource(if (revealed) R.string.mochi_hide_password else R.string.mochi_show_password)
                 val slashState = animateFloatAsState(if (revealed) 1f else 0f, MochiMotionTokens.Control, label = "eye")
                 FieldSlot(
@@ -284,7 +283,6 @@ public fun MochiTextField(
                         .clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled) {
                             val next = !revealed
                             revealed = next
-                            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                             onRevealChange?.invoke(next)
                         }
                         .semantics { contentDescription = visibilityLabel },
@@ -461,7 +459,6 @@ public fun MochiInlineTextField(
     var draft by remember { mutableStateOf(TextFieldValue(value)) }
     val requester = remember { FocusRequester() }
     val focus = LocalFocusManager.current
-    val feedback = MochiTheme.feedback
     val holder = remember { booleanArrayOf(false) }
     val currentValue by rememberUpdatedState(value)
     val pState = animateFloatAsState(if (editing) 1f else 0f, MochiMotionTokens.Control, label = "inlineEdit")
@@ -533,7 +530,6 @@ public fun MochiInlineTextField(
                 .then(
                     if (!editing && editOnTap) {
                         Modifier.clickable(remember { MutableInteractionSource() }, indication = null) {
-                            feedback.tap()
                             onEditingChange(true)
                         }
                     } else {
@@ -617,7 +613,7 @@ public fun MochiCodeField(
     colors: MochiTextFieldColors = MochiTextFieldDefaults.colors(),
 ) {
     var focused by remember { mutableStateOf(false) }
-    val feedback = MochiTheme.feedback
+    val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val shake = rememberMochiShake(shakeTrigger)
     val needsShakeLayer by remember(shake) { derivedStateOf { shake.value != 0f } }
     val bringer = rememberFieldBringer(focused)
@@ -641,7 +637,7 @@ public fun MochiCodeField(
             if (d != value) {
                 val completedNow = d.length == length && value.length < length
                 onValueChange(d)
-                if (completedNow) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Success)
+                if (completedNow) haptics.confirm()
                 if (d.length == length) currentOnComplete(d)
             }
         },

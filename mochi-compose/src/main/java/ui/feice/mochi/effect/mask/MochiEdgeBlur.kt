@@ -6,7 +6,6 @@ package ui.feice.mochi.effect.mask
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect
-import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -45,8 +44,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.exp
-import kotlin.math.floor
-import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -56,15 +53,13 @@ import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.effect.glass.ScrollEdgeBlurHost
 import ui.feice.mochi.effect.glass.ScrollEdgeBlurHostKey
-import ui.feice.mochi.effect.glass.engine.SharedLiquidShaders
-import ui.feice.mochi.navigation.LocalMochiFloatingTopBarControls
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiTopBarStyle
 
 /**
  * 顶栏下方的滚动边缘模糊，加在滚动容器上：
  * - 均匀毛玻璃（[MochiTopBarStyle.Frosted]）在 Android 12+ 使用降采样 [RenderEffect]（[Shader.TileMode.CLAMP]）与恒定半径平滑淡入；
- * - 渐变模糊（[MochiTopBarStyle.GradientBlur]）在 Android 13+ 走 [ProgressivePyramid]，Android 12 走平滑渐变遮罩混合；
+ * - 渐变模糊（[MochiTopBarStyle.GradientBlur]）在 Android 12+ 使用多级原生高斯阶梯平滑混合，避免离屏图集跨裁剪闪烁；
  * - 主题为 `null` 或 Android 12 以下时原样绘制。
  */
 public fun Modifier.mochiScrollEdgeBlur(top: Dp, alpha: () -> Float = { 1f }): Modifier =
@@ -133,10 +128,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
     private var lastFrostedRx: Float = Float.NaN
     private var lastFrostedRy: Float = Float.NaN
 
-    private var gradPyramid: ProgressivePyramid? = null
-    private var gradOutLayer: GraphicsLayer? = null
-    private var api31GradBand: Api31MaskedBlurBand? = null
-    private val api31MaskCache = GradientEdgeMaskCache()
+    private var gradBand: MultiOctaveBlurBand? = null
+    private val gradMasks = OctaveGradientMaskCache()
 
     private var boundBackdrop: MochiLayerBackdrop? = null
     private var lastCoordinates: LayoutCoordinates? = null
@@ -181,12 +174,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     private fun releaseBlurLayers() {
         val ctx = if (isAttached) requireGraphicsContext() else null
-        gradPyramid?.release(ctx)
-        gradPyramid = null
-        gradOutLayer?.let { ctx?.releaseGraphicsLayer(it) }
-        gradOutLayer = null
-        api31GradBand?.release(ctx)
-        api31GradBand = null
+        gradBand?.release(ctx)
+        gradBand = null
         frostedMidLayer?.let { ctx?.releaseGraphicsLayer(it) }
         frostedMidLayer = null
         frostedBlurLayer?.let { ctx?.releaseGraphicsLayer(it) }
@@ -254,8 +243,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     override fun ContentDrawScope.draw() {
         val target = currentTarget()
-        val floating = linePx == null && currentValueOf(LocalMochiFloatingTopBarControls)
-        val edge = if (floating) null else currentValueOf(LocalMochiMaterials).scrollEdge
+        val edge = currentValueOf(LocalMochiMaterials).scrollEdge
         val a = alpha().coerceIn(0f, 1f)
         val styleBlurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             edge != null &&
@@ -306,20 +294,15 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             return
         }
 
-        val isGrad = edge.style == MochiTopBarStyle.GradientBlur
-        if (isGrad && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            drawApi33GradientTopBar(ctx, target, edge, a, line, lineInt, barMargin, w, h)
-            return
-        }
-        if (isGrad) {
-            drawApi31GradientTopBar(ctx, target, edge, a, line, lineInt, barMargin, w, h)
+        if (edge.style == MochiTopBarStyle.GradientBlur) {
+            drawGradientTopBar(ctx, target, edge, a, line, lineInt, barMargin, w, h)
             return
         }
         drawApi31FrostedTopBar(ctx, target, edge.blur.toPx(), a, lineInt, barMargin, w, h)
     }
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun ContentDrawScope.drawApi33GradientTopBar(
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun ContentDrawScope.drawGradientTopBar(
         ctx: GraphicsContext,
         target: MochiLayerBackdrop?,
         edge: ui.feice.mochi.theme.MochiScrollEdge,
@@ -349,109 +332,18 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         val reach = progressiveBlurReachPx(effMaxSigma)
         val eb = min(h, bandBottom + reach)
         val capH = min(h, max(eb, lineInt + barMargin)).coerceAtLeast(bandBottom)
-        val ew = w.toFloat()
-        val outLayer = gradOutLayer ?: ctx.createGraphicsLayer().also { gradOutLayer = it }
-        val wantStrategy = if (target != null) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-        if (outLayer.compositingStrategy != wantStrategy) {
-            outLayer.compositingStrategy = wantStrategy
-        }
-        if (outLayer.alpha != 1f) outLayer.alpha = 1f
-
-        val rawRecorded = if (target != null) recordRawTopStrip(ctx, w, capH) else null
-        val pyr = gradPyramid ?: ProgressivePyramid().also { gradPyramid = it }
-        pyr.render(
-            ctx = ctx,
-            density = this,
-            layoutDirection = layoutDirection,
-            outLayer = outLayer,
-            rawW = w,
-            rawH = eb,
-            outMinX = 0f,
-            outMinY = 0f,
-            outMaxX = ew,
-            outMaxY = bandBottom.toFloat(),
-            maxSigma = effMaxSigma,
-            activeSigma = sigma,
-            fullW = ew,
-            fullH = h.toFloat(),
-            frameX = 0f,
-            frameY = 0f,
-            mode = 0f,
-            mid = mid,
-            soft = soft,
-        ) {
-            if (rawRecorded != null) {
-                drawLayer(rawRecorded)
-            } else {
-                this@drawApi33GradientTopBar.drawContent()
-            }
-        }
-
-        if (bandBottom < h) {
-            clipRect(0f, bandBottom.toFloat(), ew, h.toFloat()) {
-                this@drawApi33GradientTopBar.drawContent()
-            }
-        }
-        clipRect(0f, 0f, ew, bandBottom.toFloat()) {
-            drawLayer(outLayer)
-        }
-        if (target != null && rawRecorded != null) {
-            target.publishSource(
-                rawLayer = rawRecorded,
-                topBand = outLayer,
-                bandBottom = bandBottom,
-                el = 0f,
-                et = 0f,
-                invSx = 1f,
-                invSy = 1f,
-                density = this,
-                layoutDirection = layoutDirection,
-                srcW = size.width,
-                srcH = capH.toFloat(),
-                offsetY = 0f,
-            )
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.S)
-    private fun ContentDrawScope.drawApi31GradientTopBar(
-        ctx: GraphicsContext,
-        target: MochiLayerBackdrop?,
-        edge: ui.feice.mochi.theme.MochiScrollEdge,
-        a: Float,
-        line: Float,
-        lineInt: Int,
-        barMargin: Int,
-        w: Int,
-        h: Int,
-    ) {
-        val effMaxSigma = edge.blur.toPx() * GradientBlurSigmaScale
-        val qFactor = if (a >= 0.999f) 1f else (a * 16f).roundToInt() / 16f
-        val sigma = effMaxSigma * qFactor
-        val mid = line - edge.inset.toPx()
-        val soft = edge.softness.toPx().coerceAtLeast(0.5f)
-        val bandBottom = min(h, ceil(mid + soft * 0.85f).toInt() + 1)
-        if (sigma < MinSigma || bandBottom <= 1) {
-            drawContent()
-            if (target != null) {
-                val capH = min(h, lineInt + barMargin).coerceAtLeast(1)
-                val raw = recordRawTopStrip(ctx, w, capH)
-                target.publishSource(raw, null, 0, 0f, 0f, 1f, 1f, this, layoutDirection, size.width, capH.toFloat(), 0f)
-            }
-            return
-        }
-        val reach = ceil(sigma * 2.5f).toInt() + 4
-        val eb = min(h, bandBottom + reach)
-        val capH = min(h, max(eb, lineInt + barMargin)).coerceAtLeast(bandBottom)
+        // 无论是否开启液态玻璃（target 是否为 null），始终通过 DrawScope.record 捕获顶带原始内容，
+        // 避免离屏层使用外部 ContentDrawScope 导致录制为空使渐变模糊失效
         val raw = recordRawTopStrip(ctx, w, capH)
+
         if (bandBottom < h) {
             clipRect(0f, bandBottom.toFloat(), w.toFloat(), h.toFloat()) {
-                this@drawApi31GradientTopBar.drawContent()
+                this@drawGradientTopBar.drawContent()
             }
         }
-        val masks = api31MaskCache.get(mid, soft, bandBottom)
-        val band = api31GradBand ?: Api31MaskedBlurBand().also { api31GradBand = it }
-        band.renderAndDraw(
+        val masks = gradMasks.get(mid, soft, bandBottom)
+        val band = gradBand ?: MultiOctaveBlurBand(boostSaturation = true).also { gradBand = it }
+        val bakedBand = band.renderAndDraw(
             scope = this,
             ctx = ctx,
             visLeft = 0,
@@ -463,13 +355,26 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             extRight = w,
             extBottom = eb,
             sigmaPx = sigma,
-            blurMask = masks.first,
-            sharpMask = masks.second,
+            masks = masks,
+            includeSharp = true,
         ) {
             drawLayer(raw)
         }
         if (target != null) {
-            target.publishSource(raw, null, 0, 0f, 0f, 1f, 1f, this, layoutDirection, size.width, capH.toFloat(), 0f)
+            target.publishSource(
+                rawLayer = raw,
+                topBand = bakedBand,
+                bandBottom = if (bakedBand != null) bandBottom else 0,
+                el = 0f,
+                et = 0f,
+                invSx = 1f,
+                invSy = 1f,
+                density = this,
+                layoutDirection = layoutDirection,
+                srcW = size.width,
+                srcH = capH.toFloat(),
+                offsetY = 0f,
+            )
         }
     }
 
@@ -532,7 +437,9 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         }
 
         val isFading = a < 0.999f
-        val raw = if (target != null || isFading) recordRawTopStrip(ctx, w, capH) else null
+        val raw = recordRawTopStrip(ctx, w, capH)
+        val safeDensity = Density(density, fontScale)
+        val dir = layoutDirection
 
         if (downsample >= 4) {
             val midW = ceil(ew * 0.5f).toInt().coerceAtLeast(1)
@@ -542,29 +449,23 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 it.compositingStrategy = CompositingStrategy.Offscreen
                 frostedMidLayer = it
             }
-            mid.record(IntSize(midW, midH)) {
+            mid.record(safeDensity, dir, IntSize(midW, midH)) {
                 scale(midW.toFloat() / ew, midH.toFloat() / eh, Offset.Zero) {
-                    clipRect(0f, 0f, ew, eh) {
-                        if (raw != null) drawLayer(raw) else this@drawApi31FrostedTopBar.drawContent()
-                    }
+                    clipRect(0f, 0f, ew, eh) { drawLayer(raw) }
                 }
             }
-            blurLayer.record(IntSize(lw, lh)) {
+            blurLayer.record(safeDensity, dir, IntSize(lw, lh)) {
                 scale(lw.toFloat() / midW.toFloat(), lh.toFloat() / midH.toFloat(), Offset.Zero) {
                     drawLayer(mid)
                 }
             }
         } else {
-            blurLayer.record(IntSize(lw, lh)) {
+            blurLayer.record(safeDensity, dir, IntSize(lw, lh)) {
                 if (downsample == 1) {
-                    clipRect(0f, 0f, ew, eh) {
-                        if (raw != null) drawLayer(raw) else this@drawApi31FrostedTopBar.drawContent()
-                    }
+                    clipRect(0f, 0f, ew, eh) { drawLayer(raw) }
                 } else {
                     scale(sx, sy, Offset.Zero) {
-                        clipRect(0f, 0f, ew, eh) {
-                            if (raw != null) drawLayer(raw) else this@drawApi31FrostedTopBar.drawContent()
-                        }
+                        clipRect(0f, 0f, ew, eh) { drawLayer(raw) }
                     }
                 }
             }
@@ -575,38 +476,43 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 this@drawApi31FrostedTopBar.drawContent()
             }
         }
-        if (isFading && raw != null) {
+        val activeTopBand: GraphicsLayer
+        if (isFading) {
             // 预乘空间精确线性插值 (1 - a)*raw + a*blur，消除半透明卡片间隙在 50% 过渡时的 alpha 凹陷
             val sharpPart = fadeSharpLayer ?: ctx.createGraphicsLayer().also {
+                it.clip = true
                 it.compositingStrategy = CompositingStrategy.Offscreen
                 fadeSharpLayer = it
             }
             sharpPart.alpha = 1f - a
-            sharpPart.record(IntSize(w, lineInt)) {
+            sharpPart.record(safeDensity, dir, IntSize(w, lineInt)) {
                 clipRect(0f, 0f, ew, lineInt.toFloat()) { drawLayer(raw) }
             }
             val blurPart = fadeBlurLayer ?: ctx.createGraphicsLayer().also {
+                it.clip = true
                 it.compositingStrategy = CompositingStrategy.Offscreen
                 it.blendMode = BlendMode.Plus
                 fadeBlurLayer = it
             }
             blurPart.alpha = a
-            blurPart.record(IntSize(w, lineInt)) {
+            blurPart.record(safeDensity, dir, IntSize(w, lineInt)) {
                 clipRect(0f, 0f, ew, lineInt.toFloat()) {
                     if (downsample == 1) drawLayer(blurLayer) else scale(invSx, invSy, Offset.Zero) { drawLayer(blurLayer) }
                 }
             }
             val comp = fadeCompLayer ?: ctx.createGraphicsLayer().also {
+                it.clip = true
                 it.compositingStrategy = CompositingStrategy.Offscreen
                 fadeCompLayer = it
             }
-            comp.record(IntSize(w, lineInt)) {
+            comp.record(safeDensity, dir, IntSize(w, lineInt)) {
                 drawLayer(sharpPart)
                 drawLayer(blurPart)
             }
             clipRect(0f, 0f, ew, lineInt.toFloat()) {
                 drawLayer(comp)
             }
+            activeTopBand = comp
         } else {
             clipRect(0f, 0f, ew, lineInt.toFloat()) {
                 if (downsample == 1) {
@@ -615,17 +521,19 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                     scale(invSx, invSy, Offset.Zero) { drawLayer(blurLayer) }
                 }
             }
+            activeTopBand = blurLayer
         }
 
-        if (target != null && raw != null) {
+        if (target != null) {
+            val useUnscaledBand = isFading || downsample == 1
             target.publishSource(
                 rawLayer = raw,
-                topBand = if (isFading) null else blurLayer,
-                bandBottom = if (isFading) 0 else lineInt,
+                topBand = activeTopBand,
+                bandBottom = lineInt,
                 el = 0f,
                 et = 0f,
-                invSx = if (downsample == 1) 1f else invSx,
-                invSy = if (downsample == 1) 1f else invSy,
+                invSx = if (useUnscaledBand) 1f else invSx,
+                invSy = if (useUnscaledBand) 1f else invSy,
                 density = this,
                 layoutDirection = layoutDirection,
                 srcW = size.width,
@@ -638,7 +546,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
 /**
  * 渐进模糊：越靠边越模糊，边长与深浅同 [mochiFadeMask]。
- * Android 13+ 采用多级二维高斯金字塔；Android 12 采用 [Shader.TileMode.CLAMP] 模糊与平滑遮罩混合；更早系统原样绘制。
+ * Android 12+ 采用固定边槽位的多级原生 [Shader.TileMode.CLAMP] 高斯阶梯平滑混合，上下滑动或跨屏幕裁剪时零闪烁；更早系统原样绘制。
  */
 public fun Modifier.mochiProgressiveBlur(
     edges: MochiFadeEdges,
@@ -673,28 +581,20 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
     Modifier.Node(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode {
-    private val bands = Bands()
     private var contentLayer: GraphicsLayer? = null
-    private val outLayers = arrayOfNulls<GraphicsLayer>(4)
-    private val pyramids = arrayOfNulls<ProgressivePyramid>(4)
 
-    // Android 12 (API 31-32) 平滑遮罩混合状态
-    private val api31Bands = arrayOfNulls<Api31MaskedBlurBand>(4)
-    private val api31Masks = Array(4) { EdgeRampMaskCache(axisVertical = it < 2, fadeFromStart = it % 2 == 0) }
+    // 固定四边专属槽位（0 = Top, 1 = Bottom, 2 = Left, 3 = Right），滚动期间绝不互换槽位或突变合并
+    private val slotBands = arrayOfNulls<MultiOctaveBlurBand>(4)
+    private val slotMasks = Array(4) { OctaveEdgeRampMaskCache(axisVertical = it < 2, fadeFromStart = it % 2 == 0) }
 
-    private fun pyramidAt(i: Int): ProgressivePyramid = pyramids[i] ?: ProgressivePyramid().also { pyramids[i] = it }
-
-    private fun api31BandAt(i: Int): Api31MaskedBlurBand = api31Bands[i] ?: Api31MaskedBlurBand().also { api31Bands[i] = it }
+    private fun bandAt(slot: Int): MultiOctaveBlurBand =
+        slotBands[slot] ?: MultiOctaveBlurBand(boostSaturation = true).also { slotBands[slot] = it }
 
     private fun releaseLayers() {
         val ctx = if (isAttached) requireGraphicsContext() else null
         for (i in 0 until 4) {
-            pyramids[i]?.release(ctx)
-            pyramids[i] = null
-            api31Bands[i]?.release(ctx)
-            api31Bands[i] = null
-            outLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
-            outLayers[i] = null
+            slotBands[i]?.release(ctx)
+            slotBands[i] = null
         }
         contentLayer?.let { ctx?.releaseGraphicsLayer(it) }
         contentLayer = null
@@ -738,28 +638,24 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
         val leftAmt = if (leftLen > 0f) quantizeAmt(amount.amount(startEdge)) else 0f
         val rightAmt = if (rightLen > 0f) quantizeAmt(amount.amount(endEdge)) else 0f
 
-        val visT = if (topLen > 0f && topAmt > 0.001f) min(ceil(size.height).toInt(), ceil(topLen).toInt()) else 0
-        val visB = if (botLen > 0f && botAmt > 0.001f) min(ceil(size.height).toInt() - visT, ceil(botLen).toInt()) else 0
-        val visL = if (leftLen > 0f && leftAmt > 0.001f) min(ceil(size.width).toInt(), ceil(leftLen).toInt()) else 0
-        val visR = if (rightLen > 0f && rightAmt > 0.001f) min(ceil(size.width).toInt() - visL, ceil(rightLen).toInt()) else 0
+        val w = ceil(size.width).toInt()
+        val h = ceil(size.height).toInt()
+
+        val visT = if (topLen > 0f && topAmt > 0.001f) min(h, ceil(topLen).toInt()) else 0
+        val visB = if (botLen > 0f && botAmt > 0.001f) min(h - visT, ceil(botLen).toInt()) else 0
+        val visL = if (leftLen > 0f && leftAmt > 0.001f) min(w, ceil(leftLen).toInt()) else 0
+        val visR = if (rightLen > 0f && rightAmt > 0.001f) min(w - visL, ceil(rightLen).toInt()) else 0
 
         if (visT <= 0 && visB <= 0 && visL <= 0 && visR <= 0) {
             drawContent()
             return
         }
 
-        val w = ceil(size.width).toInt()
-        val h = ceil(size.height).toInt()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            drawApi33Progressive(w, h, sigma, visT, visB, visL, visR, topLen, botLen, leftLen, rightLen, topAmt, botAmt, leftAmt, rightAmt)
-            return
-        }
-        drawApi31Progressive(w, h, sigma, visT, visB, visL, visR, topLen, botLen, leftLen, rightLen, topAmt, botAmt, leftAmt, rightAmt)
+        drawProgressiveBands(w, h, sigma, visT, visB, visL, visR, topLen, botLen, leftLen, rightLen, topAmt, botAmt, leftAmt, rightAmt)
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun ContentDrawScope.drawApi31Progressive(
+    private fun ContentDrawScope.drawProgressiveBands(
         w: Int,
         h: Int,
         sigma: Float,
@@ -777,8 +673,11 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
         rightAmt: Float,
     ) {
         val ctx = requireGraphicsContext()
-        val c = contentLayer ?: ctx.createGraphicsLayer().also { contentLayer = it }
-        c.record(IntSize(w, h)) { this@drawApi31Progressive.drawContent() }
+        val c = contentLayer ?: ctx.createGraphicsLayer().also {
+            it.clip = true
+            contentLayer = it
+        }
+        c.record(IntSize(w, h)) { this@drawProgressiveBands.drawContent() }
 
         val clearL = visL
         val clearT = visT
@@ -789,13 +688,13 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
                 drawLayer(c)
             }
         }
-        val pad = ceil(sigma * 2.5f).toInt() + 4
+        val pad = progressiveBlurReachPx(sigma)
 
         fun drawSlot(slot: Int, vl: Int, vt: Int, vr: Int, vb: Int, el: Int, et: Int, er: Int, eb: Int, rampPx: Float, amt: Float) {
             if (vr <= vl || vb <= vt || amt <= 0f) return
             val span = if (slot < 2) (vb - vt).toFloat() else (vr - vl).toFloat()
-            val masks = api31Masks[slot].get(span, rampPx)
-            api31BandAt(slot).renderAndDraw(
+            val masks = slotMasks[slot].get(span, rampPx)
+            bandAt(slot).renderAndDraw(
                 scope = this,
                 ctx = ctx,
                 visLeft = vl,
@@ -807,8 +706,8 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
                 extRight = er,
                 extBottom = eb,
                 sigmaPx = sigma * amt,
-                blurMask = masks.first,
-                sharpMask = masks.second,
+                masks = masks,
+                includeSharp = true,
             ) {
                 drawLayer(c)
             }
@@ -821,163 +720,18 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
         }
         if (visR > 0 && clearB > clearT) {
             drawSlot(
-                3, w - visR, visT, w, h - visB,
-                max(
-                    0,
-                    w - visR - pad,
-                ),
-                max(0, visT - pad), w, min(h, h - visB + pad), rightLen, rightAmt,
+                3,
+                w - visR,
+                visT,
+                w,
+                h - visB,
+                max(0, w - visR - pad),
+                max(0, visT - pad),
+                w,
+                min(h, h - visB + pad),
+                rightLen,
+                rightAmt,
             )
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun ContentDrawScope.drawApi33Progressive(
-        w: Int,
-        h: Int,
-        sigma: Float,
-        visT: Int,
-        visB: Int,
-        visL: Int,
-        visR: Int,
-        len0: Float,
-        len1: Float,
-        len2: Float,
-        len3: Float,
-        amt0: Float,
-        amt1: Float,
-        amt2: Float,
-        amt3: Float,
-    ) {
-        val ctx = requireGraphicsContext()
-        val c = contentLayer ?: ctx.createGraphicsLayer().also { contentLayer = it }
-        c.record(IntSize(w, h)) { this@drawApi33Progressive.drawContent() }
-
-        bands.clear()
-        bands.add(0, 0, w, visT)
-        bands.add(0, h - visB, w, h)
-        bands.add(0, visT, visL, h - visB)
-        bands.add(w - visR, visT, w, h - visB)
-        bands.mergeFullBoxIfCompact(w, h)
-
-        val clearL = visL
-        val clearT = visT
-        val clearR = w - visR
-        val clearB = h - visB
-        val whole = bands.count == 1 &&
-            bands.left[0] == 0 &&
-            bands.top[0] == 0 &&
-            bands.right[0] >= w &&
-            bands.bottom[0] >= h
-        if (!whole && clearR > clearL && clearB > clearT) {
-            clipRect(clearL.toFloat(), clearT.toFloat(), clearR.toFloat(), clearB.toFloat()) {
-                drawLayer(c)
-            }
-        }
-
-        val reach = progressiveBlurReachPx(sigma)
-        for (i in 0 until bands.count) {
-            val bl = bands.left[i]
-            val bt = bands.top[i]
-            val br = bands.right[i]
-            val bb = bands.bottom[i]
-            val el = max(0, bl - reach)
-            val et = max(0, bt - reach)
-            val er = min(w, br + reach)
-            val eb = min(h, bb + reach)
-            val elF = el.toFloat()
-            val etF = et.toFloat()
-            val rawW = (er - el).coerceAtLeast(1)
-            val rawH = (eb - et).coerceAtLeast(1)
-            val layer = outLayers[i] ?: ctx.createGraphicsLayer().also { outLayers[i] = it }
-            if (layer.compositingStrategy != CompositingStrategy.Auto) {
-                layer.compositingStrategy = CompositingStrategy.Auto
-            }
-            if (layer.alpha != 1f) layer.alpha = 1f
-            pyramidAt(i).render(
-                ctx = ctx,
-                density = this,
-                layoutDirection = layoutDirection,
-                outLayer = layer,
-                rawW = rawW,
-                rawH = rawH,
-                outMinX = (bl - el).toFloat(),
-                outMinY = (bt - et).toFloat(),
-                outMaxX = (br - el).toFloat(),
-                outMaxY = (bb - et).toFloat(),
-                maxSigma = sigma,
-                activeSigma = sigma,
-                fullW = w.toFloat(),
-                fullH = h.toFloat(),
-                frameX = elF,
-                frameY = etF,
-                mode = 1f,
-                mid = 0f,
-                soft = 0f,
-                len0 = len0,
-                len1 = len1,
-                len2 = len2,
-                len3 = len3,
-                amt0 = amt0,
-                amt1 = amt1,
-                amt2 = amt2,
-                amt3 = amt3,
-            ) {
-                translate(-elF, -etF) {
-                    drawLayer(c)
-                }
-            }
-            clipRect(bl.toFloat(), bt.toFloat(), br.toFloat(), bb.toFloat()) {
-                translate(elF, etF) {
-                    drawLayer(layer)
-                }
-            }
-        }
-    }
-}
-
-private class Bands {
-    val left = IntArray(4)
-    val top = IntArray(4)
-    val right = IntArray(4)
-    val bottom = IntArray(4)
-    var count = 0
-        private set
-
-    fun clear() {
-        count = 0
-    }
-
-    fun add(l: Int, t: Int, r: Int, b: Int) {
-        if (r <= l || b <= t || count == 4) return
-        left[count] = l
-        top[count] = t
-        right[count] = r
-        bottom[count] = b
-        count++
-    }
-
-    fun mergeFullBoxIfCompact(w: Int, h: Int) {
-        if (count <= 1) return
-        var minL = left[0]
-        var minT = top[0]
-        var maxR = right[0]
-        var maxB = bottom[0]
-        var sumArea = 0L
-        for (i in 0 until count) {
-            minL = min(minL, left[i])
-            minT = min(minT, top[i])
-            maxR = max(maxR, right[i])
-            maxB = max(maxB, bottom[i])
-            sumArea += (right[i] - left[i]).toLong() * (bottom[i] - top[i]).toLong()
-        }
-        val mergedArea = (maxR - minL).toLong() * (maxB - minT).toLong()
-        if (minL == 0 && minT == 0 && maxR >= w && maxB >= h && mergedArea <= sumArea * 1.35f) {
-            left[0] = 0
-            top[0] = 0
-            right[0] = w
-            bottom[0] = h
-            count = 1
         }
     }
 }
@@ -989,18 +743,19 @@ private fun uniformDownsample(sigma: Float): Int = when {
 }
 
 /**
- * Android 12 (API 31–32) 渐进模糊条带渲染器：使用 [Shader.TileMode.CLAMP] 降采样高斯模糊，
- * 并在预乘空间按 `(1 - mask) * sharp + mask * blurred` 精确合成。
+ * 四阶原生高斯渐进模糊条带（L0 清晰 + L1 0.24σ + L2 0.54σ + L3 1.00σ）：
+ * - 每一阶均使用原生 [RenderEffect.createBlurEffect]（[Shader.TileMode.CLAMP]），Skia C++ 自动扩展 `3σ` 采样边界，
+ *   无论处于屏幕顶边、底边还是随卡片滚出视口裁剪区，均不存在 `RuntimeShader` 图集越界采样或闪烁；
+ * - 预乘空间按单位分解权重 `w0 + w1 + w2 + w3 == 1`（[BlendMode.Plus]）精确合成，无双影与半透明凹陷。
  */
-internal class Api31MaskedBlurBand {
-    private var midLayer: GraphicsLayer? = null
-    private var blurLayer: GraphicsLayer? = null
-    private var sharpMaskLayer: GraphicsLayer? = null
-    private var blurMaskLayer: GraphicsLayer? = null
+internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false) {
+    private val midLayers = arrayOfNulls<GraphicsLayer>(3)
+    private val blurLayers = arrayOfNulls<GraphicsLayer>(3)
+    private val maskLayers = arrayOfNulls<GraphicsLayer>(4)
     private var compLayer: GraphicsLayer? = null
-    private var cachedBlurEffect: androidx.compose.ui.graphics.RenderEffect? = null
-    private var lastRx: Float = Float.NaN
-    private var lastRy: Float = Float.NaN
+    private val cachedEffects = arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(3)
+    private val lastRx = FloatArray(3) { Float.NaN }
+    private val lastRy = FloatArray(3) { Float.NaN }
 
     @RequiresApi(Build.VERSION_CODES.S)
     fun renderAndDraw(
@@ -1015,154 +770,224 @@ internal class Api31MaskedBlurBand {
         extRight: Int,
         extBottom: Int,
         sigmaPx: Float,
-        blurMask: Brush,
-        sharpMask: Brush?,
+        masks: Array<Brush>,
+        includeSharp: Boolean,
         drawFullSource: DrawScope.() -> Unit,
-    ) {
+    ): GraphicsLayer? {
         val vw = visRight - visLeft
         val vh = visBottom - visTop
         val ew = (extRight - extLeft).coerceAtLeast(1).toFloat()
         val eh = (extBottom - extTop).coerceAtLeast(1).toFloat()
-        if (vw <= 0 || vh <= 0 || sigmaPx < MinSigma) return
-
-        val downsample = uniformDownsample(sigmaPx)
-        val lw = ceil(ew / downsample).toInt().coerceAtLeast(1)
-        val lh = ceil(eh / downsample).toInt().coerceAtLeast(1)
-        val sx = lw.toFloat() / ew
-        val sy = lh.toFloat() / eh
-        val invSx = ew / lw.toFloat()
-        val invSy = eh / lh.toFloat()
-
-        val interpX = if (downsample == 1) 0f else invSx / 2.45f
-        val interpY = if (downsample == 1) 0f else invSy / 2.45f
-        val lowSigmaX = sqrt((sigmaPx * sigmaPx - interpX * interpX).coerceAtLeast(0f)) * sx
-        val lowSigmaY = sqrt((sigmaPx * sigmaPx - interpY * interpY).coerceAtLeast(0f)) * sy
-        val rx = (((lowSigmaX - 0.5f) / 0.57735f).coerceAtLeast(0.05f) * 8f).roundToInt() / 8f
-        val ry = (((lowSigmaY - 0.5f) / 0.57735f).coerceAtLeast(0.05f) * 8f).roundToInt() / 8f
-
-        val bLayer = blurLayer ?: ctx.createGraphicsLayer().also {
-            it.clip = true
-            it.compositingStrategy = CompositingStrategy.Offscreen
-            blurLayer = it
-        }
-        if (cachedBlurEffect == null || rx != lastRx || ry != lastRy) {
-            cachedBlurEffect = RenderEffect.createBlurEffect(rx, ry, Shader.TileMode.CLAMP).asComposeRenderEffect()
-            bLayer.renderEffect = cachedBlurEffect
-            lastRx = rx
-            lastRy = ry
-        }
+        if (vw <= 0 || vh <= 0 || sigmaPx < MinSigma) return null
 
         val safeDensity = Density(scope.density, scope.fontScale)
         val dir = scope.layoutDirection
         val elF = extLeft.toFloat()
         val etF = extTop.toFloat()
-        if (downsample >= 4) {
-            val midW = ceil(ew * 0.5f).toInt().coerceAtLeast(1)
-            val midH = ceil(eh * 0.5f).toInt().coerceAtLeast(1)
-            val mid = midLayer ?: ctx.createGraphicsLayer().also {
+        val visSize = Size(vw.toFloat(), vh.toFloat())
+        val dx = (extLeft - visLeft).toFloat()
+        val dy = (extTop - visTop).toFloat()
+
+        // 1. 清晰阶 L0（仅在容器内自绘时参与合成；窗口级浮层纱幕直接透出底层清晰页面）
+        var firstCompositeIndex = 1
+        if (includeSharp) {
+            firstCompositeIndex = 0
+            val m0 = maskLayers[0] ?: ctx.createGraphicsLayer().also {
                 it.clip = true
                 it.compositingStrategy = CompositingStrategy.Offscreen
-                midLayer = it
+                maskLayers[0] = it
             }
-            mid.record(safeDensity, dir, IntSize(midW, midH)) {
-                scale(midW.toFloat() / ew, midH.toFloat() / eh, Offset.Zero) {
-                    translate(-elF, -etF) { drawFullSource() }
+            m0.blendMode = BlendMode.SrcOver
+            m0.record(safeDensity, dir, IntSize(vw, vh)) {
+                translate(-visLeft.toFloat(), -visTop.toFloat()) {
+                    drawFullSource()
                 }
+                drawRect(brush = masks[0], size = visSize, blendMode = BlendMode.DstIn)
             }
-            bLayer.record(safeDensity, dir, IntSize(lw, lh)) {
-                scale(lw.toFloat() / midW.toFloat(), lh.toFloat() / midH.toFloat(), Offset.Zero) {
-                    drawLayer(mid)
+        }
+
+        // 2. 三个递增模糊阶 L1 / L2 / L3
+        for (i in 0 until 3) {
+            val octSigma = sigmaPx * OctaveScales[i]
+            val mLayer = maskLayers[i + 1] ?: ctx.createGraphicsLayer().also {
+                it.clip = true
+                it.compositingStrategy = CompositingStrategy.Offscreen
+                maskLayers[i + 1] = it
+            }
+            mLayer.blendMode = if (i + 1 == firstCompositeIndex) BlendMode.SrcOver else BlendMode.Plus
+
+            if (octSigma < MinSigma) {
+                mLayer.record(safeDensity, dir, IntSize(vw, vh)) {
+                    translate(-visLeft.toFloat(), -visTop.toFloat()) {
+                        drawFullSource()
+                    }
+                    drawRect(brush = masks[i + 1], size = visSize, blendMode = BlendMode.DstIn)
                 }
+                continue
             }
-        } else {
-            bLayer.record(safeDensity, dir, IntSize(lw, lh)) {
-                if (downsample == 1) {
-                    translate(-elF, -etF) { drawFullSource() }
+
+            val downsample = uniformDownsample(octSigma)
+            val lw = ceil(ew / downsample).toInt().coerceAtLeast(1)
+            val lh = ceil(eh / downsample).toInt().coerceAtLeast(1)
+            val sx = lw.toFloat() / ew
+            val sy = lh.toFloat() / eh
+            val invSx = ew / lw.toFloat()
+            val invSy = eh / lh.toFloat()
+
+            val interpX = if (downsample == 1) 0f else invSx / 2.45f
+            val interpY = if (downsample == 1) 0f else invSy / 2.45f
+            val lowSigmaX = sqrt((octSigma * octSigma - interpX * interpX).coerceAtLeast(0f)) * sx
+            val lowSigmaY = sqrt((octSigma * octSigma - interpY * interpY).coerceAtLeast(0f)) * sy
+            val rx = (((lowSigmaX - 0.5f) / 0.57735f).coerceAtLeast(0.05f) * 8f).roundToInt() / 8f
+            val ry = (((lowSigmaY - 0.5f) / 0.57735f).coerceAtLeast(0.05f) * 8f).roundToInt() / 8f
+
+            val bLayer = blurLayers[i] ?: ctx.createGraphicsLayer().also {
+                it.clip = true
+                it.compositingStrategy = CompositingStrategy.Offscreen
+                blurLayers[i] = it
+            }
+            if (cachedEffects[i] == null || rx != lastRx[i] || ry != lastRy[i]) {
+                val blurEff = RenderEffect.createBlurEffect(rx, ry, Shader.TileMode.CLAMP)
+                val rawEff = if (boostSaturation) {
+                    val sat = ColorMatrix().apply { setSaturation(1f + 0.18f * OctaveScales[i]) }
+                    RenderEffect.createChainEffect(
+                        RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(sat)),
+                        blurEff,
+                    )
                 } else {
-                    scale(sx, sy, Offset.Zero) {
+                    blurEff
+                }
+                val composeEff = rawEff.asComposeRenderEffect()
+                cachedEffects[i] = composeEff
+                bLayer.renderEffect = composeEff
+                lastRx[i] = rx
+                lastRy[i] = ry
+            }
+
+            if (downsample >= 4) {
+                val midW = ceil(ew * 0.5f).toInt().coerceAtLeast(1)
+                val midH = ceil(eh * 0.5f).toInt().coerceAtLeast(1)
+                val mid = midLayers[i] ?: ctx.createGraphicsLayer().also {
+                    it.clip = true
+                    it.compositingStrategy = CompositingStrategy.Offscreen
+                    midLayers[i] = it
+                }
+                mid.record(safeDensity, dir, IntSize(midW, midH)) {
+                    scale(midW.toFloat() / ew, midH.toFloat() / eh, Offset.Zero) {
                         translate(-elF, -etF) { drawFullSource() }
                     }
                 }
-            }
-        }
-
-        val bmLayer = blurMaskLayer ?: ctx.createGraphicsLayer().also {
-            it.compositingStrategy = CompositingStrategy.Offscreen
-            blurMaskLayer = it
-        }
-        val wantPlus = sharpMask != null
-        bmLayer.blendMode = if (wantPlus) BlendMode.Plus else BlendMode.SrcOver
-        bmLayer.record(safeDensity, dir, IntSize(vw, vh)) {
-            translate((extLeft - visLeft).toFloat(), (extTop - visTop).toFloat()) {
-                if (downsample == 1) {
-                    drawLayer(bLayer)
-                } else {
-                    scale(invSx, invSy, Offset.Zero) { drawLayer(bLayer) }
+                bLayer.record(safeDensity, dir, IntSize(lw, lh)) {
+                    scale(lw.toFloat() / midW.toFloat(), lh.toFloat() / midH.toFloat(), Offset.Zero) {
+                        drawLayer(mid)
+                    }
+                }
+            } else {
+                bLayer.record(safeDensity, dir, IntSize(lw, lh)) {
+                    if (downsample == 1) {
+                        translate(-elF, -etF) { drawFullSource() }
+                    } else {
+                        scale(sx, sy, Offset.Zero) {
+                            translate(-elF, -etF) { drawFullSource() }
+                        }
+                    }
                 }
             }
-            drawRect(brush = blurMask, size = Size(vw.toFloat(), vh.toFloat()), blendMode = BlendMode.DstIn)
-        }
 
-        if (sharpMask == null) {
-            scope.clipRect(visLeft.toFloat(), visTop.toFloat(), visRight.toFloat(), visBottom.toFloat()) {
-                translate(visLeft.toFloat(), visTop.toFloat()) {
-                    drawLayer(bmLayer)
+            mLayer.record(safeDensity, dir, IntSize(vw, vh)) {
+                translate(dx, dy) {
+                    if (downsample == 1) {
+                        drawLayer(bLayer)
+                    } else {
+                        scale(invSx, invSy, Offset.Zero) { drawLayer(bLayer) }
+                    }
                 }
+                drawRect(brush = masks[i + 1], size = visSize, blendMode = BlendMode.DstIn)
             }
-            return
         }
 
-        val smLayer = sharpMaskLayer ?: ctx.createGraphicsLayer().also {
-            it.compositingStrategy = CompositingStrategy.Offscreen
-            sharpMaskLayer = it
-        }
-        smLayer.record(safeDensity, dir, IntSize(vw, vh)) {
-            translate(-visLeft.toFloat(), -visTop.toFloat()) {
-                drawFullSource()
-            }
-            drawRect(brush = sharpMask, size = Size(vw.toFloat(), vh.toFloat()), blendMode = BlendMode.DstIn)
-        }
-
+        // 3. 预乘空间单位分解合成
         val cLayer = compLayer ?: ctx.createGraphicsLayer().also {
+            it.clip = true
             it.compositingStrategy = CompositingStrategy.Offscreen
             compLayer = it
         }
         cLayer.record(safeDensity, dir, IntSize(vw, vh)) {
-            drawLayer(smLayer)
-            drawLayer(bmLayer)
+            for (k in firstCompositeIndex..3) {
+                maskLayers[k]?.let { drawLayer(it) }
+            }
         }
         scope.clipRect(visLeft.toFloat(), visTop.toFloat(), visRight.toFloat(), visBottom.toFloat()) {
             translate(visLeft.toFloat(), visTop.toFloat()) {
                 drawLayer(cLayer)
             }
         }
+        return cLayer
     }
 
     fun release(ctx: GraphicsContext?) {
-        midLayer?.let { ctx?.releaseGraphicsLayer(it) }
-        midLayer = null
-        blurLayer?.let { ctx?.releaseGraphicsLayer(it) }
-        blurLayer = null
-        sharpMaskLayer?.let { ctx?.releaseGraphicsLayer(it) }
-        sharpMaskLayer = null
-        blurMaskLayer?.let { ctx?.releaseGraphicsLayer(it) }
-        blurMaskLayer = null
+        for (i in 0 until 3) {
+            midLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
+            midLayers[i] = null
+            blurLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
+            blurLayers[i] = null
+            cachedEffects[i] = null
+            lastRx[i] = Float.NaN
+            lastRy[i] = Float.NaN
+        }
+        for (i in 0 until 4) {
+            maskLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
+            maskLayers[i] = null
+        }
         compLayer?.let { ctx?.releaseGraphicsLayer(it) }
         compLayer = null
-        cachedBlurEffect = null
-        lastRx = Float.NaN
-        lastRy = Float.NaN
     }
 }
 
-/** Android 12 下的渐变边缘正/反遮罩缓存（供顶栏、通知与面板头部共用）。 */
-internal class GradientEdgeMaskCache {
+private val OctaveKnots = floatArrayOf(0f, 0.24f, 0.54f, 1.0f)
+private val OctaveScales = floatArrayOf(0.24f, 0.54f, 1.0f)
+
+private fun evaluateOctaveWeights(uRaw: Float, out: FloatArray) {
+    val u = uRaw.coerceIn(0f, 1f)
+    out[0] = 0f
+    out[1] = 0f
+    out[2] = 0f
+    out[3] = 0f
+    when {
+        u <= 0f -> out[0] = 1f
+        u >= 1f -> out[3] = 1f
+        u <= OctaveKnots[1] -> {
+            val t = smooth01(u / OctaveKnots[1])
+            out[0] = 1f - t
+            out[1] = t
+        }
+        u <= OctaveKnots[2] -> {
+            val t = smooth01((u - OctaveKnots[1]) / (OctaveKnots[2] - OctaveKnots[1]))
+            out[1] = 1f - t
+            out[2] = t
+        }
+        else -> {
+            val t = smooth01((u - OctaveKnots[2]) / (1f - OctaveKnots[2]))
+            out[2] = 1f - t
+            out[3] = t
+        }
+    }
+}
+
+private fun smooth01(x: Float): Float {
+    val t = x.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+/** 顶栏与通知共用的四阶 logistic 渐变边缘权重遮罩缓存。 */
+internal class OctaveGradientMaskCache {
     private var lastMid: Float = Float.NaN
     private var lastSoft: Float = Float.NaN
     private var lastBottom: Int = -1
-    private var cached: Pair<Brush, Brush>? = null
+    private var cached: Array<Brush>? = null
+    private val weightScratch = FloatArray(4)
 
-    fun get(mid: Float, soft: Float, bandBottom: Int): Pair<Brush, Brush> {
+    fun get(mid: Float, soft: Float, bandBottom: Int): Array<Brush> {
         val qMid = (mid * 2f).roundToInt() / 2f
         val qSoft = (soft * 2f).roundToInt() / 2f
         val prev = cached
@@ -1170,375 +995,100 @@ internal class GradientEdgeMaskCache {
             return prev
         }
         val h = bandBottom.coerceAtLeast(1).toFloat()
-        val blurStops = Array(ProgressiveStops) { i ->
+        val stops0 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val stops1 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val stops2 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val stops3 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val w = weightScratch
+        for (i in 0 until ProgressiveStops) {
             val frac = i / (ProgressiveStops - 1f)
             val y = frac * h
-            val z = (qMid - y) / qSoft.coerceAtLeast(0.5f)
-            val m = (1.25f / (1f + exp(-1.702f * z)) - 0.25f).coerceIn(0f, 1f)
-            val a = if (i == ProgressiveStops - 1) 0f else m.pow(1.15f).coerceIn(0f, 1f)
-            frac to Color.Black.copy(alpha = a)
+            val u = if (i == ProgressiveStops - 1) {
+                0f
+            } else {
+                val z = (qMid - y) / qSoft.coerceAtLeast(0.5f)
+                val m = (1.25f / (1f + exp(-1.702f * z)) - 0.25f).coerceIn(0f, 1f)
+                m.pow(1.15f).coerceIn(0f, 1f)
+            }
+            evaluateOctaveWeights(u, w)
+            stops0[i] = frac to Color.Black.copy(alpha = w[0])
+            stops1[i] = frac to Color.Black.copy(alpha = w[1])
+            stops2[i] = frac to Color.Black.copy(alpha = w[2])
+            stops3[i] = frac to Color.Black.copy(alpha = w[3])
         }
-        val sharpStops = Array(ProgressiveStops) { i ->
-            val p = blurStops[i]
-            p.first to Color.Black.copy(alpha = (1f - p.second.alpha).coerceIn(0f, 1f))
-        }
-        val pair = Brush.verticalGradient(colorStops = blurStops, startY = 0f, endY = h) to
-            Brush.verticalGradient(colorStops = sharpStops, startY = 0f, endY = h)
+        @Suppress("UNCHECKED_CAST")
+        val brushes = arrayOf(
+            Brush.verticalGradient(colorStops = stops0 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
+            Brush.verticalGradient(colorStops = stops1 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
+            Brush.verticalGradient(colorStops = stops2 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
+            Brush.verticalGradient(colorStops = stops3 as Array<Pair<Float, Color>>, startY = 0f, endY = h),
+        )
         lastMid = qMid
         lastSoft = qSoft
         lastBottom = bandBottom
-        cached = pair
-        return pair
+        cached = brushes
+        return brushes
     }
 }
 
-private class EdgeRampMaskCache(private val axisVertical: Boolean, private val fadeFromStart: Boolean) {
+private class OctaveEdgeRampMaskCache(private val axisVertical: Boolean, private val fadeFromStart: Boolean) {
     private var lastSpan: Float = Float.NaN
     private var lastRamp: Float = Float.NaN
-    private var cached: Pair<Brush, Brush>? = null
+    private var cached: Array<Brush>? = null
+    private val weightScratch = FloatArray(4)
 
-    fun get(spanPx: Float, rampLenPx: Float): Pair<Brush, Brush> {
+    fun get(spanPx: Float, rampLenPx: Float): Array<Brush> {
         val qSpan = spanPx.roundToInt().toFloat().coerceAtLeast(1f)
         val qRamp = rampLenPx.roundToInt().toFloat().coerceAtLeast(1f)
         val prev = cached
         if (prev != null && qSpan == lastSpan && qRamp == lastRamp) return prev
-        val blurStops = Array(ProgressiveStops) { i ->
+        val stops0 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val stops1 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val stops2 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val stops3 = arrayOfNulls<Pair<Float, Color>>(ProgressiveStops)
+        val w = weightScratch
+        for (i in 0 until ProgressiveStops) {
             val frac = i / (ProgressiveStops - 1f)
             val pos = frac * qSpan
             val distFromOuter = if (fadeFromStart) pos else (qSpan - pos)
             val t = (distFromOuter / qRamp).coerceIn(0f, 1f)
-            val m = (1f - t * t * (3f - 2f * t)).coerceIn(0f, 1f)
-            val a = if (t >= 1f) 0f else m.pow(1.15f).coerceIn(0f, 1f)
-            frac to Color.Black.copy(alpha = a)
+            val u = if (t >= 1f) {
+                0f
+            } else {
+                val m = (1f - t * t * (3f - 2f * t)).coerceIn(0f, 1f)
+                m.pow(1.15f).coerceIn(0f, 1f)
+            }
+            evaluateOctaveWeights(u, w)
+            stops0[i] = frac to Color.Black.copy(alpha = w[0])
+            stops1[i] = frac to Color.Black.copy(alpha = w[1])
+            stops2[i] = frac to Color.Black.copy(alpha = w[2])
+            stops3[i] = frac to Color.Black.copy(alpha = w[3])
         }
-        val sharpStops = Array(ProgressiveStops) { i ->
-            val p = blurStops[i]
-            p.first to Color.Black.copy(alpha = (1f - p.second.alpha).coerceIn(0f, 1f))
-        }
-        val pair = if (axisVertical) {
-            Brush.verticalGradient(colorStops = blurStops, startY = 0f, endY = qSpan) to
-                Brush.verticalGradient(colorStops = sharpStops, startY = 0f, endY = qSpan)
+        @Suppress("UNCHECKED_CAST")
+        val brushes = if (axisVertical) {
+            arrayOf(
+                Brush.verticalGradient(colorStops = stops0 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
+                Brush.verticalGradient(colorStops = stops1 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
+                Brush.verticalGradient(colorStops = stops2 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
+                Brush.verticalGradient(colorStops = stops3 as Array<Pair<Float, Color>>, startY = 0f, endY = qSpan),
+            )
         } else {
-            Brush.horizontalGradient(colorStops = blurStops, startX = 0f, endX = qSpan) to
-                Brush.horizontalGradient(colorStops = sharpStops, startX = 0f, endX = qSpan)
+            arrayOf(
+                Brush.horizontalGradient(colorStops = stops0 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
+                Brush.horizontalGradient(colorStops = stops1 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
+                Brush.horizontalGradient(colorStops = stops2 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
+                Brush.horizontalGradient(colorStops = stops3 as Array<Pair<Float, Color>>, startX = 0f, endX = qSpan),
+            )
         }
         lastSpan = qSpan
         lastRamp = qRamp
-        cached = pair
-        return pair
+        cached = brushes
+        return brushes
     }
 }
 
 internal fun progressiveBlurReachPx(sigma: Float): Int = if (sigma < MinSigma) 0 else ceil(sigma * 2.5f).toInt() + 4
 
-private class EffectCache {
-    private val stored = FloatArray(28)
-    private var length = -1
-    private var value: androidx.compose.ui.graphics.RenderEffect? = null
-
-    fun get(k: FloatArray, len: Int, make: () -> androidx.compose.ui.graphics.RenderEffect): androidx.compose.ui.graphics.RenderEffect {
-        val v = value
-        if (v != null && len == length && matches(k, len)) return v
-        return make().also {
-            k.copyInto(stored, 0, 0, len)
-            length = len
-            value = it
-        }
-    }
-
-    private fun matches(k: FloatArray, len: Int): Boolean {
-        for (i in 0 until len) {
-            if (stored[i] != k[i]) return false
-        }
-        return true
-    }
-
-    fun clear() {
-        length = -1
-        value = null
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private val progressiveBlurShaderPool = object : ThreadLocal<RuntimeShader>() {
-    override fun initialValue(): RuntimeShader = RuntimeShader(PROGRESSIVE_BLUR_AGSL)
-}
-
-/**
- * 多级各向同性高斯金字塔渐进模糊引擎（Android 13+）：
- * L0 保持原生分辨率，L1..L6 采用 13 点二维高斯核 Offscreen 烘焙，单 Pass 双三次 B 样条三线性插值。
- */
-internal class ProgressivePyramid {
-    private val levels = arrayOfNulls<GraphicsLayer>(ProgressiveMaxLod + 1)
-    private val downEffects = arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(ProgressiveMaxLod + 1)
-    private val downValidX = FloatArray(ProgressiveMaxLod + 1) { Float.NaN }
-    private val downValidY = FloatArray(ProgressiveMaxLod + 1) { Float.NaN }
-    private val effectCache = EffectCache()
-    private val keyScratch = FloatArray(28)
-
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun render(
-        ctx: GraphicsContext,
-        density: Density,
-        layoutDirection: LayoutDirection,
-        outLayer: GraphicsLayer,
-        rawW: Int,
-        rawH: Int,
-        outMinX: Float,
-        outMinY: Float,
-        outMaxX: Float,
-        outMaxY: Float,
-        maxSigma: Float,
-        activeSigma: Float,
-        fullW: Float,
-        fullH: Float,
-        frameX: Float,
-        frameY: Float,
-        mode: Float,
-        mid: Float,
-        soft: Float,
-        len0: Float = 0f,
-        len1: Float = 0f,
-        len2: Float = 0f,
-        len3: Float = 0f,
-        amt0: Float = 0f,
-        amt1: Float = 0f,
-        amt2: Float = 0f,
-        amt3: Float = 0f,
-        recordL0: DrawScope.() -> Unit,
-    ) {
-        val maxLod = ceil(1f + log2(max(1f, maxSigma / ProgressiveSigma1))).toInt().coerceIn(1, ProgressiveMaxLod)
-        val align = max(32, 1 shl maxLod)
-        val bw = alignUp(rawW, align)
-        val bh = alignUp(rawH, align)
-        val validW = rawW.toFloat()
-        val validH = rawH.toFloat()
-
-        val l0 = levels[0] ?: ctx.createGraphicsLayer().also {
-            it.clip = true
-            it.compositingStrategy = CompositingStrategy.Offscreen
-            levels[0] = it
-        }
-        l0.record(density, layoutDirection, IntSize(bw, bh)) {
-            clipRect(0f, 0f, validW, validH) {
-                recordL0()
-            }
-        }
-
-        for (i in 1..maxLod) {
-            val lw = bw shr i
-            val lh = bh shr i
-            val mip = levels[i] ?: ctx.createGraphicsLayer().also {
-                it.clip = true
-                it.compositingStrategy = CompositingStrategy.Offscreen
-                levels[i] = it
-            }
-            val vx = if (i == 1 && validW < bw) max(0.5f, floor(validW * 0.5f) - 0.5f) else max(0.5f, lw - 0.5f)
-            val vy = if (i == 1 && validH < bh) max(0.5f, floor(validH * 0.5f) - 0.5f) else max(0.5f, lh - 0.5f)
-            if (downValidX[i] != vx || downValidY[i] != vy || downEffects[i] == null) {
-                val sh = SharedLiquidShaders.down()
-                sh.setFloatUniform("uValid", vx, vy)
-                val eff = RenderEffect.createRuntimeShaderEffect(sh, "content").asComposeRenderEffect()
-                downEffects[i] = eff
-                mip.renderEffect = eff
-                downValidX[i] = vx
-                downValidY[i] = vy
-            }
-            val prev = levels[i - 1]!!
-            mip.record(density, layoutDirection, IntSize(lw, lh)) {
-                scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
-            }
-        }
-        for (i in maxLod + 1..ProgressiveMaxLod) {
-            levels[i]?.let { ctx.releaseGraphicsLayer(it) }
-            levels[i] = null
-            downEffects[i] = null
-            downValidX[i] = Float.NaN
-            downValidY[i] = Float.NaN
-        }
-
-        val atlasW = max(bw, bw - (bw shr maxLod) + 2 * (maxLod - 1))
-        val atlasH = bh + 2 + (bh shr 1)
-        outLayer.record(density, layoutDirection, IntSize(atlasW, atlasH)) {
-            drawLayer(l0)
-            var x = 0
-            val y = (bh + 2).toFloat()
-            for (i in 1..maxLod) {
-                val mip = levels[i] ?: continue
-                val lw = bw shr i
-                translate(x.toFloat(), y) {
-                    drawLayer(mip)
-                }
-                x += lw + 2
-            }
-        }
-
-        val k = keyScratch
-        k[0] = activeSigma
-        k[1] = fullW
-        k[2] = fullH
-        k[3] = frameX
-        k[4] = frameY
-        k[5] = validW
-        k[6] = validH
-        k[7] = outMinX
-        k[8] = outMinY
-        k[9] = outMaxX
-        k[10] = outMaxY
-        k[11] = bw.toFloat()
-        k[12] = bh.toFloat()
-        k[13] = maxLod.toFloat()
-        k[14] = mode
-        k[15] = mid
-        k[16] = soft
-        k[17] = len0
-        k[18] = len1
-        k[19] = len2
-        k[20] = len3
-        k[21] = amt0
-        k[22] = amt1
-        k[23] = amt2
-        k[24] = amt3
-        outLayer.renderEffect = effectCache.get(k, 25) {
-            val sh = progressiveBlurShaderPool.get()!!
-            sh.setFloatUniform("uSize", fullW, fullH)
-            sh.setFloatUniform("uFrame", frameX, frameY, validW, validH)
-            sh.setFloatUniform("uOutRect", outMinX, outMinY, outMaxX, outMaxY)
-            sh.setFloatUniform("uBackSize", bw.toFloat(), bh.toFloat())
-            sh.setFloatUniform("uRawValid", validW, validH)
-            sh.setFloatUniform("uMaxLod", maxLod.toFloat())
-            sh.setFloatUniform("uMode", mode, activeSigma, mid, soft)
-            sh.setFloatUniform("uLen", len0, len1, len2, len3)
-            sh.setFloatUniform("uAmt", amt0, amt1, amt2, amt3)
-            sh.setFloatUniform("uSigma", activeSigma)
-            RenderEffect.createRuntimeShaderEffect(sh, "content").asComposeRenderEffect()
-        }
-    }
-
-    fun release(ctx: GraphicsContext?) {
-        for (i in 0..ProgressiveMaxLod) {
-            levels[i]?.let { ctx?.releaseGraphicsLayer(it) }
-            levels[i] = null
-            downEffects[i] = null
-            downValidX[i] = Float.NaN
-            downValidY[i] = Float.NaN
-        }
-        effectCache.clear()
-    }
-
-    private fun alignUp(v: Int, a: Int): Int = ((v.coerceAtLeast(a) + a - 1) / a) * a
-}
-
-internal const val PROGRESSIVE_BLUR_AGSL: String = """
-const float SIGMA1 = 2.31;
-
-uniform shader content;
-uniform float2 uSize;
-uniform float4 uFrame;
-uniform float4 uOutRect;
-uniform float2 uBackSize;
-uniform float2 uRawValid;
-uniform float uMaxLod;
-uniform float4 uMode;
-uniform float4 uLen;
-uniform float4 uAmt;
-uniform float uSigma;
-
-float edgeFade(float d, float len, float amt) {
-    if (len <= 0.0 || amt <= 0.0) return 0.0;
-    float t = clamp(d / len, 0.0, 1.0);
-    return amt * (1.0 - t * t * (3.0 - 2.0 * t));
-}
-
-float maskAt(float2 p) {
-    if (uMode.x < 0.5) {
-        float z = (uMode.z - p.y) / max(uMode.w, 0.5);
-        return clamp(1.25 / (1.0 + exp(-1.702 * z)) - 0.25, 0.0, 1.0);
-    }
-    float my = max(edgeFade(p.y, uLen.x, uAmt.x), edgeFade(uSize.y - p.y, uLen.y, uAmt.y));
-    float mx = max(edgeFade(p.x, uLen.z, uAmt.z), edgeFade(uSize.x - p.x, uLen.w, uAmt.w));
-    return mx + my - mx * my;
-}
-
-float4 sampleMipBicubic(float2 t0, float L, float s) {
-    float2 sz = uBackSize * s;
-    float2 vMax = max(float2(0.5), min(ceil(uRawValid * s) - 0.5, sz - 0.5));
-    float2 p = clamp(t0 * s, float2(0.5), vMax);
-    float2 tc = floor(p - 0.5) + 0.5;
-    float2 f = p - tc;
-    float2 f2 = f * f;
-    float2 f3 = f2 * f;
-    float2 omf = 1.0 - f;
-    float2 w0 = (omf * omf * omf) * (1.0 / 6.0);
-    float2 w1 = (3.0 * f3 - 6.0 * f2 + 4.0) * (1.0 / 6.0);
-    float2 w3 = f3 * (1.0 / 6.0);
-    float2 g0 = w0 + w1;
-    float2 g1 = 1.0 - g0;
-    float2 h0 = clamp(tc - 1.0 + w1 / g0, float2(0.5), vMax);
-    float2 h1 = clamp(tc + 1.0 + w3 / g1, float2(0.5), vMax);
-    float2 base = float2(uBackSize.x * (1.0 - 2.0 * s) + 2.0 * (L - 1.0), uBackSize.y + 2.0);
-    float4 s00 = float4(content.eval(base + float2(h0.x, h0.y)));
-    float4 s10 = float4(content.eval(base + float2(h1.x, h0.y)));
-    float4 s01 = float4(content.eval(base + float2(h0.x, h1.y)));
-    float4 s11 = float4(content.eval(base + float2(h1.x, h1.y)));
-    return mix(mix(s11, s01, g0.x), mix(s10, s00, g0.x), g0.y);
-}
-
-float4 sampleProgressive(float2 fc, float sigma, float2 vMax0) {
-    if (sigma < SIGMA1) {
-        float t01 = clamp(sigma / SIGMA1, 0.0, 1.0);
-        float2 d0 = float2(0.67082039, 0.33541020) * t01;
-        float4 m0 = 0.25 * (
-            float4(content.eval(clamp(fc + d0, float2(0.5), vMax0))) +
-            float4(content.eval(clamp(fc - d0, float2(0.5), vMax0))) +
-            float4(content.eval(clamp(fc + float2(-d0.y, d0.x), float2(0.5), vMax0))) +
-            float4(content.eval(clamp(fc + float2(d0.y, -d0.x), float2(0.5), vMax0)))
-        );
-        float4 m1 = sampleMipBicubic(fc, 1.0, 0.5);
-        float w = t01 * t01 * (3.0 - 2.0 * t01);
-        return mix(m0, m1, w);
-    }
-    float lod = clamp(1.0 + log2(sigma / SIGMA1), 1.0, uMaxLod);
-    float lo = floor(lod);
-    float f = lod - lo;
-    float sLo = exp2(-lo);
-    float4 a = sampleMipBicubic(fc, lo, sLo);
-    if (f < 0.001 || lo >= uMaxLod - 0.001) return a;
-    float4 b = sampleMipBicubic(fc, lo + 1.0, sLo * 0.5);
-    return mix(a, b, f);
-}
-
-half4 main(float2 fc) {
-    if (fc.x < uOutRect.x || fc.y < uOutRect.y || fc.x >= uOutRect.z || fc.y >= uOutRect.w) {
-        return half4(0.0);
-    }
-    float2 vMax0 = max(float2(0.5), uRawValid - 0.5);
-    float m = maskAt(fc + uFrame.xy);
-    if (m <= 1e-4) {
-        return content.eval(clamp(fc, float2(0.5), vMax0));
-    }
-    float sigma = uSigma * pow(m, 1.15);
-    if (sigma <= 0.01) {
-        return content.eval(clamp(fc, float2(0.5), vMax0));
-    }
-    float4 col = sampleProgressive(fc, sigma, vMax0);
-    float a = col.a;
-    if (a > 1e-4) {
-        float3 straight = col.rgb / a;
-        float satBoost = 0.18 * smoothstep(0.0, 0.7, m);
-        float luma = dot(straight, float3(0.2126, 0.7152, 0.0722));
-        straight = clamp(luma + (straight - luma) * (1.0 + satBoost), 0.0, 1.0);
-        float midTone = min(min(luma, 1.0 - luma) * 8.0, 1.0);
-        float ign = fract(52.9829189 * fract(dot(fc, float2(0.06711056, 0.00583715)))) - 0.5;
-        straight = clamp(straight + (ign / 255.0) * smoothstep(0.0, 0.08, m) * midTone, 0.0, 1.0);
-        col.rgb = straight * a;
-    }
-    return half4(col);
-}
-"""
-
 private const val GradientBlurSigmaScale: Float = 2.25f
 private const val MinSigma: Float = 0.3f
-private const val ProgressiveStops: Int = 24
-private const val ProgressiveMaxLod: Int = 6
-private const val ProgressiveSigma1: Float = 2.31f
+private const val ProgressiveStops: Int = 32

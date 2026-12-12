@@ -105,19 +105,16 @@ import ui.feice.mochi.effect.glass.mochiLayerBackdrop
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.glass.rememberMochiCombinedBackdrop
-import ui.feice.mochi.effect.metaball.LiquidTopologyTracker
-import ui.feice.mochi.effect.metaball.computeSaddleDistancePx
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.navigation.LocalMochiNavEntry
 import ui.feice.mochi.navigation.LocalMochiNavigator
 import ui.feice.mochi.navigation.mochiNavOccluder
 import ui.feice.mochi.overlay.hasMochiOverlay
 import ui.feice.mochi.shape.MochiCapsule
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -157,8 +154,8 @@ internal fun MochiGlassTabBar(
     val currentDensity by rememberUpdatedState(density)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
-    val feedback = rememberMochiFeedback(behavior.hapticProfile)
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = rememberMochiHaptics(behavior.hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
     val scope = rememberCoroutineScope()
     val selected by rememberUpdatedState(selectedIndex.coerceIn(0, n - 1))
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -653,7 +650,6 @@ internal fun MochiGlassTabBar(
                                         // 收成小圆时点它：搜索中退出搜索，滚动收起时展开
                                         down.consume()
                                         if (waitForUpOrCancellation() != null) {
-                                            currentFeedback.perform(MochiSoundCue.Light)
                                             val s = currentSearch
                                             if (s != null && s.active) s.onActiveChange(false) else scrollBehavior?.expand()
                                         }
@@ -682,7 +678,7 @@ internal fun MochiGlassTabBar(
                                                 val t = state.target.roundToInt().coerceIn(0, n - 1)
                                                 if (t != tick) {
                                                     tick = t
-                                                    currentFeedback.tick()
+                                                    currentHaptics.tick()
                                                 }
                                             }
                                             ch.consume()
@@ -693,11 +689,10 @@ internal fun MochiGlassTabBar(
                                     }
                                     if (released) {
                                         if (target != selected) {
-                                            if (!dragged) currentFeedback.perform(MochiSoundCue.Selection)
+                                            if (!dragged) currentHaptics.tick()
                                             currentOnSelect(target)
                                         } else {
                                             currentOnReselect?.let { onReselectTab ->
-                                                if (!dragged) currentFeedback.tap()
                                                 onReselectTab(target)
                                             }
                                         }
@@ -756,13 +751,10 @@ internal fun MochiGlassTabBar(
                                 } else {
                                     onClick {
                                         if (i != selected) {
-                                            currentFeedback.perform(MochiSoundCue.Selection)
+                                            currentHaptics.tick()
                                             currentOnSelect(i)
                                         } else {
-                                            currentOnReselect?.let { onReselectTab ->
-                                                currentFeedback.tap()
-                                                onReselectTab(i)
-                                            }
+                                            currentOnReselect?.invoke(i)
                                         }
                                         true
                                     }

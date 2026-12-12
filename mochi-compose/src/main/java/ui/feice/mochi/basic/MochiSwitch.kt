@@ -58,8 +58,6 @@ import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.MochiFeedback
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.shape.mochiConcentricOutline
@@ -67,7 +65,9 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
+import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 开关配色 */
 @Immutable
@@ -103,14 +103,14 @@ public fun MochiSwitch(
     enabled: Boolean = true,
     colors: MochiSwitchColors = MochiSwitchDefaults.colors(),
     gel: Float = 0.6f,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
-    val feedback = rememberMochiFeedback(hapticProfile)
-    val currentFeedback by rememberUpdatedState(feedback)
-    val state = remember { SwitchState(if (checked) 1f else 0f, checked, feedback) }
+    val haptics = rememberMochiHaptics(hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
+    val state = remember { SwitchState(if (checked) 1f else 0f, checked, haptics) }
     val currentChecked by rememberUpdatedState(checked)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
     val glowSpec = MochiGlowDefaults.spec()
@@ -124,7 +124,7 @@ public fun MochiSwitch(
     SideEffect {
         state.syncChecked(checked)
         state.reduceMotion = reduce
-        state.feedback = feedback
+        state.haptics = haptics
         state.glow?.spec = glowSpec
         val target = state.restTarget()
         if ((state.pos != target || state.hasPending) && !state.isRunning) {
@@ -162,7 +162,7 @@ public fun MochiSwitch(
                             state.lastDragSide = next
                             state.settle(next)
                             state.ensureRunning(scope)
-                            currentFeedback.toggle(next)
+                            currentHaptics.confirm()
                             currentOnChange?.invoke(next)
                             true
                         }
@@ -258,11 +258,11 @@ public fun MochiSwitch(
                                     if (!dragged) {
                                         state.lastDragSide = target
                                         if (target != activeChecked) {
-                                            currentFeedback.toggle(target)
+                                            currentHaptics.confirm()
                                         }
                                     } else if (state.lastDragSide != target) {
                                         state.lastDragSide = target
-                                        currentFeedback.toggle(target)
+                                        currentHaptics.confirm()
                                     }
                                     if (target != activeChecked) {
                                         currentOnChange?.invoke(target)
@@ -365,7 +365,7 @@ private class SwitchStaticGeometry(density: Density) {
 
 /** 拇指位置（0 = 关，1 = 开，拖出两端可以略超出）和按压程度；静止时零常驻协程、零 MochiGlowState、零 Snapshot Observer */
 @Stable
-private class SwitchState(initial: Float, var checked: Boolean, var feedback: MochiFeedback) {
+private class SwitchState(initial: Float, var checked: Boolean, var haptics: MochiHaptics) {
     var pos by mutableFloatStateOf(initial)
         private set
     var vel by mutableFloatStateOf(0f)
@@ -467,7 +467,7 @@ private class SwitchState(initial: Float, var checked: Boolean, var feedback: Mo
                 val now = pos > 0.5f
                 if (isDragging && now != side) {
                     lastDragSide = now
-                    feedback.toggle(now)
+                    haptics.tick()
                 }
                 side = now
                 if (!held && pending == null) break
@@ -492,7 +492,7 @@ private class SwitchState(initial: Float, var checked: Boolean, var feedback: Mo
             val now = pos > 0.5f
             if (isDragging && now != side) {
                 lastDragSide = now
-                feedback.toggle(now)
+                haptics.tick()
             }
             side = now
         }

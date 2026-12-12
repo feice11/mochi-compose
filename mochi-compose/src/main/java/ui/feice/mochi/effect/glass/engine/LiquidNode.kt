@@ -73,7 +73,6 @@ import ui.feice.mochi.navigation.LocalMochiTabPageShown
 import ui.feice.mochi.navigation.MochiNavEntry
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.MochiGlassStyle
-import ui.feice.mochi.utils.lerp
 
 /** 液态玻璃节点遍历键：供外层共享顶栏修饰符直接读取内部实时渲染的连续深浅值 */
 internal const val LiquidGlassNodeTraverseKey: String = "ui.feice.mochi.LiquidGlassNode"
@@ -142,9 +141,6 @@ internal class LiquidFrame {
     var hasHoldRecipeSide: Boolean = false
     var holdRecipeSide: Float = 0f
     var recipeThick: Float = 1f
-    var anchorRecipeSide: Float = 0f
-
-    fun opticalSide(targetSide: Float): Float = if (anchorRecipeSide > 0f) lerp(anchorRecipeSide, targetSide, recipeThick) else targetSide
 
     fun reset() {
         shapeCount = 0
@@ -154,7 +150,6 @@ internal class LiquidFrame {
         hasRecipeSide = false
         hasHoldRecipeSide = false
         recipeThick = 1f
-        anchorRecipeSide = 0f
     }
 
     fun addShape(cx: Float, cy: Float, hw: Float, hh: Float, r: Float, k: Float, w0: Float, h0: Float) {
@@ -482,6 +477,10 @@ private class LiquidGlassNode(
     override fun ContentDrawScope.draw() {
         if (GlassDrawSuppression.depth > 0) {
             suppressed = true
+            GlassDrawSuppression.observe(refresh)
+            hasRelKey = false
+            l0Recorded = false
+            hasLastFrozenTheme = false
             if (motion.active && !lowered) {
                 lowered = true
                 motion.markLowered(refresh)
@@ -523,7 +522,7 @@ private class LiquidGlassNode(
             minSide.coerceAtLeast(1f)
         }
         val holdHMin = if (f.hasHoldRecipeSide) max(hMin, f.holdRecipeSide.coerceAtLeast(1f)) else hMin
-        val recipe = obtainRecipe(f.style, darkAmount, f.opticalSide(hMin), f.recipeThick)
+        val recipe = obtainRecipe(f.style, darkAmount, hMin, f.recipeThick)
         val reach = if (f.shadow > 0.001f) recipe.reach else 2f
         val context = requireGraphicsContext()
         val coords = requireLayoutCoordinates()

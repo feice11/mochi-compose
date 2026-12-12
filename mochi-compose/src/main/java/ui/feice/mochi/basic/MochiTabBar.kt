@@ -77,25 +77,22 @@ import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.drawGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.effect.metaball.LiquidTopologyTracker
 import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
-import ui.feice.mochi.effect.metaball.computeSaddleDistancePx
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.navigation.mochiNavOccluder
 import ui.feice.mochi.shape.G2PathCache
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.lerpRect
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /**
@@ -170,8 +167,8 @@ public fun MochiTabBar(
     val shadows = MochiTheme.shadows
     val raisedShadow = remember(shadows.raised, density, dark) { shadows.raised.resolve(density, dark) }
     val liftedShadow = remember(shadows.lifted, density, dark) { shadows.lifted.resolve(density, dark) }
-    val feedback = rememberMochiFeedback(behavior.hapticProfile)
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = rememberMochiHaptics(behavior.hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
     val state = remember { TabBarState(selectedIndex.toFloat()) }
     state.reduceMotion = reduce
     val selected by rememberUpdatedState(selectedIndex.coerceIn(0, n - 1))
@@ -294,8 +291,8 @@ public fun MochiTabBar(
         }
     }
 
-    LaunchedEffect(state, n, hPx, link, feedback) {
-        state.run(n, { link?.shown(n) ?: selected }, { currentFeedback.tick() }, { Size(fullPx(), hPx) }, maxShift, link)
+    LaunchedEffect(state, n, hPx, link, haptics) {
+        state.run(n, { link?.shown(n) ?: selected }, haptics, { Size(fullPx(), hPx) }, maxShift, link)
     }
 
     // 第 x 项的选中块位置（没变形；收起时过渡到那一个圆，RTL 下按底栏当前宽度镜像）
@@ -488,7 +485,6 @@ public fun MochiTabBar(
                                     down.consume()
                                     if (waitForUpOrCancellation() != null) {
                                         // 搜索中点小圆：退出搜索；滚动收起时点它：展开
-                                        currentFeedback.perform(MochiSoundCue.Light)
                                         val s = currentSearch
                                         if (s != null && s.active) s.onActiveChange(false) else scrollBehavior?.expand()
                                     }
@@ -536,14 +532,11 @@ public fun MochiTabBar(
                                     scope.launch { lift.animateTo(1f, MochiMotionTokens.PressRelease) }
                                 }
                                 if (released && target != selected) {
-                                    if (!dragged) currentFeedback.perform(MochiSoundCue.Selection)
+                                    if (!dragged) currentHaptics.tick()
                                     currentOnSelect(target)
                                 }
                                 if (released && target == selected) {
-                                    currentOnReselect?.let { onReselectTab ->
-                                        if (!dragged) currentFeedback.tap()
-                                        onReselectTab(target)
-                                    }
+                                    currentOnReselect?.invoke(target)
                                 }
                             }
                         },
@@ -640,13 +633,10 @@ public fun MochiTabBar(
                                     icon = icon,
                                     modifier = Modifier.tabSemantics(item.label, i == selected, enabled) {
                                         if (i != selected) {
-                                            currentFeedback.perform(MochiSoundCue.Selection)
+                                            currentHaptics.tick()
                                             currentOnSelect(i)
                                         } else {
-                                            currentOnReselect?.let { onReselectTab ->
-                                                currentFeedback.tap()
-                                                onReselectTab(i)
-                                            }
+                                            currentOnReselect?.invoke(i)
                                         }
                                     },
                                 ) {
@@ -676,13 +666,10 @@ public fun MochiTabBar(
                                 Column(
                                     Modifier.weight(1f).fillMaxHeight().tabSemantics(item.label, i == selected, enabled) {
                                         if (i != selected) {
-                                            currentFeedback.perform(MochiSoundCue.Selection)
+                                            currentHaptics.tick()
                                             currentOnSelect(i)
                                         } else {
-                                            currentOnReselect?.let { onReselectTab ->
-                                                currentFeedback.tap()
-                                                onReselectTab(i)
-                                            }
+                                            currentOnReselect?.invoke(i)
                                         }
                                     },
                                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),

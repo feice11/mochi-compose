@@ -174,11 +174,7 @@ internal fun ListRowImpl(
     info.leading = leading != null
     val clickable = onClick != null && enabled
     val scope = if (clickable) rememberCoroutineScope() else null
-    val feedback = MochiTheme.feedback
     val handleTap by rememberUpdatedState {
-        if (playTapHaptic) {
-            if (destructive) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive) else feedback.tap()
-        }
         onClick?.invoke()
     }
     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
@@ -460,9 +456,7 @@ public fun MochiListButton(
     info.leading = false
     info.ownsVerticalInsets = true
     val scope = rememberCoroutineScope()
-    val feedback = MochiTheme.feedback
     val handleTap by rememberUpdatedState {
-        if (destructive) feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Destructive) else feedback.tap()
         onClick()
     }
     val disclosureFade = LocalListDisclosureFade.current

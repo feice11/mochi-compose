@@ -84,7 +84,7 @@ class DemoLocalizationRegression {
     private fun switchLanguage(theme: String, choice: String, components: String, expected: DemoLocale) {
         ui.onNodeWithContentDescription(theme).performClick()
         val tab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
-        for (option in listOf("English", "Español", "简体中文", "Mochi", "Nothing", "iOS")) {
+        for (option in listOf("English", "Español", "简体中文", "Mochi", "iOS")) {
             ui.onNode(hasText(option) and tab).assertIsDisplayed()
         }
         ui.onNode(hasText(choice) and tab).performClick()
@@ -107,7 +107,7 @@ class DemoLocalizationRegression {
             ui.onNode(hasText("Materials") and hasText("Theme", substring = true) and hasClickAction()).assertIsDisplayed()
         }
         input.performTextReplacement("Nothing")
-        ui.onNode(hasText("Appearance") and hasText("Theme · Nothing") and hasClickAction()).assertIsDisplayed()
+        ui.onNode(hasText("Appearance") and hasText("Theme, Nothing") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
@@ -130,42 +130,6 @@ class DemoLocalizationRegression {
             visibleControl("Catalog view").assertIsDisplayed()
             assertEquals(list, prefs.getBoolean("list_view", !list))
         }
-    }
-
-    @Test
-    fun animatedAndArrowFiltersUseRealIconVariants() {
-        openComponent(DemoLocale.English, "图标")
-        scrollTo("Animated")
-        val input = ui.onNode(hasSetTextAction())
-        fun filter(label: String) = ui.onNodeWithText(label, useUnmergedTree = true).performTouchInput { click() }
-        fun preview(name: String, state: String) = ui.onAllNodes(
-            hasContentDescription(name) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state),
-        ).let { matches -> matches[matches.fetchSemanticsNodes().indices.single { matches[it].isDisplayed() }] }
-        filter("Animated")
-        input.performTextReplacement("logo-apple")
-        scrollTo("No results for logo-apple")
-        input.performTextReplacement("arrow-back-circle")
-        scrollTo("arrow-back-circle")
-        ui.onNode(hasContentDescription("arrow-back-circle") and hasClickAction()).performClick()
-        ui.mainClock.advanceTimeBy(750)
-        preview("arrow-back-circle", "Outlined").performClick()
-        preview("arrow-back-circle", "Filled").performClick()
-        preview("arrow-back-circle", "Outlined").assertIsDisplayed()
-        ui.onNodeWithContentDescription("Close").performClick()
-        ui.mainClock.advanceTimeBy(750)
-        scrollTo("Arrows")
-        filter("Arrows")
-        input.performTextReplacement("chevron")
-        scrollTo("chevron-back")
-        ui.onNode(hasContentDescription("chevron-back") and hasClickAction()).assertIsDisplayed()
-        input.performTextReplacement("logo-apple")
-        scrollTo("No results for logo-apple")
-        scrollTo("All")
-        filter("All")
-        scrollTo("logo-apple")
-        ui.onNode(hasContentDescription("logo-apple") and hasClickAction()).performClick()
-        ui.mainClock.advanceTimeBy(750)
-        assertTrue(SemanticsActions.OnClick !in preview("logo-apple", "Filled").fetchSemanticsNode().config)
     }
 
     @Test
@@ -215,30 +179,6 @@ class DemoLocalizationRegression {
             val glassHeight = assertLabelFitsInButton(glass)
             assertEquals("$label and $glass button heights", glassHeight, tintedHeight)
             returnToCatalog()
-        }
-    }
-
-    @Test
-    fun formattingButtonsHaveReadableLabelsAndMatchingHeights() {
-        for ((page, section) in listOf("按钮" to "按钮组")) {
-            for ((locale, labels, symbols) in listOf(
-                Triple(DemoLocale.English, listOf("Bold", "Italic", "Underline"), "BIU"),
-                Triple(DemoLocale.Spanish, listOf("Negrita", "Cursiva", "Subrayado"), "NCS"),
-                Triple(DemoLocale.Chinese, listOf("粗体", "斜体", "下划线"), "BIU"),
-            )) {
-                openComponent(locale, page)
-                scrollTo(ui.runOnIdle { tr(section) })
-                val heights = labels.mapIndexed { index, label ->
-                    val accessibleButton = hasContentDescription(label) and hasClickAction()
-                    val compact = ui.onAllNodes(accessibleButton).fetchSemanticsNodes().isNotEmpty()
-                    val glyph = if (compact) symbols[index].toString() else label
-                    val height = assertLabelFitsInButton(glyph)
-                    if (compact) ui.onNode(accessibleButton).assertIsDisplayed()
-                    height
-                }
-                for (height in heights) assertEquals("$page $locale button heights", heights.first(), height)
-                returnToCatalog()
-            }
         }
     }
 

@@ -106,7 +106,14 @@ internal class MorphFrame(
 /** 打开到 [t] 秒时托盘、水滴的样子（[card] 是展开后的面板） */
 private class Opening(val platter: Rect, val radius: Float, val droplet: Rect, val progress: Float)
 
-private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float): Opening {
+private fun opening(
+    t: Float,
+    anchor: Rect,
+    card: Rect,
+    cardRadius: Float,
+    density: Float,
+    minTop: Float = Float.NEGATIVE_INFINITY,
+): Opening {
     val progress = menuOpenSpring(t)
     val cw = card.width.coerceAtLeast(1f)
     val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / cw, 1f, progress)
@@ -117,7 +124,13 @@ private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, densi
     val beyond = beyondRound(anchor)
     val left = (1f - progress).coerceIn(0f, 1f)
     val center = Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress) + dip)
-    val platter = rectAt(center, max(0f, card.width * scale + beyond.width * left), max(0f, height * scale + beyond.height * left))
+    val rawPlatter = rectAt(center, max(0f, card.width * scale + beyond.width * left), max(0f, height * scale + beyond.height * left))
+    val platter = if (minTop.isFinite() && card.top >= minTop - 0.5f && rawPlatter.top < minTop) {
+        val clampedBottom = max(minTop, rawPlatter.bottom)
+        Rect(rawPlatter.left, minTop, rawPlatter.right, clampedBottom)
+    } else {
+        rawPlatter
+    }
     val corners = cardRadius + card.width * CornersReachPerWidth * cornersLeft(max(0f, t - CornersDelay))
     val extent = lerp(1f, DropletShare, progress)
     val blendPx = MorphBlendDp * density
@@ -168,7 +181,7 @@ private fun insideGap(outer: Rect, outerR: Float, inner: Rect): Float {
  * 不然离得近的那一段被往外鼓，胶囊的圆角被填成方角，按钮看着像被裁掉一块（实测满半径时 34px 的圆角只剩约 18px）。
  * 取包含程度的绝对值：完全重合、刚好伸出去一点时都接近 0，离得远（正常的融球颈）时不受影响，中间连续
  */
-private fun containedBlend(blend: Float, platter: Rect, radius: Float, droplet: Rect): Float {
+internal fun containedBlend(blend: Float, platter: Rect, radius: Float, droplet: Rect): Float {
     if (blend <= 0f) return 0f
     val pill = min(droplet.width, droplet.height) / 2f
     val c = max(insideGap(droplet, pill, platter), insideGap(platter, radius, droplet))
@@ -179,8 +192,16 @@ private fun containedBlend(blend: Float, platter: Rect, radius: Float, droplet: 
  * 打开途中（[t] 秒）的一帧。
  * @param anchor 按钮（玻璃按钮就是它的玻璃，纯色按钮外扩一圈）
  */
-internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float, detach: Boolean = false): MorphFrame {
-    val o = opening(t, anchor, card, cardRadius, density)
+internal fun morphOpen(
+    t: Float,
+    anchor: Rect,
+    card: Rect,
+    cardRadius: Float,
+    density: Float,
+    detach: Boolean = false,
+    minTop: Float = Float.NEGATIVE_INFINITY,
+): MorphFrame {
+    val o = opening(t, anchor, card, cardRadius, density, minTop)
     val settled = o.progress.coerceIn(0f, 1f)
     val blendPx = MorphBlendDp * density
     // 光滑并集的半径从 0 长起来：一开始就用满半径，两块重叠处会往外鼓出半径的 1/4，按钮在第一帧突然变大、圆角变形
@@ -218,8 +239,9 @@ internal fun morphClose(
     cardRadius: Float,
     density: Float,
     detach: Boolean = false,
+    minTop: Float = Float.NEGATIVE_INFINITY,
 ): MorphFrame {
-    val o = startT?.let { opening(it, anchor, card, cardRadius, density) }
+    val o = startT?.let { opening(it, anchor, card, cardRadius, density, minTop) }
     val from = o?.platter ?: card
     val fromRadius = o?.radius ?: cardRadius
     val fromDroplet = o?.droplet ?: rectAt(
@@ -285,6 +307,19 @@ internal fun detachSeed(card: Rect, panel: Rect, density: Float): Rect {
         py.coerceIn(card.top + s / 2f, max(card.top + s / 2f, card.bottom - s / 2f)),
     )
     return rectAt(c, s, s)
+}
+
+/** 非包裹选择列表 / 弹出层：种子完全内嵌在入口按钮朝向面板的那一侧边缘内，首帧不探出按钮外，展开与收起沿着入口边缘平滑生长与回缩 */
+internal fun anchorEdgeSeed(anchor: Rect, panel: Rect, density: Float): Rect {
+    val s = min(36f * density, min(anchor.width, anchor.height))
+    val half = s * 0.5f
+    val cx = panel.center.x.coerceIn(anchor.left + half, max(anchor.left + half, anchor.right - half))
+    val cy = if (panel.center.y >= anchor.center.y) {
+        (anchor.bottom - half).coerceAtLeast(anchor.center.y)
+    } else {
+        (anchor.top + half).coerceAtMost(anchor.center.y)
+    }
+    return rectAt(Offset(cx, cy), s, s)
 }
 
 /** 把按钮开合的一帧改成分离式：卡片内容一直清楚可见（不淡、不糊） */

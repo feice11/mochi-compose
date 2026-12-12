@@ -62,16 +62,12 @@ import ui.feice.mochi.effect.glass.engine.LiquidTrack
 import ui.feice.mochi.effect.glass.engine.LiquidTracks
 import ui.feice.mochi.effect.glass.engine.at
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
-import ui.feice.mochi.effect.metaball.LiquidTopologyTracker
-import ui.feice.mochi.effect.metaball.computeSaddleDistancePx
-import ui.feice.mochi.haptic.MochiFeedback
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.MochiHapticProfile
 
 /** 玻璃块位置或尺寸的弹簧：角频率 [omega]（rad/s）、阻尼比 [damping] */
 @Immutable
@@ -95,16 +91,9 @@ public class MochiGlassItem internal constructor(
     visible: Boolean,
     positionSpring: MochiGlassSpring,
     sizeSpring: MochiGlassSpring,
-    fuseGroup: Any? = null,
 ) {
     /** 圆角；null 是胶囊 */
     public var cornerRadius: Dp? by mutableStateOf(cornerRadius)
-
-    /**
-     * 液态融合触觉分组标识：相同 [fuseGroup]（默认均为 `null`）的可见玻璃块靠近融合或拉开崩断时触发液态张力触感；
-     * 不同分组的玻璃块之间不触发融合触觉。
-     */
-    public var fuseGroup: Any? = fuseGroup
 
     /** 是否显示：长出来 / 收回去请用 [MochiGlassGroupState.bloom]、[MochiGlassGroupState.pop] */
     public var visible: Boolean by mutableStateOf(visible)
@@ -162,7 +151,6 @@ public class MochiGlassItem internal constructor(
 @Stable
 public class MochiGlassGroupState {
     internal val items = ArrayList<MochiGlassItem>()
-    internal val topology = LiquidTopologyTracker(LiquidMaxElements)
     internal var tick by mutableIntStateOf(0)
     internal var wake by mutableIntStateOf(0)
     internal var pressed: MochiGlassItem? = null
@@ -170,26 +158,17 @@ public class MochiGlassGroupState {
     internal var onPress: ((Offset) -> Unit)? = null
     internal var onRelease: (() -> Unit)? = null
 
-    /** 新建一块，按添加顺序融合（第一块是主形状）；[positionSpring] / [sizeSpring] 换掉默认弹簧，[fuseGroup] 指定液态张力触觉分组 */
+    /** 新建一块，按添加顺序融合（第一块是主形状）；[positionSpring] / [sizeSpring] 换掉默认弹簧 */
     public fun item(
         cornerRadius: Dp? = null,
         visible: Boolean = true,
         positionSpring: MochiGlassSpring = MochiGlassSpring.Position,
         sizeSpring: MochiGlassSpring = MochiGlassSpring.Size,
-        fuseGroup: Any? = null,
-    ): MochiGlassItem = MochiGlassItem(cornerRadius, visible, positionSpring, sizeSpring, fuseGroup).also {
+    ): MochiGlassItem = MochiGlassItem(cornerRadius, visible, positionSpring, sizeSpring).also {
         it.owner = this
         items += it
         wake++
     }
-
-    @Deprecated("Binary compatibility", level = DeprecationLevel.HIDDEN)
-    public fun item(
-        cornerRadius: Dp? = null,
-        visible: Boolean = true,
-        positionSpring: MochiGlassSpring = MochiGlassSpring.Position,
-        sizeSpring: MochiGlassSpring = MochiGlassSpring.Size,
-    ): MochiGlassItem = item(cornerRadius, visible, positionSpring, sizeSpring, null)
 
     /** 移走一块 */
     public fun remove(item: MochiGlassItem) {
@@ -201,16 +180,7 @@ public class MochiGlassGroupState {
         if (item.owner === this) {
             item.owner = null
         }
-        val idx = items.indexOf(item)
-        if (idx >= 0) {
-            if (idx == items.lastIndex) {
-                topology.invalidateItem(idx, items.size)
-            } else {
-                topology.invalidateItem(idx, items.size)
-                topology.resetAll()
-            }
-            items.removeAt(idx)
-        }
+        items -= item
         wake++
     }
 
@@ -233,10 +203,6 @@ public class MochiGlassGroupState {
             item.pw.snap(size.width)
             item.ph.snap(size.height)
             syncItemVisual(item)
-            if (initialPlace) {
-                val idx = items.indexOf(item)
-                if (idx >= 0) topology.invalidateItem(idx, items.size)
-            }
             tick++
         }
     }
@@ -345,8 +311,6 @@ public class MochiGlassGroupState {
         item.pw.x = from?.width ?: (item.w * scale)
         item.ph.x = from?.height ?: (item.h * scale)
         syncItemVisual(item)
-        val idx = items.indexOf(item)
-        if (idx >= 0) topology.invalidateItem(idx, items.size)
         if (contentBlur > 0f) {
             item.blurT = 0f
             item.blurS = contentBlur
@@ -365,8 +329,6 @@ public class MochiGlassGroupState {
         item.visible = false
         item.leaving = false
         item.opacity = 0f
-        val idx = items.indexOf(item)
-        if (idx >= 0) topology.invalidateItem(idx, items.size)
         tick++
         wake++
     }
@@ -429,7 +391,6 @@ public class MochiGlassGroupState {
                     if (e.leaving) {
                         e.leaving = false
                         e.visible = false
-                        topology.invalidateItem(idx, items.size)
                     }
                     place(e, Offset(e.tx, e.ty), Size(e.w, e.h), snap = true)
                 }
@@ -453,7 +414,6 @@ public class MochiGlassGroupState {
                 e.leaving = false
                 e.pw.snap(0f)
                 e.ph.snap(0f)
-                topology.invalidateItem(idx, items.size)
             }
             e.blur = 0f
             if (e.blurT >= 0f) {
@@ -480,38 +440,6 @@ public class MochiGlassGroupState {
         val base = e.cornerRadius?.let { it.value * density } ?: (min(safeW, safeH) / 2f)
         val scale = if (e.w > 0f && e.h > 0f) min(e.rw / safeW, e.rh / safeH) else 1f
         return min(base * scale, min(e.rw, e.rh) / 2f).coerceAtLeast(0f)
-    }
-
-    /** 步进同 [MochiGlassItem.fuseGroup] 可见玻璃对的鞍点有向距离，驱动液态融合与颈部崩断反馈 */
-    internal fun stepTopology(dt: Float, density: Float, spacingPx: Float, feedback: MochiFeedback) {
-        val n = min(items.size, LiquidMaxElements)
-        if (n < 2 || spacingPx <= 0f) return
-        val haptic = feedback.haptic
-        if (feedback === MochiFeedback.NoOp || !haptic.spec.liquidTension) {
-            return
-        }
-        for (i in 0 until n) {
-            val a = items[i]
-            if (!a.visible || a.rw <= 0.5f || a.rh <= 0.5f) {
-                topology.invalidateItem(i, n)
-                continue
-            }
-            val ahw = a.rw * 0.5f
-            val ahh = a.rh * 0.5f
-            val rectA = Rect(a.px.x - ahw, a.py.x - ahh, a.px.x + ahw, a.py.x + ahh)
-            val radA = itemRadiusPx(a, density)
-            for (j in (i + 1) until n) {
-                val b = items[j]
-                if (!b.visible || b.rw <= 0.5f || b.rh <= 0.5f) continue
-                if (a.fuseGroup != b.fuseGroup) continue
-                val bhw = b.rw * 0.5f
-                val bhh = b.rh * 0.5f
-                val rectB = Rect(b.px.x - bhw, b.py.x - bhh, b.px.x + bhw, b.py.x + bhh)
-                val radB = itemRadiusPx(b, density)
-                val saddle = computeSaddleDistancePx(rectA, radA, rectB, radB, spacingPx)
-                topology.stepPair(topology.pairIndex(i, j), saddle, dt, density, feedback)
-            }
-        }
     }
 
     /** 零分配填充所有可见块到 [out]，无可见块时返回 false */
@@ -588,11 +516,6 @@ public fun MochiGlassGroup(
 ) {
     val density = LocalDensity.current.density
     val spacingPx = (material?.spacing?.value ?: 8f) * density
-    val topologySpacingPx = if (material != null) spacingPx else 0f
-    val feedback = MochiTheme.feedback
-    val currentDensity by rememberUpdatedState(density)
-    val currentTopologySpacingPx by rememberUpdatedState(topologySpacingPx)
-    val currentFeedback by rememberUpdatedState(feedback)
     val glow = rememberGlassGlowState()
     DisposableEffect(state, glow) {
         val pressHandler: (Offset) -> Unit = { glow.press(it) }
@@ -606,20 +529,11 @@ public fun MochiGlassGroup(
     }
     LaunchedEffect(state) {
         var last = -1L
-        var lastTopoNanos = -1L
         while (true) {
             val moving = withFrameNanos { now ->
                 val dt = if (last < 0) 0f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
-                val topoDt = if (lastTopoNanos > 0L && now - lastTopoNanos <= 120_000_000L) {
-                    ((now - lastTopoNanos) / 1e9f).coerceIn(1e-4f, 0.05f)
-                } else {
-                    dt
-                }
                 last = now
-                lastTopoNanos = now
-                val stillMoving = state.step(dt)
-                state.stepTopology(topoDt, currentDensity, currentTopologySpacingPx, currentFeedback)
-                stillMoving
+                state.step(dt)
             }
             if (!moving) {
                 val w = state.wake

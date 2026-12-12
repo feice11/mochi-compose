@@ -116,13 +116,9 @@ public fun MochiChip(
     leadingIcon: (@Composable () -> Unit)? = null,
     colors: MochiChipColors = MochiChipDefaults.colors(),
 ) {
-    val feedback = MochiTheme.feedback
     ChipCore(
         selected = selected,
-        onClick = {
-            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
-            onClick()
-        },
+        onClick = onClick,
         modifier = modifier.semantics { this.selected = selected },
         enabled = enabled,
         colors = colors,
@@ -149,13 +145,9 @@ public fun MochiRemovableChip(
     removeDescription: String = stringResource(R.string.mochi_remove_label, label),
     colors: MochiChipColors = MochiChipDefaults.colors(),
 ) {
-    val feedback = MochiTheme.feedback
     ChipCore(
         selected = false,
-        onClick = {
-            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
-            onRemove()
-        },
+        onClick = onRemove,
         modifier = modifier.semantics { contentDescription = removeDescription },
         enabled = enabled,
         colors = colors,

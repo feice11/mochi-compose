@@ -186,7 +186,6 @@ private fun ShareMainRoute(
     colors: MochiShareSheetColors,
     onOpenEdit: () -> Unit,
 ) {
-    val feedback = MochiTheme.feedback
     val pinnedActions = remember(actions) { actions.filter { it.pinned }.toImmutableList() }
     val unpinnedGroups = remember(actions) {
         actions.filter { !it.pinned }.groupBy { it.group }.values.map { it.toImmutableList() }.toImmutableList()
@@ -205,7 +204,6 @@ private fun ShareMainRoute(
     ) {
         if (contacts.isNotEmpty()) {
             ShareContactsStrip(contacts = contacts, colors = colors) { contact ->
-                feedback.tap()
                 contact.onClick()
                 if (dismissOnSelect) state.hide()
             }
@@ -215,7 +213,6 @@ private fun ShareMainRoute(
         }
         if (targets.isNotEmpty()) {
             ShareTargetsStrip(targets = targets, colors = colors) { target ->
-                feedback.tap()
                 target.onClick()
                 if (dismissOnSelect) state.hide()
             }
@@ -260,7 +257,6 @@ private fun ShareMainRoute(
 @Composable
 private fun SharePreviewHeader(state: MochiSheetState, preview: MochiSharePreview, colors: MochiShareSheetColors) {
     val corner = LocalMochiSheetCorner.current
-    val feedback = MochiTheme.feedback
     val thumbShape = remember { MochiRoundedRectangle(MochiShareSheetDefaults.PreviewThumbnailCorner) }
     val titleStyle = MochiTheme.textStyles.body.emphasized()
     val subtitleStyle = MochiTheme.textStyles.footnote
@@ -318,10 +314,7 @@ private fun SharePreviewHeader(state: MochiSheetState, preview: MochiSharePrevie
                                                 remember { MutableInteractionSource() },
                                                 indication = null,
                                                 role = Role.Button,
-                                                onClick = {
-                                                    feedback.tap()
-                                                    optionsClick()
-                                                },
+                                                onClick = optionsClick,
                                             )
                                             .padding(horizontal = 10.dp, vertical = 3.dp)
                                     } else {
@@ -448,7 +441,6 @@ private fun ShareEditRoute(
     onBack: () -> Unit,
     onActionsChange: (List<MochiShareAction>) -> Unit,
 ) {
-    val feedback = MochiTheme.feedback
     val pinned = remember(actions) { actions.filter { it.pinned }.toImmutableList() }
     val unpinned = remember(actions) { actions.filter { !it.pinned }.toImmutableList() }
     val listColors = MochiListDefaults.colors(
@@ -504,7 +496,6 @@ private fun ShareEditRoute(
                                         iconColor = MochiTheme.colorScheme.onError,
                                         description = "移除 ${action.label}",
                                         onClick = {
-                                            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                                             val nextPinned = currentPinned.filter { it.id != action.id }
                                             val nextUnpinned = currentUnpinned + action.copy(pinned = false)
                                             currentOnUpdated(nextPinned + nextUnpinned)
@@ -551,7 +542,6 @@ private fun ShareEditRoute(
                                     iconColor = MochiTheme.colorScheme.onPrimary,
                                     description = "添加 ${action.label}",
                                     onClick = {
-                                        feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                                         val nextPinned = currentPinned + action.copy(pinned = true)
                                         val nextUnpinned = currentUnpinned.filter { it.id != action.id }
                                         currentOnUpdated(nextPinned + nextUnpinned)

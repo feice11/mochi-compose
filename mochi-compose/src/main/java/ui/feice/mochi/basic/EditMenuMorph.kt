@@ -653,6 +653,10 @@ internal class EditMenuAnimController {
     var prevPageIndex: Int by mutableIntStateOf(-1)
     var pageDir: Int by mutableIntStateOf(0)
     var pageTurnToken: Int by mutableIntStateOf(0)
+    var syncedTurnToken: Int by mutableIntStateOf(0)
+
+    /** 换页点击当帧在 LaunchedEffect 运行 snapTo(0f) 前立即按 0f 读取，杜绝首帧按旧值 1f 闪出新页再跳回 0f */
+    fun effectivePageProgress(): Float = if (pageTurnToken != syncedTurnToken) 0f else pageProgress.value
 
     /** 按住滑选期间手指在 `EditMenuCalloutHost` 局部坐标系下的实时触点，松手为 `null` */
     var pointerInHost: Offset? by mutableStateOf(null)
@@ -667,6 +671,7 @@ internal class EditMenuAnimController {
             effects.isRunning ||
             width.isRunning ||
             pageProgress.isRunning ||
+            pageTurnToken != syncedTurnToken ||
             lensPulse.isRunning ||
             pressProgress.isRunning ||
             capsuleHeld ||
@@ -681,6 +686,7 @@ internal class EditMenuAnimController {
             pageIndex = 0
             prevPageIndex = -1
             pageDir = 0
+            syncedTurnToken = pageTurnToken
             widthInitialized = false
             anchorInitialized = false
             pointerInHost = null
@@ -713,6 +719,7 @@ internal class EditMenuAnimController {
         widthInitialized = false
         anchorInitialized = false
         prevPageIndex = -1
+        syncedTurnToken = pageTurnToken
         pointerInHost = null
         capsuleHeld = false
         driver.reset()

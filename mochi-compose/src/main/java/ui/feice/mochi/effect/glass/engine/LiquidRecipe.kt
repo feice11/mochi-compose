@@ -168,11 +168,11 @@ private fun saturate(s: Float, k: Float, o: Float): Matrix34 {
 private val FaceThickLight = saturate(1.8f, 0.25f * 1.1f, 0.75f * 0.96f)
 private val FaceThickDark = saturate(1.5f, 0.3f, 32f / 255f)
 
-// 毛玻璃配方：浅色保持 k + o >= 1.01 且零亮度压减，纯白背景不发灰；深色保留层次与暗部底色
-private val FaceFrostedLight = saturate(1.85f, 0.28f, 0.73f)
-private val FaceFrostedThickLight = saturate(1.90f, 0.20f, 0.81f)
-private val FaceFrostedDark = saturate(1.85f, 0.23f, 0.13f)
-private val FaceFrostedThickDark = saturate(1.80f, 0.18f, 0.15f)
+// 毛玻璃配方：浅色保持 k + o >= 1.01 且零亮度压减，纯白背景不发灰；提高背景透过率使磨砂更通透
+private val FaceFrostedLight = saturate(1.80f, 0.48f, 0.53f)
+private val FaceFrostedThickLight = saturate(1.85f, 0.36f, 0.65f)
+private val FaceFrostedDark = saturate(1.80f, 0.44f, 0.10f)
+private val FaceFrostedThickDark = saturate(1.80f, 0.34f, 0.12f)
 
 private fun frostedThickFactor(h: Float, thick: Float): Float = ((h - 56f) / 48f).coerceIn(0f, 1f) * thick.coerceIn(0f, 1f)
 

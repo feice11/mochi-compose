@@ -28,9 +28,6 @@ import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
-import ui.feice.mochi.demo.about.GUIDE_ROUTE
-import ui.feice.mochi.demo.about.WhatsNewSearchId
-import ui.feice.mochi.demo.about.whatsNewSearchSections
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
@@ -186,30 +183,6 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
             "glass optics liquid glass tint frosted vidrio cristal tinte 玻璃 染色",
         ),
     )
-    add(
-        SearchDestination(
-            WhatsNewSearchId,
-            tr("更新内容"),
-            "关于",
-            DemoIcons.NOTE,
-            Tone.Primary,
-            searchAliases("更新内容"),
-            whatsNewSearchSections,
-            "what's new whats new release notes changelog novedades notas de la versión 更新日志 版本说明",
-        ),
-    )
-    add(
-        SearchDestination(
-            GUIDE_ROUTE,
-            tr("应用接入指南"),
-            "关于",
-            DemoIcons.NOTE,
-            Tone.Primary,
-            searchAliases("应用接入指南"),
-            emptyList(),
-            "integration guide developer code implementation developer guide guía integración código desarrollador implementación 开发者 文档 接入 代码 实现",
-        ),
-    )
     for ((route, label, icon) in listOf(
         Triple("catalog-list", "目录列表视图", DemoIcons.LIST),
         Triple("catalog-grid", "目录网格视图", DemoIcons.GRID),
@@ -236,21 +209,22 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
             DemoIcons.GROUP,
             Tone.Secondary,
             searchAliases("关于"),
-            listOf("开发者", "鸣谢", "其他开源项目", "加入交流群"),
-            "feice11 credits license contributors créditos licencia 许可 贡献者",
+            listOf("开发者", "社区", "鸣谢", "其他开源项目", "加入交流群"),
+            "feice11 telegram community credits license contributors créditos licencia 社区 许可 贡献者",
         ),
     )
 }
 
 @Composable
-internal fun CatalogSearchPage(onWhatsNew: () -> Unit, onCatalogView: (Boolean) -> Unit) {
+internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
     val nav = MochiNavigator.current
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
     val appearance = LocalDemoAppearance.current
     val style = appearance?.style
-    val sections = remember(appearance, style) { ThemeSection.visible(appearance != null, style) }
+    val nothingPalette = appearance?.nothingPalette == true
+    val sections = remember(appearance, style, nothingPalette) { ThemeSection.visible(appearance != null, style, nothingPalette) }
     val destinations = remember(DemoLanguage.locale, sections, style) { buildDestinations(sections, style) }
     var query by rememberSaveable { mutableStateOf("") }
     val normalized = remember(query) { normalize(query) }
@@ -319,12 +293,11 @@ internal fun CatalogSearchPage(onWhatsNew: () -> Unit, onCatalogView: (Boolean) 
                                         it == item.title
                                     },
                                     match,
-                                ).joinToString(" · ").ifEmpty { null }
+                                ).joinToString(", ").ifEmpty { null }
                             },
                             onClick = {
                                 focus.clearFocus()
                                 when (item.route) {
-                                    WhatsNewSearchId -> onWhatsNew()
                                     "catalog-list" -> onCatalogView(true)
                                     "catalog-grid" -> onCatalogView(false)
                                     else -> nav?.push(item.routeFor(result.section))
@@ -411,16 +384,15 @@ private val sectionKeys = mapOf(
     "overscroll" to listOf("收件箱", "相簿"),
     "mask" to listOf("滚动区域", "横向滚动", "任意容器", "渐进模糊"),
     "corners" to listOf("曲率梳", "并排看", "超椭圆图标", "同心", "三层嵌套"),
+    "blur-fx" to listOf("运动模糊", "模糊转场", "看图", "文字渐显", "图片渐显", "放大镜"),
     "vibrancy" to listOf("对照"),
     "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
     "Appearance" to listOf("Mochi", "Nothing", "iOS", "衬线体标题", "预测性返回"),
-    "Toolbar" to listOf("仅显示悬浮控件", "顶栏样式", "模糊效果", "顶栏", "毛玻璃", "渐变模糊", "实色渐隐", "半透明渐隐"),
-    "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃"),
+    "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "顶栏样式", "渐变模糊", "实色渐隐", "半透明渐隐"),
     "Colors" to listOf("模式", "取色算法", "跟随系统", "系统取色", "浅", "深"),
     "Seed" to listOf("主题色", "颜色选择"),
     "Palette" to listOf("主色", "辅助色", "第三色"),
     "Surfaces" to listOf("表面层级"),
-    "Experimental" to listOf("HDR 高光", "亮度余量"),
     "Onboarding" to listOf("重新打开引导", "下次启动演示软件后重新播放引导"),
 )
 
@@ -470,6 +442,7 @@ private val synonyms = mapOf(
     "overscroll" to "overscroll scrolling rebound bounce desplazamiento rebote 滚动 越界",
     "mask" to "gradient mask progressive blur edge fade degradado máscara desenfoque bordes 遮罩 渐变 模糊",
     "corners" to "radius continuous corner superellipse rounding radio curvatura esquinas redondeadas 连续圆角 曲率 超椭圆",
+    "blur-fx" to "motion blur lightbox lens portal reveal progressive image desenfoque movimiento visor lupa 运动模糊 看图 放大镜 渐显",
     "vibrancy" to "vibrancy vibrant text contrast blend texto vibrancia contraste mezcla 混合字 对比度",
     "Language" to "language settings English Spanish Chinese español inglés chino idioma lenguajes idiomas 中文 英语 西班牙语 语言",
     "Appearance" to

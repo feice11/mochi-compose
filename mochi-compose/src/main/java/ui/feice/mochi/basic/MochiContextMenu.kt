@@ -180,21 +180,13 @@ public fun MochiContextMenu(
                             val slop = viewConfiguration.touchSlop
                             val longPressMs = viewConfiguration.longPressTimeoutMillis
                             var shrink: Job? = null
-                            var charging = false
                             var openedMenu = false
                             var moved = false
                             var completed = false
                             val controller = engine.controller
                             try {
                                 shrink = scope.launch {
-                                    launch { hold.animateTo(HoldScale, tween(longPressMs.toInt())) }
-                                    val chargeDelay = PressDelayMillis.coerceAtMost(longPressMs)
-                                    delay(chargeDelay)
-                                    val delegate = currentHaptics.delegate
-                                    if (delegate.spec.effectiveProfile == MochiHapticProfile.Rich) {
-                                        charging = true
-                                        delegate.startLongPressCharge((longPressMs - chargeDelay).toInt().coerceAtLeast(120))
-                                    }
+                                    hold.animateTo(HoldScale, tween(longPressMs.toInt()))
                                 }
                                 // 按满时长才算长按；中途松手或滑动都算放弃（交给内容自己的点击 / 外面的滚动）
                                 val cancelled = withTimeoutOrNull(longPressMs) {
@@ -208,10 +200,6 @@ public fun MochiContextMenu(
                                 shrink.cancel()
                                 shrink = null
                                 if (cancelled != null) {
-                                    if (charging) {
-                                        charging = false
-                                        currentHaptics.cancel()
-                                    }
                                     scope.launch { hold.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f)) }
                                     completed = true
                                     return@awaitEachGesture
@@ -245,10 +233,6 @@ public fun MochiContextMenu(
                                 completed = true
                             } finally {
                                 shrink?.cancel()
-                                if (!openedMenu && charging) {
-                                    charging = false
-                                    currentHaptics.cancel()
-                                }
                                 controller.autoScroll = false
                                 controller.pointer = null
                                 if (!openedMenu && !completed) {

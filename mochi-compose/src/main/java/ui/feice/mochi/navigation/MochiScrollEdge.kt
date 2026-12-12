@@ -253,7 +253,7 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
         val e = (edge?.extent ?: extent).toPx()
         when (style) {
             MochiTopBarStyle.Frosted -> {
-                val frostBase = if (dark) color else androidx.compose.ui.graphics.lerp(color, Color.White, 0.72f)
+                val frostBase = if (dark) color else androidx.compose.ui.graphics.lerp(color, Color.White, 0.55f)
                 drawRect(frostBase.copy(alpha = frostBase.alpha * fill * a), Offset.Zero, size)
                 val line = if (dark) Color.White.copy(alpha = HairlineDark * a) else Color.Black.copy(alpha = Hairline * a)
                 val h = 1f.coerceAtLeast(MochiScrollEdgeDefaults.Hairline.toPx().roundToInt().toFloat())

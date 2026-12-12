@@ -454,7 +454,7 @@ private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
     PageColumn {
         PageHeading(tr("选择主题"), tr("主题决定配色和控件样式。"), t)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            listOf(DemoStyle.Mochi to "Mochi", DemoStyle.Nothing to "Nothing").forEachIndexed { index, (style, label) ->
+            listOf(DemoStyle.Mochi to "Mochi", DemoStyle.Ios to "iOS").forEachIndexed { index, (style, label) ->
                 Column(Modifier.weight(1f).pop(t, 2 + index), horizontalAlignment = Alignment.CenterHorizontally) {
                     val selected = appearance.style == style
                     MochiSelectFrame(selected, cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth().aspectRatio(0.56f), onClick = {
@@ -469,16 +469,6 @@ private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
                     Spacer(Modifier.height(6.dp))
                     MochiSelectionCheck(selected)
                 }
-            }
-        }
-        Spacer(Modifier.height(MochiListDefaults.SectionSpacing))
-        MochiListSection(modifier = Modifier.pop(t, 4)) {
-            for ((label, style) in listOf("iOS" to DemoStyle.Ios)) {
-                MochiListRow(label, checked = appearance.style == style, onClick = {
-                    if (appearance.style != style) {
-                        appearance.style = style
-                    }
-                })
             }
         }
     }
@@ -635,10 +625,7 @@ private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
 private fun MaterialSettings(appearance: DemoAppearance) {
     DemoSettingsSection(tr("材质")) {
         MochiListRow(GlassLabel, trailing = { MochiSwitch(appearance.glass, { appearance.glass = it }) })
-        MochiListRow(tr("顶栏模糊"), trailing = { MochiSwitch(appearance.blurEffects, { appearance.blurEffects = it }) })
-        if (appearance.blurEffects) {
-            TopBarStyleRow(appearance.topBarStyle) { appearance.topBarStyle = it }
-        }
+        TopBarStyleRow(appearance.topBarStyle) { appearance.topBarStyle = it }
     }
 }
 
@@ -741,7 +728,7 @@ private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean
         delay(260)
         launch { pop.animateTo(1f, spring(dampingRatio = 0.42f, stiffness = 260f)) }
         ring.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
-        haptics.success()
+        haptics.confirm()
         tick.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
     }
     val cs = MochiTheme.colorScheme
@@ -800,15 +787,16 @@ private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean
     }
 }
 
-private fun summary(appearance: DemoAppearance): String = when (appearance.style) {
-    DemoStyle.Nothing -> "Nothing · ${appearance.nothingMode.shade().summary()}"
+private fun summary(appearance: DemoAppearance): String {
+    val sep = tr("，", ", ", ", ")
+    return when (appearance.style) {
+        DemoStyle.Ios -> "iOS$sep${appearance.nothingMode.shade().summary()}"
 
-    DemoStyle.Ios -> "iOS · ${appearance.nothingMode.shade().summary()}"
-
-    DemoStyle.Mochi -> {
-        val mode = appearance.controller.colorSchemeMode
-        val palette = if (mode.isMonet()) tr("壁纸取色") else tr("自选主题色")
-        "Mochi · $palette · ${mode.shade().summary()}"
+        DemoStyle.Mochi -> {
+            val mode = appearance.controller.colorSchemeMode
+            val palette = if (mode.isMonet()) tr("壁纸取色") else tr("自选主题色")
+            "Mochi$sep$palette$sep${mode.shade().summary()}"
+        }
     }
 }
 

@@ -418,42 +418,57 @@ internal fun buildEditMenuCalloutPath(
 }
 
 /**
- * 前景内容裁剪形状缓存：动画与橡皮筋变形帧走零路径分配的硬件圆角矩形裁剪，停稳后切回精确 G2 胶囊裁剪。
+ * 前景内容裁剪形状缓存：动画与静止全程使用平滑 G2 胶囊连续曲率裁剪，双槽复用 Path 实现动画期零分配。
  */
 internal class EditMenuCapsuleClipCache {
-    private var fastShape: FastRoundRectClipShape? = null
-    private var g2Shape: G2RectClipShape? = null
+    private val slotA = ReusableG2CapsuleClipShape()
+    private val slotB = ReusableG2CapsuleClipShape()
+    private var activeSlot: ReusableG2CapsuleClipShape? = null
+    private var version = 0
+    private var lastRect = Rect.Zero
+    private var lastRadius = -1f
 
     fun get(rect: Rect, fast: Boolean): Shape {
-        val qRect = Rect(
-            (rect.left * 2f).roundToInt() * 0.5f,
-            (rect.top * 2f).roundToInt() * 0.5f,
-            (rect.right * 2f).roundToInt() * 0.5f,
-            (rect.bottom * 2f).roundToInt() * 0.5f,
-        )
-        val r = (min(qRect.width, qRect.height) * 0.5f).coerceAtLeast(0f)
-        if (fast) {
-            val prev = fastShape
-            if (prev != null && prev.rect == qRect && prev.radius == r) return prev
-            return FastRoundRectClipShape(qRect, r).also { fastShape = it }
+        val qRect = if (fast) {
+            Rect(
+                (rect.left * 4f).roundToInt() * 0.25f,
+                (rect.top * 4f).roundToInt() * 0.25f,
+                (rect.right * 4f).roundToInt() * 0.25f,
+                (rect.bottom * 4f).roundToInt() * 0.25f,
+            )
+        } else {
+            rect
         }
-        val prev = g2Shape
-        val candidate = G2RectClipShape(qRect, r, 1f)
-        if (prev == candidate) return prev
-        g2Shape = candidate
-        return candidate
+        val r = (min(qRect.width, qRect.height) * 0.5f).coerceAtLeast(0f)
+        val prev = activeSlot
+        if (prev != null && qRect == lastRect && r == lastRadius) return prev
+        lastRect = qRect
+        lastRadius = r
+        val next = if (prev === slotA) slotB else slotA
+        next.update(++version, qRect, r)
+        activeSlot = next
+        return next
     }
 }
 
-@Immutable
-private class FastRoundRectClipShape(val rect: Rect, val radius: Float) : Shape {
-    private val outline = Outline.Rounded(RoundRect(rect, CornerRadius(radius, radius)))
+private class ReusableG2CapsuleClipShape : Shape {
+    private val path = Path()
+    private var outline: Outline = Outline.Generic(path)
+    var version: Int = 0
+        private set
+
+    fun update(nextVersion: Int, rect: Rect, radius: Float) {
+        version = nextVersion
+        path.rewind()
+        path.addG2RoundRect(rect, radius, 1f)
+        outline = Outline.Generic(path)
+    }
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = outline
 
-    override fun equals(other: Any?): Boolean = other is FastRoundRectClipShape && other.rect == rect && other.radius == radius
+    override fun equals(other: Any?): Boolean = other is ReusableG2CapsuleClipShape && other.version == version
 
-    override fun hashCode(): Int = 31 * rect.hashCode() + radius.hashCode()
+    override fun hashCode(): Int = version
 }
 
 @Composable
@@ -490,16 +505,21 @@ internal fun EditMenuPagedBody(
     if (pages.isEmpty()) return
 
     LaunchedEffect(anim.pageTurnToken, reduceMotion) {
-        if (anim.pageTurnToken == 0) return@LaunchedEffect
+        if (anim.pageTurnToken == 0) {
+            anim.syncedTurnToken = 0
+            return@LaunchedEffect
+        }
         if (reduceMotion || anim.prevPageIndex < 0) {
             anim.prevPageIndex = -1
             anim.pageProgress.snapTo(1f)
+            anim.syncedTurnToken = anim.pageTurnToken
             anim.lensPulse.snapTo(0f)
             return@LaunchedEffect
         }
+        anim.pageProgress.snapTo(0f)
+        anim.syncedTurnToken = anim.pageTurnToken
         coroutineScope {
             launch {
-                anim.pageProgress.snapTo(0f)
                 anim.pageProgress.animateTo(1f, EditPageTurnSpring)
                 anim.prevPageIndex = -1
             }
@@ -524,13 +544,13 @@ internal fun EditMenuPagedBody(
                 Box(
                     Modifier
                         .graphicsLayer {
-                            val rawP = anim.pageProgress.value
+                            val rawP = anim.effectivePageProgress()
                             val clP = rawP.coerceIn(0f, 1f)
                             alpha = (1f - smoothstep(0f, 0.55f, clP)).coerceIn(0f, 1f)
                             translationX = -visualDir * slideTotalPx * rawP
                         }
                         .mochiBlur {
-                            val clP = anim.pageProgress.value.coerceIn(0f, 1f)
+                            val clP = anim.effectivePageProgress().coerceIn(0f, 1f)
                             if (clP < 0.02f) 0.dp else 6.dp * clP
                         },
                 ) {
@@ -572,13 +592,13 @@ internal fun EditMenuPagedBody(
                         if (isPagingIn) {
                             Modifier
                                 .graphicsLayer {
-                                    val rawP = anim.pageProgress.value
+                                    val rawP = anim.effectivePageProgress()
                                     val clP = rawP.coerceIn(0f, 1f)
                                     alpha = smoothstep(0.20f, 0.95f, clP)
                                     translationX = visualDir * pageBaseSlidePx * (1f - rawP)
                                 }
                                 .mochiBlur {
-                                    val clP = anim.pageProgress.value.coerceIn(0f, 1f)
+                                    val clP = anim.effectivePageProgress().coerceIn(0f, 1f)
                                     val hidden = 1f - clP
                                     if (hidden < 0.02f) 0.dp else 6.dp * hidden
                                 }
@@ -593,7 +613,7 @@ internal fun EditMenuPagedBody(
                     state = state,
                     anim = anim,
                     isActivePage = true,
-                    incomingProgress = if (isPagingIn) ({ anim.pageProgress.value }) else null,
+                    incomingProgress = if (isPagingIn) ({ anim.effectivePageProgress() }) else null,
                     visualDir = visualDir,
                     itemCascadeSlidePx = itemCascadeSlidePx,
                     normalTint = normalTint,

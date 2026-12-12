@@ -40,9 +40,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.haptic.MochiFeedback
-import ui.feice.mochi.haptic.rememberMochiFeedback
-import ui.feice.mochi.sound.MochiSoundCue
+import ui.feice.mochi.utils.MochiHaptics
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
  * 长按拖动排序的状态（iOS 列表的拖动排序）。用 [rememberMochiReorderState] 创建，
@@ -61,7 +60,7 @@ public class MochiReorderState internal constructor() {
     /** 各行在父布局里的位置（key → 顶部 / 高度 / 下标） */
     internal val geoms = HashMap<Any, RowGeom>()
 
-    internal var feedback: MochiFeedback? = null
+    internal var haptics: MochiHaptics? = null
 
     /** 正在拖的那一行 */
     public var draggingKey: Any? by mutableStateOf(null)
@@ -186,7 +185,6 @@ public class MochiReorderState internal constructor() {
             settleKey = key
             draggingKey = null
             epoch++
-            feedback?.perform(MochiSoundCue.Settle)
             if (to != from) onMove(from, to)
         } else {
             draggingKey = null
@@ -222,7 +220,7 @@ internal class RowGeom(var top: Float, var height: Float, var index: Int)
 @Composable
 public fun rememberMochiReorderState(onMove: (from: Int, to: Int) -> Unit): MochiReorderState {
     val state = remember { MochiReorderState() }
-    state.feedback = rememberMochiFeedback()
+    state.haptics = rememberMochiHaptics()
     val current by rememberUpdatedState(onMove)
     state.onMove = { a, b -> current(a, b) }
     return state
@@ -380,7 +378,7 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
                     if (cancelled != null || state.draggingKey != null) return@awaitEachGesture
                     state.start(key)
                     if (state.draggingKey != key) return@awaitEachGesture
-                    state.feedback?.perform(MochiSoundCue.Pickup)
+                    state.haptics?.longPress()
                     val currentLift = state.lift
                     val liftJob = coroutineScope.launch { currentLift.animateTo(1f, MochiMotionTokens.Control) }
                     var completed = false
@@ -398,7 +396,7 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
                             }
                             val dy = ch.position.y - ch.previousPosition.y
                             ch.consume()
-                            if (abs(dy) > 0f && state.drag(dy)) state.feedback?.tick()
+                            if (abs(dy) > 0f && state.drag(dy)) state.haptics?.tick()
                         }
                     } finally {
                         if (state.draggingKey == key) {

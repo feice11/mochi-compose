@@ -55,13 +55,12 @@ import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.MochiGlowState
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /** 滑块配色 */
@@ -120,13 +119,13 @@ public fun MochiSlider(
     onValueChangeFinished: (() -> Unit)? = null,
     colors: MochiSliderColors = MochiSliderDefaults.colors(),
     gel: Float = 0.6f,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
-    val feedback = rememberMochiFeedback(hapticProfile)
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = rememberMochiHaptics(hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
     val zeroSpan = valueRange.start.isNaN() || valueRange.endInclusive.isNaN() || valueRange.endInclusive <= valueRange.start
     val safeStart = if (valueRange.start.isNaN()) 0f else valueRange.start
     val safeRange = if (zeroSpan) safeStart..safeStart else valueRange
@@ -221,14 +220,12 @@ public fun MochiSlider(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         // 每次手势开始读取最新宽度，避免屏幕旋转或容器缩放后按旧 travel 拖拽失控
                         val travel = (size.width - thumbW).coerceAtLeast(1f)
-                        val travelDp = (travel / density.density).coerceAtLeast(1f)
                         state.held = true
                         state.ensureRunning(scope)
                         val glow = state.obtainGlow(currentGlowSpec, scope)
                         val r = MochiGlowDefaults.radius(Size(thumbW, thumbH), this@pointerInput)
                         scope.launch { glow.press(down.position, r) }
                         var raw = currentFraction
-                        var prevRaw = raw
                         var prevClamped = raw.coerceIn(0f, 1f)
                         val initDetents = currentDetents
                         var activeDetentIndex = if (currentSteps <= 0 && initDetents.isNotEmpty()) {
@@ -242,26 +239,20 @@ public fun MochiSlider(
                         var lastStepIdx = if (currentSteps > 0) (prevClamped * (currentSteps + 1)).roundToInt() else -1
                         var lowBoundaryArmed = last > SliderBoundaryRearmLow
                         var highBoundaryArmed = last < SliderBoundaryRearmHigh
-                        var prevTimeMs = down.uptimeMillis
-                        var smoothedDpPerSec = 0f
-                        var accumTextureDp = 0f
-                        var lastMicroTickMs = 0L
                         var startedDrag = false
                         try {
                             // 任意方向越过触摸阈值、且偏横向（横向位移不小于竖向）就接手，斜着拖也抓得住；
                             // 偏竖向时不消费，交给外面的滚动接手（它一消费，这里就取消）
-                            var slopTimeMs = down.uptimeMillis
                             val drag = awaitTouchSlopOrCancellation(down.id) { c, over ->
                                 if (abs(over.x) >= abs(over.y)) {
                                     c.consume()
                                     raw += over.x * dirSign / travel
-                                    slopTimeMs = c.uptimeMillis
                                 }
                             }
                             if (drag != null) {
                                 startedDrag = true
                                 state.dragging = true
-                                fun apply(newRaw: Float, eventTimeMs: Long) {
+                                fun apply(newRaw: Float) {
                                     raw = newRaw
                                     val c = raw.coerceIn(0f, 1f)
                                     val nextOver = rubberBand((raw - c) * dirSign * travel, size.width.toFloat(), maxStretch)
@@ -270,9 +261,7 @@ public fun MochiSlider(
                                         state.ensureRunning(scope)
                                     }
                                     if (currentZeroSpan) {
-                                        prevRaw = newRaw
                                         prevClamped = c
-                                        prevTimeMs = eventTimeMs
                                         return
                                     }
                                     val curRange = range
@@ -280,24 +269,9 @@ public fun MochiSlider(
                                         curRange.endInclusive.isNaN() ||
                                         curRange.endInclusive <= curRange.start
                                     if (badRange) {
-                                        prevRaw = newRaw
                                         prevClamped = c
-                                        prevTimeMs = eventTimeMs
                                         return
                                     }
-
-                                    val dtMs = (eventTimeMs - prevTimeMs).coerceIn(1L, 120L)
-                                    prevTimeMs = eventTimeMs
-                                    val dRaw = newRaw - prevRaw
-                                    val dClamped = c - prevClamped
-                                    val instDpPerSec = abs(dRaw) * travelDp * (1000f / dtMs.toFloat())
-                                    smoothedDpPerSec = if (smoothedDpPerSec == 0f) {
-                                        instDpPerSec
-                                    } else {
-                                        lerp(smoothedDpPerSec, instDpPerSec, 0.55f)
-                                    }
-                                    val fracPerSec = abs(dRaw) * (1000f / dtMs.toFloat())
-                                    val impact = (0.28f + 0.72f * smoothstep(60f, 1400f, smoothedDpPerSec)).coerceIn(0.28f, 1f)
 
                                     val n = currentSteps
                                     val f: Float
@@ -307,11 +281,7 @@ public fun MochiSlider(
                                         f = stepIdx / k.toFloat()
                                         if (stepIdx != lastStepIdx) {
                                             lastStepIdx = stepIdx
-                                            if (stepIdx == 0 || stepIdx == k) {
-                                                currentFeedback.boundary(impact)
-                                            } else {
-                                                currentFeedback.wheelTick(fracPerSec * k)
-                                            }
+                                            currentHaptics.tick()
                                         }
                                     } else {
                                         val dets = currentDetents
@@ -326,12 +296,9 @@ public fun MochiSlider(
                                                 if (nextIdx >= 0) {
                                                     val nextVal = dets[nextIdx]
                                                     if (nextVal > 0.001f && nextVal < 0.999f) {
-                                                        currentFeedback.perform(MochiSoundCue.Snap)
+                                                        currentHaptics.tick()
                                                         detentEventFired = true
                                                     }
-                                                } else {
-                                                    currentFeedback.perform(MochiSoundCue.PullOut)
-                                                    detentEventFired = true
                                                 }
                                             }
                                         } else if (dets.isNotEmpty()) {
@@ -342,11 +309,11 @@ public fun MochiSlider(
                                                 activeDetentIndex = snapIdx
                                                 val dVal = dets[snapIdx]
                                                 if (dVal > 0.001f && dVal < 0.999f) {
-                                                    currentFeedback.perform(MochiSoundCue.Snap)
+                                                    currentHaptics.tick()
                                                     detentEventFired = true
                                                 }
                                             } else if (dets.any { d -> d > 0.001f && d < 0.999f && (prevClamped - d) * (c - d) < 0f }) {
-                                                currentFeedback.perform(MochiSoundCue.PullOut)
+                                                currentHaptics.tick()
                                                 detentEventFired = true
                                             }
                                         }
@@ -357,65 +324,34 @@ public fun MochiSlider(
                                         var boundaryEventFired = false
                                         if (f <= 0f && lowBoundaryArmed) {
                                             lowBoundaryArmed = false
-                                            currentFeedback.haptic.boundaryHit(impact)
+                                            currentHaptics.tick()
                                             boundaryEventFired = true
                                         } else if (f >= 1f && highBoundaryArmed) {
                                             highBoundaryArmed = false
-                                            currentFeedback.haptic.boundaryHit(impact)
+                                            currentHaptics.tick()
                                             boundaryEventFired = true
                                         }
 
                                         val o = currentOrigin
-                                        var originEventFired = false
                                         if (o != null && o > 0.001f && o < 0.999f && !boundaryEventFired && !detentEventFired) {
                                             val crossOrigin = f != last && ((f == o && last != o) || (f - o) * (last - o) < 0f)
                                             if (crossOrigin) {
-                                                currentFeedback.softTick()
-                                                originEventFired = true
+                                                currentHaptics.tick()
                                             }
-                                        }
-
-                                        val spec = currentFeedback.haptic.spec
-                                        if (
-                                            !boundaryEventFired &&
-                                            !detentEventFired &&
-                                            !originEventFired &&
-                                            activeDetentIndex < 0 &&
-                                            (spec.continuousTexture || spec.effectiveProfile == MochiHapticProfile.Rich)
-                                        ) {
-                                            val clearOfEnds = f > SliderFeatureClearance && f < (1f - SliderFeatureClearance)
-                                            val clearOfOrigin = o == null || abs(f - o) > SliderFeatureClearance
-                                            val clearOfDetents = dets.all { abs(f - it) > SliderFeatureClearance }
-                                            if (clearOfEnds && clearOfOrigin && clearOfDetents && smoothedDpPerSec in 25f..900f) {
-                                                accumTextureDp += abs(dClamped) * travelDp
-                                                if (accumTextureDp >= SliderTextureStepDp) {
-                                                    accumTextureDp %= SliderTextureStepDp
-                                                    val nowClock = SystemClock.uptimeMillis()
-                                                    if (nowClock - lastMicroTickMs >= SliderTextureMinGapMs) {
-                                                        lastMicroTickMs = nowClock
-                                                        currentFeedback.haptic.microTick()
-                                                    }
-                                                }
-                                            } else {
-                                                accumTextureDp = 0f
-                                            }
-                                        } else {
-                                            accumTextureDp = 0f
                                         }
                                     }
 
-                                    prevRaw = newRaw
                                     prevClamped = c
                                     if (f != last) {
                                         last = f
                                         currentOnChange(curRange.start + f * (curRange.endInclusive - curRange.start))
                                     }
                                 }
-                                apply(raw, slopTimeMs)
+                                apply(raw)
                                 glow.moveTo(drag.position)
                                 // 接手后只看横向位移，手指上下漂移不影响
                                 drag(drag.id) { c ->
-                                    apply(raw + (c.position.x - c.previousPosition.x) * dirSign / travel, c.uptimeMillis)
+                                    apply(raw + (c.position.x - c.previousPosition.x) * dirSign / travel)
                                     glow.moveTo(c.position)
                                     c.consume()
                                 }
@@ -612,6 +548,3 @@ private class SliderState(initial: Float) {
 private const val SliderDetentPullOut = 0.033f
 private const val SliderBoundaryRearmLow = 0.02f
 private const val SliderBoundaryRearmHigh = 0.98f
-private const val SliderFeatureClearance = 0.04f
-private const val SliderTextureStepDp = 14f
-private const val SliderTextureMinGapMs = 36L

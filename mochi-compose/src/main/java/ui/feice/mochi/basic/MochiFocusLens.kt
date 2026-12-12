@@ -135,8 +135,6 @@ public fun MochiFocusLens(
     val currentEnabled by rememberUpdatedState(enabled)
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val feedback = MochiTheme.feedback
-    val currentFeedback by rememberUpdatedState(feedback)
 
     val presence = remember { Animatable(if (state.isVisible) 1f else 0f) }
     var hostSize by remember { mutableStateOf(IntSize.Zero) }
@@ -161,7 +159,6 @@ public fun MochiFocusLens(
                 down.consume()
                 val wasPinned = state.pinned
                 if (!wasPinned) {
-                    currentFeedback.perform(ui.feice.mochi.sound.MochiSoundCue.Light)
                     state.pressing = true
                     state.center = Offset(down.position.x, down.position.y - fingerOffsetPx)
                 } else {

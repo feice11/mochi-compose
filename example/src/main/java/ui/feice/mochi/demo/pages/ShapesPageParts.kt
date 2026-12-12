@@ -170,7 +170,7 @@ internal fun InteractiveShapesSection() {
                             .mochiPressGlow(glow, shape)
                             .clickable(interactionSource = interactionSource, indication = null) {
                                 selected = !selected
-                                haptics.toggle(selected)
+                                haptics.tick()
                             }
                             .semantics {
                                 role = Role.Checkbox
@@ -244,7 +244,7 @@ internal fun InteractiveShapesSection() {
                         .clickable(interactionSource = interactionSource, indication = null) {
                             if (selectedSegment != index) {
                                 selectedSegment = index
-                                haptics.selection()
+                                haptics.tick()
                             }
                         }
                         .semantics {
@@ -271,7 +271,7 @@ internal fun InteractiveShapesSection() {
                 .mochiBorder(1.dp, cs.secondary.copy(alpha = 0.35f), singleCornerShape)
                 .clickable(interactionSource = null, indication = null) {
                     chipExpanded = !chipExpanded
-                    haptics.toggle(chipExpanded)
+                    haptics.tick()
                 },
             contentAlignment = Alignment.Center,
         ) {

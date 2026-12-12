@@ -50,6 +50,8 @@ internal class DropdownScroller(private val controller: MochiController, private
 
     val isMoving: Boolean get() = job?.isActive == true
 
+    val isOverscrolled: Boolean get() = effect.visibleOffset != Offset.Zero
+
     private fun publish() {
         controller.scroll = position - effect.visibleOffset.y
     }
@@ -62,47 +64,55 @@ internal class DropdownScroller(private val controller: MochiController, private
     }
 
     fun snapTo(value: Float) {
-        stop()
+        stop(hold = false)
         position = value.coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
         effect.reset()
         publish()
     }
 
     fun scrollByClamped(delta: Float) {
+        if (!delta.isFinite()) return
         position = (position + delta).coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
         effect.reset()
         publish()
     }
 
-    /** 新的按下接住明显运动；低速尾段结束后不拦截点击。 */
-    fun stop(): Boolean {
-        val moving = isMoving && (abs(speed) > tapStopVelocity || abs(effect.visibleOffset.y) > settleDistance)
+    /** 新的按下接住明显运动或仍处于越界偏移；低速尾段结束后不拦截点击。 */
+    fun stop(hold: Boolean = true): Boolean {
+        val overscrolled = abs(effect.visibleOffset.y) > settleDistance
+        val moving = (isMoving && abs(speed) > tapStopVelocity) || overscrolled
         owner++
+        if (hold) effect.beginPointerHold() else effect.endPointerHold()
         job?.cancel()
+        job = null
         speed = 0f
         return moving
     }
 
     fun settle() {
+        effect.endPointerHold()
         if (effect.visibleOffset != Offset.Zero) fling(0f)
     }
 
     fun dragBy(dy: Float) {
+        if (!dy.isFinite()) return
         effect.applyToScroll(Offset(0f, dy), NestedScrollSource.UserInput, ::consume)
     }
 
     /** v 是滚动速度（px/s，滚动位置增大为正）；Cresto 使用手指位移的符号。 */
     fun fling(v: Float) {
+        val safeV = if (v.isFinite()) v else 0f
+        effect.endPointerHold()
         val me = ++owner
         job?.cancel()
-        speed = v
+        speed = safeV
         job = scope.launch {
             val flingBehavior = MochiFlingBehavior(MochiScrollDefaults.DecelerationDefault, stopVelocity) {
                 // 已取消的旧惯性不能覆盖新手势的速度，低速点击判断必须使用当前实际速度。
                 if (owner == me) speed = it
             }
             try {
-                effect.applyToFling(Velocity(0f, -v)) { available ->
+                effect.applyToFling(Velocity(0f, -safeV)) { available ->
                     val scrollScope = object : ScrollScope {
                         override fun scrollBy(pixels: Float): Float =
                             -effect.applyToScroll(Offset(0f, -pixels), NestedScrollSource.SideEffect, ::consume).y

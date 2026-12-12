@@ -5,26 +5,17 @@ package ui.feice.mochi.demo
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.first
-import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
-import ui.feice.mochi.basic.mochiSheetBackdrop
-import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.demo.about.AboutPage
-import ui.feice.mochi.demo.about.GUIDE_ROUTE
-import ui.feice.mochi.demo.about.IntegrationGuide
-import ui.feice.mochi.demo.about.WhatsNewSheet
 import ui.feice.mochi.demo.catalog.CatalogGrid
 import ui.feice.mochi.demo.catalog.CatalogGroup
 import ui.feice.mochi.demo.catalog.CatalogSearchPage
@@ -34,12 +25,12 @@ import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.pages.PushStepPage
-import ui.feice.mochi.demo.pages.SharedBarStepPage
+import ui.feice.mochi.demo.pages.SharedBarRoutePage
 import ui.feice.mochi.demo.pages.StretchyHeaderDemoPage
 import ui.feice.mochi.demo.pages.StretchyHeaderRoute
 import ui.feice.mochi.demo.pages.StretchyHeaderTitle
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
-import ui.feice.mochi.demo.pages.sharedBarTitle
+import ui.feice.mochi.demo.pages.sharedBarRouteTitle
 import ui.feice.mochi.demo.theme.GlassPresetPage
 import ui.feice.mochi.demo.theme.GlassPresetRoute
 import ui.feice.mochi.demo.theme.ThemeSection
@@ -52,15 +43,9 @@ import ui.feice.mochi.navigation.rememberMochiNavigator
 import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 import ui.feice.mochi.theme.ThemeController
 
-/** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号"。 */
+/** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号" 或 "bar/folder/深度"。 */
 @Composable
-fun DemoApp(
-    controller: ThemeController,
-    modifier: Modifier = Modifier,
-    initialRoute: String = "home",
-    initialBlurSection: Int = -1,
-    startupReady: Boolean = true,
-) {
+fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, initialRoute: String = "home", initialBlurSection: Int = -1) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE) }
     var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
@@ -72,39 +57,18 @@ fun DemoApp(
     }
     val homeTabs = rememberMochiTabScaffoldState()
     val nav = rememberMochiNavigator(initialRoute)
-    // The closing sheet and the incoming page share the window backdrop. Draw the
-    // destination directly through its push, then resume window capture once it settles.
-    var openingUpdateExample by remember { mutableStateOf(false) }
-    LaunchedEffect(openingUpdateExample) {
-        if (openingUpdateExample) {
-            snapshotFlow { nav.isTransitioning }.first { !it }
-            openingUpdateExample = false
-        }
-    }
-    val updates = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
-    val onboarding = LocalDemoAppearance.current?.onboarding == true
-    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-    LaunchedEffect(onboarding, startupReady, version) {
-        if (!onboarding && startupReady && version.isNotEmpty() && prefs.getString("whats_new_seen", null) != version) {
-            androidx.compose.runtime.withFrameNanos { }
-            updates.show()
-        }
-    }
     ProvideMochiOverscroll {
         MochiNavHost(
             nav,
-            modifier.mochiSheetBackdrop(updates),
-            windowGlass = !openingUpdateExample,
+            modifier,
             predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true,
         ) { route ->
             when {
                 route == "home" -> HomeScreen(controller, homeTabs, listMode, changeView)
 
-                route == "about" -> AboutPage(updates::show, onGuide = { nav.push(GUIDE_ROUTE) })
+                route == "about" -> AboutPage()
 
-                route == GUIDE_ROUTE -> IntegrationGuide()
-
-                route == CatalogSearchRoute -> CatalogSearchPage(updates::show) { list ->
+                route == CatalogSearchRoute -> CatalogSearchPage { list ->
                     changeView(list)
                     if (homeTabs.selectedIndex == 3) homeTabs.select(0)
                     nav.popTo(0)
@@ -120,7 +84,7 @@ fun DemoApp(
 
                 route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
 
-                route.startsWith("bar/") -> SharedBarStepPage(route.removePrefix("bar/").toIntOrNull() ?: 1)
+                route.startsWith("bar/") -> SharedBarRoutePage(route.removePrefix("bar/"))
 
                 route == StretchyHeaderRoute -> StretchyHeaderDemoPage()
 
@@ -134,12 +98,6 @@ fun DemoApp(
                 }
             }
         }
-        WhatsNewSheet(updates, onClose = { prefs.edit().putString("whats_new_seen", version).apply() }) { destination ->
-            if (nav.current != destination) {
-                openingUpdateExample = true
-                nav.push(destination)
-            }
-        }
     }
 }
 
@@ -147,14 +105,13 @@ fun DemoApp(
 internal fun routeTitle(route: String): String = when {
     route == "home" -> tr("首页")
     route == "about" -> tr("关于")
-    route == GUIDE_ROUTE -> tr("应用接入指南")
     route == CatalogSearchRoute -> catalogSearchTitle()
     route.startsWith("theme/") -> themeSectionForRoute(route).title
     route == GlassPresetRoute -> tr("玻璃样式")
     route == StretchyHeaderRoute -> StretchyHeaderTitle
     route == "peer" || route.startsWith("app/") -> catalog.firstOrNull { it.id == "push" }?.title ?: route
     route.startsWith("push/") -> route.removePrefix("push/").let { tr("第 $it 页", "Page $it", "Página $it") }
-    route.startsWith("bar/") -> sharedBarTitle(route.removePrefix("bar/").toIntOrNull() ?: 0)
+    route.startsWith("bar/") -> sharedBarRouteTitle(route.removePrefix("bar/"))
     else -> catalog.firstOrNull { it.id == route }?.title ?: route
 }
 

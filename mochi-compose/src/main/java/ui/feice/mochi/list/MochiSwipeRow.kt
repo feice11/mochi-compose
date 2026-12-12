@@ -78,13 +78,12 @@ import ui.feice.mochi.effect.elastic.mochiBoundedPressDeform
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.ConcentricBottom
 import ui.feice.mochi.shape.ConcentricTop
 import ui.feice.mochi.shape.MochiCapsule
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
  * 左滑露出的一个操作。
@@ -125,7 +124,7 @@ public fun MochiSwipeRow(
     dividerInset: Dp = MochiListDefaults.RowPadding,
     actionWidth: Dp = 76.dp,
     background: Color = MochiListDefaults.colors().container,
-    hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -144,7 +143,7 @@ public fun MochiSwipeRow(
     // 这一行「要停在打开」：开始收回的那一刻就是 false（动画还在走）。接点按的那层只看它，收回途中的点按直接给行本身
     var opened by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val feedback = rememberMochiFeedback(hapticProfile)
+    val haptics = rememberMochiHaptics(hapticProfile)
     val currentActions by rememberUpdatedState(actions)
     val currentLeading by rememberUpdatedState(leadingActions)
     val slotPx = with(density) { actionWidth.toPx() }
@@ -190,7 +189,7 @@ public fun MochiSwipeRow(
     fun perform(action: MochiSwipeAction, side: Int, velocity: Float = 0f, startOffset: Float? = null, playHaptic: Boolean = true) {
         if (removing || performing[0]) return
         if (playHaptic) {
-            feedback.perform(if (action.removesRow) MochiSoundCue.Destructive else MochiSoundCue.Settle)
+            haptics.confirm()
         }
         val list = if (side < 0) currentActions else currentLeading
         pop(side * (list.indexOf(action) + 1))
@@ -378,7 +377,7 @@ public fun MochiSwipeRow(
                         }
                         if (nowArmed != armed) {
                             armed = nowArmed
-                            feedback.threshold(nowArmed)
+                            haptics.threshold()
                             if (nowArmed) {
                                 pop(if (clamped < 0f) -1 else 1)
                             }

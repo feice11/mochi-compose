@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -33,7 +32,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -42,17 +40,12 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
-import ui.feice.mochi.basic.parts.MochiThumbLayers
-import ui.feice.mochi.basic.parts.ThumbLens
-import ui.feice.mochi.basic.parts.usesLiquidThumb
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 分档滑条的配色 */
 @Immutable
@@ -116,8 +109,8 @@ public fun MochiStepSlider(
     val n = count.coerceAtLeast(2)
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val feedback = rememberMochiFeedback()
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = rememberMochiHaptics()
+    val currentHaptics by rememberUpdatedState(haptics)
     val scope = rememberCoroutineScope()
     val pos = remember { Animatable(value.coerceIn(0, n - 1).toFloat()) }
     val press = remember { Animatable(0f) }
@@ -145,7 +138,7 @@ public fun MochiStepSlider(
                     setProgress { target ->
                         if (!target.isNaN()) {
                             val next = target.roundToInt().coerceIn(0, n - 1)
-                            if (next != current) currentFeedback.perform(MochiSoundCue.Selection)
+                            if (next != current) currentHaptics.tick()
                             change(next)
                         }
                         true
@@ -202,11 +195,7 @@ public fun MochiStepSlider(
                                         val near = f.roundToInt().coerceIn(0, n - 1)
                                         if (near != lastStep) {
                                             lastStep = near
-                                            if (near == 0 || near == n - 1) {
-                                                currentFeedback.boundary(0.45f)
-                                            } else {
-                                                currentFeedback.tick()
-                                            }
+                                            currentHaptics.tick()
                                             if (near != current) change(near)
                                         }
                                         c.consume()
@@ -234,7 +223,7 @@ public fun MochiStepSlider(
                                         fraction(lastPos.x)
                                     }
                                     ).roundToInt().coerceIn(0, n - 1)
-                                if (!claimed && target != lastStep) currentFeedback.perform(MochiSoundCue.Selection)
+                                if (!claimed && target != lastStep) currentHaptics.tick()
                                 val start = if (claimed) lastDrag else Float.NaN
                                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     if (!start.isNaN()) pos.snapTo(start)
@@ -246,27 +235,11 @@ public fun MochiStepSlider(
                         }
                     }
                 },
-            ),
-    ) {
-        fun Density.thumbBounds(size: Size, pressProgress: Float, lensScaleX: Float = 1f): Rect {
-            val pad = MochiStepSliderDefaults.Padding.toPx()
-            val h = (size.height - pad * 2f).coerceAtLeast(0f)
-            val restRadius = (h / 2f - MochiStepSliderDefaults.ThumbRing.toPx()).coerceAtLeast(0f)
-            val radius = minOf(restRadius * (1f + 0.06f * pressProgress), size.width / (2f * lensScaleX))
-            val inset = maxOf(pad + h / 2f, radius * lensScaleX).coerceAtMost(size.width / 2f)
-            val p = (if (dragPos.isNaN()) pos.value else dragPos).coerceIn(0f, (n - 1).toFloat())
-            val x = inset + (size.width - 2f * inset) * p / (n - 1)
-            return Rect(Offset(if (rtl) size.width - x else x, size.height / 2f), radius)
-        }
-        MochiThumbLayers(
-            enabled && !mochiReduceMotion() && usesLiquidThumb(),
-            { press.value },
-            optics = ThumbLens.Slider,
-            bounds = { thumbBounds(it, press.value) },
-            lensBounds = { size, scale -> thumbBounds(size, 0f, scale.scaleX) },
-            modifier = Modifier.drawBehind {
+            )
+            .drawBehind {
                 val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
                 val pad = MochiStepSliderDefaults.Padding.toPx()
+                val ring = MochiStepSliderDefaults.ThumbRing.toPx()
                 val h = (size.height - pad * 2f).coerceAtLeast(0f)
                 if (h <= 0f) return@drawBehind
                 val travel = (size.width - pad * 2f - h).coerceAtLeast(1f)
@@ -286,10 +259,10 @@ public fun MochiStepSlider(
                     opaqueInterior = enabled && colors.container.alpha >= 1f,
                 )
                 drawPath(outerPath, colors.container, alpha = alpha)
-                val rect = thumbBounds(size, press.value)
-                val thumbX = rect.center.x
                 // 刻度点
                 val dot = h * 0.11f
+                val p = if (dragPos.isNaN()) pos.value else dragPos
+                val thumbX = cx(p.coerceIn(0f, (n - 1).toFloat()))
                 for (i in 0 until n) {
                     drawCircle(colors.tick, dot, Offset(cx(i.toFloat()), size.height / 2f), alpha = alpha)
                 }
@@ -301,18 +274,16 @@ public fun MochiStepSlider(
                 }
                 drawPath(fillPath.get(fill, h / 2f, ControlSmoothing), colors.fill, alpha = alpha)
                 // 拇指
-                val r = rect.width / 2f
+                val r = (h / 2f - ring) * (1f + 0.06f * press.value)
                 // 铺过的点画在主色上（被拇指盖住的不画）
                 for (i in 0 until n) {
                     val x = cx(i.toFloat())
                     val covered = if (isRtl) x > thumbX + r + dot else x < thumbX - r - dot
                     if (covered) drawCircle(colors.tickOnFill, dot, Offset(x, size.height / 2f), alpha = alpha)
                 }
+                drawCircle(colors.thumb, r, Offset(thumbX, size.height / 2f), alpha = alpha)
             },
-        ) { rect ->
-            drawCircle(colors.thumb, rect.width / 2f, rect.center, alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha)
-        }
-    }
+    )
 }
 
 // 吸附到档：带一点回弹（约 4%）

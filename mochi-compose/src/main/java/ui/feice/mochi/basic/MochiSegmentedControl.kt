@@ -63,14 +63,13 @@ import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.glow.drawGlow
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.haptic.rememberMochiFeedback
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.mochiConcentricOutline
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 
 /** 分段选择器配色 */
@@ -103,7 +102,7 @@ public data class MochiSegmentedBehavior(
     val gel: Float = 0.6f,
     val trail: Float = 0.55f,
     val pressScale: Float = 1.14f,
-    val hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+    val hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 )
 
 public object MochiSegmentedDefaults {
@@ -135,7 +134,7 @@ public object MochiSegmentedDefaults {
         gel: Float = 0.6f,
         trail: Float = 0.55f,
         pressScale: Float = 1.14f,
-        hapticProfile: MochiHapticProfile = MochiHapticProfile.Inherit,
+        hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
     ): MochiSegmentedBehavior = MochiSegmentedBehavior(height, segmentPadding, gel, trail, pressScale, hapticProfile)
 }
 
@@ -163,8 +162,8 @@ public fun MochiSegmentedControl(
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()
-    val feedback = rememberMochiFeedback(behavior.hapticProfile)
-    val currentFeedback by rememberUpdatedState(feedback)
+    val haptics = rememberMochiHaptics(behavior.hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
     val clampedInitial = selectedIndex.coerceIn(0, n - 1)
     val state = remember { TabBarState(clampedInitial.toFloat()) }
     val current by rememberUpdatedState(clampedInitial)
@@ -195,8 +194,8 @@ public fun MochiSegmentedControl(
         dims.syncGlowSpecs(glowSpec)
     }
 
-    LaunchedEffect(state, n, hPx, feedback) {
-        state.run(n, { current }, { currentFeedback.tick() }, { Size(dims.width.coerceAtLeast(1f), hPx) }, maxShift)
+    LaunchedEffect(state, n, hPx, haptics) {
+        state.run(n, { current }, haptics, { Size(dims.width.coerceAtLeast(1f), hPx) }, maxShift)
     }
 
     fun slot(x: Float, isRtl: Boolean): Rect {
@@ -336,7 +335,7 @@ public fun MochiSegmentedControl(
                         val inside = last.y in -currentHPx * 0.5f..currentHPx * 1.5f && last.x in 0f..dims.width
                         val target = indexAt(last.x).roundToInt().coerceIn(0, n - 1)
                         if (inside && target != current) {
-                            currentFeedback.perform(MochiSoundCue.Selection)
+                            currentHaptics.tick()
                             currentOnSelect(target)
                         }
                     }
@@ -360,7 +359,7 @@ public fun MochiSegmentedControl(
                             } else {
                                 onClick {
                                     if (i != current) {
-                                        currentFeedback.perform(MochiSoundCue.Selection)
+                                        currentHaptics.tick()
                                     }
                                     currentOnSelect(i)
                                     true

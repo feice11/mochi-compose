@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
@@ -100,29 +101,34 @@ internal fun MochiMeasuredText(
     } else {
         null
     }
+    val baseStyle = if (style.textMotion != null) {
+        style
+    } else {
+        remember(style) { style.copy(textMotion = TextMotion.Animated) }
+    }
     val activeBrush: Brush?
     val activeBrushAlpha: Float
     val renderStyle: TextStyle
     val colorProducer: ColorProducer?
-    if (style.brush != null) {
-        activeBrush = style.brush
-        activeBrushAlpha = style.alpha
-        renderStyle = style
+    if (baseStyle.brush != null) {
+        activeBrush = baseStyle.brush
+        activeBrushAlpha = baseStyle.alpha
+        renderStyle = baseStyle
         colorProducer = null
     } else {
-        val resolved = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+        val resolved = color.takeOrElse { baseStyle.color.takeOrElse { LocalContentColor.current } }
         activeBrush = null
         activeBrushAlpha = Float.NaN
-        renderStyle = style
+        renderStyle = baseStyle
         colorProducer = remember(resolved) { ColorProducer { resolved } }
     }
     if (LocalMochiFontCrossfade.current) {
         // 按排版属性比（去掉颜色和画刷）：配色插值变化时，不能每帧都触发一次替换
-        val font = if (style.color == Color.Unspecified && style.brush == null) {
-            style
+        val font = if (baseStyle.color == Color.Unspecified && baseStyle.brush == null) {
+            baseStyle
         } else {
-            remember(style) {
-                val noBrush = if (style.brush != null) style.copy(brush = null, alpha = Float.NaN) else style
+            remember(baseStyle) {
+                val noBrush = if (baseStyle.brush != null) baseStyle.copy(brush = null, alpha = Float.NaN) else baseStyle
                 if (noBrush.color != Color.Unspecified) noBrush.copy(color = Color.Unspecified) else noBrush
             }
         }

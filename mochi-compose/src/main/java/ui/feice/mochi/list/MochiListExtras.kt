@@ -134,7 +134,6 @@ public fun MochiListDisclosure(
         }
     }
 
-    val feedback = MochiTheme.feedback
     MochiListRow(
         title,
         modifier,
@@ -150,7 +149,6 @@ public fun MochiListDisclosure(
             val next = !effective
             clickState[1] = if (next) 1 else 0
             pendingAtMs[0] = now
-            feedback.perform(ui.feice.mochi.sound.MochiSoundCue.Selection)
             currentOnExpandedChange(next)
         },
         subtitle = subtitle,
@@ -292,8 +290,7 @@ public fun MochiSelectableRow(
         onClick = if (state.editing || onClick != null) {
             {
                 if (state.editing) {
-                    val next = !state.isSelected(key)
-                    haptics.toggle(next)
+                    haptics.confirm()
                     state.toggle(key)
                 } else {
                     onClick?.invoke()

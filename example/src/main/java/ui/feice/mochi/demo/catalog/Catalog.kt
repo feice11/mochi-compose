@@ -28,7 +28,6 @@ import ui.feice.mochi.demo.pages.EditMenuPage
 import ui.feice.mochi.demo.pages.ElasticPage
 import ui.feice.mochi.demo.pages.GaugePage
 import ui.feice.mochi.demo.pages.GlowPage
-import ui.feice.mochi.demo.pages.HapticsPage
 import ui.feice.mochi.demo.pages.IconsPage
 import ui.feice.mochi.demo.pages.IndexBarPage
 import ui.feice.mochi.demo.pages.KeyboardDemoAvailable
@@ -40,7 +39,6 @@ import ui.feice.mochi.demo.pages.MaskPage
 import ui.feice.mochi.demo.pages.MetaballPage
 import ui.feice.mochi.demo.pages.NavBarPage
 import ui.feice.mochi.demo.pages.OverscrollPage
-import ui.feice.mochi.demo.pages.PasscodePage
 import ui.feice.mochi.demo.pages.PickerPage
 import ui.feice.mochi.demo.pages.PopoverPage
 import ui.feice.mochi.demo.pages.PushPage
@@ -157,14 +155,6 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.COMPOSER_BAR,
         tone = Tone.Secondary,
         page = { ComposerBarPage(it) },
-    ),
-    CatalogEntry(
-        id = "passcode",
-        title = "密码键盘",
-        group = CatalogGroup.Components,
-        glyph = DemoIcons.PASSCODE,
-        tone = Tone.Secondary,
-        page = { PasscodePage(it) },
     ),
     CatalogEntry(
         id = "keyboard",
@@ -515,13 +505,5 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.VIBRANCY,
         tone = Tone.Tertiary,
         page = { VibrancyPage(it) },
-    ),
-    CatalogEntry(
-        id = "haptics",
-        title = "触感反馈",
-        group = CatalogGroup.Effects,
-        glyph = DemoIcons.HAPTICS,
-        tone = Tone.Tertiary,
-        page = { HapticsPage(it) },
     ),
 ).filter { it.id != "keyboard" || KeyboardDemoAvailable }

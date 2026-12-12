@@ -67,13 +67,12 @@ import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.effect.glass.MochiVibrant
 import ui.feice.mochi.gesture.awaitMochiPress
 import ui.feice.mochi.gesture.isInScrollContainer
-import ui.feice.mochi.haptic.MochiFeedback
-import ui.feice.mochi.haptic.rememberMochiFeedback
-import ui.feice.mochi.sound.MochiSoundCue
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalTextStyle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiHaptics
+import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
  * 数字键盘（iOS 锁屏密码键盘、电话拨号键盘）：3 列 × 4 行圆形按键，1–9 在上三行，最后一行中间是 0，
@@ -112,16 +111,16 @@ public fun MochiKeypad(
     bottomStart: (@Composable BoxScope.() -> Unit)? = null,
     bottomEnd: (@Composable BoxScope.() -> Unit)? = null,
 ) {
-    val themeFeedback = rememberMochiFeedback()
-    val activeFeedback = if (haptics) themeFeedback else MochiFeedback.NoOp
-    val currentFeedback by rememberUpdatedState(activeFeedback)
+    val themeHaptics = rememberMochiHaptics()
+    val activeHaptics = if (haptics) themeHaptics else MochiHaptics.NoOp
+    val currentHaptics by rememberUpdatedState(activeHaptics)
     val currentOnDigit by rememberUpdatedState(onDigit)
     val currentLongPress by rememberUpdatedState(onDigitLongPress)
     // 每个键一份稳定的回调：重组时元素比较相等，不用每次更新节点
     val press = remember {
         Array(10) { d ->
             {
-                currentFeedback.perform(MochiSoundCue.Light)
+                currentHaptics.tick()
                 currentOnDigit(d)
             }
         }
@@ -131,7 +130,7 @@ public fun MochiKeypad(
             {
                 val cb = currentLongPress
                 if (cb != null) {
-                    currentFeedback.perform(MochiSoundCue.Rise)
+                    currentHaptics.longPress()
                     cb(d)
                 }
             }

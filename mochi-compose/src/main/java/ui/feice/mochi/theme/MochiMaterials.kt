@@ -104,8 +104,8 @@ public enum class MochiTopBarStyle {
 @Immutable
 public data class MochiScrollEdge(
     val blur: Dp = 22.dp,
-    val fill: Float = 0.78f,
-    val fillDark: Float = 0.72f,
+    val fill: Float = 0.58f,
+    val fillDark: Float = 0.54f,
     val style: MochiTopBarStyle = MochiTopBarStyle.Frosted,
     val extent: Dp = 20.dp,
     val softness: Dp = 21.5.dp,

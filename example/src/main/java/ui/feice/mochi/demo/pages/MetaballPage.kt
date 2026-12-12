@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -35,10 +34,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.mochiSpring
@@ -60,7 +55,6 @@ import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
-import ui.feice.mochi.effect.metaball.rememberMochiLiquidBridgeTracker
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
@@ -107,14 +101,6 @@ private val AbsorbSpring = MochiMotions.responseSpring(0.32f, 1f)
 private val AppearSpring = MochiMotions.responseSpring(0.4f, 0.62f)
 private val ReturnSpring = mochiSpring<Offset>(400, bounce = 0.25)
 
-private fun metaballSaddlePx(a: Rect, radiusA: Float, b: Rect, radiusB: Float, fusePx: Float): Float {
-    val rA = radiusA.coerceIn(0f, min(a.width, a.height) * 0.5f)
-    val rB = radiusB.coerceIn(0f, min(b.width, b.height) * 0.5f)
-    val dx = max(abs(a.center.x - b.center.x) - (a.width * 0.5f - rA) - (b.width * 0.5f - rB), 0f)
-    val dy = max(abs(a.center.y - b.center.y) - (a.height * 0.5f - rA) - (b.height * 0.5f - rB), 0f)
-    return (hypot(dx, dy) - (rA + rB)) * 0.5f - fusePx.coerceAtLeast(0f) * 0.25f
-}
-
 @Composable
 private fun AlbumStage() {
     // 颈部最粗能到多少
@@ -125,7 +111,6 @@ private fun AlbumStage() {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val haptics = rememberMochiHaptics()
-    val bridgeTracker = rememberMochiLiquidBridgeTracker(maxItems = 2, haptic = haptics.delegate)
     val renderer = rememberMochiMetaballRenderer()
     val pointerState = remember { mutableStateOf(Offset.Zero) }
     val glow = rememberMochiGlowState(pointer = { pointerState.value })
@@ -177,7 +162,7 @@ private fun AlbumStage() {
                         dragTarget.value = startDrag
                         dragging.value = true
                         pointerState.value = down.position
-                        haptics.dragPickup()
+                        haptics.longPress()
                         scope.launch {
                             dragAnim.stop()
                             glow.press(
@@ -186,54 +171,30 @@ private fun AlbumStage() {
                             )
                         }
                         var last = down.position
-                        var lastUptimeMs = down.uptimeMillis
-                        val startDrop = b0.translate(startDrag)
-                        val startFuse = fuseMaxPx * proximityFuse(a, startDrop, fuseRangePx)
-                        var bridgedNow = metaballSaddlePx(a, albumHPx / 2f, startDrop, photoCornerPx, startFuse) <= 0f
-                        bridgeTracker.onPairFrame(
-                            a = a,
-                            radiusA = albumHPx / 2f,
-                            b = startDrop,
-                            radiusB = photoCornerPx,
-                            fusePx = startFuse,
-                            dtSec = 0f,
-                        )
+                        var linked = proximityFuse(a, b0.translate(startDrag), fuseRangePx) > 0.35f
                         while (true) {
                             val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (!c.pressed) break
-                            val dtSec = ((c.uptimeMillis - lastUptimeMs).coerceIn(4L, 80L)) / 1000f
                             val d = c.position - last
                             dragTarget.value += d
                             last = c.position
-                            lastUptimeMs = c.uptimeMillis
                             pointerState.value = c.position
-                            val curDrop = b0.translate(dragTarget.value)
-                            val curFuse = fuseMaxPx * proximityFuse(a, curDrop, fuseRangePx)
-                            val saddle = metaballSaddlePx(a, albumHPx / 2f, curDrop, photoCornerPx, curFuse)
-                            if (!bridgedNow && saddle <= -1f * density.density) {
-                                bridgedNow = true
-                            } else if (bridgedNow && saddle >= 1.5f * density.density) {
-                                bridgedNow = false
+                            val near = proximityFuse(a, b0.translate(dragTarget.value), fuseRangePx) > 0.35f
+                            if (near != linked) {
+                                linked = near
+                                haptics.threshold()
                             }
-                            bridgeTracker.onPairFrame(
-                                a = a,
-                                radiusA = albumHPx / 2f,
-                                b = curDrop,
-                                radiusB = photoCornerPx,
-                                fusePx = curFuse,
-                                dtSec = dtSec,
-                            )
                             c.consume()
                         }
                         val finalDrag = dragTarget.value
-                        val shouldAbsorb = bridgedNow
+                        val shouldAbsorb = linked
                         scope.launch {
+                            glow.release()
                             dragAnim.snapTo(finalDrag)
                             dragging.value = false
                             if (shouldAbsorb) {
                                 absorb.animateTo(1f, AbsorbSpring)
-                                haptics.dragDrop()
-                                bridgeTracker.reset()
+                                haptics.confirm()
                                 count++
                                 shot = (shot + 1) % Shots.size
                                 dragAnim.snapTo(Offset.Zero)
@@ -242,22 +203,7 @@ private fun AlbumStage() {
                                 absorb.snapTo(0f)
                                 appear.animateTo(1f, AppearSpring)
                             } else {
-                                var lastFrameMs = SystemClock.uptimeMillis()
-                                dragAnim.animateTo(Offset.Zero, ReturnSpring) {
-                                    val now = SystemClock.uptimeMillis()
-                                    val dtSec = ((now - lastFrameMs).coerceIn(4L, 60L)) / 1000f
-                                    lastFrameMs = now
-                                    val curDrop = b0.translate(value)
-                                    val curFuse = fuseMaxPx * proximityFuse(a, curDrop, fuseRangePx)
-                                    bridgeTracker.onPairFrame(
-                                        a = a,
-                                        radiusA = albumHPx / 2f,
-                                        b = curDrop,
-                                        radiusB = photoCornerPx,
-                                        fusePx = curFuse,
-                                        dtSec = dtSec,
-                                    )
-                                }
+                                dragAnim.animateTo(Offset.Zero, ReturnSpring)
                             }
                         }
                     }
