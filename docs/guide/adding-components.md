@@ -68,6 +68,7 @@ When an existing primitive lacks a needed capability, extend the shared `effect/
 - Write matching English and Chinese reference pages at `docs/components/xxx.md` and `docs/zh_CN/components/xxx.md`, covering the package name, behavior and glass adaptation overview, usage snippets, a 4-column parameters table (`| Parameter | Type | Default | Description |`), and a 3-column defaults table (`| Name | Value | Description |`).
 - Add links to the component tables in `README.md` and `README.zh-CN.md`.
 - When the component introduces new screen semantics (a new control shape or overlay type), add a block to `BLOCKS` in the [draft template](../draft/mochi-draft.html) and update the block list at the top of the file (see [draft mode](draft-mode.md)).
+- When the guidelines gain a template-looking pattern that code can detect, add a check with positive and negative tests in `mochi-lint` and update the rule table in [lint checks](lint.md).
 
 ## 5. Demo page and catalog registration
 
@@ -79,11 +80,12 @@ When an existing primitive lacks a needed capability, extend the shared `effect/
 
 ## 6. Verification and commits
 
-1. Format and build: `./gradlew spotlessApply spotlessCheck :mochi-compose:assembleRelease :example:assembleRelease`.
-2. When changing public API signatures, run `./gradlew apiDump` and commit the updated `<module>/api/<module>.api` files; after adding new classes, run `./gradlew updateBaselineProfiles`; run `./gradlew :mochi-compose:verifyRoborazziDebug` to verify unit and Roborazzi screenshot tests (re-recording intentional visual changes with `recordRoborazziDebug` and inspecting the image diffs).
-3. For metaball or liquid-glass shader changes, add a benchmark scene to `MochiRenderBenchmark` where appropriate and run connected benchmarks within the user-authorized verification scope.
-4. Increment `EXAMPLE_VERSION_CODE` in `gradle.properties` only when existing demo behavior changes. When interactive verification is authorized, test on an emulator and then on a physical device across light/dark modes, large font sizes, and system animations turned off; report unexecuted device checks explicitly.
-5. Format commit messages as `<scope>: <summary>`, with `scope` set to `library`, `docs`, `example`, `build`, or `fix`.
+1. While iterating, run only the related checks from the fast verification table in [CONTRIBUTING](../../CONTRIBUTING.md); run the full list below before committing or leave it to CI.
+2. Format and build: `./gradlew spotlessApply spotlessCheck :mochi-compose:assembleRelease :example:assembleRelease`.
+3. When changing public API signatures, run `./gradlew apiDump` and commit the updated `<module>/api/<module>.api` files; after adding new classes, run `./gradlew updateBaselineProfiles`; run `./gradlew :mochi-compose:verifyRoborazziDebug` to verify unit and Roborazzi screenshot tests (re-recording intentional visual changes with `recordRoborazziDebug` and inspecting the image diffs).
+4. For metaball or liquid-glass shader changes, add a benchmark scene to `MochiRenderBenchmark` where appropriate and run connected benchmarks within the user-authorized verification scope.
+5. Increment `EXAMPLE_VERSION_CODE` in `gradle.properties` only when existing demo behavior changes. When interactive verification is authorized, test on an emulator and then on a physical device across light/dark modes, large font sizes, and system animations turned off; report unexecuted device checks explicitly.
+6. Format commit messages as `<scope>: <summary>`, with `scope` set to `library`, `docs`, `example`, `build`, or `fix`.
 
 ## Reuse the menu engine and base controls
 

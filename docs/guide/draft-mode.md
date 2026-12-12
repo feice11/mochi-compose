@@ -19,7 +19,7 @@ This page is the single source of rules for draft mode. [AGENTS.md](../../AGENTS
    - the real content and data to show: whether there are images, roughly how many items;
    - style: dark or light, primary color, appearance (default, iOS, Nothing). If the project already configures `MochiTheme`, read it instead of asking;
    - anything explicitly unwanted.
-3. **Decide before drawing.** For each screen, write down its visual focal point and what it deliberately leaves out. Let content decide the layout; do not lift layouts from the demo pages or `MochiAppStarter`. One visual focal point per screen.
+3. **Decide before drawing.** For each screen, write down its visual focal point and what it deliberately leaves out. Let content decide the layout: find the screen type in [layout from content](layout-patterns.md) and pick a layout from there; do not lift layouts from the demo pages or `MochiAppStarter`. One visual focal point per screen.
 4. **Draft.** Copy the [template](../draft/mochi-draft.html) to `design/draft.html` in the project and edit only its description block, never the rendering code. The draft covers:
    - the screen list and how screens connect (`->`, with the main transition written on the arrow);
    - each screen's focal point and what it leaves out (`!`);

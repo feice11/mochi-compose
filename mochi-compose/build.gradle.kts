@@ -63,6 +63,8 @@ dependencies {
     // Monet：从种子色生成 MD3 tonal 配色
     implementation(libs.materialkolor.utilities)
     implementation(libs.androidx.activity.compose)
+    // 随 AAR 发布的 Lint 检查（lint.jar），消费项目跑 lint 时自动生效
+    lintPublish(project(":mochi-lint"))
 
     // 渲染基准（androidTest，只在本地跑，不随库发布）
     androidTestImplementation(libs.androidx.test.runner)

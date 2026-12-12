@@ -98,7 +98,7 @@ MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
 - 展示：[轮播与页码指示器](docs/zh_CN/components/pager.md)、[通知堆叠与景深卡片堆叠](docs/zh_CN/components/card-stack.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[图表](docs/zh_CN/components/chart.md)、[图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[表现力形状与动态变形](docs/zh_CN/components/shapes.md)
 - 导航与滚动：[大标题、搜索栏与搜索浮层](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[滚动指示器、滚动过渡、弹性头图与速度模糊](docs/zh_CN/components/scroll-effects.md)、[页面转场与预测性返回](docs/zh_CN/guide/navigation.md)
 
-指南：[设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[主题与材质](docs/zh_CN/guide/theme.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md)、[触感与音效](docs/zh_CN/guide/haptics.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md)、[兼容性](docs/zh_CN/guide/compatibility.md)。
+指南：[设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md)、[Lint 检查](docs/zh_CN/guide/lint.md)、[主题与材质](docs/zh_CN/guide/theme.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md)、[触感与音效](docs/zh_CN/guide/haptics.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md)、[兼容性](docs/zh_CN/guide/compatibility.md)。
 
 ## 兼容性
 

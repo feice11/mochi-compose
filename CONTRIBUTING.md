@@ -42,6 +42,7 @@ mochi-compose/        core library, Maven Central io.github.feice11:mochi-compos
 mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): system palette, vibrancy, iosMaterials / 可选 iOS 外观模块：系统色板、活力色与 iosMaterials
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing) / 可选 Nothing 外观模块
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
+mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish) / 随 mochi-compose AAR 发布的 Lint 检查
 example/              catalog demo app / 示例目录应用
   demo/               app shell and appearance settings / 应用外壳与外观设置
     catalog/          catalog registry / 目录注册表
@@ -121,6 +122,22 @@ When changing a component's public API, defaults, or visible behavior, update al
 Always honor the verification scope requested for the current task. Clean compilation is not proof of interactive or on-device behavior, and this checklist does not authorize operating connected devices when acceptance testing is reserved by the user. Report formatting/build checks, automated JVM tests, and device verification separately.
 
 验证范围以当前任务要求为准。编译通过不等同于交互或真机验收通过；当用户保留实机验收时，不要擅自操作连接设备。交付报告中请分别列出格式与编译、自动化测试及实机验证结果。
+
+### Fast verification while iterating / 迭代时的快速验证
+
+Check only what the change can affect; every push runs the full suite in CI (`.github/workflows/build.yml`). Use debug builds locally; build release only to inspect R8 output or measure performance. Locally, `spotlessCheck` only looks at files changed against `origin/main`; pass `-PspotlessAll` to check the whole repository as CI does.
+
+只验证改动能影响到的部分，完整检查由每次推送触发的 CI（`.github/workflows/build.yml`）负责。本地用 debug 构建，只有检查 R8 产物或测性能时才打 release。本地的 `spotlessCheck` 只检查相对 `origin/main` 改过的文件，需要像 CI 一样检查全仓库时加 `-PspotlessAll`。
+
+| Change / 改动 | Run locally / 本地运行 |
+|---|---|
+| Docs only / 只改文档 | Nothing to build; check that links resolve / 不用构建，检查链接能打开 |
+| Component code / 组件代码 | `./gradlew spotlessCheck :mochi-compose:compileDebugKotlin`, plus related tests / 再加相关测试：`./gradlew :mochi-compose:testDebugUnitTest --tests "*Xxx*"` |
+| Visible appearance / 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
+| Demo page or starter / 演示页或骨架 | `./gradlew :example:compileDebugKotlin`; `:example:assembleDebug` only when installing / 要安装时才 `:example:assembleDebug` |
+| Public API / 公开 API | Add `./gradlew apiCheck` (or `apiDump` for intentional changes) / 加 `apiCheck`，有意修改时 `apiDump` |
+| Lint rules / Lint 规则 | `./gradlew :mochi-lint:test` |
+| Release builds, all screenshots, baseline profiles / 发布构建、全量截图、基线配置 | Leave to CI, or run before tagging a release / 交给 CI，或在打发布标签前运行 |
 
 ## Testing / 测试
 

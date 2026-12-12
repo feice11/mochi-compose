@@ -13,18 +13,29 @@ plugins {
 }
 
 // 格式检查：ktlint + Compose 规则，所有源码文件带 Apache-2.0 许可头（和 miuix 一致）
+// 只遍历源码目录：artifacts/ 里有十几万个本地截图，用 targetExclude 也会先整棵遍历一遍，每次白等近一分钟
+val spotlessSkippedDirs = setOf("artifacts", "build", "spotless", ".git", ".gradle", ".idea", ".kotlin")
+val spotlessRoots = rootDir.listFiles { f -> f.isDirectory && f.name !in spotlessSkippedDirs }.orEmpty().sorted()
+
+fun spotlessSources(extension: String) = files(
+    spotlessRoots.map { dir -> fileTree(dir) { include("**/*.$extension"); exclude("**/build/**") } },
+    rootDir.listFiles { f -> f.isFile && f.name.endsWith(".$extension") }.orEmpty().toList(),
+)
+
 spotless {
+    // 本地只查相对 origin/main 改过的文件；CI 或 -PspotlessAll 查全仓库
+    if (System.getenv("CI") == null && !providers.gradleProperty("spotlessAll").isPresent) {
+        ratchetFrom("origin/main")
+    }
     val ktlintVersion = libs.versions.ktlint.get()
     val composeRules = "io.nlopez.compose.rules:ktlint:${libs.versions.composeRules.get()}"
     kotlin {
-        target("**/*.kt")
-        targetExclude("**/build/**", "spotless/**", "artifacts/**")
+        target(spotlessSources("kt"))
         ktlint(ktlintVersion).customRuleSets(listOf(composeRules))
         licenseHeaderFile(rootProject.file("spotless/copyright.kt"))
     }
     kotlinGradle {
-        target("**/*.kts")
-        targetExclude("**/build/**", "spotless/**", "artifacts/**")
+        target(spotlessSources("kts"))
         ktlint(ktlintVersion)
         // 许可头后面正文的第一行
         licenseHeaderFile(rootProject.file("spotless/copyright.kts"), "^(plugins|import|pluginManagement|rootProject|@file)")

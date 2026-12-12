@@ -12,6 +12,7 @@
 
 ## Composition, whitespace, and button selection
 
+- **Derive layout from content**: decide whether the screen is about one object or a set, whether users mainly look or act, and which single action is most frequent; then pick a layout from [layout from content](docs/guide/layout-patterns.md). Its screen types are starting points, not templates.
 - **One visual focal point per screen**: Anchor each screen around a single primary element (such as media artwork with a central play button, a large focal metric, or a primary interactive stage), letting supporting context step back into `subhead` / `footnote` type and `onSurfaceVariant` color. Prefer lower information density over crowded screens.
 - **Size hierarchy and breathing room**: Separate sections with generous open spacing (`MochiDefaults.SectionSpacing` `28.dp` or `MochiDefaults.StageSpacing` `36.dp`) directly on `MochiDefaults.groupedBackground()`, aligned to one `MochiDefaults.PageHorizontalPadding` (`16.dp`) horizontal rail. Hero headers, large readouts, primary action stages, empty states, media/playback controls, and remotes sit directly on the page canvas with `Column` / `Row` / `Box`—do not box every block into a card.
 - **At most one card layer**: Reserve `MochiListSection` / `MochiListCard` for settings options, key-value attributes, and homogeneous item lists. Never nest cards inside cards, rounded inner boxes, or rows of pill plates. Keep `MochiListRow` to a single-line `title` (plus trailing `value` for counts/states) by default, passing `subtitle` only when essential facts require it; `MochiListRow` defaults `leadingStyle` to monochrome `MochiListLeadingStyle.Symbol` (reserve `MochiListIconTile` + `MochiListLeadingStyle.Tile` for top-level system directories).
@@ -83,12 +84,15 @@
 - Write direct, factual copy: do not glue titles and counts or states and explanations with `"·"` (put counts in trailing `value` and explanations in `subtitle` only when needed), and avoid slogan subtitles, empty superlatives, padded rule-of-three lists, or `"not X, but Y"` contrasts.
 - Keep visuals focused: no emoji decoration, no gradient backgrounds, no rainbow icon tiles on in-app settings rows, and no unrelated stock scenery. See section 5 of `docs/guide/application-integration.md`.
 - Preserve accessibility and system contracts: minimum `44.dp` touch targets, icon `contentDescription`, real `enabled` states, safe-area and physical-corner insets, pre-API-33 / pre-API-31 fallbacks, and `LocalMochiReduceMotion`.
+- Run `./gradlew lint` before delivery: `mochi-compose` ships [Lint checks](docs/guide/lint.md) (`Mochi*` ids) for nested cards, multiple hero buttons, dot-joined copy, emoji, gradient backgrounds, and full-width or icon-plus-text buttons. Passing lint does not mean the design is right.
 - Respect the user's verification scope: report formatting/compilation, automated JVM/screenshot tests, and interactive/on-device validation separately, never claiming visual or gesture verification from compilation alone.
 - In application deliveries, list only the Mochi mechanisms actually wired with their code locations—do not enumerate unused components or mark uninvolved items as "not applicable".
 
 ## Reference index
 
 - [Application integration (English)](docs/guide/application-integration.md), [应用接入规范（中文）](docs/zh_CN/guide/application-integration.md): composition, button selection, baseline vs. opt-in component map, copy rules, and checklist.
+- [Layout from content (English)](docs/guide/layout-patterns.md), [按内容排版（中文）](docs/zh_CN/guide/layout-patterns.md): screen types (action stage, readouts, media, streams, collections, details, settings, empty states) with alternative layouts and template smells.
+- [Lint checks (English)](docs/guide/lint.md), [Lint 检查（中文）](docs/zh_CN/guide/lint.md): rule table, suppression, and limits.
 - [Draft mode (English)](docs/guide/draft-mode.md), [草稿模式（中文）](docs/zh_CN/guide/draft-mode.md), [template](docs/draft/mochi-draft.html): ask-then-draft process, what a draft decides, and the snippet for consuming projects.
 - [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt): self-contained Activity with theme, navigation, a shared push toolbar, and a cross-route toast; screen bodies are intentionally empty. The demo pages under `example/.../demo` are a component catalog, not screen templates; never copy their layouts.
 - [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md): core ideas, composition/geometry/motion/color/type rules, and conflict priority order.
