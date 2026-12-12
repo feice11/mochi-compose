@@ -1,6 +1,6 @@
 # Building apps with Mochi: integration guide
 
-This guide defines the architecture, composition patterns, and UI conventions for Android applications built with Mochi. Apply only the components and patterns that match your product's actual workflows—never add extra widgets just to cover a component table. Product clarity and visual hierarchy come first. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md).
+This guide defines the architecture, composition patterns, and UI conventions for Android applications built with Mochi. Apply only the components and patterns that match your product's actual workflows—never add extra widgets just to cover a component table. Product clarity and visual hierarchy come first. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). When creating an app or redesigning UI without a design, start with a wireframe in [draft mode](draft-mode.md) and write code after it is confirmed.
 
 ## 1. Composition, button selection, and core baseline
 

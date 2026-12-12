@@ -85,6 +85,10 @@ MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
 
 新建项目可直接复制 [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。该文件是独立可运行的三页应用骨架，示范了无卡片主操作舞台、分组列表与无卡片详情页，并已接好主题、导航、来源卡片转场与共享顶栏。页面构图与组件选用规则见 [应用接入规范](docs/zh_CN/guide/application-integration.md)；使用编程助手时可提供精简索引 [llms.txt](llms.txt)。
 
+### 草稿模式
+
+用编程助手开发应用时，可以先说「草稿模式」：助手会在没有设计时先提问，再出一张可拖动缩放的线框草稿，定下页面、重心、取舍和跳转，确认后才写代码。草稿只记录决定，不作为照搬的图纸；主操作色和深浅跟随应用主题。流程、模板和放进自己项目的提示词见 [草稿模式](docs/zh_CN/guide/draft-mode.md)。
+
 ## 组件
 
 - 控件：[按钮、按钮组与下载按钮](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择器](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md)、[滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md)、[文字输入](docs/zh_CN/components/textfield.md)、[信息流输入坞与附件栏](docs/zh_CN/components/composer-bar.md)、[密码键盘](docs/zh_CN/components/passcode.md)

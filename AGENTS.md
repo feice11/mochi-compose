@@ -6,6 +6,12 @@
 
 先读 [应用接入规范](docs/zh_CN/guide/application-integration.md)（[English](docs/guide/application-integration.md)）和 [设计规范](docs/zh_CN/guide/design-principles.md)；规范没写到的情况按 [设计理念](docs/zh_CN/guide/philosophy.md)（[English](docs/guide/philosophy.md)）的判断顺序推。
 
+### 草稿模式
+
+- **会话首次回复提醒一次**：任务是新建应用、新增页面或界面改版，且用户没有提供设计时，第一次回复用一句话提醒可以说「草稿模式」（`draft mode`）先出线框草稿；每个会话只提醒一次，修 bug 和小改不提醒。
+- **开启后先定再写**：按 [草稿模式](docs/zh_CN/guide/draft-mode.md)（[English](docs/guide/draft-mode.md)）的流程，没有明确设计先一次问完，再用 [草稿模板](docs/draft/mochi-draft.html) 出草稿，用户确认后才写代码；用户说「跳过草稿」（`skip draft`）就直接开始。
+- **不照草稿复刻**：草稿只定页面、重心、取舍、跳转和待定项；实现时组件、尺寸和文案按本须知与接入规范重新判断，不逐像素照搬，也不把草稿里的占位内容带进应用。
+
 ### 构图与留白
 
 - **一屏围绕单一视觉重心**：每页确立一个主要焦点（如媒体封面与中心播放键、大字号核心读数或主操作舞台），通过字阶与控件尺寸拉开主次梯度，信息密度宁低勿高，避免满屏铺设权重相等的卡片和按钮。

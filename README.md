@@ -85,6 +85,10 @@ MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
 
 To bootstrap a new app, copy [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt), a runnable three-screen starter demonstrating an unboxed primary action stage, a grouped list, and a card-free detail page with theme, navigation, source-card transitions, and shared toolbars wired up. Read the [application integration guide](docs/guide/application-integration.md) for composition and component guidelines, or pass [llms.txt](llms.txt) to coding assistants.
 
+### Draft mode
+
+When building an app with a coding assistant, say `draft mode` first. Without a supplied design, the assistant asks a few questions, then produces a pannable, zoomable wireframe draft that settles screens, focal points, trade-offs, and navigation before any code is written. The draft records decisions rather than serving as a blueprint to copy, and its accent color and light/dark canvas follow the app's theme. See [draft mode](docs/guide/draft-mode.md) for the process, the template, and the snippet to add to your own project.
+
 ## Components
 
 - Controls: [buttons, button groups and download button](docs/components/button.md), [chips](docs/components/chip.md), [segmented control](docs/components/segmented.md), [switch and checkbox](docs/components/switch.md), [slider](docs/components/slider.md), [intensity slider](docs/components/intensity-slider.md), [stepper](docs/components/stepper.md), [text field](docs/components/textfield.md), [composer bar and attachment trays](docs/components/composer-bar.md), [passcode and keypad](docs/components/passcode.md)

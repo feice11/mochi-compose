@@ -67,6 +67,7 @@ API 签名约定（与 miuix 保持一致）：
 
 - 同步编写中英文组件文档：`docs/zh_CN/components/xxx.md` 与 `docs/components/xxx.md`，包含所属包名、功能与材质适配说明、基本用法代码、四列参数表（`| 参数 | 类型 | 默认值 | 说明 |`）以及三列默认值表（`| 名称 | 值 | 说明 |`）。
 - 在 `README.zh-CN.md` 与 `README.md` 的组件索引表中补充链接。
+- 组件带来新的页面语义（新的控件形态或浮层类型）时，在 [草稿模板](../../draft/mochi-draft.html) 的 `BLOCKS` 中补一块积木，并更新文件开头的积木清单（见 [草稿模式](draft-mode.md)）。
 
 ## 5. 演示页与目录登记
 

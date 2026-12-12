@@ -3,6 +3,12 @@
 > Android Jetpack Compose UI library (`minSdk` 23, `compileSdk` 36, Maven Central `io.github.feice11:*`, no `material3` dependency) combining the best of both worlds: Android Monet dynamic color and Material 3 Expressive shapes, palettes, and type scale paired with iOS 26 design conventions, components, G2 continuous-corner geometry, interruptible spring motion, and optional AGSL liquid glass.
 > Read before building apps with Mochi. Select only the patterns and components your product actually needs; never add widgets just to cover the catalog. Explicit user instructions take precedence.
 
+## Draft mode
+
+- When a task creates an app, adds screens, or redesigns UI and the user has supplied no design, mention once, in the first reply of the session, that saying `draft mode` produces a wireframe draft before any code.
+- When turned on, follow [draft mode](docs/guide/draft-mode.md): ask at most five questions with recommended answers, draft with the [template](docs/draft/mochi-draft.html) in `design/draft.html`, and write code only after the user confirms. `skip draft` starts implementation directly.
+- A draft decides screens, focal points, trade-offs, navigation, and open items only. Never reproduce it pixel for pixel or ship its placeholder content; choose components and layout again under this guide.
+
 ## Composition, whitespace, and button selection
 
 - **One visual focal point per screen**: Anchor each screen around a single primary element (such as media artwork with a central play button, a large focal metric, or a primary interactive stage), letting supporting context step back into `subhead` / `footnote` type and `onSurfaceVariant` color. Prefer lower information density over crowded screens.
@@ -82,6 +88,7 @@
 ## Reference index
 
 - [Application integration (English)](docs/guide/application-integration.md), [应用接入规范（中文）](docs/zh_CN/guide/application-integration.md): composition, button selection, baseline vs. opt-in component map, copy rules, and checklist.
+- [Draft mode (English)](docs/guide/draft-mode.md), [草稿模式（中文）](docs/zh_CN/guide/draft-mode.md), [template](docs/draft/mochi-draft.html): ask-then-draft process, what a draft decides, and the snippet for consuming projects.
 - [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt): self-contained Activity, unboxed primary action stage, grouped list, card-free detail screen, source-card transition, and shared push toolbar.
 - [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md): core ideas, composition/geometry/motion/color/type rules, and conflict priority order.
 - Guides: [Theme and materials](docs/guide/theme.md), [iOS appearance](docs/guide/ios-theme.md), [Nothing appearance](docs/guide/nothing-theme.md), [Effects](docs/guide/effects.md), [Haptics and sound](docs/guide/haptics.md) ([中文](docs/zh_CN/guide/haptics.md)), [Content transitions](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md), [Navigation](docs/guide/navigation.md), [Compatibility](docs/guide/compatibility.md), [Adding components](docs/guide/adding-components.md).

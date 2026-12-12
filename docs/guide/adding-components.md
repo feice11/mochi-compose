@@ -67,6 +67,7 @@ When an existing primitive lacks a needed capability, extend the shared `effect/
 
 - Write matching English and Chinese reference pages at `docs/components/xxx.md` and `docs/zh_CN/components/xxx.md`, covering the package name, behavior and glass adaptation overview, usage snippets, a 4-column parameters table (`| Parameter | Type | Default | Description |`), and a 3-column defaults table (`| Name | Value | Description |`).
 - Add links to the component tables in `README.md` and `README.zh-CN.md`.
+- When the component introduces new screen semantics (a new control shape or overlay type), add a block to `BLOCKS` in the [draft template](../draft/mochi-draft.html) and update the block list at the top of the file (see [draft mode](draft-mode.md)).
 
 ## 5. Demo page and catalog registration
 
