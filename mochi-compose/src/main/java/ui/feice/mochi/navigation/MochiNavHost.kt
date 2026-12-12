@@ -544,7 +544,8 @@ public fun MochiNavHost(
                                 e.beginAnimating()
                                 try {
                                     if (slide) {
-                                        e.barIndependent = abs(turnBarV - turnV) > 1e-3f || abs(e.barProgress.value - e.progress.value) > 1e-3f
+                                        e.barIndependent =
+                                            abs(turnBarV - turnV) > 1e-3f || abs(e.barProgress.value - e.progress.value) > 1e-3f
                                         if (e.progress.value != 1f || e.barProgress.value != 1f || turnV != 0f || turnBarV != 0f) {
                                             coroutineScope {
                                                 val barJob = launch {

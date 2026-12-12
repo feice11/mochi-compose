@@ -243,12 +243,7 @@ private class SheetBackdropNode(var state: MochiSheetState) :
     }
 }
 
-private data class SheetOpenRequest(
-    val open: Boolean,
-    val detent: MochiSheetDetent,
-    val seq: Int,
-    val targetPx: Float,
-)
+private data class SheetOpenRequest(val open: Boolean, val detent: MochiSheetDetent, val seq: Int, val targetPx: Float)
 
 private const val SheetBackdropThreshold = 0.002f
 

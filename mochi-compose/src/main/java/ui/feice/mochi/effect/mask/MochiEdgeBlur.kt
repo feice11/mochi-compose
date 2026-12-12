@@ -955,17 +955,21 @@ private fun evaluateOctaveWeights(uRaw: Float, out: FloatArray) {
     out[3] = 0f
     when {
         u <= 0f -> out[0] = 1f
+
         u >= 1f -> out[3] = 1f
+
         u <= OctaveKnots[1] -> {
             val t = smooth01(u / OctaveKnots[1])
             out[0] = 1f - t
             out[1] = t
         }
+
         u <= OctaveKnots[2] -> {
             val t = smooth01((u - OctaveKnots[1]) / (OctaveKnots[2] - OctaveKnots[1]))
             out[1] = 1f - t
             out[2] = t
         }
+
         else -> {
             val t = smooth01((u - OctaveKnots[2]) / (1f - OctaveKnots[2]))
             out[2] = 1f - t

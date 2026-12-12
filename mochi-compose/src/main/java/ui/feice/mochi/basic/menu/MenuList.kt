@@ -368,6 +368,7 @@ internal fun MochiList(
                                     Box(Modifier.size(CheckSize), contentAlignment = Alignment.Center) {
                                         when {
                                             selected -> TintedSlot(colorProvider) { MochiGlyphs.Check(it) }
+
                                             item.opensLevel -> TintedSlot(colorProvider) {
                                                 MochiGlyphs.Chevron(it.copy(alpha = 0.6f), size = 13.dp)
                                             }

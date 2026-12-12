@@ -18,7 +18,12 @@ val spotlessSkippedDirs = setOf("artifacts", "build", "spotless", ".git", ".grad
 val spotlessRoots = rootDir.listFiles { f -> f.isDirectory && f.name !in spotlessSkippedDirs }.orEmpty().sorted()
 
 fun spotlessSources(extension: String) = files(
-    spotlessRoots.map { dir -> fileTree(dir) { include("**/*.$extension"); exclude("**/build/**") } },
+    spotlessRoots.map { dir ->
+        fileTree(dir) {
+            include("**/*.$extension")
+            exclude("**/build/**")
+        }
+    },
     rootDir.listFiles { f -> f.isFile && f.name.endsWith(".$extension") }.orEmpty().toList(),
 )
 

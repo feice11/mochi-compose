@@ -860,6 +860,7 @@ internal fun MochiOverlay(
                             blend = 1f,
                             merge = 0f,
                         )
+
                         m != null && liquidGlass -> MochiMetaballFrame(
                             a = f.metaball.a,
                             b = f.metaball.a,
@@ -867,6 +868,7 @@ internal fun MochiOverlay(
                             blend = 0f,
                             merge = 0f,
                         )
+
                         else -> f.metaball
                     }
                     // 从按钮组里脱出来时按压的光交给组的玻璃，这里不画

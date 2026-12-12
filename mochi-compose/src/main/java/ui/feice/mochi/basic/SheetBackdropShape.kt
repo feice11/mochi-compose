@@ -102,14 +102,7 @@ private class ReusableSheetSurfaceClipShape : Shape {
     var version: Int = 0
         private set
 
-    fun update(
-        nextVersion: Int,
-        rect: Rect,
-        topLeft: Float,
-        topRight: Float,
-        bottomRight: Float,
-        bottomLeft: Float,
-    ) {
+    fun update(nextVersion: Int, rect: Rect, topLeft: Float, topRight: Float, bottomRight: Float, bottomLeft: Float) {
         version = nextVersion
         path.rewind()
         path.addG2RoundRect(rect, topLeft, topRight, bottomRight, bottomLeft)

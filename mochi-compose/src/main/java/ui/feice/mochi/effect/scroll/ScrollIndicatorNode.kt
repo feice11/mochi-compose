@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.effect.scroll
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -56,7 +57,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.view.HapticFeedbackConstants
 import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
 import ui.feice.mochi.theme.LocalMochiColorScheme
