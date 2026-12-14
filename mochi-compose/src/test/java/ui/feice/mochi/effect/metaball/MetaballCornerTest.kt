@@ -24,6 +24,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ui.feice.mochi.basic.SheetSurfaceClipCache
 import ui.feice.mochi.basic.menu.PanelClipShapeCache
+import ui.feice.mochi.renderHardwareBitmap
 import ui.feice.mochi.shape.G2PathCache
 
 @RunWith(RobolectricTestRunner::class)
@@ -50,6 +51,27 @@ class MetaballCornerTest {
             val expected = pixels { drawPath(G2PathCache().get(rect, r, 1f), Color.White) }
             assertTrue(expected.sameAs(clip(menu.get(rect, r, 1f, fast = moving))))
             assertTrue(expected.sameAs(clip(sheet.get(0f, 0f, rect.right, rect.bottom, r, r, r, r, fast = moving))))
+        }
+    }
+
+    @Test
+    fun formingANeckDoesNotReplaceTheOuterShouldersOfOpaqueCapsules() {
+        val a = MochiBlob(Rect(8f, 16f, 258f, 184f), 84f)
+        val b = MochiBlob(Rect(262f, 16f, 512f, 184f), 84f)
+        val renderer = MochiMetaballRenderer()
+        val colors = MochiMetaballColors(Color.White, Color.White, Color.Transparent)
+        fun render(fuse: Float) = renderHardwareBitmap(520, 200) { canvas ->
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(canvas), Size(520f, 200f)) {
+                drawMochiMetaball(renderer, MochiMetaballFrame(a, b, fuse), colors)
+            }
+        }
+        val separate = render(0f)
+        val joined = render(40f)
+        assertTrue("The neck must bridge the gap", joined.getPixel(260, 100) != separate.getPixel(260, 100))
+        for (x in listOf(0, 392)) {
+            val before = Bitmap.createBitmap(separate, x, 0, 128, 200)
+            val after = Bitmap.createBitmap(joined, x, 0, 128, 200)
+            assertTrue("Fusion changed the outside edge at x=$x", before.sameAs(after))
         }
     }
 

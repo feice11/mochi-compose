@@ -45,6 +45,7 @@ float sdG2(float2 p, float2 c, float2 h, float2 corner) {
 
 private const val SMIN_AGSL = """
 float smin(float a, float b, float k) {
+    if (k <= 0.0) return min(a, b);
     float h = max(k - abs(a - b), 0.0) / k;
     return min(a, b) - h * h * k * 0.25;
 }
@@ -161,8 +162,12 @@ half4 main(float2 fc) {
         }
     }
 
-    // 只画融球「颈」：smin 比两块本体多出来的那部分；往本体里多伸 1.5px 藏在本体下面，接缝不露底
+    // 平滑并集只在 |db - dp| < uK 的带内改变轮廓。带外保留路径的抗锯齿，
+    // 避免近似距离场在两块本体的外侧画出普通圆弧。带内向本体多伸 1.5px 消除接缝。
+    float overlap = uK - abs(db - dp);
+    if (overlap <= 0.0) return half4(shadow);
     float neck = max(clamp(0.5 - d, 0.0, 1.0) - clamp(-1.0 - min(db, dp), 0.0, 1.0), 0.0);
+    neck *= smoothstep(0.0, 1.5, overlap);
     if (neck <= 0.0) return half4(shadow);
     // 颜色：按「离谁更近」从按钮色平滑过渡到面板色，本体和颈用同一个公式，接缝处颜色连续
     float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);

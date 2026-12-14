@@ -259,8 +259,8 @@ public fun DrawScope.drawMochiMetaball(
     val bounds = renderer.boundsScratch
     f.fillDrawBounds(shadow, colors.shadow.alpha, bounds)
 
-    // 只有真正的融合和半透明叠色才需要单遍距离场，几何变化本身不切换渲染器。
-    if (singlePass != null && (!opaque || f.fuse > 0.5f)) {
+    // 半透明本体需要单遍合成以避免重叠处变深。不透明本体即使正在融合也沿用 G2 路径。
+    if (singlePass != null && !opaque) {
         val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
         singlePass.update(
             f = f,
@@ -483,7 +483,7 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(
 
 /**
  * 单 Pass 融球着色器（阴影 + 颈 + 本体 + 解析 1px AA）：
- * 用于半透明（!opaque）和融球连接（fuse > 0.5f），一次 drawRect 完成全部绘制，
+ * 用于半透明本体（!opaque），一次 drawRect 完成全部绘制，
  * 彻底消除 G2PathCache CPU 路径重建、unionPath 凹路径软光栅化与离屏 saveLayer。
  */
 private const val MOCHI_SINGLE_PASS_AGSL = """
