@@ -1,5 +1,7 @@
 # Lint 检查
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/lint.md)
+
 `mochi-compose` 自带一组 Android Lint 检查，用来指出像通用模板的版面：卡片套卡片、成摞等权卡片、一屏多个主操作大按钮、用圆点硬拼的文案、emoji 装饰、渐变底色，以及通栏或带前缀图标的文字按钮。规则对应 [应用接入规范](application-integration.md) 与 [设计规范](design-principles.md)。
 
 ## 接入

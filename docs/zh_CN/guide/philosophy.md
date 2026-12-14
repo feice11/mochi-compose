@@ -1,5 +1,7 @@
 # 设计理念
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/philosophy.md)
+
 [设计规范](design-principles.md) 定义具体的几何、材质与动效规则；[应用接入规范](application-integration.md) 列出面向业务工程的接入清单。本文阐述这些规则背后的工程取舍。
 
 规范无法穷举所有边界场景。遇到规范未覆盖的情况时，可从本文的八条理念推导方案；推导结果若与规范冲突，以规范及其 [优先级](design-principles.md#优先级规则冲突时听谁的) 为准，并将遗漏的结论补充进规范。

@@ -1,5 +1,7 @@
 # Toolbars and Hold Button
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toolbar.md)
+
 In `ui.feice.mochi.basic`. This page covers the iOS 26 bottom toolbar family (`MochiToolbarScaffold`, `MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`), the keyboard input accessory bar (`MochiKeyboardToolbar`), and the destructive hold-to-confirm button (`MochiHoldButton`). Wrapping a screen in `MochiToolbarScaffold` connects bottom toolbars to `MochiTheme.materials.controlGlass` so bar buttons and search capsules render as liquid glass over page content, falling back to solid capsules with zero backdrop recording overhead when glass is disabled.
 
 The built-in search placeholder, keyboard Done button, and previous/next accessibility labels follow the Android app locale. Mochi supplies English, Spanish, and Simplified Chinese strings. A caller can still pass a custom placeholder or Done label.
@@ -211,7 +213,7 @@ MochiToolbarScaffold(
 | `query` | `String` | Required | Current search query |
 | `onQueryChange` | `(String) -> Unit` | Required | Invoked when the query text changes |
 | `modifier` | `Modifier` | `Modifier` | Modifier forwarded to `MochiBottomToolbar` |
-| `placeholder` | `String` | `"搜索"` | Search field placeholder text |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | Search field placeholder text |
 | `onSearch` | `(String) -> Unit` | `{}` | Invoked on keyboard `ImeAction.Search` |
 | `onCancel` | `() -> Unit` | `{}` | Invoked when tapping the focus-revealed circular cancel (`✕`) button (after clearing query and focus) |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | Scroll-edge gradient color; pass `Color.Transparent` to disable |
@@ -244,7 +246,7 @@ Box(Modifier.fillMaxSize()) {
 | `modifier` | `Modifier` | `Modifier` | Row modifier (pass `Modifier.align(Alignment.BottomCenter)` inside a full-size container) |
 | `onPrevious` | `(() -> Unit)?` | `null` | Moves focus to the previous field; disables the up chevron when `null` |
 | `onNext` | `(() -> Unit)?` | `null` | Moves focus to the next field; disables the down chevron when `null` |
-| `doneLabel` | `String` | `"完成"` | Label on the trailing confirmation button |
+| `doneLabel` | `String` | `stringResource(R.string.mochi_done)` | Label on the trailing confirmation button |
 | `content` | `(@Composable RowScope.() -> Unit)?` | `null` | Optional buttons or button groups placed between the chevron group and the trailing spacer |
 
 ## Hold-to-Confirm Button: MochiHoldButton

@@ -1,5 +1,7 @@
 # 主题
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/theme.md)
+
 位于 `ui.feice.mochi.theme` 包。可选外观预设见 [Nothing 外观](nothing-theme.md)与 [iOS 外观与玻璃材质](ios-theme.md)。接入应用前请先阅读[应用接入规范的「主题接入」](application-integration.md#主题接入在根部接一次页面里不写主题分支)：主题在应用根部统一挂载一次，页面内部不编写外观或材质分支。
 
 `MochiTheme` 提供 Material 3 Expressive 的配色、字阶、连续曲率形状、动效、材质和阴影档位 token。组件库内的所有组件从 `MochiTheme` 读取样式令牌，不硬编码颜色或圆角。
@@ -333,6 +335,6 @@ MochiConcentricContainer(corner = corner, padding = padding) {
 - **外观控件配色（`MochiControlPalette`）**：外观模块通过 `LocalMochiControlPalette` 覆盖开关与滑块圆钮（`thumb`、`sliderThumb`）、未激活轨道（`inactiveTrack`）、开关激活轨道（`switchTrack`）、控件底槽填充（`fill`）、列表右箭头（`listChevron`）、列表分隔线（`listDivider`）及标签栏选中色（`tabSelected`），未指定的角色保持 `Color.Unspecified` 并回退至 Mochi 默认规则。
 - **全局图形档位（`MochiGraphics`）**：`MochiGraphics.level` 提供 `Mid`（保留系统模糊与柔和阴影，关闭 AGSL 着色器与揭开羽化以省电）、`High`（默认完整效果）与 `Extra`（模糊半径乘 `1.5×` 并在当前分辨率下请求屏幕最高刷新率）三档可观察全局配置。
 
-## HDR 高光（实验性）
+## 广色域
 
-将 `MochiHdr.enabled` 设为 `true` 后，在 Android 14+（API 34+）且屏幕支持 HDR 的设备上，最外层 `MochiTheme` 会将窗口切换至扩展动态范围模式（API 35+ 自动请求最高 `3×` 亮度余量），按钮与融球的按压高光、开关和滑块按住时的圆钮以及 `MochiEdgeGlow` 边缘流光将以高于 SDR 白且严格限幅不过曝的线性光渲染。详见 [HDR 高光](hdr.md)。
+在 API 26 及以上且支持广色域的屏幕上，最外层 `MochiTheme` 会请求 `COLOR_MODE_WIDE_COLOR_GAMUT`。若需在首帧前声明，可在清单的 Activity 上设置 `android:colorMode="wideColorGamut"`。

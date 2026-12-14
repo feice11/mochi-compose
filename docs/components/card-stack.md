@@ -1,5 +1,7 @@
 # Card Stack
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/card-stack.md)
+
 In `ui.feice.mochi.basic`. An iOS 26 Lock Screen and Notification Center–inspired notification card stack (`MochiCardStack`). When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack smoothly reveals a group header with a compact "Show Less" capsule button while fanning all cards into a uniformly spaced vertical list. Following body surface conventions, cards always use opaque `MochiDefaults.groupedContainer()` surfaces, `26.dp` G2 continuous corners (`MochiRoundedRectangle`), and soft `MochiTheme.shadows.raised` shadows rather than switching to liquid glass.
 
 ## Usage
@@ -88,7 +90,7 @@ Geometry and interaction constants:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `containerColor` | `Color` | `MochiDefaults.groupedContainer()` | Opaque surface color for the top card and all expanded cards (automatically steps up inside elevated `MochiSheet` scopes). |
+| `containerColor` | `Color` | `MochiDefaults.groupedContainer()` | Opaque surface color for the top card and all expanded cards (inside `MochiSheet`, `LocalMochiElevated` selects the elevated surface). |
 | `contentColor` | `Color` | `MochiTheme.colorScheme.onSurface` | Default foreground content color inside cards. |
 | `backContainerColor` | `Color` | Subtle darkening composited over `containerColor` (`8%` black in light mode, `34%` black in dark mode) | Target surface color for the deepest visible backing card when collapsed, preserving theme surface hue while separating stacked edges. |
 | `headerTitleColor` | `Color` | `MochiTheme.colorScheme.onSurface` | Text color of the expanded group header title. |

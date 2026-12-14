@@ -1,8 +1,12 @@
 # 表现力形状与变形
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/shapes.md)
+
 归一化圆角多边形（`MochiPolygon`）、40 项预设形状目录（`MochiExpressiveShapes`）、连续轮廓变形（`MochiShapeMorph`）及动态形状状态函数位于核心库 `mochi-compose` 的 `ui.feice.mochi.shape` 包；基于多边形序列变形构建的加载指示器（`MochiMorphIndicator`、`MochiContainedMorphIndicator`）与可交互变形容器（`MochiMorphBox`）位于 `ui.feice.mochi.basic` 包。
 
 整套多边形几何与特征对齐插值直接基于 `androidx.graphics:graphics-shapes` 实现，不引入 `androidx.compose.material3` 依赖；组件的颜色角色、空间/效果弹簧与连续圆角刻度统一从 `MochiTheme` 读取。
+
+**运动中的圆角。** 相同尺寸和半径在首帧、运动帧和静止帧应有相同轮廓。轮播滚动、列表行拖动、选择框缩放及融球形变时保持 G2 曲率。平移时复用局部路径，尺寸变化时按当前几何重建。显式设置 `smoothing = 0f` 时保留普通圆弧。
 
 ## 与主题形状体系的分工
 

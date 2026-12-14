@@ -1,5 +1,7 @@
 # Nothing appearance
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/nothing-theme.md)
+
 In `ui.feice.mochi.nothing`, published on Maven Central (`io.github.feice11:mochi-nothing`). This optional appearance module supplies a neutral monochrome surface palette accented with Nothing red (`NothingColors.Accent`), matching control overrides, and opt-in typography helpers. Default type metrics, list geometry, G2 continuous corners, and spring motion follow Mochi's standard specifications.
 
 ## Integration

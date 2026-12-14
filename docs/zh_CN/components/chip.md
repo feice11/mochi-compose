@@ -1,5 +1,7 @@
 # 选择芯片
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/chip.md)
+
 位于 `ui.feice.mochi.basic` 包。
 
 选择芯片提供 `34.dp` 高的胶囊筛选与标签组件（`MochiChip`、`MochiRemovableChip`）以及配套容器（`MochiChipGroup`），适用于筛选条件、分类标签及一排短选项的单选或多选。组件底层复用 `MochiButton` 的按压形变与径向高光（`pressScale = 1.06f`、`maxGrow = 4.dp`），同时默认开启 `yieldToScroll = true`：手指滑过触摸阈值后立即释放形变并把事件让给外层横向或纵向滚动。切换选中态时底色与文字颜色平滑过渡；芯片属于正文内容控件，不受主题液态玻璃开关影响。

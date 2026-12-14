@@ -1,5 +1,7 @@
 # Title bars, scaffolds, and search bar
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/navbar.md)
+
 Title scaffolds (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, `MochiLazyLargeTitleScaffold`, `MochiLazyCompactTitleScaffold`), `MochiTitleBar`, and `mochiScrollEdgeFade` are in `ui.feice.mochi.navigation`; `mochiScrollEdgeBlur` is in `ui.feice.mochi.effect.mask`; `MochiScrollEdge` and `MochiTopBarStyle` are in `ui.feice.mochi.theme`; `MochiSearchBar` is in `ui.feice.mochi.basic`. When `MochiTheme.materials.controlGlass` is enabled, top-bar action buttons and a `MochiSearchBar` placed inside a bar sample the recorded backdrop as liquid glass; scroll-edge blur and translucent fill follow `MochiTheme.materials.scrollEdge`.
 
 ## Default title policy
@@ -308,8 +310,8 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
 | `query` | `String` | Required | Current search text |
 | `onQueryChange` | `(String) -> Unit` | Required | Callback invoked when text changes or is cleared |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer `Row` |
-| `placeholder` | `String` | `"搜索"` | Placeholder text shown when `query` is empty (pass a localized string such as `"Search"` in non-Chinese UIs) |
-| `cancelText` | `String` | `"取消"` | Accessibility `contentDescription` for the focused circular `✕` button (pass `"Cancel"` in English UIs) |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | Placeholder text shown when `query` is empty |
+| `cancelText` | `String` | `stringResource(R.string.mochi_cancel)` | Accessibility `contentDescription` for the focused circular `✕` button |
 | `onSearch` | `(String) -> Unit` | `{}` | Callback invoked on the IME `Search` action |
 | `onCancel` | `() -> Unit` | `{}` | Callback invoked after tapping the circular `✕` button to clear and unfocus |
 | `height` | `Dp` | `MochiSearchBarDefaults.Height` (`36.dp`) | Height of both the input capsule and the focused circular `✕` button; pass `MochiButtonDefaults.BarItemSize` (`44.dp`) alongside top-bar buttons |

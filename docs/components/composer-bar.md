@@ -1,5 +1,7 @@
 # MochiComposerBar
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/composer-bar.md)
+
 In `ui.feice.mochi.basic`. An iOS 26 Messages and AI chat dock bar supporting concentric multi-line height growth, inline quote-reply banners, attachment preview chips, a rotating `+` expandable tray, and bouncy morphing between secondary and send actions.
 
 - **Concentric auto-growing platter and liquid glass**: The center input platter has a `42.dp` single-line minimum height and a fixed `21.dp` continuous corner radius—forming a true G2 capsule on a single line and growing smoothly via `mochiAnimateHeight` into a concentric continuous rounded rectangle when text wraps or when `replyBanner` / `attachmentsRow` appear. When control or bar glass is active in `MochiTheme.materials` with a non-null `backdrop` (for example inside `MochiToolbarScaffold`), both the platter and the leading expand button refract scrolling chat bubbles underneath and adapt foreground contrast automatically; in solid mode they render opaque bar surfaces with subtle hairline borders.

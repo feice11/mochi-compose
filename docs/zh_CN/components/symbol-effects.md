@@ -1,5 +1,7 @@
 # 符号效果
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/symbol-effects.md)
+
 位于 `ui.feice.mochi.effect.symbol` 包。提供对应 iOS 17 / 18 SF Symbols 的图标符号动效体系：离散触发效果（`Modifier.mochiSymbolEffect(..., trigger)`）、持续状态效果（`Modifier.mochiSymbolEffect(..., isActive)`）、带显隐与原位替换过渡的符号容器（`MochiSymbol`、`MochiSymbolVisibility`）以及分层可变颜色（`MochiVariableColorSymbol`）。
 
 所有时序、弹簧曲线与变换幅度均按 iOS 17 / 18 SF Symbols 的视觉观感设定为近似值（非逆向提取的系统参数）。`mochiSymbolEffect` 仅在图形图层（`GraphicsLayerScope`）中读取动画状态修改缩放、位移、旋转与透明度，静止态不挂载硬件图层，播放期间不触发重组或重新测量。符号控件属于前景与行内元素，不使用液态玻璃材质，并自动适配主题前景色。

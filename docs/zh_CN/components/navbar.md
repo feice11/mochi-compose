@@ -1,5 +1,7 @@
 # 大标题页面与搜索栏
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/navbar.md)
+
 标题页面骨架（`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold`、`MochiLazyLargeTitleScaffold`、`MochiLazyCompactTitleScaffold`）、紧凑顶栏 `MochiTitleBar` 与 `mochiScrollEdgeFade` 位于 `ui.feice.mochi.navigation` 包；`mochiScrollEdgeBlur` 位于 `ui.feice.mochi.effect.mask` 包；`MochiScrollEdge` 与 `MochiTopBarStyle` 位于 `ui.feice.mochi.theme` 包；`MochiSearchBar` 位于 `ui.feice.mochi.basic` 包。当 `MochiTheme.materials.controlGlass` 开启时，顶栏操作按钮与栏内搜索框自动取样背景渲染为液态玻璃；顶栏的边缘模糊与半透明底色随 `MochiTheme.materials.scrollEdge` 切换。
 
 ## 默认标题规则
@@ -95,7 +97,7 @@ fun SettingsScreen() {
 
 ### 下拉刷新与滚动收起键盘
 
-- **下拉刷新**：传入非空挂起函数 `onRefresh` 即启用 `UIRefreshControl` 风格的刷新指示器，居中显示在顶栏下沿与被拉下的正文上沿之间。下拉过程中辐条逐根显出；拉过阈值时触发一次轻触觉反馈并立即开始旋转（无需等待松手），松手后正文回弹停靠在指示器下方，待 `onRefresh` 执行完毕后平滑收回。其他自定义滚动容器需要同款刷新时，见 [下拉刷新](refresh.md)。
+- **下拉刷新**：传入非空挂起函数 `onRefresh` 即启用 `UIRefreshControl` 风格的刷新指示器 `MochiRefreshIndicator`，居中显示在顶栏下沿与被拉下的正文上沿之间。下拉过程中辐条逐根显出；拉过阈值时触发一次轻触觉反馈并立即开始旋转（无需等待松手），松手后正文回弹停靠在指示器下方，待 `onRefresh` 执行完毕后平滑收回。其他自定义滚动容器需要同款刷新时，见 [下拉刷新](refresh.md)。
 - **滚动收起键盘**：一旦开始拖动正文，骨架自动调用 `LocalSoftwareKeyboardController.hide()` 收起软键盘（对齐 iOS `scrollDismissesKeyboard`），同时保留输入框焦点，搜索栏与右侧圆形清除按钮维持当前状态。
 
 ## 懒加载骨架（MochiLazyLargeTitleScaffold / MochiLazyCompactTitleScaffold）
@@ -307,8 +309,8 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 文本输入或点击清除按钮时的回调 |
 | `modifier` | `Modifier` | `Modifier` | 外层行容器修饰符 |
-| `placeholder` | `String` | `"搜索"` | 输入为空时显示的占位文本 |
-| `cancelText` | `String` | `"取消"` | 右侧聚焦圆形 `✕` 按钮的无障碍说明（`contentDescription`） |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 输入为空时显示的占位文本 |
+| `cancelText` | `String` | `stringResource(R.string.mochi_cancel)` | 右侧聚焦圆形 `✕` 按钮的无障碍说明（`contentDescription`） |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `onCancel` | `() -> Unit` | `{}` | 点击右侧圆形 `✕` 按钮清空并失焦后的回调 |
 | `height` | `Dp` | `MochiSearchBarDefaults.Height`（`36.dp`） | 输入胶囊与右侧圆形 `✕` 按钮的高度；与顶栏按钮并排时传 `MochiButtonDefaults.BarItemSize`（`44.dp`） |

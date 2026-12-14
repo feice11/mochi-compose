@@ -1,5 +1,7 @@
 # Chips
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/chip.md)
+
 In `ui.feice.mochi.basic`.
 
 Chips provide compact `34.dp` capsule controls (`MochiChip`, `MochiRemovableChip`) and a layout container (`MochiChipGroup`) for filters, tags, and single- or multi-select rows of short options. Built on `MochiButton`'s press deformation and radial glow (`pressScale = 1.06f`, `maxGrow = 4.dp`), chips enable `yieldToScroll = true` by default so pointer drags past `touchSlop` immediately release deformation and hand off to parent horizontal or vertical scrolling. Container and content colors animate across selection changes. As in-content controls, chips always render solid or translucent fills regardless of theme liquid glass settings.

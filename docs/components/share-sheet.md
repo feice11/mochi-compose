@@ -1,5 +1,7 @@
 # MochiShareSheet
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/share-sheet.md)
+
 In `ui.feice.mochi.basic`. An iOS 26 `UIActivityViewController`-style system share and action sheet built directly atop `MochiSheet`, an internal `MochiNavHost`, `MochiListSection`, and `rememberMochiReorderState`.
 
 - **Floating liquid glass and full-height card stack**: Opens at `MochiSheetDetent.Medium` by default and drags up to `MochiSheetDetent.Large`. When sheet glass is enabled (`MochiTheme.materials.sheetGlass`), the floating medium detent refracts the underlying window content and crossfades to an opaque sheet background as it expands to full height, while a root page carrying `Modifier.mochiSheetBackdrop(state)` scales back into a rounded stacked card.

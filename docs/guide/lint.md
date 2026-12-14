@@ -1,5 +1,7 @@
 # Lint checks
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/lint.md)
+
 `mochi-compose` ships a set of Android Lint checks that point out layouts which look like generic templates: nested cards, stacks of equally weighted cards, several hero buttons on one screen, dot-joined copy, emoji decoration, gradient backgrounds and stretched or icon-prefixed text buttons. The checks follow the rules in [Application integration](application-integration.md) and [Design principles](design-principles.md).
 
 ## Setup

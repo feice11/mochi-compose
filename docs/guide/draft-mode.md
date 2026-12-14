@@ -1,5 +1,7 @@
 # Draft mode
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/draft-mode.md)
+
 Draft mode has a coding assistant settle the screens, focal points, and trade-offs with the user before writing code, captured as a wireframe draft. It addresses a common failure: an assistant that skips design decisions assembles screens from the examples or the starter, and the resulting apps look alike and feel templated.
 
 This page is the single source of rules for draft mode. [AGENTS.md](../../AGENTS.md), the README, and consumer projects' development notes only link here; when the process changes, change it here.

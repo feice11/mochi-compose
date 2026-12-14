@@ -1,5 +1,7 @@
 # MochiSlider
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/slider.md)
+
 位于 `ui.feice.mochi.basic` 包。本页包含连续/刻度滑块 `MochiSlider` 与离散分档滑条 `MochiStepSlider`。两者属于正文内控件，采用纯色连续曲率胶囊绘制，不使用液态玻璃材质；在分组列表卡片中放置滑块时可使用 `ui.feice.mochi.list.MochiListSliderRow`。
 
 ## 基本用法

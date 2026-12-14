@@ -1,5 +1,7 @@
 # MochiSheet
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/sheet.md)
+
 In `ui.feice.mochi.basic`. An iOS-style modal bottom sheet supporting `Medium` (floating half-screen) and `Large` (full-height) detents. When sheet glass is configured in the theme (`MochiTheme.materials.sheetGlass`), the sheet renders liquid glass at the medium detent and crossfades smoothly to an opaque surface as it expands to full height.
 
 - **`Medium` (floating)**: The top edge rests halfway up the window while the left, right, and bottom edges float `8.dp` inside the window bounds within a single continuous rounded (G2) outline.

@@ -1,5 +1,7 @@
 # MochiBrowserSheet
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/browser-sheet.md)
+
 位于 `ui.feice.mochi.basic` 包。参考 iOS `SFSafariViewController` 设计的面板式应用内系统浏览器组件，基于 `MochiSheet` 承载 `android.webkit.WebView`（需要直接内嵌到自定义容器时可使用 `MochiBrowserView`）。加载在线网络地址时，宿主应用需在 `AndroidManifest.xml` 中声明 `<uses-permission android:name="android.permission.INTERNET" />` 权限。
 
 - **卡片堆叠与停靠档位**：默认以 `MochiSheetDetent.Large` 全屏卡片档位展开，也可配置 `Medium` + `Large` 双档停靠；在下层根页面挂载 `Modifier.mochiSheetBackdrop(browser.sheetState)` 后，根页面随面板展开向后缩小至 `0.93×` 并插值连续圆角。

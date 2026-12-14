@@ -1,5 +1,7 @@
 # List
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/list.md)
+
 Inset grouped list cards in `ui.feice.mochi.list`, modeled on the cell metrics and typography of iOS 26 Settings and UIKit grouped tables.
 
 - **`MochiListSection`**: A rounded card (`26dp` continuous corner radius) with an optional `header` above and `footer` below. Cards default to `MochiDefaults.groupedContainer()` over a `MochiDefaults.groupedBackground()` page background. `0.5dp` hairline dividers between rows start at the row's text start inset and extend to the trailing card edge; pressing a row fades out both adjacent dividers in sync with the press highlight and fades them back in on release.
@@ -15,22 +17,18 @@ List cards are page-content surfaces that always use solid grouped container col
 ### Basic usage
 
 ```kotlin
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListIconTile
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiSwipeAction
 import ui.feice.mochi.list.MochiSwipeRow
-import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
 val cs = MochiTheme.colorScheme
@@ -41,16 +39,7 @@ MochiListSection(header = "Connectivity", footer = "Known Wi-Fi networks join au
         onClick = { openWifiSettings() },
         value = "HONOR",
         chevron = true,
-        leading = {
-            Box(
-                Modifier
-                    .size(MochiListDefaults.LeadingSize)
-                    .background(cs.primary, MochiRoundedRectangle(MochiListDefaults.LeadingCorner)),
-                contentAlignment = Alignment.Center,
-            ) {
-                MochiIonicon("wifi", style = MochiIconStyle.Filled, tint = Color.White, size = 18.dp)
-            }
-        },
+        leading = { MochiLucideIcon("wifi") },
     )
     MochiListRow(
         title = "Bluetooth",
@@ -182,16 +171,20 @@ MochiListCard {
 
 Select between the two iOS list leading styles with `MochiListRow(leadingStyle = ...)`:
 
-- **`MochiListLeadingStyle.Tile` (default)**: Settings-style colored icon tile. Reserves a `leadingSize` square (`28dp` by default via `MochiListDefaults.LeadingSize`; pass a larger value for app-icon rows) and `15dp` to the text (`59dp` text start at default size). Draw the tile background with `MochiRoundedRectangle(MochiListDefaults.LeadingCorner)` (`6.25dp`, `22.37%` of the side).
-- **`MochiListLeadingStyle.Symbol`**: Unbacked symbol icon matching UIKit's default cell `image`. Reserves a box `24` wide scaled with font size (`MochiListDefaults.SymbolWidth`) and one body line tall, centers the icon inside, and leaves `16dp` to the text (`56dp` text start at default font scale). Provides `colors.accent` via `LocalContentColor` and the title's `FontWeight` via `LocalMochiSymbolWeight`, so stroke icons such as `MochiIonicon` match the weight of adjacent text automatically.
+- **`MochiListLeadingStyle.Symbol` (default)**: Unbacked symbol icon matching UIKit's default cell `image`. Reserves a box `24` wide scaled with font size (`MochiListDefaults.SymbolWidth`) and one body line tall, centers the icon inside, and leaves `16dp` to the text (`56dp` text start at default font scale). Provides `colors.accent` via `LocalContentColor` and the title's `FontWeight` via `LocalMochiSymbolWeight`, so stroke icons such as `MochiLucideIcon` match the weight of adjacent text automatically.
+- Use `MochiListLeadingStyle.Tile` with `MochiListIconTile` for colored icons in a top-level directory. The default tile is `28.dp` wide with a `15.dp` gap before the text. Set both `leadingSize` and the tile’s `size` when resizing it.
 
 ```kotlin
 MochiListRow(
     title = "Favorites",
     onClick = { openFavorites() },
     chevron = true,
-    leading = { MochiIonicon("star") },
-    leadingStyle = MochiListLeadingStyle.Symbol,
+    leadingStyle = MochiListLeadingStyle.Tile,
+    leading = {
+        MochiListIconTile(containerColor = cs.primary, contentColor = cs.onPrimary) {
+            MochiLucideIcon("star", size = 18.dp)
+        }
+    },
 )
 ```
 
@@ -210,7 +203,7 @@ MochiListRow(
     status = {
         MochiListStatusChip(
             text = "Pinned",
-            icon = { tint -> MochiIonicon("pin", style = MochiIconStyle.Filled, tint = tint, size = 14.dp) },
+            icon = { tint -> MochiLucideIcon("pin", style = MochiIconStyle.Filled, tint = tint, size = 14.dp) },
         )
     },
 )
@@ -333,7 +326,6 @@ Long-pressing a row fires a haptic and lifts the row (`1.03x` scale, soft elevat
 - **Menu picker rows (`MochiListPickerRow`)**: Row with a trailing capsule dropdown (`MochiDropdown`) and up/down chevron; see [Wheels, time, and date → In forms](picker.md#in-forms). For inline text-input and form rows (`MochiListTextFieldRow`, `MochiListFormRow`), see [Text input](textfield.md).
 
 ```kotlin
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -388,7 +380,7 @@ MochiListPickerRow(
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | Row color palette |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | Compact indicator centered `8dp` to the right of `title` (such as an unread dot) |
 | `status` | `(@Composable () -> Unit)?` | `null` | Bottom-right named status slot (for `MochiListStatusChip`) |
-| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Tile` | Leading icon layout: `Tile` (icon tile) or `Symbol` (bare symbol) |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | Leading icon layout: `Tile` (icon tile) or `Symbol` (bare symbol) |
 | `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | Side length of the leading box in `Tile` mode (`28.dp` by default) |
 
 ### MochiSwipeRow and MochiSwipeAction

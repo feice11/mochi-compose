@@ -1,5 +1,7 @@
 # Overscroll
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/overscroll.md)
+
 `ui.feice.mochi.effect.overscroll` provides elastic boundary bounce, exponential fling deceleration, and nested-scroll containment for Compose lists and scroll containers. Boundary physics and display curves build on [Cresto's `OffsetOverscrollEffect`](https://github.com/Nevodev/Cresto/tree/74564563a686106d76d7d9a403dd994a4fbcb6a7/glasense-ui/src/main/java/com/nevoit/glasense/core/interaction/overscroll) by Kyant & Nevoit (pinned revision `74564563a686106d76d7d9a403dd994a4fbcb6a7`, Apache-2.0; see `THIRD_PARTY_NOTICES.md` and `META-INF/mochi-compose/` in the published artifact for attribution and adaptation details).
 
 | API | Description |
@@ -60,6 +62,8 @@ Each `MochiOverscrollEffect` locks onto its primary axis (vertical or horizontal
 | `MochiScrollDefaults.DecelerationNormal` | `0.998f` | Matches `UIScrollView.DecelerationRate.normal`, retaining `99.8%` of velocity per millisecond |
 | `MochiScrollDefaults.DecelerationFast` | `0.99f` | Matches `UIScrollView.DecelerationRate.fast`, retaining `99.0%` of velocity per millisecond for quicker stops |
 | `MochiScrollDefaults.flingBehavior(decelerationRate)` | `DecelerationDefault` | Creates and remembers a `FlingBehavior` |
+
+While the list is moving, rounding differences of up to half a pixel between requested and consumed distance do not start a bounce. An inward drag or fling first covers the visible stretch. Any remaining distance scrolls the list in the same frame. If the fling ends before reaching the edge, a spring settles the remaining stretch.
 
 Scrollable dropdown menus (such as long `MochiDropdown` lists) share the same Cresto overscroll and velocity model: pressing during fast fling motion brakes the menu, while pressing during the low-speed tail halts residual drift and selects the tapped item immediately.
 

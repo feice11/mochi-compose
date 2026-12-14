@@ -1,5 +1,7 @@
 # 堆叠卡片
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/card-stack.md)
+
 位于 `ui.feice.mochi.basic` 包。仿 iOS 26 锁屏与通知中心的通知式堆叠卡片（`MochiCardStack`）：折叠态完整显示首张顶卡并在底部露出最多两层等比缩小的后层叠边；轻点堆叠后顶部平滑浮现分组标题与紧凑「收起」胶囊按钮，所有卡片沿纵向按统一间距排开。遵循正文材质规范，卡片固定采用 `MochiDefaults.groupedContainer()` 实色分组表面、`26.dp` G2 连续曲率圆角（`MochiRoundedRectangle`）与柔和阴影（`MochiTheme.shadows.raised`），不随浮层材质切换为液态玻璃。
 
 ## 基本用法

@@ -1,5 +1,7 @@
 # MochiStepper
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/stepper.md)
+
 位于 `ui.feice.mochi.basic` 包。胶囊形态的数值步进器：左侧显示滚动计数值，右侧为一对间距 `2dp` 的 `−` / `+` 胶囊按钮组。组件内部固定采用 `MochiButtonStyle.Tonal` 纯色填充样式，属于正文与列表行内控件，不使用液态玻璃材质。
 
 ## 基本用法

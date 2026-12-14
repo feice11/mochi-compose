@@ -1,5 +1,7 @@
 # Text input
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/textfield.md)
+
 In `ui.feice.mochi.basic`. Provides six text-entry and form components tailored to distinct contexts—standalone `MochiTextField`, in-place `MochiInlineTextField`, grouped card row `MochiListTextFieldRow`, grouped card picker row `MochiListFormRow`, alert input `MochiDialogTextField`, and verification code input `MochiCodeField`—alongside the foundation `Text` composable and `LocalMochiFontCrossfade`. As in-content form controls, all six inputs use solid or translucent surface fills without liquid glass.
 
 ## MochiTextField

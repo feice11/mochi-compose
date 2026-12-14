@@ -1,5 +1,7 @@
 # Dialog
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dialog.md)
+
 In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card renders thick liquid glass; otherwise it renders an opaque continuous rounded card with a soft floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
 
 ## Usage

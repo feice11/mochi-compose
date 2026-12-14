@@ -1,5 +1,7 @@
 # MochiTabBar
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/tabbar.md)
+
 `MochiTabBar` is in `ui.feice.mochi.basic`, and the root tab scaffold `MochiTabScaffold` is in `ui.feice.mochi.navigation`. Together they implement the iOS 26 floating capsule tab bar: `MochiTabBar` switches automatically between a solid metaball capsule and a liquid glass lens bar based on `MochiTheme.materials.bar`, supporting velocity-driven indicator deformation, press-and-slide scrubbing with haptic ticks, scroll-driven collapse into a single-icon pill, a detached search button, and a top accessory bar.
 
 ## Imports
@@ -14,7 +16,7 @@ import ui.feice.mochi.basic.MochiTabBarSearch
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.MochiTabReselectHandler
 import ui.feice.mochi.navigation.MochiTabScaffold
@@ -38,16 +40,16 @@ val tabs = remember {
     persistentListOf(
         MochiTabItem(
             label = "Catalog",
-            selectedIcon = { tint -> MochiIonicon("grid", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("grid-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("layout-grid", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("layout-grid", tint = tint) },
         MochiTabItem(
             label = "Inspect",
-            selectedIcon = { tint -> MochiIonicon("scan", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("scan-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("scan", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("scan", tint = tint) },
         MochiTabItem(
             label = "Settings",
-            selectedIcon = { tint -> MochiIonicon("settings", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("settings-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("settings", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("settings", tint = tint) },
     )
 }
 val tabState = rememberMochiTabScaffoldState()
@@ -115,16 +117,16 @@ val items = remember {
     persistentListOf(
         MochiTabItem(
             label = "Home",
-            selectedIcon = { tint -> MochiIonicon("home", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("home-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("house", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("house", tint = tint) },
         MochiTabItem(
             label = "Search",
-            selectedIcon = { tint -> MochiIonicon("search", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("search-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("search", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("search", tint = tint) },
         MochiTabItem(
             label = "Profile",
-            selectedIcon = { tint -> MochiIonicon("person", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("person-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("user", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("user", tint = tint) },
     )
 }
 
@@ -146,7 +148,7 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
-Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which transitions continuously between `colors.content` and `colors.selectedContent` as the indicator crosses each tab. Pass `tint` directly to `MochiIonicon`.
+Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which transitions continuously between `colors.content` and `colors.selectedContent` as the indicator crosses each tab. Pass `tint` directly to `MochiLucideIcon`.
 
 ### MochiTabBar Parameters
 
@@ -261,7 +263,7 @@ MochiTabBar(
 | `onActiveChange` | `(Boolean) -> Unit` | Required | Invoked with `true` when tapping the search button, or `false` when tapping the collapsed tab circle or pressing system back |
 | `query` | `String` | Required | Current search query |
 | `onQueryChange` | `(String) -> Unit` | Required | Invoked when the query text changes |
-| `placeholder` | `String` | `"搜索"` | Placeholder text and accessibility label for the search button |
+| `placeholder` | `String?` | `null` | The search field and button use `stringResource(R.string.mochi_search)` when omitted. |
 | `onSearch` | `(String) -> Unit` | `{}` | Invoked on software keyboard `ImeAction.Search` |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Button icon; defaults to the built-in `22.dp` magnifier glyph when `null` |
 

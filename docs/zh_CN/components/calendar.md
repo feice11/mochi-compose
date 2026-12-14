@@ -1,5 +1,7 @@
 # 日历
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/calendar.md)
+
 `MochiCalendar` 位于 `ui.feice.mochi.picker` 包。
 
 组件提供月历视图（对应 iOS `UIDatePicker` 的 `.inline` / `.graphical` 样式），支持单日选择（`MochiDateSelection.Single`）与日期区间选择（`MochiDateSelection.Range`），内置按月分页滑动、原地切换年月滚筒以及连续圆角区间高亮。若需在列表行尾展示点击弹出的紧凑日期胶囊，请使用[滚筒与时间日期](picker.md#表单里)中的 `MochiDateField`。

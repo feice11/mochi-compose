@@ -1,5 +1,7 @@
 # 弹出层、确认与轮盘菜单
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/popover.md)
+
 位于 `ui.feice.mochi.basic` 包。包含承载任意内容的弹出层（`MochiPopoverButton`、`MochiPopoverBox`）、操作确认（`MochiConfirmationDialogBox`、`MochiConfirmationDialog`）、内嵌与气泡提示（`MochiTipCard`、`MochiTipPopover`），以及环形扇区轮盘菜单（`MochiRadialMenu`）。按钮锚定弹出层与[下拉菜单](dropdown.md)共用同一套水滴托盘形变引擎，非按钮锚定弹出层按 `motion` 的空间弹簧展开并在越过 `motion.contentAt` 后显影内容；主题开启菜单玻璃（`MochiTheme.materials.menuGlass`，解析为 `menu ?: bar`）且存在背景采样源时，面板自动渲染为液态玻璃表面。
 
 ## 弹出层
@@ -37,7 +39,7 @@ MochiPopoverButton(
 
 ### 组件选型与渲染行为
 
-- **按钮触发优先用 `MochiPopoverButton`**：触发按钮与弹出面板合为单一组件，与[下拉菜单](dropdown.md)共用底层 `DropdownCore`，保留按压放大、指尖柔光、按钮底色向面板过渡融色、`450ms` / `500ms` 水滴托盘开合及面板外橡皮筋牵引，面板承载任意 `ColumnScope` 内容并按内容尺寸展开（内部滑块、滚筒选择器或横向列表拖动时面板自动让出手势）。`behavior.openMode = MochiOpenMode.Cover` 时面板直接覆盖按钮位置展开。
+- **按钮触发优先用 `MochiPopoverButton`**：触发按钮与弹出面板合为单一组件，与[下拉菜单](dropdown.md)共用底层 `DropdownCore`，保留按压放大、指尖柔光、按钮底色向面板过渡融色、水滴与托盘的弹簧开合及面板外橡皮筋牵引，面板承载任意 `ColumnScope` 内容并按内容尺寸展开（内部滑块、滚筒选择器或横向列表拖动时面板自动让出手势）。`behavior.openMode = MochiOpenMode.Cover` 时面板直接覆盖按钮位置展开。
 - **使用不透明按钮底色**：菜单打开期间原位按钮隐藏，由浮层内的克隆按钮与底部面板投影接管。半透明按钮色会让面板阴影从按钮区域透出；在卡片内放置浅灰按钮时，请先将填充色合成到卡片底色上：`MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`。未预先合成的半透明按钮色会由引擎作为后备合成到不透明 `panelColor` 上。
 - **阴影时机**：面板投影仅随展开进度渐显，按住未展开的按钮与静态按钮本身都不带阴影。
 - **非按钮锚点使用 `MochiPopoverBox`**：仅用于锚点并非按钮的场景（如程序主动弹出的引导气泡或自定义状态组件）。由于锚点由外部自行绘制，`MochiPopoverBox` 不接管锚点按压形变：

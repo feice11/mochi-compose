@@ -1,5 +1,7 @@
 # 侧边栏
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/sidebar.md)
+
 位于 `ui.feice.mochi.navigation` 包。`MochiSidebarLayout` 提供主界面左侧导航抽屉，支持紧凑型推开抽屉（`MochiSidebarStyle.Push`）与 iPadOS 26 风格的同心圆角浮动面板（`MochiSidebarStyle.Floating`）两种形态，内置全屏 `1:1` 跟手右滑、系统预测性返回收起，以及配套的搜索头部、分组小标题、胶囊高亮列表项与底部个人资料行组件。
 
 ## 基本用法
@@ -84,7 +86,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 
 - **`MochiSidebarStyle.Push`（默认）**：侧边栏宽度取 `min(容器宽度 × 0.82f, maxWidth)`（`maxWidth` 默认 `360.dp`）。打开时侧边栏从左侧滑入，主页面同步向右平移 `panelWidth * progress`，右侧保留一窄条可见区域并叠加轻量压暗遮罩 `colors.pushScrim`（浅色 `5%` 黑、深色 `24%` 黑），不添加额外投影或卡片圆角。侧边栏背景默认取 `MochiDefaults.groupedContainer()`，与常规 `groupedBackground()` 主页面拉开一层明暗对比，并自动包含状态栏与导航栏安全区内边距。
 - **`MochiSidebarStyle.Floating`**：对齐 iPadOS 26 浮动侧边栏几何。面板位于状态栏下方，距状态栏底边、屏幕底边与左侧边缘各 `8.dp`（`FloatingInset`），附带 `MochiTheme.shadows.floating` 柔和阴影（完全收起时额外外移 `32.dp` 使阴影彻底移出视口），主页面保持原位仅叠加 `colors.scrim` 压暗：
-  - **同心面板圆角**：浮动面板外框采用硬件 `RoundedCornerShape` 裁剪（内部列表行高亮采用 G2 `MochiRoundedRectangle`）。面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊严格同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
+  - **同心面板圆角**：浮动面板外框采用`ContinuousRoundedRectangle` 配合 `MochiContinuity` 裁剪（内部列表行高亮采用 G2 `MochiRoundedRectangle`）。面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊严格同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
   - **临时隐藏系统导航栏**：`hideNavigationBar` 默认为 `true`，面板打开期间以 `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` 隐藏底部手势横条（从屏幕底边上滑可临时呼出），关闭后自动恢复原窗口设置。主页面内贴底摆放的输入栏等组件建议使用 `WindowInsets.navigationBarsIgnoringVisibility` 读取底部安全区，避免手势横条显隐时主页面跳动。
 
 两种样式都只修改 `graphicsLayer` 变换属性，主页面始终按完整容器尺寸排版，开合过程中不触发重新测量。
@@ -129,7 +131,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 
 ### MochiSidebarHeader 与 MochiSidebarHeaderButton
 
-顶部搜索栏加行尾操作按钮组合（水平内边距 `10.dp`、垂直内边距 `8.dp`，间距 `8.dp`）。`MochiSidebarHeaderButton` 是直径等于 `MochiSearchBarDefaults.Height`（`36.dp`）的 `MochiButtonStyle.Glass` 圆形图标按钮，主题开启 `controlGlass` 时渲染为液态玻璃，未开启时渲染为色调纯色。
+顶部由搜索栏 `MochiSearchBar` 与可选的行尾操作按钮组成（水平内边距 `10.dp`、垂直内边距 `8.dp`，间距 `8.dp`）。`MochiSidebarHeaderButton` 是直径等于 `MochiSearchBarDefaults.Height`（`36.dp`）的 `MochiButtonStyle.Glass` 圆形图标按钮，主题开启 `controlGlass` 时渲染为液态玻璃，未开启时渲染为色调纯色。
 
 | 参数（`MochiSidebarHeader`） | 类型 | 默认值 | 说明 |
 |---|---|---|---|

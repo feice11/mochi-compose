@@ -1,5 +1,7 @@
 # 颜色选择
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/color-picker.md)
+
 颜色选择与动态主题色板组件位于 `ui.feice.mochi.picker` 包。
 
 组件族分为两组：用于拾取任意颜色的色块与底部选色面板（`MochiColorWell`、`MochiColorPickerSheet`），以及用于预览和切换 Material You 动态配色的三色圆盘色板（`MochiSeedPalette`、`MochiSeedSwatch`）。`MochiColorPickerSheet` 基于[底部面板](sheet.md)（`MochiSheet`）构建，自动跟随 `MochiTheme.materials.sheetGlass`（`sheet ?: bar`）呈现液态玻璃或纯色面板材质。

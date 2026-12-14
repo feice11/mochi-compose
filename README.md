@@ -1,8 +1,119 @@
 <p align="center">
-  <img src="docs/assets/mochi-cover.svg" alt="Mochi Compose" width="100%">
+  <img src="docs/assets/mochi-logo.svg" width="68" height="68" alt="">
 </p>
 
-<p align="center">The best of both worlds for Jetpack Compose: Monet dynamic color and MD3 Expressive shapes, paired with iOS design conventions, components, interaction, motion, and liquid glass.</p>
+<h1 align="center">Mochi Compose</h1>
+
+<p align="center">Android UI components for Jetpack Compose</p>
+
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+</p>
+
+<p align="center">
+  <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-en.svg" alt="Sponsor Mochi on afdian" height="68"></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/preview/en/demo.png" width="100%" alt="Mochi demo app showing the component list, Long-press Preview, and the link menu">
+</p>
+
+Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-style grouped lists, collapsing titles and menus that expand from their triggers. The core module works without a `material3` dependency.
+
+**Try the demo from this branch.** Choose **Theme → Language** for English, Español or 简体中文. Search for “Frosted” to try a glass preset, or open **About → Integration Guide** to copy Compose snippets.
+
+## Installation
+
+Start with a Compose app targeting `minSdk` 23 or higher. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
+
+```kotlin
+dependencies {
+    implementation("io.github.feice11:mochi-compose:0.4.0")
+}
+```
+
+Add icons or appearances as needed. Keep all modules on the same version.
+
+```kotlin
+dependencies {
+    implementation("io.github.feice11:mochi-icons:0.4.0")
+    implementation("io.github.feice11:mochi-ios:0.4.0")
+    implementation("io.github.feice11:mochi-nothing:0.4.0")
+}
+```
+
+**Match the starter to your version.** Use the [0.4.0 starter](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with Lucide and the dependencies above. Projects on Ionicons can refer to the [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt). Legacy `0.1.x` builds use JitPack (`com.github.feice11:mochi-compose`).
+
+## Usage
+
+**Try one setting.** This composable only needs `mochi-compose`. Call `PlaybackSettings()` inside your existing `MochiTheme`, or use `setContent { MochiTheme { PlaybackSettings() } }` to try it on its own. Toggle the switch and rotate the device to check that the selection survives recreation.
+
+```kotlin
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.theme.MochiTheme
+
+@Composable
+fun PlaybackSettings() {
+    var autoplay by rememberSaveable { mutableStateOf(false) }
+    MochiListSection(modifier = Modifier.safeDrawingPadding(), header = "Playback") {
+        MochiListRow(
+            title = "Play next episode automatically",
+            trailing = { MochiSwitch(checked = autoplay, onCheckedChange = { autoplay = it }) },
+        )
+    }
+}
+```
+
+**Build a screen.** The [application guide](docs/guide/application-integration.md) covers edge-to-edge layout, overscroll, navigation and shared toolbars. To enable liquid glass, set `materials = mochiGlassMaterials()` on the root `MochiTheme`. A glass bar needs a [backdrop](docs/guide/effects.md) to sample as content scrolls behind it.
+
+## Components
+
+| Category | Reference |
+|---|---|
+| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md) · [Sidebar](docs/components/sidebar.md) · [Toolbars](docs/components/toolbar.md) |
+| Lists | [Groups, editing and index](docs/components/list.md) · [Refresh and progress](docs/components/refresh.md) · [Scroll effects](docs/components/scroll-effects.md) |
+| Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switch and checkbox](docs/components/switch.md) |
+| Values | [Slider](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
+| Input | [Text field](docs/components/textfield.md) · [Composer and attachments](docs/components/composer-bar.md) · [Edit menu](docs/components/edit-menu.md) |
+| Menus | [Dropdown](docs/components/dropdown.md) · [Context menu and preview](docs/components/context-menu.md) · [Popovers and radial menus](docs/components/popover.md) |
+| Feedback | [Dialogs](docs/components/dialog.md) · [Toasts and banners](docs/components/toast.md) · [Notification stack](docs/components/card-stack.md) |
+| Sheets | [Bottom sheet](docs/components/sheet.md) · [Sharing](docs/components/share-sheet.md) · [Browser](docs/components/browser-sheet.md) |
+| Pickers | [Wheels, date and time](docs/components/picker.md) · [Calendar](docs/components/calendar.md) · [Color](docs/components/color-picker.md) · [Selection cards](docs/components/select-frame.md) |
+| Display | [Carousel](docs/components/pager.md) · [Lightbox and lens](docs/components/spotlight.md) · [Badges, avatars and gauges](docs/components/badge.md) · [Charts](docs/components/chart.md) |
+| Graphics | [Icons](docs/components/icons.md) · [Symbol effects](docs/components/symbol-effects.md) · [Shapes and morphing](docs/components/shapes.md) |
+
+## Guides
+
+| Category | Reference |
+|---|---|
+| Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md) · [Draft mode](docs/guide/draft-mode.md) |
+| Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
+| Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
+| Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
+| Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) |
+
+Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draft mode` to agree on the focal point, navigation and omissions in a wireframe before implementation.
+
+## Compatibility
+
+| Android | Glass surfaces | Color and motion |
+|---|---|---|
+| 13+ | AGSL refraction where supported | Wallpaper colors and progressive blur |
+| 12 | System blur with a color matrix | Wallpaper colors and system blur |
+| 6–11 | Solid surfaces | Seed palette, fade and scale transitions |
+
+Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid glass is in beta. Before upgrading between minor versions, check the [changelog](CHANGELOG.md) for source changes and migration steps.
+
+## Building
 
 <p align="center">
   <a href="https://central.sonatype.com/artifact/io.github.feice11/mochi-compose"><img src="https://img.shields.io/maven-central/v/io.github.feice11/mochi-compose?label=Maven%20Central" alt="Maven Central"></a>
@@ -12,123 +123,20 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-<p align="center">
-  English · <a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://t.me/mochicompose">Telegram</a>
-</p>
-
-<p align="center">
-  <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-en.svg" alt="Sponsor Mochi on afdian" height="68"></a>
-</p>
-
-## Highlights
-
-Mochi is a Jetpack Compose UI library for Android (with no `material3` dependency) that brings Android's color and shape expressiveness together with iOS layout conventions, components, touch physics, and materials—giving you the best of both worlds without having to choose:
-
-- **Monet dynamic color & pluggable appearances**: Built-in Android wallpaper dynamic color and Material 3 Expressive tonal palettes and type scale with smooth palette and dark-mode transitions, plus optional [iOS](docs/guide/ios-theme.md) and [Nothing](docs/guide/nothing-theme.md) appearance modules.
-- **MD3 Expressive shapes & G2 continuous corners**: Ships all 35 Material 3 Expressive normalized polygons and custom extensions (`MochiExpressiveShapes`) with interruptible spring morphing, alongside G2 continuous-curvature corners and concentric insets across containers and capsules.
-- **iOS design conventions & full component suite**: Follows iOS 26 grouped-list metrics, collapsing large titles, optical alignment, and layout spacing across buttons, dropdown and context menus, sheets, wheel and calendar pickers, charts, search, and navigation scaffolds.
-- **1:1 touch interaction, spring motion & liquid glass**: Controls deform elastically with fingertip press glow, menus expand from their trigger buttons, and push, source-card, and predictive-back transitions run on interruptible springs; floating chrome supports optional AGSL liquid glass and scroll-edge blur, paired with `MochiFeedback` same-frame five-tier adaptive haptics and physical-modeling sound.
-
-<table>
-  <tr>
-    <td align="center" width="25%"><img src="docs/assets/preview/catalog.png" alt="Component catalog"><br><sub>Component catalog</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/preview/glass.png" alt="Liquid glass tab bar"><br><sub>Liquid glass tab bar</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/preview/menu-dark.png" alt="Glass menu, dark mode"><br><sub>Glass menu, dark mode</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/preview/nothing.png" alt="Nothing appearance"><br><sub>Nothing appearance</sub></td>
-  </tr>
-</table>
-
-In the demo, choose **Theme → Language** to switch between English, Español and 简体中文. In Components, Effects or Navigation, open the view menu next to Search to choose grid or list. Search also finds examples and presets, such as Aurora or Frosted. Open **About → What’s New** for the changes or **About → Integration Guide** for copyable Compose examples.
-
-## Installation
-
-```kotlin
-dependencies {
-    implementation("io.github.feice11:mochi-compose:0.3.0")
-
-    // Optional modules
-    implementation("io.github.feice11:mochi-icons:0.3.0")   // Lucide vector icon set
-    implementation("io.github.feice11:mochi-ios:0.3.0")     // iOS appearance
-    implementation("io.github.feice11:mochi-nothing:0.3.0") // Nothing appearance
-}
-```
-
-Requires `compileSdk` 36, `minSdk` 23, and Kotlin 2.3. Artifacts are published to Maven Central under `io.github.feice11` (`0.1.x` artifacts remain on JitPack as `com.github.feice11:mochi-compose`).
-
-## Usage
-
-```kotlin
-setContent {
-    MochiTheme(controller = remember { ThemeController(ColorSchemeMode.MonetSystem) }) {
-        var expanded by remember { mutableStateOf(false) }
-        var selected by remember { mutableIntStateOf(0) }
-        val items = remember { persistentListOf(MochiItem("Recent"), MochiItem("Name"), MochiItem("Size")) }
-
-        MochiDropdown(
-            expanded = expanded,
-            onExpandedChange = { expanded = it },
-            items = items,
-            onItemClick = { selected = it },
-            selectedIndex = selected,
-        ) {
-            Text("Sort by ${items[selected].label}")
-        }
-    }
-}
-```
-
-Liquid glass is configured once at the theme root. Components read `MochiTheme.materials` directly, so screens require no material branches:
-
-```kotlin
-MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
-```
-
-To bootstrap a new app, copy [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt), a runnable two-screen skeleton with theme, navigation, shared toolbars, and toasts wired up. Its screen bodies are left empty on purpose: decide each screen's layout from its own content rather than from the demo pages, which are a component catalog, not screen templates. Read the [application integration guide](docs/guide/application-integration.md) for composition and component guidelines, or pass [llms.txt](llms.txt) to coding assistants.
-
-### Draft mode
-
-When building an app with a coding assistant, say `draft mode` first. Without a supplied design, the assistant asks a few questions, then produces a pannable, zoomable wireframe draft that settles screens, focal points, trade-offs, and navigation before any code is written. The draft records decisions rather than serving as a blueprint to copy, and its accent color and light/dark canvas follow the app's theme. See [draft mode](docs/guide/draft-mode.md) for the process, the template, and the snippet to add to your own project.
-
-## Components
-
-- Controls: [buttons, button groups and download button](docs/components/button.md), [chips](docs/components/chip.md), [segmented control](docs/components/segmented.md), [switch and checkbox](docs/components/switch.md), [slider](docs/components/slider.md), [intensity slider](docs/components/intensity-slider.md), [stepper](docs/components/stepper.md), [text field](docs/components/textfield.md), [composer bar and attachment trays](docs/components/composer-bar.md), [passcode and keypad](docs/components/passcode.md)
-- Menus and overlays: [dropdown](docs/components/dropdown.md), [context menu and long-press preview](docs/components/context-menu.md), [edit menu and text toolbar](docs/components/edit-menu.md), [popover, confirmations and radial menu](docs/components/popover.md), [dialog](docs/components/dialog.md), [toast, banner notification and capsule HUD](docs/components/toast.md), [sheet and blur sheet](docs/components/sheet.md), [share and activity sheet](docs/components/share-sheet.md), [browser sheet](docs/components/browser-sheet.md), [spotlight, lightbox and focus lens](docs/components/spotlight.md)
-- Lists and toolbars: [grouped list, editing and index bar](docs/components/list.md), [pull to refresh, empty state and wavy progress](docs/components/refresh.md), [bottom, floating and keyboard toolbars](docs/components/toolbar.md)
-- Pickers: [wheel, date and time](docs/components/picker.md), [calendar](docs/components/calendar.md), [color picker](docs/components/color-picker.md), [selection cards](docs/components/select-frame.md)
-- Display: [carousel and page control](docs/components/pager.md), [card stack and depth stack](docs/components/card-stack.md), [badges, avatars and gauges](docs/components/badge.md), [charts](docs/components/chart.md), [icons](docs/components/icons.md), [symbol effects](docs/components/symbol-effects.md), [expressive shapes and morphing](docs/components/shapes.md)
-- Navigation and scroll: [large title, search bar and search overlay](docs/components/navbar.md), [tab bar](docs/components/tabbar.md), [sidebar](docs/components/sidebar.md), [scroll indicator, scroll transition, stretchy header and velocity blur](docs/components/scroll-effects.md), [page transitions and predictive back](docs/guide/navigation.md)
-
-Guides: [design philosophy](docs/guide/philosophy.md), [design principles](docs/guide/design-principles.md), [layout from content](docs/guide/layout-patterns.md), [draft mode](docs/guide/draft-mode.md), [lint checks](docs/guide/lint.md), [theme and materials](docs/guide/theme.md), [effects](docs/guide/effects.md), [content transitions](docs/guide/content-transitions.md), [overscroll](docs/guide/overscroll.md), [haptics and sound](docs/guide/haptics.md), [iOS appearance](docs/guide/ios-theme.md), [Nothing appearance](docs/guide/nothing-theme.md), [compatibility](docs/guide/compatibility.md).
-
-## Compatibility
-
-Android only, `minSdk` 23. Visual effects degrade cleanly on earlier Android versions without runtime errors:
-
-| Feature | Full support | Fallback |
-|---|---|---|
-| Liquid glass | Android 13 (API 33, AGSL) | Android 12: system blur with face color matrix. Android 11 and lower: solid color |
-| Metaballs, procedural shadows, color blending | Android 13 (`RuntimeShader`) | Separate continuous-corner shapes |
-| Content blur, scroll-edge & progressive blur, frosted overlays, dynamic color | Android 12 (`RenderEffect` / Monet; multi-band spatial variable blur on Android 13+) | Alpha/scale transitions, solid/translucent bars and scrims; palette generated from seed color |
-| Adaptive haptics & synthesized sound (`MochiFeedback` / `MochiHaptic` / `MochiSound`) | Xiaomi HyperOS crisp haptics, RichTap / IEEE 2861.3 `HapticPlayer`, Android 16 (API 36) envelopes & resonant sweeps; PCM physical-modeling sound on API 23+ | Android 11–15: `Composition` primitives; API 26+: amplitude waveforms; earlier versions or without `VIBRATE` permission: `View` haptics (ERM rotor motors mute micro-ticks) |
-
-Disabling animations in system Developer Options turns off spring overshoot and elastic stretch effects automatically. Apps can also override `LocalMochiReduceMotion`.
-
-## Stability
-
-Mochi is pre-1.0. Minor releases may introduce source-incompatible changes, documented under **Breaking** in the [changelog](CHANGELOG.md) with migration instructions. Liquid glass is in Beta and its visuals and API may evolve across minor releases. Public API signatures are recorded in `<module>/api/*.api` and verified in CI.
-
-## Building
-
-Compiling the library and demo app requires JDK 17+ and Android SDK 36. Running JVM screenshot tests requires JDK 21.
+Use JDK 17+ and Android SDK 36 to compile the catalog. JVM screenshot tests need JDK 21.
 
 ```bash
-./gradlew :example:assembleRelease
-./gradlew spotlessApply apiCheck :mochi-compose:verifyRoborazziDebug
+./gradlew :example:compileDebugKotlin
 ```
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting pull requests.
+See [Contributing](CONTRIBUTING.md) for checks by change type and the public API baselines.
 
-## Star history
+## Community
+
+Join [Mochi Community](https://t.me/mochicompose) on Telegram for questions, feedback and projects.
+
+<details>
+<summary>Star history</summary>
 
 <a href="https://star-history.com/#feice11/mochi-compose&Date">
   <picture>
@@ -137,9 +145,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting pull requests.
   </picture>
 </a>
 
-## Community
-
-Questions, feedback and showcase: join [Mochi Community](https://t.me/mochicompose) on Telegram.
+</details>
 
 ## Sponsors
 

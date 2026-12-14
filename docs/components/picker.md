@@ -1,5 +1,7 @@
 # Wheels, Time, and Date
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/picker.md)
+
 Wheel and date-time pickers live in `ui.feice.mochi.picker`; the menu-style form picker row `MochiListPickerRow` lives in `ui.feice.mochi.list`.
 
 This family includes cylindrical wheel pickers (`MochiWheelPicker`, `MochiWheelPickerGroup`), time/date/duration wheels (`MochiTimePicker`, `MochiDatePicker`, `MochiDurationPicker`), compact trailing popover chips (`MochiDateField`, `MochiTimeField`), and dropdown list rows (`MochiListPickerRow`). The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`, adapting automatically to `MochiTheme.materials.menu` (liquid glass or solid surface).
@@ -180,9 +182,9 @@ Places multiple `MochiWheelPicker` columns side by side inside a `Row`, suppress
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the wheel group. |
 | `maxHours` | `Int` | `23` | Maximum value of the non-cyclic hours column (`0..maxHours`). |
 | `showSeconds` | `Boolean` | `true` | Appends a seconds column when `true`; shows only hours and minutes when `false`. |
-| `hourLabel` | `String` | `"小时"` | Fixed unit label next to the hours column; pass a localized string such as `"hr"` for non-Chinese UIs. |
-| `minuteLabel` | `String` | `"分钟"` | Fixed unit label next to the minutes column; pass `"min"` for non-Chinese UIs. |
-| `secondLabel` | `String` | `"秒"` | Fixed unit label next to the seconds column; pass `"sec"` for non-Chinese UIs. |
+| `hourLabel` | `String` | `stringResource(R.string.mochi_hours)` | Fixed unit label next to the hours column. |
+| `minuteLabel` | `String` | `stringResource(R.string.mochi_minutes)` | Fixed unit label next to the minutes column. |
+| `secondLabel` | `String` | `stringResource(R.string.mochi_seconds)` | Fixed unit label next to the seconds column. |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | Wheel colors. |
 
 ### `MochiDateField` and `MochiTimeField`

@@ -1,5 +1,7 @@
 # Segmented Control
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/segmented.md)
+
 In `ui.feice.mochi.basic`.
 
 `MochiSegmentedControl` implements the iOS 26 equal-width capsule segmented control: an opaque neutral gray track holding a raised light capsule thumb with a soft contact shadow (`MochiTheme.shadows.contact`), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.

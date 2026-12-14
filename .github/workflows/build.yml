@@ -12,6 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check bilingual documentation and local links
+        run: python3 .github/scripts/check_docs.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

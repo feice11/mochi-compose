@@ -1,5 +1,7 @@
 # 选择卡片与缩小预览
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/select-frame.md)
+
 `MochiSelectFrame`、`MochiSelectionCheck` 与 `MochiMiniature` 位于 `ui.feice.mochi.basic` 包；位图预渲染容器 `MochiPrerendered` 位于 `ui.feice.mochi.utils` 包。
 
 这组组件用于外观模式（浅色/深色/跟随系统）、主题风格或液态玻璃样式等「单选可视化预览」场景：外层由 `MochiSelectFrame` 提供带同心选中环和弹性按压的单选卡片，内部由 `MochiMiniature` 按真实比例缩放完整界面组件，底部搭配标题文字与 `MochiSelectionCheck` 勾选指示圆；在长列表或包含实时模糊/玻璃的静态预览中，可外包 `MochiPrerendered` 将稳定后的画面固化为位图以消除滚动开销。
@@ -61,7 +63,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 | `selected` | `Boolean` | 必填 | 当前卡片是否处于选中状态。 |
 | `onClick` | `() -> Unit` | 必填 | 点击卡片时的回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符（通常在此指定卡片宽度与宽高比）。 |
-| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | 外圈描边的连续圆角半径；内部预览区域按 `RoundedCornerShape((cornerRadius - Gap).coerceAtLeast(0.dp))` 同心裁剪。 |
+| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | 外圈描边的连续圆角半径；内部预览区域按 `MochiRoundedRectangle((cornerRadius - Gap).coerceAtLeast(0.dp))` 同心裁剪。 |
 | `content` | `@Composable () -> Unit` | 必填 | 卡片内部展示的预览内容。 |
 
 ### `MochiSelectionCheck`
@@ -110,4 +112,4 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### 同心圆角与外部标签
 
-外圈描边绘制 G2 连续圆角路径（`MochiRoundedRectangle(cornerRadius)`），内部预览容器四边同心内缩 `6.dp` 并通过硬件 `RoundedCornerShape((cornerRadius - 6.dp).coerceAtLeast(0.dp))` 裁剪以保持 GPU 快路径。选项名称与 `MochiSelectionCheck` 应排列在 `MochiSelectFrame` 下方外部，让卡片内部完整呈现目标界面画面。
+外圈描边绘制 G2 连续圆角路径（`MochiRoundedRectangle(cornerRadius)`），内部预览容器四边同心内缩 `6.dp` 并通过 `MochiRoundedRectangle((cornerRadius - 6.dp).coerceAtLeast(0.dp))` 裁剪，与外圈保持相同的连续曲率。选项名称与 `MochiSelectionCheck` 应排列在 `MochiSelectFrame` 下方外部，让卡片内部完整呈现目标界面画面。

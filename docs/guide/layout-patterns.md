@@ -1,5 +1,7 @@
 # Layout from content
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/layout-patterns.md)
+
 This guide explains how to derive a screen's layout from its content instead of lifting one from the demo pages or the starter. The [application integration guide](application-integration.md) answers "which component"; this page answers "what should this screen look like".
 
 The screen types below are starting points for thinking, not templates. Each lists two or three layouts with the conditions they suit. Pick one based on the real content, or combine them into something new; never add content just to fill out a layout.

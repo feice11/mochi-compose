@@ -1,5 +1,7 @@
 # MochiComposerBar
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/composer-bar.md)
+
 位于 `ui.feice.mochi.basic` 包。对齐 iOS 26 信息（Messages）与对话工作台的底部输入坞组件，支持多行同心自动增高、引用回复横幅、待发送附件预览行、旋转 `+` 扩展附件面板以及发送 / 次要动作弹性切换。
 
 - **同心自动增高胶囊与液态玻璃**：中心输入容器单行最小高度为 `42.dp`，连续曲率圆角半径固定为 `21.dp`（单行时即为标准 G2 胶囊；换行、插入引用回复横幅 `replyBanner` 或附件行 `attachmentsRow` 时经 `mochiAnimateHeight` 平滑增高为同心连续圆角矩形）。当主题启用控件或底栏液态玻璃且提供有效 `backdrop`（如放入 `MochiToolbarScaffold`）时，输入胶囊与左侧展开圆钮实时折射底层滚动气泡并自动适配前景对比度；纯色模式下回退为带细描边的实色底栏表面。

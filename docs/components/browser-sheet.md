@@ -1,5 +1,7 @@
 # MochiBrowserSheet
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/browser-sheet.md)
+
 In `ui.feice.mochi.basic`. A sheet-style in-app system browser modeled after iOS `SFSafariViewController`, backed by `android.webkit.WebView` inside `MochiSheet` (use `MochiBrowserView` when embedding directly inside a custom container). Host applications loading network URLs must declare `<uses-permission android:name="android.permission.INTERNET" />` in their `AndroidManifest.xml`.
 
 - **Card-stack backdrop and detents**: Opens at the full-height `MochiSheetDetent.Large` card detent by default and supports `Medium` + `Large` two-detent configurations. Attaching `Modifier.mochiSheetBackdrop(browser.sheetState)` to the underlying root page scales it down to `0.93×` with continuous corner interpolation as the browser expands.

@@ -1,5 +1,7 @@
 # Toast and Notification Banner
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toast.md)
+
 In `ui.feice.mochi.basic`, providing two top-anchored feedback overlays that share the same elastic entry/exit motion and adapt to `MochiTheme.materials`:
 
 - **Notification banner (`MochiNotificationHost`)**: A wide top card (`MochiRoundedRectangle`, `24.dp` corner radius) with a vertically centered `38.dp` leading app icon, a bold primary title paired with a baseline-aligned trailing timestamp, an optional bold subtitle, and a regular body message.
@@ -106,6 +108,6 @@ toast.show(
 
 ## Motion, In-Place Replacement, and Gestures
 
-- **Entry and exit**: Both hosts share an underdamped entry spring (`response = 0.57s`, `dampingRatio = 0.64`) emerging from the top window edge (`y = 0`) with horizontal expansion (`42%` to `100%`) and vertical squash-and-stretch (`182%` to `100%`), reaching full opacity over the first `30%` of progress. Exit retracts along the same trajectory over `280ms` and reverses from the current frame if `show(...)` is called mid-dismissal.
+- **Entry and exit**: Both hosts share an underdamped entry spring (`response = 0.57s`, `dampingRatio = 0.64`) emerging from the top window edge (`y = 0`) with horizontal expansion (`42%` to `100%`) and vertical squash-and-stretch (`182%` to `100%`), reaching full opacity over the first `30%` of progress. Exit uses `QuickSettle`. Calling `show(...)` during dismissal preserves position and velocity.
 - **In-place replacement**: Calling `show(...)` while already visible updates the outer bounds in place while `MochiBlurText` and `MochiBlurCrossfade` transition text and icon slots.
 - **Gestures**: Holding pauses the auto-dismiss timer and applies press scale and fingertip glow; dragging upward past threshold or flinging faster than `600 px/s` dismisses along release velocity (`MochiMotionTokens.Settle`), while downward drag is restrained by a rubber band.

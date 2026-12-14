@@ -1,8 +1,12 @@
 # Expressive Shapes and Morphing
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/shapes.md)
+
 Normalized rounded polygons (`MochiPolygon`), the 40-entry preset catalog (`MochiExpressiveShapes`), feature-aligned contour morphing (`MochiShapeMorph`), and dynamic shape state functions live in `ui.feice.mochi.shape` inside the core `mochi-compose` module. Polygon-morphing loading indicators (`MochiMorphIndicator`, `MochiContainedMorphIndicator`) and interactive morphing containers (`MochiMorphBox`) live in `ui.feice.mochi.basic`.
 
 All polygon geometry and feature-matched interpolation are built directly on `androidx.graphics:graphics-shapes` with zero `androidx.compose.material3` dependency. Components read colors, spatial/effects springs, and continuous corner tokens exclusively from `MochiTheme`.
+
+**Corners in motion.** Identical bounds and radii should produce the same contour on initial, moving and resting frames. Carousels, lifted list rows, selection frames and metaballs keep G2 curvature in motion. Translation reuses the local path. Resizing rebuilds it for the current geometry. An explicit `smoothing = 0f` retains circular arcs.
 
 ## Relationship with Theme Shapes
 

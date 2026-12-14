@@ -1,5 +1,7 @@
 # Selection Cards and Miniatures
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/select-frame.md)
+
 `MochiSelectFrame`, `MochiSelectionCheck`, and `MochiMiniature` live in `ui.feice.mochi.basic`; the bitmap snapshot wrapper `MochiPrerendered` lives in `ui.feice.mochi.utils`.
 
 Together they build visual radio-card pickers for appearance modes (light / dark / system), theme styles, and liquid glass presets: `MochiSelectFrame` supplies the press-deforming selection frame with a concentric active ring, `MochiMiniature` renders real UI composables at authentic proportions inside the frame, `MochiSelectionCheck` displays the check badge below the label, and `MochiPrerendered` caches expensive static previews (such as miniatures containing blur or glass) into a single `ImageBitmap` for zero-cost scrolling.
@@ -61,7 +63,7 @@ Single-choice preview card frame. Covers its children with a top-level `selectab
 | `selected` | `Boolean` | Required | Whether this card is currently selected. |
 | `onClick` | `() -> Unit` | Required | Callback invoked when the card is tapped. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer frame (typically sets width and aspect ratio). |
-| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | Continuous corner radius of the outer border; the inner preview clips concentrically via `RoundedCornerShape((cornerRadius - Gap).coerceAtLeast(0.dp))`. |
+| `cornerRadius` | `Dp` | `MochiSelectFrameDefaults.CornerRadius` | Continuous corner radius of the outer border; the inner preview clips concentrically via `MochiRoundedRectangle((cornerRadius - Gap).coerceAtLeast(0.dp))`. |
 | `content` | `@Composable () -> Unit` | Required | Preview content rendered inside the inset frame. |
 
 ### `MochiSelectionCheck`
@@ -110,4 +112,4 @@ An unselected `MochiSelectFrame` rests at `0.95f` scale with a `1.5.dp` `outline
 
 ### Concentric corners and external captions
 
-The outer border stroke draws G2 continuous curvature (`MochiRoundedRectangle(cornerRadius)`), while the `6.dp`-inset preview box clips concentrically via hardware `RoundedCornerShape((cornerRadius - 6.dp).coerceAtLeast(0.dp))` to stay on the GPU fast-path. Place the option title and `MochiSelectionCheck` outside and below `MochiSelectFrame` so the frame interior displays an unobstructed screen preview.
+The outer border stroke draws G2 continuous curvature (`MochiRoundedRectangle(cornerRadius)`), while the `6.dp`-inset preview box clips concentrically via `MochiRoundedRectangle((cornerRadius - 6.dp).coerceAtLeast(0.dp))` to preserve the same continuous curvature. Place the option title and `MochiSelectionCheck` outside and below `MochiSelectFrame` so the frame interior displays an unobstructed screen preview.

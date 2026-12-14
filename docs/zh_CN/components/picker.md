@@ -1,5 +1,7 @@
 # 滚筒与时间日期
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/picker.md)
+
 滚筒与日期时间选择器位于 `ui.feice.mochi.picker` 包；列表菜单式选择行 `MochiListPickerRow` 位于 `ui.feice.mochi.list` 包。
 
 组件族涵盖圆柱透视滚筒（`MochiWheelPicker`、`MochiWheelPickerGroup`）、时间/日期/时长滚筒（`MochiTimePicker`、`MochiDatePicker`、`MochiDurationPicker`），以及嵌入列表行尾的紧凑弹出胶囊（`MochiDateField`、`MochiTimeField`）和下拉选择行（`MochiListPickerRow`）。其中 `MochiDateField`、`MochiTimeField` 与 `MochiListPickerRow` 的弹出层由 `MochiPopoverButton` 和 `MochiDropdown` 驱动，自动跟随 `MochiTheme.materials.menu` 呈现液态玻璃或纯色材质。
@@ -174,9 +176,9 @@ MochiListSection(header = "日程") {
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `maxHours` | `Int` | `23` | 小时列最大值（小时列范围为 `0..maxHours`，不循环）。 |
 | `showSeconds` | `Boolean` | `true` | 是否显示秒数滚筒列；为 `false` 时仅显示时、分两列。 |
-| `hourLabel` | `String` | `"小时"` | 小时列右侧固定单位文字。 |
-| `minuteLabel` | `String` | `"分钟"` | 分钟列右侧固定单位文字。 |
-| `secondLabel` | `String` | `"秒"` | 秒数列右侧固定单位文字。 |
+| `hourLabel` | `String` | `stringResource(R.string.mochi_hours)` | 小时列右侧固定单位文字。 |
+| `minuteLabel` | `String` | `stringResource(R.string.mochi_minutes)` | 分钟列右侧固定单位文字。 |
+| `secondLabel` | `String` | `stringResource(R.string.mochi_seconds)` | 秒数列右侧固定单位文字。 |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | 滚筒配色。 |
 
 ### `MochiDateField` 与 `MochiTimeField`
@@ -188,8 +190,8 @@ MochiListSection(header = "日程") {
 | `date` | `MochiDate` | 必填 | 当前日期。 |
 | `onDateChange` | `(MochiDate) -> Unit` | 必填 | 弹出月历中选定日期后的回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `min` | `MochiDate` | `MochiDate(1900, 1, 1)` | 传给弹出月历的最小可选日期。 |
-| `max` | `MochiDate` | `MochiDate(2100, 12, 31)` | 传给弹出月历的最大可选日期。 |
+| `min` | `MochiDate` | `MochiDate(1900, 1, 1)` | 传给弹出月历 `MochiCalendar` 的最小可选日期。 |
+| `max` | `MochiDate` | `MochiDate(2100, 12, 31)` | 传给弹出月历 `MochiCalendar` 的最大可选日期。 |
 | `format` | `(MochiDate) -> String` | `MochiDateFieldDefaults.dateFormatter()` | 胶囊文本格式化函数（默认跟随系统区域的 `DateFormat.MEDIUM`）。 |
 | `colors` | `MochiDateFieldColors` | `MochiDateFieldDefaults.colors()` | 胶囊底色、常规文字色与展开态文字色。 |
 

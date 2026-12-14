@@ -1,5 +1,7 @@
 # 图片灯箱与焦点镜头
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/spotlight.md)
+
 位于 `ui.feice.mochi.basic` 包，提供两类基于背景虚化突出局部焦点的光学检视组件：
 
 - **图片灯箱（`MochiLightbox` 与 `Modifier.mochiLightboxSource`）**：从源缩略图的真实位置与 G2 圆角放大至全屏居中画幅，支持背景模糊与透明度随单指拖拽连续消退，以及双击放大与单指平移浏览。

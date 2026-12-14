@@ -1,5 +1,7 @@
 # iOS appearance and glass materials
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/ios-theme.md)
+
 In `ui.feice.mochi.ios`, published on Maven Central (`io.github.feice11:mochi-ios`). This optional appearance module supplies iOS 26.5 semantic system colors (`IosPalette`), control overrides (`iosControlPalette`), vibrancy compositing (`IosVibrant`), and material switch helpers (`iosMaterials`). List row heights, spacing, G2 continuous corners, navigation gestures, and spring physics remain Mochi's, and typography defaults to Mochi's font families and weights.
 
 The liquid glass engine itself lives in `mochi-compose` (`MochiGlass`, `MochiMaterials`, `MochiBackdrop`), so Mochi, Nothing, and iOS appearances can all use it; see [Theme](theme.md). `MochiIosTheme` and `iosMaterials()` enable regular liquid glass and top-bar scroll-edge blur by default.

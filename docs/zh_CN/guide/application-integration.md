@@ -1,6 +1,8 @@
 # 使用 Mochi 开发应用：接入规范
 
-本指南面向使用 Mochi 构建 Android 应用的开发者。每项规范仅在应用包含对应场景时适用，无需为了覆盖组件而增加无关业务功能；产品需求与平台规范始终优先。写界面前请结合 [设计规范](design-principles.md) 阅读；若需修改组件库本身，请参考 [新增组件](adding-components.md)。新建应用或改版界面而还没有设计时，可先按 [草稿模式](draft-mode.md) 出线框草稿，确认后再写代码；每页版面怎么从内容推出来见 [按内容排版](layout-patterns.md)。
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/application-integration.md)
+
+本指南面向使用 Mochi 构建 Android 应用的开发者。每项规范仅在应用包含对应场景时适用，无需为了覆盖组件而增加无关业务功能；产品需求与平台规范始终优先。写界面前请结合 [设计规范](design-principles.md) 阅读；若需修改组件库本身，请参考 [新增组件](adding-components.md)。新建应用、新增页面或改版时，如果用户未提供设计，首次回复提醒一次可选的[草稿模式](draft-mode.md)。用户开启后再出线框草稿。布局见[按内容排版](layout-patterns.md)。
 
 ## 1. 应用基线与场景对照
 
@@ -32,11 +34,10 @@
 | 系统栏与屏幕圆角 | 在 `Activity.onCreate` 的 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`；系统栏图标对比度交由 `MochiTheme` 管理；使用骨架自带的安全区内边距与 `rememberMochiScreenCorners()` | 在每个页面手写 `isAppearanceLightStatusBars`；在骨架外重复叠加状态栏或导航栏内边距；把单一测试机型的屏幕圆角硬编码到所有容器 |
 | 大字号、禁用态与触感 | 使用 `MochiTheme.textStyles`、保持至少 `44dp` 点击热区、为纯图标控件补充 `contentDescription` 语义、传入真实的 `enabled = false`；复用组件内置触感与按压释放清理 | 仅把颜色调灰而未禁用点击；手势滑出边界或取消后卡在按下状态；在组件外叠加重复震动 |
 | 减弱动画与系统版本回退 | 保留组件对系统动画时长倍率与低版本 API 的自动回退（如液态玻璃在 Android 13+ 使用 AGSL 着色器、Android 12 使用系统模糊加面色矩阵、更低版本回退为纯色）；视觉回退时保持业务功能完整可用 | 绕过减弱动画设置强制播放循环动效；因某项视觉效果回退而禁用对应业务入口 |
-| 实验性 HDR 高光 | 仅在产品确有需求且运行于支持 HDR 的 Android 14+（API 34+）屏幕时按需开启 `MochiHdr.enabled` 或 `MochiEdgeGlow` | 不顾功耗与场景默认常开 HDR 窗口模式 |
 
 ### 主题接入：在根部接一次，页面里不写主题分支
 
-在 Android 8.0（API 26）及以上的广色域屏幕上，最外层 `MochiTheme` 默认将窗口色彩模式设为广色域（`COLOR_MODE_WIDE_COLOR_GAMUT`），完整保留 Display P3 色彩内容，同时不影响既有 sRGB 颜色外观。若需在首帧绘制前即声明广色域，可在 `AndroidManifest.xml` 的对应 `<activity>` 上配置 `android:colorMode="wideColorGamut"`。当 `MochiHdr.enabled` 开启且当前屏幕支持 HDR 时，根主题会将窗口切换至 HDR 模式。
+在 Android 8.0（API 26）及以上的广色域屏幕上，最外层 `MochiTheme` 默认将窗口色彩模式设为广色域（`COLOR_MODE_WIDE_COLOR_GAMUT`），完整保留 Display P3 色彩内容，同时不影响既有 sRGB 颜色外观。若需在首帧绘制前即声明广色域，可在 `AndroidManifest.xml` 的对应 `<activity>` 上配置 `android:colorMode="wideColorGamut"`。
 
 Mochi 组件统一通过 `MochiTheme` 读取颜色、字阶、形状、控件配色与材质。在应用根部集中配置一次主题即可让全部页面自动适配不同外观与材质开关，业务页面中不应出现 `if (nothing)`、`if (ios)` 或 `if (glass)` 等条件分支：
 
@@ -109,7 +110,7 @@ fun AppTheme(
 | 分组卡片内的自定义图文行（应用、媒体、商品） | `clickable(interactionSource, indication = null)` 配合 `MochiListDefaults.colors().highlight` 按压高亮与 `mochiListDivider(inset = 文字起点)` | 直接使用默认 `clickable` 露出 Material 灰色水波纹 |
 | 应用图标与连续圆角封面裁切 | `clip(MochiRoundedRectangle(size * 0.2237f))`；渲染 Android Adaptive Icon 前景图层时按 `108 / 72` 安全区比例放大（约 `1.4x`）裁掉外圈留白 | 在同一个 `clip(MochiRoundedRectangle)` 节点上叠加 `mochiBorder`（G2 拐角描边会被裁切不均）；未裁剪 Adaptive Icon 的 18% 外留白导致图标显小 |
 | 已生效的筛选条件、已录入标签 | `MochiRemovableChip(label, onRemove)`（点击整个芯片即移除） | 在普通按钮文案末尾手写「×」字符 |
-| 界面图标 | 引入 `io.github.feice11:mochi-icons`，调用 `MochiIonicon("name")`（完整 Ionicons 图标集，含 `Outline` / `Filled` / `Sharp` 三种画法；可通过 `MochiIonicons.search` 或示例应用「图标」页检索） | 引入 Material Icons、手写零散 `Path`、使用 emoji 或文字符号（`✓` `✕` `›`）充当图标 |
+| 界面图标 | 引入 `io.github.feice11:mochi-icons`，调用 [`MochiLucideIcon("heart")`](../components/icons.md)。图标名称可在示例应用「图标」页检索。 | 引入 Material Icons、手写零散 `Path`、使用 emoji 或文字符号（`✓` `✕` `›`）充当图标 |
 | 密码、API Key 输入框 | `MochiTextField(secure = true)`（内置显隐切换按钮） | 在输入框外另摆一个「显示 / 隐藏」按钮 |
 | 空列表占位 | `MochiEmptyState` | 用一行普通文字列表行代替空状态 |
 | 同一分组内的多条参数滑块 | `MochiListSliderRow(value, onValueChange, title = ..., valueText = ..., supportingText = ..., onValueChangeFinished = ...)` | 用 `Column` 手动拼接「标题行 + 滑块 + 说明文字」 |
@@ -159,14 +160,14 @@ fun AppTheme(
 
 ### 依赖与 Activity 配置
 
-按 [README 安装说明](../../../README.zh-CN.md#安装) 配置 Maven Central 仓库与依赖，将 `<版本>` 替换为最新发布版本号。组件库基于 `compileSdk = 36`、`minSdk = 23`、Kotlin `2.3.0`（启用 Compose Compiler Gradle 插件）与 Java `17` 构建。
+[README 安装示例](../../../README.zh-CN.md#安装)使用 0.4.0，配套的 [v0.4.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide。核心和图标模块请使用相同版本。
 
-编译并运行骨架所需的依赖如下（骨架直接调用 `mochi-icons` 中的 `MochiLucideIcon` 渲染顶栏图标）：
+在本仓库内接入当前骨架时，启用 Compose 并使用以下本地模块依赖。工程采用 `compileSdk = 36`、`minSdk = 23`、Kotlin `2.3.0` 和 Java `17`。
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:<版本>")
-    implementation("io.github.feice11:mochi-icons:<版本>") // 与 mochi-compose 保持相同版本
+    implementation(project(":mochi-compose"))
+    implementation(project(":mochi-icons"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.15.0")
 }
@@ -214,7 +215,7 @@ dependencies {
 | 用「·」把不同性质的信息硬拼在一行：标题拼数量（`检测记录 · 3`）、状态拼原因（`采集失败 · 上次报价`、`勿扰 · 已开启`）、多组统计拼接（`12 个渠道 · 48 条报价`） | 让每类信息回到对应槽位：数量放入行尾 `value`，补充说明放入 `subtitle`；确需写在同一句时使用自然语句，如「12 个渠道，48 条报价」「采集失败，当前显示上次的报价」。中点「·」仅用于同一对象的两三项并列元数据，如「歌手 · 03:20」「12 KB · 今天 09:41」 |
 | 用破折号串接解释，或「X —— Y」式标题 | 用逗号或句号自然断句 |
 | 每条副标题都写成「标签：值」（`状态：已完成`、`来源：手动`） | 值本身语义明确时直接写值：「已完成」「手动添加」 |
-| 用 emoji 充当图标或装饰（标题、列表行、按钮前的 🚀 ✨ ⚡） | 统一使用 `MochiIonicon`；除用户自己输入的内容外，正文、按钮与通知中不放 emoji |
+| 用 emoji 充当图标或装饰（标题、列表行、按钮前的 🚀 ✨ ⚡） | 统一使用 `MochiLucideIcon`；除用户自己输入的内容外，正文、按钮与通知中不放 emoji |
 | 满屏加粗、彩色高亮词，或「名词与名词」式抽象标题 | 一屏只保留一处真正需要最先阅读的视觉重点 |
 | 中英文标点与多套引号混排 | 中文界面统一使用全角中文标点，全应用统一使用「……」引号 |
 
@@ -262,5 +263,5 @@ dependencies {
 - [ ] 分组列表遵循 iOS 26 行高与 `16.dp` 页面对齐基准线，状态标签槽位正确，文字、数值与卡片高度变化各自只有一个动画所有者。
 - [ ] 滚动容器具备越界回弹与 `MochiScrollDefaults.flingBehavior()`，搜索、下拉刷新、空状态与错误重试完整可用（按业务适用）。
 - [ ] 点击热区不小于 `44dp`，纯图标控件具备无障碍语义，禁用态、拖出取消、大字号、减弱动画与低版本系统视觉回退表现正常。
-- [ ] 液态玻璃或实验性 HDR 具备明确的产品采用理由与功耗提示；未使用已废弃的 `mochiSharedElement`。
+- [ ] 关闭玻璃效果后内容仍清晰可读。未使用已废弃的 `mochiSharedElement`。
 - [ ] 已对照第 5 节完成文案与视觉排查，无中点「·」乱拼异质信息、口号式副标题、空洞形容词、emoji 图标或渐变背景。

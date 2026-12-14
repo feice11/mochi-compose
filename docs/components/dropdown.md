@@ -1,5 +1,7 @@
 # Dropdown Menu
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dropdown.md)
+
 In `ui.feice.mochi.basic`. Dropdown menus (`MochiDropdown`, `MochiIconDropdown`) expand from their trigger button with a droplet-metaball spring choreography: press or long-press to open, slide directly onto an item without lifting your finger, and release to select; dragging outside the panel pulls it along on a rubber band (with `0.4×` resistance back toward the trigger). When menu glass (`MochiTheme.materials.menu`) is enabled with an active backdrop source, the menu switches to the iOS 27 liquid glass layout (`LiquidMenu`) and live refracting glass union; otherwise it renders solid surfaces with AGSL metaball shading.
 
 - `MochiDropdown`: Capsule or rounded-rectangle text button, defaulting to detached placement (`MochiOpenMode.Detach`, resting `8.dp` outside the button) and start alignment (`MochiAlign.Start`).
@@ -52,7 +54,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiIconDropdown
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 var moreOpen by remember { mutableStateOf(false) }
 
@@ -62,18 +64,18 @@ MochiIconDropdown(
     items = persistentListOf(
         MochiItem(
             label = "Share",
-            icon = { tint -> MochiIonicon("share", tint = tint) },
+            icon = { tint -> MochiLucideIcon("share", tint = tint) },
         ),
         MochiItem(
             label = "Delete",
             destructive = true,
             divider = true,
-            icon = { tint -> MochiIonicon("trash", tint = tint) },
+            icon = { tint -> MochiLucideIcon("trash", tint = tint) },
         ),
     ),
     onItemClick = { index -> /* Handle first-level item click */ },
 ) {
-    MochiIonicon("ellipsis-horizontal", contentDescription = "More actions")
+    MochiLucideIcon("ellipsis", contentDescription = "More actions")
 }
 ```
 
@@ -200,15 +202,15 @@ MochiIconDropdown(
 
 Dropdown menus in both solid and liquid glass modes share a dual-spring droplet-and-platter choreography (parameters fitted from iOS 27 renders):
 
-- **Opening (`450ms`)**: The primary spring (`stiffness = 400`, `dampingRatio = 0.754`) expands the platter from `0.41×` of the trigger's short side (preserving any capsule elongation at `t = 0`) to the target panel with a directional dip peaking at `98ms`, while a second spring (`stiffness = 324`, `dampingRatio = 0.75`, delayed `70ms`) relaxes the corners from a half-short-side capsule to the panel corner radius. Simultaneously, the trigger button—starting from its live pressed or flexed bounds—shrinks to `0.25×` as a droplet sinking into the platter, bridged by a `28.dp` smooth-min union (ramping in over `120ms`, clamped by edge clearance when one shape nearly encloses the other so capsule corners stay round, and dropping to `0` once submerged). The trigger glyph blurs (`4.dp`) and fades out over the first `25%` of progress while menu content scales with platter width, fades in, and clears from a `4.dp` Gaussian blur with a `1.9.dp` pulse at `69ms` (Android 12+).
-- **Closing (`500ms`)**: Menu content fades out in `100ms` while blurring up to `8.dp`. Platter and droplet retract along the return spring (`stiffness = 165`, `dampingRatio = 0.8`, damped to rest over the final `100ms`) with counter-directional dip and lift as the trigger glyph fades back in over `470ms`.
+- **Opening** starts at `0.41×` the short side of the trigger and preserves capsule elongation. The platter spring (stiffness 400, damping ratio 0.754) slightly overshoots. The corner spring (324, 0.75) follows after 38% of the travel. The pressed button shrinks from its live bounds into a `0.25×` droplet. The blend radius is capped at `28.dp`.
+- **Closing and interruption** use a slower return spring (165, 0.8). Content fades early with `QuickSettle`. Independent impulses make the platter dip before the droplet reaches its highest point. Reopening preserves the positions and platter velocity. See the [Mochi spring system](../guide/spring-system.md).
 - **Mid-close reopen**: Reopening while closing binary-searches the opening curve for the timestamp matching the platter's current `settled` fraction so motion reverses smoothly without a shape jump.
 
 ## Nested Submenus
 
 When `MochiItem.submenu` is non-null, the row displays a trailing `›` chevron and expands a stacked child menu on selection:
 
-- **Droplet-metaball stacked morph**: The child card originates from the trigger row's live rect inside the parent panel (positioning its top edge `12.dp` above the row within safe bounds at the parent's width) and runs the same `450ms` / `500ms` droplet-platter choreography; in liquid glass mode, the submenu also merges with its trigger-row droplet on one live glass surface.
+- **Droplet-metaball stacked morph**: The child card originates from the trigger row's live rect inside the parent panel (positioning its top edge `12.dp` above the row within safe bounds at the parent's width) and runs the same droplet and platter springs; in liquid glass mode, the submenu also merges with its trigger-row droplet on one live glass surface.
 - **Parent scale-down and dim**: As the child card settles, the parent menu scales down by `6%` (around its alignment pivot at the root level, or `topLeft` on intermediate levels) and overlays `5%` black dimming inside its panel body without darkening external shadows (skipped when reduce-motion is active).
 - **Header row and multi-level stack**: A visual header clone rides inside the shrinking/re-emerging droplet while the submenu's first row retains the parent item's label, icon, and destructive color, rotating its `13.dp` chevron clockwise from `0°` (`›`) to `90°` (`⌄`) above a group divider. Tapping the header row, tapping outside, or pressing Back collapses the topmost submenu; closing the root menu scales and fades any open submenus down with the root platter.
 - **Callback dispatch**: Submenus can nest arbitrarily. Leaf items invoke their own `MochiItem.onClick` and display checkmarks via `MochiItem.checked`, while root `onItemClick` receives first-level indices only.
@@ -251,7 +253,7 @@ Wrap the full destination (outside title bars and scroll containers) in `MochiPa
 ```kotlin
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiPageMenuHost
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiCompactTitleScaffold
 
 MochiPageMenuHost {
@@ -269,7 +271,7 @@ MochiPageMenuHost {
                 navId = "docs.more",
                 contentKey = "more",
             ) {
-                MochiIonicon("ellipsis-horizontal", contentDescription = "More")
+                MochiLucideIcon("ellipsis", contentDescription = "More")
             }
         },
     ) {

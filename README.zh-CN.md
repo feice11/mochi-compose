@@ -1,8 +1,119 @@
 <p align="center">
-  <img src="docs/assets/mochi-cover.svg" alt="Mochi Compose" width="100%">
+  <img src="docs/assets/mochi-logo.svg" width="68" height="68" alt="">
 </p>
 
-<p align="center">鱼与熊掌两可兼得的 Jetpack Compose 界面组件库：既有 Monet 动态取色与 MD3E 形状，也有 iOS 的设计规范、组件、交互、动效与液态玻璃。</p>
+<h1 align="center">Mochi Compose</h1>
+
+<p align="center">面向 Android 的 Jetpack Compose 组件库</p>
+
+<p align="center">
+  <a href="README.md">English</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
+</p>
+
+<p align="center">
+  <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-zh.svg" alt="在爱发电赞助 Mochi" height="68"></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/preview/zh-CN/demo.png" width="100%" alt="Mochi 示例应用，从组件目录进入长按预览，长按链接卡片展开菜单">
+</p>
+
+Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供 iOS 风格的分组列表、折叠大标题和从按钮展开的菜单。核心模块不依赖 `material3`。
+
+**试用当前分支的示例应用**　进入「主题 → 语言」切换简体中文、English 或 Español。搜索「毛玻璃」可试用材质预设，在「关于 → 应用接入指南」可复制 Compose 示例。
+
+## 安装
+
+在已启用 Compose 的 Android 项目中使用，最低支持 `minSdk` 23。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
+
+```kotlin
+dependencies {
+    implementation("io.github.feice11:mochi-compose:0.4.0")
+}
+```
+
+图标和外观模块按需添加，各模块使用相同版本。
+
+```kotlin
+dependencies {
+    implementation("io.github.feice11:mochi-icons:0.4.0")
+    implementation("io.github.feice11:mochi-ios:0.4.0")
+    implementation("io.github.feice11:mochi-nothing:0.4.0")
+}
+```
+
+**按版本选择骨架。** [0.4.0 应用骨架](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide，请与上面的依赖配套。仍使用 Ionicons 的项目可参考 [0.3.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。旧版 `0.1.x` 仍使用 JitPack（`com.github.feice11:mochi-compose`）。
+
+## 用法
+
+**先试一个设置项。** 下面的组件只需 `mochi-compose`。已有主题时，在 `MochiTheme` 中调用 `PlaybackSettings()`。单独试用时，可在 Activity 中写 `setContent { MochiTheme { PlaybackSettings() } }`。切换开关后旋转屏幕，观察选中状态是否保留。
+
+```kotlin
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.theme.MochiTheme
+
+@Composable
+fun PlaybackSettings() {
+    var autoplay by rememberSaveable { mutableStateOf(false) }
+    MochiListSection(modifier = Modifier.safeDrawingPadding(), header = "播放") {
+        MochiListRow(
+            title = "自动播放下一集",
+            trailing = { MochiSwitch(checked = autoplay, onCheckedChange = { autoplay = it }) },
+        )
+    }
+}
+```
+
+**接入完整页面。** 按[应用接入规范](docs/zh_CN/guide/application-integration.md)配置边到边布局、越界回弹、导航与共享顶栏。要启用液态玻璃，在根部 `MochiTheme` 设置 `materials = mochiGlassMaterials()`。要让玻璃栏折射下方滚动的内容，还需提供[背景采样源](docs/zh_CN/guide/effects.md)。
+
+## 组件
+
+| 分类 | 文档 |
+|---|---|
+| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
+| 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
+| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md) |
+| 数值 | [滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
+| 输入 | [文本框](docs/zh_CN/components/textfield.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
+| 菜单 | [下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与预览](docs/zh_CN/components/context-menu.md)、[弹出层与轮盘菜单](docs/zh_CN/components/popover.md) |
+| 反馈 | [对话框](docs/zh_CN/components/dialog.md)、[提示条与横幅](docs/zh_CN/components/toast.md)、[通知堆叠](docs/zh_CN/components/card-stack.md) |
+| 面板 | [底部面板](docs/zh_CN/components/sheet.md)、[分享](docs/zh_CN/components/share-sheet.md)、[浏览器](docs/zh_CN/components/browser-sheet.md) |
+| 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
+| 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[图表](docs/zh_CN/components/chart.md) |
+| 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[形状与变形](docs/zh_CN/components/shapes.md) |
+
+## 指南
+
+| 分类 | 文档 |
+|---|---|
+| 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
+| 接入 | [应用接入](docs/zh_CN/guide/application-integration.md)、[转场与预测性返回](docs/zh_CN/guide/navigation.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
+| 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
+| 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
+| 扩展 | [新增组件](docs/zh_CN/guide/adding-components.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md) |
+
+使用编程助手时，可提供项目索引 [llms.txt](llms.txt)。说「草稿模式」可先用线框稿确认页面重心、跳转与取舍，再开始实现。
+
+## 兼容性
+
+| Android 版本 | 玻璃表面 | 配色与过渡 |
+|---|---|---|
+| 13 及以上 | 支持时使用 AGSL 折射 | 壁纸动态取色与渐进模糊 |
+| 12 | 系统模糊叠加颜色矩阵 | 壁纸动态取色与系统模糊 |
+| 6 至 11 | 实色表面 | 种子色生成色板，透明度与缩放过渡 |
+
+使用 `LocalMochiReduceMotion` 可在局部控制减弱动画。液态玻璃仍处于 Beta 阶段。升级次版本前，请在[更新日志](CHANGELOG.md)中查看不兼容改动与迁移步骤。
+
+## 构建
 
 <p align="center">
   <a href="https://central.sonatype.com/artifact/io.github.feice11/mochi-compose"><img src="https://img.shields.io/maven-central/v/io.github.feice11/mochi-compose?label=Maven%20Central" alt="Maven Central"></a>
@@ -12,123 +123,20 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-<p align="center">
-  <a href="README.md">English</a> · 简体中文 · <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> · <a href="CHANGELOG.md">更新日志</a> · <a href="https://t.me/mochicompose">Telegram</a>
-</p>
-
-<p align="center">
-  <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-zh.svg" alt="在爱发电赞助 Mochi" height="68"></a>
-</p>
-
-## 特色
-
-Mochi 是面向 Android 的 Jetpack Compose 界面组件库（不依赖 `material3`），将 Android 原生色彩形状表现力与 iOS 的排版、组件、手势及材质细节融于一体，鱼与熊掌两可兼得：
-
-- **Monet 动态取色与多套外观**：内置 Android 系统壁纸动态取色与 Material 3 Expressive 色阶、字阶，切换种子色与深浅模式平滑过渡；同时提供可选的 [iOS 外观](docs/zh_CN/guide/ios-theme.md) 与 [Nothing 外观](docs/zh_CN/guide/nothing-theme.md)。
-- **MD3E 形状与 G2 连续圆角**：完整收录 35 种 Material 3 Expressive 归一化多边形与扩展形状（`MochiExpressiveShapes`），支持可打断弹簧变形；容器与胶囊统一采用 G2 连续曲率圆角与内外同心内缩。
-- **iOS 设计规范与完整组件**：遵循 iOS 26 的分组列表度量、大标题折叠、光学对齐与留白秩序，涵盖按钮、下拉与上下文菜单、底部面板、滚筒与日历选择器、图表、搜索及导航脚手架。
-- **跟手交互、弹簧动效与液态玻璃**：控件按住随指尖柔光弹性形变，菜单自触发按钮长出并原路缩回，页面侧推、来源卡片展开与预测性返回全程可打断；浮动栏与浮层支持可选 AGSL 液态玻璃与滚动边缘模糊，并由 `MochiFeedback` 同帧驱动五层自适应触感与物理合成音效。
-
-<table>
-  <tr>
-    <td align="center" width="25%"><img src="docs/assets/preview/catalog.png" alt="组件目录"><br><sub>组件目录</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/preview/glass.png" alt="液态玻璃标签栏"><br><sub>液态玻璃标签栏</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/preview/menu-dark.png" alt="深色模式的玻璃菜单"><br><sub>深色模式的玻璃菜单</sub></td>
-    <td align="center" width="25%"><img src="docs/assets/preview/nothing.png" alt="Nothing 外观"><br><sub>Nothing 外观</sub></td>
-  </tr>
-</table>
-
-示例应用可在「主题 → 语言」中切换 English、Español 和简体中文。在「组件」「效果」或「导航」中，轻点搜索旁的视图菜单可切换网格和列表。搜索也能找到示例和预设，例如极光或毛玻璃。在「关于 → 更新内容」中查看改动，或打开「关于 → 应用接入指南」复制 Compose 示例。
-
-## 安装
-
-```kotlin
-dependencies {
-    implementation("io.github.feice11:mochi-compose:0.3.0")
-
-    // 可选模块
-    implementation("io.github.feice11:mochi-icons:0.3.0")   // Lucide 矢量图标集
-    implementation("io.github.feice11:mochi-ios:0.3.0")     // iOS 外观
-    implementation("io.github.feice11:mochi-nothing:0.3.0") // Nothing 外观
-}
-```
-
-要求 `compileSdk` 36、`minSdk` 23 与 Kotlin 2.3。构件发布在 Maven Central（组 ID 为 `io.github.feice11`；`0.1.x` 版本保留在 JitPack 的 `com.github.feice11:mochi-compose`）。
-
-## 用法
-
-```kotlin
-setContent {
-    MochiTheme(controller = remember { ThemeController(ColorSchemeMode.MonetSystem) }) {
-        var expanded by remember { mutableStateOf(false) }
-        var selected by remember { mutableIntStateOf(0) }
-        val items = remember { persistentListOf(MochiItem("最近"), MochiItem("名称"), MochiItem("大小")) }
-
-        MochiDropdown(
-            expanded = expanded,
-            onExpandedChange = { expanded = it },
-            items = items,
-            onItemClick = { selected = it },
-            selectedIndex = selected,
-        ) {
-            Text("排序：${items[selected].label}")
-        }
-    }
-}
-```
-
-液态玻璃在主题根部统一配置。组件直接读取 `MochiTheme.materials`，页面内无需编写材质分支：
-
-```kotlin
-MochiTheme(colors = colors, materials = mochiGlassMaterials()) { /* ... */ }
-```
-
-新建项目可直接复制 [MochiAppStarter.kt](example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。该文件是独立可运行的两页骨架，已接好主题、导航、共享顶栏与提示条，正文故意留空：每页版面按自己的内容来定，不要照搬演示页，演示页是组件目录，不是页面模板。页面构图与组件选用规则见 [应用接入规范](docs/zh_CN/guide/application-integration.md)；使用编程助手时可提供精简索引 [llms.txt](llms.txt)。
-
-### 草稿模式
-
-用编程助手开发应用时，可以先说「草稿模式」：助手会在没有设计时先提问，再出一张可拖动缩放的线框草稿，定下页面、重心、取舍和跳转，确认后才写代码。草稿只记录决定，不作为照搬的图纸；主操作色和深浅跟随应用主题。流程、模板和放进自己项目的提示词见 [草稿模式](docs/zh_CN/guide/draft-mode.md)。
-
-## 组件
-
-- 控件：[按钮、按钮组与下载按钮](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择器](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md)、[滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md)、[文字输入](docs/zh_CN/components/textfield.md)、[信息流输入坞与附件栏](docs/zh_CN/components/composer-bar.md)、[密码键盘](docs/zh_CN/components/passcode.md)
-- 菜单与浮层：[下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与长按预览](docs/zh_CN/components/context-menu.md)、[编辑菜单与文本工具栏](docs/zh_CN/components/edit-menu.md)、[弹出层、操作确认与轮盘菜单](docs/zh_CN/components/popover.md)、[对话框](docs/zh_CN/components/dialog.md)、[顶部提示、横幅通知与顶部胶囊](docs/zh_CN/components/toast.md)、[底部面板与毛玻璃面板](docs/zh_CN/components/sheet.md)、[分享与活动面板](docs/zh_CN/components/share-sheet.md)、[系统浏览器面板](docs/zh_CN/components/browser-sheet.md)、[聚光检视、图片灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)
-- 列表与工具栏：[分组列表、列表编辑与字母索引](docs/zh_CN/components/list.md)、[下拉刷新、空状态与波浪加载进度](docs/zh_CN/components/refresh.md)、[底部、浮动与键盘工具栏](docs/zh_CN/components/toolbar.md)
-- 选择器：[滚筒与时间日期](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色选择](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md)
-- 展示：[轮播与页码指示器](docs/zh_CN/components/pager.md)、[通知堆叠与景深卡片堆叠](docs/zh_CN/components/card-stack.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[图表](docs/zh_CN/components/chart.md)、[图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[表现力形状与动态变形](docs/zh_CN/components/shapes.md)
-- 导航与滚动：[大标题、搜索栏与搜索浮层](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[滚动指示器、滚动过渡、弹性头图与速度模糊](docs/zh_CN/components/scroll-effects.md)、[页面转场与预测性返回](docs/zh_CN/guide/navigation.md)
-
-指南：[设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md)、[Lint 检查](docs/zh_CN/guide/lint.md)、[主题与材质](docs/zh_CN/guide/theme.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md)、[触感与音效](docs/zh_CN/guide/haptics.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md)、[兼容性](docs/zh_CN/guide/compatibility.md)。
-
-## 兼容性
-
-仅支持 Android，`minSdk` 23。视觉效果在低版本系统上分级回退，不会抛出运行时异常：
-
-| 功能 | 完整支持 | 低版本回退 |
-|---|---|---|
-| 液态玻璃 | Android 13（API 33，AGSL） | Android 12：系统模糊加面色矩阵；Android 11 及以下：纯色表面 |
-| 融球、程序化阴影、颜色融合 | Android 13（`RuntimeShader`） | 独立的连续曲率圆角形状 |
-| 内容模糊、滚动边缘与渐进模糊、毛玻璃浮层、系统动态取色 | Android 12（`RenderEffect` / Monet；Android 13+ 启用多频段空间变半径模糊） | 透明度与缩放过渡、实色或半透明底色遮罩；按种子色生成色板 |
-| 自适应触感与物理合成音效（`MochiFeedback` / `MochiHaptic` / `MochiSound`） | 小米澎湃高清触感、RichTap / IEEE 2861.3 `HapticPlayer`、Android 16（API 36）包络与谐振扫频；PCM 物理模态合成音效支持 API 23+ | Android 11–15：`Composition` 多原语组合；API 26+：幅度波形；更低版本或未声明 `VIBRATE` 权限：`View` 视图触感（转子马达自动静默微刻度） |
-
-在系统「开发者选项」中关闭动画后，弹簧过冲与弹性拉伸效果会自动停用；应用也可通过 `LocalMochiReduceMotion` 主动控制。
-
-## 稳定性
-
-Mochi 当前处于 1.0 之前阶段。次版本更新可能包含源码不兼容变更，每处破坏性改动都会记录在 [更新日志](CHANGELOG.md) 的「不兼容」小节并附迁移说明。液态玻璃目前处于 Beta 阶段，渲染细节与 API 可能在次版本间调整。公开 API 签名记录在 `<模块>/api/*.api` 并由 CI 校验。
-
-## 构建
-
-编译组件库与示例应用需要 JDK 17+ 与 Android SDK 36；运行 JVM 截图测试需要 JDK 21。
+编译示例目录需要 JDK 17+ 与 Android SDK 36，运行 JVM 截图测试需要 JDK 21。
 
 ```bash
-./gradlew :example:assembleRelease
-./gradlew spotlessApply apiCheck :mochi-compose:verifyRoborazziDebug
+./gradlew :example:compileDebugKotlin
 ```
 
-提交 Pull Request 前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+按改动范围选择验证命令、核对公开 API 基线时，请参考[贡献指南](CONTRIBUTING.md)。
 
-## Star 趋势
+## 社区
+
+欢迎在 Telegram 群 [Mochi Community](https://t.me/mochicompose) 提问、反馈或分享作品。
+
+<details>
+<summary>Star 趋势</summary>
 
 <a href="https://star-history.com/#feice11/mochi-compose&Date">
   <picture>
@@ -137,9 +145,7 @@ Mochi 当前处于 1.0 之前阶段。次版本更新可能包含源码不兼容
   </picture>
 </a>
 
-## 社区
-
-使用问题、反馈和作品分享，欢迎加入 Telegram 群 [Mochi Community](https://t.me/mochicompose)。
+</details>
 
 ## 赞助
 

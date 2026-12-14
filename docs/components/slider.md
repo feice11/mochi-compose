@@ -1,5 +1,7 @@
 # MochiSlider
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/slider.md)
+
 In `ui.feice.mochi.basic`. Covers the continuous/ticked slider `MochiSlider` and the discrete level selector `MochiStepSlider`. Both are in-content controls drawn with solid continuous-curvature capsules without liquid glass; use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
 
 ## Usage

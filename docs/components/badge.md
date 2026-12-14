@@ -1,5 +1,7 @@
 # Badges, Avatars, and Gauges
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/badge.md)
+
 Badges (`MochiBadgedBox`, `MochiBadge`), avatars (`MochiAvatar`, `MochiAvatarGroup`, `MochiAvatarButton`, `MochiFramedAvatar`), and gauges (`MochiGauge`, `MochiLinearGauge`) live in `ui.feice.mochi.basic`.
 
 The clickable `MochiAvatarButton` shares the bar-button foundation (`MochiButtonDefaults.barColors()`), automatically adapting inside navigation bars to `MochiTheme.materials` (liquid glass, scroll-edge blur translucent fill, or solid surface).

@@ -1,5 +1,7 @@
 # 通用效果
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/effects.md)
+
 Mochi 组件底层的物理交互、光影与合成能力通过 `ui.feice.mochi.effect.*` 与 `ui.feice.mochi.theme.MochiGraphics` 对外公开，可直接用于自定义容器和控件。
 
 | 效果 | 包 | 主要 API |
@@ -12,7 +14,6 @@ Mochi 组件底层的物理交互、光影与合成能力通过 `ui.feice.mochi.
 | 柔和投影 | `ui.feice.mochi.effect.shadow` | `DrawScope.drawMochiShadow` |
 | 液态玻璃 | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`、`Modifier.mochiBackdropSource`、`MochiGlassSurface`、`MochiGlassCapsule`、`MochiGlassGroup`、`MochiGlassBlobs`、`MochiVibrant` |
 | 内容变换与主题揭开 | `ui.feice.mochi.effect.content` | `MochiMorphIcon`、`MochiBlurCrossfade`、`MochiBlurText`、`MochiBlurVisibility`、`MochiCounterText`、`MochiThemeRevealHost`，详见[内容变换](content-transitions.md) |
-| HDR 高光（实验性） | `ui.feice.mochi.effect.hdr`、`ui.feice.mochi.theme` | `MochiHdr`、`MochiHdrPalette`、`MochiEdgeGlow`、`mochiHdrBrush`，详见 [HDR 高光](hdr.md) |
 | 越界回弹 | `ui.feice.mochi.effect.overscroll` | `ProvideMochiOverscroll`、`rememberMochiOverscrollEffect`、`Modifier.mochiContainedScroll`、`MochiScrollDefaults.flingBehavior`，详见[越界回弹](overscroll.md) |
 
 ## 卡片高度
@@ -44,7 +45,7 @@ Column(
 
 ## 按压高光
 
-按压高光从触点中心向四周辐射柔光，光心通过二维阻尼弹簧追随手指移动。光效使用相加混合（`BlendMode.Plus`，权重 `0.28f`）点亮表面，不描绘形状边缘亮线（避免按下的元素出现生硬外框），也不使用颜色减淡（避免浅色底板过曝发白而降低文字对比度）。当 `MochiHdr` 开启且已知底色时，触点附近还会在线性光空间叠加一层保持原色相的提亮光泽（峰值达可用余量的 `60%`）。
+按压高光从触点中心向四周辐射柔光，光心通过二维阻尼弹簧追随手指移动。光效使用相加混合（`BlendMode.Plus`，权重 `0.28f`）点亮表面，不描绘形状边缘亮线（避免按下的元素出现生硬外框），也不使用颜色减淡（避免浅色底板过曝发白而降低文字对比度）。
 
 使用 `Modifier.mochiPressGlow` 同时接入触摸手势与绘制：
 
@@ -286,7 +287,6 @@ Box(
 | 屏幕刷新率 | 跟随系统 | 跟随系统 | 请求当前分辨率下最高刷新率 |
 
 - **系统能力边界**：硬件或系统版本不支持的能力（Android 12 以下无 `RenderEffect` 模糊，Android 13 以下无 AGSL 着色器，Android 9 以下无任意路径柔和阴影）在任何档位下都保持关闭。
-- **HDR 独立控制**：`Extra` 档位不会自动开启 HDR；HDR 高光由 [`MochiHdr.enabled`](hdr.md) 独立控制。
 - **窗口刷新率托管**：最外层 `MochiTheme` 根据档位设置窗口的 `preferredDisplayModeId`（仅在当前物理分辨率匹配的显示模式中选择最高刷新率），离开组合时恢复原窗口设置。
 - **自定义效果接入**：编写自定义特效时应读取 `MochiGraphics.blur`、`shaders`、`softShadows`、`blurScale`、`reveal`、`softReveal`，无需重复判断 `Build.VERSION.SDK_INT`，保证同一档位下整套界面表现一致。
 
@@ -310,7 +310,7 @@ MochiThemeRevealHost(state = revealState) {
 
 ### 两种屏幕级过渡
 
-- **圆孔揭开（`state.reveal(origin = null) { ... }`）**：先通过 `PixelCopy` 截取当前窗口像素（Android 8.0+）盖在顶层，再执行主题变更，随后以 `origin`（默认取最近一次手指按下的位置，`Host` 在 `Initial` 阶段观察按压而不消费事件）为圆心挖出不断扩大的圆孔，历时 `640ms`（快起步长收尾缓动）。圆孔触及屏幕四边后贴边铺开，四角平滑收敛为设备物理屏幕圆角（`MochiScreenCorners`），结束瞬间与屏幕轮廓完全吻合（Android 13+ 由单遍 AGSL 着色器直接计算解析距离场与洞口柔光，Android 8.0–12 回退为 G2 连续圆角路径挖洞）。高档位下洞口带随进度收紧的 `20dp` 羽化边与淡白光晕（`Mid` 档为清晰硬边），底层新画面同步从 `0.97` 缩放浮升至 `1.0`。若揭开途中再次触发，当前动画继续运行直至新截图就绪后平滑衔接，接力动画缩短至 `500ms`、起始缩放收窄为 `0.99`；快速连点会将中间变更合并至最新一次执行。窗口旋转、折叠屏展开或分屏尺寸变化时自动终止残影，防止截图错位。
+- **圆孔揭开（`state.reveal(origin = null) { ... }`）**：先通过 `PixelCopy` 截取当前窗口像素（Android 8.0+）盖在顶层，再执行主题变更，随后以 `origin`（默认取最近一次手指按下的位置，`Host` 在 `Initial` 阶段观察按压而不消费事件）为圆心挖出不断扩大的圆孔，由 `Page` 临界阻尼弹簧驱动。圆孔触及屏幕四边后贴边铺开，四角平滑收敛为设备物理屏幕圆角（`MochiScreenCorners`），结束瞬间与屏幕轮廓完全吻合（Android 13+ 由单遍 AGSL 着色器直接计算解析距离场与洞口柔光，Android 8.0–12 回退为 G2 连续圆角路径挖洞）。高档位下洞口带随进度收紧的 `20dp` 羽化边与淡白光晕（`Mid` 档为清晰硬边），底层新画面同步从 `0.97` 缩放浮升至 `1.0`。若揭开途中再次触发，当前动画继续运行直至新截图就绪后平滑衔接，接力动画使用响应更快的 `Settle`、起始缩放收窄为 `0.99`；快速连点会将中间变更合并至最新一次执行。窗口旋转、折叠屏展开或分屏尺寸变化时自动终止残影，防止截图错位。
 - **原位模糊交叉（`state.crossfade { ... }`）**：截取旧画面后在原位用 `500ms` 完成新旧画面交叉过渡：顶层旧截图从清晰连续模糊至 `18dp` 并淡出，底层新画面从 `12dp` 连续模糊清晰化（不采用分档模糊缓存，避免整屏跳档；Android 12 以下退化为纯透明度交叉淡化）。
 
 两种过渡都将「覆盖截图」「执行主题重排」与「启动动画时钟」拆分到连续帧执行，避免重排长帧导致画面闪烁或跳过动画开头。过渡期间 `state.isRevealing` 为 `true`，应将其取反后传给 `animateMochiColorScheme(animate = !state.isRevealing)` 使新配色一步到位，避免整棵组合树在转场期间逐帧插值重组。当开启减弱动态效果、系统关闭动画、运行于 Android 8.0 以下或截图失败时，变更会直接同步执行。

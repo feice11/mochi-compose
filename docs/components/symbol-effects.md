@@ -1,5 +1,7 @@
 # Symbol Effects
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/symbol-effects.md)
+
 In `ui.feice.mochi.effect.symbol`. Provides an icon animation system modeled after iOS 17 / 18 SF Symbols: discrete triggered effects (`Modifier.mochiSymbolEffect(..., trigger)`), indefinite state-driven effects (`Modifier.mochiSymbolEffect(..., isActive)`), a symbol container with appear/disappear and in-place replace transitions (`MochiSymbol`, `MochiSymbolVisibility`), and layered variable color (`MochiVariableColorSymbol`).
 
 All timings, spring curves, and amplitudes are perceptual approximations tuned to match the visual feel of iOS 17 / 18 SF Symbols rather than reverse-engineered binary constants. `mochiSymbolEffect` updates scale, translation, rotation, and alpha purely inside `GraphicsLayerScope`, attaching no graphics layer while idle and triggering zero recompositions or relayouts during playback. Symbol composables are foreground in-content elements rendered without liquid glass, respecting theme content colors.

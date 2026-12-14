@@ -1,5 +1,7 @@
 # 越界回弹
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/overscroll.md)
+
 `ui.feice.mochi.effect.overscroll` 提供列表与滚动容器的弹性越界回弹、指数惯性减速与内嵌滚动隔离。越界物理与显示曲线基于 [Cresto `OffsetOverscrollEffect`](https://github.com/Nevodev/Cresto/tree/74564563a686106d76d7d9a403dd994a4fbcb6a7/glasense-ui/src/main/java/com/nevoit/glasense/core/interaction/overscroll)（Kyant & Nevoit，固定提交 `74564563a686106d76d7d9a403dd994a4fbcb6a7`，Apache-2.0 许可；署名与适配说明见 `THIRD_PARTY_NOTICES.md` 及 AAR/APK 内的 `META-INF/mochi-compose/`）。
 
 | API | 说明 |
@@ -60,6 +62,8 @@ LazyColumn(
 | `MochiScrollDefaults.DecelerationNormal` | `0.998f` | 对应 `UIScrollView.DecelerationRate.normal`，每毫秒保留 `99.8%` 速度 |
 | `MochiScrollDefaults.DecelerationFast` | `0.99f` | 对应 `UIScrollView.DecelerationRate.fast`，每毫秒保留 `99.0%` 速度，适用于需要快速停稳的列表 |
 | `MochiScrollDefaults.flingBehavior(decelerationRate)` | `DecelerationDefault` | 创建记住的 `FlingBehavior` 实例 |
+
+列表仍能滚动时，已消耗位移与请求位移间不超过半像素的舍入误差不会触发回弹。越界后向内拖动或甩动，先按屏幕上实际拉出的距离回收，同一帧内剩余的位移继续滚动列表。惯性不足以收完时，剩下的拉伸由弹簧复位。
 
 可滚动的下拉菜单（如长选项列表 `MochiDropdown`）复用同一套越界回弹与减速模型：高速惯性滑行时按下手指刹停菜单，低速收尾阶段按下则停止残余滑动并直接点选条目。
 

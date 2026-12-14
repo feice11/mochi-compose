@@ -1,5 +1,7 @@
 # 新增组件
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/adding-components.md)
+
 向组件库添加新组件时，请按本页清单组织代码、动效、文档与示例，使新接口与现有体系保持一致。视觉与交互的判断标准及规则优先级见 [设计规范](design-principles.md)。
 
 ## 1. 先核对目录与现有组件
@@ -27,6 +29,8 @@ API 签名约定（与 miuix 保持一致）：
 
 ## 3. 编排档位、触摸节奏与通用效果
 
+参阅 [Mochi 弹簧系统](spring-system.md)。可打断的位移用 `MochiSpringState` 交接速度，图标反馈用 `pulse`。
+
 组件内部的状态切换、位移与显隐统一从 `MochiMotionTokens`（位于 `ui.feice.mochi.anim` 包）选取编排档位，不要在组件内手写零散的 `spring(...)` 参数：
 
 | 档位 | 参数 | 适用场景 |
@@ -36,6 +40,7 @@ API 签名约定（与 miuix 保持一致）：
 | `MochiMotionTokens.Pop` | `response = 0.36s`，阻尼比 `0.78` | 紧凑浮层弹出：对话框、字母索引气泡、日历弹层 |
 | `MochiMotionTokens.Control` | `response = 0.34s`，阻尼比 `0.86` | 控件位移：左滑行吸附、拖动排序、取消按钮、编辑态切换、手势取消弹回 |
 | `MochiMotionTokens.Settle` | `response = 0.28s`，阻尼比 `1.0`（临界阻尼） | 收起与落定：关闭、卡片高度变化、展开箭头旋转、勾选状态 |
+| `MochiMotionTokens.QuickSettle` | `0.16s` / `1.0` | 短距离退场与快速收束 |
 | `MochiMotionTokens.Bounce` | `response = 0.34s`，阻尼比 `0.55` | 明显回弹：角标弹出、选中框脉冲 |
 | `MochiMotionTokens.PressDown` / `PressRelease` | 按下 `0.22s / 0.62`；松开 `0.38s / 0.62` | 按压下沉或放大，松手带回弹恢复 |
 | `MochiMotionTokens.Fade` / `FadeOut` | 淡入 `150ms`；淡出 `120ms` | 透明度独立短时长过渡（不跟随空间弹簧拖尾，旧内容先让位、新内容先看清再落定） |

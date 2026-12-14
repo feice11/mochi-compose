@@ -1,5 +1,7 @@
 # Popovers, Confirmation, and Radial Menu
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/popover.md)
+
 In `ui.feice.mochi.basic`. Covers arbitrary-content popovers (`MochiPopoverButton`, `MochiPopoverBox`), confirmation dialogs (`MochiConfirmationDialogBox`, `MochiConfirmationDialog`), inline and anchored tips (`MochiTipCard`, `MochiTipPopover`), and the circular sector radial menu (`MochiRadialMenu`). Button-anchored popovers share the droplet-platter morph engine of [`MochiDropdown`](dropdown.md), while non-button popovers expand along `motion` spatial springs and reveal their content past `motion.contentAt`; when menu glass (`MochiTheme.materials.menuGlass`, resolving `menu ?: bar`) is enabled with an active backdrop source, panels render automatically as liquid glass.
 
 ## Popover
@@ -37,7 +39,7 @@ MochiPopoverButton(
 
 ### Choosing a Variant and Rendering Behavior
 
-- **Use `MochiPopoverButton` whenever a button triggers the popover**: The trigger button and panel form one unified component built on the same `DropdownCore` as [`MochiDropdown`](dropdown.md), preserving press scale, radial finger glow, button-to-panel color blending, the `450ms` / `500ms` droplet-platter morph, and rubber-band pull outside the panel while sizing the panel to arbitrary `ColumnScope` content (and yielding pointer drags cleanly to inner sliders, wheel pickers, or horizontal scroll strips). Setting `behavior.openMode = MochiOpenMode.Cover` expands the panel over the button's position.
+- **Use `MochiPopoverButton` whenever a button triggers the popover**: The trigger button and panel form one unified component built on the same `DropdownCore` as [`MochiDropdown`](dropdown.md), preserving press scale, radial finger glow, button-to-panel color blending, the spring-driven droplet and platter morph, and rubber-band pull outside the panel while sizing the panel to arbitrary `ColumnScope` content (and yielding pointer drags cleanly to inner sliders, wheel pickers, or horizontal scroll strips). Setting `behavior.openMode = MochiOpenMode.Cover` expands the panel over the button's position.
 - **Keep button fills opaque**: While open, the in-place button hides and an overlay clone draws above the panel shadow. A translucent button fill would let the panel shadow show through the button; for a gray button inside a grouped card, composite the fill over the card background first: `MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`. Any remaining translucent button fill is composited onto opaque `panelColor` by the engine as a fallback.
 - **Shadow timing**: The panel shadow appears only as the popover opens; neither a resting button nor a held-but-unopened button casts a shadow.
 - **Use `MochiPopoverBox` for non-button anchors**: Reserved for anchors managed outside the popover (such as programmatically triggered tips or custom status indicators). Because `MochiPopoverBox` does not own the anchor's pointer input, it omits button press scaling:

@@ -1,5 +1,7 @@
 # MochiIntensitySlider
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/intensity-slider.md)
+
 In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. Its thumb is solid at rest. On Android 13 or newer with iOS liquid glass and refraction enabled, pressing or dragging the thumb reveals the colored intensity track through the lens.
 
 ## Usage
@@ -102,6 +104,6 @@ Above `MochiIntensitySliderDefaults.HighFrom` (`0.5f`), high-intensity effects r
 
 ## Interaction and accessibility
 
-- **Tap and drag**: Tapping slides the thumb to the target over `300ms` (`cubic-bezier(0.23, 1, 0.32, 1)`) in continuous mode and `150ms` per stop in stepped mode (external `value` updates animate over `300ms`); dragging tracks the finger directly in continuous mode and animates each stop transition over `150ms` in stepped mode. Pressing scales the thumb to `32/28` (spring stiffness `420`) and releases with stiffness `220`.
+- **Tap and drag** use `Control` for taps, external updates and step changes. Rapid changes retain velocity. Continuous dragging tracks the finger directly. The thumb grows to `32/28` on `PressDown` and springs back on `PressRelease`.
 - **Detent snapping and haptics**: Continuous sliders play a tick haptic when crossing `detent` or hitting `0f` / `1f`, and snap magnetically within `2.5%` of `detent`. Stepped sliders play a tick haptic on every stop change.
 - **Accessibility**: Publishes `0f..1f` progress-bar semantics with `setProgress` support, reporting `stops - 2` interior steps when stepped.

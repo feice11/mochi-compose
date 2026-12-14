@@ -1,5 +1,7 @@
 # 列表
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/list.md)
+
 分组卡片列表（Inset Grouped），位于 `ui.feice.mochi.list` 包，尺寸与排版对齐 iOS 26「设置」与系统列表单元格。
 
 - **`MochiListSection`**：带可选上方小标题（`header`）与下方说明（`footer`）的圆角分组卡片（连续曲率圆角 `26dp`）。卡片默认使用 `MochiDefaults.groupedContainer()` 底色，置于 `MochiDefaults.groupedBackground()` 页面背景之上。行间绘制 `0.5dp` 细分隔线，左端对齐当前行的文字起点，右端延伸至卡片边缘；按住某一行时，其上下相邻的分隔线随按下高亮同步淡出与恢复。
@@ -15,22 +17,18 @@
 ### 基本用法
 
 ```kotlin
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListIconTile
+import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiSwipeAction
 import ui.feice.mochi.list.MochiSwipeRow
-import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
 val cs = MochiTheme.colorScheme
@@ -41,16 +39,7 @@ MochiListSection(header = "网络与连接", footer = "已自动加入已知无�
         onClick = { openWifiSettings() },
         value = "HONOR",
         chevron = true,
-        leading = {
-            Box(
-                Modifier
-                    .size(MochiListDefaults.LeadingSize)
-                    .background(cs.primary, MochiRoundedRectangle(MochiListDefaults.LeadingCorner)),
-                contentAlignment = Alignment.Center,
-            ) {
-                MochiIonicon("wifi", style = MochiIconStyle.Filled, tint = Color.White, size = 18.dp)
-            }
-        },
+        leading = { MochiLucideIcon("wifi") },
     )
     MochiListRow(
         title = "蓝牙",
@@ -182,16 +171,20 @@ MochiListCard {
 
 通过 `MochiListRow(leadingStyle = ...)` 选择 iOS 列表的两种行首图标布局：
 
-- **`MochiListLeadingStyle.Tile`（默认）**：「设置」式彩色圆角图标块。行首预留 `leadingSize`（默认 `MochiListDefaults.LeadingSize`，`28dp`；应用列表等需放大图标的场景可传更大值），到文字留 `15dp`（默认尺寸下文字起点为 `59dp`）。图标块圆角使用 `MochiRoundedRectangle(MochiListDefaults.LeadingCorner)`（`6.25dp`，即边长的 `22.37%`）。
-- **`MochiListLeadingStyle.Symbol`**：无底块的单色符号图标（对应 UIKit 默认单元格的 `image`）。行首预留随字号缩放的 `24` 宽（`MochiListDefaults.SymbolWidth`）、高等于正文行高的区域并将图标居中，到文字留 `16dp`（默认字号下文字起点为 `56dp`）。内部通过 `LocalContentColor` 提供强调色 `colors.accent`，并通过 `LocalMochiSymbolWeight` 提供当前标题字重，使 `MochiIonicon` 等描边图标的线宽随标题字重同步变化。
+- **`MochiListLeadingStyle.Symbol`（默认）**：无底块的单色符号图标（对应 UIKit 默认单元格的 `image`）。行首预留随字号缩放的 `24` 宽（`MochiListDefaults.SymbolWidth`）、高等于正文行高的区域并将图标居中，到文字留 `16dp`（默认字号下文字起点为 `56dp`）。内部通过 `LocalContentColor` 提供强调色 `colors.accent`，并通过 `LocalMochiSymbolWeight` 提供当前标题字重，使 `MochiLucideIcon` 等描边图标的线宽随标题字重同步变化。
+- 顶层目录需要彩色图标块时，显式搭配 `MochiListLeadingStyle.Tile` 和 `MochiListIconTile`。默认边长为 `28.dp`，到文字的间距为 `15.dp`。调整尺寸时，让行的 `leadingSize` 与图标块的 `size` 保持一致。
 
 ```kotlin
 MochiListRow(
     title = "收藏夹",
     onClick = { openFavorites() },
     chevron = true,
-    leading = { MochiIonicon("star") },
-    leadingStyle = MochiListLeadingStyle.Symbol,
+    leadingStyle = MochiListLeadingStyle.Tile,
+    leading = {
+        MochiListIconTile(containerColor = cs.primary, contentColor = cs.onPrimary) {
+            MochiLucideIcon("star", size = 18.dp)
+        }
+    },
 )
 ```
 
@@ -210,7 +203,7 @@ MochiListRow(
     status = {
         MochiListStatusChip(
             text = "置顶",
-            icon = { tint -> MochiIonicon("pin", style = MochiIconStyle.Filled, tint = tint, size = 14.dp) },
+            icon = { tint -> MochiLucideIcon("pin", style = MochiIconStyle.Filled, tint = tint, size = 14.dp) },
         )
     },
 )
@@ -333,7 +326,6 @@ MochiListCard(showDividers = !reorder.isDragging) {
 - **菜单式选择行（`MochiListPickerRow`）**：行尾内嵌带上下双箭头的胶囊下拉菜单（`MochiDropdown`），详见[滚筒与时间日期 → 表单里](picker.md#表单里)。表单文本输入行（`MochiListTextFieldRow`、`MochiListFormRow`）详见[文字输入](textfield.md)。
 
 ```kotlin
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -388,7 +380,7 @@ MochiListPickerRow(
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 行配色 |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | 标题右侧 `8dp` 处垂直居中的紧凑标记（如未读小圆点） |
 | `status` | `(@Composable () -> Unit)?` | `null` | 右下角具名状态插槽（放置 `MochiListStatusChip`） |
-| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Tile` | 行首图标样式：`Tile`（彩色图标块）或 `Symbol`（无底块符号） |
+| `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | 行首图标样式：`Tile`（彩色图标块）或 `Symbol`（无底块符号） |
 | `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | `Tile` 模式下图标块的边长（默认 `28.dp`） |
 
 ### MochiSwipeRow 与 MochiSwipeAction

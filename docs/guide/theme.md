@@ -1,5 +1,7 @@
 # Theme
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/theme.md)
+
 In `ui.feice.mochi.theme`. For optional appearance modules, see [Nothing appearance](nothing-theme.md) and [iOS appearance and glass materials](ios-theme.md). When building an application, start with [Theme integration in the application integration guide](application-integration.md#theme-integration-once-at-the-root-no-theme-branches-in-pages): mount the theme once at the root and keep appearance or material branches out of individual screens.
 
 `MochiTheme` provides Material 3 Expressive color, typography, G2 continuous-corner shape, motion, material, and shadow tokens. Every component in the library reads its styling tokens from `MochiTheme`, with no hardcoded colors or corner radii.
@@ -333,6 +335,6 @@ Presets built via `MochiMotions.springPreset` use critical damping (`ζ = 1.0`) 
 - **Appearance control overrides (`MochiControlPalette`)**: Appearance modules provide `LocalMochiControlPalette` to override switch and slider knobs (`thumb`, `sliderThumb`), inactive tracks (`inactiveTrack`), active switch tracks (`switchTrack`), control wells (`fill`), list row chevrons (`listChevron`), list dividers (`listDivider`), and selected tab tint (`tabSelected`). Roles left as `Color.Unspecified` fall back to Mochi's defaults.
 - **Global graphics tier (`MochiGraphics`)**: `MochiGraphics.level` exposes three observable tiers: `Mid` (keeps system blur and soft shadows while turning off AGSL shaders and reveal feathering to save power), `High` (full pipeline, default), and `Extra` (`1.5×` blur radius multiplier plus requesting the display's highest refresh rate at the current resolution).
 
-## HDR highlights (experimental)
+## Wide color gamut
 
-Setting `MochiHdr.enabled = true` switches the outermost `MochiTheme` window into extended dynamic range mode on Android 14+ (API 34+) HDR-capable displays (requesting up to `3×` headroom on API 35+), rendering press glows, metaball press lights, held switch and slider thumbs, and `MochiEdgeGlow` brighter than SDR white in linear light without clipping channels. See [HDR highlights](hdr.md).
+On a compatible display running API 26 or later, the outermost `MochiTheme` requests `COLOR_MODE_WIDE_COLOR_GAMUT`. To request it before the first frame, set `android:colorMode="wideColorGamut"` on the activity in the manifest.

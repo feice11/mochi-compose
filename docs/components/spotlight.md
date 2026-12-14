@@ -1,5 +1,7 @@
 # Lightbox and Focus Lens
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/spotlight.md)
+
 In `ui.feice.mochi.basic`, providing two optical inspection surfaces that isolate a focal target against a blurred backdrop:
 
 - **Lightbox (`MochiLightbox` & `Modifier.mochiLightboxSource`)**: Expands a registered thumbnail from its exact bounds and G2 corner radius into a centered media stage with continuous drag-to-dismiss, backdrop blur decay, and double-tap zoom/pan.

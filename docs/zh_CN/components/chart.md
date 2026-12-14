@@ -1,5 +1,7 @@
 # MochiChart
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/chart.md)
+
 位于 `ui.feice.mochi.chart` 包。本页包含柱状图 `MochiBarChart`、折线与单调三次曲线图 `MochiLineChart` 以及环形图 / 饼图 `MochiSectorChart`。三者均属于正文与卡片内的数据展示组件，采用主题语义令牌纯色绘制，不使用液态玻璃材质。默认几何尺寸、按住选点延迟（`300ms`）与自动刻度密度参照 iOS 17 / 26 Swift Charts（`BarMark`、`LineMark`、`AreaMark`、`SectorMark`）的默认观感估算，属于近似值。
 
 ## 基本用法
@@ -124,9 +126,11 @@ MochiBarChart(
 
 ## MochiSectorChart 参数
 
+只有正权重扇区可选。已选项更新为零时，组件清除选择并通过 `onSelectionChange(null)` 通知调用方。若原始值很小，可传入 `valueFormatter` 指定单位或精度；百分比始终按原始权重计算。
+
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `points` | `ImmutableList<MochiChartPoint>` | 必填 | 扇区数据列表；负值与 `NaN` 按 `0` 处理 |
+| `points` | `ImmutableList<MochiChartPoint>` | 必填 | 按正权重的比例分配角度。负值和非有限值按 `0` 处理。例：`0.00001f` 和 `0.00003f` 分别占 25% 和 75% |
 | `modifier` | `Modifier` | `Modifier` | 修饰符；未指定固定尺寸时默认采用 `200×200.dp` |
 | `innerRadiusRatio` | `Float` | `MochiChartDefaults.SectorInnerRadiusRatio` | 内半径占外半径的比例（`0f..0.92f`）；`0f` 为饼图 |
 | `angularInset` | `Dp` | `MochiChartDefaults.SectorAngularInset` | 扇区每侧法向内缩距离，相邻扇区间距为 `2 × angularInset` |

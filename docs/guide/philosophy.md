@@ -1,5 +1,7 @@
 # Design philosophy
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/philosophy.md)
+
 The [design principles](design-principles.md) define the concrete geometric, material, and motion rules; the [application integration guide](application-integration.md) provides an itemized checklist for consuming apps. This page explains the engineering rationale behind those rules.
 
 No specification can anticipate every edge case. When a scenario is not explicitly covered, derive the solution from the eight principles below. If a derived answer conflicts with the specification, the specification and its [priority order](design-principles.md#priorities-who-wins-when-rules-conflict) take precedence, and the missing case should be added to the rules.

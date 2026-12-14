@@ -1,5 +1,7 @@
 # Adding a component
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/adding-components.md)
+
 Follow this checklist when adding a new component to Mochi so its API, motion, documentation, and demo integration stay consistent with the rest of the library. For visual and interaction rules and how conflicts are resolved, see [Design principles](design-principles.md).
 
 ## 1. Check the catalog and existing components
@@ -27,6 +29,8 @@ API conventions (aligned with miuix):
 
 ## 3. Motion tokens, touch rhythm, and shared effects
 
+See the [Mochi spring system](spring-system.md). Use `MochiSpringState` for velocity handoff and `pulse` for icon feedback.
+
 Select component transitions, translations, and opacity fades from `MochiMotionTokens` (`ui.feice.mochi.anim`); do not hardcode ad-hoc `spring(...)` parameters inside components:
 
 | Token | Specification | Target scenarios |
@@ -36,6 +40,7 @@ Select component transitions, translations, and opacity fades from `MochiMotionT
 | `MochiMotionTokens.Pop` | `response = 0.36s`, damping `0.78` | Compact popups: dialogs, alphabet index bubbles, calendar popovers |
 | `MochiMotionTokens.Control` | `response = 0.34s`, damping `0.86` | Control translation: swipe-row snapping, drag reorder, cancel buttons, edit-mode toggles, gesture-cancel snapback |
 | `MochiMotionTokens.Settle` | `response = 0.28s`, damping `1.0` (critically damped) | Collapse and settle: dismissal, card height resizing, disclosure chevron rotation, checkmarks |
+| `MochiMotionTokens.QuickSettle` | `0.16s` / `1.0` | Short exits and quick settling |
 | `MochiMotionTokens.Bounce` | `response = 0.34s`, damping `0.55` | Pronounced rebound: badge pop-in, selection frame pulse |
 | `MochiMotionTokens.PressDown` / `PressRelease` | Down `0.22s / 0.62`; release `0.38s / 0.62` | Press-in and rebound-release motion |
 | `MochiMotionTokens.Fade` / `FadeOut` | Fade-in `150ms`; fade-out `120ms` | Short opacity tweens decoupled from spatial springs so outgoing content clears early and incoming content becomes legible while settling |

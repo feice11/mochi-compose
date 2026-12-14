@@ -1,5 +1,7 @@
 # Context Menu
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/context-menu.md)
+
 In `ui.feice.mochi.basic`. `MochiContextMenu` wraps cards, list rows, photo thumbnails, home-screen icons, and chat bubbles with an iOS 26 `UIContextMenuInteraction`-style long-press preview and detached action menu powered by the same menu engine as [`MochiDropdown`](dropdown.md), paired with `MochiReactionBar` for Tapback strips and `MochiWebPreviewCard` for live webpage previews.
 
 - **Press anticipation**: On touch down, the wrapped content smoothly shrinks toward `0.95×` over the system long-press timeout. Releasing early, dragging past touch slop, or cancelling pointer input springs it back to `1.0×` so normal taps and parent scrolling proceed uninterrupted.
@@ -96,7 +98,7 @@ MochiBrowserSheet(browser)
 
 ### Chat Tapback Reaction Strip (`MochiReactionBar`)
 
-Attach `MochiReactionBar` to the `accessory` slot on chat bubbles. Inside `MochiContextMenu`, items bind directly to the menu morph spring clock and grow from `0.38×` at `16ms` stagger intervals (`stiffness = 460f`, `dampingRatio = 0.64f`); mounted standalone, items pop in from `0.4×` at `16ms` intervals using `MochiMotionTokens.Bounce`. The strip supports horizontal overflow scrolling, press-and-scrub horizontal magnification (`+24%` scale and `-4.dp` lift with per-item haptic ticks), and frosted liquid-glass refraction when `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled:
+Attach `MochiReactionBar` to the `accessory` slot on chat bubbles. Inside `MochiContextMenu`, items grow from `0.38×` with the menu spring and appear in sequence as the content becomes visible. The same values drive closing and reversal; mounted standalone, items pop in from `0.4×` at `16ms` intervals using `MochiMotionTokens.Bounce`. The strip supports horizontal overflow scrolling, press-and-scrub horizontal magnification (`+24%` scale and `-4.dp` lift with per-item haptic ticks), and frosted liquid-glass refraction when `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled:
 
 ```kotlin
 import androidx.compose.ui.graphics.Color

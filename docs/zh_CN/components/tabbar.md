@@ -1,5 +1,7 @@
 # MochiTabBar
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/tabbar.md)
+
 独立标签栏 `MochiTabBar` 位于 `ui.feice.mochi.basic` 包，根页标签脚手架 `MochiTabScaffold` 位于 `ui.feice.mochi.navigation` 包。组件提供 iOS 26 风格的底部悬浮胶囊导航栏：默认按主题 `MochiTheme.materials.bar` 自动在纯色融球底栏与液态玻璃透镜底栏之间切换，支持速度驱动的指示块形变、按住滑选与逐格触感、随滚动收起为单图标胶囊、独立搜索圆钮及上方附件条。
 
 ## 引入
@@ -14,7 +16,7 @@ import ui.feice.mochi.basic.MochiTabBarSearch
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.MochiTabReselectHandler
 import ui.feice.mochi.navigation.MochiTabScaffold
@@ -38,16 +40,16 @@ val tabs = remember {
     persistentListOf(
         MochiTabItem(
             label = "目录",
-            selectedIcon = { tint -> MochiIonicon("grid", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("grid-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("layout-grid", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("layout-grid", tint = tint) },
         MochiTabItem(
             label = "检测",
-            selectedIcon = { tint -> MochiIonicon("scan", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("scan-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("scan", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("scan", tint = tint) },
         MochiTabItem(
             label = "设置",
-            selectedIcon = { tint -> MochiIonicon("settings", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("settings-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("settings", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("settings", tint = tint) },
     )
 }
 val tabState = rememberMochiTabScaffoldState()
@@ -115,16 +117,16 @@ val items = remember {
     persistentListOf(
         MochiTabItem(
             label = "首页",
-            selectedIcon = { tint -> MochiIonicon("home", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("home-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("house", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("house", tint = tint) },
         MochiTabItem(
             label = "搜索",
-            selectedIcon = { tint -> MochiIonicon("search", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("search-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("search", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("search", tint = tint) },
         MochiTabItem(
             label = "我的",
-            selectedIcon = { tint -> MochiIonicon("person", tint = tint, style = MochiIconStyle.Filled) },
-        ) { tint -> MochiIonicon("person-outline", tint = tint) },
+            selectedIcon = { tint -> MochiLucideIcon("user", tint = tint, style = MochiIconStyle.Filled) },
+        ) { tint -> MochiLucideIcon("user", tint = tint) },
     )
 }
 
@@ -146,7 +148,7 @@ Box(Modifier.fillMaxSize()) {
 }
 ```
 
-`icon` 与 `selectedIcon` 接收当前帧插值后的 `tint` 颜色：指示块滑过标签时，该颜色在 `colors.content` 与 `colors.selectedContent` 之间连续过渡，直接将其传给 `MochiIonicon` 的 `tint` 参数即可。
+`icon` 与 `selectedIcon` 接收当前帧插值后的 `tint` 颜色：指示块滑过标签时，该颜色在 `colors.content` 与 `colors.selectedContent` 之间连续过渡，直接将其传给 `MochiLucideIcon` 的 `tint` 参数即可。
 
 ### MochiTabBar 参数
 
@@ -261,7 +263,7 @@ MochiTabBar(
 | `onActiveChange` | `(Boolean) -> Unit` | 必填 | 点击搜索圆钮展开（`true`），或点击左侧小圆 / 按系统返回键退出（`false`）时调用 |
 | `query` | `String` | 必填 | 当前搜索关键词 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 输入文本变更回调 |
-| `placeholder` | `String` | `"搜索"` | 占位提示文本及圆钮的无障碍说明 |
+| `placeholder` | `String?` | `null` | 省略时，搜索框占位文字和圆钮的无障碍说明均使用 `stringResource(R.string.mochi_search)`。 |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 圆钮图标；传 `null` 时绘制内置 `22.dp` 放大镜 |
 

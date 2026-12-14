@@ -1,5 +1,7 @@
 # 内容变换
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/content-transitions.md)
+
 Mochi 组件遵循「离散内容变更不瞬切」的统一规范：图标、文字、角标与数字在状态更新时通过原位变形、模糊替换或滚轮过渡完成切换；用户拖拽时逐帧连续变化的读数（如滑块实时数值）则直接更新，以免滞后于手指。相关 API 位于 `ui.feice.mochi.effect.content` 包（弹簧与无障碍辅助位于 `ui.feice.mochi.anim`）。
 
 | 场景 | API | 过渡行为 |
@@ -30,7 +32,7 @@ MochiMorphIcon(
 
 - **同类轮廓配对**：填充轮廓仅与填充轮廓配对，描边轮廓仅与描边轮廓配对，按「中心距离 + 长度差」贪心匹配；闭合轮廓自动旋转起点使对应顶点移动总路程最短，同时保持绕向不变以保留镂空孔洞。
 - **增减笔画与中段模糊**：未配对的笔画从自身几何中心生长或收缩消失，描边线宽同步插值；过渡中点叠加正弦曲线模糊（默认峰值 `1.5dp`）柔化中间过渡形态。中途再次切换图标时从当前插值形态连续接力。
-- **大跨度图标替代方案**：当两个图标几何结构差异过大、不适合逐笔变形时，改用模糊替换：`MochiBlurCrossfade(iconName) { MochiIonicon(it, size = 24.dp) }`。
+- **大跨度图标替代方案**：当两个图标几何结构差异过大、不适合逐笔变形时，改用模糊替换：`MochiBlurCrossfade(iconName) { MochiLucideIcon(it, size = 24.dp) }`。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -57,7 +59,7 @@ MochiDrawIcon(
 ### 触发回弹（`Modifier.mochiBounce`）
 
 ```kotlin
-MochiIonicon(
+MochiLucideIcon(
     name = "heart",
     modifier = Modifier.mochiBounce(trigger = tapCount.takeIf { it > 0 }, depth = 0.2f),
 )
@@ -112,7 +114,7 @@ MochiBlurCrossfade(
 | `Replace` | `8.dp` | `0.9f` / `0.9f` | `0f` | `snappy(300)` / `snappy(300)` | 常规按钮文案、行尾状态值、图标原位替换（`MochiBlurText` 与 `MochiBlurCrossfade` 默认值） |
 | `Appear` | `10.dp` | `0.8f` / `0.8f` | `0f` | `snappy(300)` / `snappy(300)` | 角标、提示说明、状态胶囊的出现与消失（`MochiBlurVisibility` 默认值） |
 | `Subtle` | `3.dp` | `0.97f` / `0.97f` | `0f` | `snappy(220)` / `snappy(160)` | 同屏多处文本随输入高频刷新（输入法候选词、搜索联想、实时筛选结果），缩短模糊图层驻留时间 |
-| `Depth` | `0.dp` | `1.03f` / `0.96f` | `0f` | 延迟 `60ms` 弹簧 / `140ms` 淡出 | 前后景深面板切换（如键盘按键区与面板切换）或高频无模糊替换；需微模糊时可对主焦点用 `Depth.copy(blur = 4.dp)` |
+| `Depth` | `0.dp` | `1.03f` / `0.96f` | `0f` | 延迟 `60ms` 弹簧 / `QuickSettle` 退场 | 前后景深面板切换（如键盘按键区与面板切换）或高频无模糊替换；需微模糊时可对主焦点用 `Depth.copy(blur = 4.dp)` |
 | `Counter` | `5.dp` | `1.0f` / `1.0f` | `0.55f` | `spring(0.58f, 380f)` / `snappy(300)` | 纵向滑动带落定回弹的数位与符号过渡（`MochiCounterText` 默认值） |
 
 ## 数字计数器

@@ -1,5 +1,7 @@
 # 下拉刷新、空状态与加载进度
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/refresh.md)
+
 下拉刷新控件、空状态视图与加载进度指示器位于 `ui.feice.mochi.basic` 包。各组件根据当前浅色或深色 `MochiTheme.colorScheme` 自动适配对比度，不使用液态玻璃材质。
 
 ## 下拉刷新
@@ -190,9 +192,9 @@ MochiProgressRing(progress = downloadProgress, size = 56.dp, strokeWidth = 6.dp)
 
 面向音频播放、转码处理与长耗时文件传输等需要直观传达「正在推进或已暂停」状态的场景，提供线性与环形两种正弦波浪进度指示器：
 
-- **`MochiWavyProgressBar`**：活跃进度段绘制正弦波（默认线宽 `4.dp`、波幅 `3.dp`、波长 `24.dp`），两端乘以平滑包络函数收敛回中心线，使两侧圆头端点（`StrokeCap.Round`）始终稳固锚定在轴线上而不上下晃动；确定进度下活跃段末端留出 `gap`（默认 `6.dp`）净间距后绘制圆头直线剩余轨道（自动镜像适配 RTL 布局），不确定进度（`progress = null`）下波浪段周期性伸缩扫过轨道。
-- **`MochiWavyProgressRing`**：沿圆周径向内外起伏的环形波浪指示器（默认外径 `48.dp`、线宽 `4.dp`、波幅 `2.2.dp`、整圈 `8` 个完整波），确定进度从 12 点钟方向顺时针推进并留出轨道间隙，中心 `content` 插槽可放置 `MochiCounterText` 百分比读数；不确定进度在连续旋转的同时平滑伸缩弧长，首尾无跳变接缝。
-- **波幅阻尼与零后台开销**：当 `active = false`（暂停）或确定进度达到 `1f`（已完成）时，波幅经由 `MochiMotionTokens.Settle` 平滑拉直为纯直线或纯正圆（开启「减弱动态效果」时立即归零）；仅在窗口聚焦且波幅可见时推进相位时钟，静止与后台状态下零帧回调开销。
+- **`MochiWavyProgressBar`** 沿阅读方向推进，自动适配 RTL。默认线宽 `4.dp`、波幅 `3.dp`、波长 `24.dp`。两端收回中心线，圆头之间默认留出 `6.dp` 净距。传入 `progress = null` 时，波段循环扫过轨道。波段完全离开后，轨道两端都保持完整。
+- **`MochiWavyProgressRing`** 从 12 点方向顺时针推进，默认外径 `48.dp`、线宽 `4.dp`、波幅 `2.2.dp`，整圈有 `8` 个波。可在中心 `content` 插槽放置 `MochiCounterText` 显示百分比。传入 `progress = null` 时，弧段一边旋转一边伸缩。
+- 暂停（`active = false`）或完成时，`MochiMotionTokens.Settle` 将波浪平滑收为直线或圆弧。开启减弱动态效果时立即收平。确定进度为零、波幅归零或窗口失焦后，波浪时钟停止。运行中的不确定进度即使波幅为零也会继续扫过轨道，失焦或减弱动态效果时停止。
 
 ```kotlin
 import kotlin.math.roundToInt

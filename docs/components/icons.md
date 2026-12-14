@@ -1,5 +1,7 @@
 # Icons
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/icons.md)
+
 `MochiLucideIcon` and the icon catalog live in the standalone `mochi-icons` module (`ui.feice.mochi.icons`). Theme icon override hooks and symbol context locals live in the core `mochi-compose` artifact (`ui.feice.mochi.theme`), which ships no icon assets of its own.
 
 `mochi-icons` bundles the complete [Lucide](https://lucide.dev) 1.86.0 icon set (ISC license): 2,170 vector stroke icons on a `24×24` grid calibrated to Mochi's `1.5dp` base stroke width, available across `Outline`, `Filled`, and `Sharp` styles with ink-area optical normalization, stroke weight scaling driven by `LocalMochiSymbolWeight`, and progressive stroke-and-fill draw-in animation driven by `LocalMochiIconDraw`. Legacy `MochiIonicon`, `rememberMochiIonicon`, and `MochiIonicons` entry points (including historical Ionicons names and `-outline` / `-sharp` suffixes) remain binary- and source-compatible aliases.

@@ -1,5 +1,7 @@
 # Nothing 外观
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/nothing-theme.md)
+
 位于 `ui.feice.mochi.nothing` 包，发布在 Maven Central（`io.github.feice11:mochi-nothing`）。该可选外观模块提供以中性黑白灰表面搭配 Nothing 红强调色（`NothingColors.Accent`）的配色方案、控件配色及可选字体工具。默认字阶、列表尺寸、连续圆角与手势动效保持 Mochi 标准规范。
 
 ## 接入

@@ -1,5 +1,7 @@
 # Effects
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/effects.md)
+
 Mochi exposes the physical interaction, lighting, masking, shadow, and compositing effects that power its components under `ui.feice.mochi.effect.*` and `ui.feice.mochi.theme.MochiGraphics`, so you can apply the same primitives to custom surfaces and controls.
 
 | Effect | Package | Main API |
@@ -12,7 +14,6 @@ Mochi exposes the physical interaction, lighting, masking, shadow, and compositi
 | Soft shadow | `ui.feice.mochi.effect.shadow` | `DrawScope.drawMochiShadow` |
 | Liquid glass | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`, `Modifier.mochiBackdropSource`, `MochiGlassSurface`, `MochiGlassCapsule`, `MochiGlassGroup`, `MochiGlassBlobs`, `MochiVibrant` |
 | Content transitions & theme reveal | `ui.feice.mochi.effect.content` | `MochiMorphIcon`, `MochiBlurCrossfade`, `MochiBlurText`, `MochiBlurVisibility`, `MochiCounterText`, `MochiThemeRevealHost`; see [Content transitions](content-transitions.md) |
-| HDR highlights (experimental) | `ui.feice.mochi.effect.hdr`, `ui.feice.mochi.theme` | `MochiHdr`, `MochiHdrPalette`, `MochiEdgeGlow`, `mochiHdrBrush`; see [HDR highlights](hdr.md) |
 | Overscroll | `ui.feice.mochi.effect.overscroll` | `ProvideMochiOverscroll`, `rememberMochiOverscrollEffect`, `Modifier.mochiContainedScroll`, `MochiScrollDefaults.flingBehavior`; see [Overscroll](overscroll.md) |
 
 ## Card height
@@ -44,7 +45,7 @@ Pass `enabled = false` when a gesture or frame-driven animation already owns the
 
 ## Press glow
 
-Press glow illuminates a surface radially from the touch point, with the glow center trailing the finger through a 2D damped spring. It uses additive blending (`BlendMode.Plus` with `0.28f` weight) to brighten the surface from the touch center without outlining the perimeter (which makes pressed controls look framed) or applying color dodge (which blows light surfaces out to white and reduces label contrast). When `MochiHdr` is active and a surface base color is known, an additional linear-light hue-preserving sheen lifts the touch area up to `60%` of the available HDR headroom peak.
+Press glow illuminates a surface radially from the touch point, with the glow center trailing the finger through a 2D damped spring. It uses additive blending (`BlendMode.Plus` with `0.28f` weight) to brighten the surface from the touch center without outlining the perimeter (which makes pressed controls look framed) or applying color dodge (which blows light surfaces out to white and reduces label contrast).
 
 Use `Modifier.mochiPressGlow` to attach both gesture handling and rendering:
 
@@ -286,7 +287,6 @@ Box(
 | Display refresh rate | System default | System default | Highest refresh rate at current resolution |
 
 - **Platform capability bounds**: Effects unsupported by the OS (no `RenderEffect` blur below Android 12, no AGSL shaders below Android 13, no arbitrary-path soft shadow below Android 9) remain disabled regardless of `level`.
-- **Independent HDR switch**: `Extra` does not enable HDR; HDR highlights are controlled separately via [`MochiHdr.enabled`](hdr.md).
 - **Window refresh rate management**: The outermost `MochiTheme` sets `preferredDisplayModeId` on the `Window` (selecting only among modes matching the current physical resolution) and restores the previous mode on disposal.
 - **Custom effects**: Query `MochiGraphics.blur`, `shaders`, `softShadows`, `blurScale`, `reveal`, and `softReveal` instead of checking `Build.VERSION.SDK_INT` manually so custom surfaces stay consistent with the active tier.
 
@@ -310,7 +310,7 @@ MochiThemeRevealHost(state = revealState) {
 
 ### Transition modes
 
-- **Circular reveal (`state.reveal(origin = null) { ... }`)**: Captures the current window via `PixelCopy` (Android 8.0+), places the snapshot on top, applies the theme mutation, and expands a cutout from `origin` (defaulting to the latest press observed by the host in `PointerEventPass.Initial` without consuming input) over `640ms` with a fast-out, long-tail curve. As the circle reaches the window edges it flattens against them while its corners settle into the device's physical `MochiScreenCorners`, matching the screen silhouette at completion (evaluated in a single-pass AGSL SDF shader on Android 13+, or a G2 rounded-rect `Path` cutout on Android 8.0–12). At `High` and `Extra` levels the cutout carries a `20dp` feather and subtle white halo that sharpen to zero at the end (`Mid` uses a crisp hard edge), while the new UI underneath scales from `0.97` to `1.0`. Triggering again mid-reveal keeps the current reveal running until the new snapshot arrives, then hands off smoothly into a `500ms` follow-up scaling from `0.99`; rapid taps coalesce intermediate state changes into the latest pass. Window resizes (rotation, foldable posture changes, or split-screen resizing) abort any active snapshot cleanly so coordinates never tear.
+- **Circular reveal (`state.reveal(origin = null) { ... }`)**: Captures the current window via `PixelCopy` (Android 8.0+), places the snapshot on top, applies the theme mutation, and expands a cutout from `origin` (defaulting to the latest press observed by the host in `PointerEventPass.Initial` without consuming input) using the critically damped `Page` spring. As the circle reaches the window edges it flattens against them while its corners settle into the device's physical `MochiScreenCorners`, matching the screen silhouette at completion (evaluated in a single-pass AGSL SDF shader on Android 13+, or a G2 rounded-rect `Path` cutout on Android 8.0–12). At `High` and `Extra` levels the cutout carries a `20dp` feather and subtle white halo that sharpen to zero at the end (`Mid` uses a crisp hard edge), while the new UI underneath scales from `0.97` to `1.0`. Triggering again mid-reveal keeps the current reveal running until the new snapshot arrives, then hands off smoothly to a faster `Settle` spring scaling from `0.99`; rapid taps coalesce intermediate state changes into the latest pass. Window resizes (rotation, foldable posture changes, or split-screen resizing) abort any active snapshot cleanly so coordinates never tear.
 - **In-place blur crossfade (`state.crossfade { ... }`)**: Captures the old frame and crossfades in place over `500ms`: the top snapshot blurs continuously up to `18dp` while fading out, and the new UI underneath sharpens continuously from `12dp` blur (continuous per-frame radii avoid stepped jumps across a full-screen image; degrades to a plain alpha crossfade below Android 12).
 
 Both modes separate displaying the snapshot, running the heavy theme relayout, and starting the animation clock onto consecutive frames so the relayout frame never causes a visible hitch or skips the start of the curve. While active, `state.isRevealing` is `true`; pass `animate = !revealState.isRevealing` to `animateMochiColorScheme` so colors snap immediately under the snapshot without recomposing the tree every frame. When reduced motion is enabled, system animations are disabled, running below Android 8.0, or capture fails, the change runs synchronously.

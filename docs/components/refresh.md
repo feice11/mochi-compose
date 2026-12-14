@@ -1,5 +1,7 @@
 # Pull to refresh, empty state, and loading
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/refresh.md)
+
 Pull-to-refresh controls, empty-state views, and loading/progress indicators live in `ui.feice.mochi.basic`. Every component adapts automatically to light and dark `MochiTheme.colorScheme` tokens and uses solid vector or surface rendering without liquid glass.
 
 ## Pull to refresh
@@ -190,9 +192,9 @@ For an App Store-style pill button that morphs elastically between a text label,
 
 Designed for media playback, transcoding, and long-running transfers where distinguishing active processing from paused or completed states matters at a glance:
 
-- **`MochiWavyProgressBar`**: Renders a sinusoidal active segment (`4.dp` stroke width, `3.dp` amplitude, and `24.dp` wavelength by default) multiplied by a smooth endpoint envelope so both `StrokeCap.Round` tips stay anchored on the centerline instead of bobbing vertically. In determinate mode, a clean `gap` (`6.dp` by default) separates the active wave from the straight rounded-cap remaining track (mirroring automatically in RTL layouts); in indeterminate mode (`progress = null`), an expanding and contracting wavy segment sweeps across the track.
-- **`MochiWavyProgressRing`**: Radial sinusoidal ring indicator (`48.dp` outer diameter, `4.dp` stroke width, `2.2.dp` amplitude, and `8` full waves per revolution by default). Determinate progress advances clockwise from 12 o'clock with clean track clearance and an optional centered `content` slot (such as `MochiCounterText`); indeterminate progress rotates continuously while breathing in arc length without seam jumps.
-- **Amplitude damping and zero idle drain**: Setting `active = false` (paused) or reaching `progress = 1f` (completed) smoothly flattens the wave into a straight line or pure circle via `MochiMotionTokens.Settle` (snapping immediately under reduced motion). The phase clock runs only while the window is focused and wave amplitude is visible, incurring zero background CPU/GPU wakeups when settled.
+- **`MochiWavyProgressBar`** follows the reading direction, including RTL. Defaults are a `4.dp` stroke, `3.dp` amplitude and `24.dp` wavelength. Both ends taper to the centerline, with a `6.dp` gap between rounded caps. With `progress = null`, the wave sweeps across the track. Between sweeps, the track spans the full width.
+- **`MochiWavyProgressRing`** advances clockwise from 12 o’clock. Defaults are a `48.dp` diameter, `4.dp` stroke, `2.2.dp` amplitude and `8` waves per revolution. Use the center `content` slot for a percentage with `MochiCounterText`. With `progress = null`, the arc expands and contracts as it rotates.
+- On pause (`active = false`) or completion, `MochiMotionTokens.Settle` flattens the wave into a straight line or circular arc. Reduced motion flattens it immediately. The wave clock stops once determinate progress settles at zero, the amplitude settles at zero or the window loses focus. Active indeterminate sweeps continue even with zero amplitude, stopping on focus loss or reduced motion.
 
 ```kotlin
 import kotlin.math.roundToInt

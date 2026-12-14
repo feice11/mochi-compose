@@ -1,5 +1,7 @@
 # Carousel and Page Control
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/pager.md)
+
 `MochiCarousel` and `MochiPageControl` live in `ui.feice.mochi.basic`.
 
 `MochiCarousel` renders a horizontal single-card-per-page carousel that peeks adjacent cards on both sides while continuously scaling and fading off-center cards, optionally pairing a `MochiPageControl` underneath. `MochiPageControl` models iOS `UIPageControl`, featuring continuous active-capsule morphing, left/right half tap-to-step, hold-and-drag scrubbing, and windowed edge scaling for large page counts.

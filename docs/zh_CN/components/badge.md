@@ -1,5 +1,7 @@
 # 徽标、头像与仪表
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/badge.md)
+
 徽标（`MochiBadgedBox`、`MochiBadge`）、头像（`MochiAvatar`、`MochiAvatarGroup`、`MochiAvatarButton`、`MochiFramedAvatar`）与仪表（`MochiGauge`、`MochiLinearGauge`）位于 `ui.feice.mochi.basic` 包。
 
 其中可点击的 `MochiAvatarButton` 复用顶栏按钮底座（`MochiButtonDefaults.barColors()`），在顶栏中自动适配 `MochiTheme.materials` 的液态玻璃、滚动边缘模糊半透明底或纯色样式。

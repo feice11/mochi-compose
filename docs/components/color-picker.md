@@ -1,5 +1,7 @@
 # Color Picker
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/color-picker.md)
+
 Color picking and dynamic theme seed palette components live in `ui.feice.mochi.picker`.
 
 The family comprises two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`), automatically adapting its surface to `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).

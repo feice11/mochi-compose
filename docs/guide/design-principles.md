@@ -1,5 +1,7 @@
 # Design principles
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/design-principles.md)
+
 Every Mochi component and sample follows this specification. The rationale behind these rules lives in the [design philosophy](philosophy.md); derive uncovered edge cases from that page. This document defines design rules, geometric invariants, and interaction boundaries, while API signatures and parameter tables live in the linked reference pages. Run through the pre-submission checklist at the bottom before submitting changes.
 
 When building an application with Mochi, follow the [application integration guide](application-integration.md) item by item; when contributing to the library itself, follow [Adding components](adding-components.md) and the contribution guide. Applicable push screens register shared toolbar controls, and source-card openings morph the entire page; choose components strictly for real domain workflows, never inventing features just to exercise widgets.
@@ -21,7 +23,7 @@ Default colors and typography follow Material 3 Expressive. Optional appearances
 Higher items in this list override lower ones:
 
 1. Tracking and usability: while the finger moves, the UI follows 1:1 on every frame with zero trailing lag. When system animations are off, elastic effects turn off too. Typography respects system font scaling, and interactive touch targets measure at least `44dp`.
-2. Zero clipping or overexposure: content must never be clipped or overlap adjacent elements, and no HDR color channel may blow past peak headroom. Prefer slightly dimmer light or tighter sizing over white clipping or visible seams.
+2. Zero clipping or overexposure: content must never be clipped or overlap adjacent elements. Prefer slightly dimmer light or tighter sizing over white clipping or visible seams.
 3. Geometry: G2 continuous-curvature corners, concentric insets, and equal capsule end margins.
 4. Optical balance: align icons and text by visual weight; optical adjustments fine-tune placement inside the geometric rules without overriding concentricity.
 5. No instant content swaps: every dynamic content change transitions smoothly. Rule 1 overrides Rule 5 during direct manipulation: live readouts that change every frame during a drag update directly.
@@ -29,7 +31,7 @@ Higher items in this list override lower ones:
 7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. Older devices omit liquid glass, metaball, and soft shadows while keeping the same gestures, spring cadence, and outcomes.
 
 > Example: the readout beside a slider jumps directly on each drag frame (1 > 5); programmatic value updates after release roll with a counter transition (5).
-> Example: a wide HDR edge glow causes glare, so the broad soft light brightens conservatively while peak HDR headroom stays on the hairline rim (2 > 6).
+> If a press glow washes out a label, reduce the glow to keep the label legible (2 > 6).
 > Example: every grouped list row owns `15dp` top/bottom padding and a `52dp` minimum height (iOS 26), keeping first and last rows clear of the `26dp` card corners without extra boundary padding on the card (3, 6).
 
 ## 1. Shape
@@ -116,6 +118,8 @@ See [Theme](theme.md).
 
 ### Springs, continuity, and interruptibility
 
+See the [Mochi spring system](spring-system.md). Use `MochiSpringState` for velocity handoff and `pulse` for icon feedback.
+
 - Library components select spatial springs from `MochiMotionTokens` (see Choreography below), custom app motion uses `MochiTheme.motionScheme`, in-place content transitions use `MochiSprings.snappy(300)`, and menus use `MochiMotions` (`Ios26` for solid, `Ios27Menu` for liquid glass). Opening may overshoot slightly; closing uses critical damping with zero bounce.
 - Menus bloom from their trigger button and shrink back into it; pages expand from `mochiNavSource` cards and collapse back on Back. Interrupted animations continue from their current value and velocity without snapping to the start.
 - Overscroll follows the iOS rubber-band formula (`ProvideMochiOverscroll`) with no hard stop; when the system animation scale is zero, elastic deformations turn off and content transitions complete immediately.
@@ -182,6 +186,7 @@ A single state change often moves multiple elements together (when the keyboard 
 | `Pop` | `0.36s` / `0.78` | Centered dialog, index bar bubble, calendar popup |
 | `Control` | `0.34s` / `0.86` | Swipe row snap, drag reorder, search cancel button, gesture-cancel return |
 | `Settle` | `0.28s` / `1.0` | Closing, disappearing, card height changes, disclosure chevron, checkmarks |
+| `QuickSettle` | `0.16s` / `1.0` | Short exits and quick settling |
 | `Bounce` | `0.34s` / `0.55` | Badge pop-in, selection frame, trigger pulse |
 | `PressDown` / `PressRelease` | `0.22s` / `0.62`, `0.38s` / `0.62` | Press settle down and release bounce back |
 | `Fade` / `FadeOut` | `150ms` / `120ms` eased | Opacity fade-in and fade-out |
@@ -204,7 +209,6 @@ See [Content transitions](content-transitions.md).
 
 - Pressing immediately illuminates a soft fingertip glow accompanied by subtle scale and follow deformation (`mochiPressGlow` / `mochiPressDeform`), with no bright rim outline and smooth falloff free of white blotches.
 - `awaitMochiPress` coordinates touch rhythm inside scroll containers: outside scroll containers, press feedback starts immediately on Down; inside scroll containers (lists, grids), press feedback waits `90ms` (`PressDelayMillis`) and starts only if the pointer has not scrolled, retracting immediately once scrolling takes over; quick taps shorter than `90ms` still play a complete press-and-bounce held for at least `90ms` (`TapPulseMillis`) alongside any triggered navigation transition. `mochiPressDeform` and `mochiPressGlow` share `awaitMochiPress` so they always start and end together; new library press effects plug into the same primitive.
-- Experimental HDR highlights brighten only chromatic components in linear light without additive layer stacking or white desaturation; large surface areas stay within SDR. See [HDR highlights](hdr.md).
 
 ## 8. Haptics
 
@@ -229,7 +233,7 @@ A plain `Column` + `verticalScroll` keeps every node composed. On each scroll fr
 
 - Every line of UI text should state a concrete fact: what the screen does, what a setting controls, what failed, or what action to take next. Omit empty marketing words (such as "immersive", "ultimate", "seamless", "empower") and slogan subtitles.
 - Do not concatenate titles with counts or statuses with explanations using "·" (parallel metadata on the same item such as "Artist · 3:42" is fine): place counts in the trailing `value`, secondary context in `subtitle`, or write a full sentence.
-- Use `mochi-icons` (`MochiIonicon`) for UI icons, never emoji; take surface colors from `MochiTheme` without decorative gradient backgrounds; use motion only to communicate state changes.
+- Use `mochi-icons` (`MochiLucideIcon`) for UI icons, never emoji; take surface colors from `MochiTheme` without decorative gradient backgrounds; use motion only to communicate state changes.
 - Full before/after examples live in [Application integration, section 5](application-integration.md#5-copy-and-visuals-avoid-template-defaults).
 
 ## Checklist

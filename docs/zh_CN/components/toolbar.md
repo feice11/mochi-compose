@@ -1,5 +1,7 @@
 # 工具栏与长按确认
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/toolbar.md)
+
 位于 `ui.feice.mochi.basic` 包。本页涵盖 iOS 26 风格的底部工具栏族（`MochiToolbarScaffold`、`MochiBottomToolbar`、`MochiFloatingToolbar`、`MochiSelectionToolbar`、`MochiSearchToolbar`）、软键盘上方的辅助输入栏（`MochiKeyboardToolbar`）以及防误触危险操作按钮（`MochiHoldButton`）。当页面包裹在 `MochiToolbarScaffold` 中且主题开启 `MochiTheme.materials.controlGlass` 时，底部工具栏内的栏按钮与搜索框自动渲染为液态玻璃；关闭玻璃时渲染为纯色胶囊且不产生额外离屏录制开销。
 
 搜索占位文字、键盘工具栏的完成按钮以及上一项和下一项的无障碍标签会跟随应用的 Android 语言设置。Mochi 内置英语、西班牙语和简体中文，调用方仍可自定义搜索占位文字和完成按钮文案。
@@ -211,7 +213,7 @@ MochiToolbarScaffold(
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 搜索文本变更回调 |
 | `modifier` | `Modifier` | `Modifier` | 传给底层 `MochiBottomToolbar` 的修饰符 |
-| `placeholder` | `String` | `"搜索"` | 搜索框占位提示文本 |
+| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 搜索框占位提示文本 |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `onCancel` | `() -> Unit` | `{}` | 点击聚焦后滑入的圆形取消钮（`✕`）时的回调（内部已清空输入并收起焦点） |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | 滚动边缘渐隐底色；传 `Color.Transparent` 关闭 |
@@ -244,7 +246,7 @@ Box(Modifier.fillMaxSize()) {
 | `modifier` | `Modifier` | `Modifier` | 外层行修饰符（在全屏容器底部传 `Modifier.align(Alignment.BottomCenter)`） |
 | `onPrevious` | `(() -> Unit)?` | `null` | 聚焦上一输入项的回调；传 `null` 时禁用上箭头 |
 | `onNext` | `(() -> Unit)?` | `null` | 聚焦下一输入项的回调；传 `null` 时禁用下箭头 |
-| `doneLabel` | `String` | `"完成"` | 右侧确认按钮文案 |
+| `doneLabel` | `String` | `stringResource(R.string.mochi_done)` | 右侧确认按钮文案 |
 | `content` | `(@Composable RowScope.() -> Unit)?` | `null` | 位于前后切换组与右侧弹簧间距之间的附加按钮或按钮组插槽 |
 
 ## 长按确认按钮：MochiHoldButton

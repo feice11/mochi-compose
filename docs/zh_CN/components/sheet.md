@@ -1,5 +1,7 @@
 # MochiSheet
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/sheet.md)
+
 位于 `ui.feice.mochi.basic` 包。iOS 风格的底部面板组件，支持 `Medium`（半屏悬浮）与 `Large`（全屏展开）两档停靠高度。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏档位渲染液态玻璃，拉向全屏时平滑过渡为不透明表面。
 
 - **`Medium`（半屏悬浮）**：顶边停在窗口高度一半处，左、右、底三边距窗口边缘留出 `8.dp` 悬浮边距，采用单层连续圆角（G2）轮廓。

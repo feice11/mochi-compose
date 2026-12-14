@@ -27,14 +27,12 @@ mochi-compose/        core library, Maven Central io.github.feice11:mochi-compos
     glass/            liquid glass surfaces, groups, capsules, vibrancy, and backdrops; engine/ is the internal AGSL pipeline / 液态玻璃表面、分组与背景来源，engine/ 为内部 AGSL 管线
     glow/             press glow highlights / 按压高光光晕
     mask/             progressive edge blur, scroll fade masks, smooth gradients / 渐进边缘模糊、滚动渐隐遮罩与平滑渐变
-    metaball/         metaball union, liquid bridge topology tracker, and procedural shadows / 融球并集、液态桥接追踪器与程序化阴影
+    metaball/         metaball union and procedural shadows / 融球并集与程序化阴影
     overscroll/       overscroll and fling; cresto/ holds the adapted Cresto overscroll (internal) / 越界回弹与惯性滚动，cresto/ 为改编的 Cresto 实现（内部）
     scroll/           auto-hiding scrubbable scrollbars, scroll transitions, stretchy headers, velocity blur / 自动隐藏快速拖动滚动条、滚动过渡、弹性头图与速度模糊
     shadow/           procedural shadow drawing / 阴影绘制
     symbol/           SF Symbols-style discrete/indefinite icon effects, visibility, and variable color / 图标符号离散与状态动效、显隐替换与可变色
   gesture/            press-and-slide gesture controllers and touch rhythm primitives (internal) / 按住滑选手势控制与触摸节奏原语（内部）
-  haptic/             five-tier adaptive haptic engine, .he DSL, priority dispatcher, and same-frame MochiFeedback coordinator / 五层自适应触感引擎、.he DSL、优先级调度器与声震同帧协调器
-  sound/              first-party physical-modeling modal synthesized sound cues and PCM runtime / 物理模态合成音效与低延迟音频运行时
   anim/               MochiMotion / MochiMotions / MochiSprings presets and reduce-motion tokens / 弹簧曲线预设与减弱动画控制
   shape/              G2 continuous-corner paths, capsule, superellipse, concentric radii, expressive polygons, and morphing / G2 连续曲率圆角、胶囊、超椭圆、同心圆角与表现力多边形变形
   overlay/            InWindowOverlay (DecorView window overlays, internal) / 窗口级浮层（内部）
@@ -131,7 +129,7 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 
 | Change / 改动 | Run locally / 本地运行 |
 |---|---|
-| Docs only / 只改文档 | Nothing to build; check that links resolve / 不用构建，检查链接能打开 |
+| Docs only / 只改文档 | Run `python .github/scripts/check_docs.py` for local links, translations and README coverage. / 无需构建，运行左侧命令检查本地链接、双语配对和 README 收录情况。 |
 | Component code / 组件代码 | `./gradlew spotlessCheck :mochi-compose:compileDebugKotlin`, plus related tests / 再加相关测试：`./gradlew :mochi-compose:testDebugUnitTest --tests "*Xxx*"` |
 | Visible appearance / 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
 | Demo page or starter / 演示页或骨架 | `./gradlew :example:compileDebugKotlin`; `:example:assembleDebug` only when installing / 要安装时才 `:example:assembleDebug` |

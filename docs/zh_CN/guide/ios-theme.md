@@ -1,5 +1,7 @@
 # iOS 外观与玻璃材质
 
+[指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/ios-theme.md)
+
 位于 `ui.feice.mochi.ios` 包，发布在 Maven Central（`io.github.feice11:mochi-ios`）。该可选外观模块提供 iOS 26.5 系统语义色（`IosPalette`）、控件配色（`iosControlPalette`）、活力混合（`IosVibrant`）以及材质开关辅助函数（`iosMaterials`）。列表行高、边距、连续圆角、导航手势与物理弹簧保持 Mochi 统一规范，字阶与字重默认使用 Mochi 字体体系。
 
 液态玻璃渲染引擎本身位于核心库 `mochi-compose`（`MochiGlass`、`MochiMaterials`、`MochiBackdrop`），Mochi、Nothing 与 iOS 三套外观都可使用，详见[主题](theme.md)。`MochiIosTheme` 与 `iosMaterials()` 默认启用标准液态玻璃与顶栏滚动边缘模糊。

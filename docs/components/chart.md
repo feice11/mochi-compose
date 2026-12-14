@@ -1,5 +1,7 @@
 # MochiChart
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/chart.md)
+
 In `ui.feice.mochi.chart`. Covers the bar chart `MochiBarChart`, the polyline and monotone cubic curve chart `MochiLineChart`, and the donut / pie chart `MochiSectorChart`. All three are in-content data visualization components rendered with solid theme tokens without liquid glass. Default geometry metrics, the `300ms` hold-to-select delay, and automatic tick density are estimated to match the default look and feel of Swift Charts on iOS 17 / 26 (`BarMark`, `LineMark`, `AreaMark`, `SectorMark`) and represent approximate values.
 
 ## Usage
@@ -124,9 +126,11 @@ MochiBarChart(
 
 ## MochiSectorChart parameters
 
+Only positive weights are selectable. When the selected weight becomes zero, the chart clears selection and calls `onSelectionChange(null)`. For small values, set units or precision with `valueFormatter`. Percentages always use the original weights.
+
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `points` | `ImmutableList<MochiChartPoint>` | Required | Sector items; negative and `NaN` values are treated as `0` |
+| `points` | `ImmutableList<MochiChartPoint>` | Required | Angles follow relative positive weights. Negative and non-finite values count as `0`. For example, `0.00001f` and `0.00003f` represent 25% and 75%. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the chart; defaults to `200×200.dp` when size is unconstrained |
 | `innerRadiusRatio` | `Float` | `MochiChartDefaults.SectorInnerRadiusRatio` | Inner-to-outer radius ratio (`0f..0.92f`); `0f` renders a pie chart |
 | `angularInset` | `Dp` | `MochiChartDefaults.SectorAngularInset` | Perpendicular inset per radial edge; adjacent sectors are separated by `2 × angularInset` |

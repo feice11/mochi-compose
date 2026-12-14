@@ -1,5 +1,7 @@
 # 按钮
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/button.md)
+
 位于 `ui.feice.mochi.basic` 包（返回按钮 `MochiBackButton` 位于 `ui.feice.mochi.navigation` 包）。
 
 按钮在按下时轻微放大，从触点亮起带阻尼跟手的径向高光，并朝手指方向偏移与微幅拉长；拖出取消阈值后再松手不触发点击，在有效区域内松手则带回弹恢复。放进 `MochiButtonGroup` 后，按下的按钮放大并与邻近的同类按钮拉出融球颈，邻近按钮也会朝按压侧微幅靠拢。
@@ -404,7 +406,7 @@ MochiBarIconDropdown(
 
 ### 共享顶栏与导航标识
 
-在 `MochiNavHost` 的侧推页面中，顶栏控件默认应配置稳定的语义 `navId`，并为图标传入稳定的 `contentKey`（包括 `MochiBarGroup` 内部的各个子项），使顶栏在侧推转场期间留在原位平滑变形；`navId = null` 仅用于非导航上下文。跨页面代表同一语义的操作应复用同一个 `navId`，同一页面内的不同操作保持 `navId` 唯一：转场时胶囊外形按顶栏左右侧与排列顺序配对，内部文字或图标按 `navId` 配对。`MochiBackButton` 自动完成共享顶栏登记。来源卡片转场（`mochiNavSource`）会将整页连同顶栏作为同一张表面变形，不单独钉住顶栏。完整的顶栏登记方式见[导航 → 共享顶栏](../guide/navigation.md#共享顶栏)与[应用接入规范](../guide/application-integration.md#3-复制完整应用骨架)。
+在 `MochiNavHost` 的侧推页面中，顶栏控件默认应配置稳定的语义 `navId`，并为图标传入稳定的 `contentKey`（包括 `MochiBarGroup` 内部的各个子项），使顶栏在侧推转场期间留在原位平滑变形；`navId = null` 仅用于非导航上下文。跨页面代表同一语义的操作应复用同一个 `navId`，同一页面内的不同操作保持 `navId` 唯一：转场时胶囊外形按顶栏左右侧与排列顺序配对，内部文字或图标按 `navId` 配对。`MochiBackButton` 自动完成共享顶栏登记。来源卡片转场（`mochiNavSource`）会将整页连同顶栏作为同一张表面变形，不单独钉住顶栏。完整的顶栏登记方式见[导航 → 共享顶栏](../guide/navigation.md#共享顶栏)与[应用接入规范](../guide/application-integration.md#3-复制应用骨架)。
 
 ## 液态玻璃
 

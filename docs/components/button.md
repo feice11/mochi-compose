@@ -1,5 +1,7 @@
 # Buttons
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/button.md)
+
 In `ui.feice.mochi.basic` (`MochiBackButton` is in `ui.feice.mochi.navigation`).
 
 Buttons scale up slightly on press, emit a damped radial highlight from the touch point, and shift and stretch slightly toward the finger. Releasing beyond `cancelSlop` cancels the click, while releasing inside springs back with a light bounce. Inside a `MochiButtonGroup`, a pressed button enlarges and forms a metaball neck with close neighbors of the same kind while pulling nearby buttons slightly toward it.
@@ -404,7 +406,7 @@ Declared as `RowScope.MochiBarGroupDropdownItem` for use inside `MochiBarGroup`:
 
 ### Shared Toolbar and Navigation IDs
 
-Push destinations inside `MochiNavHost` should register stable semantic `navId` values on bar controls and stable `contentKey` values on icons (including each item inside `MochiBarGroup`) so the toolbar stays in place and morphs smoothly across push/pop transitions; reserve `navId = null` for non-navigation contexts. Reuse the same `navId` for the same semantic action across pages and keep `navId` values unique on a single page: capsule shapes pair by toolbar side and order, while contents pair by `navId`. `MochiBackButton` registers automatically. Source-card transitions (`mochiNavSource`) morph the entire page and its toolbar together as one surface without pinning the bar separately. See [Navigation → Shared toolbar](../guide/navigation.md#shared-toolbar) and the [Application starter](../guide/application-integration.md#3-copy-the-complete-starter).
+Push destinations inside `MochiNavHost` should register stable semantic `navId` values on bar controls and stable `contentKey` values on icons (including each item inside `MochiBarGroup`) so the toolbar stays in place and morphs smoothly across push/pop transitions; reserve `navId = null` for non-navigation contexts. Reuse the same `navId` for the same semantic action across pages and keep `navId` values unique on a single page: capsule shapes pair by toolbar side and order, while contents pair by `navId`. `MochiBackButton` registers automatically. Source-card transitions (`mochiNavSource`) morph the entire page and its toolbar together as one surface without pinning the bar separately. See [Navigation → Shared toolbar](../guide/navigation.md#shared-toolbar) and the [Application starter](../guide/application-integration.md#3-copy-the-starter-skeleton).
 
 ## Liquid Glass
 

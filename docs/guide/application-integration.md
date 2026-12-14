@@ -1,6 +1,8 @@
 # Building apps with Mochi: integration guide
 
-This guide defines the architecture and UI conventions for Android applications built with Mochi. Each requirement applies when your app includes the corresponding scenario; skip scenarios your product does not need, and do not add features just to exercise a component. Product and platform requirements take precedence. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). When creating an app or redesigning UI without a design, start with a wireframe in [draft mode](draft-mode.md) and write code after it is confirmed; see [layout from content](layout-patterns.md) for deriving each screen's layout.
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/application-integration.md)
+
+This guide defines the architecture and UI conventions for Android applications built with Mochi. Each requirement applies when your app includes the corresponding scenario; skip scenarios your product does not need, and do not add features just to exercise a component. Product and platform requirements take precedence. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once. Draft only if requested. See [layout from content](layout-patterns.md).
 
 ## 1. Application baseline and scenario map
 
@@ -32,11 +34,10 @@ This guide defines the architecture and UI conventions for Android applications 
 | System bars and screen corners | Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate`; let `MochiTheme` own system bar icon contrast; rely on scaffold insets and `rememberMochiScreenCorners()` | Setting `isAppearanceLightStatusBars` per screen; adding duplicate safe-area padding outside scaffolds; hardcoding one test device's corner radius into every container |
 | Large type, disabled states, and haptics | Use `MochiTheme.textStyles`, maintain at least `44dp` touch targets, set `contentDescription` semantics on icon-only controls, and pass `enabled = false` to disable input; rely on built-in component haptics and press cleanup | Dimming colors while leaving clicks active; leaving press deformation stuck after gesture cancellation; triggering duplicate custom vibrations |
 | Reduced motion and API fallbacks | Preserve built-in animator duration scale checks and API-level fallbacks (such as AGSL liquid glass on Android 13+, system blur plus color matrix on Android 12, and solid fallback below Android 12); keep all user actions functional when visual effects step down | Forcing continuous animations when reduced motion is enabled; disabling a feature because a visual effect falls back to solid |
-| Experimental HDR highlights | Enable `MochiHdr.enabled` or `MochiEdgeGlow` only when required by the product on supported Android 14+ (API 34+) HDR displays | Leaving HDR window mode enabled unconditionally regardless of battery cost and product need |
 
 ### Theme integration: once at the root, no theme branches in pages
 
-On Android 8.0 (API 26) and higher with a wide-color display, the outermost `MochiTheme` requests a wide-color-gamut window (`COLOR_MODE_WIDE_COLOR_GAMUT`) so Display P3 content retains its intended colors while existing sRGB colors keep their appearance. To request wide color gamut before the first frame, set `android:colorMode="wideColorGamut"` on the `<activity>` in `AndroidManifest.xml`. While `MochiHdr.enabled` is true and HDR display support is available, the root theme switches the window to HDR mode.
+On Android 8.0 (API 26) and higher with a wide-color display, the outermost `MochiTheme` requests a wide-color-gamut window (`COLOR_MODE_WIDE_COLOR_GAMUT`) so Display P3 content retains its intended colors while existing sRGB colors keep their appearance. To request wide color gamut before the first frame, set `android:colorMode="wideColorGamut"` on the `<activity>` in `AndroidManifest.xml`.
 
 Mochi components read colors, typography, shapes, control palettes, and materials exclusively from `MochiTheme`. Wire the theme once at the application root so every screen adapts automatically; page code must not branch on `if (nothing)`, `if (ios)`, or `if (glass)`:
 
@@ -109,7 +110,7 @@ Check this table before building a screen. Every pattern on the left has a dedic
 | Custom rich rows inside grouped cards (apps, media, products) | `clickable(interactionSource, indication = null)` with `MochiListDefaults.colors().highlight` press state and `mochiListDivider(inset = textStart)` | Bare `clickable` showing default gray Material ripples |
 | App icons and continuous-corner artwork | `clip(MochiRoundedRectangle(size * 0.2237f))`; when rendering Android Adaptive Icon foreground drawables, scale by ~`1.4x` (`108 / 72`) to crop the outer safe-zone margin | Stacking `mochiBorder` on the same `clip(MochiRoundedRectangle)` modifier (clipping G2 corner strokes unevenly); rendering uncropped Adaptive Icon foregrounds so the glyph looks undersized |
 | Active filter pills or removable tags | `MochiRemovableChip(label, onRemove)` (tapping the chip removes it) | Appending `"×"` to a standard button label |
-| UI icons | Depend on `io.github.feice11:mochi-icons` and call `MochiIonicon("name")` (full Ionicons set in `Outline`, `Filled`, and `Sharp` styles; search names via `MochiIonicons.search` or the demo Icons screen) | Importing Material Icons, drawing ad-hoc `Path` vectors, or using emoji and text characters (`✓` `✕` `›`) as icons |
+| UI icons | Use [`MochiLucideIcon("heart")`](../components/icons.md) from `io.github.feice11:mochi-icons`. Browse the demo Icons page for names. | Importing Material Icons, drawing ad-hoc `Path` vectors, or using emoji and text characters (`✓` `✕` `›`) as icons |
 | Password or API key field | `MochiTextField(secure = true)` (built-in visibility toggle) | Placing a separate show/hide button next to the text field |
 | Empty list placeholder | `MochiEmptyState` | Substituting a plain text row inside a card |
 | Multiple parameter sliders in one section | `MochiListSliderRow(value, onValueChange, title = ..., valueText = ..., supportingText = ..., onValueChangeFinished = ...)` | Stacking a `Column` of text row + slider + caption manually |
@@ -159,14 +160,14 @@ It contains only wiring: `MochiAppStarterActivity`, root theming and system-bar 
 
 ### Dependencies and Activity setup
 
-Add the Maven Central artifacts shown in the [README installation section](../../README.md#installation), replacing `<version>` with the latest release. Mochi is built with `compileSdk = 36`, `minSdk = 23`, Kotlin `2.3.0` with the Compose Compiler Gradle plugin, and Java `17`.
+Use the [v0.4.0 starter](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with the [README dependencies](../../README.md#installation). It uses Lucide. Keep the core and icon modules at the same version.
 
-Add these dependencies to compile and run the starter (the starter renders toolbar icons via `MochiLucideIcon` from `mochi-icons`):
+For a module in this checkout, enable Compose and use the following project dependencies. The project uses `compileSdk = 36`, `minSdk = 23`, Kotlin `2.3.0` and Java `17`.
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:<version>")
-    implementation("io.github.feice11:mochi-icons:<version>") // match the mochi-compose version
+    implementation(project(":mochi-compose"))
+    implementation(project(":mochi-icons"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.15.0")
 }
@@ -214,7 +215,7 @@ Generic-looking screens rarely fail because of one widget. They result from accu
 | Gluing different kinds of data onto one line with `"·"`: title + count (`Reports · 3`), status + reason (`Fetch failed · last offers`, `Focus · on`), or chained stats (`12 sources · 48 offers`) | Place each fact in its dedicated slot: counts in the row's trailing `value`, secondary context in `subtitle`. When two clauses share a line, write a natural phrase: `"12 sources, 48 offers"`, `"Fetch failed, showing last offers"`. Reserve `"·"` for two or three parallel metadata attributes of the same item, matching system apps: `"Artist · 03:20"`, `"12 KB · Today 09:41"` |
 | Linking explanations with em dashes or `"X — Y"` headings | Separate clauses with a comma or period |
 | Formatting every subtitle as `Label: value` (`Status: completed`, `Source: manual`) | Write the value directly when its meaning is clear: `"Completed"`, `"Added manually"` |
-| Using emoji as icons or decoration (🚀 ✨ ⚡ in headings, rows, or buttons) | Use `MochiIonicon`; omit emoji from body copy, buttons, and notifications unless entered by the user |
+| Using emoji as icons or decoration (🚀 ✨ ⚡ in headings, rows, or buttons) | Use `MochiLucideIcon`; omit emoji from body copy, buttons, and notifications unless entered by the user |
 | Bold or colored keywords across every paragraph, or abstract `"Noun and Noun"` headings | Emphasize at most one focal element per screen |
 | Mixing full-width and half-width punctuation or inconsistent quotation marks | Use consistent punctuation and one quotation style across the entire app |
 
@@ -262,5 +263,5 @@ Verify every item that applies to your app before shipping:
 - [ ] Grouped lists follow iOS 26 row metrics and the `16.dp` page alignment rail, status indicators use `titleTrailing` / `status` slots properly, and each changing text, counter, or card height has a single animation owner.
 - [ ] Scrollable containers use `ProvideMochiOverscroll` and `MochiScrollDefaults.flingBehavior()`, with search, pull-to-refresh, empty states, and retry flows wired where applicable.
 - [ ] Touch targets are at least `44dp`, icon-only controls expose `contentDescription` semantics, and disabled states, drag-out cancellation, large font scales, reduced motion, and older Android API fallbacks behave cleanly.
-- [ ] Liquid glass or experimental HDR has clear product justification and user-facing power guidance; deprecated `mochiSharedElement` is not used.
+- [ ] Glass surfaces remain legible with effects disabled. Avoid the deprecated `mochiSharedElement`.
 - [ ] Audited against section 5: no `"·"`-glued heterogeneous facts, slogan subtitles, empty adjectives, emoji icons, or gradient backgrounds.

@@ -1,5 +1,7 @@
 # MochiSwitch
 
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/switch.md)
+
 In `ui.feice.mochi.basic`. Covers the capsule toggle `MochiSwitch` and the circular check control `MochiCheckbox`. Both are in-content controls rendered with solid tracks and vector geometry without liquid glass.
 
 ## Usage

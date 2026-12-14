@@ -1,5 +1,7 @@
 # 对话框
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dialog.md)
+
 位于 `ui.feice.mochi.basic` 包。iOS 26 风格的居中警告框（`MochiDialog`）。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片渲染为厚实液态玻璃；未启用玻璃时渲染为实色连续圆角卡片，并带柔和浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
 
 ## 基本用法

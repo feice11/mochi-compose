@@ -1,5 +1,7 @@
 # 文字输入
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/textfield.md)
+
 位于 `ui.feice.mochi.basic` 包。提供 6 个面向不同场景的文字输入与表单组件——独立输入框 `MochiTextField`、原地编辑 `MochiInlineTextField`、分组卡片输入行 `MochiListTextFieldRow`、分组卡片选择行 `MochiListFormRow`、对话框输入框 `MochiDialogTextField` 以及验证码输入框 `MochiCodeField`——同时提供基础文本组件 `Text` 与字体模糊切换开关 `LocalMochiFontCrossfade`。这组输入组件属于正文内控件，采用纯色或半透明填充底色，不使用液态玻璃材质。
 
 ## MochiTextField

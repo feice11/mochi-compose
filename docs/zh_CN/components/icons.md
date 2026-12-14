@@ -1,5 +1,7 @@
 # 图标
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/icons.md)
+
 `MochiLucideIcon` 与图标目录位于独立的 `mochi-icons` 模块（`ui.feice.mochi.icons` 包）；图标替换接口与符号上下文位于核心库 `mochi-compose`（`ui.feice.mochi.theme` 包）。核心库本身不包含外部图标资产。
 
 `mochi-icons` 内置全套 [Lucide](https://lucide.dev) 1.86.0（ISC 协议），共 2,170 个基于 `24×24` 视口与 `1.5dp` 基准线宽校准的原生描边矢量图标，提供描边（`Outline`）、实心（`Filled`）与直角（`Sharp`）三种画法，支持按墨迹面积光学归一、随文字字重缩放描边粗细，以及配合弹窗上下文逐笔描绘出场。旧版 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIonicons`（含历史 Ionicons 图标名及 `-outline` / `-sharp` 后缀）完整保留二进制与源码兼容。

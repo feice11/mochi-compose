@@ -1,5 +1,7 @@
 # 下拉菜单
 
+[组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dropdown.md)
+
 位于 `ui.feice.mochi.basic` 包。从触发按钮连续形变展开的融球下拉菜单（`MochiDropdown`、`MochiIconDropdown`）：按下或长按打开后，手指无需抬起即可滑到目标项松手选中；手指拖出面板边界时，面板受橡皮筋回弹牵引（向按钮一侧拉动按 `0.4×` 衰减）。主题开启菜单玻璃（`MochiTheme.materials.menu`）且存在背景采样源时，自动切换为 iOS 27 液态玻璃菜单排版（`LiquidMenu`）与实时折射玻璃并集渲染；未开启玻璃时使用纯色面板与 AGSL 融球着色。
 
 - `MochiDropdown`：胶囊或圆角矩形文字按钮，默认采用分离定位（`MochiOpenMode.Detach`，面板静止于按钮外侧 `8.dp` 处）与起始对齐（`MochiAlign.Start`）。
@@ -52,7 +54,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiIconDropdown
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 
 var moreOpen by remember { mutableStateOf(false) }
 
@@ -62,18 +64,18 @@ MochiIconDropdown(
     items = persistentListOf(
         MochiItem(
             label = "分享",
-            icon = { tint -> MochiIonicon("share", tint = tint) },
+            icon = { tint -> MochiLucideIcon("share", tint = tint) },
         ),
         MochiItem(
             label = "删除",
             destructive = true,
             divider = true,
-            icon = { tint -> MochiIonicon("trash", tint = tint) },
+            icon = { tint -> MochiLucideIcon("trash", tint = tint) },
         ),
     ),
     onItemClick = { index -> /* 处理一级菜单点击 */ },
 ) {
-    MochiIonicon("ellipsis-horizontal", contentDescription = "更多操作")
+    MochiLucideIcon("ellipsis", contentDescription = "更多操作")
 }
 ```
 
@@ -126,7 +128,7 @@ MochiIconDropdown(
 | `submenu` | `ImmutableList<MochiItem>?` | `null` | 二级子菜单列表；非空时行尾显示 `›`，选中后在父菜单上方展开独立子菜单卡片，支持多层嵌套 |
 | `checked` | `Boolean` | `false` | 是否显示勾选标记；二级子菜单无 `selectedIndex`，通过该字段标记当前生效项（一级菜单中与 `selectedIndex` 叠加生效） |
 | `onClick` | `(() -> Unit)?` | `null` | 菜单项独立点击回调；在一级菜单中早于 `onItemClick` 执行，在子菜单中作为唯一回调 |
-| `panel` | `(@Composable ColumnScope.(close: () -> Unit) -> Unit)?` | `null` | 自定义二级面板内容（行尾显示 `›`，调用 `close()` 关闭整个菜单）；仅在[上下文菜单](context-menu.md)中生效 |
+| `panel` | `(@Composable ColumnScope.(close: () -> Unit) -> Unit)?` | `null` | 自定义二级面板内容（行尾显示 `›`，调用 `close()` 关闭整个菜单）；仅在[上下文菜单 `MochiContextMenu`](context-menu.md)中生效 |
 
 ### MochiDropdownBehavior
 
@@ -200,15 +202,15 @@ MochiIconDropdown(
 
 下拉菜单（含纯色与液态玻璃模式）统一采用水滴托盘双弹簧编排（参数拟合自 iOS 27 菜单渲染结果）：
 
-- **展开阶段（`450ms`）**：主弹簧（`stiffness = 400`、`dampingRatio = 0.754`）驱动托盘从触发器短边的 `0.41×`（起点保留胶囊长边余量）膨胀为目标面板，中心在 `98ms` 处向展开方向产生一次弹性下沉过冲；延迟 `70ms` 启动的第二根弹簧（`stiffness = 324`、`dampingRatio = 0.75`）将托盘圆角从半高胶囊收拢至面板目标圆角。与此同时，触发按钮从当前按压或弹性形变后的实时包围盒缩小至 `0.25×` 水滴沉入托盘，两者以 `28.dp` 光滑并集半径连接（前 `120ms` 渐入，两形状接近互相包含时自动按边缘间距收窄融合半径以保持胶囊圆角，完全沉入后归零）；按钮文字或图标在前 `25%` 进度内伴随 `4.dp` 模糊淡出，面板内容随托盘宽度同步放大显影并从 `4.dp` 高斯模糊（叠加 `69ms` 处的 `1.9.dp` 脉冲，Android 12+）恢复清晰。
-- **收起阶段（`500ms`）**：面板内容在 `100ms` 内叠加最高 `8.dp` 模糊快速淡出；托盘与水滴沿回收弹簧（`stiffness = 165`、`dampingRatio = 0.8`，末 `100ms` 平滑制动归零）反向先沉后抬缩回按钮位置，按钮内容在 `470ms` 内淡回原位。
+- **展开**。托盘从触发器短边的 `0.41×` 起步，保留胶囊的长边余量。托盘弹簧（刚度 400，阻尼比 0.754）先展开并轻微越过落点，伸展至 38% 后圆角弹簧（324，0.75）跟进。按压中的按钮从实时轮廓收成 `0.25×` 的水滴。融合半径上限为 `28.dp`。
+- **收起与打断**。收回弹簧（165，0.8）比展开更缓。内容用 `QuickSettle` 提前淡出，托盘下沉和水滴抬升分别由两次冲量驱动，峰值先后出现。途中重新打开保留各轴位置与主体速度。详见 [Mochi 弹簧系统](../guide/spring-system.md)。
 - **中途重开衔接**：收起动画未结束时再次打开，引擎通过二分查找定位主展开弹簧与当前托盘成形度（`settled`）一致的时刻继续展开，避免形状跳变。
 
 ## 多级子菜单
 
 当 `MochiItem.submenu` 非空时，该项行尾显示 `›` 指示箭头，点击或滑选松手后展开层叠子菜单：
 
-- **水滴融球层叠展开**：子菜单以父面板内触发行的实时矩形为起点（目标顶边相对触发行上移 `12.dp` 并夹入安全区，宽度与父面板一致），按相同的 `450ms` / `500ms` 水滴托盘曲线在父面板上方展开独立卡片；液态玻璃模式下子菜单同样与触发行水滴融合为单层实时玻璃。
+- **水滴融球层叠展开**：子菜单以父面板内触发行的实时矩形为起点（目标顶边相对触发行上移 `12.dp` 并夹入安全区，宽度与父面板一致），按相同的 水滴托盘弹簧在父面板上方展开独立卡片；液态玻璃模式下子菜单同样与触发行水滴融合为单层实时玻璃。
 - **父级退后与压暗**：子菜单展开到位期间，下层父菜单缩小 `6%`（一级菜单绕对齐角缩放，中间层子菜单绕左上角缩放）并在面板本体内叠加 `5%` 黑色压暗，不污染外层投影；开启系统「减弱动态效果」时跳过缩放与压暗。
 - **首行返回与多级栈**：开合初末由水滴内的首行克隆衔接过渡；子菜单首行保留父项的文字、图标与危险色，行尾 `13.dp` 箭头随展开进度从 `0°`（`›`）顺时针旋转至 `90°`（`⌄`），下方附带分组分隔线。点击首行、点击面板外侧或按系统返回键逐级收起最顶层子菜单；直接关闭根菜单时，所有已展开的子菜单随根托盘同步缩放淡出。
 - **回调分发**：子菜单支持任意层级嵌套；子菜单内的叶子项通过各自的 `MochiItem.onClick` 响应操作并通过 `MochiItem.checked` 显示对勾，根组件的 `onItemClick` 仅接收一级菜单下标。
@@ -222,7 +224,7 @@ MochiIconDropdown(
 
 ## 液态玻璃
 
-当主题配置了菜单玻璃（`MochiTheme.materials.menu`）且当前页面或顶栏提供背景采样源时，下拉菜单、多级子菜单与[上下文菜单](context-menu.md)自动切换为液态玻璃渲染。长菜单与可滚动菜单在任意高度下都保持完整液态玻璃与实时折射，滚动仅作用于内部选项列表布局。逆向背景参见 [iOS 外观](../guide/ios-theme.md)。
+当主题配置了菜单玻璃（`MochiTheme.materials.menu`）且当前页面或顶栏提供背景采样源时，下拉菜单、多级子菜单与[上下文菜单 `MochiContextMenu`](context-menu.md)自动切换为液态玻璃渲染。长菜单与可滚动菜单在任意高度下都保持完整液态玻璃与实时折射，滚动仅作用于内部选项列表布局。逆向背景参见 [iOS 外观](../guide/ios-theme.md)。
 
 ### 排版指标（LiquidMenu）
 
@@ -251,7 +253,7 @@ MochiIconDropdown(
 ```kotlin
 import ui.feice.mochi.basic.MochiBarIconDropdown
 import ui.feice.mochi.basic.MochiPageMenuHost
-import ui.feice.mochi.icons.MochiIonicon
+import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiCompactTitleScaffold
 
 MochiPageMenuHost {
@@ -269,7 +271,7 @@ MochiPageMenuHost {
                 navId = "docs.more",
                 contentKey = "more",
             ) {
-                MochiIonicon("ellipsis-horizontal", contentDescription = "更多")
+                MochiLucideIcon("ellipsis", contentDescription = "更多")
             }
         },
     ) {

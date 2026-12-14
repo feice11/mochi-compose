@@ -1,5 +1,7 @@
 # Content transitions
 
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/content-transitions.md)
+
 Mochi components follow a library-wide rule that discrete content changes never swap abruptly: icons, labels, badges, and numbers transition via in-place path morphing, blur replacement, or rolling digit wheels, while values updated every frame during direct manipulation (such as a live slider readout) update immediately so they never lag behind the finger. Content transition APIs live in `ui.feice.mochi.effect.content` (with spring and accessibility helpers in `ui.feice.mochi.anim`).
 
 | Scenario | API | Behavior |
@@ -30,7 +32,7 @@ MochiMorphIcon(
 
 - **Same-kind contour pairing**: Filled contours pair only with fills and stroked contours pair only with strokes, matched greedily by center distance plus arc-length difference. Closed contours rotate their start index to minimize point travel while preserving winding direction so cut-out holes stay intact.
 - **Unpaired strokes & midpoint blur**: Unpaired contours grow from or collapse into their own centroid while stroke widths interpolate continuously. A sine-shaped blur peaking halfway through (`1.5dp` by default) softens irregular intermediate geometry. Changing `icon` mid-animation retargets smoothly from the current interpolated shape.
-- **Dissimilar icons**: When two icons share too little geometry for a clean path morph, use blur replacement instead: `MochiBlurCrossfade(iconName) { MochiIonicon(it, size = 24.dp) }`.
+- **Dissimilar icons**: When two icons share too little geometry for a clean path morph, use blur replacement instead: `MochiBlurCrossfade(iconName) { MochiLucideIcon(it, size = 24.dp) }`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -57,7 +59,7 @@ When `drawn` becomes `true`, stroked contours trace from start to end along thei
 ### Triggered bounce (`Modifier.mochiBounce`)
 
 ```kotlin
-MochiIonicon(
+MochiLucideIcon(
     name = "heart",
     modifier = Modifier.mochiBounce(trigger = tapCount.takeIf { it > 0 }, depth = 0.2f),
 )
@@ -112,7 +114,7 @@ Alpha follows a `smoothstep` curve so both copies are blurred where they cross, 
 | `Replace` | `8.dp` | `0.9f` / `0.9f` | `0f` | `snappy(300)` / `snappy(300)` | Standard button labels, trailing row values, and icon swaps (default for `MochiBlurText` and `MochiBlurCrossfade`) |
 | `Appear` | `10.dp` | `0.8f` / `0.8f` | `0f` | `snappy(300)` / `snappy(300)` | Badges, inline hints, and status chips appearing or disappearing (default for `MochiBlurVisibility`) |
 | `Subtle` | `3.dp` | `0.97f` / `0.97f` | `0f` | `snappy(220)` / `snappy(160)` | High-frequency multi-item text updates while typing (IME candidates, search suggestions, live filters) |
-| `Depth` | `0.dp` | `1.03f` / `0.96f` | `0f` | `60ms` delayed spring / `140ms` fade | Receding-depth panel swaps (such as keyboard to emoji panel) or zero-blur rapid switches; use `Depth.copy(blur = 4.dp)` on a focal element if blur is desired |
+| `Depth` | `0.dp` | `1.03f` / `0.96f` | `0f` | `60ms` delayed spring / `QuickSettle` exit | Receding-depth panel swaps (such as keyboard to emoji panel) or zero-blur rapid switches; use `Depth.copy(blur = 4.dp)` on a focal element if blur is desired |
 | `Counter` | `5.dp` | `1.0f` / `1.0f` | `0.55f` | `spring(0.58f, 380f)` / `snappy(300)` | Directional vertical slide with landing bounce for digits and symbols (default for `MochiCounterText`) |
 
 ## Counter text
