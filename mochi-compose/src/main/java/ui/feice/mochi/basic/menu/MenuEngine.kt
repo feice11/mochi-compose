@@ -5,8 +5,6 @@ package ui.feice.mochi.basic.menu
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -38,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -71,8 +70,8 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 internal class MochiEngine(
     style: MochiStyle,
     val controller: MochiController,
-    val progress: Animatable<Float, *>,
-    val effects: Animatable<Float, *>,
+    val progress: MochiSpringState,
+    val effects: MochiSpringState,
     val press: Animatable<Float, *>,
     val glow: MochiGlowState,
     val callbacks: MochiCallbacks,
@@ -81,9 +80,11 @@ internal class MochiEngine(
     val confirmHaptic: () -> Unit,
     val selectSubmenuLeaf: (MochiItem) -> Unit,
     elastic: Float,
-    /** 照 FlClash 从按钮长出来、收回按钮（见 DropdownMorph）；false = 长按预览菜单的旧编排 */
+    /** 启用托盘与水滴弹簧形变，关闭时沿用传入的自定义 motion */
     morph: Boolean = true,
 ) {
+    val response = MenuMorphResponse()
+
     /** 样式、弹性系数、开合模式改为可变状态，主题/配色变化时原地同步，不重建引擎导致打开中的菜单蒸发或死锁 */
     var style by mutableStateOf(style)
         internal set
@@ -92,10 +93,6 @@ internal class MochiEngine(
         internal set
 
     var morph by mutableStateOf(morph)
-        internal set
-
-    /** 开始收起时的进度（morph：收起按它折算时间）；null = 在打开 */
-    var closeFrom by mutableStateOf<Float?>(null)
         internal set
 
     /** 浮层在不在（关闭动画途中还在） */
@@ -156,8 +153,8 @@ internal fun rememberMochiEngine(
     morph: Boolean = true,
     allowSubmenuPanel: Boolean = false,
 ): MochiEngine {
-    val progress = remember { Animatable(0f) }
-    val effects = remember { Animatable(0f) }
+    val progress = remember { MochiSpringState(0f) }
+    val effects = remember { MochiSpringState(0f) }
     val press = remember { Animatable(1f) }
     val controller = remember { MochiController() }
     val submenus = remember { SubmenuStack() }
@@ -304,30 +301,24 @@ internal fun rememberMochiEngine(
     engineHolder[0] = engine
 
     val framePeriod = rememberFramePeriodNanos()
-    LaunchedEffect(expanded, motion, reduceMotion) {
+    LaunchedEffect(expanded, motion, morph, reduceMotion) {
         if (expanded) {
             engine.openSession++
             engine.closingScheduled = false
-            val closing = engine.closeFrom
             val fresh = !engine.overlayVisible
-            val fromClosing = engine.closing || closing != null
+            val fromClosing = engine.closing
             engine.closing = false
             if (fresh || fromClosing) {
                 engine.submenus.clear()
                 controller.hover = -1
             }
             if (reduceMotion) {
-                engine.closeFrom = null
                 engine.overlayVisible = true
+                engine.response.reset(1f)
                 progress.snapTo(1f)
                 effects.snapTo(1f)
                 return@LaunchedEffect
             }
-            // 收起途中又打开：从和此刻形状一样的打开时刻接着走（见 morphReopenProgress）
-            if (engine.morph && closing != null && progress.value > 0f) {
-                progress.snapTo(morphReopenProgress(closing, progress.value))
-            }
-            engine.closeFrom = null
             if (fresh) {
                 effects.snapTo(0f)
             }
@@ -342,14 +333,7 @@ internal fun rememberMochiEngine(
                 }
             }
             if (engine.morph) {
-                // FlClash 的时钟：进度线性走 450ms，形状、内容都按时间从 DropdownMorph 算
-                coroutineScope {
-                    launch {
-                        val ms = (MorphOpenSeconds * 1000f * (1f - progress.value)).toInt().coerceAtLeast(1)
-                        progress.animateTo(1f, tween(ms, easing = LinearEasing))
-                    }
-                    launch { effects.animateTo(1f, tween(300, easing = LinearEasing)) }
-                }
+                engine.response.animate(progress, effects, expanded = true, reduceMotion = false)
                 return@LaunchedEffect
             }
             coroutineScope {
@@ -365,33 +349,26 @@ internal fun rememberMochiEngine(
             engine.closing = true
             if (reduceMotion) {
                 engine.closing = false
-                engine.closeFrom = null
                 controller.hover = -1
                 controller.pointer = null
                 glow.markReleased()
                 effects.snapTo(0f)
+                engine.response.reset(0f)
                 progress.snapTo(0f)
                 engine.hideOverlay()
                 engine.submenus.clear()
                 return@LaunchedEffect
             }
             if (engine.morph) {
-                engine.closeFrom = progress.value.coerceAtLeast(1e-3f)
                 controller.hover = -1
                 controller.pointer = null
                 glow.markReleased()
+                engine.response.animate(progress, effects, expanded = false, reduceMotion = false)
+            } else {
                 coroutineScope {
-                    launch { effects.animateTo(0f, tween(100, easing = LinearEasing)) }
-                    launch { progress.animateTo(0f, tween((MorphCloseSeconds * 1000f).toInt(), easing = LinearEasing)) }
+                    launch { effects.animateTo(0f, motion.closeEffects) }
+                    launch { progress.animateTo(0f, motion.closeSpatial) }
                 }
-                engine.closing = false
-                engine.hideOverlay()
-                engine.submenus.clear()
-                return@LaunchedEffect
-            }
-            coroutineScope {
-                launch { effects.animateTo(0f, motion.closeEffects) }
-                launch { progress.animateTo(0f, motion.closeSpatial) }
             }
             controller.hover = -1
             controller.pointer = null
@@ -481,6 +458,7 @@ internal fun MochiEngine.Overlay(
             MochiOverlay(
                 anchorOnScreen = anchorOnScreen,
                 progress = progress,
+                response = response,
                 effects = { effects.value },
                 press = { press.value },
                 glow = glow,
@@ -501,7 +479,7 @@ internal fun MochiEngine.Overlay(
                 buttonPadding = anchorPadding,
                 scrim = scrim,
                 matchAnchorWidth = matchAnchorWidth,
-                morph = if (morph) ({ closeFrom }) else null,
+                morph = morph,
                 onReady = { ownsAnchor ->
                     overlayOwnsAnchor = ownsAnchor
                     overlayReady = true
@@ -535,6 +513,7 @@ internal fun MochiEngine.Overlay(
         MochiOverlay(
             anchorOnScreen = anchorOnScreen,
             progress = progress,
+            response = response,
             effects = { effects.value },
             press = { press.value },
             glow = glow,
@@ -555,7 +534,7 @@ internal fun MochiEngine.Overlay(
             buttonPadding = anchorPadding,
             scrim = scrim,
             matchAnchorWidth = matchAnchorWidth,
-            morph = if (morph) ({ closeFrom }) else null,
+            morph = morph,
             onReady = { ownsAnchor ->
                 overlayOwnsAnchor = ownsAnchor
                 overlayReady = true

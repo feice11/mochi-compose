@@ -7,7 +7,6 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -69,10 +68,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.LocalMochiFontCrossfade
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
@@ -175,22 +175,32 @@ internal fun inkBlur(radius: Float): BlurEffect? {
 
 private const val PageCount = 4
 private val PageCorner = 32.dp
-private const val StaggerMillis = 1300f
+private const val EntranceCount = 4
 private const val WelcomeLeadMillis = 700L
 
 @Composable
 private fun DemoOnboarding(appearance: DemoAppearance) {
     var step by remember { mutableIntStateOf(0) }
-    val pager = remember { Animatable(0f) }
-    val staggers = remember { List(PageCount) { Animatable(0f) } }
-    LaunchedEffect(step) { pager.animateTo(step.toFloat(), spring(dampingRatio = 0.92f, stiffness = 210f)) }
-    // 首次进入欢迎页先等引导层落定、首帧排版过去再出场
+    val reduce = mochiReduceMotion()
+    val pager = remember { MochiSpringState(0f) }
+    val entrances = remember { List(PageCount) { List(EntranceCount) { MochiSpringState(0f) } } }
+    LaunchedEffect(step, reduce) {
+        if (reduce) pager.snapTo(step.toFloat()) else pager.animateTo(step.toFloat(), MochiMotionTokens.Page)
+    }
     var firstWelcome by remember { mutableStateOf(true) }
-    LaunchedEffect(step) {
-        staggers[step].snapTo(0f)
-        if (step == 0 && firstWelcome) delay(WelcomeLeadMillis)
+    LaunchedEffect(step, reduce) {
+        if (step == 0 && firstWelcome && !reduce) delay(WelcomeLeadMillis)
         if (step > 0) firstWelcome = false
-        staggers[step].animateTo(1f, tween(StaggerMillis.toInt(), easing = LinearEasing))
+        entrances[step].forEachIndexed { index, spring ->
+            launch {
+                if (reduce) {
+                    spring.snapTo(1f)
+                } else if (spring.value != 1f || spring.velocity != 0f) {
+                    if (spring.value == 0f) delay(index * 70L)
+                    spring.animateTo(1f, MochiMotionTokens.Pop)
+                }
+            }
+        }
     }
     BackHandler(enabled = step > 0) { step-- }
     val finish = { appearance.finishOnboarding() }
@@ -251,7 +261,7 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
                                     if (moving) shape = MochiRoundedRectangle(PageCorner * (abs(d) * 6f).coerceAtMost(1f))
                                 },
                         ) {
-                            val t = { staggers[i].value }
+                            val t = entrances[i]
                             when (i) {
                                 0 -> WelcomePage(appearance, t, lead = if (firstWelcome) WelcomeLeadMillis else 0L)
                                 1 -> StylePage(appearance, t)
@@ -304,23 +314,15 @@ private fun TopIcon(visible: Boolean, content: @Composable () -> Unit) {
     }
 }
 
-/** 卡片类元素按顺序弹出：在 [rise] 基础上加带回弹的放大。 */
-private fun Modifier.pop(t: () -> Float, i: Int): Modifier = graphicsLayer {
-    val ms = t() * StaggerMillis - i * 70f
-    val k = if (ms <= 0f) 0f else 1f - exp(-ms / 120f) * cos(ms / 75f)
-    val sc = 0.82f + 0.18f * k
-    scaleX = sc
-    scaleY = sc
-}.mochiBlurReveal({
-    val v = ((t() * StaggerMillis - i * 70f) / 360f).coerceIn(0f, 1f)
-    1f - (1f - v) * (1f - v) * (1f - v)
-}, blur = 10.dp, rise = 18.dp)
+/** 只错开初次启动，尺寸和位置由每个元素自己的弹簧驱动。 */
+private fun Modifier.pop(t: List<MochiSpringState>, i: Int): Modifier = graphicsLayer {
+    val scale = 0.82f + 0.18f * t[i].value
+    scaleX = scale
+    scaleY = scale
+}.mochiBlurReveal({ t[i].value.coerceIn(0f, 1f) }, blur = 10.dp, rise = 18.dp)
 
-/** 页内元素依次升起：第 [i] 个比前一个晚 70ms */
-private fun Modifier.rise(t: () -> Float, i: Int): Modifier = mochiBlurReveal({
-    val v = ((t() * StaggerMillis - i * 70f) / 480f).coerceIn(0f, 1f)
-    1f - (1f - v) * (1f - v) * (1f - v)
-}, blur = 10.dp, rise = 22.dp)
+private fun Modifier.rise(t: List<MochiSpringState>, i: Int): Modifier =
+    mochiBlurReveal({ t[i].value.coerceIn(0f, 1f) }, blur = 10.dp, rise = 22.dp)
 
 @Composable
 private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
@@ -355,7 +357,7 @@ private fun CenteredPage(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun PageHeading(title: String, subtitle: String, t: () -> Float) {
+private fun PageHeading(title: String, subtitle: String, t: List<MochiSpringState>) {
     val ts = MochiTheme.textStyles
     Column(Modifier.fillMaxWidth().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, style = ts.largeTitle.copy(textAlign = TextAlign.Center), modifier = Modifier.rise(t, 0))
@@ -373,7 +375,7 @@ private fun PageHeading(title: String, subtitle: String, t: () -> Float) {
 // ---------- 第 1 页：欢迎 ----------
 
 @Composable
-private fun WelcomePage(appearance: DemoAppearance, t: () -> Float, lead: Long) {
+private fun WelcomePage(appearance: DemoAppearance, t: List<MochiSpringState>, lead: Long) {
     val ts = MochiTheme.textStyles
     // 只取进来那一刻的值：中途改了也不影响已经开始的动画
     val startDelay = remember { lead }
@@ -450,7 +452,7 @@ private fun GlassDango(modifier: Modifier = Modifier, startDelay: Long = 0L) {
 // ---------- 第 2 页：选择主题 ----------
 
 @Composable
-private fun StylePage(appearance: DemoAppearance, t: () -> Float) {
+private fun StylePage(appearance: DemoAppearance, t: List<MochiSpringState>) {
     PageColumn {
         PageHeading(tr("选择主题"), tr("主题决定配色和控件样式。"), t)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -569,7 +571,7 @@ private fun Shade.nothingMode(): NothingMode = when (this) {
 }
 
 @Composable
-private fun AppearancePage(appearance: DemoAppearance, t: () -> Float) {
+private fun AppearancePage(appearance: DemoAppearance, t: List<MochiSpringState>) {
     val fixedPalette = appearance.style != DemoStyle.Mochi
     val reveal = appearance.reveal
     val controller = appearance.controller
@@ -715,7 +717,7 @@ private fun SeedSection(appearance: DemoAppearance) {
 // ---------- 第 4 页：准备就绪 ----------
 
 @Composable
-private fun DonePage(appearance: DemoAppearance, t: () -> Float, active: Boolean) {
+private fun DonePage(appearance: DemoAppearance, t: List<MochiSpringState>, active: Boolean) {
     val haptics = rememberMochiHaptics()
     val ring = remember { Animatable(0f) }
     val tick = remember { Animatable(0f) }

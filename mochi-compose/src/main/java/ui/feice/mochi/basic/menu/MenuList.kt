@@ -124,6 +124,8 @@ internal fun MochiList(
     val ios = style.itemLayout == MochiItemLayout.Ios || style.liquid
     val itemH = px.itemHeight
     val dividerSpace = px.dividerSpace
+    val slots = remember(items, itemH, dividerSpace) { items.menuSlotOffsets(itemH, dividerSpace) }
+    val currentScroll by rememberUpdatedState(scroll)
     // 子菜单首行保留父项图标，但不让没有图标的子项凭空多出一列空白
     val icons = remember(items) { items.any { !it.back && it.icon != null } }
     val hlPathCache = remember { G2PathCache() }
@@ -187,7 +189,7 @@ internal fun MochiList(
     // 保留为 State<Float>，只在 offset {} 摆放阶段读取，避免指示块滑动时整张列表每帧重组
     val indicatorYState: State<Float>? = if (showIndicator) {
         animateFloatAsState(
-            targetValue = items.itemTopPx(selectedIndex, itemH, dividerSpace),
+            targetValue = slots[selectedIndex + 1] - itemH,
             animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f), // M3E fast spatial
             label = "indicator",
         )
@@ -239,27 +241,15 @@ internal fun MochiList(
             )
         }
         // 只组合视口里（加上橡皮筋多露出的）那几项
-        val first by remember(items, itemH, dividerSpace) {
-            derivedStateOf {
-                val s = scroll().coerceAtLeast(0f)
-                var idx = 0
-                val last = items.size - 1
-                var top = 0f
-                while (idx < last) {
-                    if (items.hasDividerBefore(idx)) top += dividerSpace
-                    if (top + itemH > s) break
-                    top += itemH
-                    idx++
-                }
-                idx
-            }
+        val first by remember(slots) {
+            derivedStateOf { slots.firstMenuSlot(currentScroll()) }
         }
         val from = first.coerceIn(0, max(0, items.size - 1))
         val until = min(items.size, from + window)
         Column(
             Modifier
                 .wrapContentHeight(Alignment.Top, unbounded = true)
-                .offset { IntOffset(0, (items.itemSlotTopPx(from, itemH, dividerSpace) - scroll()).roundToInt()) },
+                .offset { IntOffset(0, (slots[from] - scroll()).roundToInt()) },
         ) {
             val dividerColor = style.onPanelColor.copy(alpha = if (style.liquid) 0.16f else 0.12f)
             for (i in from until until) {

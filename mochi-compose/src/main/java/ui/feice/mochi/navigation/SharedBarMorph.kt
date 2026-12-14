@@ -8,9 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.min
-import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.lerpRect
 import ui.feice.mochi.utils.smoothstep
@@ -30,32 +28,36 @@ internal inline fun sortIndicesBy(indices: IntArray, count: Int, keyOf: (Int) ->
 
 /**
  * 从当前形状变向目标页的形状（支持快速连续多步推入与中途折返）：
- * - 2 → 1 汇合：外侧主形状先行圆化膨胀并向外收拢，内侧卫星按钮经轻微反向蓄力后缩小为水滴匀速切入母体，
- *   经历约 5 帧哑铃 → 葫芦 → 蝌蚪 → 唇边液桥吸纳，并在尾段滑入母体圆心后无感移除
- * - 1 → 2 分裂：内侧水滴自母体内缘萌芽长大，毛细内聚张力将外侧主形状向内牵引以维持拉伸液桥；
- *   约 283ms 处干脆断颈后双按钮沿指数尾段平滑回弹归位
+ * - 形状按屏幕外缘配对，主按钮的宽度变化决定内侧按钮何时接入或分离。
+ * - 推入和返回共用几何，转场中途折返只改变进度，不重新选择轨迹。
  * - 连续多页链式变形时，[MorphShape.swell]、[MorphShape.cohesionShiftX] 与 [MorphShape.neckRadiusDp] 均跨步连续传递，
  *   任意时刻打断或快速连击推入均保持 C0 连续无跳变
  */
-internal fun morphStep(cur: List<MorphShape>, target: List<MorphTarget>, m: Float, mid: Float, reverse: Boolean = false): MorphStep =
-    morphStepCore(
-        cur = cur,
-        target = target,
-        rawM = m,
-        mid = mid,
-        reverse = reverse,
-        out = ArrayList(maxOf(cur.size, target.size)),
-        fromOld = IntArray(cur.size),
-        fromNew = IntArray(target.size),
-        aBuf = IntArray(cur.size),
-        bBuf = IntArray(target.size),
-        dyingBuf = IntArray(cur.size),
-    )
+internal fun morphStep(
+    cur: List<MorphShape>,
+    target: List<MorphTarget>,
+    m: Float,
+    mid: Float,
+    reverse: Boolean = false,
+    pose: SharedBarPose = SharedBarPose(m),
+): MorphStep = morphStepCore(
+    cur = cur,
+    target = target,
+    pose = pose,
+    mid = mid,
+    reverse = reverse,
+    out = ArrayList(maxOf(cur.size, target.size)),
+    fromOld = IntArray(cur.size),
+    fromNew = IntArray(target.size),
+    aBuf = IntArray(cur.size),
+    bBuf = IntArray(target.size),
+    dyingBuf = IntArray(cur.size),
+)
 
 internal fun morphStepCore(
     cur: List<MorphShape>,
     target: List<MorphTarget>,
-    rawM: Float,
+    pose: SharedBarPose,
     mid: Float,
     reverse: Boolean,
     out: ArrayList<MorphShape>,
@@ -67,9 +69,13 @@ internal fun morphStepCore(
 ): MorphStep {
     fromOld.fill(-1)
     fromNew.fill(-1)
-    val m = rawM.coerceIn(0f, 1f)
-    val overshoot = (rawM - m).coerceIn(-0.12f, 0.12f)
-    if (m <= MorphEpsilon && overshoot == 0f) {
+    val m = pose.visibility.coerceIn(0f, 1f)
+    val phase = if (reverse) 1f - m else m
+    val outer = if (reverse) 1f - pose.outer else pose.outer
+    val inner = if (reverse) 1f - pose.inner else pose.inner
+    val stretch = ((outer - inner) * 1.58f).coerceIn(-0.25f, 1f)
+    val tension = (if (reverse) -pose.pull else pose.pull) * 2f
+    if (pose.atStart()) {
         for (i in cur.indices) fromOld[i] = i
         for (side in 0..1) {
             val leading = side == 0
@@ -94,7 +100,7 @@ internal fun morphStepCore(
         return MorphStep(cur, fromOld, fromNew)
     }
 
-    val carryFade = 1f - smoothstep(0f, 0.35f, m)
+    val carryFade = 1f - pose.outer.coerceIn(0f, 1f)
 
     for (side in 0..1) {
         val leading = side == 0
@@ -114,12 +120,30 @@ internal fun morphStepCore(
         }
         sortIndicesBy(bBuf, bCount) { order(target[it].rect) }
         val n = minOf(aCount, bCount)
-        val splittingForward = !reverse && bCount > aCount && n > 0
-        val splittingReverse = reverse && aCount > bCount && n > 0
-        val coalescingForward = !reverse && aCount > bCount && n > 0
-        val coalescingReverse = reverse && bCount > aCount && n > 0
-        val isSplittingSide = splittingForward || splittingReverse
+        val extraOnTarget = bCount > aCount
+        val changingCount = aCount != bCount && n > 0
+        val splitting = extraOnTarget != reverse
 
+        // 用单按钮一端相对双按钮外侧的宽度增量区分圆变胶囊、圆变圆和胶囊收窄。
+        // 以实测高度归一化，字号变化或按压形变不会切换到另一条离散轨迹。
+        val widthDelta = if (changingCount) {
+            val a = cur[aBuf[n - 1]].baseRect
+            val b = target[bBuf[n - 1]].rect
+            (if (extraOnTarget) a.width - b.width else b.width - a.width) / maxOf(a.height, b.height, 1f)
+        } else {
+            0f
+        }
+        val widening = smoothstep(0f, 0.5f, widthDelta)
+        val narrowing = smoothstep(0f, 0.5f, -widthDelta)
+        // 外侧变宽时更早带动内侧按钮。位移保留弹簧的超调，只有透明度和融球权重需要截断。
+        val flight = lerp(inner, outer, widening)
+        val separation = lerp(inner, outer, 0.24f + 0.62f * widening + 0.28f * narrowing)
+        val neckRadius = if (splitting) {
+            splitNeckRadiusDp(separation) * lerp(0.60f, 1f, narrowing)
+        } else {
+            CoalesceFuseRadius.value * smoothstep(0f, 0.25f, flight)
+        }
+        val neckReach = if (splitting) SplitFuseReach.value else CoalesceFuseReach.value
         val restPairGap: Float = when {
             aCount > bCount && n > 0 -> pairEdgeGap(cur[aBuf[n - 1]].baseRect, cur[aBuf[n]].baseRect)
             bCount > aCount && n > 0 -> pairEdgeGap(target[bBuf[n - 1]].rect, target[bBuf[n]].rect)
@@ -132,78 +156,22 @@ internal fun morphStepCore(
             val from = cur[ai]
             val to = target[bi]
             val dpUnit = (to.rect.height.coerceAtLeast(1f)) / 44f
-            val isInnerMostPaired = i == n - 1
-            val posT: Float
-            val swellT: Float
-            var swellBias = 0f
-            var tugX = 0f
-            var stepNeckRad = 0f
-            var stepNeckReach = PairedFuseReach.value
-            var splitProg = 1f
-            var coalesceProg = 0f
-
-            when {
-                coalescingForward && isInnerMostPaired -> {
-                    val p = m
-                    posT = springRamp(0.82f, p)
-                    swellT = springRamp(0.84f, p)
-                    coalesceProg = p
-                    val landPulse = smoothstep(0.70f, 0.78f, p) * (1f - smoothstep(0.78f, 0.86f, p))
-                    tugX = -dirToInner * (0.65f * dpUnit) * landPulse
-                    swellBias = -0.07f * landPulse
-                    val uFly = ((p - CoalesceLaunchAt) / (CoalesceNeckEndAt - CoalesceLaunchAt)).coerceIn(0f, 1f)
-                    stepNeckRad = coalesceNeckRadiusDp(uFly, p)
-                    stepNeckReach = CoalesceFuseReach.value
-                }
-
-                coalescingReverse && isInnerMostPaired -> {
-                    val p = 1f - m
-                    posT = 1f - springRamp(0.82f, p)
-                    swellT = springRamp(0.84f, p)
-                    coalesceProg = p
-                    val landPulse = smoothstep(0.70f, 0.78f, p) * (1f - smoothstep(0.78f, 0.86f, p))
-                    tugX = -dirToInner * (0.65f * dpUnit) * landPulse
-                    swellBias = -0.07f * landPulse
-                    val uFly = ((p - CoalesceLaunchAt) / (CoalesceNeckEndAt - CoalesceLaunchAt)).coerceIn(0f, 1f)
-                    stepNeckRad = coalesceNeckRadiusDp(uFly, p)
-                    stepNeckReach = CoalesceFuseReach.value
-                }
-
-                splittingReverse && isInnerMostPaired -> {
-                    val q = 1f - m
-                    posT = 1f - springRamp(0.74f, q)
-                    swellT = smoothstep(0f, 0.85f, q)
-                    splitProg = q
-                    val maxTug = (restPairGap - 4.8f * dpUnit).coerceIn(3.6f * dpUnit, 6.8f * dpUnit)
-                    tugX = dirToInner * maxTug * capillaryPull(q)
-                    stepNeckRad = splitNeckRadiusDp(q)
-                    stepNeckReach = SplitFuseReach.value
-                }
-
-                splittingForward && isInnerMostPaired -> {
-                    val q = m
-                    posT = springRamp(0.74f, q)
-                    swellT = smoothstep(0f, 0.85f, q)
-                    splitProg = q
-                    val maxTug = (restPairGap - 4.8f * dpUnit).coerceIn(3.6f * dpUnit, 6.8f * dpUnit)
-                    tugX = dirToInner * maxTug * capillaryPull(q)
-                    stepNeckRad = splitNeckRadiusDp(q)
-                    stepNeckReach = SplitFuseReach.value
-                }
-
-                else -> {
-                    posT = m
-                    swellT = m
-                }
+            val parent = changingCount && i == n - 1
+            val stepNeckRad = if (parent) neckRadius else 0f
+            val stepNeckReach = if (parent) neckReach else PairedFuseReach.value
+            val tugX = when {
+                !parent -> 0f
+                splitting -> dirToInner * minOf(restPairGap * 0.58f, 7f * dpUnit) * tension
+                else -> -dirToInner * 1.5f * dpUnit * tension
             }
-
-            val overShiftX = (to.rect.center.x - from.baseRect.center.x) * overshoot
-            val base = lerpRect(from.baseRect, to.rect, posT).let {
-                if (abs(overShiftX) > 0.001f) it.translate(overShiftX, 0f) else it
-            }
+            // 大胶囊收成圆时只让中心越过终点，避免宽度小于高度或尺寸反转。
+            val posT = pose.outer.coerceIn(0f, 1f)
+            val overShiftX = ((to.rect.center.x - from.baseRect.center.x) * (pose.outer - posT)).coerceIn(-6f * dpUnit, 6f * dpUnit)
+            val base = lerpRect(from.baseRect, to.rect, posT).translate(overShiftX, 0f)
             val corner = if (from.corner < 0f && to.cornerRadius < 0f) -1f else lerp(from.baseRadius, to.radiusFor(to.rect), posT)
             val glass = if (m >= 0.5f) (to.glass ?: from.glass) else (from.glass ?: to.glass)
-            val swell = (maxOf(from.swell * (1f - m), morphSwell(from.baseRect, to.rect, swellT)) + swellBias).coerceIn(-0.12f, 1f)
+            val pulse = if (parent) stretch else stretch * shapeChange(from.baseRect, to.rect)
+            val swell = blendSwell(from.swell * (1f - m), pulse)
             val combinedShiftX = from.cohesionShiftX * (1f - m) + tugX
             val combinedNeckRad = maxOf(from.neckRadiusDp * carryFade, stepNeckRad)
             val combinedNeckReach = if (from.neckRadiusDp > 0.05f) lerp(from.neckReachDp, stepNeckReach, 1f - carryFade) else stepNeckReach
@@ -222,225 +190,81 @@ internal fun morphStepCore(
                 cohesionShiftX = combinedShiftX,
                 neckRadiusDp = combinedNeckRad,
                 neckReachDp = combinedNeckReach,
-                coalesceProgress = coalesceProg,
-                splitProgress = splitProg,
-                splitting = isSplittingSide && isInnerMostPaired && m < 0.999f && m > 0.001f,
+                coalesceProgress = if (parent && !splitting) phase else 0f,
+                splitting = parent && splitting && phase < 0.999f,
                 darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
             )
         }
 
-        // target 多出来的内侧形状（1 → 2 推入萌芽，或 2 → 1 返回吸纳）
-        for (j in n until bCount) {
-            val bi = bBuf[j]
-            val to = target[bi]
-            if (n > 0) {
-                val parentIdx = fromOld[aBuf[n - 1]]
-                val parentFrom = cur[aBuf[n - 1]]
-                val parentOut = out[parentIdx]
-                val dpUnit = (to.rect.height.coerceAtLeast(1f)) / 44f
-                if (coalescingReverse) {
-                    val p = 1f - m
-                    if (p >= AbsorbCut) {
-                        fromNew[bi] = parentIdx
-                    } else {
-                        val uFly = ((p - CoalesceLaunchAt) / (CoalesceNeckEndAt - CoalesceLaunchAt)).coerceIn(0f, 1f)
-                        val pFly = uFly * uFly * (1.55f - 0.55f * uFly)
-                        val tailTuck = smoothstep(0.88f, AbsorbCut, p)
-                        val sSat = lerp(lerp(1f, AbsorbMinScale, smoothstep(0.02f, 0.85f, uFly)), 0.25f, tailTuck)
-                        val absorbCx = parentOut.baseRect.center.x + dirToInner * (8.5f * dpUnit) * (1f - tailTuck)
-                        val overX = (to.rect.center.x - parentFrom.baseRect.center.x) * overshoot
-                        val cx = lerp(to.rect.center.x, absorbCx, maxOf(pFly, tailTuck)) + overX
-                        val cy = lerp(to.rect.center.y, parentOut.baseRect.center.y, maxOf(pFly, tailTuck))
-                        val w = to.rect.width * sSat
-                        val h = to.rect.height * sSat
-                        val base = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                        val windUp = dirToInner * (2.4f * dpUnit) * pop(smoothstep(0.04f, 0.42f, p)) * (1f - uFly)
-                        val corner = if (parentFrom.corner < 0f && to.cornerRadius < 0f) {
-                            -1f
-                        } else {
-                            lerp(to.radiusFor(to.rect) * sSat, parentFrom.baseRadius, pFly)
-                        }
-                        fromNew[bi] = out.size
-                        out += MorphShape(
-                            baseRect = base,
-                            rect = base,
-                            corner = corner,
-                            color = lerp(parentFrom.color, to.color, m),
-                            alpha = lerp(parentFrom.alpha, 1f, m),
-                            leading = leading,
-                            glass = to.glass ?: parentFrom.glass,
-                            shadow = lerp(parentFrom.shadow, to.shadow, m),
-                            cohesionShiftX = parentFrom.cohesionShiftX * (1f - m) + windUp,
-                            contentScale = sSat,
-                            neckRadiusDp = coalesceNeckRadiusDp(uFly, p),
-                            neckReachDp = CoalesceFuseReach.value,
-                            absorbProgress = uFly,
-                            coalesceProgress = p,
-                            absorbing = true,
-                            absorbInto = parentIdx,
-                            darkAmount = lerpDarkAmount(parentFrom.darkAmount, to.darkAmount, m),
-                        )
-                    }
+        // 多出的按钮来自哪一页只影响源矩形和索引。两种方向沿同一条轨迹走，避免回退时尺寸或位置不对称。
+        for (j in n until maxOf(aCount, bCount)) {
+            val idx = if (extraOnTarget) bBuf[j] else aBuf[j]
+            val map = if (extraOnTarget) fromNew else fromOld
+            if (n == 0) {
+                val unpaired = if (extraOnTarget) {
+                    appearShape(target[idx], phase, stretch, entering = !reverse, leading = leading)
                 } else {
-                    val q = m
-                    val qMove = springRamp(0.82f, q)
-                    val sBud = lerp(BudMinScale, 1f, springRamp(0.60f, q))
-                    val startCx = parentFrom.baseRect.center.x + dirToInner * (6.2f * dpUnit)
-                    val overX = (to.rect.center.x - parentFrom.baseRect.center.x) * overshoot
-                    val cx = lerp(startCx, to.rect.center.x, qMove) + overX
-                    val cy = lerp(parentFrom.baseRect.center.y, to.rect.center.y, qMove)
-                    val w = to.rect.width * sBud
-                    val h = to.rect.height * sBud
-                    val base = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                    val overOut = dirToInner * (1.45f * dpUnit) * capillaryPull(q) * smoothstep(0.45f, 0.72f, q)
-                    val corner = if (parentFrom.corner < 0f && to.cornerRadius < 0f) {
-                        -1f
-                    } else {
-                        lerp(parentFrom.baseRadius * sBud, to.radiusFor(to.rect), qMove)
-                    }
-                    val swell = maxOf(
-                        parentFrom.swell * (1f - q),
-                        morphSwell(parentFrom.baseRect, to.rect, smoothstep(0.24f, 0.85f, q)) * 0.42f,
-                    )
-                    fromNew[bi] = out.size
-                    out += MorphShape(
-                        baseRect = base,
-                        rect = base,
-                        corner = corner,
-                        color = to.color,
-                        alpha = lerp(parentFrom.alpha, 1f, m),
-                        leading = leading,
-                        glass = if (m >= 0.5f) (to.glass ?: parentFrom.glass) else (parentFrom.glass ?: to.glass),
-                        shadow = lerp(parentFrom.shadow, to.shadow, m),
-                        swell = swell,
-                        cohesionShiftX = parentFrom.cohesionShiftX * (1f - q) + overOut,
-                        contentScale = sBud,
-                        neckRadiusDp = splitNeckRadiusDp(q),
-                        neckReachDp = SplitFuseReach.value,
-                        splitProgress = q,
-                        splitting = q < 0.999f,
-                        darkAmount = lerpDarkAmount(parentFrom.darkAmount, to.darkAmount, m),
-                    )
+                    vanishShape(cur[idx], m, phase, stretch, entering = reverse)
                 }
-            } else {
-                val appeared = appearShape(to, m, leading)
-                if (appeared != null) {
-                    fromNew[bi] = out.size
-                    out += appeared
+                if (unpaired != null) {
+                    map[idx] = out.size
+                    out += unpaired
                 }
+                continue
             }
-        }
 
-        // cur 多出来的内侧形状（2 → 1 推入吸纳，或 1 → 2 返回萌芽）
-        for (j in n until aCount) {
-            val ai = aBuf[j]
-            val from = cur[ai]
-            if (n > 0) {
-                val parentIdx = fromNew[bBuf[n - 1]]
-                val to = target[bBuf[n - 1]]
-                val parentOut = out[parentIdx]
-                val dpUnit = (to.rect.height.coerceAtLeast(1f)) / 44f
-                if (splittingReverse) {
-                    val q = 1f - m
-                    if (q <= MorphEpsilon && overshoot == 0f) {
-                        fromOld[ai] = parentIdx
-                    } else {
-                        val qMove = springRamp(0.82f, q)
-                        val sBud = lerp(BudMinScale, 1f, springRamp(0.60f, q))
-                        val startCx = to.rect.center.x + dirToInner * (6.2f * dpUnit)
-                        val overX = (to.rect.center.x - from.baseRect.center.x) * overshoot
-                        val cx = lerp(startCx, from.baseRect.center.x, qMove) + overX
-                        val cy = lerp(to.rect.center.y, from.baseRect.center.y, qMove)
-                        val w = from.baseRect.width * sBud
-                        val h = from.baseRect.height * sBud
-                        val base = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                        val overOut = dirToInner * (1.45f * dpUnit) * capillaryPull(q) * smoothstep(0.45f, 0.72f, q)
-                        val corner = if (from.corner < 0f && to.cornerRadius < 0f) {
-                            -1f
-                        } else {
-                            lerp(to.radiusFor(to.rect) * sBud, from.baseRadius, qMove)
-                        }
-                        val swell = maxOf(from.swell * (1f - m), morphSwell(to.rect, from.baseRect, smoothstep(0.24f, 0.85f, q)) * 0.42f)
-                        val stepNeckRad = splitNeckRadiusDp(q)
-                        fromOld[ai] = out.size
-                        out += MorphShape(
-                            baseRect = base,
-                            rect = base,
-                            corner = corner,
-                            color = lerp(from.color, to.color, m),
-                            alpha = from.alpha,
-                            leading = leading,
-                            glass = from.glass ?: to.glass,
-                            shadow = lerp(from.shadow, to.shadow, m),
-                            swell = swell,
-                            cohesionShiftX = from.cohesionShiftX * (1f - m) + overOut,
-                            contentScale = sBud,
-                            neckRadiusDp = maxOf(from.neckRadiusDp * carryFade, stepNeckRad),
-                            neckReachDp = SplitFuseReach.value,
-                            splitProgress = q,
-                            splitting = q < 0.999f,
-                            absorbing = q < 0.04f,
-                            absorbInto = parentIdx,
-                            darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
-                        )
-                    }
-                } else {
-                    val p = m
-                    if (p >= AbsorbCut) {
-                        fromOld[ai] = parentIdx
-                    } else {
-                        val uFly = ((p - CoalesceLaunchAt) / (CoalesceNeckEndAt - CoalesceLaunchAt)).coerceIn(0f, 1f)
-                        val pFly = uFly * uFly * (1.55f - 0.55f * uFly)
-                        val tailTuck = smoothstep(0.88f, AbsorbCut, p)
-                        val sSat = lerp(lerp(1f, AbsorbMinScale, smoothstep(0.02f, 0.85f, uFly)), 0.25f, tailTuck)
-                        val absorbCx = parentOut.baseRect.center.x + dirToInner * (8.5f * dpUnit) * (1f - tailTuck)
-                        val overX = (to.rect.center.x - from.baseRect.center.x) * overshoot
-                        val cx = lerp(from.baseRect.center.x, absorbCx, maxOf(pFly, tailTuck)) + overX
-                        val cy = lerp(from.baseRect.center.y, parentOut.baseRect.center.y, maxOf(pFly, tailTuck))
-                        val w = from.baseRect.width * sSat
-                        val h = from.baseRect.height * sSat
-                        val base = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
-                        val windUp = dirToInner * (2.4f * dpUnit) * pop(smoothstep(0.04f, 0.42f, p)) * (1f - uFly)
-                        val stepNeckRad = coalesceNeckRadiusDp(uFly, p)
-                        val corner = if (from.corner < 0f && to.cornerRadius < 0f) {
-                            -1f
-                        } else {
-                            lerp(from.baseRadius * sSat, to.radiusFor(to.rect), pFly)
-                        }
-                        fromOld[ai] = out.size
-                        out += MorphShape(
-                            baseRect = base,
-                            rect = base,
-                            corner = corner,
-                            color = lerp(from.color, to.color, m),
-                            alpha = from.alpha,
-                            leading = leading,
-                            glass = from.glass ?: to.glass,
-                            shadow = lerp(from.shadow, to.shadow, m),
-                            swell = from.swell * (1f - m),
-                            cohesionShiftX = from.cohesionShiftX * (1f - m) + windUp,
-                            contentScale = sSat,
-                            neckRadiusDp = maxOf(from.neckRadiusDp * carryFade, stepNeckRad),
-                            neckReachDp = if (from.neckRadiusDp > 0.05f) {
-                                lerp(from.neckReachDp, CoalesceFuseReach.value, 1f - carryFade)
-                            } else {
-                                CoalesceFuseReach.value
-                            },
-                            absorbProgress = uFly,
-                            coalesceProgress = p,
-                            absorbing = true,
-                            absorbInto = parentIdx,
-                            darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
-                        )
-                    }
-                }
-            } else {
-                val vanished = vanishShape(from, m)
-                if (vanished != null) {
-                    fromOld[ai] = out.size
-                    out += vanished
-                }
+            val parentIdx = fromOld[aBuf[n - 1]]
+            val parent = out[parentIdx]
+            val from = cur[if (extraOnTarget) aBuf[n - 1] else idx]
+            val to = target[if (extraOnTarget) idx else bBuf[n - 1]]
+            val satellite = if (extraOnTarget) to.rect else from.baseRect
+            val single = if (extraOnTarget) from.baseRect else to.rect
+            val unit = satellite.height.coerceAtLeast(1f) / 44f
+            // 被吸纳的按钮只在已经完全藏进主按钮后移除。回弹时不会再从圆心里闪出来。
+            val towardSingle = if (splitting) 1f - separation else flight
+            if (towardSingle >= (if (splitting) 1f else AbsorbCut)) {
+                map[idx] = parentIdx
+                continue
             }
+            val inset = dirToInner * 6.2f * unit
+            val anchor = if (splitting) single else parent.baseRect
+            val cx = lerp(satellite.center.x, anchor.center.x + inset, towardSingle)
+            val cy = lerp(satellite.center.y, anchor.center.y, towardSingle)
+            val initial = minOf(BudMinScale, single.width * 0.60f / satellite.width.coerceAtLeast(1f))
+            val scale = lerp(1f, initial, towardSingle.coerceIn(0f, 1f))
+            val shift = if (splitting) 0f else dirToInner * narrowing * 2.4f * unit * stretch
+            val swell = if (splitting) tension * 0.65f * scale else 0f
+            val half = Offset(satellite.width, satellite.height) * (scale * 0.5f)
+            val center = Offset(cx, cy)
+            val base = Rect(center - half, center + half)
+            val corner = if (from.corner < 0f && to.cornerRadius < 0f) {
+                -1f
+            } else {
+                val t = (if (extraOnTarget) 1f - towardSingle else towardSingle).coerceIn(0f, 1f)
+                lerp(from.baseRadius, to.radiusFor(to.rect), t) * scale
+            }
+            map[idx] = out.size
+            out += MorphShape(
+                baseRect = base,
+                rect = base,
+                corner = corner,
+                color = if (extraOnTarget && splitting) to.color else lerp(from.color, to.color, m),
+                alpha = if (extraOnTarget) lerp(from.alpha, 1f, m) else from.alpha,
+                leading = leading,
+                glass = if (extraOnTarget && (!splitting || m >= 0.5f)) to.glass ?: from.glass else from.glass ?: to.glass,
+                shadow = lerp(from.shadow, to.shadow, m),
+                swell = blendSwell(from.swell * (1f - m), swell),
+                cohesionShiftX = from.cohesionShiftX * (1f - m) + shift,
+                contentScale = scale,
+                neckRadiusDp = if (extraOnTarget) neckRadius else maxOf(from.neckRadiusDp * carryFade, neckRadius),
+                neckReachDp = if (!extraOnTarget && from.neckRadiusDp > 0.05f) lerp(neckReach, from.neckReachDp, carryFade) else neckReach,
+                absorbProgress = if (splitting) 0f else flight.coerceIn(0f, 1f),
+                coalesceProgress = if (splitting) 0f else phase,
+                splitting = splitting && phase < 0.999f,
+                absorbing = !splitting,
+                absorbInto = parentIdx,
+                darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
+            )
         }
 
         // 前序步骤遗留的吸纳中水滴：在后续快速连推步中迅速向宿主圆心收拢，绝不与新萌芽水滴反向对穿粘连
@@ -453,7 +277,7 @@ internal fun morphStepCore(
                     fromOld[oldIdx] = mappedParent
                 } else {
                     val parent = out[mappedParent]
-                    val pSat = smoothstep(0f, 0.48f, m)
+                    val pSat = 1f - carryFade
                     val shrink = lerp(1f, 0.22f, pSat)
                     val sSat = from.contentScale * shrink
                     val cx = lerp(from.baseRect.center.x, parent.baseRect.center.x, pSat)
@@ -474,7 +298,7 @@ internal fun morphStepCore(
                         swell = from.swell * (1f - m),
                         cohesionShiftX = lerp(from.cohesionShiftX, parent.cohesionShiftX, pSat),
                         contentScale = sSat,
-                        neckRadiusDp = from.neckRadiusDp * (1f - smoothstep(0f, 0.25f, m)),
+                        neckRadiusDp = from.neckRadiusDp * carryFade,
                         neckReachDp = from.neckReachDp,
                         absorbProgress = maxOf(from.absorbProgress, pSat),
                         coalesceProgress = maxOf(from.coalesceProgress, m),
@@ -495,30 +319,16 @@ internal fun morphStepCore(
     return MorphStep(out, fromOld, fromNew)
 }
 
-internal fun splitNeckRadiusDp(q: Float): Float {
-    val qc = q.coerceIn(0f, 1f)
-    val neckThin = 1f - 0.50f * smoothstep(0.50f, 0.72f, qc)
-    val env = smoothstep(0f, 0.02f, qc) * (1f - smoothstep(0.685f, 0.715f, qc))
-    return SplitFuseRadius.value * neckThin * env
-}
+internal fun SharedBarPose.atStart(): Boolean = visibility == 0f && outer == 0f && inner == 0f && pull == 0f
 
-internal fun coalesceNeckRadiusDp(uFly: Float, p: Float): Float {
-    val gate = smoothstep(0.44f, 0.58f, uFly.coerceIn(0f, 1f)) * (1f - smoothstep(0.905f, 0.928f, p.coerceIn(0f, 1f)))
-    return CoalesceFuseRadius.value * gate
-}
+// 液桥随实际伸展量变细。是否连通由两个轮廓的间隙决定。
+private fun splitNeckRadiusDp(separation: Float): Float =
+    SplitFuseRadius.value * (1f - separation.coerceIn(0f, 1f) * separation.coerceIn(0f, 1f))
 
-/** 保持弹簧起点二阶导连续的缓出映射 */
-internal fun springRamp(endQ: Float, q: Float): Float {
-    val u = (q / endQ).coerceIn(0f, 1f)
-    return u * (2f - u)
-}
-
-/** 1 → 2 分裂期毛细内聚张力包络：中段断颈（q ≈ 0.71）后平滑归零（q = 0.85），在页面转场收尾前完全到位 */
-internal fun capillaryPull(q: Float): Float {
-    val qc = q.coerceIn(0f, 1f)
-    val rise = springRamp(0.56f, max(0f, qc - 0.03f))
-    val release = 1f - smoothstep(0.69f, 0.85f, qc)
-    return rise * release
+private fun blendSwell(previous: Float, next: Float): Float = when {
+    previous * next < 0f -> previous + next
+    abs(previous) > abs(next) -> previous
+    else -> next
 }
 
 private fun pairEdgeGap(a: Rect, b: Rect): Float = maxOf(0f, a.left - b.right, b.left - a.right)
@@ -530,16 +340,19 @@ private fun lerpDarkAmount(a: Float, b: Float, t: Float): Float = when {
     else -> Float.NaN
 }
 
-private fun appearShape(to: MorphTarget, m: Float, leading: Boolean): MorphShape? {
-    val e = smoothstep(0f, 0.85f, m)
+internal fun sideVisibility(phase: Float, entering: Boolean): Float =
+    if (entering) smoothstep(0f, 0.85f, phase) else 1f - smoothstep(0f, 0.77f, phase)
+
+private fun appearShape(to: MorphTarget, phase: Float, stretch: Float, entering: Boolean, leading: Boolean): MorphShape? {
+    val e = sideVisibility(phase, entering)
     if (e <= ShapeAlphaCut) return null
-    val s = AppearFrom + (1f - AppearFrom) * e
-    val half = Offset(to.rect.width * s / 2f, to.rect.height * s / 2f)
-    val rr = Rect(to.rect.center - half, to.rect.center + half)
+    val rr = to.rect
     return MorphShape(
         baseRect = rr,
         rect = rr,
-        corner = if (to.cornerRadius < 0f) -1f else to.cornerRadius * s,
+        corner = to.cornerRadius,
+        unpaired = true,
+        swell = stretch * 0.48f,
         color = to.color,
         alpha = e,
         leading = leading,
@@ -549,17 +362,18 @@ private fun appearShape(to: MorphTarget, m: Float, leading: Boolean): MorphShape
     )
 }
 
-private fun vanishShape(from: MorphShape, m: Float): MorphShape? {
-    val e = 1f - smoothstep(0.15f, 1f, m)
+private fun vanishShape(from: MorphShape, m: Float, phase: Float = m, stretch: Float = 0f, entering: Boolean = false): MorphShape? {
+    val e = sideVisibility(phase, entering)
     val alpha = from.alpha * e
     if (alpha <= ShapeAlphaCut) return null
-    val s = AppearFrom + (1f - AppearFrom) * e
-    val half = Offset(from.baseRect.width * s / 2f, from.baseRect.height * s / 2f)
-    val rr = Rect(from.baseRect.center - half, from.baseRect.center + half)
+    val rr = from.baseRect
     return MorphShape(
         baseRect = rr,
         rect = rr,
-        corner = if (from.corner < 0f) -1f else from.corner * s,
+        corner = from.corner,
+        unpaired = true,
+        swell = blendSwell(from.swell * (1f - m), stretch * 0.48f),
+        cohesionShiftX = from.cohesionShiftX * (1f - m),
         color = from.color,
         alpha = alpha,
         leading = from.leading,
@@ -570,7 +384,7 @@ private fun vanishShape(from: MorphShape, m: Float): MorphShape? {
     )
 }
 
-internal fun morphSwell(from: Rect, to: Rect, m: Float): Float {
+internal fun shapeChange(from: Rect, to: Rect): Float {
     val delta = maxOf(
         abs(from.left - to.left),
         abs(from.right - to.right),
@@ -579,13 +393,12 @@ internal fun morphSwell(from: Rect, to: Rect, m: Float): Float {
     )
     if (delta <= 0.01f) return 0f
     val ref = minOf(from.minDimension, to.minDimension).coerceAtLeast(1f) * 0.5f
-    val change = smoothstep(0f, ref, delta)
-    return change * pop(m.coerceIn(0f, 1f))
+    return smoothstep(0f, ref, delta)
 }
 
 internal fun applySwell(base: Rect, swell: Float): Rect {
     if (abs(swell) <= 0.0005f) return base
-    val s = swell.coerceIn(-0.12f, 1f)
+    val s = swell.coerceIn(-0.25f, 1f)
     val sign = if (s < 0f) -1f else 1f
     val absS = abs(s)
     val dh = base.height * SwellY * absS * 0.5f
@@ -597,23 +410,14 @@ internal fun pop(t: Float): Float = 4f * t * (1f - t)
 
 internal fun fuseEnvelope(m: Float): Float = smoothstep(0f, 0.02f, m) * (1f - smoothstep(0.97f, 1f, m))
 
-/** 与侧推页面（[MochiMotionTokens.Page]）同频的临界阻尼弹簧，仅在高速右滑返回时限制顶栏松手初速 */
-internal val SharedBarSpring = MochiMotionTokens.Page
-
-internal const val MaxBarReleaseVelocity: Float = 2.6f
 internal val ContentBlur = 15.dp
 
 internal const val SwellY: Float = 0.175f
 private const val SwellMaxWidthRatio: Float = 1.35f
 
 private const val BudMinScale = 0.42f
-private const val AbsorbMinScale = 0.43f
 
-private const val CoalesceLaunchAt = 0.30f
-private const val CoalesceNeckEndAt = 0.91f
 private const val AbsorbCut = 0.97f
-
-private const val AppearFrom = 0.62f
 
 internal const val MorphEpsilon = 0.001f
 internal const val ShapeAlphaCut = 0.003f

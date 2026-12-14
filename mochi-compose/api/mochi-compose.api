@@ -35,6 +35,7 @@ public final class ui/feice/mochi/anim/MochiMotionTokens {
 	public final fun getPresent ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun getPressDown ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun getPressRelease ()Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public final fun getQuickSettle ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 	public final fun getSettle ()Landroidx/compose/animation/core/FiniteAnimationSpec;
 }
 
@@ -67,6 +68,19 @@ public final class ui/feice/mochi/anim/MochiMotions {
 public final class ui/feice/mochi/anim/MochiReduceMotionKt {
 	public static final fun getLocalMochiReduceMotion ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun mochiReduceMotion (Landroidx/compose/runtime/Composer;I)Z
+}
+
+public final class ui/feice/mochi/anim/MochiSpringState {
+	public static final field $stable I
+	public fun <init> (F)V
+	public final fun animateTo (FLandroidx/compose/animation/core/AnimationSpec;Ljava/lang/Float;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun animateTo$default (Lui/feice/mochi/anim/MochiSpringState;FLandroidx/compose/animation/core/AnimationSpec;Ljava/lang/Float;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getTargetValue ()F
+	public final fun getValue ()F
+	public final fun getVelocity ()F
+	public final fun isRunning ()Z
+	public final fun pulse (FFLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun snapTo (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class ui/feice/mochi/anim/MochiSprings {

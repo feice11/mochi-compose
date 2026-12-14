@@ -3,8 +3,15 @@
 
 package ui.feice.mochi.basic.menu
 
+import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -14,13 +21,51 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.effect.overscroll.FlingStopVelocity
 import ui.feice.mochi.effect.overscroll.MochiFlingBehavior
 import ui.feice.mochi.effect.overscroll.MochiOverscrollSpec
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.cresto.OffsetOverscrollEffect
 import ui.feice.mochi.gesture.MochiController
+
+private const val ScrollbarHoldMs = 700L
+
+/** 根菜单与子菜单共用一个策略。连续滚动只更新截止时间，不逐帧重启协程或重复排队淡出。 */
+@Composable
+internal fun rememberMenuScrollbarAlpha(controller: MochiController, now: () -> Long = SystemClock::uptimeMillis): State<Float> {
+    val alpha = remember(controller) { Animatable(0f) }
+    LaunchedEffect(controller, now) {
+        var deadline = 0L
+        var timer: Job? = null
+        snapshotFlow { if (controller.maxScroll > 0f) controller.scroll else null }.collect { scroll ->
+            if (scroll == null) {
+                timer?.cancel()
+                timer = null
+                alpha.snapTo(0f)
+                return@collect
+            }
+            deadline = now() + ScrollbarHoldMs
+            if (timer != null) return@collect
+            // 即使淡出刚刚启动、透明度仍为 1，也要通过 snapTo 中断旧动画。
+            alpha.snapTo(1f)
+            timer = launch {
+                var remaining = ScrollbarHoldMs
+                while (remaining > 0L) {
+                    val scheduled = deadline
+                    delay(remaining)
+                    if (scheduled == deadline) break
+                    remaining = deadline - now()
+                }
+                timer = null
+                alpha.animateTo(0f, MochiMotionTokens.FadeOut)
+            }
+        }
+    }
+    return alpha.asState()
+}
 
 /** 自绘菜单把可滚动范围与视觉位移分开，越界物理与普通列表共同使用 Cresto 的实现。 */
 internal class DropdownScroller(private val controller: MochiController, private val scope: CoroutineScope, density: Density) {

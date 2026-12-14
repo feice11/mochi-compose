@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -161,11 +160,6 @@ public class MochiMetaballRenderer internal constructor() {
     internal val layerPaint = Paint()
     internal val boundsScratch = FloatArray(4)
     internal val holeScratch = FloatArray(4)
-    internal var lastARect: Rect = Rect.Zero
-    internal var lastBRect: Rect = Rect.Zero
-    internal var lastARadius: Float = -1f
-    internal var lastBRadius: Float = -1f
-    internal var hasLastFrame: Boolean = false
 }
 
 private object SharedMetaballShaders {
@@ -209,33 +203,16 @@ public fun DrawScope.drawMochiMetaball(
         frame
     }
 
-    val geomChanged = renderer.hasLastFrame && (
-        renderer.lastARect != f.a.rect ||
-            renderer.lastBRect != f.b.rect ||
-            renderer.lastARadius != f.a.cornerRadius ||
-            renderer.lastBRadius != f.b.cornerRadius
-        )
-    renderer.lastARect = f.a.rect
-    renderer.lastBRect = f.b.rect
-    renderer.lastARadius = f.a.cornerRadius
-    renderer.lastBRadius = f.b.cornerRadius
-    renderer.hasLastFrame = true
-
     val shaders = if (MochiGraphics.shaders) renderer.shaders else null
     val singlePass = if (MochiGraphics.shaders) renderer.singlePassShader else null
-    // 单形状无阴影快路径：仅 a 可见、仅 b 可见，或两团重合且纯色时没有重叠区也无需融球颈，
-    // 动态形变帧优先走硬件原生圆角 drawRoundRect，彻底省掉每帧 G2PathCache 生成、saveLayer 离屏缓冲与双团 AGSL。
+    // 相同几何必须得到相同轮廓。移动时由 G2PathCache 平移本地路径，尺寸改变时才重建。
     if (!hasShadow) {
         if (colors.b.alpha <= 0.001f) {
             val colorA = if (f.merge <= 0.001f) colors.a else lerpColor(colors.a, colors.b, f.merge)
             if (colorA.alpha <= 0.001f && !hasGlow) return
             if (!hasGlow || shaders == null) {
                 if (colorA.alpha > 0.001f) {
-                    if (geomChanged) {
-                        drawRoundRectFast(f.a.rect, f.a.cornerRadius, colorA)
-                    } else {
-                        drawPath(renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing), colorA)
-                    }
+                    drawPath(renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing), colorA)
                 }
             } else {
                 val pathA = renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing)
@@ -258,11 +235,7 @@ public fun DrawScope.drawMochiMetaball(
             if (colorB.alpha <= 0.001f && !hasGlow) return
             if (!hasGlow || shaders == null) {
                 if (colorB.alpha > 0.001f) {
-                    if (geomChanged) {
-                        drawRoundRectFast(f.b.rect, f.b.cornerRadius, colorB)
-                    } else {
-                        drawPath(renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing), colorB)
-                    }
+                    drawPath(renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing), colorB)
                 }
             } else {
                 val pathB = renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing)
@@ -286,18 +259,8 @@ public fun DrawScope.drawMochiMetaball(
     val bounds = renderer.boundsScratch
     f.fillDrawBounds(shadow, colors.shadow.alpha, bounds)
 
-    // 纯色无阴影无融合无发光动态双形状：直接硬件圆角直绘，不污染 G2PathCache 静态路径缓存
-    if (opaque && uniformColor && !hasShadow && !hasGlow && f.fuse <= 0.5f && geomChanged) {
-        val flat = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
-        if (!f.aCoincidesB) drawRoundRectFast(f.a.rect, f.a.cornerRadius, flat)
-        drawRoundRectFast(f.b.rect, f.b.cornerRadius, flat)
-        return
-    }
-
-    // API 33+ 单 Pass 融合/半透明/形变快路径：
-    // 半透明（!opaque）、融球连接（fuse > 0.5f）或带阴影/渐变的动态形变帧直接在合并包围盒上单 Pass 绘制，
-    // 彻底跳过每帧 2 次 G2PathCache 曲线生成、跳过 unionPath 凹路径 CPU 软光栅化、跳过 !opaque 的 saveLayer 离屏 FBO。
-    if (singlePass != null && (!opaque || f.fuse > 0.5f || geomChanged)) {
+    // 只有真正的融合和半透明叠色才需要单遍距离场，几何变化本身不切换渲染器。
+    if (singlePass != null && (!opaque || f.fuse > 0.5f)) {
         val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
         singlePass.update(
             f = f,
@@ -319,14 +282,9 @@ public fun DrawScope.drawMochiMetaball(
     }
 
     if (shaders == null) {
-        // API < 33 或图形档位低于「高」：没有融球和渐变，两块纯色；动态不透明帧走硬件原生圆角，不污染 G2PathCache
+        // API < 33 或图形档位低于「高」：没有融球和渐变，两块纯色也保留指定曲率
         val colorA = lerpColor(colors.a, colors.b, f.merge)
         val colorB = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
-        if (opaque && geomChanged) {
-            if (!f.aCoincidesB) drawRoundRectFast(f.a.rect, f.a.cornerRadius, colorA)
-            drawRoundRectFast(f.b.rect, f.b.cornerRadius, colorB)
-            return
-        }
         val pathA = renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing)
         val pathB = renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing)
         val canvas = drawContext.canvas
@@ -516,16 +474,6 @@ private fun DrawScope.drawRingBounds(
     if (oR > hR) drawRect(brush, Offset(hR, hT), Size(oR - hR, hH))
 }
 
-private fun DrawScope.drawRoundRectFast(rect: Rect, radius: Float, color: Color) {
-    if (rect.width <= 0f || rect.height <= 0f) return
-    val r = radius.coerceIn(0f, min(rect.width, rect.height) * 0.5f)
-    if (r <= 0.5f) {
-        drawRect(color, rect.topLeft, rect.size)
-    } else {
-        drawRoundRect(color, rect.topLeft, rect.size, CornerRadius(r, r))
-    }
-}
-
 private fun lerpColor(a: Color, b: Color, t: Float) = Color(
     red = lerp(a.red, b.red, t),
     green = lerp(a.green, b.green, t),
@@ -535,7 +483,7 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(
 
 /**
  * 单 Pass 融球着色器（阴影 + 颈 + 本体 + 解析 1px AA）：
- * 用于半透明（!opaque）、融球连接（fuse > 0.5f）与动态形变帧，一次 drawRect 完成全部绘制，
+ * 用于半透明（!opaque）和融球连接（fuse > 0.5f），一次 drawRect 完成全部绘制，
  * 彻底消除 G2PathCache CPU 路径重建、unionPath 凹路径软光栅化与离屏 saveLayer。
  */
 private const val MOCHI_SINGLE_PASS_AGSL = """

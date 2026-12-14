@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -65,7 +64,7 @@ public fun MochiSelectFrame(
     val cs = MochiTheme.colorScheme
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val inset = MochiSelectFrameDefaults.Gap
-    val innerShape = remember(cornerRadius) { RoundedCornerShape((cornerRadius - inset).coerceAtLeast(0.dp)) }
+    val innerShape = remember(cornerRadius) { MochiRoundedRectangle((cornerRadius - inset).coerceAtLeast(0.dp)) }
     val borderCache = remember { G2PathCache() }
     Box(
         modifier

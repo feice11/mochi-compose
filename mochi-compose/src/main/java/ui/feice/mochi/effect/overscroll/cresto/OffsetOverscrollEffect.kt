@@ -45,7 +45,8 @@ import kotlinx.coroutines.launch
  * Source: glasense-ui/.../interaction/overscroll/OffsetOverscrollEffect.kt;
  * exponential curve from util/ProgressConverter.kt.
  * Changes: package/internal visibility, live parameters, visible-offset observation,
- * measured viewport, observable axis, optional external scope, reset and standard Compose placement.
+ * measured viewport, observable axis, optional external scope, reset, visible-distance fling handoff
+ * and standard Compose placement.
  * Source links, full license and attribution: THIRD_PARTY_NOTICES.md / META-INF/mochi-compose.
  */
 internal class OffsetOverscrollEffect(
@@ -80,7 +81,6 @@ internal class OffsetOverscrollEffect(
         userInputActive = false
         springJob?.cancel()
         springJob = null
-        flingToScrollOffset = Offset.Zero
         axis = Axis.None
         updateOffset(Offset.Zero)
     }
@@ -99,7 +99,6 @@ internal class OffsetOverscrollEffect(
     private var axis by mutableStateOf(Axis.None)
     private var springJob: Job? = null
     private var userInputActive = false
-    internal var flingToScrollOffset = Offset.Zero
 
     /** 仅在越界位移非零时才挂载硬件图层，静止与正常滚动时零 RenderNode 开销 */
     private val hasVisibleOffset by derivedStateOf { visibleOffset != Offset.Zero }
@@ -108,7 +107,7 @@ internal class OffsetOverscrollEffect(
 
     override fun applyToScroll(delta: Offset, source: NestedScrollSource, performScroll: (Offset) -> Offset): Offset {
         if (!delta.x.isFinite() || !delta.y.isFinite()) return Offset.Zero
-        if ((axis == Axis.None || (offset == Offset.Zero && flingToScrollOffset == Offset.Zero)) && delta != Offset.Zero) {
+        if ((axis == Axis.None || offset.toFloat() == 0f) && delta != Offset.Zero) {
             axis = if (abs(delta.y) >= abs(delta.x)) Axis.Vertical else Axis.Horizontal
         }
 
@@ -119,18 +118,20 @@ internal class OffsetOverscrollEffect(
             springJob = null
         }
 
-        var unconsumed = delta + flingToScrollOffset
-        flingToScrollOffset = Offset.Zero
-
-        if (offset != Offset.Zero) {
-            unconsumed -= if (isUserInput) consumeOffsetByHand(unconsumed) else consumeOffset(unconsumed)
+        var unconsumed = delta
+        // 反向拖拽、惯性共用可见距离。过零这一帧就把余量交给列表，不能再等一次手势。
+        if (offset.toFloat() * delta.toFloat() < 0f) {
+            unconsumed -= consumeVisibleOffset(delta)
             if (unconsumed == Offset.Zero) return delta
         }
 
-        unconsumed -= performScroll(unconsumed)
-        if (unconsumed == Offset.Zero) return delta
-
-        if (source == NestedScrollSource.UserInput) {
+        val consumed = performScroll(unconsumed)
+        unconsumed -= consumed
+        // 滚动容器可能按整像素报告消耗量。列表仍在移动时，舍入误差不能变成越界。
+        if (consumed.toFloat() != 0f && abs(unconsumed.toFloat()) <= 0.5f) {
+            unconsumed = unconsumed.copyWith(0f)
+        }
+        if (isUserInput && unconsumed.toFloat() != 0f) {
             unconsumed -= consumeOffset(unconsumed)
         }
 
@@ -151,45 +152,17 @@ internal class OffsetOverscrollEffect(
             }
             var unconsumed = safeVelocity
 
-            if (offset != Offset.Zero) {
-                val startOffset = offset.toFloat()
-                val initialVel = safeVelocity.toFloat()
-                val handoffOnZeroCross = initialVel * startOffset < 0f
-                val settleJob = CoroutineScope(currentCoroutineContext()).launch {
-                    if (handoffOnZeroCross) {
-                        AnimationState(startOffset, initialVel)
-                            .animateTo(0f, animationSpec()) {
-                                unconsumed = unconsumed.copyWith(this.velocity)
-                                var unconsumedOffset = value.toOffset() - offset
-                                unconsumedOffset -= consumeOffset(unconsumedOffset)
-                                if (offset.toFloat() == 0f) {
-                                    flingToScrollOffset = unconsumedOffset
-                                    cancelAnimation()
-                                }
-                            }
-                    } else {
-                        unconsumed = unconsumed.copyWith(0f)
-                        AnimationState(startOffset, initialVel)
-                            .animateTo(0f, animationSpec()) {
-                                updateOffset(offset.copyWith(value))
-                            }
-                    }
-                    if (abs(offset.toFloat()) < 0.5f) {
-                        updateOffset(offset.copyWith(0f))
-                    }
-                }
-                springJob = settleJob
-                settleJob.join()
-                if (springJob === settleJob) springJob = null
-                if (offset.toFloat() != 0f) {
-                    unconsumed = unconsumed.copyWith(0f)
-                }
+            // 向内甩动直接使用列表的减速曲线。用回弹弹簧先走原始拉伸距离会吃掉整段惯性。
+            if (offset.toFloat() != 0f && offset.toFloat() * safeVelocity.toFloat() >= 0f) {
+                unconsumed = unconsumed.copyWith(0f)
             }
-
-            unconsumed -= performFling(unconsumed)
+            val consumed = performFling(unconsumed)
+            if (userInputActive) return
+            // 向外甩动的速度保留给边缘。向内但未走完可见拉伸时，剩余位移自然回弹。
+            unconsumed = safeVelocity - consumed
 
             val remVel = unconsumed.toFloat().let { if (it.isFinite()) it else 0f }
-            if (remVel != 0f) {
+            if (remVel != 0f || offset.toFloat() != 0f) {
                 val frameTimeNanos = currentFrameNanos()
                 val bounceJob = CoroutineScope(currentCoroutineContext()).launch {
                     if (offset.toFloat() == 0f) {
@@ -215,7 +188,6 @@ internal class OffsetOverscrollEffect(
                 if (springJob === bounceJob) springJob = null
             }
         } finally {
-            flingToScrollOffset = Offset.Zero
             if (offset != Offset.Zero && !userInputActive && springJob?.isActive != true) {
                 val fallbackScope = animationScope?.invoke() ?: if (node.isAttached) node.coroutineScope else null
                 if (fallbackScope != null) {
@@ -277,11 +249,11 @@ internal class OffsetOverscrollEffect(
     }
 
     /**
-     * 手指往回拖时按「看到的位移」一比一收回，再换算回原始位移。原始位移没有上限而看到的位移是饱和的：
+     * 往回拖或向内甩动时按「看到的位移」一比一收回，再换算回原始位移。原始位移没有上限而看到的位移是饱和的：
      * 在边上多拖一段，原始位移会攒得很大，照原始位移收回的话手指要先把这一截还完内容才动，看起来卡在边上划不动
      * （自绘菜单、普通列表都会）。往外拖仍按原始位移累加（指数阻尼不变）
      */
-    private fun consumeOffsetByHand(delta: Offset): Offset {
+    private fun consumeVisibleOffset(delta: Offset): Offset {
         val old = offset.toFloat()
         val d = delta.toFloat()
         val distance = when (axis) {

@@ -6,7 +6,6 @@ package ui.feice.mochi.list
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -18,8 +17,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -40,6 +39,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.rememberMochiHaptics
 
@@ -287,6 +288,7 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
 
     /** 让位的偏移（别的行被拖着经过时） */
     private val shift = Animatable(0f)
+    private val liftedPath = G2PathCache()
     private var shiftEpoch = 0
     private var shiftJob: Job? = null
     private var shiftActive by mutableStateOf(false)
@@ -294,7 +296,7 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
     override fun ContentDrawScope.draw() {
         if (state.draggingKey == key || state.settleKey == key) {
             val r = 12.dp.toPx()
-            drawRoundRect(liftedColor, cornerRadius = CornerRadius(r, r))
+            drawPath(liftedPath.get(Rect(0f, 0f, size.width, size.height), r, 1f), liftedColor)
         }
         drawContent()
     }
@@ -450,6 +452,6 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
 }
 
 // 拖起来的那一行：使用硬件原生圆角矩形投射阴影，避免对 Outline.Generic G2 路径走慢路径阴影计算
-private val RowShape = RoundedCornerShape(12.dp)
+private val RowShape = MochiRoundedRectangle(12.dp)
 
 private val LiftSpotShadow = Color.Black.copy(alpha = 0.4f)

@@ -7,8 +7,6 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -102,6 +100,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.R
+import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
@@ -165,7 +165,7 @@ public object MochiRadialMenuDefaults {
 @Stable
 public class MochiRadialMenuState internal constructor() {
     internal var requested by mutableStateOf(false)
-    internal val progress = Animatable(0f)
+    internal val progress = MochiSpringState(0f)
     internal var anchor by mutableStateOf(Offset.Unspecified)
     internal var anchorBounds: Rect = Rect.Zero
 
@@ -539,13 +539,13 @@ public fun MochiRadialMenu(state: MochiRadialMenuState, items: ImmutableList<Moc
                 if (reduceMotion) {
                     state.progress.snapTo(1f)
                 } else {
-                    state.progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 520f))
+                    state.progress.animateTo(1f, MochiMotionTokens.Pop)
                 }
             } else {
                 if (reduceMotion) {
                     state.progress.snapTo(0f)
                 } else {
-                    state.progress.animateTo(0f, tween(170, easing = FastOutLinearInEasing))
+                    state.progress.animateTo(0f, MochiMotionTokens.QuickSettle)
                 }
                 state.path.clear()
             }
@@ -758,8 +758,12 @@ private fun RadialFace(state: MochiRadialMenuState, frame: LevelFrame, dark: Boo
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
                     val forward = targetState.depth >= initialState.depth
-                    (fadeIn(tween(170, delayMillis = 40)) + scaleIn(tween(240), initialScale = if (forward) 0.82f else 1.14f)) togetherWith
-                        (fadeOut(tween(120)) + scaleOut(tween(200), targetScale = if (forward) 1.14f else 0.82f))
+                    (
+                        fadeIn(
+                            tween(170, delayMillis = 40),
+                        ) + scaleIn(MochiMotionTokens.Pop, initialScale = if (forward) 0.82f else 1.14f)
+                        ) togetherWith
+                        (fadeOut(tween(120)) + scaleOut(MochiMotionTokens.QuickSettle, targetScale = if (forward) 1.14f else 0.82f))
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -820,7 +824,7 @@ private fun RadialRing(
                         a.snapTo(target)
                     } else {
                         val on = i == highlighted
-                        a.animateTo(target, spring(dampingRatio = if (on) 0.62f else 1f, stiffness = if (on) 700f else 420f))
+                        a.animateTo(target, if (on) MochiMotionTokens.PressDown else MochiMotionTokens.Settle)
                     }
                 }
             }
@@ -971,7 +975,7 @@ private fun RadialCell(
 }
 
 @Composable
-private fun RadialGlassMotion(progress: Animatable<Float, *>) {
+private fun RadialGlassMotion(progress: MochiSpringState) {
     val active by remember(progress) {
         derivedStateOf { progress.value < 0.995f || progress.isRunning }
     }

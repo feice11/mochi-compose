@@ -596,12 +596,7 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
     /** 缩放通道进度：0 = 源卡片宽，1 = 整屏宽（退场时允许微回弹 < 0f） */
     val progress = Animatable(if (opened) 1f else 0f)
 
-    /**
-     * 侧推页共享顶栏的独立临界阻尼时钟弹簧（与 [ui.feice.mochi.anim.MochiMotionTokens.Page] 同频，response = 0.42s, damping = 1.0）：
-     * 保持全段单调不截断，完整驱动毛细液桥拉伸、断颈与指数回弹尾段，且快速右滑返回时由松手速度上限约束不被提前截断
-     */
-    val barProgress = Animatable(if (opened) 1f else 0f)
-    var barIndependent by mutableStateOf(false)
+    val barMotion by lazy(LazyThreadSafetyMode.NONE) { SharedBarMotion(if (opened) 1f else 0f) }
 
     /** 位移与 0..0.3 页面显影通道进度（退场时允许微回弹 < 0f） */
     val move = Animatable(if (opened) 1f else 0f)
@@ -633,9 +628,6 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
     /** 侧推页：预测性返回松手那一刻的速度（打开进度 / 秒，往关闭方向为负） */
     var releaseVelocity = 0f
 
-    /** 侧推页共享顶栏松手那一刻的速度（受上限约束，避免高速横扫直接跳过断颈过程） */
-    var releaseBarVelocity = 0f
-
     /** 兼容外部单测直接驱动的预测性返回预演量 0..1 */
     val back = Animatable(0f)
 
@@ -650,6 +642,19 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
      * 分裂 / 汇合轨迹连续折返，不在松手瞬间切换轨迹跳变
      */
     var morphReverse by mutableStateOf(false)
+        private set
+
+    // 页面位置到达端点时，按钮可能还在回弹。等顶栏也落定才能换轨。
+    fun beginBarMotion(returning: Boolean) {
+        if (source != null) return
+        val p = slideBarProgress(this)
+        if (barMotion.pose != null && !barMotion.atRest(if (returning) 1f else 0f)) return
+        if (returning && p >= 1f - MorphEpsilon) {
+            morphReverse = true
+        } else if (!returning && p <= MorphEpsilon) {
+            morphReverse = false
+        }
+    }
 
     /** 宿主动画协程运行期计数 > 0 时使 [inTransition] O(1) 布尔短路，避免动画每帧反复唤醒下游 derivedStateOf */
     private var animatingCount by mutableIntStateOf(0)
@@ -668,26 +673,20 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
         set(value) {
             if (value != closingState) {
                 turnVelocity = progress.velocity
-                turnBarVelocity = barProgress.velocity
                 turnMoveVelocity = move.velocity
                 turnClipVelocity = clip.velocity
-                if (value && progress.value >= 0.92f) {
-                    morphReverse = true
-                } else if (!value && progress.value <= 0.08f) {
-                    morphReverse = false
-                }
+                beginBarMotion(returning = value)
             }
             closingState = value
         }
     private var closingState by mutableStateOf(false)
 
     var turnVelocity = 0f
-    var turnBarVelocity = 0f
     var turnMoveVelocity = 0f
     var turnClipVelocity = 0f
 
-    /** 各通道实时稳态弹簧速度缓存：[0] = progress, [1] = move, [2] = clip, [3] = barProgress；手势打断或转场收敛时即时清零 */
-    val steadyVel = FloatArray(4)
+    /** 各通道实时稳态弹簧速度缓存：[0] = progress, [1] = move, [2] = clip；手势打断或转场收敛时即时清零 */
+    val steadyVel = FloatArray(3)
 
     var started = false
 
@@ -700,7 +699,6 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
     val inTransition: Boolean by derivedStateOf {
         animating || closing || backActive || callerSideExit != null ||
             progress.isRunning || progress.value != 1f || back.value != 0f ||
-            (source == null && (barProgress.isRunning || (barIndependent && barProgress.value != 1f))) ||
             (
                 source != null && (
                     move.isRunning || move.value != 1f ||

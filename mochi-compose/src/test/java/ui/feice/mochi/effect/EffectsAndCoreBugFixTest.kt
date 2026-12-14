@@ -408,7 +408,7 @@ class EffectsAndCoreBugFixTest {
         assertTrue("Expected positive sub-pixel visibleOffset, got $subPx", subPx > 0.05f)
         assertTrue("Expected fractional sub-pixel offset without fastRoundToInt step, got $subPx", abs(subPx - subPx.roundToInt()) > 0.02f)
 
-        // 2) applyToFling 结束时 finally 兜底清零 flingToScrollOffset，低残速未触发滚动时绝不泄漏到下一笔触摸首帧
+        // 2) applyToFling 结束后无残留位移，低残速未触发滚动时绝不泄漏到下一笔触摸首帧
         effect.reset()
         effect.applyToScroll(Offset(0f, 70f), NestedScrollSource.UserInput) { Offset.Zero }
         assertTrue(effect.visibleOffset.y > 20f)
@@ -417,7 +417,7 @@ class EffectsAndCoreBugFixTest {
             effect.applyToFling(Velocity(0f, -150f)) { Velocity.Zero }
         }
         clock1.finish(flingJob1)
-        assertEquals(Offset.Zero, effect.flingToScrollOffset)
+        assertEquals(Offset.Zero, effect.visibleOffset)
         var nextTouchScroll = Offset.Zero
         effect.applyToScroll(Offset(0f, -3f), NestedScrollSource.UserInput) {
             nextTouchScroll = it

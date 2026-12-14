@@ -3,9 +3,6 @@
 
 package ui.feice.mochi.basic.menu
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -60,14 +57,11 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotion
-import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPressStyle
 import ui.feice.mochi.basic.MochiStyle
@@ -177,8 +171,9 @@ internal class SubmenuPage(
     val sourceBounds: Rect,
     val allowPanel: Boolean,
 ) {
-    val progress = Animatable(0f)
-    var closeFrom by mutableStateOf<Float?>(null)
+    val progress = MochiSpringState(0f)
+    val effects = MochiSpringState(0f)
+    val response = MenuMorphResponse()
     var exiting by mutableStateOf(false)
     val controller = MochiController()
     var settledProvider: () -> Float = { progress.value.coerceIn(0f, 1f) }
@@ -199,7 +194,6 @@ internal class SubmenuPage(
 
     fun beginClose() {
         if (exiting) return
-        closeFrom = progress.value.coerceAtLeast(1e-3f)
         exiting = true
         controller.hover = -1
         controller.pointer = null
@@ -259,7 +253,7 @@ internal class SubmenuStack {
  * 独立叠在父菜单之上的二级菜单浮层：
  * - 样式与交互层级模仿 Cirro PopupMenu：保留父项作为首行（带 0°→90° 旋转箭头）+ 分割线 + 子项；
  *   更深一级子菜单打开时自身也按同样规则缩小 6% 并压暗 5%。
- * - 展开与收起动画直接复用一级菜单的水滴融球（[morphOpen] / [morphClose]），以触发它的父项行为起点。
+ * - 展开与收起动画直接复用一级菜单的水滴融球（[MenuMorphResponse]），以触发它的父项行为起点。
  */
 @Composable
 internal fun SubmenuSurface(
@@ -347,30 +341,7 @@ internal fun SubmenuSurface(
         snapshotFlow { controller.hover }.collect { if (it >= 0) currentOnTick() }
     }
 
-    val barAlpha = remember(page) { Animatable(0f) }
-    LaunchedEffect(controller) {
-        var tick = 0L
-        var fadeJob: Job? = null
-        val wake = Channel<Unit>(Channel.CONFLATED)
-        launch {
-            snapshotFlow { controller.scroll }.collect {
-                if (controller.maxScroll <= 0f) return@collect
-                tick++
-                wake.trySend(Unit)
-            }
-        }
-        for (u in wake) {
-            fadeJob?.cancel()
-            fadeJob = null
-            if (barAlpha.value < 1f) barAlpha.snapTo(1f)
-            while (true) {
-                val seen = tick
-                delay(700)
-                if (tick == seen) break
-            }
-            fadeJob = launch { barAlpha.animateTo(0f, MochiMotionTokens.FadeOut) }
-        }
-    }
+    val barAlpha = rememberMenuScrollbarAlpha(controller)
 
     val glowSpec = remember(style.glowColor) { MochiGlowSpec(style.glowColor) }
     val glow = rememberMochiGlowState(glowSpec, pointer = { controller.touchOnScreen })
@@ -387,33 +358,12 @@ internal fun SubmenuSurface(
     val needsMeasure = customPanel != null
     LaunchedEffect(page.exiting, rootExpanded, reduceMotion) {
         if (!rootExpanded) return@LaunchedEffect
-        if (!page.exiting) {
-            if (needsMeasure && panelContentHeight <= 0f) {
-                snapshotFlow { panelContentHeight > 0f }.first { it }
-            }
-            if (reduceMotion) {
-                page.closeFrom = null
-                page.progress.snapTo(1f)
-                return@LaunchedEffect
-            }
-            val closing = page.closeFrom
-            if (closing != null && page.progress.value > 0f) {
-                page.progress.snapTo(morphReopenProgress(closing, page.progress.value))
-            }
-            page.closeFrom = null
-            val ms = (MorphOpenSeconds * 1000f * (1f - page.progress.value)).toInt().coerceAtLeast(1)
-            page.progress.animateTo(1f, tween(ms, easing = LinearEasing))
-        } else {
-            if (reduceMotion) {
-                page.progress.snapTo(0f)
-                currentOnRemove()
-                return@LaunchedEffect
-            }
-            if (page.closeFrom == null) page.closeFrom = page.progress.value.coerceAtLeast(1e-3f)
-            val ms = (MorphCloseSeconds * 1000f).toInt()
-            page.progress.animateTo(0f, tween(ms, easing = LinearEasing))
-            if (page.exiting) currentOnRemove()
+        if (!page.exiting && needsMeasure && panelContentHeight <= 0f) {
+            snapshotFlow { panelContentHeight > 0f }.first { it }
         }
+        val closing = page.exiting
+        page.response.animate(page.progress, page.effects, expanded = !closing, reduceMotion = reduceMotion)
+        if (closing && page.exiting) currentOnRemove()
     }
 
     val morphState = remember(page, target, px, dens, reduceMotion) {
@@ -435,13 +385,7 @@ internal fun SubmenuSurface(
                     absorbed = 1f - c,
                 )
             }
-            val from = page.closeFrom
-            if (from == null) {
-                morphOpen(v.coerceIn(0f, 1f) * MorphOpenSeconds, page.sourceBounds, target, px.panelRadius, dens)
-            } else {
-                val t = (1f - v / from).coerceIn(0f, 1f) * MorphCloseSeconds
-                morphClose(t, if (from >= 1f) null else from * MorphOpenSeconds, page.sourceBounds, target, px.panelRadius, dens)
-            }
+            menuMorphFrame(v, page.response, page.effects.value, page.sourceBounds, target, px.panelRadius, dens)
         }
     }
     val currentRootExpanded by rememberUpdatedState(rootExpanded)
@@ -604,7 +548,7 @@ internal fun SubmenuSurface(
         }
 
         // 3) 子菜单内容：裁切到当前水滴融球托盘轮廓，并保留按住滑选、滚动与回弹
-        // 运动期走 fast 硬件圆角，停稳后切回 G2 连续圆角与外层玻璃严密贴合
+        // 动画期间仅量化尺寸以复用裁剪路径，始终保持 G2 连续圆角。
         Box(
             Modifier
                 .fillMaxSize()

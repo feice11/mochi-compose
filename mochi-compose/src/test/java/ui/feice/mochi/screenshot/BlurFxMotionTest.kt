@@ -66,8 +66,6 @@ import ui.feice.mochi.basic.MochiFocusLens
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiLightbox
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.basic.menu.computeContextMenuMorphTick
-import ui.feice.mochi.basic.menu.morphReopenProgress
 import ui.feice.mochi.basic.mochiLightboxSource
 import ui.feice.mochi.basic.rememberMochiFocusLensState
 import ui.feice.mochi.basic.rememberMochiLightboxState
@@ -686,15 +684,6 @@ class BlurFxMotionTest {
         )
 
         // 9. MochiDropdown + ContextMenu 开合引擎：收起至 ~30% 时重新打开（检验无曲线失配跳变）
-        for (midCloseV in listOf(0.85f, 0.72f, 0.55f, 0.35f)) {
-            val beforeReopen = computeContextMenuMorphTick(progressValue = midCloseV, closeFrom = 1f, reduceMotion = false)
-            val reopenedProgress = morphReopenProgress(closeFrom = 1f, value = midCloseV)
-            val afterReopen = computeContextMenuMorphTick(progressValue = reopenedProgress, closeFrom = null, reduceMotion = false)
-            assertTrue(
-                "ContextMenu reopen settled jump at v=$midCloseV: before=${beforeReopen.settled} after=${afterReopen.settled}",
-                abs(beforeReopen.settled - afterReopen.settled) <= 0.002f,
-            )
-        }
         var dropExpanded by mutableStateOf(true)
         verifyReversal(
             tag = "existing_dropdown_reopen",

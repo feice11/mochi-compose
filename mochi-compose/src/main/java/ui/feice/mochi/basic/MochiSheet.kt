@@ -949,7 +949,7 @@ public fun MochiSheet(
                                 )
                                 // 首次停稳后保留直达底边的同一表面，上拉回弹不重新裁出圆角和空隙；
                                 // 左右外缝由硬件裁切按 [gap, w - gap] 逐帧连续平滑收窄/外扩，外壳宽度恒定全屏零重测；
-                                // 运动中走 HWUI 硬件 RoundedRect 快路径，停稳后贴合 G2 连续圆角。
+                                // 动画期间仅量化尺寸以复用裁剪路径，始终保持 G2 连续圆角。
                                 val rTl = (maxOf(corners.topLeft, fallback) - gapInt).coerceIn(0f, topMaximum)
                                 val rTr = (maxOf(corners.topRight, fallback) - gapInt).coerceIn(0f, topMaximum)
                                 val rBr = if (fill) 0f else (maxOf(corners.bottomRight, fallback) - gapInt).coerceAtLeast(0f)

@@ -154,10 +154,10 @@ class SharedBarTransitionTest {
     fun morphSwellRampsSmoothlyWithoutBinaryThresholdJump() {
         val base = Rect(340f, 16f, 384f, 60f)
         val tinyShift = Rect(338.5f, 16f, 382.5f, 60f)
-        val swell = morphSwell(base, tinyShift, m = 0.5f)
+        val swell = shapeChange(base, tinyShift)
         assertTrue("Tiny 1.5px delta should not trigger full swell, got $swell", swell < 0.05f)
-        assertEquals(0f, morphSwell(base, Rect(288f, 16f, 384f, 60f), m = 0f), 0.001f)
-        assertEquals(0f, morphSwell(base, Rect(288f, 16f, 384f, 60f), m = 1f), 0.001f)
+        assertEquals(0f, shapeChange(base, base), 0.001f)
+        assertEquals(1f, shapeChange(base, Rect(288f, 16f, 384f, 60f)), 0.001f)
     }
 
     @Test
@@ -328,183 +328,57 @@ class SharedBarTransitionTest {
     }
 
     @Test
-    fun dropletCoalesceAndCapillarySplitFollowHysteresisAndOvershoot() {
-        val mid = 200f
-        val leftCircle = Rect(266f, 16f, 310f, 60f)
-        val rightPill = Rect(320f, 16f, 386f, 60f)
-        val moreCircle = Rect(342f, 16f, 386f, 60f)
-
-        val twoShapes = listOf(shape(leftCircle, leading = false), shape(rightPill, leading = false))
-        val oneTarget = listOf(target(moreCircle))
-
-        // 1. Early 2 -> 1 coalesce: satellite waits at full 44f base size with subtle outward wind-up and does NOT prematurely fuse.
-        val earlyCoalesce = morphStep(twoShapes, oneTarget, m = 0.2f, mid = mid, reverse = false)
-        assertEquals(2, earlyCoalesce.shapes.size)
-        val earlySat = earlyCoalesce.shapes.first { it.absorbing }
-        val earlyMain = earlyCoalesce.shapes.first { !it.absorbing }
-        assertEquals(44f, earlySat.baseRect.height, 0.01f)
-        assertEquals(leftCircle.center.x, earlySat.baseRect.center.x, 0.01f)
-        assertTrue("Expected subtle outward anticipation wind-up on satellite", earlySat.cohesionShiftX < -0.5f)
-        val earlyNeck = sharedBarPairFuse(
-            aRect = earlySat.withFinalSwell().rect,
-            bRect = earlyMain.withFinalSwell().rect,
-            splitting = false,
-            absorbing = true,
-            envelope = fuseEnvelope(0.2f),
-            density = 1f,
-            absorbProgress = earlySat.absorbProgress,
-            coalesceProgress = earlySat.coalesceProgress,
-        )
-        assertEquals(0f, earlyNeck, 0.001f)
-
-        // 2. Late 2 -> 1 coalesce (m = 0.78): satellite shrinks into a smaller water droplet (< 30f) and forms a visible dumbbell neck.
-        val lateCoalesce = morphStep(twoShapes, oneTarget, m = 0.78f, mid = mid, reverse = false)
-        val lateSat = lateCoalesce.shapes.first { it.absorbing }.withFinalSwell()
-        val lateMain = lateCoalesce.shapes.first { !it.absorbing }.withFinalSwell()
-        assertTrue("Expected shrinking droplet height < 30f, got ${lateSat.baseRect.height}", lateSat.baseRect.height < 30f)
-        assertTrue(lateSat.contentScale < 0.7f)
-        val lateCoalesceNeck = sharedBarPairFuse(
-            aRect = lateSat.rect,
-            bRect = lateMain.rect,
-            splitting = false,
-            absorbing = true,
-            envelope = fuseEnvelope(0.78f),
-            density = 1f,
-            absorbProgress = lateSat.absorbProgress,
-            coalesceProgress = lateSat.coalesceProgress,
-        )
-        assertTrue("Expected active dumbbell meniscus bridge at m = 0.78, got $lateCoalesceNeck", lateCoalesceNeck > 3f)
-
-        // 3. Reverse 1 -> 2 split (m = 0.45, q = 0.55, reverse = true): budding lobe grows, main lobe tugs inward and maintains neck.
-        val midSplit = morphStep(twoShapes, oneTarget, m = 0.45f, mid = mid, reverse = true)
-        assertEquals(2, midSplit.shapes.size)
-        val splitMain = midSplit.shapes[0].withFinalSwell()
-        val splitBud = midSplit.shapes[1].withFinalSwell()
-        assertTrue("Expected inward cohesive tug on split main lobe", splitMain.cohesionShiftX < -1f)
-        assertTrue("Expected swelled height > 48f at mid-split, got ${splitMain.rect.height}", splitMain.rect.height > 48f)
-        val splitNeck = sharedBarPairFuse(
-            aRect = splitBud.rect,
-            bRect = splitMain.rect,
-            splitting = true,
-            absorbing = false,
-            envelope = fuseEnvelope(0.45f),
-            density = 1f,
-            splitProgress = splitBud.splitProgress,
-        )
-        assertTrue("Expected active capillary neck during split, got $splitNeck", splitNeck > 5f)
-
-        // 4. Post-snap elastic recoil (q = 0.76, m = 0.24, reverse = true): neck has snapped (0f), main lobe recoiling rightward,
-        // and by visual completion (q = 0.88, m = 0.12) both buttons have already settled to exact rest X without late rightward drift.
-        val postSnap = morphStep(twoShapes, oneTarget, m = 0.24f, mid = mid, reverse = true)
-        val snapMain = postSnap.shapes[0].withFinalSwell()
-        val snapBud = postSnap.shapes[1].withFinalSwell()
-        val postSnapNeck = sharedBarPairFuse(
-            aRect = snapBud.rect,
-            bRect = snapMain.rect,
-            splitting = true,
-            absorbing = false,
-            envelope = fuseEnvelope(0.24f),
-            density = 1f,
-            splitProgress = snapBud.splitProgress,
-        )
-        assertEquals("Expected neck cleanly pinched off at q = 0.76", 0f, postSnapNeck, 0.001f)
-        assertTrue("Expected post-snap inward shift still recoiling back to rest", snapMain.cohesionShiftX < -0.5f)
-
-        val tailSettled = morphStep(twoShapes, oneTarget, m = 0.12f, mid = mid, reverse = true)
-        val settledMain = tailSettled.shapes[0].withFinalSwell()
-        val settledBud = tailSettled.shapes[1].withFinalSwell()
-        assertEquals(0f, settledMain.cohesionShiftX, 0.01f)
-        assertEquals(0f, settledBud.cohesionShiftX, 0.01f)
-        assertEquals(rightPill.right, settledMain.rect.right, 0.05f)
-        assertEquals(leftCircle.left, settledBud.rect.left, 0.05f)
-
-        // 5. Explicit rawM < 0 overshoot support keeps unchanged leading button fixed.
-        val withBack = listOf(shape(Rect(16f, 16f, 60f, 60f), leading = true)) + twoShapes
-        val targetWithBack = listOf(target(Rect(16f, 16f, 60f, 60f))) + oneTarget
-        val overshot = morphStep(withBack, targetWithBack, m = -0.035f, mid = mid, reverse = true)
-        val backBtn = overshot.shapes.first { it.leading }
-        val overshotBud = overshot.shapes.last { !it.leading }
-        assertEquals(16f, backBtn.baseRect.left, 0.001f)
-        assertTrue("Expected leftward overshoot past 266f, got ${overshotBud.baseRect.left}", overshotBud.baseRect.left < 265f)
-    }
-
-    @Test
-    fun sixtyFpsSplitAndCoalesceTimelinesMatchStoryboardChoreography() {
-        val mid = 200f
-        val leftCircle = Rect(261f, 16f, 305f, 60f) // 44dp circle
-        val rightPill = Rect(317f, 16f, 385f, 60f) // 12dp gap + 68dp Edit pill
-        val moreCircle = Rect(341f, 16f, 385f, 60f) // 44dp More circle
-        val twoShapes = listOf(shape(leftCircle, leading = false), shape(rightPill, leading = false))
-        val oneTarget = listOf(target(moreCircle))
-
-        fun critSpring(tSec: Float, response: Float = 0.43f): Float {
-            val w = (2.0 * kotlin.math.PI / response)
-            return (1.0 - (1.0 + w * tSec) * kotlin.math.exp(-w * tSec)).toFloat()
-        }
-
-        // Verify 2 -> 1 Coalesce across 60fps frames: gap widens first, then >= 4 consecutive fused dumbbell/tadpole frames.
-        var maxPreFuseGap = 0f
-        var coalesceFusedFrames = 0
-        for (f in 1..22) {
-            val m = critSpring(f / 60f)
-            val step = morphStep(twoShapes, oneTarget, m = m, mid = mid, reverse = false)
-            if (step.shapes.size == 2) {
-                val main = step.shapes.first { !it.absorbing }.withFinalSwell()
-                val sat = step.shapes.first { it.absorbing }.withFinalSwell()
-                val gap = main.rect.left - sat.rect.right
-                val k = sharedBarPairFuse(
-                    aRect = sat.rect,
-                    bRect = main.rect,
-                    splitting = false,
-                    absorbing = true,
-                    envelope = fuseEnvelope(m),
-                    density = 1f,
-                    absorbProgress = sat.absorbProgress,
-                    coalesceProgress = sat.coalesceProgress,
-                )
-                if (k <= 0.1f) {
-                    maxPreFuseGap = maxOf(maxPreFuseGap, gap)
-                } else if (blobExposure(sat.rect, main.rect) > 1.5f) {
-                    coalesceFusedFrames++
+    fun narrowingPillAndCircleFuseThenSeparateAndRebound() {
+        val inner = Rect(266f, 16f, 310f, 60f)
+        val outer = Rect(320f, 16f, 386f, 60f)
+        val single = Rect(342f, 16f, 386f, 60f)
+        val pair = listOf(shape(outer, false), shape(inner, false))
+        val target = listOf(target(single))
+        for (back in listOf(false, true)) {
+            val motion = SharedBarMotion(if (back) 1f else 0f)
+            val goal = if (back) 0f else 1f
+            motion.retarget(goal)
+            var widest = 0f
+            var firstEdge = inner.left
+            var connected = false
+            var detached = false
+            var minHeight = outer.height
+            var maxHeight = outer.height
+            repeat(60) {
+                motion.advance(1f / 60)
+                val pose = checkNotNull(motion.pose)
+                val shapes = morphStep(pair, target, pose.visibility, 200f, back, pose).shapes.map { it.withFinalSwell() }
+                val host = shapes.first()
+                maxHeight = maxOf(maxHeight, host.rect.height)
+                minHeight = minOf(minHeight, host.rect.height)
+                if (shapes.size == 2) {
+                    val child = shapes.last()
+                    val gap = host.rect.left - child.rect.right
+                    val bridge = sharedBarShapePairFuse(host, child, host.rect, child.rect, fuseEnvelope(pose.visibility), 1f)
+                    widest = maxOf(widest, gap)
+                    firstEdge = minOf(firstEdge, child.rect.left)
+                    if (bridge > 0f && gap < bridge / 2f) {
+                        assertFalse("Reattached after release", detached)
+                        connected = true
+                    } else if (back && connected && gap > 0f) {
+                        detached = true
+                    }
+                }
+                if (it == 59) {
+                    assertEquals(if (back) outer else single, host.rect)
+                    if (back) assertEquals(inner, shapes.last().rect) else assertEquals(1, shapes.size)
                 }
             }
-        }
-        assertTrue("Expected gap to widen past 18dp before coalesce flight, got $maxPreFuseGap", maxPreFuseGap > 18f)
-        assertTrue("Expected >= 4 consecutive 60fps fused dumbbell/tadpole frames, got $coalesceFusedFrames", coalesceFusedFrames >= 4)
-
-        // Verify 1 -> 2 Split across 60fps frames: neck snaps mid-transition (frame 9..13), recoils to 12dp gap, and settles without tail drift.
-        var splitSnapFrame = -1
-        var gapAtSnap = 0f
-        var gapAtFrame18 = 0f
-        for (f in 1..28) {
-            val q = critSpring(f / 60f)
-            val m = 1f - q
-            val step = morphStep(twoShapes, oneTarget, m = m, mid = mid, reverse = true)
-            val main = step.shapes[0].withFinalSwell()
-            val bud = step.shapes[1].withFinalSwell()
-            val k = sharedBarPairFuse(
-                aRect = bud.rect,
-                bRect = main.rect,
-                splitting = true,
-                absorbing = false,
-                envelope = fuseEnvelope(m),
-                density = 1f,
-                splitProgress = bud.splitProgress,
-            )
-            val gap = main.rect.left - bud.rect.right
-            val rMid = 22f
-            val neckAlive = gap <= 0f || (rMid + 0.25f * k) > (rMid + 0.5f * gap)
-            if (!neckAlive && splitSnapFrame < 0) {
-                splitSnapFrame = f
-                gapAtSnap = gap
-            }
-            if (f == 18) gapAtFrame18 = gap
-            if (f >= 18) {
-                assertEquals("Button must not drift right after frame 18 (f=$f)", rightPill.right, main.rect.right, 0.05f)
+            assertTrue(motion.atRest(goal))
+            assertTrue(connected)
+            assertTrue(maxHeight in 49f..(44f * (1f + SwellY) + 0.01f))
+            assertTrue(minHeight in 42f..43.9f)
+            if (back) {
+                assertTrue(detached)
+                assertTrue("Expected overshoot, left=$firstEdge", firstEdge in 257f..265f)
+                assertTrue("Expected gap rebound, gap=$widest", widest > 11f)
             }
         }
-        assertTrue("Expected pinch-off around 60fps frame 9..13, got frame $splitSnapFrame", splitSnapFrame in 9..13)
-        assertTrue("Expected post-snap elastic gap opening from $gapAtSnap to $gapAtFrame18", gapAtFrame18 - gapAtSnap > 4.0f)
     }
 
     @Test

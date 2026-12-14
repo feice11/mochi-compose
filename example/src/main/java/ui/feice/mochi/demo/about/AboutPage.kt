@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.sin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiAvatarButton
 import ui.feice.mochi.basic.MochiBrowserSheet
 import ui.feice.mochi.basic.MochiToastHost
@@ -99,7 +101,8 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
     }
 
-    val poke = remember { Animatable(0f) }
+    val reduceMotion = mochiReduceMotion()
+    val poke = remember { MochiSpringState(0f) }
     val charge = remember { Animatable(0f) }
     var taps by remember { mutableIntStateOf(0) }
     var egg by remember { mutableStateOf<RibbonEggState?>(null) }
@@ -143,7 +146,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                                 Modifier
                                     .size(136.dp)
                                     .onPlaced { coords[1] = it }
-                                    .pointerInput(Unit) {
+                                    .pointerInput(reduceMotion) {
                                         awaitEachGesture {
                                             awaitFirstDown()
                                             val job = scope.launch {
@@ -171,10 +174,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                                                 scope.launch { charge.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 420f)) }
                                                 if (tap) {
                                                     haptics.tick()
-                                                    scope.launch {
-                                                        poke.animateTo(1f, tween(70))
-                                                        poke.animateTo(0f, spring(dampingRatio = 0.3f, stiffness = 480f))
-                                                    }
+                                                    if (!reduceMotion) scope.launch { poke.pulse(0f, 1f) }
                                                     if (++taps == 5) toast.show(tr("试试长按团子？"), subtitle = tr("按住别松手"))
                                                 }
                                             }

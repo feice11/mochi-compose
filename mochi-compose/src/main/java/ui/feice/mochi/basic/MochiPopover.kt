@@ -473,7 +473,7 @@ private fun PopoverOverlay(
                 }
             }
         }
-        // 内容裁剪盒仅在开合动画期用 fast 硬件圆角，停稳后切回 G2 连续圆角与外层玻璃严格贴合
+        // 动画期间仅量化尺寸以复用裁剪路径，始终保持 G2 连续圆角。
         Box(
             Modifier
                 .fillMaxSize()

@@ -237,7 +237,7 @@ class FrostedLuminanceTest {
                             ContextMenuBackdropVeil(
                                 enabled = true,
                                 scrim = MochiDefaults.scrim(),
-                                tick = { ContextMenuMorphTick(0.3f, 1f, 1f, 1f, false) },
+                                tick = { ContextMenuMorphTick(1f, 1f, 1f) },
                             )
                         }
                     }

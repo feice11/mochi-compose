@@ -47,7 +47,7 @@ internal class MochiController {
 
     /** 列表滚动量（像素，越界时带橡皮筋，可能 < 0 或 > maxScroll） */
     var scroll by mutableFloatStateOf(0f)
-    var maxScroll = 0f
+    var maxScroll by mutableFloatStateOf(0f)
 
     /** 从按钮按住滑选中：手指贴近面板上下沿时列表自动滚动 */
     var autoScroll by mutableStateOf(false)

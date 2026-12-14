@@ -6,13 +6,11 @@ package ui.feice.mochi.effect.content
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector
-import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -51,6 +49,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.anim.mochiReduceMotion
@@ -124,7 +123,7 @@ public object MochiBlurTransitions {
             DepthEnterDelayMs,
             spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.001f),
         ),
-        exit = tween(DepthExitMs, easing = FastOutLinearInEasing),
+        exit = MochiMotionTokens.QuickSettle,
     )
 
     /**
@@ -192,7 +191,6 @@ private class DelayedVectorized<V : AnimationVector>(private val delayNanos: Lon
 
 /** 景深切换：新内容等多久再出来、旧内容多快淡掉（毫秒）。 */
 private const val DepthEnterDelayMs = 60
-private const val DepthExitMs = 140
 
 /**
  * 内容换掉时做模糊替换：[targetState] 一变，旧内容变糊淡出、新内容从糊里清晰起来，叠在原位交叉进行；

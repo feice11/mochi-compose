@@ -17,10 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -128,6 +126,7 @@ private fun PageControlImpl(
     val resources = LocalResources.current
     val visible = minOf(pageCount, safeMaxVisible)
     val trackCache = remember { G2PathCache() }
+    val dotCache = remember { G2PathCache() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val width = MochiPageControlDefaults.Pitch * visible + 16.dp
     Canvas(
@@ -223,7 +222,7 @@ private fun PageControlImpl(
                 drawCircle(color, radius = h / 2f, center = Offset(x, cy))
             } else {
                 val r = h / 2f
-                drawRoundRect(color, topLeft = Offset(x - w / 2f, cy - r), size = Size(w, h), cornerRadius = CornerRadius(r, r))
+                drawG2Capsule(dotCache, Rect(x - w / 2f, cy - r, x + w / 2f, cy + r), color)
             }
         }
     }

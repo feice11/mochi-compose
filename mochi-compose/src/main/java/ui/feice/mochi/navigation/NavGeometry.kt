@@ -8,10 +8,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -126,6 +124,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private val placedLayers = ArrayList<GraphicsLayer>(4)
     private val placedRects = ArrayList<Rect>(4)
     private val slideScrimPath = Path()
+    private var cachedScrimSize = Size.Unspecified
     private var cachedScrimX = Float.NaN
     private var cachedScrimOutline: NavPageOutline? = null
 
@@ -352,20 +351,16 @@ internal class NavGeometry(val nav: MochiNavigator) {
             scope.drawRect(color, topLeft = Offset(dx, 0f), size = size)
             return
         }
-        if (dx != cachedScrimX || outline != cachedScrimOutline) {
+        if (dx != cachedScrimX || size != cachedScrimSize || outline != cachedScrimOutline) {
             slideScrimPath.rewind()
-            slideScrimPath.addRoundRect(
-                RoundRect(
-                    left = dx,
-                    top = 0f,
-                    right = dx + size.width,
-                    bottom = size.height,
-                    topLeftCornerRadius = CornerRadius(outline.tl),
-                    topRightCornerRadius = CornerRadius(outline.tr),
-                    bottomRightCornerRadius = CornerRadius(outline.br),
-                    bottomLeftCornerRadius = CornerRadius(outline.bl),
-                ),
+            slideScrimPath.addG2RoundRect(
+                Rect(dx, 0f, dx + size.width, size.height),
+                outline.tl,
+                outline.tr,
+                outline.br,
+                outline.bl,
             )
+            cachedScrimSize = size
             cachedScrimX = dx
             cachedScrimOutline = outline
         }

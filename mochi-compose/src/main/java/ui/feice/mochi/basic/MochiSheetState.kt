@@ -55,7 +55,7 @@ public class MochiSheetState internal constructor(internal val detents: List<Moc
         l > 0.001f && l < 0.999f
     }
 
-    /** 面板是否处于运动或 Medium ↔ Large 中间过渡态（用于降采样、硬件圆角快路径与背景冻结） */
+    /** 面板是否处于运动或 Medium ↔ Large 中间过渡态（用于降采样、裁剪缓存与背景冻结） */
     internal val inTransition: Boolean
         get() = inTransitionState.value
 

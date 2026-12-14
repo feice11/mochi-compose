@@ -9,10 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ui.feice.mochi.basic.menu.growClose
-import ui.feice.mochi.basic.menu.growOpen
-import ui.feice.mochi.basic.menu.morphClose
-import ui.feice.mochi.basic.menu.morphOpen
+import ui.feice.mochi.basic.menu.MenuMorphResponse
+import ui.feice.mochi.basic.menu.growFrame
+import ui.feice.mochi.basic.menu.menuMorphFrame
 
 class PopoverGeometryTest {
     private val screen = Size(1080f, 2400f)
@@ -86,10 +85,9 @@ class PopoverGeometryTest {
         val anchor = Rect(10f, 10f, 90f, 50f)
         val zeroCard = Rect(10f, 60f, 10f, 60f)
         for (f in listOf(
-            morphOpen(0.1f, anchor, zeroCard, 20f, 2f),
-            morphClose(0.1f, null, anchor, zeroCard, 20f, 2f),
-            growOpen(0.1f, anchor, 16f, zeroCard, 20f),
-            growClose(0.1f, null, anchor, 16f, zeroCard, 20f),
+            menuMorphFrame(0.5f, MenuMorphResponse(1f), 0.1f, anchor, zeroCard, 20f, 2f),
+            menuMorphFrame(0.5f, MenuMorphResponse(), 0.4f, anchor, zeroCard, 20f, 2f),
+            growFrame(0.5f, 0.4f, anchor, 16f, zeroCard, 20f),
         )) {
             assertTrue(f.contentScale.isFinite())
             assertTrue(f.radius.isFinite())

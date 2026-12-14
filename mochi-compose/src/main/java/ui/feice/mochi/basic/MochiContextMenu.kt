@@ -5,8 +5,6 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -45,7 +43,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.menu.AnchorTracker
 import ui.feice.mochi.basic.menu.Overlay
 import ui.feice.mochi.basic.menu.rememberMochiEngine
@@ -137,12 +136,13 @@ public fun MochiContextMenu(
         motion = menuMotion,
         dismissDelayMillis = behavior.dismissDelayMillis,
         anchorSize = { anchor.rect.size },
-        // 和下拉菜单同一套新开合（FlClash 曲线 + 融球），分离式：托盘从卡片边上长出来，卡片不缩成水滴
+        // 和下拉菜单同一套新开合（弹簧 + 融球），分离式：托盘从卡片边上长出来，卡片不缩成水滴
         morph = true,
         allowSubmenuPanel = true,
     )
     val scope = rememberCoroutineScope()
-    val hold = remember { Animatable(1f) }
+    val hold = remember { MochiSpringState(1f) }
+    val reduceMotion = mochiReduceMotion()
     val haptics = rememberMochiHaptics(behavior.hapticProfile)
     val currentHaptics by rememberUpdatedState(haptics)
     val currentEnabled by rememberUpdatedState(enabled)
@@ -173,7 +173,7 @@ public fun MochiContextMenu(
             }
             .then(
                 if (enabled && items.isNotEmpty()) {
-                    Modifier.pointerInput(Unit) {
+                    Modifier.pointerInput(reduceMotion) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                             if (engine.callbacks.isExpanded() || !currentEnabled || currentItems.isEmpty()) return@awaitEachGesture
@@ -186,7 +186,7 @@ public fun MochiContextMenu(
                             val controller = engine.controller
                             try {
                                 shrink = scope.launch {
-                                    hold.animateTo(HoldScale, tween(longPressMs.toInt()))
+                                    if (!reduceMotion) hold.animateTo(HoldScale, MochiMotionTokens.Page)
                                 }
                                 // 按满时长才算长按；中途松手或滑动都算放弃（交给内容自己的点击 / 外面的滚动）
                                 val cancelled = withTimeoutOrNull(longPressMs) {
@@ -200,7 +200,9 @@ public fun MochiContextMenu(
                                 shrink.cancel()
                                 shrink = null
                                 if (cancelled != null) {
-                                    scope.launch { hold.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f)) }
+                                    scope.launch {
+                                        if (reduceMotion) hold.snapTo(1f) else hold.animateTo(1f, MochiMotionTokens.PressRelease)
+                                    }
                                     completed = true
                                     return@awaitEachGesture
                                 }
@@ -236,7 +238,9 @@ public fun MochiContextMenu(
                                 controller.autoScroll = false
                                 controller.pointer = null
                                 if (!openedMenu && !completed) {
-                                    scope.launch { hold.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f)) }
+                                    scope.launch {
+                                        if (reduceMotion) hold.snapTo(1f) else hold.animateTo(1f, MochiMotionTokens.PressRelease)
+                                    }
                                 }
                                 if (!completed) {
                                     controller.hover = -1

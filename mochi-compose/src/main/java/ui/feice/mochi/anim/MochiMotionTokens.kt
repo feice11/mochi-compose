@@ -8,6 +8,7 @@ package ui.feice.mochi.anim
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -44,8 +45,13 @@ public object MochiMotionTokens {
      */
     public val Settle: FiniteAnimationSpec<Float> = token(0.28f, 1f)
 
+    /** 快速收束：短距离退场、镜片复位。临界阻尼，response 0.16s */
+    public val QuickSettle: FiniteAnimationSpec<Float> = token(0.16f, 1f)
+
+    internal val bounceSpring: SpringSpec<Float> = token(0.34f, 0.55f)
+
     /** 明显回弹：角标冒出、选中框、弹一下。response 0.34s，阻尼比 0.55 */
-    public val Bounce: FiniteAnimationSpec<Float> = token(0.34f, 0.55f)
+    public val Bounce: FiniteAnimationSpec<Float> = bounceSpring
 
     /** 按下：稳稳压下去。response 0.22s，阻尼比 0.62 */
     public val PressDown: FiniteAnimationSpec<Float> = token(0.22f, 0.62f)
@@ -59,7 +65,7 @@ public object MochiMotionTokens {
     /** 透明度淡出：120ms，比淡入短，旧内容先让开 */
     public val FadeOut: FiniteAnimationSpec<Float> = tween(120, easing = FastOutLinearInEasing)
 
-    private fun token(response: Float, damping: Float): FiniteAnimationSpec<Float> =
+    private fun token(response: Float, damping: Float): SpringSpec<Float> =
         spring(dampingRatio = damping, stiffness = MochiMotions.stiffnessFor(response), visibilityThreshold = 0.0005f)
 }
 

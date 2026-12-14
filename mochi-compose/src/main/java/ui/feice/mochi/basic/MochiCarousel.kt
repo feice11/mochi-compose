@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -66,7 +65,6 @@ public fun MochiCarousel(
     content: @Composable (page: Int) -> Unit,
 ) {
     val g2Shape = remember(cornerRadius) { MochiRoundedRectangle(cornerRadius) }
-    val fastShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     val contentPadding = remember(peek, spacing) { PaddingValues(horizontal = peek + spacing) }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(
@@ -96,7 +94,7 @@ public fun MochiCarousel(
                                 scaleY = s
                                 alpha = lerp(1f, MochiCarouselDefaults.SideAlpha, off)
                                 clip = cornerRadius > 0.dp
-                                this.shape = if (state.isScrollInProgress) fastShape else g2Shape
+                                this.shape = g2Shape
                             }
                         },
                     ),

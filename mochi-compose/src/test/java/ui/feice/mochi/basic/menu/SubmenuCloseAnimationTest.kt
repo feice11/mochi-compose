@@ -143,7 +143,7 @@ class SubmenuCloseAnimationTest {
         rule.onNodeWithText("Sort").performClick()
         primeAnimationStart()
 
-        // 120ms 时刻：ContentOut (100ms) 已结束，morphState.reveal 归零且无重影克隆层
+        // 120ms 时刻：显影通道已归零且无重影克隆层
         rule.mainClock.advanceTimeBy(120L)
         rule.waitForIdle()
         assertTrue(page.exiting)

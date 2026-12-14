@@ -46,6 +46,7 @@ import ui.feice.mochi.chart.MochiChartPoint
 import ui.feice.mochi.chart.MochiChartSeries
 import ui.feice.mochi.chart.MochiLineChart
 import ui.feice.mochi.chart.MochiSectorChart
+import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -215,6 +216,8 @@ private fun ScreenTimeBarSection() {
 private fun StorageSectorSection() {
     val cs = MochiTheme.colorScheme
     val palette = MochiChartDefaults.palette()
+    val storage = remember(DemoLanguage.locale) { StoragePoints }
+    val totalGb = remember(storage) { storage.sumOf { it.value.toDouble() } }
     var selectedSector by remember { mutableStateOf<Int?>(null) }
 
     DemoSection(
@@ -222,18 +225,18 @@ private fun StorageSectorSection() {
         footer = tr("点扇区查看占比，再点一次恢复总览。"),
     ) {
         MochiSectorChart(
-            points = StoragePoints,
+            points = storage,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(216.dp),
             valueFormatter = GbFormatter,
             onSelectionChange = { selectedSector = it },
         ) { selected ->
-            val item = selected?.let { StoragePoints.getOrNull(it) }
+            val item = selected?.let { storage.getOrNull(it) }
             val label = item?.label ?: tr("已用空间")
-            val gb = (item?.value ?: StorageTotalGb).roundToLong()
+            val gb = (item?.value?.toDouble() ?: totalGb).roundToLong()
             val detail = if (item != null) {
-                val pct = (item.value / StorageTotalGb * 100f).roundToInt()
+                val pct = (item.value / totalGb * 100.0).roundToInt()
                 tr("占已用 $pct%", "$pct% of used", "$pct% del espacio usado")
             } else {
                 tr("共 256 GB")
@@ -274,7 +277,7 @@ private fun StorageSectorSection() {
                 ) {
                     for (col in 0 until 2) {
                         val idx = row * 2 + col
-                        val pt = StoragePoints[idx]
+                        val pt = storage[idx]
                         val dimmed = selectedSector != null && selectedSector != idx
                         val itemAlpha = animateFloatAsState(
                             targetValue = if (dimmed) 0.38f else 1f,
@@ -447,5 +450,3 @@ private val StoragePoints: ImmutableList<MochiChartPoint> get() = persistentList
     MochiChartPoint(tr("媒体"), 29f),
     MochiChartPoint(tr("系统数据"), 19f),
 )
-
-private val StorageTotalGb: Float = StoragePoints.sumOf { it.value.toDouble() }.toFloat()

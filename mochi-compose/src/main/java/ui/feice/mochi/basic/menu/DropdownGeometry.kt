@@ -72,6 +72,24 @@ internal fun List<MochiItem>.itemTopPx(index: Int, itemHeightPx: Float, dividerS
 internal fun List<MochiItem>.itemSlotTopPx(index: Int, itemHeightPx: Float, dividerSpacePx: Float): Float =
     itemTopPx(index, itemHeightPx, dividerSpacePx) - if (hasDividerBefore(index)) dividerSpacePx else 0f
 
+/** 槽从该项分割线之前开始，最后一项额外存列表底边。滚动时复用，避免每帧从头统计分割线。 */
+internal fun List<MochiItem>.menuSlotOffsets(itemHeightPx: Float, dividerSpacePx: Float): FloatArray {
+    val offsets = FloatArray(size + 1)
+    var dividers = 0
+    for (i in indices) {
+        if (hasDividerBefore(i)) dividers++
+        offsets[i + 1] = (i + 1) * itemHeightPx + dividers * dividerSpacePx
+    }
+    return offsets
+}
+
+/** 可见窗口从包含 [scroll] 的槽开始。上下越界时固定在首尾，空列表用 0 作空窗口起点。 */
+internal fun FloatArray.firstMenuSlot(scroll: Float): Int {
+    if (size <= 2 || scroll <= 0f) return 0
+    val index = binarySearch(scroll)
+    return (if (index >= 0) index else -index - 2).coerceIn(0, size - 2)
+}
+
 /** 菜单列表的内容总高度（px，不含面板内边距与标题） */
 internal fun List<MochiItem>.itemsContentHeightPx(itemHeightPx: Float, dividerSpacePx: Float): Float =
     size * itemHeightPx + totalDividers() * dividerSpacePx

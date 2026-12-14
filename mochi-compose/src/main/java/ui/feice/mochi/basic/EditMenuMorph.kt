@@ -9,9 +9,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -47,6 +45,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.basic.menu.BlurEffectCache
 import ui.feice.mochi.basic.menu.riseAndFall
 import ui.feice.mochi.effect.elastic.rubberStretched
@@ -80,8 +79,6 @@ internal val EditAnchorTrackSpring: SpringSpec<Float> = spring(
     visibilityThreshold = 0.25f,
 )
 internal val EditCapsulePressSpring: AnimationSpec<Float> = MochiMotions.responseSpring(0.18f, 0.82f)
-internal val EditLensPulseInSpec: FiniteAnimationSpec<Float> = tween(75, easing = FastOutSlowInEasing)
-internal val EditLensPulseOutSpec: FiniteAnimationSpec<Float> = tween(145, easing = LinearOutSlowInEasing)
 
 internal val EditRubberMaxPull: Dp = 26.dp
 
@@ -641,7 +638,7 @@ internal class EditMenuAnimController {
     val anchorX: Animatable<Float, *> = Animatable(0f)
     val anchorTop: Animatable<Float, *> = Animatable(0f)
     val pageProgress: Animatable<Float, *> = Animatable(1f)
-    val lensPulse: Animatable<Float, *> = Animatable(0f)
+    val lensPulse = MochiSpringState(0f)
     val pressProgress: Animatable<Float, *> = Animatable(0f)
 
     var composed: Boolean by mutableStateOf(false)

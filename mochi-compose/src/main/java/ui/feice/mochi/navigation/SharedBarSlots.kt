@@ -12,7 +12,6 @@ import ui.feice.mochi.effect.glass.blobExposure
 import ui.feice.mochi.effect.glass.blobPairFuse
 import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.proximityFuse
-import ui.feice.mochi.utils.smoothstep
 
 /** 一个稳定玻璃槽位在一帧里的渲染数据 */
 internal class GlassSlotGroup(
@@ -175,46 +174,21 @@ internal fun sharedBarShapePairFuse(sa: MorphShape?, sb: MorphShape?, aRect: Rec
                 sb.absorbing -> sb.neckReachDp
                 else -> maxOf(sa.neckReachDp, sb.neckReachDp)
             }
-            val emerged = smoothstep(0.35f * density, 4.8f * density, blobExposure(aRect, bRect))
-            if (emerged <= 0f) return 0f
-            val prox = proximityFuse(aRect, bRect, reachDp * density)
-            return radDp * density * prox * emerged * envelope
+            return bridgeFuse(aRect, bRect, radDp, reachDp, density, envelope)
         }
+        // 分离或汇合已经把半径收至零，不能在同一帧又靠普通相邻按钮的距离重新接上。
+        if (sa.splitting || sb.splitting || sa.absorbing || sb.absorbing) return 0f
         return blobPairFuse(aRect, bRect, PairedFuseRadius.value * density * envelope, PairedFuseReach.value * density)
     }
     return blobPairFuse(aRect, bRect, PairedFuseRadius.value * density * envelope, PairedFuseReach.value * density)
 }
 
-/** 兼容直接按状态参数调用的单测与工具入口 */
-internal fun sharedBarPairFuse(
-    aRect: Rect,
-    bRect: Rect,
-    splitting: Boolean,
-    absorbing: Boolean,
-    envelope: Float,
-    density: Float,
-    splitProgress: Float = 0.5f,
-    absorbProgress: Float = 0.75f,
-    coalesceProgress: Float = 0.75f,
-): Float {
-    if (envelope <= 0.001f || density <= 0f) return 0f
-    if (splitting) {
-        val radDp = splitNeckRadiusDp(splitProgress)
-        if (radDp <= 0.01f) return 0f
-        val emerged = smoothstep(0.4f * density, 4.8f * density, blobExposure(aRect, bRect))
-        if (emerged <= 0f) return 0f
-        val prox = proximityFuse(aRect, bRect, SplitFuseReach.value * density)
-        return radDp * density * prox * emerged * envelope
-    }
-    if (absorbing) {
-        val radDp = coalesceNeckRadiusDp(absorbProgress, coalesceProgress)
-        if (radDp <= 0.01f) return 0f
-        val emerged = smoothstep(0.35f * density, 4.8f * density, blobExposure(aRect, bRect))
-        if (emerged <= 0f) return 0f
-        val prox = proximityFuse(aRect, bRect, CoalesceFuseReach.value * density)
-        return radDp * density * prox * emerged * envelope
-    }
-    return blobPairFuse(aRect, bRect, PairedFuseRadius.value * density * envelope, PairedFuseReach.value * density)
+// 两个轮廓接近包含时，超过露出宽度的平滑半径会把圆头鼓到外接框上，留下直边。
+private fun bridgeFuse(a: Rect, b: Rect, radiusDp: Float, reachDp: Float, density: Float, envelope: Float): Float {
+    val exposure = blobExposure(a, b)
+    if (exposure <= 0f) return 0f
+    val radius = min(radiusDp * density, exposure)
+    return radius * proximityFuse(a, b, reachDp * density) * envelope
 }
 
 internal const val SharedGlassSlots: Int = 4
@@ -226,7 +200,7 @@ internal val SplitFuseRadius = 30.5.dp
 internal val SplitFuseReach = 18.5.dp
 
 internal val CoalesceFuseRadius = 21.5.dp
-internal val CoalesceFuseReach = 11.2.dp
+internal val CoalesceFuseReach = 14.5.dp
 
 internal val PairedFuseRadius = 20.dp
 internal val PairedFuseReach = 3.5.dp

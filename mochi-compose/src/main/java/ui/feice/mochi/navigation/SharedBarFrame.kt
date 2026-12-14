@@ -35,9 +35,9 @@ internal class MorphShape(
     val neckReachDp: Float = 3.5f,
     val absorbProgress: Float = 0f,
     val coalesceProgress: Float = 0f,
-    val splitProgress: Float = 1f,
     val splitting: Boolean = false,
     val absorbing: Boolean = false,
+    val unpaired: Boolean = false,
     val absorbInto: Int = -1,
     val darkAmount: Float = Float.NaN,
 ) {
@@ -73,9 +73,9 @@ internal class MorphShape(
             neckReachDp = neckReachDp,
             absorbProgress = absorbProgress,
             coalesceProgress = coalesceProgress,
-            splitProgress = splitProgress,
             splitting = splitting,
             absorbing = absorbing,
+            unpaired = unpaired,
             absorbInto = absorbInto,
             darkAmount = darkAmount,
         )
@@ -164,13 +164,8 @@ internal class SharedBarScratch {
     }
 }
 
-/** 侧推页此刻用于驱动共享顶栏的进度：手势跟手时读页面线性进度，高速松手独立限速期读 [MochiNavEntry.barProgress] */
-internal fun slideBarProgress(e: MochiNavEntry): Float =
-    if (!e.backActive && (e.progress.isRunning || e.barProgress.isRunning || (e.barIndependent && e.animating))) {
-        e.barProgress.value
-    } else {
-        slideProgress(e)
-    }
+/** 尚未启动弹簧（首帧排版或外部直接控制）时以页面位置为准。 */
+internal fun slideBarProgress(e: MochiNavEntry): Float = e.barMotion.pose?.visibility ?: slideProgress(e)
 
 internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, scratch: SharedBarScratch? = null): SharedBarFrame? {
     if (width <= 0f) return null
@@ -215,10 +210,10 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
     for (k in chainStart + 1 until chainEnd) {
         val page = entries[k]
         val pc = page.contentCoords?.takeIf { it.isAttached } ?: continue
-        val rawM = slideBarProgress(page)
-        val m = rawM.coerceIn(0f, 1f)
+        val pose = page.barMotion.pose ?: SharedBarPose(slideProgress(page))
+        val m = pose.visibility.coerceIn(0f, 1f)
         // 新推入页面尚处于 awaitFrameSettle（m == 0）时严格保持前序步骤的形状与内容，避免套用前序步骤标记造成首帧闪烁
-        if (m <= MorphEpsilon && abs(rawM - m) <= MorphEpsilon) continue
+        if (pose.atStart()) continue
         val reverse = page.morphReverse
         envelope = maxOf(envelope, fuseEnvelope(m))
         targetShapes.clear()
@@ -244,7 +239,7 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
             morphStepCore(
                 cur = shapes,
                 target = targetShapes,
-                rawM = rawM,
+                pose = pose,
                 mid = mid,
                 reverse = reverse,
                 out = outShapes,
@@ -255,7 +250,7 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
                 dyingBuf = scratch.dyingBuf,
             )
         } else {
-            morphStep(shapes, targetShapes, rawM, mid, reverse)
+            morphStep(shapes, targetShapes, m, mid, reverse, pose)
         }
         for (i in 0 until contents.size) {
             val c = contents[i]
@@ -316,74 +311,8 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
                 inc.center = blendedCenter
                 old.center = blendedCenter
             }
-            when {
-                hostShape != null && hostShape.absorbing && reverse -> {
-                    val uFly = hostShape.absorbProgress
-                    val vis = 1f - smoothstep(0.08f, 0.78f, uFly)
-                    inc.alpha = vis
-                    inc.blur = blurMax * smoothstep(0.02f, 0.68f, uFly)
-                    val s = hostShape.contentScale * lerp(0.86f, 1f, vis)
-                    inc.scaleX *= s
-                    inc.scaleY *= s
-                }
-
-                hostShape != null && hostShape.splitting && !reverse -> {
-                    val q = hostShape.splitProgress
-                    val vis = smoothstep(0.16f, 0.66f, q)
-                    inc.alpha = vis
-                    inc.blur = blurMax * (1f - smoothstep(0.18f, 0.80f, q))
-                    val s = hostShape.contentScale * lerp(0.88f, 1f, vis)
-                    inc.scaleX *= s
-                    inc.scaleY *= s
-                }
-
-                hostShape != null && hostShape.splitting && reverse -> {
-                    val q = hostShape.splitProgress
-                    val vis = 1f - smoothstep(0.01f, 0.20f, q)
-                    inc.alpha = vis
-                    inc.blur = blurMax * smoothstep(0f, 0.16f, q)
-                    val s = hostShape.contentScale * lerp(0.86f, 1f, vis)
-                    inc.scaleX *= s
-                    inc.scaleY *= s
-                }
-
-                hostShape != null && hostShape.coalesceProgress > 0f && !reverse -> {
-                    val p = hostShape.coalesceProgress
-                    val vis = smoothstep(0.30f, 0.64f, p)
-                    inc.alpha = vis
-                    inc.blur = blurMax * (1f - smoothstep(0.28f, 0.70f, p))
-                    val s = hostShape.contentScale * lerp(0.86f, 1f, vis)
-                    inc.scaleX *= s
-                    inc.scaleY *= s
-                }
-
-                hostShape != null && hostShape.coalesceProgress > 0f && reverse -> {
-                    val p = hostShape.coalesceProgress
-                    val vis = 1f - smoothstep(0.03f, 0.40f, p)
-                    inc.alpha = vis
-                    inc.blur = blurMax * smoothstep(0f, 0.36f, p)
-                    val s = hostShape.contentScale * lerp(0.86f, 1f, vis)
-                    inc.scaleX *= s
-                    inc.scaleY *= s
-                }
-
-                else -> {
-                    val vis = if (reverse) {
-                        1f - smoothstep(0.04f, 0.44f, 1f - m)
-                    } else {
-                        smoothstep(0.34f, 0.78f, m)
-                    }
-                    inc.alpha = vis
-                    inc.blur = if (reverse) {
-                        blurMax * smoothstep(0f, 0.40f, 1f - m)
-                    } else {
-                        blurMax * (1f - smoothstep(0.32f, 0.82f, m))
-                    }
-                    val s = (hostShape?.contentScale ?: 1f) * lerp(0.86f, 1f, vis)
-                    inc.scaleX *= s
-                    inc.scaleY *= s
-                }
-            }
+            inc.alpha = 1f
+            inc.applyTransition(hostShape, m, reverse, incoming = true, blurMax = blurMax)
             if (inc.alpha > ContentAlphaCut || m > MorphEpsilon) next += inc
         }
         for (i in 0 until contents.size) {
@@ -392,85 +321,16 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
             val wasAlreadyExiting = c.exiting
             if (!c.usedInStep) c.exiting = true
             val hostShape = step.shapes.getOrNull(c.shape)
-            when {
-                wasAlreadyExiting -> {
-                    // 更早一步已在退场的残影：在后续连推步中平滑加速模糊收尾，不反向回弹透明度
-                    val fade = 1f - smoothstep(0.02f, 0.32f, m)
-                    c.alpha *= fade
-                    c.blur = maxOf(c.blur, blurMax * smoothstep(0f, 0.26f, m))
-                    val s = lerp(0.88f, 1f, fade)
-                    c.scaleX *= s
-                    c.scaleY *= s
-                }
-
-                hostShape != null && hostShape.absorbing && !reverse -> {
-                    val uFly = hostShape.absorbProgress
-                    val fade = 1f - smoothstep(0.08f, 0.78f, uFly)
-                    c.alpha *= fade
-                    c.blur = maxOf(c.blur, blurMax * smoothstep(0.02f, 0.68f, uFly))
-                    c.scaleX *= hostShape.contentScale
-                    c.scaleY *= hostShape.contentScale
-                }
-
-                hostShape != null && hostShape.splitting && reverse -> {
-                    val q = hostShape.splitProgress
-                    val vis = smoothstep(0.16f, 0.66f, q)
-                    c.alpha *= vis
-                    c.blur = maxOf(c.blur, blurMax * (1f - smoothstep(0.18f, 0.80f, q)))
-                    val s = hostShape.contentScale * lerp(0.88f, 1f, vis)
-                    c.scaleX *= s
-                    c.scaleY *= s
-                }
-
-                hostShape != null && hostShape.splitting && !reverse -> {
-                    val q = hostShape.splitProgress
-                    val fade = 1f - smoothstep(0.01f, 0.20f, q)
-                    c.alpha *= fade
-                    c.blur = maxOf(c.blur, blurMax * smoothstep(0f, 0.16f, q))
-                    val s = hostShape.contentScale * lerp(0.86f, 1f, fade)
-                    c.scaleX *= s
-                    c.scaleY *= s
-                }
-
-                hostShape != null && hostShape.coalesceProgress > 0f && !reverse -> {
-                    val p = hostShape.coalesceProgress
-                    val fade = 1f - smoothstep(0.03f, 0.40f, p)
-                    c.alpha *= fade
-                    c.blur = maxOf(c.blur, blurMax * smoothstep(0f, 0.36f, p))
-                    val s = hostShape.contentScale * lerp(0.86f, 1f, fade)
-                    c.scaleX *= s
-                    c.scaleY *= s
-                }
-
-                hostShape != null && hostShape.coalesceProgress > 0f && reverse -> {
-                    val p = hostShape.coalesceProgress
-                    val vis = smoothstep(0.30f, 0.64f, p)
-                    c.alpha *= vis
-                    c.blur = maxOf(c.blur, blurMax * (1f - smoothstep(0.28f, 0.70f, p)))
-                    val s = hostShape.contentScale * lerp(0.86f, 1f, vis)
-                    c.scaleX *= s
-                    c.scaleY *= s
-                }
-
-                else -> {
-                    val fade = if (reverse) {
-                        smoothstep(0.34f, 0.78f, 1f - m)
-                    } else {
-                        1f - smoothstep(0.04f, 0.44f, m)
-                    }
-                    c.alpha *= fade
-                    c.blur = maxOf(
-                        c.blur,
-                        if (reverse) {
-                            blurMax * (1f - smoothstep(0.32f, 0.82f, 1f - m))
-                        } else {
-                            blurMax * smoothstep(0f, 0.40f, m)
-                        },
-                    )
-                    val s = (hostShape?.contentScale ?: 1f) * lerp(0.86f, 1f, fade)
-                    c.scaleX *= s
-                    c.scaleY *= s
-                }
+            if (wasAlreadyExiting) {
+                // 更早一步已在退场的残影不能再因新一步的分裂而恢复亮度。
+                val fade = 1f - smoothstep(0.02f, 0.32f, m)
+                c.alpha *= fade
+                c.blur = maxOf(c.blur, blurMax * smoothstep(0f, 0.26f, m))
+                val s = lerp(0.88f, 1f, fade)
+                c.scaleX *= s
+                c.scaleY *= s
+            } else {
+                c.applyTransition(hostShape, m, reverse, incoming = false, blurMax = blurMax)
             }
             if (c.alpha > ContentAlphaCut) next += c
         }
@@ -507,6 +367,59 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
         }
     }
     return SharedBarFrame(finalShapes, contents, envelope)
+}
+
+/**
+ * incoming 只表示来自栈中较高的一页。返回时这页正在退场，用起步方向统一两侧的显影曲线。
+ * 模糊只盖住符号交接，文字恢复清晰时外壳仍能沿原来的进度继续收尾。
+ */
+private fun MorphContent.applyTransition(host: MorphShape?, m: Float, reverse: Boolean, incoming: Boolean, blurMax: Float) {
+    val entering = incoming != reverse
+    val phase = if (reverse) 1f - m else m
+    val visibility: Float
+    val defocus: Float
+    when {
+        host?.unpaired == true -> {
+            // 整侧消失时没有吸纳目标。内容随底板一起失焦，不能沿用吸纳进度（始终为零）。
+            visibility = sideVisibility(phase, entering)
+            defocus = if (entering) {
+                0.44f * (1f - smoothstep(0.32f, 0.82f, phase))
+            } else {
+                0.50f * smoothstep(0f, 0.55f, phase)
+            }
+        }
+
+        host?.absorbing == true && !entering -> {
+            val flight = host.absorbProgress
+            visibility = 1f - smoothstep(0.12f, 0.90f, flight)
+            defocus = 0.5f * smoothstep(0.12f, 0.82f, flight)
+        }
+
+        host != null && (host.splitting || host.coalesceProgress > 0f) -> {
+            if (entering) {
+                visibility = smoothstep(0.18f, 0.72f, phase)
+                defocus = 0.4f * (1f - smoothstep(0.36f, 0.83f, phase))
+            } else {
+                visibility = 1f - smoothstep(0.04f, 0.52f, phase)
+                defocus = 0.48f * smoothstep(0f, 0.44f, phase)
+            }
+        }
+
+        entering -> {
+            visibility = smoothstep(0.34f, 0.78f, phase)
+            defocus = 1f - smoothstep(0.32f, 0.82f, phase)
+        }
+
+        else -> {
+            visibility = 1f - smoothstep(0.04f, 0.44f, phase)
+            defocus = smoothstep(0f, 0.40f, phase)
+        }
+    }
+    alpha *= visibility
+    blur = maxOf(blur, blurMax * defocus)
+    val scale = (host?.contentScale ?: 1f) * lerp(if (host?.unpaired == true) 1f else 0.86f, 1f, visibility)
+    scaleX *= scale
+    scaleY *= scale
 }
 
 /** 内容挂到所在的形状上：找包含它中心的那个形状，记下相对位置 */

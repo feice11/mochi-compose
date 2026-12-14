@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -50,6 +52,7 @@ import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionFooter
 import ui.feice.mochi.navigation.MochiBackButton
@@ -59,7 +62,7 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
 
-/** 共享顶栏按钮演示入口：顶栏直接展示「新建文件夹 + 编辑」双液态玻璃按钮，推入子页时 1:1 汇合为单圆「⋯」按钮，返回时萌芽拉细断颈回弹 */
+/** 同一对独立按钮分别过渡到文字胶囊、圆形操作或留空的右栏。 */
 @Composable
 fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
@@ -72,23 +75,16 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             FolderEditBarActions(
                 tint = tint,
                 onNewFolder = { nav?.push("bar/folder/0") },
-                onEdit = { nav?.push("bar/folder/0") },
+                onEdit = { nav?.push("bar/select") },
             )
         },
     ) {
         demoItem(key = "folder-coalesce") {
-            MochiListSection(header = tr("双按钮汇合与分裂", "Droplet Coalescing and Splitting", "Fusión y división de botones")) {
-                PushRow(tr("备忘录文件夹", "Notes Folders", "Carpetas de notas"), DemoIcons.FOLDER, Tone.Primary) {
-                    nav?.push("bar/folder/0")
-                }
+            MochiListSection(header = tr("文件夹", "Folders", "Carpetas")) {
+                PushRow(sharedBarRouteTitle("select"), DemoIcons.LIST_EDIT, Tone.Primary) { nav?.push("bar/select") }
+                PushRow(sharedBarRouteTitle("folder/0"), DemoIcons.NOTE, Tone.Primary) { nav?.push("bar/folder/0") }
+                PushRow(sharedBarRouteTitle("browse"), DemoIcons.FOLDER, Tone.Primary) { nav?.push("bar/browse") }
             }
-            MochiListSectionFooter(
-                tr(
-                    "推进去时左圆缩成水滴汇入右侧圆按钮，右滑或点返回时从单圆萌芽拉出融球液桥再断颈回弹。",
-                    "Pushing shrinks the left button into a droplet that merges into the right button; swiping or tapping Back buds and stretches a liquid bridge before snapping back.",
-                    "Al avanzar, el botón izquierdo se encoge en una gota que se funde con el derecho; al volver, brota y estira un puente líquido antes de separarse.",
-                ),
-            )
         }
         demoItem(key = "multi-step") {
             MochiListSection(header = tr("推进去看")) {
@@ -107,7 +103,7 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         demoItem(key = "usage") {
             DemoSection(tr("用法")) {
                 Code(
-                    "MochiBarIconButton(onClick = { … }, navId = \"folder\", contentKey = \"folder-add\") { … }\nMochiBarButton(\"编辑\", onClick = { … }, navId = \"edit\")",
+                    "MochiBarButton(\"编辑\", onClick = { … }, navId = \"edit\")\nMochiBarIconButton(onClick = { … }, navId = \"folder.add\", contentKey = \"folder-add\") { … }",
                 )
             }
         }
@@ -117,7 +113,9 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 /** 共享顶栏演示路由分发（兼容 "bar/0..3" 与 "bar/folder/深度"） */
 @Composable
 internal fun SharedBarRoutePage(subRoute: String, modifier: Modifier = Modifier) {
-    if (subRoute.startsWith("folder/")) {
+    if (subRoute == "select" || subRoute == "browse") {
+        FolderPicker(subRoute, modifier)
+    } else if (subRoute.startsWith("folder/")) {
         val depth = subRoute.removePrefix("folder/").toIntOrNull() ?: 0
         SharedFolderFlowPage(depth = depth, modifier = modifier)
     } else {
@@ -125,11 +123,42 @@ internal fun SharedBarRoutePage(subRoute: String, modifier: Modifier = Modifier)
     }
 }
 
-/**
- * 1:1 复刻视频双态循环的页面序列：
- * - 偶数深度（0, 2, ...）：顶栏右侧为单圆「⋯」按钮（2 → 1 汇合落点）
- * - 奇数深度（1, 3, ...）：顶栏右侧为「新建文件夹 + 编辑」双液态玻璃按钮（1 → 2 分裂落点）
- */
+@Composable
+private fun FolderPicker(subRoute: String, modifier: Modifier = Modifier) {
+    val nav = MochiNavigator.current
+    val picking = subRoute == "select"
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val routes = listOf("folder/0", "0", "2")
+    MochiPageMenuHost(modifier) {
+        MochiLazyCompactTitleScaffold(
+            title = sharedBarRouteTitle(subRoute),
+            navigationIcon = { MochiBackButton(history = ::routeTitle) },
+            actions = {
+                if (picking) {
+                    MochiBarButton(
+                        tr("选取", "Select", "Elegir"),
+                        onClick = { nav?.push("bar/${routes[selected]}") },
+                        navId = "select",
+                    )
+                }
+            },
+        ) {
+            demoItem {
+                MochiListSection {
+                    routes.forEachIndexed { i, route ->
+                        MochiListRow(
+                            title = sharedBarRouteTitle(route),
+                            onClick = { if (picking) selected = i else nav?.push("bar/$route") },
+                            checked = picking && selected == i,
+                            chevron = !picking,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
@@ -138,7 +167,7 @@ private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
     val subtitle = if (isSingleMore) {
         tr("单圆更多按钮", "Single More button", "Botón único Más")
     } else {
-        tr("新建文件夹与编辑双按钮", "New Folder and Edit buttons", "Botones Nueva carpeta y Editar")
+        tr("编辑与新建文件夹", "Edit and New Folder", "Editar y Nueva carpeta")
     }
     val nextRoute = "bar/folder/${depth + 1}"
     val tint = MochiTheme.colorScheme.onSurface
@@ -186,20 +215,10 @@ private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
         ) {
             demoItem(key = "next-hop") {
                 MochiListSection(header = tr("顶栏转场", "Toolbar Transition", "Transición de barra superior")) {
-                    val nextLabel = if (isSingleMore) {
-                        tr("推入「文件夹」（1 → 2 萌芽分裂）", "Open Folders (1 → 2 budding split)", "Abrir Carpetas (1 → 2 división)")
-                    } else {
-                        tr("推入「所有备忘录」（2 → 1 水滴汇合）", "Open All Notes (2 → 1 droplet merge)", "Abrir Todas las notas (2 → 1 fusión)")
+                    PushRow(sharedBarRouteTitle(nextRoute.removePrefix("bar/")), DemoIcons.TRANSITION, Tone.Primary) {
+                        nav?.push(nextRoute)
                     }
-                    PushRow(nextLabel, DemoIcons.TRANSITION, Tone.Primary) { nav?.push(nextRoute) }
                 }
-                MochiListSectionFooter(
-                    tr(
-                        "也可随时在页面任意位置向右拖动，跟手观察融球液桥的伸缩与断颈。",
-                        "Drag right anywhere on the page to interactively stretch and snap the liquid bridge.",
-                        "Arrastra a la derecha en cualquier parte de la página para estirar y separar el puente líquido.",
-                    ),
-                )
             }
         }
     }
@@ -236,6 +255,7 @@ fun SharedBarStepPage(step: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun FolderEditBarActions(tint: Color, onNewFolder: () -> Unit, onEdit: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MochiBarButton(tr("编辑"), onClick = onEdit, navId = "edit")
         MochiBarIconButton(
             onClick = onNewFolder,
             modifier = Modifier.semantics { contentDescription = tr("新建文件夹", "New folder", "Nueva carpeta") },
@@ -244,12 +264,11 @@ private fun FolderEditBarActions(tint: Color, onNewFolder: () -> Unit, onEdit: (
         ) {
             FolderAddIcon(tint)
         }
-        MochiBarButton(tr("编辑"), onClick = onEdit, navId = "edit")
     }
 }
 
 /**
- * 1:1 对应参考视频左圆内的 `folder.badge.plus` 符号图标（实测墨迹宽约 30dp、高约 22dp、描边 1.85dp、右上加号实心圆章直径约 10.8dp）。
+ * 1:1 对应参考视频圆钮内的 `folder.badge.plus` 符号图标（实测墨迹宽约 30dp、高约 22dp、描边 1.85dp、右上加号实心圆章直径约 10.8dp）。
  */
 @Composable
 private fun FolderAddIcon(color: Color = LocalContentColor.current) {
@@ -407,7 +426,7 @@ private val SharedSteps
         SharedStep(
             tr("附件"),
             BarLayout.PlusEdit,
-            tr("新建文件夹和编辑两个按钮", "New Folder and Edit buttons", "Botones Nueva carpeta y Editar"),
+            tr("编辑与新建文件夹", "Edit and New Folder", "Editar y Nueva carpeta"),
         ),
         SharedStep(tr("预览"), BarLayout.HeartTrashGroup, tr("收藏和删除组成一组")),
     )
@@ -415,9 +434,15 @@ private val SharedSteps
 internal fun sharedBarTitle(step: Int): String =
     SharedSteps.getOrNull(step)?.title ?: tr("第 ${step + 1} 页", "Page ${step + 1}", "Página ${step + 1}")
 
-internal fun sharedBarRouteTitle(subRoute: String): String = if (subRoute.startsWith("folder/")) {
-    val depth = subRoute.removePrefix("folder/").toIntOrNull() ?: 0
-    if (depth % 2 == 0) tr("所有备忘录", "All Notes", "Todas las notas") else tr("文件夹", "Folders", "Carpetas")
-} else {
-    sharedBarTitle(subRoute.toIntOrNull() ?: 0)
+internal fun sharedBarRouteTitle(subRoute: String): String = when {
+    subRoute == "select" -> tr("选取文件夹", "Choose Folder", "Elegir carpeta")
+
+    subRoute == "browse" -> tr("浏览文件夹", "Browse Folders", "Explorar carpetas")
+
+    subRoute.startsWith("folder/") -> {
+        val depth = subRoute.removePrefix("folder/").toIntOrNull() ?: 0
+        if (depth % 2 == 0) tr("所有备忘录", "All Notes", "Todas las notas") else tr("文件夹", "Folders", "Carpetas")
+    }
+
+    else -> sharedBarTitle(subRoute.toIntOrNull() ?: 0)
 }

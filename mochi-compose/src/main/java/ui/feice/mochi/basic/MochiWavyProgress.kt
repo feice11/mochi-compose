@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -94,21 +96,20 @@ public fun MochiWavyProgressBar(
         animationSpec = if (reduceMotion) snap() else MochiMotionTokens.Page,
         label = "wavy-bar-progress",
     )
-    val displayProgress = if (reduceMotion) cleanProgress else animatedProgress.coerceIn(0f, 1f)
 
     val targetWave = resolveTargetWaveFactor(active = active, reduceMotion = reduceMotion, progress = progress)
-    val animatedWave by animateFloatAsState(
+    val animatedWave = animateFloatAsState(
         targetValue = targetWave,
         animationSpec = if (reduceMotion) snap() else MochiMotionTokens.Settle,
         label = "wavy-bar-amplitude",
     )
-    val effectiveWave = if (reduceMotion) 0f else animatedWave.coerceIn(0f, 1f)
 
     val clock = rememberWavyClock(
         indeterminate = indeterminate,
         active = active,
         reduceMotion = reduceMotion,
-        effectiveWave = effectiveWave,
+        wave = { animatedWave.value },
+        hasAmplitude = amplitude > 0.dp,
     )
 
     val safeStroke = strokeWidth.coerceAtLeast(0.dp)
@@ -145,12 +146,16 @@ public fun MochiWavyProgressBar(
                     val usableEnd = (totalW - halfCap).coerceAtLeast(usableStart)
                     val usableSpan = (usableEnd - usableStart).coerceAtLeast(0f)
                     val maxAmpPx = min(rawAmpPx, ((totalH - strokePx) * 0.5f).coerceAtLeast(0f))
-                    val activeAmpPx = maxAmpPx * effectiveWave
+                    val activeAmpPx = maxAmpPx * if (reduceMotion) 0f else animatedWave.value.coerceIn(0f, 1f)
                     val rtl = layoutDirection == LayoutDirection.Rtl
 
                     if (indeterminate) {
                         val cycle = if (reduceMotion) 0.5f else clock.indeterminateCycle
                         val window = resolveLinearIndeterminateWindow(cycle)
+                        if (!window.isVisible) {
+                            drawDirectionalLine(usableStart, usableEnd, cy, totalW, rtl, trackColor, stroke)
+                            return@onDrawBehind
+                        }
                         val segStart = usableStart + usableSpan * window.startFraction
                         val segEnd = usableStart + usableSpan * window.endFraction
                         val clearance = if (gapPx > 0.5f) gapPx + strokePx else 0f
@@ -168,27 +173,23 @@ public fun MochiWavyProgressBar(
                             }
                         }
 
-                        if (window.endFraction > window.startFraction + 0.002f) {
-                            buildLinearWavyPath(
-                                outPath = wavePath,
-                                startX = segStart,
-                                endX = segEnd,
-                                centerY = cy,
-                                totalWidth = totalW,
-                                amplitudePx = activeAmpPx,
-                                wavelengthPx = wavelengthPx,
-                                strokePx = strokePx,
-                                phaseRad = clock.phase,
-                                rtl = rtl,
-                            )
-                            drawPath(wavePath, color = color, style = stroke)
-                        }
+                        buildLinearWavyPath(
+                            outPath = wavePath,
+                            startX = segStart,
+                            endX = segEnd,
+                            centerY = cy,
+                            totalWidth = totalW,
+                            amplitudePx = activeAmpPx,
+                            wavelengthPx = wavelengthPx,
+                            strokePx = strokePx,
+                            phaseRad = clock.phase,
+                            rtl = rtl,
+                        )
+                        drawPath(wavePath, color = color, style = stroke)
                     } else {
-                        val p = displayProgress.coerceIn(0f, 1f)
+                        val p = if (reduceMotion) cleanProgress else animatedProgress.coerceIn(0f, 1f)
                         val activeEnd = usableStart + usableSpan * p
-                        if (gapPx <= 0.5f) {
-                            drawDirectionalLine(usableStart, usableEnd, cy, totalW, rtl, trackColor, stroke)
-                        } else if (p <= 0.001f) {
+                        if (gapPx <= 0.5f || p <= 0.001f) {
                             drawDirectionalLine(usableStart, usableEnd, cy, totalW, rtl, trackColor, stroke)
                         } else {
                             val trackStart = activeEnd + gapPx + strokePx
@@ -258,21 +259,20 @@ public fun MochiWavyProgressRing(
         animationSpec = if (reduceMotion) snap() else MochiMotionTokens.Page,
         label = "wavy-ring-progress",
     )
-    val displayProgress = if (reduceMotion) cleanProgress else animatedProgress.coerceIn(0f, 1f)
 
     val targetWave = resolveTargetWaveFactor(active = active, reduceMotion = reduceMotion, progress = progress)
-    val animatedWave by animateFloatAsState(
+    val animatedWave = animateFloatAsState(
         targetValue = targetWave,
         animationSpec = if (reduceMotion) snap() else MochiMotionTokens.Settle,
         label = "wavy-ring-amplitude",
     )
-    val effectiveWave = if (reduceMotion) 0f else animatedWave.coerceIn(0f, 1f)
 
     val clock = rememberWavyClock(
         indeterminate = indeterminate,
         active = active,
         reduceMotion = reduceMotion,
-        effectiveWave = effectiveWave,
+        wave = { animatedWave.value },
+        hasAmplitude = amplitude > 0.dp,
     )
 
     val safeSize = size.coerceAtLeast(0.dp)
@@ -309,7 +309,7 @@ public fun MochiWavyProgressRing(
                     val baseRadius = (maxOuterRadius - halfStroke - ampLimit).coerceAtLeast(0f)
                     if (baseRadius <= 0.5f) return@onDrawBehind
 
-                    val activeAmpPx = ampLimit * effectiveWave
+                    val activeAmpPx = ampLimit * if (reduceMotion) 0f else animatedWave.value.coerceIn(0f, 1f)
                     val cx = this.size.width * 0.5f
                     val cy = this.size.height * 0.5f
                     val center = Offset(cx, cy)
@@ -350,7 +350,7 @@ public fun MochiWavyProgressRing(
                         )
                         drawPath(wavePath, color = color, style = stroke)
                     } else {
-                        val p = displayProgress.coerceIn(0f, 1f)
+                        val p = if (reduceMotion) cleanProgress else animatedProgress.coerceIn(0f, 1f)
                         if (p <= 0.001f) {
                             drawCircle(color = trackColor, radius = baseRadius, center = center, style = stroke)
                         } else {
@@ -402,10 +402,18 @@ internal class WavyClockState(initialCycle: Float) {
 }
 
 @Composable
-private fun rememberWavyClock(indeterminate: Boolean, active: Boolean, reduceMotion: Boolean, effectiveWave: Float): WavyClockState {
+private fun rememberWavyClock(
+    indeterminate: Boolean,
+    active: Boolean,
+    reduceMotion: Boolean,
+    wave: () -> Float,
+    hasAmplitude: Boolean,
+): WavyClockState {
     val clock = remember { WavyClockState(initialCycle = 0.35f) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
-    val running = windowFocused && !reduceMotion && (effectiveWave > ActiveWaveEpsilon || (indeterminate && active))
+    // 组合阶段只订阅停表阈值。逐帧的进度、波幅和相位在绘制阶段读取，复用缓存路径。
+    val moving by remember(wave) { derivedStateOf { wave() > ActiveWaveEpsilon } }
+    val running = windowFocused && !reduceMotion && ((hasAmplitude && moving) || (indeterminate && active))
 
     LaunchedEffect(running, indeterminate, active) {
         if (!running) return@LaunchedEffect
@@ -434,7 +442,7 @@ internal fun resolveTargetWaveFactor(active: Boolean, reduceMotion: Boolean, pro
     if (!active || reduceMotion) return 0f
     if (progress == null) return 1f
     val clean = sanitizeWavyProgress(progress)
-    return if (clean < CompleteWaveCutoff) 1f else 0f
+    return if (clean > 0.001f && clean < CompleteWaveCutoff) 1f else 0f
 }
 
 /**
@@ -453,6 +461,7 @@ internal value class IndeterminateWindow(private val packed: Long) {
         (startFraction.toRawBits().toLong() shl 32) or (endFraction.toRawBits().toLong() and 0xFFFFFFFFL),
     )
 
+    val isVisible: Boolean get() = endFraction > startFraction + 0.002f
     val startFraction: Float get() = Float.fromBits((packed ushr 32).toInt())
     val endFraction: Float get() = Float.fromBits(packed.toInt())
 }
@@ -542,16 +551,21 @@ internal fun buildCircularWavyPath(
     val taperRad = min(PI.toFloat() / safeWaves.toFloat(), safeSweep * 0.5f)
     val shortScale = smoothstep(0.08f, max(0.22f, TwoPi / safeWaves.toFloat()), safeSweep)
     val effectiveAmp = amplitudePx * shortScale
+    // 收平后使用圆弧，避免低波数或大半径下出现多边形折角。
+    if (effectiveAmp <= 0.01f) {
+        outPath.addArc(
+            Rect(centerX - baseRadius, centerY - baseRadius, centerX + baseRadius, centerY + baseRadius),
+            startAngleRad * (360f / TwoPi),
+            safeSweep * (360f / TwoPi),
+        )
+        return
+    }
     val steps = max(12, ceil((safeSweep / TwoPi) * safeWaves * 16f).toInt()).coerceAtMost(MaxRingWaveSegments)
 
     for (i in 0..steps) {
         val localAngle = safeSweep * (i.toFloat() / steps.toFloat())
         val theta = startAngleRad + localAngle
-        val env = if (effectiveAmp <= 0.01f) {
-            0f
-        } else {
-            wavyEndpointEnvelope(localAngle, safeSweep, taperRad)
-        }
+        val env = wavyEndpointEnvelope(localAngle, safeSweep, taperRad)
         val r = baseRadius + effectiveAmp * env * sin(safeWaves * theta - phaseRad)
         val x = centerX + r * cos(theta)
         val y = centerY + r * sin(theta)

@@ -524,8 +524,7 @@ internal fun EditMenuPagedBody(
                 anim.prevPageIndex = -1
             }
             launch {
-                anim.lensPulse.animateTo(LensPulsePeak, EditLensPulseInSpec)
-                anim.lensPulse.animateTo(0f, EditLensPulseOutSpec)
+                anim.lensPulse.pulse(0f, LensPulsePeak)
             }
         }
     }
