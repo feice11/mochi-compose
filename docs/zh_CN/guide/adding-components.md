@@ -12,7 +12,7 @@
 
 ## 2. 文件布局与 API 约定
 
-公开组件放入 `mochi-compose/src/main/java/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见 [新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
+公开组件放入 `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见 [新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
 
 | 文件 | 职责 |
 |---|---|
@@ -86,7 +86,7 @@ API 签名约定（与 miuix 保持一致）：
 
 1. 迭代过程中按 [CONTRIBUTING](../../../CONTRIBUTING.md) 的「迭代时的快速验证」表只跑相关检查；以下完整清单在提交前或交给 CI 运行。
 2. 运行代码格式化与构建检查：`./gradlew spotlessApply spotlessCheck :mochi-compose:assembleRelease :example:assembleRelease`。
-3. 变更公开 API 签名时执行 `./gradlew apiDump` 并一并提交 `<module>/api/<module>.api`；新增类后执行 `./gradlew updateBaselineProfiles` 更新基线配置；运行 `./gradlew :mochi-compose:verifyRoborazziDebug` 校验单元测试与 Roborazzi 截图基准（有意改变外观时用 `recordRoborazziDebug` 更新基准图并逐张核对）。
+3. 变更公开 API 签名时执行 `./gradlew apiDump` 并一并提交 `<module>/api/` 下的签名快照；新增类后执行 `./gradlew updateBaselineProfiles` 更新基线配置；运行 `./gradlew :mochi-compose:verifyRoborazziDebug` 校验单元测试与 Roborazzi 截图基准（有意改变外观时用 `recordRoborazziDebug` 更新基准图并逐张核对）。
 4. 修改融球或液态玻璃着色器时按需补充 `MochiRenderBenchmark` 基准场景，并在用户授权的验证范围内运行设备检查。
 5. 仅当改动影响了现有演示应用行为时，将 `gradle.properties` 中的 `EXAMPLE_VERSION_CODE` 加 1。在获准执行交互验收时按先模拟器、后真机的顺序检查浅色 / 深色模式、大字号与关闭系统动画表现；未执行实机验证时如实标注。
 6. 提交信息遵循 `<scope>: <summary>` 格式，`scope` 取 `library`、`docs`、`example`、`build` 或 `fix`。

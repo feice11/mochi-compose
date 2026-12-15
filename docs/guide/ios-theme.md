@@ -141,7 +141,7 @@ Ordinary body controls (list search bars, segmented controls, solid-style button
 
 - `MochiGlassSurface(modifier, material, backdrop, cornerRadius, interactionSource, contentAlignment) { … }`: Rounded-rect or capsule (`cornerRadius = null`) glass surface. Passing an `interactionSource` enables the two-layer press feedback measured from `NSGlassEffectView`: a saturation boost matrix (`14ms` ease-in to `0.5`, `28ms` ease-out) and a finger-centered white Gaussian glow (`sigma = 0.675 × shortSide`, `60ms` ease-in to `0.525`, expanding to `4×` over `65ms` while fading over `62ms` on release).
 - `MochiGlassCapsule(backdrop, modifier, material, contentAlignment) { … }`: Visual-only capsule glass surface (`material` defaults to `MochiTheme.materials.bar`, forming a circle when width equals height) for floating search bars or decorative pills, without touch handling or press deformation.
-- `MochiGlassBlobs(blobs, modifier, fuse, alpha, material, backdrop)`: Renders a list of `MochiBlob(rect, cornerRadius)` shapes as one smooth-union surface (the first blob is the primary body, merging up to 11 partners within `fuse` distance). Renders as one unified glass shader on Android 13+, one vector-clipped blur surface on Android 12, and metaball-linked solid shapes when glass is off. Because outer drop shadows extend beyond component bounds, drive group fade-in/out through the `alpha` lambda on `MochiGlassBlobs` or `MochiGlassGroup`; applying layer alpha on an outer `Modifier` clips shadows to a rectangle.
+- `MochiGlassBlobs(blobs, modifier, fuse, alpha, material, backdrop)`: On Android 13+ with AGSL, the first `MochiBlob(rect, cornerRadius)` merges with up to 11 nearby blobs within `fuse` distance. With glass off, AGSL draws metaball necks between solid shapes. Without AGSL, each shape draws separately. Because outer drop shadows extend beyond component bounds, drive group fade-in/out through the `alpha` lambda on `MochiGlassBlobs` or `MochiGlassGroup`; applying layer alpha on an outer `Modifier` clips shadows to a rectangle.
 
 ## Scroll edge effect
 
@@ -169,5 +169,5 @@ On Android 13+, the glass body runs three AGSL passes: the sample pass records t
 | Environment / Condition | Liquid Glass Behavior |
 |---|---|
 | Android 13+ (API 33+, with `MochiGraphics.level >= High`) | Full three-pass AGSL liquid glass (refraction, smooth union, highlights, shadows, press glow) |
-| Android 12–12L (API 31–32) | System `RenderEffect` blur plus the light/dark face color matrix with vector necks and no refraction |
+| Android 12–12L (API 31–32) | System `RenderEffect` blur plus the light/dark face color matrix without refraction or connections between shapes |
 | Android 11 and below (API ≤ 30), no backdrop source, or `MochiGraphics.level == Mid` | Draws the solid `MochiGlass.fallbackColor(dark)` surface with identical layout and interaction |

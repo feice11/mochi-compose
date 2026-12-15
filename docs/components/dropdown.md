@@ -298,6 +298,6 @@ MochiPageMenuHost {
 
 Platform requirements and accessibility:
 
-- **Android 13 (API 33+)**: Enables AGSL droplet-platter union, pixel-space Gaussian shadows, and single-layout liquid glass morphing; Android 12 (API 31–32) uses `RenderEffect` Gaussian blur and vector necks between the trigger and panel, while lower API levels fall back to solid G2 continuous-curvature surfaces with identical gestures and spring animations.
+- **Android 13 (API 33+)**: With AGSL enabled, the droplet and platter merge, with pixel-space Gaussian shadows and single-layout liquid glass morphing. Without AGSL, the trigger and panel have no connecting neck. Android 12 (API 31–32) uses `RenderEffect` blur. Earlier versions draw solid G2 shapes. Gestures and menu timing stay the same.
 - **Reduce motion**: When system animations are disabled (`mochiReduceMotion()` is `true`), droplet morphing, rubber-band pull, and submenu parent shrink/dim are skipped automatically.
 - **Host Activity**: The window overlay intercepts system Back presses via `BackHandler` (collapsing active submenus before closing the root menu) and requires a `ComponentActivity` host.

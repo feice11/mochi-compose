@@ -12,7 +12,8 @@ To build an app with Mochi, read [Application integration](docs/guide/applicatio
 ## Project layout / 工程结构
 
 ```text
-mochi-compose/        core library, Maven Central io.github.feice11:mochi-compose (package ui.feice.mochi) / 核心组件库
+mochi-compose/        Kotlin Multiplatform core, Maven Central io.github.feice11:mochi-compose / 核心组件库
+  src/androidMain/kotlin/ui/feice/mochi/  Android implementation, packages listed below / Android 实现，包结构如下
   theme/              MochiTheme, color scheme, control palette, materials, shadow levels, text styles/metrics, system bars, shapes, motion / 主题、配色、控件配色、材质、阴影档位、字阶与字形度量、系统栏
   basic/              controls and overlays: buttons, dropdown, popover, radial menu, sheet, dialog, tab bar, toolbars, slider, switch, ... / 基础控件与浮层
     menu/             shared menu engine for dropdown, context menu, and popover (internal) / 下拉菜单、上下文菜单与弹出层共用的菜单引擎（内部）
@@ -65,8 +66,8 @@ artifacts/            local debug captures and reference material (git-ignored, 
    可独立使用的视觉效果放入 `effect/<名称>/`，提供公开 API 与 KDoc，供各组件直接复用。
 4. Keep appearance-specific tokens and helpers in their own modules (`mochi-ios`, `mochi-nothing`); `mochi-compose` never depends on them.
    特定外观专属的配色与辅助能力放入对应模块（`mochi-ios`、`mochi-nothing`），`mochi-compose` 不依赖任何外观模块。
-5. Mirror production packages in tests: pure math (geometry, color, recipes) and Robolectric/Roborazzi screenshot tests go in `src/test`; instrumentation and render benchmarks go in `src/androidTest`.
-   测试包路径与被测代码保持一致：纯计算（几何、色彩、玻璃配方）与截图测试放入 `src/test`，真机或模拟器测试放入 `src/androidTest`。
+5. Mirror production packages in tests. In `mochi-compose`, put math and Robolectric/Roborazzi tests in `src/androidUnitTest/kotlin` and instrumentation tests and render benchmarks in `src/androidInstrumentedTest/kotlin`. Other Android modules use `src/test` and `src/androidTest`.
+   测试包路径与被测代码保持一致。`mochi-compose` 的纯计算与 Robolectric/Roborazzi 截图测试放入 `src/androidUnitTest/kotlin`，设备测试与渲染基准放入 `src/androidInstrumentedTest/kotlin`。其他 Android 模块沿用 `src/test` 与 `src/androidTest`。
 6. Keep individual source files around 600 lines or fewer. When a component grows larger, split state holders, geometry math, or subcomponents into sibling files in the same package (`TabBarState.kt`, `NavGeometry.kt`, `MochiListRow.kt`).
    单文件控制在 600 行以内。组件体积增大时，将状态类、几何计算或子部件拆分为同包下的兄弟文件（如 `TabBarState.kt`、`NavGeometry.kt`、`MochiListRow.kt`）。
 7. Keep the repository root clean. Store local debug screenshots and comparison captures under `artifacts/`.
@@ -97,8 +98,8 @@ artifacts/            local debug captures and reference material (git-ignored, 
   注释用来解释「为什么这样做」，不复述代码字面逻辑；既有注释以中文为主，新注释使用中文或英文都可以。
 - Format before committing with `./gradlew spotlessApply`; CI enforces `./gradlew spotlessCheck` (ktlint + Compose rules + Apache-2.0 license headers).
   提交前运行 `./gradlew spotlessApply`；CI 会执行 `./gradlew spotlessCheck`（校验 ktlint、Compose 规则与 Apache-2.0 许可头）。
-- Public binary signatures for all four published modules are tracked in `<module>/api/<module>.api` and checked by `./gradlew apiCheck` in CI. After an intentional public API change, run `./gradlew apiDump` and include the `.api` diff in the same commit.
-  四个发布模块的公开二进制签名记录在 `<模块>/api/<模块>.api`，CI 通过 `./gradlew apiCheck` 校验。有意修改公开 API 后，运行 `./gradlew apiDump` 并将 `.api` 变更随代码一并提交。
+- Each published module tracks public binary signatures under `<module>/api/`. CI runs `./gradlew apiCheck` to verify them. After an intentional public API change, run `./gradlew apiDump` and include the `.api` diff in the same commit.
+  四个发布模块的公开二进制签名记录在各自的 `<模块>/api/` 目录下，CI 通过 `./gradlew apiCheck` 校验。有意修改公开 API 后，运行 `./gradlew apiDump` 并将 `.api` 变更随代码一并提交。
 - Liquid glass shaders and recipe constants in `effect/glass/engine/` are ported directly from the [liquid.refract.im](https://liquid.refract.im/launch/) WebGL renderer (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Preserve the upstream constants; `LiquidRecipeTest` verifies them against reference outputs from the original JavaScript implementation.
   `effect/glass/engine/` 中的液态玻璃着色器与配方常量直接移植自 [liquid.refract.im](https://liquid.refract.im/launch/) 的 WebGL 实现（见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。请保持配方常量原值，`LiquidRecipeTest` 会与原版 JavaScript 输出逐项比对。
 - After adding or renaming classes in `mochi-compose` or `example`, run `./gradlew updateBaselineProfiles` to regenerate `baseline-prof.txt` (Android packaging tools require per-class rules and do not expand package wildcards).
@@ -130,7 +131,7 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 | Change / 改动 | Run locally / 本地运行 |
 |---|---|
 | Docs only / 只改文档 | Run `python .github/scripts/check_docs.py` for local links, translations and README coverage. / 无需构建，运行左侧命令检查本地链接、双语配对和 README 收录情况。 |
-| Component code / 组件代码 | `./gradlew spotlessCheck :mochi-compose:compileDebugKotlin`, plus related tests / 再加相关测试：`./gradlew :mochi-compose:testDebugUnitTest --tests "*Xxx*"` |
+| Component code / 组件代码 | `./gradlew spotlessCheck :mochi-compose:compileDebugKotlinAndroid :mochi-compose:compileKotlinDesktop`, plus related tests / 再加相关测试：`./gradlew :mochi-compose:testDebugUnitTest --tests "*Xxx*"` |
 | Visible appearance / 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
 | Demo page or starter / 演示页或骨架 | `./gradlew :example:compileDebugKotlin`; `:example:assembleDebug` only when installing / 要安装时才 `:example:assembleDebug` |
 | Public API / 公开 API | Add `./gradlew apiCheck` (or `apiDump` for intentional changes) / 加 `apiCheck`，有意修改时 `apiDump` |
@@ -143,18 +144,18 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - Run unit and JVM screenshot tests (requires JDK 21) / 运行单元测试与 JVM 截图测试（需 JDK 21）：
   `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest`
-  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `mochi-compose/src/test/screenshots/` without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug`, inspect every changed PNG diff, and commit the updated baselines.
-  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `mochi-compose/src/test/screenshots/` 中的基准图比对，无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug` 重录基准图，逐张核对图像差异后再提交。
+  Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `mochi-compose/src/androidUnitTest/screenshots/` without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug`, inspect every changed PNG diff, and commit the updated baselines.
+  主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `mochi-compose/src/androidUnitTest/screenshots/` 中的基准图比对，无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug` 重录基准图，逐张核对图像差异后再提交。
 - Compile instrumentation tests (also run in CI) / 编译设备端测试（CI 同步执行）：
-  `./gradlew :mochi-compose:compileDebugAndroidTestKotlin :example:compileDebugAndroidTestKotlin`
+  `./gradlew :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin`
 - Manual verification in the catalog app: check light and dark themes, scaled-up system font sizes, and system animations disabled in Developer Options.
   在示例应用中手动验证时，覆盖浅色与深色模式、系统大字号，以及「开发者选项」关闭动画的场景。
 - When modifying metaball shaders, add a corresponding scene to `MochiRenderBenchmark` and run `./gradlew :mochi-compose:connectedDebugAndroidTest`.
   修改融球着色器时，在 `MochiRenderBenchmark` 中补充对应测试场景并运行 `./gradlew :mochi-compose:connectedDebugAndroidTest`。
 
-The `example` `release` build enables R8 code shrinking by default (Kotlin 2.3 paired with AGP 8.13.2). Pass `-PmochiMinify=false` only for explicit diagnostics; resource shrinking is disabled to preserve calibration assets resolved dynamically by name. Never mix performance numbers from R8-minified and unminified builds.
+The `example` `release` build enables R8 code shrinking by default (Kotlin 2.3.21 with AGP 9.0.1). Pass `-PmochiMinify=false` only for explicit diagnostics; resource shrinking is disabled to preserve calibration assets resolved dynamically by name. Never mix performance numbers from R8-minified and unminified builds.
 
-`example` 的 `release` 构建默认启用 R8 优化（当前工具链为 Kotlin 2.3 搭配 AGP 8.13.2）。`-PmochiMinify=false` 仅用于显式诊断；资源压缩保持关闭，以保留按名称动态读取的校准素材。性能测量中不可混算优化构建与未优化构建的数据。
+`example` 的 `release` 构建默认启用 R8 优化（Kotlin 2.3.21 与 AGP 9.0.1）。`-PmochiMinify=false` 仅用于显式诊断；资源压缩保持关闭，以保留按名称动态读取的校准素材。性能测量中不可混算优化构建与未优化构建的数据。
 
 Instrumentation tests target `debug` by default. Passing `-PmochiTestBuildType=release` runs them against the R8-optimized `release` app and loads `example/proguard-benchmark-target.pro` to keep shared entry points reached only by test runners; record whether this flag was set alongside any benchmark APK hash.
 

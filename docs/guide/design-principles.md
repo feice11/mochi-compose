@@ -28,7 +28,7 @@ Higher items in this list override lower ones:
 4. Optical balance: align icons and text by visual weight; optical adjustments fine-tune placement inside the geometric rules without overriding concentricity.
 5. No instant content swaps: every dynamic content change transitions smoothly. Rule 1 overrides Rule 5 during direct manipulation: live readouts that change every frame during a drag update directly.
 6. iOS fidelity: match native details wherever possible and document platform-imposed differences; when native visuals conflict with Material 3 Expressive color or typography, Material 3 Expressive tokens win.
-7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. Older devices use vector metaball connections and simpler glass and shadows while keeping the same gestures, spring cadence, and outcomes.
+7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. Older devices draw separate shapes and simplify glass and shadows. Gestures, animation timing, and outcomes stay the same.
 
 > Example: the readout beside a slider jumps directly on each drag frame (1 > 5); programmatic value updates after release roll with a counter transition (5).
 > If a press glow washes out a label, reduce the glow to keep the label legible (2 > 6).

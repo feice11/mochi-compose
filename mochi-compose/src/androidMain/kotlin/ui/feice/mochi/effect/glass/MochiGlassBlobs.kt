@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.effect.glass
 
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import kotlin.math.min
+import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.effect.glass.engine.GlassMergeMax
 import ui.feice.mochi.effect.metaball.MochiBlob
@@ -30,7 +34,7 @@ import ui.feice.mochi.utils.smoothstep
 /**
  * 几块圆角矩形画成一块会融在一起的表面，用在形变转场里（栏收成小胶囊、按钮被吸进胶囊、从胶囊里长出来）。
  * 按主题材质画，和 [MochiGlassSurface] 同一种：
- * - 液态玻璃：Android 13+ 是一块玻璃，几块做光滑并集（主形状加最多 11 块）；Android 12 沿同一矢量轮廓裁剪系统模糊
+ * - 液态玻璃：Android 13+ 是一块玻璃，几块做光滑并集（主形状加最多 11 块）；更低的系统每块单独一块玻璃，不连
  * - 没有玻璃：栏按钮的纯色（玻璃的 fallback），挨近的用融球颈连起来，半透明的颜色整体只叠一次
  *
  * [blobs] 每帧读（这个组件里的 px），第一块是主形状，其余按顺序并进主形状；宽或高不到 1px 的跳过。
@@ -69,6 +73,24 @@ internal fun GlassBlobs(
     darkAmount: (() -> Float)? = null,
     pairFuse: ((a: Rect, b: Rect) -> Float)? = null,
 ) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        // 没有着色器，玻璃节点不会按并集裁形状：每块单独一块
+        Box(modifier) {
+            repeat(GlassMergeMax + 1) { i ->
+                GlassSurface(
+                    fill,
+                    null,
+                    null,
+                    Modifier.fillMaxSize().placeAt { blobs().visibleAt(i)?.rect },
+                    alpha = { if (blobs().visibleAt(i) == null) 0f else alpha() },
+                    cornerRadiusPx = { blobs().visibleAt(i)?.cornerRadius ?: 0f },
+                    shadowScale = shadowScale,
+                    darkAmount = darkAmount,
+                )
+            }
+        }
+        return
+    }
     val mergedScratch = remember { ArrayList<MochiBlob>(GlassMergeMax + 1) }
     Box(modifier) {
         GlassSurface(
@@ -222,4 +244,25 @@ private fun List<MochiBlob>.hasMultipleVisible(): Boolean {
         if (r.width >= 1f && r.height >= 1f && ++count > 1) return true
     }
     return false
+}
+
+private fun List<MochiBlob>.visibleAt(targetIndex: Int): MochiBlob? {
+    var seen = 0
+    for (i in indices) {
+        val item = this[i]
+        if (item.rect.width >= 1f && item.rect.height >= 1f) {
+            if (seen == targetIndex) return item
+            seen++
+        }
+    }
+    return null
+}
+
+/** 按 [rect]（每次排版时读）排版、摆放这一层；没有时排成 1px 放在原点（由透明度藏起来） */
+private fun Modifier.placeAt(rect: () -> Rect?): Modifier = layout { measurable, constraints ->
+    val r = rect()
+    val w = r?.width?.roundToInt()?.coerceAtLeast(1) ?: 1
+    val h = r?.height?.roundToInt()?.coerceAtLeast(1) ?: 1
+    val placeable = measurable.measure(Constraints.fixed(w, h))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(r?.left?.roundToInt() ?: 0, r?.top?.roundToInt() ?: 0) }
 }

@@ -43,7 +43,7 @@ import ui.feice.mochi.theme.darkColorScheme
 import ui.feice.mochi.theme.lightColorScheme
 
 /**
- * 截图回归：主要组件浅色、深色各一张，和 src/test/screenshots 里的基准图逐像素比。
+ * 截图回归：主要组件浅色、深色各一张，和 src/androidUnitTest/screenshots 里的基准图逐像素比。
  * 阴影、玻璃这类视觉改动跑一遍就有前后对比图（build/outputs/roborazzi 里的 _compare），不用上模拟器肉眼看。
  * 改了外观：./gradlew :mochi-compose:recordRoborazziDebug 重录基准，在 git diff 里看图确认后再提交
  */
@@ -64,7 +64,7 @@ class ComponentScreenshotTest {
                 Box(Modifier.background(MochiTheme.colorScheme.surface).padding(16.dp)) { content() }
             }
         }
-        rule.onRoot().captureRoboImage("src/test/screenshots/$name-${if (dark) "dark" else "light"}.png", Options)
+        rule.onRoot().captureRoboImage("src/androidUnitTest/screenshots/$name-${if (dark) "dark" else "light"}.png", Options)
     }
 
     @Composable

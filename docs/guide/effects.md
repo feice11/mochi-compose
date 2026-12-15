@@ -143,7 +143,7 @@ LaunchedEffect(Unit) {
 
 ## Metaball
 
-`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. It renders via AGSL shaders on Android 13+ (API 33+) when `MochiGraphics.shaders` is enabled, and uses a vector neck between the G2 paths on older Android versions or at graphics level `Mid`. Set `fuse` to zero to disable the connection.
+`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. The neck requires Android 13+ (API 33+) with `MochiGraphics.shaders` enabled. Without AGSL, the renderer draws the two G2 paths separately. Set `fuse` to zero to disable the connection.
 
 The merged outline uses a smooth union (smooth-min) clamped to the enclosing rounded-rectangle hull (using the smaller shape's corner radius), so the neck grows strictly into the gap between the two shapes without bulging outward; two side-by-side capsules merge into a single clean capsule with no flat cuts.
 
@@ -260,8 +260,8 @@ Box(
 | `rememberMochiBackdrop` / `Modifier.mochiBackdropSource` | Captures background content for glass sampling; expose via `LocalMochiBackdrop` to floating bars and glass controls |
 | `rememberMochiBarBackdrop` | Allocates a backdrop only when `MochiTheme.materials.controlGlass` is active, returning `null` in solid mode |
 | `MochiGlassSurface` / `MochiGlassCapsule` | Standalone rounded-rectangle or capsule glass surface; falls back to `MochiGlass.fallbackColor` when material or backdrop is `null` |
-| `MochiGlassGroup` / `rememberMochiGlassGroupState` | Renders multiple glass items as one smooth-union glass surface sharing a single render-node graph, with `bloom`, `appear`, `pop`, and spring placement (`Modifier.mochiGlassItem`) |
-| `MochiGlassBlobs` | Smooth-union surface for morphing transitions across multiple `MochiBlob` rects (single merged glass on Android 13+, metaball solid fallback when glass is off) |
+| `MochiGlassGroup` / `rememberMochiGlassGroupState` | Positions items with springs and supports `bloom`, `appear`, and `pop` (`Modifier.mochiGlassItem`). AGSL merges the glass surfaces. Without it, items have no connecting necks. |
+| `MochiGlassBlobs` | Morphs multiple `MochiBlob` rectangles. AGSL joins nearby shapes in both glass and solid modes. Without it, each shape draws separately. |
 | `MochiVibrant` | iOS `UIVibrancyEffect`-style vibrancy layer using child content as an alpha mask over blurred, `4×5` color-matrix-filtered backdrop content |
 | `LocalMochiGlassShadow` / `MochiNoGlassShadow` | Draw-phase lambda (`0f..1f`) scaling outer glass shadow opacity; used by top bars to hide shadow while scroll is at rest |
 | `LocalMochiGlassDark` / `MochiGlassContent` | Exposes current adaptive glass luminance polarity and semantic foreground colors (`label`, `secondary`, `separator`, `accent`) |
@@ -281,7 +281,7 @@ Box(
 | Capability | `Mid` | `High` (default) | `Extra` |
 |---|---|---|---|
 | Blur (`MochiGraphics.blur`, Android 12+) | On (`1.0×`) | On (`1.0×`) | On (`1.5×` radius, `blurScale = 1.5f`) |
-| AGSL shaders (`MochiGraphics.shaders`: metaball, liquid glass, edge glow, nav bar fusion, Android 13+) | Off (solid fills with vector bridges for metaballs and the shared navigation bar) | On | On |
+| AGSL shaders (`MochiGraphics.shaders`: metaball, liquid glass, edge glow, nav bar fusion, Android 13+) | Off (separate solid shapes for metaballs and shared toolbar buttons) | On | On |
 | Soft shadows (`MochiGraphics.softShadows`, Android 9+) | On | On | On |
 | Theme reveal edge (`MochiGraphics.softReveal`) | Crisp hard edge | Feathered edge + glow | Feathered edge + glow |
 | Display refresh rate | System default | System default | Highest refresh rate at current resolution |

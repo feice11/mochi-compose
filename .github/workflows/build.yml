@@ -25,20 +25,27 @@ jobs:
       - name: Check formatting
         run: ./gradlew --no-daemon spotlessCheck
 
-      # 公开 API 和 api/*.api 快照比对；有意改了公开 API 就本地跑 ./gradlew apiDump 并提交 .api 的变化
+      # 用 api 目录中的快照检查各目标的公开 API
       - name: Check public API
         run: ./gradlew --no-daemon apiCheck
 
-      - name: Build library
-        run: ./gradlew --no-daemon :mochi-compose:assembleRelease :mochi-compose:publishToMavenLocal
+      - name: Build Android and desktop libraries and check local publications
+        run: |
+          version=0.0.0-ci
+          ./gradlew --no-daemon -Dmaven.repo.local="$RUNNER_TEMP/m2" -PVERSION_NAME="$version" \
+            :mochi-compose:assembleRelease :mochi-compose:compileKotlinDesktop :mochi-compose:publishToMavenLocal
+          repo="$RUNNER_TEMP/m2/io/github/feice11"
+          test -s "$repo/mochi-compose/$version/mochi-compose-$version.module"
+          test -s "$repo/mochi-compose-android/$version/mochi-compose-android-$version.aar"
+          test -s "$repo/mochi-compose-desktop/$version/mochi-compose-desktop-$version.jar"
 
-      # 单元测试，四个库模块都跑；mochi-compose 的截图测试和 src/test/screenshots 里的基准图比，外观变了就失败
+      # mochi-compose 的截图测试与 src/androidUnitTest/screenshots 里的基准图比对
       - name: Unit and screenshot tests
         run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest
 
       # 设备测试这里跑不了（要真机或模拟器），至少保证能编译，不然改了内部 API 没人发现
       - name: Compile device tests
-        run: ./gradlew --no-daemon :mochi-compose:compileDebugAndroidTestKotlin :example:compileDebugAndroidTestKotlin
+        run: ./gradlew --no-daemon :mochi-compose:compileDebugAndroidTestKotlinAndroid :example:compileDebugAndroidTestKotlin
 
       - uses: actions/upload-artifact@v4
         if: failure()

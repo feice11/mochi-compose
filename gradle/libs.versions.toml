@@ -1,9 +1,11 @@
 [versions]
-agp = "8.13.2"
-kotlin = "2.3.0"
+agp = "9.0.1"
+kotlin = "2.3.21"
+composeMultiplatform = "1.12.2"
 # Lint 库版本 = AGP 主版本 + 23
-lint = "31.13.2"
-composeBom = "2025.04.01"
+lint = "32.0.1"
+# Android 编译和运行都使用 backdrop 1.0.6 依赖的 Compose 1.10.3。
+composeBom = "2026.02.00"
 activityCompose = "1.10.1"
 autofill = "1.3.0"
 coreKtx = "1.15.0"
@@ -74,6 +76,8 @@ kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotli
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }

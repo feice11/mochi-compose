@@ -1,10 +1,14 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.maven.publish) apply false
@@ -52,19 +56,21 @@ spotless {
 tasks.register("updateBaselineProfiles") {
     group = "build"
     description = "按 release 编译产物重新生成 mochi-compose 和 example 的 baseline-prof.txt"
-    dependsOn(":mochi-compose:compileReleaseKotlin", ":example:compileReleaseKotlin")
     val targets = listOf(
-        Triple(file("mochi-compose/build/tmp/kotlin-classes/release"), file("mochi-compose/src/main/baseline-prof.txt"), "ui/feice/mochi/"),
-        Triple(file("example/build/tmp/kotlin-classes/release"), file("example/src/main/baseline-prof.txt"), "ui/feice/mochi/demo/"),
+        Triple(":mochi-compose:compileReleaseKotlinAndroid", file("mochi-compose/src/androidMain/baseline-prof.txt"), "ui/feice/mochi/"),
+        Triple(":example:compileReleaseKotlin", file("example/src/main/baseline-prof.txt"), "ui/feice/mochi/demo/"),
     )
+    dependsOn(targets.map { it.first })
     doLast {
-        for ((classes, out, prefix) in targets) {
+        for ((taskPath, out, prefix) in targets) {
+            val classes = (tasks.getByPath(taskPath) as KotlinCompile).destinationDirectory.get().asFile
             val names = classes.walkTopDown()
                 .filter { it.isFile && it.extension == "class" }
                 .map { it.relativeTo(classes).invariantSeparatorsPath.removeSuffix(".class") }
                 .filter { it.startsWith(prefix) }
                 .sorted()
                 .toList()
+            check(names.isNotEmpty()) { "未在 $classes 下找到 $prefix 的编译产物" }
             out.writeText(names.joinToString("") { "HSPL$it;->**(**)**\nL$it;\n" })
             println("${out.path}: ${names.size} classes")
         }
@@ -78,18 +84,26 @@ subprojects {
     plugins.withId("com.vanniktech.maven.publish") {
         extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
             configure(
-                com.vanniktech.maven.publish.AndroidSingleVariantLibrary(
-                    javadocJar = com.vanniktech.maven.publish.JavadocJar.Empty(),
-                    sourcesJar = com.vanniktech.maven.publish.SourcesJar.Sources(),
-                    variant = "release",
-                ),
+                if (plugins.hasPlugin("org.jetbrains.kotlin.multiplatform")) {
+                    com.vanniktech.maven.publish.KotlinMultiplatform(
+                        javadocJar = com.vanniktech.maven.publish.JavadocJar.Empty(),
+                        sourcesJar = com.vanniktech.maven.publish.SourcesJar.Sources(),
+                        androidVariantsToPublish = listOf("release"),
+                    )
+                } else {
+                    com.vanniktech.maven.publish.AndroidSingleVariantLibrary(
+                        javadocJar = com.vanniktech.maven.publish.JavadocJar.Empty(),
+                        sourcesJar = com.vanniktech.maven.publish.SourcesJar.Sources(),
+                        variant = "release",
+                    )
+                },
             )
             if (project.findProperty("signingInMemoryKey") != null) signAllPublications()
         }
     }
 }
 
-// 公开 API 快照：四个库模块根下的 api/<模块>.api 记着所有公开签名，apiCheck（check 会带上）和编译产物比对，
+// 各库的 api 目录保存公开签名，KMP 按目标分目录。apiCheck 与编译产物比对，
 // 改了公开 API 会失败。确认是有意的改动就跑 ./gradlew apiDump，把 .api 的 diff 和代码一起提交
 apiValidation {
     // 独立应用与本地私有模块存在时加入忽略列表（插件对不存在的项目名会报错）

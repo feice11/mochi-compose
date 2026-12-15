@@ -50,10 +50,13 @@ jobs:
             exit 1
           fi
 
-      # 发之前先过一遍测试，没过就不发
-      - name: Test
-        run: ./gradlew --no-daemon apiCheck :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest
+      - name: Check public API, compile desktop and run Android tests
+        run: >
+          ./gradlew --no-daemon -PVERSION_NAME="$VERSION" apiCheck
+          :mochi-compose:compileKotlinDesktop :mochi-compose:verifyRoborazziDebug
+          :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest
 
+      # mochi-compose 的发布任务同时上传根模块、Android AAR 和 desktop JAR
       - name: Publish to Maven Central
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}

@@ -12,7 +12,7 @@ Before writing a new component, inspect `example/src/main/java/ui/feice/mochi/de
 
 ## 2. File layout and API conventions
 
-Place public components in `mochi-compose/src/main/java/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`), using one group of files per component and keeping individual files under roughly 600 lines. Move internals shared by two or more components into a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`; see [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
+Place public components in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`), using one group of files per component and keeping individual files under roughly 600 lines. Move internals shared by two or more components into a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`; see [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
 
 | File | Responsibility |
 |---|---|
@@ -86,7 +86,7 @@ When an existing primitive lacks a needed capability, extend the shared `effect/
 
 1. While iterating, run only the related checks from the fast verification table in [CONTRIBUTING](../../CONTRIBUTING.md); run the full list below before committing or leave it to CI.
 2. Format and build: `./gradlew spotlessApply spotlessCheck :mochi-compose:assembleRelease :example:assembleRelease`.
-3. When changing public API signatures, run `./gradlew apiDump` and commit the updated `<module>/api/<module>.api` files; after adding new classes, run `./gradlew updateBaselineProfiles`; run `./gradlew :mochi-compose:verifyRoborazziDebug` to verify unit and Roborazzi screenshot tests (re-recording intentional visual changes with `recordRoborazziDebug` and inspecting the image diffs).
+3. When changing public API signatures, run `./gradlew apiDump` and commit the updated snapshots under `<module>/api/`; after adding new classes, run `./gradlew updateBaselineProfiles`; run `./gradlew :mochi-compose:verifyRoborazziDebug` to verify unit and Roborazzi screenshot tests (re-recording intentional visual changes with `recordRoborazziDebug` and inspecting the image diffs).
 4. For metaball or liquid-glass shader changes, add a benchmark scene to `MochiRenderBenchmark` where appropriate and run connected benchmarks within the user-authorized verification scope.
 5. Increment `EXAMPLE_VERSION_CODE` in `gradle.properties` only when existing demo behavior changes. When interactive verification is authorized, test on an emulator and then on a physical device across light/dark modes, large font sizes, and system animations turned off; report unexecuted device checks explicitly.
 6. Format commit messages as `<scope>: <summary>`, with `scope` set to `library`, `docs`, `example`, `build`, or `fix`.

@@ -5,7 +5,7 @@
 - **Source**: https://liquid.refract.im/launch/
 - **License**: Proprietary / no open-source license; ported and published with the author's permission.
 
-The liquid glass shaders, recipe constants, press feedback curves, and morph trajectories in `mochi-compose/src/main/java/ui/feice/mochi/effect/glass/engine/` (`LiquidShaders.kt`, `LiquidRecipe.kt`, `LiquidPress.kt`, `LiquidTracks.kt`) and the bloom choreography in `mochi-compose/src/main/java/ui/feice/mochi/effect/glass/MochiGlassGroup.kt` are ported from the publicly deployed WebGL implementation at https://liquid.refract.im/launch/ (`GLASS_FS`, `DOWN_FS`, `recipe()`, `tintMatrix()`, `cornerK()`, `PRESS`, `PGLOW`, `TRACKS`, `MORPH_BLUR`), whose author derived the parameters from macOS 27 QuartzCore.
+The liquid glass shaders, recipe constants, press feedback curves, and morph trajectories in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/glass/engine/` (`LiquidShaders.kt`, `LiquidRecipe.kt`, `LiquidPress.kt`, `LiquidTracks.kt`) and the bloom choreography in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/glass/MochiGlassGroup.kt` are ported from the publicly deployed WebGL implementation at https://liquid.refract.im/launch/ (`GLASS_FS`, `DOWN_FS`, `recipe()`, `tintMatrix()`, `cornerK()`, `PRESS`, `PGLOW`, `TRACKS`, `MORPH_BLUR`), whose author derived the parameters from macOS 27 QuartzCore.
 
 ## Kyant Backdrop (`AndroidLiquidGlass`)
 
@@ -14,7 +14,7 @@ The liquid glass shaders, recipe constants, press feedback curves, and morph tra
 - **Project**: https://github.com/Kyant0/AndroidLiquidGlass
 - **License**: Apache License 2.0 (see [LICENSE](LICENSE))
 
-Backdrop capture and drawing in `mochi-compose/src/main/java/ui/feice/mochi/effect/glass/` (`MochiBackdrop.kt`, `GlassMotion.kt`, `MochiVibrant.kt`, `engine/GlassBody.kt`, `engine/LiquidNode.kt`) and `basic/MochiGlassTabBar.kt` use `io.github.kyant0:backdrop:1.0.6`, including `MochiCombinedBackdrop` in `GlassMotion.kt`, which adapts upstream `CombinedBackdrop` while exposing constituent layers for rigid-motion tracking.
+Backdrop capture and drawing in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/glass/` (`MochiBackdrop.kt`, `GlassMotion.kt`, `MochiVibrant.kt`, `engine/GlassBody.kt`, `engine/LiquidNode.kt`) and `basic/MochiGlassTabBar.kt` use `io.github.kyant0:backdrop:1.0.6`, including `MochiCombinedBackdrop` in `GlassMotion.kt`, which adapts upstream `CombinedBackdrop` while exposing constituent layers for rigid-motion tracking.
 
 Mochi’s pressed slider and switch adapt the track sampling, lens parameters, layer scaling and drag response from Kyant’s [LiquidSlider example](https://github.com/Kyant0/AndroidLiquidGlass/blob/e09a0cb02de6d566c9de0070fcd3329d759ea005/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidSlider.kt) and [LiquidToggle example](https://github.com/Kyant0/AndroidLiquidGlass/blob/e09a0cb02de6d566c9de0070fcd3329d759ea005/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidToggle.kt).
 
@@ -24,9 +24,9 @@ Mochi’s pressed slider and switch adapt the track sampling, lens parameters, l
 - **Repository**: https://github.com/Nevodev/Cresto
 - **Pinned revision**: `74564563a686106d76d7d9a403dd994a4fbcb6a7`
 - **Source**: https://github.com/Nevodev/Cresto/tree/74564563a686106d76d7d9a403dd994a4fbcb6a7/glasense-ui/src/main/java/com/nevoit/glasense/core/interaction/overscroll
-- **License**: Apache License 2.0 (see [`mochi-compose/src/main/resources/META-INF/mochi-compose/LICENSE-Cresto.txt`](mochi-compose/src/main/resources/META-INF/mochi-compose/LICENSE-Cresto.txt))
+- **License**: Apache License 2.0 (see [`mochi-compose/src/androidMain/resources/META-INF/mochi-compose/LICENSE-Cresto.txt`](mochi-compose/src/androidMain/resources/META-INF/mochi-compose/LICENSE-Cresto.txt))
 
-`mochi-compose/src/main/java/ui/feice/mochi/effect/overscroll/cresto/OffsetOverscrollEffect.kt` adapts `OffsetOverscrollEffect.kt` and the exponential progress formula from `util/ProgressConverter.kt`. Modifications by `mochi-compose` contributors:
+`mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/overscroll/cresto/OffsetOverscrollEffect.kt` adapts `OffsetOverscrollEffect.kt` and the exponential progress formula from `util/ProgressConverter.kt`. Modifications by `mochi-compose` contributors:
 
 - Package relocation and `internal` visibility, with Mochi's public overscroll API retained as a delegating facade.
 - Live spring and curve parameters, plus observable visible offset and axis for collapsing titles and pull-to-refresh.

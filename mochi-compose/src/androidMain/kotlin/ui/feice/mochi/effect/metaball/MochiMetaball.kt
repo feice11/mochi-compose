@@ -43,7 +43,7 @@ import ui.feice.mochi.utils.smoothstep
  * - 颈的粗细由 fuse（smooth-min 半径，px）决定，0 = 不连
  * - 颜色从 a 色按「离谁更近」平滑过渡到 b 色；merge = 1 时 a 整块变成 b 色（按钮长成面板的包裹式展开）
  * - 自带两层柔和投影；可以叠加柔和无描边的按压体积高光
- * - API 33+ 用 AGSL；无着色器时按相同的平滑并集计算矢量颈部
+ * - API 33+ 用 AGSL；以下自动降级成两块纯色形状（没有颈）
  *
  * 性能：只在需要的像素上跑贵的 shader，每一步都不改变画出来的结果——
  * 阴影 / 颈那一层不画 b 的内部（会被不透明的本体盖住）；b 的本体只在靠边一圈跑完整 shader，
@@ -160,25 +160,6 @@ public class MochiMetaballRenderer internal constructor() {
     internal val layerPaint = Paint()
     internal val boundsScratch = FloatArray(4)
     internal val holeScratch = FloatArray(4)
-}
-
-// 只在颈部沿相向边的法线混色，斜向接近时由最近的两个角确定方向。
-private fun neckGradient(a: Rect, b: Rect, colorA: Color, colorB: Color, width: Float): Brush {
-    val dx = max(b.left - a.right, a.left - b.right)
-    val dy = max(b.top - a.bottom, a.top - b.bottom)
-    val signX = if (b.center.x >= a.center.x) 1f else -1f
-    val signY = if (b.center.y >= a.center.y) 1f else -1f
-    val mid = Offset(
-        (max(a.left, b.left) + min(a.right, b.right)) / 2f,
-        (max(a.top, b.top) + min(a.bottom, b.bottom)) / 2f,
-    )
-    val direction = when {
-        dx > 0f && dy > 0f -> Offset(signX * dx, signY * dy)
-        dx > dy -> Offset(signX, 0f)
-        else -> Offset(0f, signY)
-    }
-    val delta = direction * (width / (2f * direction.getDistance()))
-    return Brush.linearGradient(listOf(colorA, colorB), mid - delta, mid + delta)
 }
 
 private object SharedMetaballShaders {
@@ -301,32 +282,17 @@ public fun DrawScope.drawMochiMetaball(
     }
 
     if (shaders == null) {
-        // 保留原始 G2 本体；半透明时同一离屏层内用 Src 替换，避免交叠加深。
+        // API < 33 或图形档位低于「高」：没有融球和渐变，两块纯色也保留指定曲率
         val colorA = lerpColor(colors.a, colors.b, f.merge)
         val colorB = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
         val pathA = renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing)
         val pathB = renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing)
         val canvas = drawContext.canvas
-        if (!opaque) {
-            // 矢量颈限制在两块本体的外包框内，离屏原点不随融合半径变化。
-            val a = f.a.rect
-            val b = f.b.rect
-            val layer = Rect(min(a.left, b.left), min(a.top, b.top), max(a.right, b.right), max(a.bottom, b.bottom))
-            canvas.saveLayer(layer.inflate(2f), renderer.layerPaint)
-        }
+        if (!opaque) canvas.saveLayer(Rect(bounds[0], bounds[1], bounds[2], bounds[3]), renderer.layerPaint)
         try {
             val mode = if (opaque) BlendMode.SrcOver else BlendMode.Src
-            val neck = metaballNeck(f.a.rect, f.a.cornerRadius, f.b.rect, f.b.cornerRadius, f.fuse, smoothing)
             drawPath(pathA, colorA, blendMode = mode)
             drawPath(pathB, colorB, blendMode = mode)
-            if (neck != null) {
-                if (colorA == colorB) {
-                    drawPath(neck, colorA, blendMode = mode)
-                } else {
-                    val width = min(f.fuse, 10.dp.toPx())
-                    drawPath(neck, neckGradient(f.a.rect, f.b.rect, colorA, colorB, width), blendMode = mode)
-                }
-            }
         } finally {
             if (!opaque) canvas.restore()
         }

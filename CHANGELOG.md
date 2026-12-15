@@ -1,5 +1,12 @@
 # Changelog / 更新日志
 
+## Unreleased / 未发布
+
+- Reverted the vector connections added in 0.4.1. Without AGSL (Android 12 and below or graphics level `Mid`), metaballs and shared toolbar buttons draw separate G2 shapes, and glass groups and menus omit the connecting necks. Menu timing is unchanged.
+  撤回 0.4.1 加入的矢量连接。没有 AGSL 时（Android 12 及以下或图形档位 `Mid`），融球和共享顶栏按钮分别绘制各自的 G2 轮廓，玻璃组和菜单不再绘制连接部分。菜单开合时长保持不变。
+- `mochi-compose` now builds with Kotlin Multiplatform. Keep using `io.github.feice11:mochi-compose`. Gradle selects the `mochi-compose-android` variant for Android apps (`minSdk` 23). The desktop target has no components yet.
+  `mochi-compose` 改用 Kotlin Multiplatform 构建。应用仍依赖 `io.github.feice11:mochi-compose`，Gradle 为 Android 应用选择 `mochi-compose-android` 变体（`minSdk` 23）。desktop 目标暂时没有组件。
+
 ## 0.4.1 — 2026-12-14
 
 ### Changed / 改动

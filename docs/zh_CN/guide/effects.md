@@ -143,7 +143,7 @@ LaunchedEffect(Unit) {
 
 ## 融球连接
 
-`ui.feice.mochi.effect.metaball` 将两个连续曲率圆角矩形 `a` 与 `b` 在靠近时以液态颈部相连，内置双层柔和投影与可选按压高光。Android 13+（API 33+）且 `MochiGraphics.shaders` 开启时由 AGSL 着色器绘制；更低系统版本或「中」图形档位下，沿两块 G2 形状之间的平滑并集绘制矢量融球颈。将 `fuse` 设为零即可关闭连接。
+`ui.feice.mochi.effect.metaball` 将两个连续曲率圆角矩形 `a` 与 `b` 在靠近时以液态颈部相连，内置双层柔和投影与可选按压高光。融球颈需要 Android 13+（API 33+）且开启 `MochiGraphics.shaders`。没有 AGSL 时分别绘制两块 G2 形状。将 `fuse` 设为零即可关闭连接。
 
 融合轮廓采用限制在外包圆角矩形（圆角取较小一侧）内的平滑并集（smooth-min），使液态颈仅向两形状之间的空隙生长而不会向外鼓包；两个并排胶囊合并后恰好形成完整大胶囊，不产生平直切边。
 
@@ -260,8 +260,8 @@ Box(
 | `rememberMochiBackdrop` / `Modifier.mochiBackdropSource` | 声明并录制玻璃背后的内容源；通过 `LocalMochiBackdrop` 向浮在上方的栏与玻璃组件提供采样图层 |
 | `rememberMochiBarBackdrop` | 仅在当前主题 `controlGlass` 开启时创建背景源，纯色模式下返回 `null` 免去录制 |
 | `MochiGlassSurface` / `MochiGlassCapsule` | 单块圆角矩形或胶囊玻璃表面，无材质或无背景源时自动回退为材质 `fallbackColor` 纯色 |
-| `MochiGlassGroup` / `rememberMochiGlassGroupState` | 多块玻璃共享一套渲染节点做光滑并集融合，支持 `bloom` 生长收回、`appear`、`pop` 与弹簧定位（子项挂 `Modifier.mochiGlassItem`） |
-| `MochiGlassBlobs` | 形变转场用的多圆角矩形光滑并集表面（液态玻璃下为单块融合玻璃，纯色模式下回退为融球连接） |
+| `MochiGlassGroup` / `rememberMochiGlassGroupState` | 支持 `bloom` 生长收回、`appear`、`pop` 与弹簧定位（子项挂 `Modifier.mochiGlassItem`）。开启 AGSL 时多块玻璃融合为一块，否则不绘制连接部分。 |
+| `MochiGlassBlobs` | 多个 `MochiBlob` 圆角矩形的形变转场。开启 AGSL 时玻璃和纯色模式均可连接相邻形状，否则逐块绘制。 |
 | `MochiVibrant` | 类 iOS `UIVibrancyEffect` 内容活力层，以子内容为遮罩填充经模糊与 `4×5` 色彩矩阵提拉对比度后的背景 |
 | `LocalMochiGlassShadow` / `MochiNoGlassShadow` | 绘制阶段按帧控制玻璃外阴影强度（`0f..1f`），顶栏在内容未滚入下方时借此隐藏阴影 |
 | `LocalMochiGlassDark` / `MochiGlassContent` | 提供自适应明暗翻转后的当前深浅状态，以及玻璃上的 `label`、`secondary`、`separator`、`accent` 语义前景色 |
@@ -281,7 +281,7 @@ Box(
 | 能力 | `Mid`（中） | `High`（高，默认） | `Extra`（超高） |
 |---|---|---|---|
 | 模糊（`MochiGraphics.blur`，Android 12+） | 开启（`1.0×`） | 开启（`1.0×`） | 开启（半径 `1.5×`，`blurScale = 1.5f`） |
-| AGSL 着色器（`MochiGraphics.shaders`：融球、液态玻璃、边缘流光、导航栏融合，Android 13+） | 关闭（纯色填充，融球和共享顶栏保留矢量连接） | 开启 | 开启 |
+| AGSL 着色器（`MochiGraphics.shaders`：融球、液态玻璃、边缘流光、导航栏融合，Android 13+） | 关闭（融球和共享顶栏按钮分别绘制各自的纯色形状） | 开启 | 开启 |
 | 柔和阴影（`MochiGraphics.softShadows`，Android 9+） | 开启 | 开启 | 开启 |
 | 主题揭开边缘（`MochiGraphics.softReveal`） | 清晰硬边 | 羽化边缘 + 光晕 | 羽化边缘 + 光晕 |
 | 屏幕刷新率 | 跟随系统 | 跟随系统 | 请求当前分辨率下最高刷新率 |

@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.basic.menu
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -598,8 +597,7 @@ internal fun MochiOverlay(
         val targetFrame = remember(target, px) { DropdownFrame(target, px.panelRadius, target, px.panelRadius, 0f, 1f, 1f, 0f) }
         val firstChildRetreat = { (submenus.pages.firstOrNull()?.currentSettled() ?: 0f).coerceIn(0f, 1f) }
         // 一帧的几何只算一次：shader、克隆按钮、裁剪、内容四处都要读，用 derivedStateOf 缓存
-        val vectorGlass = liquidGlass && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-        val connectSeparated = separated && (glass == null || vectorGlass)
+        val hasSolidSeparated = separated && glass == null
         val frameState = remember(
             start,
             anchor,
@@ -613,7 +611,7 @@ internal fun MochiOverlay(
             morph,
             submenus,
             separated,
-            connectSeparated,
+            hasSolidSeparated,
             reduceMotion,
         ) {
             derivedStateOf {
@@ -634,7 +632,7 @@ internal fun MochiOverlay(
                     if (separated) {
                         val currentPress = press()
                         val liveAnchor = anchor.scaledAround(currentPress)
-                        val neck = if (connectSeparated) {
+                        val neck = if (hasSolidSeparated) {
                             val openingNeck = smoothstep(0.02f, 0.18f, m.settled) *
                                 (1f - smoothstep(0.52f, 0.88f, m.settled)) *
                                 (1f - m.absorbed)
@@ -870,15 +868,9 @@ internal fun MochiOverlay(
                 style.panelCornerRadius,
                 // 玻璃按钮：水滴（按钮本身）一直并进玻璃。不能按融合半径 > 0 才并：半径从 0 长起 / 收起最后归 0 的那几帧
                 // 按钮的形状会整个消失，只剩托盘那条细胶囊（按下和收起末尾按钮组胶囊闪没）。半径 0 时 shader 用硬并集
-                when {
-                    !morphOn -> null
-                    vectorGlass && separated -> ({ frame().takeIf { it.fuse > 0f }?.button })
-                    glassButton || (vectorGlass && cover && !detach) -> ({ frame().button })
-                    else -> null
-                },
+                if (morphOn && glassButton) ({ frame().button }) else null,
                 { frame().fuse },
                 { sweep },
-                neckOnly = vectorGlass && separated,
                 // 玻璃按钮由小胶囊连续插值短边与厚度到菜单厚磨砂，零首帧跳变；
                 // 金字塔采样外扩与层级通过 holdRecipeSide 首帧锁定目标菜单短边，开合全程零重建金字塔。
                 recipeSide = if (morphOn && glassButton) {
