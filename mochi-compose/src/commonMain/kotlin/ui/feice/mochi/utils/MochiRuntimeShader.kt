@@ -5,6 +5,7 @@ package ui.feice.mochi.utils
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
@@ -49,6 +50,8 @@ internal expect val usesGlsl: Boolean
 internal expect val usesDirectGl: Boolean
 internal expect val needsGlBlur: Boolean
 internal expect fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float = 1f): RenderEffect
+internal expect fun snapshotBlurSource(layer: GraphicsLayer): ImageBitmap?
+
 internal expect fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?)
 internal expect fun DrawScope.drawGlGlass(
     layer: GraphicsLayer,

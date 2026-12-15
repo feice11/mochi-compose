@@ -4,6 +4,7 @@
 package ui.feice.mochi.utils
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.TileMode
@@ -77,6 +78,8 @@ internal actual val usesDirectGl: Boolean = false
 internal actual val needsGlBlur: Boolean = false
 internal actual fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float): RenderEffect =
     error("Desktop uses Skia filters")
+
+internal actual fun snapshotBlurSource(layer: GraphicsLayer): ImageBitmap? = null
 
 internal actual fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?) {
     layer.renderEffect = effect

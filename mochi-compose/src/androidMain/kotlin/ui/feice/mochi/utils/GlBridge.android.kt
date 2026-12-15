@@ -5,6 +5,7 @@ package ui.feice.mochi.utils
 
 import android.graphics.Bitmap
 import android.os.Build
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.OffsetEffect
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
@@ -43,6 +44,9 @@ internal fun glFilter(filter: Filter): RenderEffect = synchronized(filters) {
 
 internal actual fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float): RenderEffect =
     glFilter { renderGlBlur(it, radiusX, radiusY, saturation, tileMode) }
+
+internal actual fun snapshotBlurSource(layer: GraphicsLayer): ImageBitmap? =
+    renderGlBlur(layer, 0f, 0f, 1f, TileMode.Clamp)?.asImageBitmap()
 
 internal actual fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?) {
     val filter = if (effect == null) null else synchronized(filters) { filters[effect] }

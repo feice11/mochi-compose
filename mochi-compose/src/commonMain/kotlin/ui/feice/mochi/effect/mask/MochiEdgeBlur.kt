@@ -53,6 +53,7 @@ import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.saturatedBlur
+import ui.feice.mochi.utils.snapshotBlurSource
 import ui.feice.mochi.utils.supportsBlur
 
 /**
@@ -683,13 +684,19 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
         }
         recordClipped(c, IntSize(w, h)) { this@drawProgressiveBands.drawContent() }
 
+        // Android 10 的离屏渲染器会使窗口里复用的清晰层失效。清晰区和三档模糊共用同一份像素。
+        val pixels = if (needsGlBlur) snapshotBlurSource(c) else null
+        fun DrawScope.drawSource() {
+            if (pixels != null) drawImage(pixels) else drawLayer(c)
+        }
+
         val clearL = visL
         val clearT = visT
         val clearR = w - visR
         val clearB = h - visB
         if (clearR > clearL && clearB > clearT) {
             clipRect(clearL.toFloat(), clearT.toFloat(), clearR.toFloat(), clearB.toFloat()) {
-                drawLayer(c)
+                drawSource()
             }
         }
         val pad = progressiveBlurReachPx(sigma)
@@ -713,7 +720,7 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
                 masks = masks,
                 includeSharp = true,
             ) {
-                drawLayer(c)
+                drawSource()
             }
         }
 
