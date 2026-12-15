@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/compatibility.md)
 
-`mochi-compose` has two rendering targets. The AndroidX target uses `minSdk = 23` and `compileSdk = 36`. The desktop JVM target uses Skiko. [Mochi Skia](mochi-skia.md) selects the desktop target on API 28–32 and AndroidX elsewhere by default. [Hiro-only apps](hiro.md) use the desktop target on API 28+. The table below covers AndroidX.
+`mochi-compose` has two rendering targets. The AndroidX target uses `minSdk = 23` and `compileSdk = 36`. The desktop JVM target uses Skiko. Hiro runs that desktop target on Android 9+ (API 28+), so the AndroidX rendering thresholds below do not apply to Hiro.
 
 ## Platform capability matrix
 

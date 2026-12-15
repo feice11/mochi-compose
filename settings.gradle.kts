@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pluginManagement {
-    includeBuild("mochi-skia-gradle-plugin")
     repositories {
         maven("https://earzuchan.github.io/Maven/") {
             content { includeGroupByRegex("me[.]earzuchan[.]hiro([.].*)?") }
@@ -24,8 +23,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "mochi"
 include(":mochi-compose", ":example", ":example-hiro")
-include(":mochi-skia", ":mochi-skia:skia", ":mochi-skia:host")
-include(":example-auto", ":example-auto-ui")
 include(":mochi-nothing")
 include(":mochi-ios")
 include(":mochi-material3")

@@ -1,4 +1,0 @@
-public abstract interface class ui/feice/mochi/skia/MochiContent {
-	public abstract fun Content (Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V
-}
-

@@ -26,7 +26,7 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 In a Material 3 app, the optional [`mochi-material3` module](docs/guide/material3.md) reads the existing `MaterialTheme` for a single control or screen. This unreleased module is available from source on this branch. Version `0.4.1` does not include it.
 
-To run the same UI with AndroidX Compose and Skia in one APK, build [Mochi Skia](docs/guide/mochi-skia.md) from this branch. Its default selects Skia on API 28–32 and AndroidX elsewhere. The KMP variants are unreleased.
+For [Hiro on Android 9+](docs/guide/hiro.md), use the source example in this branch. It uses local desktop JARs. The KMP variants are unreleased.
 
 Mochi `0.4.1` on Maven Central targets AndroidX Compose (`minSdk` 23) only. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
 
@@ -102,7 +102,7 @@ fun PlaybackSettings() {
 | Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md) · [Draft mode](docs/guide/draft-mode.md) |
 | Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
 | Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
-| Skiko | [AndroidX and Skia in one APK](docs/guide/mochi-skia.md), [Hiro only](docs/guide/hiro.md) |
+| Skiko | [Hiro on Android](docs/guide/hiro.md) |
 | Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
 | Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
 | Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) |
@@ -111,7 +111,7 @@ Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draf
 
 ## Compatibility
 
-The table covers AndroidX Compose. On Android 9–12L, [Mochi Skia](docs/guide/mochi-skia.md) uses SkSL for glass refraction, metaballs and menu lenses. Select AndroidX for TalkBack support.
+The table covers AndroidX Compose. [Hiro](docs/guide/hiro.md) uses Skiko and SkSL for glass refraction and metaballs from API 28, including Android 9–12L. TalkBack cannot read Hiro content.
 
 | Android (AndroidX) | Glass surfaces | Color and motion |
 |---|---|---|
@@ -131,11 +131,10 @@ Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-Use JDK 17+ and Android SDK 36. These commands compile the AndroidX catalog, build the dual-renderer APK and build the separate Hiro sample. JVM screenshot tests need JDK 21.
+Use JDK 17+ and Android SDK 36. The first command compiles the AndroidX catalog. The second builds the Hiro demo APK. JVM screenshot tests need JDK 21.
 
 ```bash
 ./gradlew :example:compileDebugKotlin
-./gradlew :example-auto:assembleDebug
 ./gradlew :example-hiro:assembleDebug
 ```
 
@@ -191,7 +190,7 @@ Mochi is maintained by one person in spare time. You can sponsor it on [afdian](
 
 ## Credits
 
-- Mochi Skia is based on [EarzuChan/Hiro](https://github.com/EarzuChan/Hiro) ([MIT](mochi-skia/LICENSE)). The [plugin](mochi-skia-gradle-plugin/README.md) relocates the Skia build of Compose, Mochi and the app UI so the [runtime](mochi-skia/README.md) can share an APK with AndroidX Compose.
+- The [Android sample](docs/guide/hiro.md) uses [EarzuChan/Hiro](https://github.com/EarzuChan/Hiro) (MIT)
 - [Kyant0/Capsule](https://github.com/Kyant0/Capsule): G2 continuous-corner shapes
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): backdrop layer capture (`io.github.kyant0:backdrop`)
 - [Nevodev/Cresto](https://github.com/Nevodev/Cresto): overscroll spring and curve adaptation

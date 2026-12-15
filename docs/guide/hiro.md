@@ -4,9 +4,7 @@
 
 For AndroidX Compose, follow the [Android installation instructions](../../README.md#installation) and use `setContent`. The minimum API level is 23. System blur requires API 31 and AGSL shaders require API 33.
 
-[Hiro](https://github.com/EarzuChan/Hiro) runs Mochi’s desktop JVM variant on Android 9+ (API 28+). Skiko runs SkSL shaders through Skia for glass refraction, metaballs and menu lenses, including on Android 9–12L.
-
-This guide covers the Hiro-only `example-hiro` app. To select AndroidX or Skia at startup in the same APK, see [Mochi Skia](mochi-skia.md). The two apps use different Gradle plugins.
+[Hiro](https://github.com/EarzuChan/Hiro) runs Mochi’s desktop JVM variant on Android 9+ (API 28+). Skiko runs SkSL shaders through Skia for glass refraction, metaballs and menu lenses, including on Android 9–12L. The app selects its host at build time. It does not switch hosts based on the device’s Android version.
 
 ## Constraints
 
