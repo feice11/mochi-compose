@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,9 +39,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -61,6 +66,8 @@ import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.LiquidMaxLod
 import ui.feice.mochi.effect.glass.engine.SharedLiquidShaders
@@ -1174,10 +1181,11 @@ private class WindowBackdropSourceNode(
     var capture: Boolean,
     var captureMaxHeightPx: () -> Int,
     var captureBottom: Boolean,
-) : Modifier.Node(),
+) : DelegatingNode(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode,
-    GlobalPositionAwareModifierNode {
+    GlobalPositionAwareModifierNode,
+    NestedScrollConnection {
     private var captureLayer: GraphicsLayer? = null
     private var unregisterSampleSource: (() -> Unit)? = null
     private var lastCoordinates: LayoutCoordinates? = null
@@ -1186,7 +1194,36 @@ private class WindowBackdropSourceNode(
 
     private fun canBindEdgeBlurHost(): Boolean = capture && !captureBottom && captureMaxHeightPx === UnlimitedCaptureHeight
 
+    // 列表可只移动子图层，父显示列表不会重新录制。GLSL 保存的是像素，滚动时需要重新取样。
+    init {
+        delegate(nestedScrollModifierNode(this, null))
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (capture && consumed != Offset.Zero && usesGlsl) invalidateDraw()
+        return Offset.Zero
+    }
+
+    // 脚手架的程序化滚动可能不经过嵌套滚动分发。
+    private var scrollJob: Job? = null
+    private val onScrollChanged: () -> Unit = {
+        scrollJob?.cancel()
+        scrollJob = null
+        if (isAttached && capture && usesGlsl) {
+            invalidateDraw()
+            if (GlassScroll.active) {
+                scrollJob = coroutineScope.launch {
+                    while (GlassScroll.active && capture && usesGlsl) {
+                        withFrameNanos { if (isAttached) invalidateDraw() }
+                    }
+                }
+            }
+        }
+    }
+
     override fun onAttach() {
+        GlassScroll.watch(onScrollChanged)
+        if (GlassScroll.active) onScrollChanged()
         edgeBlurHostChecked = false
         syncSampleSource()
     }
@@ -1303,6 +1340,9 @@ private class WindowBackdropSourceNode(
     }
 
     override fun onDetach() {
+        GlassScroll.unwatch(onScrollChanged)
+        scrollJob?.cancel()
+        scrollJob = null
         detachFromBackdrop()
         lastCoordinates = null
     }
