@@ -37,6 +37,8 @@ mavenPublish = "0.37.0"
 binaryCompatibilityValidator = "0.18.1"
 
 [libraries]
+androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
+cmp-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version = "1.12.0-alpha03" }
 hiro-compose = { group = "me.earzuchan.hiro", name = "compose", version.ref = "hiro" }
 androidx-activity-core = { group = "androidx.activity", name = "activity", version.ref = "activityCompose" }
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }

@@ -1,6 +1,6 @@
 name: Publish
 
-# 推一个 v 开头的 tag（比如 v0.3.0）就把 mochi-compose、mochi-icons、mochi-ios、mochi-nothing 发到 Maven Central，
+# 推一个 v 开头的 tag（比如 v0.3.0）就把 mochi-compose、mochi-icons、mochi-ios、mochi-nothing、mochi-material3 发到 Maven Central，
 # 再建同名 GitHub Release（附示例 APK，说明取 CHANGELOG 对应段落）。
 # 版本号取 tag 去掉 v。也可以在 Actions 页面手动运行，填版本号。
 # 需要仓库 Secrets：MAVEN_CENTRAL_USERNAME / MAVEN_CENTRAL_PASSWORD（central.sonatype.com 生成的 User Token），
@@ -54,7 +54,7 @@ jobs:
         run: >
           ./gradlew --no-daemon -PVERSION_NAME="$VERSION" apiCheck
           :mochi-compose:compileKotlinDesktop :mochi-compose:verifyRoborazziDebug
-          :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest
+          :mochi-ios:testReleaseUnitTest :mochi-material3:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-material3:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest
 
       # mochi-compose 的发布任务同时上传根模块、Android AAR 和 desktop JAR
       - name: Publish to Maven Central
@@ -66,7 +66,7 @@ jobs:
         run: >
           ./gradlew --no-daemon -PVERSION_NAME=$VERSION
           :mochi-compose:publishToMavenCentral :mochi-icons:publishToMavenCentral
-          :mochi-ios:publishToMavenCentral :mochi-nothing:publishToMavenCentral
+          :mochi-ios:publishToMavenCentral :mochi-material3:publishToMavenCentral :mochi-nothing:publishToMavenCentral
 
       # 示例 APK 附到 GitHub Release，README 的「下载示例 APK」指向最新一个 Release（只在推 tag 时做，手动运行只发 Maven）。
       # 签名同 build.yml：配了 GOO_KEYSTORE_BASE64 等 Secrets 就用自己的 key，没配就临时生成一把

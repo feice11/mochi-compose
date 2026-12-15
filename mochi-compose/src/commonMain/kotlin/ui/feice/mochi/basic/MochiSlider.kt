@@ -119,11 +119,6 @@ public fun MochiSlider(
     gel: Float = 0.6f,
     hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
-    val density = LocalDensity.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val reduce = mochiReduceMotion()
-    val haptics = rememberMochiHaptics(hapticProfile)
-    val currentHaptics by rememberUpdatedState(haptics)
     val zeroSpan = valueRange.start.isNaN() || valueRange.endInclusive.isNaN() || valueRange.endInclusive <= valueRange.start
     val safeStart = if (valueRange.start.isNaN()) 0f else valueRange.start
     val safeRange = if (zeroSpan) safeStart..safeStart else valueRange
@@ -133,6 +128,30 @@ public fun MochiSlider(
         value.isNaN() -> safeStart
         else -> value.coerceIn(valueRange.start, valueRange.endInclusive)
     }
+    val host = LocalMochiHostControls.current
+    if (host != null && origin == null && detents.isEmpty() && !zeroSpan && span.isFinite() &&
+        gel == 0.6f && hapticProfile == MochiHapticProfile.IosLike
+    ) {
+        val defaults = MochiSliderDefaults.colors()
+        if (colors.thumbShadow == defaults.thumbShadow) {
+            host.Slider(
+                value = cleanValue,
+                onValueChange = onValueChange,
+                modifier = modifier,
+                enabled = enabled,
+                valueRange = valueRange,
+                steps = steps.coerceAtLeast(0),
+                onValueChangeFinished = onValueChangeFinished,
+                colors = colors.takeUnless { it == defaults },
+            )
+            return
+        }
+    }
+    val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val reduce = mochiReduceMotion()
+    val haptics = rememberMochiHaptics(hapticProfile)
+    val currentHaptics by rememberUpdatedState(haptics)
     val rawFraction = if (zeroSpan) 0f else (cleanValue - valueRange.start) / span
     val fraction = if (rawFraction.isNaN()) 0f else rawFraction.coerceIn(0f, 1f)
     val state = remember { SliderState(fraction) }

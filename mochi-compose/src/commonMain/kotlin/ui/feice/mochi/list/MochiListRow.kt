@@ -4,6 +4,7 @@
 package ui.feice.mochi.list
 
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +68,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.LocalMochiHostControls
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.parts.MochiGlyphs
@@ -172,8 +174,9 @@ internal fun ListRowImpl(
     val info = LocalListRowGeometry.current ?: ownInfo
     info.inset = inset
     info.leading = leading != null
+    val host = LocalMochiHostControls.current != null
     val clickable = onClick != null && enabled
-    val scope = if (clickable) rememberCoroutineScope() else null
+    val scope = if (clickable && !host) rememberCoroutineScope() else null
     val handleTap by rememberUpdatedState {
         onClick?.invoke()
     }
@@ -187,7 +190,7 @@ internal fun ListRowImpl(
     val hasGlyph = loading || checked || chevron
     val glyphModifier = if (hasGlyph) Modifier.mochiConcentricPoint() else Modifier
     // 最小高度 = 正文行高 + 上下留白（字号变大时一起变高）
-    val minHeight = maxOf(MochiListDefaults.RowMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
+    val minHeight = maxOf(if (host) 56.dp else MochiListDefaults.RowMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
     // 展开行里的子行：跟着展开 / 收起淡入淡出（见 MochiListDisclosure）
     val disclosureFade = LocalListDisclosureFade.current
     val titleColor = (if (destructive) colors.destructive else colors.content).copy(alpha = alpha)
@@ -196,8 +199,9 @@ internal fun ListRowImpl(
             .layoutId(info)
             .fillMaxWidth()
             .then(if (disclosureFade != null) Modifier.graphicsLayer { this.alpha = disclosureFade() } else Modifier)
-            .then(if (clickable) Modifier.drawRowHighlight(info, colors.highlight) else Modifier)
+            .then(if (clickable && !host) Modifier.drawRowHighlight(info, colors.highlight) else Modifier)
             .rowTapAndSemantics(
+                host = host,
                 clickable = clickable,
                 enabled = enabled,
                 checked = checked,
@@ -455,7 +459,8 @@ public fun MochiListButton(
     info.inset = MochiListDefaults.TextRowPadding
     info.leading = false
     info.ownsVerticalInsets = true
-    val scope = rememberCoroutineScope()
+    val host = LocalMochiHostControls.current != null
+    val scope = if (host) null else rememberCoroutineScope()
     val handleTap by rememberUpdatedState {
         onClick()
     }
@@ -467,8 +472,9 @@ public fun MochiListButton(
             .fillMaxWidth()
             .defaultMinSize(minHeight = minHeight)
             .then(if (disclosureFade != null) Modifier.graphicsLayer { this.alpha = disclosureFade() } else Modifier)
-            .drawRowHighlight(info, colors.highlight)
+            .then(if (host) Modifier else Modifier.drawRowHighlight(info, colors.highlight))
             .rowTapAndSemantics(
+                host = host,
                 clickable = true,
                 enabled = true,
                 checked = false,
@@ -533,13 +539,16 @@ private fun Modifier.drawRowHighlight(info: ListItemInfo, highlightColor: Color)
 }
 
 private fun Modifier.rowTapAndSemantics(
+    host: Boolean,
     clickable: Boolean,
     enabled: Boolean,
     checked: Boolean,
     scope: CoroutineScope?,
     info: ListItemInfo,
     onTap: () -> Unit,
-): Modifier = if (clickable && scope != null) {
+): Modifier = if (host && clickable) {
+    clickable(role = Role.Button, onClick = onTap).semantics { if (checked) selected = true }
+} else if (clickable && scope != null) {
     pointerInput(info) {
         detectTapGestures(
             onPress = {

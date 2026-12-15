@@ -43,6 +43,25 @@ import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.supportsShaders
 
+private val DefaultButtonBehavior = MochiButtonDefaults.behavior()
+private val DefaultHeroBehavior = MochiButtonDefaults.heroBehavior()
+
+// 宿主没有玻璃、按压高光或跟手形变，显式定制这些效果时仍由 ButtonCore 处理。
+@Composable
+private fun hostButtonDefaults(
+    style: MochiButtonStyle,
+    colors: MochiButtonColors,
+    behavior: MochiButtonBehavior,
+    icon: Boolean,
+): MochiButtonColors? {
+    if (style.isGlass || LocalBarControlGlass.current != null) return null
+    if (behavior != DefaultButtonBehavior && !(icon && behavior == DefaultHeroBehavior)) return null
+    val defaults = MochiButtonDefaults.colors(style)
+    if (colors.pressedContainer != defaults.pressedContainer || colors.glow != defaults.glow) return null
+    if (style != MochiButtonStyle.Outlined && colors.outline != defaults.outline) return null
+    return defaults
+}
+
 /**
  * 按钮：按下轻微放大，从手指处亮起高光（光心带阻尼地跟手），并朝手指方向偏一点、略微拉长（跟手形变）；
  * 手指拖出按钮太远松手不算点击；松手带一点回弹恢复。
@@ -65,6 +84,25 @@ public fun MochiButton(
     behavior: MochiButtonBehavior = MochiButtonDefaults.behavior(),
     content: @Composable RowScope.() -> Unit,
 ) {
+    val host = LocalMochiHostControls.current
+    val defaults = if (host != null) hostButtonDefaults(style, colors, behavior, icon = false) else null
+    if (host != null && defaults != null) {
+        val groupHeight = LocalButtonGroupRowHeight.current
+        val sized = if (minHeight == MochiButtonDefaults.Height) modifier else modifier.defaultMinSize(minHeight = minHeight)
+        CompositionLocalProvider(LocalButtonGroupRowHeight provides null, LocalMochiSingleLineButtonText provides true) {
+            host.Button(
+                onClick = onClick,
+                modifier = if (groupHeight == null) sized else sized.then(GroupMinHeightElement(groupHeight)),
+                enabled = enabled,
+                style = style,
+                colors = colors.takeUnless { it == defaults },
+                cornerRadius = cornerRadius,
+                contentPadding = contentPadding.takeUnless { it === MochiButtonDefaults.ContentPadding },
+                content = content,
+            )
+        }
+        return
+    }
     MochiButtonImpl(
         onClick = onClick,
         modifier = modifier,
@@ -142,6 +180,20 @@ public fun MochiIconButton(
     behavior: MochiButtonBehavior = MochiButtonDefaults.behavior(),
     content: @Composable () -> Unit,
 ) {
+    val host = LocalMochiHostControls.current
+    val defaults = if (host != null) hostButtonDefaults(style, colors, behavior, icon = true) else null
+    if (host != null && defaults != null) {
+        host.IconButton(
+            onClick = onClick,
+            modifier = if (size == MochiButtonDefaults.IconSize) modifier else modifier.size(size),
+            enabled = enabled,
+            style = style,
+            colors = colors.takeUnless { it == defaults },
+            cornerRadius = cornerRadius,
+            content = content,
+        )
+        return
+    }
     val spec = bodyGlassSpec(style, colors, enabled)
     CompositionLocalProvider(LocalBarControlGlass provides (bodyGlass(spec) ?: LocalBarControlGlass.current)) {
         ButtonCore(onClick, enabled, colors, cornerRadius, behavior, modifier.size(size), spec) {

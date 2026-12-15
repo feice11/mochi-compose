@@ -11,6 +11,14 @@
 - Hiro supports only `arm64-v8a` and `x86_64` with OpenGL ES. TalkBack cannot read Hiro content. Compose runs on a render thread. Dispatch Android UI operations to the main thread.
 - On Skiko the host manages system bars and window color mode. Mochi uses built-in corner radii and a seed palette. WebView stubs display nothing. Open links through `LocalUriHandler`.
 
+## Existing Material 3 apps
+
+- [Use Mochi in an existing Material 3 app](docs/guide/material3.md) / [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md). The optional `mochi-material3` module is unreleased. The core library has no Material 3 dependency.
+- Inside the host’s `MaterialTheme`, wrap only the control or screen being migrated in `ui.feice.mochi.material3.MochiMaterialTheme`. It maps `colorScheme`, `typography` and `shapes`. Keep the host’s window settings, navigation, overscroll and indication.
+- Standard buttons, icon buttons, switches and sliders delegate to Material 3. Delegated button slots pass Material 3’s `LocalContentColor` and `LocalTextStyle` to Mochi text and icons. Explicit glass styles, custom press behavior and sliders with an origin or detents keep Mochi rendering.
+- Clickable `MochiListRow` and `MochiListButton` use `Modifier.clickable` and the host’s `LocalIndication` by default. The wrapper sets `LocalMochiReduceMotion` to `true` for Mochi content in its scope. Pass `useMochiControls = true` to use Mochi interactions and shadows while preserving the parent’s reduced-motion setting.
+- Glass and scroll-edge blur default to off. For glass body buttons, supply `materials = mochiGlassMaterials(scrollEdge = null)` and explicitly choose `MochiButtonStyle.Glass` or `MochiButtonStyle.ProminentGlass`.
+
 ## Draft mode
 
 - When a task creates an app, adds screens, or redesigns UI and the user has supplied no design, mention once, in the first reply of the session, that saying `draft mode` produces a wireframe draft before any code.
@@ -29,8 +37,8 @@
 
 ## Core integration baseline
 
-- On AndroidX call `mochiEnableEdgeToEdge()` in `ComponentActivity.onCreate` before `super.onCreate`. The outermost `MochiTheme` manages system-bar icon contrast and wide-gamut windows on AndroidX.
-- On either host mount `MochiTheme` + `ProvideMochiOverscroll` + `rememberMochiNavigator` / `MochiNavHost` once at the root.
+- When Mochi owns the AndroidX app root, call `mochiEnableEdgeToEdge()` in `ComponentActivity.onCreate` before `super.onCreate`. The outermost `MochiTheme` manages system-bar icon contrast and wide-gamut windows on AndroidX.
+- For a Mochi app root on either host, mount `MochiTheme` + `ProvideMochiOverscroll` + `rememberMochiNavigator` / `MochiNavHost` once. Skip this setup for a local `MochiMaterialTheme`.
 - Host root tabs in `MochiTabScaffold` (per-tab state and scroll preservation, reselect-to-top via `MochiTabReselectHandler`,
   automatic bottom clearance, hides when covered; switch in code via `rememberMochiTabScaffoldState().select(i)`). Use standalone
   `MochiTabBar` + `Modifier.mochiHideWhenCovered()` only for custom shells.
@@ -60,7 +68,7 @@
 
 - Read colors, continuous shapes (`MochiTheme.shapes`, `MochiRoundedRectangle`, `MochiCapsule`, `MochiConcentric`; never `RoundedCornerShape`),
   and typography (`MochiTheme.textStyles` with `.emphasized()` / `.prominent()`, never ad-hoc font sizes) from `MochiTheme` and `MochiDefaults`.
-- Wire `colors` (`animateMochiColorScheme`), `LocalMochiControlPalette`, and `materials` once at the root. Never branch on appearance
+- In apps with a Mochi root, wire `colors` (`animateMochiColorScheme`), `LocalMochiControlPalette`, and `materials` once at the root. Never branch on appearance
   or glass switches inside screens, never pass per-appearance colors to components, and animate whole-look switches through `MochiThemeRevealHost`.
 - `MochiGlass(style, tint, adaptive, spacing, fallback)` supports `Regular`, `Thick` (default for menus and alerts), and `Frosted`, configured via
   `mochiGlassMaterials(glass, menu, scrollEdge)` or `iosMaterials(glass, blur, glassMaterial)` (`mochi-ios`), and top-bar scroll edges via `MochiScrollEdge` / `MochiTopBarStyle` (blur on Skiko and AndroidX API 31+, `SolidFade` on earlier AndroidX versions).

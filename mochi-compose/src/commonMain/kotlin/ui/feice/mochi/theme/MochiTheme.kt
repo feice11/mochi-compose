@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import ui.feice.mochi.basic.LocalMochiHostControls
+import ui.feice.mochi.basic.MochiHostControls
 
 /**
  * 组件库主题：MD3 Expressive 的配色 / 字阶 / 形状 / 动效。
@@ -96,15 +98,44 @@ public fun MochiTheme(
     MochiWideGamutWindowEffect()
     MochiGraphicsWindowEffect()
     if (systemBarAppearance) MochiSystemBarsEffect(colors.isDark)
+    MochiHostTheme(
+        colors = colors,
+        textStyles = textStyles,
+        shapes = shapes,
+        motionScheme = motionScheme,
+        materials = materials,
+        shadows = shadows,
+        content = content,
+    )
+}
+
+/**
+ * 给已有宿主的一段内容提供 Mochi 主题。窗口、系统栏、导航和滚动由宿主管理。
+ * 外观模块可传入 [controls] 复用宿主控件，插槽文字默认继承 [contentColor] 和 [textStyle]。
+ */
+@Composable
+public fun MochiHostTheme(
+    colors: MochiColorScheme,
+    textStyles: MochiTextStyles,
+    shapes: MochiShapes,
+    motionScheme: MochiMotionScheme = defaultMotionScheme(),
+    materials: MochiMaterials = MochiMaterials(scrollEdge = null),
+    shadows: MochiShadows = MochiShadows.None,
+    controls: MochiHostControls? = null,
+    contentColor: Color = colors.onSurface,
+    textStyle: TextStyle = textStyles.bodyLarge,
+    content: @Composable () -> Unit,
+) {
     CompositionLocalProvider(
+        LocalMochiHostControls provides controls,
         LocalMochiColorScheme provides colors,
         LocalMochiTextStyles provides textStyles,
         LocalMochiShapes provides shapes,
         LocalMochiMotionScheme provides motionScheme,
         LocalMochiMaterials provides materials,
         LocalMochiShadows provides shadows,
-        LocalContentColor provides colors.onSurface,
-        LocalTextStyle provides textStyles.bodyLarge,
+        LocalContentColor provides contentColor,
+        LocalTextStyle provides textStyle,
         content = content,
     )
 }

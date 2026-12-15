@@ -1032,6 +1032,13 @@ public final class ui/feice/mochi/basic/MochiHoldButtonKt {
 	public static final fun MochiHoldButton (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZILui/feice/mochi/basic/MochiHoldButtonColors;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
+public abstract interface class ui/feice/mochi/basic/MochiHostControls {
+	public abstract fun Button-zyf5BA8 (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonStyle;Lui/feice/mochi/basic/MochiButtonColors;Landroidx/compose/ui/unit/Dp;Landroidx/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun IconButton-rg9RtIk (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonStyle;Lui/feice/mochi/basic/MochiButtonColors;Landroidx/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Slider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiSliderColors;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun Switch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSwitchColors;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class ui/feice/mochi/basic/MochiIndicatorsKt {
 	public static final fun MochiActivityIndicator-PZ-HvWI (Landroidx/compose/ui/Modifier;FJLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiProgressBar-pc5RIQQ (FLandroidx/compose/ui/Modifier;JJFLandroidx/compose/runtime/Composer;II)V
@@ -4626,6 +4633,7 @@ public final class ui/feice/mochi/theme/MochiTheme {
 }
 
 public final class ui/feice/mochi/theme/MochiThemeKt {
+	public static final fun MochiHostTheme-Ic2awPA (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;Lui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lui/feice/mochi/basic/MochiHostControls;JLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiTheme (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiTheme (Lui/feice/mochi/theme/ThemeController;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun animateMochiColorScheme (Lui/feice/mochi/theme/MochiColorScheme;ZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;

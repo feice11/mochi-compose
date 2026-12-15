@@ -24,6 +24,8 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 ## Installation
 
+In a Material 3 app, the optional [`mochi-material3` module](docs/guide/material3.md) reads the existing `MaterialTheme` for a single control or screen. This unreleased module is available from source on this branch. Version `0.4.1` does not include it.
+
 For [Hiro on Android 9+](docs/guide/hiro.md), use the source example in this branch. It uses local desktop JARs. The KMP variants are unreleased.
 
 Mochi `0.4.1` on Maven Central targets AndroidX Compose (`minSdk` 23) only. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
@@ -99,6 +101,7 @@ fun PlaybackSettings() {
 |---|---|
 | Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md) · [Draft mode](docs/guide/draft-mode.md) |
 | Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
+| Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
 | Skiko | [Hiro on Android](docs/guide/hiro.md) |
 | Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
 | Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |

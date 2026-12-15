@@ -105,6 +105,23 @@ public fun MochiSwitch(
     gel: Float = 0.6f,
     hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 ) {
+    val host = LocalMochiHostControls.current
+    if (host != null && gel == 0.6f && hapticProfile == MochiHapticProfile.IosLike) {
+        val defaults = MochiSwitchDefaults.colors()
+        if (colors.thumbShadow == defaults.thumbShadow) {
+            val switchModifier = if (onCheckedChange != null) {
+                modifier
+            } else {
+                modifier.semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(checked)
+                    if (!enabled) disabled()
+                }
+            }
+            host.Switch(checked, onCheckedChange, switchModifier, enabled, colors.takeUnless { it == defaults })
+            return
+        }
+    }
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduce = mochiReduceMotion()

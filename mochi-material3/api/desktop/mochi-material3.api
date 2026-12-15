@@ -1,0 +1,4 @@
+public final class ui/feice/mochi/material3/MochiMaterialThemeKt {
+	public static final fun MochiMaterialTheme (ZLui/feice/mochi/theme/MochiMaterials;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+

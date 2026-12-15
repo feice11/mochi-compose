@@ -24,6 +24,8 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 ## 安装
 
+已有 Material 3 应用可通过可选模块 [`mochi-material3`](docs/zh_CN/guide/material3.md) 让单个控件或页面沿用现有 `MaterialTheme`。该模块尚未发布，请使用本分支源码。`0.4.1` 不包含此模块。
+
 在 Android 9 及以上使用 [Hiro](docs/zh_CN/guide/hiro.md) 时，请从本分支构建示例。示例使用本地 desktop JAR，KMP 变体尚未发布。
 
 Maven Central 上的 Mochi `0.4.1` 仅适用于 AndroidX Compose（`minSdk` 23）。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
@@ -99,6 +101,7 @@ fun PlaybackSettings() {
 |---|---|
 | 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
 | 接入 | [应用接入](docs/zh_CN/guide/application-integration.md)、[转场与预测性返回](docs/zh_CN/guide/navigation.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
+| Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | Skiko | [在 Android 上使用 Hiro](docs/zh_CN/guide/hiro.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |

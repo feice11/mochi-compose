@@ -42,8 +42,10 @@ mochi-compose/        Kotlin Multiplatform core, Maven Central io.github.feice11
   utils/              haptics facade, window coordinates, edge-to-edge, prerendering / 触感兼容层、窗口坐标、全屏边到边与预渲染
 mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): system palette, vibrancy, iosMaterials / 可选 iOS 外观模块：系统色板、活力色与 iosMaterials
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing) / 可选 Nothing 外观模块
+mochi-material3/      optional Material 3 host bridge (io.github.feice11:mochi-material3) / 可选的 Material 3 宿主桥接模块
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
 mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish) / 随 mochi-compose AAR 发布的 Lint 检查
+example-hiro/         Android sample using the desktop JARs with Hiro / 用 Hiro 加载 desktop 产物的 Android 示例
 example/              catalog demo app / 示例目录应用
   demo/               app shell and appearance settings / 应用外壳与外观设置
     catalog/          catalog registry / 目录注册表
@@ -109,7 +111,7 @@ Keep shared Compose code in `commonMain`. Isolate platform calls behind `expect`
 - Format before committing with `./gradlew spotlessApply`; CI enforces `./gradlew spotlessCheck` (ktlint + Compose rules + Apache-2.0 license headers).
   提交前运行 `./gradlew spotlessApply`；CI 会执行 `./gradlew spotlessCheck`（校验 ktlint、Compose 规则与 Apache-2.0 许可头）。
 - Each published module tracks public binary signatures under `<module>/api/`. CI runs `./gradlew apiCheck` to verify them. After an intentional public API change, run `./gradlew apiDump` and include the `.api` diff in the same commit.
-  四个发布模块的公开二进制签名记录在各自的 `<模块>/api/` 目录下，CI 通过 `./gradlew apiCheck` 校验。有意修改公开 API 后，运行 `./gradlew apiDump` 并将 `.api` 变更随代码一并提交。
+  各发布模块的公开二进制签名记录在各自的 `<模块>/api/` 目录下，CI 通过 `./gradlew apiCheck` 校验。有意修改公开 API 后，运行 `./gradlew apiDump` 并将 `.api` 变更随代码一并提交。
 - Liquid glass shaders and recipe constants in `effect/glass/engine/` are ported directly from the [liquid.refract.im](https://liquid.refract.im/launch/) WebGL renderer (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Preserve the upstream constants; `LiquidRecipeTest` verifies them against reference outputs from the original JavaScript implementation.
   `effect/glass/engine/` 中的液态玻璃着色器与配方常量直接移植自 [liquid.refract.im](https://liquid.refract.im/launch/) 的 WebGL 实现（见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。请保持配方常量原值，`LiquidRecipeTest` 会与原版 JavaScript 输出逐项比对。
 - After adding or renaming classes in `mochi-compose` or `example`, run `./gradlew updateBaselineProfiles` to regenerate `baseline-prof.txt` (Android packaging tools require per-class rules and do not expand package wildcards).
@@ -153,7 +155,7 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 - Build release artifacts / 构建发布产物：
   `./gradlew :mochi-compose:assembleRelease :example:assembleRelease`
 - Run unit and JVM screenshot tests (requires JDK 21) / 运行单元测试与 JVM 截图测试（需 JDK 21）：
-  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest`
+  `./gradlew :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-material3:testReleaseUnitTest :mochi-material3:desktopTest`
   Robolectric and Roborazzi render core components in light and dark mode on the JVM and compare against baselines in `mochi-compose/src/androidUnitTest/screenshots/` without an emulator. After an intentional visual change, run `./gradlew :mochi-compose:recordRoborazziDebug`, inspect every changed PNG diff, and commit the updated baselines.
   主要组件的浅色与深色状态通过 Robolectric + Roborazzi 在 JVM 上直接渲染，并与 `mochi-compose/src/androidUnitTest/screenshots/` 中的基准图比对，无需启动模拟器。有意调整外观后，运行 `./gradlew :mochi-compose:recordRoborazziDebug` 重录基准图，逐张核对图像差异后再提交。
 - Compile instrumentation tests (also run in CI) / 编译设备端测试（CI 同步执行）：
@@ -173,9 +175,9 @@ Instrumentation tests target `debug` by default. Passing `-PmochiTestBuildType=r
 
 ## Releasing / 发布
 
-Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, and `mochi-nothing` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
+Pushing a `v<version>` tag (such as `v0.3.0`) triggers `.github/workflows/publish.yml`, which runs `apiCheck` and unit/screenshot tests, publishes `mochi-compose`, `mochi-icons`, `mochi-ios`, `mochi-nothing`, and `mochi-material3` to Maven Central as `io.github.feice11:<module>:<version>`, and creates a GitHub Release attaching the signed example APK with release notes extracted from that version's section in [CHANGELOG.md](CHANGELOG.md).
 
-推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
+推送 `v<版本>` 标签（如 `v0.3.0`）会触发 `.github/workflows/publish.yml`：工作流先执行 `apiCheck` 与单元及截图测试，随后将 `mochi-compose`、`mochi-icons`、`mochi-ios`、`mochi-nothing`、`mochi-material3` 发布至 Maven Central（坐标 `io.github.feice11:<模块>:<版本>`），并创建附带签名示例 APK 的同名 GitHub Release，发布说明自动提取自 [CHANGELOG.md](CHANGELOG.md) 对应版本章节。
 
 Before tagging a release, rename `## Unreleased / 未发布` in `CHANGELOG.md` to `## <version> — <date>` (the workflow aborts if `## <version>` is missing) and advance `VERSION_NAME` in `gradle.properties` to the next `-SNAPSHOT`. Maven POM metadata lives in `gradle.properties`; CI requires repository secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD` (Sonatype Central Portal user token), `SIGNING_KEY`, and `SIGNING_KEY_PASSWORD`. For local dry runs without GPG signing, run `./gradlew publishToMavenLocal -PVERSION_NAME=0.3.0`.
 
