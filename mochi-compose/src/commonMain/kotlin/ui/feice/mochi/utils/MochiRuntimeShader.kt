@@ -52,7 +52,7 @@ internal expect val usesGlsl: Boolean
 internal expect val usesDirectGl: Boolean
 internal expect val needsGlBlur: Boolean
 internal expect fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float = 1f): RenderEffect
-internal expect fun DrawScope.snapshotBlurSource(layer: GraphicsLayer): ImageBitmap?
+internal expect fun DrawScope.snapshotBlurSource(layer: GraphicsLayer, radius: Float = 0f, generation: Int = 0): ImageBitmap?
 
 internal expect fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?)
 internal expect fun DrawScope.drawGlGlass(

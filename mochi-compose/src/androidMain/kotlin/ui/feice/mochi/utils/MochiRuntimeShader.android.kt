@@ -72,7 +72,7 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
         val y = floor(top)
         val bitmap = GlRenderer.render(
             source, glFloats(), ints, (ceil(right) - x).toInt(), (ceil(bottom) - y).toInt(), x, y,
-            input = shot, hardwareOutput = scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated,
+            input = shot, hardwareOutput = scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated, allowPixelPack = true,
         ) ?: return null
         return BitmapShader(bitmap, NativeShader.TileMode.CLAMP, NativeShader.TileMode.CLAMP).apply {
             if (x != 0f || y != 0f) setLocalMatrix(Matrix().apply { setTranslate(x, y) })
@@ -82,7 +82,7 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
     internal fun glass(layer: GraphicsLayer, width: Int, height: Int, generation: Int, blurRadius: Float, hardware: Boolean): Bitmap? =
         GlRenderer.render(
             source, glFloats(), ints, width, height, 0f, 0f,
-            layer = layer, generation = generation, preBlurRadius = blurRadius, hardwareOutput = hardware,
+            layer = layer, generation = generation, preBlurRadius = blurRadius, hardwareOutput = hardware, allowPixelPack = true,
         )
 
     actual fun renderEffect(child: String): RenderEffect {
@@ -94,7 +94,7 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
         return glFilter { layer, hardware ->
             GlRenderer.render(
                 source, parameters, integers, layer.size.width, layer.size.height, 0f, 0f,
-                layer = layer, hardwareOutput = hardware,
+                layer = layer, hardwareOutput = hardware, allowPixelPack = true,
             )
         }
     }

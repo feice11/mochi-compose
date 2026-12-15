@@ -53,10 +53,15 @@ internal fun glFilter(filter: Filter): RenderEffect = synchronized(filters) {
 }
 
 internal actual fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float): RenderEffect =
-    glFilter { layer, hardware -> renderGlBlur(layer, radiusX, radiusY, saturation, tileMode, hardwareOutput = hardware) }
+    glFilter { layer, hardware ->
+        renderGlBlur(layer, radiusX, radiusY, saturation, tileMode, hardwareOutput = hardware, allowPixelPack = true)
+    }
 
-internal actual fun DrawScope.snapshotBlurSource(layer: GraphicsLayer): ImageBitmap? =
-    renderGlBlur(layer, 0f, 0f, 1f, TileMode.Clamp, hardwareOutput = drawContext.canvas.nativeCanvas.isHardwareAccelerated)?.asImageBitmap()
+internal actual fun DrawScope.snapshotBlurSource(layer: GraphicsLayer, radius: Float, generation: Int): ImageBitmap? {
+    val hardware = drawContext.canvas.nativeCanvas.isHardwareAccelerated
+    if (radius > 0f) return GlRenderer.frosted(layer, radius, generation, hardware)?.asImageBitmap()
+    return renderGlBlur(layer, 0f, 0f, 1f, TileMode.Clamp, hardwareOutput = hardware)?.asImageBitmap()
+}
 
 internal actual fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?) {
     val filter = if (effect == null) null else synchronized(filters) { filters[effect] }

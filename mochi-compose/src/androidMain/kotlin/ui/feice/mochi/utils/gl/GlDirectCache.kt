@@ -38,6 +38,7 @@ internal class GlDirectKey(
     floats: Map<String, FloatArray>,
     ints: Map<String, Int>,
     private val hardwareOutput: Boolean = false,
+    private val allowPixelPack: Boolean = false,
 ) {
     private val values = floats.mapValues { it.value.copyOf() }
     private val integers = ints.toMap()
@@ -49,7 +50,8 @@ internal class GlDirectKey(
     }
 
     override fun equals(other: Any?): Boolean = other is GlDirectKey &&
-        hardwareOutput == other.hardwareOutput && source == other.source && width == other.width && height == other.height &&
+        hardwareOutput == other.hardwareOutput && allowPixelPack == other.allowPixelPack &&
+        source == other.source && width == other.width && height == other.height &&
         left == other.left && top == other.top && integers == other.integers &&
         values.size == other.values.size &&
         values.all { (name, array) -> array.contentEquals(other.values[name]) }

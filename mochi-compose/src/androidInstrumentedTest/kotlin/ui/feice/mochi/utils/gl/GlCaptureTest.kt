@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -65,6 +66,55 @@ class GlCaptureTest {
                     assertEquals(0, result.getPixel(4, size - 4))
                 } finally {
                     result.recycle()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun sharedFrostRefreshesAfterSourceChangeAndRelease() {
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+        withLayer { layer ->
+            fun draw(color: Color) {
+                layer.record(Density(1f), LayoutDirection.Ltr, IntSize(64, 64)) { drawRect(color) }
+            }
+            fun blur(epoch: Int) = checkNotNull(GlRenderer.frosted(layer, 2f, epoch, hardware = false))
+            draw(Color.Red)
+            val first = blur(1)
+            assertSame(first, blur(1))
+            draw(Color.Blue)
+            assertEquals(Color.Blue.toArgb(), blur(2).getPixel(32, 32))
+            GlRenderer.release()
+            draw(Color.Green)
+            assertEquals(Color.Green.toArgb(), blur(2).getPixel(32, 32))
+            assertEquals(Color.Red.toArgb(), first.getPixel(32, 32))
+        }
+    }
+
+    @Test
+    fun pixelPackOrHardwareFallbackKeepsTheCurrentFrame() {
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+        withLayer { layer ->
+            for ((index, w) in listOf(48, 128, 32, 32, 48).withIndex()) {
+                val color = if (index % 2 == 0) Color.Blue else Color.Red
+                layer.record(Density(1f), LayoutDirection.Ltr, IntSize(w, 64)) {
+                    drawRect(color, size = Size(w * 0.5f, 32f))
+                }
+                val frame = checkNotNull(
+                    renderGlBlur(layer, 1f, 1f, 1f, TileMode.Clamp, hardwareOutput = true, allowPixelPack = true),
+                )
+                try {
+                    Log.i("MochiGL", "Pixel pack frame $index: ${frame.config}")
+                    val pixels = checkNotNull(frame.copy(Bitmap.Config.ARGB_8888, false))
+                    try {
+                        assertEquals(color.toArgb(), pixels.getPixel(4, 4))
+                        assertEquals(0, pixels.getPixel(w - 4, 4))
+                        assertEquals(0, pixels.getPixel(4, 60))
+                    } finally {
+                        pixels.recycle()
+                    }
+                } finally {
+                    frame.recycle()
                 }
             }
         }

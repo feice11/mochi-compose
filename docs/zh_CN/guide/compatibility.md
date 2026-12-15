@@ -31,9 +31,13 @@ AndroidX 沿用 `setContent`，输入和无障碍语义仍由原有的 Compose �
 - 两端的 `MochiGraphicsLevel.Mid` 都关闭 `MochiGraphics.shaders` 和主题揭开羽化，保留平台支持的模糊与阴影。默认档位为 `High`。`Extra` 将 `blurScale` 设为 `1.5f`，仅 AndroidX 请求提高屏幕刷新率。`MenuLens` 位移和 `MochiIntensitySlider` 流光场直接检查平台是否支持运行时着色器。
 - `MochiThemeRevealHost` 在 Skiko 上截取自身录制的 `GraphicsLayer`，在 AndroidX API 26+ 通过 `PixelCopy` 截取窗口区域。自适应玻璃在 Skiko 上从 Compose 背景源取色，在 AndroidX 上从窗口取色。
 
-API 29+ 的 GLSL 路径通过 `RenderNode`、`HardwareRenderer` 和 `SurfaceTexture` 采集已录制的背景。硬件画布通过 EGL 窗口和 `ImageReader` 将 `HardwareBuffer` 包装成位图，绘制到文字和图标下方。无需逐帧将玻璃像素读回 CPU。提交背景和等待缓冲可用仍有开销。离屏采集要排除实时 `WebView` 内容，尤其是在 Vulkan 设备上。API 28 及以下跳过背景取样。
+API 29+ 的 GLSL 路径通过 `RenderNode`、`HardwareRenderer` 和 `SurfaceTexture` 采集已录制的背景。硬件画布的小图层可先写入 GLES 像素缓冲。只有 GPU 栅栏已就绪时才映射并复制像素，否则把当前帧画到 EGL 窗口，通过 `ImageReader` 将 `HardwareBuffer` 包装成位图。连续三次未就绪后，该上下文直接用硬件窗口。低版本默认 GLSL 毛玻璃使用统一的 22 dp 模糊参数，同一背景的各块玻璃可共享当帧模糊结果。GLSL 玻璃收尾时每 dp 最多绘制 1.5 个像素，文字和图标仍用窗口分辨率。提交背景和等待缓冲可用仍有开销。离屏采集要排除实时 `WebView` 内容，尤其是在 Vulkan 设备上。API 28 及以下跳过背景取样。
 
 在 Android 9（API 28）x86 模拟器上，`GlCaptureTest` 用软件画布回放纯色图层时能读到当前帧。换成含 `Bitmap.Config.HARDWARE` 位图的图层后，画布抛出 `IllegalArgumentException`。降低采集分辨率无法改变位图类型。在 Android 10（API 29）上，硬件采集能读到同一张位图的预期颜色。
+
+### 渐进图片
+
+`MochiProgressiveImage` 更新缩略图或原图时最多保留两层画面。新图从透明开始，中途反向切换时沿用当前进度。开启减弱动态效果时直接显示目标图。传入 `revealOverride` 后由调用方控制显影进度。
 
 ### 在示例中对照渲染路径
 

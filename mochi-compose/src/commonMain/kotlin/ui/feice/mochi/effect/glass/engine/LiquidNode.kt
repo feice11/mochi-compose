@@ -74,6 +74,7 @@ import ui.feice.mochi.utils.glFrostedBlur
 import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.recordClipped
+import ui.feice.mochi.utils.snapshotBlurSource
 import ui.feice.mochi.utils.usesGlsl
 
 /** 液态玻璃节点遍历键：供外层共享顶栏修饰符直接读取内部实时渲染的连续深浅值 */
@@ -335,6 +336,8 @@ private class LiquidGlassNode(
     private var registeredShared: MochiLayerBackdrop? = null
     private var registeredDirect: MochiLayerBackdrop? = null
     private val sharedConsumer = SharedPyramidConsumer {
+        // 位置不变时，来源也可能替换显示列表。
+        if (registeredDirect != null) l0Recorded = false
         if (isAttached) invalidateDraw()
     }
 
@@ -492,21 +495,19 @@ private class LiquidGlassNode(
         invalidateDraw()
     }
 
+    private fun frostedRadius(recipe: LiquidRecipe, scale: Float): Float {
+        // 低档 GLSL 各材质共享标准毛玻璃的模糊半径，染色与边线仍按配方绘制。
+        val blur = if (glFrostedBlur && legacyFrostedGlass) 22f else recipe.blurPt
+        val sigma = (blur * scale).coerceAtLeast(0.8f)
+        return ((sigma - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
+    }
+
     private val frosted by lazy { LegacyFrosted() }
     private var lastGlsl = false
     private var lastLegacy = false
     private var lastGlBlur = false
 
     override fun ContentDrawScope.draw() {
-        val legacy = legacyFrostedGlass
-        if (lastGlsl != usesGlsl || lastLegacy != legacy || lastGlBlur != glFrostedBlur) {
-            lastLegacy = legacy
-            lastGlBlur = glFrostedBlur
-            lastGlsl = usesGlsl
-            releaseAllLocalLevels(requireGraphicsContext())
-            faceEffectReady = false
-            finishEffectReady = false
-        }
         hasLumaRects = false
         if (GlassDrawSuppression.depth > 0) {
             suppressed = true
@@ -530,6 +531,16 @@ private class LiquidGlassNode(
         val dens = density
         val f = frameBuf
         fillFrame(f, size, dens)
+        // 单块毛玻璃没有折射或融合，完整模式下也能直接绘制模糊背景。
+        val legacy = legacyFrostedGlass || (usesGlsl && f.style == MochiGlassStyle.Frosted && f.shapeCount == 1)
+        if (lastGlsl != usesGlsl || lastLegacy != legacy || lastGlBlur != glFrostedBlur) {
+            lastLegacy = legacy
+            lastGlBlur = glFrostedBlur
+            lastGlsl = usesGlsl
+            releaseAllLocalLevels(requireGraphicsContext())
+            faceEffectReady = false
+            finishEffectReady = false
+        }
         if (legacy) {
             f.adaptive = false
             if (f.style == MochiGlassStyle.Regular) f.recipeThick = 0f
@@ -685,7 +696,9 @@ private class LiquidGlassNode(
             obtainHoldTargetRecipe(f.style, darkAmount >= 0.5f, holdHMin)
         }
         val stableFrozenLarge = isFrozen && holdHMin > 96f && !recipe.clear
-        val myBs = dens * (if (legacy || low || stableFrozenLarge) MotionBackScale else BackScale)
+        // GLES 对已有模糊的材质复用四分之一采样档，透明玻璃保留细节。
+        val reduced = legacy || low || stableFrozenLarge || (usesGlsl && !recipe.clear)
+        val myBs = dens * (if (reduced) MotionBackScale else BackScale)
         val margin = if (holdTargetRecipe != null) {
             max(effectiveSampleReach(recipe), effectiveSampleReach(holdTargetRecipe))
         } else {
@@ -696,7 +709,8 @@ private class LiquidGlassNode(
         val rawEndX = hx1 + margin
         val rawEndY = hy1 + margin
 
-        if (mode == ModeFrosted) {
+        val sharedFrost = legacy && glFrostedBlur && (isFrozen || face.resolveSharedBackdrop(coords) != null)
+        if (mode == ModeFrosted && !sharedFrost) {
             hasLastFrozenTheme = false
             unregisterPyramidOnly(context)
             val frostedShared = face.resolveSharedBackdrop(coords)
@@ -1031,14 +1045,12 @@ private class LiquidGlassNode(
             var l0Created = false
             val l0 = levels[0] ?: context.createGraphicsLayer().also {
                 it.clip = true
-                it.compositingStrategy = LayerCompositingStrategy.Offscreen
                 levels[0] = it
                 levelInstanceEpoch++
                 l0Created = true
             }
-            if (l0.compositingStrategy != LayerCompositingStrategy.Offscreen) {
-                l0.compositingStrategy = LayerCompositingStrategy.Offscreen
-            }
+            val strategy = if (usesGlsl) LayerCompositingStrategy.Auto else LayerCompositingStrategy.Offscreen
+            if (l0.compositingStrategy != strategy) l0.compositingStrategy = strategy
             shaderUnderTint = face.resolveOuterUnderTint()
             val l0ReRecorded = !keepHold && !keepStaticL0
             if (l0ReRecorded) {
@@ -1121,16 +1133,32 @@ private class LiquidGlassNode(
         if (usesGlsl) {
             // 同一来源只录第 0 层，GLES 在显存中生成并复用各级高斯取样。
             val input = pyramidLayers[0] ?: return
+            val epoch = activePyramid?.contentEpoch ?: if (isFrozen) localCaptureEpoch else 0
+            if (sharedFrost) {
+                val blur = if (isFrozen) holdTargetRecipe ?: recipe else recipe
+                val image = snapshotBlurSource(input, frostedRadius(blur, bs), epoch)
+                frosted.draw(
+                    this,
+                    f,
+                    recipe,
+                    originX = originX,
+                    originY = originY,
+                    scale = bs / dens,
+                    underTint = shaderUnderTint,
+                    blurred = image,
+                )
+                lastMode = ModeLiquid
+                return
+            }
             val shader = SharedLiquidShaders.combined()
             uniforms.packShapes(f.shapes, count)
             uniforms.applyCommon(
                 shader, count, 0f, 0f, bw, bh, validW, validH,
                 originX, originY, bs, maxLod, recipe.clear, x0, y0, x1, y1, shaderUnderTint,
             )
-            uniforms.applyCombined(shader, recipe, bs, maxLod, finishDens, fx0, fy0, finW.toFloat(), finH.toFloat(), f)
-            var drawn = false
-            translate(fx0 * dens, fy0 * dens) {
-                drawn = drawGlGlass(input, shader, finW, finH, activePyramid?.contentEpoch ?: if (isFrozen) localCaptureEpoch else 0)
+            val drawn = drawGlOutput(dens, fx0, fy0, finW, finH) { width, height, outputDensity ->
+                uniforms.applyCombined(shader, recipe, bs, maxLod, outputDensity, fx0, fy0, width.toFloat(), height.toFloat(), f)
+                drawGlGlass(input, shader, width, height, epoch)
             }
             if (!drawn) frosted.draw(this, f, recipe)
             faceEffectReady = false
@@ -1624,6 +1652,14 @@ private class LiquidGlassNode(
             bh == l0Bh &&
             relKey.matches(l0RelKey)
 
+        val nativeFrost = lastLegacy && !glFrostedBlur
+        if (nativeFrost && !keepHold && !keepStaticL0) {
+            // Android 12 可能复用上一次 RenderEffect 的结果。交替录制两层，保留上一帧直至下一次绘制。
+            val next = levels[1]
+            levels[1] = levels[0]
+            levels[0] = next
+            frostedBlurPx = Float.NaN
+        }
         val l0 = levels[0] ?: context.createGraphicsLayer().also {
             it.clip = true
             it.compositingStrategy = LayerCompositingStrategy.Offscreen
@@ -1649,18 +1685,17 @@ private class LiquidGlassNode(
                 f.dark, curSourceGen, curBgColor,
             )
         }
-        val sigmaTex = (recipe.blurPt * bs).coerceAtLeast(0.8f)
-        val blurRadiusPx = ((sigmaTex - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
+        val blurRadiusPx = frostedRadius(recipe, bs)
         val blurChanged = frostedBlurPx.isNaN() || abs(blurRadiusPx - frostedBlurPx) >= 0.25f
         if (blurChanged) {
             if (!glFrostedBlur) l0.renderEffect = BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Mirror)
             frostedBlurPx = blurRadiusPx
         }
         if (!f.hasHold) {
-            releaseExtraLevels(context, 1)
+            releaseExtraLevels(context, if (nativeFrost) 2 else 1)
         }
 
-        if (legacyFrostedGlass) {
+        if (lastLegacy) {
             frosted.draw(this, f, recipe, l0, originX, originY, bs / dens, if (glFrostedBlur) blurRadiusPx else 0f, underTint)
             return
         }
@@ -1714,13 +1749,12 @@ private class LiquidGlassNode(
                 shader, count, 0f, 0f, bw, bh, validW, validH,
                 originX, originY, bs, 0, recipe.clear, x0, y0, x1, y1, underTint,
             )
-            uniforms.applyFinish(
-                shader, recipe, dens, fx0, fy0, finW.toFloat(), finH.toFloat(),
-                0f, 0f, 0f, faceOn = false, f = f, faceRes = 1f, solidBg = null,
-            )
-            var drawn = false
-            translate(fx0 * dens, fy0 * dens) {
-                drawn = drawGlGlass(l0, shader, finW, finH, 0, if (needsGlBlur) blurRadiusPx else 0f)
+            val drawn = drawGlOutput(dens, fx0, fy0, finW, finH) { width, height, outputDensity ->
+                uniforms.applyFinish(
+                    shader, recipe, outputDensity, fx0, fy0, width.toFloat(), height.toFloat(),
+                    0f, 0f, 0f, faceOn = false, f = f, faceRes = 1f, solidBg = null,
+                )
+                drawGlGlass(l0, shader, width, height, 0, if (needsGlBlur) blurRadiusPx else 0f)
             }
             if (!drawn) frosted.draw(this, f, recipe)
             finishEffectReady = false
@@ -1789,6 +1823,31 @@ private class LiquidGlassNode(
             finishEffectReady = true
         }
         drawFinishLayer(out, fx0, fy0, finW, finH, dens)
+    }
+
+    // 只缩小 GLES 的最终输出，背景采样和折射仍沿用原坐标。两轴共用比例，向上取整的余量裁掉。
+    private inline fun DrawScope.drawGlOutput(
+        dens: Float,
+        fx0: Float,
+        fy0: Float,
+        finW: Int,
+        finH: Int,
+        render: DrawScope.(Int, Int, Float) -> Boolean,
+    ): Boolean {
+        val outputDensity = min(dens, 1.5f)
+        val ratio = outputDensity / dens
+        // 将连续缩放的菜单和面板归到邻近尺寸，复用 EGL 窗口和像素缓冲。
+        val width = bucket64(ceil(finW * ratio).toInt())
+        val height = bucket64(ceil(finH * ratio).toInt())
+        var drawn = false
+        translate(fx0 * dens, fy0 * dens) {
+            clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) {
+                scale(1f / ratio, 1f / ratio, Offset.Zero) {
+                    drawn = render(width, height, outputDensity)
+                }
+            }
+        }
+        return drawn
     }
 
     private fun DrawScope.drawFinishLayer(out: GraphicsLayer, fx0: Float, fy0: Float, finW: Int, finH: Int, dens: Float) {

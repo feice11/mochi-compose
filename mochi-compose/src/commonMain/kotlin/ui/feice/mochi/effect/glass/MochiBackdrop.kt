@@ -693,12 +693,13 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         srcW: Float,
         srcH: Float,
     ) {
-        if (bakedLevels[0] == null) {
-            bakedLevels[0] = context.createGraphicsLayer().also {
-                it.clip = true
-                it.compositingStrategy = LayerCompositingStrategy.Offscreen
-            }
+        val base = bakedLevels[0] ?: context.createGraphicsLayer().also {
+            it.clip = true
+            bakedLevels[0] = it
         }
+        // GLES 将这层单独重放到透明 Surface，无须由 HWUI 再合成一遍。
+        val strategy = if (usesGlsl) LayerCompositingStrategy.Auto else LayerCompositingStrategy.Offscreen
+        if (base.compositingStrategy != strategy) base.compositingStrategy = strategy
         for (i in 1..(if (usesGlsl) 0 else pyrMaxLod)) {
             val layer = bakedLevels[i] ?: context.createGraphicsLayer().also {
                 it.clip = true
@@ -900,11 +901,12 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         val safeDensity = Density(density.density, density.fontScale)
         if (supportsShaders) {
             (_sharedPyramid as? SharedBackdropPyramid)?.onSourceRedrawn(safeDensity, layoutDirection, srcW, srcH)
-            for (i in 0 until directConsumers.size) {
-                val consumer = directConsumers[i]
-                if (!consumer.frozen) {
-                    consumer.onLayoutInvalidated()
-                }
+        }
+        // 系统模糊不依赖 GLSL，关闭着色器也需要通知背景更新。
+        for (i in 0 until directConsumers.size) {
+            val consumer = directConsumers[i]
+            if (!consumer.frozen) {
+                consumer.onLayoutInvalidated()
             }
         }
         for (i in 0 until redrawListeners.size) {

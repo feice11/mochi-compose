@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.TileMode
@@ -47,6 +48,7 @@ internal class LegacyFrosted {
         glRadius: Float = 0f,
         underTint: Color = Color.Unspecified,
         solid: Color = Color.Unspecified,
+        blurred: ImageBitmap? = null,
     ) = with(scope) {
         path.rewind()
         repeat(frame.shapeCount) { i ->
@@ -62,20 +64,24 @@ internal class LegacyFrosted {
             if (i == 0 || !path.op(path, piece, PathOperation.Union)) path.addPath(piece)
         }
         val alpha = frame.alpha.coerceIn(0f, 1f)
-        if (source != null) {
+        if (source != null || blurred != null) {
             if (face !== recipe.face) {
                 face = recipe.face
                 filter = ColorFilter.colorMatrix(ColorMatrix(faceColorMatrix(recipe.face)))
             }
-            source.colorFilter = filter
-            source.alpha = alpha
+            source?.colorFilter = filter
+            source?.alpha = alpha
             clipPath(path) {
                 translate(originX * density, originY * density) {
                     scale(1f / scale, 1f / scale, Offset.Zero) {
-                        if (glRadius > 0f) {
-                            drawFilteredLayer(source, glBlurEffect(glRadius, glRadius, TileMode.Mirror))
-                        } else {
-                            drawLayer(source)
+                        if (blurred != null) {
+                            drawImage(blurred, alpha = alpha, colorFilter = filter)
+                        } else if (source != null) {
+                            if (glRadius > 0f) {
+                                drawFilteredLayer(source, glBlurEffect(glRadius, glRadius, TileMode.Mirror))
+                            } else {
+                                drawLayer(source)
+                            }
                         }
                     }
                 }

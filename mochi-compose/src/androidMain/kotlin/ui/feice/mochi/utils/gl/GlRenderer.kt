@@ -9,7 +9,9 @@ import android.opengl.GLUtils
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import ui.feice.mochi.effect.glass.engine.LIQUID_COMBINED_AGSL
@@ -59,6 +61,22 @@ internal object GlRenderer {
         owner?.close()
     }
 
+    // 同一背景的毛玻璃共用这一帧的模糊结果，裁剪和染色由各自的节点完成。
+    @Synchronized
+    fun frosted(layer: GraphicsLayer, radius: Float, generation: Int, hardware: Boolean): Bitmap? {
+        val cache = resources?.frosted
+        if (generation != 0 && cache != null && cache.layer.get() === layer &&
+            cache.generation == generation && cache.radius == radius && cache.hardware == hardware && !layer.isReleased
+        ) {
+            return cache.image
+        }
+        val image = renderGlBlur(layer, radius, radius, 1f, TileMode.Mirror, hardwareOutput = hardware, allowPixelPack = true)
+        if (image != null && generation != 0) {
+            resources?.frosted = FrostedFrame(WeakReference(layer), generation, radius, hardware, image)
+        }
+        return image
+    }
+
     @Synchronized
     fun compile(source: String) {
         current { program(source) }
@@ -79,6 +97,7 @@ internal object GlRenderer {
         generation: Int = 0,
         preBlurRadius: Float = 0f,
         hardwareOutput: Boolean = false,
+        allowPixelPack: Boolean = false,
     ): Bitmap? {
         if (!validGlSize(width, height)) return null
         if (layer != null && (layer.isReleased || !validGlSize(layer.size.width, layer.size.height))) return null
@@ -87,12 +106,13 @@ internal object GlRenderer {
         return try {
             val hardware = hardwareOutput && Build.VERSION.SDK_INT >= 29
             val key = if (layer == null && input == null && secondFloats == null && width * height <= GlDirectCache.Limit / 4) {
-                GlDirectKey(source, width, height, left, top, floats, ints, hardware)
+                GlDirectKey(source, width, height, left, top, floats, ints, hardware, allowPixelPack)
             } else {
                 null
             }
             if (key != null) resources?.direct?.get(key)?.let { return it }
-            current(if (hardware) width else 0, height) { window ->
+            val tryPack = hardware && allowPixelPack && width * height <= 512 * 1024 && resources?.pack?.enabled != false
+            current(if (hardware && !tryPack) width else 0, height) { window ->
                 val program = program(source)
                 val texture = when {
                     layer != null && source == LIQUID_COMBINED_AGSL -> pyramid.prepare(layer, generation, floats, ::capture)
@@ -108,17 +128,20 @@ internal object GlRenderer {
                     program.draw(texture, left, top)
                 }
                 val finalInput = if (secondFloats == null) texture else intermediate
-                program.apply(secondFloats ?: floats, ints)
+                program.apply(secondFloats ?: floats, ints, cacheFloats = source == LIQUID_COMBINED_AGSL)
                 val result = if (Build.VERSION.SDK_INT >= 29 && window != null) {
-                    Gl.glBindFramebuffer(Gl.GL_FRAMEBUFFER, 0)
-                    Gl.glViewport(0, 0, width, height)
-                    program.draw(finalInput, left, top, windowHeight = height)
-                    checkGl()
-                    window.present()
+                    window.draw(program, finalInput, left, top)
                 } else {
                     output.outputTarget(width, height)
                     program.draw(finalInput, left, top)
-                    read(width, height)
+                    if (Build.VERSION.SDK_INT >= 29 && tryPack) {
+                        pack.tryRead(width, height) ?: current(width, height) { target ->
+                            // GPU 尚未完成时不等栅栏，直接交接这一帧的硬件缓冲。
+                            checkNotNull(target).blit(output)
+                        }
+                    } else {
+                        read(width, height)
+                    }
                 }
                 if (key != null) direct[key] = result
                 result
@@ -159,7 +182,16 @@ internal object GlRenderer {
 internal fun validGlSize(width: Int, height: Int): Boolean =
     width in 1..16384 && height in 1..16384 && width.toLong() * height <= 16L * 1024 * 1024
 
+private class FrostedFrame(
+    val layer: WeakReference<GraphicsLayer>,
+    val generation: Int,
+    val radius: Float,
+    val hardware: Boolean,
+    val image: Bitmap,
+)
+
 private class Resources(private val lifetime: GlLifetime) {
+    var frosted: FrostedFrame? = null
     var windows: GlWindows? = null
     private val programs = HashMap<String, GlProgram>()
     private var hardware: GlLayerCapture? = null
@@ -167,6 +199,7 @@ private class Resources(private val lifetime: GlLifetime) {
     private var imageId = 0
     private val image by lazy { GlTexture() }
     val direct = GlDirectCache()
+    val pack = GlPixelPack()
     private val background by lazy { GlTexture() }
     val output by lazy { GlTexture() }
     val intermediate by lazy { GlTexture() }
@@ -232,7 +265,7 @@ private class Resources(private val lifetime: GlLifetime) {
     }
 }
 
-private fun checkGl() {
+internal fun checkGl() {
     val error = Gl.glGetError()
     if (error == Gl.GL_OUT_OF_MEMORY) throw OutOfMemoryError("GLES")
     check(error == Gl.GL_NO_ERROR) { "GLES error 0x${error.toString(16)}" }

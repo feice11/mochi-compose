@@ -81,7 +81,7 @@ internal actual val needsGlBlur: Boolean = false
 internal actual fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float): RenderEffect =
     error("Desktop uses Skia filters")
 
-internal actual fun DrawScope.snapshotBlurSource(layer: GraphicsLayer): ImageBitmap? = null
+internal actual fun DrawScope.snapshotBlurSource(layer: GraphicsLayer, radius: Float, generation: Int): ImageBitmap? = null
 
 internal actual fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?) {
     layer.renderEffect = effect

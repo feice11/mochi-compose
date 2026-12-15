@@ -84,6 +84,7 @@ internal fun renderGlBlur(
     saturation: Float,
     tileMode: TileMode,
     hardwareOutput: Boolean = false,
+    allowPixelPack: Boolean = false,
 ): Bitmap? {
     val edge = when (tileMode) {
         TileMode.Decal -> 1
@@ -108,5 +109,6 @@ internal fun renderGlBlur(
         layer = layer,
         secondFloats = if (both) blurUniforms(radiusY, horizontal = false, saturation = saturation) else null,
         hardwareOutput = hardwareOutput,
+        allowPixelPack = allowPixelPack,
     )
 }

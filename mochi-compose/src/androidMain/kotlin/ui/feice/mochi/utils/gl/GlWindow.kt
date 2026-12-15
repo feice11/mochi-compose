@@ -9,6 +9,7 @@ import android.hardware.HardwareBuffer
 import android.media.ImageReader
 import android.opengl.EGL14 as Egl
 import android.opengl.EGLSurface
+import android.opengl.GLES30 as Gl
 import androidx.annotation.RequiresApi
 import java.io.Closeable
 
@@ -17,8 +18,31 @@ import java.io.Closeable
 internal class GlWindow private constructor(private val egl: GlContext, private val reader: ImageReader, val surface: EGLSurface) :
     Closeable {
     val pixels = reader.width * reader.height
+    private var firstDraw = true
 
-    fun present(): Bitmap {
+    fun draw(program: GlProgram, input: GlTexture?, left: Float, top: Float): Bitmap {
+        Gl.glBindFramebuffer(Gl.GL_FRAMEBUFFER, 0)
+        Gl.glViewport(0, 0, reader.width, reader.height)
+        program.draw(input, left, top, windowHeight = reader.height)
+        return present()
+    }
+
+    fun blit(output: GlTexture): Bitmap {
+        output.target(w = reader.width, h = reader.height)
+        Gl.glBindFramebuffer(Gl.GL_DRAW_FRAMEBUFFER, 0)
+        // 离屏纹理的第一行在底部，窗口的第一行在顶部。
+        Gl.glBlitFramebuffer(0, 0, reader.width, reader.height, 0, reader.height, reader.width, 0, Gl.GL_COLOR_BUFFER_BIT, Gl.GL_NEAREST)
+        Gl.glBindFramebuffer(Gl.GL_FRAMEBUFFER, 0)
+        return present()
+    }
+
+    private fun present(): Bitmap {
+        if (firstDraw) {
+            // 这里只向 ImageReader 交帧，屏幕刷新由应用窗口调度。
+            if (!Egl.eglSwapInterval(egl.display, 0)) Egl.eglGetError()
+            firstDraw = false
+        }
+        checkGl()
         check(Egl.eglSwapBuffers(egl.display, surface)) { "eglSwapBuffers: ${Egl.eglGetError()}" }
         val bitmap = checkNotNull(reader.acquireNextImage()).use { image ->
             checkNotNull(image.hardwareBuffer).use { checkNotNull(Bitmap.wrapHardwareBuffer(it, null)) }

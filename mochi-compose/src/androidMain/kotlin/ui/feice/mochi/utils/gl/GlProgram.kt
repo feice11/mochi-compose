@@ -54,7 +54,9 @@ internal class GlProgram(fragment: String, vertex: String = Vertex) {
     private val id = link(fragment, vertex)
     private val uniforms = HashMap<String, Uniform>()
 
-    private class Uniform(val location: Int, val type: Int, val count: Int)
+    private class Uniform(val location: Int, val type: Int, val count: Int) {
+        var previous: FloatArray? = null
+    }
 
     init {
         val total = IntArray(1)
@@ -76,10 +78,18 @@ internal class GlProgram(fragment: String, vertex: String = Vertex) {
 
     fun attribute(name: String): Int = Gl.glGetAttribLocation(id, name)
 
-    fun apply(floats: Map<String, FloatArray>, ints: Map<String, Int>) {
+    fun apply(floats: Map<String, FloatArray>, ints: Map<String, Int>, cacheFloats: Boolean = false) {
         for ((name, value) in ints) Gl.glUniform1i(location(name), value)
         for ((name, v) in floats) {
             val u = uniforms[name] ?: continue
+            // 玻璃配方大多逐帧不变。调用方会原地改写数组，只保留已上传值的副本。
+            if (cacheFloats) {
+                val previous = u.previous
+                if (previous != null && previous.contentEquals(v)) continue
+                u.previous = if (previous != null && previous.size == v.size) v.copyInto(previous) else v.copyOf()
+            } else {
+                u.previous = null
+            }
             when (u.type) {
                 Gl.GL_FLOAT -> Gl.glUniform1fv(u.location, minOf(u.count, v.size), v, 0)
                 Gl.GL_FLOAT_VEC2 -> Gl.glUniform2fv(u.location, minOf(u.count, v.size / 2), v, 0)

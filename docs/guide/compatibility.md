@@ -31,9 +31,13 @@ AndroidX keeps `setContent`, input and accessibility on the same Compose host. T
 - On both targets, `MochiGraphicsLevel.Mid` turns off `MochiGraphics.shaders` and reveal feathering while retaining supported blur and shadows. `High` is the default. `Extra` sets `blurScale` to `1.5f`. Only AndroidX requests a higher display refresh rate. The `MenuLens` displacement and `MochiIntensitySlider` field check runtime shader support directly.
 - `MochiThemeRevealHost` captures its recorded `GraphicsLayer` on Skiko and the window region via `PixelCopy` on AndroidX API 26+. Adaptive glass uses the Compose backdrop on Skiko and window samples on AndroidX.
 
-On API 29+, GLSL captures the recorded backdrop through `RenderNode`, `HardwareRenderer` and `SurfaceTexture`. On a hardware canvas, an EGL window and `ImageReader` supply a `HardwareBuffer` wrapped as a bitmap beneath text and icons. This avoids copying glass pixels to the CPU each frame. Submitting the backdrop and waiting for available buffers still cost time. Exclude live `WebView` content from offscreen capture, particularly on Vulkan devices. API 28 and below skip backdrop sampling.
+On API 29+, GLSL captures the recorded backdrop through `RenderNode`, `HardwareRenderer` and `SurfaceTexture`. On a hardware canvas, small layers can use a GLES pixel pack buffer. The renderer maps it only if the GPU fence is already signaled. Otherwise it draws the current frame into an EGL window and wraps the `ImageReader` hardware buffer as a bitmap. After three consecutive misses it uses the window directly for that context. The default GLSL frosted path uses a common 22 dp blur setting so surfaces with the same backdrop can share one blurred frame. The GLSL glass pass renders at up to 1.5 pixels per dp. Text and icons stay at window resolution. Submitting the backdrop and waiting for available buffers still cost time. Exclude live `WebView` content from offscreen capture, particularly on Vulkan devices. API 28 and below skip backdrop sampling.
 
 On an Android 9 (API 28) x86 emulator, `GlCaptureTest` read the current frame from a solid-color layer using a software canvas. Replaying a layer containing a `Bitmap.Config.HARDWARE` bitmap threw `IllegalArgumentException`. Reducing capture resolution does not change the bitmap type. On Android 10 (API 29), hardware capture returned the expected color for the same bitmap.
+
+### Progressive images
+
+`MochiProgressiveImage` keeps up to two displayed layers while changing the thumbnail or full image. A new foreground starts at zero opacity. Reversing a transition resumes from its current progress. Reduced motion shows the target directly. A supplied `revealOverride` controls the reveal progress.
 
 ### Compare the example renderers
 
