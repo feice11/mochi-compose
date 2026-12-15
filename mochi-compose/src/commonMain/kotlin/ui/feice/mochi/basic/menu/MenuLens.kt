@@ -17,8 +17,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.utils.MochiRuntimeShader
-import ui.feice.mochi.utils.RuntimeBrush
-import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
 
@@ -233,7 +231,7 @@ private val SmoothOff = LensSpring(0.6f, 1f)
  * 离边 height 以内按解析梯度（零额外 SDF 差分）往里取样，边上偏移 height，按 1 - sqrt(t(2 - t)) 变小；
  * blurRadius > 0.5 时在位移坐标处执行 5-tap 模糊，省去 createChainEffect 第二次离屏 FBO。
  */
-private const val DISPLACEMENT_AGSL = """
+internal const val DISPLACEMENT_AGSL = """
 uniform shader content;
 uniform float4 rect;
 uniform float radius;

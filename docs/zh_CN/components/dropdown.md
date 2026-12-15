@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dropdown.md)
 
-位于 `ui.feice.mochi.basic` 包。从触发按钮连续形变展开的融球下拉菜单（`MochiDropdown`、`MochiIconDropdown`）：按下或长按打开后，手指无需抬起即可滑到目标项松手选中；手指拖出面板边界时，面板受橡皮筋回弹牵引（向按钮一侧拉动按 `0.4×` 衰减）。主题开启菜单玻璃（`MochiTheme.materials.menu`）且存在背景采样源时，自动切换为 iOS 27 液态玻璃菜单排版（`LiquidMenu`）与实时折射玻璃并集渲染；未开启玻璃时使用纯色面板与 AGSL 融球着色。
+位于 `ui.feice.mochi.basic` 包。从触发按钮连续形变展开的融球下拉菜单（`MochiDropdown`、`MochiIconDropdown`）：按下或长按打开后，手指无需抬起即可滑到目标项松手选中；手指拖出面板边界时，面板受橡皮筋回弹牵引（向按钮一侧拉动按 `0.4×` 衰减）。主题开启菜单玻璃（`MochiTheme.materials.menu`）且存在背景采样源时，自动切换为 iOS 27 液态玻璃菜单排版（`LiquidMenu`）与实时折射玻璃并集渲染；未开启玻璃时使用纯色面板，`MochiGraphics.shaders` 开启时绘制融球。
 
 - `MochiDropdown`：胶囊或圆角矩形文字按钮，默认采用分离定位（`MochiOpenMode.Detach`，面板静止于按钮外侧 `8.dp` 处）与起始对齐（`MochiAlign.Start`）。
 - `MochiIconDropdown`：`48.dp` 圆形图标按钮（适用于「`⋯`」「`+`」等操作入口），默认采用包裹定位（`MochiOpenMode.Cover`，面板覆盖按钮所在位置展开）与末尾对齐（`MochiAlign.End`），按钮与面板共用同一底色。
@@ -243,7 +243,7 @@ MochiIconDropdown(
 
 ### 玻璃表面合成与按钮交接
 
-- **单次布局着色器形变（`LiquidPanelGlass`）**：在 Android 13+ 上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。开合与子菜单动画运行期间通过 `GlassMotionWhile` 自动切换为半分辨率运动档采样，静止后立即以全分辨率重绘。
+- **单次布局着色器形变（`LiquidPanelGlass`）**：在 Skiko 和 AndroidX API 33+ 上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。开合与子菜单动画运行期间通过 `GlassMotionWhile` 自动切换为半分辨率运动档采样，静止后立即以全分辨率重绘。
 - **单调步进采样框（`SweepStep`）**：背景采样区域初始取按钮与目标面板的并集并向外留出 `rubberMax + 10%` 长边余量；若弹簧过冲或橡皮筋拉出越界，采样框按 `32px` 步长向外取整单调扩大，回弹途中不反复重录背景。
 - **玻璃触发器与纯色触发器交接**：当触发器自身已是栏玻璃（`MochiBarIconDropdown`、带历史菜单的 `MochiBackButton` 或玻璃 `MochiBarGroup`）时，水滴与托盘全程合并为同一块液态玻璃，材质配方尺寸（`recipeSide`）与厚度（`recipeThick`）随 `settled` 从小型栏控件插值至厚实菜单面板；当触发器为纯色按钮时，按钮底色按 `1 - settled` 淡出，玻璃托盘在 `settled` 的 `0.12..0.55` 区间交叉淡入并在回收末段（`1 - absorbed`）淡出，消除交接帧双层叠影。
 - **顶栏按钮组融合（`MochiBarGroupDropdownItem`）**：在 `MochiBarGroup` 内展开菜单时，原位按钮组隐藏，浮层接管整条按钮组胶囊（保留当帧 `_UIFlexInteraction` 缩放与偏移）及录制的组内图标层作为水滴参与开合形变（玻璃与纯色按钮组行为一致）；按下触发格时该格图标不透明度降至 `0.23f`，按压形变与流光交由按钮组表面统一绘制。
@@ -292,12 +292,12 @@ MochiPageMenuHost {
 | 水滴托盘光滑并集 | 将收缩水滴与膨胀托盘的超椭圆 SDF 通过 smooth-min 合并，两形状接近包含时按边缘间距钳制融合半径，完全沉入后归并为单面板 |
 | G2 连续曲率圆角 | 按钮、面板、选中指示块、滑动高亮块与浮层裁剪统一采用 G2 连续曲率圆角，半径达到短边一半时即为胶囊 |
 | 双层高斯投影 | 纯色模式下由内缩下偏环境影叠加柔接触影，按高斯模糊覆盖率计算并加入 `±0.5/255` 抖动消除色带；液态玻璃模式下由玻璃配方绘制 erf 投影与环形边缘影，仅随菜单展开渐显 |
-| 距离场融色与按压光 | AGSL 着色器在纯色开合期间从按钮底色插值至面板底色；按压柔光自触点向外衰减，扩散半径随手指从按钮滑入面板动态放大 |
+| 距离场融色与按压光 | 融球着色器在纯色开合期间从按钮底色插值至面板底色；按压柔光自触点向外衰减，扩散半径随手指从按钮滑入面板动态放大 |
 | 双弹簧高亮与橡皮筋 | 滑动高亮块前后沿分别由快慢弹簧（响应 `0.19s` 与 `0.32s`）驱动，滑过时拉长并横向微缩，按住时缩至 `0.96×` 并朝触点偏移最多 `3.dp`；面板外拖动采用 iOS 橡皮筋公式逐帧弹簧积分 |
 | 同窗口浮层挂载 | 未挂载 `MochiPageMenuHost` 时，浮层直接挂在当前 Activity 的 `DecorView` 同一窗口内，可跨越系统导航栏绘制，且不会因 `PopupWindow` 抢夺焦点打断按住滑选手势 |
 
 运行环境与无障碍行为：
 
-- **Android 13（API 33+）**：开启 AGSL 时，水滴与托盘融合，支持像素级高斯阴影与单次布局液态玻璃形变。没有 AGSL 时，按钮和面板之间不绘制融球颈。Android 12（API 31–32）用 `RenderEffect` 实现系统模糊，更低版本绘制纯色 G2 连续圆角表面。手势和菜单开合时长保持一致。
+- 开启 `MochiGraphics.shaders` 时，Skiko 和 AndroidX API 33+ 融合水滴与面板，玻璃形变无需重新布局。关闭时两块形状分别绘制。AndroidX API 31–32 的玻璃使用 `RenderEffect` 模糊，更低版本绘制实色 G2 形状。手势和开合时长保持一致。
 - **减弱动态效果**：系统关闭动画（`mochiReduceMotion()` 为 `true`）时，水滴形变、橡皮筋拉伸与子菜单父级缩放压暗自动跳过，菜单直接瞬时开合。
 - **宿主 Activity**：窗口浮层通过 `BackHandler` 拦截系统返回键（优先逐级收起子菜单，再关闭根菜单），宿主需继承自 `ComponentActivity`。

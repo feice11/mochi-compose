@@ -67,9 +67,7 @@ import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
-import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.smoothstep
-import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
 
 /**
@@ -738,7 +736,7 @@ private val StarEasing = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
 private val BurstEasing = CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
 private val RevealEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 
-private const val HIGH_FIELD_AGSL = """
+internal const val HIGH_FIELD_AGSL = """
 uniform float2 uOrigin;
 uniform float2 uSize;
 uniform float uTime;

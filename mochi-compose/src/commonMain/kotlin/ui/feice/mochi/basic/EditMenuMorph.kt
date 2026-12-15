@@ -52,11 +52,8 @@ import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiRuntimeShader
-import ui.feice.mochi.utils.RuntimeBrush
 import ui.feice.mochi.utils.lerp
-import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.smoothstep
-import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
 
 // ── 水滴→胶囊真实几何生长与内部光学透镜曲线（iOS 26/27 UIEditMenuInteraction）──
@@ -865,7 +862,7 @@ internal class EditMenuOpticalLens {
     }
 }
 
-private const val EDIT_MENU_LENS_AGSL = """
+internal const val EDIT_MENU_LENS_AGSL = """
 uniform shader content;
 uniform float4 rect;
 uniform float radius;

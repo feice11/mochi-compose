@@ -11,8 +11,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -22,8 +20,6 @@ import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
-import ui.feice.mochi.utils.saturatedBlur
-import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
 
 /**
@@ -284,7 +280,7 @@ internal fun DrawScope.drawRoundRectShadow(
 }
 
 // 圆角矩形卷积高斯：横向按圆角处的有效半宽用 erf 解析积分，竖向在 ±3σ 里取 4 点数值积分（Evan Wallace 的近似）
-private const val ROUND_RECT_SHADOW_AGSL = """
+internal const val ROUND_RECT_SHADOW_AGSL = """
 uniform float4 uCenterHalf; // xy = center, zw = halfSize
 uniform float uRadius;
 uniform float4 uSigmaInv;   // x = sigma, y = 0.70710678 / sigma, z = 0.39894228 / sigma, w = -0.5 / (sigma * sigma)
@@ -341,7 +337,7 @@ half4 main(float2 coord) {
 
 // 单遍双层圆角矩形阴影：在一次光栅化与混合内同时计算环境影与接触影，
 // 两者同色 SrcOver 叠加严格等价于 a = a1 + a2 - a1 * a2，像素填充减半
-private const val DUAL_ROUND_RECT_SHADOW_AGSL = """
+internal const val DUAL_ROUND_RECT_SHADOW_AGSL = """
 uniform float4 uCenterHalfA; // xy = center, zw = halfSize (ambient)
 uniform float4 uCenterHalfK; // xy = center, zw = halfSize (key)
 uniform float2 uRadii;       // x = ambientRadius, y = keyRadius

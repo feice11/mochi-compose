@@ -36,11 +36,7 @@ import ui.feice.mochi.effect.mask.OctaveGradientMaskCache
 import ui.feice.mochi.effect.mask.progressiveBlurReachPx
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
-import ui.feice.mochi.utils.MochiRuntimeShader
-import ui.feice.mochi.utils.RuntimeBrush
-import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.supportsBlur
-import ui.feice.mochi.utils.supportsShaders
 
 /** 容器内顶部通知的动态渐进模糊纱幕（Android 12+ 四阶原生高斯混合）。 */
 internal fun Modifier.notificationBlurVeil(

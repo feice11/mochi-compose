@@ -110,6 +110,12 @@ kotlin {
             implementation(libs.kyant.backdrop)
             implementation(libs.androidx.activity.compose)
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.junit)
+                runtimeOnly(compose.desktop.currentOs)
+            }
+        }
         androidUnitTest.dependencies {
             implementation(libs.junit)
             implementation(libs.robolectric)

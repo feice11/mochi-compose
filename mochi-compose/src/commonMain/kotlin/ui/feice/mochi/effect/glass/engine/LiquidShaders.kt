@@ -613,7 +613,7 @@ half4 main(float2 coord) {
 """
 
 /**
- * 单 pass 合并液态玻璃着色器（备用）：从 (0, 0) 读取 2 行紧凑金字塔，完整内联面色折射/背景滤镜/渗色与全分辨率收尾效果，
+ * Skia 单次绘制从 (0, 0) 读取两行紧凑金字塔，合并面色折射、背景滤镜、渗色与全分辨率收尾效果，
  * 全程 FP32 精度且与 [LIQUID_FACE_AGSL] + [LIQUID_FINISH_AGSL] 光学公式完全一致。
  */
 internal const val LIQUID_COMBINED_AGSL = LIQUID_COMMON_AGSL + LIQUID_FINISH_OPTICS_AGSL + """

@@ -12,7 +12,7 @@ Each principle lists how the library implements it, common anti-patterns, and a 
 
 > The interface behaves like a physical object: it responds to touch immediately, moves continuously and reversibly, and returns elements to where they came from. The library owns the interaction mechanics; the application describes domain logic.
 
-Mochi starts from Android Monet dynamic color and Material 3 Expressive palettes, typography, and polygon shapes, with Kyant's G2 continuous-curvature corners. Layout conventions, components, touch interaction, interruptible spring motion, and optional AGSL liquid glass follow iOS 26. Project and API conventions follow miuix. The sections below explain how Mochi resolves conflicts between these sources.
+Mochi starts from Android Monet dynamic color and Material 3 Expressive palettes, typography, and polygon shapes, with Kyant's G2 continuous-curvature corners. Layout conventions, components, touch interaction, interruptible spring motion, and optional liquid glass follow iOS 26. Project and API conventions follow miuix. The sections below explain how Mochi resolves conflicts between these sources.
 
 ---
 
@@ -75,7 +75,7 @@ Derive sizes and positions from geometric relationships instead of hand-tuned ma
 
 ## 4. Grounded canvas, breathing room, and disciplined materials
 
-Pages rest on a solid canvas (`groupedBackground`). Hero visuals, large focal readouts, single-action stages, and empty states can sit directly on that canvas, separated by spacing and size contrast; use solid grouped cards (`groupedContainer`) when clustering settings, key-value attributes, or homogeneous rows, keeping at most one card layer in the body without nesting child cards or wrapping body content in decorative glass or gradients. Floating chrome above content (bars, menus, bottom sheets, dialogs, and bar controls) supports optional AGSL liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)`.
+Pages rest on a solid canvas (`groupedBackground`). Hero visuals, large focal readouts, single-action stages, and empty states can sit directly on that canvas, separated by spacing and size contrast; use solid grouped cards (`groupedContainer`) when clustering settings, key-value attributes, or homogeneous rows, keeping at most one card layer in the body without nesting child cards or wrapping body content in decorative glass or gradients. Floating chrome above content (bars, menus, bottom sheets, dialogs, and bar controls) supports optional liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)`.
 
 - Read colors from `MochiTheme.colorScheme` and `MochiDefaults`, supporting both light and dark modes without hardcoded color literals inside components.
 - Keep material boundaries clear: `MochiMaterials` styles floating bars and overlays while lists and body cards remain solid; body buttons default to solid styles (`Filled`, `Tonal`) and render liquid glass when explicitly given a glass style (`MochiButtonStyle.ProminentGlass` / `Glass`) with control glass enabled in the theme.

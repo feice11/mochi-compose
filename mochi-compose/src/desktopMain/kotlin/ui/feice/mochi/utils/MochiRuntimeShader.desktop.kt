@@ -4,20 +4,64 @@
 package ui.feice.mochi.utils
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shader
-import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.asComposeShader
+import androidx.compose.ui.graphics.skiaShader
+import org.jetbrains.skia.ColorFilter
+import org.jetbrains.skia.ColorMatrix
+import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.RuntimeEffect
+import org.jetbrains.skia.RuntimeShaderBuilder
+import ui.feice.mochi.effect.content.blurSigma
 
 internal actual fun Modifier.systemGestureExclusion(): Modifier = this
 
 internal actual class MochiRuntimeShader actual constructor(source: String) {
-    actual val shader: Shader get() = error("SkSL disabled")
-    actual fun setFloatUniform(name: String, vararg values: Float) = Unit
-    actual fun setIntUniform(name: String, value: Int) = Unit
-    actual fun setColorUniform(name: String, color: Int) = Unit
-    actual fun renderEffect(child: String): RenderEffect = error("SkSL disabled")
+    private val builder = RuntimeEffect.makeForShader(source).use { RuntimeShaderBuilder(it) }
+    private var snapshot: Shader? = null
+
+    actual val shader: Shader
+        get() = snapshot ?: builder.makeShader().asComposeShader().also { snapshot = it }
+
+    actual fun setFloatUniform(name: String, vararg values: Float) {
+        builder.uniform(name, values)
+        snapshot = null
+    }
+
+    actual fun setIntUniform(name: String, value: Int) {
+        builder.uniform(name, value)
+        snapshot = null
+    }
+
+    actual fun setColorUniform(name: String, color: Int) {
+        builder.uniform(
+            name,
+            ((color ushr 16) and 255) / 255f,
+            ((color ushr 8) and 255) / 255f,
+            (color and 255) / 255f,
+            (color ushr 24) / 255f,
+        )
+        snapshot = null
+    }
+
+    fun setInputShader(name: String, input: Shader) {
+        builder.child(name, input.skiaShader)
+        snapshot = null
+    }
+
+    actual fun renderEffect(child: String): RenderEffect = ImageFilter.makeRuntimeShader(builder, child, null).asComposeRenderEffect()
 }
 
-internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect =
-    BlurEffect(radiusX, radiusY, TileMode.Clamp)
+internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect {
+    val blur = ImageFilter.makeBlur(blurSigma(radiusX), blurSigma(radiusY), FilterTileMode.CLAMP)
+    if (saturation == 1f) return blur.asComposeRenderEffect()
+    val colors = androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(saturation) }
+    return blur.use {
+        ColorFilter.makeMatrix(ColorMatrix(colors.values)).use { filter ->
+            ImageFilter.makeColorFilter(filter, it, null).asComposeRenderEffect()
+        }
+    }
+}

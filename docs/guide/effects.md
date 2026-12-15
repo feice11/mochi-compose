@@ -4,6 +4,8 @@
 
 The interaction, lighting, masking, shadow, and compositing effects used by Mochi components are public under `ui.feice.mochi.effect.*` and `ui.feice.mochi.theme.MochiGraphics` and can be applied to custom surfaces and controls.
 
+AndroidX uses Android’s `RenderEffect` from API 31 and AGSL `RuntimeShader` from API 33. The desktop target uses Skiko (Skia `ImageFilter` and SkSL `RuntimeEffect`). These Android API thresholds do not apply to Skiko, including when Hiro runs the desktop target on Android. Both targets respect [graphics levels](#graphics-level-mochigraphics).
+
 | Effect | Package | Main API |
 |---|---|---|
 | Card height | `ui.feice.mochi.effect.content` | `Modifier.mochiAnimateHeight` |
@@ -143,7 +145,7 @@ LaunchedEffect(Unit) {
 
 ## Metaball
 
-`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. The neck requires Android 13+ (API 33+) with `MochiGraphics.shaders` enabled. Without AGSL, the renderer draws the two G2 paths separately. Set `fuse` to zero to disable the connection.
+`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. The neck requires `MochiGraphics.shaders` (`High` or `Extra` on Skiko or AndroidX API 33+). When it is off, the renderer draws the two G2 paths separately. Set `fuse` to zero to disable the connection.
 
 The merged outline uses a smooth union (smooth-min) clamped to the enclosing rounded-rectangle hull (using the smaller shape's corner radius), so the neck grows strictly into the gap between the two shapes without bulging outward; two side-by-side capsules merge into a single clean capsule with no flat cuts.
 
@@ -210,18 +212,18 @@ Box(Modifier.mochiFadeMask(MochiFadeEdges(bottom = 48.dp))) { /* ... */ }
 Box(Modifier.mochiFadeMask(MochiFadeEdges.vertical()) { edge -> /* ... */ }) { /* ... */ }
 ```
 
-- **Smoothstep curve**: Masks use `MochiSmoothGradient`, which approximates a `smoothstep` S-curve with `16` stops (interpolated in `LinearExtendedSrgb` on API 29+) so slope reaches `0` at both ends without a visible linear-gradient crease. Use `MochiSmoothGradient.vertical` and `MochiSmoothGradient.horizontal` for custom solid-to-clear fades as well.
+- **Smoothstep curve**: Masks use `MochiSmoothGradient`, which approximates a `smoothstep` S-curve with `16` stops (interpolated in linear sRGB on Skiko and AndroidX API 29+) so slope reaches `0` at both ends without a visible linear-gradient crease. Use `MochiSmoothGradient.vertical` and `MochiSmoothGradient.horizontal` for custom solid-to-clear fades as well.
 - **Scroll ramp threshold**: `mochiScrollFadeMask` keeps an edge at full strength whenever content remains clipped on that side, easing off only across the final `1/4` of `extent` before the scroll bound so a half-line overflow never exposes a hard clip line. Default `extent` is `24dp` (`MochiFadeMaskDefaults.Extent`). `ui.feice.mochi.navigation.mochiScrollFadeMask` is deprecated and forwards to this implementation.
 - **On-demand offscreen compositing**: `CompositingStrategy.Offscreen` is enabled only while at least one edge has positive extent and amount; when inactive, the layer stays `Auto` so content can draw beyond bounds freely. Place morph translations or scales outside `mochiFadeMask`. `MochiFadeEdges` `start` and `end` mirror automatically in RTL layouts.
 
 ### Progressive blur & scroll-edge blur
 
-`mochiFadeMask` modulates alpha only. For edge blur on Android 13+ (drawn unchanged on Android 12 and below):
+`mochiFadeMask` changes opacity only. Both blur modifiers below work on Skiko and AndroidX API 31+. On AndroidX API 30 and below, they draw the original content and top bars use `SolidFade` for blur styles.
 
-- **`Modifier.mochiProgressiveBlur(edges, blur = 4.dp, amount = { 1f })`**: True per-pixel variable-radius Gaussian blur (matching iOS `variableBlur`), typically paired with a `mochiFadeMask` of the same `edges`. Each pixel evaluates `sigma = blur * mask` (skipped below `0.3px`) in two separable 33-tap Gaussian passes (`16` taps per side spanning `±3σ`).
-- **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**: Blurs scrolling content underneath a top bar when attached to the scrolling container. Parameters come from `MochiTheme.materials.scrollEdge` (no-op when `null`): `Frosted` applies hardware-downsampled `RenderEffect` blur uniformly above `top` with a crisp cutoff at the bar's bottom edge, while `GradientBlur` runs a variable-radius pocket blur across the bar boundary. `MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, and `MochiSheetScaffold` wire this automatically; on custom layouts, set `top` to the bar's bottom offset from the container top and share `alpha` with the bar's `backgroundProgress`. It complements `mochiScrollEdgeFade` (which paints the bar's translucent tint and bottom hairline) and blurs the container's own content directly without a backdrop source.
+- `Modifier.mochiProgressiveBlur(edges, blur = 12.dp, amount = { 1f })` blends multiple Gaussian blur levels along each selected edge. Use the same `edges` to pair it with `mochiFadeMask`. The renderer skips blur below `0.3px`.
+- **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**: Blurs scrolling content underneath a top bar when attached to the scrolling container. Parameters come from `MochiTheme.materials.scrollEdge` (no-op when `null`): `Frosted` applies downsampled Gaussian blur uniformly above `top` with a crisp cutoff at the bar's bottom edge, while `GradientBlur` blends multiple blur levels across the bar boundary. `MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, and `MochiSheetScaffold` wire this automatically; on custom layouts, set `top` to the bar's bottom offset from the container top and share `alpha` with the bar's `backgroundProgress`. It complements `mochiScrollEdgeFade` (which paints the bar's translucent tint and bottom hairline) and blurs the container's own content directly without a backdrop source.
 
-Both blur modifiers execute strictly within the active edge band while drawing the rest of the container untouched, and both reflect samples at the viewport boundary (`TileMode.MIRROR` / reflected kernel coordinates) so a single scrolling high-contrast pixel row at the edge is never stretched into a flickering band.
+Both modifiers blur only the edge bands. Samples outside the image use the nearest edge pixel (`CLAMP`).
 
 ## Soft shadow
 
@@ -248,8 +250,8 @@ Box(
 
 | Overload | Target shapes & rendering mechanism |
 |---|---|
-| `DrawScope.drawMochiShadow(rect, cornerRadius, shadow, color)` | **Capsules and rounded rectangles (including continuous-curvature and animated surfaces)**: On Android 13+, evaluates an analytical AGSL Gaussian convolution (`erf` horizontal integral + 4-tap vertical integral + `±0.5/255` dithering) in a single draw call with zero texture allocations, safe for shapes that resize every frame |
-| `DrawScope.drawMochiShadow(path, shadow, color)` | **Static arbitrary paths**: Uses `Paint.setShadowLayer` on Android 9+. Because the platform caches per-path shadow mask textures without eviction, do not call this overload on paths that mutate every frame. Falls back to `4` concentric capsule rings below API 28 |
+| `DrawScope.drawMochiShadow(rect, cornerRadius, shadow, color)` | **Capsules and rounded rectangles (including continuous-curvature and animated surfaces)**: On Skiko and AndroidX API 33+, a shader evaluates an analytical Gaussian convolution (`erf` horizontal integral + 4-tap vertical integral + `±0.5/255` dithering) in a single draw call with zero texture allocations, safe for shapes that resize every frame |
+| `DrawScope.drawMochiShadow(path, shadow, color)` | For static paths. Skiko uses Skia `MaskFilter.makeBlur`. AndroidX uses `Paint.setShadowLayer` on API 28+ and four fading capsule rings on older versions. Prefer the rectangle overload for shapes that change every frame. |
 
 ## Glass rendering & performance
 
@@ -260,8 +262,8 @@ Box(
 | `rememberMochiBackdrop` / `Modifier.mochiBackdropSource` | Captures background content for glass sampling; expose via `LocalMochiBackdrop` to floating bars and glass controls |
 | `rememberMochiBarBackdrop` | Allocates a backdrop only when `MochiTheme.materials.controlGlass` is active, returning `null` in solid mode |
 | `MochiGlassSurface` / `MochiGlassCapsule` | Standalone rounded-rectangle or capsule glass surface; falls back to `MochiGlass.fallbackColor` when material or backdrop is `null` |
-| `MochiGlassGroup` / `rememberMochiGlassGroupState` | Positions items with springs and supports `bloom`, `appear`, and `pop` (`Modifier.mochiGlassItem`). AGSL merges the glass surfaces. Without it, items have no connecting necks. |
-| `MochiGlassBlobs` | Morphs multiple `MochiBlob` rectangles. AGSL joins nearby shapes in both glass and solid modes. Without it, each shape draws separately. |
+| `MochiGlassGroup` / `rememberMochiGlassGroupState` | Positions items with springs and supports `bloom`, `appear`, and `pop` (`Modifier.mochiGlassItem`). `MochiGraphics.shaders` enables glass fusion. When disabled, items have no connecting necks. |
+| `MochiGlassBlobs` | Morphs multiple `MochiBlob` rectangles. With `MochiGraphics.shaders` enabled, nearby shapes join in both glass and solid modes. Otherwise, each shape draws separately. |
 | `MochiVibrant` | iOS `UIVibrancyEffect`-style vibrancy layer using child content as an alpha mask over blurred, `4×5` color-matrix-filtered backdrop content |
 | `LocalMochiGlassShadow` / `MochiNoGlassShadow` | Draw-phase lambda (`0f..1f`) scaling outer glass shadow opacity; used by top bars to hide shadow while scroll is at rest |
 | `LocalMochiGlassDark` / `MochiGlassContent` | Exposes current adaptive glass luminance polarity and semantic foreground colors (`label`, `secondary`, `separator`, `accent`) |
@@ -270,9 +272,9 @@ Box(
 ### Sampling & render pipeline
 
 - **Sibling placement & single-pass recording**: Place glass surfaces as siblings after `mochiBackdropSource`, never inside it, so glass does not sample itself. Both keep independent drawing boundaries so sibling animations do not re-record a static backdrop, and internal single-pass layer replay ensures visible content executes once per frame even across nested scaffolds. `MochiNavHost` records its window backdrop only while an overlay reads it or shared bars are transitioning, keeping ordinary scrolling on the display layer.
-- **Pyramid render graph (Android 13+)**: Each glass surface or merging group uses four render stages: level-0 sampling (recorded at `0.5 × density` texels/pt across the glass plus recipe sample reach, clamping edge pixels at the window boundary; coarse-only frosted surfaces step down initial resolution to cut pixel fill by ~75%), a 13-tap downsample pyramid (1 level for clear recipes, `4–6` for regular, `8–9` for large sheets), a `2 px/pt` face pass (refraction, multi-level blur, backdrop filter, face matrix, and bleed), and a full-resolution finish pass (outer shadow, inner ring, specular highlights, tint, and press). Android 12 falls back to platform blur plus face color matrix; older versions draw the solid fallback color.
+- **Pyramid render graph (Skiko and AndroidX API 33+)**: Each glass surface or merging group uses four render stages: level-0 sampling (recorded at `0.5 × density` texels/pt across the glass plus recipe sample reach, clamping edge pixels at the window boundary; coarse-only frosted surfaces step down initial resolution to cut pixel fill by ~75%), a 13-tap downsample pyramid (1 level for clear recipes, `4–6` for regular, `8–9` for large sheets), a `2 px/pt` face pass (refraction, multi-level blur, backdrop filter, face matrix, and bleed), and a full-resolution finish pass (outer shadow, inner ring, specular highlights, tint, and press). AndroidX API 31–32 uses system blur and the face color matrix. API 30 and below use the solid fallback color.
 - **Shared render nodes & hold bounds**: `MochiGlassGroup`, button groups, and menu droplets share one render-node set across all merged pieces, reusing cached `RenderEffect` instances whenever geometry and recipe stay unchanged. Morphing menus lock level 0 and the pyramid once over the union of the button, open panel, rubber-band pull, and overshoot when opening begins, running only the face and finish passes per frame without relayout (expanding in `32px` steps if pulled past the initial union).
-- **Asynchronous adaptive luminance**: When `MochiGlass.adaptive` is enabled, a ring around the glass is sampled every `250ms` via `PixelCopy` and averaged off the main thread without stalling GPU readback; sampling pauses automatically during tracked scrolling and navigation transitions.
+- With `MochiGlass.adaptive` enabled, AndroidX samples the window via `PixelCopy`. Skiko reads an opaque background color directly or replays the relevant part of the registered Compose backdrop into a small bitmap on the render thread. Both paths pause layer sampling during tracked motion.
 
 ## Graphics level (MochiGraphics)
 
@@ -280,14 +282,14 @@ Box(
 
 | Capability | `Mid` | `High` (default) | `Extra` |
 |---|---|---|---|
-| Blur (`MochiGraphics.blur`, Android 12+) | On (`1.0×`) | On (`1.0×`) | On (`1.5×` radius, `blurScale = 1.5f`) |
-| AGSL shaders (`MochiGraphics.shaders`: metaball, liquid glass, edge glow, nav bar fusion, Android 13+) | Off (separate solid shapes for metaballs and shared toolbar buttons) | On | On |
-| Soft shadows (`MochiGraphics.softShadows`, Android 9+) | On | On | On |
+| Blur (`MochiGraphics.blur`, Skiko and AndroidX API 31+) | On (`1.0×`) | On (`1.0×`) | On (`1.5×` radius, `blurScale = 1.5f`) |
+| `MochiGraphics.shaders` (metaballs, liquid glass and shared toolbar fusion on Skiko and AndroidX API 33+) | Off | On | On |
+| Soft shadows (`MochiGraphics.softShadows`, Skiko and AndroidX API 28+) | On | On | On |
 | Theme reveal edge (`MochiGraphics.softReveal`) | Crisp hard edge | Feathered edge + glow | Feathered edge + glow |
-| Display refresh rate | System default | System default | Highest refresh rate at current resolution |
+| AndroidX display refresh rate | Original window setting | Original window setting | Request the highest rate at the current resolution |
 
-- **Platform capability bounds**: Effects unsupported by the OS (no `RenderEffect` blur below Android 12, no AGSL shaders below Android 13, no arbitrary-path soft shadow below Android 9) remain disabled regardless of `level`.
-- **Window refresh rate management**: The outermost `MochiTheme` sets `preferredDisplayModeId` on the `Window` (selecting only among modes matching the current physical resolution) and restores the previous mode on disposal.
+- `Mid` keeps supported blur and shadows, uses solid surfaces for glass and disables metaball necks. Raising the tier cannot enable an unsupported AndroidX API.
+- **Window refresh rate management**: On AndroidX, the outermost `MochiTheme` sets `preferredDisplayModeId` on the `Window` (selecting only among modes matching the current physical resolution) and restores the previous mode on disposal. On Skiko the host controls the refresh rate.
 - **Custom effects**: Query `MochiGraphics.blur`, `shaders`, `softShadows`, `blurScale`, `reveal`, and `softReveal` instead of checking `Build.VERSION.SDK_INT` manually so custom surfaces stay consistent with the active tier.
 
 ## Theme reveal
@@ -310,10 +312,10 @@ MochiThemeRevealHost(state = revealState) {
 
 ### Transition modes
 
-- **Circular reveal (`state.reveal(origin = null) { ... }`)**: Captures the current window via `PixelCopy` (Android 8.0+), places the snapshot on top, applies the theme mutation, and expands a cutout from `origin` (defaulting to the latest press observed by the host in `PointerEventPass.Initial` without consuming input) using the critically damped `Page` spring. As the circle reaches the window edges it flattens against them while its corners settle into the device's physical `MochiScreenCorners`, matching the screen silhouette at completion (evaluated in a single-pass AGSL SDF shader on Android 13+, or a G2 rounded-rect `Path` cutout on Android 8.0–12). At `High` and `Extra` levels the cutout carries a `20dp` feather and subtle white halo that sharpen to zero at the end (`Mid` uses a crisp hard edge), while the new UI underneath scales from `0.97` to `1.0`. Triggering again mid-reveal keeps the current reveal running until the new snapshot arrives, then hands off smoothly to a faster `Settle` spring scaling from `0.99`; rapid taps coalesce intermediate state changes into the latest pass. Window resizes (rotation, foldable posture changes, or split-screen resizing) abort any active snapshot cleanly so coordinates never tear.
-- **In-place blur crossfade (`state.crossfade { ... }`)**: Captures the old frame and crossfades in place over `500ms`: the top snapshot blurs continuously up to `18dp` while fading out, and the new UI underneath sharpens continuously from `12dp` blur (continuous per-frame radii avoid stepped jumps across a full-screen image; degrades to a plain alpha crossfade below Android 12).
+- `revealState.reveal(origin = null) { ... }` takes a snapshot before changing the theme. AndroidX uses window `PixelCopy` on API 26+. Skiko captures the content recorded by `MochiThemeRevealHost` with `GraphicsLayer.toImageBitmap()`. A `Page` spring expands the cutout from `origin` or the latest press. With `MochiGraphics.shaders`, a distance-field shader draws the cutout. Otherwise a G2 path defines it. `High` and `Extra` add a fading `20dp` feather and halo. `Mid` keeps a hard edge. The new content scales from `0.97` to `1.0`. Repeated taps coalesce into the latest change, using `Settle` and a starting scale of `0.99` for the next reveal. Resizing the host discards a mismatched snapshot.
+- `revealState.crossfade { ... }` shows the new content immediately under the old snapshot. Over `500ms`, the sharp snapshot fades through a cached `18dp` blur and disappears. AndroidX API 26–30 fades the snapshot without blur.
 
-Both modes separate displaying the snapshot, running the heavy theme relayout, and starting the animation clock onto consecutive frames so the relayout frame never causes a visible hitch or skips the start of the curve. While active, `state.isRevealing` is `true`; pass `animate = !revealState.isRevealing` to `animateMochiColorScheme` so colors snap immediately under the snapshot without recomposing the tree every frame. When reduced motion is enabled, system animations are disabled, running below Android 8.0, or capture fails, the change runs synchronously.
+Both transitions display the snapshot, apply the theme and start the animation on separate frames. Pass `animate = !revealState.isRevealing` to `animateMochiColorScheme` to avoid a second color animation. The theme changes immediately if reduced motion is active, animations are disabled, capture fails or the AndroidX device runs below API 26.
 
 ### Null-safe helpers
 

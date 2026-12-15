@@ -13,9 +13,6 @@ import ui.feice.mochi.effect.glow.GLOW_UNIFORMS
 import ui.feice.mochi.shape.g2Corner
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
-import ui.feice.mochi.utils.saturatedBlur
-import ui.feice.mochi.utils.supportsBlur
-import ui.feice.mochi.utils.supportsShaders
 
 /**
  * 面板内部（离边、离按钮都足够远）用的便宜 shader：没有 SDF，只有融色 + 柔光体积光。

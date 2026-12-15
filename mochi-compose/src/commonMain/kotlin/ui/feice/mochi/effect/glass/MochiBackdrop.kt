@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -64,6 +65,7 @@ import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.LiquidMaxLod
 import ui.feice.mochi.effect.glass.engine.SharedLiquidShaders
 import ui.feice.mochi.effect.glass.engine.createLayerRetirement
+import ui.feice.mochi.effect.glass.engine.registerSampleSource
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.utils.supportsShaders
 
@@ -1140,6 +1142,9 @@ private data class WindowBackdropSourceElement(
         node.capture = capture
         node.captureMaxHeightPx = captureMaxHeightPx
         node.captureBottom = captureBottom
+        if (backdropChanged || captureChanged || bottomChanged) {
+            node.syncSampleSource()
+        }
         if (backdropChanged || captureChanged || maxHeightChanged || bottomChanged) {
             node.resetEdgeBlurBindingIfIncompatible()
         }
@@ -1169,8 +1174,10 @@ private class WindowBackdropSourceNode(
     var captureBottom: Boolean,
 ) : Modifier.Node(),
     DrawModifierNode,
+    CompositionLocalConsumerModifierNode,
     GlobalPositionAwareModifierNode {
     private var captureLayer: GraphicsLayer? = null
+    private var unregisterSampleSource: (() -> Unit)? = null
     private var lastCoordinates: LayoutCoordinates? = null
     private var boundEdgeBlurHost: ScrollEdgeBlurHost? = null
     private var edgeBlurHostChecked: Boolean = false
@@ -1179,6 +1186,15 @@ private class WindowBackdropSourceNode(
 
     override fun onAttach() {
         edgeBlurHostChecked = false
+        syncSampleSource()
+    }
+
+    fun syncSampleSource() {
+        unregisterSampleSource?.invoke()
+        unregisterSampleSource = null
+        if (!isAttached || !capture) return
+        val target = backdrop.layer as? MochiLayerBackdrop ?: return
+        unregisterSampleSource = registerSampleSource(target, captureBottom)
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
@@ -1272,6 +1288,8 @@ private class WindowBackdropSourceNode(
     }
 
     fun detachFromBackdrop() {
+        unregisterSampleSource?.invoke()
+        unregisterSampleSource = null
         unbindEdgeBlurHost()
         edgeBlurHostChecked = false
         val target = backdrop.layer as? MochiLayerBackdrop

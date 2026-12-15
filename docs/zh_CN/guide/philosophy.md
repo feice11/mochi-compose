@@ -12,7 +12,7 @@
 
 > 界面像实体一样运作：触碰立即响应，运动连续可逆，从哪里展开就回到哪里。交互细节由组件库处理，应用代码只写业务逻辑。
 
-Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶、多边形形状为基底，圆角用 Kyant 的 G2 连续曲率；排版规范、组件、跟手交互、可打断弹簧动效与可选 AGSL 液态玻璃对齐 iOS 26；工程与 API 规范参考 miuix。几方来源冲突时怎么取舍，见下文各节。
+Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶、多边形形状为基底，圆角用 Kyant 的 G2 连续曲率；排版规范、组件、跟手交互、可打断弹簧动效与可选 液态玻璃对齐 iOS 26；工程与 API 规范参考 miuix。几方来源冲突时怎么取舍，见下文各节。
 
 ---
 
@@ -75,7 +75,7 @@ Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶
 
 ## 4. 实体、留白与克制：画布扎实，主次分明
 
-页面画布采用实色背景（`groupedBackground`）。头图、核心大字号读数、单一主操作舞台与空状态可直接排布在画布上，靠留白与尺寸梯度拉开主次；仅在归拢设置项、键值属性或同构列表时使用实色分组卡片（`groupedContainer`），且正文最多使用一层卡片，不在卡片内再套子卡片或装饰性玻璃、彩色渐变。浮在内容之上的栏、菜单、底部面板、对话框与栏内控件支持通过 `MochiTheme(materials = …)` 开启可选的 AGSL 液态玻璃（`MochiGlass`）以及默认开启的滚动边缘模糊（`MochiScrollEdge`）。
+页面画布采用实色背景（`groupedBackground`）。头图、核心大字号读数、单一主操作舞台与空状态可直接排布在画布上，靠留白与尺寸梯度拉开主次；仅在归拢设置项、键值属性或同构列表时使用实色分组卡片（`groupedContainer`），且正文最多使用一层卡片，不在卡片内再套子卡片或装饰性玻璃、彩色渐变。浮在内容之上的栏、菜单、底部面板、对话框与栏内控件支持通过 `MochiTheme(materials = …)` 开启可选的 液态玻璃（`MochiGlass`）以及默认开启的滚动边缘模糊（`MochiScrollEdge`）。
 
 - 颜色取自 `MochiTheme.colorScheme` 与 `MochiDefaults`，同时适配浅色与深色模式，组件内不硬编码色值。
 - 材质边界清晰：`MochiMaterials` 作用于浮动栏与浮层，列表与正文卡片保持实色；正文按钮默认采用纯色样式（`Filled`、`Tonal`），在显式指定玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且主题开启控件玻璃时绘制液态玻璃。

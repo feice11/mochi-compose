@@ -41,7 +41,7 @@ MochiMorphIcon(
 | `tint` | `Color` | `LocalContentColor.current` | 图标整体着色 |
 | `size` | `Dp` | `24.dp` | 图标边长，内部按 `ImageVector` 自身 `viewport` 等比缩放 |
 | `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | 变形弹簧，默认 `MochiSprings.snappy(300)` |
-| `blur` | `Dp` | `MochiMorphIconDefaults.Blur`（`1.5.dp`） | 变形至一半时的峰值模糊半径（Android 12+） |
+| `blur` | `Dp` | `MochiMorphIconDefaults.Blur`（`1.5.dp`） | 变形至一半时的峰值模糊半径（Skiko 和 AndroidX API 31+） |
 
 ### 逐笔描绘（`MochiDrawIcon`）
 
@@ -99,7 +99,7 @@ MochiBlurCrossfade(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `blur` | `Dp` | `8.dp` | 完全隐去时的模糊半径（Android 12+；低版本保留透明度、缩放与位移） |
+| `blur` | `Dp` | `8.dp` | 完全隐去时的模糊半径（Skiko 和 AndroidX API 31+）。AndroidX 低版本保留透明度、缩放与位移。 |
 | `scale` | `Float` | `0.9f` | 新内容入场起始缩放比例（默认也作为旧内容退场目标缩放） |
 | `slide` | `Float` | `0f` | 完全隐去时沿 `direction`（`+1` 向上、`-1` 向下、`0` 原位）偏移的内容高度倍数 |
 | `enter` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | 新内容入场动画曲线（透明度与模糊截断在 `0..1`，微回弹体现在缩放与位移上） |
@@ -168,7 +168,7 @@ MochiFlyInText(
 
 - **软纸带飞入与中途纠错**：与上一帧字符串从头比对，未变前缀保持静止；新追加字符自左向右每隔 `45ms` 依次起飞，从近处偏下位置沿透视网格（`drawBitmapMesh`）向上卷平，落定时以阻尼比 `0.45` 的弹簧产生约 `20%` 过冲微压扁后回弹。若识别结果修改了前文，已落定的旧片段向远处上方模糊淡出，尚在飞行中的被替换字符把当前飞行进度交接给新字符并在 `140ms` 内淡出，飞行轨迹不被打断。
 - **单行溢出与裁切边界**：文本超出可用宽度时自动靠右展示最新字符，左侧生成 `28dp` 平滑渐隐并通过弹簧滚动让位；清空字符串时旧字退开淡出且宽度收回 `0`。飞行中的字符会超出单行上下与左侧边界，父容器不要裁切其上、下、左边。
-- **全版本兼容**：模糊基于每字符预光栅化的清晰与半分辨率模糊位图按速度混合（LRU 缓存最近 `96` 个字形），落定后合并为常规单次文本绘制，无需 Android 12+。
+- 两端都按速度混合清晰字形和半分辨率模糊位图。LRU 缓存保留最近 `96` 个字形，落定后合并为一次文本绘制。此效果不依赖 `RenderEffect`，在 AndroidX API 31 以下也可用。
 
 ## 滚动联动显隐（`mochiBlurReveal`）
 
@@ -212,13 +212,13 @@ CompositionLocalProvider(LocalMochiFontCrossfade provides true) {
 
 ### 减弱动态效果（`LocalMochiReduceMotion`）
 
-`LocalMochiReduceMotion`（`Boolean?`，默认为 `null`）默认跟随系统动画开关（`ANIMATOR_DURATION_SCALE == 0f`）；也可在应用根部提供 `CompositionLocalProvider(LocalMochiReduceMotion provides true)` 显式开启。启用后，所有内容变换组件以及下拉菜单、弹出层的弹性动画都会跳过过渡直接展示目标态。自定义动画可通过 `ui.feice.mochi.anim.mochiReduceMotion()` 读取当前状态。
+`LocalMochiReduceMotion` 默认为 `null`。AndroidX 读取系统动画时长倍率，Skiko 读取 Compose 的 `MotionDurationScale`，宿主未提供时使用 `1f`。倍率为零时跳过过渡。可通过 `CompositionLocalProvider(LocalMochiReduceMotion provides true)` 显式开启减弱动态效果。自定义动画通过 `ui.feice.mochi.anim.mochiReduceMotion()` 读取当前状态。
 
 ## 模糊性能与弹簧预设
 
 ### 缓存与降采样模糊（`mochiBlur`）
 
-库内内容变换统一通过 `Modifier.mochiBlur` 执行模糊（Android 12+ 生效，更低系统自动跳过模糊仅保留透明度、缩放与位移；模糊半径为 `0` 时不分配任何离屏图层）：
+`Modifier.mochiBlur` 在 Skiko 上使用 Skia 滤镜，在 AndroidX API 31+ 使用系统 `RenderEffect`。AndroidX API 30 及以下跳过模糊，保留透明度、缩放与位移。半径为零时无需模糊图层。
 
 ```kotlin
 val overflow = mochiGlassOverflow()
@@ -235,7 +235,7 @@ Box(
 ```
 
 - **自适应降采样**：大半径模糊自动将内容缩小至 `1/2`、`1/4` 或 `1/8` 分辨率，扣除双线性放大带来的插值柔化后以等效小半径执行高斯模糊再放大回原尺寸（整体误差小于 `5%`，像素填充量减少 `4–64` 倍）；接近清晰的小半径恢复全分辨率以保证收尾锐利。
-- **分档纹理缓存与连续模式**：默认 `continuous = false` 将半径按 `1.5×` 比例分档，一次完整过渡每层仅重算约 `8` 次模糊，并将结果存入带 `3σ` 外溢边距的离屏缓存层，档位不变时的平移、缩放与淡化仅合成缓存纹理。整页推入推出等大面积模糊可传 `continuous = true` 逐帧连续改变半径并省去外层缓存切换。`MochiTheme` 启动时会在后台线程预热各档模糊着色器，避免首次过渡编译掉帧。
+- **分档纹理缓存与连续模式**：默认 `continuous = false` 将半径按 `1.5×` 比例分档，一次完整过渡每层仅重算约 `8` 次模糊，并将结果存入带 `3σ` 外溢边距的离屏缓存层，档位不变时的平移、缩放与淡化仅合成缓存纹理。整页推入推出等大面积模糊可传 `continuous = true` 逐帧连续改变半径并省去外层缓存切换。AndroidX API 31+ 的 `MochiTheme` 在后台线程预热模糊，Skiko 跳过这一步。
 - **零额外离屏透明度（`mochiBlurAlpha`）**：在外层 `graphicsLayer` 中调用 `mochiBlurAlpha(alpha, blur, continuous)`，模糊激活期间自动切换为 `CompositingStrategy.ModulateAlpha`，将不透明度直接乘在已缓存的单张模糊纹理上，省去手机 GPU 上高昂的整层透明度离屏开销。
 - **外溢边距与裁切顺序**：包裹带外投影的液态玻璃时传入 `overflow = mochiGlassOverflow()`（或在 `MochiBlurTransition` 中设置 `overflow = mochiGlassOverflow()`），使离屏层额外录制外部阴影范围而不将其裁成直角。需要将模糊软边一并裁掉时把 `clip` 放在 `mochiBlur` 外侧；需要保留模糊软边时放在内侧。
 

@@ -41,7 +41,7 @@ MochiMorphIcon(
 | `tint` | `Color` | `LocalContentColor.current` | Uniform tint color applied across the icon |
 | `size` | `Dp` | `24.dp` | Icon side length; the vector's own viewport scales to fit |
 | `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | Morph spring, defaulting to `MochiSprings.snappy(300)` |
-| `blur` | `Dp` | `MochiMorphIconDefaults.Blur` (`1.5.dp`) | Peak blur radius at the midpoint of the morph (Android 12+) |
+| `blur` | `Dp` | `MochiMorphIconDefaults.Blur` (`1.5.dp`) | Peak blur radius at the midpoint of the morph (Skiko and AndroidX API 31+) |
 
 ### Sequential stroke draw (`MochiDrawIcon`)
 
@@ -99,7 +99,7 @@ Alpha follows a `smoothstep` curve so both copies are blurred where they cross, 
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `blur` | `Dp` | `8.dp` | Blur radius when fully hidden (Android 12+; older versions keep alpha, scale, and slide) |
+| `blur` | `Dp` | `8.dp` | Blur radius when fully hidden on Skiko and AndroidX API 31+. Earlier AndroidX versions keep alpha, scale and slide. |
 | `scale` | `Float` | `0.9f` | Initial scale for incoming content (also used for outgoing content unless `exitScale` differs) |
 | `slide` | `Float` | `0f` | Vertical offset when hidden as a fraction of content height along `direction` (`+1` up, `-1` down, `0` in place) |
 | `enter` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | Incoming animation spec (alpha and blur clamp to `0..1`; scale and slide show the slight spring overshoot) |
@@ -168,7 +168,7 @@ MochiFlyInText(
 
 - **Soft paper-strip flight & mid-stream edits**: Unchanged leading characters stay fixed while appended characters launch left-to-right `45ms` apart, curling flat from the baseline through a perspective `drawBitmapMesh` grid and landing on a `0.45`-damped spring with ~`20%` overshoot squash. When earlier characters are revised, settled old segments recede upward and fade out while characters replaced mid-flight hand their spring progress directly to the incoming glyph and fade over `140ms` without interrupting the wave.
 - **Single-line overflow & clip bounds**: When text exceeds available width, the latest characters stay right-aligned with a `28dp` left fade mask and spring-driven horizontal scroll; clearing `text` fades old glyphs away and shrinks width to `0`. Because flying glyphs project larger and lower than the resting line, avoid clipping the top, bottom, or left edges on parent containers.
-- **All-API compatibility**: Motion blur crossfades sharp and half-resolution blurred glyph bitmaps by velocity (LRU-cached across `96` glyphs) and switches to ordinary `drawText` once settled, requiring no Android 12 `RenderEffect`.
+- Both targets mix sharp and half-resolution blurred glyph bitmaps according to velocity. The LRU cache holds `96` glyphs. Settled text uses a single text draw. This works even on AndroidX below API 31 because it does not require `RenderEffect`.
 
 ## Scroll-linked reveal (`mochiBlurReveal`)
 
@@ -212,13 +212,13 @@ Providing `LocalMochiFontCrossfade provides true` (from `ui.feice.mochi.basic`) 
 
 ### Reduced motion (`LocalMochiReduceMotion`)
 
-`LocalMochiReduceMotion` (`Boolean?`, `null` by default) follows the system animator scale (`ANIMATOR_DURATION_SCALE == 0f`) unless overridden at the root via `CompositionLocalProvider(LocalMochiReduceMotion provides true)`. When active, all content transition components as well as elastic dropdown menus and popovers snap directly to their target state. Custom animations can query `ui.feice.mochi.anim.mochiReduceMotion()`.
+`LocalMochiReduceMotion` defaults to `null`. AndroidX checks the system animator scale. Skiko reads Compose `MotionDurationScale` and uses `1f` when the host supplies no scale. A zero scale skips transitions. Set `CompositionLocalProvider(LocalMochiReduceMotion provides true)` to request reduced motion explicitly. Custom animations can read `ui.feice.mochi.anim.mochiReduceMotion()`.
 
 ## Blur performance & `MochiSprings`
 
 ### Cached & downsampled blur (`mochiBlur`)
 
-All Mochi content transitions render blur through `Modifier.mochiBlur` (active on Android 12+; older versions skip blur and retain alpha, scale, and slide; radius `0` allocates zero layers):
+`Modifier.mochiBlur` uses Skia filters on Skiko and system `RenderEffect` on AndroidX API 31+. On AndroidX API 30 and below, transitions retain opacity, scale and movement without blur. A zero radius needs no blur layer.
 
 ```kotlin
 val overflow = mochiGlassOverflow()
@@ -235,7 +235,7 @@ Box(
 ```
 
 - **Adaptive downsampling**: Large blur radii draw content at `1/2`, `1/4`, or `1/8` resolution, subtract bilinear upscaling softness from the low-resolution Gaussian radius, and scale back up within `5%` of full-resolution sigma while cutting pixel fill by `4–64x`. Small radii near completion stay at full resolution for a crisp finish.
-- **Stepped texture cache vs. continuous mode**: By default (`continuous = false`), radii are quantized into `1.5x` steps (~`8` re-blurs per transition) and cached in an offscreen layer padded by `3σ`, so frames that only translate, scale, or fade composite the cached texture without re-blurring. Pass `continuous = true` for large-area page blurs where steps would be visible; this omits the extra cache layer to avoid per-frame render-target switches. `MochiTheme` pre-warms stepped blur shaders on a background thread at startup so the first transition never drops frames compiling shaders.
+- **Stepped texture cache vs. continuous mode**: By default (`continuous = false`), radii are quantized into `1.5x` steps (~`8` re-blurs per transition) and cached in an offscreen layer padded by `3σ`, so frames that only translate, scale, or fade composite the cached texture without re-blurring. Pass `continuous = true` for large-area page blurs where steps would be visible; this omits the extra cache layer to avoid per-frame render-target switches. On AndroidX API 31+, `MochiTheme` warms up blur on a background thread. Skiko skips this Android-specific step.
 - **Zero-layer alpha modulation (`mochiBlurAlpha`)**: Call `mochiBlurAlpha(alpha, blur, continuous)` in the outer `graphicsLayer`. While blur is active, it switches to `CompositingStrategy.ModulateAlpha` so alpha multiplies directly onto the single blurred texture without allocating a second offscreen layer.
 - **Glass shadow overflow & clipping**: Pass `overflow = mochiGlassOverflow()` (or `MochiBlurTransition.copy(overflow = mochiGlassOverflow())`) when blurring liquid-glass controls so outer shadows are recorded inside the blur margin without clipping to a rectangle. Place `clip` modifiers outside `mochiBlur` to trim blur spill, or inside `mochiBlur` to preserve soft spill edges.
 

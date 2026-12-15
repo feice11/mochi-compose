@@ -180,7 +180,7 @@ private const val MotionFaceResolution = 1.0f
 /** 面色区相对玻璃外包框的外扩留白（pt）：保证 1.0x 运动档双线性邻域全落在不透明有效面色内，杜绝角部暗边 */
 private const val FacePadPt = 2.5f
 
-/** 渲染模式：纯色快路径 / 毛玻璃快路径 / 2-Pass 低分辨率面色 + 满分辨率收尾液态玻璃 */
+/** 渲染模式：纯色快路径 / 毛玻璃快路径 / 液态玻璃 */
 private const val ModeSolid = 0
 private const val ModeFrosted = 1
 private const val ModeLiquid = 2
@@ -191,10 +191,11 @@ private const val PressFlexPadPt = 4f
 private const val GridSlackLimitPt = 48f
 
 /**
- * 一块（一组）液态玻璃，Android 13+。渲染管线：
+ * 一块（一组）液态玻璃，Android 13+ 或 Skia。渲染管线：
  * 1. 纯色背景（[SolidColorBackdrop] 或完全不透明 [UnderTintBackdrop]）：零 FBO 直绘 [LIQUID_SOLID_AGSL]；
  * 2. 毛玻璃（[MochiGlassStyle.Frosted]）：第 0 级单节点 `Offscreen` + 硬件 BlurEffect，收尾层静态/冻结态 `Offscreen` GPU 缓存；
- * 3. 标准/厚实液态玻璃：共享/本地单节点 `Offscreen` 13 点高斯平滑金字塔 + 2-Pass 低分辨率 `faceLayer`（[LIQUID_FACE_AGSL]）
+ * 3. 标准/厚实液态玻璃使用共享或本地的 13 点高斯平滑金字塔。Skia 直接用 [LIQUID_COMBINED_AGSL] 绘制。
+ *    Android 使用低分辨率 `faceLayer`（[LIQUID_FACE_AGSL]）
  *    + 紧凑满分辨率 `finishLayer`（[LIQUID_FINISH_AGSL]，仅局部裁切 `l0`，绝不被整张金字塔图集撑大）；
  *    静态与刚体平移帧直接由 `finishLayer`（`Offscreen`）从 GPU 显存直出，0 个 AGSL pass，0 次 CPU 回读。
  * 所有 AGSL 着色器均从 [SharedLiquidShaders] 全局复用，避免打开菜单/面板时现场编译 SkSL。
@@ -283,6 +284,9 @@ private class LiquidGlassNode(
     }
 
     fun onBackdropChanged() {
+        hasLumaRects = false
+        smoothed = null
+        sampler?.luma = null
         l0Recorded = false
         faceEffectReady = false
         finishEffectReady = false
@@ -291,6 +295,9 @@ private class LiquidGlassNode(
     }
 
     private val frameBuf = LiquidFrame()
+
+    // 线程着色器池只保留标记，不能通过最后一次直绘的节点持有整个窗口。
+    private val solidOwner = Any()
     private val uniforms = LiquidUniformBuffers()
 
     private var cachedDens = -1f
@@ -453,6 +460,13 @@ private class LiquidGlassNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (!page.isCoordinatesDependent && !face.isCoordinatesDependent) return
         val next = coordinates.positionInWindow()
+        if (hasLumaRects && hasPosition) {
+            // 刚体平移可能直接复用绘制结果，窗口取样范围仍须跟随节点移动。
+            val dx = next.x.roundToInt() - posX.roundToInt()
+            val dy = next.y.roundToInt() - posY.roundToInt()
+            lumaOuter.offset(dx, dy)
+            lumaInner.offset(dx, dy)
+        }
         hasPosition = true
         posX = next.x
         posY = next.y
@@ -472,6 +486,7 @@ private class LiquidGlassNode(
     }
 
     override fun ContentDrawScope.draw() {
+        hasLumaRects = false
         if (GlassDrawSuppression.depth > 0) {
             suppressed = true
             GlassDrawSuppression.observe(refresh)
@@ -832,13 +847,16 @@ private class LiquidGlassNode(
                         neededLod(recipe, bs)
                     }
                     maxLod = targetLod.coerceAtMost(pyr.pyrMaxLod)
-                    val canUseWholeAtlas = pyr.atlasLayer != null && (
-                        isFrozen ||
-                            (
-                                (pyr.pyrAtlasW <= faceW * 2 || pyr.pyrAtlasW <= 640) &&
-                                    (pyr.pyrAtlasH <= faceH * 2 || pyr.pyrAtlasH <= 320)
-                                )
-                        )
+                    val canUseWholeAtlas = when {
+                        pyr.atlasLayer == null -> false
+
+                        combineLiquidPasses -> pyr.pyrAtlasW <= allocFinW && pyr.pyrAtlasH <= allocFinH
+
+                        isFrozen -> true
+
+                        else -> (pyr.pyrAtlasW <= faceW * 2 || pyr.pyrAtlasW <= 640) &&
+                            (pyr.pyrAtlasH <= faceH * 2 || pyr.pyrAtlasH <= 320)
+                    }
                     if (canUseWholeAtlas) {
                         useSharedAtlas = true
                         cropX0 = 0
@@ -1066,9 +1084,9 @@ private class LiquidGlassNode(
         val utB = if (shaderUnderTint != Color.Unspecified) shaderUnderTint.blue else 0f
         val utA = if (shaderUnderTint != Color.Unspecified) shaderUnderTint.alpha else 0f
 
-        // 3. Pass 1：低分辨率面色离屏层（LIQUID_FACE_AGSL），仅运行在 faceW × faceH 区域内，Offscreen 烘焙供按压/淡出复用
-        val faceLayerW = max(faceW, pyrAtlasW)
-        val faceLayerH = max(faceH, pyrAtlasH)
+        // Skia 在此层直接输出最终像素。Android 仅在 faceW × faceH 内计算面色，供按压和淡出复用。
+        val faceLayerW = max(if (combineLiquidPasses) allocFinW else faceW, pyrAtlasW)
+        val faceLayerH = max(if (combineLiquidPasses) allocFinH else faceH, pyrAtlasH)
         var faceCreated = false
         val fl = faceLayer ?: context.createGraphicsLayer().also {
             it.clip = true
@@ -1113,6 +1131,29 @@ private class LiquidGlassNode(
             faceRecH = faceLayerH
             faceRecDens = dens
             faceRecDir = layoutDirection
+        }
+
+        if (combineLiquidPasses) {
+            val keyLen = packFinishUniformKey(
+                f, count, finW, finH, fx0, fy0, bw, bh, validW, validH, originX, originY,
+                finishDens, bs, utR, utG, utB, utA,
+            )
+            uniforms.scratch[keyLen] = maxLod.toFloat()
+            if (uniforms.checkAndUpdateFinish(recipe, f.tint, keyLen + 1) || !faceEffectReady) {
+                uniforms.packShapes(f.shapes, count)
+                val sh = SharedLiquidShaders.combined()
+                uniforms.applyCommon(
+                    sh, count, 0f, 0f, bw, bh, validW, validH,
+                    originX, originY, bs, maxLod, recipe.clear, x0, y0, x1, y1, shaderUnderTint,
+                )
+                uniforms.applyCombined(sh, recipe, bs, maxLod, finishDens, fx0, fy0, finW.toFloat(), finH.toFloat(), f)
+                fl.renderEffect = sh.renderEffect("content")
+                faceEffectReady = true
+            }
+            drawFinishLayer(fl, fx0, fy0, finW, finH, dens)
+            lastMode = ModeLiquid
+            updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
+            return
         }
 
         val faceKeyLen = packFaceUniformKey(
@@ -1259,9 +1300,8 @@ private class LiquidGlassNode(
         }
 
         val finishKeyLen = packFinishUniformKey(
-            f, count, finW, finH, fx0, fy0, faceW, faceH, faceOriginX, faceOriginY, faceRes,
-            lane0X, lane0Y, pageW, pageH, pageValidW, pageValidH, pageOriginX, pageOriginY,
-            finishDens, bs, utR, utG, utB, utA,
+            f, count, finW, finH, fx0, fy0, pageW, pageH, pageValidW, pageValidH, pageOriginX, pageOriginY,
+            finishDens, bs, utR, utG, utB, utA, faceW, faceH, faceOriginX, faceOriginY, faceRes, lane0X, lane0Y,
         )
         if (uniforms.checkAndUpdateFinish(recipe, f.tint, finishKeyLen) || !finishEffectReady) {
             uniforms.packShapes(f.shapes, count)
@@ -1341,13 +1381,6 @@ private class LiquidGlassNode(
         finH: Int,
         fx0: Float,
         fy0: Float,
-        faceW: Int,
-        faceH: Int,
-        faceOriginX: Float,
-        faceOriginY: Float,
-        faceRes: Float,
-        lane0X: Float,
-        lane0Y: Float,
         pageW: Int,
         pageH: Int,
         pageValidW: Float,
@@ -1360,6 +1393,13 @@ private class LiquidGlassNode(
         utG: Float,
         utB: Float,
         utA: Float,
+        faceW: Int = 0,
+        faceH: Int = 0,
+        faceOriginX: Float = 0f,
+        faceOriginY: Float = 0f,
+        faceRes: Float = 0f,
+        lane0X: Float = 0f,
+        lane0Y: Float = 0f,
     ): Int {
         val ks = uniforms.scratch
         var ki = 0
@@ -1448,12 +1488,12 @@ private class LiquidGlassNode(
         }
         val slot = SharedLiquidShaders.directSolidSlot()
         val uniformChanged = uniforms.checkAndUpdateFinish(recipe, f.tint, ki)
-        if (uniformChanged || slot.lastOwner !== this@LiquidGlassNode) {
+        if (uniformChanged || slot.lastOwner !== solidOwner) {
             uniforms.packShapes(f.shapes, count)
             uniforms.applySolid(
                 slot.shader, recipe, count, dens, fx0, fy0, finW.toFloat(), finH.toFloat(), f, solidBg,
             )
-            slot.lastOwner = this@LiquidGlassNode
+            slot.lastOwner = solidOwner
         }
         finishEffectReady = false
         translate(fx0 * dens, fy0 * dens) {
@@ -1667,7 +1707,12 @@ private class LiquidGlassNode(
 
     private fun DrawScope.drawFinishLayer(out: GraphicsLayer, fx0: Float, fy0: Float, finW: Int, finH: Int, dens: Float) {
         translate(fx0 * dens, fy0 * dens) {
-            clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) { drawLayer(out) }
+            if (combineLiquidPasses) {
+                // 保留输入图集，SkSL 在 uFinishW/H 之外返回透明。
+                drawLayer(out)
+            } else {
+                clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) { drawLayer(out) }
+            }
         }
     }
 
@@ -2003,6 +2048,7 @@ private class LiquidGlassNode(
                 delay(400)
                 val entry = navEntry
                 if (
+                    !isAttached ||
                     motion.active ||
                     GlassScroll.active ||
                     culled ||
@@ -2012,7 +2058,7 @@ private class LiquidGlassNode(
                 ) {
                     continue
                 }
-                s.request(view, lumaOuter, lumaInner)
+                s.request(view, lumaOuter, lumaInner, face, requireLayoutCoordinates())
                 val luma = s.luma ?: continue
                 val prev = smoothed
                 val sm = if (prev == null) luma else 0.3f * prev + 0.7f * luma

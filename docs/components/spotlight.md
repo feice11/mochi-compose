@@ -10,7 +10,7 @@ In `ui.feice.mochi.basic`. Two inspection components that show a focused area ag
 ## Backdrop Blur Architecture and Reduced Motion
 
 - **Single-pass backdrop capture**: `MochiLightbox` reads a sibling `MochiBackdrop` (`LocalMochiBackdrop.current` by default, or an explicit `rememberMochiBackdrop()` instance attached to the underlying page container via `Modifier.mochiBackdropSource(backdrop)`) so the page is recorded once per redraw. Place the backdrop source as a sibling before `MochiLightbox`; never put `MochiLightbox` inside it. `MochiFocusLens` records its own `content` directly into a sharp `GraphicsLayer` and derives a cached blurred outer layer from that single recording.
-- **Downsampled Android 12+ hardware blur and API ≤ 30 fallback**: On Android 12+ (API 31+) when `MochiGraphics.blur` is active, backdrop blur runs through hardware `RenderEffect` (`Shader.TileMode.CLAMP`) on adaptively downsampled offscreen layers (`1×` / `2×` / `4×` depending on Gaussian radius) pre-filled with the opaque backdrop background color to prevent dark edge halos, reusing the baked blur texture across alpha and translation frames when the source generation is unchanged. On Android 11 (API 30) and below, when blur is disabled, or when no live backdrop source is attached, both components skip blur allocation and fall back to their higher-opacity `fallbackScrimColor`.
+- Skiko and AndroidX API 31+ support backdrop blur. The renderer selects `1×`, `2×` or `4×` downsampling based on the radius and clamps samples to the edge. When `MochiGraphics.blur` is false or a required backdrop is missing, the component uses `fallbackScrimColor`.
 - **Reduced motion (`LocalMochiReduceMotion`)**: When system animations are disabled or `LocalMochiReduceMotion` is `true`, open and close transitions snap directly to `0f` or `1f` without springs, and `MochiFocusLens` omits pop-in scaling and edge rubber-banding.
 
 ---
@@ -130,7 +130,7 @@ Box(Modifier.fillMaxSize()) {
 |---|---|---|---|
 | `state` | `MochiLightboxState` | Required | Lightbox state controller created via `rememberMochiLightboxState()`. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the full-screen viewer host. |
-| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Sibling page backdrop blurred behind the media stage on Android 12+. |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Sibling page backdrop blurred behind the media stage on Skiko and AndroidX API 31+. |
 | `blurRadius` | `Dp` | `MochiLightboxDefaults.BlurRadius` | Full-screen backdrop Gaussian blur radius. |
 | `targetAspectRatio` | `Float` | `4f / 3f` | Width-to-height aspect ratio of the centered full-screen media stage (clamped to `>= 0.2f`). |
 | `colors` | `MochiLightboxColors` | `MochiLightboxDefaults.colors()` | Scrim, close-button container, and foreground chrome colors. |
@@ -152,7 +152,7 @@ Box(Modifier.fillMaxSize()) {
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `frostedScrimColor` | `Color` | `Color(0xFF0E1015)` at `72%` alpha (dark) / `56%` alpha (light) | Scrim tint drawn over an active frosted backdrop. |
-| `fallbackScrimColor` | `Color` | `Color(0xFF0E1015)` at `92%` alpha | High-opacity scrim used below Android 12 or without a live backdrop source. |
+| `fallbackScrimColor` | `Color` | `Color(0xFF0E1015)` at `92%` alpha | High-opacity scrim used on AndroidX API 30 and below or without a live backdrop source. |
 | `chromeContainerColor` | `Color` | `Color.White` at `16%` alpha | Circular background color of the `44.dp` top-end close button. |
 | `chromeContentColor` | `Color` | `Color.White` | Foreground color of the close glyph and bottom `caption` slot. |
 
@@ -257,4 +257,4 @@ MochiFocusLens(
 | `innerRimColor` | `Color` | `Color.White` at `42%` alpha (dark) / `85%` alpha (light) | Inner `1.25.dp` inset Fresnel highlight stroke color. |
 | `outerRimColor` | `Color` | `Color.White` at `18%` alpha (dark) / `Color.Black` at `12%` alpha (light) | Outer `1.dp` boundary stroke color separating the lens from the defocused backdrop. |
 | `scrimColor` | `Color` | `Color.Black` at `24%` alpha (dark) / `surface` at `12%` alpha (light) | Light tint overlaid on the blurred outer canvas. |
-| `fallbackScrimColor` | `Color` | `Color.Black` at `50%` alpha (dark) / `28%` alpha (light) | Outer spotlight dimming scrim used below Android 12 or when blur is disabled. |
+| `fallbackScrimColor` | `Color` | `Color.Black` at `50%` alpha (dark) / `28%` alpha (light) | Outer spotlight dimming scrim used when blur is unavailable or disabled. |

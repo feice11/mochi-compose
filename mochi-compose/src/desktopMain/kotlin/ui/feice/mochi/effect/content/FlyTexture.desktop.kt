@@ -10,23 +10,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.VertexMode
 import androidx.compose.ui.graphics.Vertices
+import androidx.compose.ui.graphics.asComposeShader
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.skiaPaint
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlin.math.ceil
-import kotlin.math.exp
+import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.ImageFilter
+import org.jetbrains.skia.SamplingMode
 
 internal actual class FlyTexture actual constructor(actual val image: ImageBitmap) {
-    private val shader by lazy { ImageShader(image) }
-    private val mesh by lazy {
+    // 字形已经烘焙完成，网格与退场绘制都可共享这块只读像素。
+    private val bitmap = image.asSkiaBitmap().setImmutable()
+    private val shader by lazy(LazyThreadSafetyMode.NONE) {
+        bitmap.makeShader(sampling = SamplingMode.LINEAR).asComposeShader()
+    }
+    private val mesh by lazy(LazyThreadSafetyMode.NONE) {
         val count = (FlyMeshCols + 1) * (FlyMeshRows + 1)
+        val width = image.width.toFloat()
+        val height = image.height.toFloat()
         val uv = List(count) { i ->
             val x = i % (FlyMeshCols + 1)
             val y = i / (FlyMeshCols + 1)
-            Offset(image.width.toFloat() * x / FlyMeshCols, image.height.toFloat() * y / FlyMeshRows)
+            Offset(width * x / FlyMeshCols, height * y / FlyMeshRows)
         }
         Vertices(VertexMode.Triangles, uv, uv, List(count) { Color.White }, MeshIndices)
     }
@@ -35,8 +44,11 @@ internal actual class FlyTexture actual constructor(actual val image: ImageBitma
         val vertices = mesh
         verts.copyInto(vertices.positions)
         paint.shader = shader
-        canvas.drawVertices(vertices, BlendMode.Modulate, paint)
-        paint.shader = null
+        try {
+            canvas.drawVertices(vertices, BlendMode.Modulate, paint)
+        } finally {
+            paint.shader = null
+        }
     }
 }
 
@@ -56,33 +68,18 @@ private val MeshIndices = buildList {
 }
 
 internal actual fun blurFlyText(image: ImageBitmap, color: Color, sw: Int, sh: Int, radius: Float): ImageBitmap {
-    // 只在字形首次入缓存时做两次一维高斯卷积，透明留边随字形一起参与采样。
-    val sigma = radius * 0.57735f + 0.5f
-    val reach = ceil(3f * sigma).toInt()
-    val weights = FloatArray(reach * 2 + 1) { i ->
-        val d = (i - reach) / sigma
-        exp(-0.5f * d * d)
-    }
-    val sum = weights.sum()
+    val sigma = blurSigma(radius)
     val paint = Paint().apply {
         filterQuality = FilterQuality.Low
         colorFilter = ColorFilter.tint(color.copy(alpha = 1f))
-        blendMode = BlendMode.Plus
     }
-    val tmp = ImageBitmap(sw, sh)
     val dst = ImageBitmap(sw, sh)
     val srcSize = IntSize(image.width, image.height)
     val size = IntSize(sw, sh)
-    val horizontal = Canvas(tmp)
-    for (i in weights.indices) {
-        paint.alpha = weights[i] / sum
-        horizontal.drawImageRect(image, IntOffset.Zero, srcSize, IntOffset(i - reach, 0), size, paint)
-    }
-    paint.colorFilter = null
-    val vertical = Canvas(dst)
-    for (i in weights.indices) {
-        paint.alpha = weights[i] / sum
-        vertical.drawImage(tmp, Offset(0f, (i - reach).toFloat()), paint)
+    // 在半分辨率目标上一次绘制，字形外按透明采样，避免边缘颜色外扩。
+    ImageFilter.makeBlur(sigma, sigma, FilterTileMode.DECAL).use { filter ->
+        paint.skiaPaint.imageFilter = filter
+        Canvas(dst).drawImageRect(image, IntOffset.Zero, srcSize, IntOffset.Zero, size, paint)
     }
     return dst
 }

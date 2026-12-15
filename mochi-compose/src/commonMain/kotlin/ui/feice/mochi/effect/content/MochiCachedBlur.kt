@@ -308,7 +308,7 @@ private fun continuousPlan(px: Float): BlurPlan? {
 }
 
 /** 系统把模糊半径换成高斯 sigma 的方式 */
-private fun blurSigma(r: Float): Float = 0.57735f * r + 0.5f
+internal fun blurSigma(r: Float): Float = 0.57735f * r + 0.5f
 
 /**
  * 降采样 k 倍后的等效半径：最终的模糊 = 低分辨率上的高斯 + 放大回去时双线性插值带来的那一点（相当于 sigma ≈ k / 2.45），

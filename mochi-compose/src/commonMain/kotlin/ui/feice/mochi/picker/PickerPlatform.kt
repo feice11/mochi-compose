@@ -20,4 +20,6 @@ internal expect fun currentTimeFormatter(): DateFormat
 
 internal expect fun datePattern(locale: Locale, skeleton: String): String
 
+internal expect fun pickerBitmap(width: Int, height: Int, pixels: IntArray? = null): ImageBitmap
+
 internal expect fun ImageBitmap.writeColors(pixels: IntArray)

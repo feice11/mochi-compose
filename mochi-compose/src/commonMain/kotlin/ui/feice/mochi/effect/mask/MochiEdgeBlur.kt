@@ -49,10 +49,8 @@ import ui.feice.mochi.effect.glass.ScrollEdgeBlurHostKey
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.utils.MochiRuntimeShader
-import ui.feice.mochi.utils.RuntimeBrush
 import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.supportsBlur
-import ui.feice.mochi.utils.supportsShaders
 
 /**
  * 顶栏下方的滚动边缘模糊，加在滚动容器上：

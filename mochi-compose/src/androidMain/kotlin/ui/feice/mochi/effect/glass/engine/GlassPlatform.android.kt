@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.core.graphics.ColorUtils
 import kotlinx.coroutines.CoroutineScope
 
+internal actual val combineLiquidPasses: Boolean = false
+
 private val accentHslScratch = object : ThreadLocal<FloatArray>() {
     override fun initialValue(): FloatArray = FloatArray(3)
 }

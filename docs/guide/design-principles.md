@@ -13,7 +13,7 @@ When building an application with Mochi, follow the [application integration gui
 | Color, type, motion tokens | Material 3 Expressive | Tonal palettes and system dynamic color across light and dark modes |
 | Shape | Kyant G2 continuous corners | `Kyant0/Capsule` default G2 continuous-curvature corners, transitioning smoothly into a capsule at full radius |
 | Interaction and motion | iOS 26 | Menus blooming from buttons, press-and-slide selection, rubber-band overscroll, fingertip press glow, in-place content transitions |
-| Material | Solid canvas + optional chrome glass | Page backgrounds and content cards use solid grouped surfaces (`groupedBackground` + `groupedContainer`); floating chrome (bars, menus, bottom sheets, dialogs, bar controls) supports optional AGSL liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)` |
+| Material | Solid canvas + optional chrome glass | Page backgrounds and content cards use solid grouped surfaces (`groupedBackground` + `groupedContainer`); floating chrome (bars, menus, bottom sheets, dialogs, bar controls) supports optional liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)` |
 | Engineering | miuix | Consistent parameter order, `XxxDefaults` token objects, explicit API mode, synchronized English and Chinese documentation |
 
 Default colors and typography follow Material 3 Expressive. Optional appearances ([Nothing](nothing-theme.md) and [iOS](ios-theme.md)) replace color schemes, font families, control palettes (`LocalMochiControlPalette`), or glass materials through the same semantic tokens while keeping Mochi's geometry, concentric layout, and interaction rules intact. Chinese titles use sans-serif or serif fonts, not dot-matrix display fonts.
@@ -28,7 +28,7 @@ Higher items in this list override lower ones:
 4. Optical balance: align icons and text by visual weight; optical adjustments fine-tune placement inside the geometric rules without overriding concentricity.
 5. No instant content swaps: every dynamic content change transitions smoothly. Rule 1 overrides Rule 5 during direct manipulation: live readouts that change every frame during a drag update directly.
 6. iOS fidelity: match native details wherever possible and document platform-imposed differences; when native visuals conflict with Material 3 Expressive color or typography, Material 3 Expressive tokens win.
-7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. Older devices draw separate shapes and simplify glass and shadows. Gestures, animation timing, and outcomes stay the same.
+7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. AndroidX on older Android versions draws separate shapes and simplifies glass and shadows. Gestures, animation timing, and outcomes stay the same.
 
 > Example: the readout beside a slider jumps directly on each drag frame (1 > 5); programmatic value updates after release roll with a counter transition (5).
 > If a press glow washes out a label, reduce the glow to keep the label legible (2 > 6).
@@ -94,9 +94,9 @@ Pages use `groupedBackground` and content cards use `groupedContainer`. Light mo
 
 ### Chrome materials and graphics tiers
 
-Floating bars, menus, alerts, bottom sheets, and bar controls read `MochiTheme.materials` (configured via `mochiGlassMaterials()` or `iosMaterials(glass, blur)`). AGSL liquid glass (`MochiGlass`: `Regular`, `Thick`, `Frosted`) and top-bar scroll-edge blur (`MochiScrollEdge`, defaulting to `MochiScrollEdge.Default` frosted style) are independent switches supported across every appearance. Body cards and list-embedded controls always remain solid; body buttons default to solid styles (`Filled`, `Tonal`) and draw glass only when explicitly styled with `MochiButtonStyle.ProminentGlass` / `Glass` while `materials.controlGlass` is non-null. Wrap subtrees that should omit glass (such as `WebView` screens) in `MochiMaterialsScope(MochiMaterials())`.
+Floating bars, menus, alerts, bottom sheets, and bar controls read `MochiTheme.materials` (configured via `mochiGlassMaterials()` or `iosMaterials(glass, blur)`). Liquid glass (`MochiGlass`: `Regular`, `Thick`, `Frosted`) and top-bar scroll-edge blur (`MochiScrollEdge`, defaulting to `MochiScrollEdge.Default` frosted style) are independent switches supported across every appearance. Body cards and list-embedded controls always remain solid; body buttons default to solid styles (`Filled`, `Tonal`) and draw glass only when explicitly styled with `MochiButtonStyle.ProminentGlass` / `Glass` while `materials.controlGlass` is non-null. Wrap subtrees that should omit glass (such as `WebView` screens) in `MochiMaterialsScope(MochiMaterials())`.
 
-Shadows remain wide, soft, and free of banding (`MochiTheme.shadows`). Expensive rendering passes (blur, AGSL shaders, soft shadows, high refresh rate) gate on `MochiGraphics` tiers without scattered OS version checks, preserving complete functionality at the lowest tier.
+Shadows remain wide, soft, and free of banding (`MochiTheme.shadows`). Expensive rendering passes (blur, runtime shaders, soft shadows, high refresh rate) gate on `MochiGraphics` tiers without scattered OS version checks, preserving complete functionality at the lowest tier.
 
 ### Theme transitions, tab bars, and avatars
 
@@ -248,7 +248,7 @@ Verify every item before submitting a component or demo screen:
 - [ ] Presses show fingertip glow or follow deformation, follow `awaitMochiPress` inside scroll containers, and recover smoothly when interrupted
 - [ ] Haptics fire only on state changes or threshold crossings; all features remain usable with system animations off
 - [ ] Multi-line text grows naturally without clipping or overlap at large system font scales
-- [ ] Rendering degrades cleanly below Android 13 (API 33) with identical functionality
+- [ ] Check AndroidX fallbacks below API 33 and Skiko rendering independently. Verify that interactions work on both targets.
 - [ ] English/Chinese docs and the sample app stay synchronized; `EXAMPLE_VERSION_CODE` increments when existing sample behavior changes
 
 ## App integration acceptance

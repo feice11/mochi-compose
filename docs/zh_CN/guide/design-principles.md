@@ -13,7 +13,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 | 配色、字阶、动效令牌 | Material 3 Expressive | Tonal 色阶与系统壁纸动态取色，同时适配浅色与深色模式 |
 | 形状 | Kyant G2 连续圆角 | `Kyant0/Capsule` 默认 G2 连续曲率圆角，半径拉满时平滑过渡为胶囊 |
 | 交互与动态 | iOS 26 | 菜单自按钮长出、按住滑选、橡皮筋越界回弹、指尖按压高光、内容原位过渡 |
-| 材质 | 实色画布 + 可选浮层玻璃 | 页面背景与内容卡片使用实色分组表面（`groupedBackground` + `groupedContainer`）；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选 AGSL 液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
+| 材质 | 实色画布 + 可选浮层玻璃 | 页面背景与内容卡片使用实色分组表面（`groupedBackground` + `groupedContainer`）；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选 液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
 | 工程规范 | miuix | 统一参数顺序、`XxxDefaults` 默认值对象、显式 API 模式、中英文同步文档 |
 
 默认配色与字阶基于 Material 3 Expressive。可选的 [Nothing 外观](nothing-theme.md) 与 [iOS 外观](ios-theme.md) 通过同一套语义令牌替换配色、字体族、控件色板（`LocalMochiControlPalette`）或玻璃材质，几何尺寸、同心布局与交互规则保持一致。中文标题用无衬线或衬线字体，不用点阵字体。
@@ -28,7 +28,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 4. 光学平衡：图标与文字按视觉重心对齐；光学微调严格约束在几何框架之内，不推翻同心关系。
 5. 内容不瞬切：动态内容变化平滑过渡。与第 1 条冲突时服从第 1 条，拖动中逐帧变化的读数直接显示。
 6. iOS 细节还原：在可实现范围内对齐原生细节，受平台限制的差异在文档中注明；与 Material 3 Expressive 的配色或字阶冲突时，采用 Material 3 Expressive 令牌。
-7. 性能与兼容降级：渲染效果按系统与硬件档位降级，业务功能不降级。低版本分别绘制融球的两块形状，简化玻璃与阴影，手势、动画节奏与交互结果保持一致。
+7. 性能与兼容降级：渲染效果按系统与硬件档位降级，业务功能不降级。AndroidX 在低版本系统上分别绘制融球的两块形状，简化玻璃与阴影，手势、动画节奏与交互结果保持一致。
 
 > 例：拖动滑块时旁侧数值逐帧直接跳变（1 > 5）；松手后由程序修改数值时才启用计数器滚动过渡（5）。
 > 例：按压时若浅色按钮上的文字发白，优先降低柔光强度，保留文字对比度（2 > 6）。
@@ -94,9 +94,9 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 ### 浮层材质与图形档位
 
-浮在内容上的栏、菜单、警告框、底部面板及栏内控件读取 `MochiTheme.materials`（可通过 `mochiGlassMaterials()` 或 `iosMaterials(glass, blur)` 配置）。AGSL 液态玻璃（`MochiGlass`：`Regular`、`Thick`、`Frosted`）与顶栏滚动边缘模糊（`MochiScrollEdge`，默认 `MochiScrollEdge.Default` 毛玻璃样式）是两个独立开关，任何外观都可开启。正文卡片与列表内嵌控件始终保持实色；正文按钮默认使用纯色样式（`Filled`、`Tonal`），仅在显式选用玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且 `materials.controlGlass` 非空时绘制玻璃。需要局部关闭玻璃（如包含 `WebView` 的页面）时使用 `MochiMaterialsScope(MochiMaterials())`。
+浮在内容上的栏、菜单、警告框、底部面板及栏内控件读取 `MochiTheme.materials`（可通过 `mochiGlassMaterials()` 或 `iosMaterials(glass, blur)` 配置）。液态玻璃（`MochiGlass`：`Regular`、`Thick`、`Frosted`）与顶栏滚动边缘模糊（`MochiScrollEdge`，默认 `MochiScrollEdge.Default` 毛玻璃样式）是两个独立开关，任何外观都可开启。正文卡片与列表内嵌控件始终保持实色；正文按钮默认使用纯色样式（`Filled`、`Tonal`），仅在显式选用玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且 `materials.controlGlass` 非空时绘制玻璃。需要局部关闭玻璃（如包含 `WebView` 的页面）时使用 `MochiMaterialsScope(MochiMaterials())`。
 
-阴影保持宽柔分层、无色带断层（`MochiTheme.shadows`）。模糊、AGSL 着色器、柔和阴影与高刷新率等高开销特性通过 `MochiGraphics` 图形档位统一控制，不散落系统版本分支；最低图形档位以简化画法保留完整交互功能。
+阴影保持宽柔分层、无色带断层（`MochiTheme.shadows`）。模糊、运行时着色器、柔和阴影与高刷新率等高开销特性通过 `MochiGraphics` 图形档位统一控制，不散落系统版本分支；最低图形档位以简化画法保留完整交互功能。
 
 ### 主题过渡、标签栏与头像
 
@@ -248,7 +248,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 - [ ] 按压具备指尖高光或跟手形变，滚动容器内遵循 `awaitMochiPress` 节奏，中途打断连续衔接
 - [ ] 触感反馈仅在状态改变或越过阈值时触发；关闭系统动画后所有功能正常可用
 - [ ] 调大系统字号后多行自然增高，无文字裁切或重叠
-- [ ] Android 13（API 33）以下设备降级渲染效果后功能完整一致
+- [ ] 分别检查 AndroidX API 33 以下的渲染回退和 Skiko 的渲染效果，确认两端交互正常。
 - [ ] 中英文文档与示例工程保持同步；修改既有演示行为时已递增 `EXAMPLE_VERSION_CODE`
 
 ## 应用接入验收

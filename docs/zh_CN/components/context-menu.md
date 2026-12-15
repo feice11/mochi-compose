@@ -5,7 +5,7 @@
 位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 给卡片、列表行、缩略图、桌面图标和聊天气泡加上长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎。同包还提供快捷表情回应条 `MochiReactionBar` 和网页预览卡片 `MochiWebPreviewCard`（仅 Android 支持实时网页预览）。
 
 - **按压蓄力**：手指按下后，目标内容在系统长按判定时间内缩小至 `0.95×`，表示继续按住会展开菜单；中途抬手、滑出触摸阈值或手势被取消时弹簧复位至 `1.0×`，普通轻点和外层列表滚动不受影响。
-- **背景模糊**：展开期间（`blurBackdrop = true`，默认）在 API 31+ 且图形档位不低于 `MochiGraphicsLevel.High` 时，直接复用窗口级背景图层（不额外录制场景），模糊推进到 `22.dp` 并叠加压暗；关闭开关、没有背景源或系统版本较低时改用 `MochiDefaults.scrim()` 压暗遮罩。
+- 默认开启 `blurBackdrop = true`。Skiko 和 AndroidX API 31+ 在 `MochiGraphicsLevel.High` 及以上复用背景图层，叠加最高 `22.dp` 模糊与压暗效果。关闭选项、档位不足、无背景源或不支持模糊时，菜单使用 `MochiDefaults.scrim()`。
 - **两种预览方式**：
   - **原位抬起与安全区避让（`preview == null`）**：用于聊天气泡、列表行和桌面图标。空间足够时原位放大到 `1.02×` 并投下双层阴影；靠近屏幕顶部或底部、附件或菜单会越界时，整体纵向移入安全区，按 `[附件] -> 8.dp -> [预览卡片] -> 10.dp -> [操作菜单]` 排布且互不重叠，收起时 1:1 落回原位。
   - **富预览托盘形变（`preview != null`）**：用于网页链接、多条消息速览和相册大图。容器轮廓从来源圆角（`cornerRadius`）形变到预览托盘圆角（`previewCornerRadius`），并在连续曲率裁剪框内由原位内容交叉淡换为等比缩放的 `preview()`。传入 `onPreviewClick` 时，轻点展开后的预览卡片会提交跳转（按压缩到 `0.985×` 并触发确认触感）。
@@ -171,7 +171,7 @@ MochiContextMenu(
 | `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | G2 连续曲率平滑度与面板外橡皮筋拉出上限 |
 | `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | 控制菜单项错开显影（`stagger`）；液态玻璃模式下默认解析为 `MochiMotions.Ios27Menu` |
 | `menuWidth` | `Dp` | `MochiDropdownDefaults.MenuWidth` | 菜单面板宽度（独立于卡片宽度；液态玻璃模式下默认宽度切换为 `250.dp`） |
-| `blurBackdrop` | `Boolean` | `true` | 是否在展开期间对窗口底层页面施加 `22.dp` 实时毛玻璃模糊（API 31+ 且图形档位为 `MochiGraphicsLevel.High` 或更高生效） |
+| `blurBackdrop` | `Boolean` | `true` | 是否在展开期间对窗口底层页面施加 `22.dp` 实时毛玻璃模糊（Skiko 或 AndroidX API 31+，且图形档位为 `MochiGraphicsLevel.High` 或更高生效） |
 | `previewCornerRadius` | `Dp` | `24.dp` | 传入 `preview` 时展开态富预览托盘的目标圆角半径 |
 | `onPreviewClick` | `(() -> Unit)?` | `null` | 轻点已展开预览卡片时的提交回调（触发确认触感、收起菜单并执行回调） |
 | `preview` | `(@Composable () -> Unit)?` | `null` | 可选的展开态富预览视图（如 `MochiWebPreviewCard`、会话消息速览或宽幅大图） |

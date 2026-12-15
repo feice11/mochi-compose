@@ -303,7 +303,7 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
             .drawWithContent {
                 val shot = state.frozen
                 if (shot == null || state.crossfading) {
-                    if (shot == null) revealShader?.clearShot()
+                    revealShader?.clearShot()
                     drawContent()
                     return@drawWithContent
                 }
@@ -408,14 +408,15 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
 /** 采样旧画面，按四角圆角矩形的距离场挖洞并叠加柔光。 */
 private class RevealShader {
     private val shader = MochiRuntimeShader(REVEAL_HOLE_AGSL)
-    private val runtimeBrush = RuntimeBrush(shader)
-    val brush get() = runtimeBrush.brush
+    private var runtimeBrush: RuntimeBrush? = null
+    val brush get() = checkNotNull(runtimeBrush).brush
     private var boundShot: ImageBitmap? = null
 
     fun update(shot: ImageBitmap, rect: Rect, tl: Float, tr: Float, br: Float, bl: Float, feather: Float, glow: Float): Boolean {
         if (boundShot !== shot) {
             if (!shader.bindRevealShot(shot)) return false
             boundShot = shot
+            runtimeBrush = RuntimeBrush(shader)
         }
         shader.setFloatUniform("uRect", rect.left, rect.top, rect.right, rect.bottom)
         shader.setFloatUniform("uCorners", tl, tr, br, bl)
@@ -426,12 +427,14 @@ private class RevealShader {
     fun clearShot() {
         if (boundShot != null) {
             boundShot = null
+            // Skia 的画刷保留了最后一帧的着色器快照，解绑输入时也要释放画刷引用。
+            runtimeBrush = null
             shader.bindRevealShot(null)
         }
     }
 }
 
-private const val REVEAL_HOLE_AGSL = """
+internal const val REVEAL_HOLE_AGSL = """
 uniform shader uShot;
 uniform float4 uRect;
 uniform float4 uCorners;

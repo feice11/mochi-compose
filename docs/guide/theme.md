@@ -96,12 +96,12 @@ MochiTheme(
 | `scrollEdge` | `MochiScrollEdge?` | `MochiScrollEdge.Default` | Top-bar scroll-edge blur and background mask |
 
 - **Scope boundary**: `MochiMaterials` styles only floating bars, menus, sheets, dialogs, and controls inside bars, not ordinary body content. Search fields in lists and segmented controls remain solid or translucent-filled, and body buttons draw glass only when given `MochiButtonStyle.ProminentGlass` or `MochiButtonStyle.Glass` while `controlGlass != null`; solid styles such as `Filled` and `Tonal` always stay solid (see [Button](../components/button.md)).
-- **Top-bar scroll edge (`MochiScrollEdge`)**: `MochiScrollEdge.Default` uses `MochiTopBarStyle.Frosted`: on Android 13+ (API 33+), once content scrolls under the top bar, the bar region blurs uniformly (`blur = 16.dp`), overlays a translucent page background (`fill = 0.78f` light / `fillDark = 0.72f` dark), clips cleanly at the bottom edge, and draws a `0.5dp` (minimum `1px`) hairline. Call `MochiScrollEdge.of(style)` to select `GradientBlur` (iOS 26.5 shadow-edge variable blur), `TranslucentFade`, or `SolidFade`. Passing `scrollEdge = null` (for example `iosMaterials(blur = false)`) or running on Android 12 and below falls back to `SolidFade` (an opaque page background behind the bar that fades smoothly over `extent` below the edge). Bottom bars always use a page-background gradient mask without blur.
+- **Top-bar scroll edge (`MochiScrollEdge`)**: `MochiScrollEdge.Default` uses `MochiTopBarStyle.Frosted`: on Skiko and AndroidX API 31+, once content scrolls under the top bar, the bar region blurs uniformly (`blur = 22.dp`), overlays a translucent page background (`fill = 0.58f` light / `fillDark = 0.54f` dark), clips cleanly at the bottom edge, and draws a `0.5dp` (minimum `1px`) hairline. Call `MochiScrollEdge.of(style)` to select `GradientBlur` (iOS 26.5 shadow-edge variable blur), `TranslucentFade`, or `SolidFade`. Passing `scrollEdge = null` (for example `iosMaterials(blur = false)`) or using a blur style on AndroidX API 30 and below falls back to `SolidFade` (an opaque page background behind the bar that fades smoothly over `extent` below the edge). Bottom bars always use a page-background gradient mask without blur.
 - **Defaults and local overrides**: Omitting `materials` defaults to `MochiMaterials()` (solid surfaces with `MochiScrollEdge.Default` enabled). Wrap a subtree such as a `WebView` screen in `MochiMaterialsScope(MochiMaterials()) { … }` to swap materials locally without resetting colors or typography. Because liquid glass samples and composites the backdrop every frame, it consumes more power than solid surfaces; expose it as a user-controlled option and note the battery trade-off.
 
 ### Liquid glass (`MochiGlass`)
 
-The liquid glass pipeline is ported from the WebGL implementation at [liquid.refract.im](https://liquid.refract.im/launch/) (recipes sampled from macOS 27 QuartzCore; see `THIRD_PARTY_NOTICES`) and executes on Android 13+ (API 33+) as a three-pass AGSL pipeline with the original floating-point constants preserved:
+The liquid glass pipeline is ported from the WebGL implementation at [liquid.refract.im](https://liquid.refract.im/launch/) (recipes sampled from macOS 27 QuartzCore; see `THIRD_PARTY_NOTICES`) and preserves the original floating-point constants. The three passes use SkSL on Skiko and AGSL on AndroidX API 33+.
 
 - **Analytic SDF and smooth union**: Supercircle continuous-corner signed distance field; nearby pieces merge via a polynomial smooth union with gradient-corrected necks.
 - **Blur pyramid**: Captures the backdrop at `0.5 × density` texels per pt, builds a 13-tap downsampled pyramid, and interpolates between adjacent mip levels by blur radius.
@@ -115,9 +115,9 @@ Optical parameters scale continuously with the short side of the glass (in pt), 
 |---|---|---|---|
 | `style` | `MochiGlassStyle` | `MochiGlassStyle.Regular` | Optical recipe: `Regular`, `Thick`, or `Frosted` (see below) |
 | `tint` | `Color?` | `null` | Tint color (matching SwiftUI `.tint(_:)`); applies a luma-interpolated color matrix weighted by `tint.alpha`, or `null` for untinted glass |
-| `adaptive` | `Boolean` | `true` | Automatically flips glass shade over very dark or bright backdrops, sampling every `250ms` with dual hysteresis thresholds (light mode flips to dark below `0.1` and back above `0.3`; dark mode flips to light above `0.9` and back below `0.7`). Exposes the active shade via `LocalMochiGlassDark`. Active on small glass (`bar`, `control`, buttons, `MochiGlassGroup`); menus, alerts, and sheets stay locked to the theme shade |
+| `adaptive` | `Boolean` | `true` | Skiko samples the Compose backdrop. AndroidX samples the window. Both use separate thresholds to switch shades (light mode flips to dark below `0.1` and back above `0.3`; dark mode flips to light above `0.9` and back below `0.7`). Exposes the active shade via `LocalMochiGlassDark`. Active on small glass (`bar`, `control`, buttons, `MochiGlassGroup`); menus, alerts, and sheets stay locked to the theme shade |
 | `spacing` | `Dp` | `8.dp` | Distance threshold at which adjacent glass pieces begin merging (`GlassEffectContainer` spacing) |
-| `fallback` | `Color?` | `null` | Solid fallback color used without a backdrop source or on Android 11 and below; `null` resolves style- and shade-specific defaults via `fallbackColor(dark)` |
+| `fallback` | `Color?` | `null` | Solid fallback color used without a backdrop source or on AndroidX API 30 and below; `null` resolves style- and shade-specific defaults via `fallbackColor(dark)` |
 
 `MochiGlassStyle` optical variants:
 
@@ -131,7 +131,7 @@ Optical parameters scale continuously with the short side of the glass (in pt), 
 
 Foreground content on glass uses the three-tier palette in `MochiGlassContent`, parameterized by `LocalMochiGlassDark.current`: `label` (`86%` black on light glass, `94%` white on dark glass; titles, body text, icons), `secondary` (`50%` / `58%`; supporting labels), `separator` (`10%` / `14%`; hairlines, off-state wells, slider tracks), plus `accent(color, dark)` (which lifts lightness on light glass for legibility). Untinted glass provides `label` as `LocalContentColor`, fading over `180ms` after a `110ms` delay when flipping away from the theme shade and snapping back on return.
 
-Platform tiers: Android 13+ (API 33+) runs the full AGSL pipeline; Android 12 (API 31–32) applies system `RenderEffect` blur plus the face color matrix; Android 11 and below draw the solid `fallbackColor`.
+With a backdrop, `High` and `Extra` enable refraction on Skiko and AndroidX API 33+. AndroidX API 31–32 uses `RenderEffect` blur and a color matrix. Glass uses a solid fill on AndroidX API 30 and below, at `Mid` or without a backdrop.
 
 For custom glass primitives in `ui.feice.mochi.effect.glass`, `MochiGlassSurface`, `MochiGlassCapsule`, and `MochiGlassBlobs` render single or fused glass shapes, while `MochiGlassGroup` and `rememberMochiGlassGroupState()` coordinate multi-piece sprung glass containers (`item()` with default `MochiGlassSpring` values `12.9f / 0.7f` for position and `11.9f / 0.7f` for size, `place`, `bloom` along recorded SwiftUI `glassEffectID` trajectories, `pop`, `appear`, `hide`, `press` / `release` with `1.875%` press scale and glow, and `Modifier.mochiGlassItem(state, item)` for item content).
 
@@ -142,14 +142,14 @@ For custom glass primitives in `ui.feice.mochi.effect.glass`, `MochiGlassSurface
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `colorSchemeMode` | `ColorSchemeMode` | `ColorSchemeMode.System` | Brightness and wallpaper seed mode (see table below) |
-| `keyColor` | `Color` | `DefaultKeyColor` (`0xFF2B6A5A`) | Seed color for static modes or pre-Android 12 fallback; pairs with the [Monet seed palette](../components/color-picker.md#monet-seed-palette) |
+| `keyColor` | `Color` | `DefaultKeyColor` (`0xFF2B6A5A`) | Seed color for static modes or when wallpaper colors are unavailable; pairs with the [Monet seed palette](../components/color-picker.md#monet-seed-palette) |
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | Dynamic scheme variant: `TonalSpot`, `Expressive`, `Vibrant`, `Content`, `Fidelity`, `Neutral` |
 | `contrastLevel` | `Double` | `0.0` | Contrast level from `-1.0` to `1.0` |
 
 | `ColorSchemeMode` | Description |
 |---|---|
 | `System` / `Light` / `Dark` | Generated from `keyColor`; follows system brightness, always light, or always dark |
-| `MonetSystem` / `MonetLight` / `MonetDark` | Uses the Android 12+ (API 31+) wallpaper accent (`system_accent1_500`) as the seed, falling back to `keyColor` on Android 11 and below |
+| `MonetSystem` / `MonetLight` / `MonetDark` | Uses the AndroidX API 31+ wallpaper accent (`system_accent1_500`) as the seed, falling back to `keyColor` on Skiko and AndroidX API 30 and below |
 
 Schemes follow the Material 2025 specification (`materialkolor` `SPEC_2025`, cached in a bounded 64-entry LRU cache), with light-mode grouped neutral surfaces lifted (`surfaceContainer` tone `95`, `surfaceContainerLow` tone `97`) and `onSurfaceVariant` resolved from the neutral palette at `L* − 4` for secondary caption contrast.
 
@@ -333,7 +333,7 @@ Presets built via `MochiMotions.springPreset` use critical damping (`ζ = 1.0`) 
   - `fill()`: Translucent control track fill (`onSurface` at `12%` in light mode, `24%` in dark mode by default) used for inactive switch tracks, unfilled slider/progress segments, and segmented control wells so tracks remain visible on both white cards and gray pages.
   - `DisabledAlpha` (`0.4f`) and `scrim()` (`30%` black in light mode, `50%` black in dark mode): Shared disabled opacity and modal backdrop scrim.
 - **Appearance control overrides (`MochiControlPalette`)**: Appearance modules provide `LocalMochiControlPalette` to override switch and slider knobs (`thumb`, `sliderThumb`), inactive tracks (`inactiveTrack`), active switch tracks (`switchTrack`), control wells (`fill`), list row chevrons (`listChevron`), list dividers (`listDivider`), and selected tab tint (`tabSelected`). Roles left as `Color.Unspecified` fall back to Mochi's defaults.
-- **Global graphics tier (`MochiGraphics`)**: `MochiGraphics.level` exposes three observable tiers: `Mid` (keeps system blur and soft shadows while turning off AGSL shaders and reveal feathering to save power), `High` (full pipeline, default), and `Extra` (`1.5×` blur radius multiplier plus requesting the display's highest refresh rate at the current resolution).
+- `MochiGraphics.level` defaults to `High`. `Mid` retains supported blur and shadows, disables glass refraction and metaball necks, and uses a hard reveal edge. `Extra` sets `blurScale` to `1.5f`. Only AndroidX requests the highest refresh rate at the current resolution.
 
 ## Wide color gamut
 

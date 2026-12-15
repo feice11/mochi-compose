@@ -34,9 +34,7 @@ import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
 import ui.feice.mochi.utils.lerp
-import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.smoothstep
-import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
 
 /*
@@ -153,8 +151,8 @@ public data class MochiMetaballShadow(
 public class MochiMetaballRenderer internal constructor() {
     // 所有融球共用一套 shader，第一次真的要画融球时才编译（一页几十个按钮，每个都编译 3 个 AGSL 会让打开新页卡一下）。
     // 共用是安全的：设好 uniform 后立刻画，录制时 Android 会给 shader 拍一份当时的 uniform 快照
-    internal val shaders: MetaballShaders? get() = SharedMetaballShaders.value
-    internal val singlePassShader: SinglePassMetaballShader? get() = SharedSinglePassMetaballShader.value
+    internal val shaders: MetaballShaders? get() = SharedMetaballShaders.get()
+    internal val singlePassShader: SinglePassMetaballShader? get() = SharedSinglePassMetaballShader.get()
     internal val pathA = G2PathCache()
     internal val pathB = G2PathCache()
     internal val unionPath = Path()
@@ -163,14 +161,12 @@ public class MochiMetaballRenderer internal constructor() {
     internal val holeScratch = FloatArray(4)
 }
 
-private object SharedMetaballShaders {
-    val value: MetaballShaders? by lazy(LazyThreadSafetyMode.NONE) { if (supportsShaders) MetaballShaders() else null }
+private object SharedMetaballShaders : ThreadLocal<MetaballShaders?>() {
+    override fun initialValue(): MetaballShaders? = if (supportsShaders) MetaballShaders() else null
 }
 
-private object SharedSinglePassMetaballShader {
-    val value: SinglePassMetaballShader? by lazy(LazyThreadSafetyMode.NONE) {
-        if (supportsShaders) SinglePassMetaballShader() else null
-    }
+private object SharedSinglePassMetaballShader : ThreadLocal<SinglePassMetaballShader?>() {
+    override fun initialValue(): SinglePassMetaballShader? = if (supportsShaders) SinglePassMetaballShader() else null
 }
 
 @Composable
@@ -487,7 +483,7 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(
  * 用于半透明本体（!opaque），一次 drawRect 完成全部绘制，
  * 彻底消除 G2PathCache CPU 路径重建、unionPath 凹路径软光栅化与离屏 saveLayer。
  */
-private const val MOCHI_SINGLE_PASS_AGSL = """
+internal const val MOCHI_SINGLE_PASS_AGSL = """
 uniform float2 uBtnCenter;
 uniform float2 uBtnHalf;
 uniform float2 uBtnCorner;

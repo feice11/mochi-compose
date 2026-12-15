@@ -3,11 +3,13 @@
 
 package ui.feice.mochi.picker
 
+import android.graphics.Bitmap
 import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.ConfigurationCompat
@@ -30,6 +32,15 @@ internal actual fun currentTimeFormatter(): DateFormat {
 }
 
 internal actual fun datePattern(locale: Locale, skeleton: String): String = AndroidDateFormat.getBestDateTimePattern(locale, skeleton)
+
+internal actual fun pickerBitmap(width: Int, height: Int, pixels: IntArray?): ImageBitmap {
+    val config = Bitmap.Config.ARGB_8888
+    return if (pixels == null) {
+        Bitmap.createBitmap(width, height, config).asImageBitmap()
+    } else {
+        Bitmap.createBitmap(pixels, width, height, config).asImageBitmap()
+    }
+}
 
 internal actual fun ImageBitmap.writeColors(pixels: IntArray) {
     asAndroidBitmap().setPixels(pixels, 0, width, 0, 0, width, height)

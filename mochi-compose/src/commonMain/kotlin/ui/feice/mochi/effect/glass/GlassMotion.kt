@@ -30,12 +30,23 @@ import ui.feice.mochi.theme.MochiTheme
 /**
  * 全局「有东西在大幅运动」（导航转场）。期间：
  * - 必须重画的玻璃降一档取样分辨率（模糊本来就看不出细节，运动中更看不出），停下后只刷新降过质的那几块；
- * - 自适应玻璃暂停 PixelCopy 回读亮度（回读会让 GPU 管线停下来等）。
- * 只在主线程读写
+ * - 自适应玻璃暂停背景取样。
+ * 在当前 Compose 场景的 UI 线程读写。
  */
 internal val LocalGlassMotion = androidx.compose.runtime.staticCompositionLocalOf { GlassMotion() }
 
-private var activeMotionHosts = 0
+// Hiro 的场景可能分属不同线程，最后一次 end 必须解除同一线程上取样器的暂停状态。
+private class GlassMotionState {
+    var activeHosts = 0
+    var scrollCount = 0
+    val watchers = LinkedHashSet<() -> Unit>()
+}
+
+private val motionStates = object : ThreadLocal<GlassMotionState>() {
+    override fun initialValue(): GlassMotionState = GlassMotionState()
+}
+
+private val motionState: GlassMotionState get() = motionStates.get()!!
 
 @Stable
 internal class GlassMotion {
@@ -45,7 +56,7 @@ internal class GlassMotion {
     val active: Boolean get() = count > 0
 
     fun begin() {
-        if (count++ == 0 && ++activeMotionHosts == 1) {
+        if (count++ == 0 && ++motionState.activeHosts == 1) {
             WindowLumaCopy.onMotionStateChanged(true)
         }
     }
@@ -53,7 +64,8 @@ internal class GlassMotion {
     fun end() {
         if (count == 0) return
         if (--count == 0) {
-            if (activeMotionHosts > 0 && --activeMotionHosts == 0) {
+            val state = motionState
+            if (state.activeHosts > 0 && --state.activeHosts == 0) {
                 WindowLumaCopy.onMotionStateChanged(false)
             }
             if (lowered.isNotEmpty()) {
@@ -77,40 +89,39 @@ internal class GlassMotion {
 /**
  * 全局「有列表在滚」（拖动或惯性）。玻璃背后的内容每帧都在变，渲染线程每帧都要把每块玻璃的取样 / 金字塔 / 面色重跑一遍；
  * 期间（clear 以外的）玻璃按运动档的分辨率画，离屏像素约降到 1/4，内容在动、本来就模糊，看不出来。
- * 停下 [SettleMs] 后按全分辨率重画一次。只在主线程读写。
+ * 停下 [SettleMs] 后按全分辨率重画一次。只在所属场景的 UI 线程读写。
  */
 @Stable
 internal object GlassScroll {
     const val SettleMs = 150L
 
-    private var count = 0
-    private val watchers = LinkedHashSet<() -> Unit>()
-
-    val active: Boolean get() = count > 0
+    val active: Boolean get() = motionState.scrollCount > 0
 
     /** 开始 / 停下时都调 [onChange]（玻璃用它重画一次，换分辨率） */
     fun watch(onChange: () -> Unit) {
-        watchers += onChange
+        motionState.watchers += onChange
     }
 
     fun unwatch(onChange: () -> Unit) {
-        watchers -= onChange
+        motionState.watchers -= onChange
     }
 
     fun begin() {
-        if (count++ == 0) {
+        if (motionState.scrollCount++ == 0) {
             notifyWatchers()
         }
     }
 
     fun end() {
-        if (count == 0) return
-        if (--count == 0) {
+        val state = motionState
+        if (state.scrollCount == 0) return
+        if (--state.scrollCount == 0) {
             notifyWatchers()
         }
     }
 
     private fun notifyWatchers() {
+        val watchers = motionState.watchers
         if (watchers.isNotEmpty()) watchers.toList().forEach { it() }
     }
 }

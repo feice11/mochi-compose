@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/intensity-slider.md)
 
-位于 `ui.feice.mochi.basic` 包。面向推理强度、效果强度、通透度等单向递增量设计的胶囊强度滑条，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。拇指在静止时为实色。在 Android 13 及更高版本中，iOS 主题开启液态玻璃与折射时，按住或拖动拇指即可透过镜面看到下方的强度轨道。
+位于 `ui.feice.mochi.basic` 包。面向推理强度、效果强度、通透度等单向递增量设计的胶囊强度滑条，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。拇指在静止时为实色。在 Skiko 和 AndroidX API 33+ 上，iOS 主题开启液态玻璃与折射时，按住或拖动拇指即可透过镜面看到下方的强度轨道。
 
 ## 基本用法
 
@@ -100,7 +100,7 @@ MochiIntensitySlider(
 
 - **按需帧循环**：仅当 `value > 0.5f`（或满格粒子爆散尚未结束）、组件启用且处于组合树中、在窗口可视范围内可见，且所在 `MochiNavigator` 路由未被上层页面遮盖或处于转场途中时才驱动逐帧刷新；当数值回落至 `0.5f` 以下、`enabled = false`、滚出窗口可视区域、所在导航路由被遮盖或正在转场，或组件移出组合树时立即停止帧循环，之后不再重绘。
 - **系统减弱动态效果**：当系统关闭动画（`ANIMATOR_DURATION_SCALE == 0f`）时，高值渐变固定停留在第 `0` 帧，不运行逐帧循环，也不触发揭开过渡与满格爆散粒子。
-- **系统版本回退**：Android 13（API 33）及以上使用 AGSL `RuntimeShader` 渲染动态流光场；Android 12 及以下自动回退为静态横向蓝紫渐变，漂移星点与粒子效果照常绘制。
+- Skiko 用 SkSL 绘制动态流光场。AndroidX 在 API 33+ 使用 AGSL `RuntimeShader`，在 API 32 及以下使用静态蓝紫渐变。两种路径都保留漂移星点和粒子效果。
 
 ## 交互与无障碍
 

@@ -118,7 +118,7 @@ private fun SpectrumPlane(model: SpectrumModel, session: ColorPickerSession, onC
 
     val pixelBuffers = remember { arrayOf(IntArray(PlaneW * PlaneH), IntArray(PlaneW * PlaneH)) }
     var bufferSlot by remember { mutableIntStateOf(0) }
-    val planeBitmap = remember { androidx.compose.ui.graphics.ImageBitmap(PlaneW, PlaneH) }
+    val planeBitmap = remember { pickerBitmap(PlaneW, PlaneH) }
     val renderedZ = remember(model) { floatArrayOf(Float.NaN) }
     // 非 HSB 模型首帧同步预渲染消除灰块闪烁；后续拖动第三维滑条在后台计算并保留上一有效帧
     var planeRevision by remember(model) {

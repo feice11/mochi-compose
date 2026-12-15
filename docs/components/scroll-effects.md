@@ -368,9 +368,9 @@ LazyColumn(
 
 ### Anisotropic Blur, Dead Zone, and Zero Resting Overhead
 
-- **Axis-anisotropic blur above dead-zone velocity**: On Android 12+ (`API 31+`) when `MochiGraphics.blur` is enabled, speed below `deadZoneVelocity` (`650.dp/s`) produces `0.dp` blur so finger-tracked reading never softens text. Above `650.dp/s`, Gaussian blur ramps via `smoothstep` up to `maxBlur` (`6.dp`) at `fullBlurVelocity` (`3600.dp/s`) exclusively along the active scroll axis (`Orientation.Vertical` or `Orientation.Horizontal`, or independently per X/Y axis on the `velocityPxPerSec` overload) using per-axis `1×` / `2×` / `4×` downsampled offscreen layers.
+- **Axis-anisotropic blur above dead-zone velocity**: On Skiko and AndroidX API 31+ when `MochiGraphics.blur` is enabled, speed below `deadZoneVelocity` (`650.dp/s`) produces `0.dp` blur so finger-tracked reading never softens text. Above `650.dp/s`, Gaussian blur ramps via `smoothstep` up to `maxBlur` (`6.dp`) at `fullBlurVelocity` (`3600.dp/s`) exclusively along the active scroll axis (`Orientation.Vertical` or `Orientation.Horizontal`, or independently per X/Y axis on the `velocityPxPerSec` overload) using per-axis `1×` / `2×` / `4×` downsampled offscreen layers.
 - **Immediate reset on touch-down and deceleration**: `LazyListState` and `ScrollState` overloads track frame-to-frame pixel travel with asymmetric exponential smoothing (`22ms` rise time constant, `10ms` decay time constant), resetting to `0.dp` blur immediately once movement stops (`isScrollInProgress == false`) or after two consecutive sub-half-pixel frames when a finger catches a fling.
-- **No offscreen layer at rest or on older versions**: Whenever speed is within the dead zone, `enabled` is `false`, the device runs Android 11 (`API <= 30`) or below, `MochiGraphics.blur` is disabled, or `LocalMochiReduceMotion` is active, `mochiVelocityBlur` releases its offscreen `GraphicsLayer` and draws content directly.
+- **No offscreen layer at rest or without blur support**: Whenever speed is within the dead zone, `enabled` is `false`, `MochiGraphics.blur` is disabled, or `LocalMochiReduceMotion` is active, `mochiVelocityBlur` releases its offscreen `GraphicsLayer` and draws content directly.
 
 ### Parameters and defaults
 

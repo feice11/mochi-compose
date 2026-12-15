@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.picker.argbToHsl
 import ui.feice.mochi.picker.hslToArgb
 
+internal actual val combineLiquidPasses: Boolean = true
+
 internal actual fun glassAccentArgb(argb: Int, lift: Float): Int {
     val hsl = argbToHsl(Color(argb))
     return hslToArgb(hsl[0], 1f, (hsl[2] + lift).coerceAtMost(0.72f))

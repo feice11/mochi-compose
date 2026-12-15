@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-internal actual val supportsShaders: Boolean = false
+internal actual val supportsShaders: Boolean = true
 internal actual val supportsBlur: Boolean = true
 internal actual val supportsBlend: Boolean = true
 

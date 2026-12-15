@@ -828,7 +828,7 @@ private const val GridRows = 10
 private val StaticGridColors: List<Color> by lazy { gridColors(GridCols, GridRows) }
 private val StaticGridBitmap by lazy {
     val pixels = IntArray(GridCols * GridRows) { i -> StaticGridColors[i].toArgb() }
-    androidx.compose.ui.graphics.ImageBitmap(GridCols, GridRows).apply { writeColors(pixels) }
+    pickerBitmap(GridCols, GridRows, pixels)
 }
 
 internal val RainbowStops = listOf(

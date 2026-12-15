@@ -5,14 +5,12 @@ package ui.feice.mochi.picker
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asSkiaBitmap
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
-import org.jetbrains.skia.ImageInfo
+import ui.feice.mochi.utils.writeArgb
 
 @Composable
 internal actual fun currentLocale(): Locale = Locale.getDefault()
@@ -40,8 +38,9 @@ internal actual fun datePattern(locale: Locale, skeleton: String): String {
     }
 }
 
+internal actual fun pickerBitmap(width: Int, height: Int, pixels: IntArray?): ImageBitmap =
+    ImageBitmap(width, height).apply { if (pixels != null) writeColors(pixels) }
+
 internal actual fun ImageBitmap.writeColors(pixels: IntArray) {
-    val bytes = ByteBuffer.allocate(pixels.size * 4).order(ByteOrder.LITTLE_ENDIAN)
-    bytes.asIntBuffer().put(pixels)
-    asSkiaBitmap().installPixels(ImageInfo.makeN32Premul(width, height), bytes.array(), width * 4)
+    Canvas(this).writeArgb(pixels, width, height)
 }

@@ -17,15 +17,22 @@ import android.view.ViewTreeObserver
 import android.view.Window
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.unit.IntRect
+import com.kyant.backdrop.Backdrop
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.utils.HostView
 import ui.feice.mochi.utils.SystemClock
+
+internal actual fun CompositionLocalConsumerModifierNode.registerSampleSource(source: MochiLayerBackdrop, bottom: Boolean): (() -> Unit)? =
+    null
 
 /**
  * 整个窗口的一份 1/[Scale] 缩略图，所有自适应玻璃和标签栏取色共用。只在主线程调用请求入口；
@@ -170,7 +177,14 @@ internal actual object WindowLumaCopy {
         }
     }
 
-    actual fun requestLuma(view: HostView, outer: SampleBounds, inner: SampleBounds, target: LiquidLumaSampler) {
+    actual fun requestLuma(
+        view: HostView,
+        outer: SampleBounds,
+        inner: SampleBounds,
+        target: LiquidLumaSampler,
+        face: Backdrop,
+        coordinates: LayoutCoordinates,
+    ) {
         val native = view.nativeView
         if (!available || !native.isAttachedToWindow) return
         enqueue(
