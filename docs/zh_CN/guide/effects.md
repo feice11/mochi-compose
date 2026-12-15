@@ -61,7 +61,7 @@ Box(
 )
 ```
 
-`mochiPressGlow` 不消费指针事件，可与 `clickable` 及 `mochiPressDeform` 组合使用。未指定固定 `radius` 时，光斑半径由 `MochiGlowDefaults.radius(size, density)` 按元素尺寸计算：`短边 × 1.2 + 长边 × 0.15`，并限制在 `40dp`（`MinRadius`）至 `160dp`（`MaxRadius`）之间。以短边为主导可避免宽扁控件铺满整片白光，同时限制大面积面板的最大光斑范围（大面板可使用 `MochiGlowDefaults.SurfaceIntensity = 0.85f` 收敛峰值）。`MochiGlowDefaults.ElementRadiusFactor` 与 `MochiGlowDefaults.SurfaceRadius` 已废弃，请改用 `MochiGlowDefaults.radius(size, density)`。
+`mochiPressGlow` 不消费指针事件，可与 `clickable` 及 `mochiPressDeform` 组合使用。未指定固定 `radius` 时，光斑半径由 `MochiGlowDefaults.radius(size, density)` 按元素尺寸计算：`短边 × 1.2 + 长边 × 0.15`，并限制在 `40dp`（`MinRadius`）至 `160dp`（`MaxRadius`）之间。以短边为主导可避免宽扁控件铺满整片白光，同时限制大面积面板的最大光斑范围（大面板可使用 `MochiGlowDefaults.SurfaceIntensity = 0.85f` 收敛峰值）。`MochiGlowDefaults.ElementRadiusFactor` 与 `MochiGlowDefaults.SurfaceRadius` 已废弃。IDE 自动替换保留旧值 `1.1f` 和 `200.dp`。如需按控件尺寸取半径，将整个计算式改为 `MochiGlowDefaults.radius(size, density)`，返回值单位为像素。
 
 亮度沿径向按 `0.85 × exp(−r³ × 1.6)`（`r = 距离 / 半径`）衰减至接近 `0`，边缘无拐折；着色器路径叠加 `±0.5/255` 像素抖动以消除深色表面色阶。
 

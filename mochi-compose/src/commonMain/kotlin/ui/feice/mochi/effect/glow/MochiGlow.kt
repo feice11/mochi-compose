@@ -94,11 +94,11 @@ public object MochiGlowDefaults {
     public val MaxRadius: Dp = 160.dp
 
     /** 按在元素上时的光半径 = 元素长边 × 这个倍数 */
-    @Deprecated("光半径改为按大小计算", ReplaceWith("MochiGlowDefaults.radius(size, density)"))
+    @Deprecated("新代码用 MochiGlowDefaults.radius(size, density) 计算像素半径", ReplaceWith("1.1f"))
     public const val ElementRadiusFactor: Float = 1.1f
 
     /** 大面积表面（面板、弹窗）上的光半径 */
-    @Deprecated("光半径改为按大小计算", ReplaceWith("MochiGlowDefaults.radius(size, density)"))
+    @Deprecated("新代码用 MochiGlowDefaults.radius(size, density) 计算像素半径", ReplaceWith("200.dp", "androidx.compose.ui.unit.dp"))
     public val SurfaceRadius: Dp = 200.dp
 
     /** 大面积表面上的光强度（铺得大就收一点，不然一大片发白） */
