@@ -24,13 +24,13 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 ## Installation
 
-In a Material 3 app, the optional [`mochi-material3` module](docs/guide/material3.md) reads the existing `MaterialTheme` for a single control or screen. This unreleased module is available from source on this branch. Version `0.4.1` does not include it.
+In a Material 3 app, the optional [`mochi-material3` module](docs/guide/material3.md) reads the existing `MaterialTheme` for a single control or screen. This unreleased module is available from source on this branch. Version `0.5.0` does not include it.
 
-Mochi `0.4.1` on Maven Central targets AndroidX Compose (`minSdk` 23) only. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
+Mochi `0.5.0` on Maven Central targets AndroidX Compose (`minSdk` 23) only. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.4.1")
+    implementation("io.github.feice11:mochi-compose:0.5.0")
 }
 ```
 
@@ -38,13 +38,13 @@ Add icons or appearances as needed. Keep all modules on the same version.
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-icons:0.4.1")
-    implementation("io.github.feice11:mochi-ios:0.4.1")
-    implementation("io.github.feice11:mochi-nothing:0.4.1")
+    implementation("io.github.feice11:mochi-icons:0.5.0")
+    implementation("io.github.feice11:mochi-ios:0.5.0")
+    implementation("io.github.feice11:mochi-nothing:0.5.0")
 }
 ```
 
-**Match the starter to your version.** Use the [0.4.1 starter](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with Lucide and the dependencies above. Projects on Ionicons can refer to the [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt). Legacy `0.1.x` builds use JitPack (`com.github.feice11:mochi-compose`).
+**Match the starter to your version.** Use the [0.5.0 starter](https://github.com/feice11/mochi-compose/blob/v0.5.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with Lucide and the dependencies above. Projects on Ionicons can refer to the [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt). Legacy `0.1.x` builds use JitPack (`com.github.feice11:mochi-compose`).
 
 ## Usage
 

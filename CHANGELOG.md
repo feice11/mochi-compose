@@ -1,7 +1,9 @@
 # Changelog / 更新日志
 
-## Unreleased / 未发布
+## 0.5.0 — 2026-12-15
 
+- Default frosted glass on API 29–32 now resamples the backdrop when the glass or its backdrop moves or scrolls.
+  API 29–32 的默认毛玻璃在玻璃或背景移动、滚动时会重新取样，不再停在旧位置。
 - Glass defaults to system blur on API 31–32 and quarter-resolution GLSL blur on API 29–30. Set `MochiGraphics.legacyFullLiquidGlass = true` for refraction and menu lenses. GLSL glass uses hardware buffers or a ready pixel pack buffer on hardware canvases.
   API 31–32 默认使用系统毛玻璃，API 29–30 默认将背景宽高各缩至约 1/4 后用 GLSL 模糊。设置 `MochiGraphics.legacyFullLiquidGlass = true` 可开启折射和菜单透镜。硬件画布通过硬件缓冲或已就绪的像素缓冲绘制 GLSL 玻璃。
 - Hold buttons now require the full hold interval after an interrupted press, even when animations are disabled. Local themes and multiple windows share renderer lifetime management.

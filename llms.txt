@@ -5,7 +5,7 @@
 
 ## Targets
 
-- AndroidX Compose (`minSdk` 23, `compileSdk` 36) uses `setContent` on all supported versions. [Maven Central 0.4.1](README.md#installation) is Android-only and predates this branch’s GLSL renderer.
+- AndroidX Compose (`minSdk` 23, `compileSdk` 36) uses `setContent` on all supported versions. [Maven Central 0.5.0](README.md#installation) is Android-only and predates this branch’s GLSL renderer.
 - [Android support](docs/guide/compatibility.md) / [Android 版本支持](docs/zh_CN/guide/compatibility.md). API 33+ defaults to AGSL. On devices with OpenGL ES 3, API 29–32 defaults to frosted glass. Set `MochiGraphics.legacyFullLiquidGlass = true` (default `false`) for GLSL refraction and menu lenses. Metaballs, shadows and reveals keep GLSL. Blur uses GLSL on API 29–30 and system effects from API 31. On API 23–28, only effects without backdrop sampling such as metaballs, rounded shadows and the intensity field use GLSL.
 - `MochiGraphics.glslEnabled` defaults to `true`. Set it to `false` to keep only native effects. `MochiGraphics.forceGlsl` defaults to `false` and allows GLSL comparisons on API 33+ when GLSL is enabled. These flags leave AndroidX Compose and its accessibility semantics in place.
 - The desktop JVM target uses Skiko and SkSL. It is unreleased; build it from source.
@@ -104,7 +104,7 @@
 
 ## Reference index
 
-- Match the AndroidX starter to the dependency version. The [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Ionicons. The [0.4.1 starter](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Lucide. See [installation](README.md#installation) and the [Chinese index](README.zh-CN.md#组件).
+- Match the AndroidX starter to the dependency version. The [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Ionicons. The [0.5.0 starter](https://github.com/feice11/mochi-compose/blob/v0.5.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Lucide. See [installation](README.md#installation) and the [Chinese index](README.zh-CN.md#组件).
 
 - [Application integration (English)](docs/guide/application-integration.md), [应用接入规范（中文）](docs/zh_CN/guide/application-integration.md): composition, button selection, baseline vs. opt-in component map, copy rules, and checklist.
 - [Layout from content (English)](docs/guide/layout-patterns.md), [按内容排版（中文）](docs/zh_CN/guide/layout-patterns.md): screen types (action stage, readouts, media, streams, collections, details, settings, empty states) with alternative layouts and template smells.
