@@ -22,7 +22,9 @@ public enum class MochiRenderer {
 
 internal fun MochiRenderer.resolve(sdk: Int): MochiRenderer = when (this) {
     MochiRenderer.Auto -> if (sdk in 28..32) MochiRenderer.Skia else MochiRenderer.AndroidX
+
     MochiRenderer.AndroidX -> this
+
     MochiRenderer.Skia -> {
         require(sdk >= 28) { "Mochi Skia requires API 28 or newer" }
         this

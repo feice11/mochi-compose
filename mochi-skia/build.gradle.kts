@@ -2,6 +2,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: MIT
 
+import com.android.build.api.artifact.SingleArtifact
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -48,6 +49,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// AGP 的项目依赖会把 AAR 拆成多个产物，插件需要包含内嵌 CMP 库的完整 AAR。
+androidComponents.onVariants { variant ->
+    val archive = configurations.create("${variant.name}SkiaArchive") {
+        isCanBeResolved = false
+    }
+    artifacts.add(archive.name, variant.artifacts.get(SingleArtifact.AAR))
 }
 
 tasks.withType<KotlinCompile>().configureEach {

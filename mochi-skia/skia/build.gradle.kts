@@ -54,6 +54,9 @@ android {
     packaging.jniLibs.keepDebugSymbols += "**/*.so"
 }
 
+// 旧版 Android sourceSets API 将生成目录转换为 File，需显式保留生产任务的依赖。
+tasks.named("preBuild") { dependsOn(unpackHiroSkia) }
+
 tasks.withType<KotlinCompile>().configureEach {
     compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     compilerOptions.moduleName.set("hiro-skia")

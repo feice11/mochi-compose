@@ -1,4 +1,1 @@
-<manifest xmlns:tools="http://schemas.android.com/tools">
-    <!-- Only the guarded Skia entry loads this library on API 28 and higher. -->
-    <uses-sdk tools:overrideLibrary="me.earzuchan.hiro.skia" />
-</manifest>
+<manifest />
