@@ -13,7 +13,7 @@ public enum class MochiGraphicsLevel {
     /** 中：模糊和柔和阴影照常；着色器关闭（融球、玻璃走纯色画法），揭开转场是硬边。省电 */
     Mid,
 
-    /** 高：完整效果。默认 */
+    /** 高：启用设备支持的效果。低版本 Android 默认显示毛玻璃。 */
     High,
 
     /** 超高：在高的基础上模糊加强（半径 ×1.5），AndroidX 还会请求屏幕最高刷新率。更耗电 */
@@ -30,9 +30,16 @@ public object MochiGraphics {
     /** 允许 Android 在设备支持 OpenGL ES 3 时使用 GLSL。关闭后保留系统原生效果。 */
     public var glslEnabled: Boolean by mutableStateOf(true)
 
-    /** 在 Android 13 及以上用 GLSL 对照 AGSL。仅在 [glslEnabled] 开启时生效。 */
+    /** 在 Android 13 及以上用 GLSL 对照 AGSL，在 Android 12 上对照旧版毛玻璃模糊。仅在 [glslEnabled] 开启时生效。 */
     public var forceGlsl: Boolean by mutableStateOf(false)
 
+    /**
+     * Android 10 至 12L 是否为标准和厚实玻璃启用折射。默认关闭，显示毛玻璃。
+     * 需要 [glslEnabled]、OpenGL ES 3 和高或超高档。逐帧采集背景会增加 GPU 开销。
+     */
+    public var legacyFullLiquidGlass: Boolean by mutableStateOf(false)
+
+    /** 全局图形档位。默认为 [MochiGraphicsLevel.High]。 */
     public var level: MochiGraphicsLevel by mutableStateOf(MochiGraphicsLevel.High)
 
     /** 模糊（内容变换、导航栏、出现动画）：每档都有，Android 10 起可用，Android 10 和 11 需要 GLES 3 */

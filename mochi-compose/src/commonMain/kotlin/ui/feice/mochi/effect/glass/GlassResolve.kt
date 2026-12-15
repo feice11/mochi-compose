@@ -10,6 +10,7 @@ import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
 import ui.feice.mochi.theme.MochiMaterials
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.legacyFrostedGlass
 
 /**
  * 库里画玻璃的地方按角色分，组件只问「我这个角色画不画玻璃、取样哪份背景」，不自己读 [MochiMaterials] 的字段。
@@ -74,13 +75,17 @@ internal fun glassOn(role: GlassRole): Boolean =
 internal fun rememberGlassFill(role: GlassRole, source: GlassSource? = defaultSource(role)): GlassFill? {
     if (MochiGraphics.level < MochiGraphicsLevel.High) return null
     val raw = MochiTheme.materials.rawGlassFor(role)
-    val resolved = remember(raw, role) { raw?.let { if (role.fixesTone) it.fixedTone() else it } }
+    val fixed = role.fixesTone || legacyFrostedGlass
+    val resolved = remember(raw, fixed) { if (fixed) raw?.fixedTone() else raw }
     return rememberGlassFill(resolved, source)
 }
 
 /** 兼容旧调用：图形档位关闭着色器（Mid）时返回 null，让调用方干净回落到纯色 */
 @Composable
-internal fun MochiGlass?.resolved(): MochiGlass? = if (MochiGraphics.level >= MochiGraphicsLevel.High) this else null
+internal fun MochiGlass?.resolved(): MochiGlass? {
+    if (MochiGraphics.level < MochiGraphicsLevel.High) return null
+    return if (legacyFrostedGlass) remember(this) { this?.fixedTone() } else this
+}
 
 @Composable
 private fun defaultSource(role: GlassRole): GlassSource? = when (role) {

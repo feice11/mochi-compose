@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.opengl.GLES30 as Gl
 import android.opengl.GLUtils
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import java.nio.ByteBuffer
@@ -20,6 +21,8 @@ internal object GlRenderer {
     private var context: GlContext? = null
     private var resources: Resources? = null
     private var capability: Boolean? = null
+    private var retryAfter = 0L
+    private val failedPrograms = mutableSetOf<String>()
 
     @Synchronized
     fun supported(): Boolean = capability ?: runCatching {
@@ -37,6 +40,18 @@ internal object GlRenderer {
 
     @Synchronized
     fun release() {
+        failedPrograms.clear()
+        retryAfter = 0L
+        try {
+            dispose()
+        } catch (e: RuntimeException) {
+            Log.w("MochiGL", "EGL cleanup failed", e)
+        } catch (_: OutOfMemoryError) {
+            // 引用在清理前已断开，低内存回调里不再分配日志。
+        }
+    }
+
+    private fun dispose() {
         val owner = lifetime
         resources = null
         context = null
@@ -63,17 +78,21 @@ internal object GlRenderer {
         secondFloats: Map<String, FloatArray>? = null,
         generation: Int = 0,
         preBlurRadius: Float = 0f,
+        hardwareOutput: Boolean = false,
     ): Bitmap? {
-        if (width <= 0 || height <= 0 || width.toLong() * height > MaxPixels) return null
-        if (layer != null && (layer.isReleased || layer.size.width < 1 || layer.size.height < 1)) return null
-        val key = if (layer == null && input == null && secondFloats == null && width * height <= GlDirectCache.Limit / 4) {
-            GlDirectKey(source, width, height, left, top, floats, ints)
-        } else {
-            null
-        }
-        if (key != null) resources?.direct?.get(key)?.let { return it }
+        if (!validGlSize(width, height)) return null
+        if (layer != null && (layer.isReleased || !validGlSize(layer.size.width, layer.size.height))) return null
+        if (input != null && (input.isRecycled || !validGlSize(input.width, input.height))) return null
+        if (SystemClock.uptimeMillis() < retryAfter || source in failedPrograms) return null
         return try {
-            current {
+            val hardware = hardwareOutput && Build.VERSION.SDK_INT >= 29
+            val key = if (layer == null && input == null && secondFloats == null && width * height <= GlDirectCache.Limit / 4) {
+                GlDirectKey(source, width, height, left, top, floats, ints, hardware)
+            } else {
+                null
+            }
+            if (key != null) resources?.direct?.get(key)?.let { return it }
+            current(if (hardware) width else 0, height) { window ->
                 val program = program(source)
                 val texture = when {
                     layer != null && source == LIQUID_COMBINED_AGSL -> pyramid.prepare(layer, generation, floats, ::capture)
@@ -82,49 +101,66 @@ internal object GlRenderer {
                     else -> null
                 }
                 program.use()
-                if (secondFloats == null) {
-                    output.outputTarget(width, height)
-                } else {
+                if (secondFloats != null) {
                     intermediate.allocate(width, height)
                     intermediate.target()
+                    program.apply(floats, ints)
+                    program.draw(texture, left, top)
                 }
-                program.apply(floats, ints)
-                program.draw(texture, left, top)
-                if (secondFloats != null) {
+                val finalInput = if (secondFloats == null) texture else intermediate
+                program.apply(secondFloats ?: floats, ints)
+                val result = if (Build.VERSION.SDK_INT >= 29 && window != null) {
+                    Gl.glBindFramebuffer(Gl.GL_FRAMEBUFFER, 0)
+                    Gl.glViewport(0, 0, width, height)
+                    program.draw(finalInput, left, top, windowHeight = height)
+                    checkGl()
+                    window.present()
+                } else {
                     output.outputTarget(width, height)
-                    program.apply(secondFloats, ints)
-                    program.draw(intermediate, left, top)
+                    program.draw(finalInput, left, top)
+                    read(width, height)
                 }
-                read(width, height).also { if (key != null) direct[key] = it }
+                if (key != null) direct[key] = result
+                result
             }
+        } catch (_: OutOfMemoryError) {
+            release()
+            retryAfter = SystemClock.uptimeMillis() + 1_000
+            null
         } catch (e: RuntimeException) {
-            Log.e("MochiGL", "Render ${source.hashCode()} ${width}x$height", e)
+            if (e is GlShaderException) failedPrograms.add(source)
+            Log.w("MochiGL", "Render ${source.hashCode()} ${width}x$height", e)
             null
         }
     }
 
-    private fun <T> current(block: Resources.() -> T): T {
+    private fun <T> current(windowWidth: Int = 0, windowHeight: Int = 0, block: Resources.(GlWindow?) -> T): T {
         try {
             val owner = lifetime ?: GlLifetime().also { lifetime = it }
             val egl = context ?: GlContext(owner).also { context = it }
-            return egl.current {
-                val active = resources ?: Resources(owner).also { resources = it }
-                active.block()
+            val active = resources ?: Resources(owner).also { resources = it }
+            if (Build.VERSION.SDK_INT >= 29 && windowWidth > 0) {
+                val windows = active.windows ?: GlWindows(egl, owner).also { active.windows = it }
+                val window = windows.target(windowWidth, windowHeight)
+                return egl.current(window.surface) { active.block(window) }
             }
+            return egl.current { active.block(null) }
         } catch (failure: Throwable) {
             try {
-                release()
+                dispose()
             } catch (cleanup: Throwable) {
                 failure.addSuppressed(cleanup)
             }
             throw failure
         }
     }
-
-    private const val MaxPixels = 16L * 1024 * 1024
 }
 
+internal fun validGlSize(width: Int, height: Int): Boolean =
+    width in 1..16384 && height in 1..16384 && width.toLong() * height <= 16L * 1024 * 1024
+
 private class Resources(private val lifetime: GlLifetime) {
+    var windows: GlWindows? = null
     private val programs = HashMap<String, GlProgram>()
     private var hardware: GlLayerCapture? = null
     private var pixels: ByteBuffer? = null
@@ -190,9 +226,14 @@ private class Resources(private val lifetime: GlLifetime) {
             ?: ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder()).also { pixels = it }
         buffer.clear()
         Gl.glReadPixels(0, 0, w, h, Gl.GL_RGBA, Gl.GL_UNSIGNED_BYTE, buffer)
-        val error = Gl.glGetError()
-        check(error == Gl.GL_NO_ERROR) { "GLES error 0x${error.toString(16)}" }
+        checkGl()
         buffer.rewind()
         return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(buffer) }
     }
+}
+
+private fun checkGl() {
+    val error = Gl.glGetError()
+    if (error == Gl.GL_OUT_OF_MEMORY) throw OutOfMemoryError("GLES")
+    check(error == Gl.GL_NO_ERROR) { "GLES error 0x${error.toString(16)}" }
 }

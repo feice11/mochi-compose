@@ -473,9 +473,10 @@ private fun DrawScope.drawHighField(
     alpha: Float,
     fx: HighEffects,
 ) {
-    if (shader != null) {
-        shader.update(x, y, w, h, fx.time, alpha, fx.reveal(), 120f * density, colors)
-        drawPath(trackPath, shader.brush.forBounds(x, y, x + w, y + h))
+    shader?.update(x, y, w, h, fx.time, alpha, fx.reveal(), 120f * density, colors)
+    val brush = shader?.brush?.forBounds(this, x, y, x + w, y + h)
+    if (brush != null) {
+        drawPath(trackPath, brush)
     } else {
         drawPath(
             trackPath,

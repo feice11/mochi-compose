@@ -52,6 +52,7 @@ import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsShaders
@@ -813,7 +814,7 @@ internal class EditMenuOpticalLens {
         val sigmaPx = if (blurDp <= 0.05f) 0f else with(density) { blurDp.dp.toPx() }
         val l = lensStrength.coerceIn(0f, 1f)
 
-        if (l <= 0.025f || !supportsShaders || !MochiGraphics.shaders) {
+        if (l <= 0.025f || legacyFrostedGlass || !supportsShaders || !MochiGraphics.shaders) {
             return blurCache.get(sigmaPx / safeScale, visibleAlpha = visibleAlpha, minSigma = 0.55f)
         }
         val maxLensPx = with(density) { LensMaxHeightDp.dp.toPx() } * l / safeScale

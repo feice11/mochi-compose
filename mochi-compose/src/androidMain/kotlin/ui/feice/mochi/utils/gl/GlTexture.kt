@@ -74,8 +74,9 @@ internal class GlTexture {
     }
 }
 
-internal fun GlProgram.draw(input: GlTexture?, left: Float, top: Float) {
+internal fun GlProgram.draw(input: GlTexture?, left: Float, top: Float, windowHeight: Int = 0) {
     Gl.glUniform2f(location("mochiOrigin"), left, top)
+    Gl.glUniform1f(location("mochiWindowHeight"), windowHeight.toFloat())
     if (input == null) {
         Gl.glBindTexture(Gl.GL_TEXTURE_2D, 0)
     } else {

@@ -19,7 +19,11 @@ class ReferenceActivity : ComponentActivity() {
         val start = intent.getStringExtra("start") ?: "home"
         MochiGraphics.forceGlsl = intent.getBooleanExtra("glsl", false)
         MochiGraphics.glslEnabled = intent.getBooleanExtra("enableGl", true)
-        Log.i("MochiReference", "scene=$start shaders=${MochiGraphics.shaders} blur=${MochiGraphics.blur} force=${MochiGraphics.forceGlsl}")
+        MochiGraphics.legacyFullLiquidGlass = intent.getBooleanExtra("fullGlass", false)
+        Log.i(
+            "MochiReference",
+            "scene=$start shaders=${MochiGraphics.shaders} blur=${MochiGraphics.blur} force=${MochiGraphics.forceGlsl} full=${MochiGraphics.legacyFullLiquidGlass}",
+        )
         setContent {
             if (start == "tracking") {
                 MochiIosTheme(isDark = false, glass = true, blur = true) { GlassTracking() }

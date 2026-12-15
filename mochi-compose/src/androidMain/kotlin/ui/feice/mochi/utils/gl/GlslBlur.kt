@@ -77,7 +77,14 @@ internal fun blurUniforms(radius: Float, horizontal: Boolean, saturation: Float)
     return mapOf("uCenter" to floatArrayOf(1f / total), "uBlurPairs" to pairs, "uSaturation" to floatArrayOf(saturation))
 }
 
-internal fun renderGlBlur(layer: GraphicsLayer, radiusX: Float, radiusY: Float, saturation: Float, tileMode: TileMode): Bitmap? {
+internal fun renderGlBlur(
+    layer: GraphicsLayer,
+    radiusX: Float,
+    radiusY: Float,
+    saturation: Float,
+    tileMode: TileMode,
+    hardwareOutput: Boolean = false,
+): Bitmap? {
     val edge = when (tileMode) {
         TileMode.Decal -> 1
         TileMode.Mirror -> 2
@@ -100,5 +107,6 @@ internal fun renderGlBlur(layer: GraphicsLayer, radiusX: Float, radiusY: Float, 
         0f,
         layer = layer,
         secondFloats = if (both) blurUniforms(radiusY, horizontal = false, saturation = saturation) else null,
+        hardwareOutput = hardwareOutput,
     )
 }

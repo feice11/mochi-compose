@@ -591,12 +591,7 @@ private object Api31LegacyGlassFilter {
         val idx = style.ordinal * 2 + (if (dark) 1 else 0)
         cache[idx]?.let { return it }
         val m = liquidRecipe(style, dark, 44f).face
-        val cm = floatArrayOf(
-            m[0], m[1], m[2], 0f, m[3] * 255f,
-            m[4], m[5], m[6], 0f, m[7] * 255f,
-            m[8], m[9], m[10], 0f, m[11] * 255f,
-            0f, 0f, 0f, 1f, 0f,
-        )
+        val cm = faceColorMatrix(m)
         return createGlassFilter(cm).also {
             cache[idx] = it
         }

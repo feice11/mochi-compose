@@ -4185,6 +4185,7 @@ public final class ui/feice/mochi/theme/MochiGraphics {
 	public final fun getBlurScale ()F
 	public final fun getForceGlsl ()Z
 	public final fun getGlslEnabled ()Z
+	public final fun getLegacyFullLiquidGlass ()Z
 	public final fun getLevel ()Lui/feice/mochi/theme/MochiGraphicsLevel;
 	public final fun getReveal ()Z
 	public final fun getShaders ()Z
@@ -4192,6 +4193,7 @@ public final class ui/feice/mochi/theme/MochiGraphics {
 	public final fun getSoftShadows ()Z
 	public final fun setForceGlsl (Z)V
 	public final fun setGlslEnabled (Z)V
+	public final fun setLegacyFullLiquidGlass (Z)V
 	public final fun setLevel (Lui/feice/mochi/theme/MochiGraphicsLevel;)V
 }
 

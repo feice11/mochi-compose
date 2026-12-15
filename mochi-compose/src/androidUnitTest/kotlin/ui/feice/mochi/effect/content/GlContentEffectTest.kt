@@ -55,7 +55,7 @@ class GlContentEffectTest {
         var mounted by mutableStateOf(true)
 
         // 用纯色返回值单独验证 Compose 的图层顺序。着色器编译和采样由设备测试覆盖。
-        fun solid(color: Color) = glFilter { layer ->
+        fun solid(color: Color) = glFilter { layer, _ ->
             input = layer
             assertNull(layer.renderEffect)
             Bitmap.createBitmap(layer.size.width, layer.size.height, Bitmap.Config.ARGB_8888).apply {
@@ -98,7 +98,7 @@ class GlContentEffectTest {
         width = 40.dp
         assertEquals(Color.Green.toArgb(), sample())
         assertEquals(IntSize(40, 16), input.size)
-        effect = glFilter { null }
+        effect = glFilter { _, _ -> null }
         assertEquals(Color.Red.toArgb(), sample())
         assertNull(input.renderEffect)
         effect = null

@@ -8,7 +8,6 @@ import android.graphics.BitmapShader
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.RenderEffect as AndroidEffect
 import android.graphics.RuntimeShader
@@ -21,7 +20,9 @@ import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import kotlin.math.ceil
 import kotlin.math.floor
 import ui.feice.mochi.utils.gl.GlRenderer
@@ -66,20 +67,23 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
         }
     }
 
-    actual fun glShader(left: Float, top: Float, right: Float, bottom: Float): Shader {
+    actual fun glShader(scope: DrawScope, left: Float, top: Float, right: Float, bottom: Float): Shader? {
         val x = floor(left)
         val y = floor(top)
-        val bitmap = GlRenderer.render(source, glFloats(), ints, (ceil(right) - x).toInt(), (ceil(bottom) - y).toInt(), x, y, input = shot)
-            ?: return LinearGradient(0f, 0f, 1f, 0f, 0, 0, NativeShader.TileMode.CLAMP)
+        val bitmap = GlRenderer.render(
+            source, glFloats(), ints, (ceil(right) - x).toInt(), (ceil(bottom) - y).toInt(), x, y,
+            input = shot, hardwareOutput = scope.drawContext.canvas.nativeCanvas.isHardwareAccelerated,
+        ) ?: return null
         return BitmapShader(bitmap, NativeShader.TileMode.CLAMP, NativeShader.TileMode.CLAMP).apply {
             if (x != 0f || y != 0f) setLocalMatrix(Matrix().apply { setTranslate(x, y) })
         }
     }
 
-    internal fun glass(layer: GraphicsLayer, width: Int, height: Int, generation: Int, blurRadius: Float): Bitmap? = GlRenderer.render(
-        source, glFloats(), ints, width, height, 0f, 0f,
-        layer = layer, generation = generation, preBlurRadius = blurRadius,
-    )
+    internal fun glass(layer: GraphicsLayer, width: Int, height: Int, generation: Int, blurRadius: Float, hardware: Boolean): Bitmap? =
+        GlRenderer.render(
+            source, glFloats(), ints, width, height, 0f, 0f,
+            layer = layer, generation = generation, preBlurRadius = blurRadius, hardwareOutput = hardware,
+        )
 
     actual fun renderEffect(child: String): RenderEffect {
         if (Build.VERSION.SDK_INT >= 33 && !usesGlsl) {
@@ -87,8 +91,11 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
         }
         val parameters = glFloats().toMap()
         val integers = ints.toMap()
-        return glFilter { layer ->
-            GlRenderer.render(source, parameters, integers, layer.size.width, layer.size.height, 0f, 0f, layer = layer)
+        return glFilter { layer, hardware ->
+            GlRenderer.render(
+                source, parameters, integers, layer.size.width, layer.size.height, 0f, 0f,
+                layer = layer, hardwareOutput = hardware,
+            )
         }
     }
 }

@@ -12,6 +12,15 @@ import ui.feice.mochi.theme.MochiGraphicsLevel
 
 class GlRouteTest {
     @Test
+    fun legacyGlassIsOptInOnlyOnAndroid10Through12L() {
+        assertFalse(MochiGraphics.legacyFullLiquidGlass)
+        for (sdk in 23..36) {
+            assertEquals(sdk in 29..32, useLegacyFrosted(sdk, full = false))
+            assertFalse(useLegacyFrosted(sdk, full = true))
+        }
+    }
+
+    @Test
     fun automaticSelectionAndOverrides() {
         for (sdk in 23..36) {
             assertEquals(sdk < 33, selectGl(sdk, enabled = true, force = false, es3 = true))

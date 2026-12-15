@@ -197,6 +197,18 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                         MochiSwitch(settings.glass, { on -> reveal.crossfadeOrChange { settings.glass = on } })
                                     },
                                 )
+                                if (Build.VERSION.SDK_INT in 29..32) {
+                                    MochiListRow(
+                                        tr(
+                                            "低版本完整液态玻璃",
+                                            "Full liquid glass on older Android",
+                                            "Vidrio líquido completo en Android anterior",
+                                        ),
+                                        trailing = {
+                                            MochiSwitch(MochiGraphics.legacyFullLiquidGlass, { MochiGraphics.legacyFullLiquidGlass = it })
+                                        },
+                                    )
+                                }
                                 if (Build.VERSION.SDK_INT >= 33) {
                                     MochiListRow(
                                         tr("强制使用 GLSL", "Force GLSL", "Forzar GLSL"),

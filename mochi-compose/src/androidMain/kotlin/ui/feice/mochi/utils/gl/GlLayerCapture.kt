@@ -99,8 +99,11 @@ internal class GlLayerCapture(lifetime: GlLifetime) {
         val h = layer.size.height
         if (w > width || h > height) {
             if (width > 0) renderer.setSurface(null)
-            width = maxOf(width, w)
-            height = maxOf(height, h)
+            // 横竖屏切换时避免把两个长边拼成一张大方图。
+            val expanded = maxOf(width, w).toLong() * maxOf(height, h)
+            val resize = expanded > 2 * maxOf(width.toLong() * height, w.toLong() * h)
+            width = if (resize) w else maxOf(width, w)
+            height = if (resize) h else maxOf(height, h)
             texture.setDefaultBufferSize(width, height)
             renderer.setSurface(surface)
             node.setPosition(0, 0, width, height)
@@ -125,6 +128,8 @@ internal class GlLayerCapture(lifetime: GlLifetime) {
             "HardwareRenderer.syncAndDraw: $result"
         }
         texture.updateTexImage()
+        // 上一次取样对应的页面可能已退出，不让常驻的采集器持有其子图层。
+        node.discardDisplayList()
         texture.getTransformMatrix(transform)
         target.target(w = w, h = h)
         Gl.glBindTexture(GL_TEXTURE_EXTERNAL_OES, name)

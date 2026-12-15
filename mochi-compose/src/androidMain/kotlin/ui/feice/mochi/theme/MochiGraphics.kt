@@ -3,7 +3,12 @@
 
 package ui.feice.mochi.theme
 
+import android.content.ComponentCallbacks2
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import android.os.Build
+import android.util.Log
 import android.view.View
 import android.view.Window
 import androidx.compose.runtime.Composable
@@ -17,11 +22,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.findViewTreeLifecycleOwner
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.effect.content.MochiBlurWarmup
 import ui.feice.mochi.utils.LocalView
 import ui.feice.mochi.utils.gl.GlRenderer
+import ui.feice.mochi.utils.selectGl
 import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesDirectGl
 
@@ -30,6 +37,70 @@ internal actual val graphicsSupportsShaders: Boolean
 
 internal actual val supportsSoftShadows: Boolean
     get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
+private val warned = AtomicBoolean()
+private val rendererOwners = RendererOwners(GlRenderer::release)
+
+/** 每个主题只计入一次。两个窗口同屏或局部主题退出时，其他可见内容仍会使用共享的 EGL 上下文。 */
+@Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+internal class RendererOwners(private val release: () -> Unit) : ComponentCallbacks2 {
+    private var active = 0
+
+    fun bind(app: Context, lifecycle: Lifecycle?): () -> Unit {
+        var started = false
+        fun setStarted(value: Boolean) {
+            if (started == value) return
+            started = value
+            if (value) {
+                if (++active == 1) app.registerComponentCallbacks(this)
+            } else if (--active == 0) {
+                app.unregisterComponentCallbacks(this)
+                release()
+            }
+        }
+
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> setStarted(true)
+                Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> setStarted(false)
+                else -> Unit
+            }
+        }
+        if (lifecycle != null) lifecycle.addObserver(observer) else setStarted(true)
+        return {
+            lifecycle?.removeObserver(observer)
+            setStarted(false)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+    override fun onLowMemory() = release()
+
+    override fun onTrimMemory(level: Int) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) release()
+    }
+}
+
+@Composable
+internal actual fun MochiRendererEffect() {
+    // 只登记生命周期，局部主题可能根本不绘制 GL 内容，先不创建 EGL 上下文。
+    if (!selectGl(Build.VERSION.SDK_INT, MochiGraphics.glslEnabled, MochiGraphics.forceGlsl, es3 = true)) return
+    val view = LocalView.current.nativeView
+    if (view.isInEditMode) return
+    val lifecycle = view.findViewTreeLifecycleOwner()?.lifecycle
+    DisposableEffect(view, lifecycle) {
+        val unbind = rendererOwners.bind(view.context.applicationContext, lifecycle)
+        onDispose { unbind() }
+    }
+    if (Build.VERSION.SDK_INT in 29..32 && MochiGraphics.legacyFullLiquidGlass && usesDirectGl) {
+        LaunchedEffect(view) {
+            if (view.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && warned.compareAndSet(false, true)) {
+                Log.w("MochiGL", "低版本 Android 完整液态玻璃需要逐帧采集背景，会增加 GPU 开销，建议在真机上测试流畅度。")
+            }
+        }
+    }
+}
 
 private val graphicsWindowOwners = PerWindowOwnerStack<Int>(
     captureInitial = { window -> window.attributes.preferredDisplayModeId },
@@ -50,21 +121,6 @@ private fun setPreferredDisplayModeIfChanged(window: Window, targetModeId: Int) 
 internal actual fun MochiGraphicsWindowEffect() {
     val view = LocalView.current.nativeView
     if (view.isInEditMode) return
-    val gl = usesDirectGl
-    val config = LocalConfiguration.current
-    DisposableEffect(view, gl, config) {
-        val owner = view.findViewTreeLifecycleOwner()
-        val listener = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) GlRenderer.release()
-        }
-        if (gl) owner?.lifecycle?.addObserver(listener)
-        onDispose {
-            if (gl) {
-                owner?.lifecycle?.removeObserver(listener)
-                GlRenderer.release()
-            }
-        }
-    }
     val window = view.context.findWindowActivity()?.window ?: return
     val token = remember { Any() }
     DisposableEffect(window, token) {

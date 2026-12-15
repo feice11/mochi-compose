@@ -71,6 +71,7 @@ import ui.feice.mochi.utils.supportsBlur
 /** 玻璃块位置或尺寸的弹簧：角频率 [omega]（rad/s）、阻尼比 [damping] */
 @Immutable
 public data class MochiGlassSpring(val omega: Float, val damping: Float) {
+    /** 为玻璃块的平移和缩放分别提供弹簧参数。 */
     public companion object {
         /** 网页版默认的位置弹簧 */
         public val Position: MochiGlassSpring = MochiGlassSpring(12.9f, 0.7f)
@@ -484,6 +485,7 @@ public class MochiGlassGroupState {
     }
 }
 
+/** 记住玻璃组内各块的位置和动画状态，供 [MochiGlassGroup] 与子项共用。 */
 @Composable
 public fun rememberMochiGlassGroupState(): MochiGlassGroupState = remember { MochiGlassGroupState() }
 

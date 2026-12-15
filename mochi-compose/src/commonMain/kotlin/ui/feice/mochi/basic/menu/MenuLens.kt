@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesGlsl
@@ -126,7 +127,7 @@ internal class MenuLens {
         if (l <= 0.03f) {
             return if (blurPx <= 2f) null else blurCache.get(sigmaPx, minSigma = 0.5001f)
         }
-        if (!supportsShaders) {
+        if (legacyFrostedGlass || !supportsShaders) {
             return if (blurPx <= 2f) null else blurCache.get(sigmaPx, minSigma = 0.5001f)
         }
         val safeScale = scale.coerceAtLeast(1e-3f)

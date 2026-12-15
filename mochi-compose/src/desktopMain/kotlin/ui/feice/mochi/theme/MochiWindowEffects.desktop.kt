@@ -10,6 +10,9 @@ internal actual val graphicsSupportsShaders: Boolean get() = ui.feice.mochi.util
 
 internal actual val supportsSoftShadows: Boolean = true
 
+@Composable
+internal actual fun MochiRendererEffect() = Unit
+
 // Skia 的窗口刷新率、系统栏和色彩模式由宿主管理。
 @Composable
 internal actual fun MochiGraphicsWindowEffect() = Unit

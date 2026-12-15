@@ -50,7 +50,9 @@ class GlslFragmentTest {
         for ((name, source) in sources) {
             val fragment = glslFragment(source)
             assertTrue(name, fragment.startsWith("#version 300 es\n"))
-            assertTrue(name, "mochiMain(gl_FragCoord.xy + mochiOrigin)" in fragment)
+            assertTrue(name, "vec2 p = gl_FragCoord.xy;" in fragment)
+            assertTrue(name, "if (mochiWindowHeight > 0.0) p.y = mochiWindowHeight - p.y;" in fragment)
+            assertTrue(name, "mochiMain(p + mochiOrigin)" in fragment)
             assertFalse(name, ".eval(" in fragment || "layout(color)" in fragment || "uniform shader" in fragment)
             assertEquals(name, "uniform shader " in source, "textureLod(mochiInput, p / mochiSize, 0.0)" in fragment)
             assertTrue(name, fragment.all { it.code < 128 })

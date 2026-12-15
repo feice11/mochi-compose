@@ -10,6 +10,9 @@ internal expect val graphicsSupportsShaders: Boolean
 internal expect val supportsSoftShadows: Boolean
 
 @Composable
+internal expect fun MochiRendererEffect()
+
+@Composable
 internal expect fun MochiGraphicsWindowEffect()
 
 @Composable

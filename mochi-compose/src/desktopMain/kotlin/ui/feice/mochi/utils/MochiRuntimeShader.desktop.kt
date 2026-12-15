@@ -52,7 +52,7 @@ internal actual class MochiRuntimeShader actual constructor(source: String) {
         snapshot = null
     }
 
-    actual fun glShader(left: Float, top: Float, right: Float, bottom: Float): Shader = shader
+    actual fun glShader(scope: DrawScope, left: Float, top: Float, right: Float, bottom: Float): Shader? = shader
 
     fun setInputShader(name: String, input: Shader) {
         builder.child(name, input.skiaShader)
@@ -73,13 +73,15 @@ internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Fl
     }
 }
 
+internal actual val legacyFrostedGlass: Boolean = false
+internal actual val glFrostedBlur: Boolean = false
 internal actual val usesGlsl: Boolean = false
 internal actual val usesDirectGl: Boolean = false
 internal actual val needsGlBlur: Boolean = false
 internal actual fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float): RenderEffect =
     error("Desktop uses Skia filters")
 
-internal actual fun snapshotBlurSource(layer: GraphicsLayer): ImageBitmap? = null
+internal actual fun DrawScope.snapshotBlurSource(layer: GraphicsLayer): ImageBitmap? = null
 
 internal actual fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?) {
     layer.renderEffect = effect
@@ -93,4 +95,4 @@ internal actual fun DrawScope.drawGlGlass(
     height: Int,
     generation: Int,
     blurRadius: Float,
-): Unit = error("Desktop uses Skia filters")
+): Boolean = error("Desktop uses Skia filters")

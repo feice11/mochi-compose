@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.utils.HostView
 import ui.feice.mochi.utils.SystemClock
+import ui.feice.mochi.utils.legacyFrostedGlass
 
 internal actual fun CompositionLocalConsumerModifierNode.registerSampleSource(source: MochiLayerBackdrop, bottom: Boolean): (() -> Unit)? =
     null
@@ -39,7 +40,7 @@ internal actual fun CompositionLocalConsumerModifierNode.registerSampleSource(so
  * 整图一次性 `getPixels` 拷入可复用数组后，所有区域均值均在锁外于单线程后台完成计算。
  */
 internal actual object WindowLumaCopy {
-    actual val available: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+    actual val available: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !legacyFrostedGlass
 
     /** 缩略图每边缩小几倍：1080×2400 的窗口是 135×300，玻璃外一圈也有几十格，求平均足够 */
     private const val Scale = 8

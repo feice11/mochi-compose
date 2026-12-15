@@ -126,6 +126,7 @@ public fun MochiHostTheme(
     textStyle: TextStyle = textStyles.bodyLarge,
     content: @Composable () -> Unit,
 ) {
+    MochiRendererEffect()
     CompositionLocalProvider(
         LocalMochiHostControls provides controls,
         LocalMochiColorScheme provides colors,
@@ -142,26 +143,32 @@ public fun MochiHostTheme(
 
 /** 读取当前主题令牌。 */
 public object MochiTheme {
+    /** 当前主题的语义色板，随明暗模式和主题色变化。 */
     public val colorScheme: MochiColorScheme
         @Composable @ReadOnlyComposable
         get() = LocalMochiColorScheme.current
 
+    /** 当前主题的文字样式，包含各级标题、正文和辅助文字。 */
     public val textStyles: MochiTextStyles
         @Composable @ReadOnlyComposable
         get() = LocalMochiTextStyles.current
 
+    /** 当前主题的圆角形状，按容器尺寸分档。 */
     public val shapes: MochiShapes
         @Composable @ReadOnlyComposable
         get() = LocalMochiShapes.current
 
+    /** 当前主题的空间动画、显影动画和菜单动效。 */
     public val motionScheme: MochiMotionScheme
         @Composable @ReadOnlyComposable
         get() = LocalMochiMotionScheme.current
 
+    /** 当前子树的浮层材质和滚动边缘设置，可由 [MochiMaterialsScope] 局部覆盖。 */
     public val materials: MochiMaterials
         @Composable @ReadOnlyComposable
         get() = LocalMochiMaterials.current
 
+    /** 当前主题用于不同浮起高度的阴影参数。 */
     public val shadows: MochiShadows
         @Composable @ReadOnlyComposable
         get() = LocalMochiShadows.current
@@ -174,5 +181,8 @@ internal val LocalMochiTextStyles = staticCompositionLocalOf { defaultTextStyles
 internal val LocalMochiShapes = staticCompositionLocalOf { defaultShapes() }
 internal val LocalMochiMotionScheme = staticCompositionLocalOf { defaultMotionScheme() }
 
+/** 子树内文字和图标共享的默认前景色。 */
 public val LocalContentColor: ProvidableCompositionLocal<Color> = compositionLocalOf { Color.Black }
+
+/** 子树内文字默认继承的样式。 */
 public val LocalTextStyle: ProvidableCompositionLocal<TextStyle> = compositionLocalOf { TextStyle.Default }

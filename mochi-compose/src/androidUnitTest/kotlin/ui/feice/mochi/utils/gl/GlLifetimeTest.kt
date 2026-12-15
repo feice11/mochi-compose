@@ -4,10 +4,23 @@
 package ui.feice.mochi.utils.gl
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GlLifetimeTest {
+    @Test
+    fun refusesOversizedOrEmptyLayersBeforeAllocatingSurfaces() {
+        assertTrue(validGlSize(1080, 2400))
+        assertTrue(validGlSize(4096, 4096))
+        assertFalse(validGlSize(4096, 4097))
+        assertFalse(validGlSize(1, Int.MAX_VALUE))
+        assertFalse(validGlSize(Int.MAX_VALUE, Int.MAX_VALUE))
+        assertFalse(validGlSize(-1, -2))
+        assertFalse(validGlSize(0, 2))
+    }
+
     @Test
     fun closesConsumerBeforeEglAndReleasesOnlyOnce() {
         val held = listOf("display", "context", "pbuffer", "texture", "surface", "node", "renderer")

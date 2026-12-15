@@ -12,6 +12,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
+import ui.feice.mochi.utils.glFrostedBlur
+import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.usesDirectGl
 import ui.feice.mochi.utils.usesGlsl
@@ -22,6 +24,7 @@ class GlRouteDeviceTest {
     fun switchesDoNotDisableNativeEffects() {
         val enabled = MochiGraphics.glslEnabled
         val force = MochiGraphics.forceGlsl
+        val full = MochiGraphics.legacyFullLiquidGlass
         val level = MochiGraphics.level
         val api = Build.VERSION.SDK_INT
         try {
@@ -29,6 +32,11 @@ class GlRouteDeviceTest {
             MochiGraphics.level = MochiGraphicsLevel.High
             MochiGraphics.glslEnabled = true
             MochiGraphics.forceGlsl = false
+            MochiGraphics.legacyFullLiquidGlass = false
+            assertEquals(api in 29..32, legacyFrostedGlass)
+            assertEquals(api in 29..30, glFrostedBlur)
+            MochiGraphics.legacyFullLiquidGlass = true
+            assertFalse(legacyFrostedGlass)
             assertEquals(api < 33, usesDirectGl)
             assertEquals(api in 29..32, usesGlsl)
             assertEquals(api in 29..30, needsGlBlur)
@@ -50,6 +58,7 @@ class GlRouteDeviceTest {
         } finally {
             MochiGraphics.glslEnabled = enabled
             MochiGraphics.forceGlsl = force
+            MochiGraphics.legacyFullLiquidGlass = full
             MochiGraphics.level = level
             GlRenderer.release()
         }

@@ -71,6 +71,41 @@ class GlCaptureTest {
     }
 
     @Test
+    fun hardwareFramesKeepTheirPixelsAfterReuseEvictionAndStop() {
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+        val frames = mutableListOf<Bitmap>()
+        try {
+            withLayer { layer ->
+                val sizes = listOf(32, 32, 32, 32, 36, 40, 44, 48, 52, 56, 32)
+                for ((index, w) in sizes.withIndex()) {
+                    val color = if (index % 2 == 0) Color.Red else Color.Blue
+                    layer.record(Density(1f), LayoutDirection.Ltr, IntSize(w, 48)) {
+                        drawRect(color, size = Size(w * 0.5f, 24f))
+                    }
+                    val frame = checkNotNull(renderGlBlur(layer, 1f, 1f, 1f, TileMode.Clamp, hardwareOutput = true))
+                    frames.add(frame)
+                    assertEquals(Bitmap.Config.HARDWARE, frame.config)
+                    assertEquals(w, frame.width)
+                }
+            }
+            // 显示列表可能在渲染器释放之后才真正消费这一帧。
+            for ((index, frame) in frames.withIndex()) {
+                val pixels = checkNotNull(frame.copy(Bitmap.Config.ARGB_8888, false))
+                try {
+                    val expected = if (index % 2 == 0) Color.Red else Color.Blue
+                    assertEquals("frame $index", expected.toArgb(), pixels.getPixel(5, 5))
+                    assertEquals(0, pixels.getPixel(frame.width - 5, 5))
+                    assertEquals(0, pixels.getPixel(5, 42))
+                } finally {
+                    pixels.recycle()
+                }
+            }
+        } finally {
+            frames.forEach { it.recycle() }
+        }
+    }
+
+    @Test
     fun compareHardwareBitmapOnSoftwareAndHardwareCanvas() {
         assumeTrue(Build.VERSION.SDK_INT >= 26)
         withLayer { layer ->

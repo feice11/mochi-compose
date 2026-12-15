@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toArgb
@@ -47,7 +46,7 @@ import ui.feice.mochi.utils.usesDirectGl
  *
  * 性能：只在需要的像素上跑贵的 shader，每一步都不改变画出来的结果——
  * 阴影 / 颈那一层不画 b 的内部（会被不透明的本体盖住）；b 的本体只在靠边一圈跑完整 shader，
- * 内部用没有 SDF 的便宜 shader（那里两个公式结果恒等，见 bodyHole）；Path 按尺寸缓存。
+ * 内部用不算 SDF 的着色器（那里两个公式结果相同，见 bodyHoleInto）。Path 按尺寸缓存。
  */
 
 /** 一块圆角矩形（px）。cornerRadius 超过短边一半就是胶囊 */
@@ -130,6 +129,7 @@ public data class MochiMetaballShadow(
     val keyAlpha: Float,
     val ambientInset: Float = 0f,
 ) {
+    /** 可关闭阴影或按浮起程度生成阴影参数。 */
     public companion object {
         /** 没有阴影 */
         public val None: MochiMetaballShadow = MochiMetaballShadow(0f, 0.5f, 0f, 0f, 0.5f, 0f)
@@ -156,7 +156,6 @@ public class MochiMetaballRenderer internal constructor() {
     internal val singlePassShader: SinglePassMetaballShader? get() = SharedSinglePassMetaballShader.get()
     internal val pathA = G2PathCache()
     internal val pathB = G2PathCache()
-    internal val unionPath = Path()
     internal val layerPaint = Paint()
     internal val boundsScratch = FloatArray(4)
     internal val holeScratch = FloatArray(4)
@@ -170,6 +169,7 @@ private object SharedSinglePassMetaballShader : ThreadLocal<SinglePassMetaballSh
     override fun initialValue(): SinglePassMetaballShader? = if (supportsShaders || usesDirectGl) SinglePassMetaballShader() else null
 }
 
+/** 记住融球绘制器，供 [drawMochiMetaball] 在帧间复用绘制缓存。 */
 @Composable
 public fun rememberMochiMetaballRenderer(): MochiMetaballRenderer = remember { MochiMetaballRenderer() }
 
@@ -224,7 +224,8 @@ public fun DrawScope.drawMochiMetaball(
                     glowRadius = glow?.radius ?: 1f,
                     glowColor = glow?.spec?.color ?: Color.Transparent,
                 )
-                drawPath(pathA, shaders.bodyBrush.forBounds(f.a.rect))
+                val brush = shaders.bodyBrush.forBounds(this, f.a.rect) ?: return drawPath(pathA, colorA)
+                drawPath(pathA, brush)
             }
             return
         }
@@ -247,7 +248,8 @@ public fun DrawScope.drawMochiMetaball(
                     glowRadius = glow?.radius ?: 1f,
                     glowColor = glow?.spec?.color ?: Color.Transparent,
                 )
-                drawPath(pathB, shaders.bodyBrush.forBounds(f.b.rect))
+                val brush = shaders.bodyBrush.forBounds(this, f.b.rect) ?: return drawPath(pathB, colorB)
+                drawPath(pathB, brush)
             }
             return
         }
@@ -276,16 +278,18 @@ public fun DrawScope.drawMochiMetaball(
         val oT = floor(bounds[1])
         val oR = ceil(bounds[2])
         val oB = ceil(bounds[3])
-        drawRect(singlePass.brush.forBounds(oL, oT, oR, oB), Offset(oL, oT), Size(oR - oL, oB - oT))
-        return
+        val brush = singlePass.brush.forBounds(this, oL, oT, oR, oB)
+        if (brush != null) {
+            drawRect(brush, Offset(oL, oT), Size(oR - oL, oB - oT))
+            return
+        }
     }
 
-    if (shaders == null) {
-        // 关闭着色器或图形档位低于「高」：没有融球和渐变，两块纯色也保留指定曲率
+    val pathA = renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing)
+    val pathB = renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing)
+    fun drawPlain() {
         val colorA = lerpColor(colors.a, colors.b, f.merge)
         val colorB = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
-        val pathA = renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing)
-        val pathB = renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing)
         val canvas = drawContext.canvas
         if (!opaque) canvas.saveLayer(Rect(bounds[0], bounds[1], bounds[2], bounds[3]), renderer.layerPaint)
         try {
@@ -295,14 +299,12 @@ public fun DrawScope.drawMochiMetaball(
         } finally {
             if (!opaque) canvas.restore()
         }
-        return
     }
-    val pathA = renderer.pathA.get(f.a.rect, f.a.cornerRadius, smoothing)
-    val pathB = renderer.pathB.get(f.b.rect, f.b.cornerRadius, smoothing)
+    if (shaders == null || !opaque) return drawPlain()
     val needUnder = hasShadow || (f.fuse > 0.01f && !f.aCoincidesB)
     val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
     val hole = renderer.holeScratch
-    val hasHole = opaque && !uniformColor && bodyHoleInto(f, smoothing, blendWidth, hole)
+    val hasHole = !uniformColor && bodyHoleInto(f, smoothing, blendWidth, hole)
     val needBody = !uniformColor || hasGlow
     val needFill = hasHole
     if (needUnder || needBody || needFill) {
@@ -323,7 +325,7 @@ public fun DrawScope.drawMochiMetaball(
     }
     if (needUnder) {
         // b 的内部会被不透明的本体整块盖住，这一层只画四周一圈（零 Rect 分配）
-        val under = shaders.brush.forBounds(bounds[0], bounds[1], bounds[2], bounds[3])
+        val under = shaders.brush.forBounds(this, bounds[0], bounds[1], bounds[2], bounds[3]) ?: return drawPlain()
         val br = f.b.rect
         val r = f.b.cornerRadius.coerceIn(0f, min(br.width, br.height) / 2f)
         val inset = r * 0.5f + 2f
@@ -337,20 +339,16 @@ public fun DrawScope.drawMochiMetaball(
             drawRingBounds(under, bounds[0], bounds[1], bounds[2], bounds[3], 0f, 0f, 0f, 0f)
         }
     }
-    if (uniformColor) {
-        if (!hasGlow) {
-            val flat = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
-            if (!f.aCoincidesB) drawPath(pathA, flat)
-            drawPath(pathB, flat)
-        } else {
-            if (!f.aCoincidesB) drawPath(pathA, shaders.bodyBrush.forBounds(f.a.rect))
-            drawPath(pathB, shaders.bodyBrush.forBounds(f.b.rect))
-        }
+    if (uniformColor && !hasGlow) {
+        val flat = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
+        if (!f.aCoincidesB) drawPath(pathA, flat)
+        drawPath(pathB, flat)
         return
     }
-    if (!f.aCoincidesB) drawPath(pathA, shaders.bodyBrush.forBounds(f.a.rect))
+    if (!f.aCoincidesB) drawPath(pathA, shaders.bodyBrush.forBounds(this, f.a.rect) ?: return drawPlain())
+    val body = shaders.bodyBrush.forBounds(this, f.b.rect) ?: return drawPlain()
     if (!hasHole) {
-        drawPath(pathB, shaders.bodyBrush.forBounds(f.b.rect))
+        drawPath(pathB, body)
     } else {
         // 靠边一圈：同一条（凸的）Path 画四次，每次用整像素的矩形裁一条边带。
         // 整像素矩形裁剪在 GPU 上就是 scissor，带外的像素根本不跑 shader；不做 Path 布尔运算（凹 Path 会退化成 CPU 光栅化）
@@ -363,12 +361,12 @@ public fun DrawScope.drawMochiMetaball(
         val ht = hole[1]
         val hr = hole[2]
         val hb = hole[3]
-        val body = shaders.bodyBrush.forBounds(f.b.rect)
+        val fill = shaders.fillBrush.forBounds(this, hl, ht, hr, hb) ?: return drawPlain()
         clipRect(l, t, r, ht) { drawPath(pathB, body) }
         clipRect(l, hb, r, bt) { drawPath(pathB, body) }
         clipRect(l, ht, hl, hb) { drawPath(pathB, body) }
         clipRect(hr, ht, r, hb) { drawPath(pathB, body) }
-        drawRect(shaders.fillBrush.forBounds(hl, ht, hr, hb), Offset(hl, ht), Size(hr - hl, hb - ht))
+        drawRect(fill, Offset(hl, ht), Size(hr - hl, hb - ht))
     }
 }
 
@@ -386,16 +384,11 @@ public fun proximityFuse(a: Rect, b: Rect, restGap: Float): Float {
 }
 
 /**
- * b 里可以用便宜 shader 的整像素矩形，没有就返回 Rect.Zero。
+ * 把 b 里可以省略 SDF 的整像素矩形写入 out，没有就返回 false。
  * 洞里任一像素 p：离 b 的边超过「角区长度 + 2px」且离 a 的包围盒（切比雪夫距离）≥ 过渡带宽 + 2 →
  * da − db > 过渡带宽，融色系数恒为 max(blend, merge)（merge ≥ blend 时不论离 a 多近都成立）。
  * 所以便宜公式和完整公式在洞里结果一样。
  */
-internal fun bodyHole(f: MochiMetaballFrame, smoothing: Float, blendWidth: Float): Rect {
-    val out = FloatArray(4)
-    return if (bodyHoleInto(f, smoothing, blendWidth, out)) Rect(out[0], out[1], out[2], out[3]) else Rect.Zero
-}
-
 private fun bodyHoleInto(f: MochiMetaballFrame, smoothing: Float, blendWidth: Float, out: FloatArray): Boolean {
     val p = f.b.rect
     if (p.width <= 0f || p.height <= 0f) return false
@@ -420,25 +413,10 @@ private fun bodyHoleInto(f: MochiMetaballFrame, smoothing: Float, blendWidth: Fl
     return true
 }
 
-/** 一定被本体盖住的矩形：四边各往里缩「圆角影响范围 + 2px」，圆角区再大也盖得住 */
-internal fun Rect.innerHole(radius: Float): Rect {
-    val r = radius.coerceIn(0f, min(width, height) / 2f)
-    val inset = r * 0.5f + 2f
-    return if (width <= inset * 2f || height <= inset * 2f) Rect.Zero else deflate(inset)
-}
-
 /**
  * 在 outer 里画一圈（不画 hole），用四个不重叠的矩形，hole 为空就整块画。
  * 边都对齐到整像素：相邻矩形的抗锯齿边不会叠出一条接缝（hole 往里取整，外框往外取整）
  */
-internal fun DrawScope.drawRing(brush: Brush, outerRaw: Rect, hole: Rect) {
-    if (hole == Rect.Zero) {
-        drawRingBounds(brush, outerRaw.left, outerRaw.top, outerRaw.right, outerRaw.bottom, 0f, 0f, 0f, 0f)
-    } else {
-        drawRingBounds(brush, outerRaw.left, outerRaw.top, outerRaw.right, outerRaw.bottom, hole.left, hole.top, hole.right, hole.bottom)
-    }
-}
-
 private fun DrawScope.drawRingBounds(
     brush: Brush,
     outLeft: Float,
@@ -485,7 +463,7 @@ private fun lerpColor(a: Color, b: Color, t: Float) = Color(
 /**
  * 单 Pass 融球着色器（阴影 + 颈 + 本体 + 解析 1px AA）：
  * 用于半透明本体（!opaque），一次 drawRect 完成全部绘制，
- * 彻底消除 G2PathCache CPU 路径重建、unionPath 凹路径软光栅化与离屏 saveLayer。
+ * 避免重建路径、在 CPU 上栅格化凹路径或额外调用 saveLayer。
  */
 internal const val MOCHI_SINGLE_PASS_AGSL = """
 uniform float2 uBtnCenter;

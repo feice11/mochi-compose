@@ -25,6 +25,7 @@ internal fun glslFragment(source: String): String {
         appendLine("precision highp float;")
         appendLine("precision highp int;")
         appendLine("uniform vec2 mochiOrigin;")
+        appendLine("uniform float mochiWindowHeight;")
         appendLine("out vec4 mochiResult;")
         if (child.isNotEmpty()) {
             appendLine("uniform highp sampler2D mochiInput;")
@@ -40,6 +41,11 @@ internal fun glslFragment(source: String): String {
                 }
             },
         )
-        appendLine("void main() { mochiResult = mochiMain(gl_FragCoord.xy + mochiOrigin); }")
+        // EGL 窗口的第 0 行在底部，离屏纹理的第 0 行在顶部。
+        appendLine("void main() {")
+        appendLine("    vec2 p = gl_FragCoord.xy;")
+        appendLine("    if (mochiWindowHeight > 0.0) p.y = mochiWindowHeight - p.y;")
+        appendLine("    mochiResult = mochiMain(p + mochiOrigin);")
+        appendLine("}")
     }
 }

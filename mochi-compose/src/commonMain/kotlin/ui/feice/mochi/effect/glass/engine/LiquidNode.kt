@@ -70,6 +70,8 @@ import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.utils.HostView
 import ui.feice.mochi.utils.drawGlGlass
+import ui.feice.mochi.utils.glFrostedBlur
+import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.usesGlsl
@@ -338,6 +340,7 @@ private class LiquidGlassNode(
 
     // 金字塔各级已录好的尺寸，尺寸未变无需重录
     private var levelInstanceEpoch = 0
+    private var localCaptureEpoch = 0
     private val recLevelW = IntArray(LiquidMaxLod + 1) { -1 }
     private val recLevelH = IntArray(LiquidMaxLod + 1) { -1 }
     private var recLevelDens = -1f
@@ -489,10 +492,16 @@ private class LiquidGlassNode(
         invalidateDraw()
     }
 
+    private val frosted by lazy { LegacyFrosted() }
     private var lastGlsl = false
+    private var lastLegacy = false
+    private var lastGlBlur = false
 
     override fun ContentDrawScope.draw() {
-        if (lastGlsl != usesGlsl) {
+        val legacy = legacyFrostedGlass
+        if (lastGlsl != usesGlsl || lastLegacy != legacy || lastGlBlur != glFrostedBlur) {
+            lastLegacy = legacy
+            lastGlBlur = glFrostedBlur
             lastGlsl = usesGlsl
             releaseAllLocalLevels(requireGraphicsContext())
             faceEffectReady = false
@@ -521,6 +530,11 @@ private class LiquidGlassNode(
         val dens = density
         val f = frameBuf
         fillFrame(f, size, dens)
+        if (legacy) {
+            f.adaptive = false
+            if (f.style == MochiGlassStyle.Regular) f.recipeThick = 0f
+            f.style = MochiGlassStyle.Frosted
+        }
         val count = f.shapeCount
         if (count <= 0) {
             hasLastFrozenTheme = false
@@ -641,7 +655,11 @@ private class LiquidGlassNode(
         if (mode == ModeSolid) {
             hasLastFrozenTheme = false
             unregisterShared(context)
-            drawSolidFastPath(f, recipe, count, dens, fx0, fy0, finW, finH, solidBg!!)
+            if (legacy) {
+                frosted.draw(this, f, recipe, solid = solidBg!!)
+            } else {
+                drawSolidFastPath(f, recipe, count, dens, fx0, fy0, finW, finH, solidBg!!)
+            }
             lastMode = ModeSolid
             updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
             return
@@ -667,7 +685,7 @@ private class LiquidGlassNode(
             obtainHoldTargetRecipe(f.style, darkAmount >= 0.5f, holdHMin)
         }
         val stableFrozenLarge = isFrozen && holdHMin > 96f && !recipe.clear
-        val myBs = dens * (if (low || stableFrozenLarge) MotionBackScale else BackScale)
+        val myBs = dens * (if (legacy || low || stableFrozenLarge) MotionBackScale else BackScale)
         val margin = if (holdTargetRecipe != null) {
             max(effectiveSampleReach(recipe), effectiveSampleReach(holdTargetRecipe))
         } else {
@@ -1024,6 +1042,7 @@ private class LiquidGlassNode(
             shaderUnderTint = face.resolveOuterUnderTint()
             val l0ReRecorded = !keepHold && !keepStaticL0
             if (l0ReRecorded) {
+                localCaptureEpoch++
                 val localSource = unwrapUnderTint(face)
                 val drawSource = sourceDrawer(localSource, d, coords, context)
                 l0.recordClipped(d, layoutDirection, IntSize(bw, bh)) {
@@ -1109,9 +1128,11 @@ private class LiquidGlassNode(
                 originX, originY, bs, maxLod, recipe.clear, x0, y0, x1, y1, shaderUnderTint,
             )
             uniforms.applyCombined(shader, recipe, bs, maxLod, finishDens, fx0, fy0, finW.toFloat(), finH.toFloat(), f)
+            var drawn = false
             translate(fx0 * dens, fy0 * dens) {
-                drawGlGlass(input, shader, finW, finH, activePyramid?.contentEpoch ?: 0)
+                drawn = drawGlGlass(input, shader, finW, finH, activePyramid?.contentEpoch ?: if (isFrozen) localCaptureEpoch else 0)
             }
+            if (!drawn) frosted.draw(this, f, recipe)
             faceEffectReady = false
             lastMode = ModeLiquid
             updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
@@ -1530,9 +1551,11 @@ private class LiquidGlassNode(
             slot.lastOwner = solidOwner
         }
         finishEffectReady = false
+        val brush = slot.brush.forBounds(this, 0f, 0f, finW.toFloat(), finH.toFloat())
+            ?: return frosted.draw(this, f, recipe, solid = solidBg)
         translate(fx0 * dens, fy0 * dens) {
             drawRect(
-                brush = slot.brush.forBounds(0f, 0f, finW.toFloat(), finH.toFloat()),
+                brush = brush,
                 topLeft = Offset.Zero,
                 size = Size(finW.toFloat(), finH.toFloat()),
             )
@@ -1630,11 +1653,16 @@ private class LiquidGlassNode(
         val blurRadiusPx = ((sigmaTex - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
         val blurChanged = frostedBlurPx.isNaN() || abs(blurRadiusPx - frostedBlurPx) >= 0.25f
         if (blurChanged) {
-            if (!needsGlBlur) l0.renderEffect = BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Mirror)
+            if (!glFrostedBlur) l0.renderEffect = BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Mirror)
             frostedBlurPx = blurRadiusPx
         }
         if (!f.hasHold) {
             releaseExtraLevels(context, 1)
+        }
+
+        if (legacyFrostedGlass) {
+            frosted.draw(this, f, recipe, l0, originX, originY, bs / dens, if (glFrostedBlur) blurRadiusPx else 0f, underTint)
+            return
         }
 
         val utR = if (underTint != Color.Unspecified) underTint.red else 0f
@@ -1690,9 +1718,11 @@ private class LiquidGlassNode(
                 shader, recipe, dens, fx0, fy0, finW.toFloat(), finH.toFloat(),
                 0f, 0f, 0f, faceOn = false, f = f, faceRes = 1f, solidBg = null,
             )
+            var drawn = false
             translate(fx0 * dens, fy0 * dens) {
-                drawGlGlass(l0, shader, finW, finH, 0, if (needsGlBlur) blurRadiusPx else 0f)
+                drawn = drawGlGlass(l0, shader, finW, finH, 0, if (needsGlBlur) blurRadiusPx else 0f)
             }
+            if (!drawn) frosted.draw(this, f, recipe)
             finishEffectReady = false
             return
         }

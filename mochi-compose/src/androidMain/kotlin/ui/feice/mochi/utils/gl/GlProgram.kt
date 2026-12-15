@@ -12,6 +12,8 @@ void main() {
 }
 """
 
+internal class GlShaderException(message: String) : IllegalStateException(message)
+
 private fun shader(type: Int, source: String): Int {
     val shader = Gl.glCreateShader(type)
     check(shader != 0)
@@ -22,7 +24,7 @@ private fun shader(type: Int, source: String): Int {
     if (status[0] == 0) {
         val message = Gl.glGetShaderInfoLog(shader)
         Gl.glDeleteShader(shader)
-        error("GLSL compile: $message")
+        throw GlShaderException("GLSL compile: $message")
     }
     return shader
 }
@@ -39,7 +41,7 @@ private fun link(fragment: String, vertex: String): Int {
         Gl.glLinkProgram(id)
         val status = IntArray(1)
         Gl.glGetProgramiv(id, Gl.GL_LINK_STATUS, status, 0)
-        check(status[0] != 0) { "GLSL link: ${Gl.glGetProgramInfoLog(id)}" }
+        if (status[0] == 0) throw GlShaderException("GLSL link: ${Gl.glGetProgramInfoLog(id)}")
         return id
     } catch (e: Throwable) {
         Gl.glDeleteProgram(id)

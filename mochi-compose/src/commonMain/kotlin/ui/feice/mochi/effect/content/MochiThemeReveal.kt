@@ -350,10 +350,15 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
                 val feather = if (soft) 20.dp.toPx() * (1f - p) else 0f
                 val glow = if (soft && feather > 1f) 0.16f * (1f - p) else 0f
 
-                if (MochiGraphics.shaders && revealShader != null &&
+                val brush = if (MochiGraphics.shaders && revealShader != null &&
                     revealShader.update(shot, rect, tl, tr, br, bl, feather, glow)
                 ) {
-                    drawRect(brush = revealShader.brush.forBounds(0f, 0f, size.width, size.height))
+                    revealShader.brush.forBounds(this, 0f, 0f, size.width, size.height)
+                } else {
+                    null
+                }
+                if (brush != null) {
+                    drawRect(brush = brush)
                 } else {
                     fallbackPainter.draw(this, shot, w, h, rect, tl, tr, br, bl, feather, glow)
                 }

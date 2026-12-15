@@ -157,7 +157,7 @@ private fun DrawScope.drawMochiShadowImpl(
             val outT = min(aTop - aReach, kTop - kReach)
             val outR = max(aRight + aReach, kRight + kReach)
             val outB = max(aBottom + aReach, kBottom + kReach)
-            val brush = paint.forBounds(outL, outT, outR, outB)
+            val brush = paint.forBounds(this, outL, outT, outR, outB) ?: return drawFallbackShadowRings(rect, shadow, color)
             if (opaqueInterior) {
                 drawShadowRing(brush, outL, outT, outR, outB, rect, kR)
             } else {
@@ -239,9 +239,8 @@ private fun DrawScope.drawShadowRing(
 /**
  * 一层圆角矩形的模糊阴影（高斯 [sigma]、往下偏 [dy]、颜色 [color]），见 [drawMochiShadow] 的矩形版本。
  *
- * Android 13+ 用着色器直接算「圆角矩形卷积高斯」的解析近似（erf 近似 + 竖向 4 点积分），一次绘制、不生成任何纹理，
- * 形状每帧变也没有缓存要回收；输出加 ±0.5/255 的抖动（阴影是很淡、跨度很大的渐变，8bit 量化后会一圈圈地出色带）。系统的 setShadowLayer / 模糊遮罩会给每个新形状生成一张模糊纹理并一直留着，
- * 动画中的形状（底栏收起、拇指拖动）会让显存一直涨。更低的系统没有运行时着色器，仍用 setShadowLayer
+ * AGSL、GLSL 和 SkSL 共用圆角矩形卷积高斯的解析近似（erf 近似 + 竖向 4 点积分）。
+ * 输出加 ±0.5/255 的抖动，减少 8 位量化产生的色带。着色器不可用时使用平台阴影。
  */
 internal fun DrawScope.drawRoundRectShadow(
     rect: Rect,
@@ -265,7 +264,7 @@ internal fun DrawScope.drawRoundRectShadow(
         val outT = box.top - reach
         val outR = box.right + reach
         val outB = box.bottom + reach
-        val brush = paint.forBounds(outL, outT, outR, outB)
+        val brush = paint.forBounds(this, outL, outT, outR, outB) ?: return drawSoftRoundShadow(rect, r, s, dy, color)
         if (opaqueInterior) {
             val bodyR = opaqueRadius.coerceIn(0f, minOf(opaqueBody.width, opaqueBody.height) / 2f)
             drawShadowRing(brush, outL, outT, outR, outB, opaqueBody, bodyR)
