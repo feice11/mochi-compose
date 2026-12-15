@@ -8,14 +8,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.node.DrawModifierNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.picker.argbToHsl
 import ui.feice.mochi.picker.hslToArgb
 
 internal actual val combineLiquidPasses: Boolean = true
+
+internal actual fun DrawModifierNode.observeFrostedMotion(source: () -> MochiLayerBackdrop?): (() -> Unit)? = null
 
 internal actual fun glassAccentArgb(argb: Int, lift: Float): Int {
     val hsl = argbToHsl(Color(argb))

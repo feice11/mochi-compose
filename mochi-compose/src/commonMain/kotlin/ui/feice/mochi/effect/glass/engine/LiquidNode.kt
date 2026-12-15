@@ -267,6 +267,7 @@ private class LiquidGlassNode(
     private var nav: MochiNavigator? = null
     private var navEntry: MochiNavEntry? = null
     private var tabShown: () -> Boolean = AlwaysTabShown
+    private var stopObservingMotion: (() -> Unit)? = null
 
     override val traverseKey: Any get() = LiquidGlassNodeTraverseKey
 
@@ -284,6 +285,7 @@ private class LiquidGlassNode(
 
     @Suppress("SuspiciousCompositionLocalModifierRead")
     override fun onAttach() {
+        stopObservingMotion = observeFrostedMotion { registeredShared ?: registeredDirect }
         motion = currentValueOf(LocalGlassMotion)
         nav = currentValueOf(LocalMochiNavigator)
         navEntry = currentValueOf(LocalMochiNavEntry)
@@ -839,16 +841,11 @@ private class LiquidGlassNode(
             if (srcCoords != null && sharedCandidate.graphicsLayer != null && srcCoords.size.width > 0 && srcCoords.size.height > 0) {
                 val srcW = sharedCandidate.effectiveSourceWidth(srcCoords.size.width.toFloat())
                 val srcH = sharedCandidate.effectiveSourceHeight(srcCoords.size.height.toFloat())
-                val rel = try {
-                    srcCoords.localPositionOf(coords, Offset.Zero)
-                } catch (_: Throwable) {
-                    coords.positionInWindow() - srcCoords.positionInWindow()
-                }
-                val relY = rel.y - sharedCandidate.captureOffsetY
+                val rel = sharedCandidate.sampleOffset(coords)
                 val roiL = rel.x + rawOriginX * dens
-                val roiT = relY + rawOriginY * dens
+                val roiT = rel.y + rawOriginY * dens
                 val roiR = rel.x + rawEndX * dens
-                val roiB = relY + rawEndY * dens
+                val roiB = rel.y + rawEndY * dens
                 if (registeredShared != null && registeredShared !== sharedCandidate) {
                     unregisterShared(context)
                 }
@@ -883,8 +880,9 @@ private class LiquidGlassNode(
                     activePyramid = pyr
                     sharedEpoch = 31 * pyr.layoutEpoch + pyr.contentEpoch
                     bs = pyr.pyrScale * dens
-                    sharedFullOriginX = (pyr.pyrOriginTexX / pyr.pyrScale - rel.x) / dens
-                    sharedFullOriginY = (pyr.pyrOriginTexY / pyr.pyrScale - relY) / dens
+                    val origin = pyr.originInGlass(rel, dens)
+                    sharedFullOriginX = origin.x
+                    sharedFullOriginY = origin.y
                     val targetLod = if (holdTargetRecipe != null) {
                         max(neededLod(recipe, bs), neededLod(holdTargetRecipe, bs))
                     } else {
@@ -928,7 +926,7 @@ private class LiquidGlassNode(
                         bw = alignUp(clampedX1 - cropX0, nodeAlign).coerceAtMost(pyr.pyrW - cropX0)
                         bh = alignUp(clampedY1 - cropY0, nodeAlign).coerceAtMost(pyr.pyrH - cropY0)
                         originX = ((pyr.pyrOriginTexX + cropX0) / pyr.pyrScale - rel.x) / dens
-                        originY = ((pyr.pyrOriginTexY + cropY0) / pyr.pyrScale - relY) / dens
+                        originY = ((pyr.pyrOriginTexY + cropY0) / pyr.pyrScale - rel.y) / dens
                         validW = (pyr.pyrValidW - cropX0).coerceIn(1f, bw.toFloat())
                         validH = (pyr.pyrValidH - cropY0).coerceIn(1f, bh.toFloat())
                     }
@@ -1004,6 +1002,7 @@ private class LiquidGlassNode(
                 neededLod(recipe, bs)
             }
             val freezeHit = isFrozen &&
+                (!sharedFrost || sameFrozenPosition()) &&
                 l0GeomSame &&
                 f.dark == l0Dark &&
                 curBgColor == l0BgColor &&
@@ -1625,7 +1624,8 @@ private class LiquidGlassNode(
         curBgColor: Color,
     ) {
         val isFrozen = f.freezeBackdrop && f.hasHold
-        val freezeHit = isFrozen && l0GeomSame && f.dark == l0Dark && curBgColor == l0BgColor && lastMode == ModeFrosted
+        val freezeHit = isFrozen && l0GeomSame && f.dark == l0Dark && curBgColor == l0BgColor &&
+            lastMode == ModeFrosted && (!lastLegacy || sameFrozenPosition())
         val keepHold = freezeHit || (
             f.hasHold &&
                 l0GeomSame &&
@@ -1860,6 +1860,10 @@ private class LiquidGlassNode(
             }
         }
     }
+
+    // hold 允许形状在已录制范围内移动，不能把旧位置的整块取样层随节点平移。
+    private fun sameFrozenPosition(): Boolean = !face.isCoordinatesDependent ||
+        (hasRelKey && l0HasRel && relKey.matches(l0RelKey))
 
     private fun DrawScope.recordL0State(
         mode: Int,
@@ -2229,6 +2233,8 @@ private class LiquidGlassNode(
     }
 
     override fun onDetach() {
+        stopObservingMotion?.invoke()
+        stopObservingMotion = null
         motion.forget(refresh)
         nav = null
         navEntry = null

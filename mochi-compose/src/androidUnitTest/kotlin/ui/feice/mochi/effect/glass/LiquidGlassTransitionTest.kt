@@ -3,10 +3,13 @@
 
 package ui.feice.mochi.effect.glass
 
+import android.graphics.RenderNode
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -20,10 +23,15 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalGraphicsContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -52,6 +60,7 @@ import org.robolectric.annotation.GraphicsMode
 import ui.feice.mochi.effect.glass.engine.LiquidUniformBuffers
 import ui.feice.mochi.effect.glass.engine.WindowLumaCopy
 import ui.feice.mochi.effect.glass.engine.liquidRecipe
+import ui.feice.mochi.effect.mask.mochiScrollEdgeBlurSource
 import ui.feice.mochi.navigation.CarriedBackdrop
 import ui.feice.mochi.navigation.GlassSlotScratch
 import ui.feice.mochi.navigation.HideHandle
@@ -296,6 +305,90 @@ class LiquidGlassTransitionTest {
         assertEquals(initialEpoch + 2L, WindowLumaCopy.motionEpoch)
     }
 
+    private fun View.recordFrame() {
+        viewTreeObserver.dispatchOnPreDraw()
+        val root = RenderNode("glass-test")
+        val canvas = root.beginRecording(width, height)
+        try {
+            draw(canvas)
+        } finally {
+            root.endRecording()
+            root.discardDisplayList()
+        }
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun systemBlurResamplesWhenOnlyTheSourceLayerMoves() {
+        lateinit var host: View
+        val sourceX = mutableFloatStateOf(0f)
+        val glassY = mutableFloatStateOf(0f)
+        lateinit var source: MochiLayerBackdrop
+        lateinit var dst: LayoutCoordinates
+        val samples = mutableListOf<Offset>()
+        rule.setContent {
+            host = LocalView.current
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                val backdrop = rememberMochiBackdrop(Color.White)
+                source = backdrop.layer as MochiLayerBackdrop
+                Box(Modifier.size(240.dp)) {
+                    Box(Modifier.size(240.dp).graphicsLayer { translationX = sourceX.floatValue }.mochiBackdropSource(backdrop))
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .graphicsLayer { translationY = glassY.floatValue }
+                            .onGloballyPositioned { dst = it }
+                            .mochiBackdropBlur(source, 10.dp) {
+                                samples += source.sampleOffset(dst)
+                            },
+                    )
+                }
+            }
+        }
+        rule.runOnIdle {
+            host.recordFrame()
+            assertEquals(Offset.Zero, samples.last())
+            sourceX.floatValue = -32f
+        }
+        rule.runOnIdle {
+            host.recordFrame()
+            assertEquals(Offset(32f, 0f), samples.last())
+            glassY.floatValue = 24f
+        }
+        rule.runOnIdle {
+            host.recordFrame()
+            assertEquals(Offset(32f, 24f), samples.last())
+        }
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun scrollRefreshesTheEdgeCaptureWithoutResizingIt() {
+        lateinit var host: View
+        val dispatcher = NestedScrollDispatcher()
+        val connection = object : NestedScrollConnection {}
+        lateinit var source: MochiLayerBackdrop
+        rule.setContent {
+            host = LocalView.current
+            val backdrop = rememberMochiBackdrop(Color.White)
+            source = backdrop.layer as MochiLayerBackdrop
+            Box(Modifier.size(180.dp).mochiScrollEdgeBlurSource(40.dp, backdrop = backdrop)) {
+                Box(Modifier.size(80.dp).nestedScroll(connection, dispatcher))
+            }
+        }
+        val before = rule.runOnIdle {
+            host.recordFrame()
+            val generation = source.sourceGeneration
+            assertTrue(generation > 0)
+            dispatcher.dispatchPostScroll(Offset(0f, -16f), Offset.Zero, NestedScrollSource.UserInput)
+            generation
+        }
+        rule.runOnIdle {
+            host.recordFrame()
+            assertTrue(source.sourceGeneration > before)
+        }
+    }
+
     @Test
     fun layerBackdropCaptureOffsetYInvalidatesMotionKeyAndSharedPyramid() {
         lateinit var graphicsContext: GraphicsContext
@@ -358,6 +451,14 @@ class LiquidGlassTransitionTest {
                 ),
             )
             val epochBefore = pyr.layoutEpoch
+            val before = pyr.originInGlass(backdrop.sampleOffset(barCoords), density.density)
+            // 同一张图集内等尺寸平移时，源像素可复用，玻璃下的图集原点必须反向移动。
+            coordsWindowPos[barCoords] = Offset(12.5f, 692f)
+            val moved = MotionKeyBuffer()
+            assertTrue(backdrop.collectMotionKey(barCoords, moved))
+            assertFalse(buf0.matches(moved))
+            assertEquals(before + Offset(-6.25f, 4f), pyr.originInGlass(backdrop.sampleOffset(barCoords), density.density))
+            coordsWindowPos[barCoords] = Offset(0f, 700f)
 
             // Shifting captureOffsetY with identical (srcW, srcH) must invalidate both motionKey and SharedBackdropPyramid.
             backdrop.publishSource(

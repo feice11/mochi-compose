@@ -4,7 +4,11 @@
 package ui.feice.mochi.effect.glass.engine
 
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.node.DrawModifierNode
 import kotlinx.coroutines.CoroutineScope
+import ui.feice.mochi.effect.glass.MochiLayerBackdrop
+
+internal expect fun DrawModifierNode.observeFrostedMotion(source: () -> MochiLayerBackdrop?): (() -> Unit)?
 
 internal expect fun glassAccentArgb(argb: Int, lift: Float): Int
 

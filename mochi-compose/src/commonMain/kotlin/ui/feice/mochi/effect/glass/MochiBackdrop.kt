@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -39,14 +38,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
-import androidx.compose.ui.node.DelegatingNode
-import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode
@@ -66,8 +60,6 @@ import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.LiquidMaxLod
 import ui.feice.mochi.effect.glass.engine.SharedLiquidShaders
@@ -399,6 +391,12 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         private set
 
     internal fun isFullyFrozen(): Boolean = hasBuilt && allConsumersFrozen() && lastBackgroundColor == owner.currentBackgroundColor()
+
+    /** 缓存的图集以来源为原点，每次绘制都按当前玻璃位置换算回节点坐标（pt）。 */
+    internal fun originInGlass(offset: Offset, density: Float): Offset = Offset(
+        (pyrOriginTexX / pyrScale - offset.x) / density,
+        (pyrOriginTexY / pyrScale - offset.y) / density,
+    )
 
     private fun retireLayer(layer: GraphicsLayer, ctx: GraphicsContext?) {
         if (ctx == null) return
@@ -974,18 +972,24 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         }
     }
 
-    override fun DrawScope.drawBackdrop(density: Density, coordinates: LayoutCoordinates?, layerBlock: (GraphicsLayerScope.() -> Unit)?) {
-        if (graphicsLayer == null) return
-        val srcCoords = layerCoordinates ?: return
-        val dstCoords = coordinates ?: return
-        if (!srcCoords.isAttached || !dstCoords.isAttached) return
-        val srcSize = srcCoords.size
-        if (srcSize.width <= 0 || srcSize.height <= 0) return
+    /** 玻璃原点在实际录制条带中的位置（px）。移动判定、共享裁剪和本地重录必须使用同一坐标系。 */
+    internal fun sampleOffset(dstCoords: LayoutCoordinates): Offset {
+        val srcCoords = layerCoordinates?.takeIf { it.isAttached } ?: return Offset.Unspecified
+        if (!dstCoords.isAttached) return Offset.Unspecified
         val offset = try {
             srcCoords.localPositionOf(dstCoords, Offset.Zero)
         } catch (_: Throwable) {
             dstCoords.positionInWindow() - srcCoords.positionInWindow()
         }
+        return Offset(offset.x, offset.y - captureOffsetY)
+    }
+
+    override fun DrawScope.drawBackdrop(density: Density, coordinates: LayoutCoordinates?, layerBlock: (GraphicsLayerScope.() -> Unit)?) {
+        if (graphicsLayer == null) return
+        val srcSize = layerCoordinates?.takeIf { it.isAttached }?.size ?: return
+        if (srcSize.width <= 0 || srcSize.height <= 0) return
+        val offset = sampleOffset(coordinates ?: return)
+        if (offset == Offset.Unspecified) return
         val drawW = effectiveSourceWidth(srcSize.width.toFloat())
         val drawH = effectiveSourceHeight(srcSize.height.toFloat())
         val bg = background()
@@ -1008,7 +1012,7 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
                     rotate(-scope.rotationZ, Offset.Zero)
                 }
             }
-            translate(-offset.x, -(offset.y - captureOffsetY))
+            translate(-offset.x, -offset.y)
         }) {
             drawBackdropContent(this, drawW, drawH, fillBackground = false)
         }
@@ -1183,11 +1187,9 @@ private class WindowBackdropSourceNode(
     var capture: Boolean,
     var captureMaxHeightPx: () -> Int,
     var captureBottom: Boolean,
-) : DelegatingNode(),
-    DrawModifierNode,
+) : BackdropScrollNode(),
     CompositionLocalConsumerModifierNode,
-    GlobalPositionAwareModifierNode,
-    NestedScrollConnection {
+    GlobalPositionAwareModifierNode {
     private var captureLayer: GraphicsLayer? = null
     private var unregisterSampleSource: (() -> Unit)? = null
     private var lastCoordinates: LayoutCoordinates? = null
@@ -1196,36 +1198,10 @@ private class WindowBackdropSourceNode(
 
     private fun canBindEdgeBlurHost(): Boolean = capture && !captureBottom && captureMaxHeightPx === UnlimitedCaptureHeight
 
-    // 列表可只移动子图层，父显示列表不会重新录制。GLSL 保存的是像素，滚动时需要重新取样。
-    init {
-        delegate(nestedScrollModifierNode(this, null))
-    }
-
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (capture && consumed != Offset.Zero && usesGlsl) invalidateDraw()
-        return Offset.Zero
-    }
-
-    // 脚手架的程序化滚动可能不经过嵌套滚动分发。
-    private var scrollJob: Job? = null
-    private val onScrollChanged: () -> Unit = {
-        scrollJob?.cancel()
-        scrollJob = null
-        if (isAttached && capture && usesGlsl) {
-            invalidateDraw()
-            if (GlassScroll.active) {
-                scrollJob = coroutineScope.launch {
-                    while (GlassScroll.active && capture && usesGlsl) {
-                        withFrameNanos { if (isAttached) invalidateDraw() }
-                    }
-                }
-            }
-        }
-    }
+    override val capturesBackdrop: Boolean get() = capture && boundEdgeBlurHost == null
 
     override fun onAttach() {
-        GlassScroll.watch(onScrollChanged)
-        if (GlassScroll.active) onScrollChanged()
+        super.onAttach()
         edgeBlurHostChecked = false
         syncSampleSource()
     }
@@ -1342,9 +1318,7 @@ private class WindowBackdropSourceNode(
     }
 
     override fun onDetach() {
-        GlassScroll.unwatch(onScrollChanged)
-        scrollJob?.cancel()
-        scrollJob = null
+        super.onDetach()
         detachFromBackdrop()
         lastCoordinates = null
     }

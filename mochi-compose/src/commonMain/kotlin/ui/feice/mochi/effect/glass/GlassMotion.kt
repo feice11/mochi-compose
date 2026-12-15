@@ -9,23 +9,34 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Density
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import java.util.WeakHashMap
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import ui.feice.mochi.effect.glass.engine.WindowLumaCopy
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.legacyFrostedGlass
+import ui.feice.mochi.utils.usesGlsl
 
 /**
  * 全局「有东西在大幅运动」（导航转场）。期间：
@@ -155,6 +166,52 @@ internal fun GlassScrollWhile(key: Any?, scrolling: () -> Boolean) {
     }
 }
 
+/** 列表可能只移动子图层。让实际录制背景的节点更新像素和代次，包括接管录制的滚动边缘。 */
+internal abstract class BackdropScrollNode :
+    DelegatingNode(),
+    DrawModifierNode,
+    NestedScrollConnection {
+    protected abstract val capturesBackdrop: Boolean
+    private val needsRefresh: Boolean get() = capturesBackdrop && (legacyFrostedGlass || usesGlsl)
+    private var scrollJob: Job? = null
+
+    init {
+        delegate(nestedScrollModifierNode(this, null))
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (consumed != Offset.Zero && needsRefresh) invalidateDraw()
+        return Offset.Zero
+    }
+
+    // 程序化滚动可能不经过嵌套滚动分发，停下时再录制一次最终位置。
+    private val onScrollChanged: () -> Unit = {
+        scrollJob?.cancel()
+        scrollJob = null
+        if (isAttached && needsRefresh) {
+            invalidateDraw()
+            if (GlassScroll.active) {
+                scrollJob = coroutineScope.launch {
+                    while (GlassScroll.active && needsRefresh) {
+                        withFrameNanos { if (isAttached) invalidateDraw() }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onAttach() {
+        GlassScroll.watch(onScrollChanged)
+        if (GlassScroll.active) onScrollChanged()
+    }
+
+    override fun onDetach() {
+        GlassScroll.unwatch(onScrollChanged)
+        scrollJob?.cancel()
+        scrollJob = null
+    }
+}
+
 /** [active] 为 true 期间算一次「大幅运动」，见 [GlassMotion] */
 @Composable
 internal fun GlassMotionWhile(active: Boolean) {
@@ -280,14 +337,8 @@ internal fun Backdrop.collectMotionKey(coordinates: LayoutCoordinates, out: Moti
     if (!isCoordinatesDependent) return true
     return when (this) {
         is MochiLayerBackdrop -> {
-            if (!coordinates.isAttached) return false
-            val a = layerCoordinates?.takeIf { it.isAttached } ?: return false
-            val p: Offset = try {
-                a.localPositionOf(coordinates)
-            } catch (_: Throwable) {
-                return false
-            }
-            val rel = Offset(p.x, p.y - captureOffsetY)
+            val rel = sampleOffset(coordinates)
+            if (rel == Offset.Unspecified) return false
             out.addLong(rel.packedValue)
             true
         }
@@ -326,14 +377,9 @@ internal fun Backdrop.motionKey(coordinates: LayoutCoordinates, out: MutableList
     if (!isCoordinatesDependent) return true
     return when (this) {
         is MochiLayerBackdrop -> {
-            if (!coordinates.isAttached) return false
-            val a = layerCoordinates?.takeIf { it.isAttached } ?: return false
-            val p: Offset = try {
-                a.localPositionOf(coordinates)
-            } catch (_: Throwable) {
-                return false
-            }
-            out += Offset(p.x, p.y - captureOffsetY)
+            val rel = sampleOffset(coordinates)
+            if (rel == Offset.Unspecified) return false
+            out += rel
             true
         }
 

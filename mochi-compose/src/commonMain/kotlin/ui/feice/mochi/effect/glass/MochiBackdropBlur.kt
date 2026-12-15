@@ -37,6 +37,7 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import ui.feice.mochi.effect.glass.engine.observeFrostedMotion
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.needsGlBlur
@@ -132,14 +133,15 @@ private class BackdropBlurNode(
     private var bakedLw: Int = -1
     private var bakedLh: Int = -1
     private var bakedPad: Int = -1
-    private var bakedWinX: Int = Int.MIN_VALUE
-    private var bakedWinY: Int = Int.MIN_VALUE
+    private var bakedOffset = Offset.Unspecified
+    private var stopObservingMotion: (() -> Unit)? = null
     private var bakedScaleKey: Int = Int.MIN_VALUE
     private var bakedRx: Float = Float.NaN
     private var bakedRy: Float = Float.NaN
     private var bakedSat: Float = Float.NaN
 
     override fun onAttach() {
+        stopObservingMotion = observeFrostedMotion { subscribedShared }
         syncSubscription()
     }
 
@@ -166,13 +168,12 @@ private class BackdropBlurNode(
         this.coordinates = coordinates
         syncSubscription()
         // 移动已缓存的内容层不会自动重录它。背景取样位置改变时需要重算。
-        if (glOutput != null && coordinates.isAttached) {
-            val position = coordinates.positionInWindow()
-            if ((position.x * 2f).roundToInt() != bakedWinX || (position.y * 2f).roundToInt() != bakedWinY) {
-                invalidateDraw()
-            }
+        if (blurLayer != null && coordinates.isAttached && sampleOffset(coordinates) != bakedOffset) {
+            invalidateDraw()
         }
     }
+
+    private fun sampleOffset(dst: LayoutCoordinates): Offset = subscribedShared?.sampleOffset(dst) ?: dst.positionInWindow()
 
     private fun releaseLayers() {
         val ctx = if (isAttached) requireGraphicsContext() else null
@@ -190,6 +191,8 @@ private class BackdropBlurNode(
     }
 
     override fun onDetach() {
+        stopObservingMotion?.invoke()
+        stopObservingMotion = null
         subscribedShared?.unregisterRedrawListener(redrawCallback)
         subscribedShared = null
         coordinates = null
@@ -284,9 +287,7 @@ private class BackdropBlurNode(
         val gen = backdrop.resolveSourceGeneration(dst)
         val bg = backdrop.resolveBackdropBgColor(dst)
         val bgArgb = if (bg != Color.Unspecified) bg.toArgb() else 0
-        val winPos = dst.positionInWindow()
-        val winX = (winPos.x * 2f).roundToInt()
-        val winY = (winPos.y * 2f).roundToInt()
+        val offset = sampleOffset(dst)
 
         val cacheHit = gen >= 0 &&
             gen == bakedGen &&
@@ -294,8 +295,7 @@ private class BackdropBlurNode(
             lw == bakedLw &&
             lh == bakedLh &&
             padPx == bakedPad &&
-            winX == bakedWinX &&
-            winY == bakedWinY &&
+            offset == bakedOffset &&
             scaleKey == bakedScaleKey &&
             rx == bakedRx &&
             ry == bakedRy &&
@@ -363,8 +363,7 @@ private class BackdropBlurNode(
             bakedLw = lw
             bakedLh = lh
             bakedPad = padPx
-            bakedWinX = winX
-            bakedWinY = winY
+            bakedOffset = offset
             bakedScaleKey = scaleKey
             bakedRx = rx
             bakedRy = ry

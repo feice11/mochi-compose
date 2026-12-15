@@ -42,6 +42,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import ui.feice.mochi.effect.glass.BackdropScrollNode
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiLayerBackdrop
 import ui.feice.mochi.effect.glass.ScrollEdgeBlurHost
@@ -110,8 +111,7 @@ private data class ScrollEdgeBlurElement(val top: Dp, val linePx: (() -> Float)?
 }
 
 private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var alpha: () -> Float, var explicitBackdrop: MochiBackdrop?) :
-    Modifier.Node(),
-    DrawModifierNode,
+    BackdropScrollNode(),
     CompositionLocalConsumerModifierNode,
     LayoutAwareModifierNode,
     GlobalPositionAwareModifierNode,
@@ -136,6 +136,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
     private var lastCoordinates: LayoutCoordinates? = null
 
     private fun currentTarget(): MochiLayerBackdrop? = (explicitBackdrop?.layer as? MochiLayerBackdrop) ?: boundBackdrop
+
+    override val capturesBackdrop: Boolean get() = currentTarget() != null
 
     override fun bindBackdrop(target: MochiLayerBackdrop) {
         if (boundBackdrop === target) {
@@ -225,6 +227,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
     }
 
     override fun onDetach() {
+        super.onDetach()
         clearPublishedFrom(currentTarget())
         releaseAllLayers()
         boundBackdrop = null

@@ -9,14 +9,44 @@ import android.graphics.RenderEffect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.ViewTreeObserver
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix as ComposeMatrix
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.node.requireView
 import androidx.core.graphics.ColorUtils
 import kotlinx.coroutines.CoroutineScope
+import ui.feice.mochi.effect.glass.MochiLayerBackdrop
+import ui.feice.mochi.utils.legacyFrostedGlass
 
 internal actual val combineLiquidPasses: Boolean = false
+
+// 祖先 graphicsLayer 平移或仅来源移动时，玻璃可能收不到 onGloballyPositioned。
+// 只在窗口已有绘制时比较相对位置，静止时不申请下一帧。
+internal actual fun DrawModifierNode.observeFrostedMotion(source: () -> MochiLayerBackdrop?): (() -> Unit)? {
+    if (Build.VERSION.SDK_INT !in 29..32) return null
+    val view = requireView()
+    var previous = Offset.Unspecified
+    val listener = ViewTreeObserver.OnPreDrawListener {
+        if (node.isAttached && legacyFrostedGlass) {
+            val coords = requireLayoutCoordinates()
+            val offset = source()?.sampleOffset(coords) ?: coords.positionInWindow()
+            if (offset != previous) {
+                previous = offset
+                invalidateDraw()
+            }
+        }
+        true
+    }
+    view.viewTreeObserver.addOnPreDrawListener(listener)
+    return { view.viewTreeObserver.removeOnPreDrawListener(listener) }
+}
 
 private val accentHslScratch = object : ThreadLocal<FloatArray>() {
     override fun initialValue(): FloatArray = FloatArray(3)
