@@ -45,7 +45,7 @@ public fun Modifier.mochiNavSource(key: String, cornerRadius: Dp, color: Color):
 /**
  * 共享元素标记（保留兼容）。
  */
-@Deprecated("转场改成容器变形，不再需要共享元素；直接去掉这个修饰即可")
+@Deprecated("移除此修饰符。来源卡片转场使用 mochiNavSource。", ReplaceWith("this"))
 @Suppress("UNUSED_PARAMETER")
 public fun Modifier.mochiSharedElement(key: String): Modifier = this
 

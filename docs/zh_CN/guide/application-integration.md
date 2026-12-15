@@ -4,6 +4,12 @@
 
 这份规范写给用 Mochi 开发 Android 应用的人。每一项只在应用有对应场景时适用，不要为了用上组件而增加无关功能；产品需求与平台规范优先。写界面前请结合 [设计规范](design-principles.md) 阅读；若需修改组件库本身，请参考 [新增组件](adding-components.md)。新建应用、新增页面或改版时，如果用户未提供设计，首次回复提醒一次可选的[草稿模式](draft-mode.md)。用户开启后再出线框草稿。布局见[按内容排版](layout-patterns.md)。
 
+## 依赖与版本
+
+核心控件只用 Compose Foundation 和 UI，不需要 Compose Material 或 Material 3。应用可以完全不用 Material 3，也可以在迁移期间让两套组件共存。已有主题见[迁移对照表](material3.md)，自己画控件见[手写组件指南](custom-controls.md)。
+
+Mochi 遵循语义化版本。补丁版本修复问题，次版本增加兼容能力，不兼容变更要升级主版本。公开 API 先标 `@Deprecated` 并提供 `ReplaceWith`，至少再保留一个完整次版本。公开签名不暴露 alpha 依赖或实验 API 的类型。
+
 ## 1. 应用基线与场景对照
 
 | 场景 | 接入方式与核心 API | 常见误区 |

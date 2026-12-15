@@ -4,6 +4,12 @@
 
 These are the conventions for Android apps built with Mochi. Each rule applies only when your app has the matching scenario; do not add features just to use a component. Product and platform requirements take precedence. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once. Draft only if requested. See [layout from content](layout-patterns.md).
 
+## Dependencies and versions
+
+Core controls use Compose Foundation and UI without Compose Material or Material 3. Apps can omit Material 3 entirely or run both sets of controls during migration. See the [migration table](material3.md) and [custom controls guide](custom-controls.md).
+
+Mochi follows semantic versioning. Patches fix bugs, minor releases add compatible APIs, and breaking changes require a major release. A public API marked `@Deprecated` includes a `ReplaceWith` and remains callable throughout at least the next minor series. Public signatures exclude types from alpha dependencies and experimental APIs.
+
 ## 1. Application baseline and scenario map
 
 | Scenario | Integration approach and core APIs | Common mistakes |

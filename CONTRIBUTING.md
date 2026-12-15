@@ -42,7 +42,7 @@ mochi-compose/        Kotlin Multiplatform core, Maven Central io.github.feice11
   utils/              haptics facade, window coordinates, edge-to-edge, prerendering / 触感兼容层、窗口坐标、全屏边到边与预渲染
 mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): system palette, vibrancy, iosMaterials / 可选 iOS 外观模块：系统色板、活力色与 iosMaterials
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing) / 可选 Nothing 外观模块
-mochi-material3/      optional Material 3 host bridge (io.github.feice11:mochi-material3) / 可选的 Material 3 宿主桥接模块
+mochi-material3/      optional Material 3 migration bridge (io.github.feice11:mochi-material3) / 可选的 Material 3 迁移模块
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
 mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish) / 随 mochi-compose AAR 发布的 Lint 检查
 example/              catalog demo app / 示例目录应用
@@ -92,6 +92,16 @@ Keep shared Compose code in `commonMain`. Isolate platform calls behind `expect`
    新增组件请遵循 [新增组件](docs/zh_CN/guide/adding-components.md)，优先复用既有通用效果与菜单引擎，不重复编写手势或着色器逻辑。
 3. Open an issue before starting large API or architectural changes so we can align on the design first.
    涉及较大 API 变动或架构调整时，请先提 Issue 讨论达成一致。
+
+## Public API and dependencies / 公开 API 与依赖
+
+Keep Compose Material and Material 3 out of `mochi-compose`, `mochi-ios`, `mochi-nothing` and `mochi-icons` on both targets. Use Compose Foundation for controls. Put integrations with an existing Material theme in the optional `mochi-material3` module. Check dependency changes in review.
+
+`mochi-compose`、`mochi-ios`、`mochi-nothing`、`mochi-icons` 在两端都不引入 Compose Material 或 Material 3。控件基于 Compose Foundation。已有 Material 主题的迁移代码放在可选的 `mochi-material3`。评审时核对依赖变更。
+
+Use semantic versioning. Patches fix bugs, minor releases add compatible APIs, and breaking changes require a major release. Mark a public API with `@Deprecated` and a usable `ReplaceWith` before removal. Keep it callable throughout at least the next minor series. For example, an API deprecated in 0.6 must remain available throughout 0.7. Keep types from alpha dependencies and experimental APIs out of public signatures, including generic arguments, receivers and callbacks. Check both source and each target's `.api` snapshot.
+
+遵循语义化版本。补丁版本修复问题，次版本增加兼容能力，不兼容变更要升级主版本。移除公开 API 前先标 `@Deprecated`，提供可用的 `ReplaceWith`，至少再保留一个完整次版本。比如 0.6 废弃的接口在整个 0.7 系列仍须可调用。公开签名不暴露 alpha 依赖或实验 API 的类型，泛型实参、接收者和回调也要检查。评审时对照源码和两端的 `.api` 快照。
 
 ## Code / 代码
 
