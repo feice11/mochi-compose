@@ -20,7 +20,7 @@ internal const val LiquidMaxLod = 9
 internal class DirectShaderSlot(agsl: String) {
     val shader: MochiRuntimeShader = MochiRuntimeShader(agsl)
     private val runtimeBrush = RuntimeBrush(shader)
-    val brush: ShaderBrush get() = runtimeBrush.brush
+    val brush get() = runtimeBrush
     var lastOwner: Any? = null
 }
 

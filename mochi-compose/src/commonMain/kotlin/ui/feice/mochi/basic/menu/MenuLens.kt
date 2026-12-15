@@ -5,7 +5,6 @@ package ui.feice.mochi.basic.menu
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.unit.Density
@@ -16,9 +15,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesGlsl
 
 /**
  * iOS 玻璃菜单开合时的透镜（AnimationKit LiquidMorphAnimation，iOS 26.0 24A435 逆向）。
@@ -113,7 +114,7 @@ internal class MenuLens {
     }
 
     /**
-     * 内容图层的 RenderEffect：位移与轻量 5-tap 模糊融合进单 Pass AGSL，彻底消除 createChainEffect 双级联离屏 FBO。
+     * 内容图层的位移与 5 点模糊共用一次着色器绘制。
      * [panel] 是图层坐标里的当前面板（已经按 [scale] 换算回放大前），[radius] 是它的圆角；
      * 位移按 1 / [scale] 缩小，放大后屏幕上还是原生的量；lens <= 0.03f 时直接短路跳过位移 RenderEffect。
      */
@@ -149,6 +150,7 @@ internal class MenuLens {
         val qBlur = (blurRadius * 2f).roundToInt() * 0.5f
         val existing = cachedDisp
         if (existing != null &&
+            cachedGlsl == usesGlsl &&
             qL == lastDispL &&
             qT == lastDispT &&
             qR == lastDispR &&
@@ -164,6 +166,7 @@ internal class MenuLens {
         s.setFloatUniform("radius", qRadius)
         s.setFloatUniform("height", qHeight)
         s.setFloatUniform("blurRadius", qBlur)
+        cachedGlsl = usesGlsl
         lastDispL = qL
         lastDispT = qT
         lastDispR = qR
@@ -184,6 +187,7 @@ internal class MenuLens {
     private var lastDispHeight: Float = -1f
     private var lastDispBlur: Float = -1f
     private var cachedDisp: RenderEffect? = null
+    private var cachedGlsl = false
 }
 
 /**
@@ -202,7 +206,7 @@ internal class BlurEffectCache {
         val prev = cached
         if (prev != null && r == lastRadius) return prev
         lastRadius = r
-        return BlurEffect(r, r, TileMode.Decal).also { cached = it }
+        return layerBlurEffect(r, r, TileMode.Decal).also { cached = it }
     }
 }
 

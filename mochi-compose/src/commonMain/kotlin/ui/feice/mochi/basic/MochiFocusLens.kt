@@ -22,8 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -54,12 +54,14 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.recordClipped
 
@@ -300,7 +302,7 @@ private class FocusLensDrawNode(
     DrawModifierNode {
     private var contentLayer: GraphicsLayer? = null
     private var blurredLayer: GraphicsLayer? = null
-    private var cachedBlurEffect: BlurEffect? = null
+    private var cachedBlurEffect: RenderEffect? = null
     private var lastLowRadius: Float = -1f
     private val pathCache = G2PathCache()
     private val innerPathCache = G2PathCache()
@@ -350,7 +352,7 @@ private class FocusLensDrawNode(
                 cachedBlurEffect!!
             } else {
                 // 使用 Clamp 保证画布四边无透明向内渗漏暗边；常驻拖动期间半径恒定，零重建 BlurEffect
-                BlurEffect(qLowR, qLowR, TileMode.Clamp).also {
+                layerBlurEffect(qLowR, qLowR, TileMode.Clamp).also {
                     cachedBlurEffect = it
                     lastLowRadius = qLowR
                 }
@@ -359,9 +361,6 @@ private class FocusLensDrawNode(
                 it.compositingStrategy = CompositingStrategy.Offscreen
                 it.clip = true
                 blurredLayer = it
-            }
-            if (blurred.renderEffect !== eff) {
-                blurred.renderEffect = eff
             }
             recordClipped(blurred, IntSize(bw, bh)) {
                 if (k == 1) {
@@ -374,10 +373,10 @@ private class FocusLensDrawNode(
             }
             blurred.alpha = 1f
             if (k == 1) {
-                drawLayer(blurred)
+                drawFilteredLayer(blurred, eff)
             } else {
                 scale(k.toFloat(), k.toFloat(), pivot = Offset.Zero) {
-                    drawLayer(blurred)
+                    drawFilteredLayer(blurred, eff)
                 }
             }
             if (colors.scrimColor.alpha > 0f) {

@@ -27,9 +27,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -62,7 +62,7 @@ import ui.feice.mochi.utils.smoothstep
  * 内容换掉时的「模糊替换」参数（iOS 的 blur replace / numericText 那一类内容过渡）：
  * 旧内容一边变糊、缩小、淡出，新内容从糊、小、透明里清晰起来，两者叠在原位交叉进行。
  *
- * @param blur 完全隐去时的模糊半径。模糊要 Android 12（API 31）以上，更低的系统只有淡入淡出和缩放
+ * @param blur 完全隐去时的模糊半径。模糊不可用时仅淡入淡出和缩放
  * @param scale 完全隐去时的缩放（新内容从这个大小长到原大）
  * @param slide 完全隐去时沿 direction 方向的位移，按内容自己的高度算（计数器的数字滚动用它）
  * @param enter 新内容出现的动画（不该过冲，不然透明度和模糊会冲过头）
@@ -329,7 +329,7 @@ public fun <T> MochiBlurCrossfade(
  * 重做一遍离屏模糊，RenderThread 的 issue 和 GPU 都会炸。按 1.5 倍分档后，一次过渡每层只重算 8 次左右；
  * 档与档之间配合透明度一起变，看不出台阶。半径 < 0.75px 返回 null（不模糊、不走离屏）。只在主线程用
  */
-internal fun mochiCachedBlur(blur: Float): BlurEffect? {
+internal fun mochiCachedBlur(blur: Float): RenderEffect? {
     // 图形档位：超高档半径 ×1.5（系统不支持时不模糊）
     if (!MochiGraphics.blur) return null
     val radius = blur * MochiGraphics.blurScale
@@ -337,7 +337,7 @@ internal fun mochiCachedBlur(blur: Float): BlurEffect? {
     val level = (ln(radius) / LnStep).roundToInt().coerceIn(0, MaxBlurLevel)
     return BlurCache[level] ?: run {
         val r = StepRatio.pow(level)
-        BlurEffect(r, r, TileMode.Decal).also { BlurCache[level] = it }
+        layerBlurEffect(r, r, TileMode.Decal).also { BlurCache[level] = it }
     }
 }
 
@@ -347,10 +347,10 @@ private val LnStep = ln(StepRatio)
 /** 1.5^10 ≈ 58px，更大的按它算 */
 internal const val MaxBlurLevel = 10
 
-private val BlurCache = arrayOfNulls<BlurEffect>(MaxBlurLevel + 1)
+private val BlurCache = arrayOfNulls<RenderEffect>(MaxBlurLevel + 1)
 
 /** [mochiCachedBlur] 给出的模糊效果对应的半径（px）；不是它给的按最大一档算 */
-internal fun mochiCachedBlurRadius(e: BlurEffect): Float {
+internal fun mochiCachedBlurRadius(e: RenderEffect): Float {
     val i = BlurCache.indexOfFirst { it === e }
     return StepRatio.pow(if (i >= 0) i else MaxBlurLevel)
 }

@@ -10,14 +10,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
@@ -33,10 +32,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.drawFilteredLayer
 
 /**
  * 轴向各向异性模糊修饰符：独立控制水平与垂直模糊半径，用于滚动速度模糊与滚筒方向性动态模糊。
- * 两个轴半径均小于阈值或系统低于 Android 12 时零离屏图层直接绘制；大半径沿对应轴独立降采样。
+ * 两个轴半径均小于阈值或模糊不可用时直接绘制。大半径沿对应轴独立降采样。
  *
  * @param overflow 内容超出布局边界的安全留白
  * @param radiusX 绘制阶段读取的水平模糊半径
@@ -75,7 +75,7 @@ internal class AxisBlurNode(var radiusX: () -> Dp, var radiusY: () -> Dp, var ov
     private var cachedDensity by mutableFloatStateOf(1f)
     private var plan: State<AxisBlurPlan?>? = null
     private var layer: GraphicsLayer? = null
-    private var effect: BlurEffect? = null
+    private var effect: RenderEffect? = null
     private var lastLowX: Float = -1f
     private var lastLowY: Float = -1f
 
@@ -111,8 +111,8 @@ internal class AxisBlurNode(var radiusX: () -> Dp, var radiusY: () -> Dp, var ov
         val kx = p.kx
         val ky = p.ky
         val overPx = overflow.toPx().coerceAtLeast(0f)
-        val overX = ceil(overPx / kx).toInt()
-        val overY = ceil(overPx / ky).toInt()
+        val overX = ceil(overPx / kx).toInt() + glBlurPadding(p.lowX)
+        val overY = ceil(overPx / ky).toInt() + glBlurPadding(p.lowY)
         val shiftX = overX.toFloat() * kx
         val shiftY = overY.toFloat() * ky
         val w = ceil(size.width / kx).toInt().coerceAtLeast(1) + overX * 2
@@ -127,14 +127,11 @@ internal class AxisBlurNode(var radiusX: () -> Dp, var radiusY: () -> Dp, var ov
         val e = if (p.lowX == lastLowX && p.lowY == lastLowY && effect != null) {
             effect!!
         } else {
-            BlurEffect(p.lowX, p.lowY, TileMode.Decal).also {
+            layerBlurEffect(p.lowX, p.lowY, TileMode.Decal).also {
                 effect = it
                 lastLowX = p.lowX
                 lastLowY = p.lowY
             }
-        }
-        if (l.renderEffect !== e) {
-            l.renderEffect = e
         }
         l.record(IntSize(w, h)) {
             translate(overX.toFloat(), overY.toFloat()) {
@@ -149,10 +146,10 @@ internal class AxisBlurNode(var radiusX: () -> Dp, var radiusY: () -> Dp, var ov
         }
         translate(-shiftX, -shiftY) {
             if (kx == 1 && ky == 1) {
-                drawLayer(l)
+                drawFilteredLayer(l, e)
             } else {
                 scale(kx.toFloat(), ky.toFloat(), pivot = Offset.Zero) {
-                    drawLayer(l)
+                    drawFilteredLayer(l, e)
                 }
             }
         }

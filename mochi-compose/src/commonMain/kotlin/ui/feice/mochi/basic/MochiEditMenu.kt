@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.menu.AnchorTracker
+import ui.feice.mochi.basic.menu.menuLensLayer
 import ui.feice.mochi.effect.elastic.rememberMochiRubberBandState
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassRole
@@ -800,7 +801,7 @@ private fun EditMenuCalloutHost(
 /**
  * 裁剪于实时胶囊轮廓内并挂载内部光学透镜（[EditMenuOpticalLens]）的前景内容层：
  * - 外层仅按实时 `platter` 做锐利圆角/G2 裁剪，绝不对胶囊外轮廓施加模糊；
- * - 内层始终保持 `1:1` 等比焦距缩放（`1.16 -> 1.0` 展开、`1.0 -> 0.93` 收起），配合单 Pass AGSL 边缘内向折射与融合模糊，
+ * - 内层始终保持 `1:1` 等比焦距缩放（`1.16 -> 1.0` 展开、`1.0 -> 0.93` 收起），配合着色器的边缘内向折射与融合模糊，
  *   停稳后自动清空 `renderEffect` 并切回 `CompositingStrategy.Auto`。
  */
 @Composable
@@ -814,6 +815,8 @@ private fun EditMenuUndistortedContentLayer(
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
+    fun EditMenuFrameBuffer.surfaceAlpha(): Float = (if (modulateSurfaceAlpha) alpha * reveal else reveal).coerceIn(0f, 1f)
+
     Box(
         Modifier
             .fillMaxSize()
@@ -825,39 +828,37 @@ private fun EditMenuUndistortedContentLayer(
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         Box(
-            Modifier.graphicsLayer {
+            Modifier.menuLensLayer(
+                effect = { size ->
+                    if (reduceMotion || size.width <= 0f || size.height <= 0f) {
+                        null
+                    } else {
+                        val f = frameFn()
+                        val fs = f.focalScale.coerceAtLeast(1e-3f)
+                        val cx = size.width * 0.5f
+                        val cy = size.height * 0.5f
+                        val hw = (f.platterWidth * 0.5f) / fs
+                        val hh = (f.platterHeight * 0.5f) / fs
+                        lens.effect(
+                            density = density,
+                            localCapsule = Rect(cx - hw, cy - hh, cx + hw, cy + hh),
+                            localRadius = f.radius / fs,
+                            scale = fs,
+                            lensStrength = f.lensStrength,
+                            blurDp = f.blurDp,
+                            visibleAlpha = f.surfaceAlpha(),
+                        )
+                    }
+                },
+            ) {
                 val f = frameFn()
-                val a = (if (modulateSurfaceAlpha) f.alpha * f.reveal else f.reveal).coerceIn(0f, 1f)
                 val fs = if (reduceMotion) 1f else f.focalScale.coerceAtLeast(1e-3f)
-                alpha = a
+                alpha = f.surfaceAlpha()
                 transformOrigin = TransformOrigin.Center
                 scaleX = fs
                 scaleY = fs
                 translationX = f.platterCenterX - size.width * 0.5f
                 translationY = f.platterCenterY - size.height * 0.5f
-                val eff = if (reduceMotion || size.width <= 0f || size.height <= 0f) {
-                    null
-                } else {
-                    val cx = size.width * 0.5f
-                    val cy = size.height * 0.5f
-                    val hw = (f.platterWidth * 0.5f) / fs
-                    val hh = (f.platterHeight * 0.5f) / fs
-                    lens.effect(
-                        density = density,
-                        localCapsule = Rect(cx - hw, cy - hh, cx + hw, cy + hh),
-                        localRadius = f.radius / fs,
-                        scale = fs,
-                        lensStrength = f.lensStrength,
-                        blurDp = f.blurDp,
-                        visibleAlpha = a,
-                    )
-                }
-                renderEffect = eff
-                compositingStrategy = if (eff == null && (abs(fs - 1f) > 0.002f || a < 0.999f)) {
-                    CompositingStrategy.Offscreen
-                } else {
-                    CompositingStrategy.Auto
-                }
             },
             contentAlignment = Alignment.Center,
         ) {

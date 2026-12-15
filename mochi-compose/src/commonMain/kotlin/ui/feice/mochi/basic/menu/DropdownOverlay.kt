@@ -273,7 +273,7 @@ internal fun MochiOverlay(
             }
         }
         val contextMorphTick = { contextMorphTickState.value }
-        // 长按预览：实时全屏毛玻璃（API 31+ 且高图形档位，直接复用窗口背景层零重录）+ 柔和压暗，其他模式回落为纯色 scrim
+        // 长按预览：实时全屏毛玻璃（设备支持模糊且图形档位为高或超高，复用窗口背景层）+ 柔和压暗，其他模式回落为纯色 scrim
         ContextMenuBackdropVeil(
             enabled = detach && blurBackdrop,
             scrim = scrim,

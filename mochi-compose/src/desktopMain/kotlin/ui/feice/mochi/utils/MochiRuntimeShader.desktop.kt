@@ -6,8 +6,12 @@ package ui.feice.mochi.utils
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asComposeShader
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.skiaShader
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
@@ -47,6 +51,8 @@ internal actual class MochiRuntimeShader actual constructor(source: String) {
         snapshot = null
     }
 
+    actual fun glShader(left: Float, top: Float, right: Float, bottom: Float): Shader = shader
+
     fun setInputShader(name: String, input: Shader) {
         builder.child(name, input.skiaShader)
         snapshot = null
@@ -65,3 +71,23 @@ internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Fl
         }
     }
 }
+
+internal actual val usesGlsl: Boolean = false
+internal actual val usesDirectGl: Boolean = false
+internal actual val needsGlBlur: Boolean = false
+internal actual fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float): RenderEffect =
+    error("Desktop uses Skia filters")
+
+internal actual fun DrawScope.drawFilteredLayer(layer: GraphicsLayer, effect: RenderEffect?) {
+    layer.renderEffect = effect
+    drawLayer(layer)
+}
+
+internal actual fun DrawScope.drawGlGlass(
+    layer: GraphicsLayer,
+    shader: MochiRuntimeShader,
+    width: Int,
+    height: Int,
+    generation: Int,
+    blurRadius: Float,
+): Unit = error("Desktop uses Skia filters")

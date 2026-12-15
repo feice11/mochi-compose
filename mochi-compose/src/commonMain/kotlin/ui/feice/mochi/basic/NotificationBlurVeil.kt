@@ -39,7 +39,7 @@ import ui.feice.mochi.theme.MochiGraphicsLevel
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.supportsBlur
 
-/** 容器内顶部通知的动态渐进模糊纱幕（Android 12+ 四阶原生高斯混合）。 */
+/** 容器内顶部通知的动态渐进模糊纱幕（四阶高斯混合）。 */
 internal fun Modifier.notificationBlurVeil(
     bottomPx: () -> Float,
     progress: () -> Float,

@@ -10,9 +10,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.CompositingStrategy as AlphaStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
@@ -43,6 +43,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.drawFilteredLayer
+import ui.feice.mochi.utils.needsGlBlur
 
 /**
  * 给内容加模糊，模糊后的画面缓存成纹理：内容和模糊程度不变时，这一层怎么移动、缩放、淡化都不再重新模糊。
@@ -116,7 +118,8 @@ private class BlurContentLayerNode(var radius: () -> Dp) :
         val p = measurable.measure(constraints)
         val density = this
         return layout(p.width, p.height) {
-            if (isActive(density)) {
+            // GL 捕获的是像素。把子内容隔到独立层会让颜色和文字变化只刷新子层，外面的模糊仍是旧帧。
+            if (!needsGlBlur && isActive(density)) {
                 p.placeWithLayer(0, 0) {}
             } else {
                 p.place(0, 0)
@@ -152,7 +155,7 @@ private class CachedBlurElement(val radius: () -> Dp, val continuous: Boolean, v
 }
 
 /** 这一刻怎么模糊：原分辨率下的半径 [radius]（px）、降采样倍数 [k]、低分辨率上实际用的半径 [low] */
-internal data class BlurPlan(val radius: Float, val k: Int, val low: Float, val sharedEffect: BlurEffect? = null)
+internal data class BlurPlan(val radius: Float, val k: Int, val low: Float, val sharedEffect: RenderEffect? = null)
 
 private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var overflow: Dp) :
     Modifier.Node(),
@@ -166,7 +169,7 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
     private var plan: State<BlurPlan?>? = null
     private var inner: GraphicsLayer? = null
     private var outer: GraphicsLayer? = null
-    private var effect: BlurEffect? = null
+    private var effect: RenderEffect? = null
     private var effectLow: Float = -1f
 
     fun invalidatePlan() {
@@ -193,7 +196,7 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
         }
         val k = p.k
         // 内容画出边界的那一圈（外阴影）也录进来：带模糊的图层按自己的范围离屏，范围外的会被切掉
-        val over = ceil(overflow.toPx() / k).toInt().coerceAtLeast(0)
+        val over = ceil(overflow.toPx() / k).toInt().coerceAtLeast(0) + glBlurPadding(p.low)
         val shift = over.toFloat() * k
         val w = ceil(size.width / k).toInt() + over * 2
         val h = ceil(size.height / k).toInt() + over * 2
@@ -209,13 +212,10 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
         val e = p.sharedEffect ?: if (p.low == effectLow && effect != null) {
             effect!!
         } else {
-            BlurEffect(p.low, p.low, TileMode.Decal).also {
+            layerBlurEffect(p.low, p.low, TileMode.Decal).also {
                 effect = it
                 effectLow = p.low
             }
-        }
-        if (i.renderEffect !== e) {
-            i.renderEffect = e
         }
         i.record(IntSize(w, h)) {
             translate(over.toFloat(), over.toFloat()) {
@@ -226,13 +226,11 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
                 }
             }
         }
-        if (continuous || k == 1) {
-            // 连续模式每帧换半径，或 k == 1 小半径过渡（如 mochiBlurReveal 首段大标题/小标题交接）：
-            // 直接由 inner 挂 RenderEffect 输出，省去外层 outer Offscreen FBO 分配与二次拷贝；
-            // 模糊外溢不受这一层大小限制，内容变化时 draw() 仍会重录 inner 实时刷新
+        if (continuous || k == 1 || needsGlBlur) {
+            // 连续模式、小半径和 GL 已有本帧结果，直接合成，省去外层缓存。
             releaseCache()
             translate(-shift, -shift) {
-                if (k == 1) drawLayer(i) else scale(k.toFloat(), pivot = Offset.Zero) { drawLayer(i) }
+                if (k == 1) drawFilteredLayer(i, e) else scale(k.toFloat(), pivot = Offset.Zero) { drawFilteredLayer(i, e) }
             }
             return
         }
@@ -244,7 +242,7 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
         }
         val pad = ceil(3f * blurSigma(p.radius) / k).roundToInt() + 1
         o.record(IntSize(w + pad * 2, h + pad * 2)) {
-            translate(pad.toFloat(), pad.toFloat()) { drawLayer(i) }
+            translate(pad.toFloat(), pad.toFloat()) { drawFilteredLayer(i, e) }
         }
         withTransform({
             translate(-pad.toFloat() * k - shift, -pad.toFloat() * k - shift)
@@ -293,7 +291,7 @@ private fun steppedPlan(px: Float): BlurPlan? {
         val r = StepRatio.pow(level)
         val k = blurDownsample(r)
         val low = lowRadius(r, k)
-        BlurPlan(r, k, low, BlurEffect(low, low, TileMode.Decal)).also { SteppedPlans[level] = it }
+        BlurPlan(r, k, low, layerBlurEffect(low, low, TileMode.Decal)).also { SteppedPlans[level] = it }
     }
 }
 

@@ -39,7 +39,7 @@ public enum class MochiGlassStyle {
  * - [spacing]：几块玻璃靠近时开始融合的距离（GlassEffectContainer 的 spacing），默认 8
  * - [fallback]：没有背景来源或系统不支持时整块画的纯色；null 时按样式和深浅色取默认
  *
- * Android 12 只有系统模糊加面色矩阵；更低的系统画 [fallback]。
+ * Android 10 至 12L 使用 GLES 3。关闭 GLSL 后，Android 12 使用系统模糊和面色矩阵，更早的版本画 [fallback]。
  */
 @Immutable
 public data class MochiGlass(

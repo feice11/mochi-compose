@@ -30,7 +30,7 @@ import ui.feice.mochi.utils.supportsBlend
  * 活力取色（vibrancy）：[content] 作为遮罩，内部填充背后内容经过高斯模糊 [blur] 与 4×5 色矩阵 [matrix] 处理后的颜色。
  *
  * [matrix] 或 [backdrop] 为 `null`、或 Android 10 以下时照常绘制 [content]。
- * Android 12 以下无 RenderEffect：不模糊，仅对背景套用色矩阵。
+ * 模糊不可用时仅对背景套用色矩阵。
  */
 @Composable
 public fun MochiVibrant(

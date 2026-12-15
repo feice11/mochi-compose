@@ -31,6 +31,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.suspendCancellableCoroutine
 import ui.feice.mochi.utils.HostView
 import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.usesGlsl
 
 @Composable
 internal actual fun rememberRevealLayer(): GraphicsLayer? = null
@@ -91,6 +92,7 @@ private object Api26PixelCopy {
             }
         }
         if (!ok) return null
+        if (usesGlsl) return bitmap.asImageBitmap()
         val hardware = runCatching { bitmap.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()
         if (hardware != null) bitmap.recycle()
         return (hardware ?: bitmap).asImageBitmap()
@@ -103,8 +105,12 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-@RequiresApi(33)
 internal actual fun MochiRuntimeShader.bindRevealShot(shot: ImageBitmap?): Boolean {
+    if (usesGlsl) {
+        this.shot = shot?.asAndroidBitmap()
+        return true
+    }
+    if (Build.VERSION.SDK_INT < 33) return false
     val input = if (shot == null) {
         EmptyShotShader
     } else {

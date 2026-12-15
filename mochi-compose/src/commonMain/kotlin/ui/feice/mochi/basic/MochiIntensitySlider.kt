@@ -69,6 +69,7 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesDirectGl
 
 /**
  * 强度调整条，照 Codex 桌面版的思考强度滑条（`ModelPickerPowerSliderImpl`）做：24dp 的胶囊轨道，28dp 白色圆拇指上下各凸出 2dp，
@@ -175,7 +176,7 @@ private fun IntensityTrack(
         }
     }
 
-    val shader = remember { if (supportsShaders) HighFieldShader() else null }
+    val shader = if (supportsShaders || usesDirectGl) remember { HighFieldShader() } else null
     val fallbackGradient = remember { FallbackFieldCache() }
     val trackCache = remember { G2PathCache() }
     val borderCache = remember { G2PathCache() }
@@ -459,7 +460,7 @@ private class FallbackFieldCache {
     }
 }
 
-/** 蓝紫流动渐变；Android 12 及以下没有 MochiRuntimeShader，只画静止的横向渐变 */
+/** 蓝紫流动渐变；着色器不可用时，只画静止的横向渐变 */
 private fun DrawScope.drawHighField(
     shader: HighFieldShader?,
     fallback: FallbackFieldCache,
@@ -472,9 +473,9 @@ private fun DrawScope.drawHighField(
     alpha: Float,
     fx: HighEffects,
 ) {
-    if (shader != null && supportsShaders) {
+    if (shader != null) {
         shader.update(x, y, w, h, fx.time, alpha, fx.reveal(), 120f * density, colors)
-        drawPath(trackPath, shader.brush)
+        drawPath(trackPath, shader.brush.forBounds(x, y, x + w, y + h))
     } else {
         drawPath(
             trackPath,
@@ -619,7 +620,7 @@ private fun hash(e: Int, t: Int): Float {
 private class HighFieldShader {
     private val shader = MochiRuntimeShader(HIGH_FIELD_AGSL)
     private val brushCache = RuntimeBrush(shader)
-    val brush get() = brushCache.brush
+    val brush get() = brushCache
 
     fun update(
         x: Float,

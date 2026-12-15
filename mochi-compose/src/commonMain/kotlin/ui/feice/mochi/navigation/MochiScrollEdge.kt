@@ -50,7 +50,7 @@ import ui.feice.mochi.utils.supportsBlur
  * - 顶栏（[bottom] = false，照 iOS 27）：有模糊时栏的整块区域盖一层半透明的页面底色 [color]，到栏下沿直接截断，下沿一条很淡的细线；
  *   栏下面内容的均匀模糊由滚动容器自己做：容器加 [ui.feice.mochi.effect.mask.mochiScrollEdgeBlur]（标题脚手架、面板脚手架已经接好），
  *   底色的不透明度来自主题的 [MochiMaterials.scrollEdge]。
- *   不模糊时（主题没有 scrollEdge、或 Android 12 及以下）和底栏一样：栏后面铺实的底色，朝内容一侧多延出 [extent] 渐隐成透明
+ *   不模糊时（主题没有 scrollEdge 或设备不支持模糊）和底栏一样：栏后面铺实的底色，朝内容一侧多延出 [extent] 渐隐成透明
  * - 底栏（[bottom] = true）：只是页面底色的渐变遮罩，栏后面铺底色，朝内容一侧多延出 [extent] 渐隐成透明，不模糊
  *
  * 自带 [mochiNavOccluder]：从这一页的卡片打开时，栏先盖在变形的容器上再淡掉，不会被一下盖住。
@@ -238,7 +238,7 @@ private class ScrollEdgeNode(var color: Color, var bottom: Boolean, var extent: 
     /**
      * 顶栏，按主题的 [MochiTopBarStyle] 画（模糊本身由滚动容器的 mochiScrollEdgeBlur 做，这里只画底色）：
      * 毛玻璃 = 半透明底色盖满、硬边细线；渐变模糊 = 半透明底色从栏顶渐隐到栏下沿外；
-     * 实心渐隐 = 栏内实底 + 栏外平滑渐隐；半透明渐隐 = 从栏顶到栏下沿外单段纯线性渐隐。模糊类样式在 Android 12 及以下按实心渐隐画
+     * 实心渐隐 = 栏内实底 + 栏外平滑渐隐；半透明渐隐 = 从栏顶到栏下沿外单段纯线性渐隐。模糊不可用时按实心渐隐画
      */
     private fun ContentDrawScope.drawBar(a: Float) {
         val edge = currentValueOf(LocalMochiMaterials).scrollEdge

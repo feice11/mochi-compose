@@ -27,13 +27,19 @@ public enum class MochiGraphicsLevel {
  * Skia 支持所有图形能力。AndroidX 的 [blur] 和 [shaders] 还受系统版本限制。
  */
 public object MochiGraphics {
+    /** 允许 Android 在设备支持 OpenGL ES 3 时使用 GLSL。关闭后保留系统原生效果。 */
+    public var glslEnabled: Boolean by mutableStateOf(true)
+
+    /** 在 Android 13 及以上用 GLSL 对照 AGSL。仅在 [glslEnabled] 开启时生效。 */
+    public var forceGlsl: Boolean by mutableStateOf(false)
+
     public var level: MochiGraphicsLevel by mutableStateOf(MochiGraphicsLevel.High)
 
-    /** 模糊（内容变换、导航栏、出现动画）：每档都有，AndroidX 需 Android 12+ */
+    /** 模糊（内容变换、导航栏、出现动画）：每档都有，Android 10 起可用，Android 10 和 11 需要 GLES 3 */
     public val blur: Boolean
         get() = supportsBlur
 
-    /** 着色器（融球、玻璃、导航栏融合）：高及以上，AndroidX 需 Android 13+ */
+    /** 着色器（融球、玻璃、导航栏融合）：高及以上，Android 10 至 12L 需要 GLES 3 */
     public val shaders: Boolean
         get() = level >= MochiGraphicsLevel.High && graphicsSupportsShaders
 

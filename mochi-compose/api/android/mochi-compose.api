@@ -4332,11 +4332,15 @@ public final class ui/feice/mochi/theme/MochiGraphics {
 	public static final field INSTANCE Lui/feice/mochi/theme/MochiGraphics;
 	public final fun getBlur ()Z
 	public final fun getBlurScale ()F
+	public final fun getForceGlsl ()Z
+	public final fun getGlslEnabled ()Z
 	public final fun getLevel ()Lui/feice/mochi/theme/MochiGraphicsLevel;
 	public final fun getReveal ()Z
 	public final fun getShaders ()Z
 	public final fun getSoftReveal ()Z
 	public final fun getSoftShadows ()Z
+	public final fun setForceGlsl (Z)V
+	public final fun setGlslEnabled (Z)V
 	public final fun setLevel (Lui/feice/mochi/theme/MochiGraphicsLevel;)V
 }
 

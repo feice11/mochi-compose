@@ -3,41 +3,99 @@
 
 package ui.feice.mochi.utils
 
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.RenderEffect as AndroidEffect
 import android.graphics.RuntimeShader
+import android.graphics.Shader as NativeShader
+import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.systemGestureExclusion as excludeSystemGesture
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shader
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import kotlin.math.ceil
+import kotlin.math.floor
+import ui.feice.mochi.utils.gl.GlRenderer
 
 internal actual fun Modifier.systemGestureExclusion(): Modifier = excludeSystemGesture()
 
-@RequiresApi(33)
-internal actual class MochiRuntimeShader actual constructor(source: String) {
-    private val program = RuntimeShader(source)
-    actual val shader: Shader get() = program
+internal actual class MochiRuntimeShader actual constructor(private val source: String) {
+    private val floats = mutableMapOf<String, FloatArray>()
+    private val ints = mutableMapOf<String, Int>()
+    private val colors = mutableMapOf<String, Int>()
+    private var native: Shader? = null
+    internal var shot: Bitmap? = null
+
+    @get:RequiresApi(33)
+    actual val shader: Shader
+        get() = native ?: RuntimeShader(source).also { program ->
+            floats.forEach { (name, values) -> program.setFloatUniform(name, values) }
+            ints.forEach { (name, value) -> program.setIntUniform(name, value) }
+            colors.forEach { (name, value) -> program.setColorUniform(name, value) }
+            native = program
+        }
 
     actual fun setFloatUniform(name: String, vararg values: Float) {
-        program.setFloatUniform(name, values)
+        floats[name] = values
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setFloatUniform(name, values)
     }
 
     actual fun setIntUniform(name: String, value: Int) {
-        program.setIntUniform(name, value)
+        ints[name] = value
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setIntUniform(name, value)
     }
 
     actual fun setColorUniform(name: String, color: Int) {
-        program.setColorUniform(name, color)
+        colors[name] = color
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setColorUniform(name, color)
     }
 
-    actual fun renderEffect(child: String): RenderEffect = AndroidEffect.createRuntimeShaderEffect(program, child).asComposeRenderEffect()
+    private fun glFloats(): Map<String, FloatArray> {
+        if (colors.isEmpty()) return floats
+        return floats + colors.mapValues { (_, c) ->
+            floatArrayOf(Color.red(c) / 255f, Color.green(c) / 255f, Color.blue(c) / 255f, Color.alpha(c) / 255f)
+        }
+    }
+
+    actual fun glShader(left: Float, top: Float, right: Float, bottom: Float): Shader {
+        val x = floor(left)
+        val y = floor(top)
+        val bitmap = GlRenderer.render(source, glFloats(), ints, (ceil(right) - x).toInt(), (ceil(bottom) - y).toInt(), x, y, input = shot)
+            ?: return LinearGradient(0f, 0f, 1f, 0f, 0, 0, NativeShader.TileMode.CLAMP)
+        return BitmapShader(bitmap, NativeShader.TileMode.CLAMP, NativeShader.TileMode.CLAMP).apply {
+            if (x != 0f || y != 0f) setLocalMatrix(Matrix().apply { setTranslate(x, y) })
+        }
+    }
+
+    internal fun glass(layer: GraphicsLayer, width: Int, height: Int, generation: Int, blurRadius: Float): Bitmap? = GlRenderer.render(
+        source, glFloats(), ints, width, height, 0f, 0f,
+        layer = layer, generation = generation, preBlurRadius = blurRadius,
+    )
+
+    actual fun renderEffect(child: String): RenderEffect {
+        if (Build.VERSION.SDK_INT >= 33 && !usesGlsl) {
+            return AndroidEffect.createRuntimeShaderEffect(shader as RuntimeShader, child).asComposeRenderEffect()
+        }
+        val parameters = glFloats().toMap()
+        val integers = ints.toMap()
+        return glFilter { layer ->
+            GlRenderer.render(source, parameters, integers, layer.size.width, layer.size.height, 0f, 0f, layer = layer)
+        }
+    }
 }
 
-@RequiresApi(31)
 internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect {
+    if (Build.VERSION.SDK_INT < 31) return glBlurEffect(radiusX, radiusY, TileMode.Clamp, saturation)
+
     val blur = AndroidEffect.createBlurEffect(radiusX, radiusY, android.graphics.Shader.TileMode.CLAMP)
     if (saturation == 1f) return blur.asComposeRenderEffect()
     val matrix = ColorMatrix().apply { setSaturation(saturation) }

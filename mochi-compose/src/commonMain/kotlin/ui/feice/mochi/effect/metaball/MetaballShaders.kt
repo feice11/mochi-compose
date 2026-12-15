@@ -182,11 +182,11 @@ internal class MetaballShaders {
     private val bodyShader = MochiRuntimeShader(MOCHI_BODY_AGSL)
     private val fillShader = MochiRuntimeShader(MOCHI_FILL_AGSL)
     private val brushCache = RuntimeBrush(under)
-    val brush get() = brushCache.brush
+    val brush get() = brushCache
     private val bodyBrushCache = RuntimeBrush(bodyShader)
-    val bodyBrush get() = bodyBrushCache.brush
+    val bodyBrush get() = bodyBrushCache
     private val fillBrushCache = RuntimeBrush(fillShader)
-    val fillBrush get() = fillBrushCache.brush
+    val fillBrush get() = fillBrushCache
 
     private val underFloats = FloatArray(31) { Float.NaN }
     private val underColors = IntArray(4)

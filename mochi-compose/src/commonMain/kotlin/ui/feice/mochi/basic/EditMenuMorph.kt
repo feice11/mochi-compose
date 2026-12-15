@@ -55,6 +55,7 @@ import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesGlsl
 
 // ── 水滴→胶囊真实几何生长与内部光学透镜曲线（iOS 26/27 UIEditMenuInteraction）──
 internal val EditOpenSpatialSpring: SpringSpec<Float> = spring(
@@ -796,6 +797,7 @@ internal class EditMenuOpticalLens {
     private var lastHeight: Float = -1f
     private var lastBlur: Float = -1f
     private var cachedDisp: RenderEffect? = null
+    private var cachedGlsl = false
 
     fun effect(
         density: Density,
@@ -835,6 +837,7 @@ internal class EditMenuOpticalLens {
         val qBlur = (blurRadius * 2f).roundToInt() * 0.5f
         val existing = cachedDisp
         if (existing != null &&
+            cachedGlsl == usesGlsl &&
             qL == lastL &&
             qT == lastT &&
             qR == lastR &&
@@ -850,6 +853,7 @@ internal class EditMenuOpticalLens {
         s.setFloatUniform("radius", qRadius)
         s.setFloatUniform("height", qHeight)
         s.setFloatUniform("blurRadius", qBlur)
+        cachedGlsl = usesGlsl
         lastL = qL
         lastT = qT
         lastR = qR

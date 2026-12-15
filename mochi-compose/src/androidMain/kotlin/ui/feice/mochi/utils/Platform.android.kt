@@ -11,8 +11,8 @@ import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-internal actual val supportsShaders: Boolean get() = Build.VERSION.SDK_INT >= 33
-internal actual val supportsBlur: Boolean get() = Build.VERSION.SDK_INT >= 31
+internal actual val supportsShaders: Boolean get() = Build.VERSION.SDK_INT >= 33 || usesGlsl
+internal actual val supportsBlur: Boolean get() = Build.VERSION.SDK_INT >= 31 || needsGlBlur
 internal actual val supportsBlend: Boolean get() = Build.VERSION.SDK_INT >= 29
 
 internal actual object SystemClock {

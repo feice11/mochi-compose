@@ -15,15 +15,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -52,6 +51,7 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalTextStyle
 import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.smoothstep
 
 /** 模糊揭示文字的切分粒度。 */
@@ -421,7 +421,7 @@ private class BlurRevealDrawNode(
 ) : Modifier.Node(),
     DrawModifierNode {
     private val bucketLayers = arrayOfNulls<GraphicsLayer>(BucketCount)
-    private val bucketEffects = arrayOfNulls<BlurEffect>(BucketCount)
+    private val bucketEffects = arrayOfNulls<RenderEffect>(BucketCount)
     private val bucketRadii = FloatArray(BucketCount) { -1f }
     private val sliceProgress = FloatArray(256)
     private var scratchProgress = sliceProgress
@@ -506,7 +506,7 @@ private class BlurRevealDrawNode(
             }
         }
 
-        // 2. Android 12 以下降级：逐切片做上浮与透明度淡入，不建模糊图层
+        // 2. 模糊不可用时：逐切片做上浮与透明度淡入，不建模糊图层
         if (!canBlur) {
             releaseBuckets()
             for (i in 0 until count) {
@@ -524,7 +524,7 @@ private class BlurRevealDrawNode(
             return
         }
 
-        // 3. Android 12+：将过渡中的切片按模糊半径归入 6 个共享 GraphicsLayer 桶合批渲染
+        // 3. 将过渡中的切片按模糊半径归入 6 个共享 GraphicsLayer 桶合批渲染
         val ctx = requireGraphicsContext()
         val padPx = ceil(maxBlurPx * 2f + slidePx + bleed).toInt().coerceAtLeast(4)
         val layerW = ceil(size.width).toInt() + padPx * 2
@@ -556,13 +556,10 @@ private class BlurRevealDrawNode(
             val eff = if (qRadius == bucketRadii[b] && bucketEffects[b] != null) {
                 bucketEffects[b]!!
             } else {
-                BlurEffect(qRadius, qRadius, TileMode.Decal).also {
+                layerBlurEffect(qRadius, qRadius, TileMode.Decal).also {
                     bucketEffects[b] = it
                     bucketRadii[b] = qRadius
                 }
-            }
-            if (layer.renderEffect !== eff) {
-                layer.renderEffect = eff
             }
             layer.record(IntSize(layerW, layerH)) {
                 translate(padPx.toFloat(), padPx.toFloat()) {
@@ -584,7 +581,7 @@ private class BlurRevealDrawNode(
                 }
             }
             translate(-padPx.toFloat(), -padPx.toFloat()) {
-                drawLayer(layer)
+                drawFilteredLayer(layer, eff)
             }
         }
     }

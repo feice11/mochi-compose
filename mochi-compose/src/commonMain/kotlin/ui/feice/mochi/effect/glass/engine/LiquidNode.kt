@@ -69,7 +69,10 @@ import ui.feice.mochi.navigation.MochiNavEntry
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.utils.HostView
+import ui.feice.mochi.utils.drawGlGlass
+import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.recordClipped
+import ui.feice.mochi.utils.usesGlsl
 
 /** 液态玻璃节点遍历键：供外层共享顶栏修饰符直接读取内部实时渲染的连续深浅值 */
 internal const val LiquidGlassNodeTraverseKey: String = "ui.feice.mochi.LiquidGlassNode"
@@ -192,7 +195,7 @@ private const val PressFlexPadPt = 4f
 private const val GridSlackLimitPt = 48f
 
 /**
- * 一块（一组）液态玻璃，Android 13+ 或 Skia。渲染管线：
+ * 一块（一组）液态玻璃，使用 AGSL、SkSL 或 GLSL。渲染管线：
  * 1. 纯色背景（[SolidColorBackdrop] 或完全不透明 [UnderTintBackdrop]）：零 FBO 直绘 [LIQUID_SOLID_AGSL]；
  * 2. 毛玻璃（[MochiGlassStyle.Frosted]）：第 0 级单节点 `Offscreen` + 硬件 BlurEffect，收尾层静态/冻结态 `Offscreen` GPU 缓存；
  * 3. 标准/厚实液态玻璃使用共享或本地的 13 点高斯平滑金字塔。Skia 直接用 [LIQUID_COMBINED_AGSL] 绘制。
@@ -486,7 +489,15 @@ private class LiquidGlassNode(
         invalidateDraw()
     }
 
+    private var lastGlsl = false
+
     override fun ContentDrawScope.draw() {
+        if (lastGlsl != usesGlsl) {
+            lastGlsl = usesGlsl
+            releaseAllLocalLevels(requireGraphicsContext())
+            faceEffectReady = false
+            finishEffectReady = false
+        }
         hasLumaRects = false
         if (GlassDrawSuppression.depth > 0) {
             suppressed = true
@@ -849,6 +860,8 @@ private class LiquidGlassNode(
                     }
                     maxLod = targetLod.coerceAtMost(pyr.pyrMaxLod)
                     val canUseWholeAtlas = when {
+                        usesGlsl -> true
+
                         pyr.atlasLayer == null -> false
 
                         combineLiquidPasses -> pyr.pyrAtlasW <= allocFinW && pyr.pyrAtlasH <= allocFinH
@@ -858,6 +871,7 @@ private class LiquidGlassNode(
                         else -> (pyr.pyrAtlasW <= faceW * 2 || pyr.pyrAtlasW <= 640) &&
                             (pyr.pyrAtlasH <= faceH * 2 || pyr.pyrAtlasH <= 320)
                     }
+                    if (usesGlsl) maxLod = pyr.pyrMaxLod
                     if (canUseWholeAtlas) {
                         useSharedAtlas = true
                         cropX0 = 0
@@ -1027,7 +1041,7 @@ private class LiquidGlassNode(
             }
 
             // 本地金字塔：每一级（1..maxLod）单节点挂 13 点平滑高斯 LIQUID_DOWN_AGSL + Offscreen 烘焙，无裸盒式降采样与多余拷贝
-            if (!freezeHit) {
+            if (!freezeHit && !usesGlsl) {
                 if (dens != recLevelDens || layoutDirection != recLevelDir) {
                     recLevelW.fill(-1)
                     recLevelH.fill(-1)
@@ -1084,6 +1098,25 @@ private class LiquidGlassNode(
         val utG = if (shaderUnderTint != Color.Unspecified) shaderUnderTint.green else 0f
         val utB = if (shaderUnderTint != Color.Unspecified) shaderUnderTint.blue else 0f
         val utA = if (shaderUnderTint != Color.Unspecified) shaderUnderTint.alpha else 0f
+
+        if (usesGlsl) {
+            // 同一来源只录第 0 层，GLES 在显存中生成并复用各级高斯取样。
+            val input = pyramidLayers[0] ?: return
+            val shader = SharedLiquidShaders.combined()
+            uniforms.packShapes(f.shapes, count)
+            uniforms.applyCommon(
+                shader, count, 0f, 0f, bw, bh, validW, validH,
+                originX, originY, bs, maxLod, recipe.clear, x0, y0, x1, y1, shaderUnderTint,
+            )
+            uniforms.applyCombined(shader, recipe, bs, maxLod, finishDens, fx0, fy0, finW.toFloat(), finH.toFloat(), f)
+            translate(fx0 * dens, fy0 * dens) {
+                drawGlGlass(input, shader, finW, finH, activePyramid?.contentEpoch ?: 0)
+            }
+            faceEffectReady = false
+            lastMode = ModeLiquid
+            updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
+            return
+        }
 
         // Skia 在此层直接输出最终像素。Android 仅在 faceW × faceH 内计算面色，供按压和淡出复用。
         val faceLayerW = max(if (combineLiquidPasses) allocFinW else faceW, pyrAtlasW)
@@ -1498,7 +1531,11 @@ private class LiquidGlassNode(
         }
         finishEffectReady = false
         translate(fx0 * dens, fy0 * dens) {
-            drawRect(brush = slot.brush, topLeft = Offset.Zero, size = Size(finW.toFloat(), finH.toFloat()))
+            drawRect(
+                brush = slot.brush.forBounds(0f, 0f, finW.toFloat(), finH.toFloat()),
+                topLeft = Offset.Zero,
+                size = Size(finW.toFloat(), finH.toFloat()),
+            )
         }
     }
 
@@ -1593,7 +1630,7 @@ private class LiquidGlassNode(
         val blurRadiusPx = ((sigmaTex - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
         val blurChanged = frostedBlurPx.isNaN() || abs(blurRadiusPx - frostedBlurPx) >= 0.25f
         if (blurChanged) {
-            l0.renderEffect = BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Mirror)
+            if (!needsGlBlur) l0.renderEffect = BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Mirror)
             frostedBlurPx = blurRadiusPx
         }
         if (!f.hasHold) {
@@ -1640,6 +1677,24 @@ private class LiquidGlassNode(
             ks[ki++] = s.hh
             ks[ki++] = s.r
             ks[ki++] = s.k
+        }
+
+        if (usesGlsl) {
+            uniforms.packShapes(f.shapes, count)
+            val shader = SharedLiquidShaders.finish()
+            uniforms.applyCommon(
+                shader, count, 0f, 0f, bw, bh, validW, validH,
+                originX, originY, bs, 0, recipe.clear, x0, y0, x1, y1, underTint,
+            )
+            uniforms.applyFinish(
+                shader, recipe, dens, fx0, fy0, finW.toFloat(), finH.toFloat(),
+                0f, 0f, 0f, faceOn = false, f = f, faceRes = 1f, solidBg = null,
+            )
+            translate(fx0 * dens, fy0 * dens) {
+                drawGlGlass(l0, shader, finW, finH, 0, if (needsGlBlur) blurRadiusPx else 0f)
+            }
+            finishEffectReady = false
+            return
         }
 
         val finishW = max(allocFinW, bw)

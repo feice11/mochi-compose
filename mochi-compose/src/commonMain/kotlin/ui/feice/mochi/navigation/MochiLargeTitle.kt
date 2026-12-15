@@ -97,6 +97,7 @@ import ui.feice.mochi.list.withMochiItemAnimation
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.usesGlsl
 
 /**
  * iOS 的大标题页面（UINavigationBar 的 large title）：
@@ -481,7 +482,18 @@ private fun MochiTitleScaffold(
     val edgeFade = with(density) { 8.dp.toPx() }
     val pastEdge = remember(scroll, edgeFade) { derivedStateOf { edgeFade > 0f && scroll.value() >= edgeFade } }
     val scrollEdgeProgress: () -> Float = remember(scroll, edgeFade, pastEdge) {
-        { if (pastEdge.value) 1f else smoothstep(0f, edgeFade, scroll.value()) }
+        {
+            // 顶栏完全显现后，LazyColumn 可能只移动各项的图层。GL 仍需按滚动位置更新取样。
+            if (usesGlsl) {
+                if (scroll.list != null) {
+                    scroll.list.firstVisibleItemIndex
+                    scroll.list.firstVisibleItemScrollOffset
+                } else {
+                    scroll.value()
+                }
+            }
+            if (pastEdge.value) 1f else smoothstep(0f, edgeFade, scroll.value())
+        }
     }
     // 吸附到展开（0）还是收起（整个标题区，含搜索栏）：分界取顶栏小标题交接的中点（和 titleProgress 同一把尺），
     // 小标题已淡入一半、大标题基本退进顶栏时停下就收起，否则展开；看起来已收起却弹回展开的情况不再出现

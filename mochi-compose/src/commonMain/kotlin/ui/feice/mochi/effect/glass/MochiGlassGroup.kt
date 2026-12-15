@@ -50,6 +50,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import ui.feice.mochi.anim.SpringAxis
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.effect.content.glContentEffect
+import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.GlassMergeMax
@@ -63,6 +65,7 @@ import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.supportsBlur
 
 /** 玻璃块位置或尺寸的弹簧：角频率 [omega]（rad/s）、阻尼比 [damping] */
@@ -600,12 +603,22 @@ public fun MochiGlassGroup(
 
 /**
  * 把内容摆到 [item] 上：大小是它的目标尺寸，按当前弹簧位置平移、按当前大小缩放，跟着出现的进度淡入，
- * 融合时按原生曲线模糊（Android 12+）
+ * 支持模糊时，融合过程中按原生曲线调整模糊半径。
  */
 public fun Modifier.mochiGlassItem(state: MochiGlassGroupState, item: MochiGlassItem): Modifier = mochiGlassItem(state, item, true)
 
-private fun Modifier.mochiGlassItem(state: MochiGlassGroupState, item: MochiGlassItem, contentOnly: Boolean): Modifier =
-    this then GlassItemElement(state, item, contentOnly)
+private fun Modifier.mochiGlassItem(state: MochiGlassGroupState, item: MochiGlassItem, contentOnly: Boolean): Modifier {
+    val placed = this then GlassItemElement(state, item, contentOnly)
+    if (!contentOnly) return placed
+    return placed.glContentEffect {
+        if (!needsGlBlur) return@glContentEffect null
+        state.tick
+        val sigma = item.blur * density * MochiGraphics.blurScale
+        if (sigma < 0.3f) return@glContentEffect null
+        val radius = ((sigma * 2f).roundToInt() * 0.5f).coerceAtLeast(0.5f)
+        layerBlurEffect(radius, radius, TileMode.Decal)
+    }
+}
 
 private data class GlassItemElement(val state: MochiGlassGroupState, val item: MochiGlassItem, val contentOnly: Boolean) :
     ModifierNodeElement<GlassItemNode>() {
@@ -647,7 +660,7 @@ private class GlassItemNode(var state: MochiGlassGroupState, var item: MochiGlas
         }
         transformOrigin = TransformOrigin.Center
         val sigma = e.blur * density * MochiGraphics.blurScale
-        renderEffect = if (contentOnly && sigma >= 0.3f && MochiGraphics.blur && supportsBlur) {
+        renderEffect = if (contentOnly && !needsGlBlur && sigma >= 0.3f && MochiGraphics.blur && supportsBlur) {
             if (cachedBlur != null && abs(sigma - lastSigma) < 0.5f) {
                 cachedBlur
             } else {

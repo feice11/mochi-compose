@@ -38,6 +38,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.drawFilteredLayer
+import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.supportsBlur
@@ -49,7 +51,7 @@ internal fun Backdrop.hasLiveSource(coordinates: LayoutCoordinates? = null): Boo
 }
 
 /**
- * 自研降采样背景模糊修饰符（Android 12+）：
+ * 降采样背景模糊修饰符：
  * - 按目标高斯 [sigma] 选择 1x / 2x / 4x（两级 0.5x 硬件双线性抗混叠）离屏录制；
  * - 使用 `TileMode.Clamp` 并在录制前铺满不透明背景底色，消除边缘采样透明黑造成的暗边；
  * - 背景代次、几何位置与半径不变时直接复用已烘焙图层，alpha 过渡期间零重算。
@@ -119,6 +121,8 @@ private class BackdropBlurNode(
 
     private var midLayer: GraphicsLayer? = null
     private var blurLayer: GraphicsLayer? = null
+    private var glOutput: GraphicsLayer? = null
+    private var effect: RenderEffect? = null
     private var lastRx: Float = Float.NaN
     private var lastRy: Float = Float.NaN
     private var lastSat: Float = Float.NaN
@@ -161,6 +165,13 @@ private class BackdropBlurNode(
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         this.coordinates = coordinates
         syncSubscription()
+        // 移动已缓存的内容层不会自动重录它。背景取样位置改变时需要重算。
+        if (glOutput != null && coordinates.isAttached) {
+            val position = coordinates.positionInWindow()
+            if ((position.x * 2f).roundToInt() != bakedWinX || (position.y * 2f).roundToInt() != bakedWinY) {
+                invalidateDraw()
+            }
+        }
     }
 
     private fun releaseLayers() {
@@ -169,6 +180,9 @@ private class BackdropBlurNode(
         midLayer = null
         blurLayer?.let { ctx?.releaseGraphicsLayer(it) }
         blurLayer = null
+        glOutput?.let { ctx?.releaseGraphicsLayer(it) }
+        glOutput = null
+        effect = null
         lastRx = Float.NaN
         lastRy = Float.NaN
         lastSat = Float.NaN
@@ -190,6 +204,7 @@ private class BackdropBlurNode(
             return
         }
         if (!backdrop.hasLiveSource(dst)) {
+            if (glOutput != null) releaseLayers()
             val bg = backdrop.resolveBackdropBgColor(dst)
             if (bg != Color.Unspecified && bg.alpha > 0f) {
                 drawRect(bg)
@@ -202,6 +217,7 @@ private class BackdropBlurNode(
             MochiGraphics.blur &&
             sigmaPx >= 0.3f
         if (!canBlur) {
+            if (glOutput != null) releaseLayers()
             val bg = backdrop.resolveBackdropBgColor(dst)
             if (bg != Color.Unspecified && bg.alpha > 0f) {
                 drawRect(bg)
@@ -247,8 +263,9 @@ private class BackdropBlurNode(
             it.compositingStrategy = CompositingStrategy.Offscreen
             blurLayer = it
         }
-        if (out.renderEffect == null || rx != lastRx || ry != lastRy || qSat != lastSat) {
-            out.renderEffect = saturatedBlur(rx, ry, qSat)
+        if (effect == null || rx != lastRx || ry != lastRy || qSat != lastSat) {
+            effect = saturatedBlur(rx, ry, qSat)
+            if (!needsGlBlur) out.renderEffect = effect
             lastRx = rx
             lastRy = ry
             lastSat = qSat
@@ -335,6 +352,12 @@ private class BackdropBlurNode(
                     }
                 }
             }
+            if (needsGlBlur) {
+                val output = glOutput ?: ctx.createGraphicsLayer().also { glOutput = it }
+                output.recordClipped(d, dir, IntSize(lw, lh)) {
+                    drawFilteredLayer(out, effect)
+                }
+            }
             bakedGen = gen
             bakedBgArgb = bgArgb
             bakedLw = lw
@@ -348,13 +371,14 @@ private class BackdropBlurNode(
             bakedSat = qSat
         }
 
+        val filtered = glOutput ?: out
         clipRect(0f, 0f, size.width, size.height) {
             translate(-padPx.toFloat(), -padPx.toFloat()) {
                 if (downsample == 1) {
-                    drawLayer(out)
+                    drawLayer(filtered)
                 } else {
                     scale(invSx, invSy, Offset.Zero) {
-                        drawLayer(out)
+                        drawLayer(filtered)
                     }
                 }
             }

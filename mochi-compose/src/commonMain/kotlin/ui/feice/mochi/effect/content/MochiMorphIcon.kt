@@ -40,13 +40,14 @@ import kotlin.math.sqrt
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.utils.needsGlBlur
 
 /** 图标原位变形的默认参数 */
 public object MochiMorphIconDefaults {
     /** 变形的弹簧：和内容变换一样用 snappy（300ms、回弹 0.15） */
     public val Spring: AnimationSpec<Float> = ContentSpring
 
-    /** 变形到一半时的最大模糊（掩盖中间形状不规整的那一下；Android 12 以下没有模糊） */
+    /** 变形到一半时的最大模糊（掩盖中间形状不规整的那一下） */
     public val Blur: Dp = 1.5.dp
 }
 
@@ -76,6 +77,8 @@ public fun MochiMorphIcon(
     val settled by remember(state) { derivedStateOf { state.settled } }
     val blurModifier = if (settled) {
         Modifier
+    } else if (needsGlBlur) {
+        Modifier.mochiBlur { blur * sin(PI.toFloat() * state.t.value.coerceIn(0f, 1f)) }
     } else {
         Modifier.graphicsLayer {
             val t = state.t.value

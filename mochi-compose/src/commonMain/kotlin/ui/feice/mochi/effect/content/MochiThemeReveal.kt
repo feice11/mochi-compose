@@ -57,6 +57,7 @@ import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesGlsl
 
 /**
  * 主题揭开转场的状态：[reveal] 先拍下当前画面，再执行改主题，新主题从手指处（或给定的点）揭开。
@@ -275,7 +276,7 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
             }
         }
     }
-    val revealShader = remember {
+    val revealShader = remember(supportsShaders, usesGlsl) {
         if (supportsShaders) runCatching { RevealShader() }.getOrNull() else null
     }
     val fallbackPainter = remember { FallbackRevealPainter() }
@@ -352,7 +353,7 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
                 if (MochiGraphics.shaders && revealShader != null &&
                     revealShader.update(shot, rect, tl, tr, br, bl, feather, glow)
                 ) {
-                    drawRect(brush = revealShader.brush)
+                    drawRect(brush = revealShader.brush.forBounds(0f, 0f, size.width, size.height))
                 } else {
                     fallbackPainter.draw(this, shot, w, h, rect, tl, tr, br, bl, feather, glow)
                 }
@@ -409,7 +410,7 @@ public fun MochiThemeRevealHost(state: MochiThemeRevealState, modifier: Modifier
 private class RevealShader {
     private val shader = MochiRuntimeShader(REVEAL_HOLE_AGSL)
     private var runtimeBrush: RuntimeBrush? = null
-    val brush get() = checkNotNull(runtimeBrush).brush
+    val brush get() = checkNotNull(runtimeBrush)
     private var boundShot: ImageBitmap? = null
 
     fun update(shot: ImageBitmap, rect: Rect, tl: Float, tr: Float, br: Float, bl: Float, feather: Float, glow: Float): Boolean {

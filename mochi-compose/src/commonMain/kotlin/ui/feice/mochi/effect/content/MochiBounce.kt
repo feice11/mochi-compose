@@ -23,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.isReduceMotion
+import ui.feice.mochi.utils.needsGlBlur
 
 /**
  * 图标「弹一下」（SF Symbols 的 bounce）：[trigger] 每变成一个新的、非 null / 非 false 的值，内容先快速压扁一点，
@@ -112,11 +113,12 @@ internal fun mochiRevealBlur(visible: Float, blur: Dp): Dp {
 
 /**
  * [mochiBlurReveal] 的 graphicsLayer 版本，和别的图层属性写在同一个块里时用。
+ * 此重载无法读取图层内容，Android 10 和 11 仅改变透明度和位置。
  * 模糊直接设在这一层上：这一层每帧移动、缩放时系统会每帧重新模糊；能用 Modifier 版本时优先用它
  */
 public fun GraphicsLayerScope.mochiBlurReveal(visible: Float, blur: Dp = 4.dp, rise: Dp = 0.dp) {
     val v = visible.coerceIn(0f, 1f)
     alpha = v
     translationY = (1f - v) * rise.toPx()
-    renderEffect = if (v < 0.02f) null else mochiCachedBlur((1f - v) * blur.toPx())
+    renderEffect = if (v < 0.02f || needsGlBlur) null else mochiCachedBlur((1f - v) * blur.toPx())
 }

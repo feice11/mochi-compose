@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-@file:Suppress("ktlint:compose:multiple-emitters-check") // The pre-Android 13 path returns immediately.
+@file:Suppress("ktlint:compose:multiple-emitters-check") // The fallback path returns immediately.
 
 package ui.feice.mochi.effect.glass.engine
 
@@ -130,8 +130,7 @@ internal class GlassMergeBuffer {
  * 没染色的玻璃给 [content] 的 [LocalContentColor] 是 [MochiGlassContent.label]；材质自适应翻到另一种明暗后跟着换（110ms 后 180ms 渐变，回来时直接切），
  * [LocalMochiGlassDark] 给出当前明暗。
  *
- * Android 13+ 且 [MochiGraphics.shaders] 开启时走 [liquidNode]；[MochiGraphicsLevel.Mid] 直接回落纯色；
- * Android 12 只有系统模糊加面色矩阵；更低什么都不做（组件那边画纯色）
+ * [MochiGraphics.shaders] 开启时走 [liquidNode]。关闭时按平台能力保留模糊和面色矩阵，或使用纯色。
  */
 @Composable
 internal fun GlassBody(
@@ -616,7 +615,7 @@ private class FixedOutlineShape(private val fixedOutline: Outline) : Shape {
 }
 
 /**
- * 为 Android 12 或非着色器降级分支按 [fillMerge] / [merge] 计算精确裁切轮廓，
+ * 为非着色器降级分支按 [fillMerge] / [merge] 计算精确裁切轮廓，
  * 避免融合容器或变形菜单在降级路径铺满整个 `fillMaxSize()`。
  */
 private fun buildMergeFallbackOutline(

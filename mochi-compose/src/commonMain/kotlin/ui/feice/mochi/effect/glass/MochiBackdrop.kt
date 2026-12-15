@@ -69,6 +69,7 @@ import ui.feice.mochi.effect.glass.engine.registerSampleSource
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesGlsl
 
 /**
  * 玻璃背后的内容来源。页面内容加 [mochiBackdropSource]，浮在上面的栏（玻璃）通过 [LocalMochiBackdrop] 拿到它：
@@ -330,7 +331,7 @@ internal class SharedPyramidConsumer(val onLayoutInvalidated: () -> Unit) {
 }
 
 /**
- * ROI 裁剪的共享背景模糊金字塔（Android 13+）：
+ * 按取样范围裁剪的共享背景模糊金字塔：
  * - 并集宽度小于来源 75% 时（单窄菜单或父子叠放菜单）横向与纵向均按 64px 带量化裁切并预留 24px 缓冲；
  *   更宽的多消费者（顶栏/底栏）横向锁定完整来源宽度，同帧加入绝不触发帧中偏移重建；
  * - 每一级（`1..maxLod`）均单节点挂 13 点平滑高斯 `LIQUID_DOWN_AGSL` + `Offscreen` 烘焙，
@@ -531,7 +532,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
 
         val canReuse = hasBuilt &&
             bakedLevels[0] != null &&
-            atlasLayer != null &&
+            (usesGlsl == (atlasLayer == null)) &&
             pyrScale == uScale &&
             pyrMaxLod >= uMaxLod &&
             pyrMaxLod <= uMaxLod + 1 &&
@@ -691,7 +692,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
                 it.compositingStrategy = LayerCompositingStrategy.Offscreen
             }
         }
-        for (i in 1..pyrMaxLod) {
+        for (i in 1..(if (usesGlsl) 0 else pyrMaxLod)) {
             val layer = bakedLevels[i] ?: context.createGraphicsLayer().also {
                 it.clip = true
                 it.compositingStrategy = LayerCompositingStrategy.Offscreen
@@ -718,7 +719,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             downValidX[i] = Float.NaN
             downValidY[i] = Float.NaN
         }
-        if (atlasLayer == null) {
+        if (!usesGlsl && atlasLayer == null) {
             atlasLayer = context.createGraphicsLayer().also {
                 it.clip = true
                 it.compositingStrategy = LayerCompositingStrategy.Offscreen
@@ -742,7 +743,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
                 }
             }
         }
-        for (i in 1..pyrMaxLod) {
+        for (i in 1..(if (usesGlsl) 0 else pyrMaxLod)) {
             val lw = pyrW shr i
             val lh = pyrH shr i
             val prev = bakedLevels[i - 1] ?: return
@@ -752,7 +753,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             }
         }
         val atlas = atlasLayer
-        if (atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
+        if (!usesGlsl && atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
             atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
                 packPyramidLevelsIntoAtlas(bakedLevels, pyrW, pyrH, pyrMaxLod)
             }

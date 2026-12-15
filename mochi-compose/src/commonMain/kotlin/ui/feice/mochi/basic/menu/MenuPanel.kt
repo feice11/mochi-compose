@@ -21,8 +21,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -39,12 +41,14 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import ui.feice.mochi.effect.content.glContentEffect
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.engine.GlassMerge
 import ui.feice.mochi.effect.glass.engine.GlassMergePartner
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesGlsl
 
 /** 玻璃菜单扫过范围放大时的取整步长（px）：面板越出一点就整块放大，之后的过冲、回弹不再每帧变 */
 private const val SweepStep = 32f
@@ -127,46 +131,56 @@ internal fun Modifier.menuLens(
     target: Rect,
     density: Density,
     retreatScale: () -> Float = { 1f },
-): Modifier = graphicsLayer {
-    val f = frame()
-    val s = lens.scale(density, target.height)
-    val rs = retreatScale()
-    val totalScale = (s * rs).coerceAtLeast(1e-3f)
-    scaleX = totalScale
-    scaleY = totalScale
-    transformOrigin = TransformOrigin.Center
-    translationX = f.panel.center.x - target.center.x
-    translationY = f.panel.center.y - target.center.y
-    if (size.width <= 0f || size.height <= 0f || (lens.lens.value <= 0.03f && lens.blur.value <= 0.03f)) {
-        renderEffect = null
-        compositingStrategy = if (abs(totalScale - 1f) > 0.002f) {
-            CompositingStrategy.Offscreen
-        } else {
-            CompositingStrategy.Auto
-        }
-    } else {
-        val cx = size.width * 0.5f
-        val cy = size.height * 0.5f
-        val hw = f.panel.width * 0.5f / totalScale
-        val hh = f.panel.height * 0.5f / totalScale
-        val panel = Rect(cx - hw, cy - hh, cx + hw, cy + hh)
-        val eff = lens.effect(density, panel, f.panelRadius, totalScale)
-        renderEffect = eff
-        compositingStrategy = if (eff == null && abs(totalScale - 1f) > 0.002f) {
+): Modifier {
+    fun totalScale(): Float = (lens.scale(density, target.height) * retreatScale()).coerceAtLeast(1e-3f)
+
+    return menuLensLayer(
+        effect = { size ->
+            if (size.width <= 0f || size.height <= 0f || (lens.lens.value <= 0.03f && lens.blur.value <= 0.03f)) {
+                null
+            } else {
+                val f = frame()
+                val scale = totalScale()
+                val cx = size.width * 0.5f
+                val cy = size.height * 0.5f
+                val hw = f.panel.width * 0.5f / scale
+                val hh = f.panel.height * 0.5f / scale
+                lens.effect(density, Rect(cx - hw, cy - hh, cx + hw, cy + hh), f.panelRadius, scale)
+            }
+        },
+    ) {
+        val f = frame()
+        val scale = totalScale()
+        scaleX = scale
+        scaleY = scale
+        transformOrigin = TransformOrigin.Center
+        translationX = f.panel.center.x - target.center.x
+        translationY = f.panel.center.y - target.center.y
+    }
+}
+
+/** 两种菜单共用。GL 路径只录制变换前的内容，外层保留原有的缩放和 G2 裁剪。 */
+internal fun Modifier.menuLensLayer(effect: (Size) -> RenderEffect?, transform: GraphicsLayerScope.() -> Unit): Modifier {
+    val gl = usesGlsl
+    val placed = graphicsLayer {
+        transform()
+        renderEffect = if (gl) null else effect(size)
+        compositingStrategy = if (renderEffect == null && (abs(scaleX - 1f) > 0.002f || alpha < 0.999f)) {
             CompositingStrategy.Offscreen
         } else {
             CompositingStrategy.Auto
         }
     }
+    return if (gl) placed.glContentEffect { effect(size) } else placed
 }
 
 /**
  * iOS 玻璃菜单的面板玻璃：跟着当前面板（[frame]）的位置、大小、圆角，从按钮的胶囊连续变成面板，不缩放。
  * 给了 [group]（按钮组当前的位置，null = 这会儿没有组）时，画成面板和组两块的光滑并集（半径 [smooth]，px），组按胶囊算。
  *
- * Android 13+：玻璃节点铺满浮层只排版一次，面板作为形状每帧传进去（只重画，不重新排版）；
+ * 启用着色器时，玻璃节点铺满浮层只排版一次，面板作为形状每帧传进去（只重画，不重新排版）；
  * [sweep] 是开合会扫过的范围（浮层坐标，按钮和面板的并集再留出过冲、橡皮筋），取样按它录一次，开合途中不重录，
- * 只有面板越出时才放大一次。Android 12 的系统模糊按节点画，仍按当前面板排版
+ * 只有面板越出时才放大一次。关闭着色器时，模糊按节点画，仍按当前面板排版
  */
 @Composable
 internal fun LiquidPanelGlass(
@@ -275,8 +289,8 @@ internal fun LiquidPanelGlass(
 
 /**
  * 菜单面板的玻璃：按展开后的面板（[target]）排版一次。
- * Android 13+ 保持节点在窗口坐标静止，把移动中的面板作为局部形状传给 [GlassSurface] 并挂固定 [sweep] 扫过范围（hold），
- * 避免每帧平移 / 缩放击穿 7 级金字塔缓存；Android 12 沿用图层平移缩放。
+ * 启用着色器时，保持节点在窗口坐标静止，把移动中的面板作为局部形状传给 [GlassSurface] 并挂固定 [sweep] 扫过范围（hold），
+ * 避免每帧平移 / 缩放击穿 7 级金字塔缓存；关闭着色器时沿用图层平移缩放。
  */
 @Composable
 internal fun BoxScope.PanelGlass(

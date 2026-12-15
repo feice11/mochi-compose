@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
@@ -58,6 +57,7 @@ import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.supportsBlur
 
 /*
@@ -487,11 +487,11 @@ private fun DrawScope.drawContentLayer(h: BarHandle, center: Offset, alpha: Floa
     val layer = h.layer ?: return
     if (!h.recorded || h.size.width < 1f || h.size.height < 1f || alpha <= 0.003f) return
     layer.alpha = alpha.coerceIn(0f, 1f)
-    layer.renderEffect = if (blur > 0.3f && supportsBlur) mochiCachedBlur(blur) else null
+    val effect = if (blur > 0.3f && supportsBlur) mochiCachedBlur(blur) else null
     withTransform({
         translate(center.x - h.size.width / 2f, center.y - h.size.height / 2f)
         if (sx != 1f || sy != 1f) scale(sx, sy, Offset(h.size.width / 2f, h.size.height / 2f))
-    }) { drawLayer(layer) }
+    }) { drawFilteredLayer(layer, effect) }
 }
 
 private data class SlotSurfaceKey(val material: MochiGlass, val source: GlassSource)

@@ -14,11 +14,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.effect.content.MochiBlurWarmup
 import ui.feice.mochi.utils.LocalView
+import ui.feice.mochi.utils.gl.GlRenderer
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesDirectGl
 
 internal actual val graphicsSupportsShaders: Boolean
     get() = supportsShaders
@@ -45,6 +50,21 @@ private fun setPreferredDisplayModeIfChanged(window: Window, targetModeId: Int) 
 internal actual fun MochiGraphicsWindowEffect() {
     val view = LocalView.current.nativeView
     if (view.isInEditMode) return
+    val gl = usesDirectGl
+    val config = LocalConfiguration.current
+    DisposableEffect(view, gl, config) {
+        val owner = view.findViewTreeLifecycleOwner()
+        val listener = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) GlRenderer.release()
+        }
+        if (gl) owner?.lifecycle?.addObserver(listener)
+        onDispose {
+            if (gl) {
+                owner?.lifecycle?.removeObserver(listener)
+                GlRenderer.release()
+            }
+        }
+    }
     val window = view.context.findWindowActivity()?.window ?: return
     val token = remember { Any() }
     DisposableEffect(window, token) {

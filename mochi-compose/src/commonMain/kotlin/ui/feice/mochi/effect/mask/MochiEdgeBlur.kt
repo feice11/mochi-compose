@@ -49,15 +49,17 @@ import ui.feice.mochi.effect.glass.ScrollEdgeBlurHostKey
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.drawFilteredLayer
+import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.supportsBlur
 
 /**
  * 顶栏下方的滚动边缘模糊，加在滚动容器上：
- * - 均匀毛玻璃（[MochiTopBarStyle.Frosted]）在 Android 12+ 使用降采样 [RenderEffect]（[Shader.TileMode.CLAMP]）与恒定半径平滑淡入；
- * - 渐变模糊（[MochiTopBarStyle.GradientBlur]）在 Android 12+ 使用多级原生高斯阶梯平滑混合，避免离屏图集跨裁剪闪烁；
- * - 主题为 `null` 或 Android 12 以下时原样绘制。
+ * - 均匀毛玻璃（[MochiTopBarStyle.Frosted]）降采样后用固定半径模糊，按透明度淡入。
+ * - 渐变模糊（[MochiTopBarStyle.GradientBlur]）混合多级高斯模糊。
+ * - 未启用滚动边缘或不支持模糊时原样绘制。
  */
 public fun Modifier.mochiScrollEdgeBlur(top: Dp, alpha: () -> Float = { 1f }): Modifier =
     this then ScrollEdgeBlurElement(top, null, alpha, backdrop = null)
@@ -118,6 +120,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
     private var rawStripLayer: GraphicsLayer? = null
     private var frostedMidLayer: GraphicsLayer? = null
     private var frostedBlurLayer: GraphicsLayer? = null
+    private var frostedGlOutput: GraphicsLayer? = null
     private var fadeSharpLayer: GraphicsLayer? = null
     private var fadeBlurLayer: GraphicsLayer? = null
     private var fadeCompLayer: GraphicsLayer? = null
@@ -177,6 +180,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         frostedMidLayer = null
         frostedBlurLayer?.let { ctx?.releaseGraphicsLayer(it) }
         frostedBlurLayer = null
+        frostedGlOutput?.let { ctx?.releaseGraphicsLayer(it) }
+        frostedGlOutput = null
         fadeSharpLayer?.let { ctx?.releaseGraphicsLayer(it) }
         fadeSharpLayer = null
         fadeBlurLayer?.let { ctx?.releaseGraphicsLayer(it) }
@@ -295,7 +300,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             drawGradientTopBar(ctx, target, edge, a, line, lineInt, barMargin, w, h)
             return
         }
-        drawApi31FrostedTopBar(ctx, target, edge.blur.toPx(), a, lineInt, barMargin, w, h)
+        drawFrostedTopBar(ctx, target, edge.blur.toPx(), a, lineInt, barMargin, w, h)
     }
 
     private fun ContentDrawScope.drawGradientTopBar(
@@ -374,7 +379,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         }
     }
 
-    private fun ContentDrawScope.drawApi31FrostedTopBar(
+    private fun ContentDrawScope.drawFrostedTopBar(
         ctx: GraphicsContext,
         target: MochiLayerBackdrop?,
         maxSigma: Float,
@@ -413,14 +418,14 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         val rx = (((lowSigmaX - 0.5f) / 0.57735f).coerceAtLeast(0.05f) * 8f).roundToInt() / 8f
         val ry = (((lowSigmaY - 0.5f) / 0.57735f).coerceAtLeast(0.05f) * 8f).roundToInt() / 8f
 
-        val blurLayer = frostedBlurLayer ?: ctx.createGraphicsLayer().also {
+        val input = frostedBlurLayer ?: ctx.createGraphicsLayer().also {
             it.clip = true
             it.compositingStrategy = CompositingStrategy.Offscreen
             frostedBlurLayer = it
         }
         if (frostedEffectCache == null || rx != lastFrostedRx || ry != lastFrostedRy) {
             frostedEffectCache = saturatedBlur(rx, ry, 1.28f)
-            blurLayer.renderEffect = frostedEffectCache
+            if (!needsGlBlur) input.renderEffect = frostedEffectCache
             lastFrostedRx = rx
             lastFrostedRy = ry
         }
@@ -443,13 +448,13 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                     clipRect(0f, 0f, ew, eh) { drawLayer(raw) }
                 }
             }
-            blurLayer.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
+            input.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
                 scale(lw.toFloat() / midW.toFloat(), lh.toFloat() / midH.toFloat(), Offset.Zero) {
                     drawLayer(mid)
                 }
             }
         } else {
-            blurLayer.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
+            input.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
                 if (downsample == 1) {
                     clipRect(0f, 0f, ew, eh) { drawLayer(raw) }
                 } else {
@@ -462,8 +467,18 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
         if (lineInt < h) {
             clipRect(0f, lineInt.toFloat(), w.toFloat(), h.toFloat()) {
-                this@drawApi31FrostedTopBar.drawContent()
+                this@drawFrostedTopBar.drawContent()
             }
+        }
+        // 顶带还会作为玻璃的背景。只算一次模糊，屏幕和玻璃都读同一层。
+        val blurLayer = if (needsGlBlur) {
+            val output = frostedGlOutput ?: ctx.createGraphicsLayer().also { frostedGlOutput = it }
+            output.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
+                drawFilteredLayer(input, frostedEffectCache)
+            }
+            output
+        } else {
+            input
         }
         val activeTopBand: GraphicsLayer
         if (isFading) {
@@ -535,7 +550,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
 /**
  * 渐进模糊：越靠边越模糊，边长与深浅同 [mochiFadeMask]。
- * Android 12+ 采用固定边槽位的多级原生 [Shader.TileMode.CLAMP] 高斯阶梯平滑混合，上下滑动或跨屏幕裁剪时零闪烁；更早系统原样绘制。
+ * 混合多级高斯模糊。设备不支持模糊时原样绘制。
  */
 public fun Modifier.mochiProgressiveBlur(
     edges: MochiFadeEdges,
@@ -595,6 +610,7 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
 
     override fun ContentDrawScope.draw() {
         if (!supportsBlur || size.width < 1f || size.height < 1f) {
+            if (contentLayer != null) releaseLayers()
             drawContent()
             return
         }
@@ -731,8 +747,8 @@ private fun uniformDownsample(sigma: Float): Int = when {
 }
 
 /**
- * 四阶原生高斯渐进模糊条带（L0 清晰 + L1 0.24σ + L2 0.54σ + L3 1.00σ）：
- * - 每一阶均使用原生 [RenderEffect.createBlurEffect]（[Shader.TileMode.CLAMP]），Skia C++ 自动扩展 `3σ` 采样边界，
+ * 四阶高斯渐进模糊条带（L0 清晰 + L1 0.24σ + L2 0.54σ + L3 1.00σ）：
+ * - 各级高斯模糊都在采样边界处延伸最外侧的像素，
  *   无论处于屏幕顶边、底边还是随卡片滚出视口裁剪区，均不存在 `MochiRuntimeShader` 图集越界采样或闪烁；
  * - 预乘空间按单位分解权重 `w0 + w1 + w2 + w3 == 1`（[BlendMode.Plus]）精确合成，无双影与半透明凹陷。
  */
@@ -835,9 +851,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             }
             if (cachedEffects[i] == null || rx != lastRx[i] || ry != lastRy[i]) {
                 val saturation = if (boostSaturation) 1f + 0.18f * OctaveScales[i] else 1f
-                val composeEff = saturatedBlur(rx, ry, saturation)
-                cachedEffects[i] = composeEff
-                bLayer.renderEffect = composeEff
+                cachedEffects[i] = saturatedBlur(rx, ry, saturation)
                 lastRx[i] = rx
                 lastRy[i] = ry
             }
@@ -875,9 +889,9 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             mLayer.recordClipped(safeDensity, dir, IntSize(vw, vh)) {
                 translate(dx, dy) {
                     if (downsample == 1) {
-                        drawLayer(bLayer)
+                        drawFilteredLayer(bLayer, cachedEffects[i])
                     } else {
-                        scale(invSx, invSy, Offset.Zero) { drawLayer(bLayer) }
+                        scale(invSx, invSy, Offset.Zero) { drawFilteredLayer(bLayer, cachedEffects[i]) }
                     }
                 }
                 drawRect(brush = masks[i + 1], size = visSize, blendMode = BlendMode.DstIn)

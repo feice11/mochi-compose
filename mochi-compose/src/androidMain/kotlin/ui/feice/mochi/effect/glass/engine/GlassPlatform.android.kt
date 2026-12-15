@@ -6,9 +6,11 @@ package ui.feice.mochi.effect.glass.engine
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix as ComposeMatrix
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.core.graphics.ColorUtils
@@ -28,8 +30,11 @@ internal actual fun glassAccentArgb(argb: Int, lift: Float): Int {
     return ColorUtils.HSLToColor(hsl)
 }
 
-@RequiresApi(31)
 internal actual fun createGlassFilter(matrix: FloatArray): GraphicsLayerScope.() -> Unit {
+    if (Build.VERSION.SDK_INT < 31) {
+        val filter = ColorFilter.colorMatrix(ComposeMatrix(matrix))
+        return { colorFilter = filter }
+    }
     val effect = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(ColorMatrix(matrix))).asComposeRenderEffect()
     return { renderEffect = effect }
 }

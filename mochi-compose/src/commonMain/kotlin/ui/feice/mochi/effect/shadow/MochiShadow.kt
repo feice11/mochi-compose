@@ -21,6 +21,7 @@ import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
 import ui.feice.mochi.utils.supportsShaders
+import ui.feice.mochi.utils.usesDirectGl
 
 /**
  * 给任意形状投一层柔和的双层阴影（和菜单、融球同一套参数 [MochiMetaballShadow]）：
@@ -110,11 +111,11 @@ private fun DrawScope.drawMochiShadowImpl(
     ) {
         return
     }
-    if (MochiGraphics.softShadows) {
+    if (MochiGraphics.softShadows || usesDirectGl) {
         // 环境影的形状往里收 ambientInset（不收过半；极小尺寸先保证上界 ≥ 0，避免 coerceIn 抛异常），圆角跟着收，保持同心
         val maxInset = (minOf(rect.width, rect.height) / 2f - 0.5f).coerceAtLeast(0f)
         val inset = shadow.ambientInset.coerceIn(0f, maxInset)
-        if (supportsShaders && shadow.ambientAlpha > 0.001f && shadow.keyAlpha > 0.001f) {
+        if ((supportsShaders || usesDirectGl) && shadow.ambientAlpha > 0.001f && shadow.keyAlpha > 0.001f) {
             val aLeft = rect.left + inset
             val aTop = rect.top + inset + shadow.ambientOffset
             val aRight = rect.right - inset
@@ -135,7 +136,7 @@ private fun DrawScope.drawMochiShadowImpl(
 
             val aReach = aS * 3f
             val kReach = kS * 3f
-            val brush = Api33RoundRectShadow.prepareDual(
+            val paint = Api33RoundRectShadow.prepareDual(
                 aCx = (aLeft + aRight) * 0.5f,
                 aCy = (aTop + aBottom) * 0.5f,
                 aHw = aW * 0.5f,
@@ -156,6 +157,7 @@ private fun DrawScope.drawMochiShadowImpl(
             val outT = min(aTop - aReach, kTop - kReach)
             val outR = max(aRight + aReach, kRight + kReach)
             val outB = max(aBottom + aReach, kBottom + kReach)
+            val brush = paint.forBounds(outL, outT, outR, outB)
             if (opaqueInterior) {
                 drawShadowRing(brush, outL, outT, outR, outB, rect, kR)
             } else {
@@ -256,13 +258,14 @@ internal fun DrawScope.drawRoundRectShadow(
     val s = max(sigma, 0.5f)
     val r = cornerRadius.coerceIn(0f, minOf(rect.width, rect.height) / 2f)
     val box = rect.translate(0f, dy)
-    if (supportsShaders) {
-        val brush = Api33RoundRectShadow.prepare(box, r, s, color, slotIndex)
+    if (supportsShaders || usesDirectGl) {
+        val paint = Api33RoundRectShadow.prepare(box, r, s, color, slotIndex)
         val reach = s * 3f
         val outL = box.left - reach
         val outT = box.top - reach
         val outR = box.right + reach
         val outB = box.bottom + reach
+        val brush = paint.forBounds(outL, outT, outR, outB)
         if (opaqueInterior) {
             val bodyR = opaqueRadius.coerceIn(0f, minOf(opaqueBody.width, opaqueBody.height) / 2f)
             drawShadowRing(brush, outL, outT, outR, outB, opaqueBody, bodyR)
@@ -396,7 +399,7 @@ private object Api33RoundRectShadow {
     private class Slot {
         val shader = MochiRuntimeShader(ROUND_RECT_SHADOW_AGSL)
         private val cache = RuntimeBrush(shader)
-        val brush: Brush get() = cache.brush
+        val brush get() = cache
         var cx = Float.NaN
         var cy = Float.NaN
         var hw = Float.NaN
@@ -408,7 +411,7 @@ private object Api33RoundRectShadow {
         var cb = Float.NaN
         var ca = Float.NaN
 
-        fun update(box: Rect, radius: Float, sigma: Float, color: Color): Brush {
+        fun update(box: Rect, radius: Float, sigma: Float, color: Color): RuntimeBrush {
             val nextCx = (box.left + box.right) * 0.5f
             val nextCy = (box.top + box.bottom) * 0.5f
             val nextHw = (box.right - box.left) * 0.5f
@@ -442,7 +445,7 @@ private object Api33RoundRectShadow {
     private class DualSlot {
         val shader = MochiRuntimeShader(DUAL_ROUND_RECT_SHADOW_AGSL)
         private val cache = RuntimeBrush(shader)
-        val brush: Brush get() = cache.brush
+        val brush get() = cache
         var aCx = Float.NaN
         var aCy = Float.NaN
         var aHw = Float.NaN
@@ -477,7 +480,7 @@ private object Api33RoundRectShadow {
             nextKS: Float,
             nextKA: Float,
             color: Color,
-        ): Brush {
+        ): RuntimeBrush {
             if (nextACx != aCx || nextACy != aCy || nextAHw != aHw || nextAHh != aHh) {
                 aCx = nextACx
                 aCy = nextACy
@@ -530,7 +533,7 @@ private object Api33RoundRectShadow {
         override fun initialValue(): ThreadState = ThreadState()
     }
 
-    fun prepare(box: Rect, radius: Float, sigma: Float, color: Color, slotIndex: Int): Brush {
+    fun prepare(box: Rect, radius: Float, sigma: Float, color: Color, slotIndex: Int): RuntimeBrush {
         val ts = state.get()!!
         val idx = if (slotIndex in 0..1) {
             slotIndex
@@ -557,7 +560,7 @@ private object Api33RoundRectShadow {
         kSigma: Float,
         kAlpha: Float,
         color: Color,
-    ): Brush = state.get()!!.dual.update(
+    ): RuntimeBrush = state.get()!!.dual.update(
         aCx, aCy, aHw, aHh, aRadius, aSigma, aAlpha,
         kCx, kCy, kHw, kHh, kRadius, kSigma, kAlpha,
         color,
