@@ -10,7 +10,7 @@ In `ui.feice.mochi.basic`. Two inspection components that show a focused area ag
 ## Backdrop Blur Architecture and Reduced Motion
 
 - **Single-pass backdrop capture**: `MochiLightbox` reads a sibling `MochiBackdrop` (`LocalMochiBackdrop.current` by default, or an explicit `rememberMochiBackdrop()` instance attached to the underlying page container via `Modifier.mochiBackdropSource(backdrop)`) so the page is recorded once per redraw. Place the backdrop source as a sibling before `MochiLightbox`; never put `MochiLightbox` inside it. `MochiFocusLens` records its own `content` directly into a sharp `GraphicsLayer` and derives a cached blurred outer layer from that single recording.
-- Skiko and AndroidX API 31+ support backdrop blur. The renderer selects `1×`, `2×` or `4×` downsampling based on the radius and clamps samples to the edge. When `MochiGraphics.blur` is false or a required backdrop is missing, the component uses `fallbackScrimColor`.
+- Skiko and AndroidX API 29+ (GLSL required on API 29–30) support backdrop blur. The renderer selects `1×`, `2×` or `4×` downsampling based on the radius and clamps samples to the edge. When `MochiGraphics.blur` is false or a required backdrop is missing, the component uses `fallbackScrimColor`.
 - **Reduced motion (`LocalMochiReduceMotion`)**: When system animations are disabled or `LocalMochiReduceMotion` is `true`, open and close transitions snap directly to `0f` or `1f` without springs, and `MochiFocusLens` omits pop-in scaling and edge rubber-banding.
 
 ---
@@ -130,7 +130,7 @@ Box(Modifier.fillMaxSize()) {
 |---|---|---|---|
 | `state` | `MochiLightboxState` | Required | Lightbox state controller created via `rememberMochiLightboxState()`. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the full-screen viewer host. |
-| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Sibling page backdrop blurred behind the media stage on Skiko and AndroidX API 31+. |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Sibling page backdrop blurred behind the media stage when `MochiGraphics.blur` is true. |
 | `blurRadius` | `Dp` | `MochiLightboxDefaults.BlurRadius` | Full-screen backdrop Gaussian blur radius. |
 | `targetAspectRatio` | `Float` | `4f / 3f` | Width-to-height aspect ratio of the centered full-screen media stage (clamped to `>= 0.2f`). |
 | `colors` | `MochiLightboxColors` | `MochiLightboxDefaults.colors()` | Scrim, close-button container, and foreground chrome colors. |
@@ -152,7 +152,7 @@ Box(Modifier.fillMaxSize()) {
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `frostedScrimColor` | `Color` | `Color(0xFF0E1015)` at `72%` alpha (dark) / `56%` alpha (light) | Scrim tint drawn over an active frosted backdrop. |
-| `fallbackScrimColor` | `Color` | `Color(0xFF0E1015)` at `92%` alpha | High-opacity scrim used on AndroidX API 30 and below or without a live backdrop source. |
+| `fallbackScrimColor` | `Color` | `Color(0xFF0E1015)` at `92%` alpha | High-opacity scrim used when blur or the backdrop is unavailable. |
 | `chromeContainerColor` | `Color` | `Color.White` at `16%` alpha | Circular background color of the `44.dp` top-end close button. |
 | `chromeContentColor` | `Color` | `Color.White` | Foreground color of the close glyph and bottom `caption` slot. |
 

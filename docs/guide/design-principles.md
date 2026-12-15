@@ -28,7 +28,7 @@ Higher items in this list override lower ones:
 4. Optical balance: align icons and text by visual weight; optical adjustments fine-tune placement inside the geometric rules without overriding concentricity.
 5. No instant content swaps: every dynamic content change transitions smoothly. Rule 1 overrides Rule 5 during direct manipulation: live readouts that change every frame during a drag update directly.
 6. iOS fidelity: match native details wherever possible and document platform-imposed differences; when native visuals conflict with Material 3 Expressive color or typography, Material 3 Expressive tokens win.
-7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. AndroidX on older Android versions draws separate shapes and simplifies glass and shadows. Gestures, animation timing, and outcomes stay the same.
+7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. When shaders are unavailable, AndroidX draws separate shapes and simplifies glass and shadows. Gestures, animation timing, and outcomes stay the same.
 
 > Example: the readout beside a slider jumps directly on each drag frame (1 > 5); programmatic value updates after release roll with a counter transition (5).
 > If a press glow washes out a label, reduce the glow to keep the label legible (2 > 6).
@@ -248,7 +248,7 @@ Verify every item before submitting a component or demo screen:
 - [ ] Presses show fingertip glow or follow deformation, follow `awaitMochiPress` inside scroll containers, and recover smoothly when interrupted
 - [ ] Haptics fire only on state changes or threshold crossings; all features remain usable with system animations off
 - [ ] Multi-line text grows naturally without clipping or overlap at large system font scales
-- [ ] Check AndroidX fallbacks below API 33 and Skiko rendering independently. Verify that interactions work on both targets.
+- [ ] Check AndroidX rendering with AGSL, GLSL and GLSL disabled. Verify Skiko separately.
 - [ ] English/Chinese docs and the sample app stay synchronized; `EXAMPLE_VERSION_CODE` increments when existing sample behavior changes
 
 ## App integration acceptance

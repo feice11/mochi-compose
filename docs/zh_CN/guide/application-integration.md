@@ -33,7 +33,7 @@
 | 自定义滚动容器 | 继承外层 `ProvideMochiOverscroll`，并显式传入 `flingBehavior = MochiScrollDefaults.flingBehavior()`（标题骨架已自动配置） | 自写回弹物理或混用默认快速急停惯性，导致不同页面滚动手感割裂 |
 | 系统栏与屏幕圆角 | 在 `Activity.onCreate` 的 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`；系统栏图标对比度交由 `MochiTheme` 管理；使用骨架自带的安全区内边距与 `rememberMochiScreenCorners()` | 在每个页面手写 `isAppearanceLightStatusBars`；在骨架外重复叠加状态栏或导航栏内边距；把单一测试机型的屏幕圆角硬编码到所有容器 |
 | 大字号、禁用态与触感 | 使用 `MochiTheme.textStyles`、保持至少 `44dp` 点击热区、为纯图标控件补充 `contentDescription` 语义、传入真实的 `enabled = false`；复用组件内置触感与按压释放清理 | 仅把颜色调灰而未禁用点击；手势滑出边界或取消后卡在按下状态；在组件外叠加重复震动 |
-| 减弱动画与平台回退 | 遵循减弱动画设置，保持各项操作可用。Skiko 的玻璃使用 SkSL。AndroidX 在 API 33+ 使用 AGSL，在 API 31–32 使用系统模糊加着色，更低版本使用纯色。 | 绕过减弱动画设置强制播放循环动效，或因玻璃回退为纯色而禁用功能 |
+| 减弱动画与平台回退 | 遵循减弱动画设置，保持各项操作可用。Skiko 的玻璃使用 SkSL。AndroidX 在 API 33+ 使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 设备上使用 GLSL。详见[回退规则](compatibility.md)。 | 绕过减弱动画设置强制播放循环动效，或因玻璃回退为纯色而禁用功能 |
 
 ### 主题接入：在根部接一次，页面里不写主题分支
 

@@ -244,7 +244,7 @@ fun CustomListScreen() {
 
 顶栏的滚动边缘效果拆成两个修饰符，不需要额外绘制分隔线，玻璃或模糊也不会取样自身：
 
-1. **滚动容器侧 `Modifier.mochiScrollEdgeBlur(top, alpha)`**（`ui.feice.mochi.effect.mask`）：挂在滚动容器上，在 Skiko 和 AndroidX API 31+ 上将容器顶部 `top`（状态栏高度 + 顶栏高度）以内的正文按当前主题的 `MochiMaterials.scrollEdge` 模糊。
+1. **滚动容器侧 `Modifier.mochiScrollEdgeBlur(top, alpha)`**（`ui.feice.mochi.effect.mask`）：挂在滚动容器上，`MochiGraphics.blur` 开启时将容器顶部 `top`（状态栏高度 + 顶栏高度）以内的正文按当前主题的 `MochiMaterials.scrollEdge` 模糊。
 2. **栏侧 `Modifier.mochiScrollEdgeFade(color, bottom, extent, alpha, tone)`**（`ui.feice.mochi.navigation`）：挂在顶栏或底栏上，绘制半透明或渐隐的页面底色，并自动包含 `mochiNavOccluder()`。
 
 四个标题骨架已自动接好两处修饰符（随最初 `8.dp` 滚动距离从 `0f` 过渡到 `1f`）。自定义页面可将 `MochiScrollEdgeDefaults.progress(state, extent)`（支持 `ScrollState`、`LazyListState` 与 `LazyGridState`，默认 `extent` 为 `MochiScrollEdgeDefaults.Extent` = `16.dp`）同时传给 `mochiScrollEdgeBlur` 的 `alpha` 与顶栏的 `backgroundProgress`：停在顶部时进度为 `0f`，内容滚入栏下后才显现模糊与底色。不要在整页外层另盖全局渐隐遮罩，否则会压在顶栏按钮上方。
@@ -257,7 +257,7 @@ fun CustomListScreen() {
 |---|---|
 | `MochiTopBarStyle.Frosted` | 默认样式（iOS 27 均匀毛玻璃，`MochiScrollEdge.Default`）：顶栏区域均匀高斯模糊（`blur = 22.dp`），叠加半透明页面底色（浅色 `fill = 0.58f`、深色 `fillDark = 0.54f`），在栏下沿硬边截断并绘制一条 `0.5.dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白） |
 | `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` 柔和阴影边渐变模糊：栏下沿内缩 `inset = 3.dp` 处设 `50%` 阴影分界线（柔和度 `softness = 28.dp`），遮罩内执行多级高斯模糊混合（`blur = 8.dp`）并按同一条收紧遮罩叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）；底栏采用对应的无模糊阴影边遮罩（`softnessBottom = 28.dp`、`insetBottom = -1.dp`） |
-| `MochiTopBarStyle.SolidFade` | 栏内铺满不透明页面底色，向内容侧延伸 `extent`（`16.dp`）渐隐至透明，不模糊。当 `materials.scrollEdge == null` 或在 AndroidX API 30 及以下运行模糊样式时自动回退为此样式 |
+| `MochiTopBarStyle.SolidFade` | 栏内铺满不透明页面底色，向内容侧延伸 `extent`（`16.dp`）渐隐至透明，不模糊。当 `materials.scrollEdge == null` 或模糊样式下 `MochiGraphics.blur` 为 `false` 时自动回退为此样式 |
 | `MochiTopBarStyle.TranslucentFade` | 从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块），不模糊 |
 
 底栏调用 `Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp, alpha = ...)` 时始终只绘制页面底色向内容侧的渐隐遮罩，不执行模糊。顶栏上的标题与副标题固定使用主题文字颜色（`onSurface` / `onSurfaceVariant`）；`MochiScrollEdgeTone`（`darkText` 恒为 `null`）与 `MochiScrollEdgeDefaults.textColor(...)` 保留作自定义栏的源码兼容接口。`ui.feice.mochi.navigation.mochiScrollFadeMask` 已废弃，局部滚动容器边缘渐隐请使用 `ui.feice.mochi.effect.mask.mochiScrollFadeMask`。

@@ -10,7 +10,7 @@
 ## 背景模糊架构与减弱动态效果
 
 - **单次背景录制**：`MochiLightbox` 读取同级页面容器提供的 `MochiBackdrop`（默认读取 `LocalMochiBackdrop.current`，也可显式传入挂载于底层页面的 `rememberMochiBackdrop()` 实例），底层页面每次重绘仅录制一次；`MochiLightbox` 必须作为背景来源容器的同级后置兄弟节点放置，不可嵌在背景来源内部。`MochiFocusLens` 直接将自身 `content` 单次录制进清晰 `GraphicsLayer`，并从同一份录制图层派生外圈缓存模糊层。
-- Skiko 和 AndroidX API 31+ 支持背景模糊。渲染时根据半径选择 `1×`、`2×` 或 `4×` 降采样，越界采样沿用边缘像素。`MochiGraphics.blur` 为 `false` 或缺少所需背景源时，组件使用 `fallbackScrimColor`。
+- Skiko 和 AndroidX API 29+（API 29–30 需 GLSL） 支持背景模糊。渲染时根据半径选择 `1×`、`2×` 或 `4×` 降采样，越界采样沿用边缘像素。`MochiGraphics.blur` 为 `false` 或缺少所需背景源时，组件使用 `fallbackScrimColor`。
 - **减弱动态效果（`LocalMochiReduceMotion`）**：系统关闭动画或 `LocalMochiReduceMotion` 为 `true` 时，展开与收起进度直接跳变至 `0f` 或 `1f`，`MochiFocusLens` 停用弹出缩放与边缘橡皮筋越界拉伸。
 
 ---
@@ -130,7 +130,7 @@ Box(Modifier.fillMaxSize()) {
 |---|---|---|---|
 | `state` | `MochiLightboxState` | 必填 | 灯箱状态控制器，由 `rememberMochiLightboxState()` 创建。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于全屏查看器宿主容器的修饰符。 |
-| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Skiko 和 AndroidX API 31+ 上在媒体画幅后方模糊采样的同级页面背景来源。 |
+| `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | `MochiGraphics.blur` 开启时在媒体画幅后方模糊采样的同级页面背景来源。 |
 | `blurRadius` | `Dp` | `MochiLightboxDefaults.BlurRadius` | 全屏背景毛玻璃高斯模糊半径。 |
 | `targetAspectRatio` | `Float` | `4f / 3f` | 全屏居中展示画幅的目标宽高比（宽 / 高，内部下限 `0.2f`）。 |
 | `colors` | `MochiLightboxColors` | `MochiLightboxDefaults.colors()` | 背景遮罩、右上角关闭按钮底色与前景色配置。 |
@@ -152,7 +152,7 @@ Box(Modifier.fillMaxSize()) {
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `frostedScrimColor` | `Color` | `Color(0xFF0E1015)`（深色 `72%` / 浅色 `56%` 不透明度） | 背景毛玻璃生效时的遮罩色。 |
-| `fallbackScrimColor` | `Color` | `Color(0xFF0E1015)`（`92%` 不透明度） | AndroidX API 30 及以下或无有效背景来源时的高不透明度遮罩色。 |
+| `fallbackScrimColor` | `Color` | `Color(0xFF0E1015)`（`92%` 不透明度） | 模糊不可用或无有效背景来源时的高不透明度遮罩色。 |
 | `chromeContainerColor` | `Color` | `Color.White`（`16%` 不透明度） | 右上角 `44.dp` 圆形关闭按钮的底色。 |
 | `chromeContentColor` | `Color` | `Color.White` | 关闭按钮图标与底部 `caption` 图注的前景色。 |
 

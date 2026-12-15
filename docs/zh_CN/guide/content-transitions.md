@@ -41,7 +41,7 @@ MochiMorphIcon(
 | `tint` | `Color` | `LocalContentColor.current` | 图标整体着色 |
 | `size` | `Dp` | `24.dp` | 图标边长，内部按 `ImageVector` 自身 `viewport` 等比缩放 |
 | `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | 变形弹簧，默认 `MochiSprings.snappy(300)` |
-| `blur` | `Dp` | `MochiMorphIconDefaults.Blur`（`1.5.dp`） | 变形至一半时的峰值模糊半径（Skiko 和 AndroidX API 31+） |
+| `blur` | `Dp` | `MochiMorphIconDefaults.Blur`（`1.5.dp`） | 变形至一半时的峰值模糊半径（需开启 `MochiGraphics.blur`） |
 
 ### 逐笔描绘（`MochiDrawIcon`）
 
@@ -99,7 +99,7 @@ MochiBlurCrossfade(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `blur` | `Dp` | `8.dp` | 完全隐去时的模糊半径（Skiko 和 AndroidX API 31+）。AndroidX 低版本保留透明度、缩放与位移。 |
+| `blur` | `Dp` | `8.dp` | 完全隐去时的模糊半径（需开启 `MochiGraphics.blur`）。无法模糊时保留透明度、缩放与位移。 |
 | `scale` | `Float` | `0.9f` | 新内容入场起始缩放比例（默认也作为旧内容退场目标缩放） |
 | `slide` | `Float` | `0f` | 完全隐去时沿 `direction`（`+1` 向上、`-1` 向下、`0` 原位）偏移的内容高度倍数 |
 | `enter` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | 新内容入场动画曲线（透明度与模糊截断在 `0..1`，微回弹体现在缩放与位移上） |
@@ -196,7 +196,7 @@ Box(
 )
 ```
 
-`visible` 在摆放与绘制阶段读取，不会触发重组。另提供 `GraphicsLayerScope.mochiBlurReveal(visible, blur = 4.dp, rise = 0.dp)` 重载供合并写入已有 `graphicsLayer` 块，但该重载直接将 `RenderEffect` 挂在当前层上，图层每帧平移或缩放时会重新计算模糊；常规场景优先使用 `Modifier.mochiBlurReveal`。
+`visible` 在摆放与绘制阶段读取，不触发重组。需要在各渲染路径上保留模糊时，优先使用 `Modifier.mochiBlurReveal`。`GraphicsLayerScope.mochiBlurReveal(visible, blur = 4.dp, rise = 0.dp)` 只设置已有 `graphicsLayer` 的属性。在 AndroidX API 29–30 上，这个重载无法为 GLSL 采集图层，因此跳过模糊。在 API 31+ 上，挂载 `RenderEffect` 的图层逐帧平移或缩放时可能重新计算模糊。
 
 ## 字体交叉替换与减弱动态效果
 
@@ -218,7 +218,7 @@ CompositionLocalProvider(LocalMochiFontCrossfade provides true) {
 
 ### 缓存与降采样模糊（`mochiBlur`）
 
-`Modifier.mochiBlur` 在 Skiko 上使用 Skia 滤镜，在 AndroidX API 31+ 使用系统 `RenderEffect`。AndroidX API 30 及以下跳过模糊，保留透明度、缩放与位移。半径为零时无需模糊图层。
+`Modifier.mochiBlur` 在 Skiko 上使用 Skia 滤镜，在 AndroidX API 31+ 使用系统 `RenderEffect`，在支持 OpenGL ES 3 的 API 29–30 设备上使用 GLSL。无法模糊时，过渡保留透明度、缩放与位移。半径为零时无需模糊图层。
 
 ```kotlin
 val overflow = mochiGlassOverflow()

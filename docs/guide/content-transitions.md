@@ -41,7 +41,7 @@ MochiMorphIcon(
 | `tint` | `Color` | `LocalContentColor.current` | Uniform tint color applied across the icon |
 | `size` | `Dp` | `24.dp` | Icon side length; the vector's own viewport scales to fit |
 | `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | Morph spring, defaulting to `MochiSprings.snappy(300)` |
-| `blur` | `Dp` | `MochiMorphIconDefaults.Blur` (`1.5.dp`) | Peak blur radius at the midpoint of the morph (Skiko and AndroidX API 31+) |
+| `blur` | `Dp` | `MochiMorphIconDefaults.Blur` (`1.5.dp`) | Peak blur radius at the midpoint of the morph when `MochiGraphics.blur` is true |
 
 ### Sequential stroke draw (`MochiDrawIcon`)
 
@@ -99,7 +99,7 @@ Alpha follows a `smoothstep` curve so both copies are blurred where they cross, 
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `blur` | `Dp` | `8.dp` | Blur radius when fully hidden on Skiko and AndroidX API 31+. Earlier AndroidX versions keep alpha, scale and slide. |
+| `blur` | `Dp` | `8.dp` | Blur radius when fully hidden when `MochiGraphics.blur` is true. Without blur, transitions keep alpha, scale and slide. |
 | `scale` | `Float` | `0.9f` | Initial scale for incoming content (also used for outgoing content unless `exitScale` differs) |
 | `slide` | `Float` | `0f` | Vertical offset when hidden as a fraction of content height along `direction` (`+1` up, `-1` down, `0` in place) |
 | `enter` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | Incoming animation spec (alpha and blur clamp to `0..1`; scale and slide show the slight spring overshoot) |
@@ -196,7 +196,7 @@ Box(
 )
 ```
 
-`visible` is evaluated during placement and draw without recomposing. A `GraphicsLayerScope.mochiBlurReveal(visible, blur = 4.dp, rise = 0.dp)` overload is also available when sharing a single `graphicsLayer` block, though setting `RenderEffect` directly on a moving or scaling layer re-blurs every frame; prefer `Modifier.mochiBlurReveal` whenever possible.
+`visible` is evaluated during placement and draw without recomposing. Prefer `Modifier.mochiBlurReveal` for blur on all supported renderers. `GraphicsLayerScope.mochiBlurReveal(visible, blur = 4.dp, rise = 0.dp)` sets properties on an existing `graphicsLayer`. On AndroidX API 29–30 this overload cannot capture the layer for GLSL, so it skips blur. On API 31+ a moving or scaling layer with `RenderEffect` may recompute blur each frame.
 
 ## Font crossfade & reduced motion
 
@@ -218,7 +218,7 @@ Providing `LocalMochiFontCrossfade provides true` (from `ui.feice.mochi.basic`) 
 
 ### Cached & downsampled blur (`mochiBlur`)
 
-`Modifier.mochiBlur` uses Skia filters on Skiko and system `RenderEffect` on AndroidX API 31+. On AndroidX API 30 and below, transitions retain opacity, scale and movement without blur. A zero radius needs no blur layer.
+`Modifier.mochiBlur` uses Skia filters on Skiko, system `RenderEffect` on AndroidX API 31+ and GLSL on API 29–30 with OpenGL ES 3. Without blur, transitions retain opacity, scale and movement. A zero radius needs no blur layer.
 
 ```kotlin
 val overflow = mochiGlassOverflow()

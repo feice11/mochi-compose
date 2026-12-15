@@ -96,12 +96,12 @@ MochiTheme(
 | `scrollEdge` | `MochiScrollEdge?` | `MochiScrollEdge.Default` | 顶栏滚动边缘模糊与底色遮罩 |
 
 - **作用域边界**：`MochiMaterials` 仅作用于浮在内容上方的栏、菜单、面板、弹窗及栏内控件，不改变页面正文控件。正文中的列表搜索框、分段选择器始终保持实心或半透明填充；正文按钮仅在显式声明 `MochiButtonStyle.ProminentGlass` 或 `MochiButtonStyle.Glass` 且 `controlGlass != null` 时渲染玻璃，`Filled`、`Tonal` 等样式始终保持纯色（见[按钮](../components/button.md)）。
-- **顶栏滚动边缘（`MochiScrollEdge`）**：默认 `MochiScrollEdge.Default` 采用 `MochiTopBarStyle.Frosted`（毛玻璃样式）：在 Skiko 和 AndroidX API 31+ 上，内容滚入顶栏下方后，顶栏区域按 `blur = 22.dp` 均匀模糊，叠加半透明页面底色（浅色 `fill = 0.58f`、深色 `fillDark = 0.54f`），在栏下沿硬边截断并绘制 `0.5dp`（至少 `1px`）细线。还可通过 `MochiScrollEdge.of(style)` 切换 `GradientBlur`（iOS 26.5 阴影边变半径模糊）、`TranslucentFade`（半透明渐隐）或 `SolidFade`（实心渐隐）。当 `scrollEdge = null`（如 `iosMaterials(blur = false)`）或在 AndroidX API 30 及以下使用模糊样式时，顶栏自动回退为 `SolidFade`（栏后铺不透明页面底色，向栏下沿外 `extent` 距离平滑渐隐）。底栏始终使用页面底色的渐变遮罩，不执行模糊。
+- **顶栏滚动边缘（`MochiScrollEdge`）**：默认 `MochiScrollEdge.Default` 采用 `MochiTopBarStyle.Frosted`（毛玻璃样式）：`MochiGraphics.blur` 开启时，内容滚入顶栏下方后，顶栏区域按 `blur = 22.dp` 均匀模糊，叠加半透明页面底色（浅色 `fill = 0.58f`、深色 `fillDark = 0.54f`），在栏下沿硬边截断并绘制 `0.5dp`（至少 `1px`）细线。还可通过 `MochiScrollEdge.of(style)` 切换 `GradientBlur`（iOS 26.5 阴影边变半径模糊）、`TranslucentFade`（半透明渐隐）或 `SolidFade`（实心渐隐）。当 `scrollEdge = null`（如 `iosMaterials(blur = false)`）或在 `MochiGraphics.blur` 为 `false` 时使用模糊样式，顶栏自动回退为 `SolidFade`（栏后铺不透明页面底色，向栏下沿外 `extent` 距离平滑渐隐）。底栏始终使用页面底色的渐变遮罩，不执行模糊。
 - **默认值与局部覆盖**：不传 `materials` 时默认为 `MochiMaterials()`（无液态玻璃，启用默认滚动边缘效果）。若需在包含 `WebView` 等特定页面子树内局部关闭玻璃，使用 `MochiMaterialsScope(MochiMaterials()) { … }`，仅替换材质而不重置配色与字阶。液态玻璃每帧实时采样并渲染背景图层，功耗高于纯色表面，建议作为用户可选项提供并说明耗电影响。
 
 ### 液态玻璃（`MochiGlass`）
 
-液态玻璃渲染管线移植自 [liquid.refract.im](https://liquid.refract.im/launch/) 的 WebGL 实现（配方采样自 macOS 27 QuartzCore，详见 `THIRD_PARTY_NOTICES`），保留原始浮点常量。三段着色器在 Skiko 上使用 SkSL，在 AndroidX API 33+ 上使用 AGSL。
+液态玻璃渲染管线移植自 [liquid.refract.im](https://liquid.refract.im/launch/) 的 WebGL 实现（配方采样自 macOS 27 QuartzCore，详见 `THIRD_PARTY_NOTICES`），保留原始浮点常量。Skiko 使用 SkSL。AndroidX 在 API 33+ 默认使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 设备上使用 GLSL。
 
 - **几何距离场与融合**：超圆连续圆角解析有向距离场（SDF）；多块玻璃靠近时按多项式光滑并集融合为同一表面，并对连接颈部做梯度校正。
 - **多级背景金字塔**：按每 pt `0.5 × 屏幕密度` 个纹素录制背景，经 13 点下采样构建模糊金字塔，着色器按模糊半径在相邻两级之间线性插值。
@@ -117,7 +117,7 @@ MochiTheme(
 | `tint` | `Color?` | `null` | 染色颜色（对应 iOS `.tint(_:)`）；按背景亮度插值着色矩阵，`tint.alpha` 控制染色层不透明度，`null` 表示不染色 |
 | `adaptive` | `Boolean` | `true` | Skiko 采样 Compose 背景源，AndroidX 采样窗口。两端都按双阈值切换玻璃明暗（浅色主题低于 `0.1` 翻深、高于 `0.3` 翻回；深色主题高于 `0.9` 翻浅、低于 `0.7` 翻回）。当前明暗由 `LocalMochiGlassDark` 提供。仅对栏、栏内控件、按钮与 `MochiGlassGroup` 等小尺寸玻璃生效；菜单、警告框与面板固定跟随主题明暗 |
 | `spacing` | `Dp` | `8.dp` | 多块玻璃靠近时开始光滑融合的间距阈值（对应 SwiftUI `GlassEffectContainer` 的 `spacing`） |
-| `fallback` | `Color?` | `null` | 缺少背景来源或在 AndroidX API 30 及以下运行时的回退纯色；`null` 时由 `fallbackColor(dark)` 按样式与明暗返回默认值 |
+| `fallback` | `Color?` | `null` | 缺少背景来源或无法模糊时的回退纯色；`null` 时由 `fallbackColor(dark)` 按样式与明暗返回默认值 |
 
 三种 `MochiGlassStyle` 光学特性对比：
 
@@ -131,7 +131,7 @@ MochiTheme(
 
 玻璃上的前景颜色由 `MochiGlassContent` 按当前玻璃明暗（`LocalMochiGlassDark.current`）提供三档透明度：`label`（浅玻璃黑 `86%`、深玻璃白 `94%`，用于标题、正文与图标）、`secondary`（`50%` / `58%`，用于次要文字）、`separator`（`10%` / `14%`，用于分隔线、关闭态底槽与滑轨），以及在浅玻璃上提亮强调色的 `accent(color, dark)`。未染色的玻璃自动将 `label` 注入 `LocalContentColor`；自适应翻转至反色明暗时延迟 `110ms` 后在 `180ms` 内渐变，翻回主题明暗时即时切换。
 
-有背景源时，Skiko 和 AndroidX API 33+ 在 `High`、`Extra` 档支持折射。AndroidX API 31–32 使用 `RenderEffect` 模糊加色矩阵。AndroidX API 30 及以下、`Mid` 档或无背景源时使用纯色。
+有背景源并选择 `High` 或 `Extra` 档时，SkSL、AGSL 和 API 29+ 的 GLSL 支持折射。无 GLSL 时，AndroidX API 31–32 使用系统模糊加色矩阵，更早版本使用纯色。`Mid` 档或无背景源时也使用纯色。详见 [Android 版本支持](compatibility.md)。
 
 需要自定义玻璃图元时可使用 `ui.feice.mochi.effect.glass` 中的公开组件：`MochiGlassSurface`、`MochiGlassCapsule` 与 `MochiGlassBlobs` 绘制单块或融合玻璃表面；`MochiGlassGroup` 配合 `rememberMochiGlassGroupState()` 管理多块弹簧玻璃（`item()` 创建子块，默认位置弹簧 `MochiGlassSpring(12.9f, 0.7f)`、尺寸弹簧 `MochiGlassSpring(11.9f, 0.7f)`；支持 `place`、`bloom` 轨迹生长/收回、`pop`、`appear`、`hide`、`press` / `release` `1.875%` 按压放大与光晕，子块内容挂 `Modifier.mochiGlassItem(state, item)`）。
 

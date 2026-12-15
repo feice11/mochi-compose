@@ -243,7 +243,7 @@ MochiIconDropdown(
 
 ### 玻璃表面合成与按钮交接
 
-- **单次布局着色器形变（`LiquidPanelGlass`）**：在 Skiko 和 AndroidX API 33+ 上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。开合与子菜单动画运行期间通过 `GlassMotionWhile` 自动切换为半分辨率运动档采样，静止后立即以全分辨率重绘。
+- **单次布局着色器形变（`LiquidPanelGlass`）**：在 Skiko 和 AndroidX API 29+（API 29–32 需 GLSL） 上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。开合与子菜单动画运行期间通过 `GlassMotionWhile` 自动切换为半分辨率运动档采样，静止后立即以全分辨率重绘。
 - **单调步进采样框（`SweepStep`）**：背景采样区域初始取按钮与目标面板的并集并向外留出 `rubberMax + 10%` 长边余量；若弹簧过冲或橡皮筋拉出越界，采样框按 `32px` 步长向外取整单调扩大，回弹途中不反复重录背景。
 - **玻璃触发器与纯色触发器交接**：当触发器自身已是栏玻璃（`MochiBarIconDropdown`、带历史菜单的 `MochiBackButton` 或玻璃 `MochiBarGroup`）时，水滴与托盘全程合并为同一块液态玻璃，材质配方尺寸（`recipeSide`）与厚度（`recipeThick`）随 `settled` 从小型栏控件插值至厚实菜单面板；当触发器为纯色按钮时，按钮底色按 `1 - settled` 淡出，玻璃托盘在 `settled` 的 `0.12..0.55` 区间交叉淡入并在回收末段（`1 - absorbed`）淡出，消除交接帧双层叠影。
 - **顶栏按钮组融合（`MochiBarGroupDropdownItem`）**：在 `MochiBarGroup` 内展开菜单时，原位按钮组隐藏，浮层接管整条按钮组胶囊（保留当帧 `_UIFlexInteraction` 缩放与偏移）及录制的组内图标层作为水滴参与开合形变（玻璃与纯色按钮组行为一致）；按下触发格时该格图标不透明度降至 `0.23f`，按压形变与流光交由按钮组表面统一绘制。
@@ -298,6 +298,6 @@ MochiPageMenuHost {
 
 运行环境与无障碍行为：
 
-- 开启 `MochiGraphics.shaders` 时，Skiko 和 AndroidX API 33+ 融合水滴与面板，玻璃形变无需重新布局。关闭时两块形状分别绘制。AndroidX API 31–32 的玻璃使用 `RenderEffect` 模糊，更低版本绘制实色 G2 形状。手势和开合时长保持一致。
+- 有背景源且开启 `MochiGraphics.shaders` 时，玻璃水滴与面板融合，形变无需重新布局。AndroidX 在 API 33+ 使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 设备上使用 GLSL。无 GLSL 时，API 31–32 使用系统模糊，API 30 及以下绘制实色 G2 形状。手势和开合时长保持一致。
 - **减弱动态效果**：系统关闭动画（`mochiReduceMotion()` 为 `true`）时，水滴形变、橡皮筋拉伸与子菜单父级缩放压暗自动跳过，菜单直接瞬时开合。
 - **宿主 Activity**：窗口浮层通过 `BackHandler` 拦截系统返回键（优先逐级收起子菜单，再关闭根菜单），宿主需继承自 `ComponentActivity`。

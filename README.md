@@ -111,13 +111,16 @@ Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draf
 
 ## Compatibility
 
-The table covers AndroidX Compose. [Hiro](docs/guide/hiro.md) uses Skiko and SkSL for glass refraction and metaballs from API 28, including Android 9–12L. TalkBack cannot read Hiro content.
+This branch uses AndroidX Compose on every supported Android version. The table assumes a backdrop, `High` or `Extra`, and OpenGL ES 3 for GLSL. See [Android support](docs/guide/compatibility.md) for fallbacks. GLSL is unreleased. [Hiro](docs/guide/hiro.md) remains a separate option for running the desktop variant on API 28+. TalkBack cannot read Hiro content.
 
 | Android (AndroidX) | Glass surfaces | Color and motion |
 |---|---|---|
-| 13+ | AGSL refraction where supported | Wallpaper colors and progressive blur |
-| 12 | System blur with a color matrix | Wallpaper colors and system blur |
-| 6–11 | Solid surfaces | Seed palette, fade and scale transitions |
+| 13+ | AGSL refraction and fusion | Wallpaper colors and system blur |
+| 12–12L | GLSL refraction and fusion | Wallpaper colors and system blur |
+| 10–11 | GLSL refraction and fusion | Seed palette and GLSL blur |
+| 6–9 | Solid surfaces | Seed palette, fade and scale transitions |
+
+Set `MochiGraphics.glslEnabled = false` to disable GLSL. On Android 13+, set `MochiGraphics.forceGlsl = true` to compare it with AGSL. Both settings leave the Compose host and accessibility tree in place.
 
 Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid glass is in beta. Before upgrading between minor versions, check the [changelog](CHANGELOG.md) for source changes and migration steps.
 

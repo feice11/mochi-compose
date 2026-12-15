@@ -4,7 +4,7 @@
 
 The interaction, lighting, masking, shadow, and compositing effects used by Mochi components are public under `ui.feice.mochi.effect.*` and `ui.feice.mochi.theme.MochiGraphics` and can be applied to custom surfaces and controls.
 
-AndroidX uses Android’s `RenderEffect` from API 31 and AGSL `RuntimeShader` from API 33. The desktop target uses Skiko (Skia `ImageFilter` and SkSL `RuntimeEffect`). These Android API thresholds do not apply to Skiko, including when Hiro runs the desktop target on Android. Both targets respect [graphics levels](#graphics-level-mochigraphics).
+AndroidX defaults to AGSL on API 33+ and GLSL on API 29–32 with OpenGL ES 3. Layer blur uses GLSL on API 29–30 and system `RenderEffect` on API 31+. See [Android support](compatibility.md) for fallback behavior. The desktop target uses Skiko (Skia `ImageFilter` and SkSL `RuntimeEffect`). These Android API thresholds do not apply to Skiko, including when Hiro runs the desktop target on Android. Both targets respect [graphics levels](#graphics-level-mochigraphics).
 
 | Effect | Package | Main API |
 |---|---|---|
@@ -145,7 +145,7 @@ LaunchedEffect(Unit) {
 
 ## Metaball
 
-`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. The neck requires `MochiGraphics.shaders` (`High` or `Extra` on Skiko or AndroidX API 33+). When it is off, the renderer draws the two G2 paths separately. Set `fuse` to zero to disable the connection.
+`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. At `High` or `Extra`, the neck uses SkSL, AGSL or GLSL. `drawMochiMetaball` needs no backdrop and can also use GLSL on API 23–28. At `Mid` or without shader support, the renderer draws the two G2 paths separately. Set `fuse` to zero to disable the connection.
 
 The merged outline uses a smooth union (smooth-min) clamped to the enclosing rounded-rectangle hull (using the smaller shape's corner radius), so the neck grows strictly into the gap between the two shapes without bulging outward; two side-by-side capsules merge into a single clean capsule with no flat cuts.
 
@@ -218,7 +218,7 @@ Box(Modifier.mochiFadeMask(MochiFadeEdges.vertical()) { edge -> /* ... */ }) { /
 
 ### Progressive blur & scroll-edge blur
 
-`mochiFadeMask` changes opacity only. Both blur modifiers below work on Skiko and AndroidX API 31+. On AndroidX API 30 and below, they draw the original content and top bars use `SolidFade` for blur styles.
+`mochiFadeMask` changes opacity only. Both blur modifiers below work on Skiko and AndroidX API 29+ (GLSL required on API 29–30). When `MochiGraphics.blur` is false, they draw the original content and top bars use `SolidFade` for blur styles.
 
 - `Modifier.mochiProgressiveBlur(edges, blur = 12.dp, amount = { 1f })` blends multiple Gaussian blur levels along each selected edge. Use the same `edges` to pair it with `mochiFadeMask`. The renderer skips blur below `0.3px`.
 - **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**: Blurs scrolling content underneath a top bar when attached to the scrolling container. Parameters come from `MochiTheme.materials.scrollEdge` (no-op when `null`): `Frosted` applies downsampled Gaussian blur uniformly above `top` with a crisp cutoff at the bar's bottom edge, while `GradientBlur` blends multiple blur levels across the bar boundary. `MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, and `MochiSheetScaffold` wire this automatically; on custom layouts, set `top` to the bar's bottom offset from the container top and share `alpha` with the bar's `backgroundProgress`. It complements `mochiScrollEdgeFade` (which paints the bar's translucent tint and bottom hairline) and blurs the container's own content directly without a backdrop source.
@@ -250,7 +250,7 @@ Box(
 
 | Overload | Target shapes & rendering mechanism |
 |---|---|
-| `DrawScope.drawMochiShadow(rect, cornerRadius, shadow, color)` | **Capsules and rounded rectangles (including continuous-curvature and animated surfaces)**: On Skiko and AndroidX API 33+, a shader evaluates an analytical Gaussian convolution (`erf` horizontal integral + 4-tap vertical integral + `±0.5/255` dithering) in a single draw call with zero texture allocations, safe for shapes that resize every frame |
+| `DrawScope.drawMochiShadow(rect, cornerRadius, shadow, color)` | Capsules and rounded rectangles use an analytic Gaussian shader (`erf` horizontal integral, 4-tap vertical integral, `±0.5/255` dithering) on Skiko and AndroidX with AGSL or GLSL. On API 23–28 the rounded shadow can use GLSL without sampling a backdrop. |
 | `DrawScope.drawMochiShadow(path, shadow, color)` | For static paths. Skiko uses Skia `MaskFilter.makeBlur`. AndroidX uses `Paint.setShadowLayer` on API 28+ and four fading capsule rings on older versions. Prefer the rectangle overload for shapes that change every frame. |
 
 ## Glass rendering & performance
@@ -272,8 +272,8 @@ Box(
 ### Sampling & render pipeline
 
 - **Sibling placement & single-pass recording**: Place glass surfaces as siblings after `mochiBackdropSource`, never inside it, so glass does not sample itself. Both keep independent drawing boundaries so sibling animations do not re-record a static backdrop, and internal single-pass layer replay ensures visible content executes once per frame even across nested scaffolds. `MochiNavHost` records its window backdrop only while an overlay reads it or shared bars are transitioning, keeping ordinary scrolling on the display layer.
-- **Pyramid render graph (Skiko and AndroidX API 33+)**: Each glass surface or merging group uses four render stages: level-0 sampling (recorded at `0.5 × density` texels/pt across the glass plus recipe sample reach, clamping edge pixels at the window boundary; coarse-only frosted surfaces step down initial resolution to cut pixel fill by ~75%), a 13-tap downsample pyramid (1 level for clear recipes, `4–6` for regular, `8–9` for large sheets), a `2 px/pt` face pass (refraction, multi-level blur, backdrop filter, face matrix, and bleed), and a full-resolution finish pass (outer shadow, inner ring, specular highlights, tint, and press). AndroidX API 31–32 uses system blur and the face color matrix. API 30 and below use the solid fallback color.
-- **Shared render nodes & hold bounds**: `MochiGlassGroup`, button groups, and menu droplets share one render-node set across all merged pieces, reusing cached `RenderEffect` instances whenever geometry and recipe stay unchanged. Morphing menus lock level 0 and the pyramid once over the union of the button, open panel, rubber-band pull, and overshoot when opening begins, running only the face and finish passes per frame without relayout (expanding in `32px` steps if pulled past the initial union).
+- **Blur pyramid**. Regular and thick glass sample the backdrop at `0.5 × density` texels/pt and clamp at the window edge. Large blurred panels can start at a lower resolution. A 13-tap filter builds about one level for clear glass, `4–6` for regular glass and `8–9` for large sheets. AGSL computes refraction, blur, face color and bleed at `2 px/pt`, then adds shadows, highlights, tint and press feedback at full resolution. GLSL and SkSL combine the face and finish passes.
+- **Shared layers**. `MochiGlassGroup`, button groups and menu droplets share rendering resources across merged pieces. Menus reserve the area covered by the trigger, expanded panel and spring motion, expanding in `32px` steps when pulled further. GLSL reuses the EGL context and background textures. It reads the result back synchronously and composites it beneath the foreground in the same Compose draw call. This can increase frame time.
 - With `MochiGlass.adaptive` enabled, AndroidX samples the window via `PixelCopy`. Skiko reads an opaque background color directly or replays the relevant part of the registered Compose backdrop into a small bitmap on the render thread. Both paths pause layer sampling during tracked motion.
 
 ## Graphics level (MochiGraphics)
@@ -282,13 +282,14 @@ Box(
 
 | Capability | `Mid` | `High` (default) | `Extra` |
 |---|---|---|---|
-| Blur (`MochiGraphics.blur`, Skiko and AndroidX API 31+) | On (`1.0×`) | On (`1.0×`) | On (`1.5×` radius, `blurScale = 1.5f`) |
-| `MochiGraphics.shaders` (metaballs, liquid glass and shared toolbar fusion on Skiko and AndroidX API 33+) | Off | On | On |
-| Soft shadows (`MochiGraphics.softShadows`, Skiko and AndroidX API 28+) | On | On | On |
+| Blur (`MochiGraphics.blur`, Skiko and AndroidX API 29+, GLSL required on API 29–30) | On (`1.0×`) | On (`1.0×`) | On (`1.5×` radius, `blurScale = 1.5f`) |
+| `MochiGraphics.shaders` (liquid glass and fusion on Skiko and AndroidX API 29+, GLSL required on API 29–32) | Off | On | On |
+| Soft shadows for arbitrary paths (`MochiGraphics.softShadows`, Skiko and AndroidX API 28+) | On | On | On |
 | Theme reveal edge (`MochiGraphics.softReveal`) | Crisp hard edge | Feathered edge + glow | Feathered edge + glow |
 | AndroidX display refresh rate | Original window setting | Original window setting | Request the highest rate at the current resolution |
 
-- `Mid` keeps supported blur and shadows, uses solid surfaces for glass and disables metaball necks. Raising the tier cannot enable an unsupported AndroidX API.
+- `Mid` keeps supported blur and shadows, uses solid surfaces for glass and disables metaball necks. On API 23–28, `MochiGraphics.shaders` is false because background sampling is unavailable. Standalone metaballs, rounded shadows and the intensity field can still use GLSL.
+- `MochiGraphics.glslEnabled` defaults to `true`. Set it to `false` to disable GLSL globally. `MochiGraphics.forceGlsl` defaults to `false`. With GLSL enabled and OpenGL ES 3 available, set it to `true` on API 33+ to compare against AGSL. These flags do not affect Skiko.
 - **Window refresh rate management**: On AndroidX, the outermost `MochiTheme` sets `preferredDisplayModeId` on the `Window` (selecting only among modes matching the current physical resolution) and restores the previous mode on disposal. On Skiko the host controls the refresh rate.
 - **Custom effects**: Query `MochiGraphics.blur`, `shaders`, `softShadows`, `blurScale`, `reveal`, and `softReveal` instead of checking `Build.VERSION.SDK_INT` manually so custom surfaces stay consistent with the active tier.
 

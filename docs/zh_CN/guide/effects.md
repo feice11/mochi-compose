@@ -4,7 +4,7 @@
 
 Mochi 组件底层的物理交互、光影与合成能力通过 `ui.feice.mochi.effect.*` 与 `ui.feice.mochi.theme.MochiGraphics` 对外公开，可直接用于自定义容器和控件。
 
-AndroidX 从 API 31 起使用系统 `RenderEffect`，从 API 33 起使用 AGSL `RuntimeShader`。desktop 目标通过 Skiko 使用 Skia 的 `ImageFilter` 和 SkSL `RuntimeEffect`。通过 Hiro 在 Android 上运行 desktop 产物时也走 Skiko，不受上述 Android API 门槛限制。两端都遵循[图形档位](#图形档位mochigraphics)。
+AndroidX 在 API 33+ 默认使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 设备上默认使用 GLSL。图层模糊在 API 29–30 使用 GLSL，在 API 31+ 使用系统 `RenderEffect`。回退规则见 [Android 版本支持](compatibility.md)。desktop 目标通过 Skiko 使用 Skia 的 `ImageFilter` 和 SkSL `RuntimeEffect`。通过 Hiro 在 Android 上运行 desktop 产物时也走 Skiko，不受上述 Android API 门槛限制。两端都遵循[图形档位](#图形档位mochigraphics)。
 
 | 效果 | 包 | 主要 API |
 |---|---|---|
@@ -145,7 +145,7 @@ LaunchedEffect(Unit) {
 
 ## 融球连接
 
-`ui.feice.mochi.effect.metaball` 将两个连续曲率圆角矩形 `a` 与 `b` 在靠近时以液态颈部相连，内置双层柔和投影与可选按压高光。融球颈需要开启 `MochiGraphics.shaders`（Skiko 或 AndroidX API 33+，档位为 `High` 或 `Extra`）。关闭时分别绘制两块 G2 形状。将 `fuse` 设为零即可关闭连接。
+`ui.feice.mochi.effect.metaball` 将两个连续曲率圆角矩形 `a` 与 `b` 在靠近时以液态颈部相连，内置双层柔和投影与可选按压高光。在 `High` 或 `Extra` 档，融球颈使用 SkSL、AGSL 或 GLSL。`drawMochiMetaball` 无需采集背景，在 API 23–28 上也能使用 GLSL。`Mid` 档或着色器不可用时分别绘制两块 G2 形状。将 `fuse` 设为零即可关闭连接。
 
 融合轮廓采用限制在外包圆角矩形（圆角取较小一侧）内的平滑并集（smooth-min），使液态颈仅向两形状之间的空隙生长而不会向外鼓包；两个并排胶囊合并后恰好形成完整大胶囊，不产生平直切边。
 
@@ -218,7 +218,7 @@ Box(Modifier.mochiFadeMask(MochiFadeEdges.vertical()) { edge -> /* ... */ }) { /
 
 ### 渐进模糊与滚动边缘模糊
 
-`mochiFadeMask` 只改变不透明度。以下两种模糊修饰符适用于 Skiko 和 AndroidX API 31+。在 AndroidX API 30 及以下，修饰符原样绘制内容，顶栏的模糊样式回退为 `SolidFade`。
+`mochiFadeMask` 只改变不透明度。以下两种模糊修饰符适用于 Skiko 和 AndroidX API 29+（API 29–30 需 GLSL）。`MochiGraphics.blur` 为 `false` 时，修饰符原样绘制内容，顶栏模糊样式回退为 `SolidFade`。
 
 - `Modifier.mochiProgressiveBlur(edges, blur = 12.dp, amount = { 1f })` 在各条指定边缘混合多级高斯模糊，可与使用相同 `edges` 的 `mochiFadeMask` 叠用。模糊半径低于 `0.3px` 时跳过模糊。
 - **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**：顶栏下方的滚动内容模糊，挂在滚动容器上。模糊参数读取 `MochiTheme.materials.scrollEdge`（为 `null` 时不生效）：`Frosted` 样式对 `top` 以上的条带执行降采样高斯模糊并在 `top` 处硬截断；`GradientBlur` 样式在栏下沿附近混合多级模糊。`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold` 与 `MochiSheetScaffold` 已内置接入；自定义页面将 `top` 设为顶栏下沿距容器顶边的距离，`alpha` 与顶栏的 `backgroundProgress` 共用即可。它与导航包中为栏自身铺设半透明底色和细线的 `mochiScrollEdgeFade` 配合使用，直接模糊容器内容，无需额外录制背景源。
@@ -250,7 +250,7 @@ Box(
 
 | 重载 | 适用场景与渲染机制 |
 |---|---|
-| `DrawScope.drawMochiShadow(rect, cornerRadius, shadow, color)` | **胶囊与圆角矩形（含连续曲率形状及动画表面）**：Skiko 和 AndroidX API 33+ 通过解析高斯阴影着色器（横向 `erf` 积分 + 竖向 `4` 点高斯积分 + `±0.5/255` 抖动）直接绘制，零纹理分配，尺寸每帧变化也不会增长显存 |
+| `DrawScope.drawMochiShadow(rect, cornerRadius, shadow, color)` | 胶囊与圆角矩形使用解析高斯阴影着色器（横向 `erf` 积分、竖向 `4` 点高斯积分、`±0.5/255` 抖动）。Skiko 使用 SkSL，AndroidX 使用 AGSL 或 GLSL。圆角阴影无需采集背景，在 API 23–28 上也能用 GLSL。 |
 | `DrawScope.drawMochiShadow(path, shadow, color)` | 适合静止路径。Skiko 使用 Skia `MaskFilter.makeBlur`。AndroidX 在 API 28+ 使用 `Paint.setShadowLayer`，更低版本绘制四圈渐淡的胶囊环。逐帧变形的圆角矩形优先用上面的重载。 |
 
 ## 玻璃渲染与性能
@@ -272,8 +272,8 @@ Box(
 ### 采样与渲染管线
 
 - **兄弟节点与单次录制**：玻璃表面必须与 `mochiBackdropSource` 作为兄弟节点置于其后，避免玻璃采样到自身。两者拥有独立的绘制边界，兄弟控件动画不会触发静止背景重录；内部通过单次图层回放保证即使多层脚手架嵌套，可见内容每帧也只绘制一遍。`MochiNavHost` 仅在浮层读取背景或共享顶栏转场期间捕获窗口背景，常规页面滚动直接复用显示层。
-- **分级金字塔管线（Skiko 和 AndroidX API 33+）**：每处玻璃表面或融合组由四级节点构成：第 `0` 级采样（按 `0.5 × 密度` texel/pt 录制玻璃及配方采样半径内的背景，窗口边界处重复边缘像素；全模糊大面板自动降低初始采样级数以减少约 `3/4` 像素填充）、`13` 点下采样金字塔（按最粗模糊半径决定级数，通透样式约 `1` 级、标准样式 `4–6` 级、大面板 `8–9` 级）、`2 px/pt` 面色层（计算折射、多路模糊、面色矩阵与渗色）以及全分辨率收尾层（外投影、内环阴影、镜面高光、染色与按压反馈）。AndroidX 在 API 31–32 使用系统模糊和面色矩阵，API 30 及以下绘制回退纯色。
-- **节点共享与范围锁定**：`MochiGlassGroup`、按钮组与菜单水滴整组共用一套渲染节点以减少 RenderNode 遍历开销；几何、尺寸与配方未变时直接复用上次渲染结果。从按钮展开为面板的变形菜单在开合起点按整段扫掠并集区域一次性锁定第 `0` 级与金字塔，展开和回弹期间仅重跑面色与收尾层，不触发重新排版或重录（超出锁定区时按 `32px` 步进扩容一次）。
+- **模糊金字塔**。标准和厚实玻璃按 `0.5 × 密度` texel/pt 录制背景，在窗口边界重复边缘像素。全模糊大面板可降低初始采样分辨率。`13` 点下采样的级数由模糊半径决定，通透样式约 `1` 级，标准样式 `4–6` 级，大面板 `8–9` 级。AGSL 按 `2 px/pt` 计算折射、模糊、面色与渗色，再以全分辨率合成阴影、高光、染色与按压反馈。GLSL 和 SkSL 合并面色与收尾两步。
+- **图层共享**。`MochiGlassGroup`、按钮组与菜单水滴中的融合块共用渲染资源。菜单按按钮、展开面板与弹簧运动范围预留采样区域，超出时按 `32px` 步长扩容。GLSL 复用 EGL 上下文和背景纹理，同步读回结果，在同一次 Compose 绘制中合成到前景下方。这会增加读回开销。
 - 开启 `MochiGlass.adaptive` 时，AndroidX 通过 `PixelCopy` 采样窗口。Skiko 直接读取不透明底色，或在渲染线程将已登记的 Compose 背景图层局部回放到小位图中取样。两端在跟踪到滚动或转场时暂停图层采样。
 
 ## 图形档位（MochiGraphics）
@@ -282,13 +282,14 @@ Box(
 
 | 能力 | `Mid`（中） | `High`（高，默认） | `Extra`（超高） |
 |---|---|---|---|
-| 模糊（`MochiGraphics.blur`，Skiko 和 AndroidX API 31+） | 开启（`1.0×`） | 开启（`1.0×`） | 开启（半径 `1.5×`，`blurScale = 1.5f`） |
-| `MochiGraphics.shaders`（融球、液态玻璃和共享顶栏融合，Skiko 和 AndroidX API 33+） | 关闭 | 开启 | 开启 |
-| 柔和阴影（`MochiGraphics.softShadows`，Skiko 和 AndroidX API 28+） | 开启 | 开启 | 开启 |
+| 模糊（`MochiGraphics.blur`，Skiko 和 AndroidX API 29+，API 29–30 需 GLSL） | 开启（`1.0×`） | 开启（`1.0×`） | 开启（半径 `1.5×`，`blurScale = 1.5f`） |
+| `MochiGraphics.shaders`（液态玻璃与融合，Skiko 和 AndroidX API 29+，API 29–32 需 GLSL） | 关闭 | 开启 | 开启 |
+| 任意路径柔和阴影（`MochiGraphics.softShadows`，Skiko 和 AndroidX API 28+） | 开启 | 开启 | 开启 |
 | 主题揭开边缘（`MochiGraphics.softReveal`） | 清晰硬边 | 羽化边缘 + 光晕 | 羽化边缘 + 光晕 |
 | AndroidX 屏幕刷新率 | 保持窗口原设置 | 保持窗口原设置 | 请求当前分辨率下最高刷新率 |
 
-- `Mid` 保留平台支持的模糊与阴影，玻璃改用实色表面，融球不绘制连接。提高档位无法启用 AndroidX 当前系统版本不支持的能力。
+- `Mid` 保留平台支持的模糊与阴影，玻璃改用实色表面，融球不绘制连接。API 23–28 无法采集背景，`MochiGraphics.shaders` 为 `false`，独立融球、圆角阴影与强度滑块流光仍可用 GLSL 绘制。
+- `MochiGraphics.glslEnabled` 默认为 `true`，设为 `false` 可全局关闭 GLSL。`MochiGraphics.forceGlsl` 默认为 `false`，在开启 GLSL 且支持 OpenGL ES 3 的 API 33+ 设备上，设为 `true` 可与 AGSL 对照。两个开关均不影响 Skiko。
 - **窗口刷新率托管**：AndroidX 最外层 `MochiTheme` 根据档位设置窗口的 `preferredDisplayModeId`（仅在当前物理分辨率匹配的显示模式中选择最高刷新率），离开组合时恢复原窗口设置。Skiko 的刷新率由宿主管理。
 - **自定义效果接入**：编写自定义特效时应读取 `MochiGraphics.blur`、`shaders`、`softShadows`、`blurScale`、`reveal`、`softReveal`，无需重复判断 `Build.VERSION.SDK_INT`，保证同一档位下整套界面表现一致。
 

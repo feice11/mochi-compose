@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/intensity-slider.md)
 
-In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. Its thumb is solid at rest. On Skiko and AndroidX API 33+ with iOS liquid glass and refraction enabled, pressing or dragging the thumb reveals the colored intensity track through the lens.
+In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. Its thumb is solid at rest. On Skiko and AndroidX API 29+ (GLSL required through API 32) with iOS liquid glass and refraction enabled, pressing or dragging the thumb reveals the colored intensity track through the lens.
 
 ## Usage
 
@@ -100,7 +100,7 @@ Above `MochiIntensitySliderDefaults.HighFrom` (`0.5f`), high-intensity effects r
 
 - **On-demand frame loop**: Advances per-frame time only while `value > 0.5f` (or an active burst is finishing), the control is enabled and composed, its bounds intersect the visible window, and its enclosing `MochiNavigator` route is neither covered nor mid-transition. Dropping back to `0.5f` or below, setting `enabled = false`, scrolling outside the visible window bounds, covering or transitioning its navigation route, or leaving composition stops frame invalidation, after which the slider no longer redraws.
 - **Reduced motion**: When system animations are disabled (`ANIMATOR_DURATION_SCALE == 0f`), the high-value gradient renders statically at frame `0` and skips the frame loop, reveal sweep, and particle burst.
-- Skiko uses SkSL for the animated field. AndroidX uses AGSL `RuntimeShader` on API 33+ and a static blue-purple gradient on API 32 and below. The drifting stars and particle burst remain visible on both paths.
+- Skiko uses SkSL for the animated field. AndroidX defaults to AGSL on API 33+. On API 23–32, the field uses GLSL when OpenGL ES 3 is available and `MochiGraphics.glslEnabled` is true. Otherwise it uses a static blue-purple gradient. The drifting stars and particle burst remain visible on both paths.
 
 ## Interaction and accessibility
 

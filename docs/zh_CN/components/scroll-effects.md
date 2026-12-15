@@ -368,7 +368,7 @@ LazyColumn(
 
 ### 各向异性模糊、速度死区与静止零开销
 
-- **越过死区的轴向各向异性模糊**：在 Skiko 或 AndroidX API 31+ 上且开启 `MochiGraphics.blur` 时，滚动速度低于 `deadZoneVelocity`（`650.dp/s`）时模糊半径恒为 `0.dp`，保证慢速跟手浏览不发虚。超过 `650.dp/s` 后，按 `smoothstep` 在 `fullBlurVelocity`（`3600.dp/s`）处渐增至 `maxBlur`（`6.dp`），仅沿当前滚动轴向（`Orientation.Vertical` 或 `Orientation.Horizontal`；自定义 `velocityPxPerSec` 重载则按 X/Y 分量独立映射）执行分轴 `1×` / `2×` / `4×` 降采样离屏模糊。
+- **越过死区的轴向各向异性模糊**：开启 `MochiGraphics.blur` 时，滚动速度低于 `deadZoneVelocity`（`650.dp/s`）时模糊半径恒为 `0.dp`，保证慢速跟手浏览不发虚。超过 `650.dp/s` 后，按 `smoothstep` 在 `fullBlurVelocity`（`3600.dp/s`）处渐增至 `maxBlur`（`6.dp`），仅沿当前滚动轴向（`Orientation.Vertical` 或 `Orientation.Horizontal`；自定义 `velocityPxPerSec` 重载则按 X/Y 分量独立映射）执行分轴 `1×` / `2×` / `4×` 降采样离屏模糊。
 - **按停与减速时立即恢复清晰**：`LazyListState` 与 `ScrollState` 重载采用非对称指数平滑（上升时间常数 `22ms`、衰减时间常数 `10ms`）追踪帧间像素位移，一旦滚动停止（`isScrollInProgress == false`）或手指按停后连续两帧位移不足 `0.5px`，模糊半径立即归零至 `0.dp`。
 - **静止或不支持模糊时不用离屏层**：处于速度死区内、`enabled = false`、`MochiGraphics.blur` 为 `false`，或开启 `LocalMochiReduceMotion` 时，`mochiVelocityBlur` 释放离屏 `GraphicsLayer`，直接绘制原内容。
 

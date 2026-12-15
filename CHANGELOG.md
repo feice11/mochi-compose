@@ -2,12 +2,16 @@
 
 ## Unreleased / 未发布
 
+- AndroidX now renders glass refraction, glass groups, metaballs, menu lenses, theme reveals, rounded shadows and the intensity field with GLSL on API 29–32 with OpenGL ES 3. API 29–30 also uses GLSL for content, backdrop and edge blur. API 31+ retains system blur, and API 33+ defaults to AGSL. On API 23–28, GLSL supports metaballs, rounded shadows and the intensity field without backdrop sampling.
+  AndroidX 在支持 OpenGL ES 3 的 API 29–32 设备上用 GLSL 绘制玻璃折射、玻璃组、融球、菜单透镜、主题揭开、圆角阴影与强度滑块流光。API 29–30 还用 GLSL 实现内容、背景和边缘模糊。API 31+ 保留系统模糊，API 33+ 默认使用 AGSL。API 23–28 的 GLSL 支持无需背景取样的融球、圆角阴影和强度滑块流光。
+- Added `MochiGraphics.glslEnabled` (default `true`) and `MochiGraphics.forceGlsl` (default `false`). The example includes a switch to compare GLSL and AGSL on API 33+. See [Android support](docs/guide/compatibility.md).
+  新增 `MochiGraphics.glslEnabled`（默认 `true`）和 `MochiGraphics.forceGlsl`（默认 `false`）。示例可在 API 33+ 切换 GLSL 和 AGSL 做对照。详见 [Android 版本支持](docs/zh_CN/guide/compatibility.md)。
 - Added the optional [`mochi-material3` module](docs/guide/material3.md). `MochiMaterialTheme` reads the host’s Material 3 colors, typography and shapes for a control or screen. Buttons, icon buttons, switches and standard sliders use Material 3 by default. Set `useMochiControls = true` for Mochi interactions. Glass and scroll-edge blur remain off unless enabled separately.
   新增可选模块 [`mochi-material3`](docs/zh_CN/guide/material3.md)。`MochiMaterialTheme` 让单个控件或页面沿用宿主的 Material 3 配色、字阶与形状。按钮、图标按钮、开关和普通滑块默认使用 Material 3 实现。设置 `useMochiControls = true` 可启用 Mochi 交互。玻璃和滚动边缘模糊默认关闭，需另行开启。
 - In the default Material 3 bridge, clickable list rows use the host’s `LocalIndication`. Button slots pass the host’s content color and text style to Mochi text and icons. The bridge sets `LocalMochiReduceMotion` to `true` within its scope. With `useMochiControls = true` it preserves the parent’s setting.
   默认桥接时，可点击的列表行沿用宿主的 `LocalIndication`。按钮插槽将宿主内容色和文字样式传给 Mochi 文字与图标。桥接范围内的 `LocalMochiReduceMotion` 默认为 `true`，启用 `useMochiControls` 时保留上层设置。
-- Reverted the vector connections added in 0.4.1. With shaders disabled (AndroidX below API 33 or graphics level `Mid` on either target), metaballs and shared toolbar buttons draw separate G2 shapes. Glass groups and menus omit the connecting necks. Menu timing is unchanged.
-  撤回 0.4.1 加入的矢量连接。着色器不可用时（AndroidX 低于 API 33，或任一目标选择 `Mid` 档），融球和共享顶栏按钮分别绘制各自的 G2 轮廓，玻璃组和菜单不再绘制连接部分。菜单开合时长保持不变。
+- Reverted the vector connections added in 0.4.1. With shaders disabled or at graphics level `Mid`, metaballs and shared toolbar buttons draw separate G2 shapes. Glass groups and menus omit the connecting necks. Menu timing is unchanged.
+  撤回 0.4.1 加入的矢量连接。着色器不可用或选择 `Mid` 档时，融球和共享顶栏按钮分别绘制各自的 G2 轮廓，玻璃组和菜单不再绘制连接部分。菜单开合时长保持不变。
 - `mochi-compose`, `mochi-icons`, `mochi-ios` and `mochi-nothing` now build for Android and desktop JVM (Skiko). AndroidX keeps `minSdk` 23. The KMP release will keep the existing `io.github.feice11` module coordinates.
   `mochi-compose`、`mochi-icons`、`mochi-ios` 和 `mochi-nothing` 新增 desktop JVM（Skiko）目标。AndroidX 的 `minSdk` 仍为 23。KMP 版本发布后沿用原有的 `io.github.feice11` 模块坐标。
 - Added SkSL shaders for glass, metaballs, menu lenses and shadows, plus Skia blur and theme reveals. The [Hiro example](docs/guide/hiro.md) uses local desktop JARs on Android 9+ (API 28+). Hiro content is inaccessible to TalkBack.

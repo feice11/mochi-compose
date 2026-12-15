@@ -141,15 +141,15 @@ fun HomeScaffold(
 
 - `MochiGlassSurface(modifier, material, backdrop, cornerRadius, interactionSource, contentAlignment) { … }`：通用圆角或胶囊玻璃表面（`cornerRadius = null` 为胶囊）。传入 `interactionSource` 后自动启用采自 `NSGlassEffectView` 的双层按压反馈：提饱和矩阵（`14ms` 淡入至 `0.5`、`28ms` 淡出）与手指处白色高斯光晕（`sigma` 为短边的 `0.675` 倍，`60ms` 淡入至 `0.525`，松手时 `65ms` 扩散至 `4×` 并在 `62ms` 内淡出）。
 - `MochiGlassCapsule(backdrop, modifier, material, contentAlignment) { … }`：纯视觉胶囊玻璃容器（`material` 默认取 `MochiTheme.materials.bar`，宽高相等时为正圆），用于悬浮搜索条或装饰圆钮，不拦截触摸或附加按压形变。
-- `MochiGlassBlobs(blobs, modifier, fuse, alpha, material, backdrop)`：Skiko 或 AndroidX API 33+ 开启 `MochiGraphics.shaders` 时，以第一个 `MochiBlob(rect, cornerRadius)` 为主形状，最多并入 11 个间距小于 `fuse` 的子块。关闭玻璃时，着色器在纯色形状之间绘制融球颈。关闭着色器时逐块绘制。由于玻璃外投影绘制在组件边界之外，`MochiGlassBlobs` 与 `MochiGlassGroup` 的整体淡入淡出应通过各自的 `alpha` 参数控制，不要在外部 `Modifier` 上挂载图层透明度，否则阴影会被离屏矩形裁切。
+- `MochiGlassBlobs(blobs, modifier, fuse, alpha, material, backdrop)`：开启 `MochiGraphics.shaders` 时，以第一个 `MochiBlob(rect, cornerRadius)` 为主形状，最多并入 11 个间距小于 `fuse` 的子块。关闭玻璃时，着色器在纯色形状之间绘制融球颈。关闭着色器时逐块绘制。由于玻璃外投影绘制在组件边界之外，`MochiGlassBlobs` 与 `MochiGlassGroup` 的整体淡入淡出应通过各自的 `alpha` 参数控制，不要在外部 `Modifier` 上挂载图层透明度，否则阴影会被离屏矩形裁切。
 
 ## 滚动边缘效果
 
 所有外观的顶栏统一通过顶栏上的 `Modifier.mochiScrollEdgeFade` 与滚动容器上的 `Modifier.mochiScrollEdgeBlur` 协同绘制（标题脚手架与 `MochiSheetScaffold` 已内置接入）：
 
-- **默认毛玻璃样式（`MochiTopBarStyle.Frosted`，`MochiScrollEdge.Default`）**：参数按 iOS `CoreMaterial` 毛玻璃质感标定。在 Skiko 和 AndroidX API 31+ 上，内容滚入顶栏下方后，顶栏区域随滚动进度淡入均匀模糊（默认 `blur = 22.dp`）并提高色彩饱和度，上方覆盖半透明页面底色（浅色 `fill = 0.58f`、深色 `fillDark = 0.54f`），在栏下沿硬边截断并附带一条 `0.5dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白）。顶栏文字固定使用主题前景色（`MochiScrollEdgeTone` 保留 API 兼容，`darkText` 恒为 `null`）。
-- **iOS 26.5 渐变模糊样式（`MochiScrollEdge.of(MochiTopBarStyle.GradientBlur)`）**：基于模拟器 `ScrollEdgeEffectView`（`soft` 样式）矩形边缘高斯阴影遮罩（顶部 `softness = 28.dp`、`50%` 线位于栏下沿上方 `inset = 3.dp`；底栏无模糊阴影边遮罩 `softnessBottom = 28.dp`、`insetBottom = -1.dp`），经 `1.25 · a − 0.25` 收紧后，在 Skiko 和 AndroidX API 31+ 上混合多级高斯模糊（`blur = 8.dp`），并以模糊先行、底色滞后的平滑曲线叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）。
-- **关闭模糊与无模糊渐隐样式**：当 `MochiMaterials.scrollEdge` 设为 `null`（如 `iosMaterials(blur = false)`）、显式选用 `MochiTopBarStyle.SolidFade`，或在 AndroidX API 30 及以下使用模糊样式时，顶栏不执行模糊，自动按 `SolidFade` 在栏后铺满不透明页面底色，并向栏下沿外延伸 `extent`（默认 `16.dp`）平滑渐隐为透明；显式选用 `MochiTopBarStyle.TranslucentFade` 时，从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块，不模糊）。
+- **默认毛玻璃样式（`MochiTopBarStyle.Frosted`，`MochiScrollEdge.Default`）**：参数按 iOS `CoreMaterial` 毛玻璃质感标定。`MochiGraphics.blur` 开启时，内容滚入顶栏下方后，顶栏区域随滚动进度淡入均匀模糊（默认 `blur = 22.dp`）并提高色彩饱和度，上方覆盖半透明页面底色（浅色 `fill = 0.58f`、深色 `fillDark = 0.54f`），在栏下沿硬边截断并附带一条 `0.5dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白）。顶栏文字固定使用主题前景色（`MochiScrollEdgeTone` 保留 API 兼容，`darkText` 恒为 `null`）。
+- **iOS 26.5 渐变模糊样式（`MochiScrollEdge.of(MochiTopBarStyle.GradientBlur)`）**：基于模拟器 `ScrollEdgeEffectView`（`soft` 样式）矩形边缘高斯阴影遮罩（顶部 `softness = 28.dp`、`50%` 线位于栏下沿上方 `inset = 3.dp`；底栏无模糊阴影边遮罩 `softnessBottom = 28.dp`、`insetBottom = -1.dp`），经 `1.25 · a − 0.25` 收紧后，在 `MochiGraphics.blur` 开启时混合多级高斯模糊（`blur = 8.dp`），并以模糊先行、底色滞后的平滑曲线叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）。
+- **关闭模糊与无模糊渐隐样式**：当 `MochiMaterials.scrollEdge` 设为 `null`（如 `iosMaterials(blur = false)`）、显式选用 `MochiTopBarStyle.SolidFade`，或在 `MochiGraphics.blur` 为 `false` 时使用模糊样式，顶栏不执行模糊，自动按 `SolidFade` 在栏后铺满不透明页面底色，并向栏下沿外延伸 `extent`（默认 `16.dp`）平滑渐隐为透明；显式选用 `MochiTopBarStyle.TranslucentFade` 时，从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块，不模糊）。
 - **底栏与渐进模糊**：底栏（`mochiScrollEdgeFade(bottom = true)`，如标签栏下方）始终仅绘制页面底色渐变遮罩而不模糊。通用边缘遮罩（`mochiFadeMask`、`mochiScrollFadeMask`）仅控制透明度渐隐；需要越靠边越模糊的独立容器效果可叠加 `Modifier.mochiProgressiveBlur`，详见[效果](effects.md)。
 
 ## 活力文字与图标（`IosVibrant`）
@@ -158,16 +158,16 @@ iOS 活力效果（vibrancy）在照片或半透明材质上方把背景像素�
 
 - `IosVibrant(backdrop, level, isDark, modifier, blur, fill, contentAlignment) { … }`：`level` 取 `IosVibrancyLevel.Primary`、`Secondary`、`Tertiary` 或 `Quaternary`。当 `fill = false`（默认，文字与图标）时，`Primary` 不读取背景，直接提供 `IosVibrancy.primary(isDark)` 纯色（深色白、浅色黑，不透明度 `0.96f`），其余三级将子内容作为遮罩并填入矩阵变换后的背景；当 `fill = true`（胶囊或按钮底色）时，四级都使用填充矩阵。
 - 矩阵常量取自 iOS `24A435` `CoreMaterial` 中的 `platformStroke` 与 `platformFill` 原值，公开在 `IosVibrancy.label(level, isDark)`、`IosVibrancy.fill(level, isDark)` 与 `IosVibrancy.primary(isDark)`。可通过 `blur` 参数先模糊背景以贴近原生材质基底效果。
-- 底层基于核心库的 `MochiVibrant(backdrop, matrix, modifier, blur, contentAlignment) { … }`，接受任意行主序 20 元素 `4×5` 色矩阵（第 5 列为 `0..1` 偏移）：Skiko 和 AndroidX API 31+ 先模糊背景再应用色矩阵；AndroidX API 29–30 跳过模糊但仍通过离屏图层画笔应用色矩阵；AndroidX API 28 及以下按常规前景色绘制内容。
+- 底层基于核心库的 `MochiVibrant(backdrop, matrix, modifier, blur, contentAlignment) { … }`，接受任意行主序 20 元素 `4×5` 色矩阵（第 5 列为 `0..1` 偏移）：Skiko 和 AndroidX API 31+ 先模糊背景再应用色矩阵。AndroidX API 29–30 可用 GLSL 模糊，无法模糊时仅应用色矩阵。API 28 及以下按常规前景色绘制内容。
 
 ## 渲染管线与版本降级
 
 背景捕获与抗锯齿裁剪基于 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) 的 `LayerBackdrop`：页面正文每帧仅录制一次显示列表图层，浮动玻璃直接引用该图层，列表滚动时无需触发栏组件重组或重绘。
 
-核心库的玻璃渲染在 Skiko 上使用 SkSL，在 AndroidX API 33+ 上使用 AGSL。采样层按每 pt `0.5 × 屏幕密度` 纹素录制背景并逐级挂接 13 点下采样横排金字塔；面色层按每 pt `2px` 计算内外折射、多级模糊插值、背景滤镜、面色矩阵与边缘渗色；收尾层在全分辨率下合成外投影、环形阴影、描边与漫反射高光、染色矩阵及按压光晕。
+核心库在 Skiko 上使用 SkSL，在 AndroidX API 33+ 默认使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 设备上使用 GLSL。渲染器按每 pt `0.5 × 屏幕密度` 纹素录制背景，再用 13 点下采样构建模糊金字塔。AGSL 按每 pt `2px` 计算折射、滤镜与边缘渗色，再以全分辨率合成高光、阴影、染色与按压光晕。SkSL 和 GLSL 合并这两步。
 
 | 运行环境与条件 | 液态玻璃表现 |
 |---|---|
-| Skiko 或 AndroidX API 33+，`High` 或 `Extra` 档，有背景源 | 三段液态玻璃渲染，支持折射、光滑并集、高光、阴影与按压光晕 |
-| AndroidX API 31–32，`High` 或 `Extra` 档，有背景源 | 系统 `RenderEffect` 高斯模糊加配方浅/深色面色矩阵，不提供折射，玻璃块之间不连接 |
-| AndroidX API 30 及以下、无背景来源，或 `MochiGraphics.level == Mid` | 绘制 `MochiGlass.fallbackColor(dark)` 纯色表面，布局与交互完全一致 |
+| SkSL、AGSL 或 API 29+ 的 GLSL，`High` 或 `Extra` 档，有背景源 | 支持折射、光滑并集、高光、阴影与按压光晕 |
+| AndroidX API 31–32 未使用 GLSL，`High` 或 `Extra` 档，有背景源 | 系统 `RenderEffect` 高斯模糊加配方浅/深色面色矩阵，不提供折射，玻璃块之间不连接 |
+| AndroidX API 28 及以下、API 29–30 未使用 GLSL、无背景来源，或 `MochiGraphics.level == Mid` | 绘制 `MochiGlass.fallbackColor(dark)` 纯色表面，布局与交互完全一致 |

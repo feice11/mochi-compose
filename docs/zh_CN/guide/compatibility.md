@@ -9,26 +9,45 @@
 | AndroidX 所在系统 | 可用能力 | 回退方式 |
 |---|---|---|
 | Android 14+（API 34+） | 系统预测性返回进度和 `GESTURE_THRESHOLD_ACTIVATE` 触感 | 旧系统使用应用内手势与较早的反馈常量 |
-| Android 13+（API 33+） | AGSL `RuntimeShader` 绘制玻璃折射与融合、融球、圆角阴影、主题揭开遮罩、`MenuLens` 和 `MochiIntensitySlider` 流光场 | 缺少运行时着色器时，玻璃无折射，各形状分开绘制，强度滑条的流光场改用静态渐变 |
-| Android 12–12L（API 31–32） | `RenderEffect` 支持内容过渡、共享顶栏、`MochiVibrant`、滚动边缘和渐进模糊。可读取 Monet 壁纸色和物理圆角。 | 玻璃使用系统模糊加面色矩阵。主题揭开使用 G2 路径和 `BlurMaskFilter`，圆角阴影使用 `Paint.setShadowLayer`。 |
-| Android 9–11（API 28–30） | API 28 起支持 `Paint.setShadowLayer` 和面板导航栏透明分隔线。API 29 起支持 `MochiVibrant` 色矩阵、线性 sRGB 渐变和系统栏对比度控制。API 30 起支持 `HapticFeedbackConstants.CONFIRM`。 | 玻璃绘制纯色 `fallbackColor`。过渡保留缩放、位移与透明度，不模糊。Monet 使用 `ThemeController.keyColor`。导航与面板使用内置圆角（`28dp` / `32dp` / `24dp`）。 |
-| Android 6.0–8.1（API 23–27） | API 26+ 支持主题截图所用的 `PixelCopy`、广色域窗口和 `MochiDate`、`MochiTime` 的 `java.time` 互转 | API 28 以下阴影绘制四圈渐淡的环。API 26 以下直接切换主题。日期和时间类型可独立于 `java.time` 使用。 |
+| Android 13+（API 33+） | 默认使用 AGSL `RuntimeShader`，模糊使用 `RenderEffect`。 | 强制对照时若 GLSL 不可用，仍使用 AGSL。 |
+| Android 12–12L（API 31–32） | 支持 OpenGL ES 3 时使用 GLSL。系统模糊、Monet 壁纸取色和物理屏幕圆角可独立使用。 | 无 GLSL 时，玻璃使用 `RenderEffect` 模糊加面色矩阵，融球分开绘制。 |
+| Android 10–11（API 29–30） | 支持 OpenGL ES 3 时使用 GLSL，包含背景、内容、渐进和滚动边缘模糊。API 29 起支持线性 sRGB 渐变和系统栏对比度控制。API 30 起支持 `HapticFeedbackConstants.CONFIRM`。 | 无 GLSL 时，玻璃使用 `fallbackColor`，`MochiVibrant` 仅应用色矩阵，过渡保留缩放、位移与透明度。 |
+| Android 9（API 28） | 支持 OpenGL ES 3 时用 GLSL 绘制融球、圆角阴影与强度滑块流光。系统支持 `Paint.setShadowLayer` 和面板导航栏透明分隔线。 | GLSL 无法采集硬件图层，玻璃使用纯色，菜单内容不做透镜位移，不执行图层模糊。 |
+| Android 6.0–8.1（API 23–27） | GLSL 效果同 API 28。API 26+ 支持主题截图所用的 `PixelCopy`、广色域窗口和 `MochiDate`、`MochiTime` 的 `java.time` 互转。 | 玻璃用纯色，任意路径阴影绘制四圈渐淡的环。API 26 以下直接切换主题。日期和时间类型可独立于 `java.time` 使用。 |
+
+API 31 以下，Monet 使用 `ThemeController.keyColor`，导航与面板使用内置圆角（`28dp` / `32dp` / `24dp`）。
 
 ## 按子系统划分的降级细节
 
 ### 材质、着色器与模糊（`MochiGlass`、`MochiScrollEdge`、`MochiGraphics`）
 
-- Skiko 用 `RuntimeEffect` 编译 SkSL，通过 `ImageFilter.makeRuntimeShader` 给图层应用着色器。AndroidX 在 API 33+ 使用 AGSL。提供背景源并选择 `High` 或 `Extra` 时，两条路径都支持玻璃折射、光滑并集与高光。AndroidX API 31–32 使用模糊和着色。在 AndroidX API 30 及以下、缺少背景源或使用 `Mid` 时，玻璃绘制实色表面。
-- Skiko 和 AndroidX API 31+ 支持内容模糊、`mochiScrollEdgeBlur`（`Frosted` 和 `GradientBlur`）与 `mochiProgressiveBlur`。Skiko 使用 Skia 图像滤镜。AndroidX API 30 及以下的顶栏模糊样式回退为 `SolidFade`，模糊修饰符原样绘制内容。
-- 两端的 `MochiGraphicsLevel.Mid` 都关闭 `MochiGraphics.shaders` 和主题揭开羽化，保留平台支持的模糊与阴影。默认档位为 `High`。`Extra` 将 `blurScale` 设为 `1.5f`，仅 AndroidX 请求提高屏幕刷新率。`MenuLens` 位移和 `MochiIntensitySlider` 流光场直接检查平台是否支持运行时着色器（Skiko 或 AndroidX API 33+）。
+AndroidX 沿用 `setContent`，输入和无障碍语义仍由原有的 Compose 宿主管理。GLSL 渲染使用 Android 的 OpenGL ES 3 接口，不额外打包 Skia 运行时。AndroidX 和 Skiko 共用着色器源码，生成 GLSL 时转换向量类型、片元入口和子图层取样语法。Skiko 使用 `RuntimeEffect` 和 `ImageFilter.makeRuntimeShader`。
+
+- `MochiGraphics.glslEnabled` 默认为 `true`。设为 `false` 可全局关闭 GLSL，系统支持的原生模糊与 AGSL 仍然可用。
+- `MochiGraphics.forceGlsl` 默认为 `false`。在 API 33+ 上开启后可对照 GLSL 和 AGSL，前提是 `glslEnabled` 已开启且设备支持 OpenGL ES 3。示例开关位于「主题 → 材质 → 强制使用 GLSL」。两个开关均不影响 Skiko。
+- 有背景源并选择 `High` 或 `Extra` 档时，AGSL、API 29+ 的 GLSL 和 SkSL 均支持折射、高光、光滑并集、玻璃组与菜单透镜。选择 `Mid` 或缺少背景源时，玻璃使用纯色。
+- `Modifier.mochiBlur`、`mochiScrollEdgeBlur`（`Frosted` 和 `GradientBlur`）与 `mochiProgressiveBlur` 在 Skiko 上使用 Skia 滤镜，在 AndroidX API 31+ 使用 `RenderEffect`，在 API 29–30 上使用 GLSL 分轴模糊。`MochiGraphics.blur` 为 `false` 时，顶栏使用 `SolidFade`，模糊修饰符原样绘制内容。API 29–30 请用 `Modifier.mochiBlurReveal`。`GraphicsLayerScope` 重载只能设置图层属性，无法为 GLSL 采集像素。
+- 两端的 `MochiGraphicsLevel.Mid` 都关闭 `MochiGraphics.shaders` 和主题揭开羽化，保留平台支持的模糊与阴影。默认档位为 `High`。`Extra` 将 `blurScale` 设为 `1.5f`，仅 AndroidX 请求提高屏幕刷新率。`MenuLens` 位移和 `MochiIntensitySlider` 流光场直接检查平台是否支持运行时着色器。
 - `MochiThemeRevealHost` 在 Skiko 上截取自身录制的 `GraphicsLayer`，在 AndroidX API 26+ 通过 `PixelCopy` 截取窗口区域。自适应玻璃在 Skiko 上从 Compose 背景源取色，在 AndroidX 上从窗口取色。
+
+API 29+ 的 GLSL 路径通过 `RenderNode`、`HardwareRenderer` 和 `SurfaceTexture` 采集已录制的背景。多个元素共用 EGL 上下文并复用纹理，结果同步读回，在同一次 Compose 绘制中合成到文字和图标下方。同步读回可能增加帧耗时。离屏采集要排除实时 `WebView` 内容，尤其是在 Vulkan 设备上。API 28 及以下没有公开的 `HardwareRenderer` 接口，库在这些系统上跳过背景取样。
+
+### 在示例中对照渲染路径
+
+构建 `:example:assembleDebug` 并安装调试 APK。以下命令依次用自动选择、强制 GLSL 和关闭 GLSL 打开同一玻璃场景。将 `glass` 改为 `blur`、`ball`、`dropdown` 或 `reveal` 可查看其他场景。`ReferenceActivity` 的启动参数仅用于这个调试入口。
+
+```bash
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass --ez glsl true
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass --ez enableGl false
+```
 
 ### 阴影与广色域（`MochiShadows`）
 
-- Skiko 的 `drawMochiShadow` 用 SkSL 解析着色器绘制圆角矩形和胶囊阴影，用 Skia `MaskFilter.makeBlur` 绘制任意路径阴影。AndroidX 按 API 版本选择实现。
-  - **API 33+**：圆角矩形与胶囊阴影由单遍 AGSL 着色器计算「圆角矩形卷积高斯」解析近似并叠加 `±0.5/255` 抖动消除色带，尺寸与圆角逐帧变化时零纹理分配。
-  - **API 28–32**（以及 API 33+ 上的任意 `Path` 重载）：使用硬件加速 `Paint.setShadowLayer` 绘制双层环境影与接触影。
-  - **API 23–27**：按外接矩形绘制 4 层外扩渐淡的胶囊环，保证开关拇指、标签栏与菜单面板仍具备清晰层次。
+- 圆角矩形与胶囊使用解析高斯阴影着色器，叠加 `±0.5/255` 抖动减少色带。Skiko 使用 SkSL，AndroidX 使用 AGSL 或 GLSL。
+- Skiko 对任意路径使用 `MaskFilter.makeBlur`。在 AndroidX 上，任意路径和缺少着色器的圆角矩形按以下规则绘制。
+  - API 28+ 使用硬件加速 `Paint.setShadowLayer` 绘制双层环境影与接触影。
+  - API 23–27 在外接矩形周围绘制四层渐淡的胶囊环。
 - Skiko 的窗口色彩模式由宿主管理。AndroidX API 26+ 的设置见[广色域](theme.md#广色域)。
 
 ### 屏幕圆角、返回手势与触觉反馈（`MochiScreenCorners`、`MochiHaptics`）

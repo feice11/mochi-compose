@@ -111,13 +111,16 @@ fun PlaybackSettings() {
 
 ## 兼容性
 
-下表适用于 AndroidX Compose。[Hiro](docs/zh_CN/guide/hiro.md) 从 API 28 起用 Skiko 和 SkSL 绘制玻璃折射与融球，覆盖 Android 9 至 12L。TalkBack 无法读取 Hiro 内容。
+本分支的 AndroidX 示例在所有支持的系统版本上都使用 AndroidX Compose。下表假设已提供背景源，档位为 `High` 或 `Extra`，使用 GLSL 时设备支持 OpenGL ES 3。回退规则见 [Android 版本支持](docs/zh_CN/guide/compatibility.md)。GLSL 功能尚未发布。也可以在 API 28+ 上通过 [Hiro](docs/zh_CN/guide/hiro.md) 单独运行 desktop 变体。TalkBack 无法读取 Hiro 内容。
 
 | Android 版本（AndroidX） | 玻璃表面 | 配色与过渡 |
 |---|---|---|
-| 13 及以上 | 支持时使用 AGSL 折射 | 壁纸动态取色与渐进模糊 |
-| 12 | 系统模糊叠加颜色矩阵 | 壁纸动态取色与系统模糊 |
-| 6 至 11 | 实色表面 | 种子色生成色板，透明度与缩放过渡 |
+| 13 及以上 | AGSL 折射与融合 | 壁纸动态取色与系统模糊 |
+| 12 至 12L | GLSL 折射与融合 | 壁纸动态取色与系统模糊 |
+| 10 至 11 | GLSL 折射与融合 | 种子色生成色板与 GLSL 模糊 |
+| 6 至 9 | 实色表面 | 种子色生成色板，透明度与缩放过渡 |
+
+设置 `MochiGraphics.glslEnabled = false` 可关闭 GLSL。在 Android 13 及以上设置 `MochiGraphics.forceGlsl = true` 可与 AGSL 对照。两个开关都保留原有的 Compose 宿主与无障碍语义树。
 
 使用 `LocalMochiReduceMotion` 可在局部控制减弱动画。液态玻璃仍处于 Beta 阶段。升级次版本前，请在[更新日志](CHANGELOG.md)中查看不兼容改动与迁移步骤。
 

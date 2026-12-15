@@ -9,26 +9,45 @@
 | AndroidX on Android | Available capabilities | Fallback |
 |---|---|---|
 | Android 14+ (API 34+) | System predictive back progress and `GESTURE_THRESHOLD_ACTIVATE` | Earlier versions use in-app gestures and older feedback constants |
-| Android 13+ (API 33+) | AGSL `RuntimeShader` for glass refraction and fusion, metaballs, rounded shadows, reveal masks, `MenuLens` and `MochiIntensitySlider` | Without runtime shaders, glass has no refraction, shapes draw separately and the intensity field uses a static gradient |
-| Android 12–12L (API 31–32) | `RenderEffect` for content transitions, shared toolbars, `MochiVibrant`, scroll edges and progressive blur. Monet wallpaper colors and physical corner radii are available. | Glass uses system blur and a face color matrix. Theme reveals use a G2 path with `BlurMaskFilter`. Rounded shadows use `Paint.setShadowLayer`. |
-| Android 9–11 (API 28–30) | API 28 adds `Paint.setShadowLayer` and transparent sheet navigation bar dividers. API 29 adds `MochiVibrant` color matrices, linear sRGB gradients and system bar contrast control. API 30 adds `HapticFeedbackConstants.CONFIRM`. | Glass uses a solid `fallbackColor`. Transitions keep scale, movement and opacity without blur. Monet uses `ThemeController.keyColor`. Navigation and sheets use built-in corners (`28dp` / `32dp` / `24dp`). |
-| Android 6.0–8.1 (API 23–27) | API 26+ adds `PixelCopy` for theme snapshots, wide-gamut windows and `java.time` conversions for `MochiDate` and `MochiTime` | Below API 28 shadows use four fading rings. Below API 26 theme changes apply immediately. The date and time types work without `java.time`. |
+| Android 13+ (API 33+) | AGSL `RuntimeShader` by default. Blur uses `RenderEffect`. | If the optional GLSL comparison is unavailable, AGSL remains active. |
+| Android 12–12L (API 31–32) | GLSL with OpenGL ES 3. System blur, Monet wallpaper colors and physical screen corners are available independently. | Without GLSL, glass uses `RenderEffect` blur and a face color matrix. Metaballs draw separately. |
+| Android 10–11 (API 29–30) | GLSL with OpenGL ES 3, including backdrop, content, progressive and scroll-edge blur. API 29 adds linear sRGB gradients and system bar contrast control. API 30 adds `HapticFeedbackConstants.CONFIRM`. | Without GLSL, glass uses `fallbackColor`, `MochiVibrant` applies only its matrix and transitions retain scale, movement and opacity. |
+| Android 9 (API 28) | With OpenGL ES 3, GLSL draws metaballs, rounded shadows and the intensity field. The system supports `Paint.setShadowLayer` and transparent sheet navigation bar dividers. | No hardware layer capture for GLSL. Glass uses solid fills, menu content skips lens displacement and no layer blur is applied. |
+| Android 6.0–8.1 (API 23–27) | Same GLSL effects as API 28. API 26+ adds `PixelCopy` for theme snapshots, wide-gamut windows and `java.time` conversions for `MochiDate` and `MochiTime`. | Glass uses solid fills. Arbitrary path shadows use four fading rings. Below API 26 theme changes apply immediately. The date and time types also work without `java.time`. |
+
+Below API 31, Monet uses `ThemeController.keyColor` and navigation and sheets use built-in corner radii (`28dp` / `32dp` / `24dp`).
 
 ## Subsystem fallback details
 
 ### Materials, shaders, and blur (`MochiGlass`, `MochiScrollEdge`, `MochiGraphics`)
 
-- Skiko compiles SkSL with `RuntimeEffect` and applies layer shaders with `ImageFilter.makeRuntimeShader`. AndroidX uses AGSL on API 33+. With a backdrop and `High` or `Extra`, both paths support glass refraction, smooth unions and highlights. AndroidX API 31–32 uses blur and tint. Glass uses a solid fill on AndroidX API 30 and below, at `Mid` or without a backdrop.
-- Content blur, `mochiScrollEdgeBlur` (`Frosted` and `GradientBlur`) and `mochiProgressiveBlur` work on Skiko and AndroidX API 31+. Skiko uses Skia image filters. On AndroidX API 30 and below, blur styles fall back to `SolidFade` on top bars and the blur modifiers draw unblurred content.
-- On both targets, `MochiGraphicsLevel.Mid` turns off `MochiGraphics.shaders` and reveal feathering while retaining supported blur and shadows. `High` is the default. `Extra` sets `blurScale` to `1.5f`. Only AndroidX requests a higher display refresh rate. The `MenuLens` displacement and `MochiIntensitySlider` field check runtime shader support directly (Skiko or AndroidX API 33+).
+AndroidX keeps `setContent`, input and accessibility on the same Compose host. The GLSL renderer uses Android’s OpenGL ES 3 APIs and adds no Skia runtime. The AndroidX and Skiko targets share shader source. The GLSL generator converts vector types, the fragment entry point and child sampling. Skiko uses `RuntimeEffect` and `ImageFilter.makeRuntimeShader`.
+
+- `MochiGraphics.glslEnabled` defaults to `true`. Set it to `false` to disable GLSL globally. System blur and AGSL remain available where supported.
+- `MochiGraphics.forceGlsl` defaults to `false`. On API 33+, enable it to compare GLSL with AGSL. It requires `glslEnabled` and OpenGL ES 3. In the example, open Theme → Materials → Force GLSL. Both flags leave Skiko unchanged.
+- With a backdrop and `High` or `Extra`, AGSL, GLSL on API 29+ and SkSL support refraction, highlights, smooth unions, glass groups and menu lenses. At `Mid` or without a backdrop, glass uses a solid fill.
+- `Modifier.mochiBlur`, `mochiScrollEdgeBlur` (`Frosted` and `GradientBlur`) and `mochiProgressiveBlur` use Skia filters on Skiko, `RenderEffect` on AndroidX API 31+ and separable GLSL blur on API 29–30. If `MochiGraphics.blur` is false, top bars use `SolidFade` and blur modifiers draw the unblurred content. On API 29–30 use `Modifier.mochiBlurReveal`. The `GraphicsLayerScope` overload can only set layer properties and cannot capture pixels for GLSL.
+- On both targets, `MochiGraphicsLevel.Mid` turns off `MochiGraphics.shaders` and reveal feathering while retaining supported blur and shadows. `High` is the default. `Extra` sets `blurScale` to `1.5f`. Only AndroidX requests a higher display refresh rate. The `MenuLens` displacement and `MochiIntensitySlider` field check runtime shader support directly.
 - `MochiThemeRevealHost` captures its recorded `GraphicsLayer` on Skiko and the window region via `PixelCopy` on AndroidX API 26+. Adaptive glass uses the Compose backdrop on Skiko and window samples on AndroidX.
+
+On API 29+, GLSL captures the recorded backdrop through `RenderNode`, `HardwareRenderer` and `SurfaceTexture`. The renderer shares an EGL context and reuses textures across elements. It reads the result back synchronously and composites it in the same Compose draw call, below text and icons. Readback can increase frame time. Exclude live `WebView` content from offscreen capture, particularly on Vulkan devices. API 28 and below lack the public `HardwareRenderer` API, so the library skips background sampling there.
+
+### Compare the example renderers
+
+Build `:example:assembleDebug` and install the debug APK. These commands open the same glass scene with automatic selection, forced GLSL and GLSL disabled. Change `glass` to `blur`, `ball`, `dropdown` or `reveal` for the other scenes. The `ReferenceActivity` extras apply only to this debug entry point.
+
+```bash
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass --ez glsl true
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass --ez enableGl false
+```
 
 ### Shadows and wide color gamut (`MochiShadows`)
 
-- On Skiko, `drawMochiShadow` uses an analytic SkSL shader for rounded rectangles and capsules, and Skia `MaskFilter.makeBlur` for arbitrary paths. AndroidX selects the implementation by API level.
-  - **API 33+**: Rounded-rectangle and capsule shadows evaluate an analytic Gaussian convolution in a single AGSL pass with `±0.5/255` dithering to eliminate 8-bit banding and avoid per-frame mask texture allocations during animations.
-  - **API 28–32** (and arbitrary `Path` overloads on API 33+): Uses hardware-accelerated `Paint.setShadowLayer` for both ambient and contact layers.
-  - **API 23–27**: Draws 4 outward-fading concentric capsule rings around the shape bounds so switch thumbs, floating bars, and menus retain clear elevation cues.
+- Rounded rectangles and capsules use an analytic Gaussian shadow shader on Skiko (SkSL) and AndroidX (AGSL or GLSL), with `±0.5/255` dithering to reduce banding.
+- On Skiko, arbitrary paths use `MaskFilter.makeBlur`. AndroidX uses the same fallback for arbitrary paths and for rounded rectangles without shader support.
+  - API 28+ uses hardware-accelerated `Paint.setShadowLayer` for ambient and contact layers.
+  - API 23–27 draws four fading capsule rings around the shape bounds.
 - On Skiko, the host manages window color mode. For AndroidX API 26+, see [wide color gamut](theme.md#wide-color-gamut).
 
 ### Screen corners, back gestures, and haptics (`MochiScreenCorners`, `MochiHaptics`)
