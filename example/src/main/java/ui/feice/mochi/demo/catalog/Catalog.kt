@@ -14,11 +14,13 @@ import ui.feice.mochi.demo.pages.CardStackPage
 import ui.feice.mochi.demo.pages.CarouselPage
 import ui.feice.mochi.demo.pages.ChartPage
 import ui.feice.mochi.demo.pages.ChipPage
+import ui.feice.mochi.demo.pages.ColorMigrationPage
 import ui.feice.mochi.demo.pages.ColorPickerPage
 import ui.feice.mochi.demo.pages.ComposerBarPage
 import ui.feice.mochi.demo.pages.ContentPage
 import ui.feice.mochi.demo.pages.ContextMenuPage
 import ui.feice.mochi.demo.pages.CornersPage
+import ui.feice.mochi.demo.pages.CustomControlsPage
 import ui.feice.mochi.demo.pages.DialogPage
 import ui.feice.mochi.demo.pages.DropdownPage
 import ui.feice.mochi.demo.pages.EditMenuPage
@@ -32,13 +34,16 @@ import ui.feice.mochi.demo.pages.KeyboardPage
 import ui.feice.mochi.demo.pages.ListEditPage
 import ui.feice.mochi.demo.pages.ListPage
 import ui.feice.mochi.demo.pages.LoadingPage
+import ui.feice.mochi.demo.pages.LogViewPage
 import ui.feice.mochi.demo.pages.MaskPage
 import ui.feice.mochi.demo.pages.MetaballPage
 import ui.feice.mochi.demo.pages.NavBarPage
+import ui.feice.mochi.demo.pages.NavigationRailPage
 import ui.feice.mochi.demo.pages.OverscrollPage
 import ui.feice.mochi.demo.pages.PickerPage
 import ui.feice.mochi.demo.pages.PopoverPage
 import ui.feice.mochi.demo.pages.PushPage
+import ui.feice.mochi.demo.pages.RadioButtonPage
 import ui.feice.mochi.demo.pages.RefreshPage
 import ui.feice.mochi.demo.pages.ScrollEffectsPage
 import ui.feice.mochi.demo.pages.SegmentedPage
@@ -52,14 +57,24 @@ import ui.feice.mochi.demo.pages.StepperPage
 import ui.feice.mochi.demo.pages.SwitchPage
 import ui.feice.mochi.demo.pages.SymbolEffectPage
 import ui.feice.mochi.demo.pages.TabBarPage
+import ui.feice.mochi.demo.pages.TabRowPage
 import ui.feice.mochi.demo.pages.TextInputPage
 import ui.feice.mochi.demo.pages.ToastPage
 import ui.feice.mochi.demo.pages.ToolbarPage
+import ui.feice.mochi.demo.pages.TooltipPage
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
 import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
 
 val catalog: List<CatalogEntry> = listOf(
     // —— 组件：控件 ——
+    CatalogEntry(
+        id = "custom-controls",
+        title = "手写组件",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.CUSTOM_CONTROLS,
+        tone = Tone.Secondary,
+        page = { CustomControlsPage(it) },
+    ),
     CatalogEntry(
         id = "button",
         title = "按钮",
@@ -83,6 +98,14 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.SEGMENTED,
         tone = Tone.Secondary,
         page = { SegmentedPage(it) },
+    ),
+    CatalogEntry(
+        id = "radio-button",
+        title = "单选按钮",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.RADIO_BUTTON,
+        tone = Tone.Secondary,
+        page = { RadioButtonPage(it) },
     ),
     CatalogEntry(
         id = "switch",
@@ -109,6 +132,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { StepperPage(it) },
     ),
     CatalogEntry(
+        id = "log-view",
+        title = "日志",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.LOG_VIEW,
+        tone = Tone.Secondary,
+        page = { LogViewPage(it) },
+    ),
+    CatalogEntry(
         id = "textinput",
         title = "文字输入",
         group = CatalogGroup.Components,
@@ -133,6 +164,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { KeyboardPage(it) },
     ),
     // —— 组件：菜单与浮层 ——
+    CatalogEntry(
+        id = "tooltip",
+        title = "工具提示",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.TOOLTIP,
+        tone = Tone.Primary,
+        page = { TooltipPage(it) },
+    ),
     CatalogEntry(
         id = "dropdown",
         title = "选择列表",
@@ -256,6 +295,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { CalendarPage(it) },
     ),
     CatalogEntry(
+        id = "color-migration",
+        title = "系统取色",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.COLOR_MIGRATION,
+        tone = Tone.Secondary,
+        page = { ColorMigrationPage(it) },
+    ),
+    CatalogEntry(
         id = "color",
         title = "颜色选择",
         group = CatalogGroup.Components,
@@ -354,6 +401,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { PushPage(it) },
     ),
     CatalogEntry(
+        id = "tab-row",
+        title = "页内标签",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.TAB_ROW,
+        tone = Tone.Primary,
+        page = { TabRowPage(it) },
+    ),
+    CatalogEntry(
         id = "tabbar",
         title = "标签栏",
         group = CatalogGroup.Navigation,
@@ -376,6 +431,14 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.BROWSER,
         tone = Tone.Primary,
         page = { BrowserPage(it) },
+    ),
+    CatalogEntry(
+        id = "navigation-rail",
+        title = "常驻侧栏",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.NAVIGATION_RAIL,
+        tone = Tone.Primary,
+        page = { NavigationRailPage(it) },
     ),
     CatalogEntry(
         id = "sidebar",

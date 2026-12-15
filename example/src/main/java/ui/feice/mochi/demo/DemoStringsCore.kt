@@ -4,6 +4,13 @@
 package ui.feice.mochi.demo
 
 internal val demoStringsCore = mapOf(
+    "手写组件" to "Custom controls",
+    "单选按钮" to "Radio button",
+    "工具提示" to "Tooltip",
+    "日志" to "Logs",
+    "页内标签" to "Page tabs",
+    "常驻侧栏" to "Navigation rail",
+    "音频码率" to "Audio bitrate",
     "首页" to "Home",
     "关于" to "About",
     "玻璃样式" to "Glass Style",

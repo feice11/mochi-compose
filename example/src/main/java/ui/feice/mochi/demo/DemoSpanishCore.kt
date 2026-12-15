@@ -4,6 +4,13 @@
 package ui.feice.mochi.demo
 
 internal val spanishStringsCore = mapOf(
+    "手写组件" to "Controles personalizados",
+    "单选按钮" to "Botón de opción",
+    "工具提示" to "Información emergente",
+    "日志" to "Registros",
+    "页内标签" to "Pestañas de página",
+    "常驻侧栏" to "Barra de navegación lateral",
+    "音频码率" to "Tasa de bits de audio",
     "首页" to "Inicio",
     "关于" to "Acerca de",
     "玻璃样式" to "Estilo del vidrio",

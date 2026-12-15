@@ -217,7 +217,7 @@ private fun AutoProgressDemo() {
         if (!active) return@LaunchedEffect
         while (true) {
             delay(60)
-            p = if (p >= 1f) 0f else (p + 0.012f)
+            p = if (p >= 1f) 0f else (p + 0.012f).coerceAtMost(1f)
         }
     }
     LaunchedEffect(active) {
@@ -232,8 +232,8 @@ private fun AutoProgressDemo() {
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MochiProgressRing(p, size = 28.dp)
-        MochiProgressRing(null, size = 28.dp)
+        MochiProgressRing(p)
+        MochiProgressRing(null)
         MochiProgressRing(p, size = 56.dp, strokeWidth = 6.dp) {
             Text(
                 "${(p * 100).roundToInt()}%",
@@ -244,7 +244,7 @@ private fun AutoProgressDemo() {
         MochiProgressRing(p, size = 44.dp, strokeWidth = 4.dp, color = cs.tertiary)
     }
     MochiProgressBar(bar, height = 4.dp)
-    MochiProgressBar(bar, height = 8.dp, color = cs.tertiary)
+    MochiProgressBar(color = cs.tertiary)
 }
 
 /** iOS 储存空间条 */

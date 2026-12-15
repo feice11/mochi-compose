@@ -198,11 +198,12 @@ private fun FieldsSection() {
     val cs = MochiTheme.colorScheme
     var nick by rememberSaveable { mutableStateOf("") }
     var mail by rememberSaveable { mutableStateOf("") }
+    var editingMail by remember { mutableStateOf(false) }
     var pwd by rememberSaveable { mutableStateOf("") }
     var pwdError by remember { mutableStateOf<String?>(null) }
     var attempts by rememberSaveable { mutableIntStateOf(0) }
     var signedIn by rememberSaveable { mutableStateOf(false) }
-    val mailError = if (mail.length > 3 && '@' !in mail) tr("邮箱里少了 @") else null
+    val missingAt = mail.isNotEmpty() && '@' !in mail
     DemoSection(tr("输入框"), footer = tr("正确密码是 mochi。")) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MochiTextField(
@@ -214,12 +215,16 @@ private fun FieldsSection() {
             )
             MochiTextField(
                 mail,
-                { mail = it },
+                {
+                    mail = it
+                    signedIn = false
+                },
                 Modifier.fillMaxWidth(),
                 placeholder = tr("邮箱"),
-                error = mailError,
+                error = if (missingAt && !editingMail) tr("邮箱里少了 @") else null,
                 leading = { Glyph(DemoIcons.LINK, cs.onSurfaceVariant, size = 20) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                onFocusChange = { editingMail = it },
             )
             MochiTextField(
                 pwd,
@@ -246,7 +251,7 @@ private fun FieldsSection() {
                     }
                 },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-                enabled = pwd.isNotEmpty(),
+                enabled = pwd.isNotEmpty() && !missingAt,
             ) { MochiBlurText(if (signedIn) tr("已登录") else tr("登录")) }
         }
     }

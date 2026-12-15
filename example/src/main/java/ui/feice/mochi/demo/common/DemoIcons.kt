@@ -78,6 +78,13 @@ internal object DemoIcons {
     val SEND = DemoIcon("send")
 
     // 目录：组件（每项一个，不重复）
+    val CUSTOM_CONTROLS = DemoIcon("blocks")
+    val RADIO_BUTTON = DemoIcon("circle-check")
+    val TOOLTIP = DemoIcon("message-square-text")
+    val LOG_VIEW = DemoIcon("square-terminal")
+    val TAB_ROW = DemoIcon("panel-top")
+    val NAVIGATION_RAIL = DemoIcon("panel-left")
+    val COLOR_MIGRATION = DemoIcon("swatch-book")
     val BUTTON = DemoIcon("circle-dot")
     val CHIP = DemoIcon("tags")
     val SEGMENTED = DemoIcon("arrow-left-right")
