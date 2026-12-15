@@ -24,6 +24,17 @@ The [sample build script](../../example-hiro/build.gradle.kts) uses the `desktop
 
 [HiroActivity](../../example-hiro/src/main/kotlin/ui/feice/mochi/demo/HiroActivity.kt) opens the [effects demo](../../example/src/debug/java/ui/feice/mochi/demo/EffectsDemo.kt). It includes Liquid Glass, Blur, Theme reveal and Metaball shadows. It also reuses the dropdown and slider pages from the AndroidX sample.
 
+### Compare the two renderers
+
+Install the APK from `:example:assembleDebug` on API 33 or later for the AndroidX reference. Install the Hiro sample on API 28 to 32. Run each command on the corresponding device. The AndroidX sample includes `ReferenceActivity` only in debug builds.
+
+```bash
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass --es language zh-CN
+adb shell am start -W -n ui.feice.mochi.demo.hiro/ui.feice.mochi.demo.HiroActivity --es start glass --es language zh-CN
+```
+
+The optional `language` value accepts `zh-CN`, `en` or `es` without saving a preference. Select the same scene with `start` and wait for the first frame. Scroll `glass` to see the water refract beneath the joined buttons. Check the three blur treatments in `blur` and the color transition and shadow in `ball`. Tap the center button in `reveal` to see the theme change. Open a menu in `dropdown` and inspect the lens during the transition.
+
 ## Use Maven after the KMP release
 
 Hiro requires AGP 9 and Kotlin 2.2 or later. This repository uses AGP `9.0.1`, Kotlin `2.3.21` and Compose Multiplatform `1.12.2`. Match the Hiro plugin version to `me.earzuchan.hiro:compose`.

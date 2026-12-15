@@ -69,6 +69,7 @@ import ui.feice.mochi.navigation.MochiNavEntry
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.utils.HostView
+import ui.feice.mochi.utils.recordClipped
 
 /** 液态玻璃节点遍历键：供外层共享顶栏修饰符直接读取内部实时渲染的连续深浅值 */
 internal const val LiquidGlassNodeTraverseKey: String = "ui.feice.mochi.LiquidGlassNode"
@@ -1011,7 +1012,7 @@ private class LiquidGlassNode(
             if (l0ReRecorded) {
                 val localSource = unwrapUnderTint(face)
                 val drawSource = sourceDrawer(localSource, d, coords, context)
-                l0.record(d, layoutDirection, IntSize(bw, bh)) {
+                l0.recordClipped(d, layoutDirection, IntSize(bw, bh)) {
                     if (curBgColor != Color.Unspecified && curBgColor.alpha > 0f) {
                         drawRect(curBgColor)
                     }
@@ -1062,7 +1063,7 @@ private class LiquidGlassNode(
                     }
                     val prev = levels[i - 1]!!
                     if (created || prevUpdated || sizeChanged) {
-                        layer.record(d, layoutDirection, IntSize(lw, lh)) {
+                        layer.recordClipped(d, layoutDirection, IntSize(lw, lh)) {
                             scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
                         }
                         prevUpdated = true
@@ -1111,7 +1112,7 @@ private class LiquidGlassNode(
             faceRecDens != dens ||
             faceRecDir != layoutDirection
         ) {
-            fl.record(d, layoutDirection, IntSize(faceLayerW, faceLayerH)) {
+            fl.recordClipped(d, layoutDirection, IntSize(faceLayerW, faceLayerH)) {
                 if (useSharedAtlas) {
                     activePyramid?.atlasLayer?.let { drawLayer(it) }
                 } else {
@@ -1267,7 +1268,7 @@ private class LiquidGlassNode(
             outRecDens != dens ||
             outRecDir != layoutDirection
         ) {
-            out.record(d, layoutDirection, IntSize(finishW, finishH)) {
+            out.recordClipped(d, layoutDirection, IntSize(finishW, finishH)) {
                 clipRect(0f, 0f, faceW.toFloat(), faceH.toFloat()) {
                     drawLayer(fl)
                 }
@@ -1574,7 +1575,7 @@ private class LiquidGlassNode(
         }
         if (!keepHold && !keepStaticL0) {
             val drawSource = sourceDrawer(frostedSource, d, coords, context)
-            l0.record(d, layoutDirection, IntSize(bw, bh)) {
+            l0.recordClipped(d, layoutDirection, IntSize(bw, bh)) {
                 if (curBgColor != Color.Unspecified && curBgColor.alpha > 0f) {
                     drawRect(curBgColor)
                 }
@@ -1665,7 +1666,7 @@ private class LiquidGlassNode(
             outRecDens != dens ||
             outRecDir != layoutDirection
         ) {
-            out.record(d, layoutDirection, IntSize(finishW, finishH)) {
+            out.recordClipped(d, layoutDirection, IntSize(finishW, finishH)) {
                 drawLayer(l0)
             }
             outRecMode = ModeFrosted

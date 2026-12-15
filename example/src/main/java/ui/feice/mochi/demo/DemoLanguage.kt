@@ -22,8 +22,13 @@ internal object DemoLanguage {
     var locale by mutableStateOf(DemoLocale.English)
         private set
 
-    fun initialize(context: Context) {
+    fun initialize(context: Context, languageOverride: String? = null) {
         preferences = context.getSharedPreferences("demo_language", Context.MODE_PRIVATE)
+        // 截图对照只覆盖本次初始化的语言，不写入用户偏好。
+        DemoLocale.entries.firstOrNull { it.tag == languageOverride }?.let {
+            locale = it
+            return
+        }
         val tag = preferences.getString("language", null)
         val systemFallback = when (context.resources.configuration.locales[0]?.language) {
             "zh" -> DemoLocale.Chinese

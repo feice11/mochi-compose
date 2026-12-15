@@ -49,6 +49,7 @@ import ui.feice.mochi.effect.glass.ScrollEdgeBlurHostKey
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.supportsBlur
 
@@ -229,7 +230,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             it.clip = true
             rawStripLayer = it
         }
-        raw.record(IntSize(w, capH)) {
+        recordClipped(raw, IntSize(w, capH)) {
             clipRect(0f, 0f, w.toFloat(), capH.toFloat()) {
                 this@recordRawTopStrip.drawContent()
             }
@@ -437,18 +438,18 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 it.compositingStrategy = CompositingStrategy.Offscreen
                 frostedMidLayer = it
             }
-            mid.record(safeDensity, dir, IntSize(midW, midH)) {
+            mid.recordClipped(safeDensity, dir, IntSize(midW, midH)) {
                 scale(midW.toFloat() / ew, midH.toFloat() / eh, Offset.Zero) {
                     clipRect(0f, 0f, ew, eh) { drawLayer(raw) }
                 }
             }
-            blurLayer.record(safeDensity, dir, IntSize(lw, lh)) {
+            blurLayer.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
                 scale(lw.toFloat() / midW.toFloat(), lh.toFloat() / midH.toFloat(), Offset.Zero) {
                     drawLayer(mid)
                 }
             }
         } else {
-            blurLayer.record(safeDensity, dir, IntSize(lw, lh)) {
+            blurLayer.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
                 if (downsample == 1) {
                     clipRect(0f, 0f, ew, eh) { drawLayer(raw) }
                 } else {
@@ -473,7 +474,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 fadeSharpLayer = it
             }
             sharpPart.alpha = 1f - a
-            sharpPart.record(safeDensity, dir, IntSize(w, lineInt)) {
+            sharpPart.recordClipped(safeDensity, dir, IntSize(w, lineInt)) {
                 clipRect(0f, 0f, ew, lineInt.toFloat()) { drawLayer(raw) }
             }
             val blurPart = fadeBlurLayer ?: ctx.createGraphicsLayer().also {
@@ -483,7 +484,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 fadeBlurLayer = it
             }
             blurPart.alpha = a
-            blurPart.record(safeDensity, dir, IntSize(w, lineInt)) {
+            blurPart.recordClipped(safeDensity, dir, IntSize(w, lineInt)) {
                 clipRect(0f, 0f, ew, lineInt.toFloat()) {
                     if (downsample == 1) drawLayer(blurLayer) else scale(invSx, invSy, Offset.Zero) { drawLayer(blurLayer) }
                 }
@@ -493,7 +494,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 it.compositingStrategy = CompositingStrategy.Offscreen
                 fadeCompLayer = it
             }
-            comp.record(safeDensity, dir, IntSize(w, lineInt)) {
+            comp.recordClipped(safeDensity, dir, IntSize(w, lineInt)) {
                 drawLayer(sharpPart)
                 drawLayer(blurPart)
             }
@@ -664,7 +665,7 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
             it.clip = true
             contentLayer = it
         }
-        c.record(IntSize(w, h)) { this@drawProgressiveBands.drawContent() }
+        recordClipped(c, IntSize(w, h)) { this@drawProgressiveBands.drawContent() }
 
         val clearL = visL
         val clearT = visT
@@ -784,7 +785,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
                 maskLayers[0] = it
             }
             m0.blendMode = BlendMode.SrcOver
-            m0.record(safeDensity, dir, IntSize(vw, vh)) {
+            m0.recordClipped(safeDensity, dir, IntSize(vw, vh)) {
                 translate(-visLeft.toFloat(), -visTop.toFloat()) {
                     drawFullSource()
                 }
@@ -803,7 +804,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             mLayer.blendMode = if (i + 1 == firstCompositeIndex) BlendMode.SrcOver else BlendMode.Plus
 
             if (octSigma < MinSigma) {
-                mLayer.record(safeDensity, dir, IntSize(vw, vh)) {
+                mLayer.recordClipped(safeDensity, dir, IntSize(vw, vh)) {
                     translate(-visLeft.toFloat(), -visTop.toFloat()) {
                         drawFullSource()
                     }
@@ -849,18 +850,18 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
                     it.compositingStrategy = CompositingStrategy.Offscreen
                     midLayers[i] = it
                 }
-                mid.record(safeDensity, dir, IntSize(midW, midH)) {
+                mid.recordClipped(safeDensity, dir, IntSize(midW, midH)) {
                     scale(midW.toFloat() / ew, midH.toFloat() / eh, Offset.Zero) {
                         translate(-elF, -etF) { drawFullSource() }
                     }
                 }
-                bLayer.record(safeDensity, dir, IntSize(lw, lh)) {
+                bLayer.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
                     scale(lw.toFloat() / midW.toFloat(), lh.toFloat() / midH.toFloat(), Offset.Zero) {
                         drawLayer(mid)
                     }
                 }
             } else {
-                bLayer.record(safeDensity, dir, IntSize(lw, lh)) {
+                bLayer.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
                     if (downsample == 1) {
                         translate(-elF, -etF) { drawFullSource() }
                     } else {
@@ -871,7 +872,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
                 }
             }
 
-            mLayer.record(safeDensity, dir, IntSize(vw, vh)) {
+            mLayer.recordClipped(safeDensity, dir, IntSize(vw, vh)) {
                 translate(dx, dy) {
                     if (downsample == 1) {
                         drawLayer(bLayer)
@@ -889,7 +890,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             it.compositingStrategy = CompositingStrategy.Offscreen
             compLayer = it
         }
-        cLayer.record(safeDensity, dir, IntSize(vw, vh)) {
+        cLayer.recordClipped(safeDensity, dir, IntSize(vw, vh)) {
             for (k in firstCompositeIndex..3) {
                 maskLayers[k]?.let { drawLayer(it) }
             }

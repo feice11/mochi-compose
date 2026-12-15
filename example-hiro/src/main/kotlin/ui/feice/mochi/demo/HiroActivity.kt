@@ -6,15 +6,24 @@ package ui.feice.mochi.demo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import me.earzuchan.hiro.compose.setHiroComposeContent
 
 class HiroActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        DemoLanguage.initialize(this)
+        DemoLanguage.initialize(this, languageOverride = intent.getStringExtra("language"))
         val start = intent.getStringExtra("start") ?: "home"
-        setHiroComposeContent { EffectsDemo(start) }
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        setHiroComposeContent {
+            EffectsDemo(start) { dark ->
+                runOnUiThread {
+                    bars.isAppearanceLightStatusBars = !dark
+                    bars.isAppearanceLightNavigationBars = !dark
+                }
+            }
+        }
     }
 }
 

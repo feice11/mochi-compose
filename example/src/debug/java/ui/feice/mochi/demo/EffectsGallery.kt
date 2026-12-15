@@ -68,14 +68,16 @@ internal fun EffectsGallery(title: String) {
     var favorites by rememberSaveable { mutableIntStateOf(0) }
     val bit = 1 shl current
     Box(Modifier.fillMaxSize()) {
-        // 只录海报，悬浮控件不能再进入自己的取样源。
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().mochiBackdropSource(backdrop).mochiScrollEdgeBlur(top),
-            state = list,
-            flingBehavior = MochiScrollDefaults.flingBehavior(),
-        ) {
-            items(PrintCount) { index ->
-                EffectsPrint(index, Modifier.fillMaxWidth().fillParentMaxHeight())
+        // 滚动边缘只录顶带。整页取样放在父节点，底部玻璃也能读到海报。
+        Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().mochiScrollEdgeBlur(top),
+                state = list,
+                flingBehavior = MochiScrollDefaults.flingBehavior(),
+            ) {
+                items(PrintCount) { index ->
+                    EffectsPrint(index, Modifier.fillMaxWidth().fillParentMaxHeight())
+                }
             }
         }
         CompositionLocalProvider(LocalMochiBackdrop provides backdrop) {

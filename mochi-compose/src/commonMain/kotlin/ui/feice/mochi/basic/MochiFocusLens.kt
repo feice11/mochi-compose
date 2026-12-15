@@ -61,6 +61,7 @@ import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.recordClipped
 
 /** 光学散焦放大镜与焦点镜头状态控制器。 */
 @Stable
@@ -362,7 +363,7 @@ private class FocusLensDrawNode(
             if (blurred.renderEffect !== eff) {
                 blurred.renderEffect = eff
             }
-            blurred.record(IntSize(bw, bh)) {
+            recordClipped(blurred, IntSize(bw, bh)) {
                 if (k == 1) {
                     drawLayer(sharp)
                 } else {

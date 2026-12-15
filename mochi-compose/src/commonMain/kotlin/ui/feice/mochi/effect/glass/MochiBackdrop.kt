@@ -67,6 +67,7 @@ import ui.feice.mochi.effect.glass.engine.SharedLiquidShaders
 import ui.feice.mochi.effect.glass.engine.createLayerRetirement
 import ui.feice.mochi.effect.glass.engine.registerSampleSource
 import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.supportsShaders
 
 /**
@@ -731,7 +732,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         val bg = owner.currentBackgroundColor()
         val roiPxX = pyrOriginTexX / pyrScale
         val roiPxY = pyrOriginTexY / pyrScale
-        l0.record(density, layoutDirection, IntSize(pyrW, pyrH)) {
+        l0.recordClipped(density, layoutDirection, IntSize(pyrW, pyrH)) {
             if (bg != Color.Unspecified && bg.alpha > 0f) {
                 drawRect(bg)
             }
@@ -746,13 +747,13 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             val lh = pyrH shr i
             val prev = bakedLevels[i - 1] ?: return
             val baked = bakedLevels[i] ?: return
-            baked.record(density, layoutDirection, IntSize(lw, lh)) {
+            baked.recordClipped(density, layoutDirection, IntSize(lw, lh)) {
                 scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
             }
         }
         val atlas = atlasLayer
         if (atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
-            atlas.record(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
+            atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
                 packPyramidLevelsIntoAtlas(bakedLevels, pyrW, pyrH, pyrMaxLod)
             }
         }
@@ -1351,7 +1352,7 @@ private class WindowBackdropSourceNode(
             val suppressSlideScrim = !captureBottom
             if (suppressSlideScrim) GlassBackdropStripCapture.depth++
             try {
-                layer.record(IntSize(w, recH)) {
+                recordClipped(layer, IntSize(w, recH)) {
                     translate(0f, -offsetY.toFloat()) {
                         clipRect(0f, offsetY.toFloat(), w.toFloat(), (offsetY + recH).toFloat()) {
                             this@draw.drawContent()
@@ -1376,7 +1377,7 @@ private class WindowBackdropSourceNode(
                 offsetY = offsetY.toFloat(),
             )
         } else {
-            layer.record(IntSize(w, h)) { this@draw.drawContent() }
+            recordClipped(layer, IntSize(w, h)) { this@draw.drawContent() }
             target.publishSource(
                 rawLayer = layer,
                 topBand = null,

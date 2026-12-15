@@ -12,7 +12,7 @@ class ReferenceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        DemoLanguage.initialize(this)
+        DemoLanguage.initialize(this, languageOverride = intent.getStringExtra("language"))
         val start = intent.getStringExtra("start") ?: "home"
         setContent { EffectsDemo(start) }
     }

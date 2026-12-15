@@ -468,24 +468,24 @@ internal fun DropdownCore(
                 content = buttonContent,
             )
         }
+        // Skiko 的 Popup 会插入一个零尺寸布局。放在按钮内，避免它参与外层 Row 的间距计算。
+        val trackAnchor = expanded || engine.overlayVisible
+        SideEffect { anchor.tracking = trackAnchor }
+        engine.Overlay(
+            anchorOnScreen = { anchor.observed() },
+            trigger = trigger,
+            items = items,
+            selectedIndex = selectedIndex,
+            motion = menuMotion,
+            anchorShape = buttonShape,
+            anchorPadding = buttonPadding,
+            header = header,
+            content = content,
+            contentPadding = contentPadding,
+            group = group,
+            anchorContent = buttonContent,
+        )
     }
-
-    val trackAnchor = expanded || engine.overlayVisible
-    SideEffect { anchor.tracking = trackAnchor }
-    engine.Overlay(
-        anchorOnScreen = { anchor.observed() },
-        trigger = trigger,
-        items = items,
-        selectedIndex = selectedIndex,
-        motion = menuMotion,
-        anchorShape = buttonShape,
-        anchorPadding = buttonPadding,
-        header = header,
-        content = content,
-        contentPadding = contentPadding,
-        group = group,
-        anchorContent = buttonContent,
-    )
 }
 
 /** 圆形图标按钮版（⋯、+ 这类），默认包裹模式、右对齐 */

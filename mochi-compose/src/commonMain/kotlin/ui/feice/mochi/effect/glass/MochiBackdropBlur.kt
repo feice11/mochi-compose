@@ -38,6 +38,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.saturatedBlur
 import ui.feice.mochi.utils.supportsBlur
 
@@ -297,7 +298,7 @@ private class BackdropBlurNode(
                     it.compositingStrategy = CompositingStrategy.Offscreen
                     midLayer = it
                 }
-                mid.record(d, dir, IntSize(midW, midH)) {
+                mid.recordClipped(d, dir, IntSize(midW, midH)) {
                     if (bg != Color.Unspecified && bg.alpha > 0f) {
                         drawRect(bg)
                     }
@@ -307,7 +308,7 @@ private class BackdropBlurNode(
                         }
                     }
                 }
-                out.record(d, dir, IntSize(lw, lh)) {
+                out.recordClipped(d, dir, IntSize(lw, lh)) {
                     scale(lw.toFloat() / midW.toFloat(), lh.toFloat() / midH.toFloat(), Offset.Zero) {
                         drawLayer(mid)
                     }
@@ -317,7 +318,7 @@ private class BackdropBlurNode(
                     ctx.releaseGraphicsLayer(it)
                     midLayer = null
                 }
-                out.record(d, dir, IntSize(lw, lh)) {
+                out.recordClipped(d, dir, IntSize(lw, lh)) {
                     if (bg != Color.Unspecified && bg.alpha > 0f) {
                         drawRect(bg)
                     }

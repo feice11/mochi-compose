@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,8 +65,9 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.ProvideMochiIcons
 
 @Composable
-internal fun EffectsDemo(start: String = "home") {
+internal fun EffectsDemo(start: String = "home", onDarkChange: (Boolean) -> Unit = {}) {
     var dark by remember { mutableStateOf(false) }
+    LaunchedEffect(dark, onDarkChange) { onDarkChange(dark) }
     val reveal = rememberMochiThemeRevealState()
     val scenes = remember(reveal) {
         listOf(

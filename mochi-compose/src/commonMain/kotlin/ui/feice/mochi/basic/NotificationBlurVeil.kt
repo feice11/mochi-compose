@@ -36,6 +36,7 @@ import ui.feice.mochi.effect.mask.OctaveGradientMaskCache
 import ui.feice.mochi.effect.mask.progressiveBlurReachPx
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiGraphicsLevel
+import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.supportsBlur
 
 /** 容器内顶部通知的动态渐进模糊纱幕（Android 12+ 四阶原生高斯混合）。 */
@@ -185,9 +186,9 @@ private class NotificationBlurVeilNode(
             it.clip = true
             rawCapLayer = it
         }
-        raw.record(IntSize(w, capH)) {
+        recordClipped(raw, IntSize(w, capH)) {
             if (srcBackdrop != null) {
-                with(srcBackdrop) { drawBackdrop(this@record, hostCoords, null) }
+                with(srcBackdrop) { drawBackdrop(this@recordClipped, hostCoords, null) }
             } else {
                 clipRect(0f, 0f, w.toFloat(), capH.toFloat()) {
                     this@drawVeil.drawContent()

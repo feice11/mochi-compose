@@ -24,6 +24,17 @@ Mochi `0.4.1` 只有 Android 产物。本分支的 KMP 变体尚未发布。在�
 
 [HiroActivity](../../../example-hiro/src/main/kotlin/ui/feice/mochi/demo/HiroActivity.kt) 打开[效果示例](../../../example/src/debug/java/ui/feice/mochi/demo/EffectsDemo.kt)。示例包含「液态玻璃」「模糊」「主题揭幕」「融球与阴影」，还复用了 AndroidX 示例中的下拉菜单和滑块等页面。
 
+### 对照两种渲染结果
+
+在 API 33 或更高版本安装 `:example:assembleDebug` 生成的 APK 作 AndroidX 对照，在 API 28 至 32 安装 Hiro 示例。分别在对应设备运行下列命令。AndroidX 的 `ReferenceActivity` 只包含在 debug 包里。
+
+```bash
+adb shell am start -W -n ui.feice.mochi.demo/.ReferenceActivity --es start glass --es language zh-CN
+adb shell am start -W -n ui.feice.mochi.demo.hiro/ui.feice.mochi.demo.HiroActivity --es start glass --es language zh-CN
+```
+
+`language` 可选 `zh-CN`、`en` 或 `es`，不写入语言偏好。用 `start` 指定同一场景并等首帧绘制完毕。滚动 `glass` 查看水面穿过融合按钮时的折射，在 `blur` 对照三种模糊，在 `ball` 检查连接处的混色和阴影。点 `reveal` 中央按钮观察揭幕，在 `dropdown` 展开菜单，观察过渡中的透镜。
+
 ## KMP 版本发布后从 Maven 接入
 
 Hiro 要求 AGP 9、Kotlin 2.2 及以上。本仓库使用 AGP `9.0.1`、Kotlin `2.3.21` 和 Compose Multiplatform `1.12.2`。Hiro 插件与 `me.earzuchan.hiro:compose` 使用相同版本。
