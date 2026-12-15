@@ -4,9 +4,12 @@
 package ui.feice.mochi.demo
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import ui.feice.mochi.ios.MochiIosTheme
+import ui.feice.mochi.theme.MochiGraphics
 
 class ReferenceActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -14,6 +17,15 @@ class ReferenceActivity : ComponentActivity() {
         enableEdgeToEdge()
         DemoLanguage.initialize(this, languageOverride = intent.getStringExtra("language"))
         val start = intent.getStringExtra("start") ?: "home"
-        setContent { EffectsDemo(start) }
+        MochiGraphics.forceGlsl = intent.getBooleanExtra("glsl", false)
+        MochiGraphics.glslEnabled = intent.getBooleanExtra("enableGl", true)
+        Log.i("MochiReference", "scene=$start shaders=${MochiGraphics.shaders} blur=${MochiGraphics.blur} force=${MochiGraphics.forceGlsl}")
+        setContent {
+            if (start == "tracking") {
+                MochiIosTheme(isDark = false, glass = true, blur = true) { GlassTracking() }
+            } else {
+                EffectsDemo(start)
+            }
+        }
     }
 }

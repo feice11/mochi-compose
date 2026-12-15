@@ -130,7 +130,6 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         demoItem {
             DemoSection(
                 tr("渐进模糊"),
-                footer = tr("需要 Android 12 以上。"),
                 padding = 0.dp,
             ) {
                 val bg = remember(cs.tertiaryContainer, cs.primaryContainer) {

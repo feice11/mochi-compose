@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.demo.theme
 
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -58,6 +59,7 @@ import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.picker.MochiSeedPalette
 import ui.feice.mochi.theme.ColorSchemeMode
 import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.PaletteStyle
 import ui.feice.mochi.theme.ThemeController
@@ -195,6 +197,12 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                         MochiSwitch(settings.glass, { on -> reveal.crossfadeOrChange { settings.glass = on } })
                                     },
                                 )
+                                if (Build.VERSION.SDK_INT >= 33) {
+                                    MochiListRow(
+                                        tr("强制使用 GLSL", "Force GLSL", "Forzar GLSL"),
+                                        trailing = { MochiSwitch(MochiGraphics.forceGlsl, { MochiGraphics.forceGlsl = it }) },
+                                    )
+                                }
                                 if (settings.glass) {
                                     Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
                                 }
