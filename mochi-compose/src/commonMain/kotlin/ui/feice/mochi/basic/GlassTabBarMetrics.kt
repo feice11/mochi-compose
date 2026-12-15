@@ -151,7 +151,6 @@ internal fun barDragShiftPx(panPx: Float, spanPx: Float, maxShiftPx: Float): Flo
 internal const val LensStretchX = 0.128f
 internal const val LensStretchY = 0.194f
 internal const val MaxLensStretchDeform = 0.20f
-internal val StretchOmega = 2f * PI.toFloat() / 0.6f
 internal const val StretchDamping = 0.21f
 
 internal fun lensStretchScaleX(u: Float): Float = 1f + (LensStretchX * u).coerceIn(-MaxLensStretchDeform, MaxLensStretchDeform)

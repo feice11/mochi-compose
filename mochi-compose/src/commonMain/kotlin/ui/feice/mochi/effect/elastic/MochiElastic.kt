@@ -100,8 +100,11 @@ public fun Rect.rubberStretched(pull: Offset): Rect {
  */
 @Stable
 public class MochiFollowSpring(public var response: Float, public var dampingRatio: Float) {
+    /** 最近一次积分或 [snapTo] 后的二维位置。 */
     public var value: Offset = Offset.Zero
         private set
+
+    /** 当前速度，两个分量均以每秒位移计。 */
     public var velocity: Offset = Offset.Zero
         private set
     private var lastNanos = 0L

@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 
-/*
+/**
  * 同心圆角规范：容器里的元素和容器四周留了 inset 的间距时，元素的圆角 = 容器圆角 − inset，
  * 两条圆弧同心，转角处间距处处相等（iOS 26 的 concentric corners）。
  * - 胶囊套胶囊天然同心（高度差 = 2 × inset）

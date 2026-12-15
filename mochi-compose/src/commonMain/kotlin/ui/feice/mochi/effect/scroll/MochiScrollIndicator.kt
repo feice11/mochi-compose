@@ -46,6 +46,7 @@ public value class MochiScrollIndicatorGeometry internal constructor(private val
     /** 当前是否需要绘制（`lengthPx > 0f`）。 */
     public val isVisible: Boolean get() = lengthPx > 0f
 
+    /** 提供轨道不足以显示指示器时的空几何。 */
     public companion object {
         /** 不可见空几何（内容未超出视口或轨道空间不足）。 */
         public val Empty: MochiScrollIndicatorGeometry = MochiScrollIndicatorGeometry(0L)
@@ -198,6 +199,7 @@ public data class MochiScrollIndicatorSpec(
         }
     }
 
+    /** 提供多个滚动容器可共用的指示器规格。 */
     public companion object {
         /** 默认滚动指示器规格。 */
         public val Default: MochiScrollIndicatorSpec = MochiScrollIndicatorSpec()

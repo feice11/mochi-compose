@@ -192,6 +192,10 @@ private class DelayedVectorized<V : AnimationVector>(private val delayNanos: Lon
 /** 景深切换：新内容等多久再出来、旧内容多快淡掉（毫秒）。 */
 private const val DepthEnterDelayMs = 60
 
+private class CrossfadeActivation {
+    var active: Boolean = false
+}
+
 /**
  * 内容换掉时做模糊替换：[targetState] 一变，旧内容变糊淡出、新内容从糊里清晰起来，叠在原位交叉进行；
  * 途中又换回来时，那份内容从当前的样子接着变清晰，不重新开始。
@@ -205,10 +209,6 @@ private const val DepthEnterDelayMs = 60
  *   只有 [MochiBlurTransition.slide] 不为 0 时才有位移
  * @param contentAlignment 新旧内容大小不同时，各自在占位里怎么对齐
  */
-private class CrossfadeActivation {
-    var active: Boolean = false
-}
-
 @Suppress("ktlint:compose:content-slot-reused") // 静态快路径与动态交叉淡化单向切换（首次变化后永不回退），无状态反复迁移问题
 @Composable
 public fun <T> MochiBlurCrossfade(
@@ -321,20 +321,10 @@ public fun <T> MochiBlurCrossfade(
     }
 }
 
-/**
- * 模糊按「每档 1.5 倍」分档复用同一个 BlurEffect 实例。
- *
- * HWUI 给带 RenderEffect 的图层缓存了「模糊后的画面」：内容没变、效果对象也没换，下一帧直接复用，
- * 只有平移 / 缩放 / 透明度在变也不用重新模糊。半径每帧都变（以前按 0.5px 一档）就等于每帧对每个模糊图层
- * 重做一遍离屏模糊，RenderThread 的 issue 和 GPU 都会炸。按 1.5 倍分档后，一次过渡每层只重算 8 次左右；
- * 档与档之间配合透明度一起变，看不出台阶。半径 < 0.75px 返回 null（不模糊、不走离屏）。只在主线程用
- */
+/** 同档复用效果对象，避免只改变位移或透明度时使 HWUI 的模糊缓存失效。 */
 internal fun mochiCachedBlur(blur: Float): RenderEffect? {
-    // 图形档位：超高档半径 ×1.5（系统不支持时不模糊）
-    if (!MochiGraphics.blur) return null
-    val radius = blur * MochiGraphics.blurScale
-    if (radius < 0.75f) return null
-    val level = (ln(radius) / LnStep).roundToInt().coerceIn(0, MaxBlurLevel)
+    val level = steppedBlurLevel(blur)
+    if (level < 0) return null
     return BlurCache[level] ?: run {
         val r = StepRatio.pow(level)
         layerBlurEffect(r, r, TileMode.Decal).also { BlurCache[level] = it }
@@ -349,10 +339,18 @@ internal const val MaxBlurLevel = 10
 
 private val BlurCache = arrayOfNulls<RenderEffect>(MaxBlurLevel + 1)
 
-/** [mochiCachedBlur] 给出的模糊效果对应的半径（px）；不是它给的按最大一档算 */
-internal fun mochiCachedBlurRadius(e: RenderEffect): Float {
-    val i = BlurCache.indexOfFirst { it === e }
-    return StepRatio.pow(if (i >= 0) i else MaxBlurLevel)
+/** 录制、合成与选档按同一半径判断是否需要模糊。 */
+internal fun scaledBlurRadius(px: Float): Float {
+    if (!MochiGraphics.blur) return 0f
+    val radius = px * MochiGraphics.blurScale
+    return if (radius.isFinite() && radius >= 0.75f) radius else 0f
+}
+
+/** 原尺寸和降采样模糊共用档位，负值表示跳过模糊。 */
+internal fun steppedBlurLevel(px: Float): Int {
+    val radius = scaledBlurRadius(px)
+    if (radius == 0f) return -1
+    return (ln(radius) / LnStep).roundToInt().coerceIn(0, MaxBlurLevel)
 }
 
 /**

@@ -71,10 +71,12 @@ public data class MochiSliderColors(
     val tick: Color,
 )
 
+/** 滑块的拇指尺寸、配色与吸附范围。 */
 public object MochiSliderDefaults {
     /** 拇指宽度。刻度和两端都按它内缩半个拇指：第 i 个刻度在 ThumbWidth / 2 + i × (宽 − ThumbWidth) / 格数 */
     public val ThumbWidth: Dp = 38.dp
 
+    /** 为填充段、未填充段、拇指及其阴影和刻度指定颜色。 */
     @Composable
     public fun colors(
         activeTrack: Color = MochiTheme.colorScheme.primary,

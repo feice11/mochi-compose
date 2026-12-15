@@ -33,6 +33,7 @@ public data class MochiMotion(
     val stagger: Float = 0f,
 )
 
+/** 供菜单和弹出层使用的开合动画预设。 */
 public object MochiMotions {
     /** SwiftUI 的 response（一个周期多少秒）→ 刚度：k = (2π / response)² */
     public fun stiffnessFor(response: Float): Float = (2f * PI.toFloat() / response).pow(2)
@@ -67,7 +68,7 @@ public object MochiMotions {
     public fun appleSpring(name: String, duration: Float, bounce: Float): MochiMotion =
         springPreset(name, 1f - bounce, stiffnessFor(duration))
 
-    // —— 默认：按 iOS 26 菜单手感估的，不是苹果公开参数 ——
+    /** 纯色菜单默认使用的弹簧，参数按 iOS 26 菜单的开合估算。 */
     public val Ios26: MochiMotion = MochiMotion(
         name = "iOS 26 菜单（估计）",
         openSpatial = responseSpring(0.40f, 0.80f),
@@ -100,21 +101,31 @@ public object MochiMotions {
         return 1f - exp(-zw * t) * (cos(wd * t) + zw / wd * sin(wd * t))
     }
 
-    // —— 仿 iOS（SwiftUI 预设换算）——
+    /** 按 SwiftUI smooth 换算，展开时无回弹。 */
     public val IosSmooth: MochiMotion = appleSpring("iOS smooth", 0.5f, 0f)
+
+    /** 按 SwiftUI snappy 换算，展开时轻微回弹。 */
     public val IosSnappy: MochiMotion = appleSpring("iOS snappy", 0.5f, 0.15f)
+
+    /** 按 SwiftUI bouncy 换算，展开时回弹幅度大于 [IosSnappy]。 */
     public val IosBouncy: MochiMotion = appleSpring("iOS bouncy", 0.5f, 0.3f)
 
-    // —— MD3E 官方 token（androidx ExpressiveMotionTokens / StandardMotionTokens）——
+    /** 采用 Material 3 Expressive 快速档的空间弹簧和显影弹簧。 */
     public val ExpressiveFast: MochiMotion = springPreset("M3E 表现力（快）", 0.6f, 800f, effectsStiffness = 3800f, stagger = 0.05f)
+
+    /** 采用 Material 3 Expressive 默认档的空间弹簧。 */
     public val ExpressiveDefault: MochiMotion = springPreset("M3E 表现力（默认）", 0.8f, 380f, stagger = 0.05f)
+
+    /** 采用 Material 3 Expressive 慢速档的空间弹簧和显影弹簧。 */
     public val ExpressiveSlow: MochiMotion = springPreset("M3E 表现力（慢）", 0.8f, 200f, effectsStiffness = 800f, stagger = 0.05f)
+
+    /** 采用 Material 3 标准空间弹簧，展开阻尼比为 0.9。 */
     public val Standard: MochiMotion = springPreset("M3 标准", 0.9f, 700f, stagger = 0.04f)
 
-    // —— 夸张款 ——
+    /** 低阻尼弹簧，展开后有明显回弹。 */
     public val Jelly: MochiMotion = springPreset("果冻", 0.45f, 300f)
 
-    // —— M3 Emphasized 缓动（不是弹簧，固定时长）——
+    /** 固定时长的 Material 3 Emphasized 缓动，展开 500 ms，收起 200 ms。 */
     public val Emphasized: MochiMotion = MochiMotion(
         name = "M3 Emphasized 缓动",
         openSpatial = tween(500, easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)),
@@ -125,6 +136,7 @@ public object MochiMotions {
         stagger = 0.05f,
     )
 
+    /** 可供选择的内置开合动画，按预设分组排列。 */
     public val all: List<MochiMotion> = listOf(
         Ios26, Ios27Menu, IosSmooth, IosSnappy, IosBouncy,
         ExpressiveFast, ExpressiveDefault, ExpressiveSlow, Standard, Jelly, Emphasized,

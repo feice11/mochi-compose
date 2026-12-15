@@ -69,7 +69,9 @@ public data class IosPalette(
     val tertiaryFill: Color,
     val quaternaryFill: Color,
 ) {
+    /** 按明暗模式、对比度和表面层级提供 iOS 系统色。 */
     public companion object {
+        /** 浅色外观的标准色板。 */
         public val Light: IosPalette = IosPalette(
             red = Color(0xFFFF383C),
             orange = Color(0xFFFF8D28),
@@ -110,6 +112,7 @@ public data class IosPalette(
             quaternaryFill = Color(0x14747480),
         )
 
+        /** 深色外观的基础表面色板。 */
         public val Dark: IosPalette = IosPalette(
             red = Color(0xFFFF4245),
             orange = Color(0xFFFF9230),
@@ -150,6 +153,7 @@ public data class IosPalette(
             quaternaryFill = Color(0x2E767680),
         )
 
+        /** 深色外观中用于浮层的色板。 */
         public val DarkElevated: IosPalette = IosPalette(
             red = Color(0xFFFF4245),
             orange = Color(0xFFFF9230),
@@ -190,6 +194,7 @@ public data class IosPalette(
             quaternaryFill = Color(0x2E767680),
         )
 
+        /** 浅色外观启用高对比度时的色板。 */
         public val LightHighContrast: IosPalette = IosPalette(
             red = Color(0xFFE9152D),
             orange = Color(0xFFC55300),
@@ -230,6 +235,7 @@ public data class IosPalette(
             quaternaryFill = Color(0x29747480),
         )
 
+        /** 深色外观启用高对比度时的基础表面色板。 */
         public val DarkHighContrast: IosPalette = IosPalette(
             red = Color(0xFFFF6165),
             orange = Color(0xFFFFA056),
@@ -270,6 +276,7 @@ public data class IosPalette(
             quaternaryFill = Color(0x42767680),
         )
 
+        /** 深色外观启用高对比度时的浮层色板。 */
         public val DarkHighContrastElevated: IosPalette = IosPalette(
             red = Color(0xFFFF6165),
             orange = Color(0xFFFFA056),
@@ -328,6 +335,7 @@ public val LocalIosPalette: androidx.compose.runtime.ProvidableCompositionLocal<
  * filled 是不透明的强调色，文字白色
  */
 public object IosButtonColors {
+    /** 按强调色 [color] 生成按钮底色，浅色不透明度为 18%，深色为 25%。 */
     public fun tinted(color: Color, isDark: Boolean): Color = color.copy(alpha = if (isDark) 0.25f else 0.18f)
 }
 

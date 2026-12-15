@@ -73,8 +73,8 @@ public data class MochiButtonBehavior(
      */
     val fuseGroup: Any? = null,
     /**
-     * 按钮放在可滚动的容器里（横向按键条、芯片行）时设 true：手指移过触摸阈值就把这一下让给外层滚动，
-     * 按钮收回形变、不算点击。默认 false，按在按钮上的整下都归按钮（跟手形变、拖出再拖回仍算点击）
+     * 设为 true 时，手指移过触摸阈值就取消点击。默认 false 时，父级未接管拖动就允许拖出再拖回。
+     * 两种情况下父级都可以接管滚动，接管后按钮立即释放形变。
      */
     val yieldToScroll: Boolean = false,
 )
@@ -94,6 +94,7 @@ public data class MochiButtonGroupBehavior(
     val fuseAcrossKinds: Boolean = false,
 )
 
+/** 文字按钮、图标按钮和按钮组共用的尺寸、配色与交互参数。 */
 public object MochiButtonDefaults {
     /** 文字按钮的内边距（默认水平 24dp，受限窄容器内对称让步至最低 12dp） */
     public val ContentPadding: PaddingValues = PaddingValues(
@@ -167,6 +168,7 @@ public object MochiButtonDefaults {
     /** 与 [IconSizeHero] 匹配的推荐内部图标尺寸（32dp） */
     public val IconGlyphHero: Dp = 32.dp
 
+    /** 按 [style] 和当前主题选取配色。玻璃面板中的色调按钮会降低底色不透明度。 */
     @Composable
     public fun colors(style: MochiButtonStyle = MochiButtonStyle.Filled): MochiButtonColors {
         val cs = MochiTheme.colorScheme
@@ -218,6 +220,7 @@ public object MochiButtonDefaults {
         }
     }
 
+    /** 设置按压形变、拖出取消范围和按钮分组。可滚动容器内可开启 [yieldToScroll]。 */
     public fun behavior(
         pressScale: Float = 1.08f,
         follow: Dp = 4.dp,
@@ -240,6 +243,7 @@ public object MochiButtonDefaults {
         yieldToScroll: Boolean = false,
     ): MochiButtonBehavior = MochiButtonBehavior(pressScale, follow, cancelSlop, maxGrow, fuseGroup, yieldToScroll)
 
+    /** 设置相邻按钮的融合距离和吸引幅度，默认仅在同组内融合。 */
     public fun groupBehavior(
         fuseRadius: Dp = 20.dp,
         reach: Dp = 20.dp,

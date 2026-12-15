@@ -62,6 +62,7 @@ public data class MochiStepSliderColors(
     val tickOnFill: Color,
 )
 
+/** 离散档位滑块各层胶囊的尺寸和配色。 */
 public object MochiStepSliderDefaults {
     /** 整条高度 */
     public val Height: Dp = 56.dp
@@ -72,6 +73,7 @@ public object MochiStepSliderDefaults {
     /** 拇指外面那圈 [MochiStepSliderColors.fill] 的宽度 */
     public val ThumbRing: Dp = 4.dp
 
+    /** 设置底槽、填充段和拇指配色。填充段两侧的刻度可单独配色。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.groupedContainer(),

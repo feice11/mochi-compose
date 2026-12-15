@@ -73,10 +73,12 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 @Immutable
 public data class MochiSwitchColors(val checkedTrack: Color, val uncheckedTrack: Color, val thumb: Color, val thumbShadow: Color)
 
+/** 开关配色，默认跟随主题的控件色板。 */
 public object MochiSwitchDefaults {
     /** iOS 的系统绿 */
     public val IosGreen: Color = Color(0xFF34C759)
 
+    /** 为开关的两种轨道状态、拇指和阴影指定颜色。 */
     @Composable
     public fun colors(
         checkedTrack: Color = MochiDefaults.switchTrack(),

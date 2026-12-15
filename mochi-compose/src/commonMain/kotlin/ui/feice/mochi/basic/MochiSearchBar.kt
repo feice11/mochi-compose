@@ -63,6 +63,7 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
 
+/** 搜索栏的布局尺寸，供与输入框并排的控件对齐。 */
 public object MochiSearchBarDefaults {
     /** 输入胶囊的高度；并排的按钮（如侧边栏头部的「新建」）用同一个值 */
     public val Height: Dp = 36.dp

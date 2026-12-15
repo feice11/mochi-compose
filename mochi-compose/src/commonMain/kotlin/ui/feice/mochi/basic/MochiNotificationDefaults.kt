@@ -109,9 +109,6 @@ public object MochiNotificationDefaults {
     /** 左侧应用图标标准边长 */
     public val IconSize: Dp = 38.dp
 
-    internal val VeilBlurSigma: Dp = 5.dp
-    internal val VeilSoftness: Dp = 34.dp
-
     /** 解析当前主题下的横幅通知配色。 */
     @Composable
     public fun colors(

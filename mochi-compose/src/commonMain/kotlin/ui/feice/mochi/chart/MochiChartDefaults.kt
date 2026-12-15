@@ -129,6 +129,7 @@ public object MochiChartDefaults {
         return remember(base) { base.copy(fontWeight = FontWeight.Normal, letterSpacing = 0.sp) }
     }
 
+    /** 指定图表网格、坐标标签和选中标记的配色。 */
     @Composable
     public fun colors(
         // 网格线和列表分隔线同色（iOS 的 separator）
@@ -148,6 +149,7 @@ public object MochiChartDefaults {
         MochiChartColors(grid, axisLabel, rule, annotationContainer, annotationLabel, annotationValue, palette)
     }
 
+    /** 控制图表选中状态、标注位置及动画。 */
     public fun behavior(
         selectable: Boolean = true,
         keepSelection: Boolean = false,

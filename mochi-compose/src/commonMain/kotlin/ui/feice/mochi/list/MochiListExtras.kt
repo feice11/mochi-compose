@@ -229,8 +229,10 @@ public class MochiListEditState internal constructor(editing: Boolean, selected:
     /** 选中的 key（按勾选顺序） */
     public val selected: List<Any> get() = keys
 
+    /** 按条目的稳定键 [key] 查询选中状态。 */
     public fun isSelected(key: Any): Boolean = keySet.containsKey(key)
 
+    /** 切换 [key] 的选中状态，重新选中时排在末尾。 */
     public fun toggle(key: Any) {
         if (keySet.remove(key) != null) {
             keys.remove(key)
@@ -240,6 +242,7 @@ public class MochiListEditState internal constructor(editing: Boolean, selected:
         }
     }
 
+    /** 用 [all] 替换选中项，重复键只保留首次出现的位置。 */
     public fun selectAll(all: Collection<Any>) {
         keys.clear()
         keySet.clear()
@@ -248,12 +251,14 @@ public class MochiListEditState internal constructor(editing: Boolean, selected:
         }
     }
 
+    /** 清空选中项，保持当前编辑模式。 */
     public fun clear() {
         keys.clear()
         keySet.clear()
     }
 }
 
+/** 记住同一列表各行共用的编辑和选择状态。[editing] 仅指定初始模式。 */
 @Composable
 public fun rememberMochiListEditState(editing: Boolean = false): MochiListEditState = remember { MochiListEditState(editing, emptyList()) }
 

@@ -16,7 +16,7 @@ import ui.feice.mochi.utils.RuntimeBrush
 
 /**
  * 面板内部（离边、离按钮都足够远）用的便宜 shader：没有 SDF，只有融色 + 柔光体积光。
- * 那块区域里完整公式的融色系数恒等于 max(uBlend, uCover)（见 bodyHole），所以结果和完整 shader 一样。
+ * 那块区域里完整公式的融色系数恒等于 max(uBlend, uCover)（见 bodyHoleInto），所以结果和完整 shader 一样。
  */
 internal const val MOCHI_FILL_AGSL = """
 layout(color) uniform half4 uBtnColor;

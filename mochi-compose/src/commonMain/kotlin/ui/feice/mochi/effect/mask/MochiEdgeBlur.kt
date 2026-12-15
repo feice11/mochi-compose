@@ -559,6 +559,7 @@ public fun Modifier.mochiProgressiveBlur(
     amount: MochiFadeAmount = MochiFadeAmount { 1f },
 ): Modifier = this then ProgressiveBlurElement(edges, amount, blur)
 
+/** 渐进模糊在遮罩边缘使用的默认强度。 */
 public object MochiProgressiveBlurDefaults {
     /** 最靠边处的模糊 sigma。 */
     public val Blur: Dp = 12.dp

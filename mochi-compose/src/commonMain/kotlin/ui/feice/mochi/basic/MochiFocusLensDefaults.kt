@@ -20,7 +20,7 @@ import ui.feice.mochi.theme.MochiTheme
  * @property innerRimColor 镜头内圈菲涅尔高光色
  * @property outerRimColor 镜头外圈轮廓分隔色
  * @property scrimColor 模糊激活时外圈叠加的轻微氛围遮罩色
- * @property fallbackScrimColor Android 12 以下无模糊时的外圈聚光压暗色
+ * @property fallbackScrimColor 背景模糊不可用时的外圈压暗色
  */
 @Immutable
 public data class MochiFocusLensColors(

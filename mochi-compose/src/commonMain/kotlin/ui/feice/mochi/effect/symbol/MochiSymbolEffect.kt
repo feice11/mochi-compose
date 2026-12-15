@@ -131,6 +131,7 @@ public enum class MochiSymbolScaleDirection {
  */
 @Immutable
 public data class MochiSymbolEffectOptions(val repeatCount: Int = 1, val speed: Float = 1f) {
+    /** 提供按原速播放一次的图标动效配置。 */
     public companion object {
         /** 播一遍、原速 */
         public val Default: MochiSymbolEffectOptions = MochiSymbolEffectOptions()

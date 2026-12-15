@@ -43,6 +43,7 @@ public data class MochiDateFieldColors(
 
 /** 紧凑日期 / 时间胶囊的默认值 */
 public object MochiDateFieldDefaults {
+    /** 设置日期和时间胶囊的底色，以及静止和激活时的文字颜色。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.fill(),

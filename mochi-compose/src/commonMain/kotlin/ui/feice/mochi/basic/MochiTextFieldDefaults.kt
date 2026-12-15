@@ -31,6 +31,7 @@ public data class MochiTextFieldColors(
     val supporting: Color,
 )
 
+/** 输入框的形状、配色和内嵌控件尺寸。 */
 public object MochiTextFieldDefaults {
     /**
      * 单行输入框的高度；圆角是它的一半，单行时是胶囊，多行长高后变成圆角矩形。
@@ -59,6 +60,7 @@ public object MochiTextFieldDefaults {
     /** 默认形状：半径 = 单行高度的一半 */
     public val Shape: Shape = MochiRoundedRectangle(Height / 2)
 
+    /** 设置输入文字、提示、光标及错误状态的颜色。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.fill().copy(alpha = if (MochiTheme.colorScheme.isDark) 0.2f else 0.08f),
@@ -74,6 +76,7 @@ public object MochiTextFieldDefaults {
     }
 }
 
+/** 列表表单行共用的标签尺寸。 */
 public object MochiListTextFieldDefaults {
     /** 表单行标签的宽度：同一张卡片里都用它，输入区和值对齐成一列 */
     public val LabelWidth: Dp = 88.dp

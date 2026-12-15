@@ -809,9 +809,6 @@ internal val SideGap = 8.dp
 /** 附件条展开时的高度 */
 internal val AccessoryHeight = 48.dp
 
-/** 搜索展开 / 收起途中触觉桥接鞍点等效融合半径 */
-internal val SearchBridgeFuse = 24.dp
-
 /** 进入 / 退出搜索途中，标签栏和搜索框之间融球颈的最大半径 */
 private val LinkFuse = 14.dp
 

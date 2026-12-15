@@ -84,6 +84,7 @@ public data class MochiShadows(
     val floating: MochiShadowLevel = Floating,
     val rest: MochiShadowLevel = Rest,
 ) {
+    /** 提供关闭全部阴影的主题配置。 */
     public companion object {
         /** 没有阴影：放进 `MochiTheme(shadows = …)` 就是全平的外观 */
         public val None: MochiShadows = MochiShadowLevel(0.dp, 0.dp, 0.dp, 0f, 0f, 0.dp, 0.dp, 0f, 0f).let {

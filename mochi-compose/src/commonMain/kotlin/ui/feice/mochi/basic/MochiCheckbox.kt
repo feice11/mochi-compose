@@ -47,10 +47,12 @@ public data class MochiCheckboxColors(
     val ring: Color,
 )
 
+/** 勾选圈的尺寸和配色。 */
 public object MochiCheckboxDefaults {
     /** 勾选圈直径（和列表编辑模式的勾选圈一样） */
     public val Size: Dp = 24.dp
 
+    /** 为选中底色、对勾和未选中的描边指定颜色。 */
     @Composable
     public fun colors(
         checked: Color = MochiTheme.colorScheme.primary,

@@ -119,14 +119,17 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     /** 此刻的打开程度，0 = 收起，1 = 完全打开（读它会在每帧变化时触发重组，绘制里读更好） */
     public val progress: Float get() = anim.value
 
+    /** 请求打开侧边栏，无需等待动画结束。 */
     public fun open() {
         settle(true)
     }
 
+    /** 请求收起侧边栏，无需等待动画结束。 */
     public fun close() {
         settle(false)
     }
 
+    /** 反转目标状态，展开途中再次调用会改为收起。 */
     public fun toggle() {
         settle(!isOpen)
     }
@@ -149,10 +152,12 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     }
 }
 
+/** 保存侧边栏的开合目标，重建后恢复。[initiallyOpen] 仅用于首次创建。 */
 @Composable
 public fun rememberMochiSidebarState(initiallyOpen: Boolean = false): MochiSidebarState =
     rememberSaveable(saver = MochiSidebarState.Saver) { MochiSidebarState(initiallyOpen) }
 
+/** 推开式和悬浮式侧边栏的表面、遮罩与行配色。 */
 @Immutable
 public data class MochiSidebarColors(
     /** 推开样式里侧边栏（底层）的底色：默认用卡片色，和通常是分组底色的主页面拉开一层（深色下也分得清） */
@@ -171,6 +176,7 @@ public data class MochiSidebarColors(
     val secondaryContent: Color,
 )
 
+/** 侧边栏的宽度限制、布局尺寸与配色。 */
 public object MochiSidebarDefaults {
     /** 侧边栏最宽多少；实际宽度 = min(屏宽 × [WidthFraction], 它) */
     public val MaxWidth: Dp = 360.dp
@@ -201,6 +207,7 @@ public object MochiSidebarDefaults {
         return entry == null || nav == null || nav.under(entry) == null
     }
 
+    /** 设置侧边栏配色。两种布局可分别指定背后页面的压暗程度。 */
     @Composable
     public fun colors(
         background: Color = MochiDefaults.groupedContainer(),

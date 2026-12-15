@@ -166,6 +166,7 @@ public object MochiListDefaults {
     /** 卡片到说明 */
     public val FooterGap: Dp = 8.dp
 
+    /** 按当前主题设置分组卡片、列表行和分隔线的配色。 */
     @Composable
     public fun colors(
         container: Color = MochiDefaults.groupedContainer(),

@@ -45,6 +45,7 @@ public data class MochiOverscrollSpec(val rubberBand: Float = 0.65f, val stiffne
 /** 保留 Mochi API，滚动消耗、回弹、惯性交接和显示曲线全部交给 Cresto 的 OffsetOverscrollEffect。 */
 @Stable
 public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSpec()) : OverscrollEffect {
+    /** 控制越界拉伸上限和回弹弹簧，可在滚动容器存续期间更新。 */
     public var spec: MochiOverscrollSpec by mutableStateOf(spec)
 
     private val delegate = OffsetOverscrollEffect(
@@ -147,6 +148,7 @@ public fun rememberMochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOversc
     return effect
 }
 
+/** 惯性滚动的减速率和 [flingBehavior] 实现。 */
 public object MochiScrollDefaults {
     /** 默认自然减速：每毫秒保留 0.998 的速度，与 Normal 一致 */
     public const val DecelerationDefault: Float = 0.998f

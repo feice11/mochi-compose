@@ -35,6 +35,7 @@ import kotlin.math.floor
  */
 @Immutable
 public data class MochiFadeEdges(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val start: Dp = 0.dp, val end: Dp = 0.dp) {
+    /** 为相对的两边或全部四边设置相同的渐隐长度。 */
     public companion object {
         /** 上下两边 */
         public fun vertical(extent: Dp = MochiFadeMaskDefaults.Extent): MochiFadeEdges = MochiFadeEdges(top = extent, bottom = extent)
@@ -49,12 +50,14 @@ public data class MochiFadeEdges(val top: Dp = 0.dp, val bottom: Dp = 0.dp, val 
 
 /** 每条边此刻遮多深（0..1，在绘制阶段读，可以每帧变，不会触发重组） */
 public fun interface MochiFadeAmount {
+    /** 返回 [edge] 的遮罩强度，0 为不遮挡，1 为完整渐隐。 */
     public fun amount(edge: MochiFadeEdge): Float
 }
 
 /** 哪一条边 */
 public enum class MochiFadeEdge { Top, Bottom, Start, End }
 
+/** 渐隐遮罩的长度和强度。 */
 public object MochiFadeMaskDefaults {
     /** 默认渐隐长度 */
     public val Extent: Dp = 24.dp

@@ -22,12 +22,13 @@ import androidx.compose.ui.unit.IntOffset
  * 首次布局和滚动进入视口的条目不做动画（由 [androidx.compose.foundation.lazy.LazyItemScope.animateItem] 区分）。
  */
 public object MochiLazyItemDefaults {
+    /** 向已显示的列表插入条目时使用的淡入动画。 */
     public val FadeIn: FiniteAnimationSpec<Float> = tween(220)
 
     /** 移除时的淡出：默认 null，不淡出（见上） */
     public val FadeOut: FiniteAnimationSpec<Float>? = null
 
-    // 跟随卡片自身的高度动画时滞后要小，否则相邻卡片会短暂贴在一起
+    /** 条目让位时采用临界阻尼，减少跟随卡片高度变化时的滞后。 */
     public val Placement: FiniteAnimationSpec<IntOffset> =
         spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium, visibilityThreshold = IntOffset(1, 1))
 }

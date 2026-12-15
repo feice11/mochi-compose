@@ -125,10 +125,18 @@ public data class MochiDropdownPhysics(
     val rubberMax: Dp = 72.dp,
 )
 
+/** 文字和图标下拉菜单共用的尺寸、配色和展开行为。 */
 public object MochiDropdownDefaults {
+    /** 文字按钮弹出的菜单首选宽度。 */
     public val MenuWidth: Dp = 232.dp
+
+    /** 图标按钮弹出的菜单首选宽度。 */
     public val IconMenuWidth: Dp = 220.dp
+
+    /** 标准菜单项的行高。 */
     public val ItemHeight: Dp = 52.dp
+
+    /** 菜单面板边缘到选项区域的内边距。 */
     public val PanelPadding: Dp = 8.dp
 
     /** MD3E Large Increased */
@@ -136,8 +144,14 @@ public object MochiDropdownDefaults {
 
     /** 给大值 = 胶囊 / 圆 */
     public val ButtonCornerRadius: Dp = 10_000.dp
+
+    /** 文字触发按钮的最小高度。 */
     public val ButtonMinHeight: Dp = 48.dp
+
+    /** 圆形图标触发按钮的直径。 */
     public val IconButtonSize: Dp = 48.dp
+
+    /** 文字触发按钮的内容内边距，起始侧比末端多留 2 dp。 */
     public val ButtonPadding: PaddingValues = PaddingValues(start = 20.dp, end = 18.dp)
 
     /** 分离模式下按钮和面板的间距 */
@@ -201,6 +215,7 @@ public object MochiDropdownDefaults {
     private fun iconMenuContainerColor(): Color =
         if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHighest else Color.White
 
+    /** 文字菜单默认按下即展开，面板与按钮分离并对齐起始侧。 */
     public fun behavior(
         openMode: MochiOpenMode = MochiOpenMode.Detach,
         trigger: MochiTrigger = MochiTrigger.Press,
@@ -217,6 +232,7 @@ public object MochiDropdownDefaults {
     public fun iconBehavior(openMode: MochiOpenMode = MochiOpenMode.Cover, align: MochiAlign = MochiAlign.End): MochiDropdownBehavior =
         MochiDropdownBehavior(openMode = openMode, align = align)
 
+    /** 设置菜单的融合半径、圆角平滑度和拖出边界后的形变上限。 */
     public fun physics(
         fuseRadius: Dp = 28.dp,
         g2Smoothing: Float = 1f,

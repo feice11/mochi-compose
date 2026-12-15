@@ -140,6 +140,7 @@ public data class MochiDialogColors(
     val destructive: Color,
 )
 
+/** 对话框的布局尺寸与配色。 */
 public object MochiDialogDefaults {
     /** 对话框最大宽度 */
     public val MaxWidth: Dp = 320.dp
@@ -150,6 +151,7 @@ public object MochiDialogDefaults {
     /** 按钮高度 */
     public val ButtonHeight: Dp = 48.dp
 
+    /** 设置面板、文字和按钮的颜色，默认随主题明暗变化。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },
@@ -167,7 +169,7 @@ public object MochiDialogDefaults {
 }
 
 /**
- * iOS 26 的警告框（alert），不做玻璃：
+ * iOS 26 风格的警告框。主题配置了警告框玻璃且有可用背景时绘制玻璃，否则使用实色。
  * - 出现时从稍大一点缩放到位、淡入，后面的页面压暗；消失时淡出、略微缩小
  * - 圆角卡片，标题和说明靠左；按钮是胶囊：两个时并排，其余竖排；按钮离卡片边 [MochiDialogDefaults.ButtonInset]，
  *   卡片圆角 = 按钮半高 + 它，按钮和卡片同心

@@ -127,6 +127,7 @@ public object MochiPopoverDefaults {
     /** 小尖角底边的半宽 */
     public val ArrowHalfWidth: Dp = 10.dp
 
+    /** 设置弹出层面板、内容和锚点的配色。 */
     @Composable
     public fun colors(
         panel: Color = MochiTheme.colorScheme.surfaceContainerHigh,

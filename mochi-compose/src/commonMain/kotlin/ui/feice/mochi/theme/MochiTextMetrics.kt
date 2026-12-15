@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -40,24 +39,6 @@ import kotlin.math.roundToInt
  */
 @Immutable
 internal class CapBand(val capHeight: Float, val shift: Float)
-
-/** Updated by BasicText during measurement, then read by its enclosing layout in the same pass. */
-internal class TextBlockMetrics {
-    private var result: TextLayoutResult? = null
-
-    fun update(layout: TextLayoutResult) {
-        result = layout
-    }
-
-    // Line boxes include resolved fallback-font ascent/descent. Unlike per-word ink bounds,
-    // they stay stable when letters change between uppercase, lowercase and descenders.
-    fun edgeCenters(height: Int): Pair<Float, Float> {
-        val r = result ?: return height / 2f to height / 2f
-        if (r.lineCount == 0) return height / 2f to height / 2f
-        fun center(line: Int) = ((r.getLineTop(line) + r.getLineBottom(line)) / 2f).coerceIn(0f, height.toFloat())
-        return center(0) to center(r.lineCount - 1)
-    }
-}
 
 private data class CapBandKey(
     val typeface: Any,

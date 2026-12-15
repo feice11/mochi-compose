@@ -82,6 +82,7 @@ public class MochiTabScaffoldState internal constructor(initialIndex: Int) {
 public fun rememberMochiTabScaffoldState(initialIndex: Int = 0): MochiTabScaffoldState =
     rememberSaveable(saver = MochiTabScaffoldState.Saver) { MochiTabScaffoldState(initialIndex) }
 
+/** 为标签页正文计算避开底栏和系统导航栏的留白。 */
 public object MochiTabScaffoldDefaults {
     /** 底部栏和正文最后一项之间留的空 */
     public val BarClearance: Dp = 16.dp

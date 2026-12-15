@@ -229,6 +229,7 @@ public class MochiPolygon private constructor(
         return "MochiPolygon(id=$label, rotation=$rotationDegrees, aspectFit=$aspectFit)"
     }
 
+    /** 创建可参与轮廓变形的基础多边形。 */
     public companion object {
         /**
          * 创建用于参与特征变形（Morph）的多顶点圆近似轮廓。

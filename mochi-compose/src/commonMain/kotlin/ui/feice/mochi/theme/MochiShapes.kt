@@ -36,4 +36,5 @@ private val ShapeExtraExtraLarge: Shape = MochiRoundedRectangle(48.dp)
 
 private val DefaultShapes = MochiShapes()
 
+/** 返回主题共用的默认圆角形状。 */
 public fun defaultShapes(): MochiShapes = DefaultShapes

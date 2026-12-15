@@ -8,52 +8,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
-import ui.feice.mochi.shape.addG2RoundRect
 
 /** Page contour with independent corners for sheets. */
 internal data class NavPageOutline(val rect: Rect, val tl: Float, val tr: Float, val br: Float, val bl: Float) {
     val isRectangular: Boolean get() = tl <= 0.5f && tr <= 0.5f && br <= 0.5f && bl <= 0.5f
-}
-
-/** Clips the retained page commands without an intermediate full-screen target. */
-internal class NavPageClip {
-    private val path = Path()
-    private var previous: NavPageOutline? = null
-
-    fun draw(scope: ContentDrawScope, outline: NavPageOutline?) {
-        if (outline == null) {
-            scope.drawContent()
-            return
-        }
-        if (outline.isRectangular) {
-            val r = outline.rect
-            if (r.left <= 0f && r.top <= 0f && r.right >= scope.size.width && r.bottom >= scope.size.height) {
-                scope.drawContent()
-                return
-            }
-            scope.clipRect(r.left, r.top, r.right, r.bottom) { scope.drawContent() }
-            return
-        }
-        scope.clipPath(pathFor(outline)) { scope.drawContent() }
-    }
-
-    fun pathFor(outline: NavPageOutline): Path {
-        if (outline != previous) {
-            previous = outline
-            path.rewind()
-            if (outline.isRectangular) {
-                path.addRect(outline.rect)
-            } else {
-                path.addG2RoundRect(outline.rect, outline.tl, outline.tr, outline.br, outline.bl)
-            }
-        }
-        return path
-    }
 }
 
 /** Masks the exterior of occluder copies and offscreen containers with true G2 corner masks. */

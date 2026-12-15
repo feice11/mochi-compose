@@ -12,6 +12,7 @@ import androidx.compose.runtime.Immutable
  */
 @Immutable
 public data class MochiScreenCorners(val topLeft: Float, val topRight: Float, val bottomRight: Float, val bottomLeft: Float) {
+    /** 提供没有圆角时的屏幕几何。 */
     public companion object {
         /** 直角屏幕 */
         public val None: MochiScreenCorners = MochiScreenCorners(0f, 0f, 0f, 0f)

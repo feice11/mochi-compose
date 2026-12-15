@@ -63,8 +63,12 @@ public sealed interface MochiDownloadState {
     public data object Done : MochiDownloadState
 }
 
+/** 下载按钮在文字胶囊和圆形进度状态间切换时使用的尺寸。 */
 public object MochiDownloadButtonDefaults {
+    /** 胶囊的高度，也是进度圈所占区域的直径。 */
     public val Height: Dp = 30.dp
+
+    /** 文字两端各自预留的宽度。 */
     public val HorizontalPadding: Dp = 16.dp
 }
 

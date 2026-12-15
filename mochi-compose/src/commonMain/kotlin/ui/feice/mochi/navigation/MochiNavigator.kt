@@ -281,9 +281,6 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         return null
     }
 
-    internal fun isSourceActive(key: String): Boolean =
-        entries.any { it.source == key && !it.callerTargetLost && it.callerSideExit == null }
-
     internal fun hasReturningSourceEntry(key: String): Boolean = entries.any {
         it.source == key && (it.closing || it.backActive) && !it.callerTargetLost && it.callerSideExit == null
     }
@@ -333,8 +330,6 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         sharedPlacementVersion++
         overlayLayerVersion++
     }
-
-    internal fun sharedOf(entry: MochiNavEntry): List<SharedHandle> = shared.filter { it.entry === entry }
 
     internal fun sharedFor(key: String, entry: MochiNavEntry): SharedHandle? {
         for (i in 0 until shared.size) {
@@ -403,8 +398,6 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         overlayLayerVersion++
     }
 
-    internal fun occludersOf(entry: MochiNavEntry): List<OccluderHandle> = occluders.filter { it.entry === entry && it.shown() }
-
     // —— 收起的栏（mochiHideWhenCovered）——
 
     private val hidden = ArrayList<HideHandle>()
@@ -432,8 +425,6 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         }
         return false
     }
-
-    internal fun hiddenOf(entry: MochiNavEntry): List<HideHandle> = hidden.filter { it.entry === entry && it.shown() }
 
     internal fun isCarriedUnderSource(entry: MochiNavEntry): Boolean {
         for (i in 0 until entries.size) {
@@ -510,11 +501,6 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         return i
     }
 
-    internal fun slideChain(): List<MochiNavEntry> {
-        val start = slideChainStartIndex()
-        return if (start < 0) emptyList() else entries.subList(start, entries.size).toList()
-    }
-
     internal fun isBarCarried(h: BarHandle): Boolean {
         barsVersion
         val start = slideChainStartIndex()
@@ -551,7 +537,9 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         return false
     }
 
+    /** 提供当前导航器的读取入口。 */
     public companion object {
+        /** 最近一层 [MochiNavHost] 的导航器，宿主外返回 null。 */
         public val current: MochiNavigator?
             @Composable @ReadOnlyComposable
             get() = LocalMochiNavigator.current

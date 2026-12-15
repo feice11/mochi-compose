@@ -57,13 +57,6 @@ public fun Modifier.mochiPressDeform(scale: Float = MochiPressDefaults.Scale, fo
 internal fun Modifier.mochiTrackedPressDeform(scale: Float, follow: Dp, onMotionChanged: (Boolean) -> Unit): Modifier =
     this then PressDeformElement(scale, follow, onMotionChanged = onMotionChanged)
 
-/**
- * 自己在 Main 阶段消费整下拖动的按钮（按住期间外层不会滚动）用这个：按下立即反馈，不按滚动容器的节奏等待，
- * 也不把「移动被消费了」当成滚动接手而收回
- */
-internal fun Modifier.mochiClaimedPressDeform(scale: Float = MochiPressDefaults.Scale, follow: Dp = MochiPressDefaults.Follow): Modifier =
-    this then PressDeformElement(scale, follow, claimed = true)
-
 /** 在同一层合并按压和触发脉冲，并把最终形变限制在调用方提供的局部安全范围内。 */
 internal fun Modifier.mochiBoundedPressDeform(scale: Float, follow: Dp, extraScale: () -> Float, bounds: () -> Rect): Modifier =
     this then PressDeformElement(scale, follow, extraScale, bounds)
@@ -73,10 +66,9 @@ private data class PressDeformElement(
     val follow: Dp,
     val extraScale: (() -> Float)? = null,
     val bounds: (() -> Rect)? = null,
-    val claimed: Boolean = false,
     val onMotionChanged: ((Boolean) -> Unit)? = null,
 ) : ModifierNodeElement<PressDeformNode>() {
-    override fun create(): PressDeformNode = PressDeformNode(scale, follow, extraScale, bounds, claimed, onMotionChanged)
+    override fun create(): PressDeformNode = PressDeformNode(scale, follow, extraScale, bounds, onMotionChanged)
 
     override fun update(node: PressDeformNode) {
         node.scale = scale
@@ -98,7 +90,6 @@ private class PressDeformNode(
     var follow: Dp,
     var extraScale: (() -> Float)?,
     var bounds: (() -> Rect)?,
-    val claimed: Boolean,
     var onMotionChanged: ((Boolean) -> Unit)?,
 ) : DelegatingNode(),
     CompositionLocalConsumerModifierNode,
@@ -118,7 +109,7 @@ private class PressDeformNode(
         delegate(
             SuspendingPointerInputModifierNode {
                 // 触摸节奏（滚动容器里延迟按下、滚动接手时收回、快速轻点补一次回弹）和按压高光共用
-                val inScroll = !claimed && isInScrollContainer()
+                val inScroll = isInScrollContainer()
                 awaitEachGesture {
                     awaitMochiPress(
                         inScrollContainer = inScroll,
@@ -140,7 +131,6 @@ private class PressDeformNode(
                                 }
                             }
                         },
-                        claimed = claimed,
                     )
                 }
             },

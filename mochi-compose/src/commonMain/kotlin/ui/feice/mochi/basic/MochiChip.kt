@@ -52,6 +52,7 @@ import ui.feice.mochi.effect.content.MochiMorphIconDefaults
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiString
 import ui.feice.mochi.utils.stringResource
@@ -69,6 +70,7 @@ public data class MochiChipColors(
     val disabledContent: Color,
 )
 
+/** 选择芯片的尺寸、间距和配色。 */
 public object MochiChipDefaults {
     /** 芯片高度（iOS 26 筛选胶囊的大小；行内触摸区由按钮手势的拖出取消范围兜底） */
     public val Height: Dp = 34.dp
@@ -79,6 +81,7 @@ public object MochiChipDefaults {
     /** 芯片之间的间距 */
     public val Spacing: Dp = 8.dp
 
+    /** 按当前主题区分未选中、选中和禁用的芯片。 */
     @Composable
     public fun colors(): MochiChipColors {
         val cs = MochiTheme.colorScheme
@@ -174,7 +177,7 @@ public fun MochiRemovableChip(
 public fun MochiChipGroup(
     modifier: Modifier = Modifier,
     wrap: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = MochiDefaults.PageHorizontalPadding),
     spacing: Dp = MochiChipDefaults.Spacing,
     bleed: Dp = 0.dp,
     content: @Composable () -> Unit,

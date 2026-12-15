@@ -41,9 +41,16 @@ public class ThemeController(
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,
 ) {
+    /** 控制明暗模式，以及是否优先使用系统壁纸色。 */
     public var colorSchemeMode: ColorSchemeMode by mutableStateOf(colorSchemeMode)
+
+    /** 静态配色的种子色。系统不提供壁纸色时也使用此值。 */
     public var keyColor: Color by mutableStateOf(keyColor)
+
+    /** 从种子色生成各组色阶时使用的算法。 */
     public var paletteStyle: PaletteStyle by mutableStateOf(paletteStyle)
+
+    /** 生成色板时的对比度调整值，0 表示默认对比度。 */
     public var contrastLevel: Double by mutableStateOf(contrastLevel)
 
     /** 当前模式下实际用的配色 */

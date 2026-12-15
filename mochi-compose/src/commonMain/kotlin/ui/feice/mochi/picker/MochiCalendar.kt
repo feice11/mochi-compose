@@ -103,6 +103,7 @@ public object MochiCalendarDefaults {
     /** 选中圆的直径 */
     public val SelectionSize: Dp = 40.dp
 
+    /** 为选中日期、连续日期范围和日历文字指定颜色。 */
     @Composable
     public fun colors(
         accent: Color = MochiTheme.colorScheme.primary,

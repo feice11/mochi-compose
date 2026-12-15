@@ -81,6 +81,7 @@ public class MochiTransition(
     public val fadeIn: FiniteAnimationSpec<Float> = MochiMotionTokens.Fade,
     public val fadeOut: FiniteAnimationSpec<Float> = MochiMotionTokens.FadeOut,
 ) {
+    /** 提供默认转场和组合树当前使用的转场。 */
     public companion object {
         /** 列表、卡片里的高度与展开：[MochiMotionTokens.Settle] + 短淡入淡出 */
         public val Default: MochiTransition = MochiTransition(MochiMotionTokens.Settle)

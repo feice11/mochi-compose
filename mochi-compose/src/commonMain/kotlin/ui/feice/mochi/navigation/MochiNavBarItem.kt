@@ -414,13 +414,9 @@ internal class BarPathCache {
 
 /**
  * 在所有页面上面画侧推转场中的顶栏（MochiNavHost 的最上层调用）。见文件开头的说明。
- * 正在动的一串页（[MochiNavigator.slideChain]）从起点页的顶栏开始，按每一页的进度依次变形过去，最后画一次：
+ * 从起点页的顶栏开始，按每一页的进度依次变形，最后只画一次。
  * 快速连续推入 / 返回时也只有一套顶栏，某一页转场结束、这一串变短时画面不跳
  */
-internal fun DrawScope.drawSharedBarItems(nav: MochiNavigator, paths: BarPathCache, glass: Boolean = false) {
-    drawSharedBarFrame(sharedBarFrame(nav, size.width, ContentBlur.toPx()), paths, glass)
-}
-
 internal fun DrawScope.drawSharedBarFrame(f: SharedBarFrame?, paths: BarPathCache, glass: Boolean = false) {
     if (f == null) return
     drawMorphShapes(f.shapes, f.envelope, paths, skipGlass = glass)

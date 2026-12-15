@@ -105,6 +105,7 @@ public data class MochiSegmentedBehavior(
     val hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
 )
 
+/** 分段选择器的配色和交互参数。 */
 public object MochiSegmentedDefaults {
     /**
      * 轨道默认不透明：系统的填充色（半透明灰）先叠到分组底色上（深色时叠到卡片色上）再用，
@@ -116,6 +117,7 @@ public object MochiSegmentedDefaults {
         return MochiDefaults.fill().compositeOver(base)
     }
 
+    /** 设置底槽、选中块和文字配色，默认使用当前主题。 */
     @Composable
     public fun colors(
         track: Color = trackColor(),
@@ -128,6 +130,7 @@ public object MochiSegmentedDefaults {
         MochiSegmentedColors(track, thumb, selectedContent, content, shadow)
     }
 
+    /** 设置分段尺寸、拖动形变和切换选项时的触感。 */
     public fun behavior(
         height: Dp = 36.dp,
         segmentPadding: Dp = 14.dp,

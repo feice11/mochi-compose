@@ -126,7 +126,9 @@ public data class MochiNavSpec(
     val sourceScrim: Color = Color.Black.copy(alpha = 0.36f),
 )
 
+/** 页面打开、返回及手势取消时的转场参数。 */
 public object MochiNavDefaults {
+    /** 配置页面进出、取消返回的动画和前后页的缩放比例。 */
     @Composable
     public fun spec(
         open: AnimationSpec<Float> = MochiSprings.smooth(350, visibilityThreshold = 0.0002f),

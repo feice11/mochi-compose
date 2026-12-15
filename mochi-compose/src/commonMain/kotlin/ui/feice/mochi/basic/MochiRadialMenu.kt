@@ -246,6 +246,7 @@ public class MochiRadialMenuState internal constructor() {
     }
 }
 
+/** 在组合中保留环形菜单状态，供锚点和 [MochiRadialMenu] 共用。 */
 @Composable
 public fun rememberMochiRadialMenuState(): MochiRadialMenuState = remember { MochiRadialMenuState() }
 
@@ -499,6 +500,7 @@ internal fun clampRadialWheelCenter(
 internal fun shouldAllowRadialRimDrill(startDist: Float, enteredWheel: Boolean, innerRing: Float, rim: Float): Boolean =
     if (startDist > rim || startDist > innerRing) enteredWheel else true
 
+/** 显示由 [mochiRadialMenuAnchor] 打开的环形菜单。选中可用的末级选项后调用 [onSelect]。 */
 @Composable
 public fun MochiRadialMenu(state: MochiRadialMenuState, items: ImmutableList<MochiRadialItem>, onSelect: (MochiRadialItem) -> Unit) {
     val haptics = rememberMochiHaptics()

@@ -34,4 +34,5 @@ private val DefaultSlowEffects: FiniteAnimationSpec<Float> = spring(dampingRatio
 
 private val DefaultMotionScheme = MochiMotionScheme()
 
+/** 返回主题共用的默认动效配置，菜单使用 [MochiMotions.Ios26]。 */
 public fun defaultMotionScheme(): MochiMotionScheme = DefaultMotionScheme

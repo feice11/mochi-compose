@@ -69,6 +69,7 @@ public object MochiPageControlDefaults {
     /** 最多露出几个点 */
     public const val MaxVisible: Int = 7
 
+    /** 指定当前页和其他页的指示点颜色。 */
     @Composable
     public fun colors(
         active: Color = MochiTheme.colorScheme.onSurface,

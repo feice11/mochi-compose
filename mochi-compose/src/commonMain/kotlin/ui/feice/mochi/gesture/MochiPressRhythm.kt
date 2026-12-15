@@ -29,7 +29,6 @@ internal suspend fun AwaitPointerEventScope.awaitMochiPress(
     onPress: (Offset) -> Unit,
     onMove: (Offset) -> Unit,
     onRelease: (holdMillis: Long) -> Unit,
-    claimed: Boolean = false,
 ) {
     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
     val slop = viewConfiguration.touchSlop
@@ -82,7 +81,7 @@ internal suspend fun AwaitPointerEventScope.awaitMochiPress(
                 }
                 return
             }
-            if (!claimed && c.isConsumed && c.positionChanged()) {
+            if (c.isConsumed && c.positionChanged()) {
                 // 滚动或外层拖拽手势接手了：收回反馈，这一按不再算
                 if (pressed) {
                     released = true

@@ -113,6 +113,7 @@ public data class MochiScrollEdge(
     val softnessBottom: Dp = 28.dp,
     val insetBottom: Dp = (-1).dp,
 ) {
+    /** 按栏样式选择滚动边缘的模糊和填充参数。 */
     public companion object {
         /** 所有外观默认用的这一套 */
         public val Default: MochiScrollEdge = MochiScrollEdge()

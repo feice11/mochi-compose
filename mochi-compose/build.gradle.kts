@@ -121,7 +121,6 @@ kotlin {
             implementation(libs.robolectric)
             implementation(libs.roborazzi)
             implementation(libs.roborazzi.compose)
-            implementation(libs.roborazzi.junit.rule)
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
             implementation(libs.androidx.compose.ui.test.junit4)
         }

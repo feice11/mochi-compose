@@ -101,18 +101,6 @@ internal fun DrawScope.drawG2CornerMasks(bounds: Rect, tl: Float, tr: Float, br:
     drawOne(bl, mirrorX = false, mirrorY = true)
 }
 
-internal fun DrawScope.drawScaledG2CornerMasks(
-    @Suppress("UNUSED_PARAMETER") baseMask: ImageBitmap,
-    @Suppress("UNUSED_PARAMETER") maskRadius: Float,
-    bounds: Rect,
-    tl: Float,
-    tr: Float,
-    br: Float,
-    bl: Float,
-) {
-    drawG2CornerMasks(bounds, tl, tr, br, bl)
-}
-
 private fun DrawScope.drawCornerMask(
     mask: ImageBitmap,
     bounds: Rect,

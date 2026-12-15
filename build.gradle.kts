@@ -77,7 +77,7 @@ tasks.register("updateBaselineProfiles") {
     }
 }
 
-// Maven Central：四个库模块的坐标、POM 都在 gradle.properties（GROUP、POM_*）。
+// Maven Central 各模块共用的 GROUP、POM_* 由 gradle.properties 提供。
 // javadoc 发空包：AGP 自带的 javadoc 生成读不了依赖里 Java 17 的 sealed 类会失败，Central 只要求有这个 jar。
 // 有签名密钥（CI 发布时的 signingInMemoryKey）才签名，本地 publishToMavenLocal 不需要密钥
 subprojects {

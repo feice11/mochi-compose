@@ -70,6 +70,7 @@ public data class MochiGlowSpec(
     val followDamping: Float = 0.78f,
 )
 
+/** 按压光晕的颜色和半径计算规则。 */
 public object MochiGlowDefaults {
     /** 默认白光（取色的 plus 高光，见 drawGlowBody）：浅色主题亮一些，深色主题收着 */
     @Composable
@@ -86,7 +87,10 @@ public object MochiGlowDefaults {
         (short * 1.2f + long * 0.15f).coerceIn(MinRadius.toPx(), MaxRadius.toPx())
     }
 
+    /** 小控件的光晕半径下限。 */
     public val MinRadius: Dp = 40.dp
+
+    /** 大面积表面的光晕半径上限，避免整块发白。 */
     public val MaxRadius: Dp = 160.dp
 
     /** 按在元素上时的光半径 = 元素长边 × 这个倍数 */
@@ -111,6 +115,7 @@ public class MochiGlowState internal constructor(
     private val pointer: (() -> Offset)?,
     private val followScope: CoroutineScope? = null,
 ) {
+    /** 当前光晕的配色和跟手参数。 */
     public var spec: MochiGlowSpec by mutableStateOf(spec)
         internal set
 

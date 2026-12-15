@@ -52,6 +52,7 @@ public data class MochiDate(val year: Int, val month: Int, val day: Int) : Compa
 
     override fun toString(): String = "%04d-%02d-%02d".format(year, month, day)
 
+    /** 提供本地日期和日历计算方法。 */
     public companion object {
         /** 今天（设备时区） */
         public fun today(): MochiDate {
@@ -131,6 +132,7 @@ public data class MochiTime(val hour: Int, val minute: Int, val second: Int = 0)
 
     override fun toString(): String = "%02d:%02d".format(hour, minute)
 
+    /** 按设备时区读取当前时间。 */
     public companion object {
         /** 现在（设备时区） */
         public fun now(): MochiTime {

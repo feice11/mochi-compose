@@ -109,10 +109,13 @@ public class MochiTabBarSearch(
 ) {
     internal val customPlaceholder: String? = placeholder
 
+    /** 自定义占位文字。未指定时使用默认搜索提示。 */
     public val placeholder: String get() = customPlaceholder ?: defaultSearchPlaceholder()
 }
 
+/** 标签栏的配色、布局、选中反馈与底部安全区。 */
 public object MochiTabBarDefaults {
+    /** 选中项优先使用控件色板的指定颜色，其余默认色按当前主题和栏材质选取。 */
     @Composable
     public fun colors(
         container: Color = MochiTheme.colorScheme.run { if (isDark) surfaceContainerHigh else surfaceContainerLowest },
@@ -129,6 +132,7 @@ public object MochiTabBarDefaults {
         MochiTabBarColors(container, indicator, selectedContent, content, shadow, badge, onBadge)
     }
 
+    /** 带标签的底栏配置。只显示图标时可改用 [iconOnlyBehavior]。 */
     public fun behavior(
         height: Dp = 64.dp,
         itemWidth: Dp = 92.dp,
@@ -188,6 +192,7 @@ public class MochiTabBarScrollBehavior internal constructor(private val scope: C
         scope.launch { fraction.animateTo(if (value) 1f else 0f, MochiMotionTokens.Present) }
     }
 
+    /** 挂到正文滚动容器上，按实际消耗的纵向滚动距离控制标签栏收展。 */
     public val nestedScrollConnection: NestedScrollConnection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             val dy = consumed.y
@@ -202,6 +207,7 @@ public class MochiTabBarScrollBehavior internal constructor(private val scope: C
     }
 }
 
+/** 同向滚动超过 [threshold] 后收起或展开标签栏，改变方向时重新累计距离。 */
 @Composable
 public fun rememberMochiTabBarScrollBehavior(threshold: Dp = 24.dp): MochiTabBarScrollBehavior {
     val scope = rememberCoroutineScope()

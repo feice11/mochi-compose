@@ -26,14 +26,20 @@ public class MochiSpringState(initialValue: Float) {
     private val motion = Animatable(initialValue.also { require(it.isFinite()) })
     private val mutex = MutatorMutex()
 
+    /** 当前帧的位置，动画中断后保留。 */
     public val value: Float get() = motion.value
+
+    /** 当前动画或最近一次 [snapTo] 的目标位置。 */
     public val targetValue: Float get() = motion.targetValue
+
+    /** 弹簧正在向目标运动时为 true。 */
     public val isRunning: Boolean get() = motion.isRunning
 
     /** 当前速度，单位为 [value] 的单位每秒。取消后保留，正常结束或直接接管时归零。 */
     public var velocity: Float by mutableFloatStateOf(0f)
         private set
 
+    /** 中断动画，立即移动到 [targetValue] 并将速度归零。 */
     public suspend fun snapTo(targetValue: Float) {
         require(targetValue.isFinite())
         mutex.mutate {

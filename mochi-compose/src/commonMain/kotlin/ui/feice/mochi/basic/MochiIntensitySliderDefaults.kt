@@ -38,6 +38,7 @@ public data class MochiIntensitySliderColors(
     val icon: Color,
 )
 
+/** 强度滑块的轨道、拇指、刻度和两端图标的布局与配色。 */
 public object MochiIntensitySliderDefaults {
     /** 整体高度（拇指上下各留 2dp） */
     public val Height: Dp = 32.dp

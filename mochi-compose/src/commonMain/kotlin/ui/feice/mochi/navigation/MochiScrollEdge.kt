@@ -372,6 +372,7 @@ public object MochiScrollEdgeDefaults {
         return animateColorAsState(target, tween(ToneMillis), label = "scrollEdgeText").value
     }
 
+    /** 返回滚动边缘的绘制进度。内容从起点滚过 [extent] 时进度从 0 变到 1。 */
     @Composable
     public fun progress(state: ScrollState, extent: Dp = Extent): () -> Float {
         GlassScrollWhile(state) { state.isScrollInProgress }
@@ -382,6 +383,7 @@ public object MochiScrollEdgeDefaults {
         }
     }
 
+    /** 按列表首项的滚动偏移计算边缘进度。首项离开视口后返回 1。 */
     @Composable
     public fun progress(state: LazyListState, extent: Dp = Extent): () -> Float {
         GlassScrollWhile(state) { state.isScrollInProgress }
@@ -392,6 +394,7 @@ public object MochiScrollEdgeDefaults {
         }
     }
 
+    /** 按网格首项的滚动偏移计算边缘进度。首项离开视口后返回 1。 */
     @Composable
     public fun progress(state: LazyGridState, extent: Dp = Extent): () -> Float {
         GlassScrollWhile(state) { state.isScrollInProgress }

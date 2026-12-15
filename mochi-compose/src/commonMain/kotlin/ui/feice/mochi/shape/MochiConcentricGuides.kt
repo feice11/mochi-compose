@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.Dp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import ui.feice.mochi.theme.TextBlockMetrics
 
 // Layout alignment lines survive transparent Box/Row/Column wrappers. Parents read them in the
 // same measure pass, without onGloballyPositioned callbacks or a second animation chasing bounds.
@@ -99,39 +98,6 @@ private class ConcentricPointNode(var shiftY: Float) :
     }
 }
 
-/** Text has typographic edge guides, independent of rounded-element corner centers. */
-internal fun Modifier.mochiTextBlockGuides(metrics: TextBlockMetrics): Modifier = this then TextBlockGuidesElement(metrics)
-
-private data class TextBlockGuidesElement(val metrics: TextBlockMetrics) : ModifierNodeElement<TextBlockGuidesNode>() {
-    override fun create(): TextBlockGuidesNode = TextBlockGuidesNode(metrics)
-
-    override fun update(node: TextBlockGuidesNode) {
-        if (node.metrics != metrics) {
-            node.metrics = metrics
-            node.invalidateMeasurement()
-        }
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "mochiTextBlockGuides"
-    }
-}
-
-private class TextBlockGuidesNode(var metrics: TextBlockMetrics) :
-    Modifier.Node(),
-    LayoutModifierNode {
-    private val mainLines = TwoLineCache()
-    private val lookaheadLines = TwoLineCache()
-
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val p = measurable.measure(constraints)
-        val (top, bottom) = metrics.edgeCenters(p.height)
-        val cache = if (isLookingAhead) lookaheadLines else mainLines
-        val lines = cache.set(top.roundToInt(), bottom.roundToInt())
-        return layout(p.width, p.height, lines) { p.place(0, 0) }
-    }
-}
-
 private class FourLineCache {
     private val map = HashMap<AlignmentLine, Int>(8, 1f)
     private var initialized = false
@@ -151,24 +117,6 @@ private class FourLineCache {
             map[ConcentricBottom] = b
             map[ConcentricStart] = s
             map[ConcentricEnd] = e
-        }
-        return map
-    }
-}
-
-private class TwoLineCache {
-    private val map = HashMap<AlignmentLine, Int>(4, 1f)
-    private var initialized = false
-    private var top = 0
-    private var bottom = 0
-
-    fun set(t: Int, b: Int): Map<AlignmentLine, Int> {
-        if (!initialized || t != top || b != bottom) {
-            initialized = true
-            top = t
-            bottom = b
-            map[ConcentricTop] = t
-            map[ConcentricBottom] = b
         }
         return map
     }

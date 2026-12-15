@@ -38,11 +38,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
-import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.needsGlBlur
 
@@ -53,12 +51,11 @@ import ui.feice.mochi.utils.needsGlBlur
  * 才复用上一帧的模糊结果；图层一移动、一缩放（或者屏幕上别处在局部刷新），裁剪范围就变了，每一帧都要重新模糊一遍。
  * 这里把模糊图层再画进一层离屏图层（四周留出模糊外溢的那圈），模糊只在离屏层重画时算一次，之后每帧只合成这张图。
  *
- * - 半径大时降采样：内容画到 1/2 或 1/4 分辨率上，用等效的小半径模糊，再放大画回来。糊开以后本来就没有细节，
- *   放大看不出区别，GPU 要填的像素少 4～16 倍；半径小（快清楚）时按原分辨率，收尾不发虚
+ * - 半径大时将宽高分别缩至 1/2、1/4 或 1/8，按等效的小半径模糊后放大。半径小时恢复原分辨率。
  * - 默认半径按 1.5 倍分档复用同一个模糊效果（见 [mochiCachedBlur]），过渡中每层只重新模糊 8 次左右；
  *   [radius] 在绘制阶段读，变了但落在同一档时不重画
  * - [continuous] = true：半径逐帧连续变化、不分档（整页推进推出这类大面积模糊，分档会看到一级一级地跳）。
- *   半径变了的帧要重新模糊，但靠降采样，大半径时每次只算 1/16 的像素
+ *   半径变了的帧要重新模糊，降采样仍然生效。
  * - 半径为 0（或者系统不支持模糊）时不建任何图层，和没加一样
  * - 位移、缩放、透明度、裁剪放在它外面的 graphicsLayer 里：`Modifier.graphicsLayer { alpha = … }.mochiBlur { … }`；
  *   想让模糊外溢的那圈也被裁掉，把裁剪放在它外面，想让外溢的软边留着，把裁剪放在它里面
@@ -103,9 +100,7 @@ private class BlurContentLayerNode(var radius: () -> Dp) :
         val d = density.density
         if (cachedDensity != d) cachedDensity = d
         val st = activeState ?: derivedStateOf {
-            val dp = this@BlurContentLayerNode.radius()
-            val px = if (dp.value.isFinite()) dp.value * cachedDensity else 0f
-            MochiGraphics.blur && px * MochiGraphics.blurScale >= 0.75f
+            scaledBlurRadius(this@BlurContentLayerNode.radius().value * cachedDensity) > 0f
         }.also { activeState = it }
         return st.value
     }
@@ -181,8 +176,7 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
         val d = density.density
         if (cachedDensity != d) cachedDensity = d
         return plan ?: derivedStateOf {
-            val dp = this@CachedBlurNode.radius()
-            val px = if (dp.value.isFinite()) dp.value * cachedDensity else 0f
+            val px = this@CachedBlurNode.radius().value * cachedDensity
             if (continuous) continuousPlan(px) else steppedPlan(px)
         }.also { plan = it }
     }
@@ -272,21 +266,12 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
     }
 }
 
-private val LnStepRatio = ln(StepRatio)
-
 private val SteppedPlans: Array<BlurPlan?> = arrayOfNulls(MaxBlurLevel + 1)
-
-internal fun steppedLowRadius(level: Int): Float {
-    val r = StepRatio.pow(level)
-    return lowRadius(r, blurDownsample(r))
-}
 
 /** 分档：半径落到 1.5 倍一档的预计算档位上，全进程共享同一组 BlurPlan 与降采样 BlurEffect */
 private fun steppedPlan(px: Float): BlurPlan? {
-    if (!MochiGraphics.blur) return null
-    val scaled = px * MochiGraphics.blurScale
-    if (scaled < 0.75f) return null
-    val level = (ln(scaled) / LnStepRatio).roundToInt().coerceIn(0, MaxBlurLevel)
+    val level = steppedBlurLevel(px)
+    if (level < 0) return null
     return SteppedPlans[level] ?: run {
         val r = StepRatio.pow(level)
         val k = blurDownsample(r)
@@ -297,9 +282,8 @@ private fun steppedPlan(px: Float): BlurPlan? {
 
 /** 连续：半径照实算，低分辨率上的半径按 1/4 px 取整（再细肉眼看不出，只会多重画） */
 private fun continuousPlan(px: Float): BlurPlan? {
-    if (!MochiGraphics.blur) return null
-    val r = px * MochiGraphics.blurScale
-    if (r < 0.75f) return null
+    val r = scaledBlurRadius(px)
+    if (r == 0f) return null
     val k = blurDownsample(r)
     val low = (lowRadius(r, k) * 4f).roundToInt() / 4f
     return BlurPlan(r, k, low)
@@ -342,6 +326,6 @@ private fun blurDownsample(r: Float): Int {
 @Suppress("UNUSED_PARAMETER")
 public fun GraphicsLayerScope.mochiBlurAlpha(alpha: Float, blur: Dp, continuous: Boolean = false) {
     this.alpha = alpha
-    val active = MochiGraphics.blur && blur.toPx() * MochiGraphics.blurScale >= 0.75f
+    val active = scaledBlurRadius(blur.toPx()) > 0f
     compositingStrategy = if (active && alpha < 1f) AlphaStrategy.ModulateAlpha else AlphaStrategy.Auto
 }

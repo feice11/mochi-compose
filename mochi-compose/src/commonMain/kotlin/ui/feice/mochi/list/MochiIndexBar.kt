@@ -73,6 +73,7 @@ internal object IndexBarGeometry {
     fun centerOf(i: Int, height: Float, count: Int): Float = if (count <= 0) 0f else (i + 0.5f) * height / count
 }
 
+/** 字母索引条的尺寸和布局参数。 */
 public object MochiIndexBarDefaults {
     /** 索引条的宽度（触摸范围也是这么宽）。贴着屏幕右边放，旁边的列表内容右边让出这么多，不和字母叠在一起 */
     public val Width: Dp = 20.dp
