@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/compatibility.md)
 
-`mochi-compose` 有两个渲染目标。AndroidX 目标使用 `minSdk = 23` 和 `compileSdk = 36`。desktop JVM 目标使用 Skiko。Hiro 在 Android 9+（API 28+）上运行 desktop 产物，因此下表的 AndroidX 渲染版本限制不适用于 Hiro。
+`mochi-compose` 有两个渲染目标。AndroidX 目标使用 `minSdk = 23` 和 `compileSdk = 36`。desktop JVM 目标使用 Skiko。[Mochi Skia](mochi-skia.md) 默认在 API 28–32 选择 desktop 目标，其他版本使用 AndroidX。[单独使用 Hiro 的应用](hiro.md) 从 API 28 起使用 desktop 目标。下表适用于 AndroidX。
 
 ## 版本能力总览
 

@@ -1,5 +1,11 @@
 # Third-Party Notices
 
+## Hiro
+
+Mochi Skia is based on [EarzuChan/Hiro at 5acd871](https://github.com/EarzuChan/Hiro/tree/5acd8713ef3002508043bcb380cf59a9be7ee7f0), copyright (c) 2026 EarzuChan. The [runtime](mochi-skia/README.md) adapts Hiro’s Android host and uses its published Skia native libraries. The [Gradle plugin](mochi-skia-gradle-plugin/README.md) adapts Hiro’s platform linking and relocates the desktop UI classes to coexist with AndroidX Compose. See the [MIT license](mochi-skia/LICENSE), [upstream notices](mochi-skia/THIRD_PARTY_NOTICES.md) and [third-party licenses](mochi-skia/licenses).
+
+Mochi Skia 基于 EarzuChan/Hiro 修改。运行时沿用 Hiro 的 Android 宿主和已发布的 Skia 本机库。Gradle 插件将平台重链接限定在 Skia 路径，并重定位 desktop 界面类，使其能和 AndroidX Compose 一同打包。
+
 ## Liquid Glass (`liquid.refract.im`)
 
 - **Source**: https://liquid.refract.im/launch/

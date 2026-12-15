@@ -4,7 +4,9 @@
 
 普通 AndroidX Compose 应用按 [Android 安装说明](../../../README.zh-CN.md#安装)添加依赖，用 `setContent` 挂载界面，最低支持 API 23。系统模糊需要 API 31，AGSL 着色器需要 API 33。
 
-[Hiro](https://github.com/EarzuChan/Hiro) 在 Android 9 及以上（API 28+）运行 Mochi 的 desktop JVM 变体。Skiko 用 Skia 执行 SkSL，Android 9 至 12L 上的玻璃折射、融球和菜单透镜也使用这些着色器。应用在构建时选择宿主，不会随系统版本自动切换。
+[Hiro](https://github.com/EarzuChan/Hiro) 在 Android 9 及以上（API 28+）运行 Mochi 的 desktop JVM 变体。Skiko 用 Skia 执行 SkSL，Android 9 至 12L 上的玻璃折射、融球和菜单透镜也使用这些着色器。
+
+本页介绍仅使用 Hiro 的 `example-hiro`。要在同一个 APK 中启动时选择 AndroidX 或 Skia，见 [Mochi Skia](mochi-skia.md)。两个示例使用不同的 Gradle 插件。
 
 ## 接入前的限制
 

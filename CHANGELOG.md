@@ -2,6 +2,10 @@
 
 ## Unreleased / 未发布
 
+- Added [Mochi Skia](docs/guide/mochi-skia.md), based on EarzuChan/Hiro. The `example-auto` APK compiles one KMP UI for AndroidX and Skia. It selects Skia on API 28–32 and AndroidX elsewhere by default. The host can also request either renderer.
+  新增 [Mochi Skia](docs/zh_CN/guide/mochi-skia.md)，基于 EarzuChan/Hiro 修改。`example-auto` 将同一份 KMP 界面编译为 AndroidX 和 Skia 两个版本，打包进同一 APK。默认在 API 28–32 选择 Skia，其他版本选择 AndroidX，宿主也可手动指定。
+- Mochi Skia resolves `FontFamily.Monospace` through Android’s `monospace` alias so code blocks use a fixed-width font.
+  Mochi Skia 用 Android 的 `monospace` 字体别名解析 `FontFamily.Monospace`，修复代码块使用非等宽字体的问题。
 - Added the optional [`mochi-material3` module](docs/guide/material3.md). `MochiMaterialTheme` reads the host’s Material 3 colors, typography and shapes for a control or screen. Buttons, icon buttons, switches and standard sliders use Material 3 by default. Set `useMochiControls = true` for Mochi interactions. Glass and scroll-edge blur remain off unless enabled separately.
   新增可选模块 [`mochi-material3`](docs/zh_CN/guide/material3.md)。`MochiMaterialTheme` 让单个控件或页面沿用宿主的 Material 3 配色、字阶与形状。按钮、图标按钮、开关和普通滑块默认使用 Material 3 实现。设置 `useMochiControls = true` 可启用 Mochi 交互。玻璃和滚动边缘模糊默认关闭，需另行开启。
 - In the default Material 3 bridge, clickable list rows use the host’s `LocalIndication`. Button slots pass the host’s content color and text style to Mochi text and icons. The bridge sets `LocalMochiReduceMotion` to `true` within its scope. With `useMochiControls = true` it preserves the parent’s setting.

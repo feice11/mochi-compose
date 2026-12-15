@@ -6,9 +6,13 @@
 ## Choose the Android host
 
 - AndroidX Compose (`minSdk` 23, `compileSdk` 36 in this repo) uses `setContent`, system blur from API 31 and AGSL from API 33. [Maven Central 0.4.1](README.md#installation) is Android-only.
-- [Hiro on Android](docs/guide/hiro.md) / [在 Android 上使用 Hiro](docs/zh_CN/guide/hiro.md) uses `setHiroComposeContent` and the desktop JVM variant (Skiko, SkSL) from API 28. Hiro `1.9.0-alpha-cmp1.12.2` supplies Compose and Skiko. Keep AndroidX Compose dependencies out of that module.
+- [AndroidX and Skia in one APK](docs/guide/mochi-skia.md) / [在同一 APK 中使用 AndroidX 和 Skia](docs/zh_CN/guide/mochi-skia.md). Mochi Skia is based on EarzuChan/Hiro. Build `./gradlew :example-auto:assembleDebug` from source. The `ui.feice.mochi.skia` plugin relocates the Skia path only. Keep AndroidX Compose in the app.
+- Implement `ui.feice.mochi.skia.MochiContent<T>` as a top-level Kotlin object in the KMP UI module. Pass shared values or callbacks across the boundary. Keep Compose state and UI classes inside `Content`. Use `ComponentActivity.setMochiContent(App, Unit)` for a `MochiContent<Unit>` entry.
+- `MochiRenderer.Auto` selects Skia on API 28–32 and AndroidX elsewhere. For TalkBack use `renderer = MochiRenderer.AndroidX`. Requesting `MochiRenderer.Skia` below API 28 throws `IllegalArgumentException`.
+- The dual-renderer plugin does not yet package Hiro’s Material 3 implementation. The `example-auto` UI uses the core, icons, iOS and Nothing modules.
+- [Hiro only](docs/guide/hiro.md) / [单独使用 Hiro](docs/zh_CN/guide/hiro.md) uses `setHiroComposeContent` and the desktop JVM variant (Skiko, SkSL) from API 28. Hiro `1.9.0-alpha-cmp1.12.2` supplies Compose and Skiko. Keep AndroidX Compose dependencies out of that module.
 - Build `./gradlew :example-hiro:assembleDebug` with local desktop JARs. After the KMP release, use the original `io.github.feice11` coordinates and let the Hiro plugin select the variant.
-- Hiro supports only `arm64-v8a` and `x86_64` with OpenGL ES. TalkBack cannot read Hiro content. Compose runs on a render thread. Dispatch Android UI operations to the main thread.
+- Both Skia hosts support only `arm64-v8a` and `x86_64` with OpenGL ES. TalkBack cannot read Skia content. Compose runs on a render thread. Dispatch Android UI operations to the main thread.
 - On Skiko the host manages system bars and window color mode. Mochi uses built-in corner radii and a seed palette. WebView stubs display nothing. Open links through `LocalUriHandler`.
 
 ## Existing Material 3 apps

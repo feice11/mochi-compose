@@ -45,6 +45,12 @@ mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothi
 mochi-material3/      optional Material 3 host bridge (io.github.feice11:mochi-material3) / 可选的 Material 3 宿主桥接模块
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
 mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish) / 随 mochi-compose AAR 发布的 Lint 检查
+mochi-skia/           Hiro-based Android runtime for the Skia path / 基于 Hiro 的 Skia 路径运行时
+  host/               Shared UI contract and Android renderer selection / 共享界面接口和 Android 渲染路径选择
+  skia/               EGL host and packaged Skiko libraries / EGL 宿主和 Skiko 库打包
+mochi-skia-gradle-plugin/  Relocation of the Skia build for Android packaging / 打包前重定位 Skia 路径的类
+example-auto/         Android host selecting AndroidX or Skia at startup / 启动时选择 AndroidX 或 Skia 的示例宿主
+example-auto-ui/      KMP UI compiled for both renderers / 两条路径共用的 KMP 界面
 example-hiro/         Android sample using the desktop JARs with Hiro / 用 Hiro 加载 desktop 产物的 Android 示例
 example/              catalog demo app / 示例目录应用
   demo/               app shell and appearance settings / 应用外壳与外观设置
