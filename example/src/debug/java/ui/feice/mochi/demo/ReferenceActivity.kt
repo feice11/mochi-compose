@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import ui.feice.mochi.ios.MochiIosTheme
 import ui.feice.mochi.theme.MochiGraphics
 
@@ -26,7 +27,7 @@ class ReferenceActivity : ComponentActivity() {
         )
         setContent {
             if (start == "tracking") {
-                MochiIosTheme(isDark = false, glass = true, blur = true) { GlassTracking() }
+                MochiIosTheme(isDark = isSystemInDarkTheme(), glass = true, blur = true) { GlassTracking() }
             } else {
                 EffectsDemo(start)
             }
