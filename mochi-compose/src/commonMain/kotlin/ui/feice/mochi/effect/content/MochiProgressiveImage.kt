@@ -9,12 +9,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,8 +44,8 @@ public object MochiProgressiveImageDefaults {
 }
 
 /**
- * 渐进式图片模糊显影容器：加载期间展示一次性预模糊的极小缩略图（零逐帧 GPU 模糊开销，兼容 API 23+），
- * 高清图就绪后从散焦微放大平滑收敛至清晰原图，稳态自动释放全部离屏图层。
+ * 加载期间展示预先模糊的缩略图。原图就绪后逐渐变清晰。
+ * 换图时上一张图保留在底层，新图从透明开始显现。
  *
  * @param image 高清目标位图；为 `null` 时处于加载等待态
  * @param modifier 外层修饰符
@@ -71,93 +71,129 @@ public fun MochiProgressiveImage(
     placeholderColor: Color = MochiTheme.colorScheme.surfaceContainerHighest,
     revealOverride: (() -> Float)? = null,
 ) {
-    val reduceMotion by rememberUpdatedState(mochiReduceMotion())
-    val initiallyReady = remember { image != null && skipIfCached }
-    var hasSeenNullOrChange by remember { mutableStateOf(!initiallyReady) }
-    var previousImage by remember { mutableStateOf(image) }
-    var retainedImage by remember { mutableStateOf(image) }
-    var switchedFromAnotherBitmap by remember { mutableStateOf(false) }
-    if (image !== previousImage) {
-        hasSeenNullOrChange = true
-        if (image != null && previousImage != null) {
-            switchedFromAnotherBitmap = true
-        }
-        if (image != null) {
-            retainedImage = image
-        }
-        previousImage = image
-    }
-
-    val revealAnim = remember { Animatable(if (initiallyReady) 1f else 0f) }
+    val immediate = mochiReduceMotion() || revealOverride != null
     val blurredThumb = remember(thumbnail) { thumbnail?.let { bakeTinyBlurredThumbnail(it) } }
-
-    LaunchedEffect(image, reduceMotion, revealOverride != null) {
-        if (revealOverride != null) return@LaunchedEffect
-        if (image == null) {
-            hasSeenNullOrChange = true
-            if (reduceMotion) {
-                revealAnim.snapTo(0f)
-            } else if (revealAnim.value > 0.001f) {
-                revealAnim.animateTo(0f, tween(200))
-            }
-            retainedImage = null
-            return@LaunchedEffect
-        }
-        retainedImage = image
-        if (!hasSeenNullOrChange || reduceMotion) {
-            switchedFromAnotherBitmap = false
-            revealAnim.snapTo(1f)
-            return@LaunchedEffect
-        }
-        if (switchedFromAnotherBitmap && revealAnim.value >= 0.95f) {
-            switchedFromAnotherBitmap = false
-            revealAnim.snapTo(0f)
-        } else {
-            switchedFromAnotherBitmap = false
-        }
-        revealAnim.animateTo(1f, ProgressiveRevealSpec)
+    val target = image ?: blurredThumb
+    val full = image != null
+    val initiallyReady = full && skipIfCached
+    var under by remember {
+        mutableStateOf(if (full && !initiallyReady) blurredThumb?.let { PhotoLayer(it, false) } else null)
+    }
+    var over by remember {
+        mutableStateOf(target?.let { PhotoLayer(it, full, if (full && !initiallyReady) 0f else 1f) })
     }
 
-    fun currentReveal(): Float = (revealOverride?.invoke() ?: revealAnim.value).coerceIn(0f, 1f)
+    LaunchedEffect(target, full, immediate) {
+        if (immediate) {
+            under = null
+            over = target?.let { PhotoLayer(it, full) }
+            return@LaunchedEffect
+        }
+        val previous = over
+        if (previous != null && previous.bitmap !== target) {
+            // 前景还没有盖满时，先退回底图，再换片。中途切回同一张图会从当前进度反向播放。
+            if ((under != null && previous.alpha() < 1f) || target == null || under?.bitmap === target) {
+                previous.progress.animateTo(0f, PhotoExitSpec)
+                over = under
+                under = null
+            }
+        }
+        if (target == null) {
+            over?.progress?.animateTo(0f, PhotoExitSpec)
+            over = null
+            return@LaunchedEffect
+        }
+        if (over?.bitmap !== target) {
+            // 冻结上一张的显影进度作为底图。新图使用独立进度，首帧不会沿用上一张的透明度。
+            under = over
+            over = PhotoLayer(target, full, 0f, replacing = over?.full == true || !full)
+        }
+        val next = over ?: return@LaunchedEffect
+        if (next.progress.value < 1f) {
+            next.progress.animateTo(1f, if (next.replacing) PhotoReplaceSpec else ProgressiveRevealSpec)
+        }
+        under = null
+    }
 
     Box(
         modifier = modifier
             .clip(shape)
             .background(placeholderColor, shape),
     ) {
-        val r = currentReveal()
-        val activeBitmap = image ?: retainedImage
-        if (blurredThumb != null && (activeBitmap == null || r < 0.68f)) {
-            Image(
-                bitmap = blurredThumb,
-                contentDescription = if (activeBitmap == null) contentDescription else null,
-                contentScale = contentScale,
-                modifier = Modifier.matchParentSize(),
-            )
-        }
-        if (activeBitmap != null) {
-            fun activeBlur(): Dp {
-                val cur = currentReveal()
-                return if (cur >= 0.995f) 0.dp else maxBlur * (1f - cur)
+        if (immediate) {
+            val progress = (revealOverride?.invoke() ?: 1f).coerceIn(0f, 1f)
+            if (blurredThumb != null && (!full || progress < 0.68f)) {
+                Image(blurredThumb, if (full) null else contentDescription, Modifier.matchParentSize(), contentScale = contentScale)
             }
-            Image(
-                bitmap = activeBitmap,
-                contentDescription = contentDescription,
-                contentScale = contentScale,
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        val cur = currentReveal()
-                        val a = smoothstep(0f, 0.58f, cur)
-                        mochiBlurAlpha(a, activeBlur(), continuous = true)
-                        val sc = lerp(1.035f, 1f, cur)
-                        scaleX = sc
-                        scaleY = sc
-                    }
-                    .mochiBlur(continuous = true, radius = ::activeBlur),
-            )
+            if (image != null) {
+                Photo(
+                    image,
+                    contentDescription,
+                    contentScale,
+                    maxBlur,
+                    { progress },
+                    { photoAlpha(progress) },
+                )
+            }
+        } else {
+            val current = over
+            val base = under
+            if (base != null && (current == null || current.alpha() < 1f)) {
+                Photo(base.bitmap, null, contentScale, maxBlur, base::reveal, base::alpha)
+            }
+            if (current != null) {
+                Photo(
+                    current.bitmap,
+                    contentDescription,
+                    contentScale,
+                    maxBlur,
+                    current::reveal,
+                    current::alpha,
+                )
+            }
         }
     }
+}
+
+private class PhotoLayer(val bitmap: ImageBitmap, val full: Boolean, initial: Float = 1f, val replacing: Boolean = false) {
+    val progress = Animatable(initial)
+
+    fun reveal(): Float = if (full) progress.value else 1f
+
+    fun alpha(): Float = if (replacing || !full) progress.value else photoAlpha(progress.value)
+}
+
+private fun photoAlpha(progress: Float): Float = smoothstep(0f, 0.58f, progress)
+
+private val PhotoReplaceSpec = tween<Float>(durationMillis = 280)
+private val PhotoExitSpec = tween<Float>(durationMillis = 200)
+
+@Composable
+private fun BoxScope.Photo(
+    bitmap: ImageBitmap,
+    contentDescription: String?,
+    contentScale: ContentScale,
+    maxBlur: Dp,
+    reveal: () -> Float,
+    opacity: () -> Float,
+) {
+    fun activeBlur(): Dp {
+        val cur = reveal()
+        return if (cur >= 0.995f) 0.dp else maxBlur * (1f - cur)
+    }
+    Image(
+        bitmap = bitmap,
+        contentDescription = contentDescription,
+        contentScale = contentScale,
+        modifier = Modifier.matchParentSize()
+            .graphicsLayer {
+                mochiBlurAlpha(opacity(), activeBlur(), continuous = true)
+                val sc = lerp(1.035f, 1f, reveal())
+                scaleX = sc
+                scaleY = sc
+            }
+            .mochiBlur(continuous = true, radius = ::activeBlur),
+    )
 }
 
 /**
@@ -167,7 +203,7 @@ public fun ImageBitmap.createMochiBlurThumbnail(maxDimension: Int = 36): ImageBi
 
 /**
  * 将任意缩略图缩小至不超过 [maxDim] 像素并在 CPU 上执行三遍对称盒式模糊（等效高斯核），
- * 总像素不超过 1300，单次耗时 < 0.15ms，且在 Android 6.0+（API 23+）全版本呈现一致的彩色散景底图。
+ * 默认长边为 36 像素，结果可作为等待原图时的底图。
  */
 internal fun bakeTinyBlurredThumbnail(source: ImageBitmap, maxDim: Int = 36): ImageBitmap {
     val sw = source.width.coerceAtLeast(1)

@@ -4,6 +4,7 @@
 package ui.feice.mochi.demo
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
@@ -58,6 +59,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
@@ -162,7 +164,7 @@ class InterruptionStressTest {
 
     private fun analyzeSeries(name: String, times: List<Long>, rawDiffs: List<Double>, bridgeDiffs: List<Double>): StressResult {
         val n = times.size
-        if (n < 4) return StressResult(name, n, 0, 0, 0.0)
+        check(n >= 4) { "$name: insufficient PixelCopy samples ($n)" }
         val normDiffs = DoubleArray(n)
         var maxNorm = 0.0
         for (i in 1 until n) {
@@ -247,7 +249,14 @@ class InterruptionStressTest {
     @Test
     fun stressAllNewAndExistingComponentsZeroSpikes() {
         val copyThread = HandlerThread("stress-pixel-copy").apply { start() }
-        val copyHandler = Handler(copyThread.looper)
+        try {
+            runStressCases(Handler(copyThread.looper))
+        } finally {
+            copyThread.quitSafely()
+        }
+    }
+
+    private fun runStressCases(copyHandler: Handler) {
         var window: Window? = null
         var decorView: View? = null
         rule.scenario.onActivity { act ->
@@ -266,6 +275,7 @@ class InterruptionStressTest {
             toggleCount: Int = 22,
             seed: Int = name.hashCode(),
             driveTouchHoldOnCenter: (() -> Offset?)? = null,
+            assetsReady: CountDownLatch? = null,
             scene: @Composable (step: Int) -> Unit,
         ): StressResult {
             var stepState by mutableIntStateOf(0)
@@ -287,7 +297,23 @@ class InterruptionStressTest {
                     }
                 }
             }
-            mounted.await(5, TimeUnit.SECONDS)
+            check(mounted.await(5, TimeUnit.SECONDS)) { "$name: scene did not mount" }
+            if (assetsReady != null) {
+                check(assetsReady.await(5, TimeUnit.SECONDS)) { "$name: scene assets not ready" }
+            }
+            // 已组合不等于新场景已提交到窗口。先确认首帧，再沿用原有稳定时间。
+            val committed = CountDownLatch(1)
+            rule.scenario.onActivity { act ->
+                check(act.window === win) { "$name: activity window changed" }
+                val decor = win.decorView
+                if (Build.VERSION.SDK_INT >= 29 && decor.isHardwareAccelerated) {
+                    decor.viewTreeObserver.registerFrameCommitCallback { committed.countDown() }
+                } else {
+                    decor.postOnAnimation { decor.postOnAnimation { committed.countDown() } }
+                }
+                decor.invalidate()
+            }
+            check(committed.await(5, TimeUnit.SECONDS)) { "$name: scene frame not committed" }
             SystemClock.sleep(160)
 
             val ring = sharedRing
@@ -295,90 +321,93 @@ class InterruptionStressTest {
             val rawDiffList = ArrayList<Double>(256)
             val bridgeDiffList = ArrayList<Double>(256)
             val running = AtomicBoolean(true)
-            val samplerDone = CountDownLatch(1)
-            val reusableBmp = sharedBmp
-
-            val sampler = Thread {
-                var count = 0
-                while (running.get()) {
-                    val latch = CountDownLatch(1)
-                    var ok = false
-                    val t0 = SystemClock.uptimeMillis()
-                    try {
-                        PixelCopy.request(
-                            win,
-                            reusableBmp,
-                            { res ->
-                                ok = (res == PixelCopy.SUCCESS)
-                                latch.countDown()
-                            },
-                            copyHandler,
-                        )
-                        latch.await(150, TimeUnit.MILLISECONDS)
-                    } catch (_: Throwable) {
+            fun sample(): Long {
+                val count = times.size
+                val latch = CountDownLatch(1)
+                var result = PixelCopy.ERROR_UNKNOWN
+                val t0 = SystemClock.uptimeMillis()
+                PixelCopy.request(
+                    win,
+                    sharedBmp,
+                    { res ->
+                        result = res
                         latch.countDown()
-                    }
-                    if (ok) {
-                        val now = SystemClock.uptimeMillis()
-                        val curBuf = ring[count % 3]
-                        reusableBmp.getPixels(curBuf, 0, sampleW, 0, 0, sampleW, sampleH)
-                        val dPrev = if (count >= 1) meanAbsRgbDiff(ring[(count - 1) % 3], curBuf) else 0.0
-                        // 过滤同一 VSync 缓冲区的重复抓取，保证 dt 与邻帧包络对应真实新渲染帧
-                        if (count == 0 || dPrev >= 0.02 || now - times.last() >= 48L) {
-                            times += now
-                            rawDiffList += dPrev
-                            bridgeDiffList += if (count >= 2) meanAbsRgbDiff(ring[(count - 2) % 3], curBuf) else 0.0
-                            count++
-                        }
-                    }
-                    val spent = SystemClock.uptimeMillis() - t0
-                    if (spent < 16L) {
-                        SystemClock.sleep(16L - spent)
-                    }
+                    },
+                    copyHandler,
+                )
+                // 超时不会取消异步写入。终止本次测试，禁止下一次请求复用仍在写入的位图。
+                check(latch.await(150, TimeUnit.MILLISECONDS)) { "$name: PixelCopy timeout at frame $count" }
+                check(result == PixelCopy.SUCCESS) { "$name: PixelCopy error $result at frame $count" }
+                val now = SystemClock.uptimeMillis()
+                val curBuf = ring[count % 3]
+                sharedBmp.getPixels(curBuf, 0, sampleW, 0, 0, sampleW, sampleH)
+                val dPrev = if (count >= 1) meanAbsRgbDiff(ring[(count - 1) % 3], curBuf) else 0.0
+                // 过滤同一 VSync 缓冲区的重复抓取，保证 dt 与邻帧包络对应真实新渲染帧
+                if (count == 0 || dPrev >= 0.02 || now - times.last() >= 48L) {
+                    times += now
+                    rawDiffList += dPrev
+                    bridgeDiffList += if (count >= 2) meanAbsRgbDiff(ring[(count - 2) % 3], curBuf) else 0.0
                 }
-                samplerDone.countDown()
-            }.apply { start() }
-
-            val mainHandler = Handler(android.os.Looper.getMainLooper())
-            val rng = Random(seed)
-            if (driveTouchHoldOnCenter != null) {
-                val dv = checkNotNull(decorView)
-                repeat(toggleCount) { i ->
-                    val holdMs = rng.nextLong(35L, 115L)
-                    val pt = driveTouchHoldOnCenter()
-                    if (pt != null) {
-                        val downTime = SystemClock.uptimeMillis()
-                        mainHandler.post {
-                            val evDown = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, pt.x, pt.y, 0)
-                            dv.dispatchTouchEvent(evDown)
-                            evDown.recycle()
-                        }
-                        SystemClock.sleep(holdMs)
-                        val upTime = SystemClock.uptimeMillis()
-                        mainHandler.post {
-                            val evUp = MotionEvent.obtain(downTime, upTime, MotionEvent.ACTION_UP, pt.x, pt.y, 0)
-                            dv.dispatchTouchEvent(evUp)
-                            evUp.recycle()
-                        }
-                        SystemClock.sleep(rng.nextLong(30L, 95L))
-                    } else {
-                        SystemClock.sleep(50L)
-                    }
-                    if (i == toggleCount - 1) SystemClock.sleep(240L)
-                }
-            } else {
-                repeat(toggleCount) {
-                    val waitMs = rng.nextLong(30L, 120L)
-                    mainHandler.post {
-                        stepState++
-                    }
-                    SystemClock.sleep(waitMs)
-                }
-                SystemClock.sleep(280L)
+                return t0
             }
 
-            running.set(false)
-            samplerDone.await(3, TimeUnit.SECONDS)
+            fun driveInterruptions() {
+                val mainHandler = Handler(android.os.Looper.getMainLooper())
+                val rng = Random(seed)
+                if (driveTouchHoldOnCenter != null) {
+                    val dv = checkNotNull(decorView)
+                    repeat(toggleCount) { i ->
+                        val holdMs = rng.nextLong(35L, 115L)
+                        val pt = driveTouchHoldOnCenter()
+                        if (pt != null) {
+                            val downTime = SystemClock.uptimeMillis()
+                            mainHandler.post {
+                                val evDown = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, pt.x, pt.y, 0)
+                                dv.dispatchTouchEvent(evDown)
+                                evDown.recycle()
+                            }
+                            SystemClock.sleep(holdMs)
+                            val upTime = SystemClock.uptimeMillis()
+                            mainHandler.post {
+                                val evUp = MotionEvent.obtain(downTime, upTime, MotionEvent.ACTION_UP, pt.x, pt.y, 0)
+                                dv.dispatchTouchEvent(evUp)
+                                evUp.recycle()
+                            }
+                            SystemClock.sleep(rng.nextLong(30L, 95L))
+                        } else {
+                            SystemClock.sleep(50L)
+                        }
+                        if (i == toggleCount - 1) SystemClock.sleep(240L)
+                    }
+                } else {
+                    repeat(toggleCount) {
+                        val waitMs = rng.nextLong(30L, 120L)
+                        mainHandler.post {
+                            stepState++
+                        }
+                        SystemClock.sleep(waitMs)
+                    }
+                    SystemClock.sleep(280L)
+                }
+            }
+
+            // 打断前保留一张已成功复制的基线。采样线程异常由 get 传回，不能带着残缺数据判定成功。
+            val baseline = sample()
+            val sampler = FutureTask<Unit> {
+                var previous = baseline
+                while (running.get()) {
+                    val spent = SystemClock.uptimeMillis() - previous
+                    if (spent < 16L) SystemClock.sleep(16L - spent)
+                    if (running.get()) previous = sample()
+                }
+            }
+            Thread(sampler, "stress-sampler").start()
+            try {
+                driveInterruptions()
+            } finally {
+                running.set(false)
+            }
+            sampler.get(3, TimeUnit.SECONDS)
 
             val res = analyzeSeries(name, times, rawDiffList, bridgeDiffList)
             Log.i(
@@ -473,9 +502,11 @@ class InterruptionStressTest {
         }
 
         // 06. Lightbox：打开与收起同一张图中途连续重开
-        results += runStressCase("06_lightbox") { step ->
+        val lightboxPhotoReady = CountDownLatch(1)
+        results += runStressCase("06_lightbox", assetsReady = lightboxPhotoReady) { step ->
             val photos = rememberPreloadedPhotos(listOf(BlurPhotoIds.first()))
             val bmp = photos[BlurPhotoIds.first()]
+            if (bmp != null) LaunchedEffect(bmp) { lightboxPhotoReady.countDown() }
             val backdrop = rememberMochiBackdrop(MochiDefaults.groupedBackground())
             val lbState = rememberMochiLightboxState()
             LaunchedEffect(step) {
@@ -780,8 +811,6 @@ class InterruptionStressTest {
                 }
             }
         }
-
-        copyThread.quitSafely()
 
         val summary = buildString {
             for (r in results) {
