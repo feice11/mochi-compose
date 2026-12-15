@@ -33,15 +33,18 @@ jobs:
         run: |
           version=0.0.0-ci
           ./gradlew --no-daemon -Dmaven.repo.local="$RUNNER_TEMP/m2" -PVERSION_NAME="$version" \
-            :mochi-compose:assembleRelease :mochi-compose:compileKotlinDesktop :mochi-compose:publishToMavenLocal
+            :mochi-compose:assembleRelease :mochi-compose:compileKotlinDesktop :mochi-compose:publishToMavenLocal \
+            :mochi-ios:publishToMavenLocal :mochi-icons:publishToMavenLocal :mochi-nothing:publishToMavenLocal
           repo="$RUNNER_TEMP/m2/io/github/feice11"
-          test -s "$repo/mochi-compose/$version/mochi-compose-$version.module"
-          test -s "$repo/mochi-compose-android/$version/mochi-compose-android-$version.aar"
-          test -s "$repo/mochi-compose-desktop/$version/mochi-compose-desktop-$version.jar"
+          for lib in mochi-compose mochi-ios mochi-icons mochi-nothing; do
+            test -s "$repo/$lib/$version/$lib-$version.module"
+            test -s "$repo/$lib-android/$version/$lib-android-$version.aar"
+            test -s "$repo/$lib-desktop/$version/$lib-desktop-$version.jar"
+          done
 
       # mochi-compose 的截图测试与 src/androidUnitTest/screenshots 里的基准图比对
       - name: Unit and screenshot tests
-        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest
+        run: ./gradlew --no-daemon :mochi-compose:verifyRoborazziDebug :mochi-ios:testReleaseUnitTest :mochi-nothing:testReleaseUnitTest :mochi-icons:testReleaseUnitTest :mochi-compose:desktopTest :mochi-ios:desktopTest :mochi-nothing:desktopTest :mochi-icons:desktopTest
 
       # 设备测试这里跑不了（要真机或模拟器），至少保证能编译，不然改了内部 API 没人发现
       - name: Compile device tests

@@ -76,8 +76,8 @@ Keep shared Compose code in `commonMain`. Isolate platform calls behind `expect`
    可独立使用的视觉效果放入 `effect/<名称>/`，提供公开 API 与 KDoc，供各组件直接复用。
 4. Keep appearance-specific tokens and helpers in their own modules (`mochi-ios`, `mochi-nothing`); `mochi-compose` never depends on them.
    特定外观专属的配色与辅助能力放入对应模块（`mochi-ios`、`mochi-nothing`），`mochi-compose` 不依赖任何外观模块。
-5. Mirror production packages in tests. In `mochi-compose`, put math and Robolectric/Roborazzi tests in `src/androidUnitTest/kotlin` and instrumentation tests and render benchmarks in `src/androidInstrumentedTest/kotlin`. Other Android modules use `src/test` and `src/androidTest`.
-   测试包路径与被测代码保持一致。`mochi-compose` 的纯计算与 Robolectric/Roborazzi 截图测试放入 `src/androidUnitTest/kotlin`，设备测试与渲染基准放入 `src/androidInstrumentedTest/kotlin`。其他 Android 模块沿用 `src/test` 与 `src/androidTest`。
+5. Mirror production packages in tests. In `mochi-compose`, put math and Robolectric/Roborazzi tests in `src/androidUnitTest/kotlin` and instrumentation tests and render benchmarks in `src/androidInstrumentedTest/kotlin`. Place shared JVM tests in `src/commonTest/kotlin` and Skia tests in `src/desktopTest/kotlin`.
+   测试包路径与被测代码保持一致。`mochi-compose` 的纯计算与 Robolectric/Roborazzi 截图测试放入 `src/androidUnitTest/kotlin`，设备测试与渲染基准放入 `src/androidInstrumentedTest/kotlin`。双目标共用的 JVM 测试放入 `src/commonTest/kotlin`，Skia 测试放入 `src/desktopTest/kotlin`。
 6. Keep individual source files around 600 lines or fewer. When a component grows larger, split state holders, geometry math, or subcomponents into sibling files in the same package (`TabBarState.kt`, `NavGeometry.kt`, `MochiListRow.kt`).
    单文件控制在 600 行以内。组件体积增大时，将状态类、几何计算或子部件拆分为同包下的兄弟文件（如 `TabBarState.kt`、`NavGeometry.kt`、`MochiListRow.kt`）。
 7. Keep the repository root clean. Store local debug screenshots and comparison captures under `artifacts/`.

@@ -63,7 +63,7 @@ Override individual motion or color tokens through `MochiNavDefaults.spec(...)`:
 
 ### Screen corners and window glass sampling
 
-`rememberMochiScreenCorners()` reads the four physical corner radii from `WindowInsets.getRoundedCorner` on AndroidX API 31+ in `px` and refreshes on orientation changes; Skiko, square displays and lower AndroidX API levels return `MochiScreenCorners.None` (top-level side pushes fall back to `28.dp` corners when physical radii are `0`). During pushes and source morphs, the host clips pages to a Kyant G2 continuous contour matching these radii or the enclosing sheet's live corners, removing the clip once at rest.
+`rememberMochiScreenCorners()` reads the four physical corner radii from `WindowInsets.getRoundedCorner` on AndroidX API 31+ in `px` and refreshes on orientation changes. Skiko, square displays and AndroidX API 30 and below return `MochiScreenCorners.None` (top-level side pushes fall back to `28.dp` corners when physical radii are `0`). During pushes and source morphs, the host clips pages to a Kyant G2 continuous contour matching these radii or the enclosing sheet's live corners, removing the clip once at rest.
 
 When liquid glass is active in `MochiTheme.materials` and `windowGlass = true`, the outermost `MochiNavHost` records the page on demand for menus, alerts, sheets, and transitioning shared-bar glass buttons. Pass `windowGlass = false` when a page hosts a `WebView` or another native view that cannot render into offscreen glass layers (which crashes the render thread on some Vulkan devices):
 

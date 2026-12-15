@@ -3,7 +3,8 @@
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.maven.publish)
 }
@@ -21,15 +22,36 @@ android {
 
 kotlin {
     explicitApi()
-    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    androidTarget {
+        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+    jvm("desktop") {
+        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":mochi-compose"))
+        }
+        androidMain.dependencies {
+            implementation(project.dependencies.platform(libs.androidx.compose.bom))
+        }
+        androidUnitTest.dependencies {
+            implementation(libs.junit)
+        }
+        val desktopMain by getting {
+            resources.srcDir("src/androidMain/assets")
+            resources.srcDir("src/androidMain/res")
+        }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.junit)
+                runtimeOnly(compose.desktop.currentOs)
+            }
+        }
+    }
 }
 
 composeCompiler {
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("gradle/compose-stability.conf"))
-}
-
-dependencies {
-    api(project(":mochi-compose"))
-    implementation(platform(libs.androidx.compose.bom))
-    testImplementation(libs.junit)
 }

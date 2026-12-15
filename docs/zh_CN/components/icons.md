@@ -6,6 +6,8 @@
 
 `mochi-icons` 内置完整的 [Lucide](https://lucide.dev) 1.86.0 图标集（ISC 协议），共 2,170 个描边矢量图标，基于 `24×24` 视口，按 `1.5dp` 基准线宽校准。有描边（`Outline`）、实心（`Filled`）与直角（`Sharp`）三种画法，支持按墨迹面积做光学归一、随文字字重缩放线宽（`LocalMochiSymbolWeight`），以及在弹窗等场景中逐笔描绘出场（`LocalMochiIconDraw`）。旧版 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIonicons`（含历史 Ionicons 图标名及 `-outline` / `-sharp` 后缀）仍作为兼容别名保留，二进制与源码均兼容。
 
+AndroidX 和 Skiko 使用相同的组件与坐标。下表中接受 `Context` 的方法在 desktop 上省略该参数，例如 `MochiLucide.catalog()`、`MochiLucide.vector("heart")` 和 `MochiLucide.preload()`。图标数据随 desktop JAR 分发，Hiro 从应用类路径读取。
+
 ```kotlin
 dependencies {
     implementation("io.github.feice11:mochi-icons:<版本>")
@@ -138,7 +140,7 @@ if (vector != null) {
 
 在代码中调用 `MochiLucide.search(catalog, query)` 时，检索器对空格分隔的多个词执行交集匹配，结果按「名称完全相等 → 名称前缀匹配 → 名称包含 → 英文标签前缀或中文关键词包含」四档排序，同档内按字母序排列。
 
-图标路径数据打包为约 `446KB` 的文本资源（`lucide.txt`），首次访问时建立行偏移索引，按需解析单个图标并存入容量为 1024 的 `LruCache`（按解析名、画法、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiLucide.preload(context)` 预热路径表、兼容映射表与检索索引，避免首屏首次绘制时等待资源读取。
+图标路径数据打包为约 `498 KiB` 的文本资源（`lucide.txt`），首次访问时建立行偏移索引，按需解析单个图标并存入容量为 1024 的 最近使用缓存（按解析名、画法、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiLucide.preload(context)` 预热路径表、兼容映射表与检索索引，避免首屏首次绘制时等待资源读取。
 
 ## 图标集替换与描绘出场
 

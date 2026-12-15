@@ -376,7 +376,7 @@ def render_compare_png(base_map, fill_map, diffs, out_png):
 
 def main():
     mod_dir = Path(__file__).resolve().parent.parent
-    lucide_txt = mod_dir / "src" / "main" / "assets" / "mochi-icons" / "lucide.txt"
+    lucide_txt = mod_dir / "src" / "androidMain" / "assets" / "mochi-icons" / "lucide.txt"
     out_png = mod_dir / "build" / "fill-compare.png"
 
     base_map = {}

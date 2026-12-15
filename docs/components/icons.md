@@ -6,6 +6,8 @@
 
 `mochi-icons` bundles the full [Lucide](https://lucide.dev) 1.86.0 icon set (ISC license): 2,170 vector stroke icons on a `24×24` grid, calibrated to a `1.5dp` base stroke width. Three styles are available (`Outline`, `Filled`, `Sharp`), with ink-area optical normalization, stroke width scaling via `LocalMochiSymbolWeight`, and stroke-and-fill draw-in animation via `LocalMochiIconDraw`. Legacy `MochiIonicon`, `rememberMochiIonicon`, and `MochiIonicons` entry points (including historical Ionicons names and `-outline` / `-sharp` suffixes) remain binary- and source-compatible aliases.
 
+AndroidX and Skiko use the same components and coordinates. On desktop, omit the `Context` argument from the methods listed below, for example `MochiLucide.catalog()`, `MochiLucide.vector("heart")` and `MochiLucide.preload()`. Hiro reads the icon data from the desktop JAR on the app classpath.
+
 ```kotlin
 dependencies {
     implementation("io.github.feice11:mochi-icons:<version>")
@@ -138,7 +140,7 @@ The example app's Icons screen groups all 2,170 entries alphabetically with a sc
 
 Programmatically, `MochiLucide.search(catalog, query)` splits whitespace-separated terms, requires every term to match, and ranks results into four tiers: exact name match, name prefix, name substring, and English tag prefix or Chinese keyword substring, breaking ties alphabetically.
 
-Path data ships as an ~446 KB text asset (`lucide.txt`), indexed into line offsets on first access, parsed lazily per icon, and cached in a 1024-entry `LruCache` keyed by resolved entry name, style, stroke scale, and `optical`. Call `MochiLucide.preload(context)` from a background coroutine at app startup to warm the path table, alias table, and search index before the first screen renders.
+Path data ships as an ~498 KiB text asset (`lucide.txt`), indexed into line offsets on first access, parsed lazily per icon, and cached in a 1024-entry LRU cache keyed by resolved entry name, style, stroke scale, and `optical`. Call `MochiLucide.preload(context)` from a background coroutine at app startup to warm the path table, alias table, and search index before the first screen renders.
 
 ## Custom Icon Providers and Draw-In Animation
 

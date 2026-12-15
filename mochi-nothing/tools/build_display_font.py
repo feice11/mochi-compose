@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil,hashlib,json
 root=Path(__file__).resolve().parents[2]
 src=root/'artifacts/nothing-resource-research/native-extracted/system/system/fonts'
-out=root/'mochi-nothing/src/main/res/font';out.mkdir(parents=True,exist_ok=True)
+out=root/'mochi-nothing/src/androidMain/res/font';out.mkdir(parents=True,exist_ok=True)
 records=[]
 for source,target in [('Inter-Regular.ttf','nothing_inter.ttf'),('NType82-Headline.otf','nothing_display.otf'),('Ndot-57-Aligned.otf','nothing_dot.otf')]:
     p=src/source;shutil.copyfile(p,out/target)
