@@ -46,6 +46,18 @@ class DesktopIconResourcesTest {
     }
 
     @Test
+    fun asymmetricInkShiftsTheArrowAwayFromItsHead() {
+        // 两侧箭头包围盒均以 (12, 12) 为中心。若蒙版无墨迹，两者都不会偏移。
+        fun centerX(name: String): Float {
+            val group = requireNotNull(MochiLucide.vector(name)).root.first() as VectorGroup
+            return 12f * group.scaleX + group.translationX
+        }
+
+        assertTrue(centerX("arrow-right") < 11.5f)
+        assertTrue(centerX("arrow-left") > 12.5f)
+    }
+
+    @Test
     fun outlineAndFilledShareOpticalTransform() {
         val outline = requireNotNull(MochiLucide.vector("heart"))
         val filled = requireNotNull(MochiLucide.vector("heart", MochiIconStyle.Filled))

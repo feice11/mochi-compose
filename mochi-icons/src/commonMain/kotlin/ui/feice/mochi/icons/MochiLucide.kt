@@ -45,7 +45,7 @@ public object MochiLucideDefaults {
 }
 
 /**
- * 取一个内置 Lucide 图标矢量，描边粗细跟随 [LocalMochiSymbolWeight]。
+ * 取一个内置 Lucide 图标矢量，描边粗细跟随 [ui.feice.mochi.theme.LocalMochiSymbolWeight]。
  * 当前主题安装了自定义 [MochiIconProvider]（且非 [MochiLucide.Provider] 本身）并识别该名字时优先使用主题图标。
  */
 @Composable
