@@ -1,5 +1,23 @@
 # Changelog / 更新日志
 
+## 0.4.1 — 2026-12-14
+
+### Changed / 改动
+
+- Dropdown menus, submenus and `MochiContextMenu` open and close on a fixed timeline again: 450 ms to open and 500 ms to close. The platter, corner and droplet springs are computed from elapsed time on one clock, instead of the separate `MochiSpringState` springs used in 0.4.0. Corners start settling 70 ms after opening begins, and on close the labels blur and fade within the first 100 ms.
+  选择列表、二级菜单和 `MochiContextMenu` 恢复固定时长的开合：打开 450 毫秒，收起 500 毫秒。托盘、圆角和水滴的弹簧按经过的时间在同一个时钟上计算，不再使用 0.4.0 中各自独立的 `MochiSpringState` 弹簧。圆角在打开 70 毫秒后开始收紧，收起时文字在前 100 毫秒内模糊淡出。
+- Interrupting a menu keeps its shape. Closing during the opening starts from the current shape, and reopening during the closing continues from the opening moment with the same shape. The context menu preview, reaction accessory, background blur and action menu follow the same clock.
+  菜单开合中途被打断时形状不跳。打开途中收起会从当前形状开始收，收起途中重新打开会从形状相同的打开时刻接着走。长按预览卡片、表情回应条、背景模糊和操作菜单共用这个时钟。
+- Without AGSL shaders (Android 12 and below, or graphics level `Mid`), `drawMochiMetaball` now draws a vector neck between the two G2 shapes instead of two separate shapes. Two-color necks blend across the facing edges, and translucent fills do not darken where they overlap. Shared navigation bar items connect the same way during transitions. Set `fuse` to zero to turn the connection off.
+  没有 AGSL 着色器时（Android 12 及以下，或图形档位 `Mid`），`drawMochiMetaball` 在两块 G2 形状之间画矢量连接，不再是两块分开的形状。双色连接沿相对的边过渡颜色，半透明填充在交叠处不会加深。共享导航栏项在转场中也同样连接。把 `fuse` 设为 0 可关闭连接。
+- On Android 12, glass blobs, `MochiGlassGroup` and glass menus clip the system blur to one merged vector outline that includes the necks, instead of drawing each piece as a separate glass. `MochiGlassGroup` keeps the same outline when it falls back to a solid fill. Detached glass menus connect to the trigger without drawing over it.
+  Android 12 上，玻璃融合块、`MochiGlassGroup` 和玻璃菜单按包含连接部分的同一条矢量轮廓裁剪系统模糊，不再每块单独画一块玻璃。`MochiGlassGroup` 回退为纯色时也保留这条轮廓。分离式玻璃菜单与按钮之间有连接，但不会盖住按钮。
+
+### Docs and demo / 文档与示例
+
+- Rewrote the documentation and demo app text as more direct descriptions. The demo photos are replaced with CC0 food and animal photos, and the demo credits N.F for the English and Spanish translations.
+  文档与示例应用文案改写为更直接的说明，示例配图换成 CC0 美食与动物照片，示例加入英文和西班牙文翻译贡献者 N.F 的鸣谢。
+
 ## 0.4.0 — 2026-12-14
 
 ### Breaking / 不兼容
