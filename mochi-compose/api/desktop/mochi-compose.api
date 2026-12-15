@@ -571,6 +571,13 @@ public final class ui/feice/mochi/basic/MochiDialogScrollContentKt {
 	public static final fun MochiDialogScrollContent-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/basic/MochiDividerDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiDividerDefaults;
+	public final fun color-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun getThickness-D9Ej5fM ()F
+}
+
 public final class ui/feice/mochi/basic/MochiDownloadButtonDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/basic/MochiDownloadButtonDefaults;
@@ -1670,6 +1677,21 @@ public final class ui/feice/mochi/basic/MochiStepperKt {
 	public static final fun MochiStepper (ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/IntRange;IZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/basic/MochiSurfaceDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiSurfaceDefaults;
+	public final fun color-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun contentColor-swEIR5s (JLandroidx/compose/runtime/Composer;I)J
+	public final fun getMinSize-D9Ej5fM ()F
+	public final fun shape (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/graphics/Shape;
+}
+
+public final class ui/feice/mochi/basic/MochiSurfaceKt {
+	public static final fun MochiHorizontalDivider-9IZ8Weo (Landroidx/compose/ui/Modifier;FJLandroidx/compose/runtime/Composer;II)V
+	public static final fun MochiSurface-vRFhKjU (Landroidx/compose/ui/Modifier;ZLandroidx/compose/ui/graphics/Shape;JJLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiVerticalDivider-9IZ8Weo (Landroidx/compose/ui/Modifier;FJLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class ui/feice/mochi/basic/MochiSwitchColors {
 	public static final field $stable I
 	public synthetic fun <init> (JJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2488,6 +2510,10 @@ public final class ui/feice/mochi/effect/glow/MochiGlowState {
 	public final fun press-OXZ2vZY (Landroidx/compose/ui/geometry/Offset;FFLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun press-OXZ2vZY$default (Lui/feice/mochi/effect/glow/MochiGlowState;Landroidx/compose/ui/geometry/Offset;FFLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun release (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class ui/feice/mochi/effect/glow/MochiPressIndicationKt {
+	public static final fun mochiPressIndication-RIQooxk (Landroidx/compose/ui/graphics/Shape;JJLandroidx/compose/runtime/Composer;II)Landroidx/compose/foundation/IndicationNodeFactory;
 }
 
 public final class ui/feice/mochi/effect/mask/MochiEdgeBlurKt {
@@ -4083,6 +4109,40 @@ public final class ui/feice/mochi/theme/MochiColorSchemeKt {
 	public static final fun getDefaultKeyColor ()J
 	public static final fun lightColorScheme-ek8zF_U (JLui/feice/mochi/theme/PaletteStyle;D)Lui/feice/mochi/theme/MochiColorScheme;
 	public static synthetic fun lightColorScheme-ek8zF_U$default (JLui/feice/mochi/theme/PaletteStyle;DILjava/lang/Object;)Lui/feice/mochi/theme/MochiColorScheme;
+}
+
+public final class ui/feice/mochi/theme/MochiControlColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun containerColor-XeAY9LY (ZZZ)J
+	public static synthetic fun containerColor-XeAY9LY$default (Lui/feice/mochi/theme/MochiControlColors;ZZZILjava/lang/Object;)J
+	public final fun contentColor-WaAFU9c (ZZ)J
+	public static synthetic fun contentColor-WaAFU9c$default (Lui/feice/mochi/theme/MochiControlColors;ZZILjava/lang/Object;)J
+	public final fun copy-4JmcsL4 (JJJJJJJ)Lui/feice/mochi/theme/MochiControlColors;
+	public static synthetic fun copy-4JmcsL4$default (Lui/feice/mochi/theme/MochiControlColors;JJJJJJJILjava/lang/Object;)Lui/feice/mochi/theme/MochiControlColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainer-0d7_KjU ()J
+	public final fun getContent-0d7_KjU ()J
+	public final fun getDisabledContainer-0d7_KjU ()J
+	public final fun getDisabledContent-0d7_KjU ()J
+	public final fun getPressedOverlay-0d7_KjU ()J
+	public final fun getSelectedContainer-0d7_KjU ()J
+	public final fun getSelectedContent-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/theme/MochiControlDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/theme/MochiControlDefaults;
+	public final fun colors-69fazGs (JJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiControlColors;
 }
 
 public final class ui/feice/mochi/theme/MochiControlPalette {
