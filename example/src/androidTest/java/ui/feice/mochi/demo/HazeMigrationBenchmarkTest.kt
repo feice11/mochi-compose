@@ -728,9 +728,9 @@ private fun ContextMenuBenchScene() {
 
 @Composable
 private fun VibrancyShotScene() {
-    val photos = rememberPreloadedPhotos(listOf(R.drawable.scenery_sakura, R.drawable.scenery_aurora))
-    val sakura = photos[R.drawable.scenery_sakura]
-    val aurora = photos[R.drawable.scenery_aurora]
+    val photos = rememberPreloadedPhotos(listOf(R.drawable.photo_lemons, R.drawable.photo_jellyfish))
+    val lemons = photos[R.drawable.photo_lemons]
+    val jellyfish = photos[R.drawable.photo_jellyfish]
     val ts = MochiTheme.textStyles
     Column(
         Modifier
@@ -741,7 +741,7 @@ private fun VibrancyShotScene() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("MochiVibrant 实时模糊取色", style = ts.navTitle)
-        for ((idx, bmp) in listOf(0 to sakura, 1 to aurora)) {
+        for ((idx, bmp) in listOf(0 to lemons, 1 to jellyfish)) {
             val isDark = idx == 1
             val backdrop = rememberMochiBackdrop(if (isDark) Color.Black else Color.White)
             val matrix = IosVibrancy.label(IosVibrancyLevel.Secondary, isDark = isDark)

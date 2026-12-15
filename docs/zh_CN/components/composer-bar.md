@@ -2,12 +2,12 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/composer-bar.md)
 
-位于 `ui.feice.mochi.basic` 包。对齐 iOS 26 信息（Messages）与对话工作台的底部输入坞组件，支持多行同心自动增高、引用回复横幅、待发送附件预览行、旋转 `+` 扩展附件面板以及发送 / 次要动作弹性切换。
+位于 `ui.feice.mochi.basic` 包。参照 iOS 26 信息（Messages）与聊天应用的底部输入坞。支持多行同心增高、引用回复横幅、待发送附件预览行、可旋转的 `+` 附件面板按钮，以及发送键与次要动作之间的弹簧切换。
 
-- **同心自动增高胶囊与液态玻璃**：中心输入容器单行最小高度为 `42.dp`，连续曲率圆角半径固定为 `21.dp`（单行时即为标准 G2 胶囊；换行、插入引用回复横幅 `replyBanner` 或附件行 `attachmentsRow` 时经 `mochiAnimateHeight` 平滑增高为同心连续圆角矩形）。当主题启用控件或底栏液态玻璃且提供有效 `backdrop`（如放入 `MochiToolbarScaffold`）时，输入胶囊与左侧展开圆钮实时折射底层滚动气泡并自动适配前景对比度；纯色模式下回退为带细描边的实色底栏表面。
-- **底部对齐与焦点互斥编排**：左、右 `38.dp` 圆形按钮与输入胶囊底部对齐并保留 `2.dp` 光学基线内缩，单行时与 `42.dp` 胶囊中心重合，多行时稳固停留在右下与左下角。点击左侧 `+` 圆钮时，图标按 `MochiMotionTokens.Control` 旋转 `45°` 变为 `×`，同时主动收起软键盘并展开底部 `attachmentTray`；点击输入框获焦或按系统返回键时自动收起已展开的附件面板。
-- **IME 组合态保护与发送按钮弹出**：内部封装 `ProvideMochiTextToolbar`（接管横向胶囊选词菜单）与中文拼音等 IME 组合态安全选区维护。当 `canSend` 为 `true` 时，右侧槽位通过 `MochiBlurCrossfade` 与 `MochiMotionTokens.Pop` 弹簧切换为主强调色上箭头发送圆钮，点击或触发软键盘「发送」时伴随确认触觉反馈执行 `onSend`；不可发送时平滑切换至 `secondaryAction`（如语音按钮）或 `0.38f` 透明度的禁用发送圆钮。
-- **内置引用回复横幅**：配套提供 `MochiComposerReplyBanner`，包含左侧 `3.dp` 主色胶囊竖条、发送者与摘要文案以及右侧取消引用按钮，业务侧无需手拼引用条。
+- **同心增高胶囊与液态玻璃**：中心输入容器单行最小高度 `42.dp`，连续曲率圆角半径固定为 `21.dp`（单行时是 G2 胶囊；换行、出现引用回复横幅 `replyBanner` 或附件行 `attachmentsRow` 时经 `mochiAnimateHeight` 增高为同心连续圆角矩形）。主题启用控件或底栏液态玻璃且有可用的 `backdrop`（如放在 `MochiToolbarScaffold` 中）时，输入胶囊与左侧展开圆钮实时折射下方滚动的气泡，前景按背景调整对比度；纯色模式下为带细描边的实色底栏表面。
+- **底部对齐与焦点互斥**：左、右 `38.dp` 圆形按钮与输入胶囊底部对齐，保留 `2.dp` 光学基线内缩；单行时与 `42.dp` 胶囊中心重合，多行时停在左下和右下角。点击左侧 `+` 圆钮时，图标按 `MochiMotionTokens.Control` 旋转 `45°` 变为 `×`，同时收起软键盘并展开底部 `attachmentTray`；输入框获焦或按系统返回键时收起已展开的附件面板。
+- **IME 组合态保护与发送按钮切换**：内部包了 `ProvideMochiTextToolbar`（横向胶囊选词菜单），并在中文拼音等 IME 组合态下保持选区正确。`canSend` 为 `true` 时，右侧槽位通过 `MochiBlurCrossfade` 与 `MochiMotionTokens.Pop` 弹簧切换为主色上箭头发送圆钮，点击或按软键盘「发送」时触发确认触感并执行 `onSend`；不可发送时切换为 `secondaryAction`（如语音按钮）或 `0.38f` 透明度的禁用发送圆钮。
+- **引用回复横幅**：提供 `MochiComposerReplyBanner`，包含左侧 `3.dp` 主色竖条、发送者与摘要文案，以及右侧取消引用按钮。
 
 ## 基本用法
 
@@ -115,7 +115,7 @@ MochiToolbarScaffold(
 | `attachmentsRow` | `(@Composable () -> Unit)?` | `null` | 输入胶囊内部的待发送附件预览行插槽（经 `MochiBlurVisibility` 显隐）。 |
 | `leadingButton` | `(@Composable () -> Unit)?` | `null` | 自定义左侧按钮插槽；为空时按 `onTrayExpandedChange` 渲染默认 `+` 圆钮。 |
 | `secondaryAction` | `(@Composable () -> Unit)?` | `null` | `canSend` 为 `false` 时右侧展示的次要操作（如语音按钮）；为空时显示 `0.38f` 透明度的禁用发送键。 |
-| `attachmentTray` | `(@Composable () -> Unit)?` | `null` | 输入行下方经 `mochiAnimateHeight` + `MochiBlurVisibility` 平滑展开的扩展面板内容。 |
+| `attachmentTray` | `(@Composable () -> Unit)?` | `null` | 输入行下方经 `mochiAnimateHeight` + `MochiBlurVisibility` 展开的扩展面板内容。 |
 
 ### `MochiComposerReplyBanner`
 
@@ -128,7 +128,7 @@ MochiToolbarScaffold(
 
 ### `MochiComposerIconButton`
 
-专为 `leadingButton` 与 `secondaryAction` 槽位设计的 `38.dp` 圆形图标按钮，在玻璃模式下通过 `MochiGlassSurface` 与中心输入胶囊共享实时液态玻璃折射，纯色模式下回退为实色底栏圆钮与按压柔光：
+用于 `leadingButton` 与 `secondaryAction` 槽位的 `38.dp` 圆形图标按钮。玻璃模式下通过 `MochiGlassSurface` 与中心输入胶囊共享实时液态玻璃折射，纯色模式下为实色底栏圆钮加按压柔光：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

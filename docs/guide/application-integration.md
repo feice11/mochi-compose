@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/application-integration.md)
 
-This guide defines the architecture and UI conventions for Android applications built with Mochi. Each requirement applies when your app includes the corresponding scenario; skip scenarios your product does not need, and do not add features just to exercise a component. Product and platform requirements take precedence. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once. Draft only if requested. See [layout from content](layout-patterns.md).
+These are the conventions for Android apps built with Mochi. Each rule applies only when your app has the matching scenario; do not add features just to use a component. Product and platform requirements take precedence. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once. Draft only if requested. See [layout from content](layout-patterns.md).
 
 ## 1. Application baseline and scenario map
 
@@ -39,7 +39,7 @@ This guide defines the architecture and UI conventions for Android applications 
 
 On Android 8.0 (API 26) and higher with a wide-color display, the outermost `MochiTheme` requests a wide-color-gamut window (`COLOR_MODE_WIDE_COLOR_GAMUT`) so Display P3 content retains its intended colors while existing sRGB colors keep their appearance. To request wide color gamut before the first frame, set `android:colorMode="wideColorGamut"` on the `<activity>` in `AndroidManifest.xml`.
 
-Mochi components read colors, typography, shapes, control palettes, and materials exclusively from `MochiTheme`. Wire the theme once at the application root so every screen adapts automatically; page code must not branch on `if (nothing)`, `if (ios)`, or `if (glass)`:
+Mochi components read colors, typography, shapes, control palettes, and materials from `MochiTheme`. Wire the theme once at the application root and every screen follows appearance and material switches; page code does not branch on `if (nothing)`, `if (ios)`, or `if (glass)`:
 
 ```kotlin
 @Composable
@@ -83,7 +83,7 @@ fun AppTheme(
 - Do not pass per-appearance `colors` overrides to `MochiTabBar`, `MochiSwitch`, or list rows on individual screens; place appearance differences in `MochiControlPalette` so every consuming control updates together.
 - `MochiMaterials` governs bars, dropdown menus, bottom sheets, alerts floating above content, and controls inside bars (`MochiGlassStyle.Regular` for bars, sheets, and bar controls; `mochiGlassMaterials` defaults menus and alerts to `MochiGlassStyle.Thick`, with `Frosted` and `tint` also available). Materials never restyle body controls: whether a button in page content renders as glass is determined by `MochiButtonStyle`. `MochiTabScaffold`, title scaffolds, and `MochiNavHost` record and provide the required `MochiBackdrop` automatically; for custom floating bars, connect `rememberMochiBackdrop` and `Modifier.mochiBackdropSource` as described in [iOS appearance and glass materials](ios-theme.md).
 - Real-time liquid glass increases GPU and battery usage. Expose it as an opt-in user setting, explain the power trade-off beforehand in a `MochiDialog` with a warning icon (confirmed with a standard tap), and apply disabling immediately.
-- Animate full appearance, light/dark, or material switches in place with [Theme reveal](effects.md#theme-reveal) (`MochiThemeRevealHost`, passing `animate = !revealState.isRevealing` to `animateMochiColorScheme`) without abrupt full-screen cuts.
+- Animate full appearance, light/dark, or material switches in place with [Theme reveal](effects.md#theme-reveal) (`MochiThemeRevealHost`, passing `animate = !revealState.isRevealing` to `animateMochiColorScheme`) instead of cutting the whole screen.
 
 ### Theme and geometry
 
@@ -94,7 +94,7 @@ Read colors, typography, and shapes from `MochiTheme.colorScheme`, `MochiTheme.t
 
 ### Scenario → component map
 
-Check this table before building a screen. Every pattern on the left has a dedicated Mochi component; avoid reassembling it from basic buttons, `Text` + padding, or raw `Column` layouts.
+Check this table before building a screen. Each need on the left has a Mochi component; do not rebuild it from basic buttons, `Text` + padding, or raw `Column` layouts.
 
 | Need | Standard component and usage | Avoid |
 |---|---|---|
@@ -123,7 +123,7 @@ Check this table before building a screen. Every pattern on the left has a dedic
 
 ## 2. Shared toolbars on push pages
 
-Shared-toolbar morphing is the standard navigation behavior for push transitions in Mochi. The default `navId = null` parameter exists for non-navigation contexts; in multi-page push flows, register every participating toolbar control with a non-null `navId`.
+Push transitions in Mochi morph the toolbar between the two pages by default. `navId` defaults to `null`, which only suits bars outside navigation; in multi-page push flows, give every participating toolbar control a `navId`.
 
 Shared-toolbar morphing operates between routes hosted inside the same `MochiNavHost`. External navigation containers (such as AndroidX Navigation `NavHost`) do not share a `MochiNavigator` slide chain, so Mochi toolbar controls do not morph across routes managed by another framework; host related push flows within one `MochiNavHost` and define clear boundaries where external navigation takes over.
 
@@ -147,9 +147,9 @@ See [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/Moch
 
 ## 3. Copy the starter skeleton
 
-Copy [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) into your application source tree. Keep the `ui.feice.mochi.starter` package or rename both the package declaration and the `<activity>` entry in `AndroidManifest.xml` together. The starter depends only on public Mochi APIs and AndroidX, with zero references to `demo.common` or catalog internals.
+Copy [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) into your application source tree. Keep the `ui.feice.mochi.starter` package or rename both the package declaration and the `<activity>` entry in `AndroidManifest.xml` together. The starter depends only on public Mochi APIs and AndroidX and does not reference `demo.common` or catalog code.
 
-It contains only wiring: `MochiAppStarterActivity`, root theming and system-bar synchronization, `ProvideMochiOverscroll`, a two-route navigation stack (`home`, `detail`), a shared toolbar action, and a cross-route toast. Both screen bodies are intentionally empty. Before filling a screen, write down its main job, its visual focal point, and what it deliberately leaves out (or produce a wireframe in [draft mode](draft-mode.md)), then pick components from the scenario map in section 1. Do not copy layouts from the demo pages: they are a component catalog, not screen templates. Because the starter lives in the `example` module's `main` source set, Release builds compile it continuously without replacing the demo catalog launcher.
+It contains only wiring: `MochiAppStarterActivity`, root theming and system-bar synchronization, `ProvideMochiOverscroll`, a two-route navigation stack (`home`, `detail`), a shared toolbar action, and a cross-route toast. Both screen bodies are intentionally empty. Before filling a screen, write down its main job, its visual focal point, and what it deliberately leaves out (or produce a wireframe in [draft mode](draft-mode.md)), then pick components from the scenario map in section 1. Do not copy layouts from the demo pages: they are a component catalog, not screen templates. The starter lives in the `example` module's `main` source set, so Release builds compile it; it does not replace the demo catalog launcher.
 
 | Scenario | Starter implementation |
 |---|---|
@@ -160,7 +160,7 @@ It contains only wiring: `MochiAppStarterActivity`, root theming and system-bar 
 
 ### Dependencies and Activity setup
 
-Use the [v0.4.0 starter](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with the [README dependencies](../../README.md#installation). It uses Lucide. Keep the core and icon modules at the same version.
+Use the [v0.4.1 starter](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with the [README dependencies](../../README.md#installation). It uses Lucide. Keep the core and icon modules at the same version.
 
 For a module in this checkout, enable Compose and use the following project dependencies. The project uses `compileSdk = 36`, `minSdk = 23`, Kotlin `2.3.0` and Java `17`.
 
@@ -202,11 +202,11 @@ Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate(sav
 2. Set up `MochiTheme`, `ProvideMochiOverscroll`, and `MochiNavHost` at the root, then assign semantic `navId` and icon `contentKey` values so back gestures and shared-toolbar transitions work before filling body content.
 3. Build screen bodies with `MochiListSection` / `mochiListSection`, `MochiListRow`, and Mochi controls from section 1, assigning a single animation owner to each changing text, counter, or height dimension.
 4. Connect async loading (using `rememberMochiNavSettled()` to defer heavy work until page transitions settle), `MochiEmptyState`, error messages, and retry actions while preserving navigation stacks and user input across configuration changes.
-5. Check light and dark modes, large font scales, predictive back gestures, and reduced-motion settings on a physical device; compilation alone never validates gesture physics or transition continuity.
+5. Check light and dark modes, large font scales, predictive back gestures, and reduced-motion settings on a physical device; a successful build does not show that gestures and transitions feel right.
 
 ## 5. Copy and visuals: avoid template defaults
 
-Generic-looking screens rarely fail because of one widget. They result from accumulated unexamined defaults: middle dots (`·`) gluing unrelated facts together, marketing slogans in subtitles, and vague filler sentences introducing self-explanatory controls. Audit your UI copy and layout against the rules below. An isolated instance is harmless; a repeated pattern makes an app feel like a generated template.
+Check UI copy and visual hierarchy against the rules below. One instance is not necessarily wrong; a repeated pattern makes the app look like a template.
 
 ### Punctuation and formatting
 

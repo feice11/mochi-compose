@@ -4,15 +4,15 @@
 
 The [design principles](design-principles.md) define the concrete geometric, material, and motion rules; the [application integration guide](application-integration.md) provides an itemized checklist for consuming apps. This page explains the engineering rationale behind those rules.
 
-No specification can anticipate every edge case. When a scenario is not explicitly covered, derive the solution from the eight principles below. If a derived answer conflicts with the specification, the specification and its [priority order](design-principles.md#priorities-who-wins-when-rules-conflict) take precedence, and the missing case should be added to the rules.
+When a scenario is not covered by the rules, derive the answer from the eight principles below. If a derived answer conflicts with the specification, the specification and its [priority order](design-principles.md#priorities-who-wins-when-rules-conflict) take precedence, and the missing case should be added to the rules.
 
-Each principle lists how the library implements it, common anti-patterns, and a self-check question. Once these trade-offs are clear, most rules follow naturally without looking them up one by one.
+Each principle lists how the library implements it, common anti-patterns, and a self-check question.
 
 ## Core thesis
 
-> The interface behaves as a believable physical object: touch it and it responds immediately, continuously, and reversibly; elements return to where they came from; the library owns the interaction mechanics while the application describes domain logic.
+> The interface behaves like a physical object: it responds to touch immediately, moves continuously and reversibly, and returns elements to where they came from. The library owns the interaction mechanics; the application describes domain logic.
 
-Mochi brings the best of both worlds from Android and iOS into one system: Android Monet dynamic color and Material 3 Expressive palettes, typography, and expressive polygon shapes paired with Kyant's G2 continuous-curvature corners, alongside iOS 26 layout conventions, components, touch interaction, interruptible spring motion, and optional AGSL liquid glass, structured around miuix API conventions. The sections below explain how Mochi resolves trade-offs when these influences diverge.
+Mochi starts from Android Monet dynamic color and Material 3 Expressive palettes, typography, and polygon shapes, with Kyant's G2 continuous-curvature corners. Layout conventions, components, touch interaction, interruptible spring motion, and optional AGSL liquid glass follow iOS 26. Project and API conventions follow miuix. The sections below explain how Mochi resolves conflicts between these sources.
 
 ---
 
@@ -41,7 +41,7 @@ State changes transition the same element continuously across space and form, av
 
 ## 2. Tracking first: zero-frame lag while the finger moves
 
-Direct touch is the user's sole physical link to the interface. Finger tracking outranks every transition effect and sits first in the global priority order.
+Finger tracking is first in the global priority order and outranks every transition effect.
 
 - Drag gestures track 1:1 and hand their release velocity directly to the settling spring.
 - Live readouts that update every frame during a drag render directly without counter animations; transitions run only when code updates a value after release.
@@ -58,7 +58,7 @@ Direct touch is the user's sole physical link to the interface. Finger tracking 
 
 ## 3. Geometry before feel: establish mathematical alignment, then fine-tune optically
 
-Deterministic geometric relationships produce lasting visual order without hand-tuned magic numbers.
+Derive sizes and positions from geometric relationships instead of hand-tuned magic numbers.
 
 - G2 continuous-curvature corners: use `MochiRoundedRectangle` and `MochiCapsule` with radii read from `MochiTheme.shapes`; never use `RoundedCornerShape`.
 - Concentric insets: a rounded element inset by padding inside a rounded container uses inner radius = outer radius − inset (`MochiConcentric`).
@@ -75,13 +75,13 @@ Deterministic geometric relationships produce lasting visual order without hand-
 
 ## 4. Grounded canvas, breathing room, and disciplined materials
 
-Pages rest on a solid canvas (`groupedBackground`). Hero visuals, large focal readouts, single-action stages, and empty states can sit directly on that canvas with generous spacing and size contrast; use solid grouped cards (`groupedContainer`) when clustering settings, key-value attributes, or homogeneous rows, keeping at most one card layer in the body without nesting child cards or wrapping body content in decorative glass or gradients. Floating chrome above content (bars, menus, bottom sheets, dialogs, and bar controls) supports optional AGSL liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)`.
+Pages rest on a solid canvas (`groupedBackground`). Hero visuals, large focal readouts, single-action stages, and empty states can sit directly on that canvas, separated by spacing and size contrast; use solid grouped cards (`groupedContainer`) when clustering settings, key-value attributes, or homogeneous rows, keeping at most one card layer in the body without nesting child cards or wrapping body content in decorative glass or gradients. Floating chrome above content (bars, menus, bottom sheets, dialogs, and bar controls) supports optional AGSL liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)`.
 
 - Read colors from `MochiTheme.colorScheme` and `MochiDefaults`, supporting both light and dark modes without hardcoded color literals inside components.
 - Keep material boundaries clear: `MochiMaterials` styles floating bars and overlays while lists and body cards remain solid; body buttons default to solid styles (`Filled`, `Tonal`) and render liquid glass when explicitly given a glass style (`MochiButtonStyle.ProminentGlass` / `Glass`) with control glass enabled in the theme.
 - Reserve gradients for functional solid-to-transparent fades (scroll-edge effects, fade masks) built with S-curve `MochiSmoothGradient` rather than surface decoration.
 - Express press feedback through a soft fingertip glow and subtle follow deformation (`mochiPressGlow`, `mochiPressDeform`), without bright rim outlines or blown-out white spots.
-- Keep haptics sparse and precise, responding when discrete state commits or an action threshold is crossed.
+- Fire haptics only when discrete state commits or an action threshold is crossed.
 
 **Anti-patterns**:
 - Boxing every section into a card or nesting rounded plates and capsules inside an outer card.
@@ -128,14 +128,14 @@ Across OS versions and hardware tiers, gesture tracking, motion cadence, and fun
 
 ## 7. Ground in real scenarios: express domain workflows, minimize tuning knobs
 
-Validate component quality in realistic domain workflows with minimal tuning controls.
+Judge a component in a real workflow, not on a screen full of tuning sliders.
 
 - Demo screens:
   - Frame realistic scenarios (lock-screen notifications, Control Center, inbox lists, photo albums).
   - Keep interactions live and responsive.
   - Expose at most one or two parameters that meaningfully shape tactile feel.
 - App integration: select components strictly for real product workflows and report only the capabilities actually wired with their code locations; skip listing unused components as "not applicable + reason", and never invent features just to exercise extra widgets.
-- Tuned defaults first: `XxxDefaults` provides production-ready metrics, overridden only when domain semantics require it.
+- Defaults are the recommendation: `XxxDefaults` values are already tuned; override them only when the domain requires it.
 
 **Anti-patterns**:
 - A demo page filled with stiffness, damping, and offset sliders over placeholder boxes.
@@ -145,7 +145,7 @@ Validate component quality in realistic domain workflows with minimal tuning con
 
 ## 8. Keep the specification alive: diagnose, fix at the source, document
 
-Every root-cause investigation should prevent the entire class of regression from recurring.
+Every investigation should answer one question: what mechanism stops this class of problem from coming back.
 
 - Resolve defects in the library layer; when public behavior changes, update Chinese docs, English docs, and the sample app together.
 - Codify newly discovered invariants in [Design principles](design-principles.md) under the governing priority tier.
@@ -165,7 +165,7 @@ Examples:
 ## Decision order when writing code
 
 1. Identify the workflow: separate "building an app with Mochi" from "modifying the Mochi library" and follow the corresponding checklist.
-2. Establish focal point and whitespace rhythm first: pick a single visual anchor per screen, set clear primary-to-secondary size contrast, and decide which sections breathe directly on the page canvas versus which belong in a single-layer grouped card instead of mechanically repeating `"header + card + caption"`.
+2. Establish focal point and whitespace rhythm first: pick a single visual anchor per screen, set clear primary-to-secondary size contrast, and decide which sections sit directly on the page canvas versus which belong in a single-layer grouped card instead of mechanically repeating `"header + card + caption"`.
 3. Match existing interactive controls: choose circular icon-only hero buttons, icon-only utility buttons, or text-only buttons by action semantics, reusing library controls and `effect/` modifiers directly rather than redrawing partial lookalikes.
 4. Read semantic tokens: obtain colors, typography, corner radii, materials, spacing, and motion specs from `MochiTheme` or `XxxDefaults`.
 5. Verify continuity: assign an explicit transition to changing values (Principle 1); ensure animations are interruptible, preserve velocity, and have a single owner per property.

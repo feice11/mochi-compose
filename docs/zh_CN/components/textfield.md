@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/textfield.md)
 
-位于 `ui.feice.mochi.basic` 包。提供 6 个面向不同场景的文字输入与表单组件——独立输入框 `MochiTextField`、原地编辑 `MochiInlineTextField`、分组卡片输入行 `MochiListTextFieldRow`、分组卡片选择行 `MochiListFormRow`、对话框输入框 `MochiDialogTextField` 以及验证码输入框 `MochiCodeField`——同时提供基础文本组件 `Text` 与字体模糊切换开关 `LocalMochiFontCrossfade`。这组输入组件属于正文内控件，采用纯色或半透明填充底色，不使用液态玻璃材质。
+位于 `ui.feice.mochi.basic` 包。包含 6 个文字输入与表单组件：独立输入框 `MochiTextField`、原地编辑 `MochiInlineTextField`、分组卡片输入行 `MochiListTextFieldRow`、分组卡片选择行 `MochiListFormRow`、对话框输入框 `MochiDialogTextField` 和验证码输入框 `MochiCodeField`。另有基础文本组件 `Text` 与字体模糊切换开关 `LocalMochiFontCrossfade`。这组输入组件属于正文内控件，用纯色或半透明填充底色，不用液态玻璃材质。
 
 ## MochiTextField
 
@@ -41,14 +41,14 @@ MochiTextField(
 
 ### 尺寸与槽位对齐
 
-`MochiTextFieldDefaults.Height` 与 `MochiButtonDefaults.Height`（`48dp`）一致，同排并列的默认尺寸 `MochiButton` 或 `MochiIconButton` 与输入框自然等高共中线。`singleLine = false` 时随内容平滑增高，外形保持 `24dp` 连续圆角矩形；多行输入时，`leading`、清除按钮、密码眼睛与 `trailing` 都与最后一行底部对齐。
+`MochiTextFieldDefaults.Height` 与 `MochiButtonDefaults.Height`（`48dp`）一致，同排并列的默认尺寸 `MochiButton` 或 `MochiIconButton` 与输入框等高且中线对齐。`singleLine = false` 时随内容动画增高，外形保持 `24dp` 连续圆角矩形；多行输入时，`leading`、清除按钮、密码眼睛与 `trailing` 都与最后一行底部对齐。
 
 - **同心嵌入槽位**：行尾嵌入圆形或胶囊按钮时，尺寸使用 `MochiTextFieldDefaults.TrailingButtonSize`（`36dp`），与外框上下右三边各留 `TrailingInset`（`6dp`）保持同心；行首嵌入胶囊控件（如区号下拉菜单）时，将 `leadingInset` 设为 `MochiTextFieldDefaults.LeadingControlInset`（`6dp`）并使用 `TrailingButtonSize` 高度。
 - **清除按钮与密码切换**：`clearButton = true` 时，聚焦且内容非空会在右侧原位模糊渐显清除按钮，槽位宽度固定保留，文字不因按钮显隐发生横向位移。`secure = true` 时将输入掩码为圆点，并在右侧显示眼睛切换按钮（斜杠原位绘制与收回），切换时回调 `onRevealChange(revealed)`；未显式指定键盘类型时自动切换为关闭自动纠错的密码键盘。
 
 ### 校验、字数限制与焦点
 
-- **错误与震动反馈**：`error` 非 `null` 时，底色平滑过渡至 `colors.errorContainer`，光标切换为 `colors.error`，下方模糊淡入错误说明，同时触发横向衰减弹簧抖动与阈值触觉反馈。`shakeTrigger` 每次变为新的非 `null` 且非 `false` 值时也会触发抖动，传入递增计数即可在重复提交同一错误时每次抖动。
+- **错误与震动反馈**：`error` 非 `null` 时，底色过渡到 `colors.errorContainer`，光标切换为 `colors.error`，下方模糊淡入错误说明，同时触发横向衰减弹簧抖动与阈值触觉反馈。`shakeTrigger` 每次变为新的非 `null` 且非 `false` 值时也会触发抖动，传入递增计数即可在重复提交同一错误时每次抖动。
 - **字数上限与辅助说明**：传入 `maxLength` 时超出上限的字符会被截断，右下角以滚动计数器样式显示 `当前字数 / maxLength`（达到上限时转为警示色）；`supportingText` 在未报错时显示于左下方。两者都为空时不占用垂直空间。
 - **代码聚焦与全选**：需要从代码主动请求焦点时，在 `modifier` 上挂载 `Modifier.focusRequester(...)`。设置 `selectAllOnFocus = true` 可在每次获得焦点时自动全选现有文本。
 
@@ -111,7 +111,7 @@ MochiTextField(
 
 ## MochiInlineTextField
 
-原地重命名控件（适用于标题、文件夹或列表名称改名）。进入编辑态时文本字号与布局位置保持静止，仅在文字墨迹外侧淡入圆角高亮底色、全选原文本并拉起软键盘。
+原地重命名控件（适用于标题、文件夹或列表名称改名）。进入编辑态时文本字号与布局位置不变，只在文字墨迹外侧淡入圆角高亮底色、全选原文本并拉起软键盘。
 
 ```kotlin
 var title by remember { mutableStateOf("我的提醒") }
@@ -185,8 +185,8 @@ MochiListSection(header = "联系人") {
 ### 行为与对齐规则
 
 - **行高与分隔线**：最小行高（`MochiListDefaults.RowMinHeight`，`52dp`）、上下留白（`RowVerticalPadding`，`15dp`）及卡片首末行留白规则与 `MochiListRow` 一致；分隔线从左侧文字起点（`16dp`）延伸至卡片右缘。
-- **列对齐**：左侧标签默认占 `MochiListTextFieldDefaults.LabelWidth`（`88dp`）；同一张卡片内各行保持相同 `labelWidth`，右侧输入区与表单值即可严格对齐为同一列。
-- **交互细节**：点击 `MochiListTextFieldRow` 任意位置都会聚焦输入框，聚焦且内容非空时行尾原位模糊渐显清除按钮；`singleLine = false` 时随多行文本自然增高。`MochiListFormRow` 点击整行带有列表按压高亮，`value` 为 `null` 时显示淡色 `placeholder`，值更新时执行模糊过渡替换。
+- **列对齐**：左侧标签默认占 `MochiListTextFieldDefaults.LabelWidth`（`88dp`）；同一张卡片内各行保持相同 `labelWidth`，右侧输入区与表单值对齐为同一列。
+- **交互细节**：点击 `MochiListTextFieldRow` 任意位置都会聚焦输入框，聚焦且内容非空时行尾原位模糊渐显清除按钮；`singleLine = false` 时随文本行数增高。`MochiListFormRow` 点击整行带有列表按压高亮，`value` 为 `null` 时显示淡色 `placeholder`，值更新时执行模糊过渡替换。
 
 ### MochiListTextFieldRow 参数
 
@@ -227,7 +227,7 @@ MochiListSection(header = "联系人") {
 
 ## MochiDialogTextField
 
-专为 `MochiDialog` 正文插槽设计的胶囊输入框（适用于「新建文件夹」「输入密码」等弹窗）。
+用于 `MochiDialog` 正文插槽的胶囊输入框（适用于「新建文件夹」「输入密码」等弹窗）。
 
 ```kotlin
 import kotlinx.collections.immutable.persistentListOf
@@ -258,7 +258,7 @@ MochiDialog(
 
 ### 行为与几何细节
 
-- **同心宽度与底色**：输入框向左右各外扩 `10dp`，使两端与对话框操作按钮对齐（距对话框卡片边缘 `MochiDialogDefaults.ButtonInset`，即 `14dp`），与外层卡片保持同心，并采用与对话框次要按钮一致的容器色。
+- **同心宽度与底色**：输入框在对话框 `24dp` 正文内边距之外向左右各外扩 `10dp`，两端与对话框操作按钮对齐（距对话框卡片边缘 `MochiDialogDefaults.ButtonInset`，即 `14dp`），与外层卡片同心，容器色与对话框次要按钮一致。
 - **自动聚焦与键盘联动**：`autoFocus = true` 时，对话框出现后自动请求焦点并拉起软键盘，对话框卡片随之上移并在键盘上方保持居中；关闭对话框时软键盘同步收起，焦点不会跳回底层页面的输入框。校验未通过时，将确认动作 `MochiDialogAction` 的 `enabled` 设为 `false`。
 - **转场期间光标控制**：对话框开合、跟手形变、改变高度或随软键盘移动期间会暂停绘制光标，待动画稳定后恢复闪烁；在此期间输入焦点、文本选区与输入法会话保持连续。
 

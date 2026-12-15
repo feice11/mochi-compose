@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/spotlight.md)
 
-位于 `ui.feice.mochi.basic` 包，提供两类基于背景虚化突出局部焦点的光学检视组件：
+位于 `ui.feice.mochi.basic` 包，包含两个用背景模糊突出局部内容的检视组件：
 
 - **图片灯箱（`MochiLightbox` 与 `Modifier.mochiLightboxSource`）**：从源缩略图的真实位置与 G2 圆角放大至全屏居中画幅，支持背景模糊与透明度随单指拖拽连续消退，以及双击放大与单指平移浏览。
 - **焦点镜头（`MochiFocusLens`）**：单次录制子画布内容，外圈呈现缓存复用的散焦模糊层，镜头视窗内呈现锐利放大画面，支持按住激活与常驻拖动两种模式。
@@ -112,7 +112,7 @@ Box(Modifier.fillMaxSize()) {
 | 名称 | 类型 / 签名 | 说明 |
 |---|---|---|
 | `activeKey` | `Any?` | 当前打开展示的媒体键；为 `null` 表示已关闭。 |
-| `open(key)` | `fun open(key: Any)` | 打开指定 `key` 的媒体检视（同一 `key` 关闭途中再次调用时原地平滑恢复）。 |
+| `open(key)` | `fun open(key: Any)` | 打开指定 `key` 的媒体检视（同一 `key` 关闭途中再次调用时原地恢复）。 |
 | `dismiss()` | `fun dismiss()` | 关闭当前媒体检视并缩回已登记的源缩略图。 |
 | `isItemHidden(key)` | `fun isItemHidden(key: Any): Boolean` | 返回指定 `key` 是否正由灯箱展示或处于缩回动画途中（原位缩略图应隐藏）。 |
 
@@ -198,10 +198,10 @@ MochiFocusLens(
 
 ### 光学渲染管线与交互模式
 
-- **单次内容录制与外圈模糊缓存**：未激活（`presence <= 0.002f`）时，`MochiFocusLens` 释放全部离屏图层并直接绘制 `content`。激活期间每帧将 `content` 单次录制到清晰 `GraphicsLayer`；外圈画布在模糊半径达到 `8px` 时按 `2×` 降采样录制 `TileMode.Clamp` 模糊 `GraphicsLayer`，在模糊半径恒定的拖动游走期间直接复用同一 `BlurEffect` 实例，零逐帧模糊着色器重建。镜头 G2 连续圆角孔径内先铺 `colors.lensBackgroundColor` 衬底，再围绕焦点中心按 `magnification`（默认 `1.65f`）放大回放清晰录制层，外侧依次绘制 `MochiTheme.shadows.floating` 投影、`1.dp` 外轮廓线与内缩 `1.25.dp` 的内圈菲涅尔高光线。
+- **单次内容录制与外圈模糊缓存**：未激活（`presence <= 0.002f`）时，`MochiFocusLens` 释放全部离屏图层并直接绘制 `content`。激活期间每帧将 `content` 单次录制到清晰 `GraphicsLayer`；外圈画布在模糊半径达到 `8px` 时按 `2×` 降采样录制 `TileMode.Clamp` 模糊 `GraphicsLayer`，在模糊半径恒定的拖动游走期间直接复用同一 `BlurEffect` 实例，不逐帧重建模糊着色器。镜头 G2 连续圆角孔径内先铺 `colors.lensBackgroundColor` 衬底，再围绕焦点中心按 `magnification`（默认 `1.65f`）放大回放清晰录制层，外侧依次绘制 `MochiTheme.shadows.floating` 投影、`1.dp` 外轮廓线与内缩 `1.25.dp` 的内圈菲涅尔高光线。
 - **按住激活与常驻拖动两种模式**：
   - **按住激活（`pinned = false`）**：手指按下时置 `state.pressing = true`，镜头从 `0.62×` 弹出至 `1×`（`MochiMotionTokens.Pop`），且镜头中心相对触点向上偏移 `fingerOffset`（默认 `52.dp`）以避免手指遮挡放大视野；松手后按 `MochiMotionTokens.Settle` 收起。
-  - **常驻放大镜（`pinned = true`）**：镜头常驻在画布上（`initialCenter = Offset.Unspecified` 时默认居中），拖动时按指针增量 1:1 移动且不叠加 `fingerOffset`；点击距当前镜头中心超过 `64.dp` 的位置时直接移焦至触点并开始跟手。靠近画布边缘时以 `24.dp` 橡皮筋柔和限位，松手后收敛至安全边界内。
+  - **常驻放大镜（`pinned = true`）**：镜头常驻在画布上（`initialCenter = Offset.Unspecified` 时默认居中），拖动时按指针增量 1:1 移动且不叠加 `fingerOffset`；点击距当前镜头中心超过 `64.dp` 的位置时直接移焦至触点并开始跟手。靠近画布边缘时以 `24.dp` 橡皮筋限位，松手后收敛至安全边界内。
 
 ### 状态与参数
 

@@ -111,8 +111,8 @@ private enum class TrayOption(val icon: DemoIcon, val tone: Tone) {
 
     val attachmentName: String
         get() = when (this) {
-            Album -> tr("湖边落日.JPG")
-            Camera -> tr("街角小店.HEIC")
+            Album -> tr("IMG_2307.JPG")
+            Camera -> tr("IMG_2311.HEIC")
             File -> tr("行程单.PDF")
             Location -> tr("杭州西湖景区")
         }

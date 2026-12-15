@@ -2,9 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/symbol-effects.md)
 
-位于 `ui.feice.mochi.effect.symbol` 包。提供对应 iOS 17 / 18 SF Symbols 的图标符号动效体系：离散触发效果（`Modifier.mochiSymbolEffect(..., trigger)`）、持续状态效果（`Modifier.mochiSymbolEffect(..., isActive)`）、带显隐与原位替换过渡的符号容器（`MochiSymbol`、`MochiSymbolVisibility`）以及分层可变颜色（`MochiVariableColorSymbol`）。
+位于 `ui.feice.mochi.effect.symbol` 包。对应 iOS 17 / 18 SF Symbols 的图标动效，包括离散触发效果（`Modifier.mochiSymbolEffect(..., trigger)`）、持续状态效果（`Modifier.mochiSymbolEffect(..., isActive)`）、带显隐与原位替换过渡的符号容器（`MochiSymbol`、`MochiSymbolVisibility`）以及分层可变颜色（`MochiVariableColorSymbol`）。
 
-所有时序、弹簧曲线与变换幅度均按 iOS 17 / 18 SF Symbols 的视觉观感设定为近似值（非逆向提取的系统参数）。`mochiSymbolEffect` 仅在图形图层（`GraphicsLayerScope`）中读取动画状态修改缩放、位移、旋转与透明度，静止态不挂载硬件图层，播放期间不触发重组或重新测量。符号控件属于前景与行内元素，不使用液态玻璃材质，并自动适配主题前景色。
+所有时序、弹簧曲线与变换幅度均按 iOS 17 / 18 SF Symbols 的视觉观感设定为近似值（非逆向提取的系统参数）。`mochiSymbolEffect` 仅在图形图层（`GraphicsLayerScope`）中读取动画状态修改缩放、位移、旋转与透明度，静止态不挂载硬件图层，播放期间不触发重组或重新测量。符号控件属于前景与行内元素，不使用液态玻璃材质，默认取主题前景色。
 
 ## 基本用法
 
@@ -89,16 +89,16 @@ MochiVariableColorSymbol(
 |---|---|---|
 | `Bounce(direction: MochiSymbolBounceDirection = Up)` | `Up` 先微压扁再弹起放大并上抬后落回；`Down` 快速下压下沉再按弹性弹簧弹回。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
 | `Wiggle(direction: MochiSymbolWiggleDirection = Clockwise)` | 朝指定方向（`Left`、`Right`、`Forward`、`Backward`、`Up`、`Down` 平移，或 `Clockwise`、`CounterClockwise` 旋转）摆动两个衰减来回后停稳；`Forward` / `Backward` 自动跟随 RTL 阅读方向。 | 不适用（仅实现 `MochiDiscreteSymbolEffect`）。 |
-| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | 按欠阻尼弹簧加速旋转整圈（带约 `1.5%` 轻微过冲）后停稳。 | `isActive = true` 时平滑加速至匀速旋转；变为 `false` 时转完当前整圈并以二次缓出停回原角度（刚起转即关闭则直接退回原位）。 |
+| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | 按欠阻尼弹簧加速旋转整圈（带约 `1.5%` 轻微过冲）后停稳。 | `isActive = true` 时加速至匀速旋转；变为 `false` 时转完当前整圈并以二次缓出停回原角度（刚起转即关闭则直接退回原位）。 |
 | `Scale(direction: MochiSymbolScaleDirection = Up)` | 放大至 `ScaleUp` 或缩小至 `ScaleDown` 峰值后弹回原尺寸。 | `isActive = true` 时以 `Pop` 手感缩放到目标比例，停稳后自动结束帧循环仅保留图层缩放；变为 `false` 时临界阻尼收回。 |
-| `Pulse` | 透明度按余弦曲线降至 `PulseMinAlpha` 再恢复一次。 | `isActive = true` 期间周期性明暗起伏，关闭时平滑回到完全不透明。 |
-| `Breathe(pulse: Boolean = false)` | 缓慢放大至 `BreatheScale` 再缩回一次；`pulse = true` 时透明度同步降至 `BreatheMinAlpha`。 | `isActive = true` 期间周期性呼吸起伏，关闭时平滑归位。 |
+| `Pulse` | 透明度按余弦曲线降至 `PulseMinAlpha` 再恢复一次。 | `isActive = true` 期间周期性明暗起伏，关闭时回到完全不透明。 |
+| `Breathe(pulse: Boolean = false)` | 缓慢放大至 `BreatheScale` 再缩回一次；`pulse = true` 时透明度同步降至 `BreatheMinAlpha`。 | `isActive = true` 期间周期性呼吸起伏，关闭时回到静止。 |
 
-- **连点衔接与防堆积**：离散效果播放途中若 `trigger` 再次变为新值，当当前周期已接近静止（偏差小于 `2%`）时直接从头重播；若正处于动作峰值阶段，则排在当前周期结束后再补播一次 `options.repeatCount` 遍，既不从半空跳回起点，也不会因快速连点积压漫长队列。
-- **状态驱动原则**：持续状态效果（`MochiIndefiniteSymbolEffect`）专用于传达正在进行的业务状态（如录音中、同步中、后台索引），切勿默认常驻开启作装饰。运行中直接切换为另一种 `MochiIndefiniteSymbolEffect` 时会自动从当前尺寸或包络平滑衔接。
-- **显隐占位差异**：`MochiSymbol` 的 `visible` 在隐藏后仍保留 `size` 固定槽位，避免工具栏或行首对齐跳动（隐藏后自动移除无障碍图片语义）；`MochiSymbolVisibility` 基于 `MochiBlurVisibility` 构建，占位宽高随显隐进度在 `0` 与内容尺寸间平滑插值，推拉相邻元素。
+- **连点衔接与防堆积**：离散效果播放途中若 `trigger` 再次变为新值，当前周期已接近静止（偏差小于 `2%`）时直接从头重播；正处于动作峰值阶段时，排在当前周期结束后再补播一次 `options.repeatCount` 遍。这样不会从半空跳回起点，快速连点也不会积压队列。
+- **状态驱动原则**：持续状态效果（`MochiIndefiniteSymbolEffect`）用于表示正在进行的业务状态（如录音中、同步中、后台索引），不要常驻开启当装饰。运行中直接切换为另一种 `MochiIndefiniteSymbolEffect` 时，从当前尺寸或包络接续。
+- **显隐占位差异**：`MochiSymbol` 的 `visible` 在隐藏后仍保留 `size` 固定槽位，工具栏或行首对齐不会跳动（隐藏后移除无障碍图片语义）；`MochiSymbolVisibility` 基于 `MochiBlurVisibility` 构建，占位宽高随显隐进度在 `0` 与内容尺寸间插值，相邻元素随之移动。
 - **替换样式（`MochiSymbolReplaceStyle`）**：`DownUp`（默认，旧图标缩小模糊淡出、新图标从小长出）、`UpUp`（旧图标放大淡出、新图标从小长出）、`OffUp`（旧图标立即移除、新图标从小长出）与 `Magic`（委托 `MochiMorphIcon` 执行轮廓配对逐笔变形）。
-- **减弱动态效果（`LocalMochiReduceMotion`）**：系统关闭动画或显式开启减弱动态效果时，离散效果退化为一次不带空间变换的轻微透明度起伏（`ReducedDip`）；状态效果中的 `Scale` 跳过弹簧直接切换至目标比例，`Rotate` 与 `Breathe` 去除旋转和缩放、仅保留柔和透明度起伏；`MochiSymbol` 的显隐与替换直接到位；仅改变各层透明度的 `MochiVariableColorSymbol` 照常运行。
+- **减弱动态效果（`LocalMochiReduceMotion`）**：系统关闭动画或显式开启减弱动态效果时，离散效果退化为一次不带空间变换的轻微透明度起伏（`ReducedDip`）；状态效果中的 `Scale` 跳过弹簧直接切换至目标比例，`Rotate` 与 `Breathe` 去除旋转和缩放、只保留透明度起伏；`MochiSymbol` 的显隐与替换直接到位；仅改变各层透明度的 `MochiVariableColorSymbol` 照常运行。
 
 ## 参数
 
@@ -116,7 +116,7 @@ MochiVariableColorSymbol(
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `effect` | `MochiIndefiniteSymbolEffect` | 必填 | 要运行的持续状态效果（`Rotate`、`Scale`、`Pulse`、`Breathe`）。 |
-| `isActive` | `Boolean` | 必填 | 为 `true` 期间持续运行，变为 `false` 时从当前进度平滑回到静止；同时支持离散与状态的效果建议显式写出 `isActive =`。 |
+| `isActive` | `Boolean` | 必填 | 为 `true` 期间持续运行，变为 `false` 时从当前进度回到静止；同时支持离散与状态的效果建议显式写出 `isActive =`。 |
 | `options` | `MochiSymbolEffectOptions` | `MochiSymbolEffectOptions.Default` | 播放选项（持续状态仅读取 `speed`，忽略 `repeatCount`）。 |
 | `transformOrigin` | `TransformOrigin` | `TransformOrigin.Center` | 缩放与旋转的变换原点。 |
 
@@ -145,7 +145,7 @@ MochiVariableColorSymbol(
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `visible` | `Boolean` | 必填 | 内容是否可见；占位尺寸随显隐进度在 `0` 与内容大小之间平滑过渡。 |
+| `visible` | `Boolean` | 必填 | 内容是否可见；占位尺寸随显隐进度在 `0` 与内容大小之间过渡。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `appear` | `MochiSymbolScaleDirection` | `MochiSymbolScaleDirection.Up` | 出现时的缩放方向。 |
 | `disappear` | `MochiSymbolScaleDirection` | `MochiSymbolScaleDirection.Down` | 消失时的缩放方向。 |
@@ -165,7 +165,7 @@ MochiVariableColorSymbol(
 | `size` | `Dp` | `MochiSymbolDefaults.Size` | 画布宽高边长。 |
 | `value` | `Float` | `1f` | 静止时的信号或进度强度（`0f..1f`），满足 `value > i.toFloat() / layers.size` 的层保持点亮。 |
 | `trigger` | `Any?` | `null` | 变为新的非 `null` 且非 `false` 值时按 `style` 点亮一遍（首次组合与 `isActive = true` 期间忽略）。 |
-| `isActive` | `Boolean` | `false` | 为 `true` 期间循环点亮各层，变为 `false` 时平滑过渡回 `value` 对应的静止状态。 |
+| `isActive` | `Boolean` | `false` | 为 `true` 期间循环点亮各层，变为 `false` 时过渡回 `value` 对应的静止状态。 |
 | `style` | `MochiVariableColorStyle` | `MochiVariableColorStyle()` | 逐层或累积、单向或往返以及未亮层显隐配置。 |
 | `options` | `MochiSymbolEffectOptions` | `MochiSymbolEffectOptions.Default` | 单次触发连播遍数与速度倍率。 |
 

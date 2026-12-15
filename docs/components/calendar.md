@@ -89,7 +89,7 @@ Swipe horizontally across the month grid or tap the top-right previous/next chev
 
 ### Selection circle and range bar motion
 
-In `Single` mode, picking another date within the same month springs the `40.dp` circle smoothly to the new cell center, while selecting into a different month pops the circle in from scale `0`. In `Range` mode, `start` and `end` draw filled `accent` circles while intermediate dates join into G2 continuous-corner horizontal bars per week: rounded at the range endpoints and flush square against the left and right grid edges wherever a range wraps across weeks.
+In `Single` mode, picking another date within the same month springs the `40.dp` circle to the new cell center, while selecting into a different month pops the circle in from scale `0`. In `Range` mode, `start` and `end` draw filled `accent` circles while intermediate dates join into G2 continuous-corner horizontal bars per week: rounded at the range endpoints and flush square against the left and right grid edges wherever a range wraps across weeks.
 
 ### Today indicator and haptics
 

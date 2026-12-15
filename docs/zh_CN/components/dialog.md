@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dialog.md)
 
-位于 `ui.feice.mochi.basic` 包。iOS 26 风格的居中警告框（`MochiDialog`）。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片渲染为厚实液态玻璃；未启用玻璃时渲染为实色连续圆角卡片，并带柔和浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
+位于 `ui.feice.mochi.basic` 包。iOS 26 风格的居中警告框（`MochiDialog`）。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片渲染为厚实液态玻璃；未启用玻璃时渲染为实色连续圆角卡片，带浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
 
 ## 基本用法
 
@@ -30,7 +30,7 @@ MochiDialog(
 )
 ```
 
-需要展示顶部警示图标时，将 `ui.feice.mochi.icons.MochiLucideIcon` 传入 `icon` 插槽：卡片放大落位的同时，图标自动逐笔描绘出场，无需调用方编写动画代码：
+需要展示顶部警示图标时，将 `ui.feice.mochi.icons.MochiLucideIcon` 传入 `icon` 插槽。卡片放大落位时，图标会逐笔描绘出场，调用方不用写动画代码：
 
 ```kotlin
 MochiDialog(
@@ -141,7 +141,7 @@ MochiDialog(
 }
 ```
 
-- **高度限制与边缘渐隐遮罩**：默认将可视区域最大高度限制为 `380.dp`（`MochiDialogScrollContentDefaults.MaxHeight`），并在 `verticalScroll` 外层内置 `mochiScrollFadeMask`（默认渐隐长度 `24.dp`）。上方或下方仍有未滚完的内容时，对应视口边缘按平滑 S 形曲线渐隐为透明；滚到顶端或底端的一侧恢复实边，避免长文本或列表行被水平直边生硬截断。
+- **高度限制与边缘渐隐遮罩**：默认将可视区域最大高度限制为 `380.dp`（`MochiDialogScrollContentDefaults.MaxHeight`），并在 `verticalScroll` 外层内置 `mochiScrollFadeMask`（默认渐隐长度 `24.dp`）。上方或下方仍有未滚完的内容时，对应视口边缘按 S 形曲线渐隐为透明；滚到顶端或底端的一侧恢复实边。长文本或列表行因此不会被一条水平直边截断。
 - **独立图层回放**：`MochiDialog` 将 `content` 包裹在独立的 `graphicsLayer` 中；开合缩放与玻璃刷新期间，静态或未滚动的长内容直接回放缓存图层，不会在主线程逐帧重排长文本。
 
 `MochiDialogScrollContent` 参数与默认值：
@@ -167,7 +167,7 @@ MochiDialog(
 
 ### 出场、退场与图标逐笔描绘
 
-- **缩放与透明度编排**：新打开对话框时先等待首帧组合与排版稳帧（`awaitFrameSettle`），随后卡片从 `1.12×` 按弹簧（`MochiMotionTokens.Pop`）缩放到位，透明度在前 `65%` 进度（`0.65f`）内完成显清，下层页面同步压暗；关闭时卡片轻微缩至 `0.94×`（`MochiMotionTokens.Settle`）并在 `72%` 进度跨度（`0.72f`）内淡出，中途反向切换时从实时缩放与不透明度零跳变衔接。
+- **缩放与透明度编排**：新打开对话框时先等待首帧组合与排版稳帧（`awaitFrameSettle`），随后卡片从 `1.12×` 按弹簧（`MochiMotionTokens.Pop`）缩放到位，透明度在前 `65%` 进度（`0.65f`）内完成显清，下层页面同步压暗；关闭时卡片轻微缩至 `0.94×`（`MochiMotionTokens.Settle`）并在 `72%` 进度跨度（`0.72f`）内淡出，中途反向切换时从当前缩放与不透明度接续，不跳变。
 - **图标逐笔描绘**：传入 `icon` 时，对话框在打开 `90ms` 后启动 `720ms` 线性描绘进度（`LocalMochiIconDraw`）：插槽内的 `MochiLucideIcon` 依次沿路径画出各段描边，实心填充部分在末尾淡入（详见[图标](icons.md)）；若在关闭途中再次打开，描绘进度从当前位置连续补完。
 
 ### 按下与滑选

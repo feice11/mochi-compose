@@ -81,7 +81,7 @@ Obtain an instance via `MochiIntensitySliderDefaults.colors(...)`:
 | `tickOff` | `MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)` | Upcoming stop or detent dot color |
 | `icon` | `MochiTheme.colorScheme.onSurfaceVariant` | Suggested tint passed to `startIcon` and `endIcon` |
 
-`highBlue` and `highPurple` use dedicated intensity colors independent of the theme brand color; override them via `MochiIntensitySliderDefaults.colors(highBlue = ..., highPurple = ...)` when needed.
+`highBlue` and `highPurple` use dedicated intensity colors independent of the theme brand color; override them via `MochiIntensitySliderDefaults.colors(highBlue = ..., highPurple = ...)`.
 
 ## Geometry and appearance
 
@@ -98,7 +98,7 @@ Above `MochiIntensitySliderDefaults.HighFrom` (`0.5f`), high-intensity effects r
 
 ## Animation lifecycle and fallbacks
 
-- **On-demand frame loop**: Advances per-frame time only while `value > 0.5f` (or an active burst is finishing), the control is enabled and composed, its bounds intersect the visible window, and its enclosing `MochiNavigator` route is neither covered nor mid-transition. Dropping back to `0.5f` or below, setting `enabled = false`, scrolling outside the visible window bounds, covering or transitioning its navigation route, or leaving composition stops frame invalidation completely.
+- **On-demand frame loop**: Advances per-frame time only while `value > 0.5f` (or an active burst is finishing), the control is enabled and composed, its bounds intersect the visible window, and its enclosing `MochiNavigator` route is neither covered nor mid-transition. Dropping back to `0.5f` or below, setting `enabled = false`, scrolling outside the visible window bounds, covering or transitioning its navigation route, or leaving composition stops frame invalidation, after which the slider no longer redraws.
 - **Reduced motion**: When system animations are disabled (`ANIMATOR_DURATION_SCALE == 0f`), the high-value gradient renders statically at frame `0` and skips the frame loop, reveal sweep, and particle burst.
 - **API level fallback**: Uses an AGSL `RuntimeShader` on Android 13 (API 33) and higher; falls back to a static horizontal blue-purple gradient on Android 12 and lower while keeping the drifting stars and max-value particle burst.
 

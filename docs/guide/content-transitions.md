@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/content-transitions.md)
 
-Mochi components follow a library-wide rule that discrete content changes never swap abruptly: icons, labels, badges, and numbers transition via in-place path morphing, blur replacement, or rolling digit wheels, while values updated every frame during direct manipulation (such as a live slider readout) update immediately so they never lag behind the finger. Content transition APIs live in `ui.feice.mochi.effect.content` (with spring and accessibility helpers in `ui.feice.mochi.anim`).
+Discrete content changes in Mochi components do not swap abruptly: icons, labels, badges, and numbers change through in-place path morphing, blur replacement, or rolling digit wheels. Values that change every frame during a drag (such as a live slider readout) update immediately so they do not lag behind the finger. Content transition APIs live in `ui.feice.mochi.effect.content` (with spring and accessibility helpers in `ui.feice.mochi.anim`).
 
 | Scenario | API | Behavior |
 |---|---|---|
@@ -247,5 +247,5 @@ Box(
 |---|---|---|---|
 | `MochiSprings.smooth` | `0.0` | `500` | Critically damped with zero overshoot |
 | `MochiSprings.crisp` | `0.1` | `300` | Quick settle with minimal rebound |
-| `MochiSprings.snappy` | `0.15` | `500` | Crisp, responsive default; content transitions (`Replace`, `Appear`, `Counter` exit, `MochiMorphIcon`) use `MochiSprings.snappy(300)` |
+| `MochiSprings.snappy` | `0.15` | `500` | Default preset; content transitions (`Replace`, `Appear`, `Counter` exit, `MochiMorphIcon`) use `MochiSprings.snappy(300)` |
 | `MochiSprings.bouncy` | `0.3` | `500` | Pronounced spring rebound (adjustable via `extraBounce`) |

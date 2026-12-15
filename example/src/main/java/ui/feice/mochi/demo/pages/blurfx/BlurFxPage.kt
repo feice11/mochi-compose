@@ -39,19 +39,19 @@ import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
-internal val BlurSceneryIds = listOf(
-    R.drawable.scenery_aurora,
-    R.drawable.scenery_sakura,
-    R.drawable.scenery_andes,
-    R.drawable.scenery_quebec,
-    R.drawable.scenery_pines,
-    R.drawable.scenery_dunes,
+internal val BlurPhotoIds = listOf(
+    R.drawable.photo_jellyfish,
+    R.drawable.photo_macarons,
+    R.drawable.photo_lorikeet,
+    R.drawable.photo_blueberries,
+    R.drawable.photo_ladybug,
+    R.drawable.photo_blood_oranges,
 )
 
 /** 模糊特效演示页。 */
 @Composable
 fun BlurFxPage(entry: CatalogEntry, modifier: Modifier = Modifier, initialSection: Int = -1) {
-    val photos = rememberPreloadedPhotos(BlurSceneryIds)
+    val photos = rememberPreloadedPhotos(BlurPhotoIds)
     val pageBackdrop = rememberMochiBackdrop()
     val listState = rememberLazyListState()
     val lightboxState = rememberMochiLightboxState()
@@ -103,7 +103,7 @@ fun BlurFxPage(entry: CatalogEntry, modifier: Modifier = Modifier, initialSectio
                 )
             },
         ) { key ->
-            val resId = LightboxItems.firstOrNull { it.id == key }?.resId ?: R.drawable.scenery_aurora
+            val resId = LightboxItems.firstOrNull { it.id == key }?.resId ?: R.drawable.photo_jellyfish
             val bmp = photos[resId]
             if (bmp != null) {
                 Image(
@@ -122,9 +122,9 @@ fun BlurFxPage(entry: CatalogEntry, modifier: Modifier = Modifier, initialSectio
 private data class LightboxEntry(val id: String, val title: String, val resId: Int)
 
 private val LightboxItems get() = listOf(
-    LightboxEntry("aurora", tr("极光夜空"), R.drawable.scenery_aurora),
-    LightboxEntry("sakura", tr("春日樱花"), R.drawable.scenery_sakura),
-    LightboxEntry("andes", tr("安第斯山"), R.drawable.scenery_andes),
+    LightboxEntry("jellyfish", tr("海月水母"), R.drawable.photo_jellyfish),
+    LightboxEntry("macarons", tr("马卡龙"), R.drawable.photo_macarons),
+    LightboxEntry("lorikeet", tr("彩虹吸蜜鹦鹉"), R.drawable.photo_lorikeet),
 )
 
 @Composable

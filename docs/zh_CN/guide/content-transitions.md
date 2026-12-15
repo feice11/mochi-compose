@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/content-transitions.md)
 
-Mochi 组件遵循「离散内容变更不瞬切」的统一规范：图标、文字、角标与数字在状态更新时通过原位变形、模糊替换或滚轮过渡完成切换；用户拖拽时逐帧连续变化的读数（如滑块实时数值）则直接更新，以免滞后于手指。相关 API 位于 `ui.feice.mochi.effect.content` 包（弹簧与无障碍辅助位于 `ui.feice.mochi.anim`）。
+Mochi 组件里的离散内容变化不瞬切：图标、文字、角标与数字通过原位变形、模糊替换或滚轮过渡切换。拖动时逐帧变化的读数（如滑块实时数值）直接更新，以免落后于手指。相关 API 位于 `ui.feice.mochi.effect.content` 包（弹簧与无障碍辅助位于 `ui.feice.mochi.anim`）。
 
 | 场景 | API | 过渡行为 |
 |---|---|---|
@@ -247,5 +247,5 @@ Box(
 |---|---|---|---|
 | `MochiSprings.smooth` | `0.0` | `500` | 临界阻尼，平滑落定无过冲 |
 | `MochiSprings.crisp` | `0.1` | `300` | 短促收敛，带极轻微回弹 |
-| `MochiSprings.snappy` | `0.15` | `500` | 干脆利落；内容变换（模糊替换、计数器退场、图标变形）统一使用 `MochiSprings.snappy(300)` |
+| `MochiSprings.snappy` | `0.15` | `500` | 默认档；内容变换（模糊替换、计数器退场、图标变形）统一使用 `MochiSprings.snappy(300)` |
 | `MochiSprings.bouncy` | `0.3` | `500` | 明显弹性过冲（可通过 `extraBounce` 参数进一步增减回弹量） |

@@ -2,12 +2,12 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/sheet.md)
 
-位于 `ui.feice.mochi.basic` 包。iOS 风格的底部面板组件，支持 `Medium`（半屏悬浮）与 `Large`（全屏展开）两档停靠高度。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏档位渲染液态玻璃，拉向全屏时平滑过渡为不透明表面。
+位于 `ui.feice.mochi.basic` 包。iOS 风格的底部面板组件，支持 `Medium`（半屏悬浮）与 `Large`（全屏展开）两档停靠高度。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏档位渲染液态玻璃，拉向全屏时逐渐过渡为不透明表面。
 
 - **`Medium`（半屏悬浮）**：顶边停在窗口高度一半处，左、右、底三边距窗口边缘留出 `8.dp` 悬浮边距，采用单层连续圆角（G2）轮廓。
 - **`Large`（全屏展开）**：顶边停在状态栏或顶部显示挖孔下方 `12.dp`，左、右与底边贴合窗口边缘铺满到底部。挂有 `Modifier.mochiSheetBackdrop(state)` 的下层根页面同步露出纯黑背景，并以顶边中心为原点缩小至 `0.93×`、下移状态栏高度，在面板顶边上方露出一截圆角页边。
 - **拖动与吸附**：整块面板支持竖向跟手拖动。向上超过最高停靠档位时受橡皮筋阻尼约束（最大拉伸 `48.dp`）；松手时按速度投影吸附至最近档位（在 `Medium` 与 `Large` 之间换档时触发轻触觉反馈），快速向下甩动则将末速度直接交给收起动画关闭面板。
-- **点击遮罩与返回关闭**：点击面板外部压暗遮罩（`MochiDefaults.scrim()`）立即触发收起；从开始收起的那一刻起，触摸事件直接穿透至下层页面，无需等待收起动画结束。收起或预测性返回途中再次调用 `state.show()` 会从当前位置与缩放比例平滑反向展开。接入内部导航器后，系统返回优先弹出面板内子页，停稳于根页时返回才关闭面板。
+- **点击遮罩与返回关闭**：点击面板外部压暗遮罩（`MochiDefaults.scrim()`）立即触发收起；从开始收起的那一刻起，触摸事件直接穿透至下层页面，无需等待收起动画结束。收起或预测性返回途中再次调用 `state.show()` 会从当前位置与缩放比例反向展开。接入内部导航器后，系统返回优先弹出面板内子页，停稳于根页时返回才关闭面板。
 
 ## 基本用法
 
@@ -78,7 +78,7 @@ MochiSheet(
 ```
 
 - **嵌套滚动联动**：`MochiSheetContent` 内置竖向滚动，无需在外层或内层再套滚动容器。内容超出一屏时，向上推会先把面板拉至最高档位再滚动正文；正文滚回顶部后继续向下拖则直接拖动面板，松手按速度投影吸附或关闭。
-- **直接排布与分组卡片按需选择**：`MochiSheetContent` 并不局限于包裹 `MochiListSection`；对于配对连接、单项授权、快捷确认或状态焦点面板，可直接在 `MochiSheetContent` 内居中编排图标、标题、简短说明与主按钮，靠间距自然呼吸。当面板内确有多项设置或选项需要装入分组卡片时，面板内部已自动提供 `LocalMochiElevated = true`，直接使用默认的 `MochiListDefaults.colors()`（浅色模式为白底，深色模式为浮起层级的分组容器色，与面板底色始终拉开一档层次），无需手动覆盖为 `surfaceContainerHigh`，也不在卡片内再套子卡片。
+- **直接排布与分组卡片按需选择**：`MochiSheetContent` 并不局限于包裹 `MochiListSection`；对于配对连接、单项授权、快捷确认或状态焦点面板，可直接在 `MochiSheetContent` 内居中排放图标、标题、简短说明与主按钮，用间距分隔，不套卡片。面板内确有多项设置或选项需要装入分组卡片时，面板内部已自动提供 `LocalMochiElevated = true`，直接用默认的 `MochiListDefaults.colors()`（浅色模式为白底，深色模式为浮起层级的分组容器色，比面板底色高一档），无需手动覆盖为 `surfaceContainerHigh`，也不在卡片内再套子卡片。
 - **仅全屏档位**：传入 `rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))`。
 
 ### 悬浮固定头部（`MochiSheetScaffold`）
@@ -138,7 +138,7 @@ MochiSheet(sheet) {
 | 名称 | 类型 / 签名 | 说明 |
 |---|---|---|
 | `isVisible` | `Boolean` | 当前是否处于请求显示状态（调用 `hide()` 开始收起时即变为 `false`）。 |
-| `show()` | `fun show()` | 请求展开面板；若正处于收起或返回动画途中则原地平滑反向展开。 |
+| `show()` | `fun show()` | 请求展开面板；若正处于收起或返回动画途中则原地反向展开。 |
 | `hide()` | `fun hide()` | 请求收起面板。 |
 | `Modifier.mochiSheetBackdrop(state)` | `(MochiSheetState) -> Modifier` | 挂在下层根页面上，随面板向 `Large` 展开而执行卡片堆叠缩放、下移与圆角插值。 |
 
@@ -227,9 +227,9 @@ MochiSheet(sheet, navigator = nav) {
 }
 ```
 
-- **返回顺序与共享顶栏**：独立导航器同时绑定到 `MochiSheet` 与 `MochiNavHost` 后，返回键与预测性返回优先弹出内部子页；即使最后一个子页仍处于退出动画途中（`navigator.isTransitioning`），连续返回手势也会被拦截，只有在根页停稳后按返回才会关闭面板。配置了稳定 `navId` 与 `contentKey` 的顶栏控件（`MochiBackButton` 自动参与）在侧推期间留在头部原位平滑变形与交叉替换。
+- **返回顺序与共享顶栏**：独立导航器同时绑定到 `MochiSheet` 与 `MochiNavHost` 后，返回键与预测性返回优先弹出内部子页；即使最后一个子页仍处于退出动画途中（`navigator.isTransitioning`），连续返回手势也会被拦截，只有在根页停稳后按返回才会关闭面板。配置了稳定 `navId` 与 `contentKey` 的顶栏控件（`MochiBackButton` 自动参与）在侧推期间留在头部原位变形与交叉替换。
 - **继承转场圆角**：保持内部 `MochiNavHost` 的 `corners = null`（不要传入 `MochiScreenCorners.None`，否则会显式关闭转场圆角裁切）。圆角回调在绘制阶段惰性读取，拖动面板时不会触发逐帧重组：
-  - 半屏悬浮及竖向拖动途中，侧推页面裁切全部四角，底部两角严格落在面板当前可见底边上。
+  - 半屏悬浮及竖向拖动途中，侧推页面裁切全部四角，底部两角落在面板当前可见底边上。
   - 全屏停稳开启补底后（包括向上橡皮筋过拉及弹簧回程），侧推仅保留顶部两角圆角，底部两角保持直角（`0px`），避免在底部导航区切出缺口。
   - 无转场静止时，圆角裁切完全由面板外层表面承担，不叠加静态裁切层。
 - **无下层压暗与图层高度分离**：面板内侧推子页时，下层页不叠加压暗遮罩，滑入的前景页也不带边缘投影，仅保留连续圆角轮廓。导航转场图层跟随面板包含底部导航区在内的当前可见高度伸缩，各页容器直达窗口物理底边（仅扣减键盘重叠高度），而底部导航栏安全区内边距下沉到 `MochiSheetContent` 与 `MochiSheetScaffold` 的滚动内容末尾，使列表在滚动中可通透滑过手势条并在触底时停在安全区上方；不要在内部 `MochiNavHost` 外侧额外追加底部安全区内边距。
@@ -247,7 +247,7 @@ MochiSheet(sheet, navigator = nav) {
 
 ### 头部与正文同心内缩
 
-- `MochiSheetHeader` 将两侧 `44.dp`（`MochiButtonDefaults.BarItemSize`）控件放置在距上、左、右边缘各 `max(12.dp, sheetTopRadius - 22.dp)` 的位置，使圆形按钮与面板顶部圆角严格同心；按钮与居中标题共用水平中心线，头部自身不附带下边距。拖动指示条独立绘制在顶边下方 `6.dp` 处，不参与头部排版。
+- `MochiSheetHeader` 将两侧 `44.dp`（`MochiButtonDefaults.BarItemSize`）控件放置在距上、左、右边缘各 `max(12.dp, sheetTopRadius - 22.dp)` 的位置，使圆形按钮与面板顶部圆角同心；按钮与居中标题共用水平中心线，头部自身不附带下边距。拖动指示条独立绘制在顶边下方 `6.dp` 处，不参与头部排版。
 - `MochiSheetContent` 在左、右、上（头部按钮下沿间距）与下四侧应用相同的同心内缩 `max(12.dp, sheetTopRadius - 22.dp)`，使正文左右边缘与头部按钮外沿对齐，并在拖动圆角变化时仅更新摆放位置而不触发重组。
 
 ### 系统导航栏与预测性返回
@@ -258,7 +258,7 @@ MochiSheet(sheet, navigator = nav) {
 
 ### 键盘联动
 
-面板内输入框唤起软键盘时，面板按逐帧读取的 `WindowInsets.ime` 分两段平滑让位：
+面板内输入框唤起软键盘时，面板按逐帧读取的 `WindowInsets.ime` 分两段让位：
 
 1. **整体抬升**：面板尚未到达 `Large` 顶边时，整块面板随键盘逐帧向上平移（最高抬至 `largeTop`），仅改变摆放偏移而不修改 `state.top`、停靠档位换算或背景页缩放。
 2. **正文视口缩减**：抬至 `largeTop` 后仍被键盘遮挡的高度从直达窗口底边的 `MochiSheet` 与内部 `MochiNavHost` 页面容器底部同步扣减，同时 `MochiSheetContent` 与 `MochiSheetScaffold` 内部的导航栏底部留白随键盘升起等量收拢至 `0`（避免双重叠加），使聚焦输入框与键盘同步起步滚至键盘上方，而面板外层表面依旧铺至窗口底边。

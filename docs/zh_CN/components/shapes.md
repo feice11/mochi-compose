@@ -4,13 +4,13 @@
 
 归一化圆角多边形（`MochiPolygon`）、40 项预设形状目录（`MochiExpressiveShapes`）、连续轮廓变形（`MochiShapeMorph`）及动态形状状态函数位于核心库 `mochi-compose` 的 `ui.feice.mochi.shape` 包；基于多边形序列变形构建的加载指示器（`MochiMorphIndicator`、`MochiContainedMorphIndicator`）与可交互变形容器（`MochiMorphBox`）位于 `ui.feice.mochi.basic` 包。
 
-整套多边形几何与特征对齐插值直接基于 `androidx.graphics:graphics-shapes` 实现，不引入 `androidx.compose.material3` 依赖；组件的颜色角色、空间/效果弹簧与连续圆角刻度统一从 `MochiTheme` 读取。
+多边形几何与特征对齐插值基于 `androidx.graphics:graphics-shapes` 实现，不引入 `androidx.compose.material3` 依赖；组件的颜色角色、空间/效果弹簧与连续圆角刻度从 `MochiTheme` 读取。
 
 **运动中的圆角。** 相同尺寸和半径在首帧、运动帧和静止帧应有相同轮廓。轮播滚动、列表行拖动、选择框缩放及融球形变时保持 G2 曲率。平移时复用局部路径，尺寸变化时按当前几何重建。显式设置 `smoothing = 0f` 时保留普通圆弧。
 
 ## 与主题形状体系的分工
 
-Mochi 在 `ui.feice.mochi.shape` 与 `ui.feice.mochi.theme` 中按几何特性与渲染路径将形状原语划分为三类，各自承担明确职责：
+Mochi 在 `ui.feice.mochi.shape` 与 `ui.feice.mochi.theme` 中按几何特性与渲染路径将形状原语划分为三类：
 
 | 原语体系 | 几何模型与渲染路径 | 适用位置 |
 |---|---|---|
@@ -128,7 +128,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ### `MochiPolygon` 与工厂方法
 
-`MochiPolygon` 实现 `androidx.compose.ui.graphics.Shape`，暴露当前旋转角 `rotationDegrees: Float` 与等比适配标记 `aspectFit: Boolean`，并提供轻量派生方法与原位路径写入接口：
+`MochiPolygon` 实现 `androidx.compose.ui.graphics.Shape`，暴露当前旋转角 `rotationDegrees: Float` 与等比适配标记 `aspectFit: Boolean`，并提供共享底层几何的派生方法与不分配内存的原位路径写入接口：
 
 | 方法 / 属性 | 签名 | 说明 |
 |---|---|---|
@@ -270,14 +270,14 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `target` | `MochiPolygon` | 必填 | 当前目标多边形；变更时从上一目标平滑过渡至新目标。 |
+| `target` | `MochiPolygon` | 必填 | 当前目标多边形；变更时从上一目标过渡至新目标。 |
 | `spec` | `AnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | 驱动变形进度的动画规格。 |
 | `rotationDegrees` | `Float` | `0f` | 附加旋转角度（度）。 |
 | `aspectFit` | `Boolean` | `false` | 是否启用等比居中内切。 |
 
 #### `rememberMochiInteractivePolygonShape`
 
-根据控件的按压态（`pressed`）与选中态（`selected`）在三个预设多边形之间自动切换并平滑插值（`pressed` 优先级高于 `selected`）：
+根据控件的按压态（`pressed`）与选中态（`selected`）在三个预设多边形之间切换并插值变形（`pressed` 优先级高于 `selected`）：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -291,7 +291,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 #### `rememberMochiAnimatedCornerShape`
 
-对 G2 连续曲率圆角半径执行平滑动画过渡，提供四边统一半径与四角独立半径两个重载：
+对 G2 连续曲率圆角半径执行动画过渡，提供四边统一半径与四角独立半径两个重载：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -384,7 +384,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `shape` | `MochiPolygon` | 必填 | 当前目标多边形轮廓；变更时原位平滑变形。 |
+| `shape` | `MochiPolygon` | 必填 | 当前目标多边形轮廓；变更时原位变形。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `onClick` | `(() -> Unit)?` | `null` | 点击回调；为 `null` 时不挂载点击手势。 |
 | `enabled` | `Boolean` | `true` | 是否可交互；为 `false` 时降低内容不透明度并忽略点击。 |
@@ -448,9 +448,9 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ## 几何、缓存与弹簧过冲保护
 
-- **单位包围盒归一化与 `aspectFit`**：所有内置与工厂创建的 `MochiPolygon` 在构建阶段均调用边界测量并平移缩放至单位正方形居中坐标系。当 `aspectFit = false`（默认）时，路径生成按容器的 `width` 与 `height` 分别缩放；当 `aspectFit = true` 时，统一按 `min(width, height)` 缩放并将图形置于容器正中，保证星形、曲奇或预设椭圆在任意长方形布局内维持恒定几何比例。`rotationDegrees` 始终绕目标区域中心点 `(width / 2, height / 2)` 执行刚体旋转变换。
+- **单位包围盒归一化与 `aspectFit`**：所有内置与工厂创建的 `MochiPolygon` 在构建阶段均调用边界测量并平移缩放至单位正方形居中坐标系。当 `aspectFit = false`（默认）时，路径生成按容器的 `width` 与 `height` 分别缩放；当 `aspectFit = true` 时，统一按 `min(width, height)` 缩放并将图形置于容器正中，保证星形、曲奇或预设椭圆在任意长方形布局内维持恒定几何比例。`rotationDegrees` 始终绕目标区域中心点 `(width / 2, height / 2)` 旋转。
 - **双路隔离缓存与零分配写入**：作为静态 `Shape` 传给 `Modifier.clip` 或 `Modifier.background` 时，`MochiPolygon.createOutline` 对常规像素尺寸按 `0.5px` 量化键做有界 LRU 缓存（配合 2-hit 晋升过滤排除一次性过渡尺寸），并将主线程无锁快路径与后台/测试线程同步缓存隔离，静态布局重绘无需重复生成贝塞尔分段。在逐帧动画中，`MochiShapeMorph.writePath` 与 `MochiMorphIndicator` 直接复用同一个 `Path` 实例原位重写控制点，避免每帧产生临时路径与装箱对象。
-- **弹簧过冲与非有限值保护**：采用欠阻尼空间弹簧（如 `dampingRatio = 0.6f`）驱动变形时，动画进度在抵达终点附近会短暂越出 `[0f, 1f]`（如 `-0.1f` 或 `1.12f`）。由于底层三次贝塞尔特征插值仅在 `[0f, 1f]` 内保证拓扑不自交，`MochiShapeMorph` 对传入进度先过滤 `NaN` 与无穷大，再将几何插值参数安全钳制在 `[0f, 1f]` 内，并将越界余量转化为平滑的轻微中心弹性缩放或平稳饱和，保证任意弹簧过冲帧都不会产生控制点翻转、尖刺伪影或 `NaN` 坐标。
+- **弹簧过冲与非有限值保护**：采用欠阻尼空间弹簧（如 `dampingRatio = 0.6f`）驱动变形时，动画进度在抵达终点附近会短暂越出 `[0f, 1f]`（如 `-0.1f` 或 `1.12f`）。由于底层三次贝塞尔特征插值仅在 `[0f, 1f]` 内保证拓扑不自交，`MochiShapeMorph` 对传入进度先过滤 `NaN` 与无穷大，再将几何插值参数钳制在 `[0f, 1f]` 内，并将越界余量转化为有界的轻微中心缩放或饱和。任何弹簧过冲帧都不会产生控制点翻转、尖刺或 `NaN` 坐标。
 
 ## 检索排序与无障碍降级
 

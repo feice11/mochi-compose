@@ -2,11 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/refresh.md)
 
-下拉刷新控件、空状态视图与加载进度指示器位于 `ui.feice.mochi.basic` 包。各组件根据当前浅色或深色 `MochiTheme.colorScheme` 自动适配对比度，不使用液态玻璃材质。
+下拉刷新控件、空状态视图与加载进度指示器位于 `ui.feice.mochi.basic` 包。各组件按当前浅色或深色 `MochiTheme.colorScheme` 取色，不使用液态玻璃材质。
 
 ## 下拉刷新
 
-参照 iOS `UIRefreshControl` 设计，可接入任意绑定了 `MochiOverscrollEffect` 的滚动容器。[大标题与紧凑标题骨架](navbar.md)（`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold` 及其懒加载变体）的 `onRefresh` 参数在内部正是基于该套件实现。
+参照 iOS `UIRefreshControl` 设计，可接入任意绑定了 `MochiOverscrollEffect` 的滚动容器。[大标题与紧凑标题骨架](navbar.md)（`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold` 及其懒加载变体）的 `onRefresh` 参数内部就是基于这套 API 实现的。
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
@@ -45,7 +45,7 @@ Box {
 
 ### 手势与驻留动效
 
-手指下拉时，转圈的 8 根胶囊辐条从 12 点钟方向按 `pullFraction()`（`0f..1f`）顺时针逐根显出，整体透明度在空隙高度 `8dp` 至 `28dp` 之间平滑过渡。
+手指下拉时，转圈的 8 根胶囊辐条从 12 点钟方向按 `pullFraction()`（`0f..1f`）顺时针逐根显出，整体透明度在空隙高度 `8dp` 至 `28dp` 之间渐变。
 
 - **拉过阈值即触发（`96dp`）**：手指主动拖拽（`overscroll.dragging == true`）且拉动距离达到 `MochiRefreshDefaults.Trigger`（`96.dp`）时立即触发刷新，无需等待松手；快速上划撞顶产生的惯性回弹不会触发。触发瞬间执行一次阈值轻震，转圈进入连续旋转并启动 `onRefresh` 协程。
 - **驻留与收回（`56dp`）**：松手后，滚动内容回弹并停在顶部下方 `MochiRefreshDefaults.Hold`（`56.dp`）处，由 `Modifier.mochiRefreshHold(state)` 在布局摆放阶段动态让出高度（不引发重组）；`onRefresh` 返回后，驻留高度按 `MochiMotionTokens.Page` 弹簧收拢归零。
@@ -53,7 +53,7 @@ Box {
 
 ### 列表接入要点
 
-- **懒加载首项锚定（`listState`）**：刷新 `LazyColumn` 时务必传入 `listState`。`LazyColumn` 默认按首个可见项的 `key` 锚定滚动位置，头部新插入的条目若不做处理会留在视口上方不可见。传入 `listState` 后，若刷新完成时列表仍停在最顶部（第 `0` 项偏移为 `0`），状态会自动调用 `requestScrollToItem(0)` 钉住首项，使新内容从顶部显现、旧内容向下让位（配合 `withMochiItemAnimation()` 或 `Modifier.animateItem()` 平滑位移）；若刷新期间用户已向下滚离顶部，则保留当前滚动位置。新数据需在 `onRefresh` 返回前写入列表状态。
+- **懒加载首项锚定（`listState`）**：刷新 `LazyColumn` 时要传入 `listState`。`LazyColumn` 默认按首个可见项的 `key` 锚定滚动位置，头部新插入的条目若不做处理会留在视口上方不可见。传入 `listState` 后，若刷新完成时列表仍停在最顶部（第 `0` 项偏移为 `0`），状态会自动调用 `requestScrollToItem(0)` 钉住首项，使新内容从顶部显现、旧内容向下让位（配合 `withMochiItemAnimation()` 或 `Modifier.animateItem()` 做位移动画）；若刷新期间用户已向下滚离顶部，则保留当前滚动位置。新数据需在 `onRefresh` 返回前写入列表状态。
 - **可滚动高度**：Compose 1.7 起，内容未超出视口的滚动容器不会派发越界事件，因此手动接线的独立 `LazyColumn` 或 `Column` 需保证内容高度大于视口才能拉动刷新（Mochi 的大标题与紧凑标题骨架已内置 `1px` 短页补位，不满一屏时仍可回弹与下拉刷新）。
 - **顶边对齐与按条件开关**：将 `MochiRefreshIndicator` 与滚动内容对齐同一顶边放置，指示器会在 `state.gap()` 空隙内自动垂直居中。`state.isRefreshing` 可读取当前刷新状态；向 `rememberMochiRefreshState` 传入 `onRefresh = null` 时返回不挂载手势监听的静默状态。
 
@@ -125,7 +125,7 @@ MochiEmptyState(
 
 - **居中排版**：图标、主标题（`22sp` Bold、行高 `28sp`、`onSurface`）、说明文字（`subhead`、`onSurfaceVariant`）与可选操作按钮整体水平居中，外围留有横向 `32dp`、纵向 `24dp` 内边距。
 - **图标着色与尺寸**：`icon` 置于 `MochiEmptyStateDefaults.IconSize`（`56.dp`）居中槽位内，默认通过 `LocalContentColor` 提供次要文字色 `onSurfaceVariant`。
-- **入场过渡**：首次组合出场时通过 `MochiBlurVisibility` 执行模糊淡入，避免画面生硬切入。
+- **入场过渡**：首次组合时通过 `MochiBlurVisibility` 模糊淡入。
 
 ### 参数与默认值
 
@@ -162,7 +162,7 @@ MochiActivityIndicator(size = 28.dp, color = MochiTheme.colorScheme.primary)
 
 ### 进度条与环形进度（MochiProgressBar、MochiProgressRing）
 
-- **`MochiProgressBar`**：G2 胶囊轨道与胶囊填充的水平进度条（默认高 `6.dp`、铺满父容器宽度）。`progress`（`0f..1f`）变化时按 `MochiMotionTokens.Page` 弹簧平滑过渡；极小非零进度下填充宽度仍保持至少等于条高，确保两端始终为完整圆头胶囊。适合放入储存空间等信息卡片。
+- **`MochiProgressBar`**：G2 胶囊轨道与胶囊填充的水平进度条（默认高 `6.dp`、铺满父容器宽度）。`progress`（`0f..1f`）变化时按 `MochiMotionTokens.Page` 弹簧过渡；极小非零进度下填充宽度至少等于条高，两端保持完整圆头。适合放入储存空间等信息卡片。
 - **`MochiProgressRing`**：圆头描边（`StrokeCap.Round`）环形进度指示器（默认直径 `28.dp`、线宽 `3.dp`）：
   - **确定进度**（传入 `0f..1f` 的 `Float`）：从顶部顺时针绘制进度弧并随数值弹簧过渡，中心 `content` 插槽可放置停止方块或百分比文本。
   - **不确定进度**（传入 `progress = null`）：`90°` 四分之一圆弧以 `900ms` 周期连续旋转，对应等待或连接阶段；系统开启减弱动态效果时停在顶部。
@@ -190,11 +190,11 @@ MochiProgressRing(progress = downloadProgress, size = 56.dp, strokeWidth = 6.dp)
 
 ### 波浪进度（MochiWavyProgressBar、MochiWavyProgressRing）
 
-面向音频播放、转码处理与长耗时文件传输等需要直观传达「正在推进或已暂停」状态的场景，提供线性与环形两种正弦波浪进度指示器：
+线性与环形两种正弦波浪进度指示器，用于音频播放、转码与长耗时文件传输，波浪起伏表示正在进行，收平表示已暂停或完成：
 
 - **`MochiWavyProgressBar`** 沿阅读方向推进，自动适配 RTL。默认线宽 `4.dp`、波幅 `3.dp`、波长 `24.dp`。两端收回中心线，圆头之间默认留出 `6.dp` 净距。传入 `progress = null` 时，波段循环扫过轨道。波段完全离开后，轨道两端都保持完整。
 - **`MochiWavyProgressRing`** 从 12 点方向顺时针推进，默认外径 `48.dp`、线宽 `4.dp`、波幅 `2.2.dp`，整圈有 `8` 个波。可在中心 `content` 插槽放置 `MochiCounterText` 显示百分比。传入 `progress = null` 时，弧段一边旋转一边伸缩。
-- 暂停（`active = false`）或完成时，`MochiMotionTokens.Settle` 将波浪平滑收为直线或圆弧。开启减弱动态效果时立即收平。确定进度为零、波幅归零或窗口失焦后，波浪时钟停止。运行中的不确定进度即使波幅为零也会继续扫过轨道，失焦或减弱动态效果时停止。
+- 暂停（`active = false`）或完成时，`MochiMotionTokens.Settle` 将波浪收为直线或圆弧。开启减弱动态效果时立即收平。确定进度为零、波幅归零或窗口失焦后，波浪时钟停止。运行中的不确定进度即使波幅为零也会继续扫过轨道，失焦或减弱动态效果时停止。
 
 ```kotlin
 import kotlin.math.roundToInt
@@ -217,7 +217,7 @@ MochiWavyProgressRing(progress = transcodeProgress, active = isRunning) {
 
 ### 骨架占位（MochiSkeleton）
 
-`MochiSkeleton` 在保持真实内容排版尺寸的前提下渲染柔光扫掠占位块：`content` 照常参与测量与布局，仅在 `loading = true` 时隐藏，原位置覆盖一块同尺寸、同轮廓的填充块（默认 `8.dp` 连续曲率圆角与 `MochiDefaults.fill()` 底色），一道斜向柔光以 `1500ms` 周期沿阅读方向循环扫过（系统开启减弱动态效果时显示静态底色）。当 `loading` 变为 `false` 时，占位块与真实内容在 `260ms` 内原位交叉淡变；由于二者尺寸与坐标完全一致，加载完成时不会产生任何布局跳动。
+`MochiSkeleton` 在保持真实内容排版尺寸的前提下渲染柔光扫掠占位块：`content` 照常参与测量与布局，仅在 `loading = true` 时隐藏，原位置覆盖一块同尺寸、同轮廓的填充块（默认 `8.dp` 连续曲率圆角与 `MochiDefaults.fill()` 底色），一道斜向柔光以 `1500ms` 周期沿阅读方向循环扫过（系统开启减弱动态效果时显示静态底色）。`loading` 变为 `false` 时，占位块与真实内容在 `260ms` 内原位交叉淡变；二者尺寸与坐标一致，加载完成时布局不跳动。
 
 ```kotlin
 import androidx.compose.foundation.background
@@ -252,7 +252,7 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 }
 ```
 
-- **动态文本宽度**：最终文本尚未返回时，向 `content` 传入一段长度相近的示例文本即可撑起合理的灰块宽高（加载期间该文本不显示）；圆形头像或单行胶囊占位可传 `shape = MochiCapsule`。
+- **动态文本宽度**：最终文本尚未返回时，向 `content` 传入一段长度相近的示例文本来撑出灰块宽高（加载期间该文本不显示）；圆形头像或单行胶囊占位可传 `shape = MochiCapsule`。
 - **配合导航转场**：侧推新页面后延迟加载重数据时，可搭配 `rememberMochiNavSettled()`（`ui.feice.mochi.navigation`）在页面转场落定后再启动请求并切换 `loading`。
 
 ### 参数与默认值
@@ -312,7 +312,7 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 |---|---|---|---|
 | `progress` | `Float?` | 必填 | `0f..1f` 为确定进度；`null` 为不确定波浪扫掠态 |
 | `modifier` | `Modifier` | `Modifier` | 作用于进度条外层容器的修饰符 |
-| `active` | `Boolean` | `true` | 是否保持波浪推进；置为 `false` 时平滑拉直并冻结相位 |
+| `active` | `Boolean` | `true` | 是否保持波浪推进；置为 `false` 时拉直并冻结相位 |
 | `color` | `Color` | `MochiTheme.colorScheme.primary` | 活跃波浪段的描边颜色 |
 | `trackColor` | `Color` | `color.copy(alpha = MochiProgressDefaults.TrackAlpha)` | 剩余直线轨道的描边颜色 |
 | `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.LinearStrokeWidth` | 波浪与轨道的圆头描边线宽 |
@@ -326,7 +326,7 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 |---|---|---|---|
 | `progress` | `Float?` | 必填 | `0f..1f` 为确定进度；`null` 为连续旋转伸缩的不确定进度 |
 | `modifier` | `Modifier` | `Modifier` | 作用于圆环容器的修饰符 |
-| `active` | `Boolean` | `true` | 是否保持径向波浪推进；置为 `false` 时平滑收敛为圆弧并冻结相位 |
+| `active` | `Boolean` | `true` | 是否保持径向波浪推进；置为 `false` 时收为圆弧并冻结相位 |
 | `size` | `Dp` | `MochiWavyProgressDefaults.RingSize` | 圆环外径整体宽高 |
 | `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.RingStrokeWidth` | 波浪弧与轨道弧的圆头描边粗细 |
 | `amplitude` | `Dp` | `MochiWavyProgressDefaults.RingAmplitude` | 沿半径方向内外起伏的峰值波幅 |

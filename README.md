@@ -28,7 +28,7 @@ Start with a Compose app targeting `minSdk` 23 or higher. The project uses `comp
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.4.0")
+    implementation("io.github.feice11:mochi-compose:0.4.1")
 }
 ```
 
@@ -36,13 +36,13 @@ Add icons or appearances as needed. Keep all modules on the same version.
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-icons:0.4.0")
-    implementation("io.github.feice11:mochi-ios:0.4.0")
-    implementation("io.github.feice11:mochi-nothing:0.4.0")
+    implementation("io.github.feice11:mochi-icons:0.4.1")
+    implementation("io.github.feice11:mochi-ios:0.4.1")
+    implementation("io.github.feice11:mochi-nothing:0.4.1")
 }
 ```
 
-**Match the starter to your version.** Use the [0.4.0 starter](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with Lucide and the dependencies above. Projects on Ionicons can refer to the [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt). Legacy `0.1.x` builds use JitPack (`com.github.feice11:mochi-compose`).
+**Match the starter to your version.** Use the [0.4.1 starter](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with Lucide and the dependencies above. Projects on Ionicons can refer to the [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt). Legacy `0.1.x` builds use JitPack (`com.github.feice11:mochi-compose`).
 
 ## Usage
 
@@ -149,7 +149,7 @@ Join [Mochi Community](https://t.me/mochicompose) on Telegram for questions, fee
 
 ## Sponsors
 
-Mochi is maintained independently in spare time. If it saves you engineering effort, consider supporting development on [afdian](https://afdian.com/a/feice). The sponsor roster below updates daily.
+Mochi is maintained by one person in spare time. You can sponsor it on [afdian](https://afdian.com/a/feice). The sponsor list below updates daily.
 
 <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-en.svg" alt="Sponsor Mochi on afdian" height="68"></a>
 
@@ -186,6 +186,7 @@ Mochi is maintained independently in spare time. If it saves you engineering eff
 - [Nevodev/Cresto](https://github.com/Nevodev/Cresto): overscroll spring and curve adaptation
 - [liquid.refract.im](https://liquid.refract.im/launch/): WebGL liquid glass shader and recipe source (ported with permission)
 - [Bear](https://github.com/mif9499): rolling counter digit transitions
+- [N.F](https://github.com/aliencodingjava): English and Spanish translations of the catalog app
 - [miuix](https://github.com/compose-miuix-ui/miuix): project and API conventions
 - [Lucide](https://lucide.dev) (ISC): icon artwork for `mochi-icons`
 

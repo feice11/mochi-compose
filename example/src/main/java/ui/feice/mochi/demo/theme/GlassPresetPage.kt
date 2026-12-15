@@ -52,12 +52,12 @@ internal const val GlassPresetRoute = "glass-preset"
 private class GlassSample(val name: String, val glass: MochiGlass, @param:DrawableRes val image: Int)
 
 private val Samples get() = listOf(
-    GlassSample(tr("标准"), MochiGlassDefaults.Regular, R.drawable.scenery_dunes),
-    GlassSample(tr("毛玻璃"), MochiGlass(style = ui.feice.mochi.theme.MochiGlassStyle.Frosted), R.drawable.scenery_dunes),
-    GlassSample(tr("厚实"), MochiGlassDefaults.Thick, R.drawable.scenery_aurora),
+    GlassSample(tr("标准"), MochiGlassDefaults.Regular, R.drawable.photo_blood_oranges),
+    GlassSample(tr("毛玻璃"), MochiGlass(style = ui.feice.mochi.theme.MochiGlassStyle.Frosted), R.drawable.photo_blood_oranges),
+    GlassSample(tr("厚实"), MochiGlassDefaults.Thick, R.drawable.photo_jellyfish),
 )
 
-private val SampleImages = listOf(R.drawable.scenery_dunes, R.drawable.scenery_aurora)
+private val SampleImages = listOf(R.drawable.photo_blood_oranges, R.drawable.photo_jellyfish)
 private val GlassPreviewShape = MochiRoundedRectangle(MochiListDefaults.SectionCorner)
 
 /** 玻璃样式：标准和厚实各放在一张图上，轻点会按压；深浅跟着主题 */

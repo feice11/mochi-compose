@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/symbol-effects.md)
 
-In `ui.feice.mochi.effect.symbol`. Provides an icon animation system modeled after iOS 17 / 18 SF Symbols: discrete triggered effects (`Modifier.mochiSymbolEffect(..., trigger)`), indefinite state-driven effects (`Modifier.mochiSymbolEffect(..., isActive)`), a symbol container with appear/disappear and in-place replace transitions (`MochiSymbol`, `MochiSymbolVisibility`), and layered variable color (`MochiVariableColorSymbol`).
+In `ui.feice.mochi.effect.symbol`. Icon animations modeled after iOS 17 / 18 SF Symbols: discrete triggered effects (`Modifier.mochiSymbolEffect(..., trigger)`), indefinite state-driven effects (`Modifier.mochiSymbolEffect(..., isActive)`), a symbol container with appear/disappear and in-place replace transitions (`MochiSymbol`, `MochiSymbolVisibility`), and layered variable color (`MochiVariableColorSymbol`).
 
-All timings, spring curves, and amplitudes are perceptual approximations tuned to match the visual feel of iOS 17 / 18 SF Symbols rather than reverse-engineered binary constants. `mochiSymbolEffect` updates scale, translation, rotation, and alpha purely inside `GraphicsLayerScope`, attaching no graphics layer while idle and triggering zero recompositions or relayouts during playback. Symbol composables are foreground in-content elements rendered without liquid glass, respecting theme content colors.
+All timings, spring curves, and amplitudes are approximations set by eye against iOS 17 / 18 SF Symbols, not system constants extracted by reverse engineering. `mochiSymbolEffect` updates scale, translation, rotation, and alpha only inside `GraphicsLayerScope`; it attaches no graphics layer while idle and causes no recomposition or relayout during playback. Symbol composables are foreground in-content elements rendered without liquid glass and use the theme content color by default.
 
 ## Usage
 
@@ -89,16 +89,16 @@ MochiVariableColorSymbol(
 |---|---|---|
 | `Bounce(direction: MochiSymbolBounceDirection = Up)` | `Up` squashes slightly, rebounds past `1f` with upward lift, and settles; `Down` presses downward and rebounds on an underdamped spring. | Not applicable (implements `MochiDiscreteSymbolEffect` only). |
 | `Wiggle(direction: MochiSymbolWiggleDirection = Clockwise)` | Oscillates through two decaying cycles along `Left`, `Right`, `Forward`, `Backward`, `Up`, or `Down` translation, or `Clockwise` / `CounterClockwise` rotation; `Forward` and `Backward` mirror automatically in RTL layouts. | Not applicable (implements `MochiDiscreteSymbolEffect` only). |
-| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | Spins one full turn on an underdamped spring (~`1.5%` overshoot) and settles. | Ramps smoothly up to constant rotational velocity while `isActive = true`; on `false`, finishes the current revolution with quadratic ease-out back to `0°` (or eases directly back if stopped immediately after starting). |
-| `Scale(direction: MochiSymbolScaleDirection = Up)` | Emphasizes by peaking at `ScaleUp` or `ScaleDown` before springing back to `1f`. | Springs to the target scale (`Pop` feel) while `isActive = true` and stops the frame loop once settled while retaining the scaled layer; returns with critical damping when `false`. |
-| `Pulse` | Dips alpha along a cosine curve down to `PulseMinAlpha` and back once. | Cycles opacity continuously while `isActive = true` and fades smoothly back to full opacity when deactivated. |
-| `Breathe(pulse: Boolean = false)` | Scales gently up to `BreatheScale` and back once, optionally dipping alpha to `BreatheMinAlpha` when `pulse = true`. | Cycles breathing continuously while `isActive = true` and eases back to rest when deactivated. |
+| `Rotate(direction: MochiSymbolRotateDirection = Clockwise)` | Spins one full turn on an underdamped spring (~`1.5%` overshoot) and settles. | Ramps up to constant rotational velocity while `isActive = true`; on `false`, finishes the current revolution with quadratic ease-out back to `0°` (or eases directly back if stopped immediately after starting). |
+| `Scale(direction: MochiSymbolScaleDirection = Up)` | Peaks at `ScaleUp` or `ScaleDown`, then springs back to `1f`. | Springs to the target scale (`Pop` feel) while `isActive = true` and stops the frame loop once settled while retaining the scaled layer; returns with critical damping when `false`. |
+| `Pulse` | Dips alpha along a cosine curve down to `PulseMinAlpha` and back once. | Cycles opacity while `isActive = true` and returns to full opacity when deactivated. |
+| `Breathe(pulse: Boolean = false)` | Slowly scales up to `BreatheScale` and back once; with `pulse = true`, alpha also dips to `BreatheMinAlpha`. | Cycles breathing while `isActive = true` and returns to rest when deactivated. |
 
-- **Rapid re-trigger coalescing**: If `trigger` changes again while a discrete effect is already playing, playback restarts immediately when the current cycle is already within `2%` of rest; otherwise it queues one additional run of `options.repeatCount` cycles right after the current cycle finishes, avoiding both mid-air snaps and unbounded tap queues.
-- **Functional state semantics**: Indefinite effects (`MochiIndefiniteSymbolEffect`) communicate ongoing operations (such as active voice recording, cloud sync, or indexing) and should not be left active permanently as decoration. Switching to a different `MochiIndefiniteSymbolEffect` while `isActive = true` retargets smoothly from the current scale or envelope.
-- **Fixed-slot vs. layout-pushing visibility**: Setting `visible = false` on `MochiSymbol` fades and blurs the glyph out while keeping its `size` layout box intact so neighboring toolbar or list items do not shift (clearing image accessibility semantics while hidden). `MochiSymbolVisibility` wraps `MochiBlurVisibility` so occupied width and height interpolate between `0` and content size, smoothly pushing adjacent elements.
+- **Rapid re-trigger coalescing**: If `trigger` changes again while a discrete effect is playing, playback restarts immediately when the current cycle is within `2%` of rest; otherwise one more run of `options.repeatCount` cycles is queued after the current cycle finishes. Playback never snaps back mid-air, and rapid taps do not build up a queue.
+- **Functional state semantics**: Indefinite effects (`MochiIndefiniteSymbolEffect`) indicate an ongoing operation (such as voice recording, cloud sync, or indexing). Do not leave them on permanently as decoration. Switching to a different `MochiIndefiniteSymbolEffect` while `isActive = true` continues from the current scale or envelope.
+- **Fixed-slot vs. layout-pushing visibility**: Setting `visible = false` on `MochiSymbol` fades and blurs the glyph out but keeps its `size` layout box, so neighboring toolbar or list items do not shift (image accessibility semantics are cleared while hidden). `MochiSymbolVisibility` wraps `MochiBlurVisibility`; its occupied width and height interpolate between `0` and the content size, so adjacent elements move with it.
 - **Replace styles (`MochiSymbolReplaceStyle`)**: `DownUp` (default: outgoing shrinks and blurs out while incoming grows in), `UpUp` (outgoing enlarges and fades out while incoming grows in), `OffUp` (outgoing snaps off immediately while incoming grows in), and `Magic` (delegates to `MochiMorphIcon` for contour-paired stroke morphing).
-- **Reduced motion (`LocalMochiReduceMotion`)**: When system animations are disabled or `LocalMochiReduceMotion` is `true`, discrete effects degrade to a single spatial-free opacity dip (`ReducedDip`); indefinite `Scale` snaps directly to its target scale without spring overshoot while `Rotate` and `Breathe` drop spatial transforms in favor of gentle opacity pulsing; `MochiSymbol` visibility and replace transitions snap immediately to their target state; `MochiVariableColorSymbol` continues normally because it only modulates layer opacity.
+- **Reduced motion (`LocalMochiReduceMotion`)**: When system animations are disabled or `LocalMochiReduceMotion` is `true`, discrete effects degrade to a single spatial-free opacity dip (`ReducedDip`); indefinite `Scale` snaps directly to its target scale without spring overshoot while `Rotate` and `Breathe` drop spatial transforms and keep only opacity pulsing; `MochiSymbol` visibility and replace transitions snap immediately to their target state; `MochiVariableColorSymbol` continues normally because it only modulates layer opacity.
 
 ## Parameters
 
@@ -116,7 +116,7 @@ MochiVariableColorSymbol(
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `effect` | `MochiIndefiniteSymbolEffect` | Required | Indefinite state effect to run (`Rotate`, `Scale`, `Pulse`, or `Breathe`). |
-| `isActive` | `Boolean` | Required | Runs continuously while `true` and settles smoothly back to rest when `false`; pass named `isActive =` for dual-mode effects. |
+| `isActive` | `Boolean` | Required | Runs while `true` and settles back to rest from the current progress when `false`; pass named `isActive =` for dual-mode effects. |
 | `options` | `MochiSymbolEffectOptions` | `MochiSymbolEffectOptions.Default` | Playback options (indefinite effects apply `speed` and ignore `repeatCount`). |
 | `transformOrigin` | `TransformOrigin` | `TransformOrigin.Center` | Pivot for scale and rotation transforms. |
 
@@ -145,7 +145,7 @@ MochiVariableColorSymbol(
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `visible` | `Boolean` | Required | Whether `content` is visible; occupied layout size interpolates smoothly between `0` and content bounds. |
+| `visible` | `Boolean` | Required | Whether `content` is visible; occupied layout size interpolates between `0` and content bounds. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the visibility container. |
 | `appear` | `MochiSymbolScaleDirection` | `MochiSymbolScaleDirection.Up` | Scale direction used when appearing. |
 | `disappear` | `MochiSymbolScaleDirection` | `MochiSymbolScaleDirection.Down` | Scale direction used when disappearing. |
@@ -165,7 +165,7 @@ MochiVariableColorSymbol(
 | `size` | `Dp` | `MochiSymbolDefaults.Size` | Width and height of the symbol canvas. |
 | `value` | `Float` | `1f` | Resting strength (`0f..1f`); layer `i` stays lit at rest when `value > i.toFloat() / layers.size`. |
 | `trigger` | `Any?` | `null` | Plays the variable-color sequence when changed to a new non-`null`, non-`false` value (ignored on initial composition and while `isActive = true`). |
-| `isActive` | `Boolean` | `false` | Cycles variable color continuously while `true` and blends smoothly back to `value` when `false`. |
+| `isActive` | `Boolean` | `false` | Cycles variable color while `true` and blends back to `value` when `false`. |
 | `style` | `MochiVariableColorStyle` | `MochiVariableColorStyle()` | Configures iterative vs. cumulative fill, reversing, and inactive layer visibility. |
 | `options` | `MochiSymbolEffectOptions` | `MochiSymbolEffectOptions.Default` | Repeat count per discrete trigger and playback speed multiplier. |
 

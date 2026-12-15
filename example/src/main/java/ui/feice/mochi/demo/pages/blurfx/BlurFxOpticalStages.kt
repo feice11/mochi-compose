@@ -130,7 +130,7 @@ internal fun BlurRevealTextSection() {
 internal fun ProgressiveImageSection(photos: Map<Int, ImageBitmap>) {
     var photoIdx by rememberSaveable { mutableIntStateOf(0) }
     var loading by rememberSaveable { mutableStateOf(false) }
-    val resId = BlurSceneryIds[photoIdx % BlurSceneryIds.size]
+    val resId = BlurPhotoIds[photoIdx % BlurPhotoIds.size]
     val fullBmp = photos[resId]
     val tinyThumb = remember(fullBmp) { fullBmp?.createMochiBlurThumbnail(maxDimension = 28) }
 
@@ -164,7 +164,7 @@ internal fun ProgressiveImageSection(photos: Map<Int, ImageBitmap>) {
             }
             MochiButton(
                 onClick = {
-                    photoIdx = (photoIdx + 1) % BlurSceneryIds.size
+                    photoIdx = (photoIdx + 1) % BlurPhotoIds.size
                     loading = true
                 },
                 modifier = Modifier.weight(1f),
@@ -179,7 +179,7 @@ internal fun ProgressiveImageSection(photos: Map<Int, ImageBitmap>) {
 internal fun FocusLensSection(photos: Map<Int, ImageBitmap>) {
     val lensState = rememberMochiFocusLensState(pinned = false)
     val ts = MochiTheme.textStyles
-    val bmp = photos[R.drawable.scenery_andes]
+    val bmp = photos[R.drawable.photo_blueberries]
 
     DemoSettingsSection(title = tr("放大镜")) {
         Toggles(
@@ -214,12 +214,12 @@ internal fun FocusLensSection(photos: Map<Int, ImageBitmap>) {
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = tr("安第斯山谷"),
+                        text = tr("蓝莓"),
                         style = ts.subhead.copy(fontWeight = FontWeight.SemiBold),
                         color = Color.White,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(tr("海拔 4,620 米"), style = ts.footnote, color = Color.White.copy(alpha = 0.85f))
+                        Text(tr("市集上的纸盒装蓝莓"), style = ts.footnote, color = Color.White.copy(alpha = 0.85f))
                         Spacer(Modifier.weight(1f))
                         Text(tr("按住查看细节"), style = ts.footnote, color = Color.White.copy(alpha = 0.85f))
                     }

@@ -49,7 +49,7 @@ MochiToolbarScaffold(
 }
 ```
 
-- 将 `content` 录制为栏级玻璃背景来源（`rememberMochiBarBackdrop(background)`），并通过 `LocalMochiBackdrop` 提供给 `toolbar`（同时清空外层继承的栏级来源 `LocalGlassSources.current.bar`，确保底部工具栏取样当前页内容）。
+- 将 `content` 录制为栏级玻璃背景来源（`rememberMochiBarBackdrop(background)`），并通过 `LocalMochiBackdrop` 提供给 `toolbar`（同时清空外层继承的栏级来源 `LocalGlassSources.current.bar`，使底部工具栏取样当前页内容）。
 - `toolbar` 运行在 `BoxScope` 中，调用方通过 `Modifier.align(Alignment.BottomCenter)` 指定底部工具栏停靠位置（或放置右下角悬浮主操作圆钮 [`MochiFloatingActionButton`](button.md#mochifloatingactionbutton)）。
 - 当主题关闭 `controlGlass` 时不创建背景录制层，`MochiFloatingActionButton`、`MochiBarGroup`、`MochiBarButton`、`MochiBarIconButton` 与 `MochiSearchBar` 自动回退为纯色。
 
@@ -84,7 +84,7 @@ MochiToolbarScaffold(
 ```
 
 - 相关联的多个操作放入 `MochiBarGroup` 共用同一块 `44.dp` 高胶囊；组与组之间放置 `Spacer(Modifier.weight(1f))` 推向左右两侧（内边距左 `16.dp`、右 `16.dp`、上 `12.dp`、下 `8.dp`，项间距 `8.dp`）。
-- 背后绘制滚动边缘渐隐底色：上半段 `60%` 高度以 S 曲线平滑渐变（`MochiSmoothGradient.vertical`），下半段 `40%` 为实色 `edgeColor`，滚入工具栏下方的内容被柔和遮蔽且无渐变起止硬线。`edgeColor` 应与页面底色一致，传 `Color.Transparent` 可关闭渐隐层。
+- 背后绘制滚动边缘渐隐底色：上半段 `60%` 高度为 S 曲线渐变（`MochiSmoothGradient.vertical`），下半段 `40%` 为实色 `edgeColor`，渐变起止处没有硬线。`edgeColor` 应与页面底色一致，传 `Color.Transparent` 可关闭渐隐层。
 - 内置 `Modifier.mochiNavOccluder()`，在来源卡片转场（`mochiNavSource`）中先留在变形容器上方再随进度淡出；若所在页面会侧推子页，可额外附加 `Modifier.mochiHideWhenCovered()`。
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -128,7 +128,7 @@ MochiToolbarScaffold(
 ```
 
 - 整条在底部水平居中包裹单个 `MochiBarGroup`（高 `44.dp`，外留水平 `16.dp`、垂直 `8.dp` 边距及系统导航栏安全区），不铺设整宽渐隐背景层。
-- 普通图标项使用 `MochiBarGroupItem`（单格 `44.dp × 44.dp`），弹出菜单项使用 `MochiBarGroupDropdownItem`（展开时菜单面板直接从整个胶囊变形长出）。
+- 普通图标项使用 `MochiBarGroupItem`（单格 `44.dp × 44.dp`），弹出菜单项使用 `MochiBarGroupDropdownItem`（展开时菜单面板从整个胶囊变形展开）。
 - 内置 `Modifier.mochiNavOccluder()`。
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -180,7 +180,7 @@ MochiToolbarScaffold(
 
 ## 底部搜索工具栏：MochiSearchToolbar
 
-对应 iOS 26 下移至底部的单手搜索栏，两侧可配对栏按钮并随软键盘平滑升降：
+对应 iOS 26 移到底部的搜索栏，两侧可放栏按钮，随软键盘升降：
 
 ```kotlin
 var query by rememberSaveable { mutableStateOf("") }

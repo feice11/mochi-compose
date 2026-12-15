@@ -2,12 +2,12 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/composer-bar.md)
 
-In `ui.feice.mochi.basic`. An iOS 26 Messages and AI chat dock bar supporting concentric multi-line height growth, inline quote-reply banners, attachment preview chips, a rotating `+` expandable tray, and bouncy morphing between secondary and send actions.
+In `ui.feice.mochi.basic`. A bottom input dock modeled on iOS 26 Messages and chat apps. It supports concentric multi-line height growth, quote-reply banners, attachment preview chips, a rotating `+` button for an expandable tray, and spring transitions between the send and secondary actions.
 
-- **Concentric auto-growing platter and liquid glass**: The center input platter has a `42.dp` single-line minimum height and a fixed `21.dp` continuous corner radius—forming a true G2 capsule on a single line and growing smoothly via `mochiAnimateHeight` into a concentric continuous rounded rectangle when text wraps or when `replyBanner` / `attachmentsRow` appear. When control or bar glass is active in `MochiTheme.materials` with a non-null `backdrop` (for example inside `MochiToolbarScaffold`), both the platter and the leading expand button refract scrolling chat bubbles underneath and adapt foreground contrast automatically; in solid mode they render opaque bar surfaces with subtle hairline borders.
-- **Bottom alignment and focus/tray coordination**: The `38.dp` leading and trailing circles align to the bottom of the platter with a `2.dp` optical baseline offset—sharing the exact centerline of the `42.dp` single-line capsule and staying anchored at the bottom corners as the platter grows taller. Tapping the leading `+` button rotates the glyph `45°` (`MochiMotionTokens.Control`) into `×`, dismisses the software keyboard, and expands `attachmentTray`; focusing the text field or pressing Back collapses an open tray automatically.
-- **IME composition safety and bouncy send morphing**: Wraps `BasicTextField` in `ProvideMochiTextToolbar` (enabling Mochi's horizontal capsule selection menu) while preserving active IME composition ranges (such as uncommitted Pinyin text). When `canSend` becomes `true`, the trailing slot crossfades via `MochiBlurCrossfade` and `MochiMotionTokens.Pop` into an accent circle with an upward arrow, triggering confirmation haptics and `onSend` on tap or keyboard `ImeAction.Send`; when `canSend` is `false`, it crossfades to `secondaryAction` (such as a voice input button) or a `0.38f`-alpha disabled send circle.
-- **Built-in reply banner**: Includes `MochiComposerReplyBanner` with a `3.dp` primary accent bar, sender title, single-line message preview, and dismiss button so applications do not need to assemble quote headers manually.
+- **Concentric growing platter and liquid glass**: The center input platter has a `42.dp` single-line minimum height and a fixed `21.dp` continuous corner radius (a G2 capsule on a single line; when text wraps or `replyBanner` / `attachmentsRow` appear, it grows via `mochiAnimateHeight` into a concentric continuous rounded rectangle). When control or bar glass is active in `MochiTheme.materials` with a non-null `backdrop` (for example inside `MochiToolbarScaffold`), the platter and the leading expand button refract the chat bubbles scrolling underneath and adjust foreground contrast; in solid mode they render opaque bar surfaces with hairline borders.
+- **Bottom alignment and focus/tray coordination**: The `38.dp` leading and trailing circles align to the bottom of the platter with a `2.dp` optical baseline inset. On a single line they share the centerline of the `42.dp` capsule; as the platter grows, they stay at the bottom corners. Tapping the leading `+` button rotates the glyph `45°` (`MochiMotionTokens.Control`) into `×`, dismisses the software keyboard, and expands `attachmentTray`; focusing the text field or pressing Back collapses an open tray.
+- **IME composition safety and send button transition**: Wraps `BasicTextField` in `ProvideMochiTextToolbar` (Mochi's horizontal capsule selection menu) and preserves active IME composition ranges (such as uncommitted Pinyin text). When `canSend` becomes `true`, the trailing slot crossfades via `MochiBlurCrossfade` and `MochiMotionTokens.Pop` into an accent circle with an upward arrow; tapping it or pressing keyboard `ImeAction.Send` fires a confirmation haptic and calls `onSend`. When `canSend` is `false`, it crossfades to `secondaryAction` (such as a voice input button) or a `0.38f`-alpha disabled send circle.
+- **Reply banner**: `MochiComposerReplyBanner` has a `3.dp` primary accent bar, sender title, single-line message preview, and dismiss button.
 
 ## Usage
 
@@ -128,7 +128,7 @@ MochiToolbarScaffold(
 
 ### `MochiComposerIconButton`
 
-Circular `38.dp` action button tailored for `leadingButton` and `secondaryAction`, sharing live liquid-glass refraction (`MochiGlassSurface`) with the composer platter and falling back to solid surface fill and press glow in solid mode:
+Circular `38.dp` action button for the `leadingButton` and `secondaryAction` slots, sharing live liquid-glass refraction (`MochiGlassSurface`) with the composer platter and falling back to solid surface fill and press glow in solid mode:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

@@ -2,12 +2,12 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/share-sheet.md)
 
-位于 `ui.feice.mochi.basic` 包。对齐 iOS 26 `UIActivityViewController` 的系统级内容分享与动作扩展面板，底层组合 `MochiSheet`、面板内 `MochiNavHost`、`MochiListSection` 与 `rememberMochiReorderState`。
+位于 `ui.feice.mochi.basic` 包。仿 iOS 26 `UIActivityViewController` 的内容分享与操作面板，由 `MochiSheet`、面板内 `MochiNavHost`、`MochiListSection` 与 `rememberMochiReorderState` 组合而成。
 
-- **半屏液态玻璃与全屏堆叠**：面板默认停靠在 `MochiSheetDetent.Medium` 半屏悬浮档位，可向上拖动展开至 `MochiSheetDetent.Large`。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏悬浮态渲染液态玻璃并透出底层画面，拉向全屏时平滑过渡为不透明面板底色；挂有 `Modifier.mochiSheetBackdrop(state)` 的下层根页面同步缩小退后为圆角堆叠卡片。
+- **半屏液态玻璃与全屏堆叠**：面板默认停靠在 `MochiSheetDetent.Medium` 半屏悬浮档位，可向上拖动展开至 `MochiSheetDetent.Large`。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏悬浮态渲染液态玻璃并透出底层画面，拉向全屏时逐渐过渡为不透明面板底色；挂有 `Modifier.mochiSheetBackdrop(state)` 的下层根页面同步缩小退后为圆角堆叠卡片。
 - **同心预览头部**：头部读取面板当前顶部圆角，使右侧 `44.dp` 关闭圆钮与左侧 `48.dp` 连续圆角缩略图、主副标题及可选格式选项胶囊保持同心边距；正文向上滚入头部下方时自动启用滚动边缘模糊与渐隐细线。
 - **近期联系人与应用目标条带**：两排横向滚动条带均内置 `mochiScrollFadeMask` 边缘渐隐与 `mochiContainedScroll` 局部越界回弹，横向滑到尽头不会带动外层容器。
-- **分组操作与面板内编辑导航**：置顶项（`pinned = true`）独立归入首张收藏列表卡片，其余操作按 `group` 编号自动归组。传入 `onActionsOrderChange` 时，列表底部显示「编辑操作…」按钮，点击后在面板内部侧推进入编辑子页：顶部「个人收藏」支持移除与长按拖拽排序（拖动期间自动淡出卡片分隔线并伴随逐行让位轻震），下方「其他操作」支持一键加入收藏；按系统返回键优先退回分享主页，停稳于根页时返回才关闭面板，且面板关闭卸载后下次重开自动复位至主页。
+- **分组操作与面板内编辑导航**：置顶项（`pinned = true`）独立归入首张收藏列表卡片，其余操作按 `group` 编号自动归组。传入 `onActionsOrderChange` 时，列表底部显示「编辑操作…」按钮，点击后在面板内部侧推进入编辑子页：顶部「个人收藏」支持移除与长按拖拽排序（拖动期间自动淡出卡片分隔线并伴随逐行让位轻震），下方「其他操作」可点按加入收藏；按系统返回键优先退回分享主页，停稳于根页时返回才关闭面板，且面板关闭卸载后下次重开自动复位至主页。
 
 ## 基本用法
 
@@ -182,7 +182,7 @@ Box(Modifier.fillMaxSize()) {
 
 | 名称 | 默认值 | 说明 |
 |---|---|---|
-| `sheetBackground` | `MochiDefaults.sheetBackground()` | 面板不透明态底色（开启面板玻璃时，半屏悬浮态透出底层玻璃，展开至全屏平滑过渡至此颜色）。 |
+| `sheetBackground` | `MochiDefaults.sheetBackground()` | 面板不透明态底色（开启面板玻璃时，半屏悬浮态透出底层玻璃，展开至全屏时过渡到此颜色）。 |
 | `title` | `MochiTheme.colorScheme.onSurface` | 预览主标题、联系人名称、目标标签与操作行主文案颜色。 |
 | `subtitle` | `MochiTheme.colorScheme.onSurfaceVariant` | 预览副标题、联系人分发渠道与次要说明文字颜色。 |
 | `accent` | `MochiTheme.colorScheme.primary` | 预览选项胶囊与编辑子页添加收藏按钮强调色。 |

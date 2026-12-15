@@ -4,7 +4,7 @@
 
 `MochiLucideIcon` 与图标目录位于独立的 `mochi-icons` 模块（`ui.feice.mochi.icons` 包）；图标替换接口与符号上下文位于核心库 `mochi-compose`（`ui.feice.mochi.theme` 包）。核心库本身不包含外部图标资产。
 
-`mochi-icons` 内置全套 [Lucide](https://lucide.dev) 1.86.0（ISC 协议），共 2,170 个基于 `24×24` 视口与 `1.5dp` 基准线宽校准的原生描边矢量图标，提供描边（`Outline`）、实心（`Filled`）与直角（`Sharp`）三种画法，支持按墨迹面积光学归一、随文字字重缩放描边粗细，以及配合弹窗上下文逐笔描绘出场。旧版 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIonicons`（含历史 Ionicons 图标名及 `-outline` / `-sharp` 后缀）完整保留二进制与源码兼容。
+`mochi-icons` 内置完整的 [Lucide](https://lucide.dev) 1.86.0 图标集（ISC 协议），共 2,170 个描边矢量图标，基于 `24×24` 视口，按 `1.5dp` 基准线宽校准。有描边（`Outline`）、实心（`Filled`）与直角（`Sharp`）三种画法，支持按墨迹面积做光学归一、随文字字重缩放线宽（`LocalMochiSymbolWeight`），以及在弹窗等场景中逐笔描绘出场（`LocalMochiIconDraw`）。旧版 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIonicons`（含历史 Ionicons 图标名及 `-outline` / `-sharp` 后缀）仍作为兼容别名保留，二进制与源码均兼容。
 
 ```kotlin
 dependencies {
@@ -65,7 +65,7 @@ if (vector != null) {
 
 ### `MochiLucide` 与 `MochiIconInfo`
 
-`MochiLucide` 单例提供非组合环境下的目录查询、检索、矢量构建、后台预加载以及开箱即用的 `MochiIconProvider`：
+`MochiLucide` 单例提供非组合环境下的目录查询、检索、矢量构建、后台预加载，以及一个现成的 `MochiIconProvider`：
 
 | 方法 / 属性 | 签名 | 说明 |
 |---|---|---|
@@ -119,8 +119,8 @@ if (vector != null) {
 | 画法 | 适用位置 |
 |---|---|
 | `MochiIconStyle.Outline` | 菜单项、工具栏按钮、未选中的底部标签、列表行首符号（`MochiListLeadingStyle.Symbol`），默认采用 `1.5dp` 圆角描边。 |
-| `MochiIconStyle.Filled` | 设置式彩色图标块（`MochiListLeadingStyle.Tile`）、选中的底部标签、心形/星标等已激活状态。高频闭合图形（`heart`、`star`、`bell`、`play`、`pause`、`lock`、`shield-check`、`pin`、`bookmark` 等）使用带奇偶镂空的真填充实心变体；其余开放线条图标自动加粗至 `2.25dp`（`1.5×`）描边，确保在彩色方块与选中态中饱满不发虚。 |
-| `MochiIconStyle.Sharp` | 端点与折角改为方线头尖角（`StrokeCap.Square` + `StrokeJoin.Miter`，`strokeLineMiter = 4f`）的硬朗描边风格；整套界面采用该风格时通过 `LocalMochiIconStyle` 统一提供，不要与前两种混用。 |
+| `MochiIconStyle.Filled` | 设置式彩色图标块（`MochiListLeadingStyle.Tile`）、选中的底部标签、心形/星标等已激活状态。高频闭合图形（`heart`、`star`、`bell`、`play`、`pause`、`lock`、`shield-check`、`pin`、`bookmark` 等）使用带奇偶镂空的真填充实心变体；其余开放线条图标描边加粗至 `2.25dp`（`1.5×`），在彩色方块与选中态中不显单薄。 |
+| `MochiIconStyle.Sharp` | 端点与折角改为方线头尖角（`StrokeCap.Square` + `StrokeJoin.Miter`，`strokeLineMiter = 4f`）的描边风格；整套界面采用该风格时通过 `LocalMochiIconStyle` 统一提供，不要与前两种混用。 |
 
 若 `name` 直接传入兼容旧名 `"heart-outline"` 或 `"heart-sharp"`，解析器会优先尊重后缀所指定的画法。
 

@@ -8,11 +8,11 @@
 
 - **以卡片外的分组小标题为判断依据**：当页面正文由「配色」「通用」这类卡片外分组小标题（如 `MochiListSection(header = "...")`）组织时，默认使用 `MochiCompactTitleScaffold` 或 `MochiLazyCompactTitleScaffold`（自带滚动容器时使用 `MochiTitleBar`），仅保留紧凑顶栏，不放置正文独立大标题或空标题占位；分组小标题本身保留。
 - **无卡片外分组小标题的页面**：收件箱、平铺列表或顶层目录页可以保留正文大标题。判断标准仅看卡片外分组小标题，不按有无说明文字或有无卡片判断，卡片内部的介绍标题也不受此规则影响。搜索过滤期间临时隐藏分组小标题时，保持原有页面骨架不变。
-- **目录与标签页滚动折叠**：保留大标题的顶层目录页初始停在顶部展开状态，向上滚动时大标题平滑交接至顶栏居中标题，滚回顶部重新展开。配合 `MochiTabScaffold` 时，各标签页独立保存滚动位置，再次点击当前标签平滑滚回顶部展开。
+- **目录与标签页滚动折叠**：保留大标题的顶层目录页初始停在顶部展开状态，向上滚动时大标题交接至顶栏居中标题，滚回顶部重新展开。配合 `MochiTabScaffold` 时，各标签页独立保存滚动位置，再次点击当前标签滚回顶部展开。
 
 ## MochiLargeTitleScaffold 与 MochiCompactTitleScaffold
 
-`MochiLargeTitleScaffold` 实现 iOS `UINavigationBar` 大标题页面，内置纵向滚动 `Column`。`MochiCompactTitleScaffold` 拥有完全相同的参数签名，固定显示顶栏居中标题（`titleProgress = 1f`），不生成正文大标题、标题占位或标题吸附，同时完整具备搜索栏插槽、下拉刷新、越界回弹、默认滚动惯性、滚动收起键盘、系统安全区与共享顶栏能力。
+`MochiLargeTitleScaffold` 实现 iOS `UINavigationBar` 大标题页面，内置纵向滚动 `Column`。`MochiCompactTitleScaffold` 参数签名相同，固定显示顶栏居中标题（`titleProgress = 1f`），不生成正文大标题、标题占位或标题吸附；搜索栏插槽、下拉刷新、越界回弹、默认滚动惯性、滚动收起键盘、系统安全区与共享顶栏都照常可用。
 
 两个骨架已托管正文滚动与状态栏、底部栏安全区（通过 `MochiTabScaffoldDefaults.contentBottomPadding()` 自动避让底部标签栏），并保证内容不满一屏时仍可拉出越界回弹与下拉刷新；外层不要再套 `verticalScroll` 或重复添加状态栏内边距。
 
@@ -86,10 +86,10 @@ fun SettingsScreen() {
 
 ### 折叠大标题、吸附与光学左对齐
 
-- **字阶与光学左对齐**：正文大标题采用 `MochiTheme.textStyles.largeTitle`（`34.sp` Bold，行高 `41.sp`），单行过长时先缩小字号至 `70%` 再省略；顶栏折叠标题采用 `MochiTheme.textStyles.navTitle`（`17.sp` SemiBold，行高 `22.sp`）。大标题默认挂载 `Modifier.mochiOpticalLeading(style)`，在 `graphicsLayer` 中向左平移 `0.04em` 以抵消大号粗体字形自带的左侧字怀留白，使文字视觉左边缘与下方卡片、搜索栏严格对齐，且不改变布局测量宽度。
-- **滚动模糊交接与越界放大**：大标题随正文向上滚入顶栏下方时，在 `0.3..1.0` 标题高度区间内模糊（最高 `4.dp`，结果缓存复用）并淡出；顶栏居中标题在 `0.5..1.0` 区间内通过 `Modifier.mochiBlurReveal` 去模糊淡入并自下方 `6.dp` 处上升到位，中途停住时保持当前交接进度。在页面顶部向下拉动越界时，大标题以左下角为原点平滑放大，最高放大至 `1.12` 倍（对应 `160.dp` 下拉距离）。
-- **标题区惯性吸附**：当松手后的惯性落点或拖动停顿位于整个标题区（含大标题与 `searchBar`）中间时，骨架以顶栏小标题淡入中点为分界自动调整惯性减速率或启动 `MochiMotionTokens.Settle` 弹簧，平滑停在完全展开或完全收起位置。
-- **共享标题飞行**：在页面外层提供 `LocalMochiNavTitleSharedKey` 时，顶栏标题自动登记为 `ContentScale.Fit` 的 `mochiNavSharedElement`，可与来源卡片上的标题文本完成一镜到底飞行。
+- **字阶与光学左对齐**：正文大标题采用 `MochiTheme.textStyles.largeTitle`（`34.sp` Bold，行高 `41.sp`），单行过长时先缩小字号至 `70%` 再省略；顶栏折叠标题采用 `MochiTheme.textStyles.navTitle`（`17.sp` SemiBold，行高 `22.sp`）。大标题默认挂载 `Modifier.mochiOpticalLeading(style)`，在 `graphicsLayer` 中向左平移 `0.04em` 以抵消大号粗体字形自带的左侧字怀留白，使文字视觉左边缘与下方卡片、搜索栏对齐，不改变布局测量宽度。
+- **滚动模糊交接与越界放大**：大标题随正文向上滚入顶栏下方时，在 `0.3..1.0` 标题高度区间内模糊（最高 `4.dp`，结果缓存复用）并淡出；顶栏居中标题在 `0.5..1.0` 区间内通过 `Modifier.mochiBlurReveal` 去模糊淡入并自下方 `6.dp` 处上升到位，中途停住时保持当前交接进度。在页面顶部向下拉动越界时，大标题以左下角为原点放大，最高放大至 `1.12` 倍（对应 `160.dp` 下拉距离）。
+- **标题区惯性吸附**：当松手后的惯性落点或拖动停顿位于整个标题区（含大标题与 `searchBar`）中间时，骨架以顶栏小标题淡入中点为分界自动调整惯性减速率或启动 `MochiMotionTokens.Settle` 弹簧，停在完全展开或完全收起位置。
+- **共享标题飞行**：在页面外层提供 `LocalMochiNavTitleSharedKey` 时，顶栏标题自动登记为 `ContentScale.Fit` 的 `mochiNavSharedElement`，来源卡片变形转场时，卡片上的标题文本会飞入顶栏。
 
 ### 副标题
 
@@ -97,7 +97,7 @@ fun SettingsScreen() {
 
 ### 下拉刷新与滚动收起键盘
 
-- **下拉刷新**：传入非空挂起函数 `onRefresh` 即启用 `UIRefreshControl` 风格的刷新指示器 `MochiRefreshIndicator`，居中显示在顶栏下沿与被拉下的正文上沿之间。下拉过程中辐条逐根显出；拉过阈值时触发一次轻触觉反馈并立即开始旋转（无需等待松手），松手后正文回弹停靠在指示器下方，待 `onRefresh` 执行完毕后平滑收回。其他自定义滚动容器需要同款刷新时，见 [下拉刷新](refresh.md)。
+- **下拉刷新**：传入非空挂起函数 `onRefresh` 即启用 `UIRefreshControl` 风格的刷新指示器 `MochiRefreshIndicator`，居中显示在顶栏下沿与被拉下的正文上沿之间。下拉过程中辐条逐根显出；拉过阈值时触发一次轻触觉反馈并立即开始旋转（无需等待松手），松手后正文回弹停靠在指示器下方，待 `onRefresh` 执行完毕后收回。其他自定义滚动容器需要同款刷新时，见 [下拉刷新](refresh.md)。
 - **滚动收起键盘**：一旦开始拖动正文，骨架自动调用 `LocalSoftwareKeyboardController.hide()` 收起软键盘（对齐 iOS `scrollDismissesKeyboard`），同时保留输入框焦点，搜索栏与右侧圆形清除按钮维持当前状态。
 
 ## 懒加载骨架（MochiLazyLargeTitleScaffold / MochiLazyCompactTitleScaffold）
@@ -152,7 +152,7 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 ```
 
 - **分组组织与状态保存**：常规分组每个 `MochiListSection` 放一个 `item { ... }`；行数较多的长分组使用 `mochiListSection`（懒加载骨架已自动提供 `LocalMochiListItemSpacing`，使跨项的各行拼成同一张圆角分组卡片）。滚出视口的条目会被回收，条目内可编辑状态请使用 `rememberSaveable`。
-- **内置条目动画（`withMochiItemAnimation`）**：懒加载骨架默认在 `LazyListScope.withMochiItemAnimation()` 中执行 `content`，插入条目带 `220ms` 淡入，其余条目按临界阻尼弹簧平滑让位，移除条目直接消失不留残影（`mochiListSection` 内的行自动跳过插入淡入以避免段间露缝）。
+- **内置条目动画（`withMochiItemAnimation`）**：懒加载骨架默认在 `LazyListScope.withMochiItemAnimation()` 中执行 `content`，插入条目带 `220ms` 淡入，其余条目按临界阻尼弹簧让位，移除条目直接消失不留残影（`mochiListSection` 内的行自动跳过插入淡入以避免段间露缝）。
 - **16dp 水平边距与通栏行**：标题骨架为正文设置了左右各 `16.dp` 的内容边距以适配分组卡片。若列表需要放置贴齐屏幕边缘的通栏行（例如即时通讯会话行或通栏 `MochiSwipeRow`），需在行外层通过 `Modifier.layout` 将测量宽度加宽 `32.dp` 并放置在 `-16.dp` 处，保证行首头像与大标题左边缘对齐、未读圆点与侧滑胶囊贴到屏幕边缘。
 
 ## MochiTitleBar
@@ -242,7 +242,7 @@ fun CustomListScreen() {
 
 ## 滚动边缘效果
 
-顶栏的滚动边缘效果拆分为两个协同修饰符，无需额外绘制实体分隔线，也不会让玻璃或模糊重复取样自身：
+顶栏的滚动边缘效果拆成两个修饰符，不需要额外绘制分隔线，玻璃或模糊也不会取样自身：
 
 1. **滚动容器侧 `Modifier.mochiScrollEdgeBlur(top, alpha)`**（`ui.feice.mochi.effect.mask`）：挂在滚动容器上，在 Android 13（API 33）及以上将容器顶部 `top`（状态栏高度 + 顶栏高度）以内的正文按当前主题的 `MochiMaterials.scrollEdge` 模糊。
 2. **栏侧 `Modifier.mochiScrollEdgeFade(color, bottom, extent, alpha, tone)`**（`ui.feice.mochi.navigation`）：挂在顶栏或底栏上，绘制半透明或渐隐的页面底色，并自动包含 `mochiNavOccluder()`。
@@ -257,7 +257,7 @@ fun CustomListScreen() {
 |---|---|
 | `MochiTopBarStyle.Frosted` | 默认样式（iOS 27 均匀毛玻璃，`MochiScrollEdge.Default`）：顶栏区域均匀高斯模糊（`blur = 16.dp`），叠加半透明页面底色（浅色 `fill = 0.78f`、深色 `fillDark = 0.72f`），在栏下沿硬边截断并绘制一条 `0.5.dp`（至少 `1px`）细线（浅色 `10%` 黑、深色 `12%` 白） |
 | `MochiTopBarStyle.GradientBlur` | iOS 26.5 `ScrollEdgeEffectView` 柔和阴影边渐变模糊：栏下沿内缩 `inset = 3.dp` 处设 `50%` 阴影分界线（柔和度 `softness = 28.dp`），遮罩内执行逐像素变半径高斯模糊（满处 `blur = 8.dp`）并按同一条收紧遮罩叠加页面底色（浅色 `fill = 0.55f`、深色 `fillDark = 0.50f`）；底栏采用对应的无模糊阴影边遮罩（`softnessBottom = 28.dp`、`insetBottom = -1.dp`） |
-| `MochiTopBarStyle.SolidFade` | 栏内铺满不透明页面底色，向内容侧延伸 `extent`（`16.dp`）平滑渐隐至透明，不模糊。当 `materials.scrollEdge == null` 或在 Android 12 及以下运行模糊样式时自动回退为此样式 |
+| `MochiTopBarStyle.SolidFade` | 栏内铺满不透明页面底色，向内容侧延伸 `extent`（`16.dp`）渐隐至透明，不模糊。当 `materials.scrollEdge == null` 或在 Android 12 及以下运行模糊样式时自动回退为此样式 |
 | `MochiTopBarStyle.TranslucentFade` | 从栏起始边到栏外延伸段末端（总跨度 `栏高 + extent`，默认 `extent = 20.dp`）执行单段纯线性渐隐（峰值浅色 `0.86f`、深色 `0.8f` 线性递减至 `0`，前段不铺平顶实心色块），不模糊 |
 
 底栏调用 `Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp, alpha = ...)` 时始终只绘制页面底色向内容侧的渐隐遮罩，不执行模糊。顶栏上的标题与副标题固定使用主题文字颜色（`onSurface` / `onSurfaceVariant`）；`MochiScrollEdgeTone`（`darkText` 恒为 `null`）与 `MochiScrollEdgeDefaults.textColor(...)` 保留作自定义栏的源码兼容接口。`ui.feice.mochi.navigation.mochiScrollFadeMask` 已废弃，局部滚动容器边缘渐隐请使用 `ui.feice.mochi.effect.mask.mochiScrollFadeMask`。
@@ -266,7 +266,7 @@ fun CustomListScreen() {
 
 位于 `ui.feice.mochi.basic` 包。采用胶囊形输入框：左侧放置与胶囊圆头同心的放大镜图标（左内边距 `(height - 18.dp) / 2`），占位文案支持淡入淡出过渡，输入非空时右侧原地缩放显出 `18.dp` 圆形清除按钮（点击热区宽 `32.dp`、高等于输入框高度）。
 
-- **聚焦圆形关闭按钮**：输入框获得焦点时，右侧滑入并淡入一颗同高度的圆形 `✕` 按钮（`MochiButtonStyle.Glass`，带按压形变与发光），胶囊输入框同步按权重收窄让位；点击 `✕` 会清空输入、清除焦点并收起软键盘、回调 `onCancel()`，随后按钮平滑收回。
+- **聚焦圆形关闭按钮**：输入框获得焦点时，右侧滑入并淡入一颗同高度的圆形 `✕` 按钮（`MochiButtonStyle.Glass`，带按压形变与发光），胶囊输入框同步按权重收窄让位；点击 `✕` 会清空输入、清除焦点并收起软键盘、回调 `onCancel()`，随后按钮收回。
 - **材质自适应**：放在提供背景来源的顶栏内且 `MochiTheme.materials.controlGlass != null` 时，搜索框与圆形 `✕` 按钮都渲染为液态玻璃；放在标题骨架的正文标题区或普通正文内时，胶囊使用 `onSurface 8%` 纯色填充（正文标题区内同时关闭外阴影，避免长列表滚动时取样自身）。
 - **高度对齐（36dp 与 44dp）**：默认高度为 `MochiSearchBarDefaults.Height`（`36.dp`），与侧边栏头部的 `MochiSidebarHeaderButton` 一致；若将搜索栏与 `44.dp` 的顶栏按钮（`MochiBackButton`、`MochiBarIconButton`、`MochiBarButton`）并排放在同一行，请传入 `height = MochiButtonDefaults.BarItemSize`（`44.dp`）使上下边缘对齐。
 

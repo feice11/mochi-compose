@@ -8,6 +8,8 @@ In `ui.feice.mochi.basic`. Dropdown menus (`MochiDropdown`, `MochiIconDropdown`)
 - `MochiIconDropdown`: Circular `48.dp` icon button (for `⋯`, `+`, and similar triggers), defaulting to cover placement (`MochiOpenMode.Cover`, resting over the button's position) and end alignment (`MochiAlign.End`), sharing one container color between button and panel.
 - For toolbar menu triggers that participate in shared-toolbar transitions, use `MochiBarIconDropdown` (standalone `44.dp` circle) or `MochiBarGroupDropdownItem` (cell inside `MochiBarGroup`) in the same package; see [Buttons → Bar buttons](button.md#bar-buttons).
 
+Both Cover and Detach use the original platter and droplet springs. The corners start settling 70 ms after opening begins. On dismissal the labels blur and fade within 100 ms while the panel contracts toward the trigger. In Detach mode the trigger stays visible.
+
 ## Usage
 
 Single-choice menu (pass a non-negative `selectedIndex` to show the active selection):
@@ -204,7 +206,7 @@ Dropdown menus in both solid and liquid glass modes share a dual-spring droplet-
 
 - **Opening** starts at `0.41×` the short side of the trigger and preserves capsule elongation. The platter spring (stiffness 400, damping ratio 0.754) slightly overshoots. The corner spring (324, 0.75) follows after 38% of the travel. The pressed button shrinks from its live bounds into a `0.25×` droplet. The blend radius is capped at `28.dp`.
 - **Closing and interruption** use a slower return spring (165, 0.8). Content fades early with `QuickSettle`. Independent impulses make the platter dip before the droplet reaches its highest point. Reopening preserves the positions and platter velocity. See the [Mochi spring system](../guide/spring-system.md).
-- **Mid-close reopen**: Reopening while closing binary-searches the opening curve for the timestamp matching the platter's current `settled` fraction so motion reverses smoothly without a shape jump.
+- **Mid-close reopen**: Reopening while closing binary-searches the opening curve for the timestamp matching the platter's current `settled` fraction so the shape does not jump.
 
 ## Nested Submenus
 
@@ -288,14 +290,14 @@ MochiPageMenuHost {
 | Mechanism | Implementation |
 |---|---|
 | Droplet-platter smooth union | Merges the superellipse SDFs of the shrinking droplet and expanding platter with smooth-min, clamping blend radius by edge clearance when enclosed and collapsing to a single body once submerged |
-| G2 continuous-curvature corners | Button, panel, selection pill, sliding highlight, and overlay clip all use G2 continuous-curvature rounded rectangles, transitioning smoothly into a capsule at half the short side |
+| G2 continuous-curvature corners | Button, panel, selection pill, sliding highlight, and overlay clip all use G2 continuous-curvature rounded rectangles, becoming a capsule at half the short side |
 | Two-layer Gaussian shadow | Solid mode combines a wide downward-offset ambient shadow with a soft contact layer using Gaussian shape coverage and `±0.5/255` dithering; liquid glass mode renders recipe-driven erf and rim shadows scaled by `settled` |
-| Color blend & press glow | The AGSL shader interpolates from button fill to panel fill in solid mode; radial press glow falls off smoothly from the pointer and expands its radius as the finger moves from the button onto the panel |
+| Color blend & press glow | The AGSL shader interpolates from button fill to panel fill in solid mode; radial press glow falls off from the pointer and expands its radius as the finger moves from the button onto the panel |
 | Dual-spring highlight & rubber band | Fast (`0.19s`) and slow (`0.32s`) springs drive the leading and trailing edges of the hover highlight so it stretches and narrows in motion, scaling to `0.96×` and shifting up to `3.dp` toward the finger while held; outside drags follow the iOS rubber-band curve integrated per frame |
-| In-window overlay attachment | Outside `MochiPageMenuHost`, the overlay attaches directly to the current Activity's `DecorView` in the same window, drawing cleanly over navigation bar insets without `PopupWindow` focus theft interrupting press-and-slide gestures |
+| In-window overlay attachment | Outside `MochiPageMenuHost`, the overlay attaches directly to the current Activity's `DecorView` in the same window, drawing over navigation bar insets without `PopupWindow` focus theft interrupting press-and-slide gestures |
 
 Platform requirements and accessibility:
 
-- **Android 13 (API 33+)**: Enables AGSL droplet-platter union, pixel-space Gaussian shadows, and single-layout liquid glass morphing; Android 12 (API 31–32) supports `RenderEffect` Gaussian blur and system-blur glass layers, while lower API levels fall back to solid G2 continuous-curvature surfaces with identical gestures and spring animations.
+- **Android 13 (API 33+)**: Enables AGSL droplet-platter union, pixel-space Gaussian shadows, and single-layout liquid glass morphing; Android 12 (API 31–32) uses `RenderEffect` Gaussian blur and vector necks between the trigger and panel, while lower API levels fall back to solid G2 continuous-curvature surfaces with identical gestures and spring animations.
 - **Reduce motion**: When system animations are disabled (`mochiReduceMotion()` is `true`), droplet morphing, rubber-band pull, and submenu parent shrink/dim are skipped automatically.
 - **Host Activity**: The window overlay intercepts system Back presses via `BackHandler` (collapsing active submenus before closing the root menu) and requires a `ComponentActivity` host.

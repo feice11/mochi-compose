@@ -16,11 +16,11 @@ Match button size and form to the action's role and the screen's visual focal po
 
 | Scenario | Recommended form | Composition notes |
 |---|---|---|
-| Single in-page primary action (play / pause, start recording, shutter, cast connect) | `MochiHeroIconButton` (`64.dp` `IconSizeLarge` and `Filled` by default; pass `72.dp` `IconSizeHero` on full-screen stages) | Make the large circular icon-only button the visual anchor directly on the page background with generous breathing room; pair flanking secondary actions at `48.dp` (`IconSize`) or `36.dp` (`IconSizeSmall`) for clear size hierarchy |
+| Single in-page primary action (play / pause, start recording, shutter, cast connect) | `MochiHeroIconButton` (`64.dp` `IconSizeLarge` and `Filled` by default; pass `72.dp` `IconSizeHero` on full-screen stages) | The large circular icon-only button is the visual anchor, placed directly on the page background; flanking secondary actions use `48.dp` (`IconSize`) or `36.dp` (`IconSizeSmall`) icon-only buttons to set the size hierarchy |
 | Floating primary action over scrolling content (compose note, add photo) | `MochiFloatingActionButton` (`56.dp` `FloatingActionSize` default) | Place in the `toolbar` slot of `MochiToolbarScaffold`; refracts live scrolling content when `controlGlass` is enabled and draws a dual-layer elevated shadow in solid mode |
 | Universal single-action glyph (close, add, send, share, refresh, favorite) | `MochiIconButton` (`48.dp` default) or top-bar `MochiBarIconButton` (`44.dp`) | Prefer icon-only with `contentDescription` rather than pairing an icon and text |
 | Specific action that needs words (`"Save track"`, `"Export logs"`, `"Retry"`) | Text-only `MochiButton` | Write a concrete `"Verb + Object"` label without a leading icon by default; wrap natural content width (centered or start-aligned), reserving `fillMaxWidth()` for bottom form submissions |
-| Paired controls acting on the same target (undo / redo, decrement / increment, text formatting) | `MochiButtonGroup` (or `MochiBarGroup` for adjacent bar items) | Group only semantically paired actions that benefit from metaball fusion; let independent primary and secondary actions keep their natural widths rather than forcing equal-weight twin capsules |
+| Paired controls acting on the same target (undo / redo, decrement / increment, text formatting) | `MochiButtonGroup` (or `MochiBarGroup` for adjacent bar items) | Group only semantically paired actions that need metaball fusion; independent primary and secondary actions keep their natural widths instead of equal-width twin capsules |
 
 ## Usage
 
@@ -262,7 +262,7 @@ Create an instance with `MochiButtonDefaults.groupBehavior(...)`:
 
 ## Button Groups and Metaball Fusion
 
-`MochiButtonGroup` draws the containers of all buttons inside it directly, including translucent theme fills. When a pressed button connects to equal-alpha translucent neighbors on one or both sides, the connected cluster composites once as an opaque intermediate surface before applying alpha so anti-aliased joins never double-darken; do not add a separate background modifier behind grouped buttons. Solid metaball necks require Android 13+ (API 33, AGSL); Android 12 and lower apply press scaling and neighbor attraction without neck fusion.
+`MochiButtonGroup` draws the containers of all buttons inside it directly, including translucent theme fills. When a pressed button connects to equal-alpha translucent neighbors on one or both sides, the connected cluster composites once as an opaque intermediate surface before applying alpha so anti-aliased joins never double-darken; do not add a separate background modifier behind grouped buttons. Android 13+ uses AGSL to draw the neck when shaders are enabled. Android 12 and earlier use a vector path that preserves the outer G2 contours.
 
 By default (`fuseAcrossKinds = false`), a pressed button forms a metaball neck only with neighbors of the same kind: identical `container`, `content`, and glass material, or an equal non-null `MochiButtonBehavior.fuseGroup`. Neighbors with contrasting semantics or styles (such as "Cancel" beside "Done", or "Cancel" beside a destructive red "Delete") stay separate and lean only `0.35×` of `attraction` toward the pressed button, whereas paired controls such as `-` / `+` fuse. Pass `MochiButtonDefaults.groupBehavior(fuseAcrossKinds = true)` to fuse all adjacent buttons regardless of kind.
 
@@ -420,7 +420,7 @@ Because a control inside page content cannot sample a backdrop that contains its
 - `Glass`: Uses `controlGlass.fallbackColor(isDark)` as the backdrop base color when using default colors, or the button's custom container color otherwise, with untinted glass.
 - Translucent container colors (such as semantic fills or disabled fills) are composited over an opaque `MochiTheme.colorScheme.surface` base before sampling to approximate the underlying page background.
 
-Inside `MochiButtonGroup`, solid and glass button styles can be mixed freely. On Android 13+, buttons sharing the same `MochiGlass` material render on one shared glass layer (padded `24.dp` beyond the group bounds, up to 12 shapes per material layer) shaped as their union, joining pressed buttons and linked neighbors with smooth metaball necks (`smin`); Android 12 and lower fall back to solid colors. Because body glass samples a position-independent solid or offscreen backdrop, scrolling does not re-record the backdrop; cached layers are reused until press state, size, or material recipe changes.
+Inside `MochiButtonGroup`, solid and glass button styles can be mixed. On Android 13+, buttons sharing the same `MochiGlass` material render on one shared glass layer (padded `24.dp` beyond the group bounds, up to 12 shapes per material layer) shaped as their union, joining pressed buttons and linked neighbors with smooth metaball necks (`smin`); Android 12 and lower draw solid fills with vector necks. Because body glass samples a position-independent solid or offscreen backdrop, scrolling does not re-record the backdrop; cached layers are reused until press state, size, or material recipe changes.
 
 ### Press and Drag Physics (_UIFlexInteraction)
 
@@ -434,7 +434,7 @@ Glass buttons in both page content and bars follow `_UIFlexInteraction` (metrics
 
 Do not use `MochiButtonStyle.Glass` for controls floating directly over scrolling content (such as a bottom-end floating action button, a chat composer's attachment button, a "jump to latest" button, or bottom toolbar actions). Because body glass samples a static solid canvas, placing it beside bar glass that samples live scrolling content makes it look heavier and flatter. Place the scrolling content inside a backdrop source (`MochiToolbarScaffold` or `Modifier.mochiBackdropSource(...)`) and use `MochiFloatingActionButton`, `MochiBarIconButton`, `MochiBarButton`, or `MochiGlassSurface` so the control samples the live backdrop underneath. Passing accent `colors` to a bar button or `MochiFloatingActionButton` tints the shared bar glass material.
 
-Never apply `Modifier.clip(...)` to `MochiGlassSurface`: rim highlights and drop shadows draw outside the layout bounds (see `mochiGlassOverflow()`), so clipping leaves a hollow ring. Pass `interactionSource` directly to `MochiGlassSurface` for press illumination; do not attach a separate `indication`. Back buttons with history menus (`MochiBackButton(history = ...)`) and `MochiBarIconDropdown` also render as bar glass with drag stretch when a backdrop source is present, without pre-expansion glass press glow.
+Do not apply `Modifier.clip(...)` to `MochiGlassSurface`: rim highlights and drop shadows draw outside the layout bounds (see `mochiGlassOverflow()`), so clipping leaves a hollow ring. Pass `interactionSource` directly to `MochiGlassSurface` for press illumination; do not attach a separate `indication`. Back buttons with history menus (`MochiBackButton(history = ...)`) and `MochiBarIconDropdown` also render as bar glass with drag stretch when a backdrop source is present, without pre-expansion glass press glow.
 
 ## Download Button (MochiDownloadButton)
 

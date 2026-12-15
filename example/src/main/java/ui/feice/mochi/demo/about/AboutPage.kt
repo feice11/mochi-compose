@@ -175,7 +175,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                                                 if (tap) {
                                                     haptics.tick()
                                                     if (!reduceMotion) scope.launch { poke.pulse(0f, 1f) }
-                                                    if (++taps == 5) toast.show(tr("试试长按团子？"), subtitle = tr("按住别松手"))
+                                                    if (++taps == 5) toast.show(tr("试试长按团子"), subtitle = tr("按住别松手"))
                                                 }
                                             }
                                         }
@@ -275,6 +275,13 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                                 Tone.Neutral.tile(),
                                 subtitle = tr("参与了页面菜单玻璃和共享顶栏的改进。"),
                             ) { open("https://github.com/xenith198") }
+                            LinkRow(
+                                "N.F",
+                                null,
+                                DemoIcons.GITHUB,
+                                Tone.Neutral.tile(),
+                                subtitle = tr("把示例翻译成了英文和西班牙文。"),
+                            ) { open("https://github.com/aliencodingjava") }
                             MochiListDisclosure(
                                 tr("其他开源项目"),
                                 expanded = more,

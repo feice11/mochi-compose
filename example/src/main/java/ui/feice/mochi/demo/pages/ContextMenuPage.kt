@@ -124,7 +124,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             demoItem("web_links") {
                 WebLinksSection(
                     isDark = isDark,
-                    coverBitmap = preloadedPhotos[R.drawable.scenery_andes],
+                    coverBitmap = preloadedPhotos[R.drawable.photo_kingfisher],
                     onOpenLink = ::openLink,
                     onCopyLink = { url ->
                         copyText(context, url)
@@ -862,14 +862,14 @@ private data class GalleryPhoto(
 )
 
 private val InitialPhotos get() = listOf(
-    GalleryPhoto("p1", R.drawable.scenery_andes, tr("库斯科山谷"), tr("秘鲁 库斯科"), tr("10月14日 06:42"), tr("自然风光"), favorite = true),
-    GalleryPhoto("p2", R.drawable.scenery_aurora, tr("维克黑沙滩极光"), tr("冰岛 维克"), tr("11月02日 23:18"), tr("旅行相簿"), favorite = false),
-    GalleryPhoto("p3", R.drawable.scenery_dunes, tr("红沙漠晨光"), tr("纳米比亚 索苏斯盐沼"), tr("9月19日 07:15"), tr("旅行相簿"), favorite = false),
-    GalleryPhoto("p4", R.drawable.scenery_pines, tr("采尔马特雪松"), tr("瑞士 瓦莱州"), tr("12月08日 16:05"), tr("自然风光"), favorite = true),
+    GalleryPhoto("p1", R.drawable.photo_lorikeet, tr("彩虹吸蜜鹦鹉"), tr("捷克 布拉格动物园"), tr("2015年5月7日"), tr("动物"), favorite = true),
+    GalleryPhoto("p2", R.drawable.photo_blood_oranges, tr("一篮血橙"), tr("美国 洛杉矶"), tr("2016年11月13日"), tr("美食"), favorite = false),
+    GalleryPhoto("p3", R.drawable.photo_kingfisher, tr("普通翠鸟"), tr("台湾 湖内区"), tr("2014年3月27日"), tr("动物"), favorite = false),
+    GalleryPhoto("p4", R.drawable.photo_lemons, tr("蓝碗里的柠檬"), tr("美国 科罗拉多斯普林斯"), tr("2017年1月12日"), tr("美食"), favorite = true),
 )
 
 private val PhotoResIds = InitialPhotos.map { it.resId }
-private val AlbumNames get() = persistentListOf(tr("旅行相簿"), tr("自然风光"), tr("精选照片"))
+private val AlbumNames get() = persistentListOf(tr("美食"), tr("动物"), tr("精选照片"))
 
 @Composable
 private fun PhotoGridSection(
@@ -1149,26 +1149,26 @@ private fun HomeQuickActionsSection(onLaunchApp: (HomeAppSpec) -> Unit, onQuickA
 }
 
 private val FeaturedWebLink get() = WebLinkSpec(
-    id = "andes",
-    title = tr("安第斯山脉高海拔徒步路线记录"),
-    summary = tr("库斯科圣谷至印加古道四日海拔爬升、营地水源与季节装备纪实"),
+    id = "kingfisher",
+    title = tr("普通翠鸟观察笔记"),
+    summary = tr("它在哪里停栖、怎样捕鱼，以及怎样分辨雌雄"),
     domain = "fieldjournal.org",
-    url = "https://fieldjournal.org/trails/andes-sacred-valley",
+    url = "https://fieldjournal.org/birds/common-kingfisher",
     symbolName = "compass",
     html = { isDark ->
         buildEditorialHtml(
             isDark = isDark,
-            kicker = tr("户外地理"),
-            title = tr("安第斯山脉高海拔徒步路线记录"),
-            meta = tr("秘鲁 库斯科省  |  全程 43 公里  |  最高海拔 4,215 米"),
+            kicker = tr("自然观察"),
+            title = tr("普通翠鸟观察笔记"),
+            meta = tr("学名 Alcedo atthis  |  体长约 16 厘米  |  以小鱼为食"),
             paragraphs = listOf(
-                tr("清晨六点，乌鲁班巴河谷的云雾仍停留在海拔两千八百米的林线附近。从奥扬泰坦博石砌古镇出发，第一天路程沿溪流缓步爬升，坡度平缓，适合让身体逐步适应稀薄空气。"),
-                tr("进入第二天后，步道穿过云雾森林直抵死女人山口（Warmiwañusqa）。气温随海拔上升迅速回落，建议在冲锋衣内备好轻量化抓绒层，并在每处补给营地提前过滤饮用水。"),
+                tr("翠鸟常停在水面上方的低枝上，长时间盯着水下。发现小鱼后，它收拢翅膀直接扎进水里，再叼着鱼飞回原来的枝头。"),
+                tr("回到枝头后，它常把鱼在树枝上摔打几下，再调转方向从鱼头吞下。观察时待在岸边的遮挡后面，动作放慢，它就不容易被惊飞。"),
             ),
             highlights = listOf(
-                tr("最佳通行月份") to tr("每年 5 月至 9 月旱季，夜间晴朗少雨，昼夜温差约 16℃"),
-                tr("海拔适应建议") to tr("出发前在库斯科（3,400m）停留至少 48 小时，避免首日剧烈攀升"),
-                tr("沿途营地补给") to tr("Wayllabamba 与 Pacaymayo 均设固定帐篷区及山泉取水点"),
+                tr("常见停栖处") to tr("水面上方的低枝、木桩和岸边石头"),
+                tr("分辨雌雄") to tr("雄鸟上下喙都是黑色，雌鸟下喙大部分为橙红色"),
+                tr("巢的位置") to tr("土质河岸上挖出的隧道尽头"),
             ),
         )
     },
@@ -1177,33 +1177,33 @@ private val FeaturedWebLink get() = WebLinkSpec(
 private val ReadingListLinks get() = listOf(
     WebLinkSpec(
         id = "kyoto",
-        title = tr("京都鸭川沿岸町家木构修缮手记"),
-        summary = tr("传统窄面宽木构住宅的采光天井改造与现代防潮构造"),
+        title = tr("京都町家修缮记录"),
+        summary = tr("保留原来的格局，解决屋里暗和冬天返潮"),
         domain = "archnotes.jp",
         url = "https://archnotes.jp/articles/kamogawa-machiya",
         symbolName = "book",
         html = { isDark ->
             buildEditorialHtml(
                 isDark = isDark,
-                kicker = tr("建筑构造"),
-                title = tr("京都鸭川沿岸町家木构修缮手记"),
+                kicker = tr("老房修缮"),
+                title = tr("京都町家修缮记录"),
                 meta = tr("日本 京都市下京区  |  建造年代 1928 年  |  木造两层"),
                 paragraphs = listOf(
-                    tr("京都传统町家受限于临街面宽，普遍呈进深狭长的格局。本次修缮保留了原有的栗木基础梁与焦茶色格子立面，在中部坪庭上方增设可开启高窗，引入柔和的北向漫射天光。"),
-                    tr("针对鸭川沿岸冬季湿冷的气候特征，地面架空层重新铺设了调湿竹炭与双层气密保温板，在不改变室内榻榻米完成面标高的前提下显著改善了居住体感。"),
+                    tr("町家临街的一面很窄，往里很深，中间几间屋子白天也暗。这次保留了原来的栗木地梁和深棕色格子门面，在中庭上方加了一排能打开的高窗，让北面的光照进来。"),
+                    tr("鸭川边冬天又湿又冷。地板下的架空层重新铺了竹炭和两层保温板，榻榻米的高度没有变，冬天屋里不再返潮。"),
                 ),
                 highlights = listOf(
-                    tr("面宽与进深") to tr("临街面宽 5.4 米，总进深 21.8 米，内含前后两处庭院"),
-                    tr("主要修缮木材") to tr("吉野杉柱材、桧木缘侧地板与手工和纸障子门"),
-                    tr("自然通风路径") to tr("夏季开启前后格子门与天窗，形成穿堂拔风效应"),
+                    tr("面宽与进深") to tr("临街宽 5.4 米，进深 21.8 米，前后各有一个小院"),
+                    tr("用到的木料") to tr("柱子用吉野杉，檐廊地板用桧木，拉门糊手工和纸"),
+                    tr("夏天通风") to tr("打开前后格子门和天窗，风能从前院穿到后院"),
                 ),
             )
         },
     ),
     WebLinkSpec(
         id = "tea",
-        title = tr("狮峰山明前春茶采制与冲泡水温笔记"),
-        summary = tr("不同海拔茶园开采时间、青锅辉锅火候及玻璃杯冲泡要点"),
+        title = tr("狮峰龙井的采摘和冲泡"),
+        summary = tr("什么时候采、炒茶的火候，以及用玻璃杯怎么泡"),
         domain = "teacraft.cn",
         url = "https://teacraft.cn/notes/spring-longjing",
         symbolName = "leaf",
@@ -1211,16 +1211,16 @@ private val ReadingListLinks get() = listOf(
             buildEditorialHtml(
                 isDark = isDark,
                 kicker = tr("风物志"),
-                title = tr("狮峰山明前春茶采制与冲泡水温笔记"),
+                title = tr("狮峰龙井的采摘和冲泡"),
                 meta = tr("浙江 杭州西湖产区  |  品种 群体种  |  采摘期 清明前"),
                 paragraphs = listOf(
-                    tr("白沙泉周边的砂质土壤透气性佳，昼夜山雾滋润，老茶树萌发较平地晚五至七天。明前头采严格选取一芽一叶初展，摊放四小时散去青草气后再入锅杀青。"),
-                    tr("日常品饮建议使用敞口透明玻璃杯，先注少量 85℃ 矿泉水浸润茶芽，待兰豆香气舒展后再沿杯壁缓注至七分满，避免沸水直冲烫熟嫩芽。"),
+                    tr("白沙泉一带是砂土，山里常有雾，老茶树比平地的晚五到七天发芽。清明前的第一批只采一芽一叶，摊开晾四个小时，散掉青草味再下锅。"),
+                    tr("平时喝用敞口的玻璃杯。先倒一点 85℃ 的水把茶叶润湿，闻到豆香后再沿杯壁慢慢加到七分满。不要用开水直接冲，嫩芽会被烫熟。"),
                 ),
                 highlights = listOf(
-                    tr("推荐水温") to tr("85℃ – 88℃ 软水，总溶解固体（TDS）建议在 40–80 mg/L"),
-                    tr("茶水比例") to tr("每 150 毫升水量投茶约 3 克，可连续冲泡三至四道"),
-                    tr("干茶保存") to tr("密封避光置于 0℃–5℃ 冷藏格，取出后静置回温再开封"),
+                    tr("水温") to tr("85–88℃ 的软水，TDS 在 40–80 mg/L 之间"),
+                    tr("茶水比例") to tr("150 毫升水放 3 克茶，能泡三到四次"),
+                    tr("存放") to tr("密封避光，放冰箱 0–5℃ 冷藏；拿出来放到室温再开封"),
                 ),
             )
         },

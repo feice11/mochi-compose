@@ -67,7 +67,7 @@ MochiPageControl(state = pagerState)
 
 ### `MochiPageControl`（`PagerState` 重载）
 
-直接绑定 Compose Foundation 的 `PagerState`：点按时调用 `state.animateScrollToPage` 平滑翻页，长按拖选时调用 `state.scrollToPage` 跟手直达目标页。
+直接绑定 Compose Foundation 的 `PagerState`：点按时调用 `state.animateScrollToPage` 动画翻页，长按拖选时调用 `state.scrollToPage` 跟手直达目标页。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -122,8 +122,8 @@ MochiPageControl(state = pagerState)
 
 ### 胶囊连续转移与多页窗口
 
-翻页过程中，`MochiPageControl` 在绘制阶段读取 `position()`，使活动点的额外宽度（`20.dp - 8.dp`）与颜色在离开页与进入页两个圆点之间逐帧线性转移，不产生跳变。当 `pageCount > maxVisible` 时，仅渲染当前窗口内的圆点；窗口两端若仍有隐藏页，边缘圆点按比例缩小以提示溢出内容，到达真正的首页或末页时恢复完整尺寸。
+翻页过程中，`MochiPageControl` 在绘制阶段读取 `position()`，使活动点的额外宽度（`20.dp - 8.dp`）与颜色在离开页与进入页两个圆点之间逐帧线性转移。当 `pageCount > maxVisible` 时，仅渲染当前窗口内的圆点；窗口两端若仍有隐藏页，边缘圆点按比例缩小以提示溢出内容，到达真正的首页或末页时恢复完整尺寸。
 
 ### 点按翻页与长按拖选
 
-轻点指示器起始半区切至上一页、末尾半区切至下一页（RTL 布局下自动镜像）。手指按住原地停留满 `300ms`（不超过系统 `longPressTimeoutMillis`）后触发长按震动，指示器放大至 `1.08f` 并淡入 G2 连续曲率圆角胶囊底衬（`track`），此后横向拖动手指即可连续快速翻页，每跨过一页触发一次刻度轻震；若在等待期内手指移动超出 `touchSlop`，手势主动放弃消费并交还给外层滚动容器。
+轻点指示器起始半区切至上一页、末尾半区切至下一页（RTL 布局下自动镜像）。手指按住原地停留满 `300ms`（不超过系统 `longPressTimeoutMillis`）后触发长按震动，指示器放大至 `1.08f` 并淡入 G2 连续曲率圆角胶囊底衬（`track`），此后横向拖动手指即可连续快速翻页，每跨过一页触发一次刻度轻震；若在等待期内手指移动超出 `touchSlop`，手势交还给外层滚动容器。

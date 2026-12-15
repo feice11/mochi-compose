@@ -4,7 +4,7 @@
 
 Wheel and date-time pickers live in `ui.feice.mochi.picker`; the menu-style form picker row `MochiListPickerRow` lives in `ui.feice.mochi.list`.
 
-This family includes cylindrical wheel pickers (`MochiWheelPicker`, `MochiWheelPickerGroup`), time/date/duration wheels (`MochiTimePicker`, `MochiDatePicker`, `MochiDurationPicker`), compact trailing popover chips (`MochiDateField`, `MochiTimeField`), and dropdown list rows (`MochiListPickerRow`). The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`, adapting automatically to `MochiTheme.materials.menu` (liquid glass or solid surface).
+This family includes cylindrical wheel pickers (`MochiWheelPicker`, `MochiWheelPickerGroup`), time/date/duration wheels (`MochiTimePicker`, `MochiDatePicker`, `MochiDurationPicker`), compact trailing popover chips (`MochiDateField`, `MochiTimeField`), and dropdown list rows (`MochiListPickerRow`). The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`; their material (liquid glass or solid surface) follows `MochiTheme.materials.menu`.
 
 Because the library targets `minSdk = 23`, dates and times use the built-in immutable value types `MochiDate` and `MochiTime`. On API 26+, convert to and from `java.time` with `toLocalDate()` / `MochiDate.fromLocalDate()` and `toLocalTime()` / `MochiTime.fromLocalTime()`.
 
@@ -119,7 +119,7 @@ MochiListSection(header = "Schedule") {
 
 `MochiDateField` and `MochiTimeField` match iOS `UIDatePicker` `.compact`. The trailing capsule is a `MochiPopoverButton` that scales and glows on press while morphing its fill color into the emerging [calendar](calendar.md) (`344.dp` wide) or time-wheel (`260.dp` wide) popover. While open, the capsule text switches to `activeContent`; value updates crossfade via `MochiBlurText`, and tapping outside dismisses the popover.
 
-`MochiListPickerRow` matches iOS `Picker` `.menu`. The trailing capsule (current value + up/down chevrons) is backed by [Dropdown Menu](dropdown.md) (`MochiDropdown` with `liquidCover = false`, expanding below the capsule), supporting both tap-to-open and press-and-drag selection with a checkmark on the active item. Only the trailing capsule triggers the menu; the row container draws no redundant press highlight. Like `MochiListRow`, `leadingStyle` selects between a `28.dp` icon tile (`Tile`) and a `24.dp` bare symbol slot (`Symbol`).
+`MochiListPickerRow` matches iOS `Picker` `.menu`. The trailing capsule (current value + up/down chevrons) is backed by [Dropdown Menu](dropdown.md) (`MochiDropdown` with `liquidCover = false`, expanding below the capsule), supporting both tap-to-open and press-and-drag selection with a checkmark on the active item. Only the trailing capsule triggers the menu; the row container draws no press highlight. Like `MochiListRow`, `leadingStyle` selects between a `28.dp` icon tile (`Tile`) and a `24.dp` bare symbol slot (`Symbol`).
 
 ## Parameters
 
@@ -253,11 +253,11 @@ In `ui.feice.mochi.list`.
 
 ### Cylindrical projection and damped snapping
 
-`MochiWheelPicker` maps visible rows onto a 3D cylinder, progressively compressing scale and opacity away from the center while culling back-facing rows. Dragging tracks 1:1 with rubber-band resistance past the first and last items when `cyclic = false`; releasing computes fling target decay and settles onto the nearest row with a critically damped spring (`dampingRatio = 1f`, zero overshoot).
+`MochiWheelPicker` maps visible rows onto a 3D cylinder, progressively compressing scale and opacity away from the center while culling back-facing rows. Dragging tracks 1:1 with rubber-band resistance past the first and last items when `cyclic = false`; releasing computes fling target decay and settles onto the nearest row with a critically damped spring (`dampingRatio = 1f`, no overshoot).
 
 ### Haptics and programmatic scrolling
 
-Passing each row boundary triggers a light `MochiHapticProfile.IosLike` tick, and tapping an off-center visible row scrolls smoothly to that row. Updating `selectedIndex` externally animates to the target row, taking the shortest wrap-around path when `cyclic = true` (moving from `59` to `0` advances one row forward).
+Passing each row boundary triggers a light `MochiHapticProfile.IosLike` tick, and tapping an off-center visible row scrolls to that row. Updating `selectedIndex` externally animates to the target row, taking the shortest wrap-around path when `cyclic = true` (moving from `59` to `0` advances one row forward).
 
 ### Locale column order and boundary clamping
 

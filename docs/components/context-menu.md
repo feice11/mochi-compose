@@ -2,14 +2,14 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/context-menu.md)
 
-In `ui.feice.mochi.basic`. `MochiContextMenu` wraps cards, list rows, photo thumbnails, home-screen icons, and chat bubbles with an iOS 26 `UIContextMenuInteraction`-style long-press preview and detached action menu powered by the same menu engine as [`MochiDropdown`](dropdown.md), paired with `MochiReactionBar` for Tapback strips and `MochiWebPreviewCard` for live webpage previews.
+In `ui.feice.mochi.basic`. `MochiContextMenu` adds an iOS 26 `UIContextMenuInteraction`-style long-press preview and detached action menu to cards, list rows, photo thumbnails, home-screen icons, and chat bubbles. It uses the same menu engine as [`MochiDropdown`](dropdown.md). The package also provides `MochiReactionBar` (a Tapback strip) and `MochiWebPreviewCard` (a live webpage preview).
 
-- **Press anticipation**: On touch down, the wrapped content smoothly shrinks toward `0.95×` over the system long-press timeout. Releasing early, dragging past touch slop, or cancelling pointer input springs it back to `1.0×` so normal taps and parent scrolling proceed uninterrupted.
-- **Full-screen live frosted backdrop blur**: While open (`blurBackdrop = true` by default), API 31+ devices running at `MochiGraphicsLevel.High` or higher blur the existing window backdrop layer directly up to `22.dp` with a soft scrim tint (zero extra scene recording), falling back cleanly to `MochiDefaults.scrim()` when disabled, when no backdrop source is present, or on earlier Android versions.
-- **Dual preview stage**:
-  - **In-place lift and safe-area shift (`preview == null`)**: Designed for chat bubbles, list rows, and app icons. When everything fits within safe bounds, the card lifts in place (`1.02×`) with a dual-layer floating shadow; when near the top or bottom edge, it shifts vertically so `[accessory] -> 8.dp -> [card] -> 10.dp -> [menu]` stack inside the safe area with zero overlap and fly 1:1 back to the anchor on close.
-  - **Rich preview platter morph (`preview != null`)**: Designed for web links, multi-message conversation peeks, and photo grids. The container morphs smoothly from the anchor (`cornerRadius`) to the expanded platter (`previewCornerRadius`), crossfading inside a G2 continuous-corner clip from the scaled source to the uniformly scaled `preview()`, with optional tap-to-commit (`onPreviewClick`) featuring `0.985×` press deformation and confirmation haptics.
-- **Continuous slide-to-select**: Keep your finger down after opening, slide onto an option (firing a haptic tick per row), and release to select. Releasing outside the rows leaves the menu open until tapping outside or pressing Back.
+- **Press anticipation**: On touch down, the content shrinks toward `0.95×` over the system long-press timeout to show that holding will open the menu. Lifting early, dragging past touch slop, or a cancelled gesture springs it back to `1.0×`; normal taps and parent scrolling are unaffected.
+- **Backdrop blur**: While open (`blurBackdrop = true` by default), on API 31+ at `MochiGraphicsLevel.High` or higher the existing window backdrop layer is blurred up to `22.dp` with a scrim tint, without recording the scene again. When disabled, when there is no backdrop source, or on older Android versions, it falls back to `MochiDefaults.scrim()`.
+- **Two preview modes**:
+  - **In-place lift and safe-area shift (`preview == null`)**: For chat bubbles, list rows, and app icons. When everything fits, the card lifts in place (`1.02×`) with a dual-layer shadow. Near the top or bottom edge it shifts vertically so `[accessory] -> 8.dp -> [card] -> 10.dp -> [menu]` fit inside the safe area without overlap, and returns 1:1 to the anchor on close.
+  - **Rich preview platter morph (`preview != null`)**: For web links, multi-message conversation peeks, and photo grids. The container morphs from the anchor radius (`cornerRadius`) to the platter radius (`previewCornerRadius`) and crossfades, inside a G2 continuous-corner clip, from the source content to the uniformly scaled `preview()`. With `onPreviewClick`, tapping the settled platter commits (`0.985×` press scale and a confirmation haptic).
+- **Continuous slide-to-select**: After opening, keep the finger down, slide onto an option, and release to select; each row fires a haptic tick. Releasing outside the rows leaves the menu open until you tap outside or press Back.
 
 ## Usage
 
@@ -49,7 +49,7 @@ MochiContextMenu(
 
 ### Rich Preview Platter Morph and Live Webpage Preview (`MochiWebPreviewCard`)
 
-Pass `preview` and `onPreviewClick` to morph a compact link bubble or bookmark row into a Safari / Messages-style live webpage preview card connected to [`MochiBrowserSheet`](browser-sheet.md):
+Pass `preview` and `onPreviewClick` to morph a compact link bubble or bookmark row into a Safari / Messages-style live webpage preview card. In this example, tapping the preview opens the link in [`MochiBrowserSheet`](browser-sheet.md):
 
 ```kotlin
 import androidx.compose.ui.unit.dp
@@ -98,7 +98,7 @@ MochiBrowserSheet(browser)
 
 ### Chat Tapback Reaction Strip (`MochiReactionBar`)
 
-Attach `MochiReactionBar` to the `accessory` slot on chat bubbles. Inside `MochiContextMenu`, items grow from `0.38×` with the menu spring and appear in sequence as the content becomes visible. The same values drive closing and reversal; mounted standalone, items pop in from `0.4×` at `16ms` intervals using `MochiMotionTokens.Bounce`. The strip supports horizontal overflow scrolling, press-and-scrub horizontal magnification (`+24%` scale and `-4.dp` lift with per-item haptic ticks), and frosted liquid-glass refraction when `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled:
+Put `MochiReactionBar` in the `accessory` slot of a chat bubble. Inside `MochiContextMenu`, items grow from `0.38×` with the menu spring and appear in sequence as the content becomes visible; closing and reversal use the same progress. Mounted standalone, items pop in from `0.4×` at `16ms` intervals using `MochiMotionTokens.Bounce`. The strip scrolls horizontally when it overflows, magnifies the item under a press-and-scrub (`+24%` scale and `-4.dp` lift, one haptic tick per item), and renders as a liquid glass capsule when `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled:
 
 ```kotlin
 import androidx.compose.ui.graphics.Color
@@ -228,7 +228,7 @@ MochiContextMenu(
 | `url` | `String` | Required | Target webpage URL; the header automatically extracts the display domain and security icon |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the card |
 | `title` | `String?` | `null` | Optional preset page title; falls back to the `<title>` resolved by `WebView` |
-| `html` | `String?` | `null` | Optional inline HTML string rendered with zero network latency via `loadDataWithBaseURL` |
+| `html` | `String?` | `null` | Optional inline HTML string rendered via `loadDataWithBaseURL` without a network request |
 | `baseUrl` | `String?` | `null` | Base URL paired with inline `html`; defaults to `url` |
 | `width` | `Dp` | `MochiWebPreviewDefaults.Width` (`348.dp`) | Card width |
 | `viewportHeight` | `Dp` | `MochiWebPreviewDefaults.ViewportHeight` (`400.dp`) | Live webpage viewport height |
@@ -264,5 +264,5 @@ MochiContextMenu(
 ## Submenus, Custom Panels, and Shared Engine
 
 - **Nested submenus (`MochiItem.submenu`) and custom panels (`MochiItem.panel`)**: Selecting a row with `submenu` or `panel` keeps the menu open and expands an independent stacked child card above the parent using the droplet-platter morph while shrinking the parent by `6%` and dimming its body by `5%`. Tap the top header row, tap outside, or press Back to collapse one level.
-- **Detached droplet seed and liquid glass**: In both in-place lift and rich preview morph modes, `detachSeed` (`<= 36.dp`) anchors on the edge of the preview platter facing the menu so the action list blooms organically from that edge and retracts cleanly on close. When `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled, the menu panel and `MochiReactionBar` share the same window backdrop source for live liquid glass refraction.
+- **Detached droplet seed and liquid glass**: In both in-place lift and rich preview morph modes, `detachSeed` (`<= 36.dp`) anchors on the edge of the preview platter facing the menu; the action list grows out of that edge and retracts along the same path on close. When `MochiTheme.materials.menuGlass` (`menu ?: bar`) is enabled, the menu panel and `MochiReactionBar` share the same window backdrop source for live liquid glass refraction.
 - **`WebView` material isolation and lifecycle**: `MochiWebPreviewCard` wraps its subtree in `MochiMaterialsScope(MochiMaterials())` for Vulkan-safe backdrop isolation, intercepts touch dispatch on its viewport frame so taps pass straight through to `onPreviewClick`, and stops loading, clears to `about:blank`, and destroys the `WebView` instance on disposal.

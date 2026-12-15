@@ -67,7 +67,7 @@ Changing `on` cancels the old coroutine. Keep the same state so `animateTo` inhe
 
 1. **Drag and release.** Use `snapTo(position)` to take over and clear old velocity. On release call `animateTo(end, initialVelocity = vxPxPerSecond / travelPx)`. This example uses normalized progress and positive travel. Match the sign to the actual movement direction in RTL. A pixel state takes pixels per second directly.
 2. **One-shot feedback.** Call `scale.pulse(restValue = 1f, amplitude = -0.2f)` from an event coroutine. From rest the scale reaches about 0.8, crosses 1 and settles. Retriggering preserves the position and supplies a fresh velocity. Skip pulses with reduced motion.
-3. **Shape and visibility.** Derive stretch from velocity or the difference between two spring positions. The inner toolbar button follows the outer one. The [selection list](../components/dropdown.md) has separate springs for the platter, corners and droplet. Check both the order and amplitude of their peaks. Use independent `Fade` / `FadeOut` or bounded effects for content so a rebound cannot bring back old labels.
+3. **Shape and visibility.** Derive stretch from velocity or the difference between two spring positions. The inner toolbar button follows the outer one. The [selection list](../components/dropdown.md) uses distinct opening and closing spring curves. The platter, corners and droplet share one clock. Check both the order and amplitude of their peaks. Use independent `Fade` / `FadeOut` or bounded effects for content so a rebound cannot bring back old labels.
 4. **Lifecycle.** Initialize only on first appearance. Clean up after normal completion. A cancelled job must never reset the next animation. Join coupled animations with `coroutineScope` and remove layers when motion finishes. Zero system duration scale snaps immediately. Observe the app override with `mochiReduceMotion()`.
 5. **Performance.** Read values in placement, layer or draw callbacks where possible. Advance coupled axes together using elapsed frame time and small integration steps. Drawing only reads the result. Avoid frame-indexed playback and double smoothing on direct manipulation.
 
@@ -76,5 +76,5 @@ Changing `on` cancels the old coroutine. Keep the same state so `animateTo` inhe
 Exercise rapid changes, handoff halfway through, release and reversal, disabled motion, slow frames and high refresh rates. Check peak, rebound, velocity direction, exact landing and job completion. Inspect the first frame, peak deformation, reversal and rest in rendered output.
 
 ```shell
-./gradlew :mochi-compose:testDebugUnitTest --tests "*MochiSpringStateTest" --tests "*GlassGroupMotionTest" --tests "*SharedBarMotionTest" --tests "*SubmenuCloseAnimationTest"
+./gradlew :mochi-compose:testDebugUnitTest --tests "*MochiSpringStateTest" --tests "*GlassGroupMotionTest" --tests "*SharedBarMotionTest" --tests "*DropdownMorphTest" --tests "*SubmenuCloseAnimationTest"
 ```

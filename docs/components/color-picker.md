@@ -4,7 +4,7 @@
 
 Color picking and dynamic theme seed palette components live in `ui.feice.mochi.picker`.
 
-The family comprises two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`), automatically adapting its surface to `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
+There are two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`) and takes its surface from `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
 
 ## Usage
 
@@ -64,7 +64,7 @@ MochiSeedPalette(
 )
 ```
 
-Swatches default to `52.dp` in diameter and wrap into columns based on available width and `MinGap` (`12.dp`), distributing horizontal spacing evenly while keeping the final row aligned with the columns above. Selecting a swatch shrinks its inner disc to leave a `3.dp` concentric gap as a `2.5.dp` `primary` ring pops in around it; presses deform elastically, changing seeds triggers a haptic tick, and `MochiTheme` interpolates the resulting scheme smoothly (see [Theme](../guide/theme.md)).
+Swatches default to `52.dp` in diameter and wrap into columns based on available width and `MinGap` (`12.dp`), distributing horizontal spacing evenly while keeping the final row aligned with the columns above. Selecting a swatch shrinks its inner disc to leave a `3.dp` concentric gap as a `2.5.dp` `primary` ring pops in around it; presses deform elastically, changing seeds triggers a haptic tick, and `MochiTheme` interpolates to the resulting scheme (see [Theme](../guide/theme.md)).
 
 When `custom = true`, a trailing rainbow swatch with a plus glyph opens `MochiColorPickerSheet` (`supportsAlpha = false`, opening at `Large` detent with pull-down to `Medium`). The custom seed ARGB value is saved across configuration changes via `rememberSaveable`. Dragging inside the sheet updates only the custom swatch preview in real time and invokes `onSelect` once the sheet closes if the color was modified during that sheet session; opening and dismissing the sheet without making edits preserves any currently selected preset swatch instead of overwriting it with an earlier draft. A `selected` color absent from `seeds` maps automatically onto the trailing custom swatch, while `null` leaves all swatches unselected (for example when following dynamic wallpaper colors). Use `MochiSeedSwatch` to render an individual swatch.
 
@@ -127,7 +127,7 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | `MochiColorPickerDefaults.RecentCount` | `8` | Maximum number of recent colors retained and displayed. |
 | `MochiSeedPaletteDefaults.SwatchSize` | `52.dp` | Default swatch diameter in `MochiSeedPalette`. |
 | `MochiSeedPaletteDefaults.MinGap` | `12.dp` | Minimum horizontal spacing between swatches in `MochiSeedPalette`. |
-| `MochiSeedPaletteDefaults.Seeds` | 10 preset `Color`s | Curated seed colors distributed evenly across the hue wheel. |
+| `MochiSeedPaletteDefaults.Seeds` | 10 preset `Color`s | Default seed colors distributed evenly across the hue wheel. |
 
 ## Sheet Picking Modes, Continuous Session, and Gamut Mapping
 
@@ -141,7 +141,7 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
    - **Lab**: `a` axis horizontally (green on left, red on right), `b` axis vertically (yellow at top, blue at bottom), lightness `L` on the slider (`0..100`).
    - **LCH**: Hue horizontally, lightness `L` vertically (`100` at top, `0` at bottom), chroma `C` on the slider (`0..150`).
 
-   `HSL`, `HCT`, `Lab`, and `LCH` pre-render their initial frame synchronously and compute slider updates on `Dispatchers.Default` while retaining the previous valid frame (eliminating gray flashes). Entering `HSL`, `HCT`, or `LCH` from pure white or pure black keeps a vivid third-axis saturation/chroma so the 2D plane remains colorful. Out-of-gamut HCT, Lab, and LCH coordinates hold lightness and hue constant while reducing chroma to the sRGB boundary, preventing hue-shifted bands.
-3. **Sliders**: Switches between **RGB** (`0..255` per channel) and **HSB** (`0°..360°` hue, `0%..100%` saturation, `0%..100%` brightness) `24.dp` G2 capsule live-gradient sliders (`44.dp` touch target). Pressing the thumb performs jump-free relative fine-tuning; tapping the open track jumps directly and rolls `MochiCounterText` (`tnum` text updates directly per frame while dragging).
+   `HSL`, `HCT`, `Lab`, and `LCH` pre-render their initial frame synchronously and compute slider updates on `Dispatchers.Default` while retaining the previous valid frame (eliminating gray flashes). Entering `HSL`, `HCT`, or `LCH` from pure white or pure black keeps a high third-axis saturation/chroma so the 2D plane shows the full spectrum. Out-of-gamut HCT, Lab, and LCH coordinates hold lightness and hue constant while reducing chroma to the sRGB boundary, preventing hue-shifted bands.
+3. **Sliders**: Switches between RGB (`0..255` per channel) and HSB (`0°..360°` hue, `0%..100%` saturation, `0%..100%` brightness) `24.dp` G2 capsule live-gradient sliders (`44.dp` touch target). Pressing the thumb performs jump-free relative fine-tuning; tapping the open track jumps directly and rolls `MochiCounterText` (`tnum` text updates directly per frame while dragging).
 
-Below the active mode sit the optional checkerboard-backed opacity gradient slider, a `48.dp` G2 dual-half comparison tile (showing the session's initial color on the left half once modified—tap to revert), a `#RRGGBB` / `#RRGGBBAA` hex input capsule (supporting `#RGB` 3-digit shorthand on commit and protecting active IME input), and horizontally scrollable recent swatches (hiding the divider when `recents` is empty).
+Below the active mode sit the optional checkerboard-backed opacity gradient slider, a `48.dp` G2 dual-half comparison tile (showing the session's initial color on the left half once modified; tap it to revert), a `#RRGGBB` / `#RRGGBBAA` hex input capsule (supporting `#RGB` 3-digit shorthand on commit and protecting active IME input), and horizontally scrollable recent swatches (hiding the divider when `recents` is empty).

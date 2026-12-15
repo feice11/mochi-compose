@@ -88,13 +88,13 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 
 internal const val StretchyHeaderRoute: String = "scroll-effects/header"
-internal val StretchyHeaderTitle: String get() = tr("极光纪事")
+internal val StretchyHeaderTitle: String get() = tr("水母馆")
 
 /** 滚动效果 */
 @Composable
 fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
-    val photos = rememberPreloadedPhotos(SceneryIds)
+    val photos = rememberPreloadedPhotos(PostcardPhotoIds)
     var preset by rememberSaveable { mutableStateOf(TransitionPreset.Carousel) }
 
     DemoPage(entry, modifier) {
@@ -141,7 +141,7 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
             DemoSection(
                 title = null,
-                footer = tr("左右滑动明信片。"),
+                footer = tr("左右滑动照片。"),
                 padding = 0.dp,
             ) {
                 val rowState = rememberLazyListState()
@@ -193,7 +193,7 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 val iconColors = Tone.Tertiary.tile()
                 MochiListRow(
                     title = StretchyHeaderTitle,
-                    subtitle = tr("现场录音专辑，共 10 首"),
+                    subtitle = tr("环境录音专辑，共 10 首"),
                     chevron = true,
                     leadingStyle = MochiListLeadingStyle.Tile,
                     leading = {
@@ -228,7 +228,7 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val photos = rememberPreloadedPhotos(HeaderPhotos)
-    val cover = photos[R.drawable.scenery_aurora]
+    val cover = photos[R.drawable.photo_jellyfish]
 
     val listState = rememberLazyListState()
     val overscroll = rememberMochiOverscrollEffect()
@@ -301,7 +301,7 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    tr("冰岛雷克雅未克现场录音，共 10 首曲目"),
+                                    tr("在水族馆各展区录制，共 10 首曲目"),
                                     style = ts.subhead,
                                     color = Color.White.copy(alpha = 0.82f),
                                     maxLines = 1,
@@ -413,21 +413,21 @@ private val ParallaxOptions get() = listOf(
 private class ReadingNote(val chapter: Int, val title: String, val location: String, val pages: String, val icon: DemoIcon, val tone: Tone)
 
 private val ReadingNotes get() = listOf(
-    ReadingNote(1, tr("看不见的城市与记忆"), tr("第一卷 第 1 章"), tr("第 4 页"), DemoIcons.HOME, Tone.Primary),
-    ReadingNote(2, tr("连绵的拱廊与水渠"), tr("第一卷 第 2 章"), tr("第 11 页"), DemoIcons.METABALL, Tone.Secondary),
-    ReadingNote(3, tr("细瘦的高脚楼群"), tr("第一卷 第 3 章"), tr("第 19 页"), DemoIcons.NAVBAR, Tone.Tertiary),
-    ReadingNote(4, tr("贸易与交换的集市"), tr("第二卷 第 1 章"), tr("第 28 页"), DemoIcons.CHIP, Tone.Neutral),
-    ReadingNote(5, tr("镜面折射的码头"), tr("第二卷 第 2 章"), tr("第 36 页"), DemoIcons.VIBRANCY, Tone.Primary),
-    ReadingNote(6, tr("天文台与风向标"), tr("第二卷 第 3 章"), tr("第 45 页"), DemoIcons.MOON, Tone.Secondary),
-    ReadingNote(7, tr("双层街道的钟楼"), tr("第三卷 第 1 章"), tr("第 53 页"), DemoIcons.PICKER, Tone.Tertiary),
-    ReadingNote(8, tr("沙漠边缘的驿站"), tr("第三卷 第 2 章"), tr("第 62 页"), DemoIcons.SUN, Tone.Neutral),
-    ReadingNote(9, tr("悬索桥上的雾气"), tr("第三卷 第 3 章"), tr("第 74 页"), DemoIcons.LINK, Tone.Primary),
-    ReadingNote(10, tr("潮汐涨落的阶梯"), tr("第四卷 第 1 章"), tr("第 83 页"), DemoIcons.PULSE, Tone.Secondary),
-    ReadingNote(11, tr("玻璃工坊与透镜"), tr("第四卷 第 2 章"), tr("第 95 页"), DemoIcons.SEARCH, Tone.Tertiary),
-    ReadingNote(12, tr("手稿装订与索引"), tr("第四卷 第 3 章"), tr("第 108 页"), DemoIcons.NOTE, Tone.Neutral),
-    ReadingNote(13, tr("山脊线上的灯塔"), tr("第五卷 第 1 章"), tr("第 119 页"), DemoIcons.GLOW, Tone.Primary),
-    ReadingNote(14, tr("冬季港口的航线"), tr("第五卷 第 2 章"), tr("第 131 页"), DemoIcons.SNOW, Tone.Secondary),
-    ReadingNote(15, tr("地图册的最末页"), tr("第五卷 第 3 章"), tr("第 144 页"), DemoIcons.FLAG, Tone.Tertiary),
+    ReadingNote(1, tr("示能"), tr("第 1 章"), tr("第 12 页"), DemoIcons.HOME, Tone.Primary),
+    ReadingNote(2, tr("意符"), tr("第 1 章"), tr("第 14 页"), DemoIcons.METABALL, Tone.Secondary),
+    ReadingNote(3, tr("映射"), tr("第 1 章"), tr("第 21 页"), DemoIcons.NAVBAR, Tone.Tertiary),
+    ReadingNote(4, tr("反馈"), tr("第 1 章"), tr("第 24 页"), DemoIcons.CHIP, Tone.Neutral),
+    ReadingNote(5, tr("概念模型"), tr("第 1 章"), tr("第 26 页"), DemoIcons.VIBRANCY, Tone.Primary),
+    ReadingNote(6, tr("执行鸿沟与评估鸿沟"), tr("第 2 章"), tr("第 38 页"), DemoIcons.MOON, Tone.Secondary),
+    ReadingNote(7, tr("行动的七个阶段"), tr("第 2 章"), tr("第 41 页"), DemoIcons.PICKER, Tone.Tertiary),
+    ReadingNote(8, tr("头脑中的知识"), tr("第 3 章"), tr("第 73 页"), DemoIcons.SUN, Tone.Neutral),
+    ReadingNote(9, tr("四种约束"), tr("第 4 章"), tr("第 125 页"), DemoIcons.LINK, Tone.Primary),
+    ReadingNote(10, tr("强制功能"), tr("第 4 章"), tr("第 141 页"), DemoIcons.PULSE, Tone.Secondary),
+    ReadingNote(11, tr("失误与错误"), tr("第 5 章"), tr("第 170 页"), DemoIcons.SEARCH, Tone.Tertiary),
+    ReadingNote(12, tr("检查清单"), tr("第 5 章"), tr("第 189 页"), DemoIcons.NOTE, Tone.Neutral),
+    ReadingNote(13, tr("双钻模型"), tr("第 6 章"), tr("第 220 页"), DemoIcons.GLOW, Tone.Primary),
+    ReadingNote(14, tr("以人为本的设计"), tr("第 6 章"), tr("第 222 页"), DemoIcons.SNOW, Tone.Secondary),
+    ReadingNote(15, tr("功能蔓延"), tr("第 7 章"), tr("第 266 页"), DemoIcons.FLAG, Tone.Tertiary),
 )
 
 @Composable
@@ -486,16 +486,16 @@ private fun NoteRow(note: ReadingNote, divider: Boolean) {
 private class Postcard(val title: String, val region: String, @param:DrawableRes val resId: Int)
 
 private val Postcards get() = listOf(
-    Postcard(tr("北极光带"), tr("特罗姆瑟，北纬 69°"), R.drawable.scenery_aurora),
-    Postcard(tr("安第斯山脊"), tr("巴塔哥尼亚高原"), R.drawable.scenery_andes),
-    Postcard(tr("枫林峡谷"), tr("魁北克秋日河谷"), R.drawable.scenery_quebec),
-    Postcard(tr("晨雾冷杉"), tr("喀斯喀特山脉"), R.drawable.scenery_pines),
-    Postcard(tr("风蚀沙丘"), tr("纳米布海岸线"), R.drawable.scenery_dunes),
-    Postcard(tr("春樱河岸"), tr("京都鸭川步道"), R.drawable.scenery_sakura),
+    Postcard(tr("海月水母"), tr("温哥华水族馆"), R.drawable.photo_jellyfish),
+    Postcard(tr("蓝莓"), tr("市集上的纸盒装蓝莓"), R.drawable.photo_blueberries),
+    Postcard(tr("瓢虫"), tr("荷兰 阿珀尔多伦"), R.drawable.photo_ladybug),
+    Postcard(tr("草莓"), tr("玻璃碗，深色背景"), R.drawable.photo_strawberries),
+    Postcard(tr("熊蜂"), tr("悬停在毛地黄花旁"), R.drawable.photo_bumblebee),
+    Postcard(tr("马卡龙"), tr("黄、粉、绿三种颜色"), R.drawable.photo_macarons),
 )
 
-private val SceneryIds = Postcards.map { it.resId }
-private val HeaderPhotos = listOf(R.drawable.scenery_aurora)
+private val PostcardPhotoIds = Postcards.map { it.resId }
+private val HeaderPhotos = listOf(R.drawable.photo_jellyfish)
 private val PostcardShape = MochiRoundedRectangle(20.dp)
 
 @Composable
@@ -544,14 +544,14 @@ private fun PostcardItem(card: Postcard, bitmap: ImageBitmap?, modifier: Modifie
 private class AlbumTrack(val number: Int, val title: String, val subtitle: String, val duration: String)
 
 private val AlbumTracks get() = listOf(
-    AlbumTrack(1, tr("苔原初雪"), tr("哈帕音乐厅北厅"), "04:18"),
-    AlbumTrack(2, tr("峡湾微光"), tr("胡萨维克海岸"), "05:06"),
-    AlbumTrack(3, tr("冰川回声"), tr("瓦特纳冰原边缘"), "03:52"),
-    AlbumTrack(4, tr("子夜磁暴"), tr("辛格韦德利裂谷"), "06:14"),
-    AlbumTrack(5, tr("玄武岩海岸"), tr("维克黑沙滩"), "04:41"),
-    AlbumTrack(6, tr("远航灯标"), tr("斯奈山半岛"), "03:39"),
-    AlbumTrack(7, tr("地热蒸汽"), tr("米湖地热区"), "05:27"),
-    AlbumTrack(8, tr("浮冰漂流"), tr("杰古沙龙冰河湖"), "04:33"),
-    AlbumTrack(9, tr("极夜无线电"), tr("阿克雷里观测站"), "05:12"),
-    AlbumTrack(10, tr("破晓返航"), tr("雷克雅未克旧港"), "04:55"),
+    AlbumTrack(1, tr("开馆前"), tr("入口大厅"), "04:18"),
+    AlbumTrack(2, tr("水母缸"), tr("水母展区"), "05:06"),
+    AlbumTrack(3, tr("珊瑚缸"), tr("热带珊瑚礁展区"), "03:52"),
+    AlbumTrack(4, tr("海獭喂食"), tr("海獭池"), "06:14"),
+    AlbumTrack(5, tr("循环水泵"), tr("设备间"), "04:41"),
+    AlbumTrack(6, tr("鱼群"), tr("海底隧道"), "03:39"),
+    AlbumTrack(7, tr("触摸池"), tr("潮间带展区"), "05:27"),
+    AlbumTrack(8, tr("企鹅"), tr("企鹅馆"), "04:33"),
+    AlbumTrack(9, tr("闭馆广播"), tr("广播室"), "05:12"),
+    AlbumTrack(10, tr("夜间巡检"), tr("后场通道"), "04:55"),
 )

@@ -2,11 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/textfield.md)
 
-In `ui.feice.mochi.basic`. Provides six text-entry and form components tailored to distinct contexts—standalone `MochiTextField`, in-place `MochiInlineTextField`, grouped card row `MochiListTextFieldRow`, grouped card picker row `MochiListFormRow`, alert input `MochiDialogTextField`, and verification code input `MochiCodeField`—alongside the foundation `Text` composable and `LocalMochiFontCrossfade`. As in-content form controls, all six inputs use solid or translucent surface fills without liquid glass.
+In `ui.feice.mochi.basic`. Six text-entry and form components: standalone `MochiTextField`, in-place `MochiInlineTextField`, grouped card row `MochiListTextFieldRow`, grouped card picker row `MochiListFormRow`, alert input `MochiDialogTextField`, and verification code input `MochiCodeField`. The package also has the base `Text` composable and `LocalMochiFontCrossfade`. The six inputs are in-content controls with solid or translucent fills, not liquid glass.
 
 ## MochiTextField
 
-Standalone text field. Renders as a borderless, underline-free capsule (`48dp` tall, `24dp` corner radius) when single-line; focusing preserves the container appearance while tinting only the cursor with the primary color.
+Standalone text field. Single-line, it is a capsule (`48dp` tall, `24dp` corner radius) with no border or underline. Focus does not change the container; only the cursor uses the primary color.
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -41,7 +41,7 @@ MochiTextField(
 
 ### Sizing and slot alignment
 
-`MochiTextFieldDefaults.Height` matches `MochiButtonDefaults.Height` (`48dp`), so adjacent default-sized `MochiButton` or `MochiIconButton` controls share the exact height and centerline. With `singleLine = false`, the field expands smoothly with its text while maintaining a `24dp` continuous rounded rectangle; in multi-line fields, `leading`, the clear button, the password eye toggle, and `trailing` align to the bottom of the last line.
+`MochiTextFieldDefaults.Height` matches `MochiButtonDefaults.Height` (`48dp`), so adjacent default-sized `MochiButton` or `MochiIconButton` controls have the same height and centerline. With `singleLine = false`, the field grows with its text (animated) and keeps a `24dp` continuous rounded rectangle; in multi-line fields, `leading`, the clear button, the password eye toggle, and `trailing` align to the bottom of the last line.
 
 - **Concentric embedded slots**: Size trailing circular or capsule buttons to `MochiTextFieldDefaults.TrailingButtonSize` (`36dp`), which sits `TrailingInset` (`6dp`) inside the top, bottom, and trailing edges concentric with the field. When placing a capsule control (such as a country-code dropdown menu) in `leading`, pass `leadingInset = MochiTextFieldDefaults.LeadingControlInset` (`6dp`) and use `TrailingButtonSize` for its height.
 - **Clear button and password toggle**: When `clearButton = true`, a clear button blurs in on the trailing side while focused and non-empty; its slot width stays reserved so text does not shift horizontally when the button appears or disappears. `secure = true` masks characters as dots and adds a trailing eye toggle whose slash draws in and out in place, invoking `onRevealChange(revealed)` on toggle; when `keyboardOptions.keyboardType` is unspecified, it defaults to a password keyboard with autocorrect disabled.
@@ -186,7 +186,7 @@ MochiListSection(header = "Contact") {
 
 - **Row metrics and dividers**: Minimum height (`MochiListDefaults.RowMinHeight`, `52dp`), vertical padding (`RowVerticalPadding`, `15dp`), and card boundary insets match `MochiListRow`. Dividers start at the text edge (`16dp`) and run to the trailing edge of the card.
 - **Column alignment**: The optional leading label uses `MochiListTextFieldDefaults.LabelWidth` (`88dp`) by default; sharing the same `labelWidth` across rows in a card aligns all input regions and form values into a single column.
-- **Interaction**: Tapping anywhere on `MochiListTextFieldRow` focuses the input, and a clear button blurs in at the trailing end while focused and non-empty; `singleLine = false` lets multi-line notes grow naturally. `MochiListFormRow` highlights the full row on press, shows a muted `placeholder` when `value` is `null`, and crossfades value changes with a blur transition.
+- **Interaction**: Tapping anywhere on `MochiListTextFieldRow` focuses the input, and a clear button blurs in at the trailing end while focused and non-empty; with `singleLine = false` the row grows with the number of lines. `MochiListFormRow` highlights the full row on press, shows a muted `placeholder` when `value` is `null`, and crossfades value changes with a blur transition.
 
 ### MochiListTextFieldRow parameters
 
@@ -227,7 +227,7 @@ MochiListSection(header = "Contact") {
 
 ## MochiDialogTextField
 
-Capsule text field designed for the `content` slot of `MochiDialog` (such as "New Folder" or password prompts).
+Capsule text field for the `content` slot of `MochiDialog` (such as "New Folder" or password prompts).
 
 ```kotlin
 import kotlinx.collections.immutable.persistentListOf
@@ -258,9 +258,9 @@ MochiDialog(
 
 ### Behavior and geometry
 
-- **Concentric width and fill**: Extends `10dp` outward on each side beyond the dialog's `24dp` body padding so its edges align with the dialog action buttons (`MochiDialogDefaults.ButtonInset`, `14dp` from the card edge), keeping the capsule concentric with the dialog card and matching the secondary dialog button fill.
+- **Concentric width and fill**: Extends `10dp` outward on each side beyond the dialog's `24dp` body padding so its edges align with the dialog action buttons (`MochiDialogDefaults.ButtonInset`, `14dp` from the card edge). The capsule is concentric with the dialog card and uses the secondary dialog button fill.
 - **Auto-focus and keyboard coordination**: When `autoFocus = true`, requests focus and opens the software keyboard as the dialog appears while `MochiDialog` shifts upward to stay centered above the keyboard. Dismissing the dialog hides the keyboard without returning focus to fields on the underlying screen. Set `enabled = false` on the primary `MochiDialogAction` until the input is valid.
-- **Caret suppression during motion**: Pauses caret drawing while the dialog opens, closes, deforms interactively, changes height, or translates with the keyboard, then resumes blinking once settled; focus, selection, and the active IME session remain uninterrupted throughout.
+- **Caret suppression during motion**: Pauses caret drawing while the dialog opens, closes, deforms interactively, changes height, or translates with the keyboard, then resumes blinking once settled. Focus, selection, and the IME session are not interrupted.
 
 ### Parameters
 
@@ -297,7 +297,7 @@ MochiCodeField(
 ### Behavior
 
 - **Digits and autofill**: Renders `length` cells (`6` by default, `56dp` min height, `56dp` max width, `8dp` spacing, `14dp` continuous corner radius), accepts digits only, opens the numeric keyboard, and supports full-code pasting and system SMS autofill.
-- **Active border and digit transitions**: Draws a `2dp` G2 continuous-curvature focus ring in `drawWithContent` using a cached G2 path (`colors.cursor`, or `colors.error` when `error = true`) alongside a blinking caret on the active cell; entered digits blur and scale in, and deleted digits reverse out along the same transition.
+- **Active border and digit transitions**: Draws a `2dp` focus ring in `drawWithContent` from a cached G2 continuous-corner path (`colors.cursor`, or `colors.error` when `error = true`) alongside a blinking caret on the active cell; entered digits blur and scale in, and deleted digits reverse out along the same transition.
 - **Completion and error state**: Invokes `onComplete` as soon as `length` digits are entered. Setting `error = true` tints the cells and border with error colors, and changing `shakeTrigger` shakes the entire row with haptic feedback.
 
 ### Parameters
@@ -322,7 +322,7 @@ Apply `Modifier.imePadding()` to scrollable containers on custom screens so thei
 
 ## Text and LocalMochiFontCrossfade
 
-`ui.feice.mochi.basic.Text` renders theme-aware text across Mochi components and application screens. When `color` is `Color.Unspecified` (and `style.brush` is `null`), it falls back to `style.color` and then `LocalContentColor.current`; `style` defaults to `LocalTextStyle.current`, so labels placed inside buttons, menus, headers, or list slots inherit their container's active foreground color and typography automatically.
+`ui.feice.mochi.basic.Text` is the base text composable used by Mochi components and app screens. When `color` is `Color.Unspecified` (and `style.brush` is `null`), it falls back to `style.color` and then `LocalContentColor.current`; `style` defaults to `LocalTextStyle.current`, so labels placed inside buttons, menus, headers, or list slots inherit their container's active foreground color and typography automatically.
 
 Inside `MochiButton` and `MochiBarGroup`, single-line `Text` instances without `\n` or an explicit multi-line `maxLines` automatically switch to `maxLines = 1`, `softWrap = false`, `overflow = TextOverflow.Ellipsis`, and `minFontScale = 0.8f`.
 
@@ -341,4 +341,4 @@ Inside `MochiButton` and `MochiBarGroup`, single-line `Text` instances without `
 
 ### LocalMochiFontCrossfade
 
-`LocalMochiFontCrossfade: ProvidableCompositionLocal<Boolean>` (defaults to `false`). When provided as `true` for a subtree, `Text` compares non-color typography attributes (font family, weight, size, and metrics—stripping `color` and `brush` so theme color interpolation never triggers transitions) and crossfades font changes in place via `MochiBlurCrossfade`. Leave `false` on long scrolling screens and enable selectively on compact previews (such as theme or font pickers).
+`LocalMochiFontCrossfade: ProvidableCompositionLocal<Boolean>` (defaults to `false`). When provided as `true` for a subtree, `Text` compares non-color typography attributes (font family, weight, size, and metrics; `color` and `brush` are excluded so theme color interpolation does not trigger a transition on every frame) and crossfades font changes in place via `MochiBlurCrossfade`. Leave `false` on long scrolling screens and enable selectively on compact previews (such as theme or font pickers).

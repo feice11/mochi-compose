@@ -4,7 +4,7 @@
 
 Normalized rounded polygons (`MochiPolygon`), the 40-entry preset catalog (`MochiExpressiveShapes`), feature-aligned contour morphing (`MochiShapeMorph`), and dynamic shape state functions live in `ui.feice.mochi.shape` inside the core `mochi-compose` module. Polygon-morphing loading indicators (`MochiMorphIndicator`, `MochiContainedMorphIndicator`) and interactive morphing containers (`MochiMorphBox`) live in `ui.feice.mochi.basic`.
 
-All polygon geometry and feature-matched interpolation are built directly on `androidx.graphics:graphics-shapes` with zero `androidx.compose.material3` dependency. Components read colors, spatial/effects springs, and continuous corner tokens exclusively from `MochiTheme`.
+All polygon geometry and feature-matched interpolation are built on `androidx.graphics:graphics-shapes` with no `androidx.compose.material3` dependency. Components read colors, spatial/effects springs, and continuous corner tokens from `MochiTheme`.
 
 **Corners in motion.** Identical bounds and radii should produce the same contour on initial, moving and resting frames. Carousels, lifted list rows, selection frames and metaballs keep G2 curvature in motion. Translation reuses the local path. Resizing rebuilds it for the current geometry. An explicit `smoothing = 0f` retains circular arcs.
 
@@ -128,7 +128,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 ### `MochiPolygon` and Factory Functions
 
-`MochiPolygon` implements `androidx.compose.ui.graphics.Shape`, exposing `rotationDegrees: Float` and `aspectFit: Boolean` alongside lightweight derivation methods and zero-allocation path writing:
+`MochiPolygon` implements `androidx.compose.ui.graphics.Shape`, exposing `rotationDegrees: Float` and `aspectFit: Boolean` alongside derivation methods that share the underlying geometry and an allocation-free path writer:
 
 | Member | Signature | Description |
 |---|---|---|
@@ -270,14 +270,14 @@ Observes `target` changes and drives a continuous spring-animated morph from the
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `target` | `MochiPolygon` | Required | Active target polygon; changing it animates smoothly from the prior contour. |
+| `target` | `MochiPolygon` | Required | Active target polygon; changing it animates from the prior contour. |
 | `spec` | `AnimationSpec<Float>` | `MochiShapeMorphDefaults.Spring` | Animation spec driving morph progress. |
 | `rotationDegrees` | `Float` | `0f` | Additional clockwise rotation in degrees. |
 | `aspectFit` | `Boolean` | `false` | Enables aspect-preserving centered fitting when `true`. |
 
 #### `rememberMochiInteractivePolygonShape`
 
-Automatically selects and morphs between three polygons based on `pressed` and `selected` control states (`pressed` takes precedence over `selected`):
+Morphs between three polygons based on `pressed` and `selected` control states (`pressed` takes precedence over `selected`):
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -291,7 +291,7 @@ Automatically selects and morphs between three polygons based on `pressed` and `
 
 #### `rememberMochiAnimatedCornerShape`
 
-Animates G2 continuous-curvature corner radii smoothly, available in uniform-radius and per-corner overloads:
+Animates G2 continuous-curvature corner radii, available in uniform-radius and per-corner overloads:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -384,7 +384,7 @@ Single-target overload (`MochiMorphBox(shape, ...)`):
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `shape` | `MochiPolygon` | Required | Target polygon contour; changing it morphs smoothly in place. |
+| `shape` | `MochiPolygon` | Required | Target polygon contour; changing it morphs in place. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the box. |
 | `onClick` | `(() -> Unit)?` | `null` | Optional click callback; `null` attaches no click gesture. |
 | `enabled` | `Boolean` | `true` | Interactive enabled state; dims content and disables clicks when `false`. |
@@ -450,7 +450,7 @@ Three-state overload (`MochiMorphBox(selected = ..., ...)`):
 
 - **Unit-box normalization and `aspectFit`**: Every preset and factory `MochiPolygon` measures its raw cubic bounds at construction time and normalizes coordinates into a centered unit square. With `aspectFit = false` (default), path generation scales `x` and `y` independently to match `size.width` and `size.height`; with `aspectFit = true`, both axes scale uniformly by `min(size.width, size.height)` and center inside `size`, keeping stars, cookies, or intrinsic ovals proportional inside rectangular bounds. `rotationDegrees` always rotates around `(size.width / 2, size.height / 2)`.
 - **Thread-isolated outline caching and zero-allocation path writes**: When passed as a static `Shape` to `Modifier.clip` or `Modifier.background`, `MochiPolygon.createOutline` caches `Outline.Generic` instances in bounded `0.5px`-quantized LRU caches (guarded by a 2-hit probation filter so one-off animation sizes do not evict resting shapes), isolating a lock-free main-thread fast path from a synchronized background/test cache. During per-frame animations, `MochiShapeMorph.writePath` and `MochiMorphIndicator` rewind and populate a single caller-owned `Path` in place without allocating per-frame `Path` objects or segment lists.
-- **Spring overshoot and non-finite guards**: Underdamped spatial springs (such as `dampingRatio = 0.6f`) briefly overshoot `[0f, 1f]` near settling (for example `-0.1f` or `1.12f`). Because underlying cubic Bézier morphing is only guaranteed non-self-intersecting within `[0f, 1f]`, `MochiShapeMorph` sanitizes `NaN` and infinite inputs first, clamps contour interpolation safely to `[0f, 1f]`, and maps small overshoot excursion into bounded radial elasticity or clean saturation—preventing control-point inversion, spiky artifacts, or `NaN` coordinates on any spring frame.
+- **Spring overshoot and non-finite guards**: Underdamped spatial springs (such as `dampingRatio = 0.6f`) briefly overshoot `[0f, 1f]` near settling (for example `-0.1f` or `1.12f`). Because underlying cubic Bézier morphing is only guaranteed non-self-intersecting within `[0f, 1f]`, `MochiShapeMorph` filters `NaN` and infinite inputs first, clamps contour interpolation to `[0f, 1f]`, and maps small overshoot into a slight bounded radial scale or saturation. No spring frame produces inverted control points, spikes, or `NaN` coordinates.
 
 ## Search Ranking and Reduced Motion
 

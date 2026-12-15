@@ -41,7 +41,7 @@ Players, photo details, the header of an article or product page. The content it
 - **Focal point**: the cover, image, or video.
 - **Layout A, centered cover**: the cover centered in the upper half, title and artist below, playback controls under that. Suits music and podcasts.
 - **Layout B, full-width header image**: the image spans the page width and extends under the status bar (`MochiStretchyHeader`), with the body scrolling below. Suits articles, places, and products.
-- **Layout C, immersive full screen**: media fills the screen, and controls and titles appear on tap. Suits photo and video browsing (`MochiLightbox`).
+- **Layout C, full-screen viewing**: media fills the screen, and controls and titles appear on tap. Suits photo and video browsing (`MochiLightbox`).
 - **Template smells**: a card around the cover; title, subtitle, tags, and rating all stacked under the cover; entering from a list without a `mochiNavSource` morph from the source.
 
 ## Content streams

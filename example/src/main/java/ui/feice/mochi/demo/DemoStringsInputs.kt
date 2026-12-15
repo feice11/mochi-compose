@@ -17,7 +17,7 @@ internal val demoStringsInputs = mapOf(
     "先炒蛋，盛出；再炒番茄出汁，最后把蛋倒回去。" to "Cook the eggs first and set them aside; cook the tomatoes until juicy, then add the eggs back.",
     "给朋友写生日祝福" to "Birthday Message for a Friend",
     "帮我写一句简短的生日祝福。" to "Help me write a short birthday message.",
-    "愿新的一岁，所求皆如愿，所行皆坦途。" to "May the year ahead bring you everything you wish for and a smooth path forward.",
+    "生日快乐，新的一岁身体健康，工作顺利。" to "Happy birthday. Wishing you good health and a good year at work.",
     "读书笔记：设计心理学" to "Reading Notes: The Design of Everyday Things",
     "前 7 天" to "Previous 7 Days",
     "总结一下「示能」是什么意思。" to "Explain what affordance means.",
@@ -141,6 +141,6 @@ internal val demoStringsInputs = mapOf(
     "键盘工具栏" to "Keyboard Toolbar",
     "森林步道 8 公里" to "Forest Trail, 8 km",
     "今天 09:41 杭州" to "Today 09:41, Hangzhou",
-    "清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。" to
-        "We set out from the foot of the mountain at dawn. Mist lingered, and the bamboo beside the stone steps dripped with water. We rested at a tea pavilion halfway up, where the owner brewed fresh Longjing tea. The mountain breeze woke us up. As we descended, sunlight dappled the forest.",
+    "早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。" to
+        "Started from the foot of the hill at 7 AM. The stone steps were a little slippery. We rested for 20 minutes at the tea stall halfway up, where the owner made this year's pre-Qingming Longjing. We took a different path down: 8 km in all, three and a half hours.",
 )

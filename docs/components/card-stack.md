@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/card-stack.md)
 
-In `ui.feice.mochi.basic`. An iOS 26 Lock Screen and Notification Center–inspired notification card stack (`MochiCardStack`). When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack smoothly reveals a group header with a compact "Show Less" capsule button while fanning all cards into a uniformly spaced vertical list. Following body surface conventions, cards always use opaque `MochiDefaults.groupedContainer()` surfaces, `26.dp` G2 continuous corners (`MochiRoundedRectangle`), and soft `MochiTheme.shadows.raised` shadows rather than switching to liquid glass.
+In `ui.feice.mochi.basic`. An iOS 26 Lock Screen and Notification Center–inspired notification card stack (`MochiCardStack`). When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack reveals a group header with a compact "Show Less" capsule button and spreads all cards into a uniformly spaced vertical list. Following body surface conventions, cards always use opaque `MochiDefaults.groupedContainer()` surfaces, `26.dp` G2 continuous corners (`MochiRoundedRectangle`), and soft `MochiTheme.shadows.raised` shadows rather than switching to liquid glass.
 
 ## Usage
 
@@ -102,8 +102,8 @@ Geometry and interaction constants:
 
 ### Collapsed Peek Edges and Variable-Height Measurement
 
-- **Measured bounds without top protrusion**: Every card is measured at full container width so layer scaling never causes text reflow during transitions. Anchored at `TransformOrigin(0.5f, 1f)`, the collapsed container height equals `topCardHeight + visibleBackLayers * peekOffset`. When a backing card is taller than the front card, its collapsed upper bound smoothly clamps to the top card's upper edge (retaining full G2 corners and soft shadow) so tall backing cards never protrude above the stack; backing card body content fades out while collapsed so clipped text strokes never appear inside the `9.dp` peek strip.
-- **Single-clock continuous interpolation**: Expanding uses `MochiMotionTokens.Present` and collapsing uses critically damped `MochiMotionTokens.Settle`. Header reveal, per-card vertical offset, scale, opacity, and outer layout height all interpolate from the same spring progress—do not wrap `MochiCardStack` in an extra `animateContentSize` or `mochiAnimateHeight`. Tapping mid-flight smoothly reverses from the current position and velocity.
+- **Measured bounds without top protrusion**: Every card is measured at full container width so layer scaling never causes text reflow during transitions. Anchored at `TransformOrigin(0.5f, 1f)`, the collapsed container height equals `topCardHeight + visibleBackLayers * peekOffset`. When a backing card is taller than the front card, its collapsed upper bound clamps to the top card's upper edge (retaining full G2 corners and soft shadow) so tall backing cards never protrude above the stack; backing card body content fades out while collapsed so clipped text strokes never appear inside the `9.dp` peek strip.
+- **Single-clock continuous interpolation**: Expanding uses `MochiMotionTokens.Present` and collapsing uses critically damped `MochiMotionTokens.Settle`. Header reveal, per-card vertical offset, scale, opacity, and outer layout height all interpolate from the same spring progress. Do not wrap `MochiCardStack` in an extra `animateContentSize` or `mochiAnimateHeight`. Tapping mid-flight reverses from the current position and velocity.
 
 ### Swipe Dismissal, Top-Card Entry, and Accessibility
 

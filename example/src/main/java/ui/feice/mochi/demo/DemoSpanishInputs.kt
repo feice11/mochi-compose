@@ -18,7 +18,7 @@ internal val spanishStringsInputs = mapOf(
         "Cocina primero los huevos y resérvalos. Saltea los tomates hasta que suelten su jugo y vuelve a incorporar los huevos.",
     "给朋友写生日祝福" to "Un saludo de cumpleaños para un amigo",
     "帮我写一句简短的生日祝福。" to "Ayúdame a escribir un saludo de cumpleaños breve.",
-    "愿新的一岁，所求皆如愿，所行皆坦途。" to "Que este nuevo año te traiga todo lo que deseas y que encuentres el camino abierto para lograrlo.",
+    "生日快乐，新的一岁身体健康，工作顺利。" to "Feliz cumpleaños. Que tengas salud y un buen año en el trabajo.",
     "读书笔记：设计心理学" to "Notas de lectura: El diseño de los objetos cotidianos",
     "前 7 天" to "Últimos 7 días",
     "总结一下「示能」是什么意思。" to "Explica qué es una posibilidad de uso.",
@@ -143,6 +143,6 @@ internal val spanishStringsInputs = mapOf(
     "键盘工具栏" to "Barra de herramientas del teclado",
     "森林步道 8 公里" to "Sendero del bosque, 8 km",
     "今天 09:41 杭州" to "Hoy a las 09:41, Hangzhou",
-    "清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。" to
-        "Salimos al amanecer desde el pie de la montaña. Aún había niebla y el bambú goteaba a ambos lados de los escalones de piedra. A mitad de la subida descansamos en un pabellón de té. El dueño nos preparó un Longjing de la primera cosecha del año, y la brisa de la montaña terminó de despertarnos. Al bajar ya había salido el sol y la luz se filtraba entre los árboles.",
+    "早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。" to
+        "Salimos del pie de la montaña a las 7 de la mañana. Los escalones de piedra resbalaban un poco. Descansamos 20 minutos en el puesto de té a media subida, donde el dueño preparó Longjing de esta primavera. Bajamos por otro camino: 8 km en total, tres horas y media.",
 )

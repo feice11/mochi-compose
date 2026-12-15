@@ -122,8 +122,8 @@ Constructed via `MochiPageControlDefaults.colors(...)`:
 
 ### Continuous capsule transfer and windowing
 
-During swipes, `MochiPageControl` reads `position()` on every draw frame, smoothly transferring the extra capsule width (`20.dp - 8.dp`) and color interpolation between departing and arriving dots. When `pageCount > maxVisible`, only a window of `maxVisible` dots is drawn; dots bordering hidden pages shrink proportionally to indicate overflow, returning to full size once the true first or last page enters the window.
+During swipes, `MochiPageControl` reads `position()` on every draw frame, transferring the extra capsule width (`20.dp - 8.dp`) and color interpolation between departing and arriving dots. When `pageCount > maxVisible`, only a window of `maxVisible` dots is drawn; dots bordering hidden pages shrink proportionally to indicate overflow, returning to full size once the true first or last page enters the window.
 
 ### Tap stepping and hold-to-scrub
 
-Tapping the start half steps back one page and tapping the end half advances one page (mirrored automatically in RTL layouts). Holding still for up to `300ms` (bounded by `viewConfiguration.longPressTimeoutMillis`) enters scrub mode with a long-press haptic, scaling the bar to `1.08f` and revealing the G2 continuous-corner `track` capsule; dragging horizontally then scrubs rapidly across pages with a haptic tick per page crossed. Moving past `touchSlop` before the hold threshold yields the gesture cleanly to parent scroll containers.
+Tapping the start half steps back one page and tapping the end half advances one page (mirrored automatically in RTL layouts). Holding still for up to `300ms` (bounded by `viewConfiguration.longPressTimeoutMillis`) enters scrub mode with a long-press haptic, scaling the bar to `1.08f` and revealing the G2 continuous-corner `track` capsule; dragging horizontally then scrubs rapidly across pages with a haptic tick per page crossed. Moving past `touchSlop` before the hold threshold yields the gesture to parent scroll containers.

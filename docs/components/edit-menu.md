@@ -2,11 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/edit-menu.md)
 
-In `ui.feice.mochi.basic`. Provides an iOS `UIEditMenuInteraction`-style horizontal capsule edit menu (`MochiEditMenu`, `Modifier.mochiEditMenu`, `MochiEditMenuBox`) together with text selection toolbar bridges (`ProvideMochiTextToolbar`, `rememberMochiTextToolbar`, `MochiTextToolbar`). When menu glass (`MochiTheme.materials.menuGlass`) is enabled with an active backdrop source, the capsule renders automatically as a liquid glass surface with contrast-adjusted foreground and separator tints; in solid mode it renders as a G2 continuous-curvature capsule with a dual-layer soft floating shadow (`MochiTheme.shadows.floating`).
+In `ui.feice.mochi.basic`. Includes an iOS `UIEditMenuInteraction`-style horizontal capsule edit menu (`MochiEditMenu`, `Modifier.mochiEditMenu`, `MochiEditMenuBox`) and text selection toolbar bridges (`ProvideMochiTextToolbar`, `rememberMochiTextToolbar`, `MochiTextToolbar`). When menu glass (`MochiTheme.materials.menuGlass`) is enabled and a backdrop source exists, the capsule renders as liquid glass with foreground and separator colors adjusted for contrast; in solid mode it is a G2 continuous-curvature capsule with a dual-layer floating shadow (`MochiTheme.shadows.floating`).
 
 ## Text Selection Toolbar
 
-Wrap text fields or selectable text regions in `ProvideMochiTextToolbar` to replace the platform floating action mode shown on double-tap word selection or handle drag with Mochi's horizontal capsule edit menu:
+Wrap text fields or selectable text regions in `ProvideMochiTextToolbar` to replace the platform floating action mode (shown on double-tap word selection or handle drag) with Mochi's horizontal capsule edit menu:
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -28,7 +28,7 @@ ProvideMochiTextToolbar {
 ```
 
 - **Covers both legacy and Compose 1.10+ text context menu pipelines**: Compose Foundation 1.10 enables `LocalTextContextMenuToolbarProvider` by default, which `BasicTextField` and `SelectionContainer` invoke ahead of `LocalTextToolbar`. `ProvideMochiTextToolbar` records anchor `LayoutCoordinates` inside the host page's own layout tree and provides both `LocalTextContextMenuToolbarProvider` and `LocalTextToolbar`, converting local selection bounds to window coordinates and mapping `TextContextMenuItem` entries into horizontal menu actions.
-- **Preserves selection handle dragging**: In text toolbar mode, touches outside the capsule are not intercepted (`dismissOnOutsideTap = false`), allowing users to drag selection teardrop handles, tap elsewhere in the field to move the caret, or scroll the page while the capsule position and available actions update reactively.
+- **Preserves selection handle dragging**: In text toolbar mode, touches outside the capsule are not intercepted (`dismissOnOutsideTap = false`), so users can drag the selection teardrop handles, tap elsewhere in the field to move the caret, or scroll the page while the menu is open. The capsule position and available actions follow the selection.
 
 ## Long-Press Anchor and Controlled Overlay
 
@@ -68,11 +68,11 @@ Box(
 
 ### Interaction and Layout Behavior
 
-- **Placement, flipping, and safe-area clamping**: Mounted in `InWindowOverlay` and constrained by `WindowInsets.safeDrawing` to clear the status bar, display cutout, navigation bar, and IME keyboard. Places the capsule above the anchor by default (`10.dp` gap), flipping below when space above is insufficient; when a tall multi-line selection spans both vertical edges, clamps inside the upper safe area so the capsule stays visible. Centers horizontally on the anchor within `12.dp` screen margins and tracks selection-handle movement with a `0.12s` critically damped spring.
-- **True droplet-to-capsule morph and inner optical lens**: Opens from a circular liquid droplet seed (`min(30.dp, rowHeight * 0.68)`) positioned at the facing anchor pivot, blooming to the resting capsule width and height along a spatial spring (`stiffness = 400, dampingRatio = 0.76`) where height leads width with a `4.5.dp` `riseAndFall` away-from-anchor impulse; on every frame `radius == min(width, height) * 0.5` with zero non-uniform matrix squash so end caps and the `1.dp` specular rim stay geometrically circular. The outer capsule silhouette, glass rim, and floating shadow remain razor-sharp from frame 1 without outer blur, while foreground content inside the live clipped capsule passes through a single-pass AGSL inner optical lens (Android 13+ inward perimeter refraction, `4.5.dp -> 0.dp` fused 5-tap blur, and `1.16x -> 1.0x` focal settle; hardware blur fallback on Android 12; zero offscreen FBO once settled). Dismisses monotonically (`response = 0.26s, dampingRatio = 0.92`) back to a `0.85x` seed droplet with a `95ms` content refract/fade-out and C1 position/velocity continuity on mid-flight reversal, while `InWindowOverlay(leaving = ...)` passes new touches through immediately.
-- **Zero-subcompose directional blur-slide pagination, width spring, and lens pulse**: Pre-measures items into pages when their combined width exceeds available window width, adding compact `‹` / `›` page chevrons at the ends. Turning pages springs the outer capsule width (`0.30s, ζ = 0.86`), slides outgoing/incoming pages by `18.dp` / `12.dp` with `6.dp` optical blur and per-item micro-stagger, and drives a lens pulse with `MochiSpringState.pulse` and a peak near `0.45` (interruptible mid-flight).
-- **Asymmetric top-lit specular pill, divider melt, and rubber-band drag elasticity**: Supports both direct taps and pressing then sliding horizontally across cells on the current page before releasing. Pressing a cell displays a `4.dp`-inset concentric G2 highlight pill (adopting full semicircular caps at the outer capsule ends, and in glass mode rendering a top-lit white sheen at `38%` light / `20%` dark alpha with a crisp specular inner hairline) whose leading edge (`0.15s`) outpaces its trailing edge (`0.25s`) while melting adjacent hairline dividers by proximity, firing `tick` haptics across neighbors and `confirm` on activation. Dragging a held finger past any capsule edge stretches the entire platter via `rememberMochiRubberBandState` (`26.dp` max pull, `0.45x` resistance toward the anchor) and rebounds cleanly on release.
-- **Theme materials and filleted callout pointer**: When menu glass is enabled, glass thickness, recipe short side, and drop shadow bloom organically with `settled` (`0..1`) alongside localized finger glow; in solid mode, draws the live pixel `Rect` directly with cached G2 capsule/callout paths, uniform `1.dp` specular rim (`border`), press glow, and dual-layer soft floating shadow. Passing `arrow = true` grows a rounded-shoulder callout pointer (`smoothstep(0.35, 0.90, settled)`) on the facing edge in both solid and liquid glass modes.
+- **Placement, flipping, and safe-area clamping**: Mounted in `InWindowOverlay` and kept inside `WindowInsets.safeDrawing` (status bar, display cutout, navigation bar, and IME). The capsule sits above the anchor by default (`10.dp` gap) and flips below when there is not enough space above; when a tall multi-line selection reaches both vertical edges, it is clamped inside the top of the safe area so it stays visible. It centers horizontally on the anchor within `12.dp` screen margins and follows selection-handle movement with a `0.12s` critically damped spring.
+- **Droplet-to-capsule growth and inner lens**: Opens from a circular droplet seed (`min(30.dp, rowHeight * 0.68)`) at the end facing the anchor and grows to the capsule's actual width and height along a spatial spring (`stiffness = 400, dampingRatio = 0.76`); height leads width, with a `4.5.dp` `riseAndFall` impulse away from the anchor. On every frame `radius == min(width, height) * 0.5` and no non-uniform matrix scale is applied, so end caps and the `1.dp` specular rim stay circular. The outer silhouette, glass rim, and floating shadow stay sharp from frame 1 with no outer blur; only the foreground content inside the clipped capsule passes through a single-pass AGSL inner lens (Android 13+: inward edge refraction, `4.5.dp -> 0.dp` fused 5-tap blur, and `1.16x -> 1.0x` focal settle; hardware blur fallback on Android 12; no offscreen FBO once settled). Dismissal shrinks monotonically (`response = 0.26s, dampingRatio = 0.92`) back to a `0.85x` seed droplet while content refracts and fades out over `95ms`; reversing mid-flight keeps position and velocity continuous (C1). Once closing starts, `InWindowOverlay(leaving = ...)` passes new touches through immediately.
+- **Pagination, width spring, and lens pulse**: When the items' combined width exceeds the available window width, they are pre-measured into pages without subcomposition, with compact `‹` / `›` chevrons at the ends. Turning a page springs the outer capsule width (`0.30s, ζ = 0.86`), slides the outgoing page out by `18.dp` and the incoming page in from `12.dp` with `6.dp` blur and a small per-item stagger, and drives a lens pulse peaking near `0.45` with `MochiSpringState.pulse`. Page turns can be interrupted mid-flight.
+- **Sliding highlight, divider fade, and rubber-band drag**: Tap a cell directly, or press and slide horizontally across cells on the current page and release to confirm. Pressing a cell draws a `4.dp`-inset concentric G2 highlight pill (semicircular caps near the outer capsule ends; in glass mode, a top-lit white fill at `38%` light / `20%` dark alpha with a sharp specular inner hairline). When sliding to a neighbor, the leading edge (`0.15s`) moves faster than the trailing edge (`0.25s`), stretching the pill, and nearby hairline dividers fade by distance. Crossing cells fires `tick` haptics; release fires `confirm`. Dragging a held finger past any capsule edge pulls the whole capsule via `rememberMochiRubberBandState` (`26.dp` max pull, `0.45x` resistance toward the anchor), and it springs back on release.
+- **Theme materials and filleted callout pointer**: With menu glass enabled, glass thickness, recipe short side, and drop shadow grow with `settled` (`0..1`) and respond to a localized finger glow; in solid mode, the live pixel `Rect` is drawn directly with cached G2 capsule/callout paths, a uniform `1.dp` specular rim (`border`), press glow, and a dual-layer floating shadow. `arrow = true` grows a rounded-shoulder callout pointer (`smoothstep(0.35, 0.90, settled)`) on the facing edge in both solid and liquid glass modes.
 
 ## API Reference
 
@@ -85,7 +85,7 @@ Box(
 | `anchorBoundsInWindow` | `Rect` | Required | Anchor bounds in the current window (`DecorView`) coordinate space |
 | `items` | `ImmutableList<MochiEditMenuItem>` | Required | Horizontal action items (construct with `persistentListOf(...)`) |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the capsule surface inside the overlay |
-| `arrow` | `Boolean` | `false` | Whether to weld a callout pointer arrow toward the anchor center (supported in both solid and liquid glass modes) |
+| `arrow` | `Boolean` | `false` | Whether to draw a callout pointer arrow, joined to the capsule, toward the anchor center (supported in both solid and liquid glass modes) |
 | `dismissOnOutsideTap` | `Boolean` | `true` | Whether tapping outside the capsule intercepts the touch and dismisses the menu (`false` for text toolbars) |
 | `dismissOnBack` | `Boolean` | `true` | Whether pressing the system Back button dismisses the menu |
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | Colors for the solid container, content, destructive tint, press highlight, dividers, and shadow |
@@ -141,13 +141,13 @@ Box(
 
 | Name | Value | Description |
 |---|---|---|
-| `MinHeight` | `46.dp` | Minimum capsule height (grows naturally under large font scales) |
+| `MinHeight` | `46.dp` | Minimum capsule height (grows with line height under large font scales) |
 | `ItemHorizontalPadding` | `16.dp` | Horizontal padding inside each action cell |
 | `ItemVerticalPadding` | `11.dp` | Vertical padding inside each action cell |
 | `IconSize` | `17.dp` | Default leading icon size inside an action cell |
 | `IconSpacing` | `7.dp` | Spacing between an action's leading icon and label |
 | `ChevronWidth` | `40.dp` | Width of left/right pagination chevron cells |
-| `HighlightInset` | `4.dp` | Inset between the gliding concentric selection pill and the outer capsule edge |
+| `HighlightInset` | `4.dp` | Inset between the sliding concentric selection pill and the outer capsule edge |
 | `DividerVerticalInset` | `11.dp` | Top and bottom inset applied to hairline vertical dividers between cells |
 | `AnchorGap` | `10.dp` | Vertical spacing between the capsule and anchor bounds |
 | `ScreenMargin` | `12.dp` | Minimum margin between the capsule and window safe-drawing bounds |

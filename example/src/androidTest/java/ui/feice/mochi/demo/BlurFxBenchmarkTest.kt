@@ -248,8 +248,8 @@ class BlurFxBenchmarkTest {
         for (blurOn in listOf(false, true)) {
             val tag = if (blurOn) "06_lightbox_blur" else "06_lightbox_ctrl"
             runScene(tag) { start, end ->
-                val photos = rememberPreloadedPhotos(listOf(R.drawable.scenery_aurora))
-                val bmp = photos[R.drawable.scenery_aurora]
+                val photos = rememberPreloadedPhotos(listOf(R.drawable.photo_jellyfish))
+                val bmp = photos[R.drawable.photo_jellyfish]
                 var drag by remember { mutableFloatStateOf(0f) }
                 val backdrop = rememberMochiBackdrop()
                 val lb = rememberMochiLightboxState()
@@ -297,8 +297,8 @@ class BlurFxBenchmarkTest {
         for (blurOn in listOf(false, true)) {
             val tag = if (blurOn) "11_progressive_image_blur" else "11_progressive_image_ctrl"
             runScene(tag) { start, end ->
-                val photos = rememberPreloadedPhotos(listOf(R.drawable.scenery_sakura))
-                val bmp = photos[R.drawable.scenery_sakura]
+                val photos = rememberPreloadedPhotos(listOf(R.drawable.photo_lemons))
+                val bmp = photos[R.drawable.photo_lemons]
                 val thumb = remember(bmp) { bmp?.createMochiBlurThumbnail(28) }
                 var rev by remember { mutableFloatStateOf(0f) }
                 Box(

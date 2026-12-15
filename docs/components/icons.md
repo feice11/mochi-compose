@@ -4,7 +4,7 @@
 
 `MochiLucideIcon` and the icon catalog live in the standalone `mochi-icons` module (`ui.feice.mochi.icons`). Theme icon override hooks and symbol context locals live in the core `mochi-compose` artifact (`ui.feice.mochi.theme`), which ships no icon assets of its own.
 
-`mochi-icons` bundles the complete [Lucide](https://lucide.dev) 1.86.0 icon set (ISC license): 2,170 vector stroke icons on a `24×24` grid calibrated to Mochi's `1.5dp` base stroke width, available across `Outline`, `Filled`, and `Sharp` styles with ink-area optical normalization, stroke weight scaling driven by `LocalMochiSymbolWeight`, and progressive stroke-and-fill draw-in animation driven by `LocalMochiIconDraw`. Legacy `MochiIonicon`, `rememberMochiIonicon`, and `MochiIonicons` entry points (including historical Ionicons names and `-outline` / `-sharp` suffixes) remain binary- and source-compatible aliases.
+`mochi-icons` bundles the full [Lucide](https://lucide.dev) 1.86.0 icon set (ISC license): 2,170 vector stroke icons on a `24×24` grid, calibrated to a `1.5dp` base stroke width. Three styles are available (`Outline`, `Filled`, `Sharp`), with ink-area optical normalization, stroke width scaling via `LocalMochiSymbolWeight`, and stroke-and-fill draw-in animation via `LocalMochiIconDraw`. Legacy `MochiIonicon`, `rememberMochiIonicon`, and `MochiIonicons` entry points (including historical Ionicons names and `-outline` / `-sharp` suffixes) remain binary- and source-compatible aliases.
 
 ```kotlin
 dependencies {
@@ -41,7 +41,7 @@ if (vector != null) {
 
 ### `MochiLucideIcon`
 
-Draws a built-in Lucide icon (legacy alias: `MochiIonicon`). If `name` does not match any catalog entry or compatibility alias, release builds draw nothing while debuggable builds (`FLAG_DEBUGGABLE`) throw an `IllegalStateException` so typos surface immediately.
+Draws a built-in Lucide icon (legacy alias: `MochiIonicon`). If `name` does not match any catalog entry or compatibility alias, release builds draw nothing while debuggable builds (`FLAG_DEBUGGABLE`) throw an `IllegalStateException` so typos are caught early.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -119,8 +119,8 @@ The core library provides the following interfaces, composables, and `Compositio
 | Style | Typical Placement |
 |---|---|
 | `MochiIconStyle.Outline` | Menu items, toolbar buttons, unselected bottom tabs, and leading list symbols (`MochiListLeadingStyle.Symbol`) using `1.5dp` rounded strokes. |
-| `MochiIconStyle.Filled` | Settings-style colored icon tiles (`MochiListLeadingStyle.Tile`), selected bottom tabs, and active toggles. Curated closed symbols (`heart`, `star`, `bell`, `play`, `pause`, `lock`, `shield-check`, `pin`, `bookmark`, etc.) render crisp solid silhouettes with even-odd inner cutouts; open line-art icons automatically boost stroke weight to `2.25dp` (`1.5×`) so colored tiles and selected tabs stay visually grounded. |
-| `MochiIconStyle.Sharp` | Square-capped (`StrokeCap.Square`), miter-joined (`StrokeJoin.Miter`, `strokeLineMiter = 4f`) stroke geometry; provide app-wide via `LocalMochiIconStyle` for a sharper visual language, and do not mix with `Outline` or `Filled`. |
+| `MochiIconStyle.Filled` | Settings-style colored icon tiles (`MochiListLeadingStyle.Tile`), selected bottom tabs, and active toggles. Frequently used closed shapes (`heart`, `star`, `bell`, `play`, `pause`, `lock`, `shield-check`, `pin`, `bookmark`, etc.) use true filled variants with even-odd inner cutouts; other open line icons increase stroke width to `2.25dp` (`1.5×`) so they do not look thin on colored tiles and selected tabs. |
+| `MochiIconStyle.Sharp` | Square-capped (`StrokeCap.Square`), miter-joined (`StrokeJoin.Miter`, `strokeLineMiter = 4f`) stroke geometry; when the whole app uses it, provide it once via `LocalMochiIconStyle`, and do not mix with `Outline` or `Filled`. |
 
 Passing an explicit legacy suffixed name such as `"heart-outline"` or `"heart-sharp"` honors that suffix and ignores `style`.
 
@@ -128,7 +128,7 @@ Passing an explicit legacy suffixed name such as `"heart-outline"` or `"heart-sh
 
 `MochiLucideIcon` defaults to `22.dp`, matching the symbol proportion next to `17sp` iOS body text. Inside `MochiListRow`, the row container manages leading icon sizing (`28.dp` icon tiles or `24.dp` symbol slots).
 
-Stroke paths read `LocalMochiSymbolWeight` and interpolate stroke width across `FontWeight` `100..900` (`FontWeight.Normal` = `1f`), thickening symbols alongside bold or semibold titles just like SF Symbols. Solid fill contours keep their outer bounds.
+Stroke paths read `LocalMochiSymbolWeight` and interpolate stroke width across `FontWeight` `100..900` (`FontWeight.Normal` = `1f`), so symbols next to bold or semibold titles get thicker, as in SF Symbols. Solid fill contours keep their outer bounds.
 
 When `optical = true`, the builder measures the ink bounding box (including half stroke width), scales each icon to a uniform target ink area (clamped to `0.85f..1.3f` within a maximum side bound), and aligns the midpoint between the bounding-box center and the rendered ink centroid to the canvas center. Pass `optical = false` for chevrons, checkmarks, close buttons, and plus signs that must stay locked to typographic cap bounds.
 
@@ -144,7 +144,7 @@ Path data ships as an ~446 KB text asset (`lucide.txt`), indexed into line offse
 
 Wrap the root theme in `ProvideMochiIcons(provider)` so `rememberMochiLucideIcon` and `MochiLucideIcon` query `provider.resolve(name, style == MochiIconStyle.Filled)` first, replacing icons by name across the app without touching call sites and falling back to built-in Lucide icons whenever `resolve` returns `null`. Passing `ProvideMochiIcons(MochiLucide.Provider)` also routes core `mochi-compose` component slots (`MochiSearchBar`, `MochiBackButton`, `MochiBrowserSheet`, etc.) to `mochi-icons` vectors.
 
-When an ancestor provides `LocalMochiIconDraw` (such as `MochiDialog(icon = ...)`), `MochiLucideIcon` progressively trims stroke paths across `[0f, 0.85f]` (staggering stroke starts up to `0.35f`) and fades in fill paths across `[0.6f, 1f]` (or `[0f, 1f]` when the icon has no stroke segments), updating only `VectorConfig` trim and alpha values per frame without rebuilding vector paths. Use `Outline` icons such as `"triangle-exclamation-point"` in dialog headers for crisp stroke tracing; custom vector icons can read `LocalMochiIconDraw.current` to match the same entrance timing.
+When an ancestor provides `LocalMochiIconDraw` (such as `MochiDialog(icon = ...)`), `MochiLucideIcon` progressively trims stroke paths across `[0f, 0.85f]` (staggering stroke starts up to `0.35f`) and fades in fill paths across `[0.6f, 1f]` (or `[0f, 1f]` when the icon has no stroke segments), updating only `VectorConfig` trim and alpha values per frame without rebuilding vector paths. Use `Outline` icons such as `"triangle-exclamation-point"` in dialog headers so the stroke tracing is clearly visible; custom vector icons can read `LocalMochiIconDraw.current` to match the same entrance timing.
 
 ## Anti-Patterns
 

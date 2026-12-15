@@ -4,7 +4,7 @@
 
 `MochiSelectFrame`、`MochiSelectionCheck` 与 `MochiMiniature` 位于 `ui.feice.mochi.basic` 包；位图预渲染容器 `MochiPrerendered` 位于 `ui.feice.mochi.utils` 包。
 
-这组组件用于外观模式（浅色/深色/跟随系统）、主题风格或液态玻璃样式等「单选可视化预览」场景：外层由 `MochiSelectFrame` 提供带同心选中环和弹性按压的单选卡片，内部由 `MochiMiniature` 按真实比例缩放完整界面组件，底部搭配标题文字与 `MochiSelectionCheck` 勾选指示圆；在长列表或包含实时模糊/玻璃的静态预览中，可外包 `MochiPrerendered` 将稳定后的画面固化为位图以消除滚动开销。
+这组组件用于外观模式（浅色/深色/跟随系统）、主题风格或液态玻璃样式等「单选可视化预览」场景：外层由 `MochiSelectFrame` 提供带同心选中环和弹性按压的单选卡片，内部由 `MochiMiniature` 按真实比例缩放完整界面组件，底部搭配标题文字与 `MochiSelectionCheck` 勾选指示圆；在长列表或包含实时模糊/玻璃的静态预览中，可外包 `MochiPrerendered` 将稳定后的画面固化为位图，滚动时不再重绘。
 
 ## 基本用法
 

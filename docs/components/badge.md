@@ -4,7 +4,7 @@
 
 Badges (`MochiBadgedBox`, `MochiBadge`), avatars (`MochiAvatar`, `MochiAvatarGroup`, `MochiAvatarButton`, `MochiFramedAvatar`), and gauges (`MochiGauge`, `MochiLinearGauge`) live in `ui.feice.mochi.basic`.
 
-The clickable `MochiAvatarButton` shares the bar-button foundation (`MochiButtonDefaults.barColors()`), automatically adapting inside navigation bars to `MochiTheme.materials` (liquid glass, scroll-edge blur translucent fill, or solid surface).
+The clickable `MochiAvatarButton` shares the bar-button foundation (`MochiButtonDefaults.barColors()`); inside navigation bars it follows `MochiTheme.materials` (liquid glass, scroll-edge blur translucent fill, or solid surface).
 
 ## Usage
 
@@ -219,8 +219,8 @@ Horizontal capacity bar (`8.dp` tall) with a top row showing the title and suffi
 
 ### Framed avatar press glow
 
-`MochiAvatarButton` delegates to `MochiIconButton`, emitting fingertip-tracked press glow and subtle elastic deformation on touch.
+`MochiAvatarButton` delegates to `MochiIconButton`, showing a press glow that follows the finger and an elastic deformation on touch.
 
 ### Spring gauges and minimum pill cap
 
-Both `MochiGauge` and `MochiLinearGauge` animate arc or fill changes on springs (`MochiLinearGauge` mirrors fill direction in RTL layouts) while rolling their numeric readouts via `MochiCounterText`. Whenever the filled fraction is greater than `0`, `MochiLinearGauge` clamps its active bar width to at least the `8.dp` track height so both ends remain clean semicircular caps.
+Both `MochiGauge` and `MochiLinearGauge` animate arc or fill changes on springs (`MochiLinearGauge` mirrors fill direction in RTL layouts) while rolling their numeric readouts via `MochiCounterText`. Whenever the filled fraction is greater than `0`, `MochiLinearGauge` clamps its active bar width to at least the `8.dp` track height so both ends remain full semicircular caps.

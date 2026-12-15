@@ -8,11 +8,11 @@ Title scaffolds (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, `MochiL
 
 - **Outside-card section headings decide the scaffold**: When outside-card section headings (such as `MochiListSection(header = "...")` for "Color settings" or "General") organize the body, use `MochiCompactTitleScaffold` or `MochiLazyCompactTitleScaffold` (or standalone `MochiTitleBar` when using an existing scroll container). Keep only the compact top bar and omit a standalone body large title or empty title placeholder, while keeping the section headings themselves.
 - **Pages without outside-card section headings**: Inboxes, flat lists, and top-level catalog tabs can keep an expanded body large title. Base this choice strictly on outside-card section headings, not on descriptive text or card presence; introduction headings inside cards are unaffected. Temporarily hiding section labels while filtering search results should not switch the page between scaffolds.
-- **Scroll-driven collapse on catalog and tab pages**: Top-level catalog tabs with a large title start expanded at scroll offset `0`, collapse into the centered top-bar title on upward scroll, and expand again when scrolled back to the top. Inside `MochiTabScaffold`, each tab preserves its scroll position independently, and reselecting the active tab scrolls smoothly back to the expanded top.
+- **Scroll-driven collapse on catalog and tab pages**: Top-level catalog tabs with a large title start expanded at scroll offset `0`, collapse into the centered top-bar title on upward scroll, and expand again when scrolled back to the top. Inside `MochiTabScaffold`, each tab preserves its scroll position independently, and reselecting the active tab scrolls back to the expanded top.
 
 ## MochiLargeTitleScaffold and MochiCompactTitleScaffold
 
-`MochiLargeTitleScaffold` implements an iOS `UINavigationBar` large-title page backed by a vertically scrolling `Column`. `MochiCompactTitleScaffold` shares the exact same parameter signature while keeping the centered compact title permanently visible (`titleProgress = 1f`) with no body large title, placeholder, or title snap, preserving the `searchBar` slot, pull to refresh, overscroll, default fling, drag-to-dismiss keyboard, system insets, and shared-toolbar integration.
+`MochiLargeTitleScaffold` implements an iOS `UINavigationBar` large-title page backed by a vertically scrolling `Column`. `MochiCompactTitleScaffold` has the same parameter signature but keeps the centered compact title permanently visible (`titleProgress = 1f`) with no body large title, placeholder, or title snap. It keeps the `searchBar` slot, pull to refresh, overscroll, default fling, drag-to-dismiss keyboard, system insets, and shared-toolbar integration.
 
 Both scaffolds own body scrolling as well as status-bar and bottom-bar insets (reserving bottom clearance automatically through `MochiTabScaffoldDefaults.contentBottomPadding()`) and maintain vertical bounce even when content is shorter than the viewport; do not wrap them in another `verticalScroll` modifier or add duplicate status-bar padding.
 
@@ -88,7 +88,7 @@ Use `MochiBackButton`, `MochiBarButton`, `MochiBarIconButton`, `MochiBarIconDrop
 
 - **Typography and optical leading**: The body large title uses `MochiTheme.textStyles.largeTitle` (`34.sp` Bold, `41.sp` line height), shrinking down to `70%` before truncating with an ellipsis on a single line; the collapsed bar title uses `MochiTheme.textStyles.navTitle` (`17.sp` SemiBold, `22.sp` line height). `Modifier.mochiOpticalLeading(style)` shifts the large title's `graphicsLayer` by `-0.04em` horizontally to compensate for bold glyph side-bearing, aligning its visual start edge flush with cards and the search bar below without affecting layout measurement.
 - **Blur handoff and overscroll scaling**: As the large title scrolls under the top bar, it blurs (up to `4.dp`, cached across frames) and fades out over `0.3..1.0` of its height while the centered `navTitle` unblurs, fades in, and rises `6.dp` into place over `0.5..1.0` via `Modifier.mochiBlurReveal`, holding any intermediate state if scrolling stops midway. Pulling down at the top scales the large title from its bottom-start origin up to `1.12x` over `160.dp` of overscroll.
-- **Header snapping**: When a fling or drag would come to rest mid-header (across the large title and `searchBar`), the scaffold snaps cleanly to fully expanded or fully collapsed around the compact-title fade midpoint by scaling the fling deceleration or settling with `MochiMotionTokens.Settle`.
+- **Header snapping**: When a fling or drag would come to rest mid-header (across the large title and `searchBar`), the scaffold snaps to fully expanded or fully collapsed around the compact-title fade midpoint by scaling the fling deceleration or settling with `MochiMotionTokens.Settle`.
 - **Shared title flight**: Providing `LocalMochiNavTitleSharedKey` around a page registers `navTitle` as a `ContentScale.Fit` `mochiNavSharedElement` so a card's title can fly into the top bar during a source morph.
 
 ### Subtitle
@@ -97,7 +97,7 @@ Passing `subtitle` adds an iOS 26 navigation subtitle: a `MochiTheme.textStyles.
 
 ### Pull to refresh and keyboard dismissal
 
-- **Pull to refresh**: Passing a non-null suspend `onRefresh` callback shows a `UIRefreshControl`-style `MochiRefreshIndicator` centered between the bar's bottom edge and the pulled content. Spokes appear one by one while pulling; crossing the threshold triggers a haptic tick and starts spinning immediately before release. Releasing settles the body below the spinner until `onRefresh` completes, then retracts smoothly. For custom scroll containers, see [Pull to refresh](refresh.md).
+- **Pull to refresh**: Passing a non-null suspend `onRefresh` callback shows a `UIRefreshControl`-style `MochiRefreshIndicator` centered between the bar's bottom edge and the pulled content. Spokes appear one by one while pulling; crossing the threshold triggers a haptic tick and starts spinning immediately before release. Releasing settles the body below the spinner until `onRefresh` completes, then retracts. For custom scroll containers, see [Pull to refresh](refresh.md).
 - **Keyboard dismissal on scroll**: Dragging the body hides the software keyboard automatically via `LocalSoftwareKeyboardController.hide()` (matching iOS `scrollDismissesKeyboard`) without clearing focus, keeping an active `MochiSearchBar` and its circular dismiss button visible.
 
 ## Lazy scaffolds (MochiLazyLargeTitleScaffold / MochiLazyCompactTitleScaffold)
@@ -242,7 +242,7 @@ fun CustomListScreen() {
 
 ## Scroll edge effect
 
-Top-bar scroll-edge rendering splits work across two cooperating modifiers so neither samples itself and no divider line is needed when resting at the top:
+Top-bar scroll-edge rendering splits work across two modifiers so neither samples itself and no divider line is needed when resting at the top:
 
 1. **On the scrolling container (`Modifier.mochiScrollEdgeBlur(top, alpha)`)**: in `ui.feice.mochi.effect.mask`; blurs content above `top` (status-bar inset plus `barHeight`) on Android 13 (API 33+) according to `MochiTheme.materials.scrollEdge`.
 2. **On the bar (`Modifier.mochiScrollEdgeFade(color, bottom, extent, alpha, tone)`)**: in `ui.feice.mochi.navigation`; draws the translucent or fading page fill and attaches `mochiNavOccluder()` automatically.
@@ -266,7 +266,7 @@ Bottom bars (`Modifier.mochiScrollEdgeFade(color, bottom = true, extent = 16.dp,
 
 In `ui.feice.mochi.basic`. Renders a capsule text field with a leading magnifier icon concentrically inset `(height - 18.dp) / 2` from the start edge, an animated placeholder fade, and an in-place scaling `18.dp` circular clear button on the right (`32.dp × height` hit target) whenever `query` is non-empty.
 
-- **Focused circular dismiss button**: Focusing the field slides and fades in a circular `✕` button (`MochiButtonStyle.Glass`, matching `height`, with press deformation and glow) on the right while the capsule narrows smoothly by weight. Tapping `✕` clears `query`, clears focus to dismiss the keyboard, invokes `onCancel()`, and slides the button back out.
+- **Focused circular dismiss button**: Focusing the field slides and fades in a circular `✕` button (`MochiButtonStyle.Glass`, matching `height`, with press deformation and glow) on the right while the capsule narrows by weight. Tapping `✕` clears `query`, clears focus to dismiss the keyboard, invokes `onCancel()`, and slides the button back out.
 - **Material adaptation**: Inside a bar providing a glass source when `MochiTheme.materials.controlGlass != null`, both the field and the `✕` button render as liquid glass; inside scrollable scaffold headers or regular page bodies, the capsule uses a solid `onSurface 8%` fill (suppressing outer glass shadow in scaffold headers so scrolling lists never sample themselves).
 - **Height alignment (36dp vs. 44dp)**: Defaults to `MochiSearchBarDefaults.Height` (`36.dp`), matching `MochiSidebarHeaderButton`. When placing `MochiSearchBar` inline beside `44.dp` top-bar buttons (`MochiBackButton`, `MochiBarIconButton`, `MochiBarButton`), pass `height = MochiButtonDefaults.BarItemSize` (`44.dp`) so top and bottom edges align.
 

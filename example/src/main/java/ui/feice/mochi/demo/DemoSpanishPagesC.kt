@@ -56,5 +56,5 @@ internal val spanishStringsPagesC: Map<String, String> = mapOf(
     "轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。" to "Toca Todo para seleccionar los tres elementos. Toca Salir o Borrar para quitar la selección.",
     "在底部搜索框中输入文字，轻点清除按钮即可清空。" to "Escribe en el campo de búsqueda inferior. Toca el botón de borrar para vaciarlo.",
     "轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。" to "Toca un campo para abrir el teclado. Usa las flechas para cambiar de campo y toca Listo para cerrar el teclado.",
-    "清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。" to "Salimos al amanecer desde el pie de la montaña. Aún había niebla y el bambú goteaba a ambos lados de los escalones de piedra. A mitad de la subida descansamos en un pabellón de té. El dueño nos preparó un Longjing de la primera cosecha del año, y la brisa de la montaña terminó de despertarnos. Al bajar ya había salido el sol y la luz se filtraba entre los árboles.",
+    "早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。" to "Salimos del pie de la montaña a las 7 de la mañana. Los escalones de piedra resbalaban un poco. Descansamos 20 minutos en el puesto de té a media subida, donde el dueño preparó Longjing de esta primavera. Bajamos por otro camino: 8 km en total, tres horas y media.",
 )

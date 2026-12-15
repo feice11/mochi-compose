@@ -2,14 +2,14 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/context-menu.md)
 
-位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 为卡片、列表行、缩略图、桌面图标与聊天消息气泡提供完整的长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎，并配套提供快捷表情回应条 `MochiReactionBar` 与实时网页预览卡片 `MochiWebPreviewCard`。
+位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 给卡片、列表行、缩略图、桌面图标和聊天气泡加上长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎。同包还提供快捷表情回应条 `MochiReactionBar` 和实时网页预览卡片 `MochiWebPreviewCard`。
 
-- **按压蓄力**：手指按下后，目标内容在系统长按判定时间内平滑缩小至 `0.95×`，提示继续按住将展开菜单；中途抬手、滑动超出触摸阈值或手势被取消时立即弹簧复位至 `1.0×`，正常轻点与外层列表滚动不受影响。
-- **全屏实时背景毛玻璃**：展开期间默认（`blurBackdrop = true`）在 API 31+ 且图形档位为 `MochiGraphicsLevel.High` 或更高下直接复用窗口级背景图层（零额外场景录制），推进至 `22.dp` 高斯毛玻璃与柔和压暗；关闭开关、无背景源或低版本系统自动回退为 `MochiDefaults.scrim()` 压暗遮罩。
-- **双模式预览舞台**：
-  - **原位抬起与安全区避让（`preview == null`）**：适用于聊天气泡、列表行与桌面图标。空间充足时原位微幅浮起（`1.02×`）并投下双层浮动阴影；贴近屏幕顶/底导致附件或菜单越界时，沿纵向平滑推入安全区，确保 `[附件] -> 8.dp -> [预览卡片] -> 10.dp -> [操作菜单]` 零重叠排布，收起时 1:1 落回原位。
-  - **富预览托盘容器形变（`preview != null`）**：适用于网页链接、会话多条消息速览与相册大图。容器轮廓由来源锚点（`cornerRadius`）平滑形变至目标预览托盘（`previewCornerRadius`），在连续曲率裁剪框内由原位内容交叉淡换至等比缩放的 `preview()`，并支持轻点已展开预览卡片触发 `onPreviewClick` 提交跳转（附带 `0.985×` 按压形变与确认触感）。
-- **连贯滑选与驻留**：打开后手指不离开屏幕直接滑上菜单项松手即可选中，滑过每一项都会触发轻震；在面板外松手则保持菜单展开，点击外部区域或按系统返回键收起。
+- **按压蓄力**：手指按下后，目标内容在系统长按判定时间内缩小至 `0.95×`，表示继续按住会展开菜单；中途抬手、滑出触摸阈值或手势被取消时弹簧复位至 `1.0×`，普通轻点和外层列表滚动不受影响。
+- **背景模糊**：展开期间（`blurBackdrop = true`，默认）在 API 31+ 且图形档位不低于 `MochiGraphicsLevel.High` 时，直接复用窗口级背景图层（不额外录制场景），模糊推进到 `22.dp` 并叠加压暗；关闭开关、没有背景源或系统版本较低时改用 `MochiDefaults.scrim()` 压暗遮罩。
+- **两种预览方式**：
+  - **原位抬起与安全区避让（`preview == null`）**：用于聊天气泡、列表行和桌面图标。空间足够时原位放大到 `1.02×` 并投下双层阴影；靠近屏幕顶部或底部、附件或菜单会越界时，整体纵向移入安全区，按 `[附件] -> 8.dp -> [预览卡片] -> 10.dp -> [操作菜单]` 排布且互不重叠，收起时 1:1 落回原位。
+  - **富预览托盘形变（`preview != null`）**：用于网页链接、多条消息速览和相册大图。容器轮廓从来源圆角（`cornerRadius`）形变到预览托盘圆角（`previewCornerRadius`），并在连续曲率裁剪框内由原位内容交叉淡换为等比缩放的 `preview()`。传入 `onPreviewClick` 时，轻点展开后的预览卡片会提交跳转（按压缩到 `0.985×` 并触发确认触感）。
+- **连贯滑选与驻留**：打开后手指不离开屏幕，滑到菜单项上松手即选中，每滑过一项轻震一次；在面板外松手时菜单保持展开，点击外部或按返回键收起。
 
 ## 基本用法
 
@@ -49,7 +49,7 @@ MochiContextMenu(
 
 ### 富预览容器形变与网页预览卡片（`MochiWebPreviewCard`）
 
-传入 `preview` 与 `onPreviewClick` 可将紧凑链接或单行书签形变展开为 Safari / Messages 风格的实时网页预览卡片，并与[面板浏览器](browser-sheet.md)联动：
+传入 `preview` 与 `onPreviewClick`，紧凑链接或单行书签会形变展开为 Safari / Messages 风格的实时网页预览卡片。下例中轻点预览卡片会在[面板浏览器](browser-sheet.md)中打开链接：
 
 ```kotlin
 import androidx.compose.ui.unit.dp
@@ -98,7 +98,7 @@ MochiBrowserSheet(browser)
 
 ### 聊天气泡快捷表情回应条（`MochiReactionBar`）
 
-消息气泡可通过 `accessory` 插槽挂载 `MochiReactionBar`。位于 `MochiContextMenu` 内时，各项从 `0.38×` 随菜单空间弹簧长出，按内容显影进度依次出现，收回和折返共用同一进度；独立挂载在普通页面中时，各回应项从 `0.4×` 按 `16ms` 间隔以 `MochiMotionTokens.Bounce` 错峰弹出。回应条支持内容超宽横向滚动、按住横向滑选放大（悬停项放大 `+24%` 并上浮 `4.dp`，逐项触发刻度轻震），并在启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时自动渲染为毛玻璃液态折射胶囊：
+把 `MochiReactionBar` 放进消息气泡的 `accessory` 插槽。位于 `MochiContextMenu` 内时，各项从 `0.38×` 随菜单空间弹簧长出，按内容显影进度依次出现，收回和折返共用同一进度；单独放在普通页面中时，各项从 `0.4×` 按 `16ms` 间隔以 `MochiMotionTokens.Bounce` 错峰弹出。内容超宽时可横向滚动；按住横向滑动会放大当前项（放大 `+24%` 并上移 `4.dp`，每项触发一次刻度轻震）；启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时渲染为液态玻璃胶囊：
 
 ```kotlin
 import androidx.compose.ui.graphics.Color
@@ -228,7 +228,7 @@ MochiContextMenu(
 | `url` | `String` | 必填 | 目标网页地址，顶栏自动解析并展示主域名与连接安全图标 |
 | `modifier` | `Modifier` | `Modifier` | 外部修饰符 |
 | `title` | `String?` | `null` | 可选的预设页面标题；为空时自动采用网页加载解析出的 `<title>` |
-| `html` | `String?` | `null` | 可选的内联 HTML 字符串；非空时通过 `loadDataWithBaseURL` 零延迟渲染 |
+| `html` | `String?` | `null` | 可选的内联 HTML 字符串；非空时通过 `loadDataWithBaseURL` 直接渲染，不发网络请求 |
 | `baseUrl` | `String?` | `null` | 内联 `html` 的基准地址；为空时使用 `url` |
 | `width` | `Dp` | `MochiWebPreviewDefaults.Width`（`348.dp`） | 预览卡片宽度 |
 | `viewportHeight` | `Dp` | `MochiWebPreviewDefaults.ViewportHeight`（`400.dp`） | 实时网页内容视口高度 |
@@ -263,6 +263,6 @@ MochiContextMenu(
 
 ## 子菜单、自定义面板与共享引擎
 
-- **多级子菜单（`MochiItem.submenu`）与二级面板（`MochiItem.panel`）**：选中带 `submenu` 或 `panel` 的菜单项不会关闭菜单，而是在父菜单上方以水滴托盘动画展开独立叠加卡片，父菜单同步缩小 `6%` 并压暗 `5%`；点击顶部返回行、外部区域或按返回键逐级收起。
-- **分离式水滴种子与液态玻璃**：无论原位抬起还是富预览托盘形变，菜单面板的水滴种子（`detachSeed`，最大 `36.dp`）始终锚定在预览卡片朝向菜单一侧的边缘，展开时自预览托盘边缘自然生长，收起时原路缩回；主题启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时，菜单面板与 `MochiReactionBar` 同步采用液态玻璃实时折射并共享同一份窗口背景图层。
+- **多级子菜单（`MochiItem.submenu`）与二级面板（`MochiItem.panel`）**：选中带 `submenu` 或 `panel` 的菜单项时菜单保持打开，在父菜单上方以水滴托盘动画展开一张叠加卡片，父菜单同时缩小 `6%`、压暗 `5%`；点击顶部返回行、外部区域或按返回键逐级收起。
+- **分离式水滴种子与液态玻璃**：两种预览方式下，菜单面板的水滴种子（`detachSeed`，最大 `36.dp`）都锚定在预览卡片朝向菜单一侧的边缘，展开时从该边缘长出，收起时原路缩回；主题启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时，菜单面板与 `MochiReactionBar` 同步采用液态玻璃实时折射并共享同一份窗口背景图层。
 - **`WebView` 渲染隔离与生命周期**：`MochiWebPreviewCard` 内部自动包裹 `MochiMaterialsScope(MochiMaterials())` 隔离玻璃采样，视口容器拦截触摸事件使轻点手势透传给外层 `onPreviewClick`，并在浮层卸载时停止加载、清空页面并销毁内核实例。

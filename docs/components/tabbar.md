@@ -27,7 +27,7 @@ import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
 ## Root Tab Scaffold: MochiTabScaffold
 
-Use `MochiTabScaffold` for an application's root tabs; do not switch pages manually with `when (tab)` or append hardcoded bottom spacers. It integrates the full root-tab lifecycle:
+Use `MochiTabScaffold` for an application's root tabs; do not switch pages manually with `when (tab)` or append hardcoded bottom spacers. It handles:
 
 - **State retention and peer transitions**: Visited tab pages stay in composition, preserving their UI state and scroll positions. Switching tabs runs a peer depth crossfade (`0.94`–`1.0` scale), pre-warms newly visited pages at `1/255` alpha so first-frame rasterization settles before motion starts, and shares a single clock with the tab indicator so both start and settle together. When `swipeBetweenTabs` is `true`, horizontal drags scrub between adjacent tabs and hand off release velocity to both the page and indicator springs.
 - **Reselect to scroll to top**: Tapping the active tab expands the bar and invokes the page's reselect handler. Mochi title scaffolds register this automatically; custom pages built with `LazyColumn` + `MochiTitleBar` call `MochiTabReselectHandler { listState.animateScrollToItem(0) }` (only the first handler registered in a page takes effect, so nested scroll areas in sheets do not override the main list).
@@ -207,7 +207,7 @@ Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which
 
 ## Layout Variants
 
-Icon-only mode, selected-label-only mode, the detached search button, and the top accessory bar all build on the same `MochiTabBar` and compose freely with one another.
+Icon-only mode, selected-label-only mode, the detached search button, and the top accessory bar are all options of the same `MochiTabBar` and can be combined.
 
 ### Icons Only
 
@@ -233,7 +233,7 @@ val inlineBehavior = MochiTabBarDefaults.iconOnlyBehavior(selectedLabelOnly = tr
 ```
 
 - **Stacked with labels (`showLabels = true`)**: Unselected icons shift down `7.dp` to sit centered in their cells. Selecting a tab lifts the icon and blurs in the `10.sp` Semibold label using the content-transition appear curve (`MochiBlurTransitions.Appear`); deselecting blurs it out along the reverse path.
-- **Inline with icons only (`showLabels = false`)**: The selected tab expands a `13.sp` Semibold label `6.dp` to the right of its icon. Each cell's extra width equals its measured label width multiplied by its continuous selection fraction, so cell widths and overall bar width interpolate smoothly without layout jumps during indicator slides or press-and-drag gestures. Touch hit-testing maps finger positions through the live cell widths.
+- **Inline with icons only (`showLabels = false`)**: The selected tab expands a `13.sp` Semibold label `6.dp` to the right of its icon. Each cell's extra width equals its measured label width multiplied by its continuous selection fraction, so cell widths and overall bar width interpolate continuously without layout jumps during indicator slides or press-and-drag gestures. Touch hit-testing maps finger positions through the live cell widths.
 
 ### Detached Search Button
 
@@ -300,8 +300,8 @@ MochiTabBar(
 ### Drag Deformation, Droplet Neck, and Soft Shadow
 
 - **Concentric deformation and press glow**: Pressing anywhere on a solid bar scales the indicator to `pressScale`, lights up fingertip glows on both the indicator and bar, and translates the bar with the finger on a rubber band (up to `6.dp` horizontally and `3.dp` vertically, `0.30s` response / `0.62` damping ratio). Dragging past either end stretches both the indicator and bar on a rubber band. The bar bounds always wrap the indicator with a `4.dp` inset (`bar corner radius = indicator corner radius + 4.dp`), keeping corners concentric under every deformation.
-- **Trailing droplet and smooth-min neck**: The follower spring uses a `0.24s` response and `0.90` damping ratio, tightening to `0.16s` while held. A shared rubber-band curve bounds visible center separation to `0.5` tab widths without clamping or resetting spring velocity, driving droplet position, scale, and neck geometry from one coordinate. Droplet height tracks the indicator's live height, and the smooth-min neck radius `k` is capped at `95%` of half their height difference: because smooth-min bulges outward by `(k - |a - b|)² / 4k` wherever distances differ by less than `k`, keeping `k` within half the height difference prevents the junction from swelling past the indicator's top and bottom edges during rapid taps. Neck rendering uses AGSL on Android 13+ (API 33+); lower API levels draw the droplet and indicator without the connecting neck.
-- **Soft dual-layer shadow**: Solid bars, the detached search button, and the accessory draw dual-layer shadows via `drawMochiShadow` (`MochiMetaballShadow`)—combining a wide, inset ambient blur with a soft contact blur, without Material elevation shadows. The bar uses `MochiTheme.shadows.raised` at rest and interpolates to the wider, softer `MochiTheme.shadows.lifted` while pressed, increasing opacity in dark mode and tinting with `colors.shadow`.
+- **Trailing droplet and smooth-min neck**: The follower spring uses a `0.24s` response and `0.90` damping ratio, tightening to `0.16s` while held. A shared rubber-band curve bounds visible center separation to `0.5` tab widths without clamping or resetting spring velocity, driving droplet position, scale, and neck geometry from one coordinate. Droplet height tracks the indicator's live height, and the smooth-min neck radius `k` is capped at `95%` of half their height difference: because smooth-min bulges outward by `(k - |a - b|)² / 4k` wherever distances differ by less than `k`, keeping `k` within half the height difference prevents the junction from swelling past the indicator's top and bottom edges during rapid taps. The connection uses AGSL on Android 13+ with shaders enabled and a vector path otherwise.
+- **Soft dual-layer shadow**: Solid bars, the detached search button, and the accessory draw dual-layer shadows via `drawMochiShadow` (`MochiMetaballShadow`), combining a wide, inset ambient blur with a soft contact blur instead of Material elevation shadows. The bar uses `MochiTheme.shadows.raised` at rest and interpolates to the wider, softer `MochiTheme.shadows.lifted` while pressed, increasing opacity in dark mode and tinting with `colors.shadow`.
 
 ### Scroll Collapse and Programmatic Control
 
@@ -337,7 +337,7 @@ When `material` is non-null (bar glass enabled in any theme appearance), `MochiT
 
 ### Appearance and Adaptive Contrast
 
-- **Liquid glass capsule**: At its default `64.dp` height (`52.dp` in icon-only mode), the bar renders via the shared `GlassBody` pipeline (superellipse SDF, inner and outer refraction, blur pyramid, face color matrix, stroke, and diffuse highlights; with a short side of `64.dp` or less, the recipe omits drop shadow and edge bleed). The search button/field and top accessory share the identical glass recipe and backdrop source. See [Effects › Performance](../guide/effects.md) for render-node details.
+- **Liquid glass capsule**: At its default `64.dp` height (`52.dp` in icon-only mode), the bar renders via the shared `GlassBody` pipeline (superellipse SDF, inner and outer refraction, blur pyramid, face color matrix, stroke, and diffuse highlights; with a short side of `64.dp` or less, the recipe omits drop shadow and edge bleed). The search button/field and top accessory share the same glass recipe and backdrop source. See [Effects › Performance](../guide/effects.md) for render-node details.
 - **Layered indicator and icons**: At rest, the indicator is a translucent neutral capsule (`colors.indicator`, or black interpolated between `10%` and `30%` alpha when `glass.adaptive` is active). Both selected and unselected icons render filled; selected icons and labels always use `colors.selectedContent` in light and dark appearances, drawn crisp above the indicator and clipped to its capsule outline.
 - **Single-sampler adaptive luma**: When `glass.adaptive` is enabled, the bar samples average color from a `16.dp`-tall strip `8.dp` above its top edge every `100ms` (with exponential smoothing and a dead band), flipping tone with dual luma hysteresis (below `0.1` to dark and above `0.3` back in light mode; above `0.9` to light and below `0.7` back in dark mode). Once 2 consecutive samples agree, a `450ms` transition drives both the glass tone and unselected content color (interpolating between black and white) without a second sampler inside the glass body.
 

@@ -66,7 +66,7 @@ fun SlidingThumb(on: Boolean, travelPx: Float, modifier: Modifier = Modifier) {
 
 1. **拖动和松手。** 拖动中调用 `snapTo(position)` 接管并清零旧速度。松手调用 `animateTo(end, initialVelocity = vxPxPerSecond / travelPx)`。此例的进度范围为 0 到 1，行程须为正，反向布局按实际移动方向换算符号。若状态本身是像素，直接传像素每秒。
 2. **单次反馈。** 在事件协程调用 `scale.pulse(restValue = 1f, amplitude = -0.2f)`。从静止出发先缩到约 0.8，再越过 1 并收敛。重复触发保持位置连续，新的冲量重设速度。减弱动态效果时跳过脉冲。
-3. **形变与显影。** 用速度或两个弹簧的相对位移表达拉伸。共享顶栏让内侧追随外侧，[选择列表](../components/dropdown.md)沿用专用弹簧，分别控制托盘、圆角和水滴。校准峰值时同时检查出现顺序和幅度，避免把不同动作压到同一帧。内容可独立使用 `Fade` / `FadeOut`，或从有界的效果通道取值。避免回弹时旧内容重现。
+3. **形变与显影。** 用速度或两个弹簧的相对位移表达拉伸。共享顶栏让内侧追随外侧，[选择列表](../components/dropdown.md)按实际经过的时间分别计算展开和收起的弹簧曲线，托盘、圆角和水滴共用同一个时钟。校准峰值时同时检查出现顺序和幅度，避免把不同动作压到同一帧。内容可独立使用 `Fade` / `FadeOut`，或从有界的效果通道取值。避免回弹时旧内容重现。
 4. **生命周期。** 只在首次进入时设置起点。结束清理放在正常返回之后，取消的旧任务不得复位新动画。等待多根弹簧时用 `coroutineScope`，不要按预估时长移除图层。系统动画倍率为零时状态直接落位。应用级开关通过 `mochiReduceMotion()` 接入。
 5. **性能。** 优先在放置、图层或绘制阶段读值。自定义多轴模拟由同一帧回调按实际时间推进，积分分小步，绘制只读。不要用采样帧序号反查位置，也不要给正在跟手的位移再套一层平滑。
 
@@ -75,5 +75,5 @@ fun SlidingThumb(on: Boolean, travelPx: Float, modifier: Modifier = Modifier) {
 覆盖快速切换、按住中途接手、松手后反向、关闭动画、低帧率与高刷新率。检查峰值、回摆、速度方向、精确终点和任务退出。验证截图时同时观察第一帧、最大形变、折返与落定帧。
 
 ```shell
-./gradlew :mochi-compose:testDebugUnitTest --tests "*MochiSpringStateTest" --tests "*GlassGroupMotionTest" --tests "*SharedBarMotionTest" --tests "*SubmenuCloseAnimationTest"
+./gradlew :mochi-compose:testDebugUnitTest --tests "*MochiSpringStateTest" --tests "*GlassGroupMotionTest" --tests "*SharedBarMotionTest" --tests "*DropdownMorphTest" --tests "*SubmenuCloseAnimationTest"
 ```

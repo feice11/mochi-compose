@@ -143,7 +143,7 @@ LaunchedEffect(Unit) {
 
 ## 融球连接
 
-`ui.feice.mochi.effect.metaball` 将两个连续曲率圆角矩形 `a` 与 `b` 在靠近时以液态颈部相连，内置双层柔和投影与可选按压高光。Android 13+（API 33+）且 `MochiGraphics.shaders` 开启时由 AGSL 着色器绘制；更低系统版本或「中」图形档位下回退为两块独立纯色形状。
+`ui.feice.mochi.effect.metaball` 将两个连续曲率圆角矩形 `a` 与 `b` 在靠近时以液态颈部相连，内置双层柔和投影与可选按压高光。Android 13+（API 33+）且 `MochiGraphics.shaders` 开启时由 AGSL 着色器绘制；更低系统版本或「中」图形档位下，沿两块 G2 形状之间的平滑并集绘制矢量融球颈。将 `fuse` 设为零即可关闭连接。
 
 融合轮廓采用限制在外包圆角矩形（圆角取较小一侧）内的平滑并集（smooth-min），使液态颈仅向两形状之间的空隙生长而不会向外鼓包；两个并排胶囊合并后恰好形成完整大胶囊，不产生平直切边。
 
@@ -281,7 +281,7 @@ Box(
 | 能力 | `Mid`（中） | `High`（高，默认） | `Extra`（超高） |
 |---|---|---|---|
 | 模糊（`MochiGraphics.blur`，Android 12+） | 开启（`1.0×`） | 开启（`1.0×`） | 开启（半径 `1.5×`，`blurScale = 1.5f`） |
-| AGSL 着色器（`MochiGraphics.shaders`：融球、液态玻璃、边缘流光、导航栏融合，Android 13+） | 关闭（走纯色回退） | 开启 | 开启 |
+| AGSL 着色器（`MochiGraphics.shaders`：融球、液态玻璃、边缘流光、导航栏融合，Android 13+） | 关闭（纯色填充，融球和共享顶栏保留矢量连接） | 开启 | 开启 |
 | 柔和阴影（`MochiGraphics.softShadows`，Android 9+） | 开启 | 开启 | 开启 |
 | 主题揭开边缘（`MochiGraphics.softReveal`） | 清晰硬边 | 羽化边缘 + 光晕 | 羽化边缘 + 光晕 |
 | 屏幕刷新率 | 跟随系统 | 跟随系统 | 请求当前分辨率下最高刷新率 |

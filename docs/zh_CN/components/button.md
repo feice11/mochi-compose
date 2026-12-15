@@ -16,11 +16,11 @@
 
 | 场景 | 推荐组件与形态 | 设计要点 |
 |---|---|---|
-| 页面内单一高频主操作（播放 / 暂停、开始录音、快门、投屏连接） | `MochiHeroIconButton`（默认 `64.dp` `IconSizeLarge`、`Filled`，全屏舞台可传 `72.dp` `IconSizeHero`） | 用大圆纯图标按钮充当视觉锚点，直接排在页面背景上留足呼吸空间；两侧辅助操作用 `48.dp`（`IconSize`）或 `36.dp`（`IconSizeSmall`）纯图标按钮拉开主次尺寸梯度 |
+| 页面内单一高频主操作（播放 / 暂停、开始录音、快门、投屏连接） | `MochiHeroIconButton`（默认 `64.dp` `IconSizeLarge`、`Filled`，全屏舞台可传 `72.dp` `IconSizeHero`） | 大圆纯图标按钮作为视觉锚点，直接排在页面背景上；两侧辅助操作用 `48.dp`（`IconSize`）或 `36.dp`（`IconSizeSmall`）纯图标按钮，拉开主次尺寸 |
 | 悬浮在滚动内容上方的主操作（收件箱新建、相簿添加） | `MochiFloatingActionButton`（默认 `56.dp` `FloatingActionSize`） | 置于 `MochiToolbarScaffold` 的 `toolbar` 插槽中，开启控件玻璃时实时折射下方滚动内容，纯色外观下自动绘制浮起双层阴影 |
 | 图形含义通用的单个动作（关闭、添加、发送、分享、刷新、收藏） | `MochiIconButton`（默认 `48.dp`）或顶栏 `MochiBarIconButton`（`44.dp`） | 优先使用纯图标并补充 `contentDescription`，无需拼成「图标 + 文字」 |
 | 需要文字说明的具体动作（保存音轨、导出日志、重试） | 纯文字 `MochiButton` | 写出具体的「动词 + 宾语」，默认不叠放前缀图标；按内容自然宽度居中或起始摆放，底部表单提交等场景再使用 `fillMaxWidth()` |
-| 作用于同一对象的成对或同组调节（撤回 / 重做、步进减 / 加、字形样式） | `MochiButtonGroup`（顶栏相邻多项用 `MochiBarGroup`） | 仅在语义成对、需要融球联动时组合；独立主操作与次要辅助操作各自按自然尺寸摆放，不必硬凑成等宽双胶囊 |
+| 作用于同一对象的成对或同组调节（撤回 / 重做、步进减 / 加、字形样式） | `MochiButtonGroup`（顶栏相邻多项用 `MochiBarGroup`） | 仅在语义成对、需要融球联动时组合；独立的主次操作各自按自然尺寸摆放，不做成等宽双胶囊 |
 
 ## 基本用法
 
@@ -159,7 +159,7 @@ MochiButtonGroup {
 | `enabled` | `Boolean` | `true` | 是否可用 |
 | `style` | `MochiButtonStyle` | `MochiButtonStyle.Filled` | 主操作按钮样式（默认主色实心填充，也可传 `ProminentGlass`） |
 | `colors` | `MochiButtonColors` | `MochiButtonDefaults.colors(style)` | 按钮配色 |
-| `size` | `Dp` | `MochiButtonDefaults.IconSizeLarge` | 正圆直径（默认 `64.dp`，全屏沉浸舞台可传 `IconSizeHero` `72.dp`） |
+| `size` | `Dp` | `MochiButtonDefaults.IconSizeLarge` | 正圆直径（默认 `64.dp`，全屏舞台可传 `IconSizeHero` `72.dp`） |
 | `behavior` | `MochiButtonBehavior` | `MochiButtonDefaults.heroBehavior()` | 大直径正圆按压手感预设（`maxGrow = 8.dp`、`follow = 5.dp`、`cancelSlop = 56.dp`） |
 | `content` | `@Composable () -> Unit` | 必填 | 居中显示的图标内容（推荐搭配 `IconGlyphLarge` / `IconGlyphHero`） |
 
@@ -262,7 +262,7 @@ MochiButtonGroup {
 
 ## 按钮组与融球融合
 
-`MochiButtonGroup` 接管组内所有子按钮的底色绘制，支持主题中的半透明填充色。当按下的按钮同时连接左右两侧同透明度的半透明邻居时，整组连通区域先在离屏层按不透明底色合成一次再统一施加透明度，避免接缝处重复叠色；不要为组内按钮额外添加外层背景修饰符。纯色融球颈依赖 Android 13+（API 33）的 AGSL 着色器，在 Android 12 及以下系统仅执行按压缩放与邻近吸引位移。
+`MochiButtonGroup` 接管组内所有子按钮的底色绘制，支持主题中的半透明填充色。当按下的按钮同时连接左右两侧同透明度的半透明邻居时，整组连通区域先在离屏层按不透明底色合成一次再统一施加透明度，避免接缝处重复叠色；不要为组内按钮额外添加外层背景修饰符。Android 13+ 开启着色器时用 AGSL 绘制融球颈。Android 12 及以下用矢量路径连接按钮，外侧保留 G2 轮廓。
 
 默认情况下（`fuseAcrossKinds = false`），按下的按钮仅与同类邻居连接融球颈：两者的 `container`、`content` 与玻璃材质完全一致，或显式配置了相等的非空 `MochiButtonBehavior.fuseGroup`。语义相反或样式不同的相邻操作（例如「取消」与「完成」、「取消」与红色「删除」）保持分离，不同类的邻居仅以 `0.35×` 的比例微幅靠拢；而步进器的「`-` / `+`」等同类成对操作则正常拉出融球颈。若需无差别连接组内所有按钮，可传入 `MochiButtonDefaults.groupBehavior(fuseAcrossKinds = true)`。
 
@@ -420,7 +420,7 @@ MochiBarIconDropdown(
 - `Glass`：使用默认配色时背景基色取 `controlGlass.fallbackColor(isDark)`，传入自定义配色时取按钮自身的容器色，玻璃本身不额外染色。
 - 半透明容器色（如语义填充色或禁用底色）在进入玻璃管线前会先与不透明的 `MochiTheme.colorScheme.surface` 合成，以近似垫在按钮下方的页面底色。
 
-在 `MochiButtonGroup` 中可以混排纯色样式与玻璃样式按钮。在 Android 13+ 上，组内使用同一种 `MochiGlass` 材质的按钮合并在同一层玻璃（外扩 `24.dp`，每层最多合并 12 个形状）中渲染为并集轮廓，按压按钮与相连邻居之间通过光滑并集拉出玻璃融球颈；Android 12 及以下系统回退为纯色绘制。由于正文玻璃取样的纯色或离屏背景与屏幕位置无关，列表滚动期间不会重新录制玻璃图层，仅在按压状态、尺寸或材质配方变化时重算。
+在 `MochiButtonGroup` 中可以混排纯色样式与玻璃样式按钮。在 Android 13+ 上，组内使用同一种 `MochiGlass` 材质的按钮合并在同一层玻璃（外扩 `24.dp`，每层最多合并 12 个形状）中渲染为并集轮廓，按压按钮与相连邻居之间通过光滑并集拉出玻璃融球颈；Android 12 及以下系统使用纯色底和矢量融球颈。由于正文玻璃取样的纯色或离屏背景与屏幕位置无关，列表滚动期间不会重新录制玻璃图层，仅在按压状态、尺寸或材质配方变化时重算。
 
 ### 按压与拖动形变（_UIFlexInteraction）
 

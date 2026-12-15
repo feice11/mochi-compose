@@ -2,11 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/scroll-effects.md)
 
-滚动指示器、视口边缘滚动过渡、顶部弹性头图与速度感应运动模糊位于 `ui.feice.mochi.effect.scroll` 包。滚动指示器默认根据当前浅色或深色 `MochiTheme.colorScheme.onSurface` 自动适配对比度，不使用液态玻璃材质；四个能力的逐帧位置、缩放、模糊半径与进度均在布局放置、图形图层或绘制阶段读取，滚动期间零重组。开启系统「减弱动态效果」或通过 `LocalMochiReduceMotion` 停用动态时，越界压缩、边缘缩放位移、头图拉伸视差与速度模糊自动关闭，基础滚动与顶栏显隐照常工作。
+滚动指示器、视口边缘滚动过渡、顶部弹性头图与速度感应运动模糊位于 `ui.feice.mochi.effect.scroll` 包。滚动指示器默认根据当前浅色或深色 `MochiTheme.colorScheme.onSurface` 自动适配对比度，不使用液态玻璃材质；四个能力的逐帧位置、缩放、模糊半径与进度均在布局放置、图形图层或绘制阶段读取，滚动期间不触发重组。开启系统「减弱动态效果」或通过 `LocalMochiReduceMotion` 停用动态时，越界压缩、边缘缩放位移、头图拉伸视差与速度模糊自动关闭，基础滚动与顶栏显隐照常工作。
 
 ## 滚动指示器
 
-`Modifier.mochiScrollIndicator` 参照 UIKit `UIScrollView` 滚动条指标实现，支持任意 `ScrollableState`（并提供 `ScrollState`、`LazyListState`、`LazyGridState`、`LazyStaggeredGridState` 与 `PagerState` 便捷重载），以及无状态几何计算函数 `calculateMochiScrollIndicator` 和纯绘制修饰符 `Modifier.drawMochiScrollIndicator`。将其挂在静止视口修饰符上（对于 `verticalScroll` / `horizontalScroll` 置于滚动修饰符之前，切勿挂在随内容平移的子层上）：
+`Modifier.mochiScrollIndicator` 参照 UIKit `UIScrollView` 滚动条指标实现，支持任意 `ScrollableState`（并提供 `ScrollState`、`LazyListState`、`LazyGridState`、`LazyStaggeredGridState` 与 `PagerState` 便捷重载），以及无状态几何计算函数 `calculateMochiScrollIndicator` 和纯绘制修饰符 `Modifier.drawMochiScrollIndicator`。将其挂在静止视口修饰符上（对于 `verticalScroll` / `horizontalScroll` 置于滚动修饰符之前，不要挂在随内容平移的子层上）：
 
 ```kotlin
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,10 +38,10 @@ LazyColumn(
 
 ### 绘制与交互机制
 
-- **G2 胶囊与自动显隐**：指示器默认采用 `MochiCapsule` G2 连续曲率胶囊绘制（静止粗细 `3.dp`，距视口贴靠边与轨道首尾各留 `3.dp`；竖向位于阅读方向末端，横向位于底部）。可见比例 `viewport / content > 0.99` 时不显示；开始滚动或发生越界时立即显现（`fadeInMillis = 0`），停止滚动保持 `1000ms` 后在 `250ms` 内淡出，淡出途中再次滚动会从当前不透明度平滑反转。完全淡出后不再读取滚动度量，静止列表零重绘开销。
-- **橡皮筋越界压短与拖拽联动**：传入与滚动容器共享的 `overscroll`（或通用重载的 `overscrollEffect`）后，越界拉动会将胶囊贴靠在拉伸端，并随真实越界像素将长度压短至不低于 `MochiScrollIndicatorDefaults.MinimumOverscrollLength`（`7.dp`）。长按拖拽滑块越过两端时，指针像素直接送入 `overscrollEffect.applyToScroll` 拉出同款橡皮筋拉伸，并在松手后自动触发弹簧回弹。
-- **仅占滑块热区的长按变粗与增量拖拽（`draggable = true`）**：仅在可见滑块及其外扩 `dragHitSlop`（`12.dp`）范围内于 `PointerEventPass.Initial` 预留按下事件，空白轨道永不拦截列表点击；未满 `250ms` 即移动手指时平滑交还列表自身滚动。按满阈值后触发 `haptics.longPress()` 反馈，滑块用 `Control` 弹簧展宽至 `8.dp`，随后按 `pointerDelta * content / track` 增量映射滚动距离——即使未测量行修正了预估总长，静止手指下的内容也绝不跳动。松手后滑块用 `Settle` 收回原粗细。
-- **行高累加精确度量**：`LazyListState` 与 `LazyGridState` 将滚过的每一行（列表每项、网格同行最大主轴尺寸）缓存为有序前缀和，已滚过区间完全精确；跳页或快速惯性跳过的未测量区间仅局部插入估算间隙，检测到条目总数、间距或键值变化（筛选 / 重排）时自动重置。
+- **G2 胶囊与自动显隐**：指示器默认采用 `MochiCapsule` G2 连续曲率胶囊绘制（静止粗细 `3.dp`，距视口贴靠边与轨道首尾各留 `3.dp`；竖向位于阅读方向末端，横向位于底部）。可见比例 `viewport / content > 0.99` 时不显示；开始滚动或发生越界时立即显现（`fadeInMillis = 0`），停止滚动保持 `1000ms` 后在 `250ms` 内淡出，淡出途中再次滚动会从当前不透明度反向淡入。完全淡出后不再读取滚动度量，列表静止时不产生重绘。
+- **橡皮筋越界压短与拖拽联动**：传入与滚动容器共享的 `overscroll`（或通用重载的 `overscrollEffect`）后，越界拉动会将胶囊贴靠在拉伸端，并随真实越界像素将长度压短至不低于 `MochiScrollIndicatorDefaults.MinimumOverscrollLength`（`7.dp`）。长按拖拽滑块越过两端时，指针像素直接送入 `overscrollEffect.applyToScroll`，内容跟手拉伸，松手后弹簧回弹。
+- **仅占滑块热区的长按变粗与增量拖拽（`draggable = true`）**：仅在可见滑块及其外扩 `dragHitSlop`（`12.dp`）范围内于 `PointerEventPass.Initial` 预留按下事件，空白轨道不拦截列表点击；未满 `250ms` 就移动手指时，手势交还给列表滚动。按满阈值后触发 `haptics.longPress()` 反馈，滑块用 `Control` 弹簧展宽至 `8.dp`，随后按 `pointerDelta * content / track` 增量映射滚动距离。未测量行修正预估总长时只影响之后的移动，手指不动时内容不跳。松手后滑块用 `Settle` 收回原粗细。
+- **行高累加精确度量**：`LazyListState` 与 `LazyGridState` 将滚过的每一行（列表每项、网格同行最大主轴尺寸）缓存为有序前缀和，已滚过的区间是精确值；跳页或快速惯性跳过的未测量区间仅局部插入估算间隙，检测到条目总数、间距或键值变化（筛选 / 重排）时自动重置。
 
 ### 参数与默认值
 
@@ -159,7 +159,7 @@ LazyColumn(
 
 ## 滚动过渡
 
-`Modifier.mochiScrollTransition` 参照 SwiftUI `scrollTransition` 设计：在懒加载列表项每次放置时计算其相对于视口可见范围的越界相位 `phase`，并在同一帧更新硬件图形图层属性。将该修饰符挂在 `LazyColumn`、`LazyRow`、`LazyGrid` 或 `Pager` 子项的**最外层**组件上（不支持不会逐帧重新放置子项的普通 `Column + verticalScroll`）：
+`Modifier.mochiScrollTransition` 参照 SwiftUI `scrollTransition` 设计：在懒加载列表项每次放置时计算其相对于视口可见范围的越界相位 `phase`，并在同一帧更新硬件图形图层属性。将该修饰符挂在 `LazyColumn`、`LazyRow`、`LazyGrid` 或 `Pager` 子项的最外层组件上（不支持不会逐帧重新放置子项的普通 `Column + verticalScroll`）：
 
 ```kotlin
 import androidx.compose.foundation.gestures.Orientation
@@ -196,7 +196,7 @@ LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
 `MochiScrollTransitions` 提供三种预设转换函数：
 
 - **`edgeFade(minScale, minAlpha)`**：越过首尾边缘时以中心为原点等比缩小并淡出，适用于竖向或横向列表。
-- **`carousel(minScale, minAlpha)`**：越过左右边缘时以靠近视口内侧的边为缩放中心轻微缩小并降低不透明度，使两侧卡片向视口内侧自然收拢。
+- **`carousel(minScale, minAlpha)`**：越过左右边缘时以靠近视口内侧的边为缩放中心轻微缩小并降低不透明度，两侧卡片向视口内侧收拢。
 - **`parallax(maxOffset, minScale, minAlpha, orientation)`**：越过边缘时沿滚动轴向视口内侧滞留微移，同时伴随轻度缩放与淡出。
 
 ### 参数与默认值
@@ -224,7 +224,7 @@ LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
 
 ## 弹性头图
 
-`MochiStretchyHeader`（及底层修饰符 `Modifier.mochiStretchyHeader`）参照 iOS App Store 与 Apple Music 详情页头图设计，作为全屏或局部滚动容器的首项放置，可与 `MochiTitleBar` 和 `mochiScrollEdgeBlur` 零重组联动：
+`MochiStretchyHeader`（及底层修饰符 `Modifier.mochiStretchyHeader`）参照 iOS App Store 与 Apple Music 详情页头图设计，作为全屏或局部滚动容器的首项放置，与 `MochiTitleBar` 和 `mochiScrollEdgeBlur` 联动时不触发重组：
 
 ```kotlin
 import androidx.compose.foundation.Image
@@ -284,7 +284,7 @@ Box(Modifier.fillMaxSize()) {
     }
 
     MochiTitleBar(
-        title = "极光纪事",
+        title = "水母馆",
         navigationIcon = { MochiBackButton() },
         titleProgress = barAlpha,
         backgroundProgress = barAlpha,
@@ -295,9 +295,9 @@ Box(Modifier.fillMaxSize()) {
 
 ### 拉伸、视差与顶栏联动
 
-- **下拉越界无缝放大**：在顶部向下拉动越界时，头图顶边锚定在滚动视口顶边（`y = 0`），可见高度随越界距离实时增至 `height + pull`，背景 `content` 以底边水平中心为原点等比放大 `(height + pull) / height`，底边始终紧贴下方列表首行而不留缝隙。在应用根部已包裹 `ProvideMochiOverscroll` 的情况下，组件会自动从滚动视口外框坐标差同帧读取越界像素位移，无需手动透传 `overscroll`；也可显式传入 `overscroll` 实例。
-- **上滑视差与底边裁切**：向上正常滚动时，背景层按 `parallaxRatio`（默认 `0.5f` 半速）平滑滞后上移，并在头图自身槽位底边整齐裁齐，不会渗入下方分组卡片的圆角外侧或左右边距。需要将文字标题、暗角遮罩或操作按钮叠在头图底部时，放入 `overlay` 插槽可保持 `1:1` 原始字号随列表移动，既不被下拉放大拉伸，也不会被上滑视差裁切。
-- **折叠进度与回收保持**：`rememberMochiStretchyHeaderState(listState)`（或 `scrollState` 重载）暴露整体折叠进度 `state.progress`（`0f` = 展开，`1f` = 滚过头图底边）以及面向浮动顶栏的 `MochiStretchyHeaderDefaults.barProgress(state, barBottom, fadeSpan)`。绑定列表状态后，即使头图项在长列表中滚出屏幕被销毁回收，或屏幕旋转后直接在列表半中间恢复，顶栏进度仍稳定保持为 `1f`。
+- **下拉越界放大**：在顶部向下拉动越界时，头图顶边锚定在滚动视口顶边（`y = 0`），可见高度随越界距离实时增至 `height + pull`，背景 `content` 以底边水平中心为原点等比放大 `(height + pull) / height`，底边始终紧贴下方列表首行而不留缝隙。在应用根部已包裹 `ProvideMochiOverscroll` 的情况下，组件会自动从滚动视口外框坐标差同帧读取越界像素位移，无需手动透传 `overscroll`；也可显式传入 `overscroll` 实例。
+- **上滑视差与底边裁切**：向上正常滚动时，背景层按 `parallaxRatio`（默认 `0.5f` 半速）滞后上移，并在头图自身槽位底边裁切，不会渗入下方分组卡片的圆角外侧或左右边距。文字标题、暗角遮罩或操作按钮要叠在头图底部时放入 `overlay` 插槽，按 `1:1` 原始字号随列表移动，不随下拉放大拉伸，也不受上滑视差裁切。
+- **折叠进度与回收保持**：`rememberMochiStretchyHeaderState(listState)`（或 `scrollState` 重载）暴露整体折叠进度 `state.progress`（`0f` = 展开，`1f` = 滚过头图底边）以及面向浮动顶栏的 `MochiStretchyHeaderDefaults.barProgress(state, barBottom, fadeSpan)`。绑定列表状态后，即使头图项在长列表中滚出屏幕被销毁回收，或屏幕旋转后直接在列表半中间恢复，顶栏进度仍保持为 `1f`。
 
 ### 参数与默认值
 
@@ -345,7 +345,7 @@ Box(Modifier.fillMaxSize()) {
 
 ## 速度感应运动模糊
 
-`Modifier.mochiVelocityBlur` 在快速惯性甩动期间沿滚动轴施加单向各向异性运动模糊，同时保持慢速跟手阅读与静止状态完全锐利清晰：
+`Modifier.mochiVelocityBlur` 在快速惯性甩动期间沿滚动轴施加单向各向异性运动模糊，慢速跟手和静止时不模糊：
 
 ```kotlin
 import androidx.compose.foundation.lazy.LazyColumn
@@ -369,8 +369,8 @@ LazyColumn(
 ### 各向异性模糊、速度死区与静止零开销
 
 - **越过死区的轴向各向异性模糊**：在 Android 12+（`API 31+`）且开启 `MochiGraphics.blur` 时，滚动速度低于 `deadZoneVelocity`（`650.dp/s`）时模糊半径恒为 `0.dp`，保证慢速跟手浏览不发虚。超过 `650.dp/s` 后，按 `smoothstep` 在 `fullBlurVelocity`（`3600.dp/s`）处渐增至 `maxBlur`（`6.dp`），仅沿当前滚动轴向（`Orientation.Vertical` 或 `Orientation.Horizontal`；自定义 `velocityPxPerSec` 重载则按 X/Y 分量独立映射）执行分轴 `1×` / `2×` / `4×` 降采样离屏模糊。
-- **按停与减速瞬时恢复清晰**：`LazyListState` 与 `ScrollState` 重载采用非对称指数平滑（上升时间常数 `22ms`、衰减时间常数 `10ms`）追踪帧间像素位移，一旦滚动停止（`isScrollInProgress == false`）或手指按停连续两帧位移不足 `0.5px`，立即归零至 `0.dp` 清晰画面。
-- **静止态与低版本零离屏层**：处于速度死区内、`enabled = false`、运行在 Android 11（`API <= 30`）及以下设备、关闭 `MochiGraphics.blur`，或开启 `LocalMochiReduceMotion` 时，`mochiVelocityBlur` 自动释放离屏 `GraphicsLayer` 并直接绘制原内容，零额外图层开销。
+- **按停与减速时立即恢复清晰**：`LazyListState` 与 `ScrollState` 重载采用非对称指数平滑（上升时间常数 `22ms`、衰减时间常数 `10ms`）追踪帧间像素位移，一旦滚动停止（`isScrollInProgress == false`）或手指按停后连续两帧位移不足 `0.5px`，模糊半径立即归零至 `0.dp`。
+- **静止态与低版本不用离屏层**：处于速度死区内、`enabled = false`、运行在 Android 11（`API <= 30`）及以下设备、关闭 `MochiGraphics.blur`，或开启 `LocalMochiReduceMotion` 时，`mochiVelocityBlur` 释放离屏 `GraphicsLayer`，直接绘制原内容。
 
 ### 参数与默认值
 
@@ -400,5 +400,5 @@ LazyColumn(
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `MaxBlur` | `6.dp` | 高速滚动时的默认峰值单轴高斯模糊半径 |
-| `DeadZoneVelocity` | `650.dp` | 保持慢速跟手阅读完全清晰的速度死区（每秒 dp） |
+| `DeadZoneVelocity` | `650.dp` | 速度死区（每秒 dp），低于该速度不模糊 |
 | `FullBlurVelocity` | `3600.dp` | 达到 `MaxBlur` 满档运动模糊的速度（每秒 dp） |

@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toolbar.md)
 
-In `ui.feice.mochi.basic`. This page covers the iOS 26 bottom toolbar family (`MochiToolbarScaffold`, `MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`), the keyboard input accessory bar (`MochiKeyboardToolbar`), and the destructive hold-to-confirm button (`MochiHoldButton`). Wrapping a screen in `MochiToolbarScaffold` connects bottom toolbars to `MochiTheme.materials.controlGlass` so bar buttons and search capsules render as liquid glass over page content, falling back to solid capsules with zero backdrop recording overhead when glass is disabled.
+In `ui.feice.mochi.basic`. This page covers the iOS 26 bottom toolbar family (`MochiToolbarScaffold`, `MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`), the keyboard input accessory bar (`MochiKeyboardToolbar`), and the destructive hold-to-confirm button (`MochiHoldButton`). Wrapping a screen in `MochiToolbarScaffold` connects bottom toolbars to `MochiTheme.materials.controlGlass` so bar buttons and search capsules render as liquid glass over page content. With glass disabled they render as solid capsules and no backdrop is recorded.
 
 The built-in search placeholder, keyboard Done button, and previous/next accessibility labels follow the Android app locale. Mochi supplies English, Spanish, and Simplified Chinese strings. A caller can still pass a custom placeholder or Done label.
 
@@ -84,8 +84,8 @@ MochiToolbarScaffold(
 ```
 
 - Group related actions inside `MochiBarGroup` so they share a single `44.dp` capsule, and place `Spacer(Modifier.weight(1f))` between groups to push them to opposite edges (`16.dp` start/end, `12.dp` top, `8.dp` bottom padding, `8.dp` item spacing).
-- Draws a scroll-edge underlay behind the bar: an S-curve vertical gradient (`MochiSmoothGradient.vertical`) over the top `60%` of the bar's height into a solid `40%` base in `edgeColor`, softly covering scrolling content without a visible gradient seam. Match `edgeColor` to the page background, or pass `Color.Transparent` to disable the underlay.
-- Applies `Modifier.mochiNavOccluder()` internally so source-card transitions (`mochiNavSource`) fade the bar smoothly over the expanding container; add `Modifier.mochiHideWhenCovered()` when the hosting page pushes child routes.
+- Draws a scroll-edge underlay behind the bar: an S-curve vertical gradient (`MochiSmoothGradient.vertical`) over the top `60%` of the bar's height into a solid `40%` base in `edgeColor`, with no visible seam where the gradient starts or ends. Match `edgeColor` to the page background, or pass `Color.Transparent` to disable the underlay.
+- Applies `Modifier.mochiNavOccluder()` internally so during source-card transitions (`mochiNavSource`) the bar stays above the expanding container and fades out with progress; add `Modifier.mochiHideWhenCovered()` when the hosting page pushes child routes.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -180,7 +180,7 @@ MochiToolbarScaffold(
 
 ## Search Toolbar: MochiSearchToolbar
 
-The bottom-anchored iOS 26 search bar with optional side actions that rises smoothly with the software keyboard:
+The bottom-anchored iOS 26 search bar, with optional side actions, that rises with the software keyboard:
 
 ```kotlin
 var query by rememberSaveable { mutableStateOf("") }
@@ -238,7 +238,7 @@ Box(Modifier.fillMaxSize()) {
 
 - **Visibility and motion**: Observes `WindowInsets.ime`, composes only while the keyboard is open, applies built-in `imePadding()`, and animates opacity and a `16.dp` vertical slide with a critically damped spring (`dampingRatio = 1f`, `stiffness = 900f`).
 - **Action layout**: When at least one of `onPrevious` or `onNext` is non-null, renders a previous/next chevron `MochiBarGroup` on the left (disabling whichever callback is `null`, and omitting the group if both are `null`); places a `Filled` `MochiBarButton` (`doneLabel`) on the right; exposes `content` for extra controls in between.
-- **Backgroundless buttons and button groups**: The bar itself draws no background strip and no fixed outline border; standard `MochiBarGroup` and `MochiBarButton` controls float directly above the keyboard (rendering as liquid glass inside `MochiToolbarScaffold` when control glass is enabled, or clean borderless capsule buttons and button groups otherwise). Do not wrap `MochiKeyboardToolbar` in an extra surface background.
+- **Backgroundless buttons and button groups**: The bar itself draws no background strip and no fixed outline border; standard `MochiBarGroup` and `MochiBarButton` controls float directly above the keyboard (rendering as liquid glass inside `MochiToolbarScaffold` when control glass is enabled, or borderless capsule buttons and button groups otherwise). Do not wrap `MochiKeyboardToolbar` in an extra surface background.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

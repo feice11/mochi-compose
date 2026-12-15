@@ -71,7 +71,7 @@ private enum class SharePreset(val icon: DemoIcon, val tone: Tone) {
 
     val title: String
         get() = when (this) {
-            Photo -> tr("西湖晨雾.HEIC")
+            Photo -> tr("IMG_4821.HEIC")
             Document -> tr("旅行预算表.pdf")
             WebLink -> "fieldjournal.org/trails"
         }
@@ -80,7 +80,7 @@ private enum class SharePreset(val icon: DemoIcon, val tone: Tone) {
         get() = when (this) {
             Photo -> tr("4032 × 3024，实况照片")
             Document -> tr("PDF 文档，共 6 页")
-            WebLink -> tr("秋日徒步路线手记")
+            WebLink -> tr("杭州周边徒步路线")
         }
 
     val optionsLabel: String

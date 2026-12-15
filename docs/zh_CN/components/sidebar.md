@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/sidebar.md)
 
-位于 `ui.feice.mochi.navigation` 包。`MochiSidebarLayout` 提供主界面左侧导航抽屉，支持紧凑型推开抽屉（`MochiSidebarStyle.Push`）与 iPadOS 26 风格的同心圆角浮动面板（`MochiSidebarStyle.Floating`）两种形态，内置全屏 `1:1` 跟手右滑、系统预测性返回收起，以及配套的搜索头部、分组小标题、胶囊高亮列表项与底部个人资料行组件。
+位于 `ui.feice.mochi.navigation` 包。`MochiSidebarLayout` 是主界面左侧的导航抽屉，有两种形态：紧凑型推开抽屉（`MochiSidebarStyle.Push`）和 iPadOS 26 风格的同心圆角浮动面板（`MochiSidebarStyle.Floating`）。支持全屏 `1:1` 跟手右滑打开和系统预测性返回收起，并配有搜索头部、分组小标题、胶囊高亮列表项和底部个人资料行组件。
 
 ## 基本用法
 
@@ -85,8 +85,8 @@ fun ChatWorkspace(conversations: List<String>, selectedIndex: Int, onSelect: (In
 iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在手机端紧凑布局中，侧边导航抽屉通常将主页面向右推开。`MochiSidebarStyle` 在同一套状态与手势模型下提供这两种几何形态：
 
 - **`MochiSidebarStyle.Push`（默认）**：侧边栏宽度取 `min(容器宽度 × 0.82f, maxWidth)`（`maxWidth` 默认 `360.dp`）。打开时侧边栏从左侧滑入，主页面同步向右平移 `panelWidth * progress`，右侧保留一窄条可见区域并叠加轻量压暗遮罩 `colors.pushScrim`（浅色 `5%` 黑、深色 `24%` 黑），不添加额外投影或卡片圆角。侧边栏背景默认取 `MochiDefaults.groupedContainer()`，与常规 `groupedBackground()` 主页面拉开一层明暗对比，并自动包含状态栏与导航栏安全区内边距。
-- **`MochiSidebarStyle.Floating`**：对齐 iPadOS 26 浮动侧边栏几何。面板位于状态栏下方，距状态栏底边、屏幕底边与左侧边缘各 `8.dp`（`FloatingInset`），附带 `MochiTheme.shadows.floating` 柔和阴影（完全收起时额外外移 `32.dp` 使阴影彻底移出视口），主页面保持原位仅叠加 `colors.scrim` 压暗：
-  - **同心面板圆角**：浮动面板外框采用`ContinuousRoundedRectangle` 配合 `MochiContinuity` 裁剪（内部列表行高亮采用 G2 `MochiRoundedRectangle`）。面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊严格同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
+- **`MochiSidebarStyle.Floating`**：对齐 iPadOS 26 浮动侧边栏几何。面板位于状态栏下方，距状态栏底边、屏幕底边与左侧边缘各 `8.dp`（`FloatingInset`），附带 `MochiTheme.shadows.floating` 阴影（完全收起时额外外移 `32.dp`，使阴影完全移出屏幕），主页面保持原位仅叠加 `colors.scrim` 压暗：
+  - **同心面板圆角**：浮动面板外框采用`ContinuousRoundedRectangle` 配合 `MochiContinuity` 裁剪（内部列表行高亮采用 G2 `MochiRoundedRectangle`）。面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
   - **临时隐藏系统导航栏**：`hideNavigationBar` 默认为 `true`，面板打开期间以 `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` 隐藏底部手势横条（从屏幕底边上滑可临时呼出），关闭后自动恢复原窗口设置。主页面内贴底摆放的输入栏等组件建议使用 `WindowInsets.navigationBarsIgnoringVisibility` 读取底部安全区，避免手势横条显隐时主页面跳动。
 
 两种样式都只修改 `graphicsLayer` 变换属性，主页面始终按完整容器尺寸排版，开合过程中不触发重新测量。
@@ -159,7 +159,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 
 ### MochiSidebarItem
 
-单条会话或导航分区行，最小高度 `44.dp`（`ItemHeight`），高亮胶囊距侧边栏左右边各 `10.dp`（`ItemInset`），行内左右留白 `14.dp`（`ItemPadding`）、上下留白 `8.dp`、元素间距 `12.dp`。选中态底色（`MochiMotionTokens.Settle`）与按压态叠色平滑过渡，切换选中项时不瞬切。
+单条会话或导航分区行，最小高度 `44.dp`（`ItemHeight`），高亮胶囊距侧边栏左右边各 `10.dp`（`ItemInset`），行内左右留白 `14.dp`（`ItemPadding`）、上下留白 `8.dp`、元素间距 `12.dp`。选中态底色（`MochiMotionTokens.Settle`）与按压态叠色都带动画过渡，切换选中项时不瞬切。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

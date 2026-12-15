@@ -141,7 +141,7 @@ fun HomeScaffold(
 
 - `MochiGlassSurface(modifier, material, backdrop, cornerRadius, interactionSource, contentAlignment) { … }`：通用圆角或胶囊玻璃表面（`cornerRadius = null` 为胶囊）。传入 `interactionSource` 后自动启用采自 `NSGlassEffectView` 的双层按压反馈：提饱和矩阵（`14ms` 淡入至 `0.5`、`28ms` 淡出）与手指处白色高斯光晕（`sigma` 为短边的 `0.675` 倍，`60ms` 淡入至 `0.525`，松手时 `65ms` 扩散至 `4×` 并在 `62ms` 内淡出）。
 - `MochiGlassCapsule(backdrop, modifier, material, contentAlignment) { … }`：纯视觉胶囊玻璃容器（`material` 默认取 `MochiTheme.materials.bar`，宽高相等时为正圆），用于悬浮搜索条或装饰圆钮，不拦截触摸或附加按压形变。
-- `MochiGlassBlobs(blobs, modifier, fuse, alpha, material, backdrop)`：将多个 `MochiBlob(rect, cornerRadius)` 合成为同一块光滑并集表面（首个为主形状，最多并入 11 个子块，间距小于 `fuse` 时平滑连接）。Android 13+ 玻璃模式下单次渲染为整块融合玻璃，Android 12 拆分为独立玻璃块，纯色模式下通过融球颈部连接。由于玻璃外投影绘制在组件边界之外，`MochiGlassBlobs` 与 `MochiGlassGroup` 的整体淡入淡出应通过各自的 `alpha` 参数控制，不要在外部 `Modifier` 上挂载图层透明度，否则阴影会被离屏矩形裁切。
+- `MochiGlassBlobs(blobs, modifier, fuse, alpha, material, backdrop)`：将多个 `MochiBlob(rect, cornerRadius)` 合成为同一块光滑并集表面（首个为主形状，最多并入 11 个子块，间距小于 `fuse` 时平滑连接）。Android 13+ 玻璃模式下单次渲染为整块融合玻璃，Android 12 用包含融球颈的矢量轮廓统一裁剪模糊层，纯色模式下通过融球颈部连接。由于玻璃外投影绘制在组件边界之外，`MochiGlassBlobs` 与 `MochiGlassGroup` 的整体淡入淡出应通过各自的 `alpha` 参数控制，不要在外部 `Modifier` 上挂载图层透明度，否则阴影会被离屏矩形裁切。
 
 ## 滚动边缘效果
 
@@ -169,5 +169,5 @@ Android 13+ 上的玻璃主体由三段 AGSL 着色器组成：采样层按每 p
 | 运行环境与条件 | 液态玻璃表现 |
 |---|---|
 | Android 13+（API 33+，且 `MochiGraphics.level >= High`） | 完整三段 AGSL 液态玻璃（含折射、多块光滑并集、高光、阴影与按压光晕） |
-| Android 12–12L（API 31–32） | 系统 `RenderEffect` 高斯模糊加配方浅/深色面色矩阵（无折射与光滑并集） |
+| Android 12–12L（API 31–32） | 系统 `RenderEffect` 高斯模糊加配方浅/深色面色矩阵，用矢量轮廓连接相邻玻璃块，不提供折射 |
 | Android 11 及以下（API ≤ 30）、无背景来源，或 `MochiGraphics.level == Mid` | 绘制 `MochiGlass.fallbackColor(dark)` 纯色表面，布局与交互完全一致 |

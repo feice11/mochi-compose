@@ -2,11 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/edit-menu.md)
 
-位于 `ui.feice.mochi.basic` 包。提供仿 iOS `UIEditMenuInteraction` 的横向胶囊编辑菜单（`MochiEditMenu`、`Modifier.mochiEditMenu`、`MochiEditMenuBox`），以及接管文本选区上下文菜单的工具栏桥接（`ProvideMochiTextToolbar`、`rememberMochiTextToolbar`、`MochiTextToolbar`）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`）且存在底层背景取样源时，胶囊自动渲染为液态玻璃表面并适配前景与分隔线对比度；纯色模式下使用 G2 连续曲率胶囊与双层柔和浮动投影（`MochiTheme.shadows.floating`）。
+位于 `ui.feice.mochi.basic` 包。包含仿 iOS `UIEditMenuInteraction` 的横向胶囊编辑菜单（`MochiEditMenu`、`Modifier.mochiEditMenu`、`MochiEditMenuBox`），以及接管文本选区上下文菜单的工具栏桥接（`ProvideMochiTextToolbar`、`rememberMochiTextToolbar`、`MochiTextToolbar`）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`）且有背景取样源时，胶囊渲染为液态玻璃，前景与分隔线按玻璃调整对比度；纯色模式下为 G2 连续曲率胶囊加双层浮动投影（`MochiTheme.shadows.floating`）。
 
 ## 文本选区工具栏
 
-使用 `ProvideMochiTextToolbar` 包裹输入框或可选文本区域，即可将双击选词、长按选区弹出的系统浮动操作栏替换为 Mochi 横向胶囊编辑菜单：
+用 `ProvideMochiTextToolbar` 包裹输入框或可选文本区域后，双击选词、长按选区时弹出的系统浮动操作栏会换成 Mochi 横向胶囊编辑菜单：
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -32,7 +32,7 @@ ProvideMochiTextToolbar {
 
 ## 元素长按与受控弹出
 
-对聊天气泡、注释卡片等非输入元素挂载 `Modifier.mochiEditMenu`（或包裹 `MochiEditMenuBox`），长按后即可在该元素窗口边界弹出横向编辑菜单；也可直接传入窗口坐标矩形受控调用 `MochiEditMenu`：
+对聊天气泡、注释卡片等非输入元素挂载 `Modifier.mochiEditMenu`（或包裹 `MochiEditMenuBox`），长按后在该元素的窗口边界处弹出横向编辑菜单；也可直接传入窗口坐标矩形受控调用 `MochiEditMenu`：
 
 ```kotlin
 import androidx.compose.foundation.background
@@ -68,11 +68,11 @@ Box(
 
 ### 交互与排版机制
 
-- **定位、翻转与安全区夹紧**：菜单挂在窗口级 `InWindowOverlay` 上，读取 `WindowInsets.safeDrawing` 同时避让状态栏、刘海挖孔、导航栏与软键盘。默认摆在锚点上方（间距 `10.dp`），上方安全空间不足时自动翻转至锚点下方；若多行大段全选导致锚点同时贴近上下边界，则夹紧在可视安全区顶部内侧。水平方向对准锚点中心并限制在左右 `12.dp` 安全边距内，选区把手拖动时以 `0.12s` 临界阻尼弹簧平滑跟手。
-- **水滴至胶囊真实几何生长与内部光学透镜显影**：进场从朝向锚点尖端的正圆水滴种子（`min(30.dp, rowHeight * 0.68)`）出发，经空间弹簧（`stiffness = 400, dampingRatio = 0.76`，高度先于宽度鼓起并叠加 `4.5.dp` 离锚动量起伏）按真实像素宽高生长为完整胶囊，每一帧端头半径恒等于 `min(width, height) * 0.5`，消除非均匀矩阵缩放带来的端头压扁与描边失真。外层胶囊轮廓、镜面高光边与浮动投影从第 1 帧起全程保持锐利无外模糊；仅裁切区内的前景内容穿过单 Pass AGSL 内部光学透镜（Android 13+ 融合胶囊边缘内向折射、`4.5.dp -> 0.dp` 5-tap 模糊与 `1.16x -> 1.0x` 焦距收拢，Android 12 回退硬件模糊，停稳后自动归零离屏开销）。收起沿 `0.26s, ζ = 0.92` 弹簧单调收缩回 `0.85x` 锚点水滴、前景在 `95ms` 内离焦淡出，中途正反向打断保持位置与速度连续；进入关闭状态瞬间，`InWindowOverlay(leaving = ...)` 立即将新落下的触摸穿透至底层页面。
-- **零重排多页模糊滑移、宽度弹簧与透镜脉冲**：当全部操作项总宽超出窗口可用宽度时，自动预排版拆分为多页并在首尾展示紧凑翻页箭头（`‹` / `›`）。点击翻页时外层胶囊宽度按弹簧（`0.30s, ζ = 0.86`）平滑伸缩，旧页滑出 `18.dp`、新页自 `12.dp` 携逐项微错峰与 `6.dp` 光学模糊滑入，同时用 `MochiSpringState.pulse` 驱动峰值约 `0.45` 的透镜折射，连续翻页可平滑打断衔接。
-- **非对称顶光镜面滑选胶囊、分隔线消融与越界橡皮筋弹性**：支持直接轻点或按下后横向滑过同页各项松手确认；按住某项时绘制 `4.dp` 内缩的同心 G2 高亮胶囊（贴近外胶囊端头时自动过渡为半圆端头，玻璃模式下采用浅色 `38%` / 深色 `20%` 顶光柔白填充加锐利镜面内细边），横向滑过相邻项时前沿（`0.15s`）快于后沿（`0.25s`）拉出液态张力并按距离平滑消融两侧细竖线，跨项触发 `tick` 轻震、松手确认触发 `confirm` 触感。按住期间手指滑出胶囊上下左右外侧时，整粒胶囊经 `rememberMochiRubberBandState`（上限 `26.dp`，朝锚点方向施加 `0.45x` 阻力）呈橡皮筋弹性拉拽并在松手后回弹归位。
-- **主题材质接入与圆肩气泡尖角**：开启菜单玻璃材质时，玻璃厚度、配方短边与外投影随展开进度 `settled` 自然生长并响应指尖柔光；纯色模式下直接按实时像素矩形绘制 G2 连续曲率胶囊、等宽 `1.dp` 镜面描边（`border`）、按压柔光与双层柔和浮动投影。开启 `arrow = true` 时，纯色与液态玻璃两种模式均在朝向锚点一侧随展开进度（`smoothstep(0.35, 0.90, settled)`）平滑长出圆角肩部气泡小尖角。
+- **定位、翻转与安全区夹紧**：菜单挂在窗口级 `InWindowOverlay` 上，按 `WindowInsets.safeDrawing` 避让状态栏、刘海挖孔、导航栏和软键盘。默认放在锚点上方（间距 `10.dp`），上方空间不足时翻到锚点下方；多行大段全选使锚点同时贴近上下边界时，夹紧在安全区顶部内侧。水平方向对准锚点中心，左右至少留 `12.dp`；拖动选区把手时以 `0.12s` 临界阻尼弹簧跟随。
+- **水滴生长与内部透镜**：进场从朝向锚点一端的圆形水滴种子（`min(30.dp, rowHeight * 0.68)`）出发，沿空间弹簧（`stiffness = 400, dampingRatio = 0.76`）按真实像素宽高长成胶囊，高度先于宽度鼓起，并叠加 `4.5.dp` 的离锚起伏。每一帧端头半径都等于 `min(width, height) * 0.5`，不做非均匀矩阵缩放，端头和描边不会被压扁。外层轮廓、镜面高光边与浮动投影从第 1 帧起保持清晰，不做外部模糊；只有裁切区内的前景内容经过单 Pass AGSL 内部透镜（Android 13+：边缘内向折射、`4.5.dp -> 0.dp` 5-tap 模糊与 `1.16x -> 1.0x` 焦距收拢；Android 12 回退硬件模糊；停稳后不再占用离屏缓冲）。收起沿 `0.26s, ζ = 0.92` 弹簧单调缩回 `0.85x` 的锚点水滴，前景在 `95ms` 内离焦淡出；中途反向打断时位置与速度连续。进入关闭状态后，`InWindowOverlay(leaving = ...)` 立即让新的触摸穿透到底层页面。
+- **多页滑移、宽度弹簧与透镜脉冲**：操作项总宽超出窗口可用宽度时，预先测量并拆分为多页（不做子组合重排），在两端显示紧凑翻页箭头（`‹` / `›`）。翻页时外层胶囊宽度按弹簧（`0.30s, ζ = 0.86`）伸缩，旧页滑出 `18.dp`、新页从 `12.dp` 处滑入，带逐项微错峰和 `6.dp` 模糊；同时由 `MochiSpringState.pulse` 驱动峰值约 `0.45` 的透镜折射。连续翻页可以中途打断。
+- **滑选高亮、分隔线淡出与越界橡皮筋**：可以直接轻点，也可以按下后在同页各项间横向滑动、松手确认。按住某项时绘制内缩 `4.dp` 的同心 G2 高亮胶囊（靠近外胶囊端头时变为半圆端头；玻璃模式下用浅色 `38%` / 深色 `20%` 的顶光白色填充，加一圈清晰的镜面内细边）。滑到相邻项时，前沿（`0.15s`）比后沿（`0.25s`）快，高亮会被拉长，两侧细竖线按距离淡出。跨项触发 `tick` 轻震，松手确认触发 `confirm` 触感。按住时手指滑出胶囊任一侧，整个胶囊经 `rememberMochiRubberBandState`（上限 `26.dp`，朝锚点方向 `0.45x` 阻力）被橡皮筋式拉动，松手后回弹。
+- **主题材质与圆肩尖角**：开启菜单玻璃时，玻璃厚度、配方短边与外投影随展开进度 `settled` 增长，并响应指尖光晕；纯色模式下按实时像素矩形绘制 G2 连续曲率胶囊、等宽 `1.dp` 镜面描边（`border`）、按压光晕与双层浮动投影。`arrow = true` 时，两种模式都会在朝向锚点一侧随展开进度（`smoothstep(0.35, 0.90, settled)`）长出圆肩气泡尖角。
 
 ## API 参考
 
@@ -141,7 +141,7 @@ Box(
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `MinHeight` | `46.dp` | 胶囊最小高度（大字号下随文字行高自然增高） |
+| `MinHeight` | `46.dp` | 胶囊最小高度（大字号下随文字行高增高） |
 | `ItemHorizontalPadding` | `16.dp` | 单个操作项左右内边距 |
 | `ItemVerticalPadding` | `11.dp` | 单个操作项上下内边距 |
 | `IconSize` | `17.dp` | 操作项前置图标默认尺寸 |
@@ -165,5 +165,5 @@ Box(
 | `destructive` | `MochiTheme.colorScheme.error` | 破坏性操作项的文字与图标颜色（启用玻璃时经 `MochiGlassContent.accent` 适配） |
 | `highlight` | 浅色 `onSurface.copy(alpha = 0.08f)` / 深色 `0.14f` | 纯色模式下按住或滑选时的内缩同心高亮胶囊底色 |
 | `divider` | 浅色 `outlineVariant.copy(alpha = 0.56f)` / 深色 `0.42f` | 纯色模式下相邻操作项之间的内缩细竖向分隔线颜色 |
-| `shadow` | `MochiTheme.colorScheme.shadow` | 纯色模式下的双层柔和浮动胶囊投影基色 |
-| `border` | 浅色 `outlineVariant.copy(alpha = 0.50f)` / 深色 `Color.White.copy(alpha = 0.14f)` | 纯色模式下的 `1.dp` 边缘镜面光泽细描边基色（数据类构造函数默认值为 `Color.Transparent`） |
+| `shadow` | `MochiTheme.colorScheme.shadow` | 纯色模式下的双层浮动胶囊投影基色 |
+| `border` | 浅色 `outlineVariant.copy(alpha = 0.50f)` / 深色 `Color.White.copy(alpha = 0.14f)` | 纯色模式下的 `1.dp` 镜面细描边基色（数据类构造函数默认值为 `Color.Transparent`） |

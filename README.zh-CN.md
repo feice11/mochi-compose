@@ -28,7 +28,7 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.4.0")
+    implementation("io.github.feice11:mochi-compose:0.4.1")
 }
 ```
 
@@ -36,13 +36,13 @@ dependencies {
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-icons:0.4.0")
-    implementation("io.github.feice11:mochi-ios:0.4.0")
-    implementation("io.github.feice11:mochi-nothing:0.4.0")
+    implementation("io.github.feice11:mochi-icons:0.4.1")
+    implementation("io.github.feice11:mochi-ios:0.4.1")
+    implementation("io.github.feice11:mochi-nothing:0.4.1")
 }
 ```
 
-**按版本选择骨架。** [0.4.0 应用骨架](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide，请与上面的依赖配套。仍使用 Ionicons 的项目可参考 [0.3.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。旧版 `0.1.x` 仍使用 JitPack（`com.github.feice11:mochi-compose`）。
+**按版本选择骨架。** [0.4.1 应用骨架](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide，请与上面的依赖配套。仍使用 Ionicons 的项目可参考 [0.3.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。旧版 `0.1.x` 仍使用 JitPack（`com.github.feice11:mochi-compose`）。
 
 ## 用法
 
@@ -149,7 +149,7 @@ fun PlaybackSettings() {
 
 ## 赞助
 
-Mochi 由个人在业余时间独立维护。如果它为你节省了开发精力，欢迎在 [爱发电](https://afdian.com/a/feice) 支持维护工作。下方赞助者名单每日自动更新。
+Mochi 由个人在业余时间维护，可以在 [爱发电](https://afdian.com/a/feice) 赞助。下方赞助者名单每天自动更新。
 
 <a href="https://afdian.com/a/feice"><img src="docs/assets/sponsor-zh.svg" alt="在爱发电赞助 Mochi" height="68"></a>
 
@@ -186,6 +186,7 @@ Mochi 由个人在业余时间独立维护。如果它为你节省了开发精�
 - [Nevodev/Cresto](https://github.com/Nevodev/Cresto)：越界回弹弹簧与阻尼曲线改编
 - [liquid.refract.im](https://liquid.refract.im/launch/)：WebGL 液态玻璃着色器与参数配方来源（已获授权移植）
 - [Bear](https://github.com/mif9499)：计数器的滚动数字过渡
+- [N.F](https://github.com/aliencodingjava)：示例应用的英文与西班牙文翻译
 - [miuix](https://github.com/compose-miuix-ui/miuix)：工程与 API 规范参考
 - [Lucide](https://lucide.dev)（ISC）：`mochi-icons` 图标集
 

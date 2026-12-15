@@ -1,14 +1,25 @@
 # 示例应用照片来源 / Photo Credits
 
-示例应用「主题 › 玻璃样式」预览与「效果 › 混合字」对照中使用的风景照片来自 Wikimedia Commons，采用 CC0 或公有领域（Public domain）许可。图片统一缩放至 1080px 宽并转换为 WebP 格式，存放于 `example/src/main/res/drawable-nodpi/scenery_*.webp`。
+示例应用中的照片（上下文菜单相册、滚动效果卡片与弹性头图、模糊特效、混合字对照、玻璃样式预览等）分为「美食与静物」和「动物与微距」两类，全部取自 Wikimedia Commons，原图均来自 Unsplash，在 Commons 上以 CC0 1.0（公有领域贡献）发布。图片统一缩放至 1080px 宽并转换为 WebP 格式（质量 80），存放于 `example/src/main/res/drawable-nodpi/photo_*.webp`。示例里写到的拍摄地点和日期只取自原图页面的描述与拍摄日期。
 
-The scenery photographs used in the Theme › Glass styles preview and the Effects › Vibrancy comparison in the catalog app come from Wikimedia Commons under CC0 or public-domain dedications. Each image is resized to 1080px wide, encoded as WebP, and stored under `example/src/main/res/drawable-nodpi/scenery_*.webp`.
+The photos used in the catalog app (the context menu album, the scroll effects cards and stretchy header, the blur effects, the vibrancy comparison and the glass style previews) cover two subjects: food and still life, and animals and macro. All of them come from Wikimedia Commons; each was originally published on Unsplash and is released on Commons under CC0 1.0 (public domain dedication). Each image is resized to 1080px wide, encoded as WebP (quality 80), and stored under `example/src/main/res/drawable-nodpi/photo_*.webp`. Any location or date shown in the app is taken only from the source page's description and capture date.
+
+## 美食与静物 / Food and still life
 
 | 文件 / File | 原图 / Source | 作者 / Author | 许可 / License |
 |---|---|---|---|
-| `scenery_aurora.webp` | [Lofoten, Norway (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg) | Johannes Groll | CC0 |
-| `scenery_sakura.webp` | [Cherry Bloom (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Cherry_Bloom_(Unsplash).jpg) | Redd Angelo | CC0 |
-| `scenery_andes.webp` | [Blue Andes (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Blue_Andes_(Unsplash).jpg) | Miguel A. Amutio | CC0 |
-| `scenery_dunes.webp` | [Utah Dunes Landscape - West Desert District.jpg](https://commons.wikimedia.org/wiki/File:Utah_Dunes_Landscape_-_West_Desert_District.jpg) | Bureau of Land Management – Utah / Bob Wick | Public domain |
-| `scenery_pines.webp` | [Fog over the Snow Topped pines (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Fog_over_the_Snow_Topped_pines_(Unsplash).jpg) | Samuel Pagel | CC0 |
-| `scenery_quebec.webp` | [Chateau Frontenac at dusk in Quebec City.jpg](https://commons.wikimedia.org/wiki/File:Chateau_Frontenac_at_dusk_in_Quebec_City.jpg) | Wilfredor | CC0 |
+| `photo_macarons.webp` | [Colorful Macarons (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Colorful_Macarons_(Unsplash).jpg) | Tatiana Lapina | CC0 |
+| `photo_blood_oranges.webp` | [Basket of blood oranges (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Basket_of_blood_oranges_(Unsplash).jpg) | Linh Pham | CC0 |
+| `photo_blueberries.webp` | [Blueberries at the Market (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Blueberries_at_the_Market_(Unsplash).jpg) | veeterzy | CC0 |
+| `photo_strawberries.webp` | [Bowl of Strawberries (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Bowl_of_Strawberries_(Unsplash).jpg) | Roberta Sorge | CC0 |
+| `photo_lemons.webp` | [When Life Gives You Lemons (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:When_Life_Gives_You_Lemons_(Unsplash).jpg) | Sticker Mule | CC0 |
+
+## 动物与微距 / Animals and macro
+
+| 文件 / File | 原图 / Source | 作者 / Author | 许可 / License |
+|---|---|---|---|
+| `photo_ladybug.webp` | [Red-ladybug-apeldoorn (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Red-ladybug-apeldoorn_(Unsplash).jpg) | Michel Bosma | CC0 |
+| `photo_jellyfish.webp` | [Jellyfish 1 (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Jellyfish_1_(Unsplash).jpg) | Ferdinand Stöhr | CC0 |
+| `photo_lorikeet.webp` | [Blue, red and green parrot (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Blue,_red_and_green_parrot_(Unsplash).jpg) | Mikhail Vasilyev | CC0 |
+| `photo_kingfisher.webp` | [Kingfisher-2046453.jpg](https://commons.wikimedia.org/wiki/File:Kingfisher-2046453.jpg) | Boris Smokrovic | CC0 |
+| `photo_bumblebee.webp` | [Bee hovering over foxglove (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Bee_hovering_over_foxglove_(Unsplash).jpg) | George Hiles | CC0 |

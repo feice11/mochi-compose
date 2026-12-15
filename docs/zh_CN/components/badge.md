@@ -4,7 +4,7 @@
 
 徽标（`MochiBadgedBox`、`MochiBadge`）、头像（`MochiAvatar`、`MochiAvatarGroup`、`MochiAvatarButton`、`MochiFramedAvatar`）与仪表（`MochiGauge`、`MochiLinearGauge`）位于 `ui.feice.mochi.basic` 包。
 
-其中可点击的 `MochiAvatarButton` 复用顶栏按钮底座（`MochiButtonDefaults.barColors()`），在顶栏中自动适配 `MochiTheme.materials` 的液态玻璃、滚动边缘模糊半透明底或纯色样式。
+其中可点击的 `MochiAvatarButton` 复用顶栏按钮底座（`MochiButtonDefaults.barColors()`），在顶栏中按 `MochiTheme.materials` 呈现液态玻璃、滚动边缘模糊半透明底或纯色样式。
 
 ## 基本用法
 
@@ -215,7 +215,7 @@ MochiLinearGauge(
 
 ### 徽标弹出与外侧延展
 
-`MochiBadge` 以下起始角为缩放中心（LTR 为左下角 `TransformOrigin(0f, 1f)`，RTL 自动镜像为 `TransformOrigin(1f, 1f)`），出现时通过 `MochiMotionTokens.Bounce` 弹出，置为 `null` 时保留最后一次的形状与文本并通过 `MochiMotionTokens.Settle` 原位缩回；可见状态下文本变更会触发 `1.25f → 1f` 的弹性跳动，纯数字文本按数值增减方向上下滚动。胶囊宽度由 `MochiCounterText` 的逐位宽度动画单一驱动；在 `MochiBadgedBox` 中，角标起始边固定在图标上末尾角外侧基准点，位数增多时仅向图标外侧生长，既不遮挡图标也不牵动外层布局。
+`MochiBadge` 以下起始角为缩放中心（LTR 为左下角 `TransformOrigin(0f, 1f)`，RTL 自动镜像为 `TransformOrigin(1f, 1f)`），出现时通过 `MochiMotionTokens.Bounce` 弹出，置为 `null` 时保留最后一次的形状与文本并通过 `MochiMotionTokens.Settle` 原位缩回；可见状态下文本变更会触发 `1.25f → 1f` 的弹性跳动，纯数字文本按数值增减方向上下滚动。胶囊宽度由 `MochiCounterText` 的逐位宽度动画单一驱动；在 `MochiBadgedBox` 中，角标起始边固定在图标上末尾角外侧基准点，位数增多时只向图标外侧伸展，不遮挡图标，也不影响外层布局。
 
 ### 框式头像按压反馈
 

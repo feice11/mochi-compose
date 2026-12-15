@@ -2,10 +2,10 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/share-sheet.md)
 
-In `ui.feice.mochi.basic`. An iOS 26 `UIActivityViewController`-style system share and action sheet built directly atop `MochiSheet`, an internal `MochiNavHost`, `MochiListSection`, and `rememberMochiReorderState`.
+In `ui.feice.mochi.basic`. An iOS 26 `UIActivityViewController`-style share and action sheet built on `MochiSheet`, an internal `MochiNavHost`, `MochiListSection`, and `rememberMochiReorderState`.
 
 - **Floating liquid glass and full-height card stack**: Opens at `MochiSheetDetent.Medium` by default and drags up to `MochiSheetDetent.Large`. When sheet glass is enabled (`MochiTheme.materials.sheetGlass`), the floating medium detent refracts the underlying window content and crossfades to an opaque sheet background as it expands to full height, while a root page carrying `Modifier.mochiSheetBackdrop(state)` scales back into a rounded stacked card.
-- **Concentric preview header**: Reads the sheet's active top corner radius so the trailing `44.dp` circular close button aligns concentrically with the `48.dp` G2 rounded thumbnail, title, subtitle, and optional options pill; scrolling body content underneath engages scroll-edge blur and a subtle bottom hairline.
+- **Concentric preview header**: Reads the sheet's active top corner radius so the trailing `44.dp` circular close button aligns concentrically with the `48.dp` G2 rounded thumbnail, title, subtitle, and optional options pill; scrolling body content underneath engages scroll-edge blur and a bottom hairline.
 - **Recent contacts and app target strips**: Both horizontal `LazyRow` strips apply `mochiScrollFadeMask` edge fading and `mochiContainedScroll` rubber-band overscroll so horizontal flings stay contained within each strip.
 - **Grouped actions and in-sheet edit navigation**: Pinned actions (`pinned = true`) render in a dedicated top favorites section, while remaining actions group by `group` into separate `MochiListSection` cards. Providing `onActionsOrderChange` reveals a bottom edit button (`editActionsLabel`) that pushes an internal `"编辑操作"` subpage where users can add or remove favorites and long-press drag-reorder pinned items (with automatic divider fade and per-row haptic ticks). System Back pops the edit subpage back to the main share view before closing the sheet, and unmounting the sheet resets navigation to the root route for the next presentation.
 

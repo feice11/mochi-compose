@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dialog.md)
 
-In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card renders thick liquid glass; otherwise it renders an opaque continuous rounded card with a soft floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
+In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card renders thick liquid glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
 
 ## Usage
 
@@ -30,7 +30,7 @@ MochiDialog(
 )
 ```
 
-Pass `ui.feice.mochi.icons.MochiLucideIcon` to the `icon` slot to display a header symbol: as the card scales into place, the icon traces its strokes sequentially without caller animation code:
+Pass `ui.feice.mochi.icons.MochiLucideIcon` to the `icon` slot to display a header symbol. As the card scales into place, the icon traces its strokes in sequence; the caller writes no animation code:
 
 ```kotlin
 MochiDialog(
@@ -141,7 +141,7 @@ MochiDialog(
 }
 ```
 
-- **Height cap and scroll-edge fade mask**: Caps viewport height at `380.dp` by default (`MochiDialogScrollContentDefaults.MaxHeight`) and wraps `verticalScroll` inside `mochiScrollFadeMask` (`24.dp` default fade extent). Whenever additional content remains above or below the viewport, that edge fades smoothly to transparent along an S-curve; scrolled-to-end edges remain crisp so text and rows are never clipped by a hard horizontal line.
+- **Height cap and scroll-edge fade mask**: Caps viewport height at `380.dp` by default (`MochiDialogScrollContentDefaults.MaxHeight`) and wraps `verticalScroll` inside `mochiScrollFadeMask` (`24.dp` default fade extent). When more content remains above or below the viewport, that edge fades to transparent along an S-curve; an edge scrolled to its end stays solid. Text and rows are therefore not cut off by a hard horizontal line.
 - **Cached layer playback**: Because `MochiDialog` isolates `content` in its own `graphicsLayer`, static or unscrolled content inside `MochiDialogScrollContent` replays its cached layer during entry, exit, and glass transitions without re-laying out long text on the main thread every frame.
 
 `MochiDialogScrollContent` parameters and defaults:
@@ -167,12 +167,12 @@ MochiDialog(
 
 ### Entry, Exit, and Stroke-by-Stroke Icon Draw-in
 
-- **Scale and opacity choreography**: On a fresh open, the overlay waits for the initial frame to settle (`awaitFrameSettle`), then scales the card from `1.12×` to `1.0×` (`MochiMotionTokens.Pop`) while fading in over the first `65%` of progress (`0.65f`) and dimming the background; closing shrinks the card to `0.94×` (`MochiMotionTokens.Settle`) and fades out over `72%` of progress (`0.72f`), with mid-transition reversals anchoring from the live scale and opacity without jumps.
-- **Stroke-by-stroke icon draw-in**: When `icon` is provided, `MochiDialog` starts a `720ms` linear draw progression (`LocalMochiIconDraw`) `90ms` after opening. Any `MochiLucideIcon` in the slot traces its vector strokes sequentially and fades in filled regions at the end (see [Icons](icons.md)); reopening mid-close continues smoothly from the current draw progress.
+- **Scale and opacity choreography**: On a fresh open, the overlay waits for the initial frame to settle (`awaitFrameSettle`), then scales the card from `1.12×` to `1.0×` (`MochiMotionTokens.Pop`) while fading in over the first `65%` of progress (`0.65f`) and dimming the background; closing shrinks the card to `0.94×` (`MochiMotionTokens.Settle`) and fades out over `72%` of progress (`0.72f`), and reversing mid-transition continues from the current scale and opacity without a jump.
+- **Stroke-by-stroke icon draw-in**: When `icon` is provided, `MochiDialog` starts a `720ms` linear draw progression (`LocalMochiIconDraw`) `90ms` after opening. Any `MochiLucideIcon` in the slot traces its vector strokes sequentially and fades in filled regions at the end (see [Icons](icons.md)); reopening mid-close continues from the current draw progress.
 
 ### Press and Slide Selection
 
-- **Cross-button slide selection**: Pressing any enabled non-hold button expands it slightly (`3.dp` max grow per side), illuminates a fingertip press glow, and emits a light haptic tick. Sliding across buttons without lifting—horizontally for two side-by-side buttons or vertically for stacked buttons, with the `8.dp` inter-button gap split evenly—moves the highlight and ticks on each button entered. Lifting over a button fires a confirm haptic, runs `onClick`, and calls `onDismissRequest`; lifting outside the button area cancels without action. Buttons do not translate or form metaball necks, and the card stays stationary.
+- **Cross-button slide selection**: Pressing any enabled non-hold button expands it slightly (`3.dp` max grow per side), shows a fingertip press glow, and emits a light haptic tick. Sliding across buttons without lifting (horizontally for two side-by-side buttons, vertically for stacked buttons; the `8.dp` gap is split evenly between neighbors) moves the highlight and ticks on each button entered. Lifting over a button fires a confirm haptic, runs `onClick`, and calls `onDismissRequest`; lifting outside the button area cancels without action. Buttons do not translate or form metaball necks, and the card stays stationary.
 - **Hold-to-confirm (`holdToConfirm`)**: Buttons with `holdToConfirm = true` handle their own press-and-hold gesture, sweeping a progress fill from start to end and firing `onClick` plus dismissal only once full (rolling back if released early). They do not participate in slide selection.
 
 ### Predictive Back and Dismissal

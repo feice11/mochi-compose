@@ -88,7 +88,7 @@ private val Chats get() = listOf(
         ),
     ),
     Chat(2, tr("番茄炒蛋的做法"), tr("昨天"), listOf(true to tr("番茄炒蛋先放番茄还是先放蛋？"), false to tr("先炒蛋，盛出；再炒番茄出汁，最后把蛋倒回去。"))),
-    Chat(3, tr("给朋友写生日祝福"), tr("昨天"), listOf(true to tr("帮我写一句简短的生日祝福。"), false to tr("愿新的一岁，所求皆如愿，所行皆坦途。"))),
+    Chat(3, tr("给朋友写生日祝福"), tr("昨天"), listOf(true to tr("帮我写一句简短的生日祝福。"), false to tr("生日快乐，新的一岁身体健康，工作顺利。"))),
     Chat(4, tr("读书笔记：设计心理学"), tr("前 7 天"), listOf(true to tr("总结一下「示能」是什么意思。"), false to tr("物体本身暗示它可以怎样被使用，比如门把手暗示「拉」。"))),
     Chat(5, tr("旅行打包清单"), tr("前 7 天"), listOf(true to tr("三天两夜的行李要带什么？"), false to tr("证件、充电器、两套换洗衣物、雨具、常用药。"))),
     Chat(6, tr("英文邮件润色"), tr("前 7 天"), listOf(true to tr("帮我把这封邮件改得更礼貌一些。"), false to tr("可以把开头换成 “I hope this message finds you well.”"))),

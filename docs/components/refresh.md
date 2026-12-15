@@ -2,11 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/refresh.md)
 
-Pull-to-refresh controls, empty-state views, and loading/progress indicators live in `ui.feice.mochi.basic`. Every component adapts automatically to light and dark `MochiTheme.colorScheme` tokens and uses solid vector or surface rendering without liquid glass.
+Pull-to-refresh controls, empty-state views, and loading/progress indicators live in `ui.feice.mochi.basic`. All of them take their colors from the light or dark `MochiTheme.colorScheme` and draw solid shapes, not liquid glass.
 
 ## Pull to refresh
 
-Modeled on iOS `UIRefreshControl` for any scroll container backed by `MochiOverscrollEffect`. The `onRefresh` parameter of the [large and compact title scaffolds](navbar.md) (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, and their `Lazy` variants) is built directly on these APIs.
+Modeled on iOS `UIRefreshControl` for any scroll container backed by `MochiOverscrollEffect`. The `onRefresh` parameter of the [large and compact title scaffolds](navbar.md) (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, and their `Lazy` variants) is built on these APIs.
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
@@ -45,7 +45,7 @@ Box {
 
 ### Gesture and hold mechanics
 
-Pulling downward reveals the 8 capsule spokes clockwise from 12 o'clock according to `pullFraction()` (`0f..1f`), while fading the indicator in smoothly between `8dp` and `28dp` of gap.
+Pulling downward reveals the 8 capsule spokes clockwise from 12 o'clock according to `pullFraction()` (`0f..1f`), and the indicator fades in between `8dp` and `28dp` of gap.
 
 - **Immediate drag trigger (`96dp`)**: Refreshing starts as soon as an active drag (`overscroll.dragging == true`) crosses `MochiRefreshDefaults.Trigger` (`96.dp`), without waiting for finger release; an upward fling bouncing off the top does not trigger a refresh. Crossing the threshold fires one threshold haptic, starts continuous rotation, and launches `onRefresh`.
 - **Hold and spring-back (`56dp`)**: After release, content rebounds and parks `MochiRefreshDefaults.Hold` (`56.dp`) below the top edge, reserved during layout placement by `Modifier.mochiRefreshHold(state)` without recomposition; when `onRefresh` returns, the hold height animates back to `0` using `MochiMotionTokens.Page`.
@@ -53,7 +53,7 @@ Pulling downward reveals the 8 capsule spokes clockwise from 12 o'clock accordin
 
 ### List integration
 
-- **Pinning item 0 in lazy lists (`listState`)**: Pass `listState` when refreshing a `LazyColumn`. Because `LazyColumn` anchors its scroll position by the first visible item's `key`, items prepended at the top during a refresh would otherwise remain above the viewport out of view. With `listState`, if the list is still at the very top (`firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0`) when `onRefresh` finishes, the state calls `requestScrollToItem(0)` so newly prepended items appear at the top and existing items slide down (pair with `withMochiItemAnimation()` or `Modifier.animateItem()` for smooth motion); if the user scrolled away during the refresh, scroll position stays untouched. Commit updated list items before `onRefresh` returns.
+- **Pinning item 0 in lazy lists (`listState`)**: Pass `listState` when refreshing a `LazyColumn`. Because `LazyColumn` anchors its scroll position by the first visible item's `key`, items prepended at the top during a refresh would otherwise remain above the viewport out of view. With `listState`, if the list is still at the very top (`firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0`) when `onRefresh` finishes, the state calls `requestScrollToItem(0)` so newly prepended items appear at the top and existing items slide down (pair with `withMochiItemAnimation()` or `Modifier.animateItem()` to animate the shift); if the user scrolled away during the refresh, the scroll position is kept. Commit updated list items before `onRefresh` returns.
 - **Scrollable content height**: Since Compose 1.7, scroll containers whose content fits inside the viewport do not dispatch overscroll, so a manually wired `LazyColumn` or `Column` must have content taller than its viewport to pull and refresh (Mochi's title scaffolds pad short content by `1px` automatically so short pages bounce and refresh).
 - **Top-edge alignment and conditional toggling**: Align `MochiRefreshIndicator` to the same top edge as the scrolling content; it centers itself vertically inside `state.gap()`. Read `state.isRefreshing` for active status, or pass `onRefresh = null` to `rememberMochiRefreshState` to obtain an inert state.
 
@@ -162,7 +162,7 @@ To show an inline loading spinner at the trailing edge of a single grouped list 
 
 ### Progress bar and progress ring (MochiProgressBar, MochiProgressRing)
 
-- **`MochiProgressBar`**: Linear bar with a G2 capsule track and G2 capsule fill (`6.dp` tall by default, `fillMaxWidth()`). `progress` (`0f..1f`) animates via `MochiMotionTokens.Page`; at small non-zero values, the active fill keeps a minimum width equal to `height` so both ends stay rounded capsules. Suited for dense info cards such as storage usage.
+- **`MochiProgressBar`**: Linear bar with a G2 capsule track and G2 capsule fill (`6.dp` tall by default, `fillMaxWidth()`). `progress` (`0f..1f`) animates via `MochiMotionTokens.Page`; at small non-zero values, the active fill keeps a minimum width equal to `height` so both ends stay rounded capsules. Suited for info cards such as storage usage.
 - **`MochiProgressRing`**: Circular progress indicator with rounded stroke caps (`28.dp` diameter and `3.dp` stroke width by default):
   - **Determinate** (`progress: Float` in `0f..1f`): Grows clockwise from 12 o'clock with a spring transition; place a stop square or percentage readout in `content`.
   - **Indeterminate** (`progress = null`): Spins a `90°` quarter-turn arc continuously on a `900ms` cycle, matching waiting or connecting states (parking statically at the top under reduced motion).
@@ -190,7 +190,7 @@ For an App Store-style pill button that morphs elastically between a text label,
 
 ### Wavy progress indicators (MochiWavyProgressBar, MochiWavyProgressRing)
 
-Designed for media playback, transcoding, and long-running transfers where distinguishing active processing from paused or completed states matters at a glance:
+Linear and circular sine-wave progress indicators for media playback, transcoding, and long-running transfers. A moving wave means work is running; a flat line or arc means it is paused or complete:
 
 - **`MochiWavyProgressBar`** follows the reading direction, including RTL. Defaults are a `4.dp` stroke, `3.dp` amplitude and `24.dp` wavelength. Both ends taper to the centerline, with a `6.dp` gap between rounded caps. With `progress = null`, the wave sweeps across the track. Between sweeps, the track spans the full width.
 - **`MochiWavyProgressRing`** advances clockwise from 12 o’clock. Defaults are a `48.dp` diameter, `4.dp` stroke, `2.2.dp` amplitude and `8` waves per revolution. Use the center `content` slot for a percentage with `MochiCounterText`. With `progress = null`, the arc expands and contracts as it rotates.
@@ -217,7 +217,7 @@ MochiWavyProgressRing(progress = transcodeProgress, active = isRunning) {
 
 ### Skeleton placeholder (MochiSkeleton)
 
-`MochiSkeleton` renders a sweeping shimmer placeholder while preserving exact content layout: `content` still measures and occupies its layout space (with `alpha = 0` while `loading = true`), while a matching placeholder outline (`MochiRoundedRectangle(8.dp)` and `MochiDefaults.fill()` by default) is drawn on top with a soft diagonal highlight sweeping along the reading direction every `1500ms` (rendering a static fill under reduced motion). When `loading` changes to `false`, the placeholder fades out and `content` fades in over `260ms` in place, producing zero layout shift when data arrives.
+`MochiSkeleton` renders a sweeping shimmer placeholder without changing the content layout: `content` still measures and occupies its layout space (with `alpha = 0` while `loading = true`), while a matching placeholder outline (`MochiRoundedRectangle(8.dp)` and `MochiDefaults.fill()` by default) is drawn on top with a soft diagonal highlight sweeping along the reading direction every `1500ms` (rendering a static fill under reduced motion). When `loading` changes to `false`, the placeholder fades out and `content` fades in over `260ms` in place. Both have the same size and position, so layout does not shift when data arrives.
 
 ```kotlin
 import androidx.compose.foundation.background
@@ -252,7 +252,7 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 }
 ```
 
-- **Sizing dynamic text**: When final text is unknown during loading, pass representative sample text inside `content` to establish realistic placeholder width and height (it stays invisible until `loading` becomes `false`); pass `shape = MochiCapsule` for circular avatars or pill-shaped text lines.
+- **Sizing dynamic text**: When final text is unknown during loading, pass sample text of similar length inside `content` to size the placeholder (it stays invisible until `loading` becomes `false`); pass `shape = MochiCapsule` for circular avatars or pill-shaped text lines.
 - **Coordinating with navigation**: Pair with `rememberMochiNavSettled()` (`ui.feice.mochi.navigation`) to defer heavy data loads until push transitions finish settling.
 
 ### Parameters and defaults
@@ -312,7 +312,7 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 |---|---|---|---|
 | `progress` | `Float?` | Required | Determinate progress in `0f..1f`, or `null` for an indeterminate sweeping wave |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer bar container |
-| `active` | `Boolean` | `true` | Keeps waves animating while `true`; smoothly flattens the wave and freezes phase when `false` |
+| `active` | `Boolean` | `true` | Keeps waves animating while `true`; flattens the wave and freezes phase when `false` |
 | `color` | `Color` | `MochiTheme.colorScheme.primary` | Active wave stroke color |
 | `trackColor` | `Color` | `color.copy(alpha = MochiProgressDefaults.TrackAlpha)` | Remaining straight track stroke color |
 | `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.LinearStrokeWidth` | Rounded stroke width for both wave and track |
@@ -326,7 +326,7 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 |---|---|---|---|
 | `progress` | `Float?` | Required | Determinate progress in `0f..1f`, or `null` for continuous indeterminate rotation |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer ring box |
-| `active` | `Boolean` | `true` | Keeps radial waves animating while `true`; smoothly flattens into a pure arc and freezes phase when `false` |
+| `active` | `Boolean` | `true` | Keeps radial waves animating while `true`; flattens into a plain arc and freezes phase when `false` |
 | `size` | `Dp` | `MochiWavyProgressDefaults.RingSize` | Overall outer diameter of the ring |
 | `strokeWidth` | `Dp` | `MochiWavyProgressDefaults.RingStrokeWidth` | Rounded stroke width for both active wave and track arc |
 | `amplitude` | `Dp` | `MochiWavyProgressDefaults.RingAmplitude` | Peak radial displacement inside and outside the base circle |

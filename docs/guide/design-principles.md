@@ -2,9 +2,9 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/design-principles.md)
 
-Every Mochi component and sample follows this specification. The rationale behind these rules lives in the [design philosophy](philosophy.md); derive uncovered edge cases from that page. This document defines design rules, geometric invariants, and interaction boundaries, while API signatures and parameter tables live in the linked reference pages. Run through the pre-submission checklist at the bottom before submitting changes.
+Mochi components and samples follow these rules. The reasoning behind them is in the [design philosophy](philosophy.md); work out cases not covered here from that page. API signatures and parameters are in the linked pages. Go through the checklist at the bottom before submitting changes.
 
-When building an application with Mochi, follow the [application integration guide](application-integration.md) item by item; when contributing to the library itself, follow [Adding components](adding-components.md) and the contribution guide. Applicable push screens register shared toolbar controls, and source-card openings morph the entire page; choose components strictly for real domain workflows, never inventing features just to exercise widgets.
+When building an application with Mochi, follow the [application integration guide](application-integration.md) item by item; when contributing to the library itself, follow [Adding components](adding-components.md) and the contribution guide. Applicable push screens register shared toolbar controls, and source-card openings morph the entire page; choose components for the app's actual workflows and do not add features just to use a widget.
 
 ## What Mochi is
 
@@ -16,7 +16,7 @@ When building an application with Mochi, follow the [application integration gui
 | Material | Solid canvas + optional chrome glass | Page backgrounds and content cards use solid grouped surfaces (`groupedBackground` + `groupedContainer`); floating chrome (bars, menus, bottom sheets, dialogs, bar controls) supports optional AGSL liquid glass (`MochiGlass`) and scroll-edge blur (`MochiScrollEdge`, enabled by default) through `MochiTheme(materials = …)` |
 | Engineering | miuix | Consistent parameter order, `XxxDefaults` token objects, explicit API mode, synchronized English and Chinese documentation |
 
-Default colors and typography follow Material 3 Expressive. Optional appearances ([Nothing](nothing-theme.md) and [iOS](ios-theme.md)) replace color schemes, font families, control palettes (`LocalMochiControlPalette`), or glass materials through the same semantic tokens while keeping Mochi's geometry, concentric layout, and interaction rules intact. Chinese titles always use clean sans-serif or serif fonts, never dot-matrix display fonts.
+Default colors and typography follow Material 3 Expressive. Optional appearances ([Nothing](nothing-theme.md) and [iOS](ios-theme.md)) replace color schemes, font families, control palettes (`LocalMochiControlPalette`), or glass materials through the same semantic tokens while keeping Mochi's geometry, concentric layout, and interaction rules intact. Chinese titles use sans-serif or serif fonts, not dot-matrix display fonts.
 
 ## Priorities: who wins when rules conflict
 
@@ -28,7 +28,7 @@ Higher items in this list override lower ones:
 4. Optical balance: align icons and text by visual weight; optical adjustments fine-tune placement inside the geometric rules without overriding concentricity.
 5. No instant content swaps: every dynamic content change transitions smoothly. Rule 1 overrides Rule 5 during direct manipulation: live readouts that change every frame during a drag update directly.
 6. iOS fidelity: match native details wherever possible and document platform-imposed differences; when native visuals conflict with Material 3 Expressive color or typography, Material 3 Expressive tokens win.
-7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. Older devices omit liquid glass, metaball, and soft shadows while keeping the same gestures, spring cadence, and outcomes.
+7. Performance and compatibility: visual effects degrade by OS and hardware tier while functionality stays identical. Older devices use vector metaball connections and simpler glass and shadows while keeping the same gestures, spring cadence, and outcomes.
 
 > Example: the readout beside a slider jumps directly on each drag frame (1 > 5); programmatic value updates after release roll with a counter transition (5).
 > If a press glow washes out a label, reduce the glow to keep the label legible (2 > 6).
@@ -142,7 +142,7 @@ Entrance transitions triggered when new content enters composition (page open, s
 
 ### Menu engine, confirmation overlays, and wheels
 
-Dropdown menus, popovers, button-anchored confirmations, tip bubbles, and compact trailing date/menu pills are all triggered by buttons and share `DropdownCore` and `computeFrame` morphing (`MochiDropdown`, `MochiIconDropdown`, `MochiPopoverButton`, `MochiConfirmationDialogBox`, `MochiTipPopover`), preserving press scale, fingertip glow, button-to-panel color fusion, and press-and-slide selection. Use `MochiPopoverBox` only when the anchor is not a button.
+Dropdown menus, popovers, button-anchored confirmations, tip bubbles, and compact trailing date/menu pills are all triggered by buttons and share `DropdownCore` and `computeFrame` morphing (`MochiDropdown`, `MochiIconDropdown`, `MochiPopoverButton`, `MochiConfirmationDialogBox`, `MochiTipPopover`), so all of them get press scale, fingertip glow, button-to-panel color fusion, and press-and-slide selection. Use `MochiPopoverBox` only when the anchor is not a button.
 
 - Confirmations with a source button open from that button via [`MochiConfirmationDialogBox`](../components/popover.md) (tapping outside cancels without a separate cancel row); confirmations without a source button use the centered `MochiConfirmationDialog` (`MochiDialog`).
 - While open, the real button hides and an overlay clone draws above the panel shadow; pre-composite translucent card pills onto the card surface (`MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`), with the engine compositing remaining translucent colors onto the panel color as a fallback so panel shadows never bleed through.
@@ -169,7 +169,7 @@ See [Effects](effects.md), [Overscroll](overscroll.md), and [Navigation](navigat
 
 ### Choreography: several components moving together
 
-A single state change often moves multiple elements together (when the keyboard rises, the bottom sheet, text field, and list all make room; when a disclosure row opens, card height, chevron rotation, and child rows all animate). Multi-element motion follows seven choreography rules:
+One state change often moves several elements (when the keyboard rises, the bottom sheet, text field, and list make room; when a disclosure row opens, card height, chevron rotation, and child rows animate). When several components move together, follow these seven rules:
 
 1. One clock per change: linked participants read the same progress or start together on the same spring tier. Parents provide the transition via `ProvideMochiTransition`, and child components moving in response read `MochiTransition.current`; card height and the disclosure chevron both default to `MochiMotionTokens.Settle` so they finish together.
 2. Split axes when semantics differ: drive horizontal alignment with critical damping so it settles first, while vertical expansion may overshoot slightly (menus widen first, then unfurl vertically).
@@ -212,7 +212,7 @@ See [Content transitions](content-transitions.md).
 
 ## 8. Haptics
 
-Keep haptics sparse and state-driven: fire only when state commits or when crossing a threshold changes what releasing will do; ordinary taps and releases stay silent by default. Route feedback exclusively through Android system haptics (`View.performHapticFeedback`) via `rememberMochiHaptics`, never raw `vibrate(ms)`.
+Haptics fire in two cases only: when state commits, or when crossing a threshold changes what releasing will do. Ordinary taps and releases are silent by default. Route feedback exclusively through Android system haptics (`View.performHapticFeedback`) via `rememberMochiHaptics`, never raw `vibrate(ms)`.
 
 ## 9. Reuse
 
@@ -231,7 +231,7 @@ A plain `Column` + `verticalScroll` keeps every node composed. On each scroll fr
 
 ## 11. Copy states facts, not slogans
 
-- Every line of UI text should state a concrete fact: what the screen does, what a setting controls, what failed, or what action to take next. Omit empty marketing words (such as "immersive", "ultimate", "seamless", "empower") and slogan subtitles.
+- Each line of UI text states a concrete fact: what the screen does, what a setting controls, what failed, or what action to take next. Omit empty marketing words (such as "immersive", "ultimate", "seamless", "empower") and slogan subtitles.
 - Do not concatenate titles with counts or statuses with explanations using "·" (parallel metadata on the same item such as "Artist · 3:42" is fine): place counts in the trailing `value`, secondary context in `subtitle`, or write a full sentence.
 - Use `mochi-icons` (`MochiLucideIcon`) for UI icons, never emoji; take surface colors from `MochiTheme` without decorative gradient backgrounds; use motion only to communicate state changes.
 - Full before/after examples live in [Application integration, section 5](application-integration.md#5-copy-and-visuals-avoid-template-defaults).

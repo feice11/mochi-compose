@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/application-integration.md)
 
-本指南面向使用 Mochi 构建 Android 应用的开发者。每项规范仅在应用包含对应场景时适用，无需为了覆盖组件而增加无关业务功能；产品需求与平台规范始终优先。写界面前请结合 [设计规范](design-principles.md) 阅读；若需修改组件库本身，请参考 [新增组件](adding-components.md)。新建应用、新增页面或改版时，如果用户未提供设计，首次回复提醒一次可选的[草稿模式](draft-mode.md)。用户开启后再出线框草稿。布局见[按内容排版](layout-patterns.md)。
+这份规范写给用 Mochi 开发 Android 应用的人。每一项只在应用有对应场景时适用，不要为了用上组件而增加无关功能；产品需求与平台规范优先。写界面前请结合 [设计规范](design-principles.md) 阅读；若需修改组件库本身，请参考 [新增组件](adding-components.md)。新建应用、新增页面或改版时，如果用户未提供设计，首次回复提醒一次可选的[草稿模式](draft-mode.md)。用户开启后再出线框草稿。布局见[按内容排版](layout-patterns.md)。
 
 ## 1. 应用基线与场景对照
 
@@ -39,7 +39,7 @@
 
 在 Android 8.0（API 26）及以上的广色域屏幕上，最外层 `MochiTheme` 默认将窗口色彩模式设为广色域（`COLOR_MODE_WIDE_COLOR_GAMUT`），完整保留 Display P3 色彩内容，同时不影响既有 sRGB 颜色外观。若需在首帧绘制前即声明广色域，可在 `AndroidManifest.xml` 的对应 `<activity>` 上配置 `android:colorMode="wideColorGamut"`。
 
-Mochi 组件统一通过 `MochiTheme` 读取颜色、字阶、形状、控件配色与材质。在应用根部集中配置一次主题即可让全部页面自动适配不同外观与材质开关，业务页面中不应出现 `if (nothing)`、`if (ios)` 或 `if (glass)` 等条件分支：
+Mochi 组件从 `MochiTheme` 读取颜色、字阶、形状、控件配色与材质。主题在应用根部配一次，所有页面随外观和材质开关变化；业务页面里不写 `if (nothing)`、`if (ios)` 或 `if (glass)` 这类分支：
 
 ```kotlin
 @Composable
@@ -83,7 +83,7 @@ fun AppTheme(
 - 不要按外观向 `MochiTabBar`、`MochiSwitch` 或列表组件逐个手传 `colors`；将外观差异收敛到 `MochiControlPalette`，关联控件会自动同步变化。
 - `MochiMaterials` 仅作用于浮在内容上方的栏、下拉菜单、底部面板、对话框及栏内控件（`MochiGlassStyle.Regular` 用于栏、面板与栏内控件，`mochiGlassMaterials` 默认将菜单与对话框设为更厚实的 `MochiGlassStyle.Thick`，也可选 `Frosted` 或设置 `tint`），不改动页面正文控件（正文按钮是否使用玻璃由 `MochiButtonStyle` 决定）。`MochiTabScaffold`、标题骨架与 `MochiNavHost` 已自动录制并连接所需的 `MochiBackdrop`；自定义悬浮栏请参考 [iOS 外观与玻璃材质](ios-theme.md) 接入 `rememberMochiBackdrop` 与 `Modifier.mochiBackdropSource`。
 - 实时液态玻璃会增加 GPU 与电量开销。建议将其作为用户主动开启的选项：开启前通过带警示图标的 `MochiDialog` 说明功耗影响（普通点按确认即可），关闭时立即生效。
-- 切换外观风格、深浅模式或材质开关时，配合 [主题揭开](effects.md#主题揭开)（`MochiThemeRevealHost`，揭开期间向 `animateMochiColorScheme` 传 `animate = !revealState.isRevealing`）执行原位过渡，避免整屏生硬跳变。
+- 切换外观风格、深浅模式或材质开关时，配合 [主题揭开](effects.md#主题揭开)（`MochiThemeRevealHost`，揭开期间向 `animateMochiColorScheme` 传 `animate = !revealState.isRevealing`）原位过渡，不要整屏直接跳变。
 
 ### 主题与几何
 
@@ -123,7 +123,7 @@ fun AppTheme(
 
 ## 2. 侧推页面的共享顶栏接入
 
-共享顶栏变形是 Mochi 侧推转场的标准应用行为。顶栏控件的 `navId = null` 默认值仅供非导航场景使用，多页侧推流程中应为参与转场的顶栏控件显式指定 `navId`。
+Mochi 的侧推转场默认让顶栏在两页之间变形。顶栏控件的 `navId` 默认是 `null`，只适合不参与导航的顶栏；多页侧推时，参与转场的顶栏控件要显式传 `navId`。
 
 共享顶栏在同一个 `MochiNavHost` 管理的侧推转场链中生效。若应用外层使用第三方导航框架（如 AndroidX Navigation `NavHost`）切换顶层图，Mochi 顶栏不会跨外部框架自动配对变形；应将需要共享顶栏的侧推流程放在同一个 `MochiNavHost` 内，并明确外部路由的转场边界。
 
@@ -147,7 +147,7 @@ fun AppTheme(
 
 ## 3. 复制应用骨架
 
-新项目可直接将 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 复制到应用源码中；既可保留包名 `ui.feice.mochi.starter`，也可同步修改包名与 `AndroidManifest.xml` 中的 `Activity` 类名。该文件仅依赖公开的 Mochi API 与 AndroidX，不引用 `demo.common` 或示例目录代码。
+新项目可直接将 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 复制到应用源码中；既可保留包名 `ui.feice.mochi.starter`，也可同步修改包名与 `AndroidManifest.xml` 中的 `Activity` 类名。该文件只依赖公开的 Mochi API 与 AndroidX，不引用 `demo.common` 或示例目录代码。
 
 骨架只包含接线：`MochiAppStarterActivity`、根主题与系统栏同步、`ProvideMochiOverscroll`、两页导航栈（`home`、`detail`）、一个共享顶栏操作和跨页提示条。两页正文故意留空。填写某一页之前，先写清这一页最主要做什么、视觉重心是什么、故意不放什么（或用 [草稿模式](draft-mode.md) 出线框草稿），再从第 1 节的对照表挑组件。不要从演示页复制版面：演示页是组件目录，不是页面模板。骨架位于 `example` 模块的 `main` 源集中，随 Release 构建一起编译校验，不替换演示目录的启动入口。
 
@@ -160,7 +160,7 @@ fun AppTheme(
 
 ### 依赖与 Activity 配置
 
-[README 安装示例](../../../README.zh-CN.md#安装)使用 0.4.0，配套的 [v0.4.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.4.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide。核心和图标模块请使用相同版本。
+[README 安装示例](../../../README.zh-CN.md#安装)使用 0.4.1，配套的 [v0.4.1 骨架](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide。核心和图标模块请使用相同版本。
 
 在本仓库内接入当前骨架时，启用 Compose 并使用以下本地模块依赖。工程采用 `compileSdk = 36`、`minSdk = 23`、Kotlin `2.3.0` 和 Java `17`。
 
@@ -206,7 +206,7 @@ dependencies {
 
 ## 5. 文案与视觉：不要用模板式的默认写法
 
-界面显得呆板或充满模板感，通常源于一连串未经推敲的默认习惯：到处用中点「·」拼接异质信息、把副标题写成宣传口号、给每个功能配一句空洞的套话。撰写界面文案与编排视觉层级时，请逐项对照以下规范（单处偶发未必是错，成片出现则会明显削弱工具感）。
+写界面文案和排视觉层级时按下面几条检查。单处出现未必是错，成片出现界面就会像模板。
 
 ### 标点与格式
 

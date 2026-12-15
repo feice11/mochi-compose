@@ -227,7 +227,7 @@ MochiThemeRevealHost(reveal) {
 
 ## 阴影档位（`MochiShadows`）
 
-组件通过 `MochiTheme.shadows` 按语义层级选取阴影档位，集中控制全局立体层次。每一档 `MochiShadowLevel` 由「内收大半径淡环境影（ambient）」与「贴边小半径软接触影（key）」双层高斯阴影组成，并为浅色与深色模式分别配置透明度系数：
+组件通过 `MochiTheme.shadows` 按语义层级选取阴影档位。每一档 `MochiShadowLevel` 由「内收大半径淡环境影（ambient）」与「贴边小半径软接触影（key）」双层高斯阴影组成，并为浅色与深色模式分别配置透明度系数：
 
 | 档位 | 默认参数特征 | 典型使用组件 |
 |---|---|---|

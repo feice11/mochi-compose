@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/effects.md)
 
-Mochi exposes the physical interaction, lighting, masking, shadow, and compositing effects that power its components under `ui.feice.mochi.effect.*` and `ui.feice.mochi.theme.MochiGraphics`, so you can apply the same primitives to custom surfaces and controls.
+The interaction, lighting, masking, shadow, and compositing effects used by Mochi components are public under `ui.feice.mochi.effect.*` and `ui.feice.mochi.theme.MochiGraphics` and can be applied to custom surfaces and controls.
 
 | Effect | Package | Main API |
 |---|---|---|
@@ -143,7 +143,7 @@ LaunchedEffect(Unit) {
 
 ## Metaball
 
-`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. It renders via AGSL shaders on Android 13+ (API 33+) when `MochiGraphics.shaders` is enabled, and falls back to two solid shapes on older Android versions or at graphics level `Mid`.
+`ui.feice.mochi.effect.metaball` joins two continuous-curvature rounded rectangles `a` and `b` with a liquid neck when they approach each other, complete with a two-layer soft shadow and optional press glow. It renders via AGSL shaders on Android 13+ (API 33+) when `MochiGraphics.shaders` is enabled, and uses a vector neck between the G2 paths on older Android versions or at graphics level `Mid`. Set `fuse` to zero to disable the connection.
 
 The merged outline uses a smooth union (smooth-min) clamped to the enclosing rounded-rectangle hull (using the smaller shape's corner radius), so the neck grows strictly into the gap between the two shapes without bulging outward; two side-by-side capsules merge into a single clean capsule with no flat cuts.
 
@@ -281,7 +281,7 @@ Box(
 | Capability | `Mid` | `High` (default) | `Extra` |
 |---|---|---|---|
 | Blur (`MochiGraphics.blur`, Android 12+) | On (`1.0×`) | On (`1.0×`) | On (`1.5×` radius, `blurScale = 1.5f`) |
-| AGSL shaders (`MochiGraphics.shaders`: metaball, liquid glass, edge glow, nav bar fusion, Android 13+) | Off (solid fallbacks) | On | On |
+| AGSL shaders (`MochiGraphics.shaders`: metaball, liquid glass, edge glow, nav bar fusion, Android 13+) | Off (solid fills with vector bridges for metaballs and the shared navigation bar) | On | On |
 | Soft shadows (`MochiGraphics.softShadows`, Android 9+) | On | On | On |
 | Theme reveal edge (`MochiGraphics.softReveal`) | Crisp hard edge | Feathered edge + glow | Feathered edge + glow |
 | Display refresh rate | System default | System default | Highest refresh rate at current resolution |

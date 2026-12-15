@@ -39,7 +39,7 @@ MochiPopoverButton(
 
 ### 组件选型与渲染行为
 
-- **按钮触发优先用 `MochiPopoverButton`**：触发按钮与弹出面板合为单一组件，与[下拉菜单](dropdown.md)共用底层 `DropdownCore`，保留按压放大、指尖柔光、按钮底色向面板过渡融色、水滴与托盘的弹簧开合及面板外橡皮筋牵引，面板承载任意 `ColumnScope` 内容并按内容尺寸展开（内部滑块、滚筒选择器或横向列表拖动时面板自动让出手势）。`behavior.openMode = MochiOpenMode.Cover` 时面板直接覆盖按钮位置展开。
+- **按钮触发优先用 `MochiPopoverButton`**：触发按钮与弹出面板是同一个组件，与[下拉菜单](dropdown.md)共用底层 `DropdownCore`，带按压放大、指尖柔光、按钮底色向面板过渡融色、水滴与托盘的弹簧开合及面板外橡皮筋牵引。面板承载任意 `ColumnScope` 内容并按内容尺寸展开，内部滑块、滚筒选择器或横向列表拖动时面板让出手势。`behavior.openMode = MochiOpenMode.Cover` 时面板直接覆盖按钮位置展开。
 - **使用不透明按钮底色**：菜单打开期间原位按钮隐藏，由浮层内的克隆按钮与底部面板投影接管。半透明按钮色会让面板阴影从按钮区域透出；在卡片内放置浅灰按钮时，请先将填充色合成到卡片底色上：`MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`。未预先合成的半透明按钮色会由引擎作为后备合成到不透明 `panelColor` 上。
 - **阴影时机**：面板投影仅随展开进度渐显，按住未展开的按钮与静态按钮本身都不带阴影。
 - **非按钮锚点使用 `MochiPopoverBox`**：仅用于锚点并非按钮的场景（如程序主动弹出的引导气泡或自定义状态组件）。由于锚点由外部自行绘制，`MochiPopoverBox` 不接管锚点按压形变：
@@ -47,7 +47,7 @@ MochiPopoverButton(
   - `cover = true` 时面板直接从锚点位置铺开并覆盖锚点。
   - 锚点本身带有实心底色时，将其传入 `colors.anchor` 可在锚点与面板间生成融球颈；纯文字或列表行尾等无底色锚点保持 `Color.Unspecified`，面板作为单团直接从锚点处生长并淡入。
   - `arrow = true`（且 `cover = false`、非液态玻璃模式）时，在面板朝向锚点的一侧绘制圆润小尖角，尖角自动避开面板圆角区域。
-- **选项列表请直接用下拉菜单**：面板内若为一组可点击选项，请直接使用 [`MochiDropdown` / `MochiIconDropdown`](dropdown.md)，避免在弹出层内手拼 `MochiListRow` 而缺失滑动高亮块、按住滑选与逐项轻震。
+- **选项列表请直接用下拉菜单**：面板内是一组可点击选项时，改用 [`MochiDropdown` / `MochiIconDropdown`](dropdown.md)。在弹出层内手拼 `MochiListRow` 会缺少滑动高亮块、按住滑选与逐项轻震。
 
 ### MochiPopoverButton
 
@@ -202,7 +202,7 @@ MochiTipPopover(
 }
 ```
 
-- **`MochiTipCard`**：内嵌于列表或页面流中的圆角卡片（`22.dp` G2 连续曲率圆角，`MochiDefaults.groupedContainer()` 底色），左侧可选 `32.dp` 主色图标框，中部为加粗标题与副标题，右上角带关闭按钮。外层由 `MochiBlurVisibility` 驱动，关闭时整卡模糊淡出并平滑收起高度，下方内容自然上移。
+- **`MochiTipCard`**：内嵌于列表或页面流中的圆角卡片（`22.dp` G2 连续曲率圆角，`MochiDefaults.groupedContainer()` 底色），左侧可选 `32.dp` 主色图标框，中部为加粗标题与副标题，右上角带关闭按钮。外层由 `MochiBlurVisibility` 驱动，关闭时整卡模糊淡出并收起高度，下方内容随之上移。
 - **`MochiTipPopover`**：将圆形图标按钮与提示气泡合为一体，基于菜单引擎绘制（面板宽 `300.dp`、圆角 `26.dp`）：按压放大发光、按钮底色融进气泡，并以水滴融球连接替代独立的三角形尖角。传入 `onClick` 时轻点执行按钮自身业务操作、长按展开提示（`MochiTrigger.LongPress`）；`onClick` 为 `null` 时轻点直接展开提示（`MochiTrigger.Press`）。程序将 `visible` 设为 `true` 时气泡同样自按钮生长而出；点击外部、按返回键或点右上角关闭按钮都会回调 `onVisibleChange(false)`。
 
 ### MochiTipCard
@@ -311,9 +311,9 @@ MochiRadialMenu(
 ### 交互模式与视觉机制
 
 - **按住滑选与安全区避让**：按下挂载了 `Modifier.mochiRadialMenuAnchor` 的元素立即在元素中心展开轮盘（靠近屏幕边缘时自动夹入 `WindowInsets.safeDrawing` 加 `12.dp` 边距内；命中按轮盘实际渲染中心计算，第 `0` 格位于正上方 12 点钟方向并顺时针排列，滑出盘外时继续按角度命中）。手指移出 `DeadZone`（`16.dp`）后激活选格：指向的可用扇区自内向外长出圆角强调色扇面、图标与文字放大至 `1.12×` 并伴随轻震；松手即确认触发 `onSelect`，滑回中心圆（`<= HubRadius`）松手则取消关闭。每级建议控制在 8 格以内，且打开期间保持每级格子数稳定。
-- **二级分组（`children`）悬停与越沿下钻**：`children` 非空的项为分组项（`isGroup == true`），扇区外沿绘制短圆弧提示可继续展开。按住滑动指向分组项时，**停留满 `DwellMillis`（`340ms`）**或**继续向外滑出盘沿（`> Radius + 6.dp`）**，轮盘原地缩放淡入切换为该组的二级子项（伴随阈值触觉反馈，并以当前触点重新计算 `DeadZone`），无需抬手即可一笔滑完两级选择。处于二级轮盘时，中心圆由关闭图标（`×`）切换为「`‹` + 分组名」，手指滑入中心圆停留满 `340ms` 自动退回上一级。
+- **二级分组（`children`）悬停与越沿下钻**：`children` 非空的项为分组项（`isGroup == true`），扇区外沿绘制短圆弧提示可继续展开。按住滑动指向分组项时，停留满 `DwellMillis`（`340ms`）或继续向外滑出盘沿（`> Radius + 6.dp`），轮盘原地缩放淡入切换为该组的二级子项（伴随阈值触觉反馈，并以当前触点重新计算 `DeadZone`），不抬手就能一笔选完两级。处于二级轮盘时，中心圆由关闭图标（`×`）切换为「`‹` + 分组名」，手指滑入中心圆停留满 `340ms` 自动退回上一级。
 - **轻点驻留模式（Sticky Mode）**：按下入口后未滑出 `DeadZone` 即松手（轻点），或在驻留态下点击分组项，轮盘保持展开等待点选。驻留态下支持点按或按住滑选扇区、点击中心圆返回上一级（一级时关闭）、再次点击底下的入口把手或点击盘外（`> Radius + 16.dp`）收起，系统返回键同样先退回上一级再关闭轮盘。
-- **长按静止切换把手拖动（`onHoldDrag`）**：向 `mochiRadialMenuAnchor` 传入非空 `onHoldDrag` 时，按下入口并保持在 `DeadZone` 内静止超过 `HoldMillis`（`460ms`），轮盘自动收起并触发长按震动，调用 `onHoldDragStart`，随后将每次指针位移增量传给 `onHoldDrag`，松手时调用 `onHoldDragEnd`，使悬浮球兼具轮盘菜单入口与自由拖拽把手两项能力。
+- **长按静止切换把手拖动（`onHoldDrag`）**：向 `mochiRadialMenuAnchor` 传入非空 `onHoldDrag` 时，按下入口并保持在 `DeadZone` 内静止超过 `HoldMillis`（`460ms`），轮盘自动收起并触发长按震动，调用 `onHoldDragStart`，随后将每次指针位移增量传给 `onHoldDrag`，松手时调用 `onHoldDragEnd`。这样同一个悬浮球可以打开轮盘，也可以拖动位置。
 - **液态玻璃与背景联动**：轮盘绘制在窗口浮层（`InWindowOverlay`）内。当 `MochiTheme.materials.menuGlass`（`menu ?: bar`）开启且有背景源时，圆盘渲染为圆形液态玻璃表面（半径 `132.dp`，浅色玻璃上自动提亮强调色，背景压暗 `0.12f`）；纯色模式下使用圆形实心面板（浅色 `Color.White`、深色 `surfaceContainerHigh`，带 `24.dp` 投影，背景压暗 `0.30f`）。宿主页面可读取 `state.fraction`（`0f..1f`）为页面自身图层叠加自定义模糊或压暗。
 
 ### MochiRadialMenu

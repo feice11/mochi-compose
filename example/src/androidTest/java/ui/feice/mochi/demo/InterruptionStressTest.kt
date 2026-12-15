@@ -96,7 +96,7 @@ import ui.feice.mochi.basic.rememberMochiFocusLensState
 import ui.feice.mochi.basic.rememberMochiLightboxState
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
-import ui.feice.mochi.demo.pages.blurfx.BlurSceneryIds
+import ui.feice.mochi.demo.pages.blurfx.BlurPhotoIds
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.effect.content.MochiBlurPortal
 import ui.feice.mochi.effect.content.MochiBlurRevealText
@@ -474,8 +474,8 @@ class InterruptionStressTest {
 
         // 06. Lightbox：打开与收起同一张图中途连续重开
         results += runStressCase("06_lightbox") { step ->
-            val photos = rememberPreloadedPhotos(listOf(BlurSceneryIds.first()))
-            val bmp = photos[BlurSceneryIds.first()]
+            val photos = rememberPreloadedPhotos(listOf(BlurPhotoIds.first()))
+            val bmp = photos[BlurPhotoIds.first()]
             val backdrop = rememberMochiBackdrop(MochiDefaults.groupedBackground())
             val lbState = rememberMochiLightboxState()
             LaunchedEffect(step) {
@@ -514,8 +514,8 @@ class InterruptionStressTest {
 
         // 11. ProgressiveImage：加载等待与原图到达高频切换
         results += runStressCase("11_progressive_image") { step ->
-            val photos = rememberPreloadedPhotos(listOf(BlurSceneryIds[0], BlurSceneryIds[1]))
-            val full = photos[BlurSceneryIds[step % 2]]
+            val photos = rememberPreloadedPhotos(listOf(BlurPhotoIds[0], BlurPhotoIds[1]))
+            val full = photos[BlurPhotoIds[step % 2]]
             val thumb = remember(full) { full?.createMochiBlurThumbnail(24) }
             Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).padding(24.dp), contentAlignment = Alignment.Center) {
                 MochiProgressiveImage(

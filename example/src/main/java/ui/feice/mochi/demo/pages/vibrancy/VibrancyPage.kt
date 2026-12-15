@@ -102,8 +102,8 @@ fun VibrancyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 private val LevelNames get() = persistentListOf(tr("第一级"), tr("第二级"), tr("第三级"), tr("第四级"))
 private val PhotoNames get() = persistentListOf(tr("浅色照片"), tr("深色照片"))
 
-/** 对照用的两张照片：一浅一深（Unsplash） */
-private val ComparisonPhotos = listOf(R.drawable.scenery_sakura, R.drawable.scenery_aurora)
+/** 对照用的两张照片：一浅一深（Unsplash，经 Wikimedia Commons，CC0） */
+private val ComparisonPhotos = listOf(R.drawable.photo_lemons, R.drawable.photo_jellyfish)
 
 /** iOS 文字颜色四级的不透明度（label / secondaryLabel / tertiaryLabel / quaternaryLabel，近似值），纯色那一列用 */
 private fun plainAlpha(level: IosVibrancyLevel): Float = when (level) {

@@ -4,7 +4,7 @@
 
 滚筒与日期时间选择器位于 `ui.feice.mochi.picker` 包；列表菜单式选择行 `MochiListPickerRow` 位于 `ui.feice.mochi.list` 包。
 
-组件族涵盖圆柱透视滚筒（`MochiWheelPicker`、`MochiWheelPickerGroup`）、时间/日期/时长滚筒（`MochiTimePicker`、`MochiDatePicker`、`MochiDurationPicker`），以及嵌入列表行尾的紧凑弹出胶囊（`MochiDateField`、`MochiTimeField`）和下拉选择行（`MochiListPickerRow`）。其中 `MochiDateField`、`MochiTimeField` 与 `MochiListPickerRow` 的弹出层由 `MochiPopoverButton` 和 `MochiDropdown` 驱动，自动跟随 `MochiTheme.materials.menu` 呈现液态玻璃或纯色材质。
+组件族涵盖圆柱透视滚筒（`MochiWheelPicker`、`MochiWheelPickerGroup`）、时间/日期/时长滚筒（`MochiTimePicker`、`MochiDatePicker`、`MochiDurationPicker`），以及嵌入列表行尾的紧凑弹出胶囊（`MochiDateField`、`MochiTimeField`）和下拉选择行（`MochiListPickerRow`）。其中 `MochiDateField`、`MochiTimeField` 与 `MochiListPickerRow` 的弹出层由 `MochiPopoverButton` 和 `MochiDropdown` 驱动，材质（液态玻璃或纯色）跟随 `MochiTheme.materials.menu`。
 
 由于库最低支持 API 23，日期与时间使用独立的不可变值类型 `MochiDate` 与 `MochiTime`；在 API 26+ 上可通过 `toLocalDate()` / `MochiDate.fromLocalDate()` 与 `toLocalTime()` / `MochiTime.fromLocalTime()` 和 `java.time` 互转。
 
@@ -251,7 +251,7 @@ MochiListSection(header = "日程") {
 
 ### 触觉反馈与程序化滚动
 
-滚筒中心每跨过一格触发一次 `MochiHapticProfile.IosLike` 刻度轻震；点击上下未选中行会平滑滚向该行。外部状态修改 `selectedIndex` 时以弹簧动画滚动到位，开启 `cyclic = true` 时自动选择最短环路方向（如从 `59` 切到 `0` 只向下滚一格）。
+滚筒中心每跨过一格触发一次 `MochiHapticProfile.IosLike` 刻度轻震；点击上下未选中行会滚动到该行。外部状态修改 `selectedIndex` 时以弹簧动画滚动到位，开启 `cyclic = true` 时自动选择最短环路方向（如从 `59` 切到 `0` 只向下滚一格）。
 
 ### 区域列序与边界收敛
 

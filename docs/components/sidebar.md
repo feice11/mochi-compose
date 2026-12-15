@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/sidebar.md)
 
-In `ui.feice.mochi.navigation`. `MochiSidebarLayout` provides a primary start-edge navigation drawer supporting both a compact push layout (`MochiSidebarStyle.Push`) and an iPadOS 26-style concentric floating panel (`MochiSidebarStyle.Floating`), complete with full-page `1:1` swipe gestures, system predictive-back dismissal, and companion header, section-header, item, and profile-row components.
+In `ui.feice.mochi.navigation`. `MochiSidebarLayout` is a start-edge navigation drawer with two styles: a compact push layout (`MochiSidebarStyle.Push`) and an iPadOS 26-style concentric floating panel (`MochiSidebarStyle.Floating`). It supports a full-page `1:1` swipe to open and system predictive back to close, and comes with header, section-header, item, and profile-row components.
 
 ## Usage
 
@@ -84,12 +84,12 @@ fun ChatWorkspace(conversations: List<String>, selectedIndex: Int, onSelect: (In
 
 iPadOS and macOS 26 specify an inset floating sidebar panel with rounded corners over stationary content, while compact phone apps commonly use a full-height drawer that shifts the main canvas aside. `MochiSidebarStyle` provides both geometries under a single state and gesture model:
 
-- **`MochiSidebarStyle.Push` (default)**: Panel width equals `min(containerWidth * 0.82f, maxWidth)` (`maxWidth` defaults to `360.dp`). As the sidebar slides in from the start edge, the main page translates right alongside it by `panelWidth * progress`, leaving an exposed strip on the right dimmed subtly with `colors.pushScrim` (`5%` black in light mode, `24%` in dark mode) without rounding or drop shadow. The drawer background defaults to `MochiDefaults.groupedContainer()`, one step apart from a `groupedBackground()` main page, and applies status-bar and navigation-bar insets automatically.
+- **`MochiSidebarStyle.Push` (default)**: Panel width equals `min(containerWidth * 0.82f, maxWidth)` (`maxWidth` defaults to `360.dp`). As the sidebar slides in from the start edge, the main page translates right alongside it by `panelWidth * progress`, leaving an exposed strip on the right dimmed with `colors.pushScrim` (`5%` black in light mode, `24%` in dark mode) without rounding or drop shadow. The drawer background defaults to `MochiDefaults.groupedContainer()`, one step apart from a `groupedBackground()` main page, and applies status-bar and navigation-bar insets automatically.
 - **`MochiSidebarStyle.Floating`**: Matches the iPadOS 26 floating sidebar geometry. The panel sits below the status bar, inset `8.dp` (`FloatingInset`) from the status-bar bottom, screen bottom edge, and start edge, cast with `MochiTheme.shadows.floating` (translating an extra `32.dp` past the edge when closed so its shadow clears the screen), while the main page stays stationary and dims with `colors.scrim`:
   - **Concentric panel corners**: The floating panel clips with `ContinuousRoundedRectangle` and `MochiContinuity` (while inner item rows draw G2 `MochiRoundedRectangle` highlights). Top corners are `28.dp` (`18.dp` search-capsule end radius + `10.dp` `ItemInset`), concentric with the header search field inset `10.dp` from the panel's top, start, and end edges. Bottom corners equal `(screenBottomLeftRadius - 8.dp).coerceAtLeast(28.dp)` with no upper cap so large-radius displays stay concentric, and bottom padding aligns the lowest capsule row concentrically with the panel's bottom corners.
   - **Transient system navigation bar**: When `hideNavigationBar = true` (default), opening the floating panel hides the system navigation bar handle with `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` (swiping up from the bottom reveals it temporarily) and restores it when closed. Bottom-pinned bars on the main page (such as a message composer) should read `WindowInsets.navigationBarsIgnoringVisibility` so hiding the handle does not shift main-page layout.
 
-Both styles animate strictly through `graphicsLayer` transforms; the main page stays measured at full container size without per-frame relayout.
+Both styles animate only through `graphicsLayer` transforms; the main page stays measured at full container size and is not relaid out while opening or closing.
 
 ## Parameters and state
 
@@ -159,7 +159,7 @@ Renders group labels such as `"Today"` or `"Previous 7 days"` in SemiBold `footn
 
 ### MochiSidebarItem
 
-Navigation or conversation row with a `44.dp` minimum height (`ItemHeight`), a G2 capsule highlight inset `10.dp` (`ItemInset`) from the panel edges, `14.dp` (`ItemPadding`) inner horizontal padding, `8.dp` vertical padding, and `12.dp` slot spacing. Both the `selected` fill (`MochiMotionTokens.Settle`) and `pressed` highlight animate smoothly without abrupt swaps.
+Navigation or conversation row with a `44.dp` minimum height (`ItemHeight`), a G2 capsule highlight inset `10.dp` (`ItemInset`) from the panel edges, `14.dp` (`ItemPadding`) inner horizontal padding, `8.dp` vertical padding, and `12.dp` slot spacing. The `selected` fill (`MochiMotionTokens.Settle`) and the `pressed` highlight both animate; switching the selected row does not snap.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -194,7 +194,7 @@ Account or profile row at the bottom of the sidebar (`52.dp` minimum height with
 | `background` | `Color` | `MochiDefaults.groupedContainer()` | Drawer background in `Push` style |
 | `panel` | `Color` | `MochiDefaults.groupedContainer()` | Floating panel background in `Floating` style |
 | `scrim` | `Color` | Light `Black 18%` / Dark `Black 40%` | Main-page dimming overlay at full openness in `Floating` style |
-| `pushScrim` | `Color` | Light `Black 5%` / Dark `Black 24%` | Subtle main-page dimming overlay at full openness in `Push` style |
+| `pushScrim` | `Color` | Light `Black 5%` / Dark `Black 24%` | Light main-page dimming overlay at full openness in `Push` style |
 | `selected` | `Color` | Light `onSurface 8%` / Dark `onSurface 14%` | Capsule fill for selected rows |
 | `pressed` | `Color` | Light `onSurface 6%` / Dark `onSurface 10%` | Press highlight overlay on rows |
 | `content` | `Color` | `MochiTheme.colorScheme.onSurface` | Primary row text color |

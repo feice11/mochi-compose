@@ -4,7 +4,7 @@
 
 `MochiSelectFrame`, `MochiSelectionCheck`, and `MochiMiniature` live in `ui.feice.mochi.basic`; the bitmap snapshot wrapper `MochiPrerendered` lives in `ui.feice.mochi.utils`.
 
-Together they build visual radio-card pickers for appearance modes (light / dark / system), theme styles, and liquid glass presets: `MochiSelectFrame` supplies the press-deforming selection frame with a concentric active ring, `MochiMiniature` renders real UI composables at authentic proportions inside the frame, `MochiSelectionCheck` displays the check badge below the label, and `MochiPrerendered` caches expensive static previews (such as miniatures containing blur or glass) into a single `ImageBitmap` for zero-cost scrolling.
+Together they build visual radio-card pickers for appearance modes (light / dark / system), theme styles, and liquid glass presets: `MochiSelectFrame` supplies the press-deforming selection frame with a concentric active ring, `MochiMiniature` renders real UI composables scaled down at their actual proportions inside the frame, `MochiSelectionCheck` displays the check badge below the label, and `MochiPrerendered` caches expensive static previews (such as miniatures containing blur or glass) into a single `ImageBitmap` so scrolling does not redraw them.
 
 ## Usage
 

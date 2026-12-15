@@ -240,7 +240,7 @@ private fun ToolbarStage(toolbar: @Composable BoxScope.(edge: Color) -> Unit) {
                 }
             }
             Text(
-                tr("清晨从山脚出发，雾还没散，石阶两边的竹林滴着水。走到半山腰的茶亭歇了一会儿，老板泡了一壶今年的明前龙井，山风一吹，整个人都醒了。下山时太阳出来，林子里全是光斑。"),
+                tr("早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。"),
                 style = MochiTheme.textStyles.body,
                 color = cs.onSurfaceVariant,
             )

@@ -148,7 +148,7 @@ internal fun BlurPortalSection(photos: Map<Int, ImageBitmap>) {
         listOf(
             tr("共 18 张照片"),
             "35mm F1.8，1/250s",
-            tr("拍摄于去年十月"),
+            tr("捷克 布拉格动物园"),
         )
     }
 
@@ -173,7 +173,7 @@ internal fun BlurPortalSection(photos: Map<Int, ImageBitmap>) {
                 .clip(MochiRoundedRectangle(20.dp))
                 .background(cs.surfaceContainerLow),
         ) { s ->
-            val resId = BlurSceneryIds[s % BlurSceneryIds.size]
+            val resId = BlurPhotoIds[s % BlurPhotoIds.size]
             Column(Modifier.fillMaxWidth()) {
                 Box(Modifier.fillMaxWidth().height(118.dp)) {
                     photos[resId]?.let { bmp ->
