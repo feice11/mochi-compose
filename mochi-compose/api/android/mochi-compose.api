@@ -4136,6 +4136,10 @@ public final class ui/feice/mochi/theme/ColorSchemeMode : java/lang/Enum {
 	public static fun values ()[Lui/feice/mochi/theme/ColorSchemeMode;
 }
 
+public final class ui/feice/mochi/theme/DynamicColorSchemeKt {
+	public static final fun dynamicMochiColorScheme (ZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;
+}
+
 public final class ui/feice/mochi/theme/MochiColorScheme {
 	public static final field $stable I
 	public synthetic fun <init> (ZJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V

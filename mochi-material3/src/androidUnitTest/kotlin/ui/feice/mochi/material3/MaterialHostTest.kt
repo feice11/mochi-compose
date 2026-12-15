@@ -67,12 +67,29 @@ class MaterialHostTest {
     @get:Rule val rule = createComposeRule()
 
     @Test
+    fun standaloneConversionKeepsLocalOverridesAndAllowsExplicitBrightness() {
+        val scheme = lightColorScheme(
+            surface = Color.Black,
+            onSurface = Color.White,
+            secondary = Color.Magenta,
+            scrim = Color(0x88001122),
+        )
+        val colors = scheme.toMochiColorScheme()
+        assertTrue(colors.isDark)
+        assertEquals(scheme.secondary, colors.secondary)
+        assertEquals(scheme.scrim, colors.shadow)
+        assertEquals(colors.copy(isDark = false), scheme.toMochiColorScheme(dark = false))
+    }
+
+    @Test
     fun scopedThemeTracksHostWithoutReplacingItsLocals() {
         val dark = mutableStateOf(false)
         val style = TextStyle(fontSize = 19.sp)
         rule.setContent {
             val colors = if (dark.value) darkColorScheme(primary = Color.Yellow) else lightColorScheme(primary = Color.Blue)
             MaterialTheme(colorScheme = colors) {
+                assertEquals(colors.toMochiColorScheme(), materialMochiColorScheme())
+                assertEquals(colors.toMochiColorScheme(dark = false), materialMochiColorScheme(dark = false))
                 // 宿主的自定义工厂在配色变化时仍是同一实例。
                 val platform = LocalOverscrollFactory.current
                 val overscroll = remember { object : OverscrollFactory by requireNotNull(platform) {} }

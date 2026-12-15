@@ -135,13 +135,36 @@ MochiTheme(
 
 需要自定义玻璃图元时可使用 `ui.feice.mochi.effect.glass` 中的公开组件：`MochiGlassSurface`、`MochiGlassCapsule` 与 `MochiGlassBlobs` 绘制单块或融合玻璃表面；`MochiGlassGroup` 配合 `rememberMochiGlassGroupState()` 管理多块弹簧玻璃（`item()` 创建子块，默认位置弹簧 `MochiGlassSpring(12.9f, 0.7f)`、尺寸弹簧 `MochiGlassSpring(11.9f, 0.7f)`；支持 `place`、`bloom` 轨迹生长/收回、`pop`、`appear`、`hide`、`press` / `release` `1.875%` 按压放大与光晕，子块内容挂 `Modifier.mochiGlassItem(state, item)`）。
 
+## 系统动态取色
+
+`mochi-compose` 提供 `dynamicMochiColorScheme()`，直接读取 Android 系统色，无需 Material 3。默认跟随系统明暗，传 `dark = true` 或 `false` 可指定深色或浅色。系统配置变化后会重新读取资源。
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.dynamicMochiColorScheme
+
+@Composable
+fun AppTheme(content: @Composable () -> Unit) {
+    MochiTheme(colors = dynamicMochiColorScheme(), content = content)
+}
+```
+
+| 平台 | 配色来源 |
+|---|---|
+| Android 14 及以上 | 按明暗读取 `system_primary_light`、`system_primary_dark` 等颜色角色。反色取另一种明暗下的对应角色，`surfaceTint` 取主色。 |
+| Android 12 和 13 | 读取 `system_accent1` 到 `system_accent3` 及 `system_neutral1`、`system_neutral2` 的色阶。缺少的表面层级在相邻中性色间插值，错误色沿用 Mochi 默认值。 |
+| Android 11 及以下、缺少系统资源或桌面端 | 返回 `lightColorScheme()` 或 `darkColorScheme()`。 |
+
+若需要调整取色算法和对比度，使用下面的 `ThemeController`。它的 Monet 模式只读取一个系统种子色，再生成 Mochi 配色。已有 Material 3 配色的转换方法见[迁移指南](material3.md)。
+
 ## ThemeController
 
 `ThemeController` 以可观察状态管理动态配色参数。运行时修改任意属性都会在 `420ms` 内完成 Oklab 色彩空间平滑插值（中途再次修改从当前插值颜色连续过渡；`LocalMochiColorScheme` 按读取作用域精确追踪，仅重组实际读取配色的组件，并仅插值发生变更的颜色角色）：
 
 | 属性 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `colorSchemeMode` | `ColorSchemeMode` | `ColorSchemeMode.System` | 明暗与壁纸动态取色模式（见下表） |
+| `colorSchemeMode` | `ColorSchemeMode` | `ColorSchemeMode.MonetSystem` | 明暗与壁纸动态取色模式（见下表） |
 | `keyColor` | `Color` | `DefaultKeyColor`（`0xFF2B6A5A`） | 静态模式或无法读取壁纸色时使用的种子色，可配合[莫奈色板](../components/color-picker.md#莫奈色板)选取 |
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | 色板生成算法：`TonalSpot`、`Expressive`、`Vibrant`、`Content`、`Fidelity`、`Neutral` |
 | `contrastLevel` | `Double` | `0.0` | 对比度等级，取值范围 `-1.0` 至 `1.0` |

@@ -135,13 +135,36 @@ With a backdrop and `High` or `Extra`, SkSL, AGSL and GLSL in full mode support 
 
 For custom glass primitives in `ui.feice.mochi.effect.glass`, `MochiGlassSurface`, `MochiGlassCapsule`, and `MochiGlassBlobs` render single or fused glass shapes, while `MochiGlassGroup` and `rememberMochiGlassGroupState()` coordinate multi-piece sprung glass containers (`item()` with default `MochiGlassSpring` values `12.9f / 0.7f` for position and `11.9f / 0.7f` for size, `place`, `bloom` along recorded SwiftUI `glassEffectID` trajectories, `pop`, `appear`, `hide`, `press` / `release` with `1.875%` press scale and glow, and `Modifier.mochiGlassItem(state, item)` for item content).
 
+## System dynamic color
+
+`dynamicMochiColorScheme()` in `mochi-compose` reads Android system colors directly without Material 3. It follows the system light or dark mode by default. Pass `dark = true` or `false` to override it. Configuration changes refresh the resources.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.dynamicMochiColorScheme
+
+@Composable
+fun AppTheme(content: @Composable () -> Unit) {
+    MochiTheme(colors = dynamicMochiColorScheme(), content = content)
+}
+```
+
+| Platform | Color source |
+|---|---|
+| Android 14 and later | Reads roles such as `system_primary_light` and `system_primary_dark` for the chosen mode. Inverse roles use the other mode, and `surfaceTint` uses the primary color. |
+| Android 12 and 13 | Reads tones from `system_accent1` through `system_accent3`, `system_neutral1` and `system_neutral2`. Missing surface levels use interpolation between adjacent neutral tones. Error colors keep the Mochi defaults. |
+| Android 11 and earlier, missing system resources or desktop | Returns `lightColorScheme()` or `darkColorScheme()`. |
+
+Use `ThemeController` below to adjust the palette algorithm and contrast. Its Monet modes read a single system seed and generate a Mochi palette. For an existing Material 3 color scheme, see the [migration guide](material3.md).
+
 ## ThemeController
 
 `ThemeController` holds observable state for dynamic color generation. Updating any property at runtime interpolates the scheme in Oklab space over `420ms` (continuing from the in-flight colors if changed mid-transition; `LocalMochiColorScheme` tracks readers so only scopes reading `MochiTheme.colorScheme` recompose, and only roles whose colors changed are interpolated):
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `colorSchemeMode` | `ColorSchemeMode` | `ColorSchemeMode.System` | Brightness and wallpaper seed mode (see table below) |
+| `colorSchemeMode` | `ColorSchemeMode` | `ColorSchemeMode.MonetSystem` | Brightness and wallpaper seed mode (see table below) |
 | `keyColor` | `Color` | `DefaultKeyColor` (`0xFF2B6A5A`) | Seed color for static modes or when wallpaper colors are unavailable; pairs with the [Monet seed palette](../components/color-picker.md#monet-seed-palette) |
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | Dynamic scheme variant: `TonalSpot`, `Expressive`, `Vibrant`, `Content`, `Fidelity`, `Neutral` |
 | `contrastLevel` | `Double` | `0.0` | Contrast level from `-1.0` to `1.0` |

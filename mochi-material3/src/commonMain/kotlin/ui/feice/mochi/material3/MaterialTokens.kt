@@ -7,9 +7,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.ui.graphics.luminance
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiShapes
 import ui.feice.mochi.theme.MochiTextStyles
+
+internal val ColorScheme.isDarkScheme: Boolean
+    get() = surface.luminance() < onSurface.luminance()
 
 // 逐项保留宿主已解析的动态色和局部覆盖。仅凭 primary 重新生成色板会丢失这些差异。
 internal fun ColorScheme.mochiColors(dark: Boolean): MochiColorScheme = MochiColorScheme(

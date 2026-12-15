@@ -6,7 +6,7 @@
 
 ## 添加依赖
 
-`mochi-material3` 是可选的 Kotlin Multiplatform 模块，尚未发布。保留应用已有的 Material 3 依赖。在本仓库的 AndroidX 应用模块中添加以下依赖。
+`mochi-material3` 是迁移期间让两套组件共存的可选模块。保留应用已有的 Material 3 依赖。本仓库的 AndroidX 应用模块可使用项目依赖。
 
 ```kotlin
 dependencies {
@@ -20,6 +20,100 @@ dependencies {
 |---|---|
 | AndroidX | `androidx.compose.material3:material3`，由 Compose BOM `2026.02.00` 选择 `1.4.0` |
 | desktop JVM | `org.jetbrains.compose.material3:material3:1.12.0-alpha03` |
+
+## 逐页迁移
+
+1. 保留 `MaterialTheme`，先在一个控件或页面外加 `MochiMaterialTheme`。改用 Mochi 的绘制和交互时，设置 `useMochiControls = true`。
+2. 页面只需沿用旧配色时，用 `materialMochiColorScheme()` 读取当前色板。下面的页面使用 Mochi 的字阶和连续圆角，保留宿主的窗口设置。
+3. 所有页面迁完后，根部改用 `MochiTheme`。把取色代码换成[系统动态取色](theme.md#系统动态取色)或应用自己的 `MochiColorScheme`，直接依赖 `mochi-compose`。确认没有剩余引用后，移除 `mochi-material3` 和 Material 3 依赖。
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.material3.materialMochiColorScheme
+import ui.feice.mochi.theme.MochiHostTheme
+import ui.feice.mochi.theme.defaultShapes
+import ui.feice.mochi.theme.defaultTextStyles
+
+@Composable
+fun MigratedScreen(content: @Composable () -> Unit) {
+    MochiHostTheme(
+        colors = materialMochiColorScheme(),
+        textStyles = defaultTextStyles(),
+        shapes = defaultShapes(),
+        content = content,
+    )
+}
+```
+
+Android 还能在组合外直接转换现有的 `ColorScheme`。桌面端的桥接实现使用 alpha 版 Material 3，公开接口只提供前面的组合内读取方法。
+
+```kotlin
+import androidx.compose.material3.ColorScheme
+import ui.feice.mochi.material3.toMochiColorScheme
+import ui.feice.mochi.theme.MochiColorScheme
+
+fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
+    existing.toMochiColorScheme(dark)
+```
+
+两个取色函数都按角色复制颜色，保留应用的自定义值。`dark` 省略时比较 `surface` 和 `onSurface` 的亮度。显式指定只会改变 `isDark`。
+
+## Material 3 与 Mochi 对照
+
+| Material 3 主题字段 | Mochi 中的读取位置 | 映射规则 |
+|---|---|---|
+| `MaterialTheme.colorScheme` | `MochiTheme.colorScheme` | 复制两边同名的 36 个颜色角色，包括 `surfaceContainerLowest` 到 `surfaceContainerHighest`。`shadow` 取 `scrim`，固定色阶没有对应字段。 |
+| `MaterialTheme.typography` | `MochiTheme.textStyles` | 15 档同名样式直接复用。`headlineLarge` 对应 `largeTitle`，`titleMedium` 对应 `navTitle`，`bodyLarge/Medium/Small` 分别对应 `body/subhead/footnote`。 |
+| `MaterialTheme.shapes` | `MochiTheme.shapes` | `extraSmall` 到 `extraLarge` 五档直接复用。`largeIncreased` 取 `large`，更大两档取 `extraLarge`，`full` 取 `CircleShape`。 |
+| `MaterialTheme.motionScheme` | `MochiTheme.motionScheme` | 动效沿用 Mochi 默认值。`fastSpatialSpec<Float>()` 对应 `fastSpatial`，其他 `Float` 动效同样去掉 `Spec` 后缀。 |
+| `LocalContentColor.current`, `LocalTextStyle.current` | `ui.feice.mochi.theme` 下的同名变量 | 桥接作用域读取宿主的前景色和文字样式。 |
+
+字阶、形状和局部变量由 `MochiMaterialTheme` 映射。单独转换色板时只复制颜色。下面列出常用参数，组件的列表参数使用 `ImmutableList`。
+
+| Material 3 | Mochi | 参数变化 |
+|---|---|---|
+| `Text` | [`ui.feice.mochi.basic.Text`](theme.md) | `text: String`, `color`, `style`, `maxLines`, `overflow`, `softWrap`。`fontSize`、`fontWeight` 等写入 `style.copy(...)`。 |
+| `Icon` | [`MochiLucideIcon`](../components/icons.md) | 用 `name` 选图标，保留 `tint`、`contentDescription`。要保留原 `ImageVector`，用 Foundation 的 `Image`。 |
+| `Surface`, `Card` | [`MochiSurface`](../components/surface.md) | `color`、`contentColor`、`shape`、`onClick`、`enabled`。分组列表用 `MochiListSection`。 |
+| `IconButton`, `FilledIconButton` | [`MochiIconButton`](../components/button.md) | `onClick`、`enabled` 保持不变。无底色用 `style = MochiButtonStyle.Text`，实色用 `Filled`，默认值为 `Tonal`。 |
+| `Button`, `FilledTonalButton`, `OutlinedButton`, `TextButton` | [`MochiButton`](../components/button.md) | 分别选 `MochiButtonStyle.Filled`、`Tonal`、`Outlined`、`Text`。保留 `onClick`、`enabled`、`contentPadding`。 |
+| `FloatingActionButton` | [`MochiFloatingActionButton`](../components/button.md) | `onClick`、图标 `content`，用 `size` 指定尺寸。 |
+| `DropdownMenu` | [`MochiDropdown`](../components/dropdown.md) | `expanded` 保留，`onDismissRequest` 改为 `onExpandedChange`。锚点放在 `buttonContent`，选中项由 `selectedIndex` 标记。 |
+| `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | `text` 改为 `label: String`，`leadingIcon` 改为 `icon`。传 `items` 和按索引回调的 `onItemClick`。 |
+| `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | `LazyListState`、`LazyGridState` 或 `ScrollState` 传 `interactive = false`。通用 `ScrollableState` 重载传 `spec = MochiScrollIndicatorSpec(draggable = false)`。 |
+| `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
+| `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
+| `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
+| `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
+| `TextField`, `OutlinedTextField` | [`MochiTextField`](../components/textfield.md) | `value`、`onValueChange` 保留，`leadingIcon`、`trailingIcon` 改为 `leading`、`trailing`。将 `isError` 和错误文案合为 `error: String?`，`placeholder` 用字符串。 |
+| `SearchBar` | [`MochiSearchBar`](../components/navbar.md#mochisearchbar) | `query`, `onQueryChange`, `onSearch`, `onCancel` |
+| `ListItem` | [`MochiListRow`](../components/list.md) | `headlineContent`、`supportingContent` 改为字符串 `title`、`subtitle`，两侧插槽改为 `leading`、`trailing`。 |
+| `FilterChip` | [`MochiChip`](../components/chip.md) | `label: String`, `selected`, `onClick`, `leadingIcon` |
+| `Badge`, `BadgedBox` | [`MochiBadge`, `MochiBadgedBox`](../components/badge.md) | `text` 或 `badge` 传字符串，`null` 隐藏。 |
+| `AlertDialog` | [`MochiDialog`](../components/dialog.md) | `visible` 控制显隐，保留 `onDismissRequest`。`text` 改为 `message`，确认和取消按钮改为 `actions` 中的 `MochiDialogAction`。 |
+| `ModalBottomSheet` | [`MochiSheet`](../components/sheet.md) | `sheetState` 换成 `MochiSheetState` 传给 `state`，关闭回调用 `onDismiss`。 |
+| `SnackbarHost`, `showSnackbar` | [`MochiToastHost`](../components/toast.md) | `rememberMochiToastState()` 创建状态，调用 `show(title, onClick = …)`。顶部提示会替换上一条，不提供排队和挂起返回值。 |
+| `LinearProgressIndicator` | [`MochiProgressBar`](../components/refresh.md) | `progress = { fraction }` 改为 `progress = fraction`，进度未知时省略该参数。 |
+| `CircularProgressIndicator` | [`MochiProgressRing`](../components/refresh.md) | 传 `progress = fraction`，进度未知时传 `progress = null`，保留 `strokeWidth`。 |
+| `TooltipBox`, `PlainTooltip` | [`MochiTooltip`](../components/tooltip.md) | 提示文案传给 `text`，锚点放在尾随插槽。 |
+| `TabRow`, `Tab` | [`MochiTabRow`](../components/tab-row.md) | `tabs` 传标题列表，`selectedTabIndex` 改为 `selectedIndex`，点击回调改为 `onSelect`。 |
+| `NavigationBar`, `NavigationRail` | [`MochiTabBar`](../components/tabbar.md), [`MochiNavigationRail`](../components/navigation-rail.md) | `items` 传 `MochiTabItem` 列表，`selectedIndex` 和 `onSelect` 管理选中项。 |
+| `ModalNavigationDrawer` | [`MochiSidebarLayout`](../components/sidebar.md) | `drawerState` 改为 `rememberMochiSidebarState()` 创建的 `state`，`drawerContent` 改为 `sidebar`。 |
+| `Scaffold`, `TopAppBar` | [`MochiCompactTitleScaffold`, `MochiTitleBar`](../components/navbar.md) | 已有滚动容器时单用标题栏，`title` 传字符串，保留 `navigationIcon` 和 `actions`。 |
+| `ripple()` | [`mochiPressIndication()`](custom-controls.md) | 传给 Foundation 的 `indication`，沿用原有的 `interactionSource`。 |
+| `LoadingIndicator` | `MochiMorphIndicator` | 保留 `color`。已知进度时传 `progress = { fraction }`。 |
+| `LinearWavyProgressIndicator` | [`MochiWavyProgressBar`](../components/refresh.md) | `progress` 传 `Float` 或 `null`，轨道宽度用 `strokeWidth`。 |
+| `SecondaryTabRow`, `SecondaryScrollableTabRow` | [`MochiTabRow`](../components/tab-row.md) | 同上方标签页参数，横向滚动时传 `scrollable = true`。 |
+| `NavigationRailItem` | [`MochiTabItem`](../components/navigation-rail.md) | 标题和图标放入条目，侧栏统一处理选中与点击。 |
+| `NavigationDrawerItem` | `MochiSidebarItem` | `label` 改为 `title`，`icon` 改为 `leading`，保留 `selected` 和 `onClick`。 |
+| `RichTooltip` | [`MochiTipPopover`](../components/popover.md) | 标题与正文传给 `title` 和 `message`，用 `visible` 和 `onVisibleChange` 控制显隐。 |
+| `SingleChoiceSegmentedButtonRow` | [`MochiSegmentedControl`](../components/segmented.md) | `items` 传标题列表，选择由 `selectedIndex` 和 `onSelect` 管理。 |
+| `PullToRefreshBox` | [`rememberMochiRefreshState`](../components/refresh.md) | 传入共享的 `overscroll` 和挂起回调 `onRefresh`，用 `MochiRefreshIndicator` 显示进度。 |
+| `ButtonDefaults.buttonColors()`, `IconButtonDefaults.iconButtonColors()` | `MochiButtonDefaults.colors(style)` | `copy` 里将 `containerColor`、`contentColor` 改为 `container`、`content`，禁用色对应 `disabledContainer`、`disabledContent`。 |
+| `lightColorScheme`, `darkColorScheme` | `ui.feice.mochi.theme` 下的同名函数 | 传入 `keyColor`、`style`、`contrastLevel` 生成配色，再用 `copy` 覆盖单个角色。 |
+| `dynamicLightColorScheme`, `dynamicDarkColorScheme` | `dynamicMochiColorScheme` | 在组合内分别传 `dark = false` 和 `dark = true`，省略时跟随系统。 |
+
+需要显示连续输出时，用 [`MochiLogView`](../components/log-view.md) 代替在 `Text` 中反复拼接整份日志。传入 `lines`，需要追踪末尾时加 `followTail = true`。
 
 ## 替换一个开关
 
