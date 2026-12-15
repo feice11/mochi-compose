@@ -4,6 +4,7 @@
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.shape.G2PathCache
@@ -51,7 +54,7 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 public data class MochiHoldButtonColors(
     val container: Color,
     val content: Color,
-    /** 按住时从左往右填满的那层 */
+    /** 按住时沿阅读方向填满的进度层 */
     val progress: Color,
 )
 
@@ -60,6 +63,7 @@ public object MochiHoldButtonDefaults {
     /** 按住多久执行 */
     public const val HoldMillis: Int = 1200
 
+    /** 长按确认按钮的最小高度。 */
     public val Height: Dp = 52.dp
 
     /** 默认是危险操作的配色（删除、重置这类才需要长按确认） */
@@ -72,10 +76,10 @@ public object MochiHoldButtonDefaults {
 }
 
 /**
- * 长按确认按钮：危险操作要按住 [holdMillis] 才执行。
- * - 按住时一层颜色从左往右匀速填满，每填满一成轻震一下；填满时重震、执行 [onConfirm]，随后退回
- * - 提前松手（或手指滑走）进度用弹簧退回，什么都不执行
- * - 按下时整颗按钮轻微形变（[mochiPressDeform]）
+ * 每次按下都需要连续按住 [holdMillis] 毫秒，系统动画倍率不改变确认时间。
+ * 进度沿阅读方向匀速填充，填满时触发一次确认触感并调用 [onConfirm]。
+ * 提前松手或父容器接管滚动时取消本次确认。只移出按钮边界不会取消。
+ * 无障碍服务可通过长按动作直接确认。
  */
 @Composable
 public fun MochiHoldButton(
@@ -130,46 +134,21 @@ public fun MochiHoldButton(
                         awaitEachGesture {
                             val down = awaitFirstDown()
                             down.consume()
-                            val wasResetting = resetTracker.resetting
-                            if (wasResetting) {
-                                resetTracker.resetting = false
-                                resetTracker.resetJob?.cancel()
-                                resetTracker.resetJob = null
-                            }
+                            resetTracker.resetJob?.cancel()
                             var confirmed = false
-                            val safeHold = holdMillis.coerceAtLeast(1)
-                            var job: Job? = null
-                            job = scope.launch {
-                                if (wasResetting || progress.value >= 0.999f) {
-                                    if (reduce) {
-                                        progress.snapTo(0f)
-                                    } else {
-                                        progress.animateTo(0f, tween(80))
-                                    }
-                                }
-                                progress.animateTo(
-                                    1f,
-                                    tween(((1f - progress.value) * safeHold).toInt().coerceAtLeast(1), easing = LinearEasing),
-                                )
+                            val job = scope.launch {
+                                runHoldTimer(progress, holdMillis)
                                 confirmed = true
-                                resetTracker.resetting = true
-                                resetTracker.resetJob = job
-                                try {
-                                    currentHaptics.confirm()
-                                    confirm()
-                                    delay(250)
-                                    if (reduce) {
-                                        progress.snapTo(0f)
-                                    } else {
-                                        progress.animateTo(0f, HoldResetSpring)
-                                    }
-                                } finally {
-                                    if (resetTracker.resetJob === job) {
-                                        resetTracker.resetting = false
-                                        resetTracker.resetJob = null
-                                    }
+                                currentHaptics.confirm()
+                                confirm()
+                                delay(250)
+                                if (reduce) {
+                                    progress.snapTo(0f)
+                                } else {
+                                    progress.animateTo(0f, HoldResetSpring)
                                 }
                             }
+                            resetTracker.resetJob = job
                             try {
                                 // 不抢先消费移动事件：若外层页面滚动接手（Final 阶段已被消费），取消长按确认并顺滑滚动页面
                                 while (true) {
@@ -189,7 +168,7 @@ public fun MochiHoldButton(
                             } finally {
                                 if (!confirmed) {
                                     job.cancel()
-                                    scope.launch {
+                                    resetTracker.resetJob = scope.launch {
                                         if (reduce) {
                                             progress.snapTo(0f)
                                         } else if (progress.value != 0f) {
@@ -218,7 +197,18 @@ public fun MochiHoldButton(
 
 private class HoldResetTracker {
     var resetJob: Job? = null
-    var resetting: Boolean = false
+}
+
+// 填充进度就是确认计时器。关闭系统动画不能把长按变成轻点，回退动画仍遵循系统设置。
+private object HoldDurationScale : MotionDurationScale {
+    override val scaleFactor: Float = 1f
+}
+
+internal suspend fun runHoldTimer(progress: Animatable<Float, AnimationVector1D>, holdMillis: Int) {
+    progress.snapTo(0f)
+    withContext(HoldDurationScale) {
+        progress.animateTo(1f, tween(holdMillis.coerceAtLeast(1), easing = LinearEasing))
+    }
 }
 
 private val HoldResetSpring = spring<Float>(dampingRatio = 1f, stiffness = 300f)

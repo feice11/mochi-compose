@@ -213,7 +213,7 @@ MochiToolbarScaffold(
 | `query` | `String` | Required | Current search query |
 | `onQueryChange` | `(String) -> Unit` | Required | Invoked when the query text changes |
 | `modifier` | `Modifier` | `Modifier` | Modifier forwarded to `MochiBottomToolbar` |
-| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | Search field placeholder text |
+| `placeholder` | `String` | localized “Search” | Search field placeholder text |
 | `onSearch` | `(String) -> Unit` | `{}` | Invoked on keyboard `ImeAction.Search` |
 | `onCancel` | `() -> Unit` | `{}` | Invoked when tapping the focus-revealed circular cancel (`✕`) button (after clearing query and focus) |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | Scroll-edge gradient color; pass `Color.Transparent` to disable |
@@ -246,7 +246,7 @@ Box(Modifier.fillMaxSize()) {
 | `modifier` | `Modifier` | `Modifier` | Row modifier (pass `Modifier.align(Alignment.BottomCenter)` inside a full-size container) |
 | `onPrevious` | `(() -> Unit)?` | `null` | Moves focus to the previous field; disables the up chevron when `null` |
 | `onNext` | `(() -> Unit)?` | `null` | Moves focus to the next field; disables the down chevron when `null` |
-| `doneLabel` | `String` | `stringResource(R.string.mochi_done)` | Label on the trailing confirmation button |
+| `doneLabel` | `String` | localized “Done” | Label on the trailing confirmation button |
 | `content` | `(@Composable RowScope.() -> Unit)?` | `null` | Optional buttons or button groups placed between the chevron group and the trailing spacer |
 
 ## Hold-to-Confirm Button: MochiHoldButton
@@ -263,9 +263,11 @@ MochiHoldButton(
 }
 ```
 
-- **Claimed gesture and linear sweep**: Pressing consumes pointer events (`mochiClaimedPressDeform`) so parent scroll containers or sheet drags do not steal the hold. The capsule deforms slightly while `colors.progress` sweeps from start to end at a constant rate (`LinearEasing`), firing a light haptic tick (`IosLike`) at every `10%` decile (`10%` through `90%`).
-- **Confirmation vs early release**: Reaching `100%` fires a heavy threshold haptic, runs `onConfirm`, pauses `250ms`, and springs the fill back to `0f` (`stiffness = 300f`). Releasing or canceling before `100%` aborts the timer and springs the fill back (`stiffness = 500f`) without running `onConfirm` (snapping to `0f` immediately when system reduce-motion is enabled).
-- **Accessibility**: Exposes `Role.Button` with `onLongClick` wired to `onConfirm`.
+- Each press starts a new timer. Hold continuously for `holdMillis` milliseconds, even if system animations are disabled. The system animation scale does not change the time required.
+- The capsule deforms slightly while held. The `colors.progress` fill advances at a constant rate in the reading direction.
+- When the fill reaches the end, the button requests a confirmation haptic and calls `onConfirm`. After `250ms`, the fill springs back to zero (`stiffness = 300f`).
+- Releasing early, canceling the gesture or letting a parent take over scrolling cancels the hold. The fill springs back (`stiffness = 500f`) without calling `onConfirm`. With reduced motion, the fill resets without a spring.
+- The enabled button exposes `onLongClick` to accessibility services for direct confirmation.
 
 ### MochiHoldButton Parameters
 

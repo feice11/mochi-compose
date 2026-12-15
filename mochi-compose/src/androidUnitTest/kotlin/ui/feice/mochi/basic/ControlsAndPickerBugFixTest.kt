@@ -6,6 +6,7 @@ package ui.feice.mochi.basic
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -24,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -56,6 +59,9 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -165,6 +171,51 @@ class ControlsAndPickerBugFixTest {
         rule.waitForIdle()
         assertEquals("拖拽协程取消后必须回调 onValueChangeFinished", 2, finishedCount)
         rule.onNodeWithTag("slider").performTouchInput { up() }
+    }
+
+    @Test
+    fun holdTimerIgnoresAnimationScaleAndDiscardsPreviousProgress() = runBlocking {
+        for (scale in listOf(0f, 0.5f, 1f, 2f)) {
+            val clock = BroadcastFrameClock()
+            val durationScale = object : MotionDurationScale {
+                override val scaleFactor = scale
+            }
+            val progress = Animatable(0.8f)
+            val job = launch(Dispatchers.Unconfined + clock + durationScale) {
+                runHoldTimer(progress, 400)
+            }
+            try {
+                clock.sendFrame(1_000_000_000L)
+                clock.sendFrame(1_200_000_000L)
+                assertEquals(0.5f, progress.value, 0.01f)
+                clock.sendFrame(1_399_000_000L)
+                assertFalse(job.isCompleted)
+                clock.sendFrame(1_400_000_000L)
+                assertTrue(job.isCompleted)
+                assertEquals(1f, progress.value, 0f)
+            } finally {
+                job.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun interruptedHoldsCannotAddUpToAConfirmation() {
+        var confirms = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                MochiHoldButton({ confirms++ }, Modifier.testTag("hold"), holdMillis = 400) { Text("确认删除") }
+            }
+        }
+        rule.mainClock.advanceTimeBy(32L)
+        repeat(3) {
+            rule.onNodeWithTag("hold").performTouchInput { down(center) }
+            rule.mainClock.advanceTimeBy(320L)
+            rule.onNodeWithTag("hold").performTouchInput { up() }
+        }
+        rule.mainClock.advanceTimeBy(500L)
+        rule.runOnIdle { assertEquals(0, confirms) }
     }
 
     @Test

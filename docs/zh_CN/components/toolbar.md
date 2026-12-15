@@ -213,7 +213,7 @@ MochiToolbarScaffold(
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 搜索文本变更回调 |
 | `modifier` | `Modifier` | `Modifier` | 传给底层 `MochiBottomToolbar` 的修饰符 |
-| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 搜索框占位提示文本 |
+| `placeholder` | `String` | 本地化的「搜索」 | 搜索框占位提示文本 |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `onCancel` | `() -> Unit` | `{}` | 点击聚焦后滑入的圆形取消钮（`✕`）时的回调（内部已清空输入并收起焦点） |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | 滚动边缘渐隐底色；传 `Color.Transparent` 关闭 |
@@ -246,7 +246,7 @@ Box(Modifier.fillMaxSize()) {
 | `modifier` | `Modifier` | `Modifier` | 外层行修饰符（在全屏容器底部传 `Modifier.align(Alignment.BottomCenter)`） |
 | `onPrevious` | `(() -> Unit)?` | `null` | 聚焦上一输入项的回调；传 `null` 时禁用上箭头 |
 | `onNext` | `(() -> Unit)?` | `null` | 聚焦下一输入项的回调；传 `null` 时禁用下箭头 |
-| `doneLabel` | `String` | `stringResource(R.string.mochi_done)` | 右侧确认按钮文案 |
+| `doneLabel` | `String` | 本地化的「完成」 | 右侧确认按钮文案 |
 | `content` | `(@Composable RowScope.() -> Unit)?` | `null` | 位于前后切换组与右侧弹簧间距之间的附加按钮或按钮组插槽 |
 
 ## 长按确认按钮：MochiHoldButton
@@ -263,9 +263,11 @@ MochiHoldButton(
 }
 ```
 
-- **独占按压与匀速填充**：按下后立即消费指针事件（`mochiClaimedPressDeform`），外层滚动列表或面板拖拽不会中途抢走手势；按钮轻微弹性形变，同时 `colors.progress` 图层沿阅读方向从起点向终点线性匀速填满（`LinearEasing`），每填满 `10%`（`10%`–`90%` 共 9 次）触发一次轻震刻度反馈（`IosLike`）。
-- **确认与中断回退**：按满 `100%` 时触发重震阈值确认并调用 `onConfirm`，停顿 `250ms` 后以临界阻尼弹簧（`stiffness = 300f`）将填充退回起点；未按满即松手或手势取消时，立即终止计时并以更紧的弹簧（`stiffness = 500f`）退回起点，不触发 `onConfirm`（开启系统减弱动态效果时直接归零）。
-- **无障碍语义**：向读屏服务暴露 `Role.Button` 的 `onLongClick` 动作，可直接触发 `onConfirm`。
+- 每次按下都从零开始计时，需要连续按住 `holdMillis` 毫秒。系统动画倍率不改变确认时间，关闭动画也需要按满。
+- 按住时按钮轻微形变，`colors.progress` 图层沿阅读方向匀速填充。
+- 填满时按钮请求一次确认触感并调用 `onConfirm`。停顿 `250ms` 后，填充进度用弹簧退回起点（`stiffness = 300f`）。
+- 提前松手、手势取消或外层滚动接管时，按钮取消计时，进度用弹簧退回起点（`stiffness = 500f`），不调用 `onConfirm`。开启减弱动态效果时，进度直接归零。
+- 按钮可用时，读屏服务可通过 `onLongClick` 直接确认。
 
 ### MochiHoldButton 参数
 
