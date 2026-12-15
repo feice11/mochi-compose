@@ -27,6 +27,9 @@ fun spotlessSources(extension: String) = files(
         fileTree(dir) {
             include("**/*.$extension")
             exclude("**/build/**")
+            // 保留 Hiro 的 MIT 许可头和原始排版。
+            if (dir.name == "mochi-skia") exclude("src/**", "skia/**", "build.gradle.kts")
+            if (dir.name == "mochi-skia-gradle-plugin") exclude("**/linking/**")
         }
     },
     rootDir.listFiles { f -> f.isFile && f.name.endsWith(".$extension") }.orEmpty().toList(),
@@ -109,6 +112,6 @@ subprojects {
 apiValidation {
     // 独立应用与本地私有模块存在时加入忽略列表（插件对不存在的项目名会报错）
     ignoredProjects +=
-        listOf("example", "example-hiro", "mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal")
+        listOf("example", "example-hiro", "mochi-skia", "skia", "mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal")
             .filter { rootProject.findProject(":$it") != null }
 }

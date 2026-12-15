@@ -23,6 +23,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "mochi"
 include(":mochi-compose", ":example", ":example-hiro")
+include(":mochi-skia", ":mochi-skia:skia", ":mochi-skia:host")
 include(":mochi-nothing")
 include(":mochi-ios")
 include(":mochi-material3")
