@@ -108,7 +108,7 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                     DownloadButton()
                 }
-                LoadingButton()
+                LoadingButton(Modifier.align(Alignment.CenterHorizontally))
             }
         }
         demoItem {
@@ -152,7 +152,7 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                MochiButton({ round++ }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) { Text(tr("重新加载")) }
+                MochiButton({ round++ }, Modifier.align(Alignment.CenterHorizontally), style = MochiButtonStyle.Tonal) { Text(tr("重新加载")) }
             }
         }
     }
@@ -293,7 +293,7 @@ private enum class Submit { Idle, Busy, Done }
 
 /** 按钮里的加载：提交 → 转圈 → 已提交 → 恢复 */
 @Composable
-private fun LoadingButton() {
+private fun LoadingButton(modifier: Modifier = Modifier) {
     var state by remember { mutableStateOf(Submit.Idle) }
     LaunchedEffect(state) {
         when (state) {
@@ -310,7 +310,7 @@ private fun LoadingButton() {
             Submit.Idle -> Unit
         }
     }
-    MochiButton({ if (state == Submit.Idle) state = Submit.Busy }, Modifier.fillMaxWidth()) {
+    MochiButton({ if (state == Submit.Idle) state = Submit.Busy }, modifier) {
         MochiBlurCrossfade(state) { s ->
             val on = MochiTheme.colorScheme.onPrimary
             when (s) {

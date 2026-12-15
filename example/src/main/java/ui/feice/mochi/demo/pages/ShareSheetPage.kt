@@ -19,13 +19,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiAvatar
-import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiShareAction
 import ui.feice.mochi.basic.MochiShareContact
 import ui.feice.mochi.basic.MochiSharePreview
@@ -53,6 +55,7 @@ import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListButton
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 
@@ -357,14 +360,11 @@ fun ShareSheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             )
                         }
                     }
-                    MochiButton(
+                    MochiIconButton(
                         onClick = { sheetState.show() },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = tr("分享") },
                         style = MochiButtonStyle.Filled,
-                    ) {
-                        Glyph(DemoIcons.SHARE, cs.onPrimary, size = 18)
-                        Text(tr("分享"))
-                    }
+                    ) { Glyph(DemoIcons.SHARE, LocalContentColor.current) }
                 }
             }
 

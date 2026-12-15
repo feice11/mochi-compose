@@ -72,7 +72,8 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 
-/** 列表：iOS 设置式分组卡片。 */
+/** 每组独立演示一种列表布局或手势。分组按需加载，保留各组的分隔线和边界。 */
+@Suppress("MochiTooManyCards")
 @Composable
 fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme

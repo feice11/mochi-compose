@@ -12,7 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,7 +28,7 @@ private val BlurredCache = HashMap<BlurKey, ImageBitmap>()
 /** 后台预计算并缓存 [photos] 的模糊图 */
 @Composable
 internal fun rememberBlurredPhotos(photos: List<Int>, width: Int = 96, radius: Int = 5): Map<Int, ImageBitmap> {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val initial = synchronized(BlurredCache) {
         photos.mapNotNull { res -> BlurredCache[BlurKey(res, width, radius)]?.let { res to it } }.toMap()
     }

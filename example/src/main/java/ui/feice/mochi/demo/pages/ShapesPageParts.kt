@@ -431,7 +431,7 @@ internal fun ShapeDetailSheet(state: MochiSheetState, info: MochiShapeInfo, onCo
             )
             MochiSegmentedControl(codeTab, { codeTab = it }, CodeModeLabels, Modifier.fillMaxWidth())
             Code(code)
-            MochiButton({ onCopy(code) }, Modifier.fillMaxWidth()) { Text(tr("复制代码")) }
+            MochiButton({ onCopy(code) }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("复制代码")) }
         }
     }
 }

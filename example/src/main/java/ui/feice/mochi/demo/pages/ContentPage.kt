@@ -110,7 +110,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         MochiDrawIcon(icon.vector(), drawn, tint = cs.primary, size = 40.dp)
                     }
                 }
-                MochiButton({ drawn = !drawn }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
+                MochiButton({ drawn = !drawn }, Modifier.align(Alignment.CenterHorizontally), style = MochiButtonStyle.Tonal) {
                     MochiBlurText(if (drawn) tr("擦掉") else tr("画出"))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -150,7 +150,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         phase = 0
                     }
                 }
-                MochiButton({ if (phase == 0) phase = 1 }, Modifier.fillMaxWidth()) {
+                MochiButton({ if (phase == 0) phase = 1 }, Modifier.align(Alignment.CenterHorizontally)) {
                     val icon = when (phase) {
                         0 -> DemoIcons.SHARE
                         1 -> DemoIcons.PULSE
@@ -180,7 +180,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     Glyph(DemoIcons.CHEVRON_RIGHT, cs.onSurfaceVariant, Modifier.padding(start = 4.dp), size = 17)
                     Spacer(Modifier.weight(1f))
                 }
-                MochiButton({ shown = !shown }, Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) {
+                MochiButton({ shown = !shown }, Modifier.align(Alignment.CenterHorizontally), style = MochiButtonStyle.Tonal) {
                     MochiBlurText(if (shown) tr("隐藏新消息") else tr("显示新消息"))
                 }
             }

@@ -31,8 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -162,7 +162,8 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             emptyList()
         }
     }
-    val columns = ((LocalConfiguration.current.screenWidthDp - 32 - 16) / 76).coerceIn(4, 7)
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value.toInt() }
+    val columns = ((windowWidth - 32 - 16) / 76).coerceIn(4, 7)
     val sectionRows = remember(polygonSections, columns) {
         polygonSections.map { (title, items) -> title to items.chunked(columns) }
     }

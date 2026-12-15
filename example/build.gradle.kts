@@ -37,6 +37,9 @@ android {
         }
     }
 
+    // 示例可在应用内切换语言，安装包需要带齐三份资源。
+    bundle.language.enableSplit = false
+
     buildTypes {
         release {
             // Measure and ship the optimized release; retain an explicit diagnostic build option.

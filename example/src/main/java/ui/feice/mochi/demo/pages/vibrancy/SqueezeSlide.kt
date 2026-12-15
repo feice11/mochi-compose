@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -85,7 +85,7 @@ private val PreloadedPhotoCache = LruCache<Int, ImageBitmap>(4)
 /** 轮播照片在后台按屏幕宽度降采样解码并缓存：painterResource 会在主线程现解码，卡在换图那一帧 */
 @Composable
 internal fun rememberPreloadedPhotos(photos: List<Int>): Map<Int, ImageBitmap> {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val targetWidth = resources.displayMetrics.widthPixels.coerceAtLeast(1)
     val initial = synchronized(PreloadedPhotoCache) {
         photos.mapNotNull { res -> PreloadedPhotoCache.get(res)?.let { res to it } }.toMap()

@@ -288,7 +288,7 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
         Spacer(Modifier.height(12.dp))
         MochiButton(
             onClick = { if (step < PageCount - 1) step++ else finish() },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 24.dp),
             minHeight = 54.dp,
         ) {
             MochiBlurText(if (step < PageCount - 1) tr("继续") else tr("开始使用"), style = MochiTheme.textStyles.bodyLarge.emphasized())
@@ -520,9 +520,8 @@ private fun StylePreview(style: DemoStyle, appearance: DemoAppearance) {
                     }
                     Spacer(Modifier.weight(1f))
                     MochiButton(
-                        {
-                        },
-                        Modifier.fillMaxWidth(),
+                        onClick = {},
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
                         Text(tr("继续"))
                     }

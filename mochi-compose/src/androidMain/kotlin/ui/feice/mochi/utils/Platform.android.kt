@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.utils
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -38,6 +39,8 @@ internal actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {
     androidx.activity.compose.BackHandler(enabled, onBack)
 }
 
+// 各组件在 onBack 内收集转换后的事件。这里再 collect 会重复消费返回手势。
+@SuppressLint("NoCollectCallFound")
 @Composable
 internal actual fun PredictiveBackHandler(enabled: Boolean, onBack: suspend (Flow<BackEventCompat>) -> Unit) {
     androidx.activity.compose.PredictiveBackHandler(enabled) { events ->

@@ -92,16 +92,21 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
         demoItem {
             DemoSection(tr("对话框里的输入框"), footer = dialogResult) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MochiButton(onClick = {
+                MochiButton(
+                    onClick = {
                         folder = ""
                         dialog = 1
-                    }, modifier = Modifier.fillMaxWidth()) { Text(tr("新建文件夹")) }
-                    MochiButton(onClick = {
+                    },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) { Text(tr("新建文件夹")) }
+                MochiButton(
+                    onClick = {
                         wifi = ""
                         dialog = 2
-                    }, modifier = Modifier.fillMaxWidth(), style = MochiButtonStyle.Tonal) { Text(tr("加入 Wi-Fi（密码）")) }
-                }
+                    },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    style = MochiButtonStyle.Tonal,
+                ) { Text(tr("加入 Wi-Fi（密码）")) }
             }
         }
         demoItem {
@@ -240,7 +245,7 @@ private fun FieldsSection() {
                         attempts++
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
                 enabled = pwd.isNotEmpty(),
             ) { MochiBlurText(if (signedIn) tr("已登录") else tr("登录")) }
         }

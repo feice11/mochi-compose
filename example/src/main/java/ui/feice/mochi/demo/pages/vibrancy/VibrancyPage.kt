@@ -44,7 +44,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -123,7 +123,7 @@ private val LumaCache = HashMap<LumaKey, Float>()
 /** 照片 [top]..[bottom] 行范围的平均亮度（0..1），批量取像素并缓存结果 */
 @Composable
 private fun photoLuma(@DrawableRes photo: Int, top: Float, bottom: Float): Float? {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val key = LumaKey(photo, top, bottom)
     val cached = synchronized(LumaCache) { LumaCache[key] }
     val luma by produceState(cached, key) {

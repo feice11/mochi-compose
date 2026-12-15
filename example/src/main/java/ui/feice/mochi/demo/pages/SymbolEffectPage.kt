@@ -407,7 +407,7 @@ private fun VariableColorSection(options: MochiSymbolEffectOptions) {
         }
         MochiButton(
             onClick = { triggerCount++ },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.align(Alignment.CenterHorizontally),
             enabled = !searching,
             style = MochiButtonStyle.Tonal,
         ) { Text(tr("点亮一次")) }

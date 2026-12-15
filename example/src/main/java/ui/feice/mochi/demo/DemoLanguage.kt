@@ -9,6 +9,7 @@ import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.os.ConfigurationCompat
 import java.util.Locale
 
 internal enum class DemoLocale(val tag: String, val nativeName: String) {
@@ -30,7 +31,7 @@ internal object DemoLanguage {
             return
         }
         val tag = preferences.getString("language", null)
-        val systemFallback = when (context.resources.configuration.locales[0]?.language) {
+        val systemFallback = when (ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language) {
             "zh" -> DemoLocale.Chinese
             "es" -> DemoLocale.Spanish
             else -> DemoLocale.English

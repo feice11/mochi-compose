@@ -70,7 +70,7 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                                 color = cs.onSurfaceVariant,
                             )
                             Spacer(Modifier.height(12.dp))
-                            MochiButton({ info = false }, Modifier.fillMaxWidth()) { Text(tr("知道了")) }
+                            MochiButton({ info = false }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("知道了")) }
                         },
                     ) { Text(tr("显示详情")) }
                     MochiIconDropdown(

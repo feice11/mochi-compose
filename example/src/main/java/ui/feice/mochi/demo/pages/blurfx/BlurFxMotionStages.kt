@@ -119,19 +119,17 @@ internal fun VelocityBlurSection() {
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                MochiButton(
-                    onClick = {
-                        scope.launch {
-                            val target = if (listState.firstVisibleItemIndex < 25) 48 else 0
-                            listState.animateScrollToItem(target)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MochiButtonStyle.Tonal,
-                ) {
-                    Text(tr("快速滚动"))
-                }
+            MochiButton(
+                onClick = {
+                    scope.launch {
+                        val target = if (listState.firstVisibleItemIndex < 25) 48 else 0
+                        listState.animateScrollToItem(target)
+                    }
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp, vertical = 10.dp),
+                style = MochiButtonStyle.Tonal,
+            ) {
+                Text(tr("快速滚动"))
             }
         }
     }

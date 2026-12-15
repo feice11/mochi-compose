@@ -31,8 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -127,7 +128,8 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             results.groupBy { it.name.first().uppercase() }.toList()
         }
     }
-    val columns = ((LocalConfiguration.current.screenWidthDp - 32 - 20) / 68).coerceIn(4, 8)
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value.toInt() }
+    val columns = ((windowWidth - 32 - 20) / 68).coerceIn(4, 8)
     val sectionRows = remember(sections, columns) {
         sections.map { (title, icons) -> Triple(title, icons.size, icons.chunked(columns)) }
     }
@@ -411,7 +413,7 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
                 )
             }
             Code(code)
-            MochiButton({ onCopy(code) }, Modifier.fillMaxWidth()) { Text(tr("复制代码")) }
+            MochiButton({ onCopy(code) }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("复制代码")) }
         }
     }
 }

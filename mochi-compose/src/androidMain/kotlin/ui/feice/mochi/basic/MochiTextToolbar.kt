@@ -122,7 +122,7 @@ public class MochiTextToolbar internal constructor(private val view: View, priva
                 )
             }
             if (onAutofillRequested != null) {
-                val autofillLabel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val autofillLabel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     context.getString(android.R.string.autofill)
                 } else {
                     "Autofill"

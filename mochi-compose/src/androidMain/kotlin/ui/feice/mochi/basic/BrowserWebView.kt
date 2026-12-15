@@ -453,7 +453,7 @@ private class BrowserClient(
             rawUrl = request.url?.toString(),
             isForMainFrame = request.isForMainFrame,
             hasGesture = request.hasGesture(),
-            isRedirect = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && WebViewApi24.isRedirect(request),
+            isRedirect = request.isRedirect,
         ),
     )
 
@@ -545,11 +545,6 @@ private fun configureWebSettings(settings: WebSettings, behavior: MochiBrowserBe
     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         WebViewApi29.setForceDark(settings, isDark)
     }
-}
-
-@RequiresApi(Build.VERSION_CODES.N)
-private object WebViewApi24 {
-    fun isRedirect(request: WebResourceRequest): Boolean = request.isRedirect
 }
 
 @RequiresApi(Build.VERSION_CODES.O)
