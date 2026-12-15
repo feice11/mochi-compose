@@ -41,6 +41,33 @@ class SheetLifecycleRegressionTest {
     @get:Rule val rule = createComposeRule()
 
     @Test
+    fun emptyDetentsUseLargeWhenInitialIsOmitted() {
+        lateinit var state: MochiSheetState
+        rule.setContent { state = rememberMochiSheetState(detents = emptyList()) }
+        rule.runOnIdle {
+            assertEquals(listOf(MochiSheetDetent.Large), state.detents)
+            state.show()
+            assertEquals(MochiSheetDetent.Large, state.targetDetent)
+        }
+    }
+
+    @Test
+    fun detentsSurviveCallerMutationAndReopeningWithAnUnsupportedInitialDetent() {
+        val detents = mutableListOf(MochiSheetDetent.Medium)
+        lateinit var state: MochiSheetState
+        rule.setContent { state = rememberMochiSheetState(detents, initial = MochiSheetDetent.Large) }
+        rule.runOnIdle {
+            detents.clear()
+            assertEquals(listOf(MochiSheetDetent.Medium), state.detents)
+            assertEquals(MochiSheetDetent.Medium, state.targetDetent)
+            state.show()
+            state.hide()
+            state.show()
+            assertEquals(MochiSheetDetent.Medium, state.targetDetent)
+        }
+    }
+
+    @Test
     fun animateToSteadyEnforcesMutualExclusionAndGuardsNaN() {
         val anim = Animatable(0f)
         var firstCancelled = false

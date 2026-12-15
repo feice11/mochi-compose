@@ -131,11 +131,12 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.rememberSafeNavigationBarBottomPx
 import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 
+/** 首次组合时保存 [detents]。空列表使用全屏档，[initial] 不在列表中时使用首档。 */
 @Composable
 public fun rememberMochiSheetState(
     detents: List<MochiSheetDetent> = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
-    initial: MochiSheetDetent = detents.first(),
-): MochiSheetState = remember { MochiSheetState(detents.ifEmpty { listOf(MochiSheetDetent.Large) }, initial) }
+    initial: MochiSheetDetent = detents.firstOrNull() ?: MochiSheetDetent.Large,
+): MochiSheetState = remember { MochiSheetState(detents, initial) }
 
 /**
  * 给面板「后面」的页面用：面板拉到全屏时页面缩小、顶边退到状态栏下面、变成圆角卡片，后面露出黑底（iOS 的卡片堆叠）。
@@ -245,7 +246,7 @@ private data class SheetOpenRequest(val open: Boolean, val detent: MochiSheetDet
 private const val SheetBackdropThreshold = 0.002f
 
 /**
- * iOS 的底部面板（sheet），不做玻璃：
+ * 底部面板。配置了面板玻璃且有可用背景时，半屏档使用玻璃，展开到全屏时过渡到实色。
  * - 半屏时悬浮：左右和底部留 8dp，底部圆角与屏幕同心；顶部两角上限为 48dp，小圆角不额外缩减
  * - 拖动和展开/收起时保持原来的单层连续圆角轮廓，后面的页面（[mochiSheetBackdrop]）随展开缩小退后
  * - 全屏停稳后开启补底，上拉及回弹继续铺满；向下收起或返回时撤回，导航安全区只约束内容

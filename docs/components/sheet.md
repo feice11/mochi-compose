@@ -130,8 +130,8 @@ MochiSheet(sheet) {
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `detents` | `List<MochiSheetDetent>` | `listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large)` | Allowed resting height detents (falls back to `listOf(MochiSheetDetent.Large)` if empty). |
-| `initial` | `MochiSheetDetent` | `detents.first()` | Target detent when opening the sheet. |
+| `detents` | `List<MochiSheetDetent>` | `listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large)` | The state copies the list on first composition. An empty list allows only `Large`. |
+| `initial` | `MochiSheetDetent` | `detents.firstOrNull() ?: MochiSheetDetent.Large` | Target when opening the sheet. If this detent is unavailable, the sheet opens at the first allowed detent. |
 
 `MochiSheetState` members and companion modifier:
 

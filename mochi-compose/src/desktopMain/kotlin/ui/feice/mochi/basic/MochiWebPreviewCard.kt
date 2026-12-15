@@ -26,10 +26,13 @@ public fun MochiWebPreviewCard(
 
 /** Skiko 不创建浏览器窗口。 */
 public class MochiBrowserState(public val sheetState: MochiSheetState, initialUrl: String? = null) {
+    /** 桌面端没有浏览器面板，始终返回 false。 */
     public val isVisible: Boolean get() = false
 
+    /** 桌面端忽略 [url]，不会调用外部浏览器。 */
     public fun open(url: String): Unit = Unit
 
+    /** 桌面端调用此方法不会改变面板状态。 */
     public fun dismiss(): Unit = Unit
 }
 
@@ -39,11 +42,7 @@ public fun rememberMochiBrowserState(
     initialUrl: String? = null,
     detents: ImmutableList<MochiSheetDetent> = persistentListOf(MochiSheetDetent.Large),
     initialDetent: MochiSheetDetent = detents.firstOrNull() ?: MochiSheetDetent.Large,
-): MochiBrowserState {
-    val resolvedDetents = detents.ifEmpty { persistentListOf(MochiSheetDetent.Large) }
-    val resolvedInitial = if (initialDetent in resolvedDetents) initialDetent else resolvedDetents.first()
-    return remember { MochiBrowserState(MochiSheetState(resolvedDetents, resolvedInitial), initialUrl) }
-}
+): MochiBrowserState = remember { MochiBrowserState(MochiSheetState(detents, initialDetent), initialUrl) }
 
 /** Skiko 不提供内置浏览器面板。 */
 @Composable

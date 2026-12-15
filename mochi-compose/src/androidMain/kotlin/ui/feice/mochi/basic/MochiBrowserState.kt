@@ -39,11 +39,7 @@ public fun rememberMochiBrowserState(
     initialUrl: String? = null,
     detents: ImmutableList<MochiSheetDetent> = persistentListOf(MochiSheetDetent.Large),
     initialDetent: MochiSheetDetent = detents.firstOrNull() ?: MochiSheetDetent.Large,
-): MochiBrowserState {
-    val resolvedDetents = detents.ifEmpty { persistentListOf(MochiSheetDetent.Large) }
-    val resolvedInitial = if (initialDetent in resolvedDetents) initialDetent else resolvedDetents.first()
-    return remember { MochiBrowserState(MochiSheetState(resolvedDetents, resolvedInitial), initialUrl) }
-}
+): MochiBrowserState = remember { MochiBrowserState(MochiSheetState(detents, initialDetent), initialUrl) }
 
 /**
  * 将子树内的 [LocalUriHandler] 接入 [MochiBrowserState]：

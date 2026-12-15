@@ -130,8 +130,8 @@ MochiSheet(sheet) {
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `detents` | `List<MochiSheetDetent>` | `listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large)` | 允许停靠的高度档位列表（传入空列表时回退为 `listOf(MochiSheetDetent.Large)`）。 |
-| `initial` | `MochiSheetDetent` | `detents.first()` | 面板打开时吸附的目标初始档位。 |
+| `detents` | `List<MochiSheetDetent>` | `listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large)` | 首次组合时复制可停靠的档位列表。传入空列表时仅允许全屏档 `Large`。 |
+| `initial` | `MochiSheetDetent` | `detents.firstOrNull() ?: MochiSheetDetent.Large` | 面板打开时的目标档位。指定的档位不可用时采用列表中的首档。 |
 
 `MochiSheetState` 成员与配套修饰符：
 

@@ -27,7 +27,11 @@ public enum class MochiSheetDetent {
  * 底部面板的状态。[show] / [hide] 可以在任何地方调用（点击回调里也行），动画由 [MochiSheet] 跑。
  */
 @Stable
-public class MochiSheetState internal constructor(internal val detents: List<MochiSheetDetent>, internal val initial: MochiSheetDetent) {
+public class MochiSheetState internal constructor(detents: List<MochiSheetDetent>, initial: MochiSheetDetent) {
+    // 拖动和收起时都需要至少一个停靠点，调用方清空原列表不能影响当前面板。
+    internal val detents: List<MochiSheetDetent> = detents.toList().ifEmpty { listOf(MochiSheetDetent.Large) }
+    internal val initial: MochiSheetDetent = if (initial in this.detents) initial else this.detents.first()
+
     internal var requested by mutableStateOf(false)
     internal var composed by mutableStateOf(false)
 
@@ -81,7 +85,7 @@ public class MochiSheetState internal constructor(internal val detents: List<Moc
     internal var currentVelocity = 0f
 
     /** 当前请求的目标停靠档位 */
-    internal var targetDetent by mutableStateOf(initial)
+    internal var targetDetent by mutableStateOf(this.initial)
     internal var detentRequestSeq by mutableIntStateOf(0)
 
     /** 往下甩关闭时同步记录的松手位置，由关闭分支在同协程内对齐，避免异步 snapTo 竞态 */
@@ -131,6 +135,7 @@ public class MochiSheetState internal constructor(internal val detents: List<Moc
     /** 是否要显示（收起动画途中已经是 false） */
     public val isVisible: Boolean get() = requested
 
+    /** 请求打开面板，目标高度设为初始档位。 */
     public fun show() {
         dragging = false
         predictingBack = false
@@ -159,6 +164,7 @@ public class MochiSheetState internal constructor(internal val detents: List<Moc
         }
     }
 
+    /** 请求收起面板。[isVisible] 立即变为 false，动画由 [MochiSheet] 完成。 */
     public fun hide() {
         bottomFilled = false
         requested = false
