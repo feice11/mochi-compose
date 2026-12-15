@@ -24,7 +24,7 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 ## 安装
 
-已有 Material 3 应用可通过可选模块 [`mochi-material3`](docs/zh_CN/guide/material3.md) 让单个控件或页面沿用现有 `MaterialTheme`。该模块尚未发布，请使用本分支源码。`0.5.0` 不包含此模块。
+从 Material 3 逐页迁移时，可用 [`mochi-material3`](docs/zh_CN/guide/material3.md) 沿用现有主题。迁完即可移除桥接模块。新接口见 [Unreleased](CHANGELOG.md#unreleased)。
 
 Maven Central 上的 Mochi `0.5.0` 仅适用于 AndroidX Compose（`minSdk` 23）。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
 
@@ -75,23 +75,23 @@ fun PlaybackSettings() {
 }
 ```
 
-**接入完整页面。** 按[应用接入规范](docs/zh_CN/guide/application-integration.md)配置边到边布局、越界回弹、导航与共享顶栏。要启用液态玻璃，在根部 `MochiTheme` 设置 `materials = mochiGlassMaterials()`。要让玻璃栏折射下方滚动的内容，还需提供[背景采样源](docs/zh_CN/guide/effects.md)。
+**接入完整页面。** 按[应用接入规范](docs/zh_CN/guide/application-integration.md)、[手写组件指南](docs/zh_CN/guide/custom-controls.md)配置边到边布局、越界回弹、导航与共享顶栏。要启用液态玻璃，在根部 `MochiTheme` 设置 `materials = mochiGlassMaterials()`。要让玻璃栏折射下方滚动的内容，还需提供[背景采样源](docs/zh_CN/guide/effects.md)。
 
 ## 组件
 
 | 分类 | 文档 |
 |---|---|
-| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
+| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
 | 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
-| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md) |
+| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md) |
 | 数值 | [滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
 | 输入 | [文本框](docs/zh_CN/components/textfield.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
 | 菜单 | [下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与预览](docs/zh_CN/components/context-menu.md)、[弹出层与轮盘菜单](docs/zh_CN/components/popover.md) |
-| 反馈 | [对话框](docs/zh_CN/components/dialog.md)、[提示条与横幅](docs/zh_CN/components/toast.md)、[通知堆叠](docs/zh_CN/components/card-stack.md) |
+| 反馈 | [对话框](docs/zh_CN/components/dialog.md)、[提示条与横幅](docs/zh_CN/components/toast.md)、[工具提示](docs/zh_CN/components/tooltip.md)、[通知堆叠](docs/zh_CN/components/card-stack.md) |
 | 面板 | [底部面板](docs/zh_CN/components/sheet.md)、[分享](docs/zh_CN/components/share-sheet.md)、[浏览器](docs/zh_CN/components/browser-sheet.md) |
 | 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
-| 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[图表](docs/zh_CN/components/chart.md) |
-| 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[形状与变形](docs/zh_CN/components/shapes.md) |
+| 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[日志](docs/zh_CN/components/log-view.md)、[图表](docs/zh_CN/components/chart.md) |
+| 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[形状与变形](docs/zh_CN/components/shapes.md)、[实色容器与分隔线](docs/zh_CN/components/surface.md) |
 
 ## 指南
 

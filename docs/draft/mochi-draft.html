@@ -41,6 +41,13 @@
     button primary|secondary [full] "文案"
     group 图标或"文字"...             语义成对的按钮组
     segmented [n] "日" "周" "月"      分段控件，n 为选中第几项（默认 1）
+    radio [n] "选项一" "选项二"       单选组
+    tabRow [n] "照片" "视频"           页内标签
+    rail [n] "照片" "视频"             常驻侧栏
+    surface "内容"                     实色容器
+    divider                            分隔线
+    tooltip "提示"                     工具提示
+    log "记录一" "记录二"              等宽日志
     chips [n] "a" "b"                 芯片，n 同上
     search "占位" / input "占位"...    搜索框 / 输入框
     slider [图标] [图标]              滑块
@@ -255,6 +262,16 @@ const BLOCKS = {
       `<div style="min-width:52px;padding:0 12px;display:grid;place-items:center;${i ? 'border-left:1.5px solid var(--faint)' : ''}">${p}</div>`).join('')}</div>`; },
   segmented: (a, t) => `<div class="cap-pill" style="height:36px;padding:3px">${t.map((s, i) =>
     `<div style="flex:1;height:28px;border-radius:14px;display:grid;place-items:center;font-size:14px;${i !== sel(a) ? 'color:var(--dim)' : 'border:1.5px solid var(--line)'}">${esc(s)}</div>`).join('')}</div>`,
+  radio: (a, t) => t.map((s, i) =>
+    `<div class="row" style="min-height:44px;gap:12px"><span style="font-size:22px">${i === sel(a) ? '◉' : '○'}</span>${esc(s)}</div>`).join(''),
+  tabRow: (a, t) => `<div class="row">${t.map((s, i) =>
+    `<div style="flex:1;text-align:center;line-height:44px;${i === sel(a) ? 'border-bottom:3px solid currentColor' : 'color:var(--dim)'}">${esc(s)}</div>`).join('')}</div>`,
+  rail: (a, t) => `<div style="width:88px;border-right:1px solid var(--faint)">${t.map((s, i) =>
+    `<div style="padding:16px 4px;text-align:center;border-radius:16px;${i === sel(a) ? 'background:var(--faint)' : ''}">${esc(s)}</div>`).join('')}</div>`,
+  surface: (a, t) => `<div style="border:1px solid var(--faint);border-radius:16px;padding:16px">${esc(t[0] || '')}</div>`,
+  divider: () => '<div style="border-top:1px solid var(--faint)"></div>',
+  tooltip: (a, t) => `<div style="align-self:center;background:var(--line);color:var(--bg);border-radius:12px;padding:8px 12px">${esc(t[0] || '')}</div>`,
+  log: (a, t) => `<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px">${t.map(esc).join('\n')}</pre>`,
   chips: (a, t) => `<div class="row" style="gap:8px;flex-wrap:wrap;${a.includes('center') ? 'justify-content:center' : ''}">${t.map((s, i) =>
     `<div class="cap-pill" style="height:34px;padding:0 14px;font-size:14px;${i !== sel(a) ? 'color:var(--dim)' : 'border-color:var(--line)'}">${esc(s)}</div>`).join('')}</div>`,
   search: (a, t) => `<div class="cap-pill" style="height:40px;padding:0 14px;gap:8px;color:var(--dim)">${ic('search', 18)}<span style="font-size:15px">${esc(t[0] || '搜索')}</span></div>`,

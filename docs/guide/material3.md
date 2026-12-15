@@ -73,15 +73,19 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | Material 3 | Mochi | Parameter changes |
 |---|---|---|
 | `Text` | [`ui.feice.mochi.basic.Text`](theme.md) | `text: String`, `color`, `style`, `maxLines`, `overflow`, `softWrap`. Move `fontSize` and `fontWeight` into `style.copy(...)`. |
+| `Text(AnnotatedString)` | Foundation `BasicText` | Keep the spans and supply `MochiTheme.textStyles.body` with a text color. For monospaced logs use [`MochiLogView`](../components/log-view.md). |
 | `Icon` | [`MochiLucideIcon`](../components/icons.md) | Choose a Lucide `name` and keep `tint` and `contentDescription`. Use Foundation `Image` to keep an existing `ImageVector`. |
 | `Surface`, `Card` | [`MochiSurface`](../components/surface.md) | `color`, `contentColor`, `shape`, `onClick`, `enabled`. Use `MochiListSection` for grouped rows. |
 | `IconButton`, `FilledIconButton` | [`MochiIconButton`](../components/button.md) | Keep `onClick` and `enabled`. Use `style = MochiButtonStyle.Text` for no fill and `Filled` for a solid fill. The default is `Tonal`. |
 | `Button`, `FilledTonalButton`, `OutlinedButton`, `TextButton` | [`MochiButton`](../components/button.md) | Choose `MochiButtonStyle.Filled`, `Tonal`, `Outlined` or `Text`, respectively. Keep `onClick`, `enabled` and `contentPadding`. |
+| `FloatingActionButtonMenu` | [`MochiIconDropdown`](../components/dropdown.md) | Use `items` and `onItemClick` for a menu of actions. To keep several floating buttons, manage their expanded state and placement in the app. |
 | `FloatingActionButton` | [`MochiFloatingActionButton`](../components/button.md) | Keep `onClick` and icon `content`. Set `size` for the diameter. |
 | `DropdownMenu` | [`MochiDropdown`](../components/dropdown.md) | Keep `expanded`, replace `onDismissRequest` with `onExpandedChange`, place the anchor in `buttonContent` and mark the selection with `selectedIndex`. |
+| `ExposedDropdownMenuBox` | [`MochiListPickerRow`](../components/list.md) | For read-only selection, supply `options`, `selectedIndex` and `onSelect`. For editable search, keep the query in a `MochiTextField` and filter the choices in the app. |
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | Map `text` to `label: String` and `leadingIcon` to `icon`. Supply `items` and handle the index in `onItemClick`. |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | Use `interactive = false` with `LazyListState`, `LazyGridState` or `ScrollState`. For the general `ScrollableState` overload, pass `spec = MochiScrollIndicatorSpec(draggable = false)`. |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
+| `TriStateCheckbox` | Foundation `Modifier.triStateToggleable` | Keep `ToggleableState`, `onClick` and `Role.Checkbox`. Draw the mixed state in the app. `MochiCheckbox` only accepts a Boolean. |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |

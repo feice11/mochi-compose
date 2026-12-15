@@ -73,15 +73,19 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | Material 3 | Mochi | 参数变化 |
 |---|---|---|
 | `Text` | [`ui.feice.mochi.basic.Text`](theme.md) | `text: String`, `color`, `style`, `maxLines`, `overflow`, `softWrap`。`fontSize`、`fontWeight` 等写入 `style.copy(...)`。 |
+| `Text(AnnotatedString)` | Foundation `BasicText` | 保留富文本标记，显式传入 `MochiTheme.textStyles.body` 和所需文字颜色。等宽日志可直接使用 [`MochiLogView`](../components/log-view.md)。 |
 | `Icon` | [`MochiLucideIcon`](../components/icons.md) | 用 `name` 选图标，保留 `tint`、`contentDescription`。要保留原 `ImageVector`，用 Foundation 的 `Image`。 |
 | `Surface`, `Card` | [`MochiSurface`](../components/surface.md) | `color`、`contentColor`、`shape`、`onClick`、`enabled`。分组列表用 `MochiListSection`。 |
 | `IconButton`, `FilledIconButton` | [`MochiIconButton`](../components/button.md) | `onClick`、`enabled` 保持不变。无底色用 `style = MochiButtonStyle.Text`，实色用 `Filled`，默认值为 `Tonal`。 |
 | `Button`, `FilledTonalButton`, `OutlinedButton`, `TextButton` | [`MochiButton`](../components/button.md) | 分别选 `MochiButtonStyle.Filled`、`Tonal`、`Outlined`、`Text`。保留 `onClick`、`enabled`、`contentPadding`。 |
+| `FloatingActionButtonMenu` | [`MochiIconDropdown`](../components/dropdown.md) | 用 `items` 和 `onItemClick` 提供操作菜单。若要维持多个浮动按钮的布局，应用需自行管理展开状态和位置。 |
 | `FloatingActionButton` | [`MochiFloatingActionButton`](../components/button.md) | `onClick`、图标 `content`，用 `size` 指定尺寸。 |
 | `DropdownMenu` | [`MochiDropdown`](../components/dropdown.md) | `expanded` 保留，`onDismissRequest` 改为 `onExpandedChange`。锚点放在 `buttonContent`，选中项由 `selectedIndex` 标记。 |
+| `ExposedDropdownMenuBox` | [`MochiListPickerRow`](../components/list.md) | 只读选择用 `options`、`selectedIndex`、`onSelect`。需要输入过滤时，应用用 `MochiTextField` 保存查询并筛选选项。 |
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | `text` 改为 `label: String`，`leadingIcon` 改为 `icon`。传 `items` 和按索引回调的 `onItemClick`。 |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | `LazyListState`、`LazyGridState` 或 `ScrollState` 传 `interactive = false`。通用 `ScrollableState` 重载传 `spec = MochiScrollIndicatorSpec(draggable = false)`。 |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
+| `TriStateCheckbox` | Foundation `Modifier.triStateToggleable` | 保留 `ToggleableState`、`onClick` 和 `Role.Checkbox`。部分选中的图形由应用绘制，`MochiCheckbox` 只接受布尔状态。 |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |

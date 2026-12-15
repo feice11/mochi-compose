@@ -24,7 +24,7 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 ## Installation
 
-In a Material 3 app, the optional [`mochi-material3` module](docs/guide/material3.md) reads the existing `MaterialTheme` for a single control or screen. This unreleased module is available from source on this branch. Version `0.5.0` does not include it.
+During migration, [`mochi-material3`](docs/guide/material3.md) lets individual screens use the existing theme. Remove the bridge after migration. See [Unreleased](CHANGELOG.md#unreleased) for new APIs.
 
 Mochi `0.5.0` on Maven Central targets AndroidX Compose (`minSdk` 23) only. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
 
@@ -75,23 +75,23 @@ fun PlaybackSettings() {
 }
 ```
 
-**Build a screen.** The [application guide](docs/guide/application-integration.md) covers edge-to-edge layout, overscroll, navigation and shared toolbars. To enable liquid glass, set `materials = mochiGlassMaterials()` on the root `MochiTheme`. A glass bar needs a [backdrop](docs/guide/effects.md) to sample as content scrolls behind it.
+**Build a screen.** The [application guide](docs/guide/application-integration.md), [Custom controls](docs/guide/custom-controls.md) covers edge-to-edge layout, overscroll, navigation and shared toolbars. To enable liquid glass, set `materials = mochiGlassMaterials()` on the root `MochiTheme`. A glass bar needs a [backdrop](docs/guide/effects.md) to sample as content scrolls behind it.
 
 ## Components
 
 | Category | Reference |
 |---|---|
-| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md) · [Sidebar](docs/components/sidebar.md) · [Toolbars](docs/components/toolbar.md) |
+| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md) · [Toolbars](docs/components/toolbar.md) |
 | Lists | [Groups, editing and index](docs/components/list.md) · [Refresh and progress](docs/components/refresh.md) · [Scroll effects](docs/components/scroll-effects.md) |
-| Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switch and checkbox](docs/components/switch.md) |
+| Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switch and checkbox](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
 | Values | [Slider](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
 | Input | [Text field](docs/components/textfield.md) · [Composer and attachments](docs/components/composer-bar.md) · [Edit menu](docs/components/edit-menu.md) |
 | Menus | [Dropdown](docs/components/dropdown.md) · [Context menu and preview](docs/components/context-menu.md) · [Popovers and radial menus](docs/components/popover.md) |
-| Feedback | [Dialogs](docs/components/dialog.md) · [Toasts and banners](docs/components/toast.md) · [Notification stack](docs/components/card-stack.md) |
+| Feedback | [Dialogs](docs/components/dialog.md) · [Toasts and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md) · [Notification stack](docs/components/card-stack.md) |
 | Sheets | [Bottom sheet](docs/components/sheet.md) · [Sharing](docs/components/share-sheet.md) · [Browser](docs/components/browser-sheet.md) |
 | Pickers | [Wheels, date and time](docs/components/picker.md) · [Calendar](docs/components/calendar.md) · [Color](docs/components/color-picker.md) · [Selection cards](docs/components/select-frame.md) |
-| Display | [Carousel](docs/components/pager.md) · [Lightbox and lens](docs/components/spotlight.md) · [Badges, avatars and gauges](docs/components/badge.md) · [Charts](docs/components/chart.md) |
-| Graphics | [Icons](docs/components/icons.md) · [Symbol effects](docs/components/symbol-effects.md) · [Shapes and morphing](docs/components/shapes.md) |
+| Display | [Carousel](docs/components/pager.md) · [Lightbox and lens](docs/components/spotlight.md) · [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md) · [Charts](docs/components/chart.md) |
+| Graphics | [Icons](docs/components/icons.md) · [Symbol effects](docs/components/symbol-effects.md) · [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
 
 ## Guides
 

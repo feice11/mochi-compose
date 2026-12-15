@@ -1,5 +1,16 @@
 # Changelog / 更新日志
 
+## Unreleased
+
+- Added state colors and `mochiPressIndication` for Foundation controls. See [Custom controls](docs/guide/custom-controls.md).
+  手写控件可复用状态色和 `mochiPressIndication`，按钮与列表行示例见[手写组件指南](docs/zh_CN/guide/custom-controls.md)。
+- Added solid surfaces, horizontal and vertical dividers, radio buttons, page tabs, navigation rails, tooltips and a log view. Linear progress supports an unknown total. Text fields expose errors to screen readers.
+  新增实色容器、横竖分隔线、单选按钮、页内标签、常驻侧栏、工具提示和日志视图。普通线性进度条可表示总量未知，读屏服务可读取输入框错误。
+- `dynamicMochiColorScheme()` reads Android 12+ system colors. The optional [migration bridge](docs/guide/material3.md) can copy Material 3 colors without changing the rest of the theme.
+  `dynamicMochiColorScheme()` 直接读取 Android 12 及以上的系统配色。可选的[迁移模块](docs/zh_CN/guide/material3.md)可只转换 Material 3 配色，保留其他主题设置。
+- Documented semantic versioning and the public API deprecation period in [Contributing](CONTRIBUTING.md).
+  [贡献指南](CONTRIBUTING.md)写明语义化版本和公开 API 的废弃保留期。
+
 ## 0.5.0 — 2026-12-15
 
 - Default frosted glass on API 29–32 now resamples the backdrop when the glass or its backdrop moves or scrolls.
