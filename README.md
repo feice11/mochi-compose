@@ -26,8 +26,6 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 In a Material 3 app, the optional [`mochi-material3` module](docs/guide/material3.md) reads the existing `MaterialTheme` for a single control or screen. This unreleased module is available from source on this branch. Version `0.4.1` does not include it.
 
-For [Hiro on Android 9+](docs/guide/hiro.md), use the source example in this branch. It uses local desktop JARs. The KMP variants are unreleased.
-
 Mochi `0.4.1` on Maven Central targets AndroidX Compose (`minSdk` 23) only. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
 
 ```kotlin
@@ -102,7 +100,6 @@ fun PlaybackSettings() {
 | Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md) · [Draft mode](docs/guide/draft-mode.md) |
 | Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
 | Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
-| Skiko | [Hiro on Android](docs/guide/hiro.md) |
 | Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
 | Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
 | Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) |
@@ -111,7 +108,7 @@ Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draf
 
 ## Compatibility
 
-The table covers AndroidX Compose. [Hiro](docs/guide/hiro.md) uses Skiko and SkSL for glass refraction and metaballs from API 28, including Android 9–12L. TalkBack cannot read Hiro content.
+The table covers AndroidX Compose. The desktop target draws glass refraction and metaballs with Skiko and SkSL.
 
 | Android (AndroidX) | Glass surfaces | Color and motion |
 |---|---|---|
@@ -131,11 +128,10 @@ Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-Use JDK 17+ and Android SDK 36. The first command compiles the AndroidX catalog. The second builds the Hiro demo APK. JVM screenshot tests need JDK 21.
+Use JDK 17+ and Android SDK 36. The command compiles the AndroidX catalog. JVM screenshot tests need JDK 21.
 
 ```bash
 ./gradlew :example:compileDebugKotlin
-./gradlew :example-hiro:assembleDebug
 ```
 
 See [Contributing](CONTRIBUTING.md) for checks by change type and the public API baselines.

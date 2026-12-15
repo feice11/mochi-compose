@@ -6,7 +6,7 @@
 
 `mochi-icons` bundles the full [Lucide](https://lucide.dev) 1.86.0 icon set (ISC license): 2,170 vector stroke icons on a `24×24` grid, calibrated to a `1.5dp` base stroke width. Three styles are available (`Outline`, `Filled`, `Sharp`), with ink-area optical normalization, stroke width scaling via `LocalMochiSymbolWeight`, and stroke-and-fill draw-in animation via `LocalMochiIconDraw`. Legacy `MochiIonicon`, `rememberMochiIonicon`, and `MochiIonicons` entry points (including historical Ionicons names and `-outline` / `-sharp` suffixes) remain binary- and source-compatible aliases.
 
-AndroidX and Skiko use the same components and coordinates. On desktop, omit the `Context` argument from the methods listed below, for example `MochiLucide.catalog()`, `MochiLucide.vector("heart")` and `MochiLucide.preload()`. Hiro reads the icon data from the desktop JAR on the app classpath.
+AndroidX and Skiko use the same components and coordinates. On desktop, omit the `Context` argument from the methods listed below, for example `MochiLucide.catalog()`, `MochiLucide.vector("heart")` and `MochiLucide.preload()`. The desktop JAR includes the icon data.
 
 ```kotlin
 dependencies {

@@ -45,7 +45,6 @@ mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothi
 mochi-material3/      optional Material 3 host bridge (io.github.feice11:mochi-material3) / 可选的 Material 3 宿主桥接模块
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
 mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish) / 随 mochi-compose AAR 发布的 Lint 检查
-example-hiro/         Android sample using the desktop JARs with Hiro / 用 Hiro 加载 desktop 产物的 Android 示例
 example/              catalog demo app / 示例目录应用
   demo/               app shell and appearance settings / 应用外壳与外观设置
     catalog/          catalog registry / 目录注册表

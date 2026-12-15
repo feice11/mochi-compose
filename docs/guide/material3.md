@@ -21,8 +21,6 @@ The module brings in `mochi-compose`. Using the core library alone does not pull
 | AndroidX | `androidx.compose.material3:material3` at `1.4.0` via Compose BOM `2026.02.00` |
 | desktop JVM | `org.jetbrains.compose.material3:material3:1.12.0-alpha03` |
 
-For a local [Hiro](hiro.md) build, add the `mochi-material3` desktop JAR alongside the core desktop JAR. Add `me.earzuchan.hiro:material3` at the same version as Hiro.
-
 ## Replace one switch
 
 This settings row keeps Material 3’s `Text` and replaces only the switch with `MochiSwitch`. The caller still supplies the checked state and callback.

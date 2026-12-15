@@ -4,7 +4,7 @@
 
 The interaction, lighting, masking, shadow, and compositing effects used by Mochi components are public under `ui.feice.mochi.effect.*` and `ui.feice.mochi.theme.MochiGraphics` and can be applied to custom surfaces and controls.
 
-AndroidX uses Android’s `RenderEffect` from API 31 and AGSL `RuntimeShader` from API 33. The desktop target uses Skiko (Skia `ImageFilter` and SkSL `RuntimeEffect`). These Android API thresholds do not apply to Skiko, including when Hiro runs the desktop target on Android. Both targets respect [graphics levels](#graphics-level-mochigraphics).
+AndroidX uses Android’s `RenderEffect` from API 31 and AGSL `RuntimeShader` from API 33. The desktop target uses Skiko (Skia `ImageFilter` and SkSL `RuntimeEffect`). These Android API thresholds do not apply to Skiko. Both targets respect [graphics levels](#graphics-level-mochigraphics).
 
 | Effect | Package | Main API |
 |---|---|---|

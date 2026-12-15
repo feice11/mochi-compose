@@ -4,7 +4,7 @@
 
 Mochi 组件底层的物理交互、光影与合成能力通过 `ui.feice.mochi.effect.*` 与 `ui.feice.mochi.theme.MochiGraphics` 对外公开，可直接用于自定义容器和控件。
 
-AndroidX 从 API 31 起使用系统 `RenderEffect`，从 API 33 起使用 AGSL `RuntimeShader`。desktop 目标通过 Skiko 使用 Skia 的 `ImageFilter` 和 SkSL `RuntimeEffect`。通过 Hiro 在 Android 上运行 desktop 产物时也走 Skiko，不受上述 Android API 门槛限制。两端都遵循[图形档位](#图形档位mochigraphics)。
+AndroidX 从 API 31 起使用系统 `RenderEffect`，从 API 33 起使用 AGSL `RuntimeShader`。desktop 目标通过 Skiko 使用 Skia 的 `ImageFilter` 和 SkSL `RuntimeEffect`。Skiko 不受上述 Android API 门槛限制。两端都遵循[图形档位](#图形档位mochigraphics)。
 
 | 效果 | 包 | 主要 API |
 |---|---|---|

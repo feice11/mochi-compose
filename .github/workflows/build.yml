@@ -83,8 +83,6 @@ jobs:
           echo "GOO_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           echo "GOO_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
 
-      - name: Build Hiro example
-        run: ./gradlew --no-daemon :example-hiro:assembleDebug
       - name: Build example app
         run: ./gradlew --no-daemon :example:assembleRelease
 

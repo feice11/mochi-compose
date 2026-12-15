@@ -4,7 +4,6 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    alias(libs.plugins.hiro) apply false
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.kotlin.android) apply false
@@ -109,6 +108,6 @@ subprojects {
 apiValidation {
     // 独立应用与本地私有模块存在时加入忽略列表（插件对不存在的项目名会报错）
     ignoredProjects +=
-        listOf("example", "example-hiro", "mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal")
+        listOf("example", "mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal")
             .filter { rootProject.findProject(":$it") != null }
 }

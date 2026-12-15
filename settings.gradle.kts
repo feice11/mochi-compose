@@ -3,9 +3,6 @@
 
 pluginManagement {
     repositories {
-        maven("https://earzuchan.github.io/Maven/") {
-            content { includeGroupByRegex("me[.]earzuchan[.]hiro([.].*)?") }
-        }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -14,15 +11,12 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven("https://earzuchan.github.io/Maven/") {
-            content { includeGroupByRegex("me[.]earzuchan[.]hiro([.].*)?") }
-        }
         google()
         mavenCentral()
     }
 }
 rootProject.name = "mochi"
-include(":mochi-compose", ":example", ":example-hiro")
+include(":mochi-compose", ":example")
 include(":mochi-nothing")
 include(":mochi-ios")
 include(":mochi-material3")

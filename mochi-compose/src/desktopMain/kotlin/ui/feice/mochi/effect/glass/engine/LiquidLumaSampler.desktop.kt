@@ -35,7 +35,7 @@ import ui.feice.mochi.effect.glass.resolveUnderTint
 import ui.feice.mochi.utils.HostView
 import ui.feice.mochi.utils.SystemClock
 
-// Hiro 的 Compose 与 Android 主线程分离。取样与图层回放都留在当前场景的渲染线程。
+// 取样与图层回放都留在当前场景的渲染线程，状态按线程分开。
 private class SamplingWindows {
     val windows = IdentityHashMap<WindowInfo, WindowSamples>()
     var moving = false

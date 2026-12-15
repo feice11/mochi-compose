@@ -35,7 +35,7 @@ import ui.feice.mochi.theme.MochiTheme
  */
 internal val LocalGlassMotion = androidx.compose.runtime.staticCompositionLocalOf { GlassMotion() }
 
-// Hiro 的场景可能分属不同线程，最后一次 end 必须解除同一线程上取样器的暂停状态。
+// Compose 场景可能分属不同线程，状态按线程分开；最后一次 end 必须解除同一线程上取样器的暂停状态。
 private class GlassMotionState {
     var activeHosts = 0
     var scrollCount = 0
