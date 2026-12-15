@@ -5,16 +5,27 @@
 - **Source**: https://liquid.refract.im/launch/
 - **License**: Proprietary / no open-source license; ported and published with the author's permission.
 
-The liquid glass shaders, recipe constants, press feedback curves, and morph trajectories in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/glass/engine/` (`LiquidShaders.kt`, `LiquidRecipe.kt`, `LiquidPress.kt`, `LiquidTracks.kt`) and the bloom choreography in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/glass/MochiGlassGroup.kt` are ported from the publicly deployed WebGL implementation at https://liquid.refract.im/launch/ (`GLASS_FS`, `DOWN_FS`, `recipe()`, `tintMatrix()`, `cornerK()`, `PRESS`, `PGLOW`, `TRACKS`, `MORPH_BLUR`), whose author derived the parameters from macOS 27 QuartzCore.
+The liquid glass shaders, recipe constants, press feedback curves, and morph trajectories in `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/effect/glass/engine/` (`LiquidShaders.kt`, `LiquidRecipe.kt`, `LiquidPress.kt`, `LiquidTracks.kt`) and the bloom choreography in `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/effect/glass/MochiGlassGroup.kt` are ported from the publicly deployed WebGL implementation at https://liquid.refract.im/launch/ (`GLASS_FS`, `DOWN_FS`, `recipe()`, `tintMatrix()`, `cornerK()`, `PRESS`, `PGLOW`, `TRACKS`, `MORPH_BLUR`), whose author derived the parameters from macOS 27 QuartzCore.
+
+## Kyant Capsule
+
+[Capsule](https://github.com/Kyant0/Capsule) by Kyant is distributed under the [Apache License 2.0](LICENSE). Android uses the published `io.github.kyant0:capsule:2.1.3` AAR.
+
+For desktop, the `desktopCapsule` task in [mochi-compose/build.gradle.kts](mochi-compose/build.gradle.kts) adapts `capsule-2.1.3-sources.jar` at build time. Mochi contributors replaced Android `RectF` and native path calls in `com/kyant/capsule/path/PathSegment.kt` with Compose `Rect`, `Path.arcTo` and `Path.addOval`. The desktop JAR includes the compiled Capsule classes.
+
+Kyant 的 Capsule 采用 [Apache License 2.0](LICENSE)。Android 直接依赖 Capsule 2.1.3 的 AAR。desktop 构建时，`desktopCapsule` 任务读取同版本源码包，将 `PathSegment.kt` 中的 Android `RectF` 和原生路径绘制调用转换为 Compose 的 `Rect`、`Path.arcTo` 和 `Path.addOval`。编译后的 Capsule 类随 desktop JAR 发布。
 
 ## Kyant Backdrop (`AndroidLiquidGlass`)
 
 - **Author**: Kyant
-- **Artifact**: `io.github.kyant0:backdrop:1.0.6`
+- Android `io.github.kyant0:backdrop:1.0.6`
+- desktop (Compose Multiplatform) `io.github.kyant0:backdrop:2.0.1`
 - **Project**: https://github.com/Kyant0/AndroidLiquidGlass
 - **License**: Apache License 2.0 (see [LICENSE](LICENSE))
 
-Backdrop capture and drawing in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/glass/` (`MochiBackdrop.kt`, `GlassMotion.kt`, `MochiVibrant.kt`, `engine/GlassBody.kt`, `engine/LiquidNode.kt`) and `basic/MochiGlassTabBar.kt` use `io.github.kyant0:backdrop:1.0.6`, including `MochiCombinedBackdrop` in `GlassMotion.kt`, which adapts upstream `CombinedBackdrop` while exposing constituent layers for rigid-motion tracking.
+Shared code under `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/` uses Kyant Backdrop for capture and drawing in `effect/glass/` (`MochiBackdrop.kt`, `GlassMotion.kt`, `MochiVibrant.kt`, `engine/GlassBody.kt`, `engine/LiquidNode.kt`) and `basic/MochiGlassTabBar.kt`. `MochiCombinedBackdrop` in `GlassMotion.kt` adapts upstream `CombinedBackdrop` and exposes its layers for rigid-motion tracking.
+
+玻璃和标签栏的背景采集与绘制使用 Kyant 的 Backdrop，采用 [Apache License 2.0](LICENSE)。Android 仍用 1.0.6，desktop 使用 2.0.1。`GlassMotion.kt` 中的 `MochiCombinedBackdrop` 改编自上游 `CombinedBackdrop`，公开各层供刚体运动跟踪使用。
 
 Mochi’s pressed slider and switch adapt the track sampling, lens parameters, layer scaling and drag response from Kyant’s [LiquidSlider example](https://github.com/Kyant0/AndroidLiquidGlass/blob/e09a0cb02de6d566c9de0070fcd3329d759ea005/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidSlider.kt) and [LiquidToggle example](https://github.com/Kyant0/AndroidLiquidGlass/blob/e09a0cb02de6d566c9de0070fcd3329d759ea005/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidToggle.kt).
 
@@ -26,7 +37,7 @@ Mochi’s pressed slider and switch adapt the track sampling, lens parameters, l
 - **Source**: https://github.com/Nevodev/Cresto/tree/74564563a686106d76d7d9a403dd994a4fbcb6a7/glasense-ui/src/main/java/com/nevoit/glasense/core/interaction/overscroll
 - **License**: Apache License 2.0 (see [`mochi-compose/src/androidMain/resources/META-INF/mochi-compose/LICENSE-Cresto.txt`](mochi-compose/src/androidMain/resources/META-INF/mochi-compose/LICENSE-Cresto.txt))
 
-`mochi-compose/src/androidMain/kotlin/ui/feice/mochi/effect/overscroll/cresto/OffsetOverscrollEffect.kt` adapts `OffsetOverscrollEffect.kt` and the exponential progress formula from `util/ProgressConverter.kt`. Modifications by `mochi-compose` contributors:
+`mochi-compose/src/commonMain/kotlin/ui/feice/mochi/effect/overscroll/cresto/OffsetOverscrollEffect.kt` adapts `OffsetOverscrollEffect.kt` and the exponential progress formula from `util/ProgressConverter.kt`. Modifications by `mochi-compose` contributors:
 
 - Package relocation and `internal` visibility, with Mochi's public overscroll API retained as a delegating facade.
 - Live spring and curve parameters, plus observable visible offset and axis for collapsing titles and pull-to-refresh.

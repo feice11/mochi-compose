@@ -12,7 +12,9 @@ Before writing a new component, inspect `example/src/main/java/ui/feice/mochi/de
 
 ## 2. File layout and API conventions
 
-Place public components in `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`), using one group of files per component and keeping individual files under roughly 600 lines. Move internals shared by two or more components into a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`; see [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
+Place shared components in `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`). Group files by component and keep each file under roughly 600 lines. Put internals shared by multiple components in a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`. See [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
+
+Use `expect`/`actual` or an interface for platform calls. Implement both targets in the same package under `androidMain` and `desktopMain`. Keep Android-only APIs such as `ComponentActivity.mochiEnableEdgeToEdge()` in `androidMain`. Document any missing functionality and the behavior of stubs on each target. For example, desktop has no WebView, so [`MochiBrowserSheet`](../components/browser-sheet.md) displays nothing.
 
 | File | Responsibility |
 |---|---|

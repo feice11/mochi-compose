@@ -34,7 +34,7 @@ internal fun View.windowOriginOnScreen(): Offset {
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun rememberSafeStatusBarTopPx(): Int {
+internal actual fun rememberSafeStatusBarTopPx(): Int {
     val density = LocalDensity.current
     val view = LocalView.current
     val rootTop = ViewCompat.getRootWindowInsets(view)
@@ -50,7 +50,7 @@ internal fun rememberSafeStatusBarTopPx(): Int {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun rememberSafeNavigationBarBottomPx(): Int {
+internal actual fun rememberSafeNavigationBarBottomPx(): Int {
     val density = LocalDensity.current
     val view = LocalView.current
     val rootBottom = ViewCompat.getRootWindowInsets(view)

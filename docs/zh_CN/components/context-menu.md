@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/context-menu.md)
 
-位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 给卡片、列表行、缩略图、桌面图标和聊天气泡加上长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎。同包还提供快捷表情回应条 `MochiReactionBar` 和实时网页预览卡片 `MochiWebPreviewCard`。
+位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 给卡片、列表行、缩略图、桌面图标和聊天气泡加上长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎。同包还提供快捷表情回应条 `MochiReactionBar` 和网页预览卡片 `MochiWebPreviewCard`（仅 Android 支持实时网页预览）。
 
 - **按压蓄力**：手指按下后，目标内容在系统长按判定时间内缩小至 `0.95×`，表示继续按住会展开菜单；中途抬手、滑出触摸阈值或手势被取消时弹簧复位至 `1.0×`，普通轻点和外层列表滚动不受影响。
 - **背景模糊**：展开期间（`blurBackdrop = true`，默认）在 API 31+ 且图形档位不低于 `MochiGraphicsLevel.High` 时，直接复用窗口级背景图层（不额外录制场景），模糊推进到 `22.dp` 并叠加压暗；关闭开关、没有背景源或系统版本较低时改用 `MochiDefaults.scrim()` 压暗遮罩。
@@ -49,7 +49,9 @@ MochiContextMenu(
 
 ### 富预览容器形变与网页预览卡片（`MochiWebPreviewCard`）
 
-传入 `preview` 与 `onPreviewClick`，紧凑链接或单行书签会形变展开为 Safari / Messages 风格的实时网页预览卡片。下例中轻点预览卡片会在[面板浏览器](browser-sheet.md)中打开链接：
+以下 Android 示例通过 `preview` 显示实时网页，轻点后由 `onPreviewClick` 在 [`MochiBrowserSheet`](browser-sheet.md) 中打开链接。
+
+desktop 目标不支持 WebView。`MochiWebPreviewCard` 不显示内容，也不发起网络请求。`preview` 插槽仍可传入标题和缩略图等 Compose 内容。
 
 ```kotlin
 import androidx.compose.ui.unit.dp

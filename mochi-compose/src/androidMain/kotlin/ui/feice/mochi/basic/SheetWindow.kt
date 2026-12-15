@@ -25,18 +25,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import ui.feice.mochi.theme.refreshMochiSystemBars
 
-/** 动画被别的动画 / 拖动打断时不往外抛（返回 false），协程真被取消时照常抛出 */
-internal suspend fun interruptible(block: suspend () -> Unit): Boolean = try {
-    block()
-    true
-} catch (c: CancellationException) {
-    currentCoroutineContext().ensureActive()
-    false
-}
-
 /** A transparent window bar is separate from hiding its icons while the sheet floats. */
 @Composable
-internal fun TransparentSheetNavigationBar() {
+internal actual fun TransparentSheetNavigationBar() {
     val view = LocalView.current
     DisposableEffect(view) {
         val window = view.findSheetWindow()
@@ -90,7 +81,7 @@ internal object SheetNavigationBarWindows {
 
 /** 面板半屏悬浮时藏起系统导航栏，全屏或关掉时恢复 */
 @Composable
-internal fun HideNavBarWhileFloating(state: MochiSheetState) {
+internal actual fun HideNavBarWhileFloating(state: MochiSheetState) {
     val view = LocalView.current
     LaunchedEffect(state, view) {
         val window = view.findSheetWindow() ?: return@LaunchedEffect

@@ -21,10 +21,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import java.util.WeakHashMap
+import ui.feice.mochi.utils.LocalView
 
 /**
  * 状态栏、导航栏的图标跟着主题明暗走：浅色主题用深色图标，深色主题用浅色图标。
@@ -33,8 +33,8 @@ import java.util.WeakHashMap
  * 只在明暗或覆盖栈变化时写窗口：页面临时自改图标色不会被无关重组冲回。
  */
 @Composable
-internal fun MochiSystemBarsEffect(dark: Boolean) {
-    val view = LocalView.current
+internal actual fun MochiSystemBarsEffect(dark: Boolean) {
+    val view = LocalView.current.nativeView
     if (view.isInEditMode) return
     val window = view.context.findWindowActivity()?.window ?: return
     val token = remember { Any() }
@@ -53,9 +53,9 @@ internal fun MochiSystemBarsEffect(dark: Boolean) {
  * 收起或离开组合后自动恢复该窗口根主题原本的状态栏深浅设置。
  */
 @Composable
-internal fun MochiForceDarkStatusBarsEffect(enabled: Boolean) {
+internal actual fun MochiForceDarkStatusBarsEffect(enabled: Boolean) {
     if (!enabled) return
-    val view = LocalView.current
+    val view = LocalView.current.nativeView
     if (view.isInEditMode) return
     val window = view.context.findWindowActivity()?.window ?: return
     val token = remember { Any() }
@@ -220,9 +220,9 @@ private fun View.findColorWindow(): Window? {
  * 并在该窗口最后一个主题离开组合时恢复原窗口色彩模式。
  */
 @Composable
-internal fun MochiWideGamutWindowEffect() {
+internal actual fun MochiWideGamutWindowEffect() {
     if (Build.VERSION.SDK_INT < 26) return
-    val view = LocalView.current
+    val view = LocalView.current.nativeView
     if (view.isInEditMode) return
     val rawWindow = view.findColorWindow() ?: return
     if (rawWindow.peekDecorView()?.let { view.rootView !== it } == true) return

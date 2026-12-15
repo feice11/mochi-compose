@@ -1,0 +1,20 @@
+// Copyright 2026, mochi-compose contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package ui.feice.mochi.effect.glass.engine
+
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import kotlinx.coroutines.CoroutineScope
+
+internal expect fun glassAccentArgb(argb: Int, lift: Float): Int
+
+internal expect fun createGlassFilter(matrix: FloatArray): GraphicsLayerScope.() -> Unit
+
+/** 旧图层仍可能被本帧的消费者引用。回收队列必须在创建图层的线程上推进。 */
+internal interface LayerRetirement {
+    fun post(): Boolean
+
+    fun cancel()
+}
+
+internal expect fun createLayerRetirement(scope: CoroutineScope?, step: () -> Unit): LayerRetirement

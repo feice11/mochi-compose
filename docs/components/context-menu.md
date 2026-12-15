@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/context-menu.md)
 
-In `ui.feice.mochi.basic`. `MochiContextMenu` adds an iOS 26 `UIContextMenuInteraction`-style long-press preview and detached action menu to cards, list rows, photo thumbnails, home-screen icons, and chat bubbles. It uses the same menu engine as [`MochiDropdown`](dropdown.md). The package also provides `MochiReactionBar` (a Tapback strip) and `MochiWebPreviewCard` (a live webpage preview).
+In `ui.feice.mochi.basic`. `MochiContextMenu` adds an iOS 26 `UIContextMenuInteraction`-style long-press preview and detached action menu to cards, list rows, photo thumbnails, home-screen icons, and chat bubbles. It uses the same menu engine as [`MochiDropdown`](dropdown.md). The package also provides `MochiReactionBar` (a Tapback strip) and `MochiWebPreviewCard` (live webpage previews on Android).
 
 - **Press anticipation**: On touch down, the content shrinks toward `0.95×` over the system long-press timeout to show that holding will open the menu. Lifting early, dragging past touch slop, or a cancelled gesture springs it back to `1.0×`; normal taps and parent scrolling are unaffected.
 - **Backdrop blur**: While open (`blurBackdrop = true` by default), on API 31+ at `MochiGraphicsLevel.High` or higher the existing window backdrop layer is blurred up to `22.dp` with a scrim tint, without recording the scene again. When disabled, when there is no backdrop source, or on older Android versions, it falls back to `MochiDefaults.scrim()`.
@@ -49,7 +49,9 @@ MochiContextMenu(
 
 ### Rich Preview Platter Morph and Live Webpage Preview (`MochiWebPreviewCard`)
 
-Pass `preview` and `onPreviewClick` to morph a compact link bubble or bookmark row into a Safari / Messages-style live webpage preview card. In this example, tapping the preview opens the link in [`MochiBrowserSheet`](browser-sheet.md):
+On Android, this example uses `preview` to show a live webpage and `onPreviewClick` to open it in [`MochiBrowserSheet`](browser-sheet.md).
+
+The desktop target has no WebView. `MochiWebPreviewCard` renders nothing and makes no network requests. The `preview` slot still accepts Compose content such as a title and thumbnail.
 
 ```kotlin
 import androidx.compose.ui.unit.dp

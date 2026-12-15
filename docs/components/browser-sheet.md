@@ -2,7 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/browser-sheet.md)
 
-In `ui.feice.mochi.basic`. A sheet-style in-app system browser modeled after iOS `SFSafariViewController`, backed by `android.webkit.WebView` inside `MochiSheet` (use `MochiBrowserView` when embedding directly inside a custom container). Host applications loading network URLs must declare `<uses-permission android:name="android.permission.INTERNET" />` in their `AndroidManifest.xml`.
+In `ui.feice.mochi.basic`. On Android, `MochiBrowserSheet` hosts an `android.webkit.WebView` in a `MochiSheet`. Use `MochiBrowserView` to embed it in a custom container. Network URLs require the `INTERNET` permission.
+
+**The desktop target does not support WebView.** `MochiBrowserSheet` and [`MochiWebPreviewCard`](context-menu.md) render nothing and make no network requests. `MochiBrowserState.isVisible` stays `false`, and `open(url)` and `dismiss()` have no effect. `ProvideMochiBrowserUriHandler` leaves the host's `LocalUriHandler` in place. Use that handler to open links on desktop.
+
+The features and examples below apply to Android. Only Android provides `MochiBrowserView`, `openHtml(html)`, browser history and WebView configuration.
 
 - **Card-stack backdrop and detents**: Opens at the full-height `MochiSheetDetent.Large` card detent by default and supports `Medium` + `Large` two-detent configurations. Attaching `Modifier.mochiSheetBackdrop(browser.sheetState)` to the underlying root page scales it down to `0.93×` with continuous corner interpolation as the browser expands.
 - **In-sheet multi-page and SPA navigation**: Keeps HTTP and HTTPS navigation inside the sheet, tracks single-page application `history.pushState` / `replaceState` updates so the displayed host and `canGoBack` stay synchronized, and routes user-initiated `target="_blank"` links and `window.open()` calls inside the same sheet instead of leaving the host app.

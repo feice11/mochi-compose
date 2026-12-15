@@ -32,7 +32,7 @@ import ui.feice.mochi.effect.glass.GlassScroll
  * 绝不在冷启动或用户刚进入首页滑动时连续锁死 RenderThread。
  */
 @RequiresApi(31)
-internal object MochiBlurWarmup {
+internal actual object MochiBlurWarmup {
     private val started = AtomicBoolean(false)
 
     // 覆盖 Skia 高斯卷积核宽分桶的代表性半径（同时涵盖降采样 lowRadius 1..6.5 与大半径降采样桶）
@@ -43,7 +43,7 @@ internal object MochiBlurWarmup {
     private const val ScrollWaitMs = 150L
     private const val IdleWaitTimeoutMs = 2_000L
 
-    suspend fun run() {
+    actual suspend fun run() {
         if (!started.compareAndSet(false, true)) return
         try {
             delay(InitialDelayMs)

@@ -12,6 +12,7 @@ coreKtx = "1.15.0"
 graphicsShapes = "1.1.0"
 capsule = "2.1.3"
 backdrop = "1.0.6"
+backdropCmp = "2.0.1"
 materialKolor = "4.1.1"
 collectionsImmutable = "0.5.2"
 commonsCompress = "1.27.1"
@@ -66,6 +67,9 @@ androidx-compose-foundation = { group = "androidx.compose.foundation", name = "f
 androidx-graphics-shapes = { group = "androidx.graphics", name = "graphics-shapes", version.ref = "graphicsShapes" }
 kyant-capsule = { group = "io.github.kyant0", name = "capsule", version.ref = "capsule" }
 kyant-backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "backdrop" }
+kyant-backdropCmp = { group = "io.github.kyant0", name = "backdrop", version.ref = "backdropCmp" }
+cmp-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "composeMultiplatform" }
+cmp-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "composeMultiplatform" }
 materialkolor-utilities = { group = "com.materialkolor", name = "material-color-utilities", version.ref = "materialKolor" }
 lint-api = { group = "com.android.tools.lint", name = "lint-api", version.ref = "lint" }
 lint-checks = { group = "com.android.tools.lint", name = "lint-checks", version.ref = "lint" }

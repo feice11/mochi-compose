@@ -34,16 +34,71 @@ android {
     }
 }
 
+val capsuleSources by configurations.creating
+
+dependencies {
+    capsuleSources("io.github.kyant0:capsule:${libs.versions.capsule.get()}:sources@jar")
+}
+
+val desktopCapsule by tasks.registering(Sync::class) {
+    inputs.property("pathAdapter", 1)
+    from(provider { zipTree(capsuleSources.singleFile) })
+    include("com/kyant/capsule/**/*.kt")
+    into(layout.buildDirectory.dir("generated/desktopCapsule"))
+    filteringCharset = "UTF-8"
+    filter { line: String ->
+        when (line.trim()) {
+            "import android.graphics.RectF" -> "import androidx.compose.ui.geometry.Rect"
+            "import androidx.compose.ui.graphics.asAndroidPath" -> null
+            "path.asAndroidPath().arcTo(" -> "path.arcTo("
+            "RectF(" -> "Rect("
+            "(sweepAngle * (180.0 / PI)).toFloat()" -> "$line, false"
+            "path.asAndroidPath().addCircle(" -> "path.addOval(Rect(androidx.compose.ui.geometry.Offset("
+            "center.y.toFloat()," -> "${line.trimEnd(',')}),"
+            "android.graphics.Path.Direction.CW" -> "), Path.Direction.Clockwise"
+            else -> line
+        }
+    }
+}
+
 kotlin {
-    explicitApi()
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        if (name != "compileCapsuleKotlinDesktop" && !name.contains("Test")) {
+            compilerOptions.freeCompilerArgs.add("-Xexplicit-api=strict")
+        }
+    }
     androidTarget {
         compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
     jvm("desktop") {
         compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        val capsule = compilations.create("capsule") {
+            defaultSourceSet.kotlin.srcDir(desktopCapsule)
+            defaultSourceSet.dependencies {
+                implementation(libs.cmp.foundation)
+            }
+        }
+        compilations.getByName("main").associateWith(capsule)
+        tasks.named<Jar>("desktopJar") {
+            from(capsule.output.allOutputs)
+        }
     }
 
     sourceSets {
+        commonMain.dependencies {
+            api(libs.kotlinx.collections.immutable)
+            implementation(libs.androidx.graphics.shapes)
+            implementation(libs.materialkolor.utilities)
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation("org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0")
+                implementation("org.jetbrains.compose.ui:ui-backhandler:${libs.versions.composeMultiplatform.get()}")
+                api(libs.cmp.ui)
+                api(libs.cmp.foundation)
+                implementation(libs.kyant.backdropCmp)
+            }
+        }
         androidMain.dependencies {
             api(project.dependencies.platform(libs.androidx.compose.bom))
             api(libs.androidx.compose.ui)
@@ -51,14 +106,8 @@ kotlin {
             api(libs.androidx.compose.foundation)
             // 形状：iOS 式连续曲率圆角 https://github.com/Kyant0/Capsule
             api(libs.kyant.capsule)
-            // 多边形与特征对齐变形几何底层（不引 material3）
-            implementation(libs.androidx.graphics.shapes)
             // 玻璃材质抓背后的内容 https://github.com/Kyant0/AndroidLiquidGlass
             implementation(libs.kyant.backdrop)
-            // 公开 API 里用到 ImmutableList
-            api(libs.kotlinx.collections.immutable)
-            // Monet：从种子色生成 MD3 tonal 配色
-            implementation(libs.materialkolor.utilities)
             implementation(libs.androidx.activity.compose)
         }
         androidUnitTest.dependencies {

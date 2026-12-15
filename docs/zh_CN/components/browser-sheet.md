@@ -2,7 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/browser-sheet.md)
 
-位于 `ui.feice.mochi.basic` 包。参考 iOS `SFSafariViewController` 设计的面板式应用内系统浏览器组件，基于 `MochiSheet` 承载 `android.webkit.WebView`（需要直接内嵌到自定义容器时可使用 `MochiBrowserView`）。加载在线网络地址时，宿主应用需在 `AndroidManifest.xml` 中声明 `<uses-permission android:name="android.permission.INTERNET" />` 权限。
+位于 `ui.feice.mochi.basic` 包。Android 上，`MochiBrowserSheet` 在 `MochiSheet` 内承载 `android.webkit.WebView`。嵌入自定义容器时使用 `MochiBrowserView`。加载网络地址需要 `INTERNET` 权限。
+
+**desktop 目标不支持 WebView。** `MochiBrowserSheet` 和 [`MochiWebPreviewCard`](context-menu.md) 不显示内容，也不发起网络请求。`MochiBrowserState.isVisible` 始终为 `false`，调用 `open(url)` 和 `dismiss()` 均无效果。`ProvideMochiBrowserUriHandler` 保留宿主的 `LocalUriHandler`，desktop 可通过它打开链接。
+
+以下功能和示例适用于 Android。`MochiBrowserView`、`openHtml(html)`、网页历史记录和 WebView 配置仅在 Android 提供。
 
 - **卡片堆叠与停靠档位**：默认以 `MochiSheetDetent.Large` 全屏卡片档位展开，也可配置 `Medium` + `Large` 双档停靠；在下层根页面挂载 `Modifier.mochiSheetBackdrop(browser.sheetState)` 后，根页面随面板展开向后缩小至 `0.93×` 并插值连续圆角。
 - **页内多页跳转与单页路由同步**：HTTP 与 HTTPS 链接留在面板内部完成多页前进后退，捕获单页应用 `history.pushState` / `replaceState` 路由变化，同步更新地址显示与 `canGoBack` 状态；同源或常规 `target="_blank"`、`window.open()` 请求在当前面板内打开，不跳出宿主应用。

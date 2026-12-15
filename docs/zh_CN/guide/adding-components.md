@@ -12,7 +12,9 @@
 
 ## 2. 文件布局与 API 约定
 
-公开组件放入 `mochi-compose/src/androidMain/kotlin/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见 [新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
+共享组件放入 `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见[新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
+
+平台调用通过 `expect`/`actual` 或接口隔离，在 `androidMain` 和 `desktopMain` 的同名包中分别实现。`ComponentActivity.mochiEnableEdgeToEdge()` 等 Android 专用 API 放在 `androidMain`。文档要说明各端缺少的能力和空实现的行为。例如 desktop 不支持 WebView，调用 [`MochiBrowserSheet`](../components/browser-sheet.md) 不会显示面板。
 
 | 文件 | 职责 |
 |---|---|

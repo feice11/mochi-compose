@@ -13,7 +13,9 @@ To build an app with Mochi, read [Application integration](docs/guide/applicatio
 
 ```text
 mochi-compose/        Kotlin Multiplatform core, Maven Central io.github.feice11:mochi-compose / 核心组件库
-  src/androidMain/kotlin/ui/feice/mochi/  Android implementation, packages listed below / Android 实现，包结构如下
+  src/androidMain/kotlin/ui/feice/mochi/  Android implementations and Android-only APIs / Android 实现与专用 API
+  src/desktopMain/kotlin/ui/feice/mochi/  Desktop JVM implementations (Skiko) / desktop JVM 实现（Skiko）
+  src/commonMain/kotlin/ui/feice/mochi/   Shared components and platform contracts, packages below / 共享组件与平台接口，包结构如下
   theme/              MochiTheme, color scheme, control palette, materials, shadow levels, text styles/metrics, system bars, shapes, motion / 主题、配色、控件配色、材质、阴影档位、字阶与字形度量、系统栏
   basic/              controls and overlays: buttons, dropdown, popover, radial menu, sheet, dialog, tab bar, toolbars, slider, switch, ... / 基础控件与浮层
     menu/             shared menu engine for dropdown, context menu, and popover (internal) / 下拉菜单、上下文菜单与弹出层共用的菜单引擎（内部）
@@ -25,7 +27,7 @@ mochi-compose/        Kotlin Multiplatform core, Maven Central io.github.feice11
   effect/             standalone public visual effects, one subpackage per effect / 可独立复用的公开视觉效果，按效果分包
     content/          content transitions: blur crossfade/text/visibility/reveal/portal, counters, motion ticker, progressive image, morphing icons, theme reveal / 内容变换与主题揭开
     elastic/          press deformation, rubber band, follow springs / 按压形变与橡皮筋弹性
-    glass/            liquid glass surfaces, groups, capsules, vibrancy, and backdrops; engine/ is the internal AGSL pipeline / 液态玻璃表面、分组与背景来源，engine/ 为内部 AGSL 管线
+    glass/            liquid glass surfaces, groups, capsules, vibrancy, and backdrops, with rendering in engine/ / 液态玻璃表面、分组与背景来源，渲染实现在 engine/
     glow/             press glow highlights / 按压高光光晕
     mask/             progressive edge blur, scroll fade masks, smooth gradients / 渐进边缘模糊、滚动渐隐遮罩与平滑渐变
     metaball/         metaball union and procedural shadows / 融球并集与程序化阴影
@@ -36,7 +38,7 @@ mochi-compose/        Kotlin Multiplatform core, Maven Central io.github.feice11
   gesture/            press-and-slide gesture controllers and touch rhythm primitives (internal) / 按住滑选手势控制与触摸节奏原语（内部）
   anim/               MochiMotion / MochiMotions / MochiSprings presets and reduce-motion tokens / 弹簧曲线预设与减弱动画控制
   shape/              G2 continuous-corner paths, capsule, superellipse, concentric radii, expressive polygons, and morphing / G2 连续曲率圆角、胶囊、超椭圆、同心圆角与表现力多边形变形
-  overlay/            InWindowOverlay (DecorView window overlays, internal) / 窗口级浮层（内部）
+  overlay/            InWindowOverlay (Android DecorView, desktop Popup, internal) / 窗口级浮层（Android 用 DecorView，desktop 用 Popup，内部）
   utils/              haptics facade, window coordinates, edge-to-edge, prerendering / 触感兼容层、窗口坐标、全屏边到边与预渲染
 mochi-ios/            optional iOS appearance (io.github.feice11:mochi-ios): system palette, vibrancy, iosMaterials / 可选 iOS 外观模块：系统色板、活力色与 iosMaterials
 mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothing) / 可选 Nothing 外观模块
@@ -57,6 +59,14 @@ artifacts/            local debug captures and reference material (git-ignored, 
 ```
 
 ### Where new files go / 新文件放哪
+
+Keep shared Compose code in `commonMain`. Isolate platform calls behind `expect`/`actual` declarations or interfaces. Keep the same package in `androidMain` and `desktopMain`. When moving public Android functions, preserve their JVM signatures and file names.
+
+共享 Compose 代码放在 `commonMain`。平台调用通过 `expect`/`actual` 或接口隔离，在 `androidMain` 和 `desktopMain` 使用相同的包名。移动 Android 公开函数时保留 JVM 签名和文件名。
+
+`ComponentActivity.mochiEnableEdgeToEdge()` and `ProvideMochiTextToolbar` are Android-only. On desktop the host manages system bars, refresh rate and window color mode. The desktop target has no WebView. See [browser behavior](docs/components/browser-sheet.md) for the available stubs.
+
+`ComponentActivity.mochiEnableEdgeToEdge()` 和 `ProvideMochiTextToolbar` 仅在 Android 提供。desktop 的系统栏、刷新率和窗口色彩模式由宿主管理。desktop 不支持 WebView，保留的空实现见[浏览器说明](docs/zh_CN/components/browser-sheet.md)。
 
 1. Put each public component in `basic/` or its domain package (`list/`, `navigation/`, `picker/`, `chart/`) as a focused file group: `MochiXxx.kt`, `MochiXxxDefaults.kt`, and any component-private `internal` helpers (for example `SheetGeometry.kt`) beside it.
    公开组件放入 `basic/` 或对应领域包（`list/`、`navigation/`、`picker/`、`chart/`），按组件组织文件：`MochiXxx.kt`、`MochiXxxDefaults.kt`，仅服务该组件的 `internal` 辅助文件（如 `SheetGeometry.kt`）放在同目录。
