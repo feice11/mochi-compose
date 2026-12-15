@@ -32,6 +32,8 @@ AndroidX 沿用 `setContent`，输入和无障碍语义仍由原有的 Compose �
 
 API 29+ 的 GLSL 路径通过 `RenderNode`、`HardwareRenderer` 和 `SurfaceTexture` 采集已录制的背景。多个元素共用 EGL 上下文并复用纹理，结果同步读回，在同一次 Compose 绘制中合成到文字和图标下方。同步读回可能增加帧耗时。离屏采集要排除实时 `WebView` 内容，尤其是在 Vulkan 设备上。API 28 及以下没有公开的 `HardwareRenderer` 接口，库在这些系统上跳过背景取样。
 
+在 Android 9（API 28）x86 模拟器上，`GlCaptureTest` 用软件画布回放纯色图层时能读到当前帧。换成含 `Bitmap.Config.HARDWARE` 位图的图层后，画布抛出 `IllegalArgumentException`。降低采集分辨率无法改变位图类型。在 Android 10（API 29）上，硬件采集能读到同一张位图的预期颜色。
+
 ### 在示例中对照渲染路径
 
 构建 `:example:assembleDebug` 并安装调试 APK。以下命令依次用自动选择、强制 GLSL 和关闭 GLSL 打开同一玻璃场景。将 `glass` 改为 `blur`、`ball`、`dropdown` 或 `reveal` 可查看其他场景。`ReferenceActivity` 的启动参数仅用于这个调试入口。

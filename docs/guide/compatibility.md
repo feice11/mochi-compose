@@ -32,6 +32,8 @@ AndroidX keeps `setContent`, input and accessibility on the same Compose host. T
 
 On API 29+, GLSL captures the recorded backdrop through `RenderNode`, `HardwareRenderer` and `SurfaceTexture`. The renderer shares an EGL context and reuses textures across elements. It reads the result back synchronously and composites it in the same Compose draw call, below text and icons. Readback can increase frame time. Exclude live `WebView` content from offscreen capture, particularly on Vulkan devices. API 28 and below lack the public `HardwareRenderer` API, so the library skips background sampling there.
 
+On an Android 9 (API 28) x86 emulator, `GlCaptureTest` read the current frame from a solid-color layer using a software canvas. Replaying a layer containing a `Bitmap.Config.HARDWARE` bitmap threw `IllegalArgumentException`. Reducing capture resolution does not change the bitmap type. On Android 10 (API 29), hardware capture returned the expected color for the same bitmap.
+
 ### Compare the example renderers
 
 Build `:example:assembleDebug` and install the debug APK. These commands open the same glass scene with automatic selection, forced GLSL and GLSL disabled. Change `glass` to `blur`, `ball`, `dropdown` or `reveal` for the other scenes. The `ReferenceActivity` extras apply only to this debug entry point.
