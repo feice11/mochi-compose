@@ -310,8 +310,8 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
 | `query` | `String` | Required | Current search text |
 | `onQueryChange` | `(String) -> Unit` | Required | Callback invoked when text changes or is cleared |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer `Row` |
-| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | Placeholder text shown when `query` is empty |
-| `cancelText` | `String` | `stringResource(R.string.mochi_cancel)` | Accessibility `contentDescription` for the focused circular `✕` button |
+| `placeholder` | `String` | localized “Search” | Placeholder text shown when `query` is empty |
+| `cancelText` | `String` | localized “Cancel” | Accessibility `contentDescription` for the focused circular `✕` button |
 | `onSearch` | `(String) -> Unit` | `{}` | Callback invoked on the IME `Search` action |
 | `onCancel` | `() -> Unit` | `{}` | Callback invoked after tapping the circular `✕` button to clear and unfocus |
 | `height` | `Dp` | `MochiSearchBarDefaults.Height` (`36.dp`) | Height of both the input capsule and the focused circular `✕` button; pass `MochiButtonDefaults.BarItemSize` (`44.dp`) alongside top-bar buttons |

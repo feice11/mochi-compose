@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dialog.md)
 
-In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card renders thick liquid glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
+In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
 
 ## Usage
 
@@ -106,10 +106,10 @@ Geometry constants:
 | `message` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | Body message text color. |
 | `scrim` | `Color` | `MochiDefaults.scrim()` | Backdrop dimming color (`30%` black in light mode, `50%` black in dark mode, shared with sheets and context menus). |
 | `button` | `Color` | Light `surfaceContainerHigh` / Dark `surfaceContainerHighest` | Container color for `Default`, `Cancel`, and `Destructive` buttons. |
-| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | Label color for `Default` and `Cancel` buttons (contrast-boosted against `button` composited over `container`: adjusts along the same hue to `7:1` when below `2:1`). |
+| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | Label color for `Default` and `Cancel` buttons. |
 | `primary` | `Color` | `MochiTheme.colorScheme.primary` | Container color for `Primary` buttons. |
-| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | Label color for `Primary` buttons (contrast-boosted against `primary` composited over `container`: adjusts along the same hue to `7:1` when below `2:1`). |
-| `destructive` | `Color` | `MochiTheme.colorScheme.error` | Label color for `Destructive` buttons (contrast-boosted against `button` composited over `container`: adjusts along the same hue to `7:1` when below `2:1`). |
+| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | Label color for `Primary` buttons. |
+| `destructive` | `Color` | `MochiTheme.colorScheme.error` | Label color for `Destructive` buttons. |
 
 ## Scrollable Content and Custom Slots
 
@@ -182,5 +182,5 @@ MochiDialog(
 
 ### Liquid Glass and Solid Fallback
 
-- When `MochiTheme.materials.alertGlass` is active, the card renders thick liquid glass (`GlassRole.Alert`, locking its tone to the theme with `adaptive = false`); during open and close animations it switches to the motion rendering tier (`GlassMotionWhile`) and re-renders at full resolution once settled.
+- When `MochiTheme.materials.alertGlass` is active, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass (`GlassRole.Alert`, locking its tone to the theme with `adaptive = false`); during open and close animations it switches to the motion rendering tier (`GlassMotionWhile`) and re-renders at full resolution once settled.
 - When default `MochiDialogDefaults.colors()` are used on a glass card, `title`, `message`, and `Default`/`Cancel` button labels adapt to `MochiGlassContent.label` (`Destructive` keeps `error` red), non-primary buttons draw a single low-opacity fill (`8%` alpha in light mode, `14%` in dark mode) without stacking a second glass layer, and `Primary` buttons render tinted prominent control glass when control glass is enabled. Explicit custom `colors` passed by callers are preserved unchanged.

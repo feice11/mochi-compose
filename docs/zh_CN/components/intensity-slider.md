@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/intensity-slider.md)
 
-位于 `ui.feice.mochi.basic` 包。面向推理强度、效果强度、通透度等单向递增量设计的胶囊强度滑条，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。拇指在静止时为实色。在 Skiko 和 AndroidX API 29+（API 29–32 需 GLSL） 上，iOS 主题开启液态玻璃与折射时，按住或拖动拇指即可透过镜面看到下方的强度轨道。
+位于 `ui.feice.mochi.basic` 包。面向推理强度、效果强度、通透度等单向递增量设计的胶囊强度滑条，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。拇指在静止时为实色。在 Skiko 和 AndroidX API 29+（API 29–32 需 GLSL 和 `MochiGraphics.legacyFullLiquidGlass = true`）上，iOS 主题开启液态玻璃与折射时，按住或拖动拇指即可透过镜面看到下方的强度轨道。
 
 ## 基本用法
 

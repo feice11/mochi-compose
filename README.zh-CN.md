@@ -113,11 +113,11 @@ fun PlaybackSettings() {
 | Android 版本（AndroidX） | 玻璃表面 | 配色与过渡 |
 |---|---|---|
 | 13 及以上 | AGSL 折射与融合 | 壁纸动态取色与系统模糊 |
-| 12 至 12L | GLSL 折射与融合 | 壁纸动态取色与系统模糊 |
-| 10 至 11 | GLSL 折射与融合 | 种子色生成色板与 GLSL 模糊 |
+| 12 至 12L | 系统模糊毛玻璃 | 壁纸动态取色与系统模糊 |
+| 10 至 11 | GLSL 模糊毛玻璃 | 种子色生成色板与 GLSL 模糊 |
 | 6 至 9 | 实色表面 | 种子色生成色板，透明度与缩放过渡 |
 
-设置 `MochiGraphics.glslEnabled = false` 可关闭 GLSL。在 Android 13 及以上设置 `MochiGraphics.forceGlsl = true` 可与 AGSL 对照。两个开关都保留原有的 Compose 宿主与无障碍语义树。
+API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGlass = true`（默认 `false`）。设置 `MochiGraphics.glslEnabled = false` 可关闭 GLSL。在 Android 13 及以上设置 `MochiGraphics.forceGlsl = true` 可与 AGSL 对照。这些开关都保留原有的 Compose 宿主与无障碍语义树。
 
 使用 `LocalMochiReduceMotion` 可在局部控制减弱动画。液态玻璃仍处于 Beta 阶段。升级次版本前，请在[更新日志](CHANGELOG.md)中查看不兼容改动与迁移步骤。
 

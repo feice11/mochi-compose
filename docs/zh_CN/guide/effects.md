@@ -273,7 +273,7 @@ Box(
 
 - **兄弟节点与单次录制**：玻璃表面必须与 `mochiBackdropSource` 作为兄弟节点置于其后，避免玻璃采样到自身。两者拥有独立的绘制边界，兄弟控件动画不会触发静止背景重录；内部通过单次图层回放保证即使多层脚手架嵌套，可见内容每帧也只绘制一遍。`MochiNavHost` 仅在浮层读取背景或共享顶栏转场期间捕获窗口背景，常规页面滚动直接复用显示层。
 - **模糊金字塔**。标准和厚实玻璃按 `0.5 × 密度` texel/pt 录制背景，在窗口边界重复边缘像素。全模糊大面板可降低初始采样分辨率。`13` 点下采样的级数由模糊半径决定，通透样式约 `1` 级，标准样式 `4–6` 级，大面板 `8–9` 级。AGSL 按 `2 px/pt` 计算折射、模糊、面色与渗色，再以全分辨率合成阴影、高光、染色与按压反馈。GLSL 和 SkSL 合并面色与收尾两步。
-- **图层共享**。`MochiGlassGroup`、按钮组与菜单水滴中的融合块共用渲染资源。菜单按按钮、展开面板与弹簧运动范围预留采样区域，超出时按 `32px` 步长扩容。GLSL 复用 EGL 上下文和背景纹理，同步读回结果，在同一次 Compose 绘制中合成到前景下方。这会增加读回开销。
+- **图层共享**。`MochiGlassGroup`、按钮组与菜单水滴中的融合块共用渲染资源。菜单按按钮、展开面板与弹簧运动范围预留采样区域，超出时按 `32px` 步长扩容。GLSL 复用 EGL 上下文和背景纹理，在硬件画布上通过硬件位图将结果绘制到前景下方。
 - 开启 `MochiGlass.adaptive` 时，AndroidX 通过 `PixelCopy` 采样窗口。Skiko 直接读取不透明底色，或在渲染线程将已登记的 Compose 背景图层局部回放到小位图中取样。两端在跟踪到滚动或转场时暂停图层采样。
 
 ## 图形档位（MochiGraphics）
@@ -289,7 +289,8 @@ Box(
 | AndroidX 屏幕刷新率 | 保持窗口原设置 | 保持窗口原设置 | 请求当前分辨率下最高刷新率 |
 
 - `Mid` 保留平台支持的模糊与阴影，玻璃改用实色表面，融球不绘制连接。API 23–28 无法采集背景，`MochiGraphics.shaders` 为 `false`，独立融球、圆角阴影与强度滑块流光仍可用 GLSL 绘制。
-- `MochiGraphics.glslEnabled` 默认为 `true`，设为 `false` 可全局关闭 GLSL。`MochiGraphics.forceGlsl` 默认为 `false`，在开启 GLSL 且支持 OpenGL ES 3 的 API 33+ 设备上，设为 `true` 可与 AGSL 对照。两个开关均不影响 Skiko。
+- API 29–32 默认使用毛玻璃。折射和菜单透镜需要 `MochiGraphics.legacyFullLiquidGlass = true`。融球和阴影不受影响。
+- `MochiGraphics.glslEnabled` 默认为 `true`，设为 `false` 可全局关闭 GLSL。`MochiGraphics.forceGlsl` 默认为 `false`，在开启 GLSL 且支持 OpenGL ES 3 的 API 33+ 设备上，设为 `true` 可与 AGSL 对照。这些开关均不影响 Skiko。
 - **窗口刷新率托管**：AndroidX 最外层 `MochiTheme` 根据档位设置窗口的 `preferredDisplayModeId`（仅在当前物理分辨率匹配的显示模式中选择最高刷新率），离开组合时恢复原窗口设置。Skiko 的刷新率由宿主管理。
 - **自定义效果接入**：编写自定义特效时应读取 `MochiGraphics.blur`、`shaders`、`softShadows`、`blurScale`、`reveal`、`softReveal`，无需重复判断 `Build.VERSION.SDK_INT`，保证同一档位下整套界面表现一致。
 

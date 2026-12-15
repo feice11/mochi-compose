@@ -164,10 +164,11 @@ iOS 活力效果（vibrancy）在照片或半透明材质上方把背景像素�
 
 背景捕获与抗锯齿裁剪基于 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) 的 `LayerBackdrop`：页面正文每帧仅录制一次显示列表图层，浮动玻璃直接引用该图层，列表滚动时无需触发栏组件重组或重绘。
 
-核心库在 Skiko 上使用 SkSL，在 AndroidX API 33+ 默认使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 设备上使用 GLSL。渲染器按每 pt `0.5 × 屏幕密度` 纹素录制背景，再用 13 点下采样构建模糊金字塔。AGSL 按每 pt `2px` 计算折射、滤镜与边缘渗色，再以全分辨率合成高光、阴影、染色与按压光晕。SkSL 和 GLSL 合并这两步。
+核心库在 Skiko 上使用 SkSL，在 AndroidX API 33+ 默认使用 AGSL，在 API 29–32 默认使用毛玻璃。开启 `MochiGraphics.legacyFullLiquidGlass` 且支持 OpenGL ES 3 时使用 GLSL 折射。渲染器按每 pt `0.5 × 屏幕密度` 纹素录制背景，再用 13 点下采样构建模糊金字塔。AGSL 按每 pt `2px` 计算折射、滤镜与边缘渗色，再以全分辨率合成高光、阴影、染色与按压光晕。SkSL 和 GLSL 合并这两步。
 
 | 运行环境与条件 | 液态玻璃表现 |
 |---|---|
-| SkSL、AGSL 或 API 29+ 的 GLSL，`High` 或 `Extra` 档，有背景源 | 支持折射、光滑并集、高光、阴影与按压光晕 |
+| API 29–32 默认毛玻璃 | API 31–32 用系统模糊，API 29–30 用 GLSL 模糊，保留染色和边线 |
+| SkSL、AGSL 或开启完整玻璃的 GLSL，`High` 或 `Extra` 档，有背景源 | 支持折射、光滑并集、高光、阴影与按压光晕 |
 | AndroidX API 31–32 未使用 GLSL，`High` 或 `Extra` 档，有背景源 | 系统 `RenderEffect` 高斯模糊加配方浅/深色面色矩阵，不提供折射，玻璃块之间不连接 |
 | AndroidX API 28 及以下、API 29–30 未使用 GLSL、无背景来源，或 `MochiGraphics.level == Mid` | 绘制 `MochiGlass.fallbackColor(dark)` 纯色表面，布局与交互完全一致 |

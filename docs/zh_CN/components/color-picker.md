@@ -79,7 +79,7 @@ MochiSeedPalette(
 | `color` | `Color` | 必填 | 当前选中的颜色。 |
 | `onColorChange` | `(Color) -> Unit` | 必填 | 颜色变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `title` | `String` | `stringResource(R.string.mochi_color)` | 随系统语言本地化的选色面板顶栏标题及色块无障碍说明。 |
+| `title` | `String` | 本地化的「颜色」 | 选色面板顶栏标题及色块无障碍说明。 |
 | `supportsAlpha` | `Boolean` | `true` | 是否在面板中显示不透明度滑块并支持 8 位 `#RRGGBBAA` 十六进制输入。 |
 | `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | 色块视觉直径。 |
 
@@ -91,7 +91,7 @@ MochiSeedPalette(
 | `color` | `Color` | 必填 | 当前颜色。 |
 | `onColorChange` | `(Color) -> Unit` | 必填 | 颜色变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `title` | `String` | `stringResource(R.string.mochi_color)` | 随系统语言本地化的面板顶栏标题。 |
+| `title` | `String` | 本地化的「颜色」 | 面板顶栏标题。 |
 | `supportsAlpha` | `Boolean` | `true` | 是否显示不透明度渐变滑块（`0%..100%`）并支持 8 位 `#RRGGBBAA` 输入。 |
 | `recents` | `List<Color>` | `emptyList()` | 底部横向滚动展示的最近使用颜色列表（最多取前 `MochiColorPickerDefaults.RecentCount` 项）。 |
 | `onDismiss` | `() -> Unit` | `{}` | 面板收起后的回调。 |

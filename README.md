@@ -113,11 +113,11 @@ This branch uses AndroidX Compose on every supported Android version. The table 
 | Android (AndroidX) | Glass surfaces | Color and motion |
 |---|---|---|
 | 13+ | AGSL refraction and fusion | Wallpaper colors and system blur |
-| 12–12L | GLSL refraction and fusion | Wallpaper colors and system blur |
-| 10–11 | GLSL refraction and fusion | Seed palette and GLSL blur |
+| 12–12L | Frosted glass with system blur | Wallpaper colors and system blur |
+| 10–11 | Frosted glass with GLSL blur | Seed palette and GLSL blur |
 | 6–9 | Solid surfaces | Seed palette, fade and scale transitions |
 
-Set `MochiGraphics.glslEnabled = false` to disable GLSL. On Android 13+, set `MochiGraphics.forceGlsl = true` to compare it with AGSL. Both settings leave the Compose host and accessibility tree in place.
+For refraction and fusion on API 29–32, set `MochiGraphics.legacyFullLiquidGlass = true` (default `false`). Set `MochiGraphics.glslEnabled = false` to disable GLSL. On Android 13+, set `MochiGraphics.forceGlsl = true` to compare it with AGSL. These settings leave the Compose host and accessibility tree in place.
 
 Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid glass is in beta. Before upgrading between minor versions, check the [changelog](CHANGELOG.md) for source changes and migration steps.
 

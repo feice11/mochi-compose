@@ -79,7 +79,7 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | `color` | `Color` | Required | Currently selected color. |
 | `onColorChange` | `(Color) -> Unit` | Required | Callback invoked when the color changes. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the color well canvas. |
-| `title` | `String` | `stringResource(R.string.mochi_color)` | Localized sheet header title and accessibility `contentDescription`. |
+| `title` | `String` | localized “Color” | Sheet header title and accessibility `contentDescription`. |
 | `supportsAlpha` | `Boolean` | `true` | Shows the opacity slider and 8-digit `#RRGGBBAA` hex input inside the sheet when `true`. |
 | `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | Outer visual diameter of the color well. |
 
@@ -91,7 +91,7 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
 | `color` | `Color` | Required | Current color. |
 | `onColorChange` | `(Color) -> Unit` | Required | Callback invoked as the user picks or adjusts a color. |
 | `modifier` | `Modifier` | `Modifier` | Modifier forwarded to `MochiSheet`. |
-| `title` | `String` | `stringResource(R.string.mochi_color)` | Localized header title displayed in the sheet bar. |
+| `title` | `String` | localized “Color” | Header title displayed in the sheet bar. |
 | `supportsAlpha` | `Boolean` | `true` | Displays the `0%..100%` opacity gradient slider and accepts 8-digit `#RRGGBBAA` hex codes when `true`. |
 | `recents` | `List<Color>` | `emptyList()` | Recent colors displayed in a horizontally scrollable bottom strip (capped to `MochiColorPickerDefaults.RecentCount`). |
 | `onDismiss` | `() -> Unit` | `{}` | Callback invoked when the sheet is dismissed. |

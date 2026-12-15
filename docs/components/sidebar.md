@@ -138,7 +138,7 @@ Combines a leading `MochiSearchBar` with an optional trailing action (`10.dp` ho
 | `query` | `String` | Required | Current search text |
 | `onQueryChange` | `(String) -> Unit` | Required | Callback invoked when search text changes |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the header `Row` |
-| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | Localized search field placeholder text |
+| `placeholder` | `String` | localized “Search” | Search field placeholder text |
 | `action` | `(@Composable () -> Unit)?` | `null` | Trailing slot, typically a `MochiSidebarHeaderButton` |
 
 | Parameter (`MochiSidebarHeaderButton`) | Type | Default | Description |

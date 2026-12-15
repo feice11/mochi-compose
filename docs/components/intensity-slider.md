@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/intensity-slider.md)
 
-In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. Its thumb is solid at rest. On Skiko and AndroidX API 29+ (GLSL required through API 32) with iOS liquid glass and refraction enabled, pressing or dragging the thumb reveals the colored intensity track through the lens.
+In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. Its thumb is solid at rest. On Skiko and AndroidX API 29+ (API 29–32 requires GLSL and `MochiGraphics.legacyFullLiquidGlass = true`) with iOS liquid glass and refraction enabled, pressing or dragging the thumb reveals the colored intensity track through the lens.
 
 ## Usage
 

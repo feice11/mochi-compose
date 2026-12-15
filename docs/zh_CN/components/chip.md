@@ -92,7 +92,7 @@ MochiRemovableChip(
 | `onRemove` | `() -> Unit` | 必填 | 点击芯片时触发的移除回调 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
 | `enabled` | `Boolean` | `true` | 是否可用 |
-| `removeDescription` | `String` | `stringResource(R.string.mochi_remove_label, label)` | 本地化的无障碍读屏移除描述；可按需传入自定义播报文案 |
+| `removeDescription` | `String` | 本地化的 `"移除 $label"` | 移除芯片时的读屏说明，可自定义播报文案 |
 | `colors` | `MochiChipColors` | `MochiChipDefaults.colors()` | 芯片配色（容器内边距固定为左 `14.dp`、右 `10.dp`，文字右侧隔 `6.dp` 绘制 `9.dp` 关闭图标） |
 
 ### MochiChipGroup

@@ -263,7 +263,7 @@ MochiTabBar(
 | `onActiveChange` | `(Boolean) -> Unit` | Required | Invoked with `true` when tapping the search button, or `false` when tapping the collapsed tab circle or pressing system back |
 | `query` | `String` | Required | Current search query |
 | `onQueryChange` | `(String) -> Unit` | Required | Invoked when the query text changes |
-| `placeholder` | `String?` | `null` | The search field and button use `stringResource(R.string.mochi_search)` when omitted. |
+| `placeholder` | `String?` | `null` | The search field and button use localized “Search” when omitted. |
 | `onSearch` | `(String) -> Unit` | `{}` | Invoked on software keyboard `ImeAction.Search` |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Button icon; defaults to the built-in `22.dp` magnifier glyph when `null` |
 

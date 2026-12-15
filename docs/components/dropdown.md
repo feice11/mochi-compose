@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dropdown.md)
 
-In `ui.feice.mochi.basic`. Dropdown menus (`MochiDropdown`, `MochiIconDropdown`) expand from their trigger button with a droplet-metaball spring choreography: press or long-press to open, slide directly onto an item without lifting your finger, and release to select; dragging outside the panel pulls it along on a rubber band (with `0.4×` resistance back toward the trigger). When menu glass (`MochiTheme.materials.menu`) is enabled with an active backdrop source, the menu switches to the iOS 27 liquid glass layout (`LiquidMenu`) and live refracting glass union; otherwise it renders solid surfaces with metaball shading when `MochiGraphics.shaders` is enabled.
+In `ui.feice.mochi.basic`. Dropdown menus (`MochiDropdown`, `MochiIconDropdown`) expand from their trigger button with a droplet-metaball spring choreography: press or long-press to open, slide directly onto an item without lifting your finger, and release to select; dragging outside the panel pulls it along on a rubber band (with `0.4×` resistance back toward the trigger). When menu glass (`MochiTheme.materials.menuGlass`) is enabled with an active backdrop source, the menu switches to the iOS 27 liquid glass layout (`LiquidMenu`) and draws glass according to the [graphics tier](../guide/compatibility.md); otherwise it renders solid surfaces with metaball shading when `MochiGraphics.shaders` is enabled.
 
 - `MochiDropdown`: Capsule or rounded-rectangle text button, defaulting to detached placement (`MochiOpenMode.Detach`, resting `8.dp` outside the button) and start alignment (`MochiAlign.Start`).
 - `MochiIconDropdown`: Circular `48.dp` icon button (for `⋯`, `+`, and similar triggers), defaulting to cover placement (`MochiOpenMode.Cover`, resting over the button's position) and end alignment (`MochiAlign.End`), sharing one container color between button and panel.
@@ -226,7 +226,7 @@ When `MochiItem.submenu` is non-null, the row displays a trailing `›` chevron 
 
 ## Liquid Glass
 
-When the theme enables menu glass (`MochiTheme.materials.menu`) and the page or toolbar provides a backdrop source, dropdowns, submenus, and [`MochiContextMenu`](context-menu.md) switch to liquid glass rendering. Tall and scrollable menus retain full liquid glass and live refraction at all heights; scrolling affects internal item layout only. For background on the extracted metrics, see [iOS theme](../guide/ios-theme.md).
+When the theme enables menu glass (`MochiTheme.materials.menuGlass`) and the page or toolbar provides a backdrop source, dropdowns, submenus, and [`MochiContextMenu`](context-menu.md) use the same glass tier. Scrolling a tall menu moves only the item list and leaves the panel material unchanged. For background on the extracted metrics, see [iOS theme](../guide/ios-theme.md).
 
 ### Layout Metrics (LiquidMenu)
 
@@ -243,7 +243,7 @@ Metrics read from iOS 26.0 (`24A435`) UIKit `_UIContextMenuPlatformMetrics_Glass
 
 ### Glass Surface Composition and Trigger Handoff
 
-- **Single-layout shader morphing (`LiquidPanelGlass`)**: On Skiko and AndroidX API 29+ (GLSL required through API 32), `GlassSurface` fills the overlay once without per-frame relayout; live panel bounds, corner radius, `settled`-scaled glass shadows, and droplet smooth-union geometry (`LiquidMergeCache`) update per frame in shader space. While opening, closing, or animating submenus, `GlassMotionWhile` runs glass sampling in half-resolution motion mode and re-renders at full resolution once settled.
+- **Single-layout shader morphing (`LiquidPanelGlass`)**: On Skiko and AndroidX API 29+ (API 29–32 requires GLSL and `MochiGraphics.legacyFullLiquidGlass = true`), `GlassSurface` fills the overlay once without per-frame relayout; live panel bounds, corner radius, `settled`-scaled glass shadows, and droplet smooth-union geometry (`LiquidMergeCache`) update per frame in shader space. While opening, closing, or animating submenus, `GlassMotionWhile` runs glass sampling in half-resolution motion mode and re-renders at full resolution once settled.
 - **Monotonic backdrop sweep (`SweepStep`)**: The backdrop sampling rect starts at the union of trigger and target inflated by `rubberMax + 10%` of the long side; if spring overshoot or rubber-band pull crosses it, the rect expands monotonically in `32px` steps so bounce frames never re-record the backdrop.
 - **Glass vs. solid trigger handoff**: When the trigger itself renders bar glass (`MochiBarIconDropdown`, `MochiBackButton(history = ...)`, or a glass `MochiBarGroup`), the droplet and platter merge into one continuous glass union while recipe dimension (`recipeSide`) and thickness (`recipeThick`) interpolate by `settled` from the compact bar control to the menu panel. When the trigger is solid, the solid button fill fades out by `1 - settled` while the glass platter crossfades in across `0.12..0.55` of `settled` and fades out on absorption (`1 - absorbed`), preventing double-layered flashes at handoff.
 - **Toolbar button group fusion (`MochiBarGroupDropdownItem`)**: Opening a menu from inside `MochiBarGroup` hides the in-place group and hands its entire flexed capsule (`mergeGroup.visual`) and recorded icon layer to the overlay as the shrinking/re-emerging droplet (in both glass and solid modes). Pressing the trigger cell dims its icon to `0.23f` alpha while delegating press flex and glow to the group surface.
@@ -298,6 +298,6 @@ MochiPageMenuHost {
 
 Platform requirements and accessibility:
 
-- With a backdrop and `MochiGraphics.shaders`, the glass droplet and panel merge without relayout. AndroidX uses AGSL on API 33+ and GLSL on API 29–32 with OpenGL ES 3. Without GLSL, API 31–32 uses system blur and API 30 and below use solid G2 shapes. Gestures and timing stay the same.
+- With a backdrop and `MochiGraphics.shaders`, the glass droplet and panel merge without relayout. AndroidX uses AGSL on API 33+ and frosted glass by default on API 29–32. GLSL refraction on API 29–32 requires OpenGL ES 3 and `MochiGraphics.legacyFullLiquidGlass`. Without GLSL, API 31–32 uses system blur and API 30 and below use solid G2 shapes. Gestures and timing stay the same.
 - **Reduce motion**: When system animations are disabled (`mochiReduceMotion()` is `true`), droplet morphing, rubber-band pull, and submenu parent shrink/dim are skipped automatically.
 - **Host Activity**: The window overlay intercepts system Back presses via `BackHandler` (collapsing active submenus before closing the root menu) and requires a `ComponentActivity` host.

@@ -176,9 +176,9 @@ MochiListSection(header = "日程") {
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `maxHours` | `Int` | `23` | 小时列最大值（小时列范围为 `0..maxHours`，不循环）。 |
 | `showSeconds` | `Boolean` | `true` | 是否显示秒数滚筒列；为 `false` 时仅显示时、分两列。 |
-| `hourLabel` | `String` | `stringResource(R.string.mochi_hours)` | 小时列右侧固定单位文字。 |
-| `minuteLabel` | `String` | `stringResource(R.string.mochi_minutes)` | 分钟列右侧固定单位文字。 |
-| `secondLabel` | `String` | `stringResource(R.string.mochi_seconds)` | 秒数列右侧固定单位文字。 |
+| `hourLabel` | `String` | 本地化的「小时」 | 小时列右侧固定单位文字。 |
+| `minuteLabel` | `String` | 本地化的「分钟」 | 分钟列右侧固定单位文字。 |
+| `secondLabel` | `String` | 本地化的「秒」 | 秒数列右侧固定单位文字。 |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | 滚筒配色。 |
 
 ### `MochiDateField` 与 `MochiTimeField`

@@ -263,7 +263,7 @@ MochiTabBar(
 | `onActiveChange` | `(Boolean) -> Unit` | 必填 | 点击搜索圆钮展开（`true`），或点击左侧小圆 / 按系统返回键退出（`false`）时调用 |
 | `query` | `String` | 必填 | 当前搜索关键词 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 输入文本变更回调 |
-| `placeholder` | `String?` | `null` | 省略时，搜索框占位文字和圆钮的无障碍说明均使用 `stringResource(R.string.mochi_search)`。 |
+| `placeholder` | `String?` | `null` | 省略时，搜索框占位文字和圆钮的无障碍说明均使用本地化的「搜索」。 |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 圆钮图标；传 `null` 时绘制内置 `22.dp` 放大镜 |
 

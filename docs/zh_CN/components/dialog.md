@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dialog.md)
 
-位于 `ui.feice.mochi.basic` 包。iOS 26 风格的居中警告框（`MochiDialog`）。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片渲染为厚实液态玻璃；未启用玻璃时渲染为实色连续圆角卡片，带浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
+位于 `ui.feice.mochi.basic` 包。iOS 26 风格的居中警告框（`MochiDialog`）。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片按[当前图形档位](../guide/compatibility.md)绘制玻璃；未启用玻璃时渲染为实色连续圆角卡片，带浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
 
 ## 基本用法
 
@@ -106,10 +106,10 @@ MochiDialog(
 | `message` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | 说明正文颜色。 |
 | `scrim` | `Color` | `MochiDefaults.scrim()` | 背景压暗遮罩颜色（浅色 `30%` 黑、深色 `50%` 黑，与底部面板和上下文菜单一致）。 |
 | `button` | `Color` | 浅色 `surfaceContainerHigh` / 深色 `surfaceContainerHighest` | `Default`、`Cancel`、`Destructive` 按钮背景色。 |
-| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | `Default` 与 `Cancel` 按钮文字颜色（相对 `button` 叠合 `container` 后的表面自动增强对比度：低于 `2:1` 时沿同色相调整至 `7:1`）。 |
+| `buttonContent` | `Color` | `MochiTheme.colorScheme.onSurface` | `Default` 与 `Cancel` 按钮文字颜色。 |
 | `primary` | `Color` | `MochiTheme.colorScheme.primary` | `Primary` 按钮背景色。 |
-| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | `Primary` 按钮文字颜色（相对 `primary` 叠合 `container` 后的表面自动增强对比度：低于 `2:1` 时沿同色相调整至 `7:1`）。 |
-| `destructive` | `Color` | `MochiTheme.colorScheme.error` | `Destructive` 按钮文字颜色（相对 `button` 叠合 `container` 后的表面自动增强对比度：低于 `2:1` 时沿同色相调整至 `7:1`）。 |
+| `onPrimary` | `Color` | `MochiTheme.colorScheme.onPrimary` | `Primary` 按钮文字颜色。 |
+| `destructive` | `Color` | `MochiTheme.colorScheme.error` | `Destructive` 按钮文字颜色。 |
 
 ## 可滚动长内容与自定义插槽
 

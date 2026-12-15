@@ -101,7 +101,7 @@ MochiTheme(
 
 ### 液态玻璃（`MochiGlass`）
 
-液态玻璃渲染管线移植自 [liquid.refract.im](https://liquid.refract.im/launch/) 的 WebGL 实现（配方采样自 macOS 27 QuartzCore，详见 `THIRD_PARTY_NOTICES`），保留原始浮点常量。Skiko 使用 SkSL。AndroidX 在 API 33+ 默认使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 设备上使用 GLSL。
+液态玻璃渲染管线移植自 [liquid.refract.im](https://liquid.refract.im/launch/) 的 WebGL 实现（配方采样自 macOS 27 QuartzCore，详见 `THIRD_PARTY_NOTICES`），保留原始浮点常量。Skiko 使用 SkSL。AndroidX 在 API 33+ 默认使用 AGSL，在 API 29–32 默认使用毛玻璃。开启 `MochiGraphics.legacyFullLiquidGlass` 且支持 OpenGL ES 3 时使用 GLSL 折射。
 
 - **几何距离场与融合**：超圆连续圆角解析有向距离场（SDF）；多块玻璃靠近时按多项式光滑并集融合为同一表面，并对连接颈部做梯度校正。
 - **多级背景金字塔**：按每 pt `0.5 × 屏幕密度` 个纹素录制背景，经 13 点下采样构建模糊金字塔，着色器按模糊半径在相邻两级之间线性插值。
@@ -131,7 +131,7 @@ MochiTheme(
 
 玻璃上的前景颜色由 `MochiGlassContent` 按当前玻璃明暗（`LocalMochiGlassDark.current`）提供三档透明度：`label`（浅玻璃黑 `86%`、深玻璃白 `94%`，用于标题、正文与图标）、`secondary`（`50%` / `58%`，用于次要文字）、`separator`（`10%` / `14%`，用于分隔线、关闭态底槽与滑轨），以及在浅玻璃上提亮强调色的 `accent(color, dark)`。未染色的玻璃自动将 `label` 注入 `LocalContentColor`；自适应翻转至反色明暗时延迟 `110ms` 后在 `180ms` 内渐变，翻回主题明暗时即时切换。
 
-有背景源并选择 `High` 或 `Extra` 档时，SkSL、AGSL 和 API 29+ 的 GLSL 支持折射。无 GLSL 时，AndroidX API 31–32 使用系统模糊加色矩阵，更早版本使用纯色。`Mid` 档或无背景源时也使用纯色。详见 [Android 版本支持](compatibility.md)。
+有背景源并选择 `High` 或 `Extra` 档时，SkSL、AGSL 和 完整模式的 GLSL 支持折射。无 GLSL 时，AndroidX API 31–32 使用系统模糊加色矩阵，更早版本使用纯色。`Mid` 档或无背景源时也使用纯色。详见 [Android 版本支持](compatibility.md)。
 
 需要自定义玻璃图元时可使用 `ui.feice.mochi.effect.glass` 中的公开组件：`MochiGlassSurface`、`MochiGlassCapsule` 与 `MochiGlassBlobs` 绘制单块或融合玻璃表面；`MochiGlassGroup` 配合 `rememberMochiGlassGroupState()` 管理多块弹簧玻璃（`item()` 创建子块，默认位置弹簧 `MochiGlassSpring(12.9f, 0.7f)`、尺寸弹簧 `MochiGlassSpring(11.9f, 0.7f)`；支持 `place`、`bloom` 轨迹生长/收回、`pop`、`appear`、`hide`、`press` / `release` `1.875%` 按压放大与光晕，子块内容挂 `Modifier.mochiGlassItem(state, item)`）。
 

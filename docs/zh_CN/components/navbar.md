@@ -309,8 +309,8 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 文本输入或点击清除按钮时的回调 |
 | `modifier` | `Modifier` | `Modifier` | 外层行容器修饰符 |
-| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 输入为空时显示的占位文本 |
-| `cancelText` | `String` | `stringResource(R.string.mochi_cancel)` | 右侧聚焦圆形 `✕` 按钮的无障碍说明（`contentDescription`） |
+| `placeholder` | `String` | 本地化的「搜索」 | 输入为空时显示的占位文本 |
+| `cancelText` | `String` | 本地化的「取消」 | 右侧聚焦圆形 `✕` 按钮的无障碍说明（`contentDescription`） |
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `onCancel` | `() -> Unit` | `{}` | 点击右侧圆形 `✕` 按钮清空并失焦后的回调 |
 | `height` | `Dp` | `MochiSearchBarDefaults.Height`（`36.dp`） | 输入胶囊与右侧圆形 `✕` 按钮的高度；与顶栏按钮并排时传 `MochiButtonDefaults.BarItemSize`（`44.dp`） |

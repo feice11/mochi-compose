@@ -2,8 +2,14 @@
 
 ## Unreleased / 未发布
 
-- AndroidX now renders glass refraction, glass groups, metaballs, menu lenses, theme reveals, rounded shadows and the intensity field with GLSL on API 29–32 with OpenGL ES 3. API 29–30 also uses GLSL for content, backdrop and edge blur. API 31+ retains system blur, and API 33+ defaults to AGSL. On API 23–28, GLSL supports metaballs, rounded shadows and the intensity field without backdrop sampling.
-  AndroidX 在支持 OpenGL ES 3 的 API 29–32 设备上用 GLSL 绘制玻璃折射、玻璃组、融球、菜单透镜、主题揭开、圆角阴影与强度滑块流光。API 29–30 还用 GLSL 实现内容、背景和边缘模糊。API 31+ 保留系统模糊，API 33+ 默认使用 AGSL。API 23–28 的 GLSL 支持无需背景取样的融球、圆角阴影和强度滑块流光。
+- Glass defaults to system blur on API 31–32 and quarter-resolution GLSL blur on API 29–30. Set `MochiGraphics.legacyFullLiquidGlass = true` for refraction and menu lenses. Hardware canvases now receive GLSL glass through hardware buffers.
+  API 31–32 默认使用系统毛玻璃，API 29–30 默认将背景宽高各缩至约 1/4 后用 GLSL 模糊。设置 `MochiGraphics.legacyFullLiquidGlass = true` 可开启折射和菜单透镜。GLSL 玻璃通过硬件缓冲绘回硬件画布。
+- Hold buttons now require the full hold interval after an interrupted press, even when animations are disabled. Local themes and multiple windows share renderer lifetime management.
+  长按确认按钮每次按下都重新计时，关闭动画不会提前确认。局部主题和多窗口按可见状态共用渲染器，最后一个宿主停止时释放资源。
+- Empty sheet detents now select `Large`. Changes to the caller’s list no longer affect an open sheet.
+  底部面板的档位列表为空时使用 `Large`。调用方改动原列表不再影响已打开的面板。
+- AndroidX now renders metaballs, theme reveals, rounded shadows and the intensity field with GLSL on API 29–32 with OpenGL ES 3. API 29–30 also uses GLSL for content, backdrop and edge blur. API 31+ retains system blur, and API 33+ defaults to AGSL. On API 23–28, GLSL supports metaballs, rounded shadows and the intensity field without backdrop sampling.
+  AndroidX 在支持 OpenGL ES 3 的 API 29–32 设备上用 GLSL 绘制融球、主题揭开、圆角阴影与强度滑块流光。API 29–30 还用 GLSL 实现内容、背景和边缘模糊。API 31+ 保留系统模糊，API 33+ 默认使用 AGSL。API 23–28 的 GLSL 支持无需背景取样的融球、圆角阴影和强度滑块流光。
 - Added `MochiGraphics.glslEnabled` (default `true`) and `MochiGraphics.forceGlsl` (default `false`). The example includes a switch to compare GLSL and AGSL on API 33+. See [Android support](docs/guide/compatibility.md).
   新增 `MochiGraphics.glslEnabled`（默认 `true`）和 `MochiGraphics.forceGlsl`（默认 `false`）。示例可在 API 33+ 切换 GLSL 和 AGSL 做对照。详见 [Android 版本支持](docs/zh_CN/guide/compatibility.md)。
 - Added the optional [`mochi-material3` module](docs/guide/material3.md). `MochiMaterialTheme` reads the host’s Material 3 colors, typography and shapes for a control or screen. Buttons, icon buttons, switches and standard sliders use Material 3 by default. Set `useMochiControls = true` for Mochi interactions. Glass and scroll-edge blur remain off unless enabled separately.

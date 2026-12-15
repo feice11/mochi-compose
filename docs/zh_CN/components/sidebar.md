@@ -138,7 +138,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 | `query` | `String` | 必填 | 当前搜索文本 |
 | `onQueryChange` | `(String) -> Unit` | 必填 | 搜索文本变化回调 |
 | `modifier` | `Modifier` | `Modifier` | 外层行修饰符 |
-| `placeholder` | `String` | `stringResource(R.string.mochi_search)` | 本地化搜索框占位文本 |
+| `placeholder` | `String` | 本地化的「搜索」 | 搜索框占位文本 |
 | `action` | `(@Composable () -> Unit)?` | `null` | 行尾操作插槽，通常放置 `MochiSidebarHeaderButton` |
 
 | 参数（`MochiSidebarHeaderButton`） | 类型 | 默认值 | 说明 |

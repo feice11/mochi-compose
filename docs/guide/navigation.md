@@ -147,7 +147,7 @@ Calling `nav.push("detail")` without `from` runs a horizontal push: the incoming
 
 ## Shared toolbar
 
-During side-push transitions in `MochiNavHost` (`push`, `pop`, predictive back, full-screen swipe-back, and multi-page `slideChain()` sequences), registered top-bar controls lift out of their sliding page layers and morph in place above all pages.
+During side-push transitions in `MochiNavHost` (`push`, `pop`, predictive back, full-screen swipe-back, and consecutive pushes across multiple pages), registered top-bar controls lift out of their sliding page layers and morph in place above all pages.
 
 ### Registration rules
 

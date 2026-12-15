@@ -164,10 +164,11 @@ iOS vibrancy passes backdrop pixels through a `4×5` color matrix to fill text a
 
 Backdrop capture and anti-aliased clipping build on [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) `LayerBackdrop`: page content records into a single display-list layer once per frame and glass surfaces reference it directly, so scrolling updates the glass without recomposing or redrawing the bar.
 
-The core renderer uses SkSL on Skiko, AGSL by default on AndroidX API 33+ and GLSL on API 29–32 with OpenGL ES 3. It samples the backdrop at `0.5 × density` texels per pt and builds a 13-tap blur pyramid. AGSL evaluates refraction, filtering and edge bleed at `2px` per pt and adds lighting, shadows, tint and press glow at full resolution. SkSL and GLSL combine these two passes.
+The core renderer uses SkSL on Skiko, AGSL by default on AndroidX API 33+ and frosted glass by default on API 29–32. GLSL refraction on API 29–32 requires OpenGL ES 3 and `MochiGraphics.legacyFullLiquidGlass`. It samples the backdrop at `0.5 × density` texels per pt and builds a 13-tap blur pyramid. AGSL evaluates refraction, filtering and edge bleed at `2px` per pt and adds lighting, shadows, tint and press glow at full resolution. SkSL and GLSL combine these two passes.
 
 | Environment / Condition | Liquid Glass Behavior |
 |---|---|
-| SkSL, AGSL or GLSL on API 29+, `High` or `Extra`, with a backdrop | Refraction, smooth union, highlights, shadows and press glow |
+| API 29–32 default frosted glass | System blur on API 31–32, GLSL blur on API 29–30, with tint and rim highlights |
+| SkSL, AGSL or GLSL with full glass enabled, `High` or `Extra`, with a backdrop | Refraction, smooth union, highlights, shadows and press glow |
 | AndroidX API 31–32 without GLSL, `High` or `Extra`, with a backdrop | System `RenderEffect` blur plus the light/dark face color matrix without refraction or connections between shapes |
 | AndroidX API 28 and below, API 29–30 without GLSL, no backdrop source, or `MochiGraphics.level == Mid` | Draws the solid `MochiGlass.fallbackColor(dark)` surface with identical layout and interaction |

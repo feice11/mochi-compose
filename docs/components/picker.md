@@ -182,9 +182,9 @@ Places multiple `MochiWheelPicker` columns side by side inside a `Row`, suppress
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the wheel group. |
 | `maxHours` | `Int` | `23` | Maximum value of the non-cyclic hours column (`0..maxHours`). |
 | `showSeconds` | `Boolean` | `true` | Appends a seconds column when `true`; shows only hours and minutes when `false`. |
-| `hourLabel` | `String` | `stringResource(R.string.mochi_hours)` | Fixed unit label next to the hours column. |
-| `minuteLabel` | `String` | `stringResource(R.string.mochi_minutes)` | Fixed unit label next to the minutes column. |
-| `secondLabel` | `String` | `stringResource(R.string.mochi_seconds)` | Fixed unit label next to the seconds column. |
+| `hourLabel` | `String` | localized “hr” | Fixed unit label next to the hours column. |
+| `minuteLabel` | `String` | localized “min” | Fixed unit label next to the minutes column. |
+| `secondLabel` | `String` | localized “sec” | Fixed unit label next to the seconds column. |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | Wheel colors. |
 
 ### `MochiDateField` and `MochiTimeField`

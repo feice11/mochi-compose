@@ -101,7 +101,7 @@ MochiTheme(
 
 ### Liquid glass (`MochiGlass`)
 
-The liquid glass pipeline is ported from the WebGL implementation at [liquid.refract.im](https://liquid.refract.im/launch/) (recipes sampled from macOS 27 QuartzCore; see `THIRD_PARTY_NOTICES`) and preserves the original floating-point constants. Skiko uses SkSL. AndroidX uses AGSL by default on API 33+ and GLSL on API 29–32 with OpenGL ES 3.
+The liquid glass pipeline is ported from the WebGL implementation at [liquid.refract.im](https://liquid.refract.im/launch/) (recipes sampled from macOS 27 QuartzCore; see `THIRD_PARTY_NOTICES`) and preserves the original floating-point constants. Skiko uses SkSL. AndroidX uses AGSL by default on API 33+ and frosted glass by default on API 29–32. GLSL refraction on API 29–32 requires OpenGL ES 3 and `MochiGraphics.legacyFullLiquidGlass`.
 
 - **Analytic SDF and smooth union**: Supercircle continuous-corner signed distance field; nearby pieces merge via a polynomial smooth union with gradient-corrected necks.
 - **Blur pyramid**: Captures the backdrop at `0.5 × density` texels per pt, builds a 13-tap downsampled pyramid, and interpolates between adjacent mip levels by blur radius.
@@ -131,7 +131,7 @@ Optical parameters scale continuously with the short side of the glass (in pt), 
 
 Foreground content on glass uses the three-tier palette in `MochiGlassContent`, parameterized by `LocalMochiGlassDark.current`: `label` (`86%` black on light glass, `94%` white on dark glass; titles, body text, icons), `secondary` (`50%` / `58%`; supporting labels), `separator` (`10%` / `14%`; hairlines, off-state wells, slider tracks), plus `accent(color, dark)` (which lifts lightness on light glass for legibility). Untinted glass provides `label` as `LocalContentColor`, fading over `180ms` after a `110ms` delay when flipping away from the theme shade and snapping back on return.
 
-With a backdrop and `High` or `Extra`, SkSL, AGSL and GLSL on API 29+ support refraction. Without GLSL, AndroidX API 31–32 uses system blur with a color matrix and earlier versions use a solid fill. Glass also uses a solid fill at `Mid` or without a backdrop. See [Android support](compatibility.md).
+With a backdrop and `High` or `Extra`, SkSL, AGSL and GLSL in full mode support refraction. Without GLSL, AndroidX API 31–32 uses system blur with a color matrix and earlier versions use a solid fill. Glass also uses a solid fill at `Mid` or without a backdrop. See [Android support](compatibility.md).
 
 For custom glass primitives in `ui.feice.mochi.effect.glass`, `MochiGlassSurface`, `MochiGlassCapsule`, and `MochiGlassBlobs` render single or fused glass shapes, while `MochiGlassGroup` and `rememberMochiGlassGroupState()` coordinate multi-piece sprung glass containers (`item()` with default `MochiGlassSpring` values `12.9f / 0.7f` for position and `11.9f / 0.7f` for size, `place`, `bloom` along recorded SwiftUI `glassEffectID` trajectories, `pop`, `appear`, `hide`, `press` / `release` with `1.875%` press scale and glow, and `Modifier.mochiGlassItem(state, item)` for item content).
 

@@ -92,7 +92,7 @@ MochiRemovableChip(
 | `onRemove` | `() -> Unit` | Required | Callback invoked when the chip is tapped |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the chip |
 | `enabled` | `Boolean` | `true` | Controls the enabled state |
-| `removeDescription` | `String` | `stringResource(R.string.mochi_remove_label, label)` | Localized accessibility `contentDescription` announcing chip removal; override to customize the spoken label |
+| `removeDescription` | `String` | localized `"Remove $label"` | Accessibility `contentDescription` announcing chip removal; override to customize the spoken label |
 | `colors` | `MochiChipColors` | `MochiChipDefaults.colors()` | Chip color set (uses `14.dp` start and `10.dp` end padding with a `9.dp` close glyph spaced `6.dp` after the label) |
 
 ### MochiChipGroup
