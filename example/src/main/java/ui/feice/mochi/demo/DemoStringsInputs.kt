@@ -6,12 +6,8 @@ package ui.feice.mochi.demo
 internal val demoStringsInputs = mapOf(
     "周末去哪儿玩" to "Where to Go This Weekend",
     "周末想带家人出去走走，有什么推荐？" to "I want to take my family somewhere this weekend. Any suggestions?",
-    "可以考虑近郊的湿地公园：路程一小时内，步道平缓，适合老人小孩。" to
-        "Try a nearby wetland park within an hour's drive, with gentle trails suitable for kids and older adults.",
     "Compose 里的弹簧动画" to "Spring Animation in Compose",
     "spring 的 dampingRatio 和 stiffness 怎么选？" to "How do I choose dampingRatio and stiffness for a spring?",
-    "先定「多久停稳」，再定「要不要回弹」：不回弹用 1，轻微回弹用 0.8 左右。" to
-        "First decide how quickly it should settle, then whether it should bounce: use 1 for no bounce or about 0.8 for a little bounce.",
     "番茄炒蛋的做法" to "Tomato and Egg Recipe",
     "番茄炒蛋先放番茄还是先放蛋？" to "Should I cook the tomatoes or eggs first?",
     "先炒蛋，盛出；再炒番茄出汁，最后把蛋倒回去。" to "Cook the eggs first and set them aside; cook the tomatoes until juicy, then add the eggs back.",
@@ -90,7 +86,6 @@ internal val demoStringsInputs = mapOf(
     "我的提醒" to "My Reminders",
     "原地更改" to "Inline Editing",
     "点名字或「重命名」编辑，点别处提交，按返回放弃。" to "Tap a name or Rename to edit, tap outside to save, or go back to cancel.",
-    "12 KB · 今天 09:41" to "12 KB · Today 09:41",
     "邮箱里少了 @" to "Email address is missing @",
     "输入框" to "Text Fields",
     "正确密码是 mochi。" to "The correct password is mochi.",
@@ -119,7 +114,6 @@ internal val demoStringsInputs = mapOf(
     "晚上一起吃饭吗？" to "Want to have dinner tonight?",
     "消息输入栏" to "Message Composer",
     "信息" to "Message",
-    "点一行弹出提示，往上甩收起。" to "Tap a row to show a toast; fling upward to dismiss.",
     "已拷贝" to "Copied",
     "连接耳机" to "Connect Headphones",
     "已连接，电量 82%" to "Connected, battery 82%",
@@ -136,11 +130,8 @@ internal val demoStringsInputs = mapOf(
     "浮动工具栏" to "Floating Toolbar",
     "复制" to "Copy",
     "编辑工具栏" to "Editing Toolbar",
-    "选择项目" to "Select Items",
     "底部搜索工具栏" to "Bottom Search Toolbar",
     "键盘工具栏" to "Keyboard Toolbar",
     "森林步道 8 公里" to "Forest Trail, 8 km",
     "今天 09:41 杭州" to "Today 09:41, Hangzhou",
-    "早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。" to
-        "Started from the foot of the hill at 7 AM. The stone steps were a little slippery. We rested for 20 minutes at the tea stall halfway up, where the owner made this year's pre-Qingming Longjing. We took a different path down: 8 km in all, three and a half hours.",
 )

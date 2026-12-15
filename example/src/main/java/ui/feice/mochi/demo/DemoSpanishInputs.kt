@@ -6,12 +6,8 @@ package ui.feice.mochi.demo
 internal val spanishStringsInputs = mapOf(
     "周末去哪儿玩" to "¿Adónde vamos el fin de semana?",
     "周末想带家人出去走走，有什么推荐？" to "Quiero salir con mi familia este fin de semana. ¿Alguna sugerencia?",
-    "可以考虑近郊的湿地公园：路程一小时内，步道平缓，适合老人小孩。" to
-        "Prueba con un parque de humedales a menos de una hora en auto. Sus senderos suaves son aptos para niños y personas mayores.",
     "Compose 里的弹簧动画" to "Animaciones de resorte en Compose",
     "spring 的 dampingRatio 和 stiffness 怎么选？" to "¿Cómo elijo dampingRatio y stiffness para un resorte?",
-    "先定「多久停稳」，再定「要不要回弹」：不回弹用 1，轻微回弹用 0.8 左右。" to
-        "Decide primero cuánto debe tardar en estabilizarse y luego cuánto rebote quieres. Usa 1 para evitar el rebote o cerca de 0,8 para uno suave.",
     "番茄炒蛋的做法" to "Huevos revueltos con tomate",
     "番茄炒蛋先放番茄还是先放蛋？" to "¿Qué cocino primero, los tomates o los huevos?",
     "先炒蛋，盛出；再炒番茄出汁，最后把蛋倒回去。" to
@@ -92,7 +88,6 @@ internal val spanishStringsInputs = mapOf(
     "我的提醒" to "Mis recordatorios",
     "原地更改" to "Edición en línea",
     "点名字或「重命名」编辑，点别处提交，按返回放弃。" to "Toca el nombre o «Renombrar» para editar. Toca fuera para guardar o vuelve atrás para cancelar.",
-    "12 KB · 今天 09:41" to "12 kB · Hoy a las 09:41",
     "邮箱里少了 @" to "Falta la @ en el correo",
     "输入框" to "Campos de texto",
     "正确密码是 mochi。" to "La contraseña correcta es mochi.",
@@ -121,7 +116,6 @@ internal val spanishStringsInputs = mapOf(
     "晚上一起吃饭吗？" to "¿Cenamos juntos esta noche?",
     "消息输入栏" to "Redacción de mensajes",
     "信息" to "Mensaje",
-    "点一行弹出提示，往上甩收起。" to "Toca una fila para ver un aviso. Desliza hacia arriba para cerrarlo.",
     "已拷贝" to "Copiado",
     "连接耳机" to "Conectar auriculares",
     "已连接，电量 82%" to "Conectados, batería al 82 %",
@@ -138,11 +132,8 @@ internal val spanishStringsInputs = mapOf(
     "浮动工具栏" to "Barra de herramientas flotante",
     "复制" to "Copiar",
     "编辑工具栏" to "Barra de edición",
-    "选择项目" to "Seleccionar elementos",
     "底部搜索工具栏" to "Barra de búsqueda inferior",
     "键盘工具栏" to "Barra de herramientas del teclado",
     "森林步道 8 公里" to "Sendero del bosque, 8 km",
     "今天 09:41 杭州" to "Hoy a las 09:41, Hangzhou",
-    "早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。" to
-        "Salimos del pie de la montaña a las 7 de la mañana. Los escalones de piedra resbalaban un poco. Descansamos 20 minutos en el puesto de té a media subida, donde el dueño preparó Longjing de esta primavera. Bajamos por otro camino: 8 km en total, tres horas y media.",
 )

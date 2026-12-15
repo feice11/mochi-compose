@@ -74,8 +74,6 @@ internal val spanishStringsNavigation = mapOf(
     "每周" to "Cada semana",
     "每月" to "Cada mes",
     "按住右边的加号可以直接滑选。" to "Mantén pulsado el botón «+» de la derecha y desliza el dedo para elegir.",
-    "已用 46.2 GB，共 128 GB。照片占得最多，可以在设置里打开「优化存储」。" to
-        "Se usan 46,2 GB de 128 GB. Las fotos ocupan más espacio. Puedes activar «Optimizar almacenamiento» en Ajustes.",
     "知道了" to "Entendido",
     "显示详情" to "Ver detalles",
     "新建" to "Nuevo",
@@ -87,8 +85,6 @@ internal val spanishStringsNavigation = mapOf(
     "新建文稿" to "Nuevo documento",
     "从文件导入" to "Importar desde archivos",
     "推入" to "Abrir página",
-    "从屏幕任意位置往右滑返回；长按返回按钮跳回更早的一页。" to
-        "Desliza a la derecha desde cualquier punto para volver. Mantén pulsado «Atrás» para ir a una página anterior.",
     "推入下一页" to "Abrir la página siguiente",
     "连续推入三页" to "Abrir tres páginas seguidas",
     "转场途中点返回或再点「下一页」。" to "Durante la transición, toca «Atrás» o «Página siguiente».",
@@ -135,7 +131,6 @@ internal val spanishStringsNavigation = mapOf(
     "邮件" to "Correo",
     "只有更多按钮" to "Solo el botón Más",
     "附件" to "Archivos adjuntos",
-    "添加和编辑两个按钮" to "Botones Añadir y Editar",
     "收藏和删除组成一组" to "Favorito y Eliminar en un grupo",
     "往上拉到全屏，往下甩关闭。" to "Arrastra hacia arriba para ver en pantalla completa o desliza hacia abajo para cerrar.",
     "半屏 / 全屏" to "Ajustable",
@@ -152,20 +147,4 @@ internal val spanishStringsNavigation = mapOf(
     "手动" to "Manual",
     "关闭面板" to "Cerrar panel",
     "返回上一级" to "Volver al nivel anterior",
-    "双按钮汇合与分裂" to "Dos botones se unen y se separan",
-    "备忘录文件夹" to "Carpetas de notas",
-    "推进去时左圆缩成水滴汇入右侧圆按钮，右滑或点返回时从单圆萌芽拉出融球液桥再断颈回弹。" to
-        "Al avanzar, el círculo izquierdo se encoge en una gota y se une al botón derecho. Al volver, brota del círculo único, estira un puente líquido y se separa con rebote.",
-    "所有备忘录" to "Todas las notas",
-    "文件夹" to "Carpeta",
-    "单圆更多按钮" to "Un solo botón Más",
-    "新建文件夹与编辑双按钮" to "Botones Nueva carpeta y Editar",
-    "进入下一层文件夹" to "Abrir la siguiente carpeta",
-    "共享文件夹" to "Compartir carpeta",
-    "顶栏转场" to "Transición de la barra",
-    "推入「文件夹」（1 → 2 萌芽分裂）" to "Abrir «Carpeta» (división 1 → 2)",
-    "推入「所有备忘录」（2 → 1 水滴汇合）" to "Abrir «Todas las notas» (unión 2 → 1)",
-    "也可随时在页面任意位置向右拖动，跟手观察融球液桥的伸缩与断颈。" to
-        "También puedes arrastrar hacia la derecha en cualquier parte de la página para ver cómo el puente líquido se estira y se rompe.",
-    "新建文件夹和编辑两个按钮" to "Botones Nueva carpeta y Editar",
 )

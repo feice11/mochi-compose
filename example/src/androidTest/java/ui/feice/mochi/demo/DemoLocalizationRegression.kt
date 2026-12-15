@@ -37,6 +37,7 @@ import org.junit.Test
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import ui.feice.mochi.R as MochiR
+import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
 
 @RunWith(AndroidJUnit4::class)
@@ -58,9 +59,20 @@ class DemoLocalizationRegression {
             "inputs" to (demoStringsInputs to spanishStringsInputs),
             "about" to (demoStringsAbout to spanishStringsAbout),
             "additions" to (demoStringsAdditions to spanishStringsAdditions),
+            "pagesA" to (demoStringsPagesA to spanishStringsPagesA),
+            "pagesB" to (demoStringsPagesB to spanishStringsPagesB),
+            "pagesC" to (demoStringsPagesC to spanishStringsPagesC),
         )
+        val seen = mutableSetOf<String>()
         for ((group, dictionaries) in groups) {
             assertEquals(group, dictionaries.first.keys, dictionaries.second.keys)
+            for (key in dictionaries.first.keys) {
+                assertTrue("$group overrides $key", seen.add(key))
+            }
+        }
+        // 下拉菜单从库中读取曲线名，示例源码里没有对应的字符串字面量。
+        for (motion in MochiMotions.all) {
+            assertTrue(motion.name, motion.name in seen)
         }
     }
 
