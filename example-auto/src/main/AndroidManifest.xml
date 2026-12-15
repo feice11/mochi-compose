@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- setMochiContent 只在 API 28 以上加载这个库。 -->
+    <uses-sdk tools:overrideLibrary="me.earzuchan.hiro.skia" />
+    <uses-feature android:glEsVersion="0x00030000" android:required="false" />
+    <application android:label="Mochi Auto" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
