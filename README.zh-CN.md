@@ -4,7 +4,7 @@
 
 <h1 align="center">Mochi Compose</h1>
 
-<p align="center">面向 Android 的 Jetpack Compose 组件库</p>
+<p align="center">面向 AndroidX 和 Skiko 的 Compose 组件库</p>
 
 <p align="center">
   <a href="README.md">English</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
@@ -24,7 +24,9 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 ## 安装
 
-在已启用 Compose 的 Android 项目中使用，最低支持 `minSdk` 23。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
+在 Android 9 及以上使用 [Hiro](docs/zh_CN/guide/hiro.md) 时，请从本分支构建示例。示例使用本地 desktop JAR，KMP 变体尚未发布。
+
+Maven Central 上的 Mochi `0.4.1` 仅适用于 AndroidX Compose（`minSdk` 23）。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
 
 ```kotlin
 dependencies {
@@ -97,6 +99,7 @@ fun PlaybackSettings() {
 |---|---|
 | 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
 | 接入 | [应用接入](docs/zh_CN/guide/application-integration.md)、[转场与预测性返回](docs/zh_CN/guide/navigation.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
+| Skiko | [在 Android 上使用 Hiro](docs/zh_CN/guide/hiro.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
 | 扩展 | [新增组件](docs/zh_CN/guide/adding-components.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md) |
@@ -105,7 +108,9 @@ fun PlaybackSettings() {
 
 ## 兼容性
 
-| Android 版本 | 玻璃表面 | 配色与过渡 |
+下表适用于 AndroidX Compose。[Hiro](docs/zh_CN/guide/hiro.md) 从 API 28 起用 Skiko 和 SkSL 绘制玻璃折射与融球，覆盖 Android 9 至 12L。TalkBack 无法读取 Hiro 内容。
+
+| Android 版本（AndroidX） | 玻璃表面 | 配色与过渡 |
 |---|---|---|
 | 13 及以上 | 支持时使用 AGSL 折射 | 壁纸动态取色与渐进模糊 |
 | 12 | 系统模糊叠加颜色矩阵 | 壁纸动态取色与系统模糊 |
@@ -123,10 +128,11 @@ fun PlaybackSettings() {
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-编译示例目录需要 JDK 17+ 与 Android SDK 36，运行 JVM 截图测试需要 JDK 21。
+构建需要 JDK 17+ 与 Android SDK 36。第一条命令编译 AndroidX 示例目录，第二条命令构建 Hiro 示例 APK。运行 JVM 截图测试需要 JDK 21。
 
 ```bash
 ./gradlew :example:compileDebugKotlin
+./gradlew :example-hiro:assembleDebug
 ```
 
 按改动范围选择验证命令、核对公开 API 基线时，请参考[贡献指南](CONTRIBUTING.md)。

@@ -1,4 +1,5 @@
 [versions]
+hiro = "1.9.0-alpha-cmp1.12.2"
 agp = "9.0.1"
 kotlin = "2.3.21"
 composeMultiplatform = "1.12.2"
@@ -36,6 +37,8 @@ mavenPublish = "0.37.0"
 binaryCompatibilityValidator = "0.18.1"
 
 [libraries]
+hiro-compose = { group = "me.earzuchan.hiro", name = "compose", version.ref = "hiro" }
+androidx-activity-core = { group = "androidx.activity", name = "activity", version.ref = "activityCompose" }
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
 mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref = "mlkitTranslate" }
 mlkit-barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkitBarcode" }
@@ -77,6 +80,7 @@ lint-tests = { group = "com.android.tools.lint", name = "lint-tests", version.re
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "collectionsImmutable" }
 
 [plugins]
+hiro = { id = "me.earzuchan.hiro", version.ref = "hiro" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

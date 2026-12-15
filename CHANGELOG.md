@@ -2,10 +2,12 @@
 
 ## Unreleased / 未发布
 
-- Reverted the vector connections added in 0.4.1. Without AGSL (Android 12 and below or graphics level `Mid`), metaballs and shared toolbar buttons draw separate G2 shapes, and glass groups and menus omit the connecting necks. Menu timing is unchanged.
-  撤回 0.4.1 加入的矢量连接。没有 AGSL 时（Android 12 及以下或图形档位 `Mid`），融球和共享顶栏按钮分别绘制各自的 G2 轮廓，玻璃组和菜单不再绘制连接部分。菜单开合时长保持不变。
-- `mochi-compose` now builds with Kotlin Multiplatform. Keep using `io.github.feice11:mochi-compose`. Gradle selects the `mochi-compose-android` variant for Android apps (`minSdk` 23). The desktop target has no components yet.
-  `mochi-compose` 改用 Kotlin Multiplatform 构建。应用仍依赖 `io.github.feice11:mochi-compose`，Gradle 为 Android 应用选择 `mochi-compose-android` 变体（`minSdk` 23）。desktop 目标暂时没有组件。
+- Reverted the vector connections added in 0.4.1. With shaders disabled (AndroidX below API 33 or graphics level `Mid` on either target), metaballs and shared toolbar buttons draw separate G2 shapes. Glass groups and menus omit the connecting necks. Menu timing is unchanged.
+  撤回 0.4.1 加入的矢量连接。着色器不可用时（AndroidX 低于 API 33，或任一目标选择 `Mid` 档），融球和共享顶栏按钮分别绘制各自的 G2 轮廓，玻璃组和菜单不再绘制连接部分。菜单开合时长保持不变。
+- `mochi-compose`, `mochi-icons`, `mochi-ios` and `mochi-nothing` now build for Android and desktop JVM (Skiko). AndroidX keeps `minSdk` 23. The KMP release will keep the existing `io.github.feice11` module coordinates.
+  `mochi-compose`、`mochi-icons`、`mochi-ios` 和 `mochi-nothing` 新增 desktop JVM（Skiko）目标。AndroidX 的 `minSdk` 仍为 23。KMP 版本发布后沿用原有的 `io.github.feice11` 模块坐标。
+- Added SkSL shaders for glass, metaballs, menu lenses and shadows, plus Skia blur and theme reveals. The [Hiro example](docs/guide/hiro.md) uses local desktop JARs on Android 9+ (API 28+). Hiro content is inaccessible to TalkBack.
+  Skiko 用 SkSL 绘制玻璃、融球、菜单透镜和阴影，用 Skia 实现模糊和主题揭开。[Hiro 示例](docs/zh_CN/guide/hiro.md)在 Android 9 及以上（API 28+）使用本地 desktop JAR。TalkBack 无法读取 Hiro 内容。
 
 ## 0.4.1 — 2026-12-14
 

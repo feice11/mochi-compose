@@ -4,7 +4,7 @@
 
 <h1 align="center">Mochi Compose</h1>
 
-<p align="center">Android UI components for Jetpack Compose</p>
+<p align="center">Compose UI components for AndroidX and Skiko</p>
 
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
@@ -24,7 +24,9 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 ## Installation
 
-Start with a Compose app targeting `minSdk` 23 or higher. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
+For [Hiro on Android 9+](docs/guide/hiro.md), use the source example in this branch. It uses local desktop JARs. The KMP variants are unreleased.
+
+Mochi `0.4.1` on Maven Central targets AndroidX Compose (`minSdk` 23) only. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
 
 ```kotlin
 dependencies {
@@ -97,6 +99,7 @@ fun PlaybackSettings() {
 |---|---|
 | Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md) · [Draft mode](docs/guide/draft-mode.md) |
 | Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
+| Skiko | [Hiro on Android](docs/guide/hiro.md) |
 | Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
 | Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
 | Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) |
@@ -105,7 +108,9 @@ Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draf
 
 ## Compatibility
 
-| Android | Glass surfaces | Color and motion |
+The table covers AndroidX Compose. [Hiro](docs/guide/hiro.md) uses Skiko and SkSL for glass refraction and metaballs from API 28, including Android 9–12L. TalkBack cannot read Hiro content.
+
+| Android (AndroidX) | Glass surfaces | Color and motion |
 |---|---|---|
 | 13+ | AGSL refraction where supported | Wallpaper colors and progressive blur |
 | 12 | System blur with a color matrix | Wallpaper colors and system blur |
@@ -123,10 +128,11 @@ Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-Use JDK 17+ and Android SDK 36 to compile the catalog. JVM screenshot tests need JDK 21.
+Use JDK 17+ and Android SDK 36. The first command compiles the AndroidX catalog. The second builds the Hiro demo APK. JVM screenshot tests need JDK 21.
 
 ```bash
 ./gradlew :example:compileDebugKotlin
+./gradlew :example-hiro:assembleDebug
 ```
 
 See [Contributing](CONTRIBUTING.md) for checks by change type and the public API baselines.

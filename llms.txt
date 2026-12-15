@@ -1,7 +1,15 @@
 # Mochi Compose
 
-> Android Jetpack Compose UI library (`minSdk` 23, `compileSdk` 36, Maven Central `io.github.feice11:*`, no `material3` dependency) combining the best of both worlds: Android Monet dynamic color and Material 3 Expressive shapes, palettes, and type scale paired with iOS 26 design conventions, components, G2 continuous-corner geometry, interruptible spring motion, and optional AGSL liquid glass.
+> Compose UI components for AndroidX and Skiko. The core library provides grouped lists, navigation, continuous corners, spring motion and optional liquid glass without a `material3` dependency.
 > Read before building apps with Mochi. Select only the patterns and components your product actually needs; never add widgets just to cover the catalog. Explicit user instructions take precedence.
+
+## Choose the Android host
+
+- AndroidX Compose (`minSdk` 23, `compileSdk` 36 in this repo) uses `setContent`, system blur from API 31 and AGSL from API 33. [Maven Central 0.4.1](README.md#installation) is Android-only.
+- [Hiro on Android](docs/guide/hiro.md) / [在 Android 上使用 Hiro](docs/zh_CN/guide/hiro.md) uses `setHiroComposeContent` and the desktop JVM variant (Skiko, SkSL) from API 28. Hiro `1.9.0-alpha-cmp1.12.2` supplies Compose and Skiko. Keep AndroidX Compose dependencies out of that module.
+- Build `./gradlew :example-hiro:assembleDebug` with local desktop JARs. After the KMP release, use the original `io.github.feice11` coordinates and let the Hiro plugin select the variant.
+- Hiro supports only `arm64-v8a` and `x86_64` with OpenGL ES. TalkBack cannot read Hiro content. Compose runs on a render thread. Dispatch Android UI operations to the main thread.
+- On Skiko the host manages system bars and window color mode. Mochi uses built-in corner radii and a seed palette. WebView stubs display nothing. Open links through `LocalUriHandler`.
 
 ## Draft mode
 
@@ -21,8 +29,8 @@
 
 ## Core integration baseline
 
-- Call `mochiEnableEdgeToEdge()` in `ComponentActivity.onCreate` before `super.onCreate`, then mount `MochiTheme` + `ProvideMochiOverscroll` +
-  `rememberMochiNavigator` / `MochiNavHost` once at the root. Outermost `MochiTheme` manages system-bar icon contrast and wide-gamut windows.
+- On AndroidX call `mochiEnableEdgeToEdge()` in `ComponentActivity.onCreate` before `super.onCreate`. The outermost `MochiTheme` manages system-bar icon contrast and wide-gamut windows on AndroidX.
+- On either host mount `MochiTheme` + `ProvideMochiOverscroll` + `rememberMochiNavigator` / `MochiNavHost` once at the root.
 - Host root tabs in `MochiTabScaffold` (per-tab state and scroll preservation, reselect-to-top via `MochiTabReselectHandler`,
   automatic bottom clearance, hides when covered; switch in code via `rememberMochiTabScaffoldState().select(i)`). Use standalone
   `MochiTabBar` + `Modifier.mochiHideWhenCovered()` only for custom shells.
@@ -55,12 +63,12 @@
 - Wire `colors` (`animateMochiColorScheme`), `LocalMochiControlPalette`, and `materials` once at the root. Never branch on appearance
   or glass switches inside screens, never pass per-appearance colors to components, and animate whole-look switches through `MochiThemeRevealHost`.
 - `MochiGlass(style, tint, adaptive, spacing, fallback)` supports `Regular`, `Thick` (default for menus and alerts), and `Frosted`, configured via
-  `mochiGlassMaterials(glass, menu, scrollEdge)` or `iosMaterials(glass, blur, glassMaterial)` (`mochi-ios`), and top-bar scroll edges via `MochiScrollEdge` / `MochiTopBarStyle` (hardware blur on Android 12+ / API 31+, `SolidFade` fallback on Android 11 and below).
+  `mochiGlassMaterials(glass, menu, scrollEdge)` or `iosMaterials(glass, blur, glassMaterial)` (`mochi-ios`), and top-bar scroll edges via `MochiScrollEdge` / `MochiTopBarStyle` (blur on Skiko and AndroidX API 31+, `SolidFade` on earlier AndroidX versions).
 - Theme materials style floating bars, menus, alerts, sheets, and bar controls only; body buttons opt into glass via `MochiButtonStyle.ProminentGlass`
   or `Glass`, while `Filled` and `Tonal` stay solid. For controls floating over scrolling content, use bar glass (`MochiBarIconButton`, `MochiBarButton`,
   or `MochiGlassSurface` over `MochiToolbarScaffold` / `mochiBackdropSource`), never body `MochiButtonStyle.Glass`. Wrap merging glass in `MochiGlassGroup`;
   never apply `Modifier.clip(...)` to `MochiGlassSurface`.
-- Prefer `MochiBrowserSheet` + `ProvideMochiBrowserUriHandler` for in-app web links (isolates `WebView` outside backdrop capture trees; declare `INTERNET`).
+- On AndroidX prefer `MochiBrowserSheet` + `ProvideMochiBrowserUriHandler` for in-app web links (isolates `WebView` outside backdrop capture trees; declare `INTERNET`).
   Never place a custom `WebView` inside `mochiBackdropSource` (prevents Vulkan crashes); isolate custom WebView regions with `MochiMaterialsScope(MochiMaterials())`
   or `MochiNavHost(windowGlass = false)`. Warn users about GPU/battery cost via `MochiDialog` before enabling liquid glass.
 
@@ -88,7 +96,7 @@
 
 ## Reference index
 
-- Match the starter to the dependency version. The [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Ionicons. The [0.4.1 starter](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Lucide. See [installation](README.md#installation) and the [Chinese index](README.zh-CN.md#组件).
+- Match the AndroidX starter to the dependency version. The [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Ionicons. The [0.4.1 starter](https://github.com/feice11/mochi-compose/blob/v0.4.1/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) uses Lucide. See [installation](README.md#installation) and the [Chinese index](README.zh-CN.md#组件).
 
 - [Application integration (English)](docs/guide/application-integration.md), [应用接入规范（中文）](docs/zh_CN/guide/application-integration.md): composition, button selection, baseline vs. opt-in component map, copy rules, and checklist.
 - [Layout from content (English)](docs/guide/layout-patterns.md), [按内容排版（中文）](docs/zh_CN/guide/layout-patterns.md): screen types (action stage, readouts, media, streams, collections, details, settings, empty states) with alternative layouts and template smells.
