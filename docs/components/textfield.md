@@ -39,6 +39,22 @@ MochiTextField(
 )
 ```
 
+Pass the validation message to `error`. The editable node reports this message to accessibility services. Set `error` to `null` to clear it and restore `supportingText` below the field. This example checks for a missing `@` after the field loses focus.
+
+```kotlin
+var email by remember { mutableStateOf("") }
+var editing by remember { mutableStateOf(false) }
+val missingAt = email.isNotEmpty() && '@' !in email
+MochiTextField(
+    value = email,
+    onValueChange = { email = it },
+    placeholder = "Email",
+    leading = { MochiLucideIcon("mail", size = 20.dp) },
+    onFocusChange = { editing = it },
+    error = if (missingAt && !editing) "Missing @ in email address" else null,
+)
+```
+
 ### Sizing and slot alignment
 
 `MochiTextFieldDefaults.Height` matches `MochiButtonDefaults.Height` (`48dp`), so adjacent default-sized `MochiButton` or `MochiIconButton` controls have the same height and centerline. With `singleLine = false`, the field grows with its text (animated) and keeps a `24dp` continuous rounded rectangle; in multi-line fields, `leading`, the clear button, the password eye toggle, and `trailing` align to the bottom of the last line.
@@ -48,7 +64,7 @@ MochiTextField(
 
 ### Validation, character limits, and focus
 
-- **Error state and shake feedback**: Setting a non-null `error` transitions the background to `colors.errorContainer`, switches the cursor to `colors.error`, blurs in the error message below, and triggers a damped horizontal shake with threshold haptics. Changing `shakeTrigger` to any new non-null, non-`false` value (such as an incrementing attempt counter) re-triggers the shake even when the error text stays the same.
+- A non-null `error` changes the background to `colors.errorContainer`, switches the cursor to `colors.error`, and fades in the message below. The field skips the shake on first display. Changing `shakeTrigger` (defaults to `error`) to a new value other than `null` or `false` triggers haptic feedback and a horizontal shake. Pass an incrementing counter for repeated submissions with the same error. Reduced motion keeps the haptic feedback and skips the shake.
 - **Character limit and helper text**: Setting `maxLength` truncates excess characters and displays a rolling `current / maxLength` counter at the bottom end (tinted with `colors.error` at the limit); `supportingText` appears at the bottom start when `error` is `null`. Neither occupies vertical space when unset.
 - **Programmatic focus and selection**: Attach `Modifier.focusRequester(...)` to `modifier` to request focus from code. Set `selectAllOnFocus = true` to select all existing text automatically whenever the field gains focus.
 

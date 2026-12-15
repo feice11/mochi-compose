@@ -1,0 +1,63 @@
+// Copyright 2026, mochi-compose contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package ui.feice.mochi.basic
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiTheme
+
+/** 一组选项中选一项。整行已用 selectable 时传入空回调值 null，让行独占点击和读屏焦点。 */
+@Composable
+public fun MochiRadioButton(
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: MochiRadioButtonColors = MochiRadioButtonDefaults.colors(),
+) {
+    val fraction = animateFloatAsState(
+        if (selected) 1f else 0f,
+        if (mochiReduceMotion()) snap() else MochiMotionTokens.Settle,
+        label = "selection",
+    )
+    val target = MochiRadioButtonDefaults.TouchSize
+    val input = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier.sizeIn(minWidth = target, minHeight = target).selectable(
+            selected = selected,
+            interactionSource = null,
+            indication = mochiPressIndication(MochiTheme.shapes.full),
+            enabled = enabled,
+            role = Role.RadioButton,
+            onClick = onClick,
+        )
+    }
+    Box(modifier.then(input), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(MochiRadioButtonDefaults.Size).alpha(if (enabled) 1f else MochiDefaults.DisabledAlpha)) {
+            val progress = fraction.value.coerceIn(0f, 1f)
+            val stroke = 2.dp.toPx().coerceAtMost(size.minDimension / 2f)
+            val radius = (size.minDimension - stroke) / 2f
+            drawCircle(lerp(colors.unselected, colors.selected, progress), radius, style = Stroke(stroke))
+            if (progress > 0f) drawCircle(colors.selected, radius * 0.55f * progress)
+        }
+    }
+}

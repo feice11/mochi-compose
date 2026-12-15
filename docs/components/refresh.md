@@ -162,7 +162,9 @@ To show an inline loading spinner at the trailing edge of a single grouped list 
 
 ### Progress bar and progress ring (MochiProgressBar, MochiProgressRing)
 
-- **`MochiProgressBar`**: Linear bar with a G2 capsule track and G2 capsule fill (`6.dp` tall by default, `fillMaxWidth()`). `progress` (`0f..1f`) animates via `MochiMotionTokens.Page`; at small non-zero values, the active fill keeps a minimum width equal to `height` so both ends stay rounded capsules. Suited for info cards such as storage usage.
+- `MochiProgressBar` fills the available width and defaults to `6.dp` tall.
+  - Pass `progress` (`0f..1f`) to animate the G2 capsule fill with `MochiMotionTokens.Page`. At nonzero progress, the fill is at least as wide as the bar is tall, capped at the track width.
+  - Call `MochiProgressBar()` when the total is unknown. A rounded segment sweeps in the reading direction and stays centered under reduced motion. Accessibility services receive an indeterminate progress value.
 - **`MochiProgressRing`**: Circular progress indicator with rounded stroke caps (`28.dp` diameter and `3.dp` stroke width by default):
   - **Determinate** (`progress: Float` in `0f..1f`): Grows clockwise from 12 o'clock with a spring transition; place a stop square or percentage readout in `content`.
   - **Indeterminate** (`progress = null`): Spins a `90°` quarter-turn arc continuously on a `900ms` cycle, matching waiting or connecting states (parking statically at the top under reduced motion).
@@ -178,6 +180,7 @@ import ui.feice.mochi.basic.MochiProgressRing
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.theme.MochiTheme
 
+MochiProgressBar() // Waiting for the file size
 MochiProgressBar(progress = 0.68f)
 
 MochiProgressRing(progress = null) // Indeterminate waiting state
@@ -270,11 +273,11 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `progress` | `Float` | Required | Current progress value (clamped to `0f..1f`) |
+| `progress` | `Float` | Required for determinate progress | Clamped to `0f..1f`. Omit this argument to use the indeterminate overload |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the bar |
 | `color` | `Color` | `MochiTheme.colorScheme.primary` | Active fill color |
 | `trackColor` | `Color` | `color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha)` | Background track color |
-| `height` | `Dp` | `6.dp` | Bar height |
+| `height` | `Dp` | `MochiProgressDefaults.BarHeight` | Bar height |
 
 `MochiProgressRing` parameters:
 
@@ -282,8 +285,8 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 |---|---|---|---|
 | `progress` | `Float?` | Required | Determinate progress in `0f..1f`, or `null` for continuous indeterminate rotation |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the ring box |
-| `size` | `Dp` | `28.dp` | Outer diameter of the ring |
-| `strokeWidth` | `Dp` | `3.dp` | Arc stroke width |
+| `size` | `Dp` | `MochiProgressDefaults.RingSize` | Outer diameter of the ring |
+| `strokeWidth` | `Dp` | `MochiProgressDefaults.RingStrokeWidth` | Arc stroke width |
 | `color` | `Color` | `MochiTheme.colorScheme.primary` | Active arc color |
 | `trackColor` | `Color` | `color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha)` | Track arc color |
 | `sweep` | `Float` | `360f` | Total arc sweep in degrees; values below `360f` leave a centered opening at the bottom |
@@ -304,6 +307,9 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 | Name | Value | Description |
 |---|---|---|
 | `TrackAlpha` | `0.3f` | Default track alpha multiplier relative to the active progress color for bars and rings |
+| `BarHeight` | `6.dp` | Height of the linear bar |
+| `RingSize` | `28.dp` | Outer diameter of the ring |
+| `RingStrokeWidth` | `3.dp` | Ring stroke width |
 | `activityColor()` | `Black 60%` in light / `White 80%` in dark | Default spoke color for `MochiActivityIndicator` and `MochiRefreshIndicator` |
 
 `MochiWavyProgressBar` parameters:

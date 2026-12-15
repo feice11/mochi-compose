@@ -74,6 +74,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.lucideScaledPath
 import ui.feice.mochi.basic.platform.imeTargetInsets
 import ui.feice.mochi.effect.content.mochiBlur
@@ -103,15 +104,16 @@ internal fun dialogAwareCaret(color: Color): SolidColor {
 internal fun rememberMochiShake(trigger: Any?): Animatable<Float, AnimationVector1D> {
     val offset = remember { Animatable(0f) }
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
-    val first = remember { booleanArrayOf(true) }
-    LaunchedEffect(trigger) {
-        if (first[0]) {
-            first[0] = false
-            return@LaunchedEffect
-        }
+    val reduce = mochiReduceMotion()
+    val previous = remember { arrayOf(trigger) }
+    LaunchedEffect(trigger, reduce) {
+        // 校验通过或切换减弱动态效果时，旧动画可能停在非零偏移。
+        offset.snapTo(0f)
+        if (previous[0] == trigger) return@LaunchedEffect
+        previous[0] = trigger
         if (trigger == null || trigger == false) return@LaunchedEffect
         haptics.reject()
-        offset.snapTo(0f)
+        if (reduce) return@LaunchedEffect
         // 欠阻尼弹簧：初速度把它甩出去约 10dp，来回衰减四五下停住
         offset.animateTo(0f, spring(dampingRatio = 0.16f, stiffness = 1100f), initialVelocity = 360f)
     }

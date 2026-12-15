@@ -39,6 +39,22 @@ MochiTextField(
 )
 ```
 
+校验失败时把原因传给 `error`。输入节点向无障碍服务提供这条错误信息。清除错误时传 `null`，下方恢复显示 `supportingText`。例如，邮箱输入框失去焦点后再检查是否缺少 `@`。
+
+```kotlin
+var email by remember { mutableStateOf("") }
+var editing by remember { mutableStateOf(false) }
+val missingAt = email.isNotEmpty() && '@' !in email
+MochiTextField(
+    value = email,
+    onValueChange = { email = it },
+    placeholder = "邮箱",
+    leading = { MochiLucideIcon("mail", size = 20.dp) },
+    onFocusChange = { editing = it },
+    error = if (missingAt && !editing) "邮箱里少了 @" else null,
+)
+```
+
 ### 尺寸与槽位对齐
 
 `MochiTextFieldDefaults.Height` 与 `MochiButtonDefaults.Height`（`48dp`）一致，同排并列的默认尺寸 `MochiButton` 或 `MochiIconButton` 与输入框等高且中线对齐。`singleLine = false` 时随内容动画增高，外形保持 `24dp` 连续圆角矩形；多行输入时，`leading`、清除按钮、密码眼睛与 `trailing` 都与最后一行底部对齐。
@@ -48,7 +64,7 @@ MochiTextField(
 
 ### 校验、字数限制与焦点
 
-- **错误与震动反馈**：`error` 非 `null` 时，底色过渡到 `colors.errorContainer`，光标切换为 `colors.error`，下方模糊淡入错误说明，同时触发横向衰减弹簧抖动与阈值触觉反馈。`shakeTrigger` 每次变为新的非 `null` 且非 `false` 值时也会触发抖动，传入递增计数即可在重复提交同一错误时每次抖动。
+- `error` 非 `null` 时，底色过渡到 `colors.errorContainer`，光标切换为 `colors.error`，下方淡入错误说明。`shakeTrigger` 默认跟随 `error`，首次显示时不抖动。之后改为新的非 `null` 且非 `false` 值可触发触觉反馈与横向抖动。重复提交同一错误时可传递增计数。开启减弱动态效果后只保留触觉反馈。
 - **字数上限与辅助说明**：传入 `maxLength` 时超出上限的字符会被截断，右下角以滚动计数器样式显示 `当前字数 / maxLength`（达到上限时转为警示色）；`supportingText` 在未报错时显示于左下方。两者都为空时不占用垂直空间。
 - **代码聚焦与全选**：需要从代码主动请求焦点时，在 `modifier` 上挂载 `Modifier.focusRequester(...)`。设置 `selectAllOnFocus = true` 可在每次获得焦点时自动全选现有文本。
 

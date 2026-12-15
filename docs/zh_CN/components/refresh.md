@@ -162,7 +162,9 @@ MochiActivityIndicator(size = 28.dp, color = MochiTheme.colorScheme.primary)
 
 ### 进度条与环形进度（MochiProgressBar、MochiProgressRing）
 
-- **`MochiProgressBar`**：G2 胶囊轨道与胶囊填充的水平进度条（默认高 `6.dp`、铺满父容器宽度）。`progress`（`0f..1f`）变化时按 `MochiMotionTokens.Page` 弹簧过渡；极小非零进度下填充宽度至少等于条高，两端保持完整圆头。适合放入储存空间等信息卡片。
+- `MochiProgressBar` 默认高 `6.dp`，铺满父容器宽度。
+  - 传入 `progress`（`0f..1f`）时，G2 胶囊填充随数值变化，使用 `MochiMotionTokens.Page` 过渡。非零进度下填充宽度至少等于条高，上限为轨道宽度。
+  - 总量未知时调用 `MochiProgressBar()`。圆头线段沿阅读方向扫过轨道，减弱动态效果时停在中间。无障碍服务读取到不确定进度。
 - **`MochiProgressRing`**：圆头描边（`StrokeCap.Round`）环形进度指示器（默认直径 `28.dp`、线宽 `3.dp`）：
   - **确定进度**（传入 `0f..1f` 的 `Float`）：从顶部顺时针绘制进度弧并随数值弹簧过渡，中心 `content` 插槽可放置停止方块或百分比文本。
   - **不确定进度**（传入 `progress = null`）：`90°` 四分之一圆弧以 `900ms` 周期连续旋转，对应等待或连接阶段；系统开启减弱动态效果时停在顶部。
@@ -178,6 +180,7 @@ import ui.feice.mochi.basic.MochiProgressRing
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.theme.MochiTheme
 
+MochiProgressBar() // 等待文件大小
 MochiProgressBar(progress = 0.68f)
 
 MochiProgressRing(progress = null) // 不确定等待态
@@ -270,11 +273,11 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `progress` | `Float` | 必填 | 当前进度（限制在 `0f..1f`） |
+| `progress` | `Float` | 仅确定进度重载必填 | 限制在 `0f..1f`，省略参数使用不确定进度重载 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
 | `color` | `Color` | `MochiTheme.colorScheme.primary` | 进度填充颜色 |
 | `trackColor` | `Color` | `color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha)` | 轨道背景色 |
-| `height` | `Dp` | `6.dp` | 进度条高度 |
+| `height` | `Dp` | `MochiProgressDefaults.BarHeight` | 进度条高度 |
 
 `MochiProgressRing` 参数：
 
@@ -282,8 +285,8 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 |---|---|---|---|
 | `progress` | `Float?` | 必填 | `0f..1f` 为确定进度；`null` 为连续旋转的不确定进度 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
-| `size` | `Dp` | `28.dp` | 圆环外径尺寸 |
-| `strokeWidth` | `Dp` | `3.dp` | 圆弧描边粗细 |
+| `size` | `Dp` | `MochiProgressDefaults.RingSize` | 圆环外径 |
+| `strokeWidth` | `Dp` | `MochiProgressDefaults.RingStrokeWidth` | 圆弧线宽 |
 | `color` | `Color` | `MochiTheme.colorScheme.primary` | 进度圆弧颜色 |
 | `trackColor` | `Color` | `color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha)` | 轨道圆弧颜色 |
 | `sweep` | `Float` | `360f` | 圆弧总跨度角度；小于 `360f` 时缺口朝下居中 |
@@ -304,6 +307,9 @@ Row(verticalAlignment = Alignment.CenterVertically) {
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `TrackAlpha` | `0.3f` | 进度条与环形进度轨道相对进度色的默认透明度比例 |
+| `BarHeight` | `6.dp` | 水平进度条高度 |
+| `RingSize` | `28.dp` | 进度环外径 |
+| `RingStrokeWidth` | `3.dp` | 进度环线宽 |
 | `activityColor()` | 浅色 `Black 60%` / 深色 `White 80%` | `MochiActivityIndicator` 与 `MochiRefreshIndicator` 的默认辐条颜色 |
 
 `MochiWavyProgressBar` 参数：

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -25,7 +26,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.MochiTheme
@@ -43,8 +43,8 @@ import ui.feice.mochi.theme.MochiTheme
 public fun MochiProgressRing(
     progress: Float?,
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp,
-    strokeWidth: Dp = 3.dp,
+    size: Dp = MochiProgressDefaults.RingSize,
+    strokeWidth: Dp = MochiProgressDefaults.RingStrokeWidth,
     color: Color = MochiTheme.colorScheme.primary,
     trackColor: Color = color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha),
     sweep: Float = 360f,
@@ -53,7 +53,7 @@ public fun MochiProgressRing(
     val indeterminate = progress == null
     val reduce = mochiReduceMotion()
     val cleanProgress = progress?.takeUnless(Float::isNaN)?.coerceIn(0f, 1f) ?: 0f
-    val pState = animateFloatAsState(cleanProgress, MochiMotionTokens.Page, label = "ring")
+    val pState = animateFloatAsState(cleanProgress, if (reduce) snap() else MochiMotionTokens.Page, label = "ring")
     val angle = if (indeterminate && !reduce) {
         val spin = rememberInfiniteTransition(label = "ring-spin")
         spin.animateFloat(0f, 360f, RingSpinSpec, label = "angle")

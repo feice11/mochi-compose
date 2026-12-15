@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -108,6 +109,15 @@ private val ActivityCycleSpec = infiniteRepeatable<Float>(tween(CycleMillis, eas
 
 /** 加载与进度指示的默认值 */
 public object MochiProgressDefaults {
+    /** 水平进度条的高度。 */
+    public val BarHeight: Dp = 6.dp
+
+    /** 进度环的外径。 */
+    public val RingSize: Dp = 28.dp
+
+    /** 进度环的线宽。 */
+    public val RingStrokeWidth: Dp = 3.dp
+
     /** 进度条、环形进度轨道相对进度色的透明度 */
     public const val TrackAlpha: Float = 0.3f
 
@@ -128,10 +138,10 @@ public fun MochiProgressBar(
     modifier: Modifier = Modifier,
     color: Color = MochiTheme.colorScheme.primary,
     trackColor: Color = color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha),
-    height: Dp = 6.dp,
+    height: Dp = MochiProgressDefaults.BarHeight,
 ) {
     val cleanProgress = progress.takeUnless(Float::isNaN)?.coerceIn(0f, 1f) ?: 0f
-    val pState = animateFloatAsState(cleanProgress, MochiMotionTokens.Page, label = "progress")
+    val pState = animateFloatAsState(cleanProgress, if (mochiReduceMotion()) snap() else MochiMotionTokens.Page, label = "progress")
     val bar = remember { G2PathCache() }
     Spacer(
         modifier
@@ -157,5 +167,24 @@ public fun MochiProgressBar(
                     }
                 }
             },
+    )
+}
+
+/** 总量未知时沿阅读方向扫过轨道。减弱动态效果时，进度段停在轨道中间。 */
+@Composable
+public fun MochiProgressBar(
+    modifier: Modifier = Modifier,
+    color: Color = MochiTheme.colorScheme.primary,
+    trackColor: Color = color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha),
+    height: Dp = MochiProgressDefaults.BarHeight,
+) {
+    MochiWavyProgressBar(
+        progress = null,
+        modifier = modifier,
+        color = color,
+        trackColor = trackColor,
+        strokeWidth = height,
+        amplitude = 0.dp,
+        gap = 0.dp,
     )
 }

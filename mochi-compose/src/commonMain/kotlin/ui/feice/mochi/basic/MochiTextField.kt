@@ -62,6 +62,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -100,7 +101,7 @@ import ui.feice.mochi.utils.stringResource
  * - 聚焦且有内容时，右边模糊淡入一颗清除按钮（iOS 的 whileEditing）
  * - [secure]：密码点，右边小眼睛切换显示，斜杠原位画出 / 收回；[onRevealChange] 在切换时回调（比如让插画捂眼 / 偷看）
  * - [onFocusChange]：聚焦变化回调，不用再自己在 modifier 上挂 onFocusChanged
- * - [error] 不为 null：底色带一点警示色、下面模糊淡入说明，并左右抖一下（iOS 密码输错）；[shakeTrigger] 变化时也抖
+ * - [error] 不为 null 时，在输入节点标记错误，改变底色并在下方显示说明。改变 [shakeTrigger] 可再次触发抖动。
  * - [maxLength]：超出的字输不进去，下方右侧的字数像计数器一样滚动
  * - [selectAllOnFocus]：获得焦点时选中全部文字，一输入就整段换掉（Safari 的地址栏、改名框）
  * - [leading] 默认按图标排（离左边 [MochiTextFieldDefaults.LeadingIconInset]）；放胶囊控件（国家码下拉）时
@@ -251,6 +252,7 @@ public fun MochiTextField(
                         keyboardActions = keyboardActions,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .semantics { if (error != null) this.error(error) }
                             .focusRequester(requester)
                             .onFocusChanged {
                                 if (selectAllOnFocus && it.isFocused && !focused) {
