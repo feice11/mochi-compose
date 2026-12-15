@@ -266,6 +266,8 @@ HSPLui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$1$1;->**(**)**
 Lui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$1$1;
 HSPLui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$2$1;->**(**)**
 Lui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$2$1;
+HSPLui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$2$1$1$1;->**(**)**
+Lui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$2$1$1$1;
 HSPLui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$4$3$4$1;->**(**)**
 Lui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$4$3$4$1;
 HSPLui/feice/mochi/demo/onboarding/OnboardingKt$DemoOnboarding$4$3$4$1$1;->**(**)**
@@ -496,6 +498,8 @@ HSPLui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-19460
 Lui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-1946045323$1$1$1;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-364368558$1;->**(**)**
 Lui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-364368558$1;
+HSPLui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-367680659$1$1$1;->**(**)**
+Lui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$-367680659$1$1$1;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$1748691053$1;->**(**)**
 Lui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$1748691053$1;
 HSPLui/feice/mochi/demo/pages/ComposableSingletons$SharedBarPageKt$lambda$1765565904$1;->**(**)**
@@ -724,12 +728,12 @@ HSPLui/feice/mochi/demo/pages/ShapesPageKt;->**(**)**
 Lui/feice/mochi/demo/pages/ShapesPageKt;
 HSPLui/feice/mochi/demo/pages/ShapesPageKt$MorphStageSection$1$1;->**(**)**
 Lui/feice/mochi/demo/pages/ShapesPageKt$MorphStageSection$1$1;
-HSPLui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$21$0$4$$inlined$rows$default$1;->**(**)**
-Lui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$21$0$4$$inlined$rows$default$1;
-HSPLui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$21$0$4$$inlined$rows$default$2;->**(**)**
-Lui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$21$0$4$$inlined$rows$default$2;
-HSPLui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$21$0$4$$inlined$rows$default$3;->**(**)**
-Lui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$21$0$4$$inlined$rows$default$3;
+HSPLui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$22$0$4$$inlined$rows$default$1;->**(**)**
+Lui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$22$0$4$$inlined$rows$default$1;
+HSPLui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$22$0$4$$inlined$rows$default$2;->**(**)**
+Lui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$22$0$4$$inlined$rows$default$2;
+HSPLui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$22$0$4$$inlined$rows$default$3;->**(**)**
+Lui/feice/mochi/demo/pages/ShapesPageKt$ShapesPage$lambda$22$0$4$$inlined$rows$default$3;
 HSPLui/feice/mochi/demo/pages/ShapesPageKt$shapeRows$1$1$2$1;->**(**)**
 Lui/feice/mochi/demo/pages/ShapesPageKt$shapeRows$1$1$2$1;
 HSPLui/feice/mochi/demo/pages/ShapesPagePartsKt;->**(**)**
@@ -824,8 +828,8 @@ HSPLui/feice/mochi/demo/pages/WebLinkSpec;->**(**)**
 Lui/feice/mochi/demo/pages/WebLinkSpec;
 HSPLui/feice/mochi/demo/pages/blurfx/BlurFxMotionStagesKt;->**(**)**
 Lui/feice/mochi/demo/pages/blurfx/BlurFxMotionStagesKt;
-HSPLui/feice/mochi/demo/pages/blurfx/BlurFxMotionStagesKt$VelocityBlurSection$2$1$2$1$1$1;->**(**)**
-Lui/feice/mochi/demo/pages/blurfx/BlurFxMotionStagesKt$VelocityBlurSection$2$1$2$1$1$1;
+HSPLui/feice/mochi/demo/pages/blurfx/BlurFxMotionStagesKt$VelocityBlurSection$2$1$2$1$1;->**(**)**
+Lui/feice/mochi/demo/pages/blurfx/BlurFxMotionStagesKt$VelocityBlurSection$2$1$2$1$1;
 HSPLui/feice/mochi/demo/pages/blurfx/BlurFxOpticalStagesKt;->**(**)**
 Lui/feice/mochi/demo/pages/blurfx/BlurFxOpticalStagesKt;
 HSPLui/feice/mochi/demo/pages/blurfx/BlurFxOpticalStagesKt$ProgressiveImageSection$1$1;->**(**)**
