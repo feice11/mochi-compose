@@ -3,14 +3,12 @@
 > Compose UI components for AndroidX and Skiko. The core library provides grouped lists, navigation, continuous corners, spring motion and optional liquid glass without a `material3` dependency.
 > Read before building apps with Mochi. Select only the patterns and components your product actually needs; never add widgets just to cover the catalog. Explicit user instructions take precedence.
 
-## Choose the Android host
+## Targets
 
 - AndroidX Compose (`minSdk` 23, `compileSdk` 36) uses `setContent` on all supported versions. [Maven Central 0.4.1](README.md#installation) is Android-only and predates this branch’s GLSL renderer.
 - [Android support](docs/guide/compatibility.md) / [Android 版本支持](docs/zh_CN/guide/compatibility.md). API 33+ defaults to AGSL. On devices with OpenGL ES 3, API 29–32 uses GLSL for glass, menu lenses, reveal masks and other shaders. Blur uses GLSL on API 29–30 and system effects from API 31. On API 23–28, only effects without backdrop sampling such as metaballs, rounded shadows and the intensity field use GLSL.
 - `MochiGraphics.glslEnabled` defaults to `true`. Set it to `false` to keep only native effects. `MochiGraphics.forceGlsl` defaults to `false` and allows GLSL comparisons on API 33+ when GLSL is enabled. Both flags leave AndroidX Compose and its accessibility semantics in place.
-- [Hiro on Android](docs/guide/hiro.md) / [在 Android 上使用 Hiro](docs/zh_CN/guide/hiro.md) uses `setHiroComposeContent` and the desktop JVM variant (Skiko, SkSL) from API 28. Hiro `1.9.0-alpha-cmp1.12.2` supplies Compose and Skiko. Keep AndroidX Compose dependencies out of that module.
-- Build `./gradlew :example-hiro:assembleDebug` with local desktop JARs. After the KMP release, use the original `io.github.feice11` coordinates and let the Hiro plugin select the variant.
-- Hiro supports only `arm64-v8a` and `x86_64` with OpenGL ES. TalkBack cannot read Hiro content. Compose runs on a render thread. Dispatch Android UI operations to the main thread.
+- The desktop JVM target uses Skiko and SkSL. It is unreleased; build it from source.
 - On Skiko the host manages system bars and window color mode. Mochi uses built-in corner radii and a seed palette. WebView stubs display nothing. Open links through `LocalUriHandler`.
 
 ## Existing Material 3 apps

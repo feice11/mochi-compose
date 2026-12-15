@@ -21,8 +21,6 @@ dependencies {
 | AndroidX | `androidx.compose.material3:material3`，由 Compose BOM `2026.02.00` 选择 `1.4.0` |
 | desktop JVM | `org.jetbrains.compose.material3:material3:1.12.0-alpha03` |
 
-本地构建 [Hiro](hiro.md) 应用时，在核心库的 desktop JAR 之外加入 `mochi-material3` 的 desktop JAR，并添加与 Hiro 同版本的 `me.earzuchan.hiro:material3`。
-
 ## 替换一个开关
 
 下面的设置行保留 Material 3 的 `Text`，只把开关换成 `MochiSwitch`。选中状态和回调仍由调用方传入。

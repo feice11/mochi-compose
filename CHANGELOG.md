@@ -14,8 +14,10 @@
   撤回 0.4.1 加入的矢量连接。着色器不可用或选择 `Mid` 档时，融球和共享顶栏按钮分别绘制各自的 G2 轮廓，玻璃组和菜单不再绘制连接部分。菜单开合时长保持不变。
 - `mochi-compose`, `mochi-icons`, `mochi-ios` and `mochi-nothing` now build for Android and desktop JVM (Skiko). AndroidX keeps `minSdk` 23. The KMP release will keep the existing `io.github.feice11` module coordinates.
   `mochi-compose`、`mochi-icons`、`mochi-ios` 和 `mochi-nothing` 新增 desktop JVM（Skiko）目标。AndroidX 的 `minSdk` 仍为 23。KMP 版本发布后沿用原有的 `io.github.feice11` 模块坐标。
-- Added SkSL shaders for glass, metaballs, menu lenses and shadows, plus Skia blur and theme reveals. The [Hiro example](docs/guide/hiro.md) uses local desktop JARs on Android 9+ (API 28+). Hiro content is inaccessible to TalkBack.
-  Skiko 用 SkSL 绘制玻璃、融球、菜单透镜和阴影，用 Skia 实现模糊和主题揭开。[Hiro 示例](docs/zh_CN/guide/hiro.md)在 Android 9 及以上（API 28+）使用本地 desktop JAR。TalkBack 无法读取 Hiro 内容。
+- Added SkSL shaders for glass, metaballs, menu lenses and shadows, plus Skia blur and theme reveals.
+  Skiko 用 SkSL 绘制玻璃、融球、菜单透镜和阴影，用 Skia 实现模糊和主题揭开。
+- Removed the Hiro example and integration guide.
+  移除 Hiro 示例与接入指南。
 
 ## 0.4.1 — 2026-12-14
 

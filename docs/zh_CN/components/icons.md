@@ -6,7 +6,7 @@
 
 `mochi-icons` 内置完整的 [Lucide](https://lucide.dev) 1.86.0 图标集（ISC 协议），共 2,170 个描边矢量图标，基于 `24×24` 视口，按 `1.5dp` 基准线宽校准。有描边（`Outline`）、实心（`Filled`）与直角（`Sharp`）三种画法，支持按墨迹面积做光学归一、随文字字重缩放线宽（`LocalMochiSymbolWeight`），以及在弹窗等场景中逐笔描绘出场（`LocalMochiIconDraw`）。旧版 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIonicons`（含历史 Ionicons 图标名及 `-outline` / `-sharp` 后缀）仍作为兼容别名保留，二进制与源码均兼容。
 
-AndroidX 和 Skiko 使用相同的组件与坐标。下表中接受 `Context` 的方法在 desktop 上省略该参数，例如 `MochiLucide.catalog()`、`MochiLucide.vector("heart")` 和 `MochiLucide.preload()`。图标数据随 desktop JAR 分发，Hiro 从应用类路径读取。
+AndroidX 和 Skiko 使用相同的组件与坐标。下表中接受 `Context` 的方法在 desktop 上省略该参数，例如 `MochiLucide.catalog()`、`MochiLucide.vector("heart")` 和 `MochiLucide.preload()`。图标数据随 desktop JAR 分发。
 
 ```kotlin
 dependencies {

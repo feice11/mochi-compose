@@ -4,7 +4,7 @@
 
 The interaction, lighting, masking, shadow, and compositing effects used by Mochi components are public under `ui.feice.mochi.effect.*` and `ui.feice.mochi.theme.MochiGraphics` and can be applied to custom surfaces and controls.
 
-AndroidX defaults to AGSL on API 33+ and GLSL on API 29–32 with OpenGL ES 3. Layer blur uses GLSL on API 29–30 and system `RenderEffect` on API 31+. See [Android support](compatibility.md) for fallback behavior. The desktop target uses Skiko (Skia `ImageFilter` and SkSL `RuntimeEffect`). These Android API thresholds do not apply to Skiko, including when Hiro runs the desktop target on Android. Both targets respect [graphics levels](#graphics-level-mochigraphics).
+AndroidX defaults to AGSL on API 33+ and GLSL on API 29–32 with OpenGL ES 3. Layer blur uses GLSL on API 29–30 and system `RenderEffect` on API 31+. See [Android support](compatibility.md) for fallback behavior. The desktop target uses Skiko (Skia `ImageFilter` and SkSL `RuntimeEffect`). These Android API thresholds do not apply to Skiko. Both targets respect [graphics levels](#graphics-level-mochigraphics).
 
 | Effect | Package | Main API |
 |---|---|---|
