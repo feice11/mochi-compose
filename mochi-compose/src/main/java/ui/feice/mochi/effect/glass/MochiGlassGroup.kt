@@ -10,6 +10,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,12 +29,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -62,6 +65,7 @@ import ui.feice.mochi.effect.glass.engine.LiquidMaxElements
 import ui.feice.mochi.effect.glass.engine.LiquidPressSpec
 import ui.feice.mochi.effect.glass.engine.LiquidTracks
 import ui.feice.mochi.effect.glass.engine.at
+import ui.feice.mochi.effect.glass.engine.fallbackOutline
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -588,13 +592,26 @@ public fun MochiGlassGroup(
                         this.alpha = if (!anyVisible) 0f else alpha().coerceIn(0f, 1f)
                     },
             ) {
-                for (item in state.items) {
-                    key(item) {
-                        Box(
-                            Modifier
-                                .mochiGlassItem(state, item, contentOnly = false)
-                                .background(color, item.cornerRadius?.let { MochiRoundedRectangle(it) } ?: MochiCapsule),
-                        )
+                if (Build.VERSION.SDK_INT in 31..32 && state.items.size in 2..(GlassMergeMax + 1)) {
+                    // 关闭模糊或没有背景时，纯色底也要保留同一条融合轮廓。
+                    val buffer = remember { GlassMergeBuffer() }
+                    Spacer(
+                        Modifier.fillMaxSize().drawBehind {
+                            state.tick
+                            if (state.fillMerge(density, spacingPx, buffer)) {
+                                drawOutline(buffer.fallbackOutline(1f, 1f), color)
+                            }
+                        },
+                    )
+                } else {
+                    for (item in state.items) {
+                        key(item) {
+                            Box(
+                                Modifier
+                                    .mochiGlassItem(state, item, contentOnly = false)
+                                    .background(color, item.cornerRadius?.let { MochiRoundedRectangle(it) } ?: MochiCapsule),
+                            )
+                        }
                     }
                 }
                 content()

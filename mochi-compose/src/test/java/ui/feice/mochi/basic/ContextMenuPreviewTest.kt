@@ -175,12 +175,11 @@ class ContextMenuPreviewTest {
 
     @Test
     fun sharedMorphClockAndStageInterpolationStaySynchronized() {
-        val tickZero = computeContextMenuMorphTick(progressValue = 0f, effects = 0f, reduceMotion = false)
-        val tickMid = computeContextMenuMorphTick(progressValue = 0.75f, effects = 0.25f, reduceMotion = false)
-        val tickFull = computeContextMenuMorphTick(progressValue = 1f, effects = 1f, reduceMotion = false)
+        val tickZero = computeContextMenuMorphTick(progressValue = 0f, closeFrom = null, reduceMotion = false)
+        val tickMid = computeContextMenuMorphTick(progressValue = 0.25f, closeFrom = null, reduceMotion = false)
+        val tickFull = computeContextMenuMorphTick(progressValue = 1f, closeFrom = null, reduceMotion = false)
         assertEquals(0f, tickZero.spatial, 1e-4f)
-        assertEquals(0.75f, tickMid.spatial, 0f)
-        assertTrue(tickMid.reveal in 0.01f..0.25f)
+        assertTrue("中段弹簧进度应快速推进与菜单同步: ${tickMid.spatial}", tickMid.spatial > 0.65f)
         assertEquals(1f, tickFull.settled, 0.02f)
 
         val anchor = Rect(60f, 900f, 420f, 1260f)

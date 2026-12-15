@@ -59,7 +59,6 @@ import ui.feice.mochi.effect.metaball.MochiMetaballRenderer
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiGlass
-import ui.feice.mochi.theme.MochiGraphics
 
 /*
  * 跨页共享的顶栏（iOS 26：导航转场时顶栏按钮不跟着页面滑走，而是原地变形）。
@@ -465,7 +464,7 @@ private fun DrawScope.drawMorphShapes(shapes: List<MorphShape>, envelope: Float,
         if (a.leading != b.leading || abs(a.alpha - b.alpha) > 0.02f || a.alpha <= 0.01f || b.alpha <= 0.01f) continue
         val colorA = if (a.alpha >= 0.999f) a.color else a.color.copy(alpha = (a.color.alpha * a.alpha).coerceIn(0f, 1f))
         val colorB = if (b.alpha >= 0.999f) b.color else b.color.copy(alpha = (b.color.alpha * b.alpha).coerceIn(0f, 1f))
-        val fuse = if (MochiGraphics.shaders && envelope > 0.001f) sharedBarShapePairFuse(a, b, a.rect, b.rect, envelope, density) else 0f
+        val fuse = sharedBarShapePairFuse(a, b, a.rect, b.rect, envelope, density)
         val translucentOverlap = (colorA.alpha < 0.999f || colorB.alpha < 0.999f) && a.rect.overlaps(b.rect)
         if (fuse <= 0.5f && !translucentOverlap) continue
         joined[i] = true

@@ -32,8 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ui.feice.mochi.anim.LocalMochiReduceMotion
-import ui.feice.mochi.basic.menu.MenuMorphResponse
-import ui.feice.mochi.basic.menu.menuMorphFrame
+import ui.feice.mochi.basic.menu.morphOpen
 import ui.feice.mochi.basic.menu.overlayPanelGlassAlpha
 import ui.feice.mochi.basic.menu.shouldSkipSolidMetaballUnderGlass
 import ui.feice.mochi.basic.menu.solidShadowVisibilityUnderGlass
@@ -159,7 +158,7 @@ class OverlayMotionBugFixTest {
     fun glassOverlaySkipsSolidMetaballAtFullNonLiquidGlassAndFadesShadowContinuously() {
         val anchor = Rect(40f, 80f, 160f, 128f)
         val card = Rect(40f, 140f, 340f, 380f)
-        val settledMorph = menuMorphFrame(1f, MenuMorphResponse(1f), 1f, anchor, card, 52f, 2f)
+        val settledMorph = morphOpen(0.45f, anchor, card, 52f, 2f)
         assertTrue(settledMorph.settled > 0.999f)
 
         // 1) 非液态玻璃模式（如 MochiPopoverButton 开玻璃：hasGlass=true, liquidGlass=false）完全展开后跳过纯色融球与纯色阴影

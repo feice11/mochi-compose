@@ -3,6 +3,9 @@
 
 package ui.feice.mochi.basic.menu
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -61,7 +64,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotion
-import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPressStyle
 import ui.feice.mochi.basic.MochiStyle
@@ -171,9 +173,8 @@ internal class SubmenuPage(
     val sourceBounds: Rect,
     val allowPanel: Boolean,
 ) {
-    val progress = MochiSpringState(0f)
-    val effects = MochiSpringState(0f)
-    val response = MenuMorphResponse()
+    val progress = Animatable(0f)
+    var closeFrom by mutableStateOf<Float?>(null)
     var exiting by mutableStateOf(false)
     val controller = MochiController()
     var settledProvider: () -> Float = { progress.value.coerceIn(0f, 1f) }
@@ -194,6 +195,7 @@ internal class SubmenuPage(
 
     fun beginClose() {
         if (exiting) return
+        closeFrom = progress.value.coerceAtLeast(1e-3f)
         exiting = true
         controller.hover = -1
         controller.pointer = null
@@ -253,7 +255,7 @@ internal class SubmenuStack {
  * 独立叠在父菜单之上的二级菜单浮层：
  * - 样式与交互层级模仿 Cirro PopupMenu：保留父项作为首行（带 0°→90° 旋转箭头）+ 分割线 + 子项；
  *   更深一级子菜单打开时自身也按同样规则缩小 6% 并压暗 5%。
- * - 展开与收起动画直接复用一级菜单的水滴融球（[MenuMorphResponse]），以触发它的父项行为起点。
+ * - 展开与收起动画直接复用一级菜单的水滴融球（[morphOpen] / [morphClose]），以触发它的父项行为起点。
  */
 @Composable
 internal fun SubmenuSurface(
@@ -358,12 +360,33 @@ internal fun SubmenuSurface(
     val needsMeasure = customPanel != null
     LaunchedEffect(page.exiting, rootExpanded, reduceMotion) {
         if (!rootExpanded) return@LaunchedEffect
-        if (!page.exiting && needsMeasure && panelContentHeight <= 0f) {
-            snapshotFlow { panelContentHeight > 0f }.first { it }
+        if (!page.exiting) {
+            if (needsMeasure && panelContentHeight <= 0f) {
+                snapshotFlow { panelContentHeight > 0f }.first { it }
+            }
+            if (reduceMotion) {
+                page.closeFrom = null
+                page.progress.snapTo(1f)
+                return@LaunchedEffect
+            }
+            val closing = page.closeFrom
+            if (closing != null && page.progress.value > 0f) {
+                page.progress.snapTo(morphReopenProgress(closing, page.progress.value))
+            }
+            page.closeFrom = null
+            val ms = (MorphOpenSeconds * 1000f * (1f - page.progress.value)).toInt().coerceAtLeast(1)
+            page.progress.animateTo(1f, tween(ms, easing = LinearEasing))
+        } else {
+            if (reduceMotion) {
+                page.progress.snapTo(0f)
+                currentOnRemove()
+                return@LaunchedEffect
+            }
+            if (page.closeFrom == null) page.closeFrom = page.progress.value.coerceAtLeast(1e-3f)
+            val ms = (MorphCloseSeconds * 1000f).toInt()
+            page.progress.animateTo(0f, tween(ms, easing = LinearEasing))
+            if (page.exiting) currentOnRemove()
         }
-        val closing = page.exiting
-        page.response.animate(page.progress, page.effects, expanded = !closing, reduceMotion = reduceMotion)
-        if (closing && page.exiting) currentOnRemove()
     }
 
     val morphState = remember(page, target, px, dens, reduceMotion) {
@@ -385,7 +408,13 @@ internal fun SubmenuSurface(
                     absorbed = 1f - c,
                 )
             }
-            menuMorphFrame(v, page.response, page.effects.value, page.sourceBounds, target, px.panelRadius, dens)
+            val from = page.closeFrom
+            if (from == null) {
+                morphOpen(v.coerceIn(0f, 1f) * MorphOpenSeconds, page.sourceBounds, target, px.panelRadius, dens)
+            } else {
+                val t = (1f - v / from).coerceIn(0f, 1f) * MorphCloseSeconds
+                morphClose(t, if (from >= 1f) null else from * MorphOpenSeconds, page.sourceBounds, target, px.panelRadius, dens)
+            }
         }
     }
     val currentRootExpanded by rememberUpdatedState(rootExpanded)

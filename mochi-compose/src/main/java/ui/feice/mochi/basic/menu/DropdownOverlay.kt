@@ -3,6 +3,8 @@
 
 package ui.feice.mochi.basic.menu
 
+import android.os.Build
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -81,7 +83,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.dropWhile
 import ui.feice.mochi.R
 import ui.feice.mochi.anim.MochiMotion
-import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.BarGroupHandle
 import ui.feice.mochi.basic.DropdownElasticButtonPadding
@@ -133,8 +134,7 @@ private fun Modifier.menuPointerInput(interactive: Boolean, vararg keys: Any?, b
 @Composable
 internal fun MochiOverlay(
     anchorOnScreen: () -> Rect,
-    progress: MochiSpringState,
-    response: MenuMorphResponse,
+    progress: Animatable<Float, *>,
     effects: () -> Float,
     press: () -> Float,
     glow: MochiGlowState,
@@ -156,8 +156,8 @@ internal fun MochiOverlay(
     matchAnchorWidth: Boolean,
     onReady: (ownsAnchor: Boolean) -> Unit,
     onDisposeOverlay: () -> Unit = {},
-    /** 用空间弹簧驱动托盘与水滴，显影单独读取效果通道 */
-    morph: Boolean = false,
+    /** 照 FlClash 开合（见 DropdownMorph）：给出开始收起时的进度，null = 在打开；整个参数为 null 用旧编排 */
+    morph: (() -> Float?)? = null,
     header: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -265,11 +265,11 @@ internal fun MochiOverlay(
     ) {
         val o = origin ?: return@Box
         if (containerSize == Size.Zero) return@Box
-        val contextMorphTickState = remember(progress, effects, reduceMotion) {
+        val contextMorphTickState = remember(morph, reduceMotion) {
             derivedStateOf {
                 computeContextMenuMorphTick(
                     progressValue = progress.value,
-                    effects = effects(),
+                    closeFrom = morph?.invoke(),
                     reduceMotion = reduceMotion,
                 )
             }
@@ -421,7 +421,7 @@ internal fun MochiOverlay(
         )
         val viewport = target.height - px.panelPadding * 2f - headerPx
         // 长菜单也保留完整玻璃；可滚动与面板高度只影响内容布局，不改变材质。
-        val morphOn = morph
+        val morphOn = morph != null
         // 纯色按钮（或纯色按钮组）弹玻璃菜单：玻璃面板从按钮自己的矩形、圆角长出来，不走水滴（见 DropdownMorph 的 grow）
         // grow（纯放大）暂不启用：纯色按钮照样走水滴开合（保留原动画），只修接手处的跳变
         val grow = false
@@ -488,7 +488,7 @@ internal fun MochiOverlay(
         // iOS 玻璃菜单开合时的透镜和 kick（见 MenuLens；仅旧非 morph 玻璃菜单使用，morphOn 时不分配 5 个空 Animatable）
         val lens = remember(liquidGlass, morphOn) { if (liquidGlass && !morphOn) MenuLens() else null }
         val clipShapeCache = remember { PanelClipShapeCache() }
-        // 托盘、水滴和内容共享这一帧的位置、速度和显影量（见 DropdownMorph）
+        // FlClash 开合：按线性进度折算成时间，算托盘、水滴和内容（见 DropdownMorph）
         val dens = density.density
         val morphState = remember(
             anchor,
@@ -496,9 +496,6 @@ internal fun MochiOverlay(
             target,
             px,
             morph,
-            progress,
-            response,
-            effects,
             dens,
             grow,
             anchorRadius,
@@ -508,7 +505,7 @@ internal fun MochiOverlay(
             reduceMotion,
         ) {
             derivedStateOf {
-                if (!morph) return@derivedStateOf null
+                val clock = morph ?: return@derivedStateOf null
                 val v = progress.value
                 if (reduceMotion) {
                     val c = v.coerceIn(0f, 1f)
@@ -526,11 +523,24 @@ internal fun MochiOverlay(
                         absorbed = 1f - c,
                     )
                 }
+                val from = clock()
                 // 真按钮按下时放大（press，Grow 档到 1.06）、玻璃组按下时 flex 放大挪动，之后才被浮层接手：
                 // 水滴从放大后的样子开始，不然接手那一帧先缩回原大小（尺寸、圆角一跳，玻璃组还会叠成两层）。松手后回弹，水滴跟着平滑回到原大小
                 val liveAnchor = if (mergeGroup == null) anchor.scaledAround(press()) else mergeGroup.visual(anchor)
                 if (grow) {
-                    return@derivedStateOf growFrame(v, effects(), liveAnchor, anchorRadius, target, px.panelRadius)
+                    return@derivedStateOf if (from == null) {
+                        growOpen(v.coerceIn(0f, 1f) * MorphOpenSeconds, liveAnchor, anchorRadius, target, px.panelRadius)
+                    } else {
+                        val t = (1f - v / from).coerceIn(0f, 1f) * MorphCloseSeconds
+                        growClose(
+                            t,
+                            if (from >= 1f) null else from * MorphOpenSeconds,
+                            liveAnchor,
+                            anchorRadius,
+                            target,
+                            px.panelRadius,
+                        )
+                    }
                 }
                 val seedCard = contextStagePlacement?.cardTarget ?: liveAnchor
                 val seedFrom = when {
@@ -540,7 +550,29 @@ internal fun MochiOverlay(
                 }
                 val keepGlyph = detach || separated
                 val minPlatterTop = safeTop + px.margin
-                menuMorphFrame(v, response, effects(), seedFrom, target, px.panelRadius, dens, keepGlyph, minPlatterTop)
+                if (from == null) {
+                    morphOpen(
+                        v.coerceIn(0f, 1f) * MorphOpenSeconds,
+                        seedFrom,
+                        target,
+                        px.panelRadius,
+                        dens,
+                        detach = keepGlyph,
+                        minTop = minPlatterTop,
+                    )
+                } else {
+                    val t = (1f - v / from).coerceIn(0f, 1f) * MorphCloseSeconds
+                    morphClose(
+                        t,
+                        if (from >= 1f) null else from * MorphOpenSeconds,
+                        seedFrom,
+                        target,
+                        px.panelRadius,
+                        dens,
+                        detach = keepGlyph,
+                        minTop = minPlatterTop,
+                    )
+                }
             }
         }
         val morphFrame = { morphState.value }
@@ -566,7 +598,8 @@ internal fun MochiOverlay(
         val targetFrame = remember(target, px) { DropdownFrame(target, px.panelRadius, target, px.panelRadius, 0f, 1f, 1f, 0f) }
         val firstChildRetreat = { (submenus.pages.firstOrNull()?.currentSettled() ?: 0f).coerceIn(0f, 1f) }
         // 一帧的几何只算一次：shader、克隆按钮、裁剪、内容四处都要读，用 derivedStateOf 缓存
-        val hasSolidSeparated = separated && glass == null
+        val vectorGlass = liquidGlass && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        val connectSeparated = separated && (glass == null || vectorGlass)
         val frameState = remember(
             start,
             anchor,
@@ -580,7 +613,7 @@ internal fun MochiOverlay(
             morph,
             submenus,
             separated,
-            hasSolidSeparated,
+            connectSeparated,
             reduceMotion,
         ) {
             derivedStateOf {
@@ -601,7 +634,7 @@ internal fun MochiOverlay(
                     if (separated) {
                         val currentPress = press()
                         val liveAnchor = anchor.scaledAround(currentPress)
-                        val neck = if (hasSolidSeparated) {
+                        val neck = if (connectSeparated) {
                             val openingNeck = smoothstep(0.02f, 0.18f, m.settled) *
                                 (1f - smoothstep(0.52f, 0.88f, m.settled)) *
                                 (1f - m.absorbed)
@@ -837,9 +870,15 @@ internal fun MochiOverlay(
                 style.panelCornerRadius,
                 // 玻璃按钮：水滴（按钮本身）一直并进玻璃。不能按融合半径 > 0 才并：半径从 0 长起 / 收起最后归 0 的那几帧
                 // 按钮的形状会整个消失，只剩托盘那条细胶囊（按下和收起末尾按钮组胶囊闪没）。半径 0 时 shader 用硬并集
-                if (morphOn && glassButton) ({ frame().button }) else null,
+                when {
+                    !morphOn -> null
+                    vectorGlass && separated -> ({ frame().takeIf { it.fuse > 0f }?.button })
+                    glassButton || (vectorGlass && cover && !detach) -> ({ frame().button })
+                    else -> null
+                },
                 { frame().fuse },
                 { sweep },
+                neckOnly = vectorGlass && separated,
                 // 玻璃按钮由小胶囊连续插值短边与厚度到菜单厚磨砂，零首帧跳变；
                 // 金字塔采样外扩与层级通过 holdRecipeSide 首帧锁定目标菜单短边，开合全程零重建金字塔。
                 recipeSide = if (morphOn && glassButton) {
@@ -1065,7 +1104,7 @@ internal fun MochiOverlay(
                     )
                 },
         ) {
-            // 托盘开合或透镜生效时，内容平移/缩放由外层面板目标尺寸 Box 统一承担，内层不再重复平移
+            // FlClash 开合或透镜生效时，内容平移/缩放由外层面板目标尺寸 Box 统一承担，内层不再重复平移
             val activeLens = if (distortContent) lens else null
             val innerFrame: () -> DropdownFrame = if (morphOn || activeLens != null) ({ targetFrame }) else frame
             val innerEffects: () -> Float = if (morphOn) ({ 1f }) else effects
@@ -1418,7 +1457,7 @@ internal fun MochiOverlay(
 }
 
 @Composable
-private fun MenuGlassMotion(progress: MochiSpringState, submenus: SubmenuStack) {
+private fun MenuGlassMotion(progress: Animatable<Float, *>, submenus: SubmenuStack) {
     val active by remember(progress, submenus) {
         derivedStateOf { progress.value < 0.995f || progress.isRunning || submenus.anyRunning }
     }
@@ -1514,7 +1553,7 @@ private fun AccessoryLayer(
     margin: Float,
     gap: Float,
     align: MochiAlign,
-    progress: MochiSpringState,
+    progress: Animatable<Float, *>,
 ) {
     val below = remember { BooleanArray(1) }
     Box(

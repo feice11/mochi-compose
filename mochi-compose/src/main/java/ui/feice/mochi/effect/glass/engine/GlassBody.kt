@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawOutline
@@ -54,6 +55,7 @@ import ui.feice.mochi.effect.glass.LocalMochiGlassShadow
 import ui.feice.mochi.effect.glass.MochiGlassContent
 import ui.feice.mochi.effect.glass.hasLiveSource
 import ui.feice.mochi.effect.glass.mochiBackdropBlur
+import ui.feice.mochi.effect.metaball.metaballNeck
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.addG2RoundRect
@@ -79,7 +81,7 @@ internal data class GlassMergePartner(val rect: Rect, val radius: Float, val smo
  * 节点按所有块的外包框排版，[shape] 是主形状（圆角另给），[partners] 是其余几块（最多 [GlassMergeMax] 块），按顺序并进来
  */
 @Stable
-internal data class GlassMerge(val shape: Rect, val partners: List<GlassMergePartner>) {
+internal data class GlassMerge(val shape: Rect, val partners: List<GlassMergePartner>, val neckOnly: Boolean = false) {
     constructor(shape: Rect, partner: Rect, partnerRadius: Float, smooth: Float) :
         this(shape, listOf(GlassMergePartner(partner, partnerRadius, smooth)))
 }
@@ -633,58 +635,52 @@ private fun buildMergeFallbackOutline(
     fillMerge: ((GlassMergeBuffer) -> Boolean)?,
     mergeBuf: GlassMergeBuffer,
 ): Outline? {
+    var neckOnly = false
     if (fillMerge != null) {
-        if (!fillMerge(mergeBuf)) {
-            return Outline.Rectangle(Rect.Zero)
+        if (!fillMerge(mergeBuf)) return Outline.Rectangle(Rect.Zero)
+    } else {
+        val m = merge?.invoke() ?: return null
+        neckOnly = m.neckOnly
+        val r = m.shape
+        val radius = cornerRadiusPx?.invoke() ?: cornerRadius?.let { it.value * dens } ?: r.minDimension / 2f
+        mergeBuf.setMain(r.left, r.top, r.right, r.bottom, radius)
+        for (p in m.partners) {
+            val b = p.rect
+            mergeBuf.addPartner(b.left, b.top, b.right, b.bottom, p.radius, p.smooth)
         }
-        val mw = max(0f, mergeBuf.mainRight - mergeBuf.mainLeft)
-        val mh = max(0f, mergeBuf.mainBottom - mergeBuf.mainTop)
-        val mcx = (mergeBuf.mainLeft + mergeBuf.mainRight) * 0.5f
-        val mcy = (mergeBuf.mainTop + mergeBuf.mainBottom) * 0.5f
-        val mhw = mw * sx * 0.5f
-        val mhh = mh * sy * 0.5f
-        val mr = min(mergeBuf.mainRadius * min(sx, sy), min(mhw, mhh)).coerceAtLeast(0f)
-        val mainRect = Rect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh)
-        val pCount = min(mergeBuf.partnerCount, GlassMergeMax)
-        val path = Path().apply {
-            addG2RoundRect(mainRect, mr, 1f)
-            for (i in 0 until pCount) {
-                val pl = mergeBuf.pLeft[i]
-                val pt = mergeBuf.pTop[i]
-                val pr = mergeBuf.pRight[i]
-                val pb = mergeBuf.pBottom[i]
-                val pw = max(0f, pr - pl)
-                val ph = max(0f, pb - pt)
-                if (pw <= 0f || ph <= 0f) continue
-                val r = mergeBuf.pRadius[i].coerceIn(0f, min(pw, ph) * 0.5f)
-                addG2RoundRect(Rect(pl, pt, pr, pb), r, 1f)
-            }
-        }
-        return Outline.Generic(path)
     }
-    val m = merge?.invoke() ?: return null
-    val s = m.shape
-    val mw = max(0f, s.width)
-    val mh = max(0f, s.height)
-    val mcx = (s.left + s.right) * 0.5f
-    val mcy = (s.top + s.bottom) * 0.5f
-    val mhw = mw * sx * 0.5f
-    val mhh = mh * sy * 0.5f
-    val halfMin = min(mw, mh) * 0.5f
-    val baseR = (cornerRadiusPx?.invoke() ?: cornerRadius?.let { it.value * dens } ?: halfMin).coerceIn(0f, halfMin)
-    val mr = min(baseR * min(sx, sy), min(mhw, mhh)).coerceAtLeast(0f)
-    val mainRect = Rect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh)
-    val path = Path().apply {
-        addG2RoundRect(mainRect, mr, 1f)
-        val limit = min(m.partners.size, GlassMergeMax)
-        for (i in 0 until limit) {
-            val p = m.partners[i]
-            val pr = p.rect
-            val pw = max(0f, pr.width)
-            val ph = max(0f, pr.height)
-            if (pw <= 0f || ph <= 0f) continue
-            val r = p.radius.coerceIn(0f, min(pw, ph) * 0.5f)
-            addG2RoundRect(Rect(pr.left, pr.top, pr.right, pr.bottom), r, 1f)
+    return mergeBuf.fallbackOutline(sx, sy, neckOnly)
+}
+
+internal fun GlassMergeBuffer.fallbackOutline(sx: Float, sy: Float, neckOnly: Boolean = false): Outline {
+    val hw = max(0f, mainRight - mainLeft) * sx / 2f
+    val hh = max(0f, mainBottom - mainTop) * sy / 2f
+    val cx = (mainLeft + mainRight) / 2f
+    val cy = (mainTop + mainBottom) / 2f
+    val main = Rect(cx - hw, cy - hh, cx + hw, cy + hh)
+    val radius = min(mainRadius * min(sx, sy), min(hw, hh)).coerceAtLeast(0f)
+    val path = Path()
+    path.addG2RoundRect(main, radius, 1f)
+    if (partnerCount == 0) return Outline.Generic(path)
+    val body = Path()
+    fun partner(index: Int) = Rect(pLeft[index], pTop[index], pRight[index], pBottom[index])
+    for (i in 0 until partnerCount) {
+        val b = partner(i)
+        if (b.isEmpty) continue
+        body.rewind()
+        body.addG2RoundRect(b, pRadius[i], 1f)
+        // 圆、胶囊与连续圆角路径的绕向可能不同，取并集以免在交叠处挖空。
+        if (!neckOnly && !path.op(path, body, PathOperation.Union)) path.addPath(body)
+        val k = pSmooth[i]
+        if (k <= 0f) continue
+        // 与完整玻璃路径一样，每个新成员也可与前一个成员连接。
+        for (j in -1 until i) {
+            val a = if (j == -1) main else partner(j)
+            val ra = if (j == -1) radius else pRadius[j]
+            val neck = metaballNeck(a, ra, b, pRadius[i], k) ?: continue
+            // 分离式菜单的按钮仍由页面绘制，只把两者之间的连接纳入模糊区域。
+            if (neckOnly && !neck.op(neck, body, PathOperation.Difference)) continue
+            path.op(path, neck, PathOperation.Union)
         }
     }
     return Outline.Generic(path)

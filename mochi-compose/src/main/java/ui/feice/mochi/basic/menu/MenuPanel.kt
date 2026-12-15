@@ -176,6 +176,7 @@ internal fun LiquidPanelGlass(
     group: (() -> Rect?)?,
     smooth: () -> Float,
     sweep: () -> Rect,
+    neckOnly: Boolean = false,
     recipeSide: (() -> Float?)? = null,
     holdRecipeSide: (() -> Float?)? = null,
     recipeThick: (() -> Float)? = null,
@@ -266,7 +267,9 @@ internal fun LiquidPanelGlass(
                     null
                 } else {
                     val o = bounds().topLeft
-                    GlassMerge(frame().panel.translate(-o), gr.translate(-o), gr.height / 2f, smooth())
+                    val f = frame()
+                    val partner = GlassMergePartner(gr.translate(-o), f.buttonRadius, smooth())
+                    GlassMerge(f.panel.translate(-o), listOf(partner), neckOnly)
                 }
             }
         },

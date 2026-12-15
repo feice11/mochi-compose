@@ -6,6 +6,7 @@
 package ui.feice.mochi.basic.menu
 
 import android.os.Build
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -101,18 +102,62 @@ private const val FrostedScrimFactor = 0.48f
 /** 展开富预览时至少为下方操作菜单预留的可见行数 */
 private const val ReservedMenuRows = 3.2f
 
-/** 预览、表情和操作面板共享位置与显影。中途折返时无需切换几何模型。 */
+private val StageCloseEaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
+private val StageCloseEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
+
+/**
+ * 与 [DropdownMorph] 完全同源的物理弹簧帧状态：
+ * 让表情回应胶囊、长按预览卡片、全屏背景毛玻璃与下方动作菜单严格跑在同一根物理弹簧时钟上。
+ */
 @Immutable
-internal data class ContextMenuMorphTick(val spatial: Float, val settled: Float, val reveal: Float)
+internal data class ContextMenuMorphTick(
+    val openSeconds: Float,
+    val spatial: Float,
+    val settled: Float,
+    val reveal: Float,
+    val closing: Boolean,
+)
 
 internal val LocalContextMenuMorphClock = compositionLocalOf<(() -> ContextMenuMorphTick)?> { null }
 
-internal fun computeContextMenuMorphTick(progressValue: Float, effects: Float, reduceMotion: Boolean): ContextMenuMorphTick {
-    val settled = progressValue.coerceIn(0f, 1f)
+internal fun computeContextMenuMorphTick(progressValue: Float, closeFrom: Float?, reduceMotion: Boolean): ContextMenuMorphTick {
+    val v = progressValue.coerceIn(0f, 1f)
+    if (reduceMotion) {
+        return ContextMenuMorphTick(
+            openSeconds = v * MorphOpenSeconds,
+            spatial = v,
+            settled = v,
+            reveal = v,
+            closing = closeFrom != null,
+        )
+    }
+    if (closeFrom == null) {
+        val t = v * MorphOpenSeconds
+        val sp = menuOpenSpring(t)
+        val set = sp.coerceIn(0f, 1f)
+        return ContextMenuMorphTick(
+            openSeconds = t,
+            spatial = sp,
+            settled = set,
+            reveal = set,
+            closing = false,
+        )
+    }
+    val from = closeFrom.coerceAtLeast(1e-3f)
+    val t = (1f - v / from).coerceIn(0f, 1f) * MorphCloseSeconds
+    val startOpenT = if (from >= 1f) MorphOpenSeconds else from * MorphOpenSeconds
+    val startSpatial = if (from >= 1f) 1f else menuOpenSpring(startOpenT)
+    val ringing = 1f - StageCloseEaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
+    val closing = 1f + (menuDampedSpring(165f, 0.8f, t) - 1f) * ringing
+    val sp = (startSpatial * (1f - closing).coerceIn(0f, 1f)).coerceAtLeast(0f)
+    val out = StageCloseEaseOut.transform((t / 0.11f).coerceIn(0f, 1f))
+    val rev = startSpatial.coerceIn(0f, 1f) * (1f - out)
     return ContextMenuMorphTick(
-        spatial = if (reduceMotion) settled else progressValue.coerceAtLeast(0f),
-        settled = settled,
-        reveal = if (reduceMotion) settled else menuReveal(effects),
+        openSeconds = startOpenT,
+        spatial = sp,
+        settled = sp.coerceIn(0f, 1f),
+        reveal = rev,
+        closing = true,
     )
 }
 
@@ -522,7 +567,7 @@ internal fun ContextMenuAccessoryStage(
                     val below = stage.accessoryBelow
                     val travel = accessoryGapPx + stage.accessoryTarget.height * 0.42f
                     val dy = (1f - sp) * (if (below) -travel else travel)
-                    val a = t.reveal
+                    val a = if (!t.closing) smoothstep(0f, 0.22f, t.settled) else t.reveal
                     compositingStrategy = if (a < 0.999f) {
                         CompositingStrategy.Offscreen
                     } else {

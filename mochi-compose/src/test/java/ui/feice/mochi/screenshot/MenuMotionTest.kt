@@ -43,7 +43,10 @@ import ui.feice.mochi.basic.MochiBarGroupDropdownItem
 import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDropdown
+import ui.feice.mochi.basic.MochiDropdownBehavior
 import ui.feice.mochi.basic.MochiItem
+import ui.feice.mochi.basic.MochiOpenMode
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.list.MochiListPickerRow
 import ui.feice.mochi.list.MochiListSection
@@ -108,6 +111,7 @@ class MenuMotionTest {
         rule.mainClock.autoAdvance = false
     }
 
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
     private fun frames(scene: String, count: Int, stepMs: Long = 16L, start: Int = 0) {
         for (i in 0 until count) {
             rule.mainClock.advanceTimeBy(stepMs)
@@ -197,5 +201,37 @@ class MenuMotionTest {
         frames("dialog", 1, start = 100)
         show = true
         frames("dialog", 40)
+    }
+
+    @Test fun detachedDropdownReturn() {
+        val open = mutableStateOf(false)
+        host {
+            Box(Modifier.padding(top = 80.dp, start = 24.dp)) {
+                MochiDropdown(
+                    expanded = open.value,
+                    onExpandedChange = { open.value = it },
+                    items = persistentListOf(
+                        MochiItem("Amber"),
+                        MochiItem("Brook"),
+                        MochiItem("Cloud"),
+                        MochiItem("Dawn"),
+                        MochiItem("Earth"),
+                        MochiItem("Forest"),
+                        MochiItem("Green"),
+                    ),
+                    behavior = MochiDropdownBehavior(openMode = MochiOpenMode.Detach),
+                    selectedIndex = 0,
+                    onItemClick = { open.value = false },
+                ) { Text("Amber") }
+            }
+        }
+        rule.onAllNodesWithText("Amber").onFirst().performTouchInput { down(center) }
+        frames("detached-open", 4, stepMs = 32L)
+        rule.onAllNodesWithText("Amber").onFirst().performTouchInput { up() }
+        frames("detached-open", 8, stepMs = 80L, start = 4)
+        rule.onAllNodesWithText("Forest").onFirst().assertExists()
+        frames("detached", 1)
+        rule.runOnIdle { open.value = false }
+        frames("detached", 24, stepMs = 32L, start = 1)
     }
 }
