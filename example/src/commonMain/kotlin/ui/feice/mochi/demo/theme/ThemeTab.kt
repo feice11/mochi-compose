@@ -249,6 +249,21 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     controller.paletteStyle = it
                                 }
                             }
+                            MochiListRow(
+                                tr("纯黑背景", "Pure black background", "Fondo negro puro"),
+                                subtitle = tr(
+                                    "深色模式下将页面背景设为纯黑",
+                                    "Use pure black page backgrounds in dark mode",
+                                    "Usar fondos de página en negro puro en modo oscuro",
+                                ),
+                                trailing = {
+                                    if (appearance != null) {
+                                        MochiSwitch(appearance.pureBlackDark, { appearance.setPureBlackDark(it) })
+                                    } else {
+                                        MochiSwitch(controller.pureBlackDark, { controller.pureBlackDark = it })
+                                    }
+                                },
+                            )
                         }
 
                         ThemeSection.Seed -> DemoSection(

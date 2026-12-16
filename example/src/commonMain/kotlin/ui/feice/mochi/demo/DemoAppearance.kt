@@ -84,6 +84,18 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
     var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
     var nothingMode by mutableStateOf(enumValue(prefs.getString("nothingMode", null), NothingMode.System))
 
+    // 未显式设置时按当前外观给默认值（iOS 默认开纯黑，Mochi 与 Nothing 默认关）；用户拨动开关后以用户选择为准并持久化
+    private var pureBlackOverride by mutableStateOf<Boolean?>(
+        if (prefs.contains("pureBlackDark")) prefs.getBoolean("pureBlackDark", false) else null,
+    )
+    val pureBlackDark: Boolean
+        get() = pureBlackOverride ?: (style == DemoStyle.Ios)
+
+    fun setPureBlackDark(enabled: Boolean) {
+        pureBlackOverride = enabled
+        controller.pureBlackDark = enabled
+    }
+
     // 旧版本其他键里的玻璃开关（或用的是 iOS 外观）沿用为打开
     private val wasIos = prefs.getString("style", null) == DemoStyle.Ios.name
     var glass by mutableStateOf(prefs.getBoolean("glass", prefs.getBoolean("mochiGlass", prefs.getBoolean("liquidGlass", wasIos))))
@@ -126,13 +138,22 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         Color(prefs.getInt("mochiSeed", DefaultKeyColor.toArgb())),
         enumValue(prefs.getString("mochiPalette", null), PaletteStyle.TonalSpot),
         Double.fromBits(prefs.getLong("mochiContrastBits", 0L)),
+        pureBlackDark = pureBlackDark,
     )
 
-    /** 当前主题在指定明暗下的配色，供预览使用 */
+    /** 当前主题在指定明暗下的配色，供根部主题与预览使用 */
     @Composable
-    fun colorScheme(dark: Boolean, preview: DemoStyle = style): MochiColorScheme = when (preview) {
-        DemoStyle.Ios -> iosColorScheme(dark)
-        DemoStyle.Mochi -> if (nothingPalette) nothingColorScheme(dark) else controller.colorScheme(dark)
+    fun colorScheme(dark: Boolean, preview: DemoStyle = style): MochiColorScheme {
+        val pureBlack = pureBlackOverride ?: (preview == DemoStyle.Ios)
+        return when (preview) {
+            DemoStyle.Ios -> iosColorScheme(dark, pureBlackDark = pureBlack)
+
+            DemoStyle.Mochi -> if (nothingPalette) {
+                nothingColorScheme(dark, pureBlackDark = pureBlack)
+            } else {
+                controller.colorScheme(dark, pureBlackDark = pureBlack)
+            }
+        }
     }
 
     /** 当前主题的控件配色；Mochi 用组件默认 */
@@ -150,6 +171,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         style,
         nothingMode,
         nothingPalette,
+        pureBlackOverride ?: "auto",
         frosted,
         glass,
         predictiveBack,
@@ -180,7 +202,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
     fun persist() {
         if (!dirty) return
         dirty = false
-        prefs.edit()
+        val editor = prefs.edit()
             .putString("style", style.name)
             .putString("nothingMode", nothingMode.name)
             .putBoolean("predictiveBack", predictiveBack)
@@ -195,7 +217,13 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
             .putInt("mochiSeed", controller.keyColor.toArgb())
             .putString("mochiPalette", controller.paletteStyle.name)
             .putLong("mochiContrastBits", controller.contrastLevel.toBits())
-            .apply()
+        val explicitPureBlack = pureBlackOverride
+        if (explicitPureBlack != null) {
+            editor.putBoolean("pureBlackDark", explicitPureBlack)
+        } else {
+            editor.remove("pureBlackDark")
+        }
+        editor.apply()
     }
 }
 
@@ -262,10 +290,7 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
     // 揭开转场进行中一步到位：洞里露出来的必须已经是最终颜色
     val revealing = appearance.reveal?.isRevealing == true
     val colors = animateMochiColorScheme(
-        when (appearance.style) {
-            DemoStyle.Ios -> iosColorScheme(dark)
-            DemoStyle.Mochi -> appearance.colorScheme(dark)
-        },
+        appearance.colorScheme(dark),
         animate = !revealing,
     )
     val serif = appearance.serif
