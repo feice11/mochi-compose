@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/lint.md)
 
-`mochi-compose` ships a set of Android Lint checks that point out layouts which look like generic templates: nested cards, stacks of equally weighted cards, several hero buttons on one screen, dot-joined copy, emoji decoration, gradient backgrounds and stretched or icon-prefixed text buttons. The checks follow the rules in [Application integration](application-integration.md) and [Design principles](design-principles.md).
+`mochi-compose` ships Android Lint checks for layout, copy, corner shapes, press feedback and content transitions. The checks follow [Application integration](application-integration.md) and [Design principles](design-principles.md).
 
 ## Setup
 
@@ -22,6 +22,14 @@ Only calls that resolve to functions in `ui.feice.mochi.*` count as Mochi calls.
 | `MochiGradientBackground` | Warning | A `Brush.*Gradient(...)` passed to `Modifier.background(...)`, directly or through a local `val`, in files that import from `ui.feice.mochi` | Take background colors from the theme (`MochiDefaults.groupedBackground()`, `MochiTheme.colorScheme`, glass materials) |
 | `MochiFullWidthButton` | Informational | `MochiButton` whose `modifier` calls `fillMaxWidth` | Let body buttons wrap their content width |
 | `MochiIconTextButton` | Informational | `MochiButton` whose content has both a `MochiLucideIcon` / `MochiIonicon` / `MochiIcon` and a `Text` | Keep text buttons text-only; use `MochiIconButton` with `contentDescription` for universal glyphs |
+| `MochiCircularCorner` | Warning | Direct calls to Compose `RoundedCornerShape` or `drawRoundRect` in a function or lambda, excluding `CircleShape`, `MochiIcon` artwork and Mochi shadow internals | Use `MochiRoundedRectangle` or `MochiCapsule`. Library drawing code can use `drawG2RoundRect` or `drawG2Capsule` |
+| `MochiDefaultClickable` | Warning | Foundation `clickable` omits `indication` and its modifier chain has no Mochi press feedback | Pass `indication = mochiPressIndication()` or use `mochiPressGlow` |
+| `MochiInstantIcon` | Warning | A two-branch `if` or `when` with an `else` shows a single, different Material or Mochi icon in each branch | Use `MochiMorphIcon` or, for very different silhouettes, `MochiBlurCrossfade` |
+| `MochiInstantCounter` | Warning | Material or Mochi `Text` directly displays the result of calling `toString()` on an `Int` or `Long` reference | Show changing integers with `MochiCounterText(count.toLong())` |
+| `MochiDoubleSizeAnimation` | Warning | `animateContentSize` on `MochiBlurText`, `MochiCounterText` or a Compose foundation layout with that text as its only child | Remove the outer size animation so the text controls its own size |
+| `MochiInlineMotion` | Informational | Direct calls to Compose `spring` or `tween` in an Android application module’s `@Composable` functions, excluding non-`Float` animations and explicit `LinearEasing` timelines | Choose a spec from `MochiMotionTokens`, such as `Control` for movement or `Fade` for opacity |
+
+The press check skips explicit `indication` arguments (including `null`) and calls with `enabled` fixed to `false`. The icon and counter checks skip content inside `MochiBlurCrossfade`, `AnimatedContent` or `Crossfade`. The counter check also skips constants, concatenation and conversions with a radix argument.
 
 ## Suppressing
 

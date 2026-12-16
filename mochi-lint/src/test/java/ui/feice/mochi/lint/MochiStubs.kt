@@ -54,6 +54,9 @@ internal object MochiStubs {
 
         fun Modifier.background(color: Color): Modifier = this
         fun Modifier.background(brush: Brush, alpha: Float = 1f): Modifier = this
+        fun Modifier.clickable(enabled: Boolean = true, onClick: () -> Unit): Modifier = this
+        fun Modifier.clickable(interactionSource: Any?, indication: Any?, onClick: () -> Unit): Modifier = this
+        fun Modifier.indication(interactionSource: Any, indication: Any): Modifier = this
         """,
     ).indented()
 
@@ -70,6 +73,9 @@ internal object MochiStubs {
 
         @Composable
         fun Column(modifier: Modifier = Modifier, content: @Composable () -> Unit) {}
+
+        @Composable
+        fun Box(modifier: Modifier = Modifier, content: @Composable () -> Unit) {}
         """,
     ).indented()
 
@@ -96,6 +102,9 @@ internal object MochiStubs {
 
         @Composable
         fun Text(text: String) {}
+
+        @Composable
+        fun Icon(imageVector: String, contentDescription: String? = null) {}
         """,
     ).indented()
 
@@ -211,6 +220,91 @@ internal object MochiStubs {
         fun MochiIonicon(name: String, modifier: Modifier = Modifier, contentDescription: String? = null) {}
         """,
     ).indented()
+
+    val surfaces = arrayOf(
+        kotlin(
+            """
+            package androidx.compose.foundation.shape
+
+            class RoundedCornerShape(val radius: Float)
+            fun RoundedCornerShape(percent: Int): RoundedCornerShape = TODO()
+            val CircleShape: RoundedCornerShape = TODO()
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package androidx.compose.ui.graphics.drawscope
+
+            interface DrawScope {
+                fun drawRoundRect(radius: Float)
+            }
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.shape
+
+            fun MochiRoundedRectangle(radius: Float) = Any()
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.effect.glow
+
+            import androidx.compose.ui.Modifier
+
+            fun Modifier.mochiPressGlow(state: Any, shape: Any): Modifier = this
+            fun mochiPressIndication(): Any = Any()
+            """,
+        ).indented(),
+    )
+
+    val animations = arrayOf(
+        kotlin(
+            """
+            package androidx.compose.animation
+
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+
+            fun Modifier.animateContentSize(): Modifier = this
+            @Composable
+            fun <T> Crossfade(targetState: T, content: @Composable (T) -> Unit) {}
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.effect.content
+
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+
+            @Composable
+            fun MochiCounterText(value: Long, modifier: Modifier = Modifier) {}
+            @Composable
+            fun MochiBlurText(text: String, modifier: Modifier = Modifier) {}
+            @Composable
+            fun MochiMorphIcon(icon: String) {}
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package androidx.compose.animation.core
+
+            class Spec<T>
+            val LinearEasing = Any()
+            fun <T> spring(): Spec<T> = Spec()
+            fun <T> tween(durationMillis: Int, easing: Any = Any()): Spec<T> = Spec()
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.anim
+
+            object MochiMotionTokens { val Control = Any() }
+            """,
+        ).indented(),
+    )
 
     val all: Array<TestFile> = arrayOf(
         compose,

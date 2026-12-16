@@ -19,6 +19,12 @@ class MochiIssueRegistry : IssueRegistry() {
         MochiGradientDetector.GRADIENT_BACKGROUND,
         MochiButtonDetector.FULL_WIDTH_BUTTON,
         MochiButtonDetector.ICON_TEXT_BUTTON,
+        MochiSurfaceDetector.CIRCULAR_CORNER,
+        MochiSurfaceDetector.DEFAULT_CLICKABLE,
+        MochiContentDetector.INSTANT_ICON,
+        MochiContentDetector.INSTANT_COUNTER,
+        MochiContentDetector.DOUBLE_SIZE_ANIMATION,
+        MochiMotionDetector.INLINE_MOTION,
     )
 
     override val api: Int = CURRENT_API

@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/lint.md)
 
-`mochi-compose` 自带一组 Android Lint 检查，用来指出像通用模板的版面：卡片套卡片、成摞等权卡片、一屏多个主操作大按钮、用圆点硬拼的文案、emoji 装饰、渐变底色，以及通栏或带前缀图标的文字按钮。规则对应 [应用接入规范](application-integration.md) 与 [设计规范](design-principles.md)。
+`mochi-compose` 自带 Android Lint 检查，覆盖版面、文案、圆角、按压反馈和内容过渡。规则对应 [应用接入规范](application-integration.md) 与 [设计规范](design-principles.md)。
 
 ## 接入
 
@@ -22,6 +22,14 @@
 | `MochiGradientBackground` | Warning | 在导入了 `ui.feice.mochi` 的文件里，把 `Brush.*Gradient(...)` 直接或经同一函数内的局部 `val` 传给 `Modifier.background(...)` | 背景颜色来自主题（`MochiDefaults.groupedBackground()`、`MochiTheme.colorScheme`、玻璃材质） |
 | `MochiFullWidthButton` | Informational | `MochiButton` 的 `modifier` 调用了 `fillMaxWidth` | 正文按钮按内容自然宽度 |
 | `MochiIconTextButton` | Informational | `MochiButton` 内容里同时有 `MochiLucideIcon` / `MochiIonicon` / `MochiIcon` 和 `Text` | 文字按钮保持纯文字；通用图形含义用带 `contentDescription` 的 `MochiIconButton` |
+| `MochiCircularCorner` | Warning | 函数或 lambda 中直接调用 Compose 的 `RoundedCornerShape` 或 `drawRoundRect`，跳过 `CircleShape`、`MochiIcon` 图形和库内阴影实现 | 用 `MochiRoundedRectangle` 或 `MochiCapsule`。库内绘制可用 `drawG2RoundRect` 或 `drawG2Capsule` |
+| `MochiDefaultClickable` | Warning | Foundation 的 `clickable` 省略了 `indication`，同一条修饰符链也没有 Mochi 按压反馈 | 传入 `indication = mochiPressIndication()` 或接入 `mochiPressGlow` |
+| `MochiInstantIcon` | Warning | `if` 或带 `else` 的 `when` 只有两个分支，各显示一个不同的 Material 或 Mochi 图标 | 用 `MochiMorphIcon`，轮廓差异大时用 `MochiBlurCrossfade` |
+| `MochiInstantCounter` | Warning | Material 或 Mochi 的 `Text` 直接显示 `Int` 或 `Long` 引用的无参 `toString()` 结果 | 变化的整数用 `MochiCounterText(count.toLong())` |
+| `MochiDoubleSizeAnimation` | Warning | `MochiBlurText`、`MochiCounterText` 自身或只含这一项的 Compose 基础布局使用 `animateContentSize` | 去掉外层尺寸动画，让文字组件独自控制尺寸变化 |
+| `MochiInlineMotion` | Informational | Android 应用模块的 `@Composable` 函数里直接调用 Compose 的 `spring` 或 `tween`，跳过非 `Float` 动画和显式使用 `LinearEasing` 的时间轴 | 按用途选择 `MochiMotionTokens`，如位移用 `Control`，淡入用 `Fade` |
+
+显式传入 `indication`（含 `null`）或将 `enabled` 固定为 `false` 时，按压检查跳过该调用。图标和数字检查跳过已有 `MochiBlurCrossfade`、`AnimatedContent` 或 `Crossfade` 的内容。数字检查也跳过常量、拼接和带进制参数的转换。
 
 ## 关闭检查
 
