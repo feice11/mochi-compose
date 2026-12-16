@@ -198,6 +198,8 @@ public fun MochiDownloadButton(
 }
 
 private val DownloadMinHorizontalPadding = 10.dp
+
+// 宽度略微欠阻尼展开胶囊，与底板临界阻尼配合托出文字。
 private val DownloadWidthSpring = spring<Dp>(dampingRatio = 0.82f, stiffness = MochiMotions.stiffnessFor(0.4f))
 private val DownloadPlateSpring = MochiMotions.responseSpring(0.3f, 1f)
 private val StopSquareShape = MochiRoundedRectangle(2.dp)

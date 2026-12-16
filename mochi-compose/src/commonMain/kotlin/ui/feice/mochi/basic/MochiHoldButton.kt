@@ -281,5 +281,6 @@ internal suspend fun runHoldTimer(progress: Animatable<Float, AnimationVector1D>
     }
 }
 
+// 确认触发后比取消更缓地收起读条，留出满格视觉停顿。
 private val HoldResetSpring = spring<Float>(dampingRatio = 1f, stiffness = 300f)
 private val HoldCancelSpring = MochiMotionTokens.controlReset<Float>()

@@ -24,7 +24,7 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 ## 安装
 
-从 Material 3 逐页迁移时，可用 [`mochi-material3`](docs/zh_CN/guide/material3.md) 沿用现有主题。迁完即可移除桥接模块。新接口见 [Unreleased](CHANGELOG.md#unreleased)。
+从 Material 3 逐页迁移时，可用 [`mochi-material3`](docs/zh_CN/guide/material3.md) 沿用现有主题。迁完后移除桥接模块。新接口见 [Unreleased](CHANGELOG.md#unreleased)。
 
 Maven Central 上的 Mochi `0.5.0` 仅适用于 AndroidX Compose（`minSdk` 23）。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
 
