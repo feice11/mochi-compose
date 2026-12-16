@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/switch.md)
 
-In `ui.feice.mochi.basic`. Covers the capsule toggle `MochiSwitch` and the circular check control `MochiCheckbox`. Both are in-content controls rendered with solid tracks and vector geometry without liquid glass.
+In `ui.feice.mochi.basic`. The switch (`MochiSwitch`), checkbox (`MochiCheckbox`) and tri-state checkbox (`MochiTriStateCheckbox`) use solid fills in page content and list rows.
 
 ## Usage
 
@@ -92,3 +92,51 @@ When the entire row is clickable, pass `onCheckedChange = null` and handle the c
 | `Size` | `24.dp` | Check circle diameter |
 
 `MochiCheckboxDefaults.colors(...)` defaults to `checked = MochiTheme.colorScheme.primary`, `checkmark = MochiTheme.colorScheme.onPrimary`, and `ring = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)`.
+
+## MochiTriStateCheckbox
+
+One checkbox reflects the selection of a group of files. An empty ring means none, a dash means some, and a checkmark means all. The filled circle stays the same size as the dash changes to a checkmark. Reduced motion displays the new state immediately.
+
+Here, selecting a partially checked group selects all files. Selecting a fully checked group clears the selection. An empty list disables the control.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
+import ui.feice.mochi.basic.MochiTriStateCheckbox
+
+@Composable
+fun SelectAllFiles(total: Int, selected: Int, onSelectAll: (Boolean) -> Unit) {
+    val state = when (selected) {
+        0 -> ToggleableState.Off
+        total -> ToggleableState.On
+        else -> ToggleableState.Indeterminate
+    }
+    MochiTriStateCheckbox(
+        state = state,
+        onClick = { onSelectAll(state != ToggleableState.On) },
+        modifier = Modifier.semantics { contentDescription = "Select all files" },
+        enabled = total > 0,
+    )
+}
+```
+
+For a clickable row, set `Modifier.triStateToggleable` and `Role.Checkbox` on the row. Use `MochiTriStateCheckbox(state, onClick = null)` at the trailing edge. The row then has one action and one screen reader focus target.
+
+### MochiTriStateCheckbox parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `state` | `ToggleableState` | Required | `Off` for none, `Indeterminate` for some, `On` for all |
+| `onClick` | `(() -> Unit)?` | Required | The caller chooses the next selection. Pass `null` for a display-only indicator |
+| `modifier` | `Modifier` | `Modifier` | Applied to the outer target |
+| `enabled` | `Boolean` | `true` | A disabled checkbox ignores input and retains its selection |
+| `colors` | `MochiCheckboxColors` | `MochiCheckboxDefaults.colors()` | Shares the checkbox palette. The dash and checkmark use the same color |
+
+### MochiTriStateCheckboxDefaults
+
+| Name | Value | Description |
+|---|---|---|
+| `TouchSize` | `44.dp` | Minimum standalone touch target. A display-only indicator uses `MochiCheckboxDefaults.Size` (`24.dp`) |

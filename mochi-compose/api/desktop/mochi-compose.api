@@ -2098,6 +2098,16 @@ public final class ui/feice/mochi/basic/MochiTooltipKt {
 	public static final fun MochiTooltip (Ljava/lang/String;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiTooltipColors;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/basic/MochiTriStateCheckboxDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiTriStateCheckboxDefaults;
+	public final fun getTouchSize-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiTriStateCheckboxKt {
+	public static final fun MochiTriStateCheckbox (Landroidx/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiCheckboxColors;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class ui/feice/mochi/basic/MochiTrigger : java/lang/Enum {
 	public static final field LongPress Lui/feice/mochi/basic/MochiTrigger;
 	public static final field Press Lui/feice/mochi/basic/MochiTrigger;

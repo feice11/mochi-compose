@@ -6,9 +6,12 @@ package ui.feice.mochi.demo.pages
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,16 +21,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
+import ui.feice.mochi.basic.MochiCheckbox
 import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.MochiTriStateCheckbox
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
@@ -40,14 +47,56 @@ fun SwitchPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var wifi by rememberSaveable { mutableStateOf(true) }
     var plane by rememberSaveable { mutableStateOf(false) }
     var dnd by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableIntStateOf(1) }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             MochiListSection(header = tr("试一试")) {
                 SettingRow(DemoIcons.WIFI, tr("无线局域网"), wifi, { wifi = it })
                 SettingRow(DemoIcons.PLANE, tr("飞行模式"), plane, { plane = it })
                 SettingRow(DemoIcons.MOON, tr("勿扰模式"), dnd, { dnd = it })
                 SettingRow(DemoIcons.BELL, tr("不可用"), true, null)
+            }
+        }
+        panel {
+            val files = listOf(
+                tr("行程单.pdf", "Itinerary.pdf", "Itinerario.pdf"),
+                tr("车票.pdf", "Tickets.pdf", "Billetes.pdf"),
+                tr("路线图.png", "Route map.png", "Mapa de ruta.png"),
+            )
+            val all = (1 shl files.size) - 1
+            val selection = when (selected) {
+                0 -> ToggleableState.Off
+                all -> ToggleableState.On
+                else -> ToggleableState.Indeterminate
+            }
+            MochiListSection(header = tr("离线文件", "Offline files", "Archivos sin conexión")) {
+                MochiListRow(
+                    title = tr("全选", "Select all", "Seleccionar todo"),
+                    modifier = Modifier.triStateToggleable(
+                        state = selection,
+                        interactionSource = null,
+                        indication = mochiPressIndication(),
+                        role = Role.Checkbox,
+                        onClick = { selected = if (selected == all) 0 else all },
+                    ),
+                    trailing = { MochiTriStateCheckbox(selection, onClick = null) },
+                )
+                files.forEachIndexed { index, name ->
+                    val bit = 1 shl index
+                    val checked = (selected and bit) != 0
+                    MochiListRow(
+                        title = name,
+                        modifier = Modifier.toggleable(
+                            value = checked,
+                            interactionSource = null,
+                            indication = mochiPressIndication(),
+                            role = Role.Checkbox,
+                            onValueChange = { selected = if (it) selected or bit else selected and bit.inv() },
+                        ),
+                        trailing = { MochiCheckbox(checked, onCheckedChange = null) },
+                    )
+                }
             }
         }
     }
