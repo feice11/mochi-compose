@@ -475,6 +475,7 @@ private fun MochiTitleScaffold(
     body: TitleBody,
 ) {
     val largeTitle = requestLargeTitle && !MochiDefaults.isCompactHeight()
+    LocalMochiNavEntry.current?.pageBackground = background
     val density = LocalDensity.current
     val overscroll = rememberMochiOverscrollEffect()
     var headerPx by remember { mutableIntStateOf(0) }

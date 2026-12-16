@@ -600,6 +600,9 @@ internal class MochiNavEntry(val id: Int, val route: String, val source: String?
     /** 来源卡片快照与几何跟随器（非快照字段，避免在布局或绘制阶段惰性绑定时污染 Snapshot 观察者） */
     var callerSnapshot: NavCallerSnapshot? = null
 
+    /** 页面根骨架登记的画布底色（非快照字段），供宽屏来源容器变形期间填充目标页底部超出区 */
+    var pageBackground: Color = Color.Unspecified
+
     /** 原卡片滚出屏幕后的侧滑退场控制器 */
     var callerSideExit: CallerSideExit? by mutableStateOf(null)
     var sideExitVelocity = 0f

@@ -898,6 +898,7 @@ private fun EntryLayer(e: MochiNavEntry, geo: NavGeometry, surface: MochiNavSurf
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val reduceMotion by rememberUpdatedState(mochiReduceMotion())
+    val defaultPageBackdrop = MochiDefaults.groupedBackground()
     val revealShapePair = remember { RevealBoundsShapePair() }
 
     val hasCoverReaders by remember(e, geo) {
@@ -1024,21 +1025,58 @@ private fun EntryLayer(e: MochiNavEntry, geo: NavGeometry, surface: MochiNavSurf
                     val f = geo.frame(e)
                     val localBounds = Rect(Offset.Zero, f.rect.size)
                     if (localBounds.width <= 0f || localBounds.height <= 0f) return@drawWithContent
+                    val pageAlpha = f.pageAlpha.coerceIn(0f, 1f)
                     clipRect(0f, 0f, localBounds.width, localBounds.height) {
-                        // Cirro 倒置叠放：底层铺不透明源卡片底色与 alpha=1 源卡片快照，顶层叠放 pageAlpha 目标页，外层擦除 G2 圆角
-                        if (f.srcColor.alpha > 0f) {
-                            drawRect(f.srcColor, size = localBounds.size)
+                        // Cirro 倒置叠放：仅在目标页尚未完全不透明时铺源卡片底色与 alpha=1 源卡片快照，顶层叠放 pageAlpha 目标页
+                        if (pageAlpha < 0.999f) {
+                            if (f.srcColor.alpha > 0f) {
+                                drawRect(f.srcColor, size = localBounds.size)
+                            }
+                            val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
+                            val srcLayer = snap?.activeLayer ?: e.source?.let { geo.nav.source(it)?.layer }
+                            val srcSize = snap?.activeLayerSize ?: e.source?.let { geo.nav.source(it)?.size } ?: Size.Zero
+                            if (srcLayer == null) {
+                                geo.nav.overlayLayerVersion
+                            } else if (srcSize.width > 0f && srcSize.height > 0f) {
+                                val kCard = localBounds.width / srcSize.width
+                                srcLayer.alpha = 1f
+                                scale(kCard, kCard, pivot = Offset.Zero) {
+                                    drawLayer(srcLayer)
+                                }
+                            }
                         }
-                        val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
-                        val srcLayer = snap?.activeLayer ?: e.source?.let { geo.nav.source(it)?.layer }
-                        val srcSize = snap?.activeLayerSize ?: e.source?.let { geo.nav.source(it)?.size } ?: Size.Zero
-                        if (srcLayer == null) {
-                            geo.nav.overlayLayerVersion
-                        } else if (srcSize.width > 0f && srcSize.height > 0f) {
-                            val kCard = localBounds.width / srcSize.width
-                            srcLayer.alpha = 1f
-                            scale(kCard, kCard, pivot = Offset.Zero) {
-                                drawLayer(srcLayer)
+                        // 宽屏窗口目标高宽比小于源卡片高宽比时，目标页按宽度等比缩放后的高度小于当前容器高度；
+                        // 对底部超出区按 pageAlpha 铺设目标页画布底色，避免漏出放大的源卡片底色与描边。
+                        if (pageAlpha > 0f && size.width > 0f) {
+                            val pageScaledHeight = localBounds.width * (size.height / size.width)
+                            if (localBounds.height > pageScaledHeight - 0.5f) {
+                                val fillColor: Color
+                                val fillBaseAlpha: Float
+                                if (surface != null) {
+                                    fillColor = surface.color
+                                    fillBaseAlpha = if (surface.glass == null) 1f else surface.opaque()
+                                } else {
+                                    fillColor = e.pageBackground.takeOrElse {
+                                        geo.spec.pushBackdrop.takeOrElse { defaultPageBackdrop }
+                                    }
+                                    fillBaseAlpha = 1f
+                                }
+                                val effectiveAlpha = (fillColor.alpha * fillBaseAlpha * pageAlpha).coerceIn(0f, 1f)
+                                if (effectiveAlpha > 0f) {
+                                    val fillTop = if (pageAlpha >= 0.999f) {
+                                        (pageScaledHeight - 1f).coerceAtLeast(0f)
+                                    } else {
+                                        pageScaledHeight.coerceAtLeast(0f)
+                                    }
+                                    if (localBounds.height > fillTop) {
+                                        drawRect(
+                                            color = fillColor.copy(alpha = 1f),
+                                            topLeft = Offset(0f, fillTop),
+                                            size = Size(localBounds.width, localBounds.height - fillTop),
+                                            alpha = effectiveAlpha,
+                                        )
+                                    }
+                                }
                             }
                         }
                         this@drawWithContent.drawContent()

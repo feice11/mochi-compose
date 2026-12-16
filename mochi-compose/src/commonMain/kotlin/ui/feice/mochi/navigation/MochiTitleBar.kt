@@ -96,6 +96,9 @@ public fun MochiTitleBar(
         return
     }
     // 栏的底色固定是页面底色，文字直接用主题色（由 MochiTheme 统一插值，明暗揭开期间一步到位不滞后）
+    LocalMochiNavEntry.current?.let { entry ->
+        if (entry.pageBackground == Color.Unspecified) entry.pageBackground = background
+    }
     val textColor = MochiTheme.colorScheme.onSurface
     val subColor = MochiTheme.colorScheme.onSurfaceVariant
     // 栏里的玻璃（按钮、搜索框）取样「栏下面实际看到的样子」：底层背景来源 + 顶栏均匀半透明底色。
