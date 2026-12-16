@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,6 +14,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.theme.ThemeColorPalette
 import ui.feice.mochi.demo.theme.ThemeSurfaceLevels
 import ui.feice.mochi.demo.tr
@@ -28,15 +28,14 @@ import ui.feice.mochi.theme.lightColorScheme
 /** 对比系统资源和默认色板，预览不改变应用配色。 */
 @Composable
 fun ColorMigrationPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    val hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    var source by rememberSaveable { mutableIntStateOf(if (hasWallpaperColors) 0 else 1) }
+    var source by rememberSaveable { mutableIntStateOf(if (supportsWallpaperColors) 0 else 1) }
     DemoPage(entry, modifier) {
         demoItem {
             DemoSettingsSection(title = null) {
                 Toggles(
                     tr("配色"),
                     buildList {
-                        if (hasWallpaperColors) add(tr("壁纸取色") to 0)
+                        if (supportsWallpaperColors) add(tr("壁纸取色") to 0)
                         add("Mochi" to 1)
                         add(tr("当前主题", "Current theme", "Tema actual") to 2)
                     },

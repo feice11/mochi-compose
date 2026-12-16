@@ -3,23 +3,18 @@
 
 package ui.feice.mochi.demo.onboarding
 
-import android.graphics.RenderEffect
-import android.graphics.RuntimeShader
-import android.graphics.Shader
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
+import ui.feice.mochi.demo.common.createDemoShader
 import ui.feice.mochi.theme.MochiGraphics
 
 /**
  * 把自绘图形当成有厚度的玻璃打光：透明度当高度，按梯度算法线。
- * 需要 Android 13（AGSL）且图形档位在「高」以上，否则原样显示。
+ * Android 13+ 和桌面在「高」及以上档位打光，其余情况只保留模糊。
  *
  * @param glass 0 = 原样，1 = 完全是玻璃
  * @param glint 光带中心沿 (x + 0.55y) 方向的位置（px）
@@ -34,35 +29,19 @@ internal fun Modifier.glassInk(
     specular: Float = 1f,
     blur: () -> Float = { 0f },
 ): Modifier {
-    val shader = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) GlassShader.create() else null }
+    val shader = remember { createDemoShader(GLASS_AGSL) }
     return graphicsLayer {
         val b = blur()
-        renderEffect = if (shader != null && MochiGraphics.shaders && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        renderEffect = if (shader != null && MochiGraphics.shaders) {
             val r = if (MochiGraphics.blur) b * MochiGraphics.blurScale else 0f
-            shader.effect(glass(), glint(size), bevel.toPx(), specular, r).asComposeRenderEffect()
+            shader.setFloatUniform("uGlass", glass().coerceIn(0f, 1f))
+            shader.setFloatUniform("uGlint", glint(size))
+            shader.setFloatUniform("uR", bevel.toPx().coerceAtLeast(0.5f))
+            shader.setFloatUniform("uSpec", specular)
+            shader.effect(r)
         } else {
             inkBlur(b)
         }
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class GlassShader(private val shader: RuntimeShader) {
-    fun effect(glass: Float, glint: Float, bevel: Float, specular: Float, blur: Float): RenderEffect {
-        shader.setFloatUniform("uGlass", glass.coerceIn(0f, 1f))
-        shader.setFloatUniform("uGlint", glint)
-        shader.setFloatUniform("uR", bevel.coerceAtLeast(0.5f))
-        shader.setFloatUniform("uSpec", specular)
-        val glassFx = RenderEffect.createRuntimeShaderEffect(shader, "content")
-        return if (blur > 0.5f) {
-            RenderEffect.createChainEffect(RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.DECAL), glassFx)
-        } else {
-            glassFx
-        }
-    }
-
-    companion object {
-        fun create(): GlassShader? = runCatching { GlassShader(RuntimeShader(GLASS_AGSL)) }.getOrNull()
     }
 }
 

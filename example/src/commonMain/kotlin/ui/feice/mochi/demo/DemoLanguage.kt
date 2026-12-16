@@ -3,14 +3,9 @@
 
 package ui.feice.mochi.demo
 
-import android.content.Context
-import android.content.SharedPreferences
-import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.os.ConfigurationCompat
-import java.util.Locale
 
 internal enum class DemoLocale(val tag: String, val nativeName: String) {
     English("en", "English"),
@@ -19,19 +14,19 @@ internal enum class DemoLocale(val tag: String, val nativeName: String) {
 }
 
 internal object DemoLanguage {
-    private lateinit var preferences: SharedPreferences
+    private lateinit var preferences: DemoSettings
     var locale by mutableStateOf(DemoLocale.English)
         private set
 
-    fun initialize(context: Context, languageOverride: String? = null) {
-        preferences = context.getSharedPreferences("demo_language", Context.MODE_PRIVATE)
+    fun load(settings: DemoSettings, systemLanguage: String?, languageOverride: String?) {
+        preferences = settings
         // 截图对照只覆盖本次初始化的语言，不写入用户偏好。
         DemoLocale.entries.firstOrNull { it.tag == languageOverride }?.let {
             locale = it
             return
         }
         val tag = preferences.getString("language", null)
-        val systemFallback = when (ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language) {
+        val systemFallback = when (systemLanguage) {
             "zh" -> DemoLocale.Chinese
             "es" -> DemoLocale.Spanish
             else -> DemoLocale.English
@@ -47,13 +42,6 @@ internal object DemoLanguage {
     fun select(value: DemoLocale) {
         preferences.edit().putString("language", value.tag).apply()
         locale = value
-    }
-
-    fun localizedContext(base: Context): Context {
-        initialize(base)
-        val config = Configuration(base.resources.configuration)
-        config.setLocale(Locale.forLanguageTag(locale.tag))
-        return base.createConfigurationContext(config)
     }
 }
 

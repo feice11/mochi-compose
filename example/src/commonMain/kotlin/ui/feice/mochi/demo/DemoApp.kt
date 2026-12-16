@@ -3,14 +3,12 @@
 
 package ui.feice.mochi.demo
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiTabBarDefaults
@@ -46,8 +44,7 @@ import ui.feice.mochi.theme.ThemeController
 /** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号" 或 "bar/folder/深度"。 */
 @Composable
 fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, initialRoute: String = "home", initialBlurSection: Int = -1) {
-    val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("demo_catalog", Context.MODE_PRIVATE) }
+    val prefs = rememberDemoSettings("demo_catalog")
     var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
     val changeView: (Boolean) -> Unit = remember(prefs) {
         { list ->

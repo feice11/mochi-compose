@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo
 
-import android.content.SharedPreferences
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,7 +17,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -45,10 +43,8 @@ import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.theme.PaletteStyle
 import ui.feice.mochi.theme.ThemeController
 import ui.feice.mochi.theme.animateMochiColorScheme
-import ui.feice.mochi.theme.defaultTextStyles
 import ui.feice.mochi.theme.isDark
 import ui.feice.mochi.theme.mochiGlassMaterials
-import ui.feice.mochi.theme.withSerifDisplay
 
 internal enum class DemoStyle { Mochi, Ios }
 
@@ -82,7 +78,7 @@ internal fun NothingMode.isDark(systemDark: Boolean): Boolean = when (this) {
 }
 
 @Stable
-internal class DemoAppearance(private val prefs: SharedPreferences) {
+internal class DemoAppearance(private val prefs: DemoSettings) {
     var style by mutableStateOf(enumValue(prefs.getString("style", null), DemoStyle.Mochi))
     var nothingPalette by mutableStateOf(prefs.getBoolean("nothingPalette", false))
     var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
@@ -238,8 +234,8 @@ internal val LocalDemoAppearance = staticCompositionLocalOf<DemoAppearance?> { n
 @OptIn(FlowPreview::class)
 @Composable
 internal fun rememberDemoAppearance(): DemoAppearance {
-    val context = LocalContext.current
-    val appearance = remember(context) { DemoAppearance(context.getSharedPreferences("appearance", 0)) }
+    val prefs = rememberDemoSettings("appearance")
+    val appearance = remember(prefs) { DemoAppearance(prefs) }
     LaunchedEffect(appearance) {
         snapshotFlow { appearance.snapshot() }
             .drop(1)
@@ -272,7 +268,7 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
     )
     val serif = appearance.serif
     val textStyles = remember(serif) {
-        defaultTextStyles().let { if (serif) it.withSerifDisplay() else it }
+        demoTextStyles(serif)
     }
     val controlPalette = remember(appearance.style, appearance.nothingPalette, dark) { appearance.controlPalette(dark) }
     CompositionLocalProvider(

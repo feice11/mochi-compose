@@ -1,0 +1,72 @@
+# Copyright 2026, mochi-compose contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Build the example fonts from local Noto sources. See THIRD_PARTY_NOTICES.md."""
+
+import argparse
+from pathlib import Path
+
+from fontTools import subset
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+
+ROOT = Path(__file__).resolve().parents[2]
+FONTS = ROOT / "example/src/commonMain/composeResources/files/font"
+
+
+def characters():
+    # Include Latin, punctuation and fullwidth forms even if a locale omits them.
+    codes = set(range(32, 0x250)) | set(range(0x2000, 0x2070))
+    codes.update(range(0x3000, 0x3040))
+    codes.update(range(0xFF01, 0xFF61))
+    for directory in (
+        "example/src/commonMain", "example/src/main/java", "example-desktop/src/main/kotlin",
+        "mochi-compose/src/commonMain", "mochi-icons/src/commonMain",
+    ):
+        for path in (ROOT / directory).rglob("*.kt"):
+            codes.update(map(ord, path.read_text("utf-8")))
+    return codes
+
+
+def subset_font(path, codes):
+    font = TTFont(path, recalcTimestamp=False)
+    options = subset.Options()
+    options.name_IDs = ["*"]
+    builder = subset.Subsetter(options=options)
+    builder.populate(unicodes=codes)
+    builder.subset(font)
+    return font
+
+
+def save(font, path):
+    # Android treats hhea as a minimum line height. Use the font's own typographic
+    # metrics so that the shared Compose line height applies on both platforms.
+    metrics = font["OS/2"]
+    font["hhea"].ascent = metrics.sTypoAscender
+    font["hhea"].descent = metrics.sTypoDescender
+    font["hhea"].lineGap = metrics.sTypoLineGap
+    font.save(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("sans", type=Path)
+    parser.add_argument("serif", type=Path)
+    parser.add_argument("mono", type=Path)
+    parser.add_argument("--output", type=Path, default=FONTS)
+    args = parser.parse_args()
+    args.output.mkdir(exist_ok=True, parents=True)
+    codes = characters()
+    for name, source, weights in (
+        ("sans", args.sans, (400, 500, 600, 700)),
+        ("serif", args.serif, (400, 700)),
+    ):
+        font = subset_font(source, codes)
+        for weight in weights:
+            face = instantiateVariableFont(font, {"wght": weight}, updateFontNames=True)
+            save(face, args.output / f"noto_{name}_{weight}.ttf")
+    save(subset_font(args.mono, codes), args.output / "noto_mono.otf")
+
+
+if __name__ == "__main__":
+    main()

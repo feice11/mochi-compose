@@ -58,8 +58,11 @@ android {
     // mochi-compose 低延迟音效直接映射 APK 内字节
     androidResources { noCompress += listOf("wav") }
 
-    // 键盘是独立项目，示例应用不带键盘演示
-    sourceSets["main"].java.srcDir("src/nokeyboard/java")
+    sourceSets["main"].apply {
+        java.srcDir("src/commonMain/kotlin")
+        // 同一批 WebP 和字体在 Android 上继续生成 R 资源，保留已有测试使用的 ID。
+        res.srcDir("src/commonMain/composeResources/files")
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

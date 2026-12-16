@@ -3,16 +3,11 @@
 
 package ui.feice.mochi.demo.pages.vibrancy
 
-import android.content.res.Resources
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,7 +23,7 @@ private val BlurredCache = HashMap<BlurKey, ImageBitmap>()
 /** 后台预计算并缓存 [photos] 的模糊图 */
 @Composable
 internal fun rememberBlurredPhotos(photos: List<Int>, width: Int = 96, radius: Int = 5): Map<Int, ImageBitmap> {
-    val resources = LocalResources.current
+    val decoder = rememberPhotoDecoder()
     val initial = synchronized(BlurredCache) {
         photos.mapNotNull { res -> BlurredCache[BlurKey(res, width, radius)]?.let { res to it } }.toMap()
     }
@@ -37,7 +32,7 @@ internal fun rememberBlurredPhotos(photos: List<Int>, width: Int = 96, radius: I
             if (res in value) continue
             val key = BlurKey(res, width, radius)
             val cached = synchronized(BlurredCache) { BlurredCache[key] }
-            val bitmap = cached ?: withContext(Dispatchers.Default) { blurredBitmap(resources, res, width, radius) }.also {
+            val bitmap = cached ?: withContext(Dispatchers.Default) { blurredBitmap(decoder, res, width, radius) }.also {
                 synchronized(BlurredCache) { BlurredCache[key] = it }
             }
             value = value + (res to bitmap)
@@ -46,17 +41,14 @@ internal fun rememberBlurredPhotos(photos: List<Int>, width: Int = 96, radius: I
     return blurred
 }
 
-private fun blurredBitmap(resources: Resources, @DrawableRes res: Int, w: Int, radius: Int): ImageBitmap {
-    val src = BitmapFactory.decodeResource(resources, res, BitmapFactory.Options().apply { inSampleSize = 8 })
-    val h = (src.height * w / src.width).coerceAtLeast(1)
-    val small = Bitmap.createScaledBitmap(src, w, h, true)
+private suspend fun blurredBitmap(decoder: PhotoDecoder, @DrawableRes res: Int, w: Int, radius: Int): ImageBitmap {
+    val small = decoder.preview(res, w)
+    val h = small.height
     val px = IntArray(w * h)
-    small.getPixels(px, 0, w, 0, 0, w, h)
-    if (small !== src) small.recycle()
-    src.recycle()
+    small.readPixels(px)
     val tmp = IntArray(px.size)
     repeat(3) { boxBlur(px, tmp, w, h, radius) }
-    return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+    return photoBitmap(px, w, h)
 }
 
 /** 可分离盒式模糊（先横后竖），边缘取最近像素 */

@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -58,6 +57,7 @@ import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSegmentedDefaults
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.demoMono
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -241,7 +241,7 @@ internal fun Code(code: String, modifier: Modifier = Modifier) {
     val bodySmall = MochiTheme.textStyles.bodySmall
     val codeStyle = remember(bodySmall) {
         bodySmall.copy(
-            fontFamily = FontFamily.Monospace,
+            fontFamily = demoMono,
             lineHeight = TextUnit(20f, TextUnitType.Sp),
         )
     }

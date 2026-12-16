@@ -3,10 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
@@ -69,6 +64,7 @@ import ui.feice.mochi.demo.common.IconColors
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
+import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiLucideIcon
@@ -101,7 +97,7 @@ private val HomeIconShape = MochiRoundedRectangle(HomeIconCorner)
 /** 长按预览 */
 @Composable
 fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+    val actions = rememberDemoActions()
     val browser = rememberMochiBrowserState()
     val toast = rememberMochiToastState()
     val isDark = MochiTheme.colorScheme.isDark
@@ -113,7 +109,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val reactions = remember { buildTapbackReactions() }
 
     fun openLink(spec: WebLinkSpec) {
-        browser.openHtml(html = spec.html(isDark), baseUrl = spec.url, title = spec.title)
+        actions.openArticle(browser, spec.url, spec.title, spec.html(isDark))
     }
 
     Box(modifier.fillMaxSize()) {
@@ -127,10 +123,10 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     coverBitmap = preloadedPhotos[R.drawable.photo_kingfisher],
                     onOpenLink = ::openLink,
                     onCopyLink = { url ->
-                        copyText(context, url)
+                        actions.copy(url)
                         toast.show(tr("已拷贝链接"), subtitle = url)
                     },
-                    onShareLink = { spec -> shareText(context, spec.url, spec.title) },
+                    onShareLink = { spec -> if (!actions.share(spec.url, spec.title)) toast.show(tr("已拷贝链接"), subtitle = spec.url) },
                 )
             }
 
@@ -149,7 +145,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     onAction = { msg, action ->
                         when (action) {
                             "copy" -> {
-                                copyText(context, msg.text)
+                                actions.copy(msg.text)
                                 toast.show(tr("已拷贝消息"))
                             }
 
@@ -853,7 +849,7 @@ private fun ConversationPeekCard(thread: ConversationThread) {
 @Immutable
 private data class GalleryPhoto(
     val id: String,
-    @DrawableRes val resId: Int,
+    @param:DrawableRes val resId: Int,
     val title: String,
     val location: String,
     val dateText: String,
@@ -1279,18 +1275,4 @@ $bodyHtml
 </body>
 </html>
     """.trimIndent()
-}
-
-private fun copyText(context: Context, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("Mochi", text))
-}
-
-private fun shareText(context: Context, url: String, title: String) {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, url)
-        putExtra(Intent.EXTRA_SUBJECT, title)
-    }
-    runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }

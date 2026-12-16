@@ -3,8 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -69,6 +66,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -76,7 +74,6 @@ import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.content.mochiBounce
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.icons.MochiIconStyle
-import ui.feice.mochi.icons.MochiLucide
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.list.MochiListLeadingStyle
@@ -101,7 +98,7 @@ import ui.feice.mochi.theme.MochiTheme
 fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    val context = LocalContext.current
+    val actions = rememberDemoActions()
     val list = rememberLazyListState()
     val toast = rememberMochiToastState()
     val sheet = rememberMochiSheetState(listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large))
@@ -188,10 +185,9 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             pickedId = (candidates.randomOrNull() ?: catalog.first()).id
         }
     }
-    val onCopy = remember(context, toast) {
+    val onCopy = remember(actions, toast) {
         { code: String ->
-            context.getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText("Mochi", code))
+            actions.copy(code)
             toast.show(tr("已复制代码"), subtitle = code.lineSequence().firstOrNull().orEmpty())
         }
     }
@@ -280,7 +276,7 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, onRandom: () -> Unit) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    val context = LocalContext.current
+    val actions = rememberDemoActions()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
 
     var renderMode by rememberSaveable { mutableIntStateOf(0) }
@@ -309,7 +305,7 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
     }
     val outlineMorphShape = rememberMochiMorphShape(current.shape, spec = activeSpec)
     val iconName = remember(current.id, current.category) { stageIconFor(current) }
-    val vector = remember(iconName) { MochiLucide.vector(context, iconName, MochiIconStyle.Filled) }
+    val vector = remember(iconName) { actions.vector(iconName, MochiIconStyle.Filled) }
 
     val centerTitle = remember(ts.titleMedium) { ts.titleMedium.copy(textAlign = TextAlign.Center) }
     val centerSub = remember(ts.footnote) { ts.footnote.copy(textAlign = TextAlign.Center) }

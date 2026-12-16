@@ -3,8 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -74,6 +71,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -100,7 +98,7 @@ import ui.feice.mochi.theme.MochiTheme
 fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    val context = LocalContext.current
+    val actions = rememberDemoActions()
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
     val toast = rememberMochiToastState()
@@ -108,7 +106,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     // 目录第一次读资源要几十毫秒，放到后台
     var catalog by remember { mutableStateOf<List<MochiIconInfo>?>(null) }
-    LaunchedEffect(Unit) { catalog = withContext(Dispatchers.IO) { MochiLucide.catalog(context) } }
+    LaunchedEffect(Unit) { catalog = withContext(Dispatchers.IO) { actions.catalog() } }
 
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableIntStateOf(0) }
@@ -204,7 +202,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 
     IconSheet(sheet, picked, catalogByName[picked], onCopy = { code ->
-        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Mochi", code))
+        actions.copy(code)
         toast.show(tr("已复制代码"), subtitle = code)
     })
     MochiToastHost(toast)
@@ -216,14 +214,14 @@ private fun TryIt(name: String, onNext: () -> Unit) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val tryTitleStyle = remember(ts.titleMedium) { ts.titleMedium.copy(textAlign = TextAlign.Center) }
-    val context = LocalContext.current
+    val actions = rememberDemoActions()
     var style by rememberSaveable { mutableIntStateOf(0) }
     var weight by rememberSaveable { mutableIntStateOf(3) }
     var drawn by remember { mutableStateOf(true) }
     var drawPass by remember { mutableIntStateOf(0) }
     var bounce by remember { mutableIntStateOf(0) }
     val fontWeight = FontWeight((weight + 1) * 100)
-    val vector = remember(name, style, weight) { MochiLucide.vector(context, name, StyleValues[style], fontWeight) }
+    val vector = remember(name, style, weight) { actions.vector(name, StyleValues[style], fontWeight) }
     LaunchedEffect(name, style, weight) { drawPass = 0 }
 
     DemoSection(tr("试一试")) {
@@ -372,8 +370,8 @@ private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?
     MochiSheet(state) {
         val cs = MochiTheme.colorScheme
         val ts = MochiTheme.textStyles
-        val context = LocalContext.current
-        val vector = remember(name, style) { MochiLucide.vector(context, name, StyleValues[style]) }
+        val actions = rememberDemoActions()
+        val vector = remember(name, style) { actions.vector(name, StyleValues[style]) }
         val code = if (style == 0) {
             "MochiLucideIcon(\"$name\")"
         } else {

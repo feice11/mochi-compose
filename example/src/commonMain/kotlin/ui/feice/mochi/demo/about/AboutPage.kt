@@ -3,8 +3,6 @@
 
 package ui.feice.mochi.demo.about
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
@@ -38,9 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.sin
@@ -56,7 +52,6 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.basic.rememberMochiToastState
-import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.IconColors
@@ -64,6 +59,7 @@ import ui.feice.mochi.demo.common.Tag
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
@@ -92,14 +88,12 @@ private const val ChargeMillis = 800
 internal fun AboutPage(modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    val context = LocalContext.current
+    val actions = rememberDemoActions()
     val browser = rememberMochiBrowserState()
     val toast = rememberMochiToastState()
     val haptics = rememberMochiHaptics()
     val scope = rememberCoroutineScope()
-    val version = remember(context) {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
-    }
+    val version = actions.version
 
     val reduceMotion = mochiReduceMotion()
     val poke = remember { MochiSpringState(0f) }
@@ -122,7 +116,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
         val open: (String) -> Unit = { url ->
             runCatching { uriHandler.openUri(url) }.onFailure {
                 // 没有能打开链接的应用：复制下来，让用户自己粘贴
-                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Mochi", url))
+                actions.copy(url)
                 toast.show(tr("已复制链接"), subtitle = url)
             }
         }
@@ -211,7 +205,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                                 leading = {
                                     MochiAvatarButton(onClick = { open(GitHub) }, size = 48.dp) {
                                         Image(
-                                            painterResource(R.drawable.avatar_feice),
+                                            actions.avatar(),
                                             contentDescription = tr("稽品飞车的头像"),
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.matchParentSize(),

@@ -3,12 +3,6 @@
 
 package ui.feice.mochi.demo.about
 
-import android.graphics.RenderEffect
-import android.graphics.RuntimeShader
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.BackHandler
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -32,15 +26,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -49,23 +42,27 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.demo.common.DemoBackHandler
 import ui.feice.mochi.demo.common.DemoIcons
+import ui.feice.mochi.demo.common.DemoShader
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.createDemoShader
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 
 /**
  * 关于页彩蛋：页面图层上的折射波纹、液态玻璃与三条玻璃飘带，按住处是放大镜。
- * 进度为 0 时效果是恒等变换，进出只走这一个进度；Android 13+ 用 AGSL RenderEffect，更老的系统只画飘带。
+ * 进度为 0 时效果是恒等变换，进出只走这一个进度。Android 13+ 和桌面共用着色器，旧系统只画飘带。
  */
 @Stable
 internal class RibbonEggState(val origin: Offset) {
     val open = Animatable(0f)
     var time by mutableFloatStateOf(0f)
     val touches = List(2) { TouchSlot() }
-    internal val shader: RibbonShader? = if (Build.VERSION.SDK_INT >= 33) RibbonShader.create() else null
+    internal val shader = createDemoShader(RIBBON_AGSL)
 }
 
 internal class TouchSlot {
@@ -81,9 +78,7 @@ internal fun Modifier.ribbonEggEffect(state: RibbonEggState?): Modifier = if (st
     graphicsLayer {
         val shader = state.shader ?: return@graphicsLayer
         // 图形档位低于「高」时不用着色器，走降级画法
-        if (Build.VERSION.SDK_INT >= 33 && MochiGraphics.shaders) {
-            renderEffect = shader.effect(size, state).asComposeRenderEffect()
-        }
+        renderEffect = if (MochiGraphics.shaders) shader.ribbonEffect(size, state) else null
     }
 }
 
@@ -92,11 +87,8 @@ internal fun Modifier.ribbonEggEffect(state: RibbonEggState?): Modifier = if (st
 internal fun RibbonEggOverlay(state: RibbonEggState, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var closing by remember { mutableStateOf(false) }
-    val context = LocalContext.current
     // 系统关了动画：飘带和液面不流动，只保留展开和收回
-    val flow = remember(context) {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
+    val flow = !mochiReduceMotion()
 
     fun close() {
         if (closing) return
@@ -111,7 +103,7 @@ internal fun RibbonEggOverlay(state: RibbonEggState, onClose: () -> Unit, modifi
             onClose()
         }
     }
-    BackHandler { close() }
+    DemoBackHandler { close() }
     LaunchedEffect(Unit) { state.open.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = 45f)) }
     if (flow) {
         LaunchedEffect(Unit) {
@@ -175,24 +167,16 @@ internal fun RibbonEggOverlay(state: RibbonEggState, onClose: () -> Unit, modifi
     }
 }
 
-@RequiresApi(33)
-internal class RibbonShader private constructor(private val shader: RuntimeShader) {
-    fun effect(size: Size, s: RibbonEggState): RenderEffect {
-        shader.setFloatUniform("uSize", size.width, size.height)
-        shader.setFloatUniform("uTime", s.time)
-        shader.setFloatUniform("uOrigin", s.origin.x, s.origin.y)
-        shader.setFloatUniform("uOpen", s.open.value)
-        val t0 = s.touches[0]
-        val t1 = s.touches[1]
-        shader.setFloatUniform("uTouch0", t0.position.x, t0.position.y, t0.strength.value)
-        shader.setFloatUniform("uTouch1", t1.position.x, t1.position.y, t1.strength.value)
-        return RenderEffect.createRuntimeShaderEffect(shader, "content")
-    }
-
-    companion object {
-        /** 着色器编译失败（个别 GPU 驱动）就返回 null，走降级画法，不让彩蛋把应用弄崩 */
-        fun create(): RibbonShader? = runCatching { RibbonShader(RuntimeShader(RIBBON_AGSL)) }.getOrNull()
-    }
+private fun DemoShader.ribbonEffect(size: Size, s: RibbonEggState): RenderEffect {
+    setFloatUniform("uSize", size.width, size.height)
+    setFloatUniform("uTime", s.time)
+    setFloatUniform("uOrigin", s.origin.x, s.origin.y)
+    setFloatUniform("uOpen", s.open.value)
+    val t0 = s.touches[0]
+    val t1 = s.touches[1]
+    setFloatUniform("uTouch0", t0.position.x, t0.position.y, t0.strength.value)
+    setFloatUniform("uTouch1", t1.position.x, t1.position.y, t1.strength.value)
+    return effect()
 }
 
 // 降级画法（Android 12 及以下）

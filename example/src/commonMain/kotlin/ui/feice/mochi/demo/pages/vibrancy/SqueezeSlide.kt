@@ -3,9 +3,6 @@
 
 package ui.feice.mochi.demo.pages.vibrancy
 
-import android.content.res.Resources
-import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,10 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalResources
+import java.util.LinkedHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,38 +76,28 @@ internal fun <T> SqueezeSlide(target: T, modifier: Modifier = Modifier, content:
     }
 }
 
-private val PreloadedPhotoCache = LruCache<Int, ImageBitmap>(4)
+private val PreloadedPhotoCache = object : LinkedHashMap<Int, ImageBitmap>(4, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ImageBitmap>): Boolean = size > 4
+}
 
-/** 轮播照片在后台按屏幕宽度降采样解码并缓存：painterResource 会在主线程现解码，卡在换图那一帧 */
+/** 轮播照片在后台解码并缓存，避免切换时在主线程读图。 */
 @Composable
 internal fun rememberPreloadedPhotos(photos: List<Int>): Map<Int, ImageBitmap> {
-    val resources = LocalResources.current
-    val targetWidth = resources.displayMetrics.widthPixels.coerceAtLeast(1)
+    val decoder = rememberPhotoDecoder()
     val initial = synchronized(PreloadedPhotoCache) {
-        photos.mapNotNull { res -> PreloadedPhotoCache.get(res)?.let { res to it } }.toMap()
+        photos.mapNotNull { res -> PreloadedPhotoCache[res]?.let { res to it } }.toMap()
     }
     val loaded by produceState(initial, photos) {
         for (res in photos) {
             if (res in value) continue
-            val cached = synchronized(PreloadedPhotoCache) { PreloadedPhotoCache.get(res) }
-            val bitmap = cached ?: withContext(Dispatchers.IO) { decodeSampledBitmap(resources, res, targetWidth) }.also {
-                synchronized(PreloadedPhotoCache) { PreloadedPhotoCache.put(res, it) }
+            val cached = synchronized(PreloadedPhotoCache) { PreloadedPhotoCache[res] }
+            val bitmap = cached ?: withContext(Dispatchers.IO) { decoder.decode(res) }.also {
+                synchronized(PreloadedPhotoCache) { PreloadedPhotoCache[res] = it }
             }
             value = value + (res to bitmap)
         }
     }
     return loaded
-}
-
-private fun decodeSampledBitmap(resources: Resources, res: Int, reqWidth: Int): ImageBitmap {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeResource(resources, res, bounds)
-    var sample = 1
-    while (bounds.outWidth / (sample * 2) >= reqWidth) {
-        sample *= 2
-    }
-    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-    return BitmapFactory.decodeResource(resources, res, opts).asImageBitmap()
 }
 
 /** 轮播里的一张照片，铺满裁切 */

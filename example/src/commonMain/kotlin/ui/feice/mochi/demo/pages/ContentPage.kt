@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +48,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.elapsedMillis
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -77,7 +77,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     LaunchedEffect(running, windowFocused) {
         if (!running || !windowFocused) return@LaunchedEffect
         while (true) {
-            val elapsedMs = (SystemClock.elapsedRealtime() - startedAtMs).coerceAtLeast(0L)
+            val elapsedMs = (elapsedMillis() - startedAtMs).coerceAtLeast(0L)
             seconds = baseSeconds + elapsedMs / 1000L
             delay(1000L - (elapsedMs % 1000L))
         }
@@ -238,7 +238,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             running = false
                         } else {
                             baseSeconds = seconds
-                            startedAtMs = SystemClock.elapsedRealtime()
+                            startedAtMs = elapsedMillis()
                             running = true
                         }
                     }, style = MochiButtonStyle.Tonal) { MochiBlurText(if (running) tr("暂停") else tr("开始")) }

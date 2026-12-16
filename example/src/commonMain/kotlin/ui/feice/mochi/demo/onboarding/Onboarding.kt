@@ -3,8 +3,6 @@
 
 package ui.feice.mochi.demo.onboarding
 
-import android.os.Build
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -89,6 +87,7 @@ import ui.feice.mochi.demo.NothingMode
 import ui.feice.mochi.demo.TopBarStyleRow
 import ui.feice.mochi.demo.about.DangoMark
 import ui.feice.mochi.demo.common.AppIcon
+import ui.feice.mochi.demo.common.DemoBackHandler
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
@@ -96,6 +95,7 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.isDark
+import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.theme.GlassLabel
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -202,7 +202,7 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
             }
         }
     }
-    BackHandler(enabled = step > 0) { step-- }
+    DemoBackHandler(enabled = step > 0) { step-- }
     val finish = { appearance.finishOnboarding() }
     Column(
         Modifier
@@ -693,7 +693,7 @@ private fun SeedSection(appearance: DemoAppearance) {
     val monet = controller.colorSchemeMode.isMonet()
     val shade = controller.colorSchemeMode.shade()
     // 换种子色是连续的色相变化：走配色插值，不揭开（揭开留给整套换装）
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    if (supportsWallpaperColors) {
         MochiListSection {
             MochiListRow(
                 tr("跟随壁纸取色"),

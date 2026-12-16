@@ -3,9 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +24,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -37,7 +33,6 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiEditMenu
 import ui.feice.mochi.basic.MochiEditMenuItem
 import ui.feice.mochi.basic.MochiTextField
-import ui.feice.mochi.basic.ProvideMochiTextToolbar
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiEditMenu
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -45,6 +40,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -80,7 +76,7 @@ private val OutgoingMessage get() = tr("这么快！我在到达层 3 号门外�
 @Composable
 fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
-    val context = LocalContext.current
+    val actions = rememberDemoActions()
 
     var draft by rememberSaveable {
         mutableStateOf(tr("明天下午三点去牙科诊所复查，记得带上拍过的片子和医保卡。"))
@@ -107,7 +103,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             translated = incomingTranslated,
             canDelete = false,
             onCopy = {
-                copyPlainText(context, IncomingMessage)
+                actions.copy(IncomingMessage)
                 bubbleFeedback = tr("已拷贝消息")
             },
             onAction = { action -> bubbleFeedback = tr("已选择「$action」", "Selected “$action”", "Seleccionaste «$action»") },
@@ -130,7 +126,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             translated = false,
             canDelete = true,
             onCopy = {
-                copyPlainText(context, OutgoingMessage)
+                actions.copy(OutgoingMessage)
                 bubbleFeedback = tr("已拷贝消息")
             },
             onAction = { action -> bubbleFeedback = tr("已选择「$action」", "Selected “$action”", "Seleccionaste «$action»") },
@@ -171,7 +167,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 title = tr("选中文字"),
                 footer = tr("双击或拖选文字后弹出剪切、拷贝、粘贴菜单。"),
             ) {
-                ProvideMochiTextToolbar(modifier = Modifier.fillMaxWidth(), arrow = showArrow) {
+                DemoTextToolbar(modifier = Modifier.fillMaxWidth(), arrow = showArrow) {
                     MochiTextField(
                         value = draft,
                         onValueChange = { draft = it },
@@ -388,9 +384,4 @@ private fun menuIcon(enabled: Boolean, name: String): (@Composable (Color) -> Un
     null
 } else {
     { tint -> MochiLucideIcon(name = name, tint = tint, size = 16.dp) }
-}
-
-private fun copyPlainText(context: Context, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText("message", text))
 }

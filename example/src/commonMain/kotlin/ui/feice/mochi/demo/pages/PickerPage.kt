@@ -68,7 +68,6 @@ fun PickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     time,
                     { time = it },
                     Modifier.fillMaxWidth().semantics { contentDescription = tr("时间滚筒") },
-                    is24Hour = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current),
                 )
                 MochiDatePicker(date, { date = it }, Modifier.fillMaxWidth().semantics { contentDescription = tr("日期滚筒") })
                 MochiDurationPicker(duration, { duration = it }, Modifier.fillMaxWidth())

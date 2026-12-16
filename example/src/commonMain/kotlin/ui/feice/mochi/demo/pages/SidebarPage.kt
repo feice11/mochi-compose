@@ -7,14 +7,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -176,7 +174,6 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChatScreen(
     chat: Chat?,
@@ -234,7 +231,7 @@ private fun ChatScreen(
                 { onSend?.invoke(activeId, it) },
                 Modifier
                     // 浮动侧边栏会藏起小白条，用不随显隐变化的安全区，输入栏才不跳
-                    .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+                    .windowInsetsPadding(demoNavigationBars())
                     .imePadding()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )

@@ -3,8 +3,6 @@
 
 package ui.feice.mochi.demo.pages.vibrancy
 
-import android.graphics.BitmapFactory
-import android.graphics.Color as AndroidColor
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -44,7 +42,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -123,30 +120,32 @@ private val LumaCache = HashMap<LumaKey, Float>()
 /** 照片 [top]..[bottom] 行范围的平均亮度（0..1），批量取像素并缓存结果 */
 @Composable
 private fun photoLuma(@DrawableRes photo: Int, top: Float, bottom: Float): Float? {
-    val resources = LocalResources.current
+    val decoder = rememberPhotoDecoder()
     val key = LumaKey(photo, top, bottom)
     val cached = synchronized(LumaCache) { LumaCache[key] }
     val luma by produceState(cached, key) {
-        if (value != null) return@produceState
+        if (cached != null) {
+            value = cached
+            return@produceState
+        }
         val computed = withContext(Dispatchers.Default) {
-            val bitmap = BitmapFactory.decodeResource(resources, photo, BitmapFactory.Options().apply { inSampleSize = 8 })
-            val w = bitmap.width.coerceAtLeast(1)
-            val y0 = (bitmap.height * top).toInt().coerceIn(0, bitmap.height)
-            val y1 = (bitmap.height * bottom).toInt().coerceIn(y0, bitmap.height)
-            val rows = (y1 - y0).coerceAtLeast(1)
-            val pixels = IntArray(w * rows)
-            bitmap.getPixels(pixels, 0, w, 0, y0, w, rows)
-            bitmap.recycle()
-            var sum = 0.0
-            for (c in pixels) {
-                sum += (0.2126 * AndroidColor.red(c) + 0.7152 * AndroidColor.green(c) + 0.0722 * AndroidColor.blue(c)) / 255.0
-            }
-            (sum / pixels.size).toFloat()
+            decoder.preview(photo).averageLuma(top, bottom)
         }
         synchronized(LumaCache) { LumaCache[key] = computed }
         value = computed
     }
     return luma
+}
+
+internal fun ImageBitmap.averageLuma(top: Float, bottom: Float): Float {
+    val y0 = (height * top).toInt().coerceIn(0, height - 1)
+    val y1 = (height * bottom).toInt().coerceIn(y0 + 1, height)
+    val pixels = IntArray(width * (y1 - y0))
+    readPixels(pixels, startY = y0, height = y1 - y0)
+    val sum = pixels.sumOf { c ->
+        0.2126 * ((c shr 16) and 255) + 0.7152 * ((c shr 8) and 255) + 0.0722 * (c and 255)
+    }
+    return (sum / pixels.size / 255.0).toFloat()
 }
 
 /** 深浅的分界：材质区平均亮度低于它就用深色材质、白字 */

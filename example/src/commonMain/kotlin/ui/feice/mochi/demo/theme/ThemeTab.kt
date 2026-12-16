@@ -3,8 +3,6 @@
 
 package ui.feice.mochi.demo.theme
 
-import android.os.Build
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +36,10 @@ import ui.feice.mochi.demo.catalog.CatalogSearchButton
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.isDark
+import ui.feice.mochi.demo.rememberLanguageSelection
 import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.supportsForceGlsl
+import ui.feice.mochi.demo.supportsLegacyLiquidGlass
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.crossfadeOrChange
 import ui.feice.mochi.effect.content.revealIfShadeChanges
@@ -114,7 +115,7 @@ internal enum class ThemeSection(val originalTitle: String) {
 
 @Composable
 internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null, initialSection: ThemeSection? = null) {
-    val activity = LocalActivity.current
+    val selectLanguage = rememberLanguageSelection()
     val appearance = LocalDemoAppearance.current
     val reveal = appearance?.reveal
     val systemDark = isSystemInDarkTheme()
@@ -155,8 +156,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                         ThemeSection.Language -> DemoSettingsSection(section.title) {
                             Toggles(tr("选择界面语言"), LanguageOptions, DemoLanguage.locale, stackWhenNarrow = true) { language ->
                                 if (language != DemoLanguage.locale) {
-                                    DemoLanguage.select(language)
-                                    activity?.recreate()
+                                    selectLanguage(language)
                                 }
                             }
                         }
@@ -197,7 +197,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                         MochiSwitch(settings.glass, { on -> reveal.crossfadeOrChange { settings.glass = on } })
                                     },
                                 )
-                                if (Build.VERSION.SDK_INT in 29..32) {
+                                if (supportsLegacyLiquidGlass) {
                                     MochiListRow(
                                         tr(
                                             "低版本完整液态玻璃",
@@ -209,7 +209,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                         },
                                     )
                                 }
-                                if (Build.VERSION.SDK_INT >= 33) {
+                                if (supportsForceGlsl) {
                                     MochiListRow(
                                         tr("强制使用 GLSL", "Force GLSL", "Forzar GLSL"),
                                         trailing = { MochiSwitch(MochiGraphics.forceGlsl, { MochiGraphics.forceGlsl = it }) },

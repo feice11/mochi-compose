@@ -10,14 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.dayCount
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.picker.MochiCalendar
@@ -68,7 +67,7 @@ fun CalendarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         val from = formatDate(start)
                         val to = formatDate(end)
                         val days = (end.epochDay - start.epochDay + 1).toInt()
-                        val duration = pluralStringResource(R.plurals.demo_days, days, days)
+                        val duration = dayCount(days)
                         tr("范围：$from 到 $to（$duration）", "Range: $from to $to ($duration)", "Del $from al $to ($duration)")
                     }
                 }

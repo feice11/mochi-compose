@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -27,7 +26,6 @@ import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiHoldButton
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
@@ -36,6 +34,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.deletionCount
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.MochiTheme
@@ -90,7 +89,7 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     Text(tr("按住删除全部"))
                 }
                 MochiBlurText(
-                    if (held == 0) tr("还没删除") else pluralStringResource(R.plurals.demo_deletions, held, held),
+                    if (held == 0) tr("还没删除") else deletionCount(held),
                     style = MochiTheme.textStyles.subhead,
                     color = cs.onSurfaceVariant,
                 )
