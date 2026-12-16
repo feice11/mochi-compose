@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,10 +30,9 @@ import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -46,15 +44,15 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     // 0 = 没开，1 = 两个按钮，2 = 三个按钮，3 = 一个按钮
     var open by rememberSaveable { mutableIntStateOf(0) }
-    var last by remember { mutableStateOf<String?>(null) }
+    var last by rememberSaveable { mutableStateOf<String?>(null) }
     var confirm by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var choice by rememberSaveable { mutableStateOf(tr("还没选")) }
     var held by rememberSaveable { mutableIntStateOf(0) }
     val close = { open = 0 }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("警告框"), container = false, footer = last ?: tr("按住按钮在按钮之间滑动，松手选中；用返回手势拖动关闭。")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiButton(onClick = { open = 1 }) { Text(tr("删除笔记")) }
@@ -63,7 +61,7 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("操作确认"), container = false, footer = tr("按住「删除…」直接滑到选项上松手；点外面取消。")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiConfirmationDialogBox(
@@ -84,7 +82,7 @@ fun DialogPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("长按确认"), container = false, footer = tr("按住按钮直到填满。")) {
                 MochiHoldButton({ held++ }, Modifier.semantics { contentDescription = tr("按住删除") }) {
                     Text(tr("按住删除全部"))

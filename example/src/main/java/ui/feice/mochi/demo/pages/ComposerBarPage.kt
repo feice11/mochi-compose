@@ -33,7 +33,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -49,6 +48,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.io.Serializable
 import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiComposerBar
 import ui.feice.mochi.basic.MochiComposerBarDefaults
@@ -64,12 +64,13 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.elastic.mochiPressDeform
@@ -92,7 +93,7 @@ private data class ComposerChatMessage(
     val replySender: String? = null,
     val replySnippet: String? = null,
     val attachments: List<String> = emptyList(),
-)
+) : Serializable
 
 private enum class TrayOption(val icon: DemoIcon, val tone: Tone) {
     Album(DemoIcons.IMAGE, Tone.Primary),
@@ -146,7 +147,7 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val toastState = rememberMochiToastState()
     val density = LocalDensity.current
 
-    val messages = remember { mutableStateListOf(*InitialMessages.toTypedArray()) }
+    val messages = rememberDemoList { InitialMessages }
     var nextId by rememberSaveable { mutableIntStateOf(InitialMessages.size + 1) }
     var draft by rememberSaveable { mutableStateOf("") }
     var trayExpanded by rememberSaveable { mutableStateOf(false) }
@@ -161,8 +162,10 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var composerHeightPx by remember { mutableIntStateOf(0) }
     val composerHeightDp = with(density) { composerHeightPx.toDp() }
 
+    var visibleMessages by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
+        if (messages.size > visibleMessages) {
+            visibleMessages = messages.size
             chatListState.animateScrollToItem(messages.lastIndex)
         }
     }
@@ -171,8 +174,8 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val stageBg = cs.surfaceContainer
 
     Box(modifier.fillMaxSize()) {
-        DemoPage(entry) {
-            demoItem("stage") {
+        DemoPanelsPage(entry) {
+            panel("stage") {
                 DemoSection(
                     title = tr("对话"),
                     padding = 0.dp,
@@ -181,7 +184,7 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiToolbarScaffold(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(380.dp)
+                            .height(demoPreviewHeight(380.dp))
                             .consumeWindowInsets(WindowInsets.navigationBars.union(WindowInsets.ime)),
                         background = stageBg,
                         toolbar = {
@@ -286,7 +289,7 @@ fun ComposerBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
 
-            demoItem("settings") {
+            panel("settings") {
                 DemoSettingsSection(tr("设置")) {
                     MochiListRow(
                         title = tr("引用回复"),

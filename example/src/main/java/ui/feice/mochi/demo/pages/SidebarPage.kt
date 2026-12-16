@@ -10,28 +10,28 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -45,6 +45,8 @@ import ui.feice.mochi.demo.common.DemoComposerRow
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoReadableWidth
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.glass.mochiBackdropSource
@@ -106,12 +108,13 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var style by rememberSaveable { mutableStateOf(MochiSidebarStyle.Push) }
     var current by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
-    val sentByChat = remember { HashMap<Int, SnapshotStateList<String>>() }
+    val ids = remember { -1..Chats.lastIndex }
+    val sentByChat = ids.associateWith { rememberDemoList<String> { emptyList() } }
     val cs = MochiTheme.colorScheme
 
     MochiSidebarLayout(
         state = sidebar,
-        modifier = modifier,
+        modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         style = style,
         swipeToOpen = true,
         sidebar = {
@@ -166,10 +169,10 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
                 else -> ChatScreen(
                     chat = Chats.getOrNull(current),
-                    sentMessages = { id -> sentByChat.getOrPut(id) { mutableStateListOf() } },
+                    sentMessages = { id -> sentByChat.getValue(id) },
                     onMenu = { sidebar.open() },
                     onNew = { current = -1 },
-                    onSend = { id, msg -> sentByChat.getOrPut(id) { mutableStateListOf() }.add(msg) },
+                    onSend = { id, msg -> sentByChat.getValue(id).add(msg) },
                 )
             }
         }
@@ -190,18 +193,20 @@ private fun ChatScreen(
     val activeId = chat?.id ?: -1
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + MochiTitleBarDefaults.Height
     // 每个对话各自保存滚动位置与已发送消息，切对话淡出期间旧消息不消失
-    val listStates = remember { HashMap<Int, LazyListState>() }
-    val current = listStates.getOrPut(activeId) { LazyListState() }
+    val ids = remember { -1..Chats.lastIndex }
+    val listStates = ids.associateWith { rememberLazyListState() }
+    val current = listStates.getValue(activeId)
     val barBackdrop = rememberMochiBarBackdrop()
     Box(
         Modifier
             .fillMaxSize()
-            .background(MochiDefaults.groupedBackground()),
+            .background(MochiDefaults.groupedBackground())
+            .demoReadableWidth(),
     ) {
         Column(Modifier.fillMaxSize()) {
             MochiBlurCrossfade(activeId, Modifier.weight(1f).fillMaxWidth().mochiBackdropSource(barBackdrop)) { id ->
                 val c = Chats.getOrNull(id)
-                val listState = listStates.getOrPut(id) { LazyListState() }
+                val listState = listStates.getValue(id)
                 val sent = sentMessages(id)
                 LazyColumn(
                     Modifier.fillMaxSize().mochiScrollEdgeBlur(top, MochiScrollEdgeDefaults.progress(listState)),
@@ -212,7 +217,12 @@ private fun ChatScreen(
                 ) {
                     if (c == null) {
                         item {
-                            Column(Modifier.fillMaxWidth().padding(top = 120.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = if (MochiDefaults.isCompactHeight()) MochiDefaults.StageSpacing else 120.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
                                 Glyph(DemoIcons.CHAT, cs.primary, size = 44, filled = true)
                                 Text(tr("有什么可以帮你？"), Modifier.padding(top = 12.dp), style = ts.titleLarge, color = cs.onSurface)
                                 Text(

@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,6 +45,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -83,11 +83,11 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var bluetooth by rememberSaveable { mutableStateOf(true) }
     var display by rememberSaveable { mutableStateOf(false) }
     var notifyOpen by rememberSaveable { mutableStateOf(true) }
-    val mails = remember { mutableStateListOf(*Mails) }
+    val mails = rememberDemoList { Mails.toList() }
     var removed by rememberSaveable { mutableIntStateOf(0) }
-    val read = remember { mutableStateListOf<String>() }
-    val flagged = remember { mutableStateListOf<String>() }
-    val pinned = remember { mutableStateListOf<String>() }
+    val read = rememberDemoList<String> { emptyList() }
+    val flagged = rememberDemoList<String> { emptyList() }
+    val pinned = rememberDemoList<String> { emptyList() }
     val nav = MochiNavigator.current
 
     LaunchedEffect(loadingRow) {
@@ -98,7 +98,7 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 
     var boldText by rememberSaveable { mutableStateOf(false) }
-    val order = remember { mutableStateListOf(tr("相机"), tr("照片"), tr("备忘录"), tr("日历"), tr("天气")) }
+    val order = rememberDemoList { listOf(tr("相机"), tr("照片"), tr("备忘录"), tr("日历"), tr("天气")) }
     val reorder = rememberMochiReorderState { from, to -> order.add(to, order.removeAt(from)) }
     val storageTitleStyle = remember(ts.titleMedium) { ts.titleMedium.emphasized() }
     DemoPage(entry, modifier) {

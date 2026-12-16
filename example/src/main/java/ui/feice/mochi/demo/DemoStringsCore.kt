@@ -10,6 +10,7 @@ internal val demoStringsCore = mapOf(
     "日志" to "Logs",
     "页内标签" to "Page tabs",
     "常驻侧栏" to "Navigation rail",
+    "横屏与宽屏" to "Landscape and wide screens",
     "音频码率" to "Audio bitrate",
     "首页" to "Home",
     "关于" to "About",

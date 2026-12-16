@@ -29,9 +29,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -59,8 +58,8 @@ fun ColorPickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         accentContrast,
     )
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             MochiListSection(header = tr("颜色")) {
                 MochiListRow(
                     title = tr("强调色"),
@@ -79,7 +78,7 @@ fun ColorPickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("预览"), footer = previewFooter) {
                 Box(
                     Modifier

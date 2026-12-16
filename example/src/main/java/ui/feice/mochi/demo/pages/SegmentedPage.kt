@@ -21,9 +21,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -39,8 +38,8 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var range by rememberSaveable { mutableIntStateOf(1) }
     var view by rememberSaveable { mutableIntStateOf(0) }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("试一试"), footer = tr("点一段，或按住选中块拖动。")) {
                 MochiSegmentedControl(
                     range,
@@ -74,7 +73,7 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("跟着文字宽"), container = false) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MochiSegmentedControl(view, { view = it }, Views)

@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,7 +36,7 @@ import ui.feice.mochi.basic.MochiSheetState
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
-import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.basic.rememberSaveableMochiSheetState
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
@@ -56,10 +55,11 @@ import ui.feice.mochi.theme.MochiTheme
 /** 底部面板 */
 @Composable
 fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    val both = rememberMochiSheetState()
-    val large = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
-    var active by remember { mutableStateOf(both) }
-    var last by remember { mutableStateOf<String?>(null) }
+    val both = rememberSaveableMochiSheetState()
+    val large = rememberSaveableMochiSheetState(detents = listOf(MochiSheetDetent.Large))
+    var largeOnly by rememberSaveable { mutableStateOf(false) }
+    val active = if (largeOnly) large else both
+    var last by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 始终挂在根上，切换面板只换 state，避免重组根修饰符链
     DemoPage(entry, modifier.mochiSheetBackdrop(active)) {
@@ -68,14 +68,14 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiButtonGroup {
                     MochiButton(
                         onClick = {
-                            active = both
+                            largeOnly = false
                             both.show()
                         },
                         style = MochiButtonStyle.ProminentGlass,
                     ) { Text(tr("半屏 / 全屏")) }
                     MochiButton(
                         onClick = {
-                            active = large
+                            largeOnly = true
                             large.show()
                         },
                         style = MochiButtonStyle.Glass,

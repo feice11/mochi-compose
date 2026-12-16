@@ -22,9 +22,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.mask.MochiFadeEdges
 import ui.feice.mochi.effect.mask.mochiFadeMask
@@ -43,8 +42,8 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val extent = 24f
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(
                 tr("滚动区域"),
                 padding = 0.dp,
@@ -67,7 +66,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("横向滚动"),
                 padding = 0.dp,
@@ -97,7 +96,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("任意容器"),
                 padding = 0.dp,
@@ -127,7 +126,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("渐进模糊"),
                 padding = 0.dp,

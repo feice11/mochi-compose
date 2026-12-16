@@ -32,8 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -59,14 +57,13 @@ import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSheet
-import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiSheetScaffold
 import ui.feice.mochi.basic.MochiSheetState
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.basic.rememberSaveableMochiSheetState
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcons
@@ -74,6 +71,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberGalleryListState
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -92,6 +90,7 @@ import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.MochiListSliderRow
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
@@ -102,9 +101,8 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val ts = MochiTheme.textStyles
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val list = rememberLazyListState()
     val toast = rememberMochiToastState()
-    val sheet = rememberMochiSheetState(listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large))
+    val sheet = rememberSaveableMochiSheetState()
 
     // 目录第一次读资源要几十毫秒，放到后台
     var catalog by remember { mutableStateOf<List<MochiIconInfo>?>(null) }
@@ -128,19 +126,24 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             results.groupBy { it.name.first().uppercase() }.toList()
         }
     }
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value.toInt() }
-    val columns = ((windowWidth - 32 - 20) / 68).coerceIn(4, 8)
+    val windowWidth = minOf(MochiDefaults.availableWidth(), LocalMochiContentMaxWidth.current).value.toInt()
+    val columns = ((windowWidth - 32 - 20) / 68).coerceIn(2, 8)
     val sectionRows = remember(sections, columns) {
         sections.map { (title, icons) -> Triple(title, icons.size, icons.chunked(columns)) }
     }
-    // 网格前面有几项：头部卡片、试一试、搜索与筛选
+    // 网格之前有标题、试一试、搜索与筛选。目录未到时不能让短列表截断已保存的位置。
     val gridStart = 3
+    val list = if (catalog == null) {
+        rememberLazyListState()
+    } else {
+        rememberGalleryListState(gridStart, columns, sections.map { it.second.size })
+    }
     val headerIndex = remember(sectionRows) {
         var i = gridStart
         sectionRows.map { (_, _, rows) -> i.also { i += 1 + rows.size } }
     }
     val letters = remember(sections) { sections.map { it.first }.toImmutableList() }
-    val showIndex by remember(query) { derivedStateOf { query.isBlank() && list.firstVisibleItemIndex >= gridStart - 1 } }
+    val showIndex by remember(query, list) { derivedStateOf { query.isBlank() && list.firstVisibleItemIndex >= gridStart - 1 } }
     val cellLabelStyle = remember(ts.labelSmall) { ts.labelSmall.copy(textAlign = TextAlign.Center) }
     val onPickIcon = remember(sheet) {
         { name: String ->
@@ -219,7 +222,7 @@ private fun TryIt(name: String, onNext: () -> Unit) {
     val context = LocalContext.current
     var style by rememberSaveable { mutableIntStateOf(0) }
     var weight by rememberSaveable { mutableIntStateOf(3) }
-    var drawn by remember { mutableStateOf(true) }
+    var drawn by rememberSaveable { mutableStateOf(true) }
     var drawPass by remember { mutableIntStateOf(0) }
     var bounce by remember { mutableIntStateOf(0) }
     val fontWeight = FontWeight((weight + 1) * 100)

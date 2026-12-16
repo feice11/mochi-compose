@@ -51,11 +51,10 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiTheme
@@ -69,7 +68,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var mail by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableIntStateOf(0) }
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     val second = remember { FocusRequester() }
     val focus = LocalFocusManager.current
@@ -85,8 +84,8 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             )
         },
     ) {
-        DemoPage(entry) {
-            demoItem {
+        DemoPanelsPage(entry) {
+            panel {
                 DemoSection(
                     tr("底部工具栏"),
                     footer = tr("按住左侧的箭头试试。右侧的分享和新建按钮是另一组。"),
@@ -115,7 +114,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            demoItem {
+            panel {
                 DemoSection(
                     tr("浮动工具栏"),
                     footer = tr("轻点最右侧的箭头打开菜单。选择一项或轻点菜单外即可关闭。"),
@@ -143,7 +142,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            demoItem {
+            panel {
                 DemoSection(
                     tr("编辑工具栏"),
                     footer = tr("轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。"),
@@ -186,7 +185,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            demoItem {
+            panel {
                 DemoSection(
                     tr("底部搜索工具栏"),
                     footer = tr("在底部搜索框中输入文字，轻点清除按钮即可清空。"),
@@ -208,7 +207,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            demoItem {
+            panel {
                 DemoSection(
                     tr("键盘工具栏"),
                     footer = tr("轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。"),

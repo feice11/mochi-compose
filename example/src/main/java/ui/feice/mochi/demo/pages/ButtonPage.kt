@@ -34,10 +34,9 @@ import ui.feice.mochi.basic.MochiToolbarScaffold
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -68,8 +67,8 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(
                 tr("播放控制"),
                 container = false,
@@ -148,7 +147,7 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("悬浮按钮"),
                 container = false,
@@ -202,7 +201,7 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("样式"),
                 container = false,
@@ -233,7 +232,7 @@ fun ButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("按钮组"),
                 container = false,

@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -32,11 +32,13 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListEditState
 import ui.feice.mochi.list.MochiListSectionFooter
 import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.MochiSelectableRow
@@ -50,8 +52,19 @@ private val DefaultEditNotes get() = listOf(tr("购物清单"), tr("会议纪要
 @Composable
 fun ListEditPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
-    val edit = rememberMochiListEditState()
-    val notes = remember { mutableStateListOf(*DefaultEditNotes.toTypedArray()) }
+    val selection = rememberMochiListEditState()
+    val edit = rememberSaveable(
+        saver = listSaver<MochiListEditState, Any>(
+            save = { listOf(it.editing) + it.selected },
+            restore = { saved ->
+                selection.apply {
+                    editing = saved.first() as Boolean
+                    selectAll(saved.drop(1))
+                }
+            },
+        ),
+    ) { selection }
+    val notes = rememberDemoList { DefaultEditNotes }
     LaunchedEffect(notes.isEmpty()) {
         if (notes.isEmpty() && edit.editing) {
             edit.editing = false

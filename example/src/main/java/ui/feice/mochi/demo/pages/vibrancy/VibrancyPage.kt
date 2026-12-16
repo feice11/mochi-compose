@@ -59,10 +59,9 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.MochiVibrant
@@ -82,13 +81,13 @@ private val ComparisonCardShape = MochiRoundedRectangle(24.dp)
 fun VibrancyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var level by rememberSaveable { mutableIntStateOf(1) }
     var photo by rememberSaveable { mutableIntStateOf(0) }
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("对照"), padding = 0.dp, container = false) {
                 ComparisonCard(IosVibrancyLevel.entries[level], ComparisonPhotos[photo])
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("设置")) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     MochiSegmentedControl(level, { level = it }, LevelNames, Modifier.fillMaxWidth())

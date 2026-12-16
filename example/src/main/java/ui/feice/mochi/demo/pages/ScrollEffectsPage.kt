@@ -50,12 +50,13 @@ import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
+import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.demo.routeTitle
@@ -97,8 +98,8 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val photos = rememberPreloadedPhotos(PostcardPhotoIds)
     var preset by rememberSaveable { mutableStateOf(TransitionPreset.Carousel) }
 
-    DemoPage(entry, modifier) {
-        demoItem(key = "indicator") {
+    DemoPanelsPage(entry, modifier) {
+        panel(key = "indicator") {
             DemoSection(
                 title = tr("滚动条"),
                 footer = tr("按住右侧滚动条上下拖动可以快速跳行。"),
@@ -110,7 +111,7 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(320.dp)
+                        .height(demoPreviewHeight(320.dp))
                         .mochiScrollIndicator(
                             state = listState,
                             insets = PaddingValues(vertical = 10.dp),
@@ -130,7 +131,7 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
 
-        demoItem(key = "transition") {
+        panel(key = "transition") {
             DemoSettingsSection(title = tr("边缘过渡")) {
                 Toggles(
                     label = tr("样式"),
@@ -185,7 +186,7 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
 
-        demoItem(key = "stretchy") {
+        panel(key = "stretchy") {
             MochiListSection(
                 header = tr("弹性头图"),
                 footer = tr("在顶部往下拉放大封面，往上滚收进顶栏。"),
@@ -209,7 +210,7 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
 
-        demoItem(key = "code") {
+        panel(key = "code") {
             DemoSection(tr("用法")) {
                 Code(
                     "Modifier.mochiScrollIndicator(listState, overscroll = overscroll)\n" +
@@ -254,7 +255,8 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxSize()
-            .background(bg),
+            .background(bg)
+            .demoReadableWidth(),
     ) {
         LazyColumn(
             modifier = Modifier
@@ -273,7 +275,7 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
         ) {
             item(key = "header") {
                 MochiStretchyHeader(
-                    height = 320.dp,
+                    height = demoPreviewHeight(320.dp),
                     state = headerState,
                     overscroll = overscroll,
                     parallaxRatio = parallaxRatio,

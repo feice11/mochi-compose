@@ -37,6 +37,7 @@ import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.catalog.CatalogSearchButton
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
+import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.isDark
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
@@ -131,12 +132,11 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     MochiTabReselectHandler { list.animateScrollToItem(0) }
     val barBackdrop = rememberMochiBarBackdrop()
-    MochiPageMenuHost {
+    MochiPageMenuHost(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).demoReadableWidth()) {
         val edgeProgress = MochiScrollEdgeDefaults.progress(list)
         LazyColumn(
             Modifier
                 .fillMaxSize()
-                .background(MochiDefaults.groupedBackground())
                 .mochiBackdropSource(barBackdrop)
                 .mochiScrollEdgeBlur(top + MochiTitleBarDefaults.Height, edgeProgress),
             state = list,

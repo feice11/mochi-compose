@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +31,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,18 +55,18 @@ import ui.feice.mochi.basic.MochiMorphBox
 import ui.feice.mochi.basic.MochiMorphBoxDefaults
 import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.MochiSegmentedControl
-import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.basic.rememberSaveableMochiSheetState
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberGalleryListState
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -93,6 +91,7 @@ import ui.feice.mochi.shape.MochiShapeInfo
 import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.shape.rememberMochiMorphShape
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
@@ -102,9 +101,8 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val context = LocalContext.current
-    val list = rememberLazyListState()
     val toast = rememberMochiToastState()
-    val sheet = rememberMochiSheetState(listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large))
+    val sheet = rememberSaveableMochiSheetState()
 
     val catalog = MochiExpressiveShapes.catalog
     val defaultId = remember(catalog) {
@@ -162,11 +160,12 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             emptyList()
         }
     }
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp().value.toInt() }
-    val columns = ((windowWidth - 32 - 16) / 76).coerceIn(4, 7)
+    val windowWidth = minOf(MochiDefaults.availableWidth(), LocalMochiContentMaxWidth.current).value.toInt()
+    val columns = ((windowWidth - 32 - 16) / 76).coerceIn(2, 7)
     val sectionRows = remember(polygonSections, columns) {
         polygonSections.map { (title, items) -> title to items.chunked(columns) }
     }
+    val list = rememberGalleryListState(firstHeader = 6, columns = columns, sizes = polygonSections.map { it.second.size })
 
     val cellTitleStyle = remember(ts.labelSmall) { ts.labelSmall.copy(textAlign = TextAlign.Center) }
     val cellSubStyle = remember(ts.labelSmall) { ts.labelSmall.copy(textAlign = TextAlign.Center) }

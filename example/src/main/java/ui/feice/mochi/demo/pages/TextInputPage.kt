@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,11 +41,11 @@ import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoChatBubble
 import ui.feice.mochi.demo.common.DemoComposerRow
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -63,16 +62,16 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var dialog by rememberSaveable { mutableIntStateOf(0) }
     var folder by rememberSaveable { mutableStateOf("") }
     var wifi by rememberSaveable { mutableStateOf("") }
-    var dialogResult by remember { mutableStateOf<String?>(null) }
+    var dialogResult by rememberSaveable { mutableStateOf<String?>(null) }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             InlineEditSection()
         }
-        demoItem {
+        panel {
             FieldsSection()
         }
-        demoItem {
+        panel {
             DemoSection(tr("多行与字数")) {
                 var bio by rememberSaveable { mutableStateOf("") }
                 MochiTextField(
@@ -87,10 +86,10 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             FormSection()
         }
-        demoItem {
+        panel {
             DemoSection(tr("对话框里的输入框"), footer = dialogResult) {
                 MochiButton(
                     onClick = {
@@ -109,13 +108,13 @@ fun TextInputPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 ) { Text(tr("加入 Wi-Fi（密码）")) }
             }
         }
-        demoItem {
+        panel {
             CodeSection()
         }
-        demoItem {
+        panel {
             ComposerSection()
         }
-        demoItem {
+        panel {
             DemoSection(tr("搜索栏")) {
                 var q by rememberSaveable { mutableStateOf("") }
                 MochiSearchBar(q, { q = it })
@@ -200,7 +199,7 @@ private fun FieldsSection() {
     var mail by rememberSaveable { mutableStateOf("") }
     var editingMail by remember { mutableStateOf(false) }
     var pwd by rememberSaveable { mutableStateOf("") }
-    var pwdError by remember { mutableStateOf<String?>(null) }
+    var pwdError by rememberSaveable { mutableStateOf<String?>(null) }
     var attempts by rememberSaveable { mutableIntStateOf(0) }
     var signedIn by rememberSaveable { mutableStateOf(false) }
     val missingAt = mail.isNotEmpty() && '@' !in mail
@@ -264,7 +263,7 @@ private fun FormSection() {
     var phone by rememberSaveable { mutableStateOf("") }
     var mail by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
-    var birthday by remember { mutableStateOf<String?>(tr("3月14日")) }
+    var birthday by rememberSaveable { mutableStateOf<String?>(tr("3月14日")) }
     MochiListSection(header = tr("表单")) {
         MochiListTextFieldRow(first, { first = it }, label = tr("姓名"), placeholder = tr("必填"))
         MochiListTextFieldRow(
@@ -342,7 +341,7 @@ private fun CodeSection() {
 /** iMessage 式输入栏 */
 @Composable
 private fun ComposerSection() {
-    val sent = remember { mutableStateListOf(tr("晚上一起吃饭吗？")) }
+    val sent = rememberDemoList { listOf(tr("晚上一起吃饭吗？")) }
     DemoSection(tr("消息输入栏")) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             sent.forEach { m -> DemoChatBubble(true, m) }

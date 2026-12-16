@@ -24,10 +24,9 @@ import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -51,8 +50,8 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var effortLevel by rememberSaveable { mutableIntStateOf(1) }
     var gain by rememberSaveable { mutableFloatStateOf(0.45f) }
     var offset by rememberSaveable { mutableFloatStateOf(0f) }
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             MochiListSection(header = tr("试一试")) {
                 MochiListSliderRow(
                     volume,
@@ -67,8 +66,6 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     trailing = { Glyph(DemoIcons.SUN, tint, size = 20) },
                 )
             }
-        }
-        demoItem {
             MochiListSection(header = tr("带标题的滑块")) {
                 MochiListSliderRow(
                     gain,
@@ -104,7 +101,7 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("调整条"), container = false) {
                 val effortStyle = MochiTheme.textStyles.titleLarge.emphasized()
                 val spanish = DemoLanguage.locale == DemoLocale.Spanish

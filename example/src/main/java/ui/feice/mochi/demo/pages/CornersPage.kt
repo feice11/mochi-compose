@@ -48,10 +48,9 @@ import kotlin.math.hypot
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSliderRow
@@ -74,8 +73,8 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     var padding by rememberSaveable { mutableFloatStateOf(14f) }
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("曲率梳")) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1.35f).padding(28.dp)) {
                     Box(Modifier.fillMaxSize().background(cs.primaryContainer, CombG2Shape))
@@ -83,7 +82,7 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("并排看")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     ComparePane(tr("普通圆角"), CompareRoundedShape, cs.error, Modifier.weight(1f))
@@ -91,7 +90,7 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("超椭圆图标")) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -114,7 +113,7 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("同心")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     NestedPane(tr("同半径"), padding.dp, concentric = false, Modifier.weight(1f))
@@ -122,12 +121,12 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             MochiListSection {
                 MochiListSliderRow(padding, { padding = it }, valueRange = 4f..28f, title = tr("内边距"), valueText = "${padding.toInt()} dp")
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("三层嵌套")) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val outer = 40.dp

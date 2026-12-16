@@ -44,7 +44,7 @@ import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.MoreDots
@@ -68,7 +68,7 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val scope = rememberCoroutineScope()
     val tint = MochiTheme.colorScheme.onSurface
-    DemoPage(
+    DemoPanelsPage(
         entry = entry,
         modifier = modifier,
         actions = {
@@ -79,14 +79,14 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             )
         },
     ) {
-        demoItem(key = "folder-coalesce") {
+        panel(key = "folder-coalesce") {
             MochiListSection(header = tr("文件夹", "Folders", "Carpetas")) {
                 PushRow(sharedBarRouteTitle("select"), DemoIcons.LIST_EDIT, Tone.Primary) { nav?.push("bar/select") }
                 PushRow(sharedBarRouteTitle("folder/0"), DemoIcons.NOTE, Tone.Primary) { nav?.push("bar/folder/0") }
                 PushRow(sharedBarRouteTitle("browse"), DemoIcons.FOLDER, Tone.Primary) { nav?.push("bar/browse") }
             }
         }
-        demoItem(key = "multi-step") {
+        panel(key = "multi-step") {
             MochiListSection(header = tr("推进去看")) {
                 PushRow(tr("收件箱"), DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
                 // 不等上一页推完，几页同时转场时顶栏也要连续
@@ -100,7 +100,7 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "usage") {
+        panel(key = "usage") {
             DemoSection(tr("用法")) {
                 Code(
                     "MochiBarButton(\"编辑\", onClick = { … }, navId = \"edit\")\nMochiBarIconButton(onClick = { … }, navId = \"folder.add\", contentKey = \"folder-add\") { … }",
@@ -179,7 +179,7 @@ private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
             navigationIcon = { MochiBackButton(history = ::routeTitle) },
             actions = {
                 if (isSingleMore) {
-                    var expanded by remember { mutableStateOf(false) }
+                    var expanded by rememberSaveable { mutableStateOf(false) }
                     val enterFolderLabel = tr("进入下一层文件夹", "Open Next Folder", "Abrir carpeta siguiente")
                     val shareFolderLabel = tr("共享文件夹", "Share Folder", "Compartir carpeta")
                     val deleteLabel = tr("删除")
@@ -360,7 +360,7 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
     val tint = MochiTheme.colorScheme.onSurface
     when (layout) {
         BarLayout.ShareMoreGroup -> MochiBarGroup(navId = "trailing") {
-            var more by remember { mutableStateOf(false) }
+            var more by rememberSaveable { mutableStateOf(false) }
             val nextLabel = tr("打开下一页")
             val favLabel = tr("收藏")
             val delLabel = tr("删除")

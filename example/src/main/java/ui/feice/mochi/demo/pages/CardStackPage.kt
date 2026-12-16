@@ -14,7 +14,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,12 +37,12 @@ import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoFooterSlot
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -139,25 +138,23 @@ private val IncomingTemplates get() = listOf(
     ),
 )
 
-private fun buildInitialNotifications(): List<DemoNotification> = InitialTemplates.mapIndexed { index, tpl ->
-    DemoNotification(
-        id = index + 1,
-        app = tpl.app,
-        time = tpl.time,
-        title = tpl.title,
-        body = tpl.body,
-        icon = tpl.icon,
-        tone = tpl.tone,
-    )
+private fun buildInitialNotifications(): List<DemoNotification> = (1..InitialTemplates.size).map(::notificationForId)
+
+private fun notificationForId(id: Int): DemoNotification {
+    val initialCount = InitialTemplates.size
+    val tpl = if (id <= initialCount) InitialTemplates[id - 1] else IncomingTemplates[(id - initialCount - 1) % IncomingTemplates.size]
+    return DemoNotification(id, tpl.app, tpl.time, tpl.title, tpl.body, tpl.icon, tpl.tone)
 }
 
 /** 堆叠卡片 */
 @Composable
 fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
-    val notifications = remember { mutableStateListOf(*buildInitialNotifications().toTypedArray()) }
+    val notifications = rememberDemoList(
+        save = { it.id },
+        restore = ::notificationForId,
+    ) { buildInitialNotifications() }
     var nextId by rememberSaveable { mutableIntStateOf(InitialTemplates.size + 1) }
-    var incomingCursor by rememberSaveable { mutableIntStateOf(0) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     var peekDpValue by rememberSaveable { mutableIntStateOf(9) }
     var clearGroupOnSwipe by rememberSaveable { mutableStateOf(true) }
@@ -176,17 +173,7 @@ fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 
     fun pushNotification() {
-        val tpl = IncomingTemplates[incomingCursor % IncomingTemplates.size]
-        incomingCursor++
-        val added = DemoNotification(
-            id = nextId++,
-            app = tpl.app,
-            time = tpl.time,
-            title = tpl.title,
-            body = tpl.body,
-            icon = tpl.icon,
-            tone = tpl.tone,
-        )
+        val added = notificationForId(nextId++)
         notifications.add(0, added)
         lastFeedback = tr("已收到「${added.title}」", "Received “${added.title}”", "Recibida: «${added.title}»")
     }
@@ -198,8 +185,8 @@ fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         lastFeedback = tr("已恢复示例通知")
     }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             Column(Modifier.fillMaxWidth()) {
                 DemoSection(tr("通知中心"), container = false) {
                     MochiBlurCrossfade(snapshotList.isEmpty(), Modifier.fillMaxWidth()) { empty ->
@@ -267,7 +254,7 @@ fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
 
-        demoItem {
+        panel {
             DemoSection(tr("操作"), container = false) {
                 MochiButtonGroup(Modifier.fillMaxWidth()) {
                     MochiButton(
@@ -286,9 +273,6 @@ fun CardStackPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-        }
-
-        demoItem {
             DemoSettingsSection(
                 title = tr("设置"),
                 footer = tr("折叠时横滑默认清除整组，也可改成只删最上面一张。"),

@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -89,8 +92,8 @@ private fun ControlCenter(spec: MochiGlowSpec) {
     val subheadBold = remember(ts.subhead) { ts.subhead.emphasized() }
     // 关着的圆钮比块底色再深一层，否则融成一片
     val inner = MochiDefaults.fill().compositeOver(MochiTheme.colorScheme.surfaceContainerHighest)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    ControlCenterLayout(
+        tiles = {
             Box(
                 Modifier
                     .weight(1f)
@@ -125,12 +128,16 @@ private fun ControlCenter(spec: MochiGlowSpec) {
                     modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 )
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlowTile(spec, MochiTheme.shapes.full, focus, modifier = Modifier.weight(1f).height(64.dp), label = tr("专注模式"), onClick = {
-                focus =
-                    !focus
-            }) {
+        },
+        focusTile = { modifier ->
+            GlowTile(
+                spec,
+                MochiTheme.shapes.full,
+                focus,
+                modifier = modifier.height(64.dp),
+                label = tr("专注模式"),
+                onClick = { focus = !focus },
+            ) {
                 Row(
                     Modifier.align(Alignment.CenterStart).padding(start = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -147,8 +154,47 @@ private fun ControlCenter(spec: MochiGlowSpec) {
                     }
                 }
             }
+        },
+        shortcuts = {
             RoundToggle(DemoIcons.LOCK, tr("屏幕方向锁定"), lock, spec, size = 64) { lock = !lock }
             RoundToggle(DemoIcons.CAMERA, tr("相机"), camera, spec, size = 64) { camera = !camera }
+        },
+    )
+}
+
+@Composable
+private fun ControlCenterLayout(
+    tiles: @Composable RowScope.() -> Unit,
+    focusTile: @Composable (Modifier) -> Unit,
+    shortcuts: @Composable () -> Unit,
+) {
+    val compact = MochiDefaults.isCompactHeight()
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), content = tiles)
+            focusTile(Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { shortcuts() }
+        },
+    ) { children, constraints ->
+        val width = constraints.maxWidth
+        val side = compact && width >= MochiDefaults.MediumWidth.roundToPx()
+        val gap = 12.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0)
+        val buttons = children[2].measure(loose)
+        val right = if (side) (width - 2 * gap) / 3 else (width - buttons.width - gap).coerceAtLeast(0)
+        val focus = children[1].measure(loose.copy(maxWidth = right))
+        val grid = children[0].measure(loose.copy(maxWidth = if (side) width - gap - right else width))
+        val controlsHeight = if (side) focus.height + gap + buttons.height else maxOf(focus.height, buttons.height)
+        val height = if (side) maxOf(grid.height, controlsHeight) else grid.height + gap + controlsHeight
+        layout(width, height) {
+            grid.placeRelative(0, 0)
+            val y = if (side) (height - controlsHeight) / 2 else grid.height + gap
+            focus.placeRelative(if (side) width - right else 0, y)
+            buttons.placeRelative(
+                if (side) width - (right + buttons.width) / 2 else width - buttons.width,
+                if (side) y + focus.height + gap else y,
+            )
         }
     }
 }

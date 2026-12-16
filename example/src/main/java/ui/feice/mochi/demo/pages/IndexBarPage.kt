@@ -29,6 +29,7 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoFooterSlot
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
@@ -56,7 +57,7 @@ fun IndexBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(420.dp)
+                        .height(demoPreviewHeight(420.dp))
                         .clip(MochiTheme.shapes.extraLarge)
                         .background(MochiDefaults.groupedContainer()),
                 ) {

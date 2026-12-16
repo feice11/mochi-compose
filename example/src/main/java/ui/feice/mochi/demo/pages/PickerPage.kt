@@ -9,7 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -17,9 +17,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListPickerRow
 import ui.feice.mochi.list.MochiListRow
@@ -40,15 +39,15 @@ fun PickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var fruit by rememberSaveable { mutableIntStateOf(2) }
     var size by rememberSaveable { mutableIntStateOf(1) }
     var tone by rememberSaveable { mutableIntStateOf(0) }
-    var time by remember { mutableStateOf(MochiTime(14, 30)) }
-    var date by remember { mutableStateOf(MochiDate(2026, 1, 31)) }
+    var time by rememberSaveable(stateSaver = TimeSaver) { mutableStateOf(MochiTime(14, 30)) }
+    var date by rememberSaveable(stateSaver = DateSaver) { mutableStateOf(MochiDate(2026, 1, 31)) }
     var duration by rememberSaveable { mutableLongStateOf(5100L) }
-    var fieldDate by remember { mutableStateOf(MochiDate(2026, 10, 17)) }
-    var fieldTime by remember { mutableStateOf(MochiTime(9, 0)) }
+    var fieldDate by rememberSaveable(stateSaver = DateSaver) { mutableStateOf(MochiDate(2026, 10, 17)) }
+    var fieldTime by rememberSaveable(stateSaver = TimeSaver) { mutableStateOf(MochiTime(9, 0)) }
     var repeat by rememberSaveable { mutableIntStateOf(0) }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("滚筒")) {
                 MochiWheelPicker(
                     Fruits,
@@ -62,7 +61,7 @@ fun PickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("日期和时间"), footer = tr("试试滚到 2 月 30 日。")) {
                 MochiTimePicker(
                     time,
@@ -74,7 +73,7 @@ fun PickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 MochiDurationPicker(duration, { duration = it }, Modifier.fillMaxWidth())
             }
         }
-        demoItem {
+        panel {
             MochiListSection(header = tr("表单里")) {
                 MochiListRow(tr("日期"), trailing = { MochiDateField(fieldDate, { fieldDate = it }) })
                 MochiListRow(tr("时间"), trailing = { MochiTimeField(fieldTime, { fieldTime = it }, minuteInterval = 5) })
@@ -83,6 +82,12 @@ fun PickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 }
+
+private val DateSaver = Saver<MochiDate, Long>(save = { it.epochDay }, restore = { MochiDate.ofEpochDay(it) })
+private val TimeSaver = Saver<MochiTime, IntArray>(
+    save = { intArrayOf(it.hour, it.minute, it.second) },
+    restore = { MochiTime(it[0], it[1], it[2]) },
+)
 
 private val Fruits get() = persistentListOf(tr("苹果"), tr("香蕉"), tr("樱桃"), tr("榴莲"), tr("葡萄"), tr("芒果"), tr("橙子"), tr("桃子"), tr("西瓜"))
 private val Sizes get() = persistentListOf(tr("小"), tr("中"), tr("大"), tr("超大"))

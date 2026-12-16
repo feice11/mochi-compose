@@ -12,9 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSettingsSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.theme.ThemeColorPalette
 import ui.feice.mochi.demo.theme.ThemeSurfaceLevels
 import ui.feice.mochi.demo.tr
@@ -30,8 +29,8 @@ import ui.feice.mochi.theme.lightColorScheme
 fun ColorMigrationPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     var source by rememberSaveable { mutableIntStateOf(if (hasWallpaperColors) 0 else 1) }
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSettingsSection(title = null) {
                 Toggles(
                     tr("配色"),
@@ -45,7 +44,7 @@ fun ColorMigrationPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 ) { source = it }
             }
         }
-        demoItem {
+        panel {
             val current = MochiTheme.colorScheme
             val target = when (source) {
                 0 -> dynamicMochiColorScheme(current.isDark)

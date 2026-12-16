@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -15,9 +16,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.picker.MochiCalendar
@@ -31,11 +31,15 @@ import ui.feice.mochi.theme.MochiTheme
 fun CalendarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val formatDate = MochiDateFieldDefaults.dateFormatter()
-    var single by remember { mutableStateOf<MochiDateSelection>(MochiDateSelection.Single(MochiDate(2026, 10, 17))) }
-    var range by remember { mutableStateOf<MochiDateSelection>(MochiDateSelection.Range(MochiDate(2026, 10, 7), MochiDate(2026, 10, 20))) }
+    var single by rememberSaveable(stateSaver = SelectionSaver) {
+        mutableStateOf<MochiDateSelection>(MochiDateSelection.Single(MochiDate(2026, 10, 17)))
+    }
+    var range by rememberSaveable(stateSaver = SelectionSaver) {
+        mutableStateOf<MochiDateSelection>(MochiDateSelection.Range(MochiDate(2026, 10, 7), MochiDate(2026, 10, 20)))
+    }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("选一天"), footer = tr("左右滑动或点箭头翻月；点顶上的年月切到滚筒。")) {
                 MochiCalendar(single, {
                     single = it
@@ -48,7 +52,7 @@ fun CalendarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("选一段")) {
                 MochiCalendar(range, {
                     range = it
@@ -77,3 +81,16 @@ fun CalendarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 }
+
+private val SelectionSaver = listSaver<MochiDateSelection, Long?>(
+    save = { selection ->
+        when (selection) {
+            is MochiDateSelection.Single -> listOf(selection.date?.epochDay)
+            is MochiDateSelection.Range -> listOf(selection.start?.epochDay, selection.end?.epochDay)
+        }
+    },
+    restore = { days ->
+        val start = days.first()?.let { MochiDate.ofEpochDay(it) }
+        if (days.size == 1) MochiDateSelection.Single(start) else MochiDateSelection.Range(start, days[1]?.let { MochiDate.ofEpochDay(it) })
+    },
+)

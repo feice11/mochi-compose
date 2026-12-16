@@ -14,11 +14,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -45,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -69,10 +78,12 @@ import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListDivider
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyLargeTitleScaffold
+import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.shape.MochiConcentricContainer
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.MochiSuperellipse
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
@@ -98,14 +109,40 @@ internal fun DemoPage(
     ) {
         MochiLazyLargeTitleScaffold(
             title = entry.title,
-            modifier = Modifier.imePadding(),
             listState = list,
             navigationIcon = { MochiBackButton(history = ::routeTitle) },
             actions = actions,
             content = content,
         )
-        overlay?.invoke(this)
+        if (overlay != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .demoReadableWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
+                    .padding(top = MochiTitleBarDefaults.Height),
+                content = overlay,
+            )
+        }
     }
+}
+
+/** 自绘顶栏和列表与标题骨架共用正文宽度。 */
+@Composable
+internal fun Modifier.demoReadableWidth(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    .wrapContentWidth()
+    .widthIn(max = LocalMochiContentMaxWidth.current)
+
+/** 内嵌列表自己接管滚动，短窗口要给标题和页边距留出空间，让用户能直接拖到列表两端。 */
+@Composable
+internal fun demoPreviewHeight(preferred: Dp): Dp {
+    val bars = WindowInsets.systemBars.asPaddingValues()
+    val density = LocalDensity.current
+    val height = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val title = MochiTheme.textStyles.navTitle.lineHeight
+    val header = with(density) { if (title.isSp) title.toDp() else MochiListDefaults.SymbolWidth } + MochiListDefaults.HeaderGap
+    val room = height - bars.calculateTopPadding() - bars.calculateBottomPadding() - MochiTitleBarDefaults.Height - header
+    return (room - MochiDefaults.SectionSpacing).coerceIn(MochiListDefaults.RowMinHeight * 3, preferred)
 }
 
 /** 分组容器的圆角（= MochiTheme.shapes.extraLarge） */
@@ -175,7 +212,7 @@ internal fun DemoSettingsSection(
 
 internal object DemoSettingsScope {
     @Composable
-    fun <T> Toggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean = false, onChange: (T) -> Unit) {
+    fun <T> Toggles(label: String, options: List<Pair<String, T>>, value: T, stackWhenNarrow: Boolean = true, onChange: (T) -> Unit) {
         SettingsToggles(label, options, value, stackWhenNarrow, onChange)
     }
 }

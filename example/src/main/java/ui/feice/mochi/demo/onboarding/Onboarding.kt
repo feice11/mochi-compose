@@ -43,9 +43,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -94,6 +96,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
+import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.isDark
 import ui.feice.mochi.demo.theme.GlassLabel
@@ -180,14 +183,14 @@ private const val WelcomeLeadMillis = 700L
 
 @Composable
 private fun DemoOnboarding(appearance: DemoAppearance) {
-    var step by remember { mutableIntStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
     val reduce = mochiReduceMotion()
-    val pager = remember { MochiSpringState(0f) }
+    val pager = remember { MochiSpringState(step.toFloat()) }
     val entrances = remember { List(PageCount) { List(EntranceCount) { MochiSpringState(0f) } } }
     LaunchedEffect(step, reduce) {
         if (reduce) pager.snapTo(step.toFloat()) else pager.animateTo(step.toFloat(), MochiMotionTokens.Page)
     }
-    var firstWelcome by remember { mutableStateOf(true) }
+    var firstWelcome by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(step, reduce) {
         if (step == 0 && firstWelcome && !reduce) delay(WelcomeLeadMillis)
         if (step > 0) firstWelcome = false
@@ -208,7 +211,8 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
         Modifier
             .fillMaxSize()
             .background(MochiDefaults.groupedBackground())
-            .systemBarsPadding(),
+            .systemBarsPadding()
+            .demoReadableWidth(),
     ) {
         // 与 MochiTitleBar 同尺寸，按钮和其它页顶栏对齐
         Row(
@@ -228,7 +232,7 @@ private fun DemoOnboarding(appearance: DemoAppearance) {
                 ) { Glyph(DemoIcons.CLOSE, LocalContentColor.current, size = 20) }
             }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             val width = constraints.maxWidth.toFloat()
             for (i in 0 until PageCount) {
                 key(i) {
@@ -408,8 +412,8 @@ private fun GlassDango(modifier: Modifier = Modifier, startDelay: Long = 0L) {
     val appear = remember { Animatable(0f) }
     val glass = remember { Animatable(1f) }
     val poke = remember { Animatable(0f) }
-    var glassy by remember { mutableStateOf(true) }
-    var touched by remember { mutableStateOf(false) }
+    var glassy by rememberSaveable { mutableStateOf(true) }
+    var touched by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(220 + startDelay)
         launch { appear.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 170f)) }

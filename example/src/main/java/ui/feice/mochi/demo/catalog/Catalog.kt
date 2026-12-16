@@ -62,6 +62,7 @@ import ui.feice.mochi.demo.pages.TextInputPage
 import ui.feice.mochi.demo.pages.ToastPage
 import ui.feice.mochi.demo.pages.ToolbarPage
 import ui.feice.mochi.demo.pages.TooltipPage
+import ui.feice.mochi.demo.pages.WideScreenPage
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
 import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
 
@@ -431,6 +432,14 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.BROWSER,
         tone = Tone.Primary,
         page = { BrowserPage(it) },
+    ),
+    CatalogEntry(
+        id = "wide-screen",
+        title = "横屏与宽屏",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.WIDE_SCREEN,
+        tone = Tone.Primary,
+        page = { WideScreenPage(it) },
     ),
     CatalogEntry(
         id = "navigation-rail",

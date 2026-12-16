@@ -84,6 +84,7 @@ internal object DemoIcons {
     val LOG_VIEW = DemoIcon("square-terminal")
     val TAB_ROW = DemoIcon("panel-top")
     val NAVIGATION_RAIL = DemoIcon("panel-left")
+    val WIDE_SCREEN = DemoIcon("columns-2")
     val COLOR_MIGRATION = DemoIcon("swatch-book")
     val BUTTON = DemoIcon("circle-dot")
     val CHIP = DemoIcon("tags")

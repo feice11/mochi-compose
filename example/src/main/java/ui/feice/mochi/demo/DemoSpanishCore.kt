@@ -10,6 +10,7 @@ internal val spanishStringsCore = mapOf(
     "日志" to "Registros",
     "页内标签" to "Pestañas de página",
     "常驻侧栏" to "Barra de navegación lateral",
+    "横屏与宽屏" to "Pantallas horizontales y anchas",
     "音频码率" to "Tasa de bits de audio",
     "首页" to "Inicio",
     "关于" to "Acerca de",

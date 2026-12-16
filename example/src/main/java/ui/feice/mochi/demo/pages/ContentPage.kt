@@ -45,10 +45,9 @@ import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -83,8 +82,8 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 
-    DemoPage(entry, modifier) {
-        demoItem(key = "icons") {
+    DemoPanelsPage(entry, modifier) {
+        panel(key = "icons") {
             DemoSection(tr("图标")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     IconCycle(
@@ -129,7 +128,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "blur-text") {
+        panel(key = "blur-text") {
             DemoSection(tr("文字模糊替换")) {
                 val states = remember { listOf(tr("未连接"), tr("正在连接…"), tr("已连接")) }
                 var i by rememberSaveable { mutableIntStateOf(0) }
@@ -161,7 +160,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "visibility") {
+        panel(key = "visibility") {
             DemoSection(tr("出现与消失")) {
                 var shown by rememberSaveable { mutableStateOf(true) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -185,7 +184,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "counter") {
+        panel(key = "counter") {
             DemoSection(tr("数字计数器")) {
                 var n by rememberSaveable { mutableLongStateOf(128L) }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -245,7 +244,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "fly-in") {
+        panel(key = "fly-in") {
             DemoSection(tr("流式文字"), footer = tr("点播放，播完再点改写结尾。")) {
                 val script = remember { listOf(tr("今天"), tr("今天天"), tr("今天天气"), tr("今天天气真"), tr("今天天气真不错"), tr("今天天气真不错，我们去公园走走吧")) }
                 var step by rememberSaveable { mutableIntStateOf(-1) }
@@ -284,7 +283,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "depth") {
+        panel(key = "depth") {
             DemoSection(tr("景深切换")) {
                 val steps = remember {
                     listOf(

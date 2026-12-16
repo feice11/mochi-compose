@@ -40,10 +40,9 @@ import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.DemoFooterSlot
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
@@ -61,8 +60,8 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var last by rememberSaveable { mutableStateOf<String?>(null) }
     val leadingTileShape = remember { MochiRoundedRectangle(MochiListDefaults.LeadingCorner) }
 
-    DemoPage(entry, modifier) {
-        demoItem(key = "notification-banner") {
+    DemoPanelsPage(entry, modifier) {
+        panel(key = "notification-banner") {
             MochiListSection(header = tr("横幅通知")) {
                 MochiListRow(
                     "Notify Me",
@@ -87,7 +86,7 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem(key = "capsule-toast") {
+        panel(key = "capsule-toast") {
             Column(Modifier.fillMaxWidth()) {
                 MochiListSection(header = tr("胶囊提示")) {
                     MochiListRow(

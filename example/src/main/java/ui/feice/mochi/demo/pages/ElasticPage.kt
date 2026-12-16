@@ -50,10 +50,10 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -69,13 +69,13 @@ import ui.feice.mochi.theme.emphasized
 /** 形变：橡皮筋和果冻 */
 @Composable
 fun ElasticPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("橡皮筋"), container = false, footer = tr("按住通知往任意方向拖。")) {
                 LockScreen()
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("果冻"), container = false) {
                 FocusSwitch()
             }
@@ -95,7 +95,7 @@ private fun LockScreen() {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(300.dp)
+                .height(demoPreviewHeight(300.dp).coerceAtLeast(256.dp))
                 .background(cs.surfaceContainerHigh, MochiTheme.shapes.extraLarge)
                 .pointerInput(Unit) {
                     awaitEachGesture {

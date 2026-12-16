@@ -41,10 +41,9 @@ import ui.feice.mochi.basic.ProvideMochiTextToolbar
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiEditMenu
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -165,8 +164,8 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         )
     }
 
-    DemoPage(entry, modifier) {
-        demoItem(key = "text-toolbar") {
+    DemoPanelsPage(entry, modifier) {
+        panel(key = "text-toolbar") {
             DemoSection(
                 title = tr("选中文字"),
                 footer = tr("双击或拖选文字后弹出剪切、拷贝、粘贴菜单。"),
@@ -184,7 +183,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
 
-        demoItem(key = "chat-bubbles") {
+        panel(key = "chat-bubbles") {
             DemoSection(
                 title = tr("长按气泡"),
                 animateHeight = true,
@@ -252,7 +251,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
 
-        demoItem(key = "anchor-positions") {
+        panel(key = "anchor-positions") {
             DemoSection(
                 title = tr("弹出位置"),
                 footer = spotFeedback,
@@ -295,7 +294,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
 
-        demoItem(key = "display-options") {
+        panel(key = "display-options") {
             DemoSettingsSection(
                 title = tr("样式"),
                 footer = tr("可切换纯文字或带图标，也可开启指向锚点的尖角。"),

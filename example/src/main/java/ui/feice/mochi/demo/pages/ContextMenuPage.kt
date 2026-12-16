@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +41,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.io.Serializable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -63,10 +63,10 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.IconColors
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.demo.tr
@@ -106,9 +106,14 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val toast = rememberMochiToastState()
     val isDark = MochiTheme.colorScheme.isDark
 
-    val chatMessages = remember { mutableStateListOf(*InitialChatMessages.toTypedArray()) }
-    val threads = remember { mutableStateListOf(*InitialThreads.toTypedArray()) }
-    val photos = remember { mutableStateListOf(*InitialPhotos.toTypedArray()) }
+    val chatMessages = rememberDemoList { InitialChatMessages }
+    val threads = rememberDemoList<ConversationThread, ThreadState>(
+        save = { thread -> ThreadState(thread.id, thread.unread, thread.pinned, thread.muteSetting) },
+        restore = { saved ->
+            InitialThreads.first { it.id == saved.id }.copy(unread = saved.unread, pinned = saved.pinned, muteSetting = saved.muteSetting)
+        },
+    ) { InitialThreads }
+    val photos = rememberDemoList { InitialPhotos }
     val preloadedPhotos = rememberPreloadedPhotos(PhotoResIds)
     val reactions = remember { buildTapbackReactions() }
 
@@ -117,11 +122,11 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 
     Box(modifier.fillMaxSize()) {
-        DemoPage(
+        DemoPanelsPage(
             entry = entry,
             modifier = Modifier.mochiSheetBackdrop(browser.sheetState),
         ) {
-            demoItem("web_links") {
+            panel("web_links") {
                 WebLinksSection(
                     isDark = isDark,
                     coverBitmap = preloadedPhotos[R.drawable.photo_kingfisher],
@@ -134,7 +139,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("chat_tapback") {
+            panel("chat_tapback") {
                 ChatTapbackSection(
                     messages = chatMessages,
                     reactions = reactions,
@@ -168,7 +173,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("thread_peek") {
+            panel("thread_peek") {
                 ThreadPeekSection(
                     threads = threads,
                     onOpenThread = { thread ->
@@ -208,7 +213,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("photo_grid") {
+            panel("photo_grid") {
                 PhotoGridSection(
                     photos = photos,
                     bitmaps = preloadedPhotos,
@@ -239,7 +244,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("home_icons") {
+            panel("home_icons") {
                 HomeQuickActionsSection(
                     onLaunchApp = { toast.show(tr("已打开${it.name}", "Opened ${it.name}", "${it.name} abierto")) },
                     onQuickAction = { app, action -> toast.show("${app.name}：$action") },
@@ -408,7 +413,7 @@ private data class ChatMessage(
     val time: String,
     val mine: Boolean,
     val reactionIndex: Int = -1,
-)
+) : Serializable
 
 @Immutable
 private class ReactionMeta(val id: String, val label: String, val iconName: String, val tint: Color)
@@ -575,6 +580,8 @@ private fun MessageBubbleSurface(msg: ChatMessage) {
         )
     }
 }
+
+private data class ThreadState(val id: String, val unread: Int, val pinned: Boolean, val muteSetting: String?) : Serializable
 
 @Immutable
 private data class ConversationMessage(val mine: Boolean, val text: String, val time: String)
@@ -859,7 +866,7 @@ private data class GalleryPhoto(
     val dateText: String,
     val album: String,
     val favorite: Boolean,
-)
+) : Serializable
 
 private val InitialPhotos get() = listOf(
     GalleryPhoto("p1", R.drawable.photo_lorikeet, tr("彩虹吸蜜鹦鹉"), tr("捷克 布拉格动物园"), tr("2015年5月7日"), tr("动物"), favorite = true),

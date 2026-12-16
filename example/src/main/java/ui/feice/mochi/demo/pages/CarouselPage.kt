@@ -29,11 +29,10 @@ import ui.feice.mochi.basic.MochiPageControl
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -51,8 +50,8 @@ fun CarouselPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             pos.animateTo(page.toFloat(), MochiMotionTokens.Control)
         }
     }
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("轮播"), container = false) {
                 MochiCarousel(
                     Stories.size,
@@ -81,7 +80,7 @@ fun CarouselPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("页面指示器"), footer = tr("点左半边或右半边翻一页，按住左右拖动快速翻页。")) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     MochiPageControl(
