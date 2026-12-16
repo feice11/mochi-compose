@@ -4,7 +4,7 @@
 
 `ui.feice.mochi.basic`
 
-用 `MochiRadioButton` 表达互斥选择。外层用 `Modifier.selectableGroup()` 标记分组。独立按钮要提供无障碍名称。整行可点时把 `selectable` 放在行上，圆点传 `onClick = null`。圆环用实色，不受玻璃设置影响。
+用 `MochiRadioButton` 表达互斥选择。外层用 `Modifier.selectableGroup()` 标记分组。独立按钮要提供无障碍名称。放在 `MochiListRow` 中且整行可点时，给行传 `onClick`、`selected` 与 `role = Role.RadioButton`，圆点传 `onClick = null`。圆环用实色，不受玻璃设置影响。
 
 ```kotlin
 var bitrate by rememberSaveable { mutableIntStateOf(256) }

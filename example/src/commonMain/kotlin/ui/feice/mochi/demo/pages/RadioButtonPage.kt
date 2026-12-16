@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo.pages
 
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,7 +16,6 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 
@@ -30,13 +28,9 @@ fun RadioButtonPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 listOf("128 kbps", "256 kbps", "320 kbps").forEachIndexed { index, bitrate ->
                     MochiListRow(
                         title = bitrate,
-                        modifier = Modifier.selectable(
-                            selected = selected == index,
-                            interactionSource = null,
-                            indication = mochiPressIndication(),
-                            role = Role.RadioButton,
-                            onClick = { selected = index },
-                        ),
+                        onClick = { selected = index },
+                        selected = selected == index,
+                        role = Role.RadioButton,
                         trailing = { MochiRadioButton(selected == index, onClick = null) },
                     )
                 }

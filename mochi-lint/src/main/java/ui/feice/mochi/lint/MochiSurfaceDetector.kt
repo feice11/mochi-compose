@@ -13,16 +13,23 @@ import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
 import org.jetbrains.uast.UCallExpression
+import org.jetbrains.uast.UElement
+import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.ULambdaExpression
+import org.jetbrains.uast.ULiteralExpression
 import org.jetbrains.uast.UMethod
+import org.jetbrains.uast.USimpleNameReferenceExpression
+import org.jetbrains.uast.UVariable
 import org.jetbrains.uast.getParentOfType
+import org.jetbrains.uast.skipParenthesizedExprDown
+import org.jetbrains.uast.toUElementOfType
 import org.jetbrains.uast.visitor.AbstractUastVisitor
 
 /** Shape and press feedback checks on Compose surfaces. */
 class MochiSurfaceDetector :
     Detector(),
     SourceCodeScanner {
-    override fun getApplicableMethodNames(): List<String> = listOf("RoundedCornerShape", "drawRoundRect", "clickable")
+    override fun getApplicableMethodNames(): List<String> = listOf("RoundedCornerShape", "drawRoundRect", "clickable") + LIST_ROW_FUNCTIONS
 
     override fun getApplicableConstructorTypes(): List<String> = listOf("androidx.compose.foundation.shape.RoundedCornerShape")
 
@@ -32,7 +39,7 @@ class MochiSurfaceDetector :
 
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         val pkg = context.evaluator.packageName(method)
-        when (method.kotlinName()) {
+        when (val name = method.kotlinName()) {
             "RoundedCornerShape" -> if (!method.isConstructor && pkg == "androidx.compose.foundation.shape") reportCorner(context, node)
 
             "drawRoundRect" -> if (pkg == "androidx.compose.ui.graphics.drawscope" || pkg == "androidx.compose.ui.graphics") {
@@ -40,6 +47,8 @@ class MochiSurfaceDetector :
             }
 
             "clickable" -> if (pkg == "androidx.compose.foundation") checkPress(context, node, method)
+
+            in LIST_ROW_FUNCTIONS -> if (context.evaluator.isMochiMethod(method)) checkListRowPress(context, node, method, name)
         }
     }
 
@@ -85,8 +94,80 @@ class MochiSurfaceDetector :
         )
     }
 
+    private fun checkListRowPress(context: JavaContext, rowCall: UCallExpression, rowMethod: PsiMethod, rowName: String) {
+        val mapping = context.evaluator.computeArgumentMapping(rowCall, rowMethod)
+        val modifierArg = mapping.entries.firstOrNull { it.value.name == "modifier" }?.key ?: return
+        val enclosingFunction = rowCall.getParentOfType<UMethod>()
+        val offending = findIndicatedRowModifier(context, modifierArg, enclosingFunction, depth = 0) ?: return
+        val callName = offending.calleeName() ?: "clickable"
+        context.report(
+            LIST_ROW_PRESS,
+            offending,
+            context.getCallLocation(offending, includeReceiver = false, includeArguments = false),
+            "Do not attach `$callName` with `indication` to `$rowName`; pass `onClick` (with `selected`, `toggleableState`, `role`, or `MochiSelectableRow`) so the row and card coordinate press highlight and divider fade",
+        )
+    }
+
+    private fun findIndicatedRowModifier(
+        context: JavaContext,
+        element: UElement,
+        enclosingFunction: UMethod?,
+        depth: Int,
+    ): UCallExpression? {
+        if (depth > 3) return null
+        var hit: UCallExpression? = null
+        element.accept(
+            object : AbstractUastVisitor() {
+                override fun visitLambdaExpression(node: ULambdaExpression): Boolean = true
+
+                override fun visitCallExpression(node: UCallExpression): Boolean {
+                    if (hit == null && isIndicatedInteractionModifier(context, node)) {
+                        hit = node
+                        return true
+                    }
+                    return hit != null || super.visitCallExpression(node)
+                }
+
+                override fun visitSimpleNameReferenceExpression(node: USimpleNameReferenceExpression): Boolean {
+                    if (hit == null && enclosingFunction != null) {
+                        val variable = node.resolve()?.toUElementOfType<UVariable>()
+                        val initializer = variable?.uastInitializer
+                        if (initializer != null && variable.getParentOfType<UMethod>() == enclosingFunction) {
+                            hit = findIndicatedRowModifier(context, initializer, enclosingFunction, depth + 1)
+                        }
+                    }
+                    return hit != null || super.visitSimpleNameReferenceExpression(node)
+                }
+            },
+        )
+        return hit
+    }
+
+    private fun isIndicatedInteractionModifier(context: JavaContext, call: UCallExpression): Boolean {
+        val name = call.calleeName() ?: return false
+        if (name !in ROW_INTERACTION_MODIFIERS) return false
+        val method = call.resolve() ?: return false
+        val pkg = context.evaluator.packageName(method)
+        if (pkg != "androidx.compose.foundation" && pkg != "androidx.compose.foundation.selection") return false
+        val arguments = context.evaluator.computeArgumentMapping(call, method)
+        if (arguments.any { (arg, param) -> param.name == "enabled" && arg.evaluate() == false }) return false
+        val indicationArg = arguments.entries.firstOrNull { it.value.name == "indication" }?.key
+        return indicationArg == null || !isNullLiteral(indicationArg)
+    }
+
+    private fun isNullLiteral(expression: UExpression): Boolean =
+        (expression.skipParenthesizedExprDown() as? ULiteralExpression)?.isNull == true
+
     companion object {
         private val PRESS_FUNCTIONS = setOf("mochiPressIndication", "mochiPressGlow")
+        private val ROW_INTERACTION_MODIFIERS = setOf(
+            "clickable",
+            "combinedClickable",
+            "selectable",
+            "toggleable",
+            "triStateToggleable",
+            "indication",
+        )
         private val IMPLEMENTATION = Implementation(MochiSurfaceDetector::class.java, Scope.JAVA_FILE_SCOPE)
 
         @JvmField
@@ -118,6 +199,26 @@ class MochiSurfaceDetector :
                 """,
             category = Category.USABILITY,
             priority = 4,
+            severity = Severity.WARNING,
+            implementation = IMPLEMENTATION,
+            moreInfo = LINT_DOC_URL,
+        )
+
+        @JvmField
+        val LIST_ROW_PRESS: Issue = Issue.create(
+            id = "MochiListRowPress",
+            briefDescription = "External press indication on a Mochi list row",
+            explanation = """
+                Do not attach Foundation `clickable`, `selectable`, `toggleable`, `triStateToggleable` or `indication` \
+                with a non-null `indication` to `MochiListRow` and sibling list rows. External press layers bypass the \
+                row's scroll-disambiguation delay, adjacent divider fade, and concentric focus ring. Pass `onClick` \
+                directly to `MochiListRow` (with `selected`, `toggleableState` and `role` for radio or checkbox rows), \
+                or use `MochiSelectableRow` / `MochiListButton`.
+
+                不要在 `MochiListRow` 等列表行外层手挂带 `indication` 的 `clickable`、`selectable` 或 `toggleable`，请使用行自带的 `onClick`、`selected`、`toggleableState`、`role` 或 `MochiSelectableRow`。
+                """,
+            category = Category.USABILITY,
+            priority = 6,
             severity = Severity.WARNING,
             implementation = IMPLEMENTATION,
             moreInfo = LINT_DOC_URL,

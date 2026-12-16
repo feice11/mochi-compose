@@ -24,6 +24,7 @@
 | `MochiIconTextButton` | Informational | `MochiButton` 内容里同时有 `MochiLucideIcon` / `MochiIonicon` / `MochiIcon` 和 `Text` | 文字按钮保持纯文字；通用图形含义用带 `contentDescription` 的 `MochiIconButton` |
 | `MochiCircularCorner` | Warning | 函数或 lambda 中直接调用 Compose 的 `RoundedCornerShape` 或 `drawRoundRect`，跳过 `CircleShape`、`MochiIcon` 图形和库内阴影实现 | 用 `MochiRoundedRectangle` 或 `MochiCapsule`。库内绘制可用 `drawG2RoundRect` 或 `drawG2Capsule` |
 | `MochiDefaultClickable` | Warning | Foundation 的 `clickable` 省略了 `indication`，同一条修饰符链也没有 Mochi 按压反馈 | 传入 `indication = mochiPressIndication()` 或接入 `mochiPressGlow` |
+| `MochiListRowPress` | Warning | 给 `MochiListRow` 等列表行的 `modifier` 传入了带非空 `indication` 的 `clickable`、`selectable`、`toggleable`、`triStateToggleable` 或 `indication` | 改用行自带的 `onClick`（搭配 `selected`、`toggleableState`、`role`）或 `MochiSelectableRow` |
 | `MochiInstantIcon` | Warning | `if` 或带 `else` 的 `when` 只有两个分支，各显示一个不同的 Material 或 Mochi 图标 | 用 `MochiMorphIcon`，轮廓差异大时用 `MochiBlurCrossfade` |
 | `MochiInstantCounter` | Warning | Material 或 Mochi 的 `Text` 直接显示 `Int` 或 `Long` 引用的无参 `toString()` 结果 | 变化的整数用 `MochiCounterText(count.toLong())` |
 | `MochiDoubleSizeAnimation` | Warning | `MochiBlurText`、`MochiCounterText` 自身或只含这一项的 Compose 基础布局使用 `animateContentSize` | 去掉外层尺寸动画，让文字组件独自控制尺寸变化 |

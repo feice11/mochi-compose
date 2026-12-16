@@ -20,6 +20,10 @@ internal expect fun DrawScope.canDrawRuntimeShader(): Boolean
 internal expect class MochiRuntimeShader(source: String) {
     val shader: Shader
     fun glShader(scope: DrawScope, left: Float, top: Float, right: Float, bottom: Float): Shader?
+    fun setFloatUniform(name: String, v0: Float)
+    fun setFloatUniform(name: String, v0: Float, v1: Float)
+    fun setFloatUniform(name: String, v0: Float, v1: Float, v2: Float)
+    fun setFloatUniform(name: String, v0: Float, v1: Float, v2: Float, v3: Float)
     fun setFloatUniform(name: String, vararg values: Float)
     fun setIntUniform(name: String, value: Int)
     fun setColorUniform(name: String, color: Int)
@@ -56,6 +60,7 @@ internal expect val glFrostedBlur: Boolean
 internal expect val usesGlsl: Boolean
 internal expect val usesDirectGl: Boolean
 internal expect val needsGlBlur: Boolean
+internal expect val bakesOffscreenSnapshots: Boolean
 internal expect fun glBlurEffect(radiusX: Float, radiusY: Float, tileMode: TileMode, saturation: Float = 1f): RenderEffect
 internal expect fun DrawScope.snapshotBlurSource(layer: GraphicsLayer, radius: Float = 0f, generation: Int = 0): ImageBitmap?
 
@@ -77,5 +82,30 @@ internal expect fun DrawScope.drawGlGlass(
 internal expect class PlatformBackdropRaster() {
     fun record(scope: DrawScope, layer: GraphicsLayer, width: Int, height: Int): Boolean
     fun draw(scope: DrawScope, width: Float, height: Float): Boolean
+    fun release()
+}
+
+/**
+ * 桌面端共享模糊金字塔单遍烘焙器：消除 Skiko 无纹理缓存时 `atlasLayer` 回放 `l0..lN` 产生的 $O(N^2)$ 级联重算，
+ * 在单个复用离屏表面上完成 1 次 `l0` 光栅化与 $N$ 次逐级半分辨率高斯降采样；Android 由 HWUI Offscreen 原生烘焙，返回 false。
+ */
+internal expect class PlatformPyramidBaker() {
+    fun bake(
+        density: androidx.compose.ui.unit.Density,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        l0: GraphicsLayer,
+        bw: Int,
+        bh: Int,
+        validW: Float,
+        validH: Float,
+        maxLod: Int,
+        atlasW: Int,
+        atlasH: Int,
+    ): Boolean
+
+    fun draw(scope: DrawScope): Boolean
+
+    fun drawCropped(scope: DrawScope, fullW: Int, fullH: Int, bw: Int, bh: Int, maxLod: Int, cropX0: Int, cropY0: Int): Boolean
+
     fun release()
 }

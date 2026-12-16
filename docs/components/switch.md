@@ -123,7 +123,7 @@ fun SelectAllFiles(total: Int, selected: Int, onSelectAll: (Boolean) -> Unit) {
 }
 ```
 
-For a clickable row, set `Modifier.triStateToggleable` and `Role.Checkbox` on the row. Use `MochiTriStateCheckbox(state, onClick = null)` at the trailing edge. The row then has one action and one screen reader focus target.
+Inside an interactive `MochiListRow`, pass `onClick`, `toggleableState`, and `role = Role.Checkbox` to the row and use `MochiTriStateCheckbox(state, onClick = null)` at the trailing edge. The row then coordinates press highlight, divider fade, and a single screen reader focus target.
 
 ### MochiTriStateCheckbox parameters
 

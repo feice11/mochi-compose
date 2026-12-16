@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -1056,9 +1057,11 @@ class ListAndGestureBugFixTest {
                                 MochiListRow(
                                     title = "子项一",
                                     colors = testColors,
-                                    modifier = Modifier.onGloballyPositioned {
-                                        observedChildAlpha = fadeReader?.invoke() ?: 1f
-                                    },
+                                    modifier = Modifier
+                                        .graphicsLayer { observedChildAlpha = fadeReader?.invoke() ?: 1f }
+                                        .onGloballyPositioned {
+                                            observedChildAlpha = fadeReader?.invoke() ?: 1f
+                                        },
                                 )
                                 MochiListRow(title = "子项二", colors = testColors)
                             }

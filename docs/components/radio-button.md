@@ -4,7 +4,7 @@
 
 `ui.feice.mochi.basic`
 
-Use `MochiRadioButton` for mutually exclusive options. Place the group under `Modifier.selectableGroup()`. Give each standalone button an accessible name. For a tappable row put `selectable` on the row and pass `onClick = null` to the indicator. The ring is solid and ignores glass settings.
+Use `MochiRadioButton` for mutually exclusive options. Place the group under `Modifier.selectableGroup()`. Give each standalone button an accessible name. Inside a tappable `MochiListRow`, pass `onClick`, `selected`, and `role = Role.RadioButton` to the row and `onClick = null` to the indicator. The ring is solid and ignores glass settings.
 
 ```kotlin
 var bitrate by rememberSaveable { mutableIntStateOf(256) }

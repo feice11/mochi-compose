@@ -163,7 +163,7 @@ MochiListCard {
 
 - **Custom divider insets**: Attach `Modifier.mochiListDivider(inset)` to custom composables inside `MochiListCard` or `MochiListSection` to set where the divider below starts (such as `16.dp`); `MochiListRow`, `MochiListButton`, and `MochiListSliderRow` report their own insets automatically.
 - **Standalone headers and footers**: When building custom grouped cards without `MochiListSection`, use `MochiListSectionHeader(text, modifier, color)` (`17sp` Semibold `navTitle`, secondary color, `16dp` horizontal padding, `10dp` bottom padding) and `MochiListSectionFooter(text, modifier, color)` (`13sp` `footnote`, secondary color, `16dp` horizontal padding, `8dp` top padding).
-- **Card height animation and on-demand clipping**: `MochiListSection` and `MochiListCard` default to `animateHeight = true`, smoothly resizing the card via `MochiTransition.current.spatial` and shifting footers and following sections when content changes while rendering initial layout immediately. When a child `MochiSwipeRow` animates deletion collapse, the enclosing card follows frame by frame without layering a second animation; pass `animateHeight = false` only when an external gesture explicitly owns height (see [Effects → Card height](../guide/effects.md#card-height)). Boundary rows draw their press highlight directly with the card's `26dp` continuous corner outline (`350ms` release fade, `120ms` cancel fade), while cards skip offscreen path clipping during normal scrolling and enable rounded clipping only when a swipe row is open or a press highlight is active.
+- **Card height animation and G2 shape clipping**: `MochiListSection` and `MochiListCard` default to `animateHeight = true`, smoothly resizing the card via `MochiTransition.current.spatial` and shifting footers and following sections when content changes while rendering initial layout immediately. When a child `MochiSwipeRow` animates deletion collapse, the enclosing card follows frame by frame without layering a second animation; pass `animateHeight = false` only when an external gesture explicitly owns height (see [Effects → Card height](../guide/effects.md#card-height)). Card content (including boundary segments of `mochiListSection`) is always clipped to the card's `26dp` continuous G2 corner outline, keeping press highlights (`350ms` release fade, `120ms` cancel fade) and concentric keyboard focus rings strictly inside the rounded contour. Wire whole-row radio, checkbox, and tri-state rows through `MochiListRow`'s `onClick`, `selected`, `toggleableState`, and `role` parameters rather than attaching external `clickable`, `selectable`, or `toggleable` modifiers with an `indication`.
 
 ## Row anatomy and variants
 
@@ -382,6 +382,9 @@ MochiListPickerRow(
 | `status` | `(@Composable () -> Unit)?` | `null` | Bottom-right named status slot (for `MochiListStatusChip`) |
 | `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | Leading icon layout: `Tile` (icon tile) or `Symbol` (bare symbol) |
 | `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | Side length of the leading box in `Tile` mode (`28.dp` by default) |
+| `selected` | `Boolean?` | `null` | Accessibility selection state for whole-row radio items (such as trailing `MochiRadioButton(..., onClick = null)`) without drawing a trailing checkmark |
+| `toggleableState` | `ToggleableState?` | `null` | Accessibility toggle state for whole-row checkbox or tri-state rows (such as trailing `MochiCheckbox` / `MochiTriStateCheckbox`) |
+| `role` | `Role?` | `null` | Accessibility role for whole-row taps; defaults to `Role.Checkbox` when `toggleableState` is non-null, else `Role.Button` |
 
 ### MochiSwipeRow and MochiSwipeAction
 

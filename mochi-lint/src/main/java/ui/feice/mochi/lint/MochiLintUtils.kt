@@ -16,6 +16,15 @@ internal const val MOCHI_PACKAGE = "ui.feice.mochi"
 internal const val LINT_DOC_URL = "https://github.com/feice11/mochi-compose/blob/main/docs/guide/lint.md"
 
 internal val CARD_FUNCTIONS = setOf("MochiListCard", "MochiListSection", "mochiListSection")
+internal val LIST_ROW_FUNCTIONS = setOf(
+    "MochiListRow",
+    "MochiListButton",
+    "MochiListDisclosure",
+    "MochiSelectableRow",
+    "MochiListPickerRow",
+    "MochiSwipeRow",
+    "MochiListSliderRow",
+)
 internal val ICON_FUNCTIONS = setOf("MochiLucideIcon", "MochiIonicon", "MochiIcon")
 
 /** True when [method] is declared in `ui.feice.mochi` or one of its subpackages. */

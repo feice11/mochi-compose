@@ -172,8 +172,26 @@ internal object MochiStubs {
         fun MochiListRow(
             title: String,
             modifier: Modifier = Modifier,
+            onClick: (() -> Unit)? = null,
             subtitle: String? = null,
             value: String? = null,
+            selected: Boolean? = null,
+            toggleableState: Any? = null,
+            role: Any? = null,
+        ) {}
+
+        @Composable
+        fun MochiListButton(
+            text: String,
+            onClick: () -> Unit,
+            modifier: Modifier = Modifier,
+        ) {}
+
+        @Composable
+        fun MochiSwipeRow(
+            actions: List<Any>,
+            modifier: Modifier = Modifier,
+            content: @Composable () -> Unit,
         ) {}
 
         interface MochiListSectionScope {
@@ -255,6 +273,40 @@ internal object MochiStubs {
 
             fun Modifier.mochiPressGlow(state: Any, shape: Any): Modifier = this
             fun mochiPressIndication(): Any = Any()
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package androidx.compose.foundation.selection
+
+            import androidx.compose.ui.Modifier
+
+            fun Modifier.selectable(
+                selected: Boolean,
+                interactionSource: Any? = null,
+                indication: Any? = Any(),
+                enabled: Boolean = true,
+                role: Any? = null,
+                onClick: () -> Unit,
+            ): Modifier = this
+
+            fun Modifier.toggleable(
+                value: Boolean,
+                interactionSource: Any? = null,
+                indication: Any? = Any(),
+                enabled: Boolean = true,
+                role: Any? = null,
+                onValueChange: (Boolean) -> Unit,
+            ): Modifier = this
+
+            fun Modifier.triStateToggleable(
+                state: Any,
+                interactionSource: Any? = null,
+                indication: Any? = Any(),
+                enabled: Boolean = true,
+                role: Any? = null,
+                onClick: () -> Unit,
+            ): Modifier = this
             """,
         ).indented(),
     )

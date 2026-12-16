@@ -101,6 +101,7 @@ import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.horizontalSafeInsets
+import ui.feice.mochi.utils.bakesOffscreenSnapshots
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.usesGlsl
 
@@ -494,8 +495,8 @@ private fun MochiTitleScaffold(
     val pastEdge = remember(scroll, edgeFade) { derivedStateOf { edgeFade > 0f && scroll.value() >= edgeFade } }
     val scrollEdgeProgress: () -> Float = remember(scroll, edgeFade, pastEdge) {
         {
-            // 顶栏完全显现后，LazyColumn 可能只移动各项的图层。GL 仍需按滚动位置更新取样。
-            if (usesGlsl) {
+            // 顶栏完全显现后，LazyColumn 可能只移动各项的图层。离屏烘焙快照与 GL 均需按滚动位置更新取样。
+            if (usesGlsl || bakesOffscreenSnapshots) {
                 if (scroll.list != null) {
                     scroll.list.firstVisibleItemIndex
                     scroll.list.firstVisibleItemScrollOffset

@@ -94,7 +94,13 @@ class NavigationControlsTest {
         val tabs = List(12) { MochiTabItem("Section $it") {} }.toImmutableList()
         ui.setContent {
             MochiTheme {
-                MochiNavigationRail(tabs, index, { index = it }, Modifier.height(170.dp), showLabels = false)
+                MochiNavigationRail(
+                    tabs,
+                    index,
+                    { index = it },
+                    Modifier.height(170.dp),
+                    behavior = MochiTabBarDefaults.iconOnlyBehavior(),
+                )
             }
         }
         ui.onNodeWithContentDescription("Section 1").performClick().assertIsSelected()

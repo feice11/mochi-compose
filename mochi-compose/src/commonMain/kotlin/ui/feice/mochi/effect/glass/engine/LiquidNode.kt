@@ -69,6 +69,8 @@ import ui.feice.mochi.navigation.MochiNavEntry
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.utils.HostView
+import ui.feice.mochi.utils.PlatformBackdropRaster
+import ui.feice.mochi.utils.PlatformPyramidBaker
 import ui.feice.mochi.utils.drawGlGlass
 import ui.feice.mochi.utils.glFrostedBlur
 import ui.feice.mochi.utils.legacyFrostedGlass
@@ -373,6 +375,12 @@ private class LiquidGlassNode(
     private var finishEffectReady = false
     private var lastMode = -1
     private var frostedBlurPx = Float.NaN
+    private var localPyramidBaker: PlatformPyramidBaker? = null
+    private var localPyramidBaked = false
+    private var steadyFinishRaster: PlatformBackdropRaster? = null
+    private var steadyFinishBaked = false
+    private var steadyFinishW = 0
+    private var steadyFinishH = 0
 
     // out 显示列表录制签名
     private var outRecMode = -1
@@ -1072,51 +1080,69 @@ private class LiquidGlassNode(
 
             // 本地金字塔：每一级（1..maxLod）单节点挂 13 点平滑高斯 LIQUID_DOWN_AGSL + Offscreen 烘焙，无裸盒式降采样与多余拷贝
             if (!freezeHit && !usesGlsl) {
-                if (dens != recLevelDens || layoutDirection != recLevelDir) {
-                    recLevelW.fill(-1)
-                    recLevelH.fill(-1)
-                    recLevelDens = dens
-                    recLevelDir = layoutDirection
-                }
-                var prevUpdated = l0Created || l0ReRecorded
-                for (i in 1..maxLod) {
-                    val lw = bw shr i
-                    val lh = bh shr i
-                    val sizeChanged = recLevelW[i] != lw || recLevelH[i] != lh
-                    var created = false
-                    val layer = levels[i] ?: context.createGraphicsLayer().also {
-                        it.clip = true
-                        it.compositingStrategy = LayerCompositingStrategy.Offscreen
-                        levels[i] = it
+                val localAtlasW = pyrAtlasWidth(bw, maxLod)
+                val localAtlasH = pyrAtlasHeight(bh, maxLod)
+                val baker = localPyramidBaker ?: PlatformPyramidBaker().also { localPyramidBaker = it }
+                if (l0Created || l0ReRecorded || !localPyramidBaked || recLevelDens != dens || recLevelDir != layoutDirection) {
+                    if (baker.bake(d, layoutDirection, l0, bw, bh, validW, validH, maxLod, localAtlasW, localAtlasH)) {
+                        localPyramidBaked = true
+                        recLevelDens = dens
+                        recLevelDir = layoutDirection
                         levelInstanceEpoch++
-                        created = true
-                    }
-                    if (layer.compositingStrategy != LayerCompositingStrategy.Offscreen) {
-                        layer.compositingStrategy = LayerCompositingStrategy.Offscreen
-                    }
-                    val vx = if (i == 1 && validW < bw) max(0.5f, floor(validW * 0.5f) - 0.5f) else max(0.5f, lw - 0.5f)
-                    val vy = if (i == 1 && validH < bh) max(0.5f, floor(validH * 0.5f) - 0.5f) else max(0.5f, lh - 0.5f)
-                    if (downValidX[i] != vx || downValidY[i] != vy || downEffects[i] == null) {
-                        val sh = SharedLiquidShaders.down()
-                        sh.setFloatUniform("uValid", vx, vy)
-                        val eff = sh.renderEffect("content")
-                        downEffects[i] = eff
-                        layer.renderEffect = eff
-                        downValidX[i] = vx
-                        downValidY[i] = vy
-                    }
-                    val prev = levels[i - 1]!!
-                    if (created || prevUpdated || sizeChanged) {
-                        layer.recordClipped(d, layoutDirection, IntSize(lw, lh)) {
-                            scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
+                        l0.recordClipped(d, layoutDirection, IntSize(bw, bh)) {
+                            baker.draw(this)
                         }
-                        prevUpdated = true
+                    } else {
+                        localPyramidBaked = false
                     }
-                    recLevelW[i] = lw
-                    recLevelH[i] = lh
                 }
-                if (!f.hasHold) {
-                    releaseExtraLevels(context, maxLod + 1)
+                if (!localPyramidBaked) {
+                    if (dens != recLevelDens || layoutDirection != recLevelDir) {
+                        recLevelW.fill(-1)
+                        recLevelH.fill(-1)
+                        recLevelDens = dens
+                        recLevelDir = layoutDirection
+                    }
+                    var prevUpdated = l0Created || l0ReRecorded
+                    for (i in 1..maxLod) {
+                        val lw = bw shr i
+                        val lh = bh shr i
+                        val sizeChanged = recLevelW[i] != lw || recLevelH[i] != lh
+                        var created = false
+                        val layer = levels[i] ?: context.createGraphicsLayer().also {
+                            it.clip = true
+                            it.compositingStrategy = LayerCompositingStrategy.Offscreen
+                            levels[i] = it
+                            levelInstanceEpoch++
+                            created = true
+                        }
+                        if (layer.compositingStrategy != LayerCompositingStrategy.Offscreen) {
+                            layer.compositingStrategy = LayerCompositingStrategy.Offscreen
+                        }
+                        val vx = if (i == 1 && validW < bw) max(0.5f, floor(validW * 0.5f) - 0.5f) else max(0.5f, lw - 0.5f)
+                        val vy = if (i == 1 && validH < bh) max(0.5f, floor(validH * 0.5f) - 0.5f) else max(0.5f, lh - 0.5f)
+                        if (downValidX[i] != vx || downValidY[i] != vy || downEffects[i] == null) {
+                            val sh = SharedLiquidShaders.down()
+                            sh.setFloatUniform("uValid", vx, vy)
+                            val eff = sh.renderEffect("content")
+                            downEffects[i] = eff
+                            layer.renderEffect = eff
+                            downValidX[i] = vx
+                            downValidY[i] = vy
+                        }
+                        val prev = levels[i - 1]!!
+                        if (created || prevUpdated || sizeChanged) {
+                            layer.recordClipped(d, layoutDirection, IntSize(lw, lh)) {
+                                scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
+                            }
+                            prevUpdated = true
+                        }
+                        recLevelW[i] = lw
+                        recLevelH[i] = lh
+                    }
+                    if (!f.hasHold) {
+                        releaseExtraLevels(context, maxLod + 1)
+                    }
                 }
             }
             pyramidLayers = levels
@@ -1177,6 +1203,7 @@ private class LiquidGlassNode(
             faceCreated = true
             faceEffectReady = false
         }
+        var faceChanged = false
         if (
             faceCreated ||
             faceRecShared !== activeShared ||
@@ -1193,9 +1220,14 @@ private class LiquidGlassNode(
             faceRecDens != dens ||
             faceRecDir != layoutDirection
         ) {
+            faceChanged = true
             fl.recordClipped(d, layoutDirection, IntSize(faceLayerW, faceLayerH)) {
                 if (useSharedAtlas) {
                     activePyramid?.atlasLayer?.let { drawLayer(it) }
+                } else if (useShared && activePyramid?.drawCroppedBakedPyramid(this, bw, bh, maxLod, cropX0, cropY0) == true) {
+                    // 共享金字塔已由平台单遍烘焙，直接按整数对齐子矩形拷贝局部图集，零级联回放
+                } else if (!useShared && localPyramidBaked) {
+                    localPyramidBaker?.draw(this)
                 } else {
                     packPyramidAtOrigin(pyramidLayers, bw, bh, maxLod, cropX0, cropY0, cropped = useShared)
                 }
@@ -1221,7 +1253,8 @@ private class LiquidGlassNode(
                 finishDens, bs, utR, utG, utB, utA,
             )
             uniforms.scratch[keyLen] = maxLod.toFloat()
-            if (uniforms.checkAndUpdateFinish(recipe, f.tint, keyLen + 1) || !faceEffectReady) {
+            val uniformsChanged = uniforms.checkAndUpdateFinish(recipe, f.tint, keyLen + 1) || !faceEffectReady
+            if (uniformsChanged) {
                 uniforms.packShapes(f.shapes, count)
                 val sh = SharedLiquidShaders.combined()
                 uniforms.applyCommon(
@@ -1232,7 +1265,23 @@ private class LiquidGlassNode(
                 fl.renderEffect = sh.renderEffect("content")
                 faceEffectReady = true
             }
-            drawFinishLayer(fl, fx0, fy0, finW, finH, dens)
+            val raster = steadyFinishRaster ?: PlatformBackdropRaster().also { steadyFinishRaster = it }
+            if (faceChanged || uniformsChanged || lastMode != ModeLiquid || steadyFinishW != finW || steadyFinishH != finH ||
+                !steadyFinishBaked
+            ) {
+                steadyFinishW = finW
+                steadyFinishH = finH
+                steadyFinishBaked = raster.record(this, fl, finW, finH)
+            }
+            if (steadyFinishBaked) {
+                translate(fx0 * dens, fy0 * dens) {
+                    clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) {
+                        raster.draw(this, finW.toFloat(), finH.toFloat())
+                    }
+                }
+            } else {
+                drawFinishLayer(fl, fx0, fy0, finW, finH, dens)
+            }
             lastMode = ModeLiquid
             updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
             return
@@ -1774,6 +1823,7 @@ private class LiquidGlassNode(
         if (out.compositingStrategy != desiredOutStrategy) {
             out.compositingStrategy = desiredOutStrategy
         }
+        var outChanged = false
         if (
             outCreated ||
             outRecMode != ModeFrosted ||
@@ -1785,6 +1835,7 @@ private class LiquidGlassNode(
             outRecDens != dens ||
             outRecDir != layoutDirection
         ) {
+            outChanged = true
             out.recordClipped(d, layoutDirection, IntSize(finishW, finishH)) {
                 drawLayer(l0)
             }
@@ -1808,7 +1859,8 @@ private class LiquidGlassNode(
             outRecDir = layoutDirection
         }
 
-        if (uniforms.checkAndUpdateFinish(recipe, f.tint, ki) || !finishEffectReady) {
+        val frostedUniformsChanged = uniforms.checkAndUpdateFinish(recipe, f.tint, ki) || !finishEffectReady
+        if (frostedUniformsChanged) {
             uniforms.packShapes(f.shapes, count)
             val sh = SharedLiquidShaders.finish()
             uniforms.applyCommon(
@@ -1822,7 +1874,23 @@ private class LiquidGlassNode(
             out.renderEffect = sh.renderEffect("content")
             finishEffectReady = true
         }
-        drawFinishLayer(out, fx0, fy0, finW, finH, dens)
+        val raster = steadyFinishRaster ?: PlatformBackdropRaster().also { steadyFinishRaster = it }
+        if (outChanged || frostedUniformsChanged || lastMode != ModeFrosted || steadyFinishW != finW || steadyFinishH != finH ||
+            !steadyFinishBaked
+        ) {
+            steadyFinishW = finW
+            steadyFinishH = finH
+            steadyFinishBaked = raster.record(this, out, finW, finH)
+        }
+        if (steadyFinishBaked) {
+            translate(fx0 * dens, fy0 * dens) {
+                clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) {
+                    raster.draw(this, finW.toFloat(), finH.toFloat())
+                }
+            }
+        } else {
+            drawFinishLayer(out, fx0, fy0, finW, finH, dens)
+        }
     }
 
     // 只缩小 GLES 的最终输出，背景采样和折射仍沿用原坐标。两轴共用比例，向上取整的余量裁掉。
@@ -1852,12 +1920,8 @@ private class LiquidGlassNode(
 
     private fun DrawScope.drawFinishLayer(out: GraphicsLayer, fx0: Float, fy0: Float, finW: Int, finH: Int, dens: Float) {
         translate(fx0 * dens, fy0 * dens) {
-            if (combineLiquidPasses) {
-                // 保留输入图集，SkSL 在 uFinishW/H 之外返回透明。
-                drawLayer(out)
-            } else {
-                clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) { drawLayer(out) }
-            }
+            // Skia 端已由 LiquidAtlasBounds 平铺滤镜反向请求完整输入图集，此处严格裁剪到 finW×finH，杜绝着色器在不可见外扩区空跑
+            clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) { drawLayer(out) }
         }
     }
 
@@ -1924,6 +1988,9 @@ private class LiquidGlassNode(
     }
 
     private fun releaseAllLocalLevels(context: GraphicsContext) {
+        localPyramidBaker?.release()
+        localPyramidBaker = null
+        localPyramidBaked = false
         var any = l0Recorded || !frostedBlurPx.isNaN()
         if (!any) {
             for (i in 0..LiquidMaxLod) {
@@ -2265,6 +2332,11 @@ private class LiquidGlassNode(
         sampler?.luma = null
         val context = requireGraphicsContext()
         unregisterShared(context)
+        steadyFinishRaster?.release()
+        steadyFinishRaster = null
+        steadyFinishBaked = false
+        steadyFinishW = 0
+        steadyFinishH = 0
         canvas?.let { context.releaseGraphicsLayer(it) }
         faceLayer?.let { context.releaseGraphicsLayer(it) }
         finishLayer?.let { context.releaseGraphicsLayer(it) }

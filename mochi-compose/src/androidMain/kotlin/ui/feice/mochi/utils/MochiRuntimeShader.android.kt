@@ -49,6 +49,36 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
             native = program
         }
 
+    actual fun setFloatUniform(name: String, v0: Float) {
+        val arr = floats[name]?.takeIf { it.size == 1 } ?: FloatArray(1).also { floats[name] = it }
+        arr[0] = v0
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setFloatUniform(name, v0)
+    }
+
+    actual fun setFloatUniform(name: String, v0: Float, v1: Float) {
+        val arr = floats[name]?.takeIf { it.size == 2 } ?: FloatArray(2).also { floats[name] = it }
+        arr[0] = v0
+        arr[1] = v1
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setFloatUniform(name, v0, v1)
+    }
+
+    actual fun setFloatUniform(name: String, v0: Float, v1: Float, v2: Float) {
+        val arr = floats[name]?.takeIf { it.size == 3 } ?: FloatArray(3).also { floats[name] = it }
+        arr[0] = v0
+        arr[1] = v1
+        arr[2] = v2
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setFloatUniform(name, v0, v1, v2)
+    }
+
+    actual fun setFloatUniform(name: String, v0: Float, v1: Float, v2: Float, v3: Float) {
+        val arr = floats[name]?.takeIf { it.size == 4 } ?: FloatArray(4).also { floats[name] = it }
+        arr[0] = v0
+        arr[1] = v1
+        arr[2] = v2
+        arr[3] = v3
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setFloatUniform(name, v0, v1, v2, v3)
+    }
+
     actual fun setFloatUniform(name: String, vararg values: Float) {
         floats[name] = values
         if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setFloatUniform(name, values)
@@ -114,10 +144,34 @@ internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Fl
     return AndroidEffect.createChainEffect(filter, blur).asComposeRenderEffect()
 }
 
+internal actual val bakesOffscreenSnapshots: Boolean = false
+
 internal actual class PlatformBackdropRaster actual constructor() {
     actual fun record(scope: DrawScope, layer: GraphicsLayer, width: Int, height: Int): Boolean = false
 
     actual fun draw(scope: DrawScope, width: Float, height: Float): Boolean = false
+
+    actual fun release() = Unit
+}
+
+internal actual class PlatformPyramidBaker actual constructor() {
+    actual fun bake(
+        density: androidx.compose.ui.unit.Density,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        l0: GraphicsLayer,
+        bw: Int,
+        bh: Int,
+        validW: Float,
+        validH: Float,
+        maxLod: Int,
+        atlasW: Int,
+        atlasH: Int,
+    ): Boolean = false
+
+    actual fun draw(scope: DrawScope): Boolean = false
+
+    actual fun drawCropped(scope: DrawScope, fullW: Int, fullH: Int, bw: Int, bh: Int, maxLod: Int, cropX0: Int, cropY0: Int): Boolean =
+        false
 
     actual fun release() = Unit
 }
