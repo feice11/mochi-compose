@@ -58,6 +58,7 @@ MochiTheme.shadows.floating
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 continuous-curvature shape scale |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | Spatial and effects spring tokens plus the menu motion preset |
 | `systemBarAppearance` | `Boolean` | `true` | Whether the outermost theme updates status and navigation bar icon appearance |
+| `pureBlackDark` | `Boolean` | `controller.pureBlackDark` / `false` | Whether dark mode switches the page canvas and deepest background to pure black (`#000000`) while cards and elevated overlays retain their tonal hierarchy |
 | `materials` | `MochiMaterials` | `LocalMochiMaterials.current` | Liquid glass and top-bar scroll-edge configuration for bars and overlays |
 | `shadows` | `MochiShadows` | `LocalMochiShadows.current` | Dual-layer soft shadow level table |
 | `content` | `@Composable () -> Unit` | Required | Composable hierarchy scoped to the theme |
@@ -137,7 +138,7 @@ For custom glass primitives in `ui.feice.mochi.effect.glass`, `MochiGlassSurface
 
 ## System dynamic color
 
-`dynamicMochiColorScheme()` in `mochi-compose` reads Android system colors directly without Material 3. It follows the system light or dark mode by default. Pass `dark = true` or `false` to override it. Configuration changes refresh the resources.
+`dynamicMochiColorScheme()` in `mochi-compose` reads Android system colors directly without Material 3. It follows the system light or dark mode by default; pass `dark = true` or `false` to override it, and `pureBlackDark = true` to use a pure black canvas in dark mode while keeping container tiers layered. Configuration changes refresh the resources.
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -168,15 +169,16 @@ Use `ThemeController` below to adjust the palette algorithm and contrast. Its Mo
 | `keyColor` | `Color` | `DefaultKeyColor` (`0xFF2B6A5A`) | Seed color for static modes or when wallpaper colors are unavailable; pairs with the [Monet seed palette](../components/color-picker.md#monet-seed-palette) |
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | Dynamic scheme variant: `TonalSpot`, `Expressive`, `Vibrant`, `Content`, `Fidelity`, `Neutral` |
 | `contrastLevel` | `Double` | `0.0` | Contrast level from `-1.0` to `1.0` |
+| `pureBlackDark` | `Boolean` | `false` | Whether dark mode uses a pure black canvas (`#000000`); toggling interpolates smoothly in Oklab over `420ms` |
 
 | `ColorSchemeMode` | Description |
 |---|---|
 | `System` / `Light` / `Dark` | Generated from `keyColor`; follows system brightness, always light, or always dark |
 | `MonetSystem` / `MonetLight` / `MonetDark` | Uses the AndroidX API 31+ wallpaper accent (`system_accent1_500`) as the seed, falling back to `keyColor` on Skiko and AndroidX API 30 and below |
 
-Schemes follow the Material 2025 specification (`materialkolor` `SPEC_2025`, cached in a bounded 64-entry LRU cache), with light-mode grouped neutral surfaces lifted (`surfaceContainer` tone `95`, `surfaceContainerLow` tone `97`) and `onSurfaceVariant` resolved from the neutral palette at `L* − 4` for secondary caption contrast.
+Schemes follow the Material 2025 specification (`materialkolor` `SPEC_2025`, cached in a bounded 64-entry LRU cache): light-mode grouped neutral surfaces are lifted (`surfaceContainer` tone `95`, `surfaceContainerLow` tone `97`), dark mode steps through the MD3 surface hierarchy (`surfaceContainerLowest` tone `4`, page canvas `background` / `surface` tone `6`, sheet surface `surfaceContainerLow` tone `10`, grouped cards `surfaceContainer` tone `12`, menus/dialogs and elevated sheet cards `surfaceContainerHigh` tone `17`, high-emphasis containers `surfaceContainerHighest` tone `22`, `surfaceBright` tone `24`), and `onSurfaceVariant` resolves from the neutral palette at `L* − 4` for caption contrast. When `pureBlackDark` is enabled, `background`, `surface`, `surfaceDim`, and `surfaceContainerLowest` switch to `#000000` in dark mode while `surfaceContainerLow` through `surfaceBright` retain their layered dark grays.
 
-- **Brightness-specific previews**: `controller.currentColorScheme()` resolves brightness from `colorSchemeMode`; call `controller.colorScheme(isDark)` to generate a scheme for an explicit brightness using the same seed, palette style, and contrast (for example, rendering dark preview cards inside a dark settings screen).
+- **Brightness-specific previews**: `controller.currentColorScheme()` resolves brightness from `colorSchemeMode`; call `controller.colorScheme(isDark, pureBlackDark)` to generate a scheme for an explicit brightness using the same seed, palette style, and contrast (for example, rendering dark preview cards inside a dark settings screen).
 - **Manual scheme transitions and theme reveal**: The direct `MochiTheme(colors = …)` overload does not animate scheme changes automatically; wrap `scheme` in `animateMochiColorScheme(target, animate)`. When pairing full-screen appearance or dark-mode switches with [theme reveal](effects.md#theme-reveal) (`MochiThemeRevealHost`), pass `animate = !reveal.isRevealing` so the new frame exposed through the expanding mask already has its final colors:
 
 ```kotlin
@@ -235,7 +237,8 @@ The example creates the controller once at the app root. The settings screen cha
 | Function | Defaults | Description |
 |---|---|---|
 | `lightColorScheme(keyColor, style, contrastLevel)` | `DefaultKeyColor`, `PaletteStyle.TonalSpot`, `0.0` | Generates a light `MochiColorScheme` from a seed color |
-| `darkColorScheme(keyColor, style, contrastLevel)` | `DefaultKeyColor`, `PaletteStyle.TonalSpot`, `0.0` | Generates a dark `MochiColorScheme` from a seed color |
+| `darkColorScheme(keyColor, style, contrastLevel, pureBlackDark)` | `DefaultKeyColor`, `PaletteStyle.TonalSpot`, `0.0`, `false` | Generates a dark `MochiColorScheme` from a seed color (MD3 tonal hierarchy by default, or a pure black canvas when `pureBlackDark = true`) |
+| `scheme.withPureBlackDark(enabled)` | `true` | Switches `background`, `surface`, `surfaceDim`, and `surfaceContainerLowest` to pure black on dark schemes and leaves light schemes unchanged |
 
 Call `scheme.copy(...)` to override individual roles.
 
@@ -389,7 +392,7 @@ Presets built via `MochiMotions.springPreset` use critical damping (`ζ = 1.0`) 
 ## Shared defaults and control palette
 
 - **Grouped surfaces and fills (`MochiDefaults`)**:
-  - `groupedBackground()` / `groupedContainer()`: iOS inset-grouped page and card colors (light gray page with white cards in light mode; deepest surface with one-step-brighter cards in dark mode). Inside bottom sheets (`LocalMochiElevated.current == true`), both automatically step up to the elevated surface pair; inside glass sheets, `groupedBackground()` becomes transparent and `groupedContainer()` becomes translucent so the sheet's glass shows through.
+  - `groupedBackground()` / `groupedContainer()`: Inset-grouped page canvas and card colors (`surfaceContainer` light gray page with `surfaceContainerLowest` white cards in light mode; `background` MD3 canvas—or `#000000` when `pureBlackDark` is on—paired with `surfaceContainer` cards in dark mode). Inside bottom sheets (`LocalMochiElevated.current == true`), both step up to `surfaceContainerLow` and `surfaceContainerHigh`; inside glass sheets, `groupedBackground()` becomes transparent and `groupedContainer()` becomes translucent so the sheet's glass shows through.
   - `sheetBackground()`: Bottom sheet surface color (`surfaceContainer` in light mode, `surfaceContainerLow` in dark mode, or transparent inside a glass sheet).
   - `fill()`: Translucent control track fill (`onSurface` at `12%` in light mode, `24%` in dark mode by default) used for inactive switch tracks, unfilled slider/progress segments, and segmented control wells so tracks remain visible on both white cards and gray pages.
   - `DisabledAlpha` (`0.4f`) and `scrim()` (`30%` black in light mode, `50%` black in dark mode): Shared disabled opacity and modal backdrop scrim.

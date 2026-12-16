@@ -33,6 +33,7 @@ Applications depending only on `mochi-compose` do not bundle any font assets fro
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `isDark` | `Boolean` | `isSystemInDarkTheme()` | Whether to use the dark appearance |
+| `pureBlackDark` | `Boolean` | `false` | Whether dark mode uses a pure black canvas (`#000000`); defaults to `false` (MD3 neutral dark hierarchy) with `420ms` smooth transitions |
 | `textStyles` | `MochiTextStyles` | `defaultTextStyles()` | Typography tokens (defaults to Mochi's styles; pass `nothingTextStyles()` to enable serif titles and Inter body text) |
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 continuous-curvature shape scale |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | Spatial and effects spring tokens |
@@ -44,10 +45,10 @@ Applications depending only on `mochi-compose` do not bundle any font assets fro
 | API | Return Type | Description |
 |---|---|---|
 | `NothingColors.Accent` | `Color` | Nothing red (`0xFFD71921`), shared by primary actions and active selection accents |
-| `nothingColorScheme(isDark)` | `MochiColorScheme` | Full semantic color scheme derived from Nothing OS 4.1 values, independent of wallpaper seed colors |
+| `nothingColorScheme(isDark, pureBlackDark)` | `MochiColorScheme` | Full semantic color scheme derived from Nothing OS 4.1 values, independent of wallpaper seed colors (`pureBlackDark` defaults to `false`) |
 | `nothingControlPalette(isDark)` | `MochiControlPalette` | Control overrides for switch/slider knobs, inactive tracks, list chevrons, and selected tabs |
 
-- **Surfaces and accent boundaries**: `nothingColorScheme(isDark)` pairs light gray pages (`#F2F2F2`) with white cards in light mode, and black pages with charcoal cards (`#1C1C1C`) in dark mode. `NothingColors.Accent` is reserved for primary action buttons (`primary`), active switch tracks, filled slider progress, and compact selection indicators; `primaryContainer`, `secondaryContainer`, `tertiaryContainer`, and icon tiles remain neutral grays, while `error` retains its distinct semantic red.
+- **Surfaces and accent boundaries**: `nothingColorScheme(isDark, pureBlackDark)` pairs light gray pages (`#F2F2F2`) with white cards in light mode, and defaults in dark mode to an MD3 neutral surface hierarchy (`#131313` canvas, `#1B1B1B` sheet surface, `#212121` cards, and `#2B2B2B` / `#363636` elevated overlays); setting `pureBlackDark = true` switches the dark canvas to `#000000` while retaining charcoal card and overlay tiers. `NothingColors.Accent` is reserved for primary action buttons (`primary`), active switch tracks, filled slider progress, and compact selection indicators; `primaryContainer`, `secondaryContainer`, `tertiaryContainer`, and icon tiles remain neutral grays, while `error` retains its distinct semantic red.
 - **Control overrides (`nothingControlPalette`)**: Supplies white switch and slider knobs (`Color.White`), dark-mode inactive tracks (`#666666`), opaque secondary list chevrons (`#666666` light / `#A8A8A8` dark; disabled rows still apply `MochiDefaults.DisabledAlpha`), and `tabSelected = NothingColors.Accent` via `LocalMochiControlPalette`. Solid tab bars keep a neutral selection capsule while selected tab icons and labels turn red automatically without caller overrides; explicit component `colors` arguments still take precedence.
 
 ## Opt-in typography helpers

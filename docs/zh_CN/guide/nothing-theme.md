@@ -33,6 +33,7 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `isDark` | `Boolean` | `isSystemInDarkTheme()` | 是否启用深色外观 |
+| `pureBlackDark` | `Boolean` | `false` | 深色外观下是否启用纯黑画布（`#000000`）；默认 `false` 使用 MD3 中性灰阶分层，切换时带 `420ms` 平滑过渡 |
 | `textStyles` | `MochiTextStyles` | `defaultTextStyles()` | 字阶配置（默认使用 Mochi 字阶；可传入 `nothingTextStyles()` 启用衬线标题与 Inter 正文） |
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 连续曲率圆角形状表 |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | 动效弹簧 token |
@@ -44,10 +45,10 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 | API | 返回类型 | 说明 |
 |---|---|---|
 | `NothingColors.Accent` | `Color` | Nothing 标志红（`0xFFD71921`），用于主操作与选中强调角色 |
-| `nothingColorScheme(isDark)` | `MochiColorScheme` | 基于 Nothing OS 4.1 色值整理的完整语义色板，不依赖系统壁纸取色 |
+| `nothingColorScheme(isDark, pureBlackDark)` | `MochiColorScheme` | 基于 Nothing OS 4.1 色值整理的完整语义色板，不依赖系统壁纸取色（`pureBlackDark` 默认 `false`） |
 | `nothingControlPalette(isDark)` | `MochiControlPalette` | 针对中性表面与红色强调定制的开关、滑块、列表箭头与标签栏选中配色 |
 
-- **表面与强调色边界**：`nothingColorScheme(isDark)` 在浅色下使用浅灰页面底（`#F2F2F2`）配纯白卡片，深色下使用纯黑页面底配炭灰卡片（`#1C1C1C`）。`NothingColors.Accent` 仅用于主操作按钮（`primary`）、激活态开关轨道、滑块已填充进度与小型选中指示；`primaryContainer`、`secondaryContainer`、`tertiaryContainer` 及列表图标块底色保持中性灰阶，错误色（`error`）独立保留语义红。
+- **表面与强调色边界**：`nothingColorScheme(isDark, pureBlackDark)` 在浅色下使用浅灰页面底（`#F2F2F2`）配纯白卡片；深色默认采用 MD3 中性灰阶分层（`#131313` 画布、`#1B1B1B` 面板底、`#212121` 分组卡片、`#2B2B2B` / `#363636` 浮层），传入 `pureBlackDark = true` 时将画布切换为纯黑（`#000000`）并保留深灰卡片与浮层层级。`NothingColors.Accent` 仅用于主操作按钮（`primary`）、激活态开关轨道、滑块已填充进度与小型选中指示；`primaryContainer`、`secondaryContainer`、`tertiaryContainer` 及列表图标块底色保持中性灰阶，错误色（`error`）独立保留语义红。
 - **控件配色（`nothingControlPalette`）**：通过 `LocalMochiControlPalette` 提供白色开关与滑块圆钮（`Color.White`）、深色模式未激活轨道（`#666666`）、不透明列表右箭头（浅色 `#666666`、深色 `#A8A8A8`；禁用行仍按 `MochiDefaults.DisabledAlpha` 衰减）以及标签栏选中色（`tabSelected = NothingColors.Accent`）。纯色标签栏保留中性选中胶囊底，选中的图标与文字自动读取 `tabSelected` 显示为红色，页面无需手动传色；组件调用处显式传入的 `colors` 始终优先。
 
 ## 可选字体工具

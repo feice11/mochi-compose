@@ -34,6 +34,7 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 |---|---|---|---|
 | `isDark` | `Boolean` | `isSystemInDarkTheme()` | Whether to use the dark appearance |
 | `highContrast` | `Boolean` | `false` | Enables the palette matching iOS "Increase Contrast" |
+| `pureBlackDark` | `Boolean` | `true` | Keeps native iOS pure-black (`#000000`) dark backgrounds by default; set to `false` for layered cool-gray dark surfaces with a `420ms` color transition |
 | `textStyles` | `MochiTextStyles` | `defaultTextStyles()` | Typography tokens |
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 continuous-curvature shape scale |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | Spatial and effects spring tokens |
@@ -51,10 +52,10 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 
 `IosPalette` provides the iOS 26.5 semantic colors (UIKit `UIColor`), resolved individually on an iPhone 17 Pro Max simulator across light/dark mode, standard/increased contrast, and base/elevated interface levels: 12 system colors (`red` through `brown`), 6 grays (`gray` through `gray6`), `tint`, 4 label levels (`label` through `quaternaryLabel`), `placeholderText`, `link`, `separator` / `opaqueSeparator`, 3 plain backgrounds, 3 grouped backgrounds, and 4 fills. Secondary labels, `separator`, and all 4 `fill` levels are translucent so underlying surfaces show through as on iOS.
 
-- `IosPalette.of(isDark, highContrast, elevated)` selects `Light`, `Dark`, `DarkElevated` (in dark mode, presented layers step up to lighter backgrounds; light mode is unchanged), `LightHighContrast`, `DarkHighContrast`, or `DarkHighContrastElevated`.
+- `IosPalette.of(isDark, highContrast, elevated, pureBlackDark)` selects `Light`, `Dark` (native pure black when `pureBlackDark = true`, or layered cool grays when `false`), `DarkElevated` (in dark mode, presented layers step up to lighter backgrounds; light mode is unchanged), `LightHighContrast`, `DarkHighContrast`, or `DarkHighContrastElevated`.
 - Read `LocalIosPalette.current` to access raw iOS semantic colors directly inside application composables.
 
-Because iOS has no Material-style accent-tinted low-emphasis containers, `iosColorScheme(isDark, highContrast)` maps Mochi color roles according to how components use them:
+Because iOS has no Material-style accent-tinted low-emphasis containers, `iosColorScheme(isDark, highContrast, pureBlackDark)` maps Mochi color roles according to how components use them (defaulting to `pureBlackDark = true` for native `#000000` dark canvases with `#1C1C1E` grouped cards, or `#131316` canvases with `#222225` cards and `#2C2C2E` / `#3A3A3C` elevated overlays when `pureBlackDark = false`):
 
 | Mochi Role | iOS Mapping |
 |---|---|
@@ -67,7 +68,7 @@ Because iOS has no Material-style accent-tinted low-emphasis containers, `iosCol
 | `background` / `onBackground` | `groupedBackground` / `label` |
 | `surface`, `surfaceVariant` | `background`, `secondaryBackground` |
 | `onSurface`, `onSurfaceVariant` | `label`, `secondaryLabel` |
-| Grouped page / card (`surfaceContainer` / `Lowest`) | `groupedBackground` / `secondaryGroupedBackground` |
+| Grouped page / card (`background` / `surfaceContainer`) | `groupedBackground` / `secondaryGroupedBackground` |
 | Dark-mode dialogs and sheets (`surfaceContainerHigh` / `Highest`) | `DarkElevated` `secondaryBackground` / `tertiaryBackground` |
 | `outline`, `outlineVariant` | `opaqueSeparator`, `separator` |
 

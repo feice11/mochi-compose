@@ -34,6 +34,7 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 |---|---|---|---|
 | `isDark` | `Boolean` | `isSystemInDarkTheme()` | 是否启用深色外观 |
 | `highContrast` | `Boolean` | `false` | 是否启用对应 iOS「增强对比度」的色板 |
+| `pureBlackDark` | `Boolean` | `true` | 深色外观下是否使用 iOS 原生纯黑画布（`#000000`）；设为 `false` 时切换为分层冷灰深色表面，切换时带 `420ms` 平滑过渡 |
 | `textStyles` | `MochiTextStyles` | `defaultTextStyles()` | 字阶配置 |
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 连续曲率圆角形状表 |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | 动效弹簧 token |
@@ -51,10 +52,10 @@ fun ApplicationTheme(content: @Composable () -> Unit) {
 
 `IosPalette` 收录 iOS 26.5 系统语义色（UIKit `UIColor`），色值取自 iPhone 17 Pro Max 模拟器在浅色/深色、常规/增强对比度、基础/浮起（elevated）层级下的逐项解析原值：包含 12 种系统彩色（`red` 至 `brown`）、6 级灰阶（`gray` 至 `gray6`）、`tint`、4 级文字色（`label` 至 `quaternaryLabel`）、`placeholderText`、`link`、`separator` / `opaqueSeparator`、3 级普通背景、3 级分组背景与 4 级系统填充色。除 `label` 外的次级文字、`separator` 与 4 级 `fill` 都是半透明色，叠在不同底色上可自然透出下层色调。
 
-- `IosPalette.of(isDark, highContrast, elevated)` 返回对应预设：`Light`、`Dark`、`DarkElevated`（深色模式下浮层背景整体提亮一档，浅色模式无差异）、`LightHighContrast`、`DarkHighContrast`、`DarkHighContrastElevated`。
+- `IosPalette.of(isDark, highContrast, elevated, pureBlackDark)` 返回对应预设：`Light`、`Dark`（默认 `pureBlackDark = true` 为原生纯黑；`false` 时基础层切换为分层冷灰）、`DarkElevated`（深色模式下浮层背景整体提亮一档，浅色模式无差异）、`LightHighContrast`、`DarkHighContrast`、`DarkHighContrastElevated`。
 - 在业务组件中读取原始 iOS 语义色时使用 `LocalIosPalette.current`。
 
-iOS 不设 Material 式的彩色低强调容器，`iosColorScheme(isDark, highContrast)` 按组件在库内的实际视觉职责映射颜色角色：
+iOS 不设 Material 式的彩色低强调容器，`iosColorScheme(isDark, highContrast, pureBlackDark)` 按组件在库内的实际视觉职责映射颜色角色（深色默认 `pureBlackDark = true` 保持 `#000000` 画布与 `#1C1C1E` 分组卡片，`pureBlackDark = false` 时画布为 `#131316`、分组卡片为 `#222225`、浮层为 `#2C2C2E` / `#3A3A3C`）：
 
 | Mochi 颜色角色 | iOS 语义色映射 |
 |---|---|
@@ -67,7 +68,7 @@ iOS 不设 Material 式的彩色低强调容器，`iosColorScheme(isDark, highCo
 | `background` / `onBackground` | `groupedBackground` / `label` |
 | `surface`、`surfaceVariant` | `background`、`secondaryBackground` |
 | `onSurface`、`onSurfaceVariant` | `label`、`secondaryLabel` |
-| 分组页背景 / 卡片（`surfaceContainer` / `Lowest`） | `groupedBackground` / `secondaryGroupedBackground` |
+| 分组页背景 / 卡片（`background` / `surfaceContainer`） | `groupedBackground` / `secondaryGroupedBackground` |
 | 深色弹窗与面板层级（`surfaceContainerHigh` / `Highest`） | `DarkElevated` 的 `secondaryBackground` / `tertiaryBackground` |
 | `outline`、`outlineVariant` | `opaqueSeparator`、`separator` |
 

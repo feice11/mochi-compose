@@ -58,6 +58,7 @@ MochiTheme.shadows.floating
 | `shapes` | `MochiShapes` | `defaultShapes()` | G2 连续曲率圆角形状表 |
 | `motionScheme` | `MochiMotionScheme` | `defaultMotionScheme()` | 空间与效果弹簧 token 及菜单开合曲线 |
 | `systemBarAppearance` | `Boolean` | `true` | 是否由最外层主题同步状态栏和导航栏图标深浅 |
+| `pureBlackDark` | `Boolean` | `controller.pureBlackDark` / `false` | 深色模式下是否将页面画布与最深背景切换为纯黑（`#000000`），卡片与浮层仍保留色调分层 |
 | `materials` | `MochiMaterials` | `LocalMochiMaterials.current` | 浮动栏、菜单、弹窗与面板的液态玻璃及顶栏滚动边缘配置 |
 | `shadows` | `MochiShadows` | `LocalMochiShadows.current` | 全局双层柔和阴影档位表 |
 | `content` | `@Composable () -> Unit` | 必填 | 主题作用域内的界面内容 |
@@ -137,7 +138,7 @@ MochiTheme(
 
 ## 系统动态取色
 
-`mochi-compose` 提供 `dynamicMochiColorScheme()`，直接读取 Android 系统色，无需 Material 3。默认跟随系统明暗，传 `dark = true` 或 `false` 可指定深色或浅色。系统配置变化后会重新读取资源。
+`mochi-compose` 提供 `dynamicMochiColorScheme()`，直接读取 Android 系统色，无需 Material 3。默认跟随系统明暗，传 `dark = true` 或 `false` 可指定深色或浅色；传 `pureBlackDark = true` 可在深色下将画布与分组背景设为纯黑并保留容器层级。系统配置变化后会重新读取资源。
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -168,15 +169,16 @@ fun AppTheme(content: @Composable () -> Unit) {
 | `keyColor` | `Color` | `DefaultKeyColor`（`0xFF2B6A5A`） | 静态模式或无法读取壁纸色时使用的种子色，可配合[莫奈色板](../components/color-picker.md#莫奈色板)选取 |
 | `paletteStyle` | `PaletteStyle` | `PaletteStyle.TonalSpot` | 色板生成算法：`TonalSpot`、`Expressive`、`Vibrant`、`Content`、`Fidelity`、`Neutral` |
 | `contrastLevel` | `Double` | `0.0` | 对比度等级，取值范围 `-1.0` 至 `1.0` |
+| `pureBlackDark` | `Boolean` | `false` | 深色模式下是否启用纯黑画布（`#000000`）；切换时与其余配色属性一样在 Oklab 空间平滑过渡 `420ms` |
 
 | `ColorSchemeMode` | 说明 |
 |---|---|
 | `System` / `Light` / `Dark` | 基于 `keyColor` 生成配色；分别跟随系统明暗、固定浅色、固定深色 |
 | `MonetSystem` / `MonetLight` / `MonetDark` | AndroidX API 31+提取系统壁纸主色（`system_accent1_500`）作为种子色；Skiko 和 AndroidX API 30 及以下回退至 `keyColor` |
 
-配色基于 Material 2025 规范（`materialkolor` `SPEC_2025`）生成（内置 64 项有界 LRU 缓存），针对分组卡片层级将浅色中性背景提亮（`surfaceContainer` 色调 `95`、`surfaceContainerLow` 色调 `97`），并从中性色板按 `L* − 4` 取 `onSurfaceVariant` 以保证副标题与说明文字的对比度。
+配色基于 Material 2025 规范（`materialkolor` `SPEC_2025`）生成（内置 64 项有界 LRU 缓存）：浅色模式将中性分组背景提亮（`surfaceContainer` 色调 `95`、`surfaceContainerLow` 色调 `97`），深色模式默认按 MD3 表面色调体系逐级提亮（凹陷层 `surfaceContainerLowest` 色调 `4`、页面画布 `background` / `surface` 色调 `6`、面板底色 `surfaceContainerLow` 色调 `10`、分组卡片 `surfaceContainer` 色调 `12`、菜单与弹窗及面板内卡片 `surfaceContainerHigh` 色调 `17`、高强调容器 `surfaceContainerHighest` 色调 `22`、`surfaceBright` 色调 `24`），并从中性色板按 `L* − 4` 取 `onSurfaceVariant` 以保证副标题与说明文字的对比度。开启 `pureBlackDark` 后，深色画布与最深槽位（`background`、`surface`、`surfaceDim`、`surfaceContainerLowest`）切换为 `#000000`，`surfaceContainerLow` 至 `surfaceBright` 保持原有深灰层级。
 
-- **指定明暗预览**：`controller.currentColorScheme()` 按当前模式解析明暗；绘制跨模式预览卡片时可调用 `controller.colorScheme(isDark)`，用同一组种子色、算法和对比度生成指定明暗的配色。
+- **指定明暗预览**：`controller.currentColorScheme()` 按当前模式解析明暗；绘制跨模式预览卡片时可调用 `controller.colorScheme(isDark, pureBlackDark)`，用同一组种子色、算法和对比度生成指定明暗的配色。
 - **手动配色过渡与揭开转场**：使用 `MochiTheme(colors = …)` 直接传入配色时，可包裹 `animateMochiColorScheme(target, animate)` 获得同样的 `420ms` 平滑过渡。配合[主题揭开转场](effects.md#主题揭开)（`MochiThemeRevealHost`）切换整套外观或深浅色时，应传入 `animate = !reveal.isRevealing`，使揭开洞口露出的新画面直接呈现最终颜色：
 
 ```kotlin
@@ -235,7 +237,8 @@ fun AppTheme(
 | 函数 | 默认参数 | 说明 |
 |---|---|---|
 | `lightColorScheme(keyColor, style, contrastLevel)` | `DefaultKeyColor`, `PaletteStyle.TonalSpot`, `0.0` | 从种子色生成浅色 `MochiColorScheme` |
-| `darkColorScheme(keyColor, style, contrastLevel)` | `DefaultKeyColor`, `PaletteStyle.TonalSpot`, `0.0` | 从种子色生成深色 `MochiColorScheme` |
+| `darkColorScheme(keyColor, style, contrastLevel, pureBlackDark)` | `DefaultKeyColor`, `PaletteStyle.TonalSpot`, `0.0`, `false` | 从种子色生成深色 `MochiColorScheme`（默认 MD3 色调分层，`pureBlackDark = true` 时画布为纯黑） |
+| `scheme.withPureBlackDark(enabled)` | `true` | 在深色配色上将 `background`、`surface`、`surfaceDim`、`surfaceContainerLowest` 切换为纯黑，浅色配色原样返回 |
 
 覆盖单个角色颜色时直接调用 `scheme.copy(...)`。
 
@@ -389,7 +392,7 @@ MochiConcentricContainer(corner = corner, padding = padding) {
 ## 共用默认值与控件配色
 
 - **分组表面与填充（`MochiDefaults`）**：
-  - `groupedBackground()` / `groupedContainer()`：iOS 内嵌分组列表（inset grouped）的页面背景与卡片表面色（浅色灰底白卡片；深色纯黑或最深底配亮一档卡片）。在底部面板内部（`LocalMochiElevated.current == true`）自动切换为 elevated 层级色阶；在玻璃面板内部自动返回透明页面底与半透明卡片色以透出面板玻璃。
+  - `groupedBackground()` / `groupedContainer()`：内嵌分组列表（inset grouped）的页面画布与卡片表面色（浅色为 `surfaceContainer` 灰底配 `surfaceContainerLowest` 白卡片；深色默认取 MD3 画布色 `background` 配 `surfaceContainer` 卡片，开启 `pureBlackDark` 后为 `#000000` 纯黑底配深灰卡片）。在底部面板内部（`LocalMochiElevated.current == true`）自动提亮至 `surfaceContainerLow` 底与 `surfaceContainerHigh` 卡片；在玻璃面板内部自动返回透明页面底与半透明卡片色以透出面板玻璃。
   - `sheetBackground()`：底部面板表面背景色（浅色 `surfaceContainer`、深色 `surfaceContainerLow`，玻璃面板内读取为透明）。
   - `fill()`：控件底槽半透明填充色（默认浅色 `onSurface` `12%`、深色 `24%`），用于关闭态开关轨道、滑块未填充段与分段选择器底槽，在白卡片与灰页面底上都能清晰分辨。
   - `DisabledAlpha`（`0.4f`）与 `scrim()`（浅色黑 `30%`、深色黑 `50%`）：全局统一的禁用态不透明度与模态遮罩颜色。
