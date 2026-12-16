@@ -165,7 +165,7 @@ For multi-page sheet flows, pass a dedicated `MochiNavigator` to both `MochiShee
 - Reserve liquid glass for bars and overlays floating above content; controls resting on a plain solid backdrop receive no backdrop source and render solid. Draw glass outer shadows only when content sits underneath: library title bars omit shadows at scroll position zero and fade them in as content scrolls underneath, while body buttons, chips, and sheet header rows draw none; custom floating bars supply equivalent progress via `LocalMochiGlassShadow`.
 - Fade horizontally scrollable rows (chips, carousels) on scrollable edges with `mochiScrollFadeMask(state, vertical = false)` and extend scroll bounds to screen edges via `bleed` (`MochiChipGroup`). Build all solid-to-clear fades with 16-stop S-curve `MochiSmoothGradient`, keeping clipped edges at full mask strength until the final quarter of the fade extent. Clip full-bleed card content to the card's G2 outline. Register floating top bars, bottom bars, and toolbars with `mochiNavOccluder` (built into library bars). Call `mochiEnableEdgeToEdge()` in the `Activity` so status and navigation bars stay fully transparent with system contrast scrims disabled.
 
-See [Effects](effects.md), [Overscroll](overscroll.md), and [Navigation](navigation.md).
+See [Effects](effects.md), [Overscroll](overscroll.md) (discrete mouse-wheel ticks stop at bounds without rubber-band stretch or post-wheel fling, while touch and trackpads retain elastic bounce), and [Navigation](navigation.md).
 
 ### Choreography: several components moving together
 

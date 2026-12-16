@@ -121,6 +121,8 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.resolveSharedBackdrop
 import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
+import ui.feice.mochi.effect.overscroll.WheelScrollTracker
+import ui.feice.mochi.effect.overscroll.trackWheelScrollInput
 import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.navigation.LocalMochiNavSurface
 import ui.feice.mochi.navigation.LocalMochiPredictiveBack
@@ -596,7 +598,9 @@ public fun MochiSheet(
                         resetDrag()
                         return Offset.Zero
                     }
-                    if (source != NestedScrollSource.UserInput || state.top.value.isNaN()) return Offset.Zero
+                    if (source != NestedScrollSource.UserInput || WheelScrollTracker.wheelActive || state.top.value.isNaN()) {
+                        return Offset.Zero
+                    }
                     val top = if (moving) raw else state.top.value
                     val highest = highestTop()
                     // 往上：面板还没到最高一档，先拉面板
@@ -617,7 +621,9 @@ public fun MochiSheet(
                         resetDrag()
                         return Offset.Zero
                     }
-                    if (source != NestedScrollSource.UserInput || state.top.value.isNaN()) return Offset.Zero
+                    if (source != NestedScrollSource.UserInput || WheelScrollTracker.wheelActive || state.top.value.isNaN()) {
+                        return Offset.Zero
+                    }
                     // 内容滚到顶了还往下拖：拖面板
                     if (available.y > 0f) return Offset(0f, move(available.y))
                     return Offset.Zero
@@ -1094,6 +1100,7 @@ public fun MochiSheet(
                                 }
                             }
                             .pointerInput(Unit) { detectTapGestures { } }
+                            .trackWheelScrollInput()
                             .nestedScroll(sheetScroll)
                             // 小横条浮在顶部中间，不占位置：头部按钮才能贴着圆角放（和圆角同心）
                             .drawWithContent {

@@ -71,7 +71,7 @@ public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSp
     private var heldFling = Velocity.Zero
 
     override fun applyToScroll(delta: Offset, source: NestedScrollSource, performScroll: (Offset) -> Offset): Offset {
-        dragging = source == NestedScrollSource.UserInput
+        dragging = source == NestedScrollSource.UserInput && !delegate.isWheelInput
         return delegate.applyToScroll(delta, source) { d ->
             scrolling = true
             heldScroll = Offset.Zero
@@ -175,8 +175,12 @@ public object MochiScrollDefaults {
  */
 internal val FlingStopVelocity = 1.dp
 
-internal class MochiFlingBehavior(rate: Float, private val stopVelocity: Float, private val onVelocityChanged: (Float) -> Unit = {}) :
-    FlingBehavior {
+internal class MochiFlingBehavior(
+    rate: Float,
+    private val stopVelocity: Float,
+    private val ignoreWheelVelocity: Boolean = true,
+    private val onVelocityChanged: (Float) -> Unit = {},
+) : FlingBehavior {
     // exponentialDecay：v(t) = v0·e^(−4.2·m·t)；要 v0·rate^(1000·t)，所以 m = −1000·ln(rate) / 4.2
     private val decay = exponentialDecay<Float>(
         frictionMultiplier = -1000f * ln(rate.coerceIn(0.9f, 0.9999f)) / 4.2f,
@@ -184,7 +188,7 @@ internal class MochiFlingBehavior(rate: Float, private val stopVelocity: Float, 
     )
 
     override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-        if (abs(initialVelocity) <= stopVelocity) {
+        if ((ignoreWheelVelocity && WheelScrollTracker.wheelActive) || abs(initialVelocity) <= stopVelocity) {
             onVelocityChanged(0f)
             return 0f
         }

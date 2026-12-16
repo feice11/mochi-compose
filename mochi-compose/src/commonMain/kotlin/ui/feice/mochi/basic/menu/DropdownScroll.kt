@@ -57,9 +57,8 @@ internal fun Modifier.menuWheelScroll(enabled: Boolean, controller: MochiControl
                 if (scroller.isMoving || scroller.isOverscrolled) {
                     scroller.stop(hold = false)
                 }
-                val step = maxOf(stepPx, controller.itemHeightPx * 1.6f)
                 val before = controller.scroll
-                scroller.scrollByClamped(deltaY * step)
+                scroller.scrollByClamped(deltaY * stepPx)
                 if (controller.scroll != before) {
                     controller.pointer?.let(controller::track)
                     for (i in event.changes.indices) {
@@ -190,7 +189,11 @@ internal class DropdownScroller(private val controller: MochiController, private
         job?.cancel()
         speed = safeV
         job = scope.launch {
-            val flingBehavior = MochiFlingBehavior(MochiScrollDefaults.DecelerationDefault, stopVelocity) {
+            val flingBehavior = MochiFlingBehavior(
+                rate = MochiScrollDefaults.DecelerationDefault,
+                stopVelocity = stopVelocity,
+                ignoreWheelVelocity = false,
+            ) {
                 // 已取消的旧惯性不能覆盖新手势的速度，低速点击判断必须使用当前实际速度。
                 if (owner == me) speed = it
             }

@@ -19,13 +19,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -35,7 +40,11 @@ import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ui.feice.mochi.effect.overscroll.WheelScrollTracker
+import ui.feice.mochi.effect.overscroll.isDiscreteWheelScroll
+import ui.feice.mochi.effect.overscroll.isPanGestureEvent
 
 internal expect fun CompositionLocalConsumerModifierNode.overscrollRefreshRate(): Float?
 
@@ -79,6 +88,10 @@ internal class OffsetOverscrollEffect(
 
     fun reset() {
         userInputActive = false
+        localWheelActive = false
+        localDiscreteWheel = false
+        wheelSettleJob?.cancel()
+        wheelSettleJob = null
         springJob?.cancel()
         springJob = null
         axis = Axis.None
@@ -87,6 +100,10 @@ internal class OffsetOverscrollEffect(
 
     internal fun beginPointerHold() {
         userInputActive = true
+        localWheelActive = false
+        localDiscreteWheel = false
+        wheelSettleJob?.cancel()
+        wheelSettleJob = null
         springJob?.cancel()
         springJob = null
     }
@@ -98,7 +115,16 @@ internal class OffsetOverscrollEffect(
     // visibleOffset 首次在 None 时返回 0；方向也必须可观察，否则刷新监听没有可追踪的位移依赖。
     private var axis by mutableStateOf(Axis.None)
     private var springJob: Job? = null
+    private var wheelSettleJob: Job? = null
     private var userInputActive = false
+    private var localWheelActive = false
+    private var localDiscreteWheel = false
+
+    internal val isWheelInput: Boolean
+        get() = node.isAttached && (localWheelActive || WheelScrollTracker.wheelActive)
+
+    private val isDiscreteWheelInput: Boolean
+        get() = node.isAttached && (localDiscreteWheel || WheelScrollTracker.discreteWheelActive)
 
     /** 仅在越界位移非零时才挂载硬件图层，静止与正常滚动时零 RenderNode 开销 */
     private val hasVisibleOffset by derivedStateOf { visibleOffset != Offset.Zero }
@@ -111,12 +137,16 @@ internal class OffsetOverscrollEffect(
             axis = if (abs(delta.y) >= abs(delta.x)) Axis.Vertical else Axis.Horizontal
         }
 
-        val isUserInput = source == NestedScrollSource.UserInput
+        val discreteWheel = source == NestedScrollSource.UserInput && isDiscreteWheelInput
+        val continuousWheel = source == NestedScrollSource.UserInput && !discreteWheel && isWheelInput
+        val isUserInput = source == NestedScrollSource.UserInput && !discreteWheel
         if (isUserInput) {
-            userInputActive = true
+            userInputActive = !continuousWheel
             springJob?.cancel()
             springJob = null
         }
+        wheelSettleJob?.cancel()
+        wheelSettleJob = null
 
         var unconsumed = delta
         // 反向拖拽、惯性共用可见距离。过零这一帧就把余量交给列表，不能再等一次手势。
@@ -134,14 +164,49 @@ internal class OffsetOverscrollEffect(
         if (isUserInput && unconsumed.toFloat() != 0f) {
             unconsumed -= consumeOffset(unconsumed)
         }
+        if (continuousWheel && offset != Offset.Zero) {
+            scheduleContinuousWheelSettle()
+        }
 
         return delta - unconsumed
     }
 
+    private fun scheduleContinuousWheelSettle() {
+        val scope = animationScope?.invoke() ?: if (node.isAttached) node.coroutineScope else null
+        if (scope == null) return
+        wheelSettleJob = scope.launch {
+            delay(ContinuousWheelSettleDelayMs)
+            if (!userInputActive && springJob?.isActive != true && offset != Offset.Zero) {
+                val start = offset.toFloat()
+                if (start != 0f && start.isFinite()) {
+                    AnimationState(start, 0f).animateTo(0f, animationSpec()) {
+                        updateOffset(offset.copyWith(value))
+                    }
+                }
+                updateOffset(offset.copyWith(0f))
+            }
+        }
+    }
+
     override suspend fun applyToFling(velocity: Velocity, performFling: suspend (Velocity) -> Velocity) {
         userInputActive = false
+        wheelSettleJob?.cancel()
+        wheelSettleJob = null
         springJob?.cancel()
         springJob = null
+        if (isDiscreteWheelInput) {
+            performFling(Velocity.Zero)
+            if (offset != Offset.Zero) {
+                val start = offset.toFloat()
+                if (start != 0f && start.isFinite()) {
+                    AnimationState(start, 0f).animateTo(0f, animationSpec()) {
+                        updateOffset(offset.copyWith(value))
+                    }
+                }
+                updateOffset(Offset.Zero)
+            }
+            return
+        }
         val safeVelocity = Velocity(
             if (velocity.x.isFinite()) velocity.x else 0f,
             if (velocity.y.isFinite()) velocity.y else 0f,
@@ -221,8 +286,38 @@ internal class OffsetOverscrollEffect(
     }
 
     // Compose 原生 placement API 替代上游的 SingleLayout helper；物理与曲线不变。
-    override val node: Modifier.Node = object : Modifier.Node(), LayoutModifierNode, CompositionLocalConsumerModifierNode {
+    override val node: Modifier.Node = object :
+        Modifier.Node(),
+        LayoutModifierNode,
+        CompositionLocalConsumerModifierNode,
+        PointerInputModifierNode {
         override val shouldAutoInvalidate: Boolean = false
+
+        override fun sharePointerInputWithSiblings(): Boolean = true
+
+        override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
+            if (pass != PointerEventPass.Initial) return
+            WheelScrollTracker.onPointerEvent(pointerEvent)
+            when {
+                pointerEvent.type == PointerEventType.Scroll -> {
+                    localWheelActive = true
+                    localDiscreteWheel = isDiscreteWheelScroll(pointerEvent)
+                }
+
+                isPanGestureEvent(pointerEvent) ||
+                    (
+                        (pointerEvent.type == PointerEventType.Press || pointerEvent.type == PointerEventType.Move) &&
+                            pointerEvent.changes.any { it.pressed }
+                        ) -> {
+                    localWheelActive = false
+                    localDiscreteWheel = false
+                    wheelSettleJob?.cancel()
+                    wheelSettleJob = null
+                }
+            }
+        }
+
+        override fun onCancelPointerInput() {}
 
         override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
             val placeable = measurable.measure(constraints)
@@ -328,6 +423,7 @@ internal class OffsetOverscrollEffect(
 
     internal companion object {
         private const val DefaultFrameNanos = 1000L * 1_000_000L / 60L
+        private const val ContinuousWheelSettleDelayMs = 120L
 
         val DefaultAnimationSpec = spring(1f, 150f, 0.5f)
     }

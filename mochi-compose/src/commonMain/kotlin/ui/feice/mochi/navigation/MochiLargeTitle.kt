@@ -92,6 +92,7 @@ import ui.feice.mochi.effect.glass.rememberSolidBackdrop
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlurSource
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
+import ui.feice.mochi.effect.overscroll.WheelScrollTracker
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.list.MochiListDefaults
@@ -819,6 +820,7 @@ private class TitleSnapFling(
     )
 
     override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+        if (WheelScrollTracker.wheelActive) return 0f
         val lim = limit().toFloat()
         val start = offset()
         val maxS = maxScroll()
