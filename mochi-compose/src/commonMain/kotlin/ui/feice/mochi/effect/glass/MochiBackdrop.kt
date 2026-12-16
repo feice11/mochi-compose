@@ -67,6 +67,7 @@ import ui.feice.mochi.effect.glass.engine.createLayerRetirement
 import ui.feice.mochi.effect.glass.engine.registerSampleSource
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.utils.PlatformBackdropRaster
+import ui.feice.mochi.utils.PlatformPyramidBaker
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesGlsl
@@ -348,6 +349,14 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
 
     var atlasLayer: GraphicsLayer? = null
         private set
+    private var pyramidBaker: PlatformPyramidBaker? = null
+    private var lastBakedOnPlatform: Boolean = false
+
+    internal fun drawCroppedBakedPyramid(scope: DrawScope, bw: Int, bh: Int, maxLod: Int, cropX0: Int, cropY0: Int): Boolean {
+        if (!lastBakedOnPlatform) return false
+        val baker = pyramidBaker ?: return false
+        return baker.drawCropped(scope, pyrW, pyrH, bw, bh, maxLod, cropX0, cropY0)
+    }
 
     // 旧图层要等两次调度再释放，避免本帧的消费者读到重建后的内容。
     private val retirement by lazy { createLayerRetirement(owner.scope, ::stepRetireQueue) }
@@ -648,6 +657,9 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         // 严格使用创建图层时的 pyrGraphicsContext 释放，严禁混用外部不同 ComposeView 的 GraphicsContext
         val ctx = pyrGraphicsContext
         flushAllRetiredLayers()
+        pyramidBaker?.release()
+        pyramidBaker = null
+        lastBakedOnPlatform = false
         atlasLayer?.let { ctx?.releaseGraphicsLayer(it) }
         atlasLayer = null
         for (i in 0..LiquidMaxLod) {
@@ -752,21 +764,37 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
                 }
             }
         }
-        for (i in 1..(if (usesGlsl) 0 else pyrMaxLod)) {
-            val lw = pyrW shr i
-            val lh = pyrH shr i
-            val prev = bakedLevels[i - 1] ?: return
-            val baked = bakedLevels[i] ?: return
-            baked.recordClipped(density, layoutDirection, IntSize(lw, lh)) {
-                scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
-            }
-        }
         val atlas = atlasLayer
+        var bakedOnPlatform = false
         if (!usesGlsl && atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
-            atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
-                packPyramidLevelsIntoAtlas(bakedLevels, pyrW, pyrH, pyrMaxLod)
+            val baker = pyramidBaker ?: PlatformPyramidBaker().also { pyramidBaker = it }
+            if (baker.bake(density, layoutDirection, l0, pyrW, pyrH, pyrValidW, pyrValidH, pyrMaxLod, pyrAtlasW, pyrAtlasH)) {
+                bakedOnPlatform = true
+                atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
+                    baker.draw(this)
+                }
+                l0.recordClipped(density, layoutDirection, IntSize(pyrW, pyrH)) {
+                    baker.draw(this)
+                }
             }
         }
+        if (!bakedOnPlatform) {
+            for (i in 1..(if (usesGlsl) 0 else pyrMaxLod)) {
+                val lw = pyrW shr i
+                val lh = pyrH shr i
+                val prev = bakedLevels[i - 1] ?: return
+                val baked = bakedLevels[i] ?: return
+                baked.recordClipped(density, layoutDirection, IntSize(lw, lh)) {
+                    scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
+                }
+            }
+            if (!usesGlsl && atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
+                atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
+                    packPyramidLevelsIntoAtlas(bakedLevels, pyrW, pyrH, pyrMaxLod)
+                }
+            }
+        }
+        lastBakedOnPlatform = bakedOnPlatform
         lastSrcW = srcW
         lastSrcH = srcH
         lastCaptureOffsetY = owner.captureOffsetY

@@ -41,8 +41,10 @@ import ui.feice.mochi.theme.LocalMochiColorScheme
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiMaterials
 import ui.feice.mochi.theme.MochiTopBarStyle
+import ui.feice.mochi.utils.bakesOffscreenSnapshots
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsBlur
+import ui.feice.mochi.utils.usesGlsl
 
 /**
  * 栏朝内容一侧的「滚动边缘效果」，不需要另画分隔线。
@@ -379,7 +381,10 @@ public object MochiScrollEdgeDefaults {
         val px = with(LocalDensity.current) { extent.toPx() }
         val pastExtent = remember(state, px) { derivedStateOf { px > 0f && state.value.toFloat() >= px } }
         return remember(state, px, pastExtent) {
-            { if (pastExtent.value) 1f else smoothstep(0f, px, state.value.toFloat()) }
+            {
+                if (usesGlsl || bakesOffscreenSnapshots) state.value
+                if (pastExtent.value) 1f else smoothstep(0f, px, state.value.toFloat())
+            }
         }
     }
 
@@ -390,7 +395,13 @@ public object MochiScrollEdgeDefaults {
         val px = with(LocalDensity.current) { extent.toPx() }
         val pastFirst = remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
         return remember(state, px, pastFirst) {
-            { if (pastFirst.value) 1f else smoothstep(0f, px, state.firstVisibleItemScrollOffset.toFloat()) }
+            {
+                if (usesGlsl || bakesOffscreenSnapshots) {
+                    state.firstVisibleItemIndex
+                    state.firstVisibleItemScrollOffset
+                }
+                if (pastFirst.value) 1f else smoothstep(0f, px, state.firstVisibleItemScrollOffset.toFloat())
+            }
         }
     }
 
@@ -401,7 +412,13 @@ public object MochiScrollEdgeDefaults {
         val px = with(LocalDensity.current) { extent.toPx() }
         val pastFirst = remember(state) { derivedStateOf { state.firstVisibleItemIndex > 0 } }
         return remember(state, px, pastFirst) {
-            { if (pastFirst.value) 1f else smoothstep(0f, px, state.firstVisibleItemScrollOffset.toFloat()) }
+            {
+                if (usesGlsl || bakesOffscreenSnapshots) {
+                    state.firstVisibleItemIndex
+                    state.firstVisibleItemScrollOffset
+                }
+                if (pastFirst.value) 1f else smoothstep(0f, px, state.firstVisibleItemScrollOffset.toFloat())
+            }
         }
     }
 }

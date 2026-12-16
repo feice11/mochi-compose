@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import ui.feice.mochi.effect.glass.engine.WindowLumaCopy
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.bakesOffscreenSnapshots
 import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.usesGlsl
 
@@ -172,7 +173,8 @@ internal abstract class BackdropScrollNode :
     DrawModifierNode,
     NestedScrollConnection {
     protected abstract val capturesBackdrop: Boolean
-    private val needsRefresh: Boolean get() = capturesBackdrop && (legacyFrostedGlass || usesGlsl)
+    protected open val refreshesOnScroll: Boolean get() = capturesBackdrop
+    private val needsRefresh: Boolean get() = refreshesOnScroll && (legacyFrostedGlass || usesGlsl || bakesOffscreenSnapshots)
     private var scrollJob: Job? = null
 
     init {

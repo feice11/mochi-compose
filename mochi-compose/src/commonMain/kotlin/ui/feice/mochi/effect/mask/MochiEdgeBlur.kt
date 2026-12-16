@@ -50,6 +50,7 @@ import ui.feice.mochi.effect.glass.ScrollEdgeBlurHostKey
 import ui.feice.mochi.theme.LocalMochiMaterials
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.PlatformBackdropRaster
 import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.recordClipped
@@ -131,6 +132,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     private var gradBand: MultiOctaveBlurBand? = null
     private val gradMasks = OctaveGradientMaskCache()
+    private var rawStripRaster: PlatformBackdropRaster? = null
+    private var frostedBandRaster: PlatformBackdropRaster? = null
 
     private var boundBackdrop: MochiLayerBackdrop? = null
     private var lastCoordinates: LayoutCoordinates? = null
@@ -138,6 +141,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
     private fun currentTarget(): MochiLayerBackdrop? = (explicitBackdrop?.layer as? MochiLayerBackdrop) ?: boundBackdrop
 
     override val capturesBackdrop: Boolean get() = currentTarget() != null
+    override val refreshesOnScroll: Boolean get() = true
 
     override fun bindBackdrop(target: MochiLayerBackdrop) {
         if (boundBackdrop === target) {
@@ -179,6 +183,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         val ctx = if (isAttached) requireGraphicsContext() else null
         gradBand?.release(ctx)
         gradBand = null
+        frostedBandRaster?.release()
+        frostedBandRaster = null
         frostedMidLayer?.let { ctx?.releaseGraphicsLayer(it) }
         frostedMidLayer = null
         frostedBlurLayer?.let { ctx?.releaseGraphicsLayer(it) }
@@ -198,6 +204,8 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
 
     private fun releaseAllLayers() {
         releaseBlurLayers()
+        rawStripRaster?.release()
+        rawStripRaster = null
         val ctx = if (isAttached) requireGraphicsContext() else null
         rawStripLayer?.let { ctx?.releaseGraphicsLayer(it) }
         rawStripLayer = null
@@ -242,6 +250,12 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         recordClipped(raw, IntSize(w, capH)) {
             clipRect(0f, 0f, w.toFloat(), capH.toFloat()) {
                 this@recordRawTopStrip.drawContent()
+            }
+        }
+        val raster = rawStripRaster ?: PlatformBackdropRaster().also { rawStripRaster = it }
+        if (raster.record(this, raw, w, capH)) {
+            recordClipped(raw, IntSize(w, capH)) {
+                raster.draw(this, w.toFloat(), capH.toFloat())
             }
         }
         return raw
@@ -362,6 +376,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             sigmaPx = sigma,
             masks = masks,
             includeSharp = true,
+            bakeForReuse = true,
         ) {
             drawLayer(raw)
         }
@@ -475,7 +490,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
             }
         }
         // 顶带还会作为玻璃的背景。只算一次模糊，屏幕和玻璃都读同一层。
-        val blurLayer = if (needsGlBlur) {
+        var blurLayer = if (needsGlBlur) {
             val output = frostedGlOutput ?: ctx.createGraphicsLayer().also { frostedGlOutput = it }
             output.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
                 drawFilteredLayer(input, frostedEffectCache)
@@ -484,6 +499,7 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
         } else {
             input
         }
+        val fRaster = frostedBandRaster ?: PlatformBackdropRaster().also { frostedBandRaster = it }
         val activeTopBand: GraphicsLayer
         if (isFading) {
             // 预乘空间精确线性插值 (1 - a)*raw + a*blur，消除半透明卡片间隙在 50% 过渡时的 alpha 凹陷
@@ -517,11 +533,23 @@ private class ScrollEdgeBlurNode(var top: Dp, var linePx: (() -> Float)?, var al
                 drawLayer(sharpPart)
                 drawLayer(blurPart)
             }
+            if (fRaster.record(this, comp, w, lineInt)) {
+                comp.recordClipped(safeDensity, dir, IntSize(w, lineInt)) {
+                    fRaster.draw(this, ew, lineInt.toFloat())
+                }
+            }
             clipRect(0f, 0f, ew, lineInt.toFloat()) {
                 drawLayer(comp)
             }
             activeTopBand = comp
         } else {
+            if (fRaster.record(this, blurLayer, lw, lh)) {
+                val bakedOut = frostedGlOutput ?: ctx.createGraphicsLayer().also { frostedGlOutput = it }
+                bakedOut.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
+                    fRaster.draw(this, lw.toFloat(), lh.toFloat())
+                }
+                blurLayer = bakedOut
+            }
             clipRect(0f, 0f, ew, lineInt.toFloat()) {
                 if (downsample == 1) {
                     drawLayer(blurLayer)
@@ -723,6 +751,7 @@ private class ProgressiveBlurNode(var edges: MochiFadeEdges, var amount: MochiFa
                 sigmaPx = sigma * amt,
                 masks = masks,
                 includeSharp = true,
+                bakeForReuse = true,
             ) {
                 drawSource()
             }
@@ -764,10 +793,11 @@ private fun uniformDownsample(sigma: Float): Int = when {
  * - 预乘空间按单位分解权重 `w0 + w1 + w2 + w3 == 1`（[BlendMode.Plus]）精确合成，无双影与半透明凹陷。
  */
 internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false) {
-    private val midLayers = arrayOfNulls<GraphicsLayer>(3)
+    private var sharedHalfLayer: GraphicsLayer? = null
     private val blurLayers = arrayOfNulls<GraphicsLayer>(3)
     private val maskLayers = arrayOfNulls<GraphicsLayer>(4)
     private var compLayer: GraphicsLayer? = null
+    private var compRaster: PlatformBackdropRaster? = null
     private val cachedEffects = arrayOfNulls<androidx.compose.ui.graphics.RenderEffect>(3)
     private val lastRx = FloatArray(3) { Float.NaN }
     private val lastRy = FloatArray(3) { Float.NaN }
@@ -786,6 +816,7 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
         sigmaPx: Float,
         masks: Array<Brush>,
         includeSharp: Boolean,
+        bakeForReuse: Boolean = false,
         drawFullSource: DrawScope.() -> Unit,
     ): GraphicsLayer? {
         val vw = visRight - visLeft
@@ -820,7 +851,10 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             }
         }
 
-        // 2. 三个递增模糊阶 L1 / L2 / L3
+        // 2. 三个递增模糊阶 L1 / L2 / L3（同帧共享单一 0.5x 半分辨率降采样层）
+        var halfRecordedThisFrame = false
+        val midW = ceil(ew * 0.5f).toInt().coerceAtLeast(1)
+        val midH = ceil(eh * 0.5f).toInt().coerceAtLeast(1)
         for (i in 0 until 3) {
             val octSigma = sigmaPx * OctaveScales[i]
             val mLayer = maskLayers[i + 1] ?: ctx.createGraphicsLayer().also {
@@ -868,16 +902,17 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
             }
 
             if (downsample >= 4) {
-                val midW = ceil(ew * 0.5f).toInt().coerceAtLeast(1)
-                val midH = ceil(eh * 0.5f).toInt().coerceAtLeast(1)
-                val mid = midLayers[i] ?: ctx.createGraphicsLayer().also {
+                val mid = sharedHalfLayer ?: ctx.createGraphicsLayer().also {
                     it.clip = true
                     it.compositingStrategy = CompositingStrategy.Offscreen
-                    midLayers[i] = it
+                    sharedHalfLayer = it
                 }
-                mid.recordClipped(safeDensity, dir, IntSize(midW, midH)) {
-                    scale(midW.toFloat() / ew, midH.toFloat() / eh, Offset.Zero) {
-                        translate(-elF, -etF) { drawFullSource() }
+                if (!halfRecordedThisFrame) {
+                    halfRecordedThisFrame = true
+                    mid.recordClipped(safeDensity, dir, IntSize(midW, midH)) {
+                        scale(midW.toFloat() / ew, midH.toFloat() / eh, Offset.Zero) {
+                            translate(-elF, -etF) { drawFullSource() }
+                        }
                     }
                 }
                 bLayer.recordClipped(safeDensity, dir, IntSize(lw, lh)) {
@@ -920,18 +955,37 @@ internal class MultiOctaveBlurBand(private val boostSaturation: Boolean = false)
                 maskLayers[k]?.let { drawLayer(it) }
             }
         }
+        val activeCompRaster = if (bakeForReuse) {
+            val r = compRaster ?: PlatformBackdropRaster().also { compRaster = it }
+            if (r.record(scope, cLayer, vw, vh)) {
+                cLayer.recordClipped(safeDensity, dir, IntSize(vw, vh)) {
+                    r.draw(this, vw.toFloat(), vh.toFloat())
+                }
+                r
+            } else {
+                null
+            }
+        } else {
+            compRaster?.release()
+            compRaster = null
+            null
+        }
         scope.clipRect(visLeft.toFloat(), visTop.toFloat(), visRight.toFloat(), visBottom.toFloat()) {
             translate(visLeft.toFloat(), visTop.toFloat()) {
-                drawLayer(cLayer)
+                if (activeCompRaster == null || !activeCompRaster.draw(this, vw.toFloat(), vh.toFloat())) {
+                    drawLayer(cLayer)
+                }
             }
         }
         return cLayer
     }
 
     fun release(ctx: GraphicsContext?) {
+        sharedHalfLayer?.let { ctx?.releaseGraphicsLayer(it) }
+        sharedHalfLayer = null
+        compRaster?.release()
+        compRaster = null
         for (i in 0 until 3) {
-            midLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
-            midLayers[i] = null
             blurLayers[i]?.let { ctx?.releaseGraphicsLayer(it) }
             blurLayers[i] = null
             cachedEffects[i] = null
