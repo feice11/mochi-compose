@@ -14,6 +14,7 @@ Discrete content changes in Mochi components do not swap abruptly: icons, labels
 | Arbitrary content | `MochiBlurCrossfade` | General-purpose in-place blur crossfade underlying `MochiBlurText` and `MochiBlurVisibility` |
 | Numeric change | `MochiCounterText` | Changed digits turn on `0–9` arc wheels with speed-linked blur and a slight landing bounce |
 | Streaming text | `MochiFlyInText` | Appended characters fly in from up close like a curling paper strip and flatten on landing; replaced text backs away and fades |
+| Paced streaming text | `MochiStreamingText` | Reveal a transcript at regular intervals as batches arrive and apply corrections to the visible text immediately |
 | Scroll-linked reveal | `Modifier.mochiBlurReveal` | Drives alpha, blur, and vertical offset directly from a continuous `0f..1f` progress with zero timer lag |
 
 ## Icon morph, draw & bounce
@@ -169,6 +170,36 @@ MochiFlyInText(
 - **Soft paper-strip flight & mid-stream edits**: Unchanged leading characters stay fixed while appended characters launch left-to-right `45ms` apart, curling flat from the baseline through a perspective `drawBitmapMesh` grid and landing on a `0.45`-damped spring with ~`20%` overshoot squash. When earlier characters are revised, settled old segments recede upward and fade out while characters replaced mid-flight hand their spring progress directly to the incoming glyph and fade over `140ms` without interrupting the wave.
 - **Single-line overflow & clip bounds**: When text exceeds available width, the latest characters stay right-aligned with a `28dp` left fade mask and spring-driven horizontal scroll; clearing `text` fades old glyphs away and shrinks width to `0`. Because flying glyphs project larger and lower than the resting line, avoid clipping the top, bottom, or left edges on parent containers.
 - Both targets mix sharp and half-resolution blurred glyph bitmaps according to velocity. The LRU cache holds `96` glyphs. Settled text uses a single text draw. This works even on AndroidX below API 31 because it does not require `RenderEffect`.
+
+## Paced streaming text (`MochiStreamingText`)
+
+Use `ui.feice.mochi.effect.content.MochiStreamingText` for a single-line transcript that arrives in batches. Pass the **full text so far** on each update, for example “Thursday” followed by “Thursday at 3 pm”. If the source emits fragments, append them to the transcript before passing it in.
+
+```kotlin
+MochiStreamingText(
+    text = partialTranscript,
+    style = MochiTheme.textStyles.body,
+    intervalMillis = 60,
+)
+```
+
+Text present on first composition appears immediately. Appending a batch extends the queue without restarting the clock. Correcting “3 pm” to “4 pm” updates the visible portion immediately and replaces any pending text. Pass an empty string to clear the queue. Reduced motion shows the whole line at once. Turning motion back on leaves it in place. Screen readers always get the full transcript received so far.
+
+The line uses the same flight, correction and overflow effects as `MochiFlyInText` with or without glass materials. Line breaks become spaces. The platform’s character boundaries keep surrogate pairs and accented letters together, with extra handling for common zero-width joiner sequences. A trailing high surrogate or joiner waits for the next batch.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | Required | Full transcript so far |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the line |
+| `color` | `Color` | `Color.Unspecified` | Falls back to `style.color` and then `LocalContentColor.current` |
+| `style` | `TextStyle` | `LocalTextStyle.current` | Single-line text style |
+| `leadingGap` | `Dp` | `0.dp` | Space at the start of a non-empty line |
+| `motionBlur` | `Boolean` | `true` | Enables motion blur during flight without changing the output rate |
+| `intervalMillis` | `Int` | `MochiStreamingTextDefaults.IntervalMillis` | Positive interval in milliseconds between character groups |
+
+| Name | Value | Description |
+|---|---|---|
+| `MochiStreamingTextDefaults.IntervalMillis` | `45` | Matches the default flight interval of `MochiFlyInText` |
 
 ## Scroll-linked reveal (`mochiBlurReveal`)
 

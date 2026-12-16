@@ -55,8 +55,8 @@ import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiDrawIcon
-import ui.feice.mochi.effect.content.MochiFlyInText
 import ui.feice.mochi.effect.content.MochiMorphIcon
+import ui.feice.mochi.effect.content.MochiStreamingText
 import ui.feice.mochi.effect.content.mochiBounce
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -245,8 +245,16 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel(key = "fly-in") {
-            DemoSection(tr("流式文字"), footer = tr("点播放，播完再点改写结尾。")) {
-                val script = remember { listOf(tr("今天"), tr("今天天"), tr("今天天气"), tr("今天天气真"), tr("今天天气真不错"), tr("今天天气真不错，我们去公园走走吧")) }
+            DemoSection(tr("流式文字")) {
+                val script = listOf(
+                    tr("周四下午", "We meet", "Nos vemos"),
+                    tr("周四下午三点开会，", "We meet Thursday at 3 pm", "Nos vemos el jueves a las tres"),
+                    tr(
+                        "周四下午三点开会，地点是二楼。",
+                        "We meet Thursday at 3 pm on the second floor.",
+                        "Nos vemos el jueves a las tres en la segunda planta.",
+                    ),
+                )
                 var step by rememberSaveable { mutableIntStateOf(-1) }
                 var corrected by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(step) {
@@ -257,7 +265,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 val line = when {
                     step < 0 -> ""
-                    corrected -> script[step].replace(tr("公园走走"), tr("河边散步"))
+                    corrected -> script[step].replace(tr("二楼", "second", "segunda"), tr("三楼", "third", "tercera"))
                     else -> script[step]
                 }
                 Box(
@@ -267,19 +275,26 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    MochiFlyInText(line, style = ts.body)
+                    MochiStreamingText(line, style = ts.body)
                 }
                 MochiButtonGroup(Modifier.fillMaxWidth()) {
                     MochiButton({
                         corrected = false
                         step = 0
                     }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("播放", "Play", "Iniciar")) }
-                    MochiButton({ corrected = !corrected }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text(tr("改写结尾")) }
-                    MochiButton({
-                        step = -1
-                    }, Modifier.weight(1f), style = MochiButtonStyle.Glass, behavior = MochiButtonDefaults.behavior(fuseGroup = "clear")) {
-                        Text(tr("清空"))
-                    }
+                    MochiButton(
+                        { corrected = !corrected },
+                        Modifier.weight(1f),
+                        enabled = step == script.lastIndex,
+                        style = MochiButtonStyle.Glass,
+                    ) { Text(tr("更正", "Correct", "Corregir")) }
+                    MochiButton(
+                        { step = -1 },
+                        Modifier.weight(1f),
+                        enabled = step >= 0,
+                        style = MochiButtonStyle.Glass,
+                        behavior = MochiButtonDefaults.behavior(fuseGroup = "clear"),
+                    ) { Text(tr("清空")) }
                 }
             }
         }

@@ -14,6 +14,7 @@ Mochi 组件里的离散内容变化不瞬切：图标、文字、角标与数�
 | 任意内容替换 | `MochiBlurCrossfade` | 通用原位模糊交叉组件，`MochiBlurText` 与 `MochiBlurVisibility` 基于它构建 |
 | 数字增减 | `MochiCounterText` | 发生变化的数位按 `0–9` 弧面滚轮转动，速度越快越模糊，落定带轻微回弹 |
 | 流式文本 | `MochiFlyInText` | 追加字符如软纸带从近处飞入并卷平落定，修改或清空的旧字符向远处退开淡出 |
+| 匀速输出 | `MochiStreamingText` | 把分批收到的单行转写按固定间隔放出，已显示的字可随时更正 |
 | 滚动联动显隐 | `Modifier.mochiBlurReveal` | 按 `0f..1f` 连续进度实时控制透明度、模糊与位移，无计时器延迟 |
 
 ## 图标变形、描绘与回弹
@@ -169,6 +170,36 @@ MochiFlyInText(
 - **软纸带飞入与中途纠错**：与上一帧字符串从头比对，未变前缀保持静止；新追加字符自左向右每隔 `45ms` 依次起飞，从近处偏下位置沿透视网格（`drawBitmapMesh`）向上卷平，落定时以阻尼比 `0.45` 的弹簧产生约 `20%` 过冲微压扁后回弹。若识别结果修改了前文，已落定的旧片段向远处上方模糊淡出，尚在飞行中的被替换字符把当前飞行进度交接给新字符并在 `140ms` 内淡出，飞行轨迹不被打断。
 - **单行溢出与裁切边界**：文本超出可用宽度时自动靠右展示最新字符，左侧生成 `28dp` 平滑渐隐并通过弹簧滚动让位；清空字符串时旧字退开淡出且宽度收回 `0`。飞行中的字符会超出单行上下与左侧边界，父容器不要裁切其上、下、左边。
 - 两端都按速度混合清晰字形和半分辨率模糊位图。LRU 缓存保留最近 `96` 个字形，落定后合并为一次文本绘制。此效果不依赖 `RenderEffect`，在 AndroidX API 31 以下也可用。
+
+## 匀速输出流式文字（`MochiStreamingText`）
+
+`ui.feice.mochi.effect.content.MochiStreamingText` 适合分批返回结果的单行转写。每次传入截至当前的**完整文本**。例如先传「周四」，再传「周四下午三点」。如果接到的是追加片段，先在调用方把它拼到已有文本后面。
+
+```kotlin
+MochiStreamingText(
+    text = partialTranscript,
+    style = MochiTheme.textStyles.body,
+    intervalMillis = 60,
+)
+```
+
+首次显示时已有的文字直接就位。后续追加只延长队列，保持原来的输出节奏。更正「三点」为「四点」时，已显示的部分立即更新，队列里只保留最新文本。传入空串会清空队列。开启减弱动态效果后立即显示全文，关闭后也不会重播。读屏始终能读到已收到的完整文本。
+
+组件沿用 `MochiFlyInText` 的飞入、纠错和行尾跟随效果，不依赖玻璃材质。换行会变为空格。字符按平台的字符边界分组，代理对、字母与组合音标、常见的零宽连接符序列会一起显示。片段末尾悬空的高代理项和连接符等到后续片段补齐再显示。
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `text` | `String` | 必填 | 当前累计文本 |
+| `modifier` | `Modifier` | `Modifier` | 作用于整行的修饰符 |
+| `color` | `Color` | `Color.Unspecified` | 未指定时依次取 `style.color` 和 `LocalContentColor.current` |
+| `style` | `TextStyle` | `LocalTextStyle.current` | 单行文字样式 |
+| `leadingGap` | `Dp` | `0.dp` | 显示文字时保留的行首间距 |
+| `motionBlur` | `Boolean` | `true` | 飞入时是否使用运动模糊，关闭后输出节奏不变 |
+| `intervalMillis` | `Int` | `MochiStreamingTextDefaults.IntervalMillis` | 每组字符的输出间隔，单位为毫秒，须大于零 |
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `MochiStreamingTextDefaults.IntervalMillis` | `45` | 与 `MochiFlyInText` 的默认飞入间隔相同 |
 
 ## 滚动联动显隐（`mochiBlurReveal`）
 

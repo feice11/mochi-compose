@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -74,7 +75,14 @@ import ui.feice.mochi.utils.smoothstep
  */
 
 /** 一个字：什么时候起飞（uptime 毫秒）、弹簧多快（角频率），以及画好的小图 */
-private class FlyChar(val ch: String, val start: Long, val omega: Float) {
+private class FlyChar(val ch: String, val start: Long, val omega: Float, val paced: Boolean = false) {
+    // 迟到的下一批文字不能把已经落下的字尾重新卷起。
+    fun nextStart(next: FlyChar?): Long {
+        val edge = start + FlyStaggerMs
+        val time = next?.start ?: edge
+        return if (paced) minOf(time, edge) else time
+    }
+
     /** 弹簧余下的摆动小到看不出的时刻：之后按普通文字画 */
     val settleAt: Long = start + (ln(1f / FlySettleEpsilon) / (FlyDamping * omega) * 1000f).toLong()
 
@@ -182,17 +190,34 @@ public fun MochiFlyInText(
     leadingGap: Dp = 0.dp,
     motionBlur: Boolean = true,
 ) {
-    val ink = when {
-        color != Color.Unspecified -> color
-        style.color != Color.Unspecified -> style.color
-        else -> LocalContentColor.current
-    }
-    FlyInLine(text, ink, style, leadingGap, motionBlur, modifier)
+    FlyInLine(text, color, style, leadingGap, motionBlur, modifier)
 }
 
 @Composable
-private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: Dp, motionBlur: Boolean, modifier: Modifier = Modifier) {
-    val chars = remember { mutableStateListOf<FlyChar>() }
+internal fun FlyInLine(
+    text: String,
+    requestedColor: Color,
+    style: TextStyle,
+    leadingGap: Dp,
+    motionBlur: Boolean,
+    modifier: Modifier = Modifier,
+    paced: List<String>? = null,
+) {
+    val color = when {
+        requestedColor != Color.Unspecified -> requestedColor
+        style.color != Color.Unspecified -> style.color
+        else -> LocalContentColor.current
+    }
+    // 匀速模式只排版已放出的字符，首次挂载直接显示现有内容。语义始终读完整的 text。
+    var initial by remember { mutableStateOf(paced != null) }
+    val chars = remember {
+        mutableStateListOf<FlyChar>().apply {
+            if (paced != null) {
+                val settled = SystemClock.uptimeMillis() - FlyInstantAgeMs
+                paced.forEach { add(FlyChar(it, settled, FlyOmega)) }
+            }
+        }
+    }
     val ghosts = remember { mutableStateListOf<FlyGhost>() }
     val dying = remember { mutableStateListOf<FlyDying>() }
     val wave = remember { FlyWave() }
@@ -202,8 +227,8 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
     var now by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     // 减弱动态效果（应用的开关，或系统关了动画）：字直接出现、直接消失（不飞、不留退场的影子）
     val reduceMotion = mochiReduceMotion()
-    LaunchedEffect(text, reduceMotion) {
-        val next = text.splitChars()
+    LaunchedEffect(paced ?: text, reduceMotion) {
+        val next = paced ?: text.splitChars()
         if (reduceMotion) {
             val settled = SystemClock.uptimeMillis() - FlyInstantAgeMs
             chars.clear()
@@ -217,6 +242,10 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
         }
         var keep = 0
         while (keep < chars.size && keep < next.size && chars[keep].ch == next[keep]) keep++
+        if (initial) {
+            if (keep == next.size && keep == chars.size) return@LaunchedEffect
+            initial = false
+        }
         val t0 = SystemClock.uptimeMillis()
         val old = latest.layout
         val oldColor = latest.color
@@ -235,9 +264,9 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
             }
             for (i in flying until chars.size) {
                 val c = chars[i]
-                val box = old.getBoundingBox(latest.offsets[i])
+                val box = old.flyBounds(latest.offsets[i], c)
                 val nxt = chars.getOrNull(i + 1)
-                dying += FlyDying(c, box.left - s, box.right - s, nxt?.start ?: (c.start + FlyStaggerMs), nxt?.omega ?: c.omega, t0)
+                dying += FlyDying(c, box.left - s, box.right - s, c.nextStart(nxt), nxt?.omega ?: c.omega, t0)
             }
         }
         var prevStart = chars.getOrNull(keep - 1)?.start ?: 0L
@@ -245,7 +274,10 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
             val replaced = chars.getOrNull(keep + j)
             val c = if (replaced != null && replaced.settleAt > t0 && replaced.start >= prevStart) {
                 // 还在飞的字被识别改掉：新字接着它的进度飞（不从头起飞，前面的动画不被打断）
-                FlyChar(ch, replaced.start, replaced.omega)
+                FlyChar(ch, replaced.start, replaced.omega, replaced.paced)
+            } else if (paced != null) {
+                // 上游已按帧控制输出，不再进入原来的起飞队列。
+                FlyChar(ch, t0, FlyOmega, paced = true)
             } else {
                 if (wave.next <= t0) {
                     wave.next = t0
@@ -265,6 +297,7 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
         chars.clear()
         chars.addAll(kept)
         chars.addAll(born)
+        if (paced != null) now = t0
         // 有字在飞、有影子在退就每帧走表（只重画，不重组）
         while (true) {
             val t = withFrameMillis { SystemClock.uptimeMillis() }
@@ -275,8 +308,9 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
         }
     }
     // 放不下时往左让出的距离：弹簧滚过去，不跳
-    LaunchedEffect(scrollTarget, reduceMotion) {
-        if (reduceMotion) scroll.snapTo(scrollTarget) else scroll.animateTo(scrollTarget, ScrollSpring)
+    val immediateScroll = reduceMotion || initial
+    LaunchedEffect(scrollTarget, immediateScroll) {
+        if (immediateScroll) scroll.snapTo(scrollTarget) else scroll.animateTo(scrollTarget, ScrollSpring)
     }
     val measurer = rememberTextMeasurer()
     val shown = chars.joinToString("") { it.ch }
@@ -319,9 +353,10 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
                 latest.offsets = offsets
                 latest.viewW = viewW
                 latest.color = color
+                val offset = if (immediateScroll) (layout.size.width - viewW).coerceAtLeast(0f) else scroll.value
                 translate(gap, 0f) {
                     drawFlyLine(
-                        chars, dying, offsets, layout, color, t, scroll.value, viewW,
+                        chars, dying, offsets, layout, color, t, offset, viewW,
                         layerPaint, mesh, fadeCache, verts, motionBlur,
                     )
                     for (g in ghosts) drawGhost(g, t, paint, motionBlur)
@@ -341,6 +376,22 @@ private class FlyFadeCache {
         }
         return brush!!
     }
+}
+
+// 字体缺少整组字形时，平台可能把连接符两端画成多个字形。飞入和被替换时也要保留整组的宽度。
+private fun TextLayoutResult.flyBounds(offset: Int, c: FlyChar): Rect {
+    val first = getBoundingBox(offset)
+    if (!c.paced || c.ch.length == 1 || offset + c.ch.length > layoutInput.text.length) return first
+    var left = first.left
+    var right = first.right
+    for (i in 1 until c.ch.length) {
+        if (c.ch[i].isLowSurrogate()) continue
+        val box = getBoundingBox(offset + i)
+        if (box.width <= 0f) continue
+        left = minOf(left, box.left)
+        right = maxOf(right, box.right)
+    }
+    return if (left == first.left && right == first.right) first else Rect(left, first.top, right, first.bottom)
 }
 
 private fun DrawScope.drawFlyLine(
@@ -384,7 +435,7 @@ private fun DrawScope.drawFlyLine(
         }
         for (i in first until chars.size) {
             val c = chars[i]
-            val box = layout.getBoundingBox(offsets[i])
+            val box = layout.flyBounds(offsets[i], c)
             val left = box.left + ox
             val right = box.right + ox
             if (right - left < 0.5f) continue
@@ -401,7 +452,7 @@ private fun DrawScope.drawFlyLine(
                 c.rasterWidthBits = widthBits
             }
             val nxt = chars.getOrNull(i + 1)
-            mesh.draw(c, left, right, nxt?.start ?: (c.start + FlyStaggerMs), nxt?.omega ?: c.omega, now, 1f)
+            mesh.draw(c, left, right, c.nextStart(nxt), nxt?.omega ?: c.omega, now, 1f)
         }
         if (faded) {
             drawRect(
@@ -632,7 +683,7 @@ private const val FlySlowdown = 0.06f
 private const val FlySlowdownMax = 8
 
 /** 后一个字比前一个晚多久起飞（毫秒）：远短于一个字飞完（约 0.5 秒），几个字叠着飞 */
-private const val FlyStaggerMs = 45L
+private val FlyStaggerMs = MochiStreamingTextDefaults.IntervalMillis.toLong()
 
 /** 系统关了动画时，字按多久以前就起飞算（早已落定） */
 private const val FlyInstantAgeMs = 60_000L

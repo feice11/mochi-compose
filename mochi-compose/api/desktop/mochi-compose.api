@@ -2478,6 +2478,16 @@ public final class ui/feice/mochi/effect/content/MochiProgressiveImageKt {
 	public static synthetic fun createMochiBlurThumbnail$default (Landroidx/compose/ui/graphics/ImageBitmap;IILjava/lang/Object;)Landroidx/compose/ui/graphics/ImageBitmap;
 }
 
+public final class ui/feice/mochi/effect/content/MochiStreamingTextDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/content/MochiStreamingTextDefaults;
+	public static final field IntervalMillis I
+}
+
+public final class ui/feice/mochi/effect/content/MochiStreamingTextKt {
+	public static final fun MochiStreamingText-Gdeddnk (Ljava/lang/String;Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/text/TextStyle;FZILandroidx/compose/runtime/Composer;II)V
+}
+
 public final class ui/feice/mochi/effect/content/MochiThemeRevealKt {
 	public static final fun MochiThemeRevealHost (Lui/feice/mochi/effect/content/MochiThemeRevealState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun crossfadeOrChange (Lui/feice/mochi/effect/content/MochiThemeRevealState;Lkotlin/jvm/functions/Function0;)V
