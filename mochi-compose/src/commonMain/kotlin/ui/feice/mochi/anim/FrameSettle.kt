@@ -45,7 +45,7 @@ internal suspend fun awaitFrameSettle(framePeriodNanos: Long) {
 }
 
 /**
- * 和 [Animatable.animateTo] 一样走 [spec]，但动画时钟按帧推进：每帧最多前进 [MaxStepFrames] 个刷新周期。
+ * 和 [Animatable.animateTo] 一样走 [spec]，但动画时钟按帧推进：每帧最多前进 [maxStepFrames] 个刷新周期。
  * 某一帧卡住（新内容第一次真正绘制、着色器编译）时动画只是这一下走得慢一点，不会按墙上时间一下跳到半路。
  * [onVelocity] 每帧报当前速度（snapTo 之后 Animatable.velocity 是 0，接着走的动画要用这个）。
  *
@@ -57,6 +57,7 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateToSteady(
     spec: AnimationSpec<Float>,
     initialVelocity: Float,
     framePeriodNanos: Long,
+    maxStepFrames: Long = MaxStepFrames,
     onVelocity: (Float) -> Unit,
 ) {
     steadyMutex(this).mutate {
@@ -73,7 +74,7 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateToSteady(
             return@mutate
         }
         val anim = TargetBasedAnimation(spec, Float.VectorConverter, value, target, safeVelocity)
-        val maxStep = framePeriodNanos * MaxStepFrames
+        val maxStep = framePeriodNanos * maxStepFrames
         var play = 0L
         var lastWritten = value
         var last = withFrameNanos { it }

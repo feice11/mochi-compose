@@ -141,6 +141,7 @@ internal class LightboxMotion(initiallyOpen: Boolean) {
             if (open) MochiMotionTokens.Present else MochiMotionTokens.Settle,
             releaseVelocity ?: velocity,
             framePeriod,
+            maxStepFrames = 1L,
         ) { velocity = it }
     }
 }

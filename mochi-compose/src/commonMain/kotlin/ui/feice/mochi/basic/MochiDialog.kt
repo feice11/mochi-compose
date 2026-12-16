@@ -71,7 +71,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.animateToSteady
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -205,7 +205,8 @@ public fun MochiDialog(
     val currentVisible by rememberUpdatedState(visible)
     val hasIcon by rememberUpdatedState(icon != null)
     val reduceMotion = mochiReduceMotion()
-    val presence = remember { MochiSpringState(0f) }
+    val presence = remember { Animatable(0f) }
+    val speed = remember { floatArrayOf(0f) }
     val back = remember { Animatable(0f) }
     // 图标的描绘进度：每次弹出从头画（LocalMochiIconDraw），关闭途中又打开时接着画完
     val iconDraw = remember { Animatable(if (visible) 0f else 1f) }
@@ -239,6 +240,7 @@ public fun MochiDialog(
             if (reduceMotion) {
                 iconDraw.snapTo(1f)
                 presence.snapTo(1f)
+                speed[0] = 0f
                 settled = true
                 return@LaunchedEffect
             }
@@ -255,7 +257,8 @@ public fun MochiDialog(
                     iconDraw.animateTo(1f, tween(remaining, easing = LinearEasing))
                 }
             }
-            presence.animateTo(1f, MochiMotionTokens.Pop)
+            // 遮罩覆盖整个窗口，慢帧后最多前进一个刷新周期。反向时保留上一帧的初速。
+            presence.animateToSteady(1f, MochiMotionTokens.Pop, speed[0], framePeriod, maxStepFrames = 1L) { speed[0] = it }
             settled = true
         } else if (composed) {
             // 对话框里有输入框时，关掉的同时收起键盘（iOS）
@@ -265,8 +268,9 @@ public fun MochiDialog(
             segment = segment.reverseTo(nextClosing = true, currentProgress = presence.value)
             if (reduceMotion) {
                 presence.snapTo(0f)
+                speed[0] = 0f
             } else {
-                presence.animateTo(0f, MochiMotionTokens.Settle)
+                presence.animateToSteady(0f, MochiMotionTokens.Settle, speed[0], framePeriod, maxStepFrames = 1L) { speed[0] = it }
             }
             composed = false
             segment = DialogMotionSegment.OpenDefault
@@ -289,7 +293,7 @@ public fun MochiDialog(
         val imeTarget = imeTargetInsets()
         val caretVisible = remember(density, ime, imeTarget) {
             derivedStateOf {
-                currentVisible && presence.value == 1f && !presence.isRunning &&
+                currentVisible && presence.value == 1f &&
                     !backActive && back.value == 0f && !resizing &&
                     ime.getBottom(density) == imeTarget.getBottom(density)
             }
@@ -371,7 +375,6 @@ public fun MochiDialog(
                 // 弹出 / 收起途中（含首帧回稳阶段）保持运动档画玻璃，避免 3 次金字塔分辨率切换；隔离在独立叶组合里不引起对话框正文重组
                 if (glass != null) {
                     DialogGlassMotion(
-                        presence = presence,
                         back = back,
                         isSettled = { settled },
                         isBackActive = { backActive },
@@ -827,16 +830,11 @@ private fun DialogButton(
 private val DialogButtonMaxGrow = 3.dp
 
 @Composable
-private fun DialogGlassMotion(
-    presence: MochiSpringState,
-    back: Animatable<Float, *>,
-    isSettled: () -> Boolean,
-    isBackActive: () -> Boolean,
-) {
+private fun DialogGlassMotion(back: Animatable<Float, *>, isSettled: () -> Boolean, isBackActive: () -> Boolean) {
     val currentSettled by rememberUpdatedState(isSettled)
     val currentBackActive by rememberUpdatedState(isBackActive)
-    val active by remember(presence, back) {
-        derivedStateOf { !currentSettled() || presence.isRunning || currentBackActive() || back.value > 0f }
+    val active by remember(back) {
+        derivedStateOf { !currentSettled() || currentBackActive() || back.value > 0f }
     }
     GlassMotionWhile(active)
 }

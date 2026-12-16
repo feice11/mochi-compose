@@ -42,7 +42,7 @@ class LightboxInterruptionTest {
         launch(Dispatchers.Unconfined + clock, start = CoroutineStart.UNDISPATCHED) { block() }
 
     @Test
-    fun slowFirstDrawHoldsTheSourceThenAdvancesAtMostTwoFrames() = runBlocking {
+    fun slowFirstDrawHoldsTheSourceThenAdvancesAtMostOneFrame() = runBlocking {
         val motion = LightboxMotion(initiallyOpen = false)
         val opening = start { motion.animate(open = true, framePeriod = period, fresh = true) }
         step()
@@ -55,7 +55,7 @@ class LightboxInterruptionTest {
         opening.cancelAndJoin()
         val reference = LightboxMotion(initiallyOpen = false)
         val regular = start { reference.animate(open = true, framePeriod = period) }
-        repeat(3) { step() }
+        repeat(2) { step() }
         assertEquals(reference.value, afterStall, 0.0001f)
         regular.cancelAndJoin()
     }
