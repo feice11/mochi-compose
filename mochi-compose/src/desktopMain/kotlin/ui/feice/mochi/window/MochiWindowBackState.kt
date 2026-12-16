@@ -1,0 +1,146 @@
+// Copyright 2026, mochi-compose contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package ui.feice.mochi.window
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.unit.IntSize
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import java.awt.AWTEvent
+import java.awt.Toolkit
+import java.awt.Window
+import java.awt.event.AWTEventListener
+import java.awt.event.MouseEvent
+import javax.swing.SwingUtilities
+
+/**
+ * 桌面窗口级返回状态：与当前窗口的 [NavigationEventDispatcher] 联动，
+ * 感知页面导航栈、面板、灯箱与侧边栏是否存在可返回层级，并统一响应标题栏返回按钮、`Alt+←` 及鼠标侧边后退键。
+ */
+@Stable
+public class MochiWindowBackState internal constructor(private val fallbackOnBack: (() -> Boolean)? = null) {
+    private var dispatcherHasHandlers by mutableStateOf(false)
+
+    internal var enabled by mutableStateOf(true)
+
+    internal inner class WindowBackInput : NavigationEventInput() {
+        override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
+            dispatcherHasHandlers = hasEnabledHandlers
+        }
+
+        fun triggerBack(): Boolean {
+            if (!dispatcherHasHandlers) return false
+            dispatchOnBackStarted(NavigationEvent())
+            dispatchOnBackCompleted()
+            return true
+        }
+    }
+
+    internal val input: WindowBackInput = WindowBackInput()
+
+    /** 当前是否存在可返回的页面或弹层。 */
+    public val canNavigateBack: Boolean
+        get() = enabled && dispatcherHasHandlers
+
+    /** 触发一次返回；若存在可返回层则消费并返回 true。 */
+    public fun navigateBack(): Boolean {
+        if (!enabled) return false
+        if (input.triggerBack()) return true
+        return fallbackOnBack?.invoke() == true
+    }
+}
+
+/**
+ * 记住并绑定当前窗口的 [MochiWindowBackState]。
+ */
+@Composable
+public fun rememberMochiWindowBackState(
+    enabled: Boolean = true,
+    window: Window? = null,
+    fallbackOnBack: (() -> Boolean)? = null,
+): MochiWindowBackState {
+    val currentFallback by rememberUpdatedState(fallbackOnBack)
+    val state = remember { MochiWindowBackState { currentFallback?.invoke() == true } }
+    state.enabled = enabled
+
+    val owner = LocalNavigationEventDispatcherOwner.current
+    DisposableEffect(owner, state) {
+        val dispatcher = owner?.navigationEventDispatcher
+        dispatcher?.addInput(state.input)
+        onDispose {
+            dispatcher?.removeInput(state.input)
+        }
+    }
+
+    // 监听窗口内的鼠标侧键（XButton1 / BUTTON4）按下事件，无论焦点在正文还是浮层均支持侧键后退
+    DisposableEffect(window, state) {
+        if (window == null) return@DisposableEffect onDispose {}
+        val listener = AWTEventListener { event ->
+            val mouse = event as? MouseEvent ?: return@AWTEventListener
+            if (mouse.id == MouseEvent.MOUSE_PRESSED && mouse.button == 4) {
+                val eventWindow = SwingUtilities.getWindowAncestor(mouse.component) ?: (mouse.component as? Window)
+                if (eventWindow === window && state.navigateBack()) {
+                    mouse.consume()
+                }
+            }
+        }
+        runCatching {
+            Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK)
+        }
+        onDispose {
+            runCatching {
+                Toolkit.getDefaultToolkit().removeAWTEventListener(listener)
+            }
+        }
+    }
+
+    return state
+}
+
+/** Compose 场景级鼠标后退侧键修饰符（用于未提供宿主 AWT Window 的单元测试或内嵌场景）。 */
+internal fun Modifier.mochiMouseBackButton(onBack: () -> Boolean): Modifier = this then MouseBackButtonElement(onBack)
+
+private data class MouseBackButtonElement(val onBack: () -> Boolean) : ModifierNodeElement<MouseBackButtonNode>() {
+    override fun create(): MouseBackButtonNode = MouseBackButtonNode(onBack)
+
+    override fun update(node: MouseBackButtonNode) {
+        node.onBack = onBack
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiMouseBackButton"
+    }
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+private class MouseBackButtonNode(var onBack: () -> Boolean) :
+    Modifier.Node(),
+    PointerInputModifierNode {
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
+        if (pass == PointerEventPass.Initial && pointerEvent.type == PointerEventType.Press && pointerEvent.button == PointerButton.Back) {
+            if (onBack()) {
+                pointerEvent.changes.forEach { it.consume() }
+            }
+        }
+    }
+
+    override fun onCancelPointerInput() = Unit
+}

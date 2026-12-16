@@ -156,12 +156,19 @@ internal object DesktopWindowShortcuts {
     private var enabled: Boolean = false
     private var searchAction: (() -> Unit)? = null
     private var backAction: (() -> Boolean)? = null
+    private var windowBackDispatcher: (() -> Boolean)? = null
 
     fun update(isEnabled: Boolean, onSearch: () -> Unit, onBack: () -> Boolean) {
         enabled = isEnabled
         searchAction = onSearch
         backAction = onBack
     }
+
+    fun bindWindowBack(dispatcher: (() -> Boolean)?) {
+        windowBackDispatcher = dispatcher
+    }
+
+    fun invokeRegisteredBack(): Boolean = if (enabled) backAction?.invoke() == true else false
 
     fun clear() {
         enabled = false
@@ -182,8 +189,8 @@ internal object DesktopWindowShortcuts {
 
     fun onKeyEvent(event: KeyEvent): Boolean {
         if (!enabled) return false
-        val action = backAction ?: return false
-        return if (isBackShortcut(event)) action() else false
+        if (!isBackShortcut(event)) return false
+        return windowBackDispatcher?.invoke() == true || backAction?.invoke() == true
     }
 }
 

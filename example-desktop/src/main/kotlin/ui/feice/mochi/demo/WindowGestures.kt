@@ -98,6 +98,10 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
         beforeDock = null
     }
 
+    fun minimize() {
+        state.isMinimized = true
+    }
+
     fun toggle() {
         if (state.placement == WindowPlacement.Maximized) {
             state.placement = WindowPlacement.Floating
@@ -149,26 +153,19 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
 private val ResizeEdgeThickness = 5.dp
 private val ResizeCornerSize = 9.dp
 
-// 标题栏挂在 JMenuBar 上，窗口外边缘由标题栏（顶、左、右及上两角）与正文（底、左、右及下两角）共同拼合，
-// 替代 ComposeWindow 内置仅包裹 contentPane 的缩放器，避免在标题栏与正文交界处出现顶边缩放热区。
 @Composable
-internal fun BoxScope.TitleResizeHandles(window: ComposeWindow, gestures: WindowGestures) {
+internal fun BoxScope.WindowResizeHandles(window: ComposeWindow, gestures: WindowGestures) {
     Box(Modifier.fillMaxWidth().height(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.N_RESIZE_CURSOR))
+    Box(
+        Modifier.align(Alignment.BottomStart)
+            .fillMaxWidth()
+            .height(ResizeEdgeThickness)
+            .resizeEdge(window, gestures, Cursor.S_RESIZE_CURSOR),
+    )
     Box(Modifier.fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.W_RESIZE_CURSOR))
     Box(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.E_RESIZE_CURSOR))
     Box(Modifier.size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.NW_RESIZE_CURSOR))
     Box(Modifier.align(Alignment.TopEnd).size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.NE_RESIZE_CURSOR))
-}
-
-@Composable
-internal fun BoxScope.ContentResizeHandles(window: ComposeWindow, gestures: WindowGestures) {
-    Box(
-        Modifier.align(
-            Alignment.BottomStart,
-        ).fillMaxWidth().height(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.S_RESIZE_CURSOR),
-    )
-    Box(Modifier.fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.W_RESIZE_CURSOR))
-    Box(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.E_RESIZE_CURSOR))
     Box(Modifier.align(Alignment.BottomStart).size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.SW_RESIZE_CURSOR))
     Box(Modifier.align(Alignment.BottomEnd).size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.SE_RESIZE_CURSOR))
 }
