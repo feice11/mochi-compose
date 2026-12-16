@@ -14,6 +14,7 @@ Custom controls need only `mochi-compose` and Compose Foundation. Put them under
 | Dimensions | `MochiButtonDefaults.Height` is 48dp. `ContentPadding` defaults to 24dp horizontally and 12dp vertically. `MochiListDefaults.RowMinHeight` is 52dp, `RowPadding` is 16dp and `RowVerticalPadding` is 15dp. |
 | State colors | `MochiControlDefaults.colors()` returns `MochiControlColors`. The default pair uses the grouped container and `onSurface`. Selection uses the primary container and its content color. Disabled controls use `onSurface` at 12% for the container and 38% for content. |
 | Press feedback | `mochiPressIndication()` returns a Foundation `IndicationNodeFactory` for `clickable`, `toggleable`, `selectable` or `LocalIndication`. |
+| Keyboard focus | `Modifier.mochiFocusRing(shape, width, inset, color)` draws a concentric G2 focus ring only during keyboard navigation such as `Tab` or arrow keys, never on mouse or touch clicks. |
 
 `containerColor(enabled, selected, pressed)` checks whether the control is enabled, chooses a base and composites the pressed overlay. Disabled colors take precedence over selection and presses. Use `contentColor(enabled, selected)` for text and icons. Set `pressed = true` when drawing the pressed state on a canvas. Leave it false with `mochiPressIndication` to avoid drawing the overlay twice.
 

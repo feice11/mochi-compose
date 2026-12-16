@@ -73,7 +73,9 @@ import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
@@ -260,8 +262,11 @@ private fun RailDestination(
     val fraction = selectedness()
     val tint = lerp(colors.content, colors.selectedContent, fraction)
     val active = fraction >= 0.5f
+    val previewOnly = LocalMochiPreviewOnly.current
     Column(
-        modifier.selectable(selected, null, null, enabled, Role.Tab, onClick)
+        modifier
+            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(MochiCapsule, inset = 2.dp))
+            .selectable(selected, null, null, enabled && !previewOnly, Role.Tab, onClick)
             .semantics { if (!showLabels) contentDescription = item.label }
             .padding(horizontal = MochiNavigationRailDefaults.Padding),
         horizontalAlignment = Alignment.CenterHorizontally,

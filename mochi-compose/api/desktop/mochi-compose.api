@@ -4210,6 +4210,18 @@ public final class ui/feice/mochi/shape/MochiExpressiveShapes {
 	public final fun searchCorners (Ljava/lang/String;)Ljava/util/List;
 }
 
+public final class ui/feice/mochi/shape/MochiFocusRingDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/shape/MochiFocusRingDefaults;
+	public final fun color-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun getWidth-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/shape/MochiFocusRingKt {
+	public static final fun mochiFocusRing-U-DRBZw (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;FFJ)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiFocusRing-U-DRBZw$default (Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;FFJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
 public final class ui/feice/mochi/shape/MochiPolygon : androidx/compose/ui/graphics/Shape {
 	public static final field $stable I
 	public static final field Companion Lui/feice/mochi/shape/MochiPolygon$Companion;

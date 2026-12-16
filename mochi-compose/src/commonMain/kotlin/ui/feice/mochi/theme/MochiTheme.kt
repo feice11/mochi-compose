@@ -8,6 +8,7 @@ package ui.feice.mochi.theme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import ui.feice.mochi.basic.LocalMochiHostControls
 import ui.feice.mochi.basic.MochiHostControls
+import ui.feice.mochi.effect.glow.mochiPressIndication
 
 /**
  * 组件库主题：MD3 Expressive 的配色 / 字阶 / 形状 / 动效。
@@ -127,6 +129,10 @@ public fun MochiHostTheme(
     content: @Composable () -> Unit,
 ) {
     MochiRendererEffect()
+    val defaultIndication = mochiPressIndication(
+        shape = shapes.small,
+        overlay = colors.onSurface.copy(alpha = if (colors.isDark) 0.10f else 0.07f),
+    )
     CompositionLocalProvider(
         LocalMochiHostControls provides controls,
         LocalMochiColorScheme provides colors,
@@ -135,6 +141,7 @@ public fun MochiHostTheme(
         LocalMochiMotionScheme provides motionScheme,
         LocalMochiMaterials provides materials,
         LocalMochiShadows provides shadows,
+        LocalIndication provides defaultIndication,
         LocalContentColor provides contentColor,
         LocalTextStyle provides textStyle,
         content = content,

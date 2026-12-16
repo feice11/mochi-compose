@@ -55,6 +55,9 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -115,6 +118,7 @@ public fun MochiHoldButton(
         }
     }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val previewOnly = LocalMochiPreviewOnly.current
     DisposableEffect(hold, enabled, holdMillis, windowFocused) {
         onDispose { hold.cancelAll() }
     }
@@ -122,6 +126,7 @@ public fun MochiHoldButton(
         modifier = modifier
             .defaultMinSize(minHeight = MochiHoldButtonDefaults.Height)
             .then(if (enabled) Modifier.mochiPressDeform() else Modifier)
+            .mochiFocusRing(MochiCapsule)
             .drawBehind {
                 val path = capsuleCache.get(Rect(Offset.Zero, size), size.minDimension / 2f, 1f)
                 drawPath(path, colors.container)
@@ -158,7 +163,7 @@ public fun MochiHoldButton(
                 }
                 true
             }
-            .focusable(enabled)
+            .focusable(enabled && !previewOnly)
             .then(
                 if (!enabled) {
                     Modifier

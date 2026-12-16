@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
@@ -23,9 +24,14 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.unit.IntSize
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -34,6 +40,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.gesture.TapPulseMillis
+import ui.feice.mochi.shape.MochiFocusModality
 import ui.feice.mochi.theme.MochiControlDefaults
 
 /**
@@ -55,11 +62,39 @@ private data class PressIndication(val shape: Shape, val overlay: Color, val glo
 private class PressNode(private val source: InteractionSource, private val indication: PressIndication) :
     Modifier.Node(),
     DrawModifierNode,
+    PointerInputModifierNode,
     CompositionLocalConsumerModifierNode {
     private var intensity = Animatable(0f)
     private var position by mutableStateOf(Offset.Unspecified)
     private var focused by mutableStateOf(false)
     private var hovered by mutableStateOf(false)
+    private var pointerSuppressedFocus = false
+    private var clearPointerJob: Job? = null
+
+    override fun sharePointerInputWithSiblings(): Boolean = true
+
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
+        val anyPressed = pointerEvent.type == PointerEventType.Press || pointerEvent.changes.any { it.pressed }
+        if (pass == PointerEventPass.Initial && anyPressed) {
+            if (pointerEvent.type == PointerEventType.Press) {
+                MochiFocusModality.notifyWindowPointerPress()
+            }
+            clearPointerJob?.cancel()
+            clearPointerJob = null
+            pointerSuppressedFocus = true
+            if (focused) focused = false
+        } else if (pass == PointerEventPass.Final && !anyPressed && pointerSuppressedFocus) {
+            clearPointerJob?.cancel()
+            clearPointerJob = coroutineScope.launch {
+                withFrameNanos { }
+                pointerSuppressedFocus = false
+            }
+        }
+    }
+
+    override fun onCancelPointerInput() {
+        pointerSuppressedFocus = false
+    }
 
     override fun onAttach() {
         // clickable 已经处理了滚动容器的延迟。这里只补足快速轻点的显示时间。
@@ -70,6 +105,8 @@ private class PressNode(private val source: InteractionSource, private val indic
             source.interactions.collect { event ->
                 when (event) {
                     is PressInteraction.Press -> {
+                        pointerSuppressedFocus = true
+                        if (focused) focused = false
                         presses.add(event)
                         position = event.pressPosition
                         started = TimeSource.Monotonic.markNow()
@@ -86,6 +123,11 @@ private class PressNode(private val source: InteractionSource, private val indic
                             position = presses.last().pressPosition
                             return@collect
                         }
+                        clearPointerJob?.cancel()
+                        clearPointerJob = launch {
+                            withFrameNanos { }
+                            pointerSuppressedFocus = false
+                        }
                         val previous = animation
                         val hold = if (event is PressInteraction.Release) TapPulseMillis - started.elapsedNow().inWholeMilliseconds else 0L
                         animation = launch {
@@ -95,9 +137,12 @@ private class PressNode(private val source: InteractionSource, private val indic
                         }
                     }
 
-                    is FocusInteraction.Focus -> focused = true
+                    is FocusInteraction.Focus -> if (!pointerSuppressedFocus) focused = true
 
-                    is FocusInteraction.Unfocus -> focused = false
+                    is FocusInteraction.Unfocus -> {
+                        focused = false
+                        pointerSuppressedFocus = false
+                    }
 
                     is HoverInteraction.Enter -> hovered = true
 
@@ -108,6 +153,9 @@ private class PressNode(private val source: InteractionSource, private val indic
     }
 
     override fun onDetach() {
+        clearPointerJob?.cancel()
+        clearPointerJob = null
+        pointerSuppressedFocus = false
         intensity = Animatable(0f)
         position = Offset.Unspecified
         focused = false
