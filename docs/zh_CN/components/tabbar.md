@@ -27,7 +27,9 @@ import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
 ## 根页脚手架：MochiTabScaffold
 
-应用根页的多标签结构直接使用 `MochiTabScaffold`（不要手写 `when (tab)` 切换页面或添加末尾硬编码补白）。它负责以下行为：
+根页的 `MochiTabScaffold` 先扣除左右安全区。可用宽度小于 `600dp` 时显示底栏，达到 `600dp` 时改用起始侧的[常驻侧栏](navigation-rail.md)。分屏或调整窗口大小时，当前标签、各页滚动位置和重选回顶操作都保留。需要固定底栏时传 `MochiTabScaffold(items = tabs, adaptiveNavigation = false) { … }`。
+
+侧栏宽 `88dp`，显示图标和文字，高度不足时可纵向滚动。此时 `LocalMochiBottomBarInset` 为 `0.dp`。底栏的玻璃取样和滚动收起只在底栏显示时生效。
 
 - **状态保留与同级过渡**：访问过的标签页保留在组合树中，各自保存页面状态与滚动位置；切换时执行同层级景深交叉淡入淡出（缩放 `0.94`–`1.0`），新页首次渲染前先以 `1/255` 透明度预热帧率，并与标签栏共用同一套时钟同起同停；开启 `swipeBetweenTabs` 时支持左右滑动跟手切换，松手速度直接移交给页面与指示块弹簧。
 - **重选回顶**：点击当前已选中的标签会展开底栏并执行回顶动作。使用 Mochi 标题脚手架的页面已自动登记；自建 `LazyColumn` + `MochiTitleBar` 的页面调用 `MochiTabReselectHandler { listState.animateScrollToItem(0) }` 登记（每页仅最先登记的处理器生效，页内弹窗或面板的嵌套滚动区域不会覆盖主列表）。
@@ -82,11 +84,12 @@ MochiNavHost(navigator) { route ->
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `items` | `ImmutableList<MochiTabItem>` | 必填 | 标签项列表 |
+| `adaptiveNavigation` | `Boolean` | 省略时为 `true` | 传 `false` 可在任意宽度下保留底栏 |
 | `modifier` | `Modifier` | `Modifier` | 外层全屏容器修饰符 |
 | `state` | `MochiTabScaffoldState` | `rememberMochiTabScaffoldState()` | 选中状态持有者；在代码中调用 `state.select(index)` 切换标签 |
 | `onSelect` | `(Int) -> Unit` | `{}` | 点击标签或左右滑换页完成后的回调 |
 | `colors` | `MochiTabBarColors` | `MochiTabBarDefaults.colors()` | 标签栏配色 |
-| `behavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | 标签栏尺寸、物理参数与标签显示规则 |
+| `behavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | 底栏尺寸、物理参数与标签显示规则 |
 | `background` | `Color` | `MochiDefaults.groupedBackground()` | 页面容器底色及玻璃背景采样的基底色 |
 | `swipeBetweenTabs` | `Boolean` | `true` | 是否允许左右滑动页面切换标签 |
 | `collapseOnScroll` | `Boolean` | `true` | 是否随正文滚动收起与展开标签栏；设为 `false` 时常驻展开，重选回顶与导航收起照常生效 |

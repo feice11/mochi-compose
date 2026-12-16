@@ -44,6 +44,7 @@
     radio [n] "选项一" "选项二"       单选组
     tabRow [n] "照片" "视频"           页内标签
     rail [n] "照片" "视频"             常驻侧栏
+    listDetail [n] "照片" "视频"       双栏，起始侧列表，另一侧显示第 n 项详情
     surface "内容"                     实色容器
     divider                            分隔线
     tooltip "提示"                     工具提示
@@ -266,6 +267,12 @@ const BLOCKS = {
     `<div class="row" style="min-height:44px;gap:12px"><span style="font-size:22px">${i === sel(a) ? '◉' : '○'}</span>${esc(s)}</div>`).join(''),
   tabRow: (a, t) => `<div class="row">${t.map((s, i) =>
     `<div style="flex:1;text-align:center;line-height:44px;${i === sel(a) ? 'border-bottom:3px solid currentColor' : 'color:var(--dim)'}">${esc(s)}</div>`).join('')}</div>`,
+  listDetail: (a, t) => {
+    const active = Math.max(0, Math.min(sel(a), t.length - 1));
+    const list = t.map((s, i) => `<div style="padding:12px 8px;border-radius:12px;${i === active ? 'background:var(--faint)' : ''}">${esc(s)}</div>`).join('');
+    return `<div style="display:grid;grid-template-columns:2fr 3fr;gap:16px;overflow-wrap:anywhere"><div>${list}</div>` +
+      `<div style="display:grid;align-content:start;gap:12px;padding:12px 0"><b>${esc(t[active] || '')}</b>${ph('90%')}${ph('65%')}</div></div>`;
+  },
   rail: (a, t) => `<div style="width:88px;border-right:1px solid var(--faint)">${t.map((s, i) =>
     `<div style="padding:16px 4px;text-align:center;border-radius:16px;${i === sel(a) ? 'background:var(--faint)' : ''}">${esc(s)}</div>`).join('')}</div>`,
   surface: (a, t) => `<div style="border:1px solid var(--faint);border-radius:16px;padding:16px">${esc(t[0] || '')}</div>`,

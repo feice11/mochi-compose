@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- [Wide screens](docs/guide/wide-screens.md) use a navigation rail from `600dp`. `MochiListDetailScaffold` shows two panes from `840dp`. Title scaffolds cap content at `640dp` and collapse large titles below `480dp` of window height.
+  [宽屏](docs/zh_CN/guide/wide-screens.md)下，可用宽度达到 `600dp` 时标签骨架改用侧栏，达到 `840dp` 时 `MochiListDetailScaffold` 显示双栏。标题骨架默认限宽 `640dp`，窗口高度不足 `480dp` 时收起大标题。
+- Sheets now have a width limit. Dialogs and menus adapt to short windows and the keyboard. The demo adds a [landscape page](example/src/main/java/ui/feice/mochi/demo/pages/WideScreenPage.kt) and places related controls and previews side by side on wide screens.
+  底部面板增加宽度上限，对话框和菜单按窗口高度与软键盘位置调整。示例新增[横屏与宽屏页](example/src/main/java/ui/feice/mochi/demo/pages/WideScreenPage.kt)，宽屏下将相关控件与预览并排。
+
 - Added state colors and `mochiPressIndication` for Foundation controls. See [Custom controls](docs/guide/custom-controls.md).
   手写控件可复用状态色和 `mochiPressIndication`，按钮与列表行示例见[手写组件指南](docs/zh_CN/guide/custom-controls.md)。
 - Added solid surfaces, horizontal and vertical dividers, radio buttons, page tabs, navigation rails, tooltips and a log view. Linear progress supports an unknown total. Text fields expose errors to screen readers.

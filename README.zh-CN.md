@@ -81,7 +81,7 @@ fun PlaybackSettings() {
 
 | 分类 | 文档 |
 |---|---|
-| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
+| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[列表与详情](docs/zh_CN/components/list-detail.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
 | 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
 | 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md) |
 | 数值 | [滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
@@ -97,7 +97,7 @@ fun PlaybackSettings() {
 
 | 分类 | 文档 |
 |---|---|
-| 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
+| 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
 | 接入 | [应用接入](docs/zh_CN/guide/application-integration.md)、[转场与预测性返回](docs/zh_CN/guide/navigation.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
 | Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |

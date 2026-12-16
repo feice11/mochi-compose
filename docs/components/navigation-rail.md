@@ -4,7 +4,9 @@
 
 `ui.feice.mochi.navigation`
 
-Place `MochiNavigationRail` beside the content in a bounded row. The host handles window insets. Keep the selected index outside the width branch so [the tab bar](tabbar.md) and rail can share destinations. The rail uses a solid background and scrolls vertically in short windows. For a drawer see [Sidebar](sidebar.md).
+The [root tab scaffold](tabbar.md) displays `MochiNavigationRail` at available widths of `600dp` or more. It handles safe insets, selection and reselecting a tab to scroll to the top. The rail uses a solid background and scrolls vertically in short windows. It brings the selected item into view when the selection or viewport size changes. For a drawer see [Sidebar](sidebar.md).
+
+When using the rail on its own, place it beside the content in a row with bounded height and handle window insets in the host. Keep the selected index outside any width branch.
 
 ```kotlin
 val destinations = persistentListOf(

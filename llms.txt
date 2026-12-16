@@ -40,14 +40,15 @@
 
 - When Mochi owns the AndroidX app root, call `mochiEnableEdgeToEdge()` in `ComponentActivity.onCreate` before `super.onCreate`. The outermost `MochiTheme` manages system-bar icon contrast and wide-gamut windows on AndroidX.
 - For a Mochi app root on either host, mount `MochiTheme` + `ProvideMochiOverscroll` + `rememberMochiNavigator` / `MochiNavHost` once. Skip this setup for a local `MochiMaterialTheme`.
+- [Wide screens and landscape](docs/guide/wide-screens.md) / [宽屏与横屏](docs/zh_CN/guide/wide-screens.md). Use `MochiDefaults.widthClass()` for the safe window and `widthClass(maxWidth)` for a nested container. [List and detail](docs/components/list-detail.md) uses both panes from `840dp` of usable width.
 - Host root tabs in `MochiTabScaffold` (per-tab state and scroll preservation, reselect-to-top via `MochiTabReselectHandler`,
-  automatic bottom clearance, hides when covered; switch in code via `rememberMochiTabScaffoldState().select(i)`). Use standalone
+  automatic bottom clearance). From `600dp` the scaffold uses a rail unless `adaptiveNavigation = false`. Switch tabs with `rememberMochiTabScaffoldState().select(i)`. Use standalone
   `MochiTabBar` + `Modifier.mochiHideWhenCovered()` only for custom shells.
 - Choose title scaffolds by outside-card section headings: screens with section labels (such as "Appearance" or "General")
   use `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold` (or `MochiTitleBar` over an existing scroller) and omit standalone
   large titles while keeping section labels. Screens without those headings may use `MochiLargeTitleScaffold` /
-  `MochiLazyLargeTitleScaffold` (initially expanded, collapsing on upward scroll). Title scaffolds already apply `16.dp`
-  horizontal body padding; never nest vertical scrollers or duplicate insets.
+  `MochiLazyLargeTitleScaffold` (initially expanded unless window height is below `480dp`). Title scaffolds center content at most `640dp` wide by default (`LocalMochiContentMaxWidth`), including `16.dp`
+  horizontal body padding on each side. Avoid nested vertical scrollers and duplicate insets.
 - Build long pages with lazy containers (`MochiLazyLargeTitleScaffold`, `MochiLazyCompactTitleScaffold`, or `LazyColumn` + `MochiTitleBar`):
   one section or unboxed block per item, `mochiListSection { rows(...) }` for multi-row cards, `rememberSaveable` for item state,
   `Modifier.mochiContainedScroll()` on nested scrollables, and `MochiScrollDefaults.flingBehavior()` on custom scrollers.

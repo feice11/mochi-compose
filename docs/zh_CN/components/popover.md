@@ -6,6 +6,8 @@
 
 ## 弹出层
 
+`MochiPopoverButton` 和 `MochiPopoverBox` 在两侧安全区内定位，底边避让软键盘。锚点滚出可见区域时，弹出层仍停在安全区内。若锚点上下都放不下一行，面板可以覆盖锚点。带按钮的操作确认框会单独滚动过长的标题和说明，给选项留出空间。
+
 ```kotlin
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth

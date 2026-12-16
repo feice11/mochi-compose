@@ -81,7 +81,7 @@ fun PlaybackSettings() {
 
 | Category | Reference |
 |---|---|
-| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md) · [Toolbars](docs/components/toolbar.md) |
+| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [List and detail](docs/components/list-detail.md) · [Toolbars](docs/components/toolbar.md) |
 | Lists | [Groups, editing and index](docs/components/list.md) · [Refresh and progress](docs/components/refresh.md) · [Scroll effects](docs/components/scroll-effects.md) |
 | Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switch and checkbox](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
 | Values | [Slider](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
@@ -97,7 +97,7 @@ fun PlaybackSettings() {
 
 | Category | Reference |
 |---|---|
-| Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md) · [Draft mode](docs/guide/draft-mode.md) |
+| Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md), [Wide screens and landscape](docs/guide/wide-screens.md) · [Draft mode](docs/guide/draft-mode.md) |
 | Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
 | Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
 | Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |

@@ -18,7 +18,7 @@ Mochi 遵循语义化版本。补丁版本修复问题，次版本增加兼容�
 | 大标题、搜索、下拉刷新 | 使用 `MochiLargeTitleScaffold`（或懒加载版 `MochiLazyLargeTitleScaffold`）与 `MochiSearchBar`；按需传入挂起函数 `onRefresh` | 手写顶栏遗漏大标题折叠、滚动边缘效果或下拉刷新；在外层额外嵌套竖向滚动容器 |
 | 正文含卡片外分组小标题 | 正文出现「配色」「主题色板」等卡片外分组小标题时，使用 `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold`（已有滚动容器时配合 `MochiTitleBar`），保留分组小标题，不放置独立正文大标题或空白占位；仅独立 `MochiTitleBar` 需要正文预留状态栏加顶栏高度；介绍卡片内部的标题不受影响 | 以是否存在说明文字或卡片作为判断条件；误删分组小标题；重复叠加顶部安全区内边距 |
 | 长页面（超出一屏） | 使用 `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold` 或 `LazyColumn` + `MochiTitleBar`；每个分组作为一项，行数较多的分组使用 `mochiListSection(key, header, footer)`（每行作为独立懒加载项组合，外观仍是一张完整圆角卡片）；列表项内的可编辑状态使用 `rememberSaveable`；页内嵌套滚动区域挂载 `mochiContainedScroll` | 长页面使用 `Column` + `verticalScroll` 导致主线程掉帧；把整页内容放进单个 `item`；每行各套一张 `MochiListCard`；项内状态只用 `remember` 导致滑出屏幕后丢失 |
-| 无卡片外分组小标题的目录首页 | 保留大标题并默认初始展开，向上滚动时折叠进顶栏，滚回顶部时重新展开；多标签页各自独立保存滚动位置 | 强制初始折叠；删除大标题；在顶部额外插入空白间距 |
+| 无卡片外分组小标题的目录首页 | 窗口高度达到 `480dp` 时初始展开大标题，上滑折叠进顶栏。窗口更矮时用紧凑标题。各标签独立保存滚动位置 | 为收起的大标题额外插入占位 |
 | 列表到详情的侧推 | 调用 `nav.push(route)`，前后两页都使用库内顶栏控件并配置稳定的语义 `navId` | 顶栏按钮外观正确但未登记 `navId`，转场时随旧页面一起滑出屏幕 |
 | 从卡片展开整页 | 在整张来源卡片上挂载 `mochiNavSource(key, cornerRadius, color)`，并以相同 `key` 调用 `nav.push(route, from = key)`；`color` 取卡片容器色（如 `MochiDefaults.groupedContainer()`）以衔接目标页背景，卡片配合 `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)` | 所有路由一律传 `from`；传入高饱和度封面色在转场中闪出整屏色块；使用裸 `clickable` 出现灰色水波纹；调用已废弃的 `mochiSharedElement` |
 | 返回导航 | 使用 `MochiBackButton`：在 `MochiNavHost` 内有返回栈时执行 `pop()`，位于根页或不在导航宿主内时自动转发给系统返回（关闭底部面板或结束 `Activity`）；需要长按历史菜单时传入 `history` 路由标题映射函数 | 在页面内重复注册冲突的返回拦截器；把返回按钮手写成普通点击图标 |
@@ -28,7 +28,7 @@ Mochi 遵循语义化版本。补丁版本修复问题，次版本增加兼容�
 | 正文玻璃按钮与纯色按钮 | 需要玻璃质感时指定 `style = MochiButtonStyle.ProminentGlass` 或 `Glass`（主题未启用控件玻璃时自动回退为 `Filled` / `Tonal`）；需要纯色时使用 `Filled` / `Tonal` / `Outlined` / `Text`（即使开启液态玻璃也保持纯色） | 期望 `Filled` 随主题自动变成玻璃；为了放一个纯色按钮去关闭全局玻璃开关或手绘背景 |
 | 局部子树关闭玻璃 | 使用 `MochiMaterialsScope(MochiMaterials()) { ... }` 仅覆盖该子树的材质，保留外层配色、字阶与控件配色 | 在局部子树外再套一层 `MochiTheme` 重置整套主题；在业务页面里按玻璃开关写条件分支 |
 | 栏内单个菜单按钮（「⋯」） | 使用 `MochiBarIconDropdown`（`44dp` 圆形，与 `MochiBarIconButton` 共用材质）；同一排的自定义搜索框使用 `MochiGlassSurface`，无玻璃时两者自动保持同一纯色底 | 用只含一项的 `MochiBarGroup`（呈椭圆胶囊）；同排搜索框与按钮各自手写高度和底色 |
-| 底部标签栏 | 根路由使用 `MochiTabScaffold`：自动保留各标签状态与滚动位置、再次点击当前标签平滑回顶、通过 `LocalMochiBottomBarInset` 让正文底部避开标签栏、推入新页时自动收起；代码切页调用 `rememberMochiTabScaffoldState().select(index)`。仅特殊自定义布局才直接使用 `MochiTabBar` + `mochiHideWhenCovered()` | 手写 `when (tab)` 切换页面导致丢失滚动位置；在列表末尾硬编码 `Spacer(112.dp)`；只在部分标签页接入回顶 |
+| 根页标签 | `MochiTabScaffold` 保留各标签状态与滚动位置，再次点击当前标签回顶。可用宽度达到 `600dp` 时从底栏切换为[侧栏](wide-screens.md)。`LocalMochiBottomBarInset` 返回底栏高度，使用侧栏时为零。代码切页调用 `rememberMochiTabScaffoldState().select(index)`。仅特殊自定义布局才直接使用 `MochiTabBar` + `mochiHideWhenCovered()` | 手写 `when (tab)` 切换页面导致丢失滚动位置；在列表末尾硬编码 `Spacer(112.dp)`；只在部分标签页接入回顶 |
 | 多页底部面板 | 创建独立的 `MochiNavigator` 同时传给 `MochiSheet` 与面板内的 `MochiNavHost`（返回键先退面板子页再关面板）；内部 `MochiNavHost` 省略 `corners` 参数以自动继承面板转场圆角（全屏高度时顶部圆角、底部直角），顶栏配合 `MochiSheetHeader` | 按返回直接关掉整个面板；传 `MochiScreenCorners.None` 导致面板内侧推失去圆角；面板内侧推页漏接共享顶栏 |
 | 分组列表内容 | 页面背景用 `MochiDefaults.groupedBackground()`，卡片用 `MochiListSection` / `mochiListSection` / `MochiListCard`，设置项与键值行用 `MochiListRow`（数值取自 iOS 26.0（24A435）UIKit：最小行高 `52dp`、左右边距 `16dp`、卡片圆角 `26dp`） | 手写灰白底色；在带内边距的通用卡片里套裸 `Row`，破坏文字起点缩进与标准行高 |
 | 行内状态标记 | 未读圆点放入 `MochiListRow` 的 `titleTrailing` 插槽；「置顶」「示例」等具名状态使用右下角 `status` 插槽中的 `MochiListStatusChip` | 把所有状态标签都塞在标题右侧，或挤占右侧日期与数值的基线位置 |
@@ -262,7 +262,7 @@ dependencies {
 
 - [ ] `MochiTheme`（含配色、`LocalMochiControlPalette`、`MochiMaterials`）仅在应用根部配置一次；业务页面无外观或玻璃开关条件分支，未按外观向组件逐个手传颜色。
 - [ ] 已在 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`，系统栏图标对比度由主题托管，安全区内边距无遗漏也无重复叠加，连续圆角与内嵌元素满足同心关系。
-- [ ] 正文含卡片外分组小标题的页面使用紧凑顶栏并保留分组小标题；无此类小标题的目录页保留初始展开的大标题并随滚动折叠。
+- [ ] 正文含卡片外分组小标题的页面使用紧凑顶栏并保留分组小标题。无此类小标题的目录页在窗口高度达到 `480dp` 时初始展开大标题，随滚动折叠。
 - [ ] `MochiNavHost` 准确区分来源卡片转场（`from = key`）与侧推转场，已开启预测性返回回调，`MochiBackButton` 及返回历史映射工作正常。
 - [ ] 参与侧推的顶栏控件、按钮组及组内子项均已配置稳定的语义 `navId`，图标控件已配置值稳定的 `contentKey`。
 - [ ] 底部标签栏在推入子页时自动收起，多页底部面板使用独立导航器保证先退内部子页再关闭面板（按业务适用）。

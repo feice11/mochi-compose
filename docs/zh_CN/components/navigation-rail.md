@@ -4,7 +4,9 @@
 
 `ui.feice.mochi.navigation`
 
-将 `MochiNavigationRail` 和正文放在高度有限的同一行，宿主处理系统栏边距。在宽度判断之外保存选中位置，窄屏[标签栏](tabbar.md)与宽屏侧栏可共用目的地。侧栏为实色，高度不足时可纵向滚动。抽屉见[侧边栏](sidebar.md)。
+[根页标签脚手架](tabbar.md)在可用宽度达到 `600dp` 时自动显示 `MochiNavigationRail`，并处理安全区、标签选择和重选回顶。侧栏为实色，高度不足时可纵向滚动。选中项或视口尺寸改变时，侧栏会将当前项滚入可见区域。抽屉见[侧边栏](sidebar.md)。
+
+单独使用时，将侧栏和正文放在高度有限的同一行，由宿主处理系统栏边距。需要切换布局时，在宽度判断之外保存选中位置。
 
 ```kotlin
 val destinations = persistentListOf(

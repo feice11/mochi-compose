@@ -27,7 +27,9 @@ import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
 ## Root Tab Scaffold: MochiTabScaffold
 
-Use `MochiTabScaffold` for an application's root tabs; do not switch pages manually with `when (tab)` or append hardcoded bottom spacers. It handles:
+`MochiTabScaffold` measures the space left after horizontal safe insets. Below `600dp` it uses a bottom bar. At `600dp` and above it uses a [navigation rail](navigation-rail.md) on the leading edge. Resizing the window or entering split screen preserves the active tab, each page's scroll position and its reselect handler. To keep the bottom bar at any width, use `MochiTabScaffold(items = tabs, adaptiveNavigation = false) { … }`.
+
+The `88dp` rail shows icons and labels and scrolls vertically in short windows. In this layout `LocalMochiBottomBarInset` is `0.dp`. Glass backdrop capture and scroll collapse apply only to the bottom bar.
 
 - **State retention and peer transitions**: Visited tab pages stay in composition, preserving their UI state and scroll positions. Switching tabs runs a peer depth crossfade (`0.94`–`1.0` scale), pre-warms newly visited pages at `1/255` alpha so first-frame rasterization settles before motion starts, and shares a single clock with the tab indicator so both start and settle together. When `swipeBetweenTabs` is `true`, horizontal drags scrub between adjacent tabs and hand off release velocity to both the page and indicator springs.
 - **Reselect to scroll to top**: Tapping the active tab expands the bar and invokes the page's reselect handler. Mochi title scaffolds register this automatically; custom pages built with `LazyColumn` + `MochiTitleBar` call `MochiTabReselectHandler { listState.animateScrollToItem(0) }` (only the first handler registered in a page takes effect, so nested scroll areas in sheets do not override the main list).
@@ -82,11 +84,12 @@ MochiNavHost(navigator) { route ->
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `items` | `ImmutableList<MochiTabItem>` | Required | Tab definitions |
+| `adaptiveNavigation` | `Boolean` | `true` when omitted | Pass `false` to keep the bottom bar at any width |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the full-size root container |
 | `state` | `MochiTabScaffoldState` | `rememberMochiTabScaffoldState()` | Selection state holder; call `state.select(index)` to switch tabs programmatically |
 | `onSelect` | `(Int) -> Unit` | `{}` | Invoked after tab selection changes via tap or horizontal swipe |
 | `colors` | `MochiTabBarColors` | `MochiTabBarDefaults.colors()` | Tab bar color tokens |
-| `behavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | Tab bar dimensions, physics, and label visibility rules |
+| `behavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | Bottom bar dimensions, physics, and label visibility rules |
 | `background` | `Color` | `MochiDefaults.groupedBackground()` | Root container background and base color for glass backdrop sampling |
 | `swipeBetweenTabs` | `Boolean` | `true` | Enables horizontal swipe gestures between adjacent tabs |
 | `collapseOnScroll` | `Boolean` | `true` | Collapses and expands the tab bar on vertical scroll; when `false`, the bar stays expanded while reselect-to-top and push hiding remain active |

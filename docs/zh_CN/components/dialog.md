@@ -4,6 +4,8 @@
 
 位于 `ui.feice.mochi.basic` 包。iOS 26 风格的居中警告框（`MochiDialog`）。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片按[当前图形档位](../guide/compatibility.md)绘制玻璃；未启用玻璃时渲染为实色连续圆角卡片，带浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
 
+对话框在系统栏、挖孔和软键盘以外的区域居中，上下各留 `12.dp`。正文过长时，图标、标题和正文一起滚动，按钮固定在底部。若按钮和一行输入框连同上边距仍放不下，整张卡片可以滚动。这时点按按钮执行操作，按钮间的滑选暂停。
+
 ## 基本用法
 
 ```kotlin
@@ -59,8 +61,8 @@ MochiDialog(
 | `title` | `String` | 必填 | 靠左对齐的粗体标题（`17.sp` Semibold，即 `MochiTheme.textStyles.navTitle`；传空字符串时不渲染）。 |
 | `actions` | `ImmutableList<MochiDialogAction>` | 必填 | 底部操作按钮列表（使用 `persistentListOf(...)` 构建）。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于对话框卡片容器的修饰符。 |
-| `message` | `String?` | `null` | 靠左对齐的说明正文（`15.sp`，行高 `20.sp`）；当 `content == null` 时自动启用竖向滚动，避免长纯文本消息顶出底部按钮。 |
-| `icon` | `(@Composable () -> Unit)?` | `null` | 标题上方的图标插槽；弹出时通过 `LocalMochiIconDraw` 驱动 `MochiLucideIcon` 逐笔描绘出场。 |
+| `message` | `String?` | `null` | 靠左对齐的说明正文（`15.sp`，行高 `20.sp`），与标题和自定义内容一起滚动。 |
+| `icon` | `(@Composable () -> Unit)?` | `null` | 图标默认放在标题上方。窗口高度不足 `480.dp` 且图标宽度不超过正文宽度的三分之一时，图标与文字并排。弹出时 `LocalMochiIconDraw` 驱动 `MochiLucideIcon` 逐笔描绘。 |
 | `dismissOnOutsideTap` | `Boolean` | `false` | 点击卡片外部遮罩区域是否触发 `onDismissRequest`（与 iOS 警告框一致默认关闭）。 |
 | `dismissOnBack` | `Boolean` | `true` | 系统返回键与预测性返回手势是否允许关闭对话框；设为 `false` 时返回手势仅让卡片轻微缩小并在松手后弹回。 |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | 卡片、背景压暗与各角色按钮配色。 |
@@ -160,7 +162,7 @@ MochiDialog(
 
 ### 输入框与复选项
 
-- **文字输入**：在 `content` 中放置 `MochiDialogTextField`（详见[文字输入](textfield.md)）。对话框打开时先清除下层页面的输入框焦点，防止关闭后旧焦点重新唤起键盘；软键盘弹出期间通过 `imePadding()` 将卡片保持在键盘上方居中，并在开合、返回、键盘或高度动画未停稳前暂停显示输入光标，关闭对话框时同步收起软键盘。
+- **文字输入**：在 `content` 中放置 `MochiDialogTextField`（详见[文字输入](textfield.md)）。对话框打开时先清除下层页面的输入框焦点，防止关闭后旧焦点重新唤起键盘；软键盘弹出期间通过 `safeDrawingPadding()` 将卡片保持在键盘上方居中，并在开合、返回、键盘或高度动画未停稳前暂停显示输入光标，关闭对话框时同步收起软键盘。
 - **复选行（如「不再提示」）**：在 `content` 中放置整行挂有 `Modifier.toggleable(...)` 的行容器，行首放入 `MochiCheckbox(checked = checked, onCheckedChange = null)` 仅负责状态展示。
 
 ## 交互、动效与材质

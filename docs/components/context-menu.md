@@ -4,6 +4,8 @@
 
 In `ui.feice.mochi.basic`. `MochiContextMenu` adds an iOS 26 `UIContextMenuInteraction`-style long-press preview and detached action menu to cards, list rows, photo thumbnails, home-screen icons, and chat bubbles. It uses the same menu engine as [`MochiDropdown`](dropdown.md). The package also provides `MochiReactionBar` (a Tapback strip) and `MochiWebPreviewCard` (live webpage previews on Android).
 
+The preview, accessory and menu share the same horizontal safe area and stay above the keyboard. A lifted image that would overflow scales down proportionally to leave room for the accessory and menu.
+
 - **Press anticipation**: On touch down, the content shrinks toward `0.95×` over the system long-press timeout to show that holding will open the menu. Lifting early, dragging past touch slop, or a cancelled gesture springs it back to `1.0×`; normal taps and parent scrolling are unaffected.
 - With `blurBackdrop = true` (the default), Skiko and AndroidX API 29+ (GLSL required on API 29–30) reuse the existing backdrop layer at `MochiGraphicsLevel.High` or higher. The menu combines up to `22.dp` of blur with dimming. Without a backdrop, blur support or the required tier, or when the option is off, the menu uses `MochiDefaults.scrim()`.
 - **Two preview modes**:
