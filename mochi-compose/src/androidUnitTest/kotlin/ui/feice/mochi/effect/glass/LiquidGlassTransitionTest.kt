@@ -3,7 +3,13 @@
 
 package ui.feice.mochi.effect.glass
 
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.RenderNode
+import android.graphics.RuntimeShader
+import android.graphics.Shader
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -57,6 +63,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import ui.feice.mochi.effect.glass.engine.LIQUID_COMBINED_AGSL
+import ui.feice.mochi.effect.glass.engine.LIQUID_FACE_AGSL
 import ui.feice.mochi.effect.glass.engine.LiquidUniformBuffers
 import ui.feice.mochi.effect.glass.engine.WindowLumaCopy
 import ui.feice.mochi.effect.glass.engine.liquidRecipe
@@ -844,6 +852,101 @@ class LiquidGlassTransitionTest {
         } as LayoutCoordinates
         coordsWindowPos[proxy] = pos
         return proxy
+    }
+
+    @Test
+    fun lowBlurRefractionCentersBackdropFilterAndBleedOnLensCoordinate() {
+        val src = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        for (y in 0 until 64) {
+            for (x in 0 until 64) {
+                src.setPixel(x, y, if (x in 10 until 54) android.graphics.Color.BLUE else android.graphics.Color.RED)
+            }
+        }
+        val enableHwInSw = Canvas::class.java.getMethod(
+            "setHwFeaturesInSwModeEnabled",
+            Boolean::class.javaPrimitiveType,
+        )
+        val el = FloatArray(48).also {
+            it[0] = 32f
+            it[1] = 32f
+            it[2] = 32f
+            it[3] = 32f
+        }
+        val elR = FloatArray(48)
+
+        for ((name, agsl) in listOf("face" to LIQUID_FACE_AGSL, "combined" to LIQUID_COMBINED_AGSL)) {
+            for ((darken, lighten) in listOf(0.8999f to 0f, 0f to 0.8999f)) {
+                val shader = RuntimeShader(agsl)
+                shader.setInputShader("content", BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+                shader.setFloatUniform("uCount", 1f)
+                shader.setFloatUniform("uEl", el)
+                shader.setFloatUniform("uElR", elR)
+                shader.setFloatUniform("uFace0", 1f, 0f, 0f, 0f)
+                shader.setFloatUniform("uFace1", 0f, 1f, 0f, 0f)
+                shader.setFloatUniform("uFace2", 0f, 0f, 1f, 0f)
+                shader.setFloatUniform("uLumaComp", 0f)
+                shader.setFloatUniform("uLane0", 0f, 0f)
+                shader.setFloatUniform("uValid", 63.5f, 63.5f)
+                shader.setFloatUniform("uBackSize", 64f, 64f)
+                shader.setFloatUniform("uBackOrigin", 0f, 0f)
+                shader.setFloatUniform("uBackScale", 1f)
+                shader.setFloatUniform("uMaxLod", 0f)
+                shader.setFloatUniform("uCap", 0f, 0f, 64f, 64f)
+                shader.setFloatUniform("uCapOn", 0f)
+                shader.setFloatUniform("uUnderTint", 0f, 0f, 0f, 0f)
+                shader.setFloatUniform("uInnerAmt", -32f)
+                shader.setFloatUniform("uInnerInvH", 1f / 32f)
+                shader.setFloatUniform("uOuterAmt", 0f)
+                shader.setFloatUniform("uOuterInvH", 1f)
+                shader.setFloatUniform("uRefrOpacity", 0f)
+                shader.setFloatUniform("uBlurRadius", 0f)
+                shader.setFloatUniform("uBlurAlpha", 1f, 0f, 0f, 0f)
+                shader.setFloatUniform("uBlurDist", 0f, 1f, 2f, 3f)
+                shader.setFloatUniform("uBleedAmt", 22f)
+                shader.setFloatUniform("uBleedInvH", 1f / 22f)
+                shader.setFloatUniform("uBleedLod", 0f, 0f, 1f, 0.5f)
+                shader.setFloatUniform("uBleedOpacity", 0.8f)
+                shader.setFloatUniform("uBleedDarken", -1f, 1f)
+                shader.setFloatUniform("uBleed0", 1f, 0f, 0f, 0f)
+                shader.setFloatUniform("uBleed1", 0f, 1f, 0f, 0f)
+                shader.setFloatUniform("uBleed2", 0f, 0f, 1f, 0f)
+                shader.setFloatUniform("uBF", 0.04f, darken, lighten, 0.5f)
+                shader.setFloatUniform("uBFLod", 0f, 0f, 1f, 0.5f)
+                shader.setFloatUniform("uBFEnabled", 1f)
+                if (name == "face") {
+                    shader.setFloatUniform("uFaceRes", 1f)
+                    shader.setFloatUniform("uFaceOrigin", 0f, 0f)
+                    shader.setFloatUniform("uFaceW", 64f)
+                    shader.setFloatUniform("uFaceH", 64f)
+                } else {
+                    shader.setFloatUniform("uDensity", 1f)
+                    shader.setFloatUniform("uFinishOrigin", 0f, 0f)
+                    shader.setFloatUniform("uFinishW", 64f)
+                    shader.setFloatUniform("uFinishH", 64f)
+                    shader.setFloatUniform("uShInvR", 0.1f)
+                    shader.setFloatUniform("uShOpacity", 0f)
+                    shader.setFloatUniform("uRingOpacity", 0f)
+                    shader.setFloatUniform("uKFSpread", 0.5f)
+                    shader.setFloatUniform("uKFAmount", 1f)
+                    shader.setFloatUniform("uKFBias", 0f)
+                    shader.setFloatUniform("uFaceMatOn", 1f)
+                    shader.setFloatUniform("uClampLimit", 0f)
+                    shader.setFloatUniform("uHL", 0f)
+                    shader.setFloatUniform("uPrS", 1f)
+                    shader.setFloatUniform("uPrIdx", -1f)
+                    shader.setFloatUniform("uFade", 1f)
+                }
+                val out = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(out)
+                enableHwInSw.invoke(canvas, true)
+                canvas.drawPaint(Paint().apply { this.shader = shader })
+                for (x in listOf(2, 32, 61)) {
+                    val px = out.getPixel(x, 32)
+                    assertEquals("$name darken=$darken x=$x red", 0, android.graphics.Color.red(px))
+                    assertEquals("$name darken=$darken x=$x blue", 255, android.graphics.Color.blue(px))
+                }
+            }
+        }
     }
 
     private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
