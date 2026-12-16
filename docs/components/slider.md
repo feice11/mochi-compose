@@ -98,6 +98,13 @@ MochiSlider(
 
 `MochiSliderDefaults.colors(...)` defaults to `activeTrack = MochiTheme.colorScheme.primary`, `inactiveTrack = MochiDefaults.controlTrack()`, `thumb = MochiDefaults.sliderThumb()`, `thumbShadow = Color.Black.copy(alpha = 0.22f)`, and `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`.
 
+## MochiVerticalSliderDefaults
+
+| Name | Value | Description |
+|---|---|---|
+| `Width` | `44.dp` | Default touch-target width of the vertical slider |
+| `Height` | `180.dp` | Default track height; override with `Modifier.height(...)` |
+
 ## MochiStepSlider
 
 Thick capsule slider for selecting among a small number of discrete levels (such as reasoning effort or graphics quality).

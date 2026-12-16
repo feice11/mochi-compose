@@ -27,6 +27,7 @@
     <string name="mochi_spectrum">色谱</string>
     <string name="mochi_sliders">滑块</string>
     <string name="mochi_opacity">不透明度</string>
+    <string name="mochi_hue">色相</string>
     <string name="mochi_saturation">饱和度</string>
     <string name="mochi_chroma">彩度</string>
     <string name="mochi_lightness">明度</string>
@@ -34,6 +35,8 @@
     <string name="mochi_green">绿</string>
     <string name="mochi_blue">蓝</string>
     <string name="mochi_recent_color">最近使用颜色</string>
+    <string name="mochi_revert_initial_color">还原初始颜色</string>
+    <string name="mochi_hex_color_value">十六进制色值</string>
     <string name="mochi_previous_month">上个月</string>
     <string name="mochi_next_month">下个月</string>
     <string name="mochi_dismiss_toast">关闭提示</string>

@@ -19,7 +19,10 @@ import ui.feice.mochi.utils.MochiHapticProfile
 
 /** 纵向滑块的默认尺寸。 */
 public object MochiVerticalSliderDefaults {
+    /** 纵向滑块的默认轨道总高度。 */
     public val Height: Dp = 180.dp
+
+    /** 纵向滑块的默认触控宽度。 */
     public val Width: Dp = 44.dp
 }
 

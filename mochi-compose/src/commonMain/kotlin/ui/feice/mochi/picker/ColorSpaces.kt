@@ -13,6 +13,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
+import ui.feice.mochi.utils.MochiString
 
 /**
  * 选色面板用到的色彩空间换算：HSB / HSL 纯标量快路径、sRGB ↔ CIE Lab / LCH（D65），以及 HCT（materialkolor）。
@@ -302,12 +303,12 @@ internal fun argbToHsl(c: Color, fallbackHue: Float = 0f): FloatArray {
  * - [Lab]：横轴 a（绿 → 红），纵轴 b（黄 → 蓝），滑条调明度 L 0..100
  * - [LCH]：横轴色相，纵轴 1 - L/100，滑条调彩度 C 0..150
  */
-internal enum class SpectrumModel(val sliderLabel: String, val sliderMax: Int, val sliderSuffix: String) {
-    HSB("色相", 360, "°"),
-    HSL("饱和度", 100, "%"),
-    HCT("彩度", 150, ""),
-    Lab("明度", 100, ""),
-    LCH("彩度", 150, ""),
+internal enum class SpectrumModel(val sliderLabel: MochiString, val sliderMax: Int, val sliderSuffix: String) {
+    HSB(MochiString.Hue, 360, "°"),
+    HSL(MochiString.Saturation, 100, "%"),
+    HCT(MochiString.Chroma, 150, ""),
+    Lab(MochiString.Lightness, 100, ""),
+    LCH(MochiString.Chroma, 150, ""),
     ;
 
     /** 平面上 (x, y)、滑条 z 处的颜色（ARGB，已映射到 sRGB 色域内） */

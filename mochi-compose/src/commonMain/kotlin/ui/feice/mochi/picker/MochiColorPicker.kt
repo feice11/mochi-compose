@@ -504,7 +504,7 @@ private fun ColorSlidersSection(
                 val dispV = v.coerceAtLeast(0.18f)
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LabeledChannelSlider(
-                        "色相",
+                        stringResource(MochiString.Hue),
                         h.roundToInt().toLong(),
                         "°",
                         (h / 360f).coerceIn(0f, 1f),
@@ -577,6 +577,7 @@ private fun ColorPickerBottomBar(
                 }
             }
             if (hasChanged) {
+                val revertLabel = stringResource(MochiString.RevertInitialColor)
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -588,7 +589,7 @@ private fun ColorPickerBottomBar(
                         }
                         .semantics {
                             role = Role.Button
-                            contentDescription = "还原初始颜色"
+                            contentDescription = revertLabel
                             onClick {
                                 haptics.tick()
                                 currentSwatchCommit(session.revertToInitial(supportsAlpha))
@@ -680,6 +681,7 @@ private fun HexInputPill(
     }
     val contentColor = MochiTheme.colorScheme.onSurface
     val resolvedStyle = remember(hexStyle, contentColor) { hexStyle.copy(color = contentColor) }
+    val hexLabel = stringResource(MochiString.HexColorValue)
 
     Row(
         Modifier
@@ -733,7 +735,7 @@ private fun HexInputPill(
             modifier = Modifier
                 .weight(1f)
                 .testTag("mochiColorHexInput")
-                .semantics { contentDescription = "十六进制色值" }
+                .semantics { contentDescription = hexLabel }
                 .focusRequester(focusRequester)
                 .onFocusChanged { st ->
                     val wasFocused = focused

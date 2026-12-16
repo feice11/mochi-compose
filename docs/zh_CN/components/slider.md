@@ -98,6 +98,13 @@ MochiSlider(
 
 `MochiSliderDefaults.colors(...)` 默认采用 `activeTrack = MochiTheme.colorScheme.primary`、`inactiveTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.sliderThumb()`、`thumbShadow = Color.Black.copy(alpha = 0.22f)` 与 `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`。
 
+## MochiVerticalSliderDefaults
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Width` | `44.dp` | 纵向滑块的默认触控宽度 |
+| `Height` | `180.dp` | 纵向滑块的默认轨道总高度；可通过 `Modifier.height(...)` 覆盖 |
+
 ## MochiStepSlider
 
 加粗胶囊形态的离散分档滑条，适用于在少量固定档位之间选择（如推理强度、画质档位）。
