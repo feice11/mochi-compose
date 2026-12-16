@@ -132,6 +132,22 @@ public fun MochiColorWell(
         detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
         initial = MochiSheetDetent.Large,
     )
+    MochiColorWell(sheet, color, onColorChange, modifier, title, supportsAlpha, size)
+}
+
+/** 由页面持有 [state]，可接入 mochiSheetBackdrop。固定色 [presets] 排在最近使用的颜色前。 */
+@Composable
+public fun MochiColorWell(
+    state: MochiSheetState,
+    color: Color,
+    onColorChange: (Color) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = stringResource(MochiString.Color),
+    supportsAlpha: Boolean = true,
+    size: Dp = MochiColorPickerDefaults.WellSize,
+    presets: List<Color> = emptyList(),
+) {
+    val sheet = state
     val recents = remember { mutableStateListOf<Color>() }
     val current by rememberUpdatedState(color)
     Spacer(
@@ -174,7 +190,7 @@ public fun MochiColorWell(
             onColorChange = onColorChange,
             title = title,
             supportsAlpha = supportsAlpha,
-            recents = recents,
+            recents = colorWellSwatches(presets, recents, supportsAlpha),
             onDismiss = {
                 val c = current
                 val targetArgb = c.toArgb()
@@ -563,8 +579,7 @@ private fun ColorPickerBottomBar(
             if (hasChanged) {
                 Box(
                     Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.5f)
+                        .fillMaxSize()
                         .mochiPointerInput(Unit) {
                             detectTapGestures {
                                 haptics.tick()
@@ -586,7 +601,7 @@ private fun ColorPickerBottomBar(
 
         HexInputPill(session, supportsAlpha, onCommitFromHex, onHexFocusChange)
 
-        val shownRecents = remember(recents) { recents.take(MochiColorPickerDefaults.RecentCount) }
+        val shownRecents = recents.take(MochiColorPickerDefaults.RecentCount)
         if (shownRecents.isNotEmpty()) {
             Box(Modifier.width(1.dp).height(28.dp).background(MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)))
             val scrollState = rememberScrollState()
@@ -677,14 +692,16 @@ private fun HexInputPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text("#", style = hexStyle, color = MochiTheme.colorScheme.onSurfaceVariant)
+        if (!fieldValue.text.startsWith("0x", ignoreCase = true)) {
+            Text("#", style = hexStyle, color = MochiTheme.colorScheme.onSurfaceVariant)
+        }
         BasicTextField(
             value = fieldValue,
             onValueChange = { incoming ->
                 if (incoming.composition != null) {
                     fieldValue = incoming
                 } else {
-                    val sanitized = sanitizeHexInput(incoming.text, supportsAlpha)
+                    val sanitized = editingHexDigits(incoming.text, supportsAlpha)
                     val sel = TextRange(
                         incoming.selection.start.coerceIn(0, sanitized.length),
                         incoming.selection.end.coerceIn(0, sanitized.length),

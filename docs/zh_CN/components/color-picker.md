@@ -6,6 +6,21 @@
 
 分两组：拾取任意颜色的色块与底部选色面板（`MochiColorWell`、`MochiColorPickerSheet`），以及预览和切换 Material You 动态配色的三色圆盘色板（`MochiSeedPalette`、`MochiSeedSwatch`）。`MochiColorPickerSheet` 基于[底部面板](sheet.md)（`MochiSheet`）构建，按 `MochiTheme.materials.sheetGlass`（`sheet ?: bar`）呈现液态玻璃或纯色面板材质。
 
+## 预设色与粘贴色值
+
+页面持有 `MochiSheetState` 时，用 `Modifier.mochiSheetBackdrop(sheet)` 让背景跟随面板缩放。传给 `MochiColorWell` 的 `presets` 固定在最近使用的颜色前。两组去重后共显示至多 8 色。点原色与现色的对比块可还原。
+
+粘贴 `0x800A84FF` 和 `#0A84FF80` 得到相同的半透明蓝色。只有 `0x` 开头的八位值把透明度放在开头。禁用透明度时保留 RGB。
+
+```kotlin
+MochiColorWell(
+    state = sheet,
+    color = accent,
+    onColorChange = { accent = it },
+    presets = listOf(Color(0xFF0A84FF), Color(0xFF248A3D)),
+)
+```
+
 ## 基本用法
 
 ```kotlin

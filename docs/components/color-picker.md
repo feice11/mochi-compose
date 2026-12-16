@@ -6,6 +6,21 @@ Color picking and dynamic theme seed palette components live in `ui.feice.mochi.
 
 There are two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`) and takes its surface from `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
 
+## Presets and pasted colors
+
+Pass a page-owned `MochiSheetState` to `MochiColorWell` and attach `Modifier.mochiSheetBackdrop(sheet)` to the page to scale it with the sheet. The well shows `presets` before recent colors, up to eight distinct swatches in all. Tap the comparison swatch to restore the original color.
+
+Pasting `0x800A84FF` or `#0A84FF80` yields the same translucent blue. Only eight-digit input prefixed with `0x` uses leading alpha. With transparency off, the picker keeps the RGB channels.
+
+```kotlin
+MochiColorWell(
+    state = sheet,
+    color = accent,
+    onColorChange = { accent = it },
+    presets = listOf(Color(0xFF0A84FF), Color(0xFF248A3D)),
+)
+```
+
 ## Usage
 
 ```kotlin

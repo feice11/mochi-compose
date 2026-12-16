@@ -14,6 +14,42 @@ import org.junit.Test
 
 class ColorSpacesTest {
     @Test
+    fun typingAndPastingTheSameAndroidHexProduceTheSameColor() {
+        for (alpha in listOf(true, false)) {
+            val pasted = "0x800A84FF"
+            var typed = ""
+            for (ch in pasted.dropLast(1)) {
+                typed = editingHexDigits(typed + ch, alpha)
+                assertNull(parseRealtimeHex(typed, alpha))
+            }
+            typed = editingHexDigits(typed + pasted.last(), alpha)
+            assertEquals(editingHexDigits(pasted, alpha), typed)
+            assertEquals(if (alpha) "0A84FF80" else "0A84FF", typed)
+        }
+        assertEquals(parseCommittedHex("#0A84FF", true), parseCommittedHex(editingHexDigits("0X0A84FF", true), true))
+    }
+
+    @Test
+    fun androidPasteUsesLeadingAlphaOnlyWithPrefix() {
+        assertEquals("0A84FF80", sanitizeHexInput(" 0x800a84ff ", true))
+        assertEquals("0A84FF", sanitizeHexInput("0X800a84ff", false))
+        assertEquals("800A84FF", sanitizeHexInput("#800a84ff", true))
+        assertEquals("0A84FF", sanitizeHexInput("0x0a84ff", true))
+        assertEquals(parseCommittedHex("#0A84FF80", true), parseCommittedHex("0x800a84ff", true))
+        assertNull(parseCommittedHex("0x1234", true))
+    }
+
+    @Test
+    fun presetsStayFirstAndOpaqueWellsMergeTransparentDuplicates() {
+        val faded = Color.Red.copy(alpha = 0.5f)
+        val presets = listOf(Color.Unspecified, faded)
+        val recent = listOf(Color.Blue, Color.Red, Color.Blue)
+        assertEquals(listOf(faded, Color.Blue, Color.Red), colorWellSwatches(presets, recent, true))
+        assertEquals(listOf(Color.Red, Color.Blue), colorWellSwatches(presets, recent, false))
+        assertEquals(8, colorWellSwatches(emptyList(), List(20) { Color(0xff000000.toInt() + it) }, false).size)
+    }
+
+    @Test
     fun srgbRoundTripsThroughLab() {
         val out = FloatArray(3)
         for (c in listOf(

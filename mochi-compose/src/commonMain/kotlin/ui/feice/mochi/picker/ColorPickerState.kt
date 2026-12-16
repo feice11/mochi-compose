@@ -407,8 +407,41 @@ internal class ChannelSliderAnimState(initial: Float) {
 /** Hex 解析结果：[rgbArgb] 为 0xFFRRGGBB；[alpha] 非空表示输入了 8 位 RRGGBBAA，为空表示保留当前不透明度 */
 internal data class ParsedHexColor(val rgbArgb: Int, val alpha: Float?)
 
+internal fun colorWellSwatches(presets: List<Color>, recents: List<Color>, supportsAlpha: Boolean): List<Color> =
+    (presets.asSequence() + recents.asSequence())
+        .filter { it != Color.Unspecified }
+        .map { if (supportsAlpha) it else it.copy(alpha = 1f) }
+        .distinctBy { it.toArgb() }
+        .take(MochiColorPickerDefaults.RecentCount)
+        .toList()
+
+// 只在带 0x 前缀时把首字节当作透明度。裸八位和 # 前缀仍然是 RRGGBBAA。
+private fun androidHexDigits(raw: String, supportsAlpha: Boolean): String? {
+    val text = raw.trim()
+    if (!text.startsWith("0x", ignoreCase = true)) return null
+    val digits = text.substring(2).uppercase(Locale.ROOT)
+    if (digits.any { !it.isHexDigit() }) return null
+    return when (digits.length) {
+        6 -> digits
+        8 -> digits.substring(2) + if (supportsAlpha) digits.take(2) else ""
+        else -> null
+    }
+}
+
+/** 编辑时保留尚未输完的 0x 前缀。六位 Android 色值等提交再解析，以免接下来的两位被误当成尾部透明度。 */
+internal fun editingHexDigits(raw: String, supportsAlpha: Boolean): String {
+    val text = raw.trim()
+    if (text.startsWith("0x", ignoreCase = true)) {
+        val digits = text.drop(2).filter { it.isHexDigit() }.take(8).uppercase(Locale.ROOT)
+        if (digits.length < 8) return "0x$digits"
+        return sanitizeHexInput("0x$digits", supportsAlpha)
+    }
+    return sanitizeHexInput(raw, supportsAlpha)
+}
+
 /** 剥离 `#`、过滤非十六进制字符、转大写并按是否支持透明度限制最大长度（6 或 8 位） */
 internal fun sanitizeHexInput(raw: String, supportsAlpha: Boolean): String {
+    androidHexDigits(raw, supportsAlpha)?.let { return it }
     val maxLen = if (supportsAlpha) 8 else 6
     val sb = StringBuilder(minOf(raw.length, maxLen))
     for (i in raw.indices) {
@@ -426,6 +459,7 @@ internal fun sanitizeHexInput(raw: String, supportsAlpha: Boolean): String {
 
 /** 编辑过程中的实时解析：仅当满 6 位（或 [supportsAlpha] 下满 8 位）时立即生效，不打断半成品输入 */
 internal fun parseRealtimeHex(sanitized: String, supportsAlpha: Boolean): ParsedHexColor? {
+    if (sanitized.startsWith("0x", ignoreCase = true)) return null
     val clean = sanitizeHexInput(sanitized, supportsAlpha)
     if (clean.length != sanitized.trimStart('#').length) {
         val stripped = sanitized.replace("#", "")
@@ -450,7 +484,7 @@ internal fun parseRealtimeHex(sanitized: String, supportsAlpha: Boolean): Parsed
 
 /** 回车或失焦提交解析：除 6/8 位外额外支持 3 位简写 `RGB -> RRGGBB`（保留当前 alpha） */
 internal fun parseCommittedHex(raw: String, supportsAlpha: Boolean): ParsedHexColor? {
-    val stripped = raw.trim().removePrefix("#")
+    val stripped = androidHexDigits(raw, supportsAlpha) ?: raw.trim().removePrefix("#")
     if (stripped.isEmpty() || stripped.any { !it.isHexDigit() }) return null
     val upper = stripped.uppercase(Locale.ROOT)
     return when {

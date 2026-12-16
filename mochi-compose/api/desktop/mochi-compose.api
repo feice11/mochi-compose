@@ -3892,6 +3892,7 @@ public final class ui/feice/mochi/picker/MochiColorPickerDefaults {
 
 public final class ui/feice/mochi/picker/MochiColorPickerKt {
 	public static final fun MochiColorPickerSheet-Y2L_72g (Lui/feice/mochi/basic/MochiSheetState;JLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLjava/util/List;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiColorWell--9d4OjQ (Lui/feice/mochi/basic/MochiSheetState;JLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZFLjava/util/List;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiColorWell-HSrbygs (JLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZFLandroidx/compose/runtime/Composer;II)V
 }
 
