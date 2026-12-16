@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Slider ticks, sheet handles and menu scrollbars use continuous corners. Hold buttons also accept a sustained press of Enter or Space.
-  滑块刻度、面板抓手和菜单滚动条使用连续圆角。长按确认按钮支持按住回车或空格。
+- Slider ticks, sheet handles and menu scrollbars use continuous corners. Hold buttons also accept a sustained press of Enter or Space, and clickable list rows expose a hand cursor and keyboard activation.
+  滑块刻度、面板抓手和菜单滚动条使用连续圆角。长按确认按钮支持按住回车或空格，可点击列表行默认提供手形光标与键盘焦点激活。
 - Short notifications leave the rest of a desktop window interactive. Long menus and submenus scroll with the mouse wheel. Nested layers fade with blurred content. Dialogs and photo previews keep their last velocity after a reversal.
   桌面短提示只接收自身范围内的点击，长菜单和子菜单支持鼠标滚轮滚动，模糊内容中的图层随正文淡出。对话框和照片查看器反向时接续上一帧的速度。
 - Vertical sliders support volume controls. Color wells accept presets and pasted Android colors. Toasts can queue or offer undo. New controls cover partial selections, streamed text and long lists in sheets.

@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -754,6 +756,7 @@ private fun SwipeActionButton(
             .background(action.color, shape)
             .mochiPressGlow(rememberMochiGlowState(), shape)
             .clip(CircleShape)
+            .pointerHoverIcon(PointerIcon.Hand)
             .pointerInput(action) { detectTapGestures { onClick() } },
     ) {
         // 文字区固定是静止时按钮的宽度：按钮窄的时候被裁掉一部分（同时淡出），拉宽时按 bias 从居中滑到贴边

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -234,8 +235,11 @@ internal class ListItemInfo(inset: Dp, var leading: Boolean = false, var end: Dp
     val pressValue: Float
         get() = pressAnim?.value ?: 0f
 
+    var activeKey: Key? = null
+
     // 行被禁用时，旧手势的淡出也会取消。列表分隔线和下一次按压都不再读旧动画。
     fun clearPress() {
+        activeKey = null
         pressAnim = null
     }
 

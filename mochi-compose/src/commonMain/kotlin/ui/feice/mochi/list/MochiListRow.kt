@@ -4,6 +4,7 @@
 package ui.feice.mochi.list
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -37,6 +39,16 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
@@ -549,39 +561,81 @@ private fun Modifier.rowTapAndSemantics(
 ): Modifier = if (host && clickable) {
     clickable(role = Role.Button, onClick = onTap).semantics { if (checked) selected = true }
 } else if (clickable && scope != null) {
-    pointerInput(info) {
-        try {
-            detectTapGestures(
-                onPress = {
-                    val highlight = info.press
-                    // 等滚动手势有机会接管，避免划过列表时闪一下。
-                    val lit = scope.launch {
-                        delay(HighlightDelayMillis)
-                        highlight.snapTo(1f)
-                    }
-                    val released = try {
-                        tryAwaitRelease()
-                    } finally {
-                        lit.cancel()
-                    }
-                    if (released) highlight.snapTo(1f)
-                    scope.launch {
-                        highlight.animateTo(0f, MochiMotionTokens.highlightFade(released))
-                    }
-                },
-                onTap = { onTap() },
-            )
-        } finally {
-            info.clearPress()
+    pointerHoverIcon(PointerIcon.Hand)
+        .pointerInput(info) {
+            try {
+                detectTapGestures(
+                    onPress = {
+                        val highlight = info.press
+                        // 等滚动手势有机会接管，避免划过列表时闪一下。
+                        val lit = scope.launch {
+                            delay(HighlightDelayMillis)
+                            highlight.snapTo(1f)
+                        }
+                        val released = try {
+                            tryAwaitRelease()
+                        } finally {
+                            lit.cancel()
+                        }
+                        if (released) highlight.snapTo(1f)
+                        scope.launch {
+                            highlight.animateTo(0f, MochiMotionTokens.highlightFade(released))
+                        }
+                    },
+                    onTap = { onTap() },
+                )
+            } finally {
+                info.clearPress()
+            }
         }
-    }.semantics(mergeDescendants = true) {
-        role = Role.Button
-        if (checked) selected = true
-        onClick {
-            onTap()
-            true
+        .onFocusChanged { state ->
+            if (!state.isFocused && info.activeKey != null) {
+                info.activeKey = null
+                scope.launch {
+                    info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = false))
+                }
+            }
         }
-    }
+        .onKeyEvent { event ->
+            val k = event.key
+            val isActivation = k == Key.Enter || k == Key.NumPadEnter || k == Key.Spacebar || k == Key.DirectionCenter
+            if (!isActivation || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) {
+                return@onKeyEvent false
+            }
+            when (event.type) {
+                KeyEventType.KeyDown -> {
+                    if (info.activeKey == null) {
+                        info.activeKey = k
+                        scope.launch { info.press.snapTo(1f) }
+                    }
+                    true
+                }
+
+                KeyEventType.KeyUp -> {
+                    if (info.activeKey == k) {
+                        info.activeKey = null
+                        scope.launch {
+                            info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = true))
+                        }
+                        onTap()
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                else -> false
+            }
+        }
+        .semantics(mergeDescendants = true) {
+            role = Role.Button
+            if (checked) selected = true
+            onClick {
+                onTap()
+                true
+            }
+        }
+        .focusable()
 } else {
     semantics(mergeDescendants = true) {
         if (!enabled) disabled()
