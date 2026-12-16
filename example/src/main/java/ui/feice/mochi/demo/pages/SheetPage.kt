@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -28,6 +27,7 @@ import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiLazySheetScaffold
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSheetHeader
@@ -46,6 +46,8 @@ import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.mochiListSection
+import ui.feice.mochi.list.rows
 import ui.feice.mochi.navigation.MochiNavDefaults
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.rememberMochiNavigator
@@ -93,6 +95,7 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
     var session by rememberSaveable { mutableIntStateOf(0) }
     var result by rememberSaveable { mutableStateOf(tr("面板关了")) }
+    var network by rememberSaveable { mutableStateOf(NearbyNetworks.first()) }
     var security by rememberSaveable { mutableStateOf("WPA3") }
     var auto by rememberSaveable { mutableStateOf(true) }
     var ip by rememberSaveable { mutableStateOf(tr("自动（DHCP）")) }
@@ -113,25 +116,37 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
                 // 不在导航主机外加导航栏 padding，否则转场图层会被截短
             ) { route ->
                 val root = route == "network"
+                val page = Modifier.fillMaxSize().background(surface)
+                val header: @Composable () -> Unit = {
+                    NetworkHeader(
+                        title = networkTitle(route),
+                        root = root,
+                        onBack = { if (root) state.hide() else nav.pop() },
+                        onDone = {
+                            if (root) {
+                                result = tr("已加入网络")
+                                state.hide()
+                            } else {
+                                nav.pop()
+                            }
+                        },
+                    )
+                }
+                if (route == "networks") {
+                    MochiLazySheetScaffold(header = header, modifier = page) {
+                        mochiListSection("networks") {
+                            rows(NearbyNetworks, key = { it }) { name ->
+                                MochiListRow(name, checked = name == network, onClick = { network = name })
+                            }
+                        }
+                    }
+                    return@MochiNavHost
+                }
                 MochiSheetScaffold(
-                    modifier = Modifier.fillMaxSize().background(surface),
+                    header = header,
+                    modifier = page,
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
-                    header = {
-                        NetworkHeader(
-                            title = networkTitle(route),
-                            root = root,
-                            onBack = { if (root) state.hide() else nav.pop() },
-                            onDone = {
-                                if (root) {
-                                    result = tr("已加入网络")
-                                    state.hide()
-                                } else {
-                                    nav.pop()
-                                }
-                            },
-                        )
-                    },
                 ) {
                     when (route) {
                         "network" -> {
@@ -139,12 +154,16 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
                                 Glyph(DemoIcons.WIFI, cs.primary, size = 64, filled = true)
                             }
                             MochiListCard {
-                                MochiListRow(tr("名称"), value = "HONOR-1059")
+                                MochiListRow(
+                                    tr("网络", "Network", "Red"),
+                                    value = network,
+                                    chevron = true,
+                                    onClick = { nav.push("networks") },
+                                )
                                 MochiListRow(tr("安全性"), value = security, chevron = true, onClick = { nav.push("security") })
                                 MochiListRow(tr("自动加入"), trailing = { MochiSwitch(auto, { auto = it }) })
                                 MochiListRow(tr("高级设置"), chevron = true, onClick = { nav.push("advanced") })
                             }
-                            SheetHelp(tr("点安全性或高级设置进入下一页。"))
                         }
 
                         "security" -> {
@@ -153,7 +172,6 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
                                     MochiListRow(value, checked = security == value, onClick = { security = value })
                                 }
                             }
-                            SheetHelp(tr("选择后点完成返回。"))
                         }
 
                         "advanced" -> {
@@ -177,10 +195,19 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
     }
 }
 
+private val NearbyNetworks = listOf(
+    "HONOR-1059", "Studio-5G", "Archer_AX20", "ZTE-F61D", "ZTE-F61D_5G", "Home-24",
+    "Home-5G", "TP-LINK_83A1", "HUAWEI-8BE7", "Office-Guest", "Office", "2F-West",
+    "Linksys-314", "Maple", "Maple_5G", "Xiaomi_19C0", "ASUS-BC88", "ASUS-BC88_5G",
+    "Pixel 9", "HUAWEI-C29D", "PrintRoom", "Cafe-WiFi", "Cafe-Guest", "NETGEAR40",
+    "NETGEAR40-5G", "TP-LINK_A1B2", "TP-LINK_A1B2_5G", "2F-East", "Loft", "Loft-Guest",
+)
+
 private val SecurityOptions get() = listOf(tr("无"), "WPA2", "WPA3")
 private val IpOptions get() = listOf(tr("自动（DHCP）"), tr("手动"))
 
 private fun networkTitle(route: String): String = when (route) {
+    "networks" -> tr("选择网络", "Choose a network", "Elegir red")
     "security" -> tr("安全性")
     "advanced" -> tr("高级设置")
     "ip" -> tr("IP 设置")
@@ -214,15 +241,5 @@ private fun NetworkHeader(title: String, root: Boolean, onBack: () -> Unit, onDo
                 MochiBarButton(tr("完成"), onClick = onDone, navId = "sheet.trailing")
             }
         },
-    )
-}
-
-@Composable
-private fun SheetHelp(text: String) {
-    Text(
-        text,
-        style = MochiTheme.textStyles.bodyMedium,
-        color = MochiTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp),
     )
 }

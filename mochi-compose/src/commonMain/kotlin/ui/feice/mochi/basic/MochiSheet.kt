@@ -26,11 +26,16 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -47,7 +52,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -82,11 +86,11 @@ import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
@@ -103,6 +107,7 @@ import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.anim.snapToSteady
+import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
@@ -116,6 +121,7 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.resolveSharedBackdrop
 import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
+import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.navigation.LocalMochiNavSurface
 import ui.feice.mochi.navigation.LocalMochiPredictiveBack
 import ui.feice.mochi.navigation.MochiNavSurface
@@ -125,6 +131,7 @@ import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.navigation.rememberMochiScreenCorners
 import ui.feice.mochi.navigation.sidebarNavigationBars
 import ui.feice.mochi.overlay.InWindowOverlay
+import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.LocalMochiElevated
 import ui.feice.mochi.theme.LocalMochiSheetGlass
 import ui.feice.mochi.theme.MochiDefaults
@@ -484,6 +491,7 @@ public fun MochiSheet(
         }
         val framePeriod = rememberFramePeriodNanos()
         val grabberColor = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+        val grabberPath = if (grabber) remember { G2PathCache() } else null
         val surfaceClipCache = remember { SheetSurfaceClipCache() }
         val glassClipCache = remember { SheetSurfaceClipCache() }
         val holdRect = remember(state) {
@@ -558,6 +566,14 @@ public fun MochiSheet(
                     }
                 }
 
+                // 列表接管时不经过 settleDrag，仍要同步保存的档位，否则旋转后面板会缩回半屏。
+                fun reachedHighest(highest: Float) {
+                    if (MochiSheetDetent.Large in state.detents && abs(highest - state.largeTop) <= 0.5f) {
+                        state.bottomFilled = true
+                        state.targetDetent = MochiSheetDetent.Large
+                    }
+                }
+
                 fun move(delta: Float): Float {
                     if (!moving) {
                         moving = true
@@ -591,9 +607,7 @@ public fun MochiSheet(
                         state.dragging = false
                         // 最后一帧还可能在通道里，交还内容滚动前先落到最高一档。
                         scope.launch(start = CoroutineStart.UNDISPATCHED) { state.top.snapToSteady(highest) }
-                        if (MochiSheetDetent.Large in state.detents && abs(raw - state.largeTop) <= 0.5f) {
-                            state.bottomFilled = true
-                        }
+                        reachedHighest(highest)
                     }
                     return Offset.Zero
                 }
@@ -618,9 +632,7 @@ public fun MochiSheet(
                     if (raw <= highest + 0.5f && v <= 0f) {
                         state.currentVelocity = 0f
                         state.top.snapToSteady(highest)
-                        if (MochiSheetDetent.Large in state.detents && abs(highest - state.largeTop) <= 0.5f) {
-                            state.bottomFilled = true
-                        }
+                        reachedHighest(highest)
                         return Velocity.Zero
                     }
                     settleDrag(dragStartTop, raw, v)
@@ -1086,17 +1098,12 @@ public fun MochiSheet(
                             // 小横条浮在顶部中间，不占位置：头部按钮才能贴着圆角放（和圆角同心）
                             .drawWithContent {
                                 drawContent()
-                                if (grabber) {
+                                if (grabberPath != null) {
                                     val w = 36.dp.toPx()
                                     val h = 5.dp.toPx()
                                     val x = (size.width - w) / 2f
                                     val y = 6.dp.toPx()
-                                    drawRoundRect(
-                                        color = grabberColor,
-                                        topLeft = Offset(x, y),
-                                        size = Size(w, h),
-                                        cornerRadius = CornerRadius(h / 2f, h / 2f),
-                                    )
+                                    drawG2Capsule(grabberPath, Offset(x, y), Size(w, h), grabberColor)
                                 }
                             },
                     ) {
@@ -1286,38 +1293,94 @@ public fun MochiSheetScaffold(
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    SheetScaffoldLayout(header, MochiScrollEdgeDefaults.progress(scrollState), contentPadding, modifier) { body, padding ->
+        Column(
+            modifier = body.verticalScroll(scrollState).padding(padding),
+            verticalArrangement = verticalArrangement,
+            content = content,
+        )
+    }
+}
+
+/**
+ * 带固定头部的长列表面板。在 [MochiSheet] 里直接使用，向上拖先展开面板，列表回到顶部后向下拖可收起面板。
+ * [header] 通常放 [MochiSheetHeader]。正文用 [LazyListScope.items] 或 [ui.feice.mochi.list.mochiListSection] 按行加载。
+ * [listState] 可在面板外保存。头部高度决定顶部留白，[contentPadding] 只覆盖左右与底部间距。
+ */
+@Composable
+public fun MochiLazySheetScaffold(
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues? = null,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(16.dp),
+    content: LazyListScope.() -> Unit,
+) {
+    SheetScaffoldLayout(header, MochiScrollEdgeDefaults.progress(listState), contentPadding, modifier) { body, padding ->
+        CompositionLocalProvider(LocalMochiListItemSpacing provides verticalArrangement.spacing) {
+            LazyColumn(
+                modifier = body,
+                state = listState,
+                contentPadding = padding,
+                verticalArrangement = verticalArrangement,
+                content = content,
+            )
+        }
+    }
+}
+
+// 列表和普通正文都在测量时读取头部高度和键盘挤压后的底边留白，键盘逐帧移动时无需重组列表。
+private class SheetScaffoldPadding(
+    private val density: Density,
+    private val corner: (() -> Float)?,
+    private val headerPx: IntState,
+    private val custom: PaddingValues?,
+) : PaddingValues {
+    private val metrics = corner as? SheetLayoutMetrics
+    private val guard = if (metrics?.hasFloatingDetent == true) metrics.floatInsetPx.roundToInt() else 0
+
+    private fun horizontal(value: Dp?): Dp = with(density) {
+        if (value == null) sheetStableHorizontalInset(metrics, corner).toDp() else (value.roundToPx() + guard).toDp()
+    }
+
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = horizontal(custom?.calculateLeftPadding(layoutDirection))
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = horizontal(custom?.calculateRightPadding(layoutDirection))
+
+    override fun calculateTopPadding(): Dp = with(density) {
+        val gap = (sheetStableTopInset(metrics, corner) - HeaderBandExtra.roundToPx()).coerceAtLeast(0)
+        (headerPx.intValue + gap).toDp()
+    }
+
+    override fun calculateBottomPadding(): Dp = with(density) {
+        val gap = custom?.calculateBottomPadding()?.roundToPx() ?: sheetStableTopInset(metrics, corner)
+        (gap + (metrics?.navBottomInsetPx?.invoke() ?: 0)).toDp()
+    }
+}
+
+@Composable
+private fun SheetScaffoldLayout(
+    header: @Composable () -> Unit,
+    progress: () -> Float,
+    contentPadding: PaddingValues?,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier, PaddingValues) -> Unit,
+) {
     val corner = LocalMochiSheetCorner.current
-    val metrics = corner as? SheetLayoutMetrics
+    val density = LocalDensity.current
     val cs = MochiTheme.colorScheme
     // 玻璃面板的底色是透明的，头部那层底色仍用纯色面板的颜色（盖在玻璃上，照 iOS 27 的玻璃面板）
     val edgeColor = if (cs.isDark) cs.surfaceContainerLow else cs.surfaceContainer
     val headerPx = remember { mutableIntStateOf(0) }
-    val progress = MochiScrollEdgeDefaults.progress(scrollState)
-    val layoutDirection = LocalLayoutDirection.current
+    val padding = remember(density, corner, headerPx, contentPadding) {
+        SheetScaffoldPadding(density, corner, headerPx, contentPadding)
+    }
     Box(modifier.fillMaxWidth()) {
-        Column(
+        content(
             Modifier
                 .fillMaxWidth()
-                // 滚进头部下面的那段在容器里自己模糊（模糊带在绘制阶段直接读取 headerPx，零重组）
-                .mochiScrollEdgeBlur(linePx = { headerPx.intValue.toFloat() }, progress = progress)
-                // 放不下时能竖着滚：滚到顶再往下拖、往上推还没到最高一档时，拖的是面板（见 MochiSheet）
-                .verticalScroll(scrollState)
-                .layout { m, c ->
-                    val horizontal = sheetStableHorizontalInset(metrics, corner)
-                    val vertical = sheetStableTopInset(metrics, corner)
-                    val navBottom = metrics?.navBottomInsetPx?.invoke() ?: 0
-                    val floatingGuard = if (metrics?.hasFloatingDetent == true) metrics.floatInsetPx.roundToInt() else 0
-                    val start = contentPadding?.let { it.calculateLeftPadding(layoutDirection).roundToPx() + floatingGuard } ?: horizontal
-                    val end = contentPadding?.let { it.calculateRightPadding(layoutDirection).roundToPx() + floatingGuard } ?: horizontal
-                    val bottom = (contentPadding?.calculateBottomPadding()?.roundToPx() ?: vertical) + navBottom
-                    // 头部自带往下多出的 HeaderBandExtra，正文和按钮之间仍是同心内缩那么远
-                    val top = headerPx.intValue + (vertical - HeaderBandExtra.roundToPx()).coerceAtLeast(0)
-                    val w = (c.maxWidth - start - end).coerceAtLeast(0)
-                    val p = m.measure(c.copy(minWidth = w, maxWidth = w, minHeight = 0))
-                    layout(c.maxWidth, p.height + top + bottom) { p.place(start, top) }
-                },
-            verticalArrangement = verticalArrangement,
-            content = content,
+                .mochiScrollEdgeBlur(linePx = { headerPx.intValue.toFloat() }, progress = progress),
+            padding,
         )
         Box(
             Modifier

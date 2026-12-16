@@ -111,6 +111,41 @@ MochiSheet(sheet) {
 - Once content scrolls beneath the header, the header band applies the same scroll-edge effect as page top bars (`mochiScrollEdgeBlur` + `mochiScrollEdgeFade`): under the default frosted style, an even blur is covered by a translucent solid sheet fill (`surfaceContainer` in light mode, `surfaceContainerLow` in dark mode; liquid-glass sheets get the same fill) and ends in a hairline divider `8.dp` below the bottom of the header controls.
 - Body content uses the dynamic concentric inset on the start, end, and bottom by default, or uses the start, end, and bottom values of `contentPadding` when supplied. Built-in scrolling coordinates with sheet dragging under the same nested-scroll rules; do not add another scroll container.
 
+### Long lists (`MochiLazySheetScaffold`)
+
+Place `MochiLazySheetScaffold` directly inside `MochiSheet`. It shares the pinned header and scroll edge effects of `MochiSheetScaffold`. Its `LazyColumn` composes items near the viewport. Avoid wrapping it in `MochiSheetContent` or `verticalScroll`.
+
+This example uses the basic imports above and a `List<String>` called `networks` with unique names. Each row in `mochiListSection` has its own key and the rows form one card. Keep `listState` outside the sheet to retain the scroll position when the sheet closes and reopens.
+
+```kotlin
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
+import ui.feice.mochi.basic.MochiLazySheetScaffold
+import ui.feice.mochi.basic.rememberSaveableMochiSheetState
+import ui.feice.mochi.list.mochiListSection
+import ui.feice.mochi.list.rows
+
+val sheet = rememberSaveableMochiSheetState()
+val listState = rememberLazyListState()
+var selected by rememberSaveable { mutableStateOf(networks.firstOrNull()) }
+
+MochiButton(onClick = { sheet.show() }) { Text(selected ?: "Choose a network") }
+MochiSheet(sheet) {
+    MochiLazySheetScaffold(
+        header = { MochiSheetHeader("Choose a network") },
+        listState = listState,
+    ) {
+        mochiListSection(key = "networks") {
+            rows(networks, key = { it }) { name ->
+                MochiListRow(name, checked = name == selected, onClick = { selected = name })
+            }
+        }
+    }
+}
+```
+
+An upward drag expands the sheet to its highest detent before scrolling the list. A downward drag moves the sheet once the list reaches the top. `rememberSaveableMochiSheetState` restores the detent and `rememberLazyListState` restores the list position. The sheet handles navigation bar and keyboard insets.
+
 ## Parameters
 
 ### `MochiSheet`
@@ -124,7 +159,7 @@ MochiSheet(sheet) {
 | `grabber` | `Boolean` | `true` | Draws a centered `36.dp × 5.dp` drag indicator `6.dp` below the top edge without consuming layout height. |
 | `hideNavigationBar` | `Boolean` | `true` | Hides system navigation-bar icons and the gesture pill while floating when `Medium` is in `detents`; independent of the transparent navigation-bar background policy. |
 | `navigator` | `MochiNavigator?` | `null` | Navigator instance shared with an internal `MochiNavHost`; inner subpages and active exit transitions handle Back first. |
-| `content` | `@Composable ColumnScope.() -> Unit` | Required | Sheet content (typically `MochiSheetHeader` + `MochiSheetContent`, `MochiSheetScaffold`, or `MochiNavHost`). |
+| `content` | `@Composable ColumnScope.() -> Unit` | Required | Sheet content (typically `MochiSheetHeader` + `MochiSheetContent`, `MochiSheetScaffold`, `MochiLazySheetScaffold`, or `MochiNavHost`). |
 
 ### `rememberMochiSheetState`, `MochiSheetState`, and Backdrop Modifier
 
@@ -173,6 +208,17 @@ Use `rememberSaveableMochiSheetState(detents, initial)` to reopen a visible shee
 | `contentPadding` | `PaddingValues?` | `null` | Custom start, end, and bottom padding override; `null` uses the dynamic concentric inset. |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | Vertical arrangement and spacing between child items. |
 | `content` | `@Composable ColumnScope.() -> Unit` | Required | Body content that scrolls underneath the header. |
+
+### `MochiLazySheetScaffold`
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `header` | `@Composable () -> Unit` | Required | Pinned header, typically `MochiSheetHeader`. |
+| `modifier` | `Modifier` | `Modifier` | Applies to the whole scaffold. |
+| `listState` | `LazyListState` | `rememberLazyListState()` | Tracks and controls the list position. |
+| `contentPadding` | `PaddingValues?` | `null` | Aligns with header controls by default. Overrides start, end and bottom padding. Header height sets the top inset. Sheets supporting `Medium` add `8.dp` to each custom side inset. |
+| `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | Spacing between items. Rows in the same `mochiListSection` stay joined. |
+| `content` | `LazyListScope.() -> Unit` | Required | Define rows with `item`, `items` or `mochiListSection`. |
 
 ## Multi-Page Navigation Inside a Sheet
 
@@ -236,7 +282,7 @@ MochiSheet(sheet, navigator = nav) {
   - While floating (`Medium` or mid-drag), push transitions clip all four corners, placing both bottom corners on the sheet's current visible bottom edge.
   - Once settled at `Large` with bottom fill active (including upward rubber-band overpull and spring return), push transitions round only the top two corners and keep both bottom corners square (`0px`) so transitions do not cut notches into the navigation bar area.
   - At rest, clipping is owned solely by the outer sheet surface without an extra static clip layer.
-- **No under-page dimming and separated surface height**: Push transitions inside a sheet do not dim the outgoing lower page or cast an edge shadow on the incoming page; only the continuous rounded outline separates them. Transition layers resize with the sheet's full visible height (including the bottom navigation bar area at `Large`), while page containers extend full-bleed to the window bottom (minus keyboard overlap) and `MochiSheetContent` / `MochiSheetScaffold` apply the bottom navigation-bar safe inset inside their scroll content so items scroll behind the gesture pill and stop above it at the end. Do not add extra bottom safe-area padding outside the internal `MochiNavHost`.
+- **No under-page dimming and separated surface height**: Push transitions inside a sheet do not dim the outgoing lower page or cast an edge shadow on the incoming page; only the continuous rounded outline separates them. Transition layers resize with the sheet's full visible height (including the bottom navigation bar area at `Large`), while page containers extend full-bleed to the window bottom (minus keyboard overlap) and `MochiSheetContent`, `MochiSheetScaffold` and `MochiLazySheetScaffold` apply the bottom navigation-bar safe inset inside their scroll content so items scroll behind the gesture pill and stop above it at the end. Do not add extra bottom safe-area padding outside the internal `MochiNavHost`.
 
 ## Concentric Geometry, System Bars, and Keyboard
 
@@ -257,7 +303,7 @@ MochiSheet(sheet, navigator = nav) {
 ### System Navigation Bar and Predictive Back
 
 - **Transparent window navigation bar**: While any `MochiSheet` is composed, the enclosing `DialogWindowProvider` or Activity window's navigation-bar background and divider (Android 9+) are set to transparent and `isNavigationBarContrastEnforced` (Android 10+) is disabled so full-height sheet surfaces and scrollable content extend edge-to-edge behind navigation icons without an opaque bottom bar. This policy is independent of `hideNavigationBar` (`false` retains the transparent bar); multiple sheets share the window override via reference counting and restore the window's original settings when the last sheet unmounts.
-- **Hiding the navigation bar while floating**: When `hideNavigationBar = true` and `Medium` is in `detents`, the system navigation bar (gesture pill) hides once settled below `Large` (swiping up from the bottom edge reveals it transiently), and reappears at `Large` or upon closing; `Large`-only sheets keep it visible throughout. `MochiSheetContent` and `MochiSheetScaffold` reserve `WindowInsets.navigationBarsIgnoringVisibility` inside their scrollable content, so content scrolls behind the bar and does not jump when bar visibility changes.
+- **Hiding the navigation bar while floating**: When `hideNavigationBar = true` and `Medium` is in `detents`, the system navigation bar (gesture pill) hides once settled below `Large` (swiping up from the bottom edge reveals it transiently), and reappears at `Large` or upon closing; `Large`-only sheets keep it visible throughout. `MochiSheetContent`, `MochiSheetScaffold` and `MochiLazySheetScaffold` reserve `WindowInsets.navigationBarsIgnoringVisibility` inside their scrollable content, so content scrolls behind the bar and does not jump when bar visibility changes.
 - **Predictive back**: Swiping system Back at the root shrinks the sheet toward its visible bottom-center (down to `90%` scale); releasing dismisses, and canceling springs back.
 
 ### Keyboard Tracking
@@ -265,7 +311,7 @@ MochiSheet(sheet, navigator = nav) {
 When a text field inside the sheet opens the software keyboard, the sheet tracks `WindowInsets.ime` frame by frame in two stages:
 
 1. **Whole-sheet lift**: While below `Large`, the sheet translates upward (`keyboardLift`) to ride above the keyboard up to `largeTop`, adjusting placement offset alone without mutating `state.top`, detent snapping, or `mochiSheetBackdrop` progress.
-2. **Content viewport reduction**: Any keyboard overlap remaining once lifted to `largeTop` reduces the full-bleed measured content height of both `MochiSheet` and internal `MochiNavHost` pages, while the bottom navigation-bar padding inside `MochiSheetContent` and `MochiSheetScaffold` collapses proportionally to `0` so bottom padding never double-stacks, scrolling focused fields above the keyboard in lockstep while the outer sheet surface stays anchored to the window bottom.
+2. **Content viewport reduction**: Any keyboard overlap remaining once lifted to `largeTop` reduces the full-bleed measured content height of both `MochiSheet` and internal `MochiNavHost` pages, while the bottom navigation-bar padding inside `MochiSheetContent`, `MochiSheetScaffold` and `MochiLazySheetScaffold` collapses proportionally to `0` so bottom padding never double-stacks, scrolling focused fields above the keyboard in lockstep while the outer sheet surface stays anchored to the window bottom.
 
 Dismissing the sheet while the keyboard is open clears focus first (`clearFocus(force = true)`) so the keyboard and sheet animate down together.
 

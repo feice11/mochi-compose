@@ -1800,6 +1800,7 @@ public final class ui/feice/mochi/basic/MochiSheetDetent : java/lang/Enum {
 }
 
 public final class ui/feice/mochi/basic/MochiSheetKt {
+	public static final fun MochiLazySheetScaffold (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSheet-8r3B23s (Lui/feice/mochi/basic/MochiSheetState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;JZZLui/feice/mochi/navigation/MochiNavigator;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSheetContent (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSheetHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
