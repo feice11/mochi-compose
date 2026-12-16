@@ -91,9 +91,9 @@ Code snippets use the regular weight of [Noto Sans Mono CJK SC](https://github.c
 
 代码片段用 Noto Sans Mono CJK SC 常规字重子集，两个应用都附带该字体的许可。
 
-To refresh these subsets after a translation change, use fontTools 4.63.0 with the two variable fonts from Google Fonts and the regular CJK mono font linked above. The script uses each font’s OS/2 typographic metrics for its horizontal header so Android and Skia use the same Compose line heights.
+To refresh these subsets after a translation change, use fontTools 4.63.0 with the two variable fonts from Google Fonts and the regular CJK mono font linked above. The script copies the OS/2 typographic metrics into the horizontal header and sets USE_TYPO_METRICS so Android and DirectWrite read the same ascent and descent.
 
-翻译增添生僻字后，用 fontTools 4.63.0 和上方链接中的三份原始字体重新生成子集。脚本将字体 OS/2 表中的排印度量写入 hhea 表，让 Android 与 Skia 按相同的 Compose 行高排版。
+翻译增添生僻字后，用 fontTools 4.63.0 和上方链接中的三份原始字体重新生成子集。脚本将 OS/2 排印度量写入 hhea 表并设置 USE_TYPO_METRICS，让 Android 和 DirectWrite 读取相同的上升与下降距离。
 
 ```powershell
 python example/tools/subset_fonts.py 'NotoSansSC[wght].ttf' 'NotoSerifSC[wght].ttf' NotoSansMonoCJKsc-Regular.otf

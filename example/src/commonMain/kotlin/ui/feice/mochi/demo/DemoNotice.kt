@@ -41,7 +41,7 @@ internal fun DemoNotice(appearance: DemoAppearance, onCloseNotice: () -> Unit = 
             if (dontShow) appearance.hideNotice = true
         },
         title = tr("这是一个演示应用"),
-        message = tr("Mochi 还在早期，这个应用用来展示组件库。部分页面可能卡顿、掉帧或显示不正确。"),
+        message = tr("Mochi 仍在开发中，部分页面可能卡顿或显示异常。"),
         actions = persistentListOf(MochiDialogAction(tr("按住关闭"), MochiDialogActionRole.Primary, holdToConfirm = true)),
         dismissOnBack = false,
     ) {

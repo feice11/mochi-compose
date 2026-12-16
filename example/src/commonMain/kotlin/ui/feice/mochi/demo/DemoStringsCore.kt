@@ -31,7 +31,7 @@ internal val demoStringsCore = mapOf(
     "预测性返回" to "Predictive Back",
     "返回手势跟手预览上一页" to "Preview the previous page as you swipe back",
     "衬线体标题" to "Serif Titles",
-    "标题用系统衬线体，正文不变" to "Use the system serif font for titles; keep body text unchanged",
+    "仅标题使用衬线体" to "Use a serif font for titles only",
     "模式" to "Mode",
     "跟随系统" to "System",
     "浅" to "Light",

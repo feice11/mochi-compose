@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Windows and Android now use the same font metrics in two-line list rows. Updated the keyboard, download and text selection messages in all three demo languages.
+  Windows 和 Android 的双行列表改用相同的字体度量。同步更新示例三种语言的键盘、下载和选中文本提示。
 - The demo now hides wallpaper colors on unsupported systems and reports clipboard failures. On Windows, long-pressing a link shows actions for the default browser. Removed a list entry that led to a missing haptics page.
   示例在不支持壁纸取色的系统上隐藏该选项，拷贝失败时显示原因。Windows 长按链接可选择用默认浏览器打开。列表已移除指向不存在的触感页的入口。
 - Added a [resizable Windows demo](README.md#windows-demo). It shares the Android catalog pages, WebP images and font subsets. `:example-desktop:packageDistributionForCurrentOS` packages the app with its runtime.

@@ -31,7 +31,7 @@ internal val spanishStringsCore = mapOf(
     "预测性返回" to "Gesto de retroceso predictivo",
     "返回手势跟手预览上一页" to "Previsualiza la página anterior al deslizar para volver.",
     "衬线体标题" to "Títulos con remates",
-    "标题用系统衬线体，正文不变" to "Usa la tipografía con remates del sistema solo en los títulos.",
+    "仅标题使用衬线体" to "Usar una fuente con remates solo en los títulos",
     "模式" to "Modo",
     "跟随系统" to "Sistema",
     "浅" to "Claro",

@@ -185,7 +185,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                 )
                                 MochiListRow(
                                     tr("衬线体标题"),
-                                    subtitle = tr("标题用系统衬线体，正文不变"),
+                                    subtitle = tr("仅标题使用衬线体"),
                                     trailing = { MochiSwitch(settings.serif, { on -> reveal.crossfadeOrChange { settings.serif = on } }) },
                                 )
                             }

@@ -42,6 +42,10 @@ def save(font, path):
     # Android treats hhea as a minimum line height. Use the font's own typographic
     # metrics so that the shared Compose line height applies on both platforms.
     metrics = font["OS/2"]
+    # DirectWrite otherwise uses the Windows clipping bounds as line metrics.
+    # OS/2 v4 introduced USE_TYPO_METRICS. v3 and v4 share the same fields.
+    metrics.version = max(4, metrics.version)
+    metrics.fsSelection |= 1 << 7
     font["hhea"].ascent = metrics.sTypoAscender
     font["hhea"].descent = metrics.sTypoDescender
     font["hhea"].lineGap = metrics.sTypoLineGap

@@ -189,7 +189,6 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             demoItem {
                 DemoSection(
                     tr("底部搜索工具栏"),
-                    footer = tr("在底部搜索框中输入文字，轻点清除按钮即可清空。"),
                     padding = 0.dp,
                 ) {
                     ToolbarStage { edge ->
@@ -211,7 +210,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             demoItem {
                 DemoSection(
                     tr("键盘工具栏"),
-                    footer = tr("轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。"),
+                    footer = keyboardToolbarFooter(),
                 ) {
                     MochiTextField(name, { name = it }, Modifier.fillMaxWidth().focusRequester(first), placeholder = tr("姓名"))
                     MochiTextField(mail, { mail = it }, Modifier.fillMaxWidth().focusRequester(second), placeholder = tr("邮箱"))

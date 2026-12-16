@@ -142,11 +142,11 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         },
                     )
                     MochiListRow(
-                        tr("下载完成（可以点）"),
+                        tr("下载完成"),
                         onClick = {
                             toast.show(
                                 tr("「设计心理学.pdf」已下载"),
-                                subtitle = tr("点这里打开"),
+                                subtitle = tr("打开文件"),
                                 icon = { Glyph(DemoIcons.NOTE, it, size = 22, filled = true) },
                                 durationMillis = 3500,
                                 onClick = { last = tr("从提示打开了文件") },

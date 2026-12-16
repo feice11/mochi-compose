@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import ui.feice.mochi.basic.ProvideMochiTextToolbar
+import ui.feice.mochi.demo.tr
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -17,3 +18,5 @@ internal fun demoNavigationBars() = WindowInsets.navigationBarsIgnoringVisibilit
 internal fun DemoTextToolbar(arrow: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     ProvideMochiTextToolbar(modifier, arrow = arrow, content = content)
 }
+
+internal fun keyboardToolbarFooter() = tr("轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。")

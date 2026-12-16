@@ -133,7 +133,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             onToggleTranslate = { bubbleFeedback = tr("已是中文，无需翻译") },
             onDelete = {
                 outgoingDeleted = true
-                bubbleFeedback = tr("已删除，点下方按钮恢复")
+                bubbleFeedback = tr("已删除")
             },
         )
     }
@@ -164,7 +164,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         demoItem(key = "text-toolbar") {
             DemoSection(
                 title = tr("选中文字"),
-                footer = tr("双击或拖选文字后弹出剪切、拷贝、粘贴菜单。"),
+                footer = tr("双击或拖动选择文字。"),
             ) {
                 DemoTextToolbar(modifier = Modifier.fillMaxWidth(), arrow = showArrow) {
                     MochiTextField(

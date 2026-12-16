@@ -332,7 +332,7 @@ private val sectionKeys = mapOf(
     "contextmenu" to listOf("分享", "拷贝链接", "置顶", "删除照片"),
     "popover" to listOf("弹出层", "提示", "长按确认"),
     "dialog" to listOf("警告框", "操作确认", "长按确认", "请求照片权限", "加入网络", "按住删除", "存储到文件"),
-    "toast" to listOf("拷贝链接", "连接耳机", "静音模式", "下载完成（可以点）"),
+    "toast" to listOf("拷贝链接", "连接耳机", "静音模式", "下载完成"),
     "list" to listOf(
         "查看大文件",
         "无线局域网",

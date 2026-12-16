@@ -612,7 +612,7 @@ private fun AppearancePage(appearance: DemoAppearance, t: List<MochiSpringState>
             MochiListSection {
                 MochiListRow(
                     tr("衬线体标题"),
-                    subtitle = tr("标题用系统衬线体，正文不变"),
+                    subtitle = tr("仅标题使用衬线体"),
                     trailing = { MochiSwitch(appearance.serif, { on -> appearance.serif = on }) },
                 )
             }
