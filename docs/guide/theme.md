@@ -160,7 +160,7 @@ Use `ThemeController` below to adjust the palette algorithm and contrast. Its Mo
 
 ## ThemeController
 
-`ThemeController` holds observable state for dynamic color generation. Updating any property at runtime interpolates the scheme in Oklab space over `420ms` (continuing from the in-flight colors if changed mid-transition; `LocalMochiColorScheme` tracks readers so only scopes reading `MochiTheme.colorScheme` recompose, and only roles whose colors changed are interpolated):
+`ThemeController` holds observable color settings. With `MochiTheme(controller = …)`, only the colors that change interpolate in Oklab over `420ms`. A new change starts from the current colors. `LocalMochiColorScheme` tracks readers so only scopes that read the scheme recompose.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
@@ -189,6 +189,44 @@ MochiThemeRevealHost(reveal) {
     }
 }
 ```
+
+### Saving the color scheme mode
+
+`ThemeController` manages the current colors. The app stores the user's choice. Save `colorSchemeMode` to distinguish following the system from always using dark mode and to retain the wallpaper color preference. The current brightness alone loses these settings.
+
+This Android example takes a `SharedPreferences` instance from the app. It reads the saved name when creating the controller and falls back to `MonetSystem` for a missing value, a different type or an unknown name. It writes only when the user selects a mode.
+
+```kotlin
+import android.content.SharedPreferences
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import ui.feice.mochi.theme.ColorSchemeMode
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.ThemeController
+
+private const val ModeKey = "colorSchemeMode"
+
+@Composable
+fun AppTheme(
+    preferences: SharedPreferences,
+    content: @Composable (ColorSchemeMode, (ColorSchemeMode) -> Unit) -> Unit,
+) {
+    val controller = remember(preferences) {
+        val name = preferences.all[ModeKey] as? String
+        val mode = ColorSchemeMode.entries.firstOrNull { it.name == name }
+            ?: ColorSchemeMode.MonetSystem
+        ThemeController(colorSchemeMode = mode)
+    }
+    MochiTheme(controller = controller) {
+        content(controller.colorSchemeMode) { mode ->
+            controller.colorSchemeMode = mode
+            preferences.edit().putString(ModeKey, mode.name).apply()
+        }
+    }
+}
+```
+
+The example creates the controller once at the app root. The settings screen changes the mode through the callback passed to `content`. If users can also choose a seed color, palette style or contrast, save and restore `keyColor`, `paletteStyle` and `contrastLevel` separately.
 
 ## MochiColorScheme
 

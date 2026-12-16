@@ -28,7 +28,43 @@
 | `rememberMochiNavSettled()` | 返回 `State<Boolean>`，指示当前页面是否已完成打开且未处于关闭中 |
 | `rememberMochiScreenCorners()` / `MochiScreenCorners` | 读取设备四个物理屏幕圆角（单位为 `px`），供转场生成 G2 连续曲率轮廓 |
 
-`mochiSharedElement` 已废弃且无实际效果，请使用 `mochiNavSource`（容器内局部元素飞行请使用 `mochiNavSharedElement`，侧推共享顶栏请使用栏控件的 `navId`）。
+`mochiSharedElement` 已废弃且无实际效果。容器展开用 `mochiNavSource`，容器内的元素转场用 `mochiNavSharedElement`，侧推共享顶栏用栏控件的 `navId`。
+
+### 带参数的路由与恢复
+
+把稳定的记录 ID 放进路由，例如 `map/42`。下例只接受正整数的标准十进制写法。`map/0`、`map/01`、`map/42/old` 和超出 `Long` 范围的值都交给 `unavailable` 显示错误和返回操作。
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.navigation.MochiNavHost
+import ui.feice.mochi.navigation.rememberMochiNavigator
+
+private fun mapId(route: String): Long? {
+    val id = route.removePrefix("map/").toLongOrNull() ?: return null
+    return id.takeIf { it > 0 && route == "map/$it" }
+}
+
+@Composable
+fun MapNavigation(
+    maps: @Composable ((Long) -> Unit) -> Unit,
+    details: @Composable (Long) -> Unit,
+    unavailable: @Composable (() -> Unit) -> Unit,
+) {
+    val nav = rememberMochiNavigator(root = "maps")
+    MochiNavHost(nav) { route ->
+        if (route == "maps") {
+            maps { id -> nav.push("map/$id") }
+        } else {
+            val id = mapId(route)
+            if (id == null) unavailable { nav.pop() } else details(id)
+        }
+    }
+}
+```
+
+`rememberMochiNavigator` 通过 `rememberSaveable` 保存未关闭条目的路由和来源键。系统恢复页面栈后，详情页按 ID 重新读取地图。地图已删除时，显示当前状态并提供返回操作。在返回按钮的回调里调用 `pop()`，避免在组合期间修改导航栈。
+
+从卡片展开时，`push("map/$id", from = key)` 的 `key` 要与 `mochiNavSource(key, …)` 一致。`from` 用于匹配转场来源，详情页仍从路由中读取 ID。
 
 ## MochiNavHost 与转场参数
 

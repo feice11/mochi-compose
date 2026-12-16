@@ -160,7 +160,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 
 ## ThemeController
 
-`ThemeController` 以可观察状态管理动态配色参数。运行时修改任意属性都会在 `420ms` 内完成 Oklab 色彩空间平滑插值（中途再次修改从当前插值颜色连续过渡；`LocalMochiColorScheme` 按读取作用域精确追踪，仅重组实际读取配色的组件，并仅插值发生变更的颜色角色）：
+`ThemeController` 将配色参数保存为可观察状态。通过 `MochiTheme(controller = …)` 修改配色时，变化的颜色在 Oklab 空间内过渡 `420ms`。中途再次修改时，从当前颜色继续。`LocalMochiColorScheme` 跟踪读取范围，只有读取配色的组件需要重组。
 
 | 属性 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
@@ -189,6 +189,44 @@ MochiThemeRevealHost(reveal) {
     }
 }
 ```
+
+### 保存明暗模式
+
+`ThemeController` 管理当前配色，应用负责保存用户的选择。保存 `colorSchemeMode` 可以区分跟随系统和固定深色，也能保留是否使用壁纸取色。只保存当前的明暗值会丢失这些设置。
+
+下面的 Android 示例使用应用传入的 `SharedPreferences`。首次创建控制器时读取模式名称，值缺失、类型不符或名称无法识别时回退到 `MonetSystem`。只有用户选择模式时才写入。
+
+```kotlin
+import android.content.SharedPreferences
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import ui.feice.mochi.theme.ColorSchemeMode
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.ThemeController
+
+private const val ModeKey = "colorSchemeMode"
+
+@Composable
+fun AppTheme(
+    preferences: SharedPreferences,
+    content: @Composable (ColorSchemeMode, (ColorSchemeMode) -> Unit) -> Unit,
+) {
+    val controller = remember(preferences) {
+        val name = preferences.all[ModeKey] as? String
+        val mode = ColorSchemeMode.entries.firstOrNull { it.name == name }
+            ?: ColorSchemeMode.MonetSystem
+        ThemeController(colorSchemeMode = mode)
+    }
+    MochiTheme(controller = controller) {
+        content(controller.colorSchemeMode) { mode ->
+            controller.colorSchemeMode = mode
+            preferences.edit().putString(ModeKey, mode.name).apply()
+        }
+    }
+}
+```
+
+示例只在应用根部创建控制器，设置页通过 `content` 的回调更新模式。若应用还允许用户自选种子色、色板算法或对比度，分别保存并恢复 `keyColor`、`paletteStyle` 和 `contrastLevel`。
 
 ## MochiColorScheme
 

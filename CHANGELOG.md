@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Slider ticks, sheet handles and menu scrollbars use continuous corners. Hold buttons also accept a sustained press of Enter or Space.
+  滑块刻度、面板抓手和菜单滚动条使用连续圆角。长按确认按钮支持按住回车或空格。
+- Short notifications leave the rest of a desktop window interactive. Nested layers fade with blurred content. Dialogs and photo previews keep their last velocity after a reversal.
+  桌面短提示只接收自身范围内的点击，模糊内容中的图层随正文淡出。对话框和照片查看器反向时接续上一帧的速度。
+- Vertical sliders support volume controls. Color wells accept presets and pasted Android colors. Toasts can queue or offer undo. New controls cover partial selections, streamed text and long lists in sheets.
+  新增竖向滑块、三态复选框、匀速文字和懒加载面板。选色器支持预设色和粘贴 Android 色值，提示条支持排队和撤销。
 - Tab pages keep the background covered when switching across several tabs. The page behind a full-height sheet now scales as soon as the sheet opens. Popups with separate graphics contexts no longer borrow each other’s glass layers.
   跨标签切换时正文不再闪白。直接打开全屏面板时背景同步退后。不同窗口各自管理玻璃图层，避免关闭一个弹窗后另一个仍在使用已释放的图层。
 - [Editable grids](docs/components/editable-grid.md) let people reorder and resize cards. [Guided actions](docs/components/guide-host.md) anchor each step to a control.

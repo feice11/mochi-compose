@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/application-integration.md)
 
-这份规范写给用 Mochi 开发 Android 应用的人。每一项只在应用有对应场景时适用，不要为了用上组件而增加无关功能；产品需求与平台规范优先。写界面前请结合 [设计规范](design-principles.md) 阅读；若需修改组件库本身，请参考 [新增组件](adding-components.md)。新建应用、新增页面或改版时，如果用户未提供设计，首次回复提醒一次可选的[草稿模式](draft-mode.md)。用户开启后再出线框草稿。布局见[按内容排版](layout-patterns.md)。
+本规范适用于用 Mochi 开发的 Android 应用。按实际需求选用组件，产品需求与平台规范优先。写界面前请结合[设计规范](design-principles.md)和[按内容排版](layout-patterns.md)阅读。修改组件库时请参考[新增组件](adding-components.md)。新建应用、新增页面或改版时，如果用户未提供设计，首次回复提醒一次可选的[草稿模式](draft-mode.md)。用户开启后再出线框草稿。
 
 ## 依赖与版本
 
@@ -127,6 +127,26 @@ fun AppTheme(
 | 顶栏返回按钮 | `MochiBackButton` | 放置写有「返回」字样的普通文字按钮 |
 | 介绍卡片与自定义内容卡片 | 优先用 `MochiListCard` 搭配标准行组件；确需自定义内边距时统一取 `MochiListDefaults.RowPadding` | 不同页面随意手写 `24.dp`、`26.dp` 等内边距 |
 
+### 介绍卡片
+
+离线地图的介绍卡片显示地区、地图版本和占用空间。第一行打开地图详情，第二行只显示用量。两行共用一个 `MochiListCard`，`MochiListRow` 已包含内边距。
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+
+@Composable
+fun OfflineMapCard(region: String, version: String, storage: String, onOpen: () -> Unit) {
+    MochiListCard {
+        MochiListRow(title = region, subtitle = version, onClick = onOpen, chevron = true)
+        MochiListRow(title = "占用空间", value = storage)
+    }
+}
+```
+
+只有一张地图预览时，可以直接放在页面背景上。自定义卡片内容需要与标准行对齐时，左右内边距取 `MochiListDefaults.RowPadding`（`16.dp`）。
+
 ## 2. 侧推页面的共享顶栏接入
 
 Mochi 的侧推转场默认让顶栏在两页之间变形。顶栏控件的 `navId` 默认是 `null`，只适合不参与导航的顶栏；多页侧推时，参与转场的顶栏控件要显式传 `navId`。
@@ -212,7 +232,7 @@ dependencies {
 
 ## 5. 文案与视觉：不要用模板式的默认写法
 
-写界面文案和排视觉层级时按下面几条检查。单处出现未必是错，成片出现界面就会像模板。
+结合页面内容检查文案和视觉层级。单处用法可能合理，重复出现时应检查是否影响阅读或操作。
 
 ### 标点与格式
 
@@ -252,9 +272,9 @@ dependencies {
 
 ### 写完自查
 
-1. 通读界面上的每一句文案：删掉它之后，用户是否会少得知一项必要信息？若不会，直接删除。
+1. 逐句检查界面文案，删除后不影响理解或操作的句子可以省略。
 2. 在源码中检索 `·`、`—`、emoji 以及上文列出的空洞形容词，逐处确认是否确有必要保留。
-3. 检查每一项视觉与排版决定：如果换成另一个完全不同领域的应用，是否也会原封不动地这样排？若是，结合当前业务重新设计。
+3. 如果换到另一个领域的应用仍能原样使用整套布局，按当前页面的内容和主要操作重新安排。
 
 ## 6. 上线检查清单
 

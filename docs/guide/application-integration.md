@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/application-integration.md)
 
-These are the conventions for Android apps built with Mochi. Each rule applies only when your app has the matching scenario; do not add features just to use a component. Product and platform requirements take precedence. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once. Draft only if requested. See [layout from content](layout-patterns.md).
+This guide covers Android apps built with Mochi. Choose components for features your app needs. Product and platform requirements take precedence. Read [Design principles](design-principles.md) and [Layout from content](layout-patterns.md) before building screens. For changes to the library, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once in the first reply. Create a wireframe only if requested.
 
 ## Dependencies and versions
 
@@ -127,6 +127,26 @@ Check this table before building a screen. Each need on the left has a Mochi com
 | Top-bar back button | `MochiBackButton` | A plain text button labeled `"Back"` |
 | Introduction and custom-content cards | Prefer `MochiListCard` with row components; use `MochiListDefaults.RowPadding` when custom inner padding is required | Mixing arbitrary `24.dp` and `26.dp` paddings across screens |
 
+### Introduction cards
+
+An offline map card shows the region, map version and storage used. The first row opens the map details. The second displays the storage value. Both rows share one `MochiListCard`. Each `MochiListRow` includes its own padding.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+
+@Composable
+fun OfflineMapCard(region: String, version: String, storage: String, onOpen: () -> Unit) {
+    MochiListCard {
+        MochiListRow(title = region, subtitle = version, onClick = onOpen, chevron = true)
+        MochiListRow(title = "Storage used", value = storage)
+    }
+}
+```
+
+A single map preview can sit directly on the page background. To align custom card content with standard rows, use `MochiListDefaults.RowPadding` (`16.dp`) for horizontal padding.
+
 ## 2. Shared toolbars on push pages
 
 Push transitions in Mochi morph the toolbar between the two pages by default. `navId` defaults to `null`, which only suits bars outside navigation; in multi-page push flows, give every participating toolbar control a `navId`.
@@ -212,7 +232,7 @@ Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate(sav
 
 ## 5. Copy and visuals: avoid template defaults
 
-Check UI copy and visual hierarchy against the rules below. One instance is not necessarily wrong; a repeated pattern makes the app look like a template.
+Review the copy and visual hierarchy in context. A choice that works once can make a screen harder to read or use when repeated.
 
 ### Punctuation and formatting
 
@@ -252,9 +272,9 @@ Check UI copy and visual hierarchy against the rules below. One instance is not 
 
 ### Self-check
 
-1. Read each line of UI copy: if you delete it, does the user lose any actionable information? If not, delete it.
+1. Review each line of UI copy. Remove sentences that add nothing readers need to understand or do.
 2. Search your source tree for `·`, `—`, emoji, and the filler adjectives listed above, and justify every remaining occurrence.
-3. For each layout choice, ask whether an unrelated app in another domain would use the exact same arrangement. If yes, replace the template default with a decision tailored to your content.
+3. If the entire layout could move unchanged to an unrelated app, arrange the screen around its own content and primary action.
 
 ## 6. Pre-release checklist
 

@@ -85,7 +85,7 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | `text` 改为 `label: String`，`leadingIcon` 改为 `icon`。传 `items` 和按索引回调的 `onItemClick`。 |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | `LazyListState`、`LazyGridState` 或 `ScrollState` 传 `interactive = false`。通用 `ScrollableState` 重载传 `spec = MochiScrollIndicatorSpec(draggable = false)`。 |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
-| `TriStateCheckbox` | Foundation `Modifier.triStateToggleable` | 保留 `ToggleableState`、`onClick` 和 `Role.Checkbox`。部分选中的图形由应用绘制，`MochiCheckbox` 只接受布尔状态。 |
+| `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | 传入 `ToggleableState` 与 `onClick`，部分选中显示短横线。 |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
@@ -95,8 +95,8 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `FilterChip` | [`MochiChip`](../components/chip.md) | `label: String`, `selected`, `onClick`, `leadingIcon` |
 | `Badge`, `BadgedBox` | [`MochiBadge`, `MochiBadgedBox`](../components/badge.md) | `text` 或 `badge` 传字符串，`null` 隐藏。 |
 | `AlertDialog` | [`MochiDialog`](../components/dialog.md) | `visible` 控制显隐，保留 `onDismissRequest`。`text` 改为 `message`，确认和取消按钮改为 `actions` 中的 `MochiDialogAction`。 |
-| `ModalBottomSheet` | [`MochiSheet`](../components/sheet.md) | `sheetState` 换成 `MochiSheetState` 传给 `state`，关闭回调用 `onDismiss`。 |
-| `SnackbarHost`, `showSnackbar` | [`MochiToastHost`](../components/toast.md) | `rememberMochiToastState()` 创建状态，调用 `show(title, onClick = …)`。顶部提示会替换上一条，不提供排队和挂起返回值。 |
+| `ModalBottomSheet` | [`MochiSheet`](../components/sheet.md) | 使用 `MochiSheetState` 和 `onDismiss`。长列表放进 `MochiLazySheetScaffold`。 |
+| `SnackbarHost`, `showSnackbar` | [`MochiToastHost`](../components/toast.md) | 用 `rememberMochiToastState()` 创建状态。`show` 立即替换，`showUndo` 带撤销操作，`enqueue` 排队并挂起到该条结束，返回 `Unit`。 |
 | `LinearProgressIndicator` | [`MochiProgressBar`](../components/refresh.md) | `progress = { fraction }` 改为 `progress = fraction`，进度未知时省略该参数。 |
 | `CircularProgressIndicator` | [`MochiProgressRing`](../components/refresh.md) | 传 `progress = fraction`，进度未知时传 `progress = null`，保留 `strokeWidth`。 |
 | `TooltipBox`, `PlainTooltip` | [`MochiTooltip`](../components/tooltip.md) | 提示文案传给 `text`，锚点放在尾随插槽。 |

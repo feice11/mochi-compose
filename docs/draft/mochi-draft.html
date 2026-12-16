@@ -57,6 +57,9 @@
     search "占位" / input "占位"...    搜索框 / 输入框
     intField "3"                      整数输入
     suggestions "纸" "信纸" "便签纸"   候选输入
+    verticalSlider "人声" "伴奏"       竖向滑块
+    stream "文字"                     流式文字
+    triState "全选"                   部分选中
     slider [图标] [图标]              滑块
     grid 列数 "标签"...               网格卡片
     avatar "名字" "副标题"             头像行
@@ -301,6 +304,11 @@ const BLOCKS = {
   intField: (a, t) => BLOCKS.input(a, t.slice(0, 1)),
   suggestions: (a, t) => BLOCKS.input(a, t.slice(0, 1)) +
     (t.length > 1 ? `<div class="card">${t.slice(1).map(s => `<div style="padding:12px 16px">${esc(s)}</div>`).join('')}</div>` : ''),
+  stream: (a, t) => BLOCKS.marquee(a, t),
+  triState: (a, t) => `<div class="row" style="gap:10px"><span class="btn" style="width:22px;height:22px">−</span>${esc(t[0] || '')}</div>`,
+  verticalSlider: (a, t) => `<div class="row" style="justify-content:space-evenly">${(t.length ? t : ['']).map(label =>
+    `<div style="display:grid;justify-items:center;gap:8px"><div style="height:130px;width:4px;border-radius:2px;background:var(--faint)">` +
+    `<div class="btn" style="width:20px;height:32px;margin:48px 0 0 -8px;background:var(--bg)"></div></div>${esc(label)}</div>`).join('')}</div>`,
   slider: (a) => { const [l, r] = icons(a);
     return `<div class="row" style="gap:12px;color:var(--dim)">${l ? ic(l, 20) : ''}<div class="row" style="flex:1;height:28px">` +
       `<div style="flex:4;height:4px;border-radius:2px;background:var(--line)"></div><div style="width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);margin:0 -2px;background:var(--bg)"></div>` +

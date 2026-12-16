@@ -83,12 +83,12 @@ fun PlaybackSettings() {
 |---|---|
 | Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md) · [Toolbars](docs/components/toolbar.md) |
 | Lists | [Groups, editing and index](docs/components/list.md), [Editable grids](docs/components/editable-grid.md) · [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md) · [Scroll effects](docs/components/scroll-effects.md) |
-| Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switch and checkbox](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
-| Values | [Slider](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
+| Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
+| Values | [Horizontal and vertical sliders](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
 | Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md) · [Composer and attachments](docs/components/composer-bar.md) · [Edit menu](docs/components/edit-menu.md) |
 | Menus | [Dropdown](docs/components/dropdown.md) · [Context menu and preview](docs/components/context-menu.md) · [Popovers and radial menus](docs/components/popover.md) |
-| Feedback | [Dialogs](docs/components/dialog.md) · [Toasts and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md) · [Notification stack](docs/components/card-stack.md) |
-| Sheets | [Bottom sheet](docs/components/sheet.md) · [Sharing](docs/components/share-sheet.md) · [Browser](docs/components/browser-sheet.md) |
+| Feedback | [Dialogs](docs/components/dialog.md) · [Toast queues, undo and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md) · [Notification stack](docs/components/card-stack.md) |
+| Sheets | [Bottom sheets and lazy lists](docs/components/sheet.md) · [Sharing](docs/components/share-sheet.md) · [Browser](docs/components/browser-sheet.md) |
 | Pickers | [Wheels, date and time](docs/components/picker.md) · [Calendar](docs/components/calendar.md) · [Color](docs/components/color-picker.md) · [Selection cards](docs/components/select-frame.md) |
 | Display | [Carousel](docs/components/pager.md) · [Lightbox and lens](docs/components/spotlight.md) · [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md) · [Charts](docs/components/chart.md) |
 | Graphics | [Icons](docs/components/icons.md) · [Symbol effects](docs/components/symbol-effects.md) · [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
@@ -101,7 +101,7 @@ fun PlaybackSettings() {
 | Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
 | Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
 | Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
-| Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
+| Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions and streaming text](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
 | Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) |
 
 Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draft mode` to agree on the focal point, navigation and omissions in a wireframe before implementation.
