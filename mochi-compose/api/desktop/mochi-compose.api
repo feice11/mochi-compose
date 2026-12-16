@@ -2101,6 +2101,17 @@ public final class ui/feice/mochi/basic/MochiTrigger : java/lang/Enum {
 	public static fun values ()[Lui/feice/mochi/basic/MochiTrigger;
 }
 
+public final class ui/feice/mochi/basic/MochiVerticalSliderDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiVerticalSliderDefaults;
+	public final fun getHeight-D9Ej5fM ()F
+	public final fun getWidth-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/basic/MochiVerticalSliderKt {
+	public static final fun MochiVerticalSlider (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLkotlin/ranges/ClosedFloatingPointRange;ILjava/lang/Float;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/basic/MochiSliderColors;FLui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class ui/feice/mochi/basic/MochiWavyProgressDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/basic/MochiWavyProgressDefaults;

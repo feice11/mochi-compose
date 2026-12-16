@@ -4,6 +4,18 @@
 
 In `ui.feice.mochi.basic`. Covers the continuous/ticked slider `MochiSlider` and the discrete level selector `MochiStepSlider`. Both are in-content controls drawn with solid continuous-curvature capsules without liquid glass; use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
 
+## Vertical volume
+
+Drag `MochiVerticalSlider` up to increase the value and down to decrease it. It measures 44dp by 180dp by default. Use `Modifier.height` to set the length. It shares the horizontal slider’s origin, detents, steps and accessibility actions. Give each channel a distinct name.
+
+```kotlin
+MochiVerticalSlider(
+    value = volume,
+    onValueChange = { volume = it },
+    modifier = Modifier.semantics { contentDescription = channelName },
+)
+```
+
 ## Usage
 
 ```kotlin
