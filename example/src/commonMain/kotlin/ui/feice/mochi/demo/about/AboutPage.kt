@@ -52,6 +52,7 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.IconColors
@@ -290,15 +291,30 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                                     )
                                 },
                             ) {
-                                MochiListRow("MaterialKolor", subtitle = tr("Material 3 动态取色"), chevron = true, onClick = {
-                                    open("https://github.com/jordond/MaterialKolor")
-                                })
-                                MochiListRow("Lucide", subtitle = tr("内置矢量图标"), chevron = true, onClick = {
-                                    open("https://github.com/lucide-icons/lucide")
-                                })
-                                MochiListRow("miuix", subtitle = tr("工程规范参考"), chevron = true, onClick = {
-                                    open("https://github.com/compose-miuix-ui/miuix")
-                                })
+                                val openKolor = { open("https://github.com/jordond/MaterialKolor") }
+                                val openLucide = { open("https://github.com/lucide-icons/lucide") }
+                                val openMiuix = { open("https://github.com/compose-miuix-ui/miuix") }
+                                MochiListRow(
+                                    "MaterialKolor",
+                                    modifier = Modifier.catalogTarget(onActivate = openKolor),
+                                    subtitle = tr("Material 3 动态取色"),
+                                    chevron = true,
+                                    onClick = openKolor,
+                                )
+                                MochiListRow(
+                                    "Lucide",
+                                    modifier = Modifier.catalogTarget(onActivate = openLucide),
+                                    subtitle = tr("内置矢量图标"),
+                                    chevron = true,
+                                    onClick = openLucide,
+                                )
+                                MochiListRow(
+                                    "miuix",
+                                    modifier = Modifier.catalogTarget(onActivate = openMiuix),
+                                    subtitle = tr("工程规范参考"),
+                                    chevron = true,
+                                    onClick = openMiuix,
+                                )
                             }
                         }
                     }
@@ -331,6 +347,7 @@ private fun LinkRow(
 ) {
     MochiListRow(
         title,
+        modifier = Modifier.catalogTarget(onActivate = onClick),
         onClick = onClick,
         value = value,
         subtitle = subtitle,
@@ -345,6 +362,7 @@ private fun StepRow(n: Int, title: String, subtitle: String? = null, onClick: ((
     val cs = MochiTheme.colorScheme
     MochiListRow(
         title,
+        modifier = if (onClick != null) Modifier.catalogTarget(onActivate = onClick) else Modifier,
         subtitle = subtitle,
         onClick = onClick,
         chevron = onClick != null,

@@ -58,9 +58,11 @@ import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
@@ -192,7 +194,7 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 
-    DemoPage(entry, modifier, list = list) {
+    DemoPage(entry, modifier.mochiSheetBackdrop(sheet), list = list) {
         demoItem(key = "stage") {
             MorphStageSection(currentShape, onStep = stepShape, onRandom = randomShape)
         }
@@ -427,6 +429,7 @@ private fun ShapeCell(
     Column(
         modifier
             .mochiPressDeform()
+            .catalogTarget(ShapeTileBgShape)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .semantics { contentDescription = "${info.localizedTitle} $propName" },
         horizontalAlignment = Alignment.CenterHorizontally,

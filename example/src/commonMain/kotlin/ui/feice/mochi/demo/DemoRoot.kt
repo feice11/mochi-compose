@@ -44,6 +44,7 @@ internal fun DemoRoot(startRoute: String? = null, blurSection: Int = -1) {
                         },
                         initialRoute = startRoute ?: "home",
                         initialBlurSection = blurSection,
+                        shortcutsEnabled = !covered,
                     )
                     if (startRoute == null) {
                         OnboardingLayer(appearance)

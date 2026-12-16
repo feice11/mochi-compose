@@ -33,6 +33,7 @@ import ui.feice.mochi.demo.NothingMode
 import ui.feice.mochi.demo.TopBarStyleRow
 import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.catalog.CatalogSearchButton
+import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.isDark
@@ -220,7 +221,13 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                 if (settings.glass) {
                                     Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
                                 }
-                                MochiListRow(tr("玻璃样式"), chevron = true, onClick = { nav?.push(GlassPresetRoute) })
+                                val openGlassPreset: () -> Unit = { nav?.push(GlassPresetRoute) }
+                                MochiListRow(
+                                    tr("玻璃样式"),
+                                    modifier = Modifier.catalogTarget(onActivate = openGlassPreset),
+                                    chevron = true,
+                                    onClick = openGlassPreset,
+                                )
                                 CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
                                     TopBarStyleRow(settings.topBarStyle) { style ->
                                         reveal.crossfadeOrChange { settings.topBarStyle = style }
@@ -268,7 +275,13 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
 
                         ThemeSection.Onboarding -> appearance?.let { settings ->
                             DemoSettingsSection(section.title) {
-                                MochiListRow(tr("重新打开引导"), chevron = true, onClick = { settings.onboarding = true })
+                                val replayOnboarding = { settings.onboarding = true }
+                                MochiListRow(
+                                    tr("重新打开引导"),
+                                    modifier = Modifier.catalogTarget(onActivate = replayOnboarding),
+                                    chevron = true,
+                                    onClick = replayOnboarding,
+                                )
                                 MochiListRow(
                                     tr("下次启动演示软件后重新播放引导"),
                                     trailing = { MochiSwitch(!settings.onboarded, { on -> settings.onboarded = !on }) },

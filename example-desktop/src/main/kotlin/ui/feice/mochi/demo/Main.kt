@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -19,12 +20,14 @@ import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+import ui.feice.mochi.demo.catalog.DesktopWindowShortcuts
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
 import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
@@ -39,9 +42,18 @@ fun main(args: Array<String>) {
             width = minOf(420, available.width).dp,
             height = minOf(840, available.height).dp,
         )
-        Window(onCloseRequest = ::exitApplication, state = state, title = "Mochi", undecorated = true, resizable = true) {
+        Window(
+            onCloseRequest = ::exitApplication,
+            state = state,
+            title = "Mochi",
+            undecorated = true,
+            resizable = true,
+            onPreviewKeyEvent = DesktopWindowShortcuts::onPreviewKeyEvent,
+            onKeyEvent = DesktopWindowShortcuts::onKeyEvent,
+        ) {
             LaunchedEffect(window) {
                 window.minimumSize = Dimension(320, 400)
+                window.undecoratedResizerThickness = 0.dp
                 MochiLucide.preload()
             }
             DesktopRoot(window, state, args.firstOrNull(), ::exitApplication)
@@ -50,13 +62,14 @@ fun main(args: Array<String>) {
 }
 
 @Composable
-private fun DesktopRoot(window: ComposeWindow, state: WindowState, startRoute: String?, onClose: () -> Unit) {
+internal fun DesktopRoot(window: ComposeWindow, state: WindowState, startRoute: String?, onClose: () -> Unit) {
     val appearance = rememberDemoAppearance()
     if (startRoute != null && appearance.onboarding) {
         appearance.onboarding = false
         appearance.hideNotice = true
     }
-    WindowChrome(window, state, appearance, onClose)
+    val gestures = remember(window, state) { WindowGestures(window, state) }
+    WindowChrome(window, state, gestures, appearance, onClose)
     val reveal = rememberMochiThemeRevealState()
     appearance.reveal = reveal
     // 揭开转场包在主题外面，换主题时整屏（含引导层）一起揭开
@@ -75,11 +88,15 @@ private fun DesktopRoot(window: ComposeWindow, state: WindowState, startRoute: S
                             Modifier
                         },
                         initialRoute = startRoute ?: "home",
+                        shortcutsEnabled = !covered,
                     )
                     if (startRoute == null) {
                         OnboardingLayer(appearance)
                         DemoNotice(appearance, showNotice) { dismissed = true }
                     }
+                }
+                if (state.placement != WindowPlacement.Maximized) {
+                    ContentResizeHandles(window, gestures)
                 }
             }
         }

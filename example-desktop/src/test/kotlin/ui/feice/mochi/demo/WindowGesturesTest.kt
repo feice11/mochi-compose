@@ -3,6 +3,8 @@
 
 package ui.feice.mochi.demo
 
+import java.awt.Cursor
+import java.awt.Dimension
 import java.awt.Point
 import java.awt.Rectangle
 import org.junit.Assert.assertEquals
@@ -29,5 +31,29 @@ class WindowGesturesTest {
     @Test
     fun movingInsideTheScreenDoesNotResize() {
         assertNull(workArea.dockAt(Point(-960, 240)))
+    }
+
+    @Test
+    fun dragRestoreKeepsProportionalHorizontalAnchor() {
+        val offset = dragRestoreOffset(cursorX = 960, windowX = 0, beforeWidth = 1920, restoredWidth = 420, titleY = 24)
+        assertEquals(Point(210, 24), offset)
+    }
+
+    @Test
+    fun resizeBoundsClampsToMinimumSizeWithoutDriftingOppositeEdges() {
+        val start = Rectangle(100, 200, 420, 840)
+        val min = Dimension(320, 400)
+        assertEquals(
+            Rectangle(200, 640, 320, 400),
+            resizeBounds(start, min, dx = 500, dy = 700, cursor = Cursor.NW_RESIZE_CURSOR),
+        )
+        assertEquals(
+            Rectangle(100, 200, 500, 900),
+            resizeBounds(start, min, dx = 80, dy = 60, cursor = Cursor.SE_RESIZE_CURSOR),
+        )
+        assertEquals(
+            Rectangle(70, 200, 450, 400),
+            resizeBounds(start, min, dx = -30, dy = -600, cursor = Cursor.SW_RESIZE_CURSOR),
+        )
     }
 }

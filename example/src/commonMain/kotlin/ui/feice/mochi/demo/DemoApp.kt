@@ -20,6 +20,7 @@ import ui.feice.mochi.demo.catalog.CatalogSearchPage
 import ui.feice.mochi.demo.catalog.CatalogSearchRoute
 import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
+import ui.feice.mochi.demo.catalog.catalogShortcuts
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.pages.PushStepPage
@@ -43,7 +44,13 @@ import ui.feice.mochi.theme.ThemeController
 
 /** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号" 或 "bar/folder/深度"。 */
 @Composable
-fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, initialRoute: String = "home", initialBlurSection: Int = -1) {
+fun DemoApp(
+    controller: ThemeController,
+    modifier: Modifier = Modifier,
+    initialRoute: String = "home",
+    initialBlurSection: Int = -1,
+    shortcutsEnabled: Boolean = true,
+) {
     val prefs = rememberDemoSettings("demo_catalog")
     var listMode by remember(prefs) { mutableStateOf(prefs.getBoolean("list_view", false)) }
     val changeView: (Boolean) -> Unit = remember(prefs) {
@@ -57,7 +64,11 @@ fun DemoApp(controller: ThemeController, modifier: Modifier = Modifier, initialR
     ProvideMochiOverscroll {
         MochiNavHost(
             nav,
-            modifier,
+            modifier.catalogShortcuts(
+                enabled = shortcutsEnabled,
+                onSearch = { if (nav.current != CatalogSearchRoute) nav.push(CatalogSearchRoute) },
+                onBack = { nav.pop() },
+            ),
             predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true,
         ) { route ->
             when {

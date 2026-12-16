@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcon
@@ -214,6 +215,7 @@ private fun SourceDemoCard(card: SourceCardSpec, onClick: () -> Unit, modifier: 
             .mochiPressDeform()
             .background(bg, SourceCardShape)
             .mochiPressGlow(glow, SourceCardShape)
+            .catalogTarget(SourceCardShape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(MochiListDefaults.RowPadding),
         verticalAlignment = Alignment.CenterVertically,

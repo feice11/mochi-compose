@@ -6,6 +6,7 @@ package ui.feice.mochi.demo.pages.blurfx
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -29,6 +31,7 @@ import ui.feice.mochi.basic.mochiLightboxSource
 import ui.feice.mochi.basic.rememberMochiLightboxState
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.demoItem
@@ -36,6 +39,7 @@ import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
@@ -137,6 +141,7 @@ private fun LightboxGallerySection(photos: Map<Int, ImageBitmap>, state: MochiLi
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val thumbShape = MochiRoundedRectangle(16.dp)
             for (item in LightboxItems) {
                 val bmp = photos[item.resId]
                 Box(
@@ -144,9 +149,13 @@ private fun LightboxGallerySection(photos: Map<Int, ImageBitmap>, state: MochiLi
                         .weight(1f)
                         .aspectRatio(1f)
                         .mochiLightboxSource(state, item.id, cornerRadius = 16.dp)
-                        .clip(MochiRoundedRectangle(16.dp))
+                        .clip(thumbShape)
                         .background(MochiTheme.colorScheme.surfaceContainerHigh)
-                        .clickable { state.open(item.id) },
+                        .catalogTarget(thumbShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = mochiPressIndication(thumbShape),
+                        ) { state.open(item.id) },
                 ) {
                     if (bmp != null) {
                         Image(

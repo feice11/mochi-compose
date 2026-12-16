@@ -10,6 +10,7 @@ import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.browserUnavailable
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
@@ -35,14 +36,17 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     tr("Android 开发者文档") to "developer.android.com/jetpack/compose",
                     tr("MDN Web 文档") to "developer.mozilla.org",
                 ).forEach { (title, address) ->
+                    val openLink = {
+                        val url = "https://$address"
+                        runCatching { handler.openUri(url) }.onFailure { toast.show(browserUnavailable()) }
+                        Unit
+                    }
                     MochiListRow(
                         title,
+                        modifier = Modifier.catalogTarget(onActivate = openLink),
                         subtitle = address,
                         chevron = true,
-                        onClick = {
-                            val url = "https://$address"
-                            runCatching { handler.openUri(url) }.onFailure { toast.show(browserUnavailable()) }
-                        },
+                        onClick = openLink,
                     )
                 }
             }

@@ -62,9 +62,11 @@ import ui.feice.mochi.basic.MochiSheetScaffold
 import ui.feice.mochi.basic.MochiSheetState
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.catalog.CatalogEntry
+import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
@@ -150,7 +152,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(
         entry,
-        modifier,
+        modifier.mochiSheetBackdrop(sheet),
         list = list,
         overlay = {
             MochiBlurVisibility(showIndex && letters.size > 1, Modifier.align(Alignment.CenterEnd)) {
@@ -339,6 +341,7 @@ private fun IconCell(name: String, style: MochiIconStyle, labelStyle: TextStyle,
     Column(
         modifier
             .mochiPressDeform()
+            .catalogTarget(IconTileShape)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .semantics { contentDescription = name },
         horizontalAlignment = Alignment.CenterHorizontally,

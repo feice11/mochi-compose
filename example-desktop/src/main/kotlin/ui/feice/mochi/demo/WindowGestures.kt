@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import java.awt.Cursor
+import java.awt.Dimension
 import java.awt.GraphicsConfiguration
 import java.awt.MouseInfo
 import java.awt.Point
@@ -60,13 +61,47 @@ internal fun Rectangle.dockAt(cursor: Point): Rectangle? {
     )
 }
 
+internal fun dragRestoreOffset(cursorX: Int, windowX: Int, beforeWidth: Int, restoredWidth: Int, titleY: Int): Point {
+    val safeBefore = beforeWidth.coerceAtLeast(1)
+    val safeRestored = restoredWidth.coerceAtLeast(1)
+    val anchor = ((cursorX - windowX).toFloat() / safeBefore).coerceIn(0f, 1f)
+    return Point((safeRestored * anchor).toInt(), titleY)
+}
+
+internal fun resizeBounds(start: Rectangle, minimum: Dimension, dx: Int, dy: Int, cursor: Int): Rectangle {
+    val left = cursor == Cursor.W_RESIZE_CURSOR || cursor == Cursor.NW_RESIZE_CURSOR || cursor == Cursor.SW_RESIZE_CURSOR
+    val right = cursor == Cursor.E_RESIZE_CURSOR || cursor == Cursor.NE_RESIZE_CURSOR || cursor == Cursor.SE_RESIZE_CURSOR
+    val top = cursor == Cursor.N_RESIZE_CURSOR || cursor == Cursor.NW_RESIZE_CURSOR || cursor == Cursor.NE_RESIZE_CURSOR
+    val bottom = cursor == Cursor.S_RESIZE_CURSOR || cursor == Cursor.SW_RESIZE_CURSOR || cursor == Cursor.SE_RESIZE_CURSOR
+    val deltaWidth = when {
+        left -> -dx
+        right -> dx
+        else -> 0
+    }
+    val deltaHeight = when {
+        top -> -dy
+        bottom -> dy
+        else -> 0
+    }
+    val w = maxOf(minimum.width, start.width + deltaWidth)
+    val h = maxOf(minimum.height, start.height + deltaHeight)
+    val x = if (left) start.x + start.width - w else start.x
+    val y = if (top) start.y + start.height - h else start.y
+    return Rectangle(x, y, w, h)
+}
+
 internal class WindowGestures(private val window: ComposeWindow, private val state: WindowState) {
     private var beforeDock: Rectangle? = null
     private var offset = Point()
 
+    fun clearDock() {
+        beforeDock = null
+    }
+
     fun toggle() {
         if (state.placement == WindowPlacement.Maximized) {
             state.placement = WindowPlacement.Floating
+            window.placement = WindowPlacement.Floating
         } else {
             window.maximizedBounds = window.graphicsConfiguration.workArea()
             state.placement = WindowPlacement.Maximized
@@ -74,19 +109,22 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
     }
 
     private fun start() {
-        val point = MouseInfo.getPointerInfo().location
-        val anchor = (point.x - window.x).toFloat() / window.width
+        val pointer = MouseInfo.getPointerInfo() ?: return
+        val point = pointer.location
+        val previousWidth = window.width.coerceAtLeast(1)
+        val previousX = window.x
         val titleY = point.y - window.y
         if (state.placement == WindowPlacement.Maximized) {
+            state.placement = WindowPlacement.Floating
             window.placement = WindowPlacement.Floating
         }
         beforeDock?.let { window.size = it.size }
         beforeDock = null
-        offset = Point((window.width * anchor).toInt(), titleY)
+        offset = dragRestoreOffset(point.x, previousX, previousWidth, window.width.coerceAtLeast(1), titleY)
     }
 
     private fun end() {
-        val pointer = MouseInfo.getPointerInfo()
+        val pointer = MouseInfo.getPointerInfo() ?: return
         val area = pointer.device.defaultConfiguration.workArea()
         val dock = area.dockAt(pointer.location)
         if (dock != null) {
@@ -102,50 +140,53 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
         .pointerInput(this) {
             detectDragGestures(onDragStart = { start() }, onDragEnd = ::end) { change, _ ->
                 change.consume()
-                val cursor = MouseInfo.getPointerInfo().location
+                val cursor = MouseInfo.getPointerInfo()?.location ?: return@detectDragGestures
                 window.setLocation(cursor.x - offset.x, cursor.y - offset.y)
             }
         }
 }
 
-// ComposeWindow 的缩放手柄只覆盖正文，补齐标题栏所在的三条边和两个角。
+private val ResizeEdgeThickness = 5.dp
+private val ResizeCornerSize = 9.dp
+
+// 标题栏挂在 JMenuBar 上，窗口外边缘由标题栏（顶、左、右及上两角）与正文（底、左、右及下两角）共同拼合，
+// 替代 ComposeWindow 内置仅包裹 contentPane 的缩放器，避免在标题栏与正文交界处出现顶边缩放热区。
 @Composable
-internal fun BoxScope.TitleResizeHandles(window: ComposeWindow) {
-    val edge = 5.dp
-    val corner = 9.dp
-    Box(Modifier.fillMaxWidth().height(edge).resizeEdge(window, Cursor.N_RESIZE_CURSOR))
-    Box(Modifier.fillMaxHeight().width(edge).resizeEdge(window, Cursor.W_RESIZE_CURSOR))
-    Box(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(edge).resizeEdge(window, Cursor.E_RESIZE_CURSOR))
-    Box(Modifier.size(corner).resizeEdge(window, Cursor.NW_RESIZE_CURSOR))
-    Box(Modifier.align(Alignment.TopEnd).size(corner).resizeEdge(window, Cursor.NE_RESIZE_CURSOR))
+internal fun BoxScope.TitleResizeHandles(window: ComposeWindow, gestures: WindowGestures) {
+    Box(Modifier.fillMaxWidth().height(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.N_RESIZE_CURSOR))
+    Box(Modifier.fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.W_RESIZE_CURSOR))
+    Box(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.E_RESIZE_CURSOR))
+    Box(Modifier.size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.NW_RESIZE_CURSOR))
+    Box(Modifier.align(Alignment.TopEnd).size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.NE_RESIZE_CURSOR))
 }
 
-private fun Modifier.resizeEdge(window: ComposeWindow, cursor: Int): Modifier =
-    pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(cursor))).pointerInput(window, cursor) {
-        val left = cursor == Cursor.W_RESIZE_CURSOR || cursor == Cursor.NW_RESIZE_CURSOR
-        val right = cursor == Cursor.E_RESIZE_CURSOR || cursor == Cursor.NE_RESIZE_CURSOR
-        val top = cursor != Cursor.W_RESIZE_CURSOR && cursor != Cursor.E_RESIZE_CURSOR
+@Composable
+internal fun BoxScope.ContentResizeHandles(window: ComposeWindow, gestures: WindowGestures) {
+    Box(
+        Modifier.align(
+            Alignment.BottomStart,
+        ).fillMaxWidth().height(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.S_RESIZE_CURSOR),
+    )
+    Box(Modifier.fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.W_RESIZE_CURSOR))
+    Box(Modifier.align(Alignment.TopEnd).fillMaxHeight().width(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.E_RESIZE_CURSOR))
+    Box(Modifier.align(Alignment.BottomStart).size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.SW_RESIZE_CURSOR))
+    Box(Modifier.align(Alignment.BottomEnd).size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.SE_RESIZE_CURSOR))
+}
+
+private fun Modifier.resizeEdge(window: ComposeWindow, gestures: WindowGestures, cursor: Int): Modifier =
+    pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(cursor))).pointerInput(window, gestures, cursor) {
         var start = Rectangle()
-        var origin = Point()
+        var origin: Point? = null
         detectDragGestures(
             onDragStart = {
+                gestures.clearDock()
                 start = window.bounds
-                origin = MouseInfo.getPointerInfo().location
+                origin = MouseInfo.getPointerInfo()?.location
             },
         ) { change, _ ->
             change.consume()
-            val point = MouseInfo.getPointerInfo().location
-            val dx = point.x - origin.x
-            val dy = point.y - origin.y
-            val deltaWidth = if (left) {
-                -dx
-            } else if (right) {
-                dx
-            } else {
-                0
-            }
-            val w = maxOf(window.minimumSize.width, start.width + deltaWidth)
-            val h = maxOf(window.minimumSize.height, start.height - if (top) dy else 0)
-            window.setBounds(if (left) start.x + start.width - w else start.x, start.y + start.height - h, w, h)
+            val startOrigin = origin ?: return@detectDragGestures
+            val point = MouseInfo.getPointerInfo()?.location ?: return@detectDragGestures
+            window.bounds = resizeBounds(start, window.minimumSize, point.x - startOrigin.x, point.y - startOrigin.y, cursor)
         }
     }
