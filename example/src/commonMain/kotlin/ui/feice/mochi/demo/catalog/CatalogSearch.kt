@@ -37,6 +37,7 @@ import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.searchAliases
+import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.theme.GlassPresetRoute
 import ui.feice.mochi.demo.theme.ThemeSection
 import ui.feice.mochi.demo.tr
@@ -57,7 +58,7 @@ internal fun CatalogSearchButton() {
     val nav = MochiNavigator.current
     MochiBarIconButton(
         onClick = { nav?.push(CatalogSearchRoute) },
-        modifier = Modifier.semantics { contentDescription = catalogSearchTitle() },
+        modifier = Modifier.catalogTarget().semantics { contentDescription = catalogSearchTitle() },
         navId = CatalogSearchRoute,
         contentKey = DemoIcons.SEARCH,
     ) { Glyph(DemoIcons.SEARCH, MochiTheme.colorScheme.onSurface) }
@@ -245,7 +246,12 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
         listState = list,
         navigationIcon = { MochiBackButton(history = ::routeTitle) },
         searchBar = {
-            MochiSearchBar(query, ::changeQuery, placeholder = tr("搜索组件、效果、导航和设置", "Search demos and settings", "Buscar demos y ajustes"))
+            MochiSearchBar(
+                query,
+                ::changeQuery,
+                modifier = Modifier.catalogSearchFocus(),
+                placeholder = tr("搜索组件、效果、导航和设置", "Search demos and settings", "Buscar demos y ajustes"),
+            )
         },
     ) {
         if (query.isBlank()) {
@@ -283,8 +289,17 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
                     rows(entries, key = { it.item.route }) { result ->
                         val item = result.item
                         val match = result.section?.let(::tr)
+                        val open: () -> Unit = {
+                            focus.clearFocus()
+                            when (item.route) {
+                                "catalog-list" -> onCatalogView(true)
+                                "catalog-grid" -> onCatalogView(false)
+                                else -> nav?.push(item.routeFor(result.section))
+                            }
+                        }
                         MochiListRow(
                             item.title,
+                            modifier = Modifier.catalogTarget(onActivate = open),
                             subtitle = if (normalized.isEmpty()) {
                                 null
                             } else {
@@ -295,14 +310,7 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
                                     match,
                                 ).joinToString(", ").ifEmpty { null }
                             },
-                            onClick = {
-                                focus.clearFocus()
-                                when (item.route) {
-                                    "catalog-list" -> onCatalogView(true)
-                                    "catalog-grid" -> onCatalogView(false)
-                                    else -> nav?.push(item.routeFor(result.section))
-                                }
-                            },
+                            onClick = open,
                             leading = {
                                 AppIcon(
                                     item.icon,
@@ -389,7 +397,7 @@ private val sectionKeys = mapOf(
     "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
     "Appearance" to listOf("Mochi", "Nothing", "iOS", "衬线体标题", "预测性返回"),
     "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "顶栏样式", "渐变模糊", "实色渐隐", "半透明渐隐"),
-    "Colors" to listOf("模式", "取色算法", "跟随系统", "系统取色", "浅", "深"),
+    "Colors" to listOfNotNull("模式", "取色算法", "跟随系统", if (supportsWallpaperColors) "系统取色" else null, "浅", "深"),
     "Seed" to listOf("主题色", "颜色选择"),
     "Palette" to listOf("主色", "辅助色", "第三色"),
     "Surfaces" to listOf("表面层级"),
@@ -449,7 +457,8 @@ private val synonyms = mapOf(
         "theme settings system iOS Nothing font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",
     "Materials" to
         "theme glass blur refraction frosted liquid tint translucency vidrio cristal desenfoque refracción esmerilado tinte 玻璃 模糊 折射 染色",
-    "Colors" to "theme colors dark light mode and dynamic wallpaper esquema modo oscuro claro dinámico fondo 主题 配色 深色 浅色",
+    "Colors" to "theme colors dark light mode esquema modo oscuro claro 主题 配色 深色 浅色" +
+        if (supportsWallpaperColors) " dynamic wallpaper dinámico fondo" else "",
     "Seed" to "theme accent seed tint color de acento semilla tinte 主题色 种子色",
     "Palette" to "theme palette primary secondary tertiary paleta primario secundario terciario 色板 主色",
     "Surfaces" to "theme surfaces layers elevations superficies capas niveles 表面 层级",

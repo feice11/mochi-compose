@@ -3,11 +3,17 @@
 
 package ui.feice.mochi.demo
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
 import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
@@ -26,14 +32,22 @@ internal fun DemoRoot(startRoute: String? = null, blurSection: Int = -1) {
         DemoTheme(appearance) {
             Box(Modifier.fillMaxSize()) {
                 key(DemoLanguage.locale) {
+                    var dismissed by rememberSaveable { mutableStateOf(false) }
+                    val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding
+                    val covered = startRoute == null && (appearance.onboarding || showNotice)
                     DemoApp(
                         controller = appearance.controller,
+                        modifier = if (covered) {
+                            Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+                        } else {
+                            Modifier
+                        },
                         initialRoute = startRoute ?: "home",
                         initialBlurSection = blurSection,
                     )
                     if (startRoute == null) {
                         OnboardingLayer(appearance)
-                        DemoNotice(appearance)
+                        DemoNotice(appearance, showNotice) { dismissed = true }
                     }
                 }
             }

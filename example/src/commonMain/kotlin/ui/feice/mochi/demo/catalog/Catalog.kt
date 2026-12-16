@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.demo.catalog
 
+import ui.feice.mochi.demo.SupportsWebPreview
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.pages.AvatarPage
@@ -64,6 +65,7 @@ import ui.feice.mochi.demo.pages.ToolbarPage
 import ui.feice.mochi.demo.pages.TooltipPage
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
 import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
+import ui.feice.mochi.demo.supportsWallpaperColors
 
 val catalog: List<CatalogEntry> = listOf(
     // —— 组件：控件 ——
@@ -296,7 +298,7 @@ val catalog: List<CatalogEntry> = listOf(
     ),
     CatalogEntry(
         id = "color-migration",
-        title = "系统取色",
+        title = if (supportsWallpaperColors) "系统取色" else "配色",
         group = CatalogGroup.Components,
         glyph = DemoIcons.COLOR_MIGRATION,
         tone = Tone.Secondary,
@@ -426,7 +428,7 @@ val catalog: List<CatalogEntry> = listOf(
     ),
     CatalogEntry(
         id = "browser",
-        title = "内置浏览器",
+        title = if (SupportsWebPreview) "内置浏览器" else "浏览器",
         group = CatalogGroup.Navigation,
         glyph = DemoIcons.BROWSER,
         tone = Tone.Primary,

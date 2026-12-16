@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Windows catalog shows a hand cursor and keyboard focus. Opening search focuses the text field.
+  Windows 目录支持鼠标悬停和键盘焦点，打开搜索页后可直接输入。
 - Windows and Android now use the same font metrics in two-line list rows. Updated the keyboard, download and text selection messages in all three demo languages.
   Windows 和 Android 的双行列表改用相同的字体度量。同步更新示例三种语言的键盘、下载和选中文本提示。
 - The demo now hides wallpaper colors on unsupported systems and reports clipboard failures. On Windows, long-pressing a link shows actions for the default browser. Removed a list entry that led to a missing haptics page.

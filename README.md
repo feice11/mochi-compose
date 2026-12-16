@@ -149,7 +149,9 @@ From the repository root on Windows, use JDK 21 to run the catalog.
 ./gradlew :example-desktop:run
 ```
 
-The window opens at 420 × 840 dp or less if the screen is shorter. Its minimum size is 320 × 400 dp. Close it to quit. Android and Windows share the catalog pages, WebP images and subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
+The window opens at up to 420 × 840 dp and fits the desktop work area. Its minimum size is 320 × 400 dp. Close it to quit. Use the mouse wheel to scroll the catalog or Tab to move between entries. Press Enter to open the focused entry.
+
+Android and Windows share the catalog pages, WebP images and subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
 
 To build a portable copy, run the following command.
 

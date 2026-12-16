@@ -149,7 +149,9 @@ API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGla
 ./gradlew :example-desktop:run
 ```
 
-窗口默认 420 × 840 dp，高度不超过桌面工作区，最小可缩至 320 × 400 dp，关窗即退出。Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
+窗口默认 420 × 840 dp，不超过桌面工作区，最小可缩至 320 × 400 dp，关窗即退出。目录支持鼠标滚轮滚动，也可以按 Tab 切换条目，按 Enter 打开。
+
+Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
 
 运行以下命令生成免安装目录。
 

@@ -176,9 +176,11 @@ internal fun CatalogGrid(
                 item(key = "catalog-title") { CatalogHeader(title, countSubtitle, largeTitleReveal) }
                 mochiListSection(key = "entries") {
                     rows(entries, key = { it.id }) { entry ->
+                        val open: () -> Unit = { nav?.push(entry.id) }
                         MochiListRow(
                             entry.title,
-                            onClick = { nav?.push(entry.id) },
+                            modifier = Modifier.catalogTarget(onActivate = open),
+                            onClick = open,
                             leading = {
                                 AppIcon(
                                     entry.glyph,
@@ -293,7 +295,7 @@ private fun CatalogControls(listMode: Boolean, onListModeChange: (Boolean) -> Un
     MochiBarGroup(navId = "catalog-controls") {
         MochiBarGroupItem(
             onClick = { nav?.push(CatalogSearchRoute) },
-            modifier = Modifier.semantics { contentDescription = catalogSearchTitle() },
+            modifier = Modifier.catalogTarget().semantics { contentDescription = catalogSearchTitle() },
             navId = CatalogSearchRoute,
             contentKey = DemoIcons.SEARCH,
         ) { Glyph(DemoIcons.SEARCH, tint) }
@@ -303,7 +305,7 @@ private fun CatalogControls(listMode: Boolean, onListModeChange: (Boolean) -> Un
             items = menu,
             onItemClick = { onListModeChange(it == 1) },
             selectedIndex = if (listMode) 1 else 0,
-            modifier = Modifier.semantics { contentDescription = tr("目录视图", "Catalog view", "Vista del catálogo") },
+            modifier = Modifier.catalogTarget().semantics { contentDescription = tr("目录视图", "Catalog view", "Vista del catálogo") },
             navId = "catalog-view",
             contentKey = viewIcon,
         ) { Glyph(viewIcon, tint) }
@@ -342,6 +344,7 @@ private fun CatalogCard(entry: CatalogEntry, modifier: Modifier = Modifier) {
             .background(bg, shape)
             .height(184.dp)
             .mochiPressGlow(glow, shape)
+            .catalogTarget(shape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(16.dp),
     ) {

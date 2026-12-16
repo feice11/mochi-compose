@@ -147,9 +147,9 @@ Both `:example` and `:example-desktop` compile `example/src/commonMain/kotlin`. 
 
 `:example` 和 `:example-desktop` 都编译 `example/src/commonMain/kotlin`，共享页面在这里修改。平台实现放在 `example/src/main/java` 与 `example-desktop/src/main/kotlin` 下的同名包。浏览器示例只在 Android 上使用 WebView。
 
-On Windows with JDK 21, run the first command at the repository root. The initial size is 420 × 840 dp, limited by the desktop work area. Resize to 320 × 400 dp and back. Close the window to quit. The second command builds a portable copy.
+On Windows with JDK 21, run the first command at the repository root. The initial size is 420 × 840 dp, limited by the desktop work area. Resize to 320 × 400 dp and back. Check wheel scrolling, Tab focus and Enter in both catalog views. Close the window to quit. The second command builds a portable copy.
 
-在 Windows 上使用 JDK 21，从仓库根目录运行第一条命令。窗口初始尺寸为 420 × 840 dp，高度不超过桌面工作区。将窗口缩到最小的 320 × 400 dp，再拉回原尺寸。关窗退出后，运行第二条命令生成免安装目录。
+在 Windows 上使用 JDK 21，从仓库根目录运行第一条命令。窗口初始尺寸为 420 × 840 dp，不超过桌面工作区。将窗口缩到最小的 320 × 400 dp，再拉回原尺寸。在网格和列表两种视图下检查滚轮、Tab 焦点和 Enter 打开条目。关窗退出后，运行第二条命令生成免安装目录。
 
 ```powershell
 ./gradlew :example-desktop:run
