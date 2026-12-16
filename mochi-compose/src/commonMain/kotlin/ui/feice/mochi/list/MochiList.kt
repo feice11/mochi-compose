@@ -7,7 +7,6 @@ package ui.feice.mochi.list
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +55,7 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiTransition
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.content.forPixels
@@ -387,7 +387,7 @@ internal fun ListCardImpl(
     }
     if (dividerAnim != null) {
         LaunchedEffect(showDividers) {
-            dividerAnim.animateTo(if (showDividers) 1f else 0f, DividerFadeSpec)
+            dividerAnim.animateTo(if (showDividers) 1f else 0f, MochiMotionTokens.lineFade)
         }
     }
     val staticDividerAlpha = if (showDividers) 1f else 0f
@@ -689,8 +689,6 @@ internal fun ListCardImpl(
 private class DividerAlphaHolder(val initial: Boolean) {
     var anim: Animatable<Float, AnimationVector1D>? = null
 }
-
-private val DividerFadeSpec = tween<Float>(160)
 
 private data class DividerLine(val y: Float, val inset: Dp, val above: ListItemInfo?, val below: ListItemInfo?)
 

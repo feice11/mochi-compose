@@ -6,11 +6,8 @@
 package ui.feice.mochi.list
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -170,18 +167,18 @@ public fun MochiListDisclosure(
         if (expanded) {
             val start = max(fadeAnim.value, if (fadeAnim.value == 0f) cardExpansion.value else 0f).coerceIn(0f, 1f)
             if (start > fadeAnim.value) fadeAnim.snapTo(start)
-            val duration = (DisclosureFadeInMs * (1f - start)).roundToInt()
-            if (reduce || duration <= 0) {
+            val spec = MochiMotionTokens.fadeIn(1f - start)
+            if (reduce || spec.durationMillis == 0) {
                 fadeAnim.snapTo(1f)
             } else {
-                fadeAnim.animateTo(1f, tween(duration, easing = FastOutSlowInEasing))
+                fadeAnim.animateTo(1f, spec)
             }
         } else {
-            val duration = (DisclosureFadeOutMs * fadeAnim.value * cardExpansion.value).roundToInt()
-            if (reduce || duration <= 0) {
+            val spec = MochiMotionTokens.fadeOut(fadeAnim.value, cardExpansion.value)
+            if (reduce || spec.durationMillis == 0) {
                 fadeAnim.snapTo(0f)
             } else {
-                fadeAnim.animateTo(0f, tween(duration, easing = FastOutLinearInEasing))
+                fadeAnim.animateTo(0f, spec)
             }
         }
     }
@@ -405,6 +402,3 @@ public fun MochiListPickerRow(
 private val PickerChipHeight = 34.dp
 
 private val CheckSlot = 40.dp
-
-private const val DisclosureFadeInMs = 150f
-private const val DisclosureFadeOutMs = 120f

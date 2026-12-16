@@ -58,7 +58,6 @@ import java.util.Locale
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiButtonStyle
@@ -594,9 +593,8 @@ private fun MonthYearWheels(
 }
 
 private val CjkLanguages = setOf("zh", "ja", "ko")
-private val SelectionMoveSpring =
-    spring(dampingRatio = 0.86f, stiffness = MochiMotions.stiffnessFor(0.34f), visibilityThreshold = 0.003f)
+private val SelectionMoveSpring = MochiMotionTokens.controlSpring(visibilityThreshold = 0.003f)
 private val EndEnterSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
-private val EndExitSpring = spring<Float>(dampingRatio = 1f, stiffness = 500f)
+private val EndExitSpring = MochiMotionTokens.controlReset<Float>()
 private val RangeFadeSpring = spring<Float>(dampingRatio = 1f, stiffness = 600f)
 private val DayStrings = Array(31) { (it + 1).toString() }

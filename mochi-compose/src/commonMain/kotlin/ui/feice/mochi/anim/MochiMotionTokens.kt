@@ -9,6 +9,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlin.math.roundToInt
 
 /**
  * 编排档位：库里组件的开关、位移、显影都从这几档里挑，不在组件里手写弹簧参数。
@@ -27,6 +29,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * 内容变换（[MochiSprings.snappy] 300ms，见内容变换文档）和主题里给使用者的 MD3E 档位（[ui.feice.mochi.theme.MochiMotionScheme]）。
  */
 public object MochiMotionTokens {
+    private const val ProgressThreshold = 0.0005f
+
     /** 页面级：侧推、标签页切换、侧栏、进度值。临界阻尼，response 0.42s */
     public val Page: FiniteAnimationSpec<Float> = token(0.42f, 1f)
 
@@ -37,7 +41,10 @@ public object MochiMotionTokens {
     public val Pop: FiniteAnimationSpec<Float> = token(0.36f, 0.78f)
 
     /** 控件位移：滑动行吸附、拖动排序、取消按钮、编辑态切换、手势取消弹回。response 0.34s，阻尼比 0.86 */
-    public val Control: FiniteAnimationSpec<Float> = token(0.34f, 0.86f)
+    public val Control: FiniteAnimationSpec<Float> = controlSpring(ProgressThreshold)
+
+    // 日历的坐标单位是一个格子，阈值随单位调整，位移曲线与其他控件相同。
+    internal fun controlSpring(visibilityThreshold: Float): SpringSpec<Float> = token(0.34f, 0.86f, visibilityThreshold)
 
     /**
      * 收起与落定：关闭、消失、高度变化、展开箭头、勾选。临界阻尼，response 0.28s。
@@ -60,13 +67,34 @@ public object MochiMotionTokens {
     public val PressRelease: FiniteAnimationSpec<Float> = token(0.38f, 0.62f)
 
     /** 透明度淡入：150ms，不跟弹簧 */
-    public val Fade: FiniteAnimationSpec<Float> = tween(150, easing = FastOutSlowInEasing)
+    public val Fade: FiniteAnimationSpec<Float> = fadeIn(1f)
 
     /** 透明度淡出：120ms，比淡入短，旧内容先让开 */
-    public val FadeOut: FiniteAnimationSpec<Float> = tween(120, easing = FastOutLinearInEasing)
+    public val FadeOut: FiniteAnimationSpec<Float> = fadeOut(1f)
 
-    private fun token(response: Float, damping: Float): SpringSpec<Float> =
-        spring(dampingRatio = damping, stiffness = MochiMotions.stiffnessFor(response), visibilityThreshold = 0.0005f)
+    // 折叠行中途反向时只走剩余时长。淡出还受卡片展开比例限制，最后统一取整到毫秒。
+    internal fun fadeIn(remaining: Float): TweenSpec<Float> =
+        tween((150f * remaining).roundToInt().coerceAtLeast(0), easing = FastOutSlowInEasing)
+
+    internal fun fadeOut(remaining: Float, expansion: Float = 1f): TweenSpec<Float> =
+        tween((120f * remaining * expansion).roundToInt().coerceAtLeast(0), easing = FastOutLinearInEasing)
+
+    // 列表行与输入框按下后的高亮。取消与松手用相同缓动，取消时缩短时长。
+    private val highlightRelease = tween<Float>(350)
+    private val highlightCancel = tween<Float>(120)
+    internal fun highlightFade(released: Boolean): TweenSpec<Float> = if (released) highlightRelease else highlightCancel
+
+    // 验证码焦点描边和列表分隔线。
+    internal val lineFade: TweenSpec<Float> = tween(160)
+
+    // 输入框底色、按住操作取消和日期终点收起。Compose 按值类型给出默认阈值。
+    internal fun <T> controlReset(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 500f)
+
+    // 校验失败给一次速度冲量。低阻尼让输入框在原点两边摆动。
+    internal val inputShake: SpringSpec<Float> = spring(dampingRatio = 0.16f, stiffness = 1100f)
+
+    private fun token(response: Float, damping: Float, visibilityThreshold: Float = ProgressThreshold): SpringSpec<Float> =
+        spring(dampingRatio = damping, stiffness = MochiMotions.stiffnessFor(response), visibilityThreshold = visibilityThreshold)
 }
 
 /**

@@ -6,7 +6,6 @@ package ui.feice.mochi.basic.menu
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -79,6 +78,7 @@ import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.continuityFor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.defaultMotionScheme
 
 /** 按着选项时高亮块缩到多少 */
 private const val ItemPressScale = 0.96f
@@ -190,7 +190,7 @@ internal fun MochiList(
     val indicatorYState: State<Float>? = if (showIndicator) {
         animateFloatAsState(
             targetValue = slots[selectedIndex + 1] - itemH,
-            animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f), // M3E fast spatial
+            animationSpec = defaultMotionScheme().fastSpatial, // 指示块固定使用默认档，不随应用覆写的主题参数改变。
             label = "indicator",
         )
     } else {

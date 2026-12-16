@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.list
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +66,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.LocalMochiHostControls
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.Text
@@ -566,7 +566,7 @@ private fun Modifier.rowTapAndSemantics(
                     }
                     if (released) highlight.snapTo(1f)
                     scope.launch {
-                        highlight.animateTo(0f, tween(if (released) 350 else 120))
+                        highlight.animateTo(0f, MochiMotionTokens.highlightFade(released))
                     }
                 },
                 onTap = { onTap() },

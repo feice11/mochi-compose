@@ -190,6 +190,12 @@ One state change often moves several elements (when the keyboard rises, the bott
 | `Bounce` | `0.34s` / `0.55` | Badge pop-in, selection frame, trigger pulse |
 | `PressDown` / `PressRelease` | `0.22s` / `0.62`, `0.38s` / `0.62` | Press settle down and release bounce back |
 | `Fade` / `FadeOut` | `150ms` / `120ms` eased | Opacity fade-in and fade-out |
+| `controlReset` (internal) | Stiffness `500`, damping ratio `1.0` | Field background, cancelled hold, and date range end marker exit. Each value type keeps its default Compose threshold. |
+| `inputShake` (internal) | Stiffness `1100`, damping ratio `0.16` | A validation failure adds an impulse at rest. Repeated failures preserve the current velocity. |
+| `highlightFade` (internal) | Release `350ms`, cancellation `120ms` | List rows and text fields use `FastOutSlowInEasing` for both press highlight transitions. |
+| `lineFade` (internal) | `160ms` | Code field focus outlines and list dividers |
+
+Set the visibility threshold in the units of the animated value. Calendar selection markers use `Control` with a threshold of `0.003` cells. Height changes use `Settle` with a threshold of `0.5px`. When a disclosure row reverses direction, scale the fade-in duration by the remaining opacity and the fade-out duration by both the current opacity and card expansion fraction. Round the result to milliseconds.
 
 Only four categories sit outside these tiers: native extracted or fitted curves (iOS menus `MochiMotions.Ios26` / `Ios27Menu`, lens magnification, liquid-glass press flex), physical inertial settling (wheel pickers), in-place content transitions (`MochiSprings.snappy(300)`), and app-facing `MochiMotionScheme` tokens. New components pick an existing tier first and add a documented tier to `MochiMotionTokens` only when none fits.
 

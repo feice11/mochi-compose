@@ -4,7 +4,6 @@
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -115,7 +114,7 @@ internal fun rememberMochiShake(trigger: Any?): MochiSpringState {
         } else if (changed) {
             // 同一次晃动中再次校验失败，保留位移与速度。静止后才重新给约 10dp 的冲量。
             val impulse = if (offset.value == 0f && offset.velocity == 0f) 360f else null
-            offset.animateTo(0f, spring(dampingRatio = 0.16f, stiffness = 1100f), initialVelocity = impulse)
+            offset.animateTo(0f, MochiMotionTokens.inputShake, initialVelocity = impulse)
         }
     }
     return offset
@@ -214,6 +213,7 @@ internal fun FieldPlaceholder(text: String, visible: Boolean, style: TextStyle, 
     }
 }
 
+// 有输入时占位文字要更快让开，清空后再用两倍时长恢复。
 private val PlaceholderInSpec = tween<Float>(180)
 private val PlaceholderOutSpec = tween<Float>(90)
 
@@ -376,7 +376,7 @@ internal fun FormRowShell(
                                     lit.cancel()
                                     scope.launch {
                                         if (released) press.snapTo(1f)
-                                        press.animateTo(0f, tween(if (released) 350 else 120))
+                                        press.animateTo(0f, MochiMotionTokens.highlightFade(released))
                                     }
                                 }
                             },
