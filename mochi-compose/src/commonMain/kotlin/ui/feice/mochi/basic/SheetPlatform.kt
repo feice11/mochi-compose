@@ -17,6 +17,8 @@ internal suspend fun interruptible(block: suspend () -> Unit): Boolean = try {
     false
 }
 
+internal expect val defaultSheetBackdropShrink: Boolean
+
 @Composable
 internal expect fun TransparentSheetNavigationBar()
 

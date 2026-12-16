@@ -14,6 +14,7 @@
 | 尺寸 | `MochiButtonDefaults.Height` 为 48dp，`ContentPadding` 默认水平 24dp、垂直 12dp。`MochiListDefaults.RowMinHeight` 为 52dp，`RowPadding` 为 16dp，`RowVerticalPadding` 为 15dp。 |
 | 状态色 | `MochiControlDefaults.colors()` 返回 `MochiControlColors`。常态用分组底色和 `onSurface`，选中用主色容器和对应文字色。禁用时底色和文字分别用 12% 和 38% 的 `onSurface`。 |
 | 按压 | `mochiPressIndication()` 返回 Foundation 的 `IndicationNodeFactory`，可传给 `clickable`、`toggleable`、`selectable` 或 `LocalIndication`。 |
+| 键盘焦点 | `Modifier.mochiFocusRing(shape, width, inset, color)` 仅在 `Tab` 或方向键等键盘导航聚焦时绘制 G2 同心焦点环，鼠标点击与触摸不显示描边。 |
 
 `containerColor(enabled, selected, pressed)` 先判断禁用，再选底色，最后合成按压层。禁用时忽略选中和按压。文字和图标用 `contentColor(enabled, selected)`。自己在 Canvas 上画按压效果时传 `pressed = true`。使用 `mochiPressIndication` 时保留 `pressed = false`，避免画两次。
 

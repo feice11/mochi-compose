@@ -80,6 +80,7 @@ import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.gesture.MochiController
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.MochiString
@@ -768,10 +769,12 @@ internal fun SubmenuSurface(
                                     .height(style.itemHeight)
                                     .then(
                                         if (acceptsInput) {
-                                            Modifier.clickable {
-                                                currentOnTick()
-                                                currentOnRequestClose()
-                                            }
+                                            Modifier
+                                                .mochiFocusRing(MochiTheme.shapes.small, inset = 2.dp)
+                                                .clickable(interactionSource = null, indication = null) {
+                                                    currentOnTick()
+                                                    currentOnRequestClose()
+                                                }
                                         } else {
                                             Modifier
                                         },

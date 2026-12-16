@@ -65,7 +65,11 @@ import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.glow.drawGlow
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.mochiConcentricOutline
+import ui.feice.mochi.shape.mochiFocusRing
+import ui.feice.mochi.shape.mochiKeyboardActivation
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
@@ -347,6 +351,7 @@ public fun MochiSegmentedControl(
                 }
             },
         content = {
+            val previewOnly = LocalMochiPreviewOnly.current
             items.forEachIndexed { i, label ->
                 Box(
                     Modifier
@@ -355,6 +360,13 @@ public fun MochiSegmentedControl(
                             translationX = state.offset.x
                             translationY = state.offset.y
                             this.alpha = if (dims.pressed == i && i != current) 0.55f else 1f
+                        }
+                        .mochiFocusRing(MochiCapsule, inset = 2.dp)
+                        .mochiKeyboardActivation(enabled = enabled && !previewOnly) {
+                            if (i != current) {
+                                currentHaptics.tick()
+                            }
+                            currentOnSelect(i)
                         }
                         .semantics(mergeDescendants = true) {
                             role = Role.Tab

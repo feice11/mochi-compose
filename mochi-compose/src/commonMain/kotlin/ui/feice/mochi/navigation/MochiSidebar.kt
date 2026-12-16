@@ -83,9 +83,11 @@ import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.MochiSearchBarDefaults
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiContinuity
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.BackEventCompat
@@ -765,13 +767,15 @@ private fun SidebarRow(
     val pressed by interaction.collectIsPressedAsState()
     val sel = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Settle, label = "selected")
     val press = animateFloatAsState(if (pressed) 1f else 0f, MochiMotions.responseSpring(0.2f, 1f), label = "pressed")
+    val itemShape = remember(minHeight) { MochiRoundedRectangle(minHeight / 2) }
+    val previewOnly = LocalMochiPreviewOnly.current
     Row(
         modifier
             .fillMaxWidth()
             .padding(horizontal = MochiSidebarDefaults.ItemInset)
             .heightIn(min = minHeight)
             .drawWithCache {
-                val outline = MochiRoundedRectangle(minHeight / 2).createOutline(size, layoutDirection, this)
+                val outline = itemShape.createOutline(size, layoutDirection, this)
                 onDrawBehind {
                     val s = sel.value
                     if (s > 0f) drawOutline(outline, colors.selected, alpha = s.coerceIn(0f, 1f))
@@ -779,9 +783,11 @@ private fun SidebarRow(
                     if (p > 0f) drawOutline(outline, colors.pressed, alpha = p.coerceIn(0f, 1f))
                 }
             }
+            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(itemShape))
             .clickable(
                 interaction,
                 indication = null,
+                enabled = !previewOnly,
                 onClick = onClick,
             )
             .semantics { this.selected = selected }

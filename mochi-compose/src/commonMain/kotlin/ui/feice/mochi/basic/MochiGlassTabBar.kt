@@ -72,7 +72,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
@@ -101,7 +100,7 @@ import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassGlowState
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
-import ui.feice.mochi.effect.glass.mochiLayerBackdrop
+import ui.feice.mochi.effect.glass.mochiSilentBackdropSource
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.glass.rememberMochiCombinedBackdrop
@@ -814,19 +813,18 @@ internal fun MochiGlassTabBar(
 
                                 if (lensActive) {
                                     // 仅在按压透镜活跃期按需分配 tabsBackdrop / glassBackdrop，静止与滚动期间零闲置 GraphicsLayer
-                                    val tabsBackdrop = rememberLayerBackdrop()
+                                    val tabsBackdrop = rememberMochiBackdrop(Color.Transparent)
                                     val glassBackdrop = if (barGlass != null) {
-                                        rememberMochiCombinedBackdrop(page, barGlass.layer, tabsBackdrop)
+                                        rememberMochiCombinedBackdrop(page, barGlass.layer, tabsBackdrop.layer)
                                     } else {
-                                        rememberMochiCombinedBackdrop(page, tabsBackdrop)
+                                        rememberMochiCombinedBackdrop(page, tabsBackdrop.layer)
                                     }
                                     Box(
                                         Modifier
                                             .matchParentSize()
                                             .sampleOutset()
                                             .clearAndSetSemantics {}
-                                            .alpha(0f)
-                                            .mochiLayerBackdrop(tabsBackdrop),
+                                            .mochiSilentBackdropSource(tabsBackdrop),
                                     ) {
                                         Box(Modifier.padding(SampleMargin).fillMaxSize()) {
                                             Cells(
@@ -1050,7 +1048,7 @@ private fun MainTabBarGlassLayer(
             Modifier
                 .matchParentSize()
                 .sampleOutset()
-                .mochiWindowBackdropSource(barGlass, capture = capture()),
+                .mochiWindowBackdropSource(barGlass, capture = capture(), bakeOffscreen = true),
         ) {
             GlassBody(
                 backdrop = backdrop,
@@ -1101,10 +1099,9 @@ internal fun BindGlassTabMotion(state: GlassTabState, link: TabBarLink?, n: Int,
         snapshotFlow {
             val swipe = link?.swipe ?: Float.NaN
             val shown = link?.shown(n) ?: currentSelection()
-            shown.toLong().and(0xFFFFFFFFL) or (swipe.toRawBits().toLong() shl 32)
-        }.collect { packed ->
-            val swipe = Float.fromBits((packed ushr 32).toInt())
-            val shown = packed.toInt()
+            val pending = link?.pending ?: -1
+            Triple(swipe, shown, pending)
+        }.collect { (swipe, shown, pending) ->
             val swiping = !swipe.isNaN()
             val handoff = if (wasSwiping && !swiping) link?.handoff else null
             wasSwiping = swiping
@@ -1112,6 +1109,7 @@ internal fun BindGlassTabMotion(state: GlassTabState, link: TabBarLink?, n: Int,
             when {
                 swiping -> state.follow(swipe)
                 handoff != null -> state.slideTo(shown.toFloat(), handoff)
+                pending >= 0 && state.target == pending.toFloat() -> Unit
                 state.target != shown.toFloat() -> state.slideTo(shown.toFloat())
             }
         }

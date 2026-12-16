@@ -60,8 +60,12 @@ import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.shape.mochiConcentricOutline
+import ui.feice.mochi.shape.mochiFocusRing
+import ui.feice.mochi.shape.mochiKeyboardActivation
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
@@ -139,7 +143,8 @@ public fun MochiSwitch(
     val shadows = MochiTheme.shadows
     val restShadow = remember(shadows.contact, density) { shadows.contact.resolve(density, false) }
     val staticGeom = remember(density) { SwitchStaticGeometry.obtain(density) }
-    val interactive = enabled && onCheckedChange != null
+    val previewOnly = LocalMochiPreviewOnly.current
+    val interactive = enabled && onCheckedChange != null && !previewOnly
     val opacity = controlAlpha(enabled)
 
     SideEffect {
@@ -162,6 +167,7 @@ public fun MochiSwitch(
             modifier
                 .mochiConcentricOutline()
                 .size(64.dp, 28.dp)
+                .then(if (onCheckedChange != null) Modifier.mochiFocusRing(MochiCapsule, inset = (-2).dp) else Modifier)
                 // 不可用：整个开关作为一层淡掉（iOS 的做法）。只给轨道、拇指各自乘透明度时，轨道颜色会透过拇指，拇指发灰发蓝
                 .then(
                     if (opacity == 1f) {
@@ -189,6 +195,21 @@ public fun MochiSwitch(
                         }
                     }
                 }
+                .mochiKeyboardActivation(
+                    enabled = interactive,
+                    onPressChange = { pressed ->
+                        state.held = pressed
+                        if (pressed) state.ensureRunning(scope)
+                    },
+                    onActivate = {
+                        val next = !state.effectiveChecked(currentChecked)
+                        state.lastDragSide = next
+                        state.settle(next)
+                        state.ensureRunning(scope)
+                        currentHaptics.confirm()
+                        currentOnChange?.invoke(next)
+                    },
+                )
                 .then(
                     if (!interactive) {
                         Modifier

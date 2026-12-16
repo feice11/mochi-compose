@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -96,6 +98,29 @@ public fun MochiTitleBar(
         return
     }
     // 栏的底色固定是页面底色，文字直接用主题色（由 MochiTheme 统一插值，明暗揭开期间一步到位不滞后）
+    LocalMochiNavEntry.current?.let { entry ->
+        if (entry.pageBackground == Color.Unspecified) entry.pageBackground = background
+    }
+    val tabSlot = LocalMochiTabPage.current
+    val slotProgress by rememberUpdatedState(backgroundProgress)
+    if (tabSlot != null) {
+        val token = remember { Any() }
+        if (tabSlot.topBarOwner == null || tabSlot.topBarOwner === token) {
+            tabSlot.topBarOwner = token
+            if (!tabSlot.hasTopBar) tabSlot.hasTopBar = true
+            if (tabSlot.topBarBackground != background) tabSlot.topBarBackground = background
+            if (tabSlot.topBarHeight != barHeight) tabSlot.topBarHeight = barHeight
+            tabSlot.topBarProgress = { slotProgress() }
+        }
+        DisposableEffect(tabSlot, token) {
+            onDispose {
+                if (tabSlot.topBarOwner === token) {
+                    tabSlot.topBarOwner = null
+                    tabSlot.hasTopBar = false
+                }
+            }
+        }
+    }
     val textColor = MochiTheme.colorScheme.onSurface
     val subColor = MochiTheme.colorScheme.onSurfaceVariant
     // 栏里的玻璃（按钮、搜索框）取样「栏下面实际看到的样子」：底层背景来源 + 顶栏均匀半透明底色。

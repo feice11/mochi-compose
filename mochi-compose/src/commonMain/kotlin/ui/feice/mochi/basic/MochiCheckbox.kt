@@ -34,6 +34,10 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.basic.parts.mochiPointerInput
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.mochiFocusRing
+import ui.feice.mochi.shape.mochiKeyboardActivation
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
@@ -88,6 +92,7 @@ public fun MochiCheckbox(
     val currentChecked by rememberUpdatedState(checked)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
     val interactive = onCheckedChange != null
+    val previewOnly = LocalMochiPreviewOnly.current
     MochiCheckCircle(
         progress = { progressState.value },
         colors = colors,
@@ -97,6 +102,7 @@ public fun MochiCheckbox(
                     Modifier
                 } else {
                     Modifier
+                        .mochiFocusRing(MochiCapsule, inset = (-2).dp)
                         .semantics {
                             role = Role.Checkbox
                             toggleableState = ToggleableState(checked)
@@ -109,6 +115,10 @@ public fun MochiCheckbox(
                                     true
                                 }
                             }
+                        }
+                        .mochiKeyboardActivation(enabled = enabled && !previewOnly) {
+                            currentHaptics.confirm()
+                            currentOnChange?.invoke(!currentChecked)
                         }
                         .then(
                             if (enabled) {

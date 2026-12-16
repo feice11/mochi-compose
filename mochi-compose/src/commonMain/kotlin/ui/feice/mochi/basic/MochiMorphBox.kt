@@ -30,9 +30,11 @@ import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiPolygon
 import ui.feice.mochi.shape.MochiShapeMorphDefaults
 import ui.feice.mochi.shape.mochiBorder
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.shape.rememberMochiInteractivePolygonShape
 import ui.feice.mochi.shape.rememberMochiMorphShape
 import ui.feice.mochi.theme.LocalContentColor
@@ -179,17 +181,20 @@ private fun MorphBoxSurface(
     } else {
         Modifier
     }
+    val previewOnly = LocalMochiPreviewOnly.current
     val clickModifier = if (onClick != null) {
-        Modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = Role.Button,
-            onClick = {
-                if (selectedForHaptic != null) haptics.confirm()
-                onClick()
-            },
-        )
+        Modifier
+            .mochiFocusRing(animatedShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled && !previewOnly,
+                role = Role.Button,
+                onClick = {
+                    if (selectedForHaptic != null) haptics.confirm()
+                    onClick()
+                },
+            )
     } else {
         Modifier
     }

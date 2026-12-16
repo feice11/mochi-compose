@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 
@@ -46,14 +48,16 @@ public fun MochiSurface(
         .then(if (onClick != null && !enabled) Modifier.alpha(MochiDefaults.DisabledAlpha) else Modifier)
         .clip(shape)
         .background(color)
+    val previewOnly = LocalMochiPreviewOnly.current
     val target = if (onClick == null) {
         surface
     } else {
         surface
+            .mochiFocusRing(shape)
             .clickable(
                 interactionSource = null,
                 indication = mochiPressIndication(),
-                enabled = enabled,
+                enabled = enabled && !previewOnly,
                 role = Role.Button,
                 onClick = onClick,
             )

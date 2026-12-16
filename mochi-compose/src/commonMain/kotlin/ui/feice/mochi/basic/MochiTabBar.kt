@@ -821,8 +821,8 @@ internal inline fun DrawScope.drawTabIndicator(
         drawMochiMetaball(
             renderer,
             MochiMetaballFrame(
-                a = MochiBlob(drop, (if (vertical) drop.width else drop.height) / 2f),
-                b = MochiBlob(ind, (if (vertical) ind.width else ind.height) / 2f),
+                a = MochiBlob(drop, min(drop.width, drop.height) / 2f),
+                b = MochiBlob(ind, min(ind.width, ind.height) / 2f),
                 fuse = min(fuse, fuseCap),
                 blend = 0f,
             ),
@@ -830,7 +830,7 @@ internal inline fun DrawScope.drawTabIndicator(
             glow = glow,
         )
     } else {
-        val path = renderer.pathB.get(ind, (if (vertical) ind.width else ind.height) / 2f, 1f)
+        val path = renderer.pathB.get(ind, min(ind.width, ind.height) / 2f, 1f)
         drawPath(path, colors.indicator)
         if (activeGlow) {
             drawGlow(glow, Outline.Generic(path), glow.center, base = colors.indicator)

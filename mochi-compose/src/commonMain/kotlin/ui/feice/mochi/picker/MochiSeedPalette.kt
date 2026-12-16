@@ -43,6 +43,9 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.PaletteStyle
 import ui.feice.mochi.theme.generateColorScheme
@@ -252,12 +255,15 @@ public fun MochiSeedSwatch(
     val ring = MochiTheme.colorScheme.primary
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val selState = animateFloatAsState(if (selected) 1f else 0f, MochiMotionTokens.Pop, label = "swatch")
+    val previewOnly = LocalMochiPreviewOnly.current
     Spacer(
         modifier
             .mochiPressDeform()
+            .mochiFocusRing(MochiCapsule)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                enabled = !previewOnly,
                 onClick = {
                     haptics.tick()
                     onClick()

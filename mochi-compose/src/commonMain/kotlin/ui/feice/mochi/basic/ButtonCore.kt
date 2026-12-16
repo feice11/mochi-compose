@@ -80,6 +80,11 @@ import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.glow.drawGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.shape.mochiFocusRing
+import ui.feice.mochi.shape.mochiKeyboardActivation
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiMaterials
@@ -180,6 +185,8 @@ internal fun ButtonCore(
     val container = if (enabled) colors.container else colors.disabledContainer
     val contentColor = if (enabled) colors.content else colors.disabledContent
     val reduceMotion = mochiReduceMotion()
+    val previewOnly = LocalMochiPreviewOnly.current
+    val focusShape = remember(cornerRadius) { cornerRadius?.let(::MochiRoundedRectangle) ?: MochiCapsule }
 
     visual.container = container
     visual.content = contentColor
@@ -249,6 +256,7 @@ internal fun ButtonCore(
 
     Box(
         modifier
+            .mochiFocusRing(focusShape)
             .semantics {
                 role = Role.Button
                 if (!enabled) disabled()
@@ -261,6 +269,22 @@ internal fun ButtonCore(
                     }
                 }
             }
+            .mochiKeyboardActivation(
+                enabled = enabled && !previewOnly && slide == null,
+                onPressChange = { pressed ->
+                    if (pressed) {
+                        val c = visual.coords?.takeIf { it.isAttached }?.size
+                        val center = if (c != null) Offset(c.width / 2f, c.height / 2f) else Offset.Zero
+                        visual.down = center
+                        visual.finger = center
+                        visual.held = true
+                        visual.start(scope)
+                    } else {
+                        visual.held = false
+                    }
+                },
+                onActivate = { currentOnClick() },
+            )
             .onPlaced { visual.coords = it }
             .mochiPointerInput(enabled, behavior.cancelSlop, behavior.yieldToScroll, slide) {
                 if (!enabled || slide != null) return@mochiPointerInput

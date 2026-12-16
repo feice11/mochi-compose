@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +30,10 @@ import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.mochiBorder
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -64,8 +67,10 @@ public fun MochiSelectFrame(
     val cs = MochiTheme.colorScheme
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val inset = MochiSelectFrameDefaults.Gap
+    val outerShape = remember(cornerRadius) { MochiRoundedRectangle(cornerRadius) }
     val innerShape = remember(cornerRadius) { MochiRoundedRectangle((cornerRadius - inset).coerceAtLeast(0.dp)) }
     val borderCache = remember { G2PathCache() }
+    val previewOnly = LocalMochiPreviewOnly.current
     Box(
         modifier
             .mochiPressDeform()
@@ -93,20 +98,28 @@ public fun MochiSelectFrame(
                     shape = innerShape
                     clip = true
                 },
-            ) { content() }
+            ) {
+                CompositionLocalProvider(LocalMochiPreviewOnly provides true) {
+                    content()
+                }
+            }
         }
         // 盖在最上面接住点击，下面的预览控件收不到
         Box(
-            Modifier.matchParentSize().selectable(
-                selected = selected,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.RadioButton,
-                onClick = {
-                    if (!selected) haptics.tick()
-                    onClick()
-                },
-            ),
+            Modifier
+                .matchParentSize()
+                .mochiFocusRing(outerShape, inset = (-3).dp)
+                .selectable(
+                    selected = selected,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = !previewOnly,
+                    role = Role.RadioButton,
+                    onClick = {
+                        if (!selected) haptics.tick()
+                        onClick()
+                    },
+                ),
         )
     }
 }

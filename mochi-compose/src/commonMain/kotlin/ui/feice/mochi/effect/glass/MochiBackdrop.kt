@@ -66,6 +66,7 @@ import ui.feice.mochi.effect.glass.engine.SharedLiquidShaders
 import ui.feice.mochi.effect.glass.engine.createLayerRetirement
 import ui.feice.mochi.effect.glass.engine.registerSampleSource
 import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.utils.PlatformBackdropRaster
 import ui.feice.mochi.utils.recordClipped
 import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesGlsl
@@ -828,6 +829,7 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         private set
     internal var sourceGeneration: Int = 0
         private set
+    private var backdropRaster: PlatformBackdropRaster? = null
 
     private var _sharedPyramid: Any? = null
     private val directConsumers = ArrayList<SharedPyramidConsumer>(2)
@@ -884,10 +886,12 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         srcW: Float,
         srcH: Float,
         offsetY: Float = 0f,
+        raster: PlatformBackdropRaster? = null,
     ) {
         if (graphicsLayer !== rawLayer) {
             graphicsLayer = rawLayer
         }
+        backdropRaster = raster
         sourceWidth = srcW
         sourceHeight = srcH
         captureOffsetY = offsetY
@@ -924,9 +928,16 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         topBandInvSy = 1f
     }
 
+    internal fun clearBackdropRaster(expectedRaster: PlatformBackdropRaster) {
+        if (backdropRaster === expectedRaster) {
+            backdropRaster = null
+        }
+    }
+
     internal fun clearSourceLayer(expectedLayer: GraphicsLayer, context: GraphicsContext?) {
         if (graphicsLayer === expectedLayer) {
             graphicsLayer = null
+            backdropRaster = null
             sourceWidth = 0f
             sourceHeight = 0f
             captureOffsetY = 0f
@@ -970,7 +981,10 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
                 }
             }
         } else {
-            scope.drawLayer(layer)
+            val raster = backdropRaster
+            if (raster == null || !raster.draw(scope, srcW, srcH)) {
+                scope.drawLayer(layer)
+            }
         }
     }
 
@@ -1113,6 +1127,7 @@ internal fun Modifier.mochiWindowBackdropSource(
     backdrop: MochiBackdrop?,
     capture: Boolean,
     captureMaxHeightPx: () -> Int = UnlimitedCaptureHeight,
+    bakeOffscreen: Boolean = false,
 ): Modifier = if (backdrop == null) {
     this
 } else {
@@ -1122,6 +1137,7 @@ internal fun Modifier.mochiWindowBackdropSource(
             capture = capture,
             captureMaxHeightPx = captureMaxHeightPx,
             captureBottom = false,
+            bakeOffscreen = bakeOffscreen,
         ),
     )
 }
@@ -1139,19 +1155,44 @@ internal fun Modifier.mochiBottomBackdropSource(backdrop: MochiBackdrop, maxHeig
     ),
 )
 
+/**
+ * 仅录制到 [backdrop] 而不向主画布输出：供玻璃标签栏按压透镜的选中色图标层单遍录制使用，
+ * 省掉外层 `alpha(0f)` 半透明合成层与双遍绘制，且不受平台零不透明度剔除影响。
+ */
+internal fun Modifier.mochiSilentBackdropSource(backdrop: MochiBackdrop): Modifier = this.graphicsLayer().then(
+    WindowBackdropSourceElement(
+        backdrop = backdrop,
+        capture = true,
+        captureMaxHeightPx = UnlimitedCaptureHeight,
+        captureBottom = false,
+        silent = true,
+    ),
+)
+
 private data class WindowBackdropSourceElement(
     val backdrop: MochiBackdrop,
     val capture: Boolean,
     val captureMaxHeightPx: () -> Int,
     val captureBottom: Boolean = false,
+    val silent: Boolean = false,
+    val bakeOffscreen: Boolean = false,
 ) : ModifierNodeElement<WindowBackdropSourceNode>() {
-    override fun create(): WindowBackdropSourceNode = WindowBackdropSourceNode(backdrop, capture, captureMaxHeightPx, captureBottom)
+    override fun create(): WindowBackdropSourceNode = WindowBackdropSourceNode(
+        backdrop = backdrop,
+        capture = capture,
+        captureMaxHeightPx = captureMaxHeightPx,
+        captureBottom = captureBottom,
+        silent = silent,
+        bakeOffscreen = bakeOffscreen,
+    )
 
     override fun update(node: WindowBackdropSourceNode) {
         val backdropChanged = node.backdrop !== backdrop
         val captureChanged = node.capture != capture
         val maxHeightChanged = node.captureMaxHeightPx !== captureMaxHeightPx
         val bottomChanged = node.captureBottom != captureBottom
+        val silentChanged = node.silent != silent
+        val bakeChanged = node.bakeOffscreen != bakeOffscreen
         if (backdropChanged) {
             node.detachFromBackdrop()
             node.backdrop = backdrop
@@ -1159,13 +1200,15 @@ private data class WindowBackdropSourceElement(
         node.capture = capture
         node.captureMaxHeightPx = captureMaxHeightPx
         node.captureBottom = captureBottom
-        if (backdropChanged || captureChanged || bottomChanged) {
+        node.silent = silent
+        node.bakeOffscreen = bakeOffscreen
+        if (backdropChanged || captureChanged || bottomChanged || silentChanged) {
             node.syncSampleSource()
         }
-        if (backdropChanged || captureChanged || maxHeightChanged || bottomChanged) {
+        if (backdropChanged || captureChanged || maxHeightChanged || bottomChanged || silentChanged || bakeChanged) {
             node.resetEdgeBlurBindingIfIncompatible()
         }
-        if (backdropChanged || captureChanged) {
+        if (backdropChanged || captureChanged || silentChanged || bakeChanged) {
             if (!capture) {
                 node.pauseCapture()
             } else {
@@ -1181,6 +1224,8 @@ private data class WindowBackdropSourceElement(
         name = "mochiBackdropSource"
         properties["capture"] = capture
         properties["captureBottom"] = captureBottom
+        properties["silent"] = silent
+        properties["bakeOffscreen"] = bakeOffscreen
     }
 }
 
@@ -1189,16 +1234,20 @@ private class WindowBackdropSourceNode(
     var capture: Boolean,
     var captureMaxHeightPx: () -> Int,
     var captureBottom: Boolean,
+    var silent: Boolean,
+    var bakeOffscreen: Boolean,
 ) : BackdropScrollNode(),
     CompositionLocalConsumerModifierNode,
     GlobalPositionAwareModifierNode {
     private var captureLayer: GraphicsLayer? = null
+    private var offscreenRaster: PlatformBackdropRaster? = null
     private var unregisterSampleSource: (() -> Unit)? = null
     private var lastCoordinates: LayoutCoordinates? = null
     private var boundEdgeBlurHost: ScrollEdgeBlurHost? = null
     private var edgeBlurHostChecked: Boolean = false
 
-    private fun canBindEdgeBlurHost(): Boolean = capture && !captureBottom && captureMaxHeightPx === UnlimitedCaptureHeight
+    private fun canBindEdgeBlurHost(): Boolean =
+        capture && !silent && !bakeOffscreen && !captureBottom && captureMaxHeightPx === UnlimitedCaptureHeight
 
     override val capturesBackdrop: Boolean get() = capture && boundEdgeBlurHost == null
 
@@ -1211,7 +1260,7 @@ private class WindowBackdropSourceNode(
     fun syncSampleSource() {
         unregisterSampleSource?.invoke()
         unregisterSampleSource = null
-        if (!isAttached || !capture) return
+        if (!isAttached || !capture || silent) return
         val target = backdrop.layer as? MochiLayerBackdrop ?: return
         unregisterSampleSource = registerSampleSource(target, captureBottom)
     }
@@ -1292,10 +1341,19 @@ private class WindowBackdropSourceNode(
     fun pauseCapture() {
         unbindEdgeBlurHost()
         edgeBlurHostChecked = false
+        releaseOffscreenRaster()
         invalidateDraw()
     }
 
+    private fun releaseOffscreenRaster() {
+        val r = offscreenRaster ?: return
+        (backdrop.layer as? MochiLayerBackdrop)?.clearBackdropRaster(r)
+        r.release()
+        offscreenRaster = null
+    }
+
     private fun releaseCaptureLayers() {
+        releaseOffscreenRaster()
         val ctx = if (isAttached) requireGraphicsContext() else null
         val l = captureLayer
         if (l != null) {
@@ -1367,7 +1425,11 @@ private class WindowBackdropSourceNode(
             captureLayer = it
         }
         if (recH < h) {
-            drawContent()
+            releaseOffscreenRaster()
+            if (layer.compositingStrategy != LayerCompositingStrategy.Auto) {
+                layer.compositingStrategy = LayerCompositingStrategy.Auto
+            }
+            if (!silent) drawContent()
             val suppressSlideScrim = !captureBottom
             if (suppressSlideScrim) GlassBackdropStripCapture.depth++
             try {
@@ -1396,7 +1458,19 @@ private class WindowBackdropSourceNode(
                 offsetY = offsetY.toFloat(),
             )
         } else {
+            // 整块录制且需同时上屏与供浮层/透镜采样时启用 Offscreen 烘焙纹理，避免主屏与消费端重复执行子树着色器或穿透局部裁剪
+            val desiredStrategy = if (silent || usesGlsl) LayerCompositingStrategy.Auto else LayerCompositingStrategy.Offscreen
+            if (layer.compositingStrategy != desiredStrategy) {
+                layer.compositingStrategy = desiredStrategy
+            }
             recordClipped(layer, IntSize(w, h)) { this@draw.drawContent() }
+            val activeRaster = if (bakeOffscreen && !silent) {
+                val r = offscreenRaster ?: PlatformBackdropRaster().also { offscreenRaster = it }
+                if (r.record(this, layer, w, h)) r else null
+            } else {
+                releaseOffscreenRaster()
+                null
+            }
             target.publishSource(
                 rawLayer = layer,
                 topBand = null,
@@ -1410,8 +1484,13 @@ private class WindowBackdropSourceNode(
                 srcW = w.toFloat(),
                 srcH = h.toFloat(),
                 offsetY = 0f,
+                raster = activeRaster,
             )
-            drawLayer(layer)
+            if (!silent) {
+                if (activeRaster == null || !activeRaster.draw(this, w.toFloat(), h.toFloat())) {
+                    drawLayer(layer)
+                }
+            }
         }
     }
 }

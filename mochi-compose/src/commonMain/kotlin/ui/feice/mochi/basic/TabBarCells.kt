@@ -34,6 +34,9 @@ import kotlin.math.roundToInt
 import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurAlpha
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.mochiFocusRing
+import ui.feice.mochi.shape.mochiKeyboardActivation
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.smoothstep
 
@@ -41,8 +44,10 @@ import ui.feice.mochi.utils.smoothstep
  * 标签一格的读屏语义：整格是一个「标签页」节点，名字是标签文字。只显示图标、或标签宽度还是 0 时，
  * 文字不可见，读屏和测试都靠这里找到它；整格合成一个节点，选中时不会把图标和文字读两遍
  */
-internal fun Modifier.tabSemantics(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit): Modifier =
-    clearAndSetSemantics {
+internal fun Modifier.tabSemantics(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit): Modifier = this
+    .mochiFocusRing(MochiCapsule, inset = 2.dp)
+    .mochiKeyboardActivation(enabled = enabled, onActivate = onClick)
+    .clearAndSetSemantics {
         role = Role.Tab
         contentDescription = label
         this.selected = selected

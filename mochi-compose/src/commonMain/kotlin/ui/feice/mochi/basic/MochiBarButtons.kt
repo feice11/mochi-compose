@@ -62,8 +62,10 @@ import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.navigation.mochiNavBarItem
 import ui.feice.mochi.navigation.navBarShape
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.mochiBorder
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -279,10 +281,11 @@ public fun RowScope.MochiBarGroupItem(
             .size(width, MochiButtonDefaults.BarItemSize)
             .onPlaced { entry.coords = it }
             .then(if (enabled) Modifier else Modifier.graphicsLayer { alpha = MochiDefaults.DisabledAlpha })
+            .then(if (LocalMochiPreviewOnly.current) Modifier else Modifier.mochiFocusRing(MochiCapsule))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
-                enabled = enabled,
+                enabled = enabled && !LocalMochiPreviewOnly.current,
                 role = Role.Button,
                 onClick = { currentOnClick() },
             ),

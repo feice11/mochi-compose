@@ -5,6 +5,8 @@ package ui.feice.mochi.basic
 
 import androidx.compose.runtime.Composable
 
+internal actual val defaultSheetBackdropShrink: Boolean = false
+
 @Composable
 internal actual fun TransparentSheetNavigationBar() = Unit
 

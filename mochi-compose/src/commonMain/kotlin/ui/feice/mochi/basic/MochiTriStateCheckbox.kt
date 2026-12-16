@@ -18,12 +18,16 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 
 /**
@@ -41,18 +45,21 @@ public fun MochiTriStateCheckbox(
 ) {
     val motion = rememberTriStateCheckMotion(state)
     val target = MochiTriStateCheckboxDefaults.TouchSize
+    val previewOnly = LocalMochiPreviewOnly.current
     val input = if (onClick == null) {
         Modifier
     } else {
         val area = Modifier.sizeIn(minWidth = target, minHeight = target)
-        if (enabled) {
-            area.triStateToggleable(
-                state = state,
-                interactionSource = null,
-                indication = mochiPressIndication(MochiTheme.shapes.full),
-                role = Role.Checkbox,
-                onClick = onClick,
-            )
+        if (enabled && !previewOnly) {
+            area
+                .mochiFocusRing(MochiCapsule, inset = 4.dp)
+                .triStateToggleable(
+                    state = state,
+                    interactionSource = null,
+                    indication = mochiPressIndication(MochiTheme.shapes.full),
+                    role = Role.Checkbox,
+                    onClick = onClick,
+                )
         } else {
             area.semantics {
                 role = Role.Checkbox

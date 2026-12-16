@@ -95,6 +95,9 @@ MochiNavHost(navigator) { route ->
 | `background` | `Color` | `MochiDefaults.groupedBackground()` | 页面容器底色及玻璃背景采样的基底色 |
 | `swipeBetweenTabs` | `Boolean` | `true` | 是否允许左右滑动页面切换标签 |
 | `collapseOnScroll` | `Boolean` | `true` | 是否随正文滚动收起与展开标签栏；设为 `false` 时常驻展开，重选回顶与导航收起照常生效 |
+| `railStyle` | `MochiNavigationRailStyle` | `MochiNavigationRailDefaults.Style` | 宽屏常驻侧栏外观（默认 `Docked` 贴边通高，可选 `Floating` 悬浮胶囊） |
+| `railDividersAfter` | `Set<Int>` | `emptySet()` | 宽屏常驻侧栏在对应索引项目下方插入分组短分隔线 |
+| `railFooter` | `(@Composable ColumnScope.() -> Unit)?` | `null` | 宽屏常驻侧栏底部固定项插槽（可配合 `MochiNavigationRailItem`） |
 | `content` | `@Composable (index: Int) -> Unit` | 必填 | 第 `index` 个标签对应的页面内容 |
 
 ### 状态与底部留白辅助 API

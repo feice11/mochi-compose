@@ -22,6 +22,9 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 
 /** 一组选项中选一项。整行已用 selectable 时传入空回调值 null，让行独占点击和读屏焦点。 */
@@ -39,17 +42,21 @@ public fun MochiRadioButton(
         label = "selection",
     )
     val target = MochiRadioButtonDefaults.TouchSize
+    val previewOnly = LocalMochiPreviewOnly.current
     val input = if (onClick == null) {
         Modifier
     } else {
-        Modifier.sizeIn(minWidth = target, minHeight = target).selectable(
-            selected = selected,
-            interactionSource = null,
-            indication = mochiPressIndication(MochiTheme.shapes.full),
-            enabled = enabled,
-            role = Role.RadioButton,
-            onClick = onClick,
-        )
+        Modifier
+            .sizeIn(minWidth = target, minHeight = target)
+            .mochiFocusRing(MochiCapsule, inset = 4.dp)
+            .selectable(
+                selected = selected,
+                interactionSource = null,
+                indication = mochiPressIndication(MochiTheme.shapes.full),
+                enabled = enabled && !previewOnly,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
     }
     Box(modifier.then(input), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(MochiRadioButtonDefaults.Size).alpha(controlAlpha(enabled))) {

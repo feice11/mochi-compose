@@ -55,7 +55,10 @@ import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.overlayBackdropSource
 import ui.feice.mochi.effect.glow.mochiGlow
 import ui.feice.mochi.gesture.mochiButtonGesture
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.continuityFor
+import ui.feice.mochi.shape.mochiFocusRing
+import ui.feice.mochi.shape.mochiKeyboardActivation
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.LocalView
@@ -372,9 +375,11 @@ internal fun DropdownCore(
         barFlex.extraScale = { if (engine.overlayOwnsAnchor) 1f else press.value }
     }
     val flexScope = rememberCoroutineScope()
+    val previewOnly = LocalMochiPreviewOnly.current
     // 布局里的真按钮。菜单打开期间隐藏，由浮层里的克隆 + shader 接管
     Box(
         modifier = modifier
+            .mochiFocusRing(buttonShape)
             .onGloballyPositioned {
                 anchor.update(Rect(it.positionInWindow() + view.windowOriginOnScreen(), it.size.toSize()))
             }
@@ -386,6 +391,16 @@ internal fun DropdownCore(
                 },
             )
             .then(if (enabled) Modifier.mochiButtonGesture(trigger, controller, { anchor.rect.topLeft }, callbacks) else Modifier)
+            .mochiKeyboardActivation(enabled = enabled && !previewOnly) {
+                val c = currentOnClick
+                if (c != null) {
+                    currentHaptics.tapOpen()
+                    c()
+                } else {
+                    if (!currentExpanded) currentHaptics.tapOpen()
+                    currentOnExpandedChange(!currentExpanded)
+                }
+            }
             .semantics {
                 role = Role.Button
                 if (enabled) {

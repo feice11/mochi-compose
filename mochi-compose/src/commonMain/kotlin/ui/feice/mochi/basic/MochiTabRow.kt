@@ -31,6 +31,8 @@ import kotlinx.collections.immutable.ImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
@@ -95,11 +97,14 @@ private fun PageTab(
         label = "tab",
     )
     val tint = lerp(colors.content, colors.selectedContent, progress.value)
+    val previewOnly = LocalMochiPreviewOnly.current
+    val tabShape = MochiTheme.shapes.small
     Box(
         modifier
             .widthIn(min = MochiTabRowDefaults.MinHeight)
             .heightIn(min = MochiTabRowDefaults.MinHeight)
-            .selectable(selected, null, mochiPressIndication(MochiTheme.shapes.small), enabled, Role.Tab, onClick)
+            .mochiFocusRing(tabShape, inset = 2.dp)
+            .selectable(selected, null, mochiPressIndication(tabShape), enabled && !previewOnly, Role.Tab, onClick)
             .drawBehind {
                 val stroke = MochiTabRowDefaults.IndicatorHeight.toPx()
                 val y = size.height - stroke / 2f

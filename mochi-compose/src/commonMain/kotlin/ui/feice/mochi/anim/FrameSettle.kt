@@ -29,8 +29,8 @@ import ui.feice.mochi.utils.LocalView
  * 所以第一次打开时的类加载、Lazy 列表首屏子组合、着色器编译都会被等过去，动画的开头几帧不会被吞掉
  * （吞掉的表现是弹簧时钟照走、画面从起点一下跳到半路）。
  */
-internal suspend fun awaitFrameSettle(framePeriodNanos: Long) {
-    if ((currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f) return
+internal suspend fun awaitFrameSettle(framePeriodNanos: Long): Long {
+    if ((currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f) return Long.MIN_VALUE
     val steady = maxOf(framePeriodNanos * 2, 24_000_000L)
     val start = withFrameNanos { it }
     var last = start
@@ -40,7 +40,7 @@ internal suspend fun awaitFrameSettle(framePeriodNanos: Long) {
         frames++
         val dt = t - last
         last = t
-        if (frames >= MinFrames && (dt <= steady || t - start >= MaxSettleNanos)) return
+        if (frames >= MinFrames && (dt <= steady || t - start >= MaxSettleNanos)) return t
     }
 }
 
@@ -58,6 +58,8 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateToSteady(
     initialVelocity: Float,
     framePeriodNanos: Long,
     maxStepFrames: Long = MaxStepFrames,
+    settledFrameNanos: Long = Long.MIN_VALUE,
+    advanceFirstFrame: Boolean = false,
     onVelocity: (Float) -> Unit,
 ) {
     steadyMutex(this).mutate {
@@ -77,8 +79,27 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateToSteady(
         val maxStep = framePeriodNanos * maxStepFrames
         var play = 0L
         var lastWritten = value
-        var last = withFrameNanos { it }
+        var last = if (settledFrameNanos != Long.MIN_VALUE) settledFrameNanos else withFrameNanos { it }
         if (value != lastWritten) throw CancellationException("Animatable mutated externally")
+        if (advanceFirstFrame) {
+            val firstStep = framePeriodNanos.coerceIn(0L, maxStep)
+            play += if (scale == 1f) firstStep else (firstStep / scale).toLong()
+            if (anim.isFinishedFromNanos(play)) {
+                snapTo(target)
+                onVelocity(0f)
+                return@mutate
+            }
+            val firstNext = anim.getValueFromNanos(play)
+            if (!firstNext.isFinite()) {
+                snapTo(target)
+                onVelocity(0f)
+                return@mutate
+            }
+            snapTo(firstNext)
+            lastWritten = value
+            val firstVel = anim.getVelocityVectorFromNanos(play).value
+            onVelocity(if (firstVel.isFinite()) firstVel else 0f)
+        }
         while (true) {
             val curScale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
             if (curScale <= 0f) {

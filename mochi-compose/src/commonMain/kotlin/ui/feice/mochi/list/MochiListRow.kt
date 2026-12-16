@@ -86,8 +86,10 @@ import ui.feice.mochi.basic.parts.LocalDisabledAlphaApplied
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.basic.platform.compactPlatformTextStyle
 import ui.feice.mochi.shape.ConcentricTop
+import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiContinuity
 import ui.feice.mochi.shape.mochiConcentricPoint
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.LocalMochiSymbolWeight
 import ui.feice.mochi.theme.MochiDefaults
@@ -183,11 +185,14 @@ internal fun ListRowImpl(
     // 分隔线从文字起点开始，右端到卡片边
     val inset = prefixWidth + MochiListDefaults.RowPadding + leadWidth
     val ownInfo = remember { ListItemInfo(inset, leading != null) }
-    val info = LocalListRowGeometry.current ?: ownInfo
+    val sectionInfo = LocalListRowGeometry.current
+    val inSection = sectionInfo != null
+    val info = sectionInfo ?: ownInfo
     info.inset = inset
     info.leading = leading != null
     val host = LocalMochiHostControls.current != null
-    val clickable = onClick != null && enabled
+    val previewOnly = LocalMochiPreviewOnly.current
+    val clickable = onClick != null && enabled && !previewOnly
     val scope = if (clickable && !host) rememberCoroutineScope() else null
     val handleTap by rememberUpdatedState {
         onClick?.invoke()
@@ -217,6 +222,7 @@ internal fun ListRowImpl(
                 clickable = clickable,
                 enabled = enabled,
                 checked = checked,
+                inSection = inSection,
                 scope = scope,
                 info = info,
                 onTap = { handleTap() },
@@ -467,12 +473,16 @@ public fun MochiListButton(
     val symbolHeight = with(density) { body.lineHeight.takeIf { it.isSp }?.toDp() ?: MochiListDefaults.SymbolWidth }
     val minHeight = maxOf(MochiListDefaults.RowMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
     val ownInfo = remember { ListItemInfo(MochiListDefaults.TextRowPadding) }
-    val info = LocalListRowGeometry.current ?: ownInfo
+    val sectionInfo = LocalListRowGeometry.current
+    val inSection = sectionInfo != null
+    val info = sectionInfo ?: ownInfo
     info.inset = MochiListDefaults.TextRowPadding
     info.leading = false
     info.ownsVerticalInsets = true
     val host = LocalMochiHostControls.current != null
-    val scope = if (host) null else rememberCoroutineScope()
+    val previewOnly = LocalMochiPreviewOnly.current
+    val clickable = !previewOnly
+    val scope = if (!clickable || host) null else rememberCoroutineScope()
     val handleTap by rememberUpdatedState {
         onClick()
     }
@@ -484,12 +494,13 @@ public fun MochiListButton(
             .fillMaxWidth()
             .defaultMinSize(minHeight = minHeight)
             .then(if (disclosureFade != null) Modifier.graphicsLayer { this.alpha = disclosureFade() } else Modifier)
-            .then(if (host) Modifier else Modifier.drawRowHighlight(info, colors.highlight))
+            .then(if (host || !clickable) Modifier else Modifier.drawRowHighlight(info, colors.highlight))
             .rowTapAndSemantics(
                 host = host,
-                clickable = true,
+                clickable = clickable,
                 enabled = true,
                 checked = false,
+                inSection = inSection,
                 scope = scope,
                 info = info,
                 onTap = { handleTap() },
@@ -550,18 +561,50 @@ private fun Modifier.drawRowHighlight(info: ListItemInfo, highlightColor: Color)
     }
 }
 
+private fun Modifier.rowFocusRing(info: ListItemInfo, inSection: Boolean): Modifier = mochiFocusRing { strokePx, insetPx ->
+    val delta = insetPx + strokePx / 2f
+    val totalH = size.height + info.extraTop + info.extraBottom
+    val innerW = (size.width - 2f * delta).coerceAtLeast(0f)
+    val innerH = (totalH - 2f * delta).coerceAtLeast(0f)
+    if (innerW <= 0f || innerH <= 0f) return@mochiFocusRing null
+    val outerTop = when {
+        !inSection -> 12.dp.toPx()
+        info.roundTop -> MochiListDefaults.SectionCorner.toPx()
+        else -> 0f
+    }
+    val outerBottom = when {
+        !inSection -> 12.dp.toPx()
+        info.roundBottom -> MochiListDefaults.SectionCorner.toPx()
+        else -> 0f
+    }
+    val topR = if (outerTop > 0f) (outerTop - delta).coerceAtLeast(2.dp.toPx()) else 0f
+    val bottomR = if (outerBottom > 0f) (outerBottom - delta).coerceAtLeast(2.dp.toPx()) else 0f
+    val outline = MochiContinuity.createRoundedRectangleOutline(
+        Size(innerW, innerH),
+        topLeft = topR,
+        topRight = topR,
+        bottomRight = bottomR,
+        bottomLeft = bottomR,
+    )
+    Offset(delta, -info.extraTop + delta) to outline
+}
+
 private fun Modifier.rowTapAndSemantics(
     host: Boolean,
     clickable: Boolean,
     enabled: Boolean,
     checked: Boolean,
+    inSection: Boolean,
     scope: CoroutineScope?,
     info: ListItemInfo,
     onTap: () -> Unit,
 ): Modifier = if (host && clickable) {
-    clickable(role = Role.Button, onClick = onTap).semantics { if (checked) selected = true }
+    rowFocusRing(info, inSection)
+        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTap)
+        .semantics { if (checked) selected = true }
 } else if (clickable && scope != null) {
     pointerHoverIcon(PointerIcon.Hand)
+        .rowFocusRing(info, inSection)
         .pointerInput(info) {
             try {
                 detectTapGestures(

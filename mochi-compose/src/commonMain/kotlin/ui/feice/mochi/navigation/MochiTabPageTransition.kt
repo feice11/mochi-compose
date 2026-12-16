@@ -54,7 +54,6 @@ import ui.feice.mochi.basic.TabBarLink
 import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.utils.smoothstep
 
 /**
  * 底部标签页的景深切换，保留已访问页面的状态和布局。
@@ -74,6 +73,7 @@ internal fun <T : Any> MochiTabPageTransition(
     content: @Composable (T) -> Unit,
 ) {
     val retained = remember { LinkedHashSet<T>() }
+    val warmed = remember { HashSet<T>().apply { add(targetState) } }
     val holder = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     val framePeriod = rememberFramePeriodNanos()
@@ -86,6 +86,17 @@ internal fun <T : Any> MochiTabPageTransition(
     // 等新页画好的那几帧：它用几乎看不见的透明度先真正画一次（透明度 0 时渲染线程直接跳过不画），
     // 第一次绘制（文字、离屏层、着色器）的开销落在动画开始之前
     var warming by remember { mutableStateOf<Any?>(null) }
+
+    // 目标页变更的同一组合遍即同步入列置顶（非手势拖拽期），避免等 LaunchedEffect 晚一帧才开始首帧组合与预热
+    if (layers.lastOrNull()?.key != targetState && layers.none { it.dragValue.isFinite() }) {
+        val existing = layers.firstOrNull { it.key == targetState }
+        if (existing == null) {
+            layers.add(TabPageLayer(targetState, visible = if (reduceMotion) 1f else 0f))
+        } else {
+            layers.remove(existing)
+            layers.add(existing)
+        }
+    }
 
     var owner by remember { mutableStateOf<Job?>(null) }
 
@@ -112,7 +123,7 @@ internal fun <T : Any> MochiTabPageTransition(
         }
     }
 
-    suspend fun depthTo(target: TabPageLayer<T>) {
+    suspend fun depthTo(target: TabPageLayer<T>, settledFrameNanos: Long = Long.MIN_VALUE, advanceFirstFrame: Boolean = false) {
         owner = currentCoroutineContext()[Job]
         for (layer in layers) {
             if (layer.dragValue.isFinite()) {
@@ -137,7 +148,16 @@ internal fun <T : Any> MochiTabPageTransition(
                 // 松手换页：目标页带着手指的速度显出，其余同速隐去；否则各自接着当前速度
                 val v0 = l.velocity
                 if (l.vis.value != to) {
-                    launch { l.vis.animateToSteady(to, TabPageSpring, v0, framePeriod) { l.velocity = it } }
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        l.vis.animateToSteady(
+                            target = to,
+                            spec = TabPageSpring,
+                            initialVelocity = v0,
+                            framePeriodNanos = framePeriod,
+                            settledFrameNanos = settledFrameNanos,
+                            advanceFirstFrame = advanceFirstFrame,
+                        ) { l.velocity = it }
+                    }
                 }
             }
             for (l in layers.toList()) if (l !== target) go(l)
@@ -164,22 +184,24 @@ internal fun <T : Any> MochiTabPageTransition(
             layers.add(target)
         }
         if (reduceMotion) {
+            warmed.add(targetState)
             depthTo(target)
             return@LaunchedEffect
         }
-        val fresh = existing == null
-        // 要预热：告诉标签栏这一页还没起步（纯色标签栏松手后停在新的一项等页面，不被拉回旧的一项）
-        link?.pending = if (fresh) currentLinkIndex(targetState) else -1
-        // 连点进入第三页时，保留当前合成画面，等新页预热完再同时交接。
-        if (fresh) {
+        // 已组合保留过的标签页无需重复预热等待，当帧直接启动切换动画；仅首次进入的新页预热首绘帧率
+        val needsWarmup = targetState !in warmed && target.vis.value < 1f
+        link?.pending = if (needsWarmup) currentLinkIndex(targetState) else -1
+        var settledAt = Long.MIN_VALUE
+        if (needsWarmup) {
             warming = targetState
             try {
-                awaitFrameSettle(framePeriod)
+                settledAt = awaitFrameSettle(framePeriod)
+                warmed.add(targetState)
             } finally {
                 warming = null
             }
         }
-        depthTo(target)
+        depthTo(target, settledFrameNanos = settledAt, advanceFirstFrame = true)
     }
 
     val swipe = if (pages == null) {
@@ -287,7 +309,7 @@ internal fun <T : Any> MochiTabPageTransition(
                                 .graphicsLayer {
                                     val layer = layers.firstOrNull { it.key == k } ?: return@graphicsLayer
                                     val v = layer.progress.coerceIn(0f, 1f)
-                                    val isWarming = warming == k
+                                    val isWarming = warming == k || (!reduceMotion && k == targetState && k !in warmed)
                                     var below = 0f
                                     for (i in layers.indices) {
                                         val lower = layers[i]
@@ -363,7 +385,7 @@ private class TabPageLayer<T>(val key: T, visible: Float = 1f) {
 private const val TabPageMinScale = 0.94f
 private val TabPageSpring = MochiMotionTokens.Page
 
-internal fun tabDepthWeight(progress: Float): Float = smoothstep(0f, 1f, progress.coerceIn(0f, 1f))
+internal fun tabDepthWeight(progress: Float): Float = progress.coerceIn(0f, 1f)
 
 // 从下往上合成。下方已有内容时按权重让出画面，最下面的可见页始终铺底。
 internal fun tabDepthAlpha(progress: Float, below: Float): Float {
