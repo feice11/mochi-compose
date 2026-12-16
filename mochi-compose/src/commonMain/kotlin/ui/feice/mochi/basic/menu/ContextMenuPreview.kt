@@ -61,6 +61,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiAlign
 import ui.feice.mochi.basic.MochiStyle
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.mochiTrackedPressDeform
 import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
@@ -794,7 +795,7 @@ internal fun ContextMenuPreviewStage(
                                 val sf = stageFrame()
                                 if (!hasRichPreview) {
                                     val localCenter = sf.cardRect.center - targetRect.topLeft
-                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                    compositingStrategy = nestedLayerAlphaStrategy
                                     val scale = sf.liftScale * sf.cardRect.width / anchor.width.coerceAtLeast(1f)
                                     scaleX = scale
                                     scaleY = scale

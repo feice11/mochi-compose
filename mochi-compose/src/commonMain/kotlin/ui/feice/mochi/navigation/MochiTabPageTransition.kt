@@ -51,6 +51,7 @@ import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.basic.TabBarLink
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.smoothstep
@@ -297,7 +298,7 @@ internal fun <T : Any> MochiTabPageTransition(
                                     val a = if (isWarming && fadeAlpha < WarmAlpha) WarmAlpha else fadeAlpha
                                     compositingStrategy = when {
                                         fadeAlpha > 0.001f && fadeAlpha < 0.999f -> CompositingStrategy.Offscreen
-                                        isWarming -> CompositingStrategy.ModulateAlpha
+                                        isWarming -> nestedLayerAlphaStrategy
                                         else -> CompositingStrategy.Auto
                                     }
                                     val scale = TabPageMinScale + (1f - TabPageMinScale) * v

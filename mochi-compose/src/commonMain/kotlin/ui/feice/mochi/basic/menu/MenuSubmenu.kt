@@ -38,7 +38,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -67,6 +66,7 @@ import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPressStyle
 import ui.feice.mochi.basic.MochiStyle
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rememberMochiRubberBandState
 import ui.feice.mochi.effect.elastic.rubberStretched
 import ui.feice.mochi.effect.glass.GlassFill
@@ -634,7 +634,7 @@ internal fun SubmenuSurface(
                             compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
                                 CompositingStrategy.Offscreen
                             } else {
-                                CompositingStrategy.ModulateAlpha
+                                nestedLayerAlphaStrategy
                             }
                             scaleX = s
                             scaleY = s
@@ -783,7 +783,7 @@ internal fun SubmenuSurface(
                         }
                     } else {
                         val itemH = px.itemHeight
-                        val levelMaxScroll = max(0f, shownItems.itemsContentHeightPx(itemH, px.dividerSpace) - viewport)
+                        val levelMaxScroll = max(0f, shownContentHeight - viewport)
                         MochiList(
                             items = shownItems,
                             selectedIndex = -1,
@@ -816,34 +816,7 @@ internal fun SubmenuSurface(
                                 },
                         ) {
                             if (levelMaxScroll > 1f) {
-                                Spacer(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .drawBehind {
-                                            val a = barAlpha.value
-                                            if (a <= 0.01f) return@drawBehind
-                                            val content = shownItems.itemsContentHeightPx(itemH, px.dividerSpace)
-                                            val maxSc = content - size.height
-                                            if (maxSc <= 0f || size.height <= 0f) return@drawBehind
-                                            val sc = controller.scroll
-                                            val over = when {
-                                                sc < 0f -> -sc
-                                                sc > maxSc -> sc - maxSc
-                                                else -> 0f
-                                            }
-                                            val w = 3.dp.toPx()
-                                            val h = (size.height * size.height / content - over).coerceAtLeast(w * 3f)
-                                            val y = (sc.coerceIn(0f, maxSc) / maxSc) * (size.height - h)
-                                            val x = size.width + px.panelPadding / 2f - w / 2f
-                                            drawRoundRect(
-                                                color = style.onPanelColor,
-                                                topLeft = Offset(x, y),
-                                                size = Size(w, h),
-                                                cornerRadius = CornerRadius(w / 2f, w / 2f),
-                                                alpha = 0.35f * a,
-                                            )
-                                        },
-                                )
+                                MenuScrollbar(controller, { barAlpha.value }, shownContentHeight, px.panelPadding, style.onPanelColor)
                             }
                         }
                     }

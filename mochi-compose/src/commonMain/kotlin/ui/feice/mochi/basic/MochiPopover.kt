@@ -75,6 +75,7 @@ import ui.feice.mochi.basic.menu.PanelGlass
 import ui.feice.mochi.basic.menu.computeFrame
 import ui.feice.mochi.basic.menu.round
 import ui.feice.mochi.basic.menu.unionWith
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.glassOn
@@ -512,7 +513,7 @@ private fun PopoverOverlay(
                             compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
                                 CompositingStrategy.Offscreen
                             } else {
-                                CompositingStrategy.ModulateAlpha
+                                nestedLayerAlphaStrategy
                             }
                             scaleX = s
                             scaleY = s

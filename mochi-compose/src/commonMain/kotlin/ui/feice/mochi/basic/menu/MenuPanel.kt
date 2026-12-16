@@ -42,6 +42,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import ui.feice.mochi.effect.content.glContentEffect
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.engine.GlassMerge
@@ -98,7 +99,7 @@ internal fun PanelContent(
                 compositingStrategy = if (ev < 0.999f || abs(s - 1f) > 0.002f) {
                     CompositingStrategy.Offscreen
                 } else {
-                    CompositingStrategy.ModulateAlpha
+                    nestedLayerAlphaStrategy
                 }
                 scaleX = s
                 scaleY = s

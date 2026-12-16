@@ -60,7 +60,10 @@ import ui.feice.mochi.shape.MochiSuperellipse
 import ui.feice.mochi.theme.MochiTheme
 
 private val CombG2Shape = MochiRoundedRectangle(44.dp)
+
+@Suppress("MochiCircularCorner") // 同半径对照组需保留圆弧，方便比较它与连续圆角的曲率。
 private val CompareRoundedShape = RoundedCornerShape(36.dp)
+
 private val CompareG2Shape = MochiRoundedRectangle(36.dp)
 private val SuperellipseShape = MochiSuperellipse(5f)
 private val NestedOuterRadius = 32.dp

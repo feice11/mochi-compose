@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -21,6 +22,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.basic.parts.lucideScaledPath
+import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.theme.MochiIcon
 
 /**
@@ -47,10 +49,12 @@ internal object BrowserGlyphs {
                     val stroke = Stroke(strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     val bodyTopLeft = Offset(w * (3f / 24f), h * (11f / 24f))
                     val bodySize = Size(w * (18f / 24f), h * (11f / 24f))
-                    val corner = CornerRadius(w * (2.4f / 24f))
+                    val body = Path().apply {
+                        addG2RoundRect(Rect(bodyTopLeft, bodySize), w * (2.4f / 24f), smoothing = 1f)
+                    }
                     onDrawBehind {
                         drawPath(shackle, tint, style = stroke)
-                        drawRoundRect(tint, topLeft = bodyTopLeft, size = bodySize, cornerRadius = corner)
+                        drawPath(body, tint)
                     }
                 },
             )

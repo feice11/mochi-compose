@@ -42,7 +42,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -99,6 +98,7 @@ import ui.feice.mochi.basic.MochiTrigger
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.opaqueButtonColor
 import ui.feice.mochi.basic.popoverPlacement
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rememberMochiRubberBandState
 import ui.feice.mochi.effect.elastic.rubberStretched
 import ui.feice.mochi.effect.glass.GlassMotionWhile
@@ -1022,7 +1022,7 @@ internal fun MochiOverlay(
                             .graphicsLayer {
                                 val f = frame()
                                 val m = morphFrame()
-                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                                compositingStrategy = nestedLayerAlphaStrategy
                                 if (separated) {
                                     translationX = 0f
                                     translationY = 0f
@@ -1130,7 +1130,7 @@ internal fun MochiOverlay(
                                     compositingStrategy = if (animActive || abs(s - 1f) > 0.002f) {
                                         CompositingStrategy.Offscreen
                                     } else {
-                                        CompositingStrategy.ModulateAlpha
+                                        nestedLayerAlphaStrategy
                                     }
                                     scaleX = s
                                     scaleY = s
@@ -1306,7 +1306,7 @@ internal fun MochiOverlay(
                                                     val f = innerFrame()
                                                     val ev = innerEffects().coerceIn(0f, 1f)
                                                     alpha = ev
-                                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                                    compositingStrategy = nestedLayerAlphaStrategy
                                                     translationX = f.panel.center.x - target.center.x
                                                     translationY = f.panel.center.y - target.center.y
                                                 }
@@ -1315,7 +1315,7 @@ internal fun MochiOverlay(
                                 )
                             }
                             val levelViewport = target.height - px.panelPadding * 2f - headerPx
-                            val levelMaxScroll = max(0f, items.itemsContentHeightPx(itemH, px.dividerSpace) - levelViewport)
+                            val levelMaxScroll = max(0f, itemsContentHeight - levelViewport)
                             MochiList(
                                 items = items,
                                 selectedIndex = selectedIndex,
@@ -1339,7 +1339,7 @@ internal fun MochiOverlay(
                                     .padding(style.panelPadding)
                                     .padding(top = headerPx.toDp())
                                     // morphOn 时外层已承担显影/缩放/平移，省掉一层恒等 graphicsLayer；
-                                    // 非 morph 模式继续放在遮罩外层，并用 ModulateAlpha 避免额外离屏 FBO。
+                                    // 非 morph 模式继续放在遮罩外层，在 Android 端用 ModulateAlpha 避免额外离屏 FBO。
                                     .then(
                                         if (morphOn) {
                                             Modifier
@@ -1354,7 +1354,7 @@ internal fun MochiOverlay(
                                                 compositingStrategy = if (!liquidGlass && (animActive || abs(s - 1f) > 0.002f)) {
                                                     CompositingStrategy.Offscreen
                                                 } else {
-                                                    CompositingStrategy.ModulateAlpha
+                                                    nestedLayerAlphaStrategy
                                                 }
                                                 scaleX = s
                                                 scaleY = s
@@ -1377,37 +1377,7 @@ internal fun MochiOverlay(
                             ) {
                                 // 滚动条：贴在右侧内边距里的细胶囊，越界时被压短（和 iOS 一样）
                                 if (levelMaxScroll > 1f) {
-                                    Spacer(
-                                        Modifier
-                                            .fillMaxSize()
-                                            .drawBehind {
-                                                val a = barAlpha.value
-                                                if (a <= 0.01f) return@drawBehind
-                                                val contentHeightPx = items.itemsContentHeightPx(itemH, px.dividerSpace)
-                                                val maxSc = contentHeightPx - size.height
-                                                // 像素取整后选项可能正好放得下，此时没有滚动条。
-                                                if (maxSc <= 0f || size.height <= 0f) return@drawBehind
-                                                val sc = controller.scroll
-                                                val over = if (sc < 0f) {
-                                                    -sc
-                                                } else if (sc > maxSc) {
-                                                    sc - maxSc
-                                                } else {
-                                                    0f
-                                                }
-                                                val w = 3.dp.toPx()
-                                                val h = (size.height * size.height / contentHeightPx - over).coerceAtLeast(w * 3f)
-                                                val y = (sc.coerceIn(0f, maxSc) / maxSc) * (size.height - h)
-                                                val x = size.width + px.panelPadding / 2f - w / 2f
-                                                drawRoundRect(
-                                                    color = style.onPanelColor,
-                                                    topLeft = Offset(x, y),
-                                                    size = Size(w, h),
-                                                    cornerRadius = CornerRadius(w / 2f, w / 2f),
-                                                    alpha = 0.35f * a,
-                                                )
-                                            },
-                                    )
+                                    MenuScrollbar(controller, { barAlpha.value }, itemsContentHeight, px.panelPadding, style.onPanelColor)
                                 }
                             }
                         }

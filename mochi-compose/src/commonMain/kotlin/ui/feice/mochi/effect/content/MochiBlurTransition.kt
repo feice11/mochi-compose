@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.layout.Layout
@@ -404,7 +403,7 @@ private class BlurSlotTransformNode<T>(var slot: BlurSlot<T>, var transition: Mo
                     val a = smoothstep(0f, 1f, p)
                     mochiBlurAlpha(a, layerBlur(s, tr))
                     // 内容画出边界（玻璃阴影）时，半透明也不开按自身范围的离屏层：那一层会把阴影切成直角，透明度直接乘到每一笔上
-                    if (tr.overflow > 0.dp && a < 1f) compositingStrategy = CompositingStrategy.ModulateAlpha
+                    if (tr.overflow > 0.dp && a < 1f) compositingStrategy = nestedLayerAlphaStrategy
                     // 缩放和位移用没截断的进度：snappy 弹簧收尾那一点点回弹在这里看得到（透明度、模糊照样截断）
                     val raw = s.p.value
                     val hiddenScale = s.hiddenScale
