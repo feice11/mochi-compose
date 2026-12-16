@@ -4,22 +4,28 @@
 package ui.feice.mochi.utils
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asComposeShader
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.graphics.skiaShader
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
 import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.Image as SkiaImage
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
+import org.jetbrains.skia.Surface
 import ui.feice.mochi.effect.content.blurSigma
 import ui.feice.mochi.effect.glass.engine.LIQUID_COMBINED_AGSL
 
@@ -136,3 +142,52 @@ internal actual fun DrawScope.drawGlGlass(
     generation: Int,
     blurRadius: Float,
 ): Boolean = error("Desktop uses Skia filters")
+
+internal actual class PlatformBackdropRaster actual constructor() {
+    private var surface: Surface? = null
+    private var surfaceWidth = 0
+    private var surfaceHeight = 0
+    private val drawScope = CanvasDrawScope()
+    private var snapshot: SkiaImage? = null
+
+    actual fun record(scope: DrawScope, layer: GraphicsLayer, width: Int, height: Int): Boolean {
+        if (width <= 0 || height <= 0) return false
+        var target = surface
+        if (target == null || surfaceWidth != width || surfaceHeight != height) {
+            target?.close()
+            target = Surface.makeRasterN32Premul(width, height)
+            surface = target
+            surfaceWidth = width
+            surfaceHeight = height
+        }
+        val skiaCanvas = target.canvas
+        skiaCanvas.clear(0)
+        drawScope.draw(
+            density = scope,
+            layoutDirection = scope.layoutDirection,
+            canvas = skiaCanvas.asComposeCanvas(),
+            size = Size(width.toFloat(), height.toFloat()),
+        ) {
+            drawLayer(layer)
+        }
+        val next = target.makeImageSnapshot()
+        snapshot?.close()
+        snapshot = next
+        return true
+    }
+
+    actual fun draw(scope: DrawScope, width: Float, height: Float): Boolean {
+        val img = snapshot ?: return false
+        scope.drawContext.canvas.skiaCanvas.drawImage(img, 0f, 0f)
+        return true
+    }
+
+    actual fun release() {
+        snapshot?.close()
+        snapshot = null
+        surface?.close()
+        surface = null
+        surfaceWidth = 0
+        surfaceHeight = 0
+    }
+}

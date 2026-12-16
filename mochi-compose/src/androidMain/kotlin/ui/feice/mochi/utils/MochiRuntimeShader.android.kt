@@ -113,3 +113,11 @@ internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Fl
     val filter = AndroidEffect.createColorFilterEffect(ColorMatrixColorFilter(matrix))
     return AndroidEffect.createChainEffect(filter, blur).asComposeRenderEffect()
 }
+
+internal actual class PlatformBackdropRaster actual constructor() {
+    actual fun record(scope: DrawScope, layer: GraphicsLayer, width: Int, height: Int): Boolean = false
+
+    actual fun draw(scope: DrawScope, width: Float, height: Float): Boolean = false
+
+    actual fun release() = Unit
+}

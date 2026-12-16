@@ -72,7 +72,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
@@ -101,7 +100,7 @@ import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassGlowState
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
-import ui.feice.mochi.effect.glass.mochiLayerBackdrop
+import ui.feice.mochi.effect.glass.mochiSilentBackdropSource
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.glass.rememberMochiCombinedBackdrop
@@ -814,19 +813,18 @@ internal fun MochiGlassTabBar(
 
                                 if (lensActive) {
                                     // 仅在按压透镜活跃期按需分配 tabsBackdrop / glassBackdrop，静止与滚动期间零闲置 GraphicsLayer
-                                    val tabsBackdrop = rememberLayerBackdrop()
+                                    val tabsBackdrop = rememberMochiBackdrop(Color.Transparent)
                                     val glassBackdrop = if (barGlass != null) {
-                                        rememberMochiCombinedBackdrop(page, barGlass.layer, tabsBackdrop)
+                                        rememberMochiCombinedBackdrop(page, barGlass.layer, tabsBackdrop.layer)
                                     } else {
-                                        rememberMochiCombinedBackdrop(page, tabsBackdrop)
+                                        rememberMochiCombinedBackdrop(page, tabsBackdrop.layer)
                                     }
                                     Box(
                                         Modifier
                                             .matchParentSize()
                                             .sampleOutset()
                                             .clearAndSetSemantics {}
-                                            .alpha(0f)
-                                            .mochiLayerBackdrop(tabsBackdrop),
+                                            .mochiSilentBackdropSource(tabsBackdrop),
                                     ) {
                                         Box(Modifier.padding(SampleMargin).fillMaxSize()) {
                                             Cells(
@@ -1050,7 +1048,7 @@ private fun MainTabBarGlassLayer(
             Modifier
                 .matchParentSize()
                 .sampleOutset()
-                .mochiWindowBackdropSource(barGlass, capture = capture()),
+                .mochiWindowBackdropSource(barGlass, capture = capture(), bakeOffscreen = true),
         ) {
             GlassBody(
                 backdrop = backdrop,

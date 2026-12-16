@@ -68,3 +68,14 @@ internal expect fun DrawScope.drawGlGlass(
     generation: Int,
     blurRadius: Float = 0f,
 ): Boolean
+
+/**
+ * 桌面端离屏烘焙缓冲：Skiko 的 [GraphicsLayer] 仅记录指令列表而无持久纹理缓存，
+ * 含运行时着色器的玻璃图层（如底栏玻璃）被按压透镜局部裁剪回放时，会被局部裁剪框截断输入金字塔并重复执行着色器。
+ * 桌面端通过定界瓦片着色器将其在完整 `[0, 0, width, height]` 范围烘焙并双端共享 GPU 缓存纹理；Android 已由 HWUI Offscreen 原生缓存。
+ */
+internal expect class PlatformBackdropRaster() {
+    fun record(scope: DrawScope, layer: GraphicsLayer, width: Int, height: Int): Boolean
+    fun draw(scope: DrawScope, width: Float, height: Float): Boolean
+    fun release()
+}
