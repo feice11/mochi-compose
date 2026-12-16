@@ -3524,7 +3524,8 @@ public final class ui/feice/mochi/list/MochiListLeadingStyle : java/lang/Enum {
 
 public final class ui/feice/mochi/list/MochiListRowKt {
 	public static final fun MochiListButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/list/MochiListColors;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiListRow-uwHujV0 (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZZZZLui/feice/mochi/list/MochiListColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lui/feice/mochi/list/MochiListLeadingStyle;FLandroidx/compose/runtime/Composer;III)V
+	public static final fun MochiListRow-jybSCCk (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZZZZLui/feice/mochi/list/MochiListColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lui/feice/mochi/list/MochiListLeadingStyle;FLjava/lang/Boolean;Landroidx/compose/ui/state/ToggleableState;Landroidx/compose/ui/semantics/Role;Landroidx/compose/runtime/Composer;III)V
+	public static final synthetic fun MochiListRow-uwHujV0 (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZZZZLui/feice/mochi/list/MochiListColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lui/feice/mochi/list/MochiListLeadingStyle;FLandroidx/compose/runtime/Composer;III)V
 }
 
 public abstract interface class ui/feice/mochi/list/MochiListSectionScope {

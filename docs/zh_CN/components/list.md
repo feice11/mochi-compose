@@ -163,7 +163,7 @@ MochiListCard {
 
 - **自定义分隔线起点**：在 `MochiListCard` 或 `MochiListSection` 中放入非标准行组件时，通过 `Modifier.mochiListDivider(inset)` 指定该项下方分隔线的左端缩进（如 `16.dp`）；`MochiListRow`、`MochiListButton` 与 `MochiListSliderRow` 会自动上报各自的缩进。
 - **独立分组标题与说明**：卡片外或自定义容器需要与标准列表一致的小标题与页脚时，使用 `MochiListSectionHeader(text, modifier, color)`（`17sp` 半粗 `navTitle`、次要色、左右 `16dp`、下边距 `10dp`）与 `MochiListSectionFooter(text, modifier, color)`（`13sp` `footnote`、次要色、左右 `16dp`、上边距 `8dp`）。
-- **卡片高度动画与按需裁切**：`MochiListSection` 与 `MochiListCard` 的 `animateHeight` 默认 `true`，内容增删或展开时通过 `MochiTransition.current.spatial` 平滑过渡卡片高度并推动下方分组，首次布局直接呈现；当子项 `MochiSwipeRow` 正在执行删除收起动画时，所属卡片直接逐帧跟随而不叠加第二层高度动画，仅在外部手势明确接管高度时传 `animateHeight = false`（详见[通用效果 → 卡片高度](../guide/effects.md#卡片高度)）。首末行的按下高亮直接按卡片 `26dp` 连续圆角轮廓绘制（松手后 `350ms` 淡出，取消时 `120ms` 淡出）；卡片在常规滚动期间不开启离屏路径裁切，仅当内部存在打开的滑动行或正在高亮的行时按需启用，降低 GPU 遮罩开销。
+- **卡片高度动画与 G2 形状裁切**：`MochiListSection` 与 `MochiListCard` 的 `animateHeight` 默认 `true`，内容增删或展开时通过 `MochiTransition.current.spatial` 平滑过渡卡片高度并推动下方分组，首次布局直接呈现；当子项 `MochiSwipeRow` 正在执行删除收起动画时，所属卡片直接逐帧跟随而不叠加第二层高度动画，仅在外部手势明确接管高度时传 `animateHeight = false`（详见[通用效果 → 卡片高度](../guide/effects.md#卡片高度)）。卡片内容（含 `mochiListSection` 懒加载首末分段）一律按卡片自身的 `26dp` 连续曲率圆角形状统一裁切，首末行的按下高亮与键盘同心焦点环均严格位于圆角轮廓之内（松手后 `350ms` 淡出，取消时 `120ms` 淡出）。整行单选、复选或三态复选请直接使用 `MochiListRow` 的 `onClick`、`selected`、`toggleableState` 与 `role` 参数，不要在行外手挂带 `indication` 的 `clickable`、`selectable` 或 `toggleable`。
 
 ## 行结构与变体
 
@@ -382,6 +382,9 @@ MochiListPickerRow(
 | `status` | `(@Composable () -> Unit)?` | `null` | 右下角具名状态插槽（放置 `MochiListStatusChip`） |
 | `leadingStyle` | `MochiListLeadingStyle` | `MochiListLeadingStyle.Symbol` | 行首图标样式：`Tile`（彩色图标块）或 `Symbol`（无底块符号） |
 | `leadingSize` | `Dp` | `MochiListDefaults.LeadingSize` | `Tile` 模式下图标块的边长（默认 `28.dp`） |
+| `selected` | `Boolean?` | `null` | 整行作为单选条目（如搭配行尾 `MochiRadioButton(..., onClick = null)`）时的读屏选中态，不自动绘制行尾对勾 |
+| `toggleableState` | `ToggleableState?` | `null` | 整行作为复选或三态复选条目（如搭配行尾 `MochiCheckbox` / `MochiTriStateCheckbox`）时的读屏开关状态 |
+| `role` | `Role?` | `null` | 整行点击的无障碍角色；传 `null` 时若设置了 `toggleableState` 默认取 `Role.Checkbox`，否则取 `Role.Button` |
 
 ### MochiSwipeRow 与 MochiSwipeAction
 

@@ -28,24 +28,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.node.LayoutModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -188,20 +183,13 @@ public object MochiListDefaults {
 }
 
 /**
- * 分组卡片要不要按圆角裁切内容。G2 曲线这种任意路径的抗锯齿裁切，Skia 要在 CPU 上光栅化遮罩再上传到 GPU，
- * 卡片一移动（滚动）就重来一遍，很费电。所以平时不裁（行的内容本来就在卡片里面），
- * 只有行在按下高亮、左滑行露出操作时才裁（那时卡片不动，遮罩会被缓存）
+ * 分组卡片内部的高度动画协调上下文。卡片内容始终由卡片自身的 G2 形状统一裁切，
+ * 子行已有逐帧高度动画（如滑动删除收起）时通过 [heightAnimations] 通知当前卡片直接跟随，其他卡片不受影响。
  */
 @Stable
 internal class ListCardClip {
-    // 状态而非普通字段：行信息对象换了（行重建、行数变化）时，卡片图层块要重新读到新行的按下状态，
-    // 否则按下高亮会画出卡片圆角（图层块只观察上一次读到的那批行）
-    var infos: List<ListItemInfo?> by mutableStateOf(emptyList())
-
     /** 子行已有逐帧高度动画时，当前卡片直接跟随；其他卡片不受影响。 */
     var heightAnimations by mutableIntStateOf(0)
-
-    fun needed(): Boolean = SwipeRowGroup.openCount > 0 || infos.any { (it?.pressValue ?: 0f) > 0f }
 }
 
 // 卡片内部的布局协作：子行删除时只通知最近的卡片，避免全局关闭其他卡片的高度动画。
@@ -422,9 +410,9 @@ internal fun ListCardImpl(
         },
         modifier = modifier
             .fillMaxWidth()
-            // 只在需要裁切时挂载图层（见 ListCardClip）：滚动静止态零 RenderNode，中间矩形分段完全跳过 ListCardClipElement
-            .then(if (clip != null && shape !== RectangleShape) ListCardClipElement(shape, clip) else Modifier)
-            .background(colors.container, shape)
+            // 列表卡片内容一律按卡片自身的 G2 形状裁切（懒加载中间矩形分段用轴对齐裁切），从结构上杜绝任何行内或行外按压、选中、左滑绘制溢出圆角
+            .then(if (shape === RectangleShape) Modifier.clipToBounds() else Modifier.clip(shape))
+            .background(colors.container)
             // 高度用这一层的转场（默认 Settle），和展开箭头等同一次变化的参与者同起同停
             .then(heightModifier)
             // 分隔线画在内容上面：左滑行之类自带不透明底色的行不会把线盖住
@@ -491,8 +479,6 @@ internal fun ListCardImpl(
             }
         }
         val placeables = arrayOfNulls<Placeable>(n)
-        val prevInfos = clip?.infos
-        var infosSame = prevInfos != null && prevInfos.size == n
         var first = -1
         var last = -1
         var activeCount = 0
@@ -504,7 +490,6 @@ internal fun ListCardImpl(
             val p = m.measure(c)
             placeables[i] = p
             val info = m.layoutId as? ListItemInfo
-            if (infosSame && prevInfos!![i] !== info) infosSame = false
             if (p.height > 0) {
                 if (first < 0) first = i
                 last = i
@@ -516,15 +501,7 @@ internal fun ListCardImpl(
             }
             if (info != null && info.controlBaseEnd >= 0) hasControls = true
         }
-        val infos = if (clip != null) {
-            if (infosSame) {
-                prevInfos!!
-            } else {
-                List(n) { measurables[it].layoutId as? ListItemInfo }.also { clip.infos = it }
-            }
-        } else {
-            List(n) { measurables[it].layoutId as? ListItemInfo }
-        }
+        val infos = List(n) { measurables[it].layoutId as? ListItemInfo }
 
         val top: Int
         val bottom: Int
@@ -702,39 +679,6 @@ private class DividerLines {
 
     /** 最后一行（懒加载分组画段间分隔线用） */
     var last: ListItemInfo? = null
-}
-
-private data class ListCardClipElement(val cardShape: Shape, val cardClip: ListCardClip) : ModifierNodeElement<ListCardClipNode>() {
-    override fun create(): ListCardClipNode = ListCardClipNode(cardShape, cardClip)
-
-    override fun update(node: ListCardClipNode) {
-        node.cardShape = cardShape
-        node.cardClip = cardClip
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "mochiListCardClip"
-    }
-}
-
-private class ListCardClipNode(var cardShape: Shape, var cardClip: ListCardClip) :
-    Modifier.Node(),
-    LayoutModifierNode {
-    private val layerBlock: GraphicsLayerScope.() -> Unit = {
-        shape = cardShape
-        clip = true
-    }
-
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val p = measurable.measure(constraints)
-        return layout(p.width, p.height) {
-            if (cardClip.needed()) {
-                p.placeWithLayer(0, 0, layerBlock = layerBlock)
-            } else {
-                p.place(0, 0)
-            }
-        }
-    }
 }
 
 /** 文字到行尾（iOS 内容和附件之间 16） */

@@ -212,4 +212,73 @@ class MochiSurfaceDetectorTest {
             .expectContains("MochiCircularCorner")
             .expectContains("MochiDefaultClickable")
     }
+
+    @Test
+    fun listRowPress_flagsIndicatedClickableSelectableAndToggleableModifiers() {
+        check(
+            """
+            package app
+            import androidx.compose.foundation.clickable
+            import androidx.compose.foundation.selection.selectable
+            import androidx.compose.foundation.selection.toggleable
+            import androidx.compose.foundation.selection.triStateToggleable
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+            import ui.feice.mochi.effect.glow.mochiPressIndication
+            import ui.feice.mochi.list.MochiListButton
+            import ui.feice.mochi.list.MochiListRow
+            import ui.feice.mochi.list.MochiListSection
+
+            @Composable
+            fun settings(state: Any) {
+                val indirect = Modifier.selectable(selected = true, indication = mochiPressIndication()) {}
+                MochiListSection {
+                    MochiListRow(title = "320 kbps", modifier = indirect)
+                    MochiListRow(
+                        title = "Select all",
+                        modifier = Modifier.triStateToggleable(state = state, indication = mochiPressIndication()) {},
+                    )
+                    MochiListRow(
+                        title = "Offline",
+                        modifier = Modifier.toggleable(value = true, indication = mochiPressIndication()) {},
+                    )
+                    MochiListButton(
+                        text = "Reset",
+                        onClick = {},
+                        modifier = Modifier.clickable(interactionSource = null, indication = mochiPressIndication()) {},
+                    )
+                }
+            }
+            """,
+            MochiSurfaceDetector.LIST_ROW_PRESS,
+        ).expectWarningCount(4).expectContains("MochiListRowPress")
+    }
+
+    @Test
+    fun listRowPress_allowsBuiltInRowCallbacksAndNullIndication() {
+        check(
+            """
+            package app
+            import androidx.compose.foundation.clickable
+            import androidx.compose.foundation.layout.padding
+            import androidx.compose.foundation.selection.selectable
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+            import ui.feice.mochi.list.MochiListRow
+            import ui.feice.mochi.list.MochiListSection
+
+            @Composable
+            fun settings() {
+                MochiListSection {
+                    MochiListRow(title = "320 kbps", onClick = {}, selected = true)
+                    MochiListRow(title = "Offline", onClick = {}, toggleableState = Any())
+                    MochiListRow(title = "Inset", modifier = Modifier.padding(4))
+                    MochiListRow(title = "NoIndication", modifier = Modifier.selectable(selected = false, indication = null) {})
+                    MochiListRow(title = "Disabled", modifier = Modifier.clickable(enabled = false) {})
+                }
+            }
+            """,
+            MochiSurfaceDetector.LIST_ROW_PRESS,
+        ).expectClean()
+    }
 }

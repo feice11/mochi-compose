@@ -123,7 +123,7 @@ fun SelectAllFiles(total: Int, selected: Int, onSelectAll: (Boolean) -> Unit) {
 }
 ```
 
-整行可操作时，在行上设置 `Modifier.triStateToggleable` 和 `Role.Checkbox`，行尾用 `MochiTriStateCheckbox(state, onClick = null)`。这样整行只有一个操作和一个读屏焦点。
+在 `MochiListRow` 整行可操作的场景中，给行传 `onClick`、`toggleableState` 与 `role = Role.Checkbox`，行尾用 `MochiTriStateCheckbox(state, onClick = null)`。这样整行共用一套按压高亮、分隔线联动和一个读屏焦点。
 
 ### MochiTriStateCheckbox 参数
 

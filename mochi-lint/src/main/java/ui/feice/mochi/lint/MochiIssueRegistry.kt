@@ -21,6 +21,7 @@ class MochiIssueRegistry : IssueRegistry() {
         MochiButtonDetector.ICON_TEXT_BUTTON,
         MochiSurfaceDetector.CIRCULAR_CORNER,
         MochiSurfaceDetector.DEFAULT_CLICKABLE,
+        MochiSurfaceDetector.LIST_ROW_PRESS,
         MochiContentDetector.INSTANT_ICON,
         MochiContentDetector.INSTANT_COUNTER,
         MochiContentDetector.DOUBLE_SIZE_ANIMATION,

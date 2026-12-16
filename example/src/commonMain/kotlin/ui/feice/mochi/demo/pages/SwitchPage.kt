@@ -6,10 +6,7 @@ package ui.feice.mochi.demo.pages
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +31,6 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
@@ -73,13 +69,9 @@ fun SwitchPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             MochiListSection(header = tr("离线文件", "Offline files", "Archivos sin conexión")) {
                 MochiListRow(
                     title = tr("全选", "Select all", "Seleccionar todo"),
-                    modifier = Modifier.triStateToggleable(
-                        state = selection,
-                        interactionSource = null,
-                        indication = mochiPressIndication(),
-                        role = Role.Checkbox,
-                        onClick = { selected = if (selected == all) 0 else all },
-                    ),
+                    onClick = { selected = if (selected == all) 0 else all },
+                    toggleableState = selection,
+                    role = Role.Checkbox,
                     trailing = { MochiTriStateCheckbox(selection, onClick = null) },
                 )
                 files.forEachIndexed { index, name ->
@@ -87,13 +79,9 @@ fun SwitchPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     val checked = (selected and bit) != 0
                     MochiListRow(
                         title = name,
-                        modifier = Modifier.toggleable(
-                            value = checked,
-                            interactionSource = null,
-                            indication = mochiPressIndication(),
-                            role = Role.Checkbox,
-                            onValueChange = { selected = if (it) selected or bit else selected and bit.inv() },
-                        ),
+                        onClick = { selected = if (!checked) selected or bit else selected and bit.inv() },
+                        toggleableState = ToggleableState(checked),
+                        role = Role.Checkbox,
                         trailing = { MochiCheckbox(checked, onCheckedChange = null) },
                     )
                 }

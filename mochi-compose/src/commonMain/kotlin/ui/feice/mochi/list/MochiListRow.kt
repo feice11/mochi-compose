@@ -63,6 +63,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -117,6 +119,9 @@ import ui.feice.mochi.theme.rememberCapBand
  * @param status 右下角的具名状态 chip，与副标题底部对齐；无副标题时独占标题下方一行
  * @param leadingStyle [leading] 是符号图标（默认 [MochiListLeadingStyle.Symbol]，无底块、强调色并随标题字重调节线宽）还是「设置」式彩色图标块（[MochiListLeadingStyle.Tile]）
  * @param leadingSize 图标块（[MochiListLeadingStyle.Tile]）的边长，默认 28；应用列表或头像行需使用自定义边长时请同时传 `leadingStyle = MochiListLeadingStyle.Tile`
+ * @param selected 整行作为单选条目（如搭配行尾 `MochiRadioButton(..., onClick = null)`）时的读屏选中态；与 [checked] 不同，不会自动绘制行尾对勾
+ * @param toggleableState 整行作为复选或三态复选条目（如搭配行尾 `MochiCheckbox` / `MochiTriStateCheckbox`）时的读屏开关状态
+ * @param role 整行点击的无障碍角色；为 `null` 时若设置了 [toggleableState] 默认取 [Role.Checkbox]，否则取 [Role.Button]
  */
 @Composable
 public fun MochiListRow(
@@ -137,10 +142,76 @@ public fun MochiListRow(
     status: (@Composable () -> Unit)? = null,
     leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Symbol,
     leadingSize: Dp = MochiListDefaults.LeadingSize,
+    selected: Boolean? = null,
+    toggleableState: ToggleableState? = null,
+    role: Role? = null,
 ) {
     ListRowImpl(
-        title, modifier, onClick, subtitle, value, leading, trailing, chevron, checked, loading, enabled, destructive, colors,
-        titleTrailing, status, leadingStyle, leadingSize = leadingSize,
+        title = title,
+        modifier = modifier,
+        onClick = onClick,
+        subtitle = subtitle,
+        value = value,
+        leading = leading,
+        trailing = trailing,
+        chevron = chevron,
+        checked = checked,
+        loading = loading,
+        enabled = enabled,
+        destructive = destructive,
+        colors = colors,
+        titleTrailing = titleTrailing,
+        status = status,
+        leadingStyle = leadingStyle,
+        leadingSize = leadingSize,
+        selected = selected,
+        toggleableState = toggleableState,
+        role = role,
+    )
+}
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun MochiListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    subtitle: String? = null,
+    value: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    chevron: Boolean = false,
+    checked: Boolean = false,
+    loading: Boolean = false,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    colors: MochiListColors = MochiListDefaults.colors(),
+    titleTrailing: (@Composable () -> Unit)? = null,
+    status: (@Composable () -> Unit)? = null,
+    leadingStyle: MochiListLeadingStyle = MochiListLeadingStyle.Symbol,
+    leadingSize: Dp = MochiListDefaults.LeadingSize,
+) {
+    MochiListRow(
+        title = title,
+        modifier = modifier,
+        onClick = onClick,
+        subtitle = subtitle,
+        value = value,
+        leading = leading,
+        trailing = trailing,
+        chevron = chevron,
+        checked = checked,
+        loading = loading,
+        enabled = enabled,
+        destructive = destructive,
+        colors = colors,
+        titleTrailing = titleTrailing,
+        status = status,
+        leadingStyle = leadingStyle,
+        leadingSize = leadingSize,
+        selected = null,
+        toggleableState = null,
+        role = null,
     )
 }
 
@@ -170,6 +241,9 @@ internal fun ListRowImpl(
     prefixWidth: Dp = 0.dp,
     prefix: (@Composable () -> Unit)? = null,
     playTapHaptic: Boolean = true,
+    selected: Boolean? = null,
+    toggleableState: ToggleableState? = null,
+    role: Role? = null,
 ) {
     val density = LocalDensity.current
     val body = MochiTheme.textStyles.body
@@ -186,7 +260,7 @@ internal fun ListRowImpl(
     val inset = prefixWidth + MochiListDefaults.RowPadding + leadWidth
     val ownInfo = remember { ListItemInfo(inset, leading != null) }
     val sectionInfo = LocalListRowGeometry.current
-    val inSection = sectionInfo != null
+    val inSection = LocalListCardClip.current != null || sectionInfo != null
     val info = sectionInfo ?: ownInfo
     info.inset = inset
     info.leading = leading != null
@@ -222,6 +296,9 @@ internal fun ListRowImpl(
                 clickable = clickable,
                 enabled = enabled,
                 checked = checked,
+                selected = selected,
+                toggleableState = toggleableState,
+                role = role,
                 inSection = inSection,
                 scope = scope,
                 info = info,
@@ -474,7 +551,7 @@ public fun MochiListButton(
     val minHeight = maxOf(MochiListDefaults.RowMinHeight, symbolHeight + MochiListDefaults.RowVerticalPadding * 2)
     val ownInfo = remember { ListItemInfo(MochiListDefaults.TextRowPadding) }
     val sectionInfo = LocalListRowGeometry.current
-    val inSection = sectionInfo != null
+    val inSection = LocalListCardClip.current != null || sectionInfo != null
     val info = sectionInfo ?: ownInfo
     info.inset = MochiListDefaults.TextRowPadding
     info.leading = false
@@ -500,6 +577,9 @@ public fun MochiListButton(
                 clickable = clickable,
                 enabled = true,
                 checked = false,
+                selected = null,
+                toggleableState = null,
+                role = null,
                 inSection = inSection,
                 scope = scope,
                 info = info,
@@ -594,94 +674,119 @@ private fun Modifier.rowTapAndSemantics(
     clickable: Boolean,
     enabled: Boolean,
     checked: Boolean,
+    selected: Boolean?,
+    toggleableState: ToggleableState?,
+    role: Role?,
     inSection: Boolean,
     scope: CoroutineScope?,
     info: ListItemInfo,
     onTap: () -> Unit,
-): Modifier = if (host && clickable) {
-    rowFocusRing(info, inSection)
-        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onTap)
-        .semantics { if (checked) selected = true }
-} else if (clickable && scope != null) {
-    pointerHoverIcon(PointerIcon.Hand)
-        .rowFocusRing(info, inSection)
-        .pointerInput(info) {
-            try {
-                detectTapGestures(
-                    onPress = {
-                        val highlight = info.press
-                        // 等滚动手势有机会接管，避免划过列表时闪一下。
-                        val lit = scope.launch {
-                            delay(HighlightDelayMillis)
-                            highlight.snapTo(1f)
-                        }
-                        val released = try {
-                            tryAwaitRelease()
-                        } finally {
-                            lit.cancel()
-                        }
-                        if (released) highlight.snapTo(1f)
-                        scope.launch {
-                            highlight.animateTo(0f, MochiMotionTokens.highlightFade(released))
-                        }
-                    },
-                    onTap = { onTap() },
-                )
-            } finally {
-                info.clearPress()
-            }
-        }
-        .onFocusChanged { state ->
-            if (!state.isFocused && info.activeKey != null) {
-                info.activeKey = null
-                scope.launch {
-                    info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = false))
+): Modifier {
+    val effectiveRole = role ?: if (toggleableState != null) Role.Checkbox else Role.Button
+    val explicitSemantics = role != null || selected != null || toggleableState != null || checked
+    return if (host && clickable) {
+        rowFocusRing(info, inSection)
+            .clickable(interactionSource = null, indication = null, role = effectiveRole, onClick = onTap)
+            .semantics {
+                when {
+                    toggleableState != null -> this.toggleableState = toggleableState
+                    selected != null -> this.selected = selected
+                    checked -> this.selected = true
                 }
             }
-        }
-        .onKeyEvent { event ->
-            val k = event.key
-            val isActivation = k == Key.Enter || k == Key.NumPadEnter || k == Key.Spacebar || k == Key.DirectionCenter
-            if (!isActivation || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) {
-                return@onKeyEvent false
+    } else if (clickable && scope != null) {
+        pointerHoverIcon(PointerIcon.Hand)
+            .rowFocusRing(info, inSection)
+            .pointerInput(info) {
+                try {
+                    detectTapGestures(
+                        onPress = {
+                            val highlight = info.press
+                            // 等滚动手势有机会接管，避免划过列表时闪一下。
+                            val lit = scope.launch {
+                                delay(HighlightDelayMillis)
+                                highlight.snapTo(1f)
+                            }
+                            val released = try {
+                                tryAwaitRelease()
+                            } finally {
+                                lit.cancel()
+                            }
+                            if (released) highlight.snapTo(1f)
+                            scope.launch {
+                                highlight.animateTo(0f, MochiMotionTokens.highlightFade(released))
+                            }
+                        },
+                        onTap = { onTap() },
+                    )
+                } finally {
+                    info.clearPress()
+                }
             }
-            when (event.type) {
-                KeyEventType.KeyDown -> {
-                    if (info.activeKey == null) {
-                        info.activeKey = k
-                        scope.launch { info.press.snapTo(1f) }
+            .onFocusChanged { state ->
+                if (!state.isFocused && info.activeKey != null) {
+                    info.activeKey = null
+                    scope.launch {
+                        info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = false))
                     }
+                }
+            }
+            .onKeyEvent { event ->
+                val k = event.key
+                val isActivation = k == Key.Enter || k == Key.NumPadEnter || k == Key.Spacebar || k == Key.DirectionCenter
+                if (!isActivation || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) {
+                    return@onKeyEvent false
+                }
+                when (event.type) {
+                    KeyEventType.KeyDown -> {
+                        if (info.activeKey == null) {
+                            info.activeKey = k
+                            scope.launch { info.press.snapTo(1f) }
+                        }
+                        true
+                    }
+
+                    KeyEventType.KeyUp -> {
+                        if (info.activeKey == k) {
+                            info.activeKey = null
+                            scope.launch {
+                                info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = true))
+                            }
+                            onTap()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+
+                    else -> false
+                }
+            }
+            .semantics(mergeDescendants = true) {
+                this.role = effectiveRole
+                when {
+                    toggleableState != null -> this.toggleableState = toggleableState
+                    selected != null -> this.selected = selected
+                    checked -> this.selected = true
+                }
+                onClick {
+                    onTap()
                     true
                 }
-
-                KeyEventType.KeyUp -> {
-                    if (info.activeKey == k) {
-                        info.activeKey = null
-                        scope.launch {
-                            info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = true))
-                        }
-                        onTap()
-                        true
-                    } else {
-                        false
-                    }
+            }
+            .focusable()
+    } else {
+        semantics(mergeDescendants = true) {
+            if (explicitSemantics) {
+                this.role = effectiveRole
+                when {
+                    toggleableState != null -> this.toggleableState = toggleableState
+                    selected != null -> this.selected = selected
+                    checked -> this.selected = true
                 }
-
-                else -> false
             }
+            if (!enabled) disabled()
         }
-        .semantics(mergeDescendants = true) {
-            role = Role.Button
-            if (checked) selected = true
-            onClick {
-                onTap()
-                true
-            }
-        }
-        .focusable()
-} else {
-    semantics(mergeDescendants = true) {
-        if (!enabled) disabled()
     }
 }
 

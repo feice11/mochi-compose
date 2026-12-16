@@ -27,7 +27,7 @@ import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiTheme
 
-/** 一组选项中选一项。整行已用 selectable 时传入空回调值 null，让行独占点击和读屏焦点。 */
+/** 一组选项中选一项。放在 `MochiListRow` 行尾且整行可点时，给行传 `onClick`、`selected` 与 `role = Role.RadioButton`，此处传 `onClick = null`。 */
 @Composable
 public fun MochiRadioButton(
     selected: Boolean,

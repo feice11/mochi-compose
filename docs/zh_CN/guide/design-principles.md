@@ -146,7 +146,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 - 有触发按钮的操作确认使用 [`MochiConfirmationDialogBox`](../components/popover.md) 从该按钮弹出，点击外部即取消，不重复展示取消行；无触发按钮的操作确认使用居中的 `MochiConfirmationDialog`（基于 `MochiDialog`）。
 - 浮层展开期间隐藏原按钮并在浮层阴影上方绘制克隆体；卡片内的半透明灰底胶囊需预先合成到卡片底色上（`MochiDefaults.fill().compositeOver(MochiDefaults.groupedContainer())`），未合成的半透明色由引擎自动合成到面板底色作为回退，避免透出底层面板阴影。
-- `MochiListRow` 仅放入 `MochiListCard` / `MochiListSection`，由行自身铺满整行绘制高亮（`MochiSelectableRow` 的勾选圈作为行内前缀一并覆盖）；菜单与弹出层内的选项使用菜单引擎的面板同心内缩高亮，不在弹出层内混放 `MochiListRow`，也不在行外包裹额外容器。行尾已是独立胶囊按钮（如 `MochiListPickerRow`）时，整行不叠加行高亮。
+- `MochiListRow` 仅放入 `MochiListCard` / `MochiListSection`，列表卡片的内容一律由卡片自身的 G2 形状统一裁切，行不自带圆角外的绘制，也不在行外层手挂带 `indication` 的 `clickable`、`selectable` 或 `toggleable`（整行单选、复选或三态复选统一通过 `MochiListRow` 的 `onClick`、`selected`、`toggleableState` 与 `role` 接入，`MochiSelectableRow` 的勾选圈作为行内前缀一并覆盖）；菜单与弹出层内的选项使用菜单引擎的面板同心内缩高亮，不在弹出层内混放 `MochiListRow`，也不在行外包裹额外容器。行尾已是独立胶囊按钮（如 `MochiListPickerRow`）时，整行不叠加行高亮。
 - [`MochiWheelPicker`](../components/picker.md) 及衍生时间日期滚筒每滚过一格触发一次轻震，松手后先惯性滑行再以临界阻尼吸附（不回弹），完全停稳后才触发选中回调；外部程序改值时平滑滚向目标项（循环滚筒自动取最短路径）。滚到非法日期（如 2 月 30 日）时不阻断手势也不瞬跳，先置灰显示，待停稳后由回调修正并平滑滚回合法日期。
 
 ### 面板与内部导航
