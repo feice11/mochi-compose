@@ -2051,8 +2051,12 @@ public final class ui/feice/mochi/basic/MochiToastKt {
 public final class ui/feice/mochi/basic/MochiToastState {
 	public static final field $stable I
 	public final fun dismiss ()V
+	public final fun enqueue (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun enqueue$default (Lui/feice/mochi/basic/MochiToastState;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLkotlin/jvm/functions/Function0;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun show (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLkotlin/jvm/functions/Function0;)V
 	public static synthetic fun show$default (Lui/feice/mochi/basic/MochiToastState;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;JLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public final fun showUndo (Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function0;)V
+	public static synthetic fun showUndo$default (Lui/feice/mochi/basic/MochiToastState;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 }
 
 public final class ui/feice/mochi/basic/MochiToolbarsKt {
@@ -2099,6 +2103,15 @@ public final class ui/feice/mochi/basic/MochiTrigger : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/basic/MochiTrigger;
 	public static fun values ()[Lui/feice/mochi/basic/MochiTrigger;
+}
+
+public final class ui/feice/mochi/basic/MochiUndoToastDefaults {
+	public static final field $stable I
+	public static final field DurationMillis J
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiUndoToastDefaults;
+	public final fun getActionSpacing-D9Ej5fM ()F
+	public final fun getRingSize-D9Ej5fM ()F
+	public final fun getRingStrokeWidth-D9Ej5fM ()F
 }
 
 public final class ui/feice/mochi/basic/MochiVerticalSliderDefaults {

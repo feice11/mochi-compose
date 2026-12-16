@@ -48,6 +48,63 @@ toast.show(
 )
 ```
 
+### Undo the last action
+
+Update the application data first, then call `showUndo`. In this example, tapping the capsule restores a photo to favorites. If the toast times out, the user swipes it away or a new message replaces it, the photo stays out of favorites.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.rememberMochiToastState
+
+@Composable
+fun FavoritePhoto() {
+    val toast = rememberMochiToastState()
+    var favorite by rememberSaveable { mutableStateOf(true) }
+    MochiButton(
+        onClick = {
+            favorite = !favorite
+            if (favorite) {
+                toast.show("Added to favorites")
+            } else {
+                toast.showUndo("Removed from favorites", actionLabel = "Undo") {
+                    favorite = true
+                    toast.show("Added to favorites")
+                }
+            }
+        },
+    ) { Text(if (favorite) "Remove from favorites" else "Add to favorites") }
+    MochiToastHost(toast)
+}
+```
+
+`showUndo(title, actionLabel, durationMillis, onUndo)` replaces the current toast immediately. Supply a short, localized action label. The entire capsule is one tap target. Accessibility services also expose a separate dismiss action. The callback can call `show` to display the result.
+
+The countdown starts after entry. The leading [progress ring](refresh.md) and automatic dismissal share a timer that pauses while pressed. After release, the remaining arc runs down over at least `800ms`. Keep the data needed to restore the item in your app. The toast and its callback live only in the current state instance.
+
+### Display messages in order
+
+`enqueue` accepts the same parameters and defaults as `show`. Call `enqueue` from a UI coroutine scoped to the host. It waits for earlier messages to finish, then returns `Unit` when its own toast closes or is replaced. Cancelling the coroutine removes its message from the queue or dismisses it if already visible.
+
+```kotlin
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+
+val scope = rememberCoroutineScope()
+
+// Call from the download completion handler.
+scope.launch { toast.enqueue("Map downloaded") }
+scope.launch { toast.enqueue("Offline dictionary downloaded") }
+```
+
+`dismiss()` ends only the current message. `show` and `showUndo` replace the current toast immediately. Other queued messages keep their place. Attach one `MochiToastHost` to each state.
+
 ## Parameters and Defaults
 
 ### `MochiNotificationHost`
@@ -105,6 +162,15 @@ toast.show(
 |---|---|---|
 | `IslandWidth` | `120.dp` | Retained compact capsule reference width (expanded width is capped at `360.dp`). |
 | `IslandHeight` | `36.dp` | Retained compact capsule reference height. |
+
+`MochiUndoToastDefaults` applies to `showUndo`. The action label must contain text and the duration must be positive.
+
+| Name | Value | Description |
+|---|---|---|
+| `DurationMillis` | `5000L` | Time available to undo, in milliseconds. |
+| `RingSize` | `28.dp` | Countdown ring diameter. |
+| `RingStrokeWidth` | `3.dp` | Countdown ring stroke width. |
+| `ActionSpacing` | `16.dp` | Gap between the title and action label. |
 
 ## Motion, In-Place Replacement, and Gestures
 

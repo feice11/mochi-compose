@@ -97,7 +97,7 @@ import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.overlay.InWindowOverlay
+import ui.feice.mochi.overlay.InWindowBanner
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -213,10 +213,10 @@ public fun MochiNotificationHost(
     val active = controller.shown ?: return
     val needsBackdrop = glassOn(GlassRole.Sheet)
 
-    InWindowOverlay(
+    InWindowBanner(
         leaving = { controller.closing || state.current?.id != active.id },
         needsBackdrop = needsBackdrop,
-    ) {
+    ) { inputTarget ->
         val density = LocalDensity.current
         val statusTopPx = rememberSafeStatusBarTopPx().toFloat()
         val topMarginPx = with(density) { topMargin.toPx() }
@@ -245,6 +245,7 @@ public fun MochiNotificationHost(
                 glass = glass,
                 topInsetPx = topInsetPx,
                 colors = resolvedColors,
+                modifier = inputTarget,
             )
         }
     }
@@ -442,6 +443,7 @@ private fun NotificationBannerSurface(
     glass: GlassFill?,
     topInsetPx: Float,
     colors: MochiNotificationColors,
+    modifier: Modifier = Modifier,
 ) {
     DisposableEffect(data.id) { onDispose { controller.held = false } }
     val density = LocalDensity.current
@@ -458,7 +460,7 @@ private fun NotificationBannerSurface(
     val solidGlow = rememberMochiGlowState(remember(colors.glow) { MochiGlowSpec(colors.glow) })
 
     Box(
-        Modifier
+        modifier
             .widthIn(max = MochiNotificationDefaults.MaxWidth)
             .fillMaxWidth()
             .onSizeChanged {

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiNotificationDefaults
 import ui.feice.mochi.basic.MochiNotificationHost
 import ui.feice.mochi.basic.MochiToastHost
@@ -56,6 +58,8 @@ import ui.feice.mochi.shape.MochiRoundedRectangle
 fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val notification = rememberMochiNotificationState()
     val toast = rememberMochiToastState()
+    val scope = rememberCoroutineScope()
+    var favorite by rememberSaveable { mutableStateOf(true) }
     var muted by rememberSaveable { mutableStateOf(false) }
     var last by rememberSaveable { mutableStateOf<String?>(null) }
     val leadingTileShape = remember { MochiRoundedRectangle(MochiListDefaults.LeadingCorner) }
@@ -90,8 +94,36 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             Column(Modifier.fillMaxWidth()) {
                 MochiListSection(header = tr("胶囊提示")) {
                     MochiListRow(
+                        if (favorite) tr("取消收藏") else tr("添加到收藏", "Add to favorites", "Añadir a favoritos"),
+                        value = tr("海边落日"),
+                        onClick = {
+                            favorite = !favorite
+                            if (favorite) {
+                                toast.show(tr("已收藏"))
+                            } else {
+                                toast.showUndo(tr("已取消收藏"), tr("撤销", "Undo", "Deshacer")) {
+                                    favorite = true
+                                    toast.show(tr("已收藏"))
+                                }
+                            }
+                        },
+                        leadingStyle = MochiListLeadingStyle.Tile,
+                        leading = {
+                            AppIcon(
+                                DemoIcons.STAR,
+                                Tone.Neutral.tile(),
+                                MochiListDefaults.LeadingSize,
+                                corner = MochiListDefaults.LeadingCorner,
+                            )
+                        },
+                    )
+                    MochiListRow(
                         tr("拷贝链接"),
-                        onClick = { toast.show(tr("已拷贝"), icon = { Glyph(DemoIcons.COPY, it, size = 22) }) },
+                        onClick = {
+                            scope.launch {
+                                toast.enqueue(tr("已拷贝"), icon = { Glyph(DemoIcons.COPY, it, size = 22) })
+                            }
+                        },
                         leadingStyle = MochiListLeadingStyle.Tile,
                         leading = {
                             AppIcon(
@@ -143,13 +175,15 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     MochiListRow(
                         tr("下载完成（可以点）"),
                         onClick = {
-                            toast.show(
-                                tr("「设计心理学.pdf」已下载"),
-                                subtitle = tr("点这里打开"),
-                                icon = { Glyph(DemoIcons.NOTE, it, size = 22, filled = true) },
-                                durationMillis = 3500,
-                                onClick = { last = tr("从提示打开了文件") },
-                            )
+                            scope.launch {
+                                toast.enqueue(
+                                    tr("「设计心理学.pdf」已下载"),
+                                    subtitle = tr("点这里打开"),
+                                    icon = { Glyph(DemoIcons.NOTE, it, size = 22, filled = true) },
+                                    durationMillis = 3500,
+                                    onClick = { last = tr("从提示打开了文件") },
+                                )
+                            }
                         },
                         leadingStyle = MochiListLeadingStyle.Tile,
                         leading = {
