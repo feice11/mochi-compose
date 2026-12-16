@@ -74,6 +74,7 @@ internal fun Modifier.railGestures(
         lens?.press(start.toFloat(), down.position.y)
         var tick = start
         var target: Int? = null
+        var releaseTarget: Int? = null
         try {
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
@@ -81,7 +82,16 @@ internal fun Modifier.railGestures(
                 if (!change.pressed) {
                     if (tracker.dragging) {
                         target = tracker.currentIndex.roundToInt().coerceIn(0, count - 1)
+                        releaseTarget = target
                         change.consume()
+                    } else if (
+                        start in 0 until count &&
+                        change.position.x in 0f..size.width.toFloat() &&
+                        change.position.y in 0f..size.height.toFloat() &&
+                        indexAt(change.position.y).roundToInt().coerceIn(0, count - 1) == start
+                    ) {
+                        // 轻点在原按下项内正常松开：不消费事件以交由 selectable 触发 onClick，同时锁定释放目标防止指示器往旧项回抽
+                        releaseTarget = start
                     }
                     break
                 }
@@ -98,8 +108,8 @@ internal fun Modifier.railGestures(
                 if (tracker.dragging) change.consume()
             }
         } finally {
-            solid?.release(target)
-            lens?.release((target ?: selected()).toFloat())
+            solid?.release(releaseTarget)
+            lens?.release((releaseTarget ?: selected()).toFloat())
         }
         if (tracker.dragging && target != null) onSelect(target)
     }

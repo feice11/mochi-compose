@@ -264,11 +264,18 @@ internal class TabBarState(initial: Float) {
                     continue
                 }
                 val dt = spring.awaitFrameDelta()
+                // 挂起等帧期间可能发生了按下、移动或释放事件，唤醒后必须立即重读本帧最新目标，杜绝首帧沿旧目标反向拖拽
+                val liveTarget = target(n, selected(), link)
+                val liveSwiping = link != null && !link.swipe.isNaN()
+                if (wasSwiping && !liveSwiping && !held && link != null) {
+                    spring.inheritVelocity(Offset(link.handoff, 0f))
+                }
+                wasSwiping = liveSwiping
                 // 按住标签栏、拖页面时都是跟手的紧弹簧
-                val follow = held || swiping
+                val follow = held || liveSwiping
                 spring.response = if (follow) 0.22f else 0.42f
                 spring.dampingRatio = if (follow) 0.86f else 0.72f
-                pos = spring.step(Offset(t, 0f), dt).x
+                pos = spring.step(Offset(liveTarget, 0f), dt).x
                 vel = spring.velocity.x
                 tailSpring.response = if (follow) 0.16f else 0.24f
                 tail = tailSpring.step(Offset(pos, 0f), dt).x

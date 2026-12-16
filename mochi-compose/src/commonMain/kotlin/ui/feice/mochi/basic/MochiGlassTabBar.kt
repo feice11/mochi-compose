@@ -1099,10 +1099,9 @@ internal fun BindGlassTabMotion(state: GlassTabState, link: TabBarLink?, n: Int,
         snapshotFlow {
             val swipe = link?.swipe ?: Float.NaN
             val shown = link?.shown(n) ?: currentSelection()
-            shown.toLong().and(0xFFFFFFFFL) or (swipe.toRawBits().toLong() shl 32)
-        }.collect { packed ->
-            val swipe = Float.fromBits((packed ushr 32).toInt())
-            val shown = packed.toInt()
+            val pending = link?.pending ?: -1
+            Triple(swipe, shown, pending)
+        }.collect { (swipe, shown, pending) ->
             val swiping = !swipe.isNaN()
             val handoff = if (wasSwiping && !swiping) link?.handoff else null
             wasSwiping = swiping
@@ -1110,6 +1109,7 @@ internal fun BindGlassTabMotion(state: GlassTabState, link: TabBarLink?, n: Int,
             when {
                 swiping -> state.follow(swipe)
                 handoff != null -> state.slideTo(shown.toFloat(), handoff)
+                pending >= 0 && state.target == pending.toFloat() -> Unit
                 state.target != shown.toFloat() -> state.slideTo(shown.toFloat())
             }
         }
