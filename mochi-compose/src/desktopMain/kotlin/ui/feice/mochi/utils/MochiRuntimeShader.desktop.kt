@@ -21,11 +21,13 @@ import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
 import ui.feice.mochi.effect.content.blurSigma
+import ui.feice.mochi.effect.glass.engine.LIQUID_COMBINED_AGSL
 
 internal actual fun Modifier.systemGestureExclusion(): Modifier = this
 
 internal actual class MochiRuntimeShader actual constructor(source: String) {
     private val builder = RuntimeEffect.makeForShader(source).use { RuntimeShaderBuilder(it) }
+    private val atlas = if (source == LIQUID_COMBINED_AGSL) LiquidAtlasBounds() else null
     private var snapshot: Shader? = null
 
     actual val shader: Shader
@@ -33,6 +35,7 @@ internal actual class MochiRuntimeShader actual constructor(source: String) {
 
     actual fun setFloatUniform(name: String, vararg values: Float) {
         builder.uniform(name, values)
+        atlas?.update(name, values)
         snapshot = null
     }
 
@@ -59,7 +62,42 @@ internal actual class MochiRuntimeShader actual constructor(source: String) {
         snapshot = null
     }
 
-    actual fun renderEffect(child: String): RenderEffect = ImageFilter.makeRuntimeShader(builder, child, null).asComposeRenderEffect()
+    actual fun renderEffect(child: String): RenderEffect = atlas?.input().use { input ->
+        ImageFilter.makeRuntimeShader(builder, child, input).asComposeRenderEffect()
+    }
+}
+
+// 面板从底边滑入时，Skia 会按可见输出裁掉输入图集的第二行，玻璃就采到了透明黑。
+// 平铺滤镜会请求完整的源矩形。第一块覆盖图集和全部输出，着色器只读这一块。
+internal class LiquidAtlasBounds {
+    private var width = 0
+    private var height = 0
+    private var maxLod = 0
+    private var finishWidth = 0f
+    private var finishHeight = 0f
+
+    fun update(name: String, values: FloatArray) {
+        when (name) {
+            "uBackSize" -> {
+                width = values[0].toInt()
+                height = values[1].toInt()
+            }
+
+            "uMaxLod" -> maxLod = values[0].toInt()
+
+            "uFinishW" -> finishWidth = values[0]
+
+            "uFinishH" -> finishHeight = values[0]
+        }
+    }
+
+    fun input(): ImageFilter {
+        // 与 LiquidNode.packPyramidAtOrigin 对齐，第二行各级之间留 2px。
+        val rowWidth = width - (width shr maxLod) + 2 * (maxLod - 1)
+        val w = maxOf(finishWidth, maxOf(width, rowWidth).toFloat())
+        val h = maxOf(finishHeight, (height + 2 + (height shr 1)).toFloat())
+        return ImageFilter.makeTile(0f, 0f, w, h, 0f, 0f, 2f * w, 2f * h, null)
+    }
 }
 
 internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect {
