@@ -78,7 +78,7 @@ internal fun BlurRevealTextSection() {
     }
     DemoSection(
         title = null,
-        footer = tr("播放途中可随时打断或切换。"),
+        footer = tr("播放途中可打断或切换。"),
     ) {
         Box(
             modifier = Modifier

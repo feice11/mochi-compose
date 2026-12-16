@@ -27,7 +27,7 @@ import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.theme.MochiTheme
 
-private const val MochiRepoUrl = "https://github.com/feice11/mochi"
+private const val MochiRepoUrl = "https://github.com/feice11/mochi-compose"
 private const val ComposeDocsUrl = "https://developer.android.com/jetpack/compose"
 private const val MdnDocsUrl = "https://developer.mozilla.org/zh-CN/"
 private const val SandboxBaseUrl = "https://mochi.local/"
@@ -92,13 +92,13 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             ) {
                 MochiListRow(
                     tr("Mochi 开源仓库"),
-                    subtitle = "github.com/feice11/mochi",
+                    subtitle = "github.com/feice11/mochi-compose",
                     chevron = true,
                     onClick = { activeBrowser.open(MochiRepoUrl) },
                 )
                 MochiListRow(
                     tr("Android 开发者文档"),
-                    subtitle = "developer.android.com",
+                    subtitle = "developer.android.com/jetpack/compose",
                     chevron = true,
                     onClick = { activeBrowser.open(ComposeDocsUrl) },
                 )
@@ -113,7 +113,7 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         demoItem("sandbox") {
             MochiListSection(
                 header = tr("离线示例"),
-                footer = tr("本地网页，无需联网即可试后退、长文滚动和外部链接。"),
+                footer = tr("本地网页，离线演示后退、长文滚动和外部链接。"),
             ) {
                 MochiListRow(
                     tr("多级页面"),
@@ -214,7 +214,7 @@ button,.btn{
 <div class="card pad">
   <span class="pill" id="step-badge">第 1 页</span>
   <div class="title" id="step-title">第 1 页</div>
-  <p class="meta" id="step-desc">点下方按钮进入下一页，再用返回手势或底栏按钮退回上一页。</p>
+  <p class="meta" id="step-desc">进入下一页后，用返回手势或底栏按钮退回上一页。</p>
   <p class="meta" id="step-url" style="margin-top:6px;">路径：/page-1</p>
   <div class="btns">
     <button type="button" class="primary" id="next-btn" onclick="nextStep()">前往第 2 页</button>
@@ -252,7 +252,7 @@ button,.btn{
 
 <script>
 const steps = {
-  1: { title: '第 1 页', desc: '点下方按钮进入下一页，再用返回手势或底栏按钮退回上一页。', next: 2 },
+  1: { title: '第 1 页', desc: '进入下一页后，用返回手势或底栏按钮退回上一页。', next: 2 },
   2: { title: '第 2 页', desc: '现在侧滑返回会先回到第 1 页，不会直接关掉面板。', next: 3 },
   3: { title: '第 3 页', desc: '连续后退两次可依次回到第 2 页和第 1 页。', next: 1 }
 };

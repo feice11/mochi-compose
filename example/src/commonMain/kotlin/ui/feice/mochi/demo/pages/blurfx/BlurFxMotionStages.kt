@@ -152,7 +152,7 @@ internal fun BlurPortalSection(photos: Map<Int, ImageBitmap>) {
 
     DemoSection(
         title = tr("模糊转场"),
-        footer = tr("支持右滑返回上一步。"),
+        footer = tr("右滑返回上一步。"),
     ) {
         MochiBlurPortal(
             targetState = step,

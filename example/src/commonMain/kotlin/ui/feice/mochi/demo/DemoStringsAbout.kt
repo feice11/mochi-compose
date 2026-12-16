@@ -61,7 +61,7 @@ internal val demoStringsAbout = mapOf(
     "选择明暗、主题色和材质。" to "Choose light or dark mode, an accent color, and materials.",
     "跟随壁纸取色" to "Use Wallpaper Colors",
     "准备就绪" to "Ready to Go",
-    "这些设置随时可以在「主题」页修改。" to "You can change these settings at any time in the Theme tab.",
+    "这些设置可在「主题」页修改。" to "Change these settings in the Theme tab.",
     "壁纸取色" to "Wallpaper Colors",
     "自选主题色" to "Custom Accent Color",
 )

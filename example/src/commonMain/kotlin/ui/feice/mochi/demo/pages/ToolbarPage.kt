@@ -118,7 +118,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             demoItem {
                 DemoSection(
                     tr("浮动工具栏"),
-                    footer = tr("轻点最右侧的箭头打开菜单。选择一项或轻点菜单外即可关闭。"),
+                    footer = tr("轻点最右侧的箭头打开菜单，选择一项或点菜单外关闭。"),
                     padding = 0.dp,
                 ) {
                     ToolbarStage { _ ->

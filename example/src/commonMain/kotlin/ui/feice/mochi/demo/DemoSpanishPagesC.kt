@@ -21,7 +21,7 @@ internal val spanishStringsPagesC: Map<String, String> = mapOf(
     "12 KB，今天 09:41" to "12 KB, hoy a las 9:41",
     // pages/ToolbarPage.kt
     "按住左侧的箭头试试。右侧的分享和新建按钮是另一组。" to "Mantén pulsada una flecha de la izquierda. Compartir y Añadir forman otro grupo a la derecha.",
-    "轻点最右侧的箭头打开菜单。选择一项或轻点菜单外即可关闭。" to "Toca la flecha del extremo derecho para abrir el menú. Elige una opción o toca fuera para cerrarlo.",
+    "轻点最右侧的箭头打开菜单，选择一项或点菜单外关闭。" to "Toca la flecha del extremo derecho para abrir el menú. Elige una opción o toca fuera para cerrarlo.",
     "轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。" to "Toca Todo para seleccionar los tres elementos. Toca Salir o Borrar para quitar la selección.",
     "轻点任一输入框打开键盘。用箭头切换输入框，轻点「完成」收起键盘。" to "Toca un campo para abrir el teclado. Usa las flechas para cambiar de campo y toca Listo para cerrar el teclado.",
     "早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。" to "Salimos del pie de la montaña a las 7 de la mañana. Los escalones de piedra resbalaban un poco. Descansamos 20 minutos en el puesto de té a media subida, donde el dueño preparó Longjing de esta primavera. Bajamos por otro camino: 8 km en total, tres horas y media.",

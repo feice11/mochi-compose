@@ -780,7 +780,7 @@ private fun DonePage(appearance: DemoAppearance, t: List<MochiSpringState>, acti
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            tr("这些设置随时可以在「主题」页修改。"),
+            tr("这些设置可在「主题」页修改。"),
             style = ts.bodyMedium.copy(textAlign = TextAlign.Center),
             color = cs.onSurfaceVariant,
             modifier = Modifier.rise(t, 3),

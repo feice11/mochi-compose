@@ -61,7 +61,7 @@ internal val spanishStringsAbout = mapOf(
     "选择明暗、主题色和材质。" to "Elige el modo claro u oscuro, el color de acento y los materiales.",
     "跟随壁纸取色" to "Usar los colores del fondo de pantalla",
     "准备就绪" to "Todo listo",
-    "这些设置随时可以在「主题」页修改。" to "Puedes cambiar estos ajustes en cualquier momento en la pestaña Tema.",
+    "这些设置可在「主题」页修改。" to "Puedes cambiar estos ajustes en la pestaña Tema.",
     "壁纸取色" to "Colores del fondo de pantalla",
     "自选主题色" to "Color de acento personalizado",
 )

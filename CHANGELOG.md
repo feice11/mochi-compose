@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Simplified shape descriptions and page hints across all three demo languages, and aligned the Android and desktop browser repository links.
+  精简示例三语形状说明与页面提示文案，统一 Android 与桌面端浏览器页的仓库链接。
 - Removed the inner resize strip below the Windows title bar, synced window state when dragging out of maximized mode, and added `Ctrl+F` search and `Alt+Left` back shortcuts.
   移除 Windows 标题栏下方的错位缩放热区，同步最大化拖出时的窗口状态，并新增 `Ctrl+F` 搜索与 `Alt+Left` 返回快捷键。
 - Restored sheet backdrop scaling on the Icons and Shapes demo pages and added press feedback to the Blur Effects lightbox thumbnails.

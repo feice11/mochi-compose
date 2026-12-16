@@ -17,8 +17,8 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "Android 开发者文档" to "Documentación de Android Developers",
     "MDN Web 文档" to "MDN Web Docs",
     "离线示例" to "Ejemplos sin conexión",
-    "本地网页，无需联网即可试后退、长文滚动和外部链接。" to
-        "Páginas locales que funcionan sin conexión. Prueba a retroceder, desplazar textos largos y abrir enlaces externos.",
+    "本地网页，离线演示后退、长文滚动和外部链接。" to
+        "Páginas locales sin conexión para retroceso, lectura larga y enlaces externos.",
     "多级页面" to "Páginas en varios niveles",
     "连续翻页后用返回手势逐级后退" to "Avanza varias páginas y vuelve atrás nivel a nivel con el gesto",
     "多级页面（第 1 页）" to "Páginas en varios niveles (página 1)",
@@ -260,7 +260,7 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "拍摄信息" to "Información de la foto",
     "共 18 张照片" to "18 fotos",
     "模糊转场" to "Transición con desenfoque",
-    "支持右滑返回上一步。" to "Desliza a la derecha para volver al paso anterior.",
+    "右滑返回上一步。" to "Desliza a la derecha para volver al paso anterior.",
     "上一步" to "Atrás",
     "下一步" to "Siguiente",
     "早晨雨停之后，院子里的空气很干净。" to "Tras la lluvia de la mañana, el aire del patio está limpio.",
@@ -270,7 +270,7 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
     "按字" to "Por carácter",
     "按词" to "Por palabra",
     "按行" to "Por línea",
-    "播放途中可随时打断或切换。" to "Puedes interrumpir o cambiar en cualquier momento.",
+    "播放途中可打断或切换。" to "Interrumpe o cambia durante la reproducción.",
     "隐藏" to "Ocultar",
     "显示" to "Mostrar",
     "重播" to "Repetir",
