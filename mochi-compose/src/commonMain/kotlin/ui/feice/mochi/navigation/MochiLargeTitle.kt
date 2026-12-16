@@ -612,91 +612,97 @@ private fun MochiTitleScaffold(
             }
         }
     }
+    val contentMaxWidth = LocalMochiContentMaxWidth.current
     Box(
         modifier
             .fillMaxSize()
             .background(background)
-            .windowInsetsPadding(horizontalSafeInsets())
-            .imePadding()
-            .wrapContentWidth()
-            .widthIn(max = LocalMochiContentMaxWidth.current),
+            .imePadding(),
     ) {
-        // 保留第 0 项，避免旋转恢复滚动位置时正文错一项。空项的间距从顶部留白扣除。
-        val collapsedItem = requestLargeTitle && !largeTitle && searchBar == null && scroll.list != null
-        val hasHeader = largeTitle || searchBar != null || collapsedItem
-        val header: (@Composable () -> Unit)? = remember(
-            hasHeader,
-            largeTitle,
-            title,
-            subtitle,
-            searchBar,
-            refresh,
-            titleVisible,
-            overscroll,
-        ) {
-            if (!hasHeader) {
-                null
-            } else {
-                {
-                    TitleHeader(
-                        largeTitle = largeTitle,
-                        title = title,
-                        subtitle = subtitle,
-                        searchBar = searchBar,
-                        refresh = refresh,
-                        titleVisible = titleVisible,
-                        overscroll = overscroll,
-                        onHeaderHeight = { headerPx = it },
-                        onTitleHeight = { titlePx = it },
-                    )
-                }
-            }
-        }
-        val activeBarBackdrop = if (hasBarContent) barBackdrop else null
-        val bodyModifier = remember(activeBarBackdrop, barBottom, scrollEdgeProgress) {
+        Box(
             Modifier
                 .fillMaxSize()
-                // 融合「滚动边缘模糊 + 玻璃背景来源」为单次全屏录制与单次顶带 Offscreen 烘焙；无顶栏按钮时零全屏录制
-                .mochiScrollEdgeBlurSource(barBottom, scrollEdgeProgress, backdrop = activeBarBackdrop)
-        }
-        val bodyHold = remember(largeTitle, refresh) {
-            // 紧凑页没有标题占位；刷新留白由整个正文一次性承担。
-            if (largeTitle) Modifier else Modifier.mochiRefreshHold(refresh)
-        }
-        val bodyTop = when {
-            largeTitle -> 0.dp
-            collapsedItem -> 12.dp - contentSpacing
-            else -> 12.dp
-        }
-        val bodyParams = remember(bodyModifier, overscroll, fling, bodyHold, barHeight, bodyTop, contentSpacing, header) {
-            TitleBodyParams(
-                modifier = bodyModifier,
-                overscroll = overscroll,
-                fling = fling,
-                hold = bodyHold,
-                barHeight = barHeight,
-                top = bodyTop,
-                spacing = contentSpacing,
-                header = header,
-            )
-        }
-        // 正文里打开的菜单、面板：导航主机不录整页时取样这份正文
-        CompositionLocalProvider(LocalGlassSources provides providedGlassSources) {
-            body(bodyParams)
-        }
-
-        if (onRefresh != null) {
-            // 转圈在「顶栏下沿」和「被拉下来的内容上沿」之间居中
-            MochiRefreshIndicator(
+                .windowInsetsPadding(horizontalSafeInsets())
+                .wrapContentWidth()
+                .widthIn(max = contentMaxWidth),
+        ) {
+            // 保留第 0 项，避免旋转恢复滚动位置时正文错一项。空项的间距从顶部留白扣除。
+            val collapsedItem = requestLargeTitle && !largeTitle && searchBar == null && scroll.list != null
+            val hasHeader = largeTitle || searchBar != null || collapsedItem
+            val header: (@Composable () -> Unit)? = remember(
+                hasHeader,
+                largeTitle,
+                title,
+                subtitle,
+                searchBar,
                 refresh,
+                titleVisible,
+                overscroll,
+            ) {
+                if (!hasHeader) {
+                    null
+                } else {
+                    {
+                        TitleHeader(
+                            largeTitle = largeTitle,
+                            title = title,
+                            subtitle = subtitle,
+                            searchBar = searchBar,
+                            refresh = refresh,
+                            titleVisible = titleVisible,
+                            overscroll = overscroll,
+                            onHeaderHeight = { headerPx = it },
+                            onTitleHeight = { titlePx = it },
+                        )
+                    }
+                }
+            }
+            val activeBarBackdrop = if (hasBarContent) barBackdrop else null
+            val bodyModifier = remember(activeBarBackdrop, barBottom, scrollEdgeProgress) {
                 Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = barHeight),
-            )
+                    .fillMaxSize()
+                    // 融合「滚动边缘模糊 + 玻璃背景来源」为单次全屏录制与单次顶带 Offscreen 烘焙；无顶栏按钮时零全屏录制
+                    .mochiScrollEdgeBlurSource(barBottom, scrollEdgeProgress, backdrop = activeBarBackdrop)
+            }
+            val bodyHold = remember(largeTitle, refresh) {
+                // 紧凑页没有标题占位；刷新留白由整个正文一次性承担。
+                if (largeTitle) Modifier else Modifier.mochiRefreshHold(refresh)
+            }
+            val bodyTop = when {
+                largeTitle -> 0.dp
+                collapsedItem -> 12.dp - contentSpacing
+                else -> 12.dp
+            }
+            val bodyParams = remember(bodyModifier, overscroll, fling, bodyHold, barHeight, bodyTop, contentSpacing, header) {
+                TitleBodyParams(
+                    modifier = bodyModifier,
+                    overscroll = overscroll,
+                    fling = fling,
+                    hold = bodyHold,
+                    barHeight = barHeight,
+                    top = bodyTop,
+                    spacing = contentSpacing,
+                    header = header,
+                )
+            }
+            // 正文里打开的菜单、面板：导航主机不录整页时取样这份正文
+            CompositionLocalProvider(LocalGlassSources provides providedGlassSources) {
+                body(bodyParams)
+            }
+
+            if (onRefresh != null) {
+                // 转圈在「顶栏下沿」和「被拉下来的内容上沿」之间居中
+                MochiRefreshIndicator(
+                    refresh,
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = barHeight),
+                )
+            }
         }
 
-        // 顶栏
+        // 顶栏材质横跨容器整宽，不随正文宽度上限截断
         // 不画分隔线：底色往下多延一段渐隐（iOS 26 的滚动边缘效果），内容滚进顶栏下面时被柔和地盖住
         CompositionLocalProvider(LocalMochiBackdrop provides (barBackdrop ?: LocalMochiBackdrop.current)) {
             MochiTitleBar(
