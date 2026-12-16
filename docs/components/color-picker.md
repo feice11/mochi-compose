@@ -6,6 +6,21 @@ Color picking and dynamic theme seed palette components live in `ui.feice.mochi.
 
 There are two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`) and takes its surface from `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
 
+## Presets and pasted colors
+
+Pass a page-owned `MochiSheetState` to `MochiColorWell` and attach `Modifier.mochiSheetBackdrop(sheet)` to the page to scale it with the sheet. The well shows `presets` before recent colors, up to eight distinct swatches in all. Tap the comparison swatch to restore the original color.
+
+Pasting `0x800A84FF` or `#0A84FF80` yields the same translucent blue. Only eight-digit input prefixed with `0x` uses leading alpha. With transparency off, the picker keeps the RGB channels.
+
+```kotlin
+MochiColorWell(
+    state = sheet,
+    color = accent,
+    onColorChange = { accent = it },
+    presets = listOf(Color(0xFF0A84FF), Color(0xFF248A3D)),
+)
+```
+
 ## Usage
 
 ```kotlin
@@ -72,16 +87,18 @@ When `custom = true`, a trailing rainbow swatch with a plus glyph opens `MochiCo
 
 ### `MochiColorWell`
 
-Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-inset checkerboard behind translucent colors to prevent anti-aliased fringe bleed), expands its touch target to at least `44.dp` with elastic press deformation, opens an internal `MochiColorPickerSheet` at the `Large` detent (`Medium` also available), and records the chosen color into recent history deduplicated by ARGB (up to 8 entries) when dismissed.
+Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-inset checkerboard behind translucent colors to prevent anti-aliased fringe bleed), expands its touch target to at least `44.dp` with elastic press deformation, opens a `MochiColorPickerSheet` at the `Large` detent (`Medium` also available), and records the chosen color into recent history deduplicated by ARGB (up to 8 entries) when dismissed. An overload accepting `state` lets the host page attach `Modifier.mochiSheetBackdrop(state)` and supply `presets` placed ahead of recent colors.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
+| `state` | `MochiSheetState` | internal `Medium` / `Large` (initial `Large`) | Optional overload: page-owned sheet state for wiring `mochiSheetBackdrop`. |
 | `color` | `Color` | Required | Currently selected color. |
 | `onColorChange` | `(Color) -> Unit` | Required | Callback invoked when the color changes. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the color well canvas. |
 | `title` | `String` | localized “Color” | Sheet header title and accessibility `contentDescription`. |
-| `supportsAlpha` | `Boolean` | `true` | Shows the opacity slider and 8-digit `#RRGGBBAA` hex input inside the sheet when `true`. |
+| `supportsAlpha` | `Boolean` | `true` | Shows the opacity slider and alpha-capable hex input inside the sheet when `true`. |
 | `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | Outer visual diameter of the color well. |
+| `presets` | `List<Color>` | `emptyList()` | Optional overload (with `state`): fixed preset swatches shown before recent colors. |
 
 ### `MochiColorPickerSheet`
 
@@ -144,4 +161,4 @@ Draws the current color inside an outer rainbow sweep ring (showing a `1.dp`-ins
    `HSL`, `HCT`, `Lab`, and `LCH` pre-render their initial frame synchronously and compute slider updates on `Dispatchers.Default` while retaining the previous valid frame (eliminating gray flashes). Entering `HSL`, `HCT`, or `LCH` from pure white or pure black keeps a high third-axis saturation/chroma so the 2D plane shows the full spectrum. Out-of-gamut HCT, Lab, and LCH coordinates hold lightness and hue constant while reducing chroma to the sRGB boundary, preventing hue-shifted bands.
 3. **Sliders**: Switches between RGB (`0..255` per channel) and HSB (`0°..360°` hue, `0%..100%` saturation, `0%..100%` brightness) `24.dp` G2 capsule live-gradient sliders (`44.dp` touch target). Pressing the thumb performs jump-free relative fine-tuning; tapping the open track jumps directly and rolls `MochiCounterText` (`tnum` text updates directly per frame while dragging).
 
-Below the active mode sit the optional checkerboard-backed opacity gradient slider, a `48.dp` G2 dual-half comparison tile (showing the session's initial color on the left half once modified; tap it to revert), a `#RRGGBB` / `#RRGGBBAA` hex input capsule (supporting `#RGB` 3-digit shorthand on commit and protecting active IME input), and horizontally scrollable recent swatches (hiding the divider when `recents` is empty).
+Below the active mode sit the optional checkerboard-backed opacity gradient slider, a `48.dp` G2 dual-half comparison tile (showing the session's initial color on the left half once modified; tap it to revert), a `#RRGGBB` / `#RRGGBBAA` hex input capsule (also accepting `0xRRGGBB` and Android `0xAARRGGBB` color literals, supporting `#RGB` 3-digit shorthand on commit, and protecting active IME input), and horizontally scrollable preset and recent swatches (hiding the divider when empty).

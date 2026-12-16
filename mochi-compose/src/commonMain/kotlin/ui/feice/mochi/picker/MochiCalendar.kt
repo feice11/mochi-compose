@@ -3,8 +3,7 @@
 
 package ui.feice.mochi.picker
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,6 +22,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,7 +58,8 @@ import java.util.Locale
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.Text
@@ -392,39 +393,10 @@ private fun MonthGrid(
 
     // 选中圆：归一化格子坐标 (col + 0.5, row + 0.5) 驱动动画，绘制时乘 cellW / cellH，彻底去除 BoxWithConstraints
     val target = if (selected != null && selected.year == year && selected.month == month) normCenterOf(selected) else null
-    val pos = remember {
-        Animatable(target ?: Offset.Zero, Offset.VectorConverter, visibilityThreshold = Offset(0.003f, 0.003f))
-    }
-    val presence = remember { Animatable(if (target != null) 1f else 0f) }
-    LaunchedEffect(target) {
-        if (target == null) {
-            if (presence.value != 0f) presence.animateTo(0f, MochiMotionTokens.Settle)
-        } else if (presence.value < 0.05f) {
-            pos.snapTo(target)
-            presence.animateTo(1f, MochiMotionTokens.Pop)
-        } else {
-            if (presence.value != 1f) {
-                launch { presence.animateTo(1f, MochiMotionTokens.Pop) }
-            }
-            if (pos.value != target) {
-                // 同 MochiMotionTokens.Control，这里是归一化格子 Offset
-                pos.animateTo(target, SelectionMoveSpring)
-            }
-        }
-    }
+    val reduce = mochiReduceMotion()
+    val startMark = rememberCalendarMark(target, MochiMotionTokens.Pop, MochiMotionTokens.Settle, reduce)
     val endTarget = if (end != null && end.year == year && end.month == month) normCenterOf(end) else null
-    var lastEndTarget by remember(year, month, firstDayOfWeek) { mutableStateOf(endTarget) }
-    if (endTarget != null) {
-        lastEndTarget = endTarget
-    }
-    val drawnEndTarget = endTarget ?: lastEndTarget
-    val endPresence = remember { Animatable(if (endTarget != null) 1f else 0f) }
-    LaunchedEffect(endTarget) {
-        val goal = if (endTarget != null) 1f else 0f
-        if (endPresence.value != goal) {
-            endPresence.animateTo(goal, if (endTarget != null) EndEnterSpring else EndExitSpring)
-        }
-    }
+    val endMark = rememberCalendarMark(endTarget, EndEnterSpring, EndExitSpring, reduce)
     val segments = remember(selection, year, month, firstDayOfWeek) {
         val s = selection as? MochiDateSelection.Range
         if (s?.start != null && s.end != null) {
@@ -433,14 +405,7 @@ private fun MonthGrid(
             emptyList()
         }
     }
-    val rangeAlpha = remember { Animatable(if (segments.isNotEmpty()) 1f else 0f) }
-    val lastSegments = remember { arrayOf<Any>(segments) }
-    LaunchedEffect(segments) {
-        if (lastSegments[0] === segments) return@LaunchedEffect
-        lastSegments[0] = segments
-        rangeAlpha.snapTo(0f)
-        if (segments.isNotEmpty()) rangeAlpha.animateTo(1f, RangeFadeSpring)
-    }
+    val bands = rememberCalendarBands(segments, reduce)
 
     Spacer(
         Modifier
@@ -464,12 +429,11 @@ private fun MonthGrid(
                 val cellW = size.width / 7f
                 val cellH = MochiCalendarDefaults.CellHeight.toPx()
                 val selPx = MochiCalendarDefaults.SelectionSize.toPx()
-                val rangePath = if (segments.isEmpty() || cellW <= 0f || cellH <= 0f) {
-                    null
+                val rangePaths = if (cellW <= 0f || cellH <= 0f) {
+                    emptyList()
                 } else {
-                    Path().apply {
-                        for (i in segments.indices) {
-                            val seg = segments[i]
+                    bands.map { (seg, alpha) ->
+                        alpha to Path().apply {
                             val top = (seg.row + 0.5f) * cellH - selPx / 2f
                             val leftCol = if (isRtl) 6 - seg.endCol else seg.startCol
                             val rightCol = if (isRtl) 6 - seg.startCol else seg.endCol
@@ -485,20 +449,22 @@ private fun MonthGrid(
                     }
                 }
                 onDrawBehind {
-                    val ra = rangeAlpha.value
-                    if (rangePath != null && ra > 0.001f) {
-                        drawPath(rangePath, colors.rangeFill, alpha = ra)
+                    for (index in rangePaths.indices) {
+                        val (alpha, path) = rangePaths[index]
+                        val ra = alpha.value.coerceIn(0f, 1f)
+                        if (ra > 0.001f) drawPath(path, colors.rangeFill, alpha = ra)
                     }
-                    val pr = presence.value
-                    val pv = pos.value
+                    val pr = startMark.presence.value
+                    val pv = startMark.center
                     if (pr > 0f) {
                         val sx = if (isRtl) 7f - pv.x else pv.x
                         drawCircle(colors.accent, radius = selPx / 2f * pr, center = Offset(sx * cellW, pv.y * cellH))
                     }
-                    val er = endPresence.value
-                    if (er > 0f && drawnEndTarget != null) {
-                        val ex = if (isRtl) 7f - drawnEndTarget.x else drawnEndTarget.x
-                        drawCircle(colors.accent, radius = selPx / 2f * er, center = Offset(ex * cellW, drawnEndTarget.y * cellH))
+                    val er = endMark.presence.value
+                    val ev = endMark.center
+                    if (er > 0f) {
+                        val ex = if (isRtl) 7f - ev.x else ev.x
+                        drawCircle(colors.accent, radius = selPx / 2f * er, center = Offset(ex * cellW, ev.y * cellH))
                     }
 
                     for (d in 1..daysInMonth) {
@@ -511,7 +477,8 @@ private fun MonthGrid(
                         val isToday = ymd == todayYmd
                         val cellCenter = Offset(c + 0.5f, r + 0.5f)
                         val coveredBySelection = (ymd == selYmd && pr > 0.5f && (pv - cellCenter).getDistance() < 0.55f) ||
-                            (ymd == endYmd && er > 0.5f) ||
+                            (ymd == endYmd && er > 0.5f && (ev - cellCenter).getDistance() < 0.55f) ||
+                            (er > 0.5f && (ev - cellCenter).getDistance() < 0.35f) ||
                             (pr > 0.5f && (pv - cellCenter).getDistance() < 0.35f)
                         val color = when {
                             ymd < minYmd || ymd > maxYmd -> disabledColor
@@ -532,6 +499,66 @@ private fun MonthGrid(
                 }
             },
     )
+}
+
+internal class CalendarMark(initial: Offset?) {
+    val x = MochiSpringState(initial?.x ?: 0f)
+    val y = MochiSpringState(initial?.y ?: 0f)
+    val presence = MochiSpringState(if (initial == null) 0f else 1f)
+    val center: Offset get() = Offset(x.value, y.value)
+}
+
+@Composable
+internal fun rememberCalendarMark(
+    target: Offset?,
+    enter: AnimationSpec<Float>,
+    exit: AnimationSpec<Float>,
+    reduce: Boolean,
+): CalendarMark {
+    val mark = remember { CalendarMark(target) }
+    LaunchedEffect(target, reduce) {
+        val visible = mark.presence.value > 0f
+        val goal = if (target == null) 0f else 1f
+        // 完全消失后才允许在新格子直接出现。起点和终点都从画面中的位置接续。
+        if (target != null && !reduce && visible) {
+            if (mark.x.value != target.x || mark.x.velocity != 0f) launch { mark.x.animateTo(target.x, SelectionMoveSpring) }
+            if (mark.y.value != target.y || mark.y.velocity != 0f) launch { mark.y.animateTo(target.y, SelectionMoveSpring) }
+        } else {
+            mark.x.snapTo(target?.x ?: mark.x.value)
+            mark.y.snapTo(target?.y ?: mark.y.value)
+        }
+        if (reduce) {
+            mark.presence.snapTo(goal)
+        } else if (mark.presence.value != goal || mark.presence.velocity != 0f) {
+            mark.presence.animateTo(goal, if (target != null) enter else exit)
+        }
+    }
+    return mark
+}
+
+/** 每周一段。保留重叠的整段，变化的两段交替显隐，退完才移除旧路径。 */
+@Composable
+internal fun rememberCalendarBands(segments: List<RangeSegment>, reduce: Boolean): Map<RangeSegment, MochiSpringState> {
+    val bands = remember {
+        mutableStateMapOf<RangeSegment, MochiSpringState>().apply {
+            for (segment in segments) put(segment, MochiSpringState(1f))
+        }
+    }
+    LaunchedEffect(segments, reduce) {
+        for (segment in segments) bands.getOrPut(segment) { MochiSpringState(0f) }
+        for ((segment, alpha) in bands.toMap()) {
+            val goal = if (segment in segments) 1f else 0f
+            launch {
+                if (reduce) {
+                    alpha.snapTo(goal)
+                } else if (alpha.value != goal || alpha.velocity != 0f) {
+                    alpha.animateTo(goal, RangeFadeSpring)
+                }
+                if (goal == 0f) bands.remove(segment)
+            }
+        }
+    }
+    return bands
 }
 
 @Composable
@@ -566,9 +593,8 @@ private fun MonthYearWheels(
 }
 
 private val CjkLanguages = setOf("zh", "ja", "ko")
-private val SelectionMoveSpring =
-    spring(dampingRatio = 0.86f, stiffness = MochiMotions.stiffnessFor(0.34f), visibilityThreshold = Offset(0.003f, 0.003f))
+private val SelectionMoveSpring = MochiMotionTokens.controlSpring(visibilityThreshold = 0.003f)
 private val EndEnterSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
-private val EndExitSpring = spring<Float>(dampingRatio = 1f, stiffness = 500f)
+private val EndExitSpring = MochiMotionTokens.controlReset<Float>()
 private val RangeFadeSpring = spring<Float>(dampingRatio = 1f, stiffness = 600f)
 private val DayStrings = Array(31) { (it + 1).toString() }

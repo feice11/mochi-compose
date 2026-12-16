@@ -47,9 +47,8 @@ import ui.feice.mochi.basic.MochiWavyProgressBar
 import ui.feice.mochi.basic.MochiWavyProgressRing
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -62,8 +61,8 @@ import ui.feice.mochi.theme.MochiTheme
 fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("转圈")) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -98,7 +97,7 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("按钮里的加载"), footer = tr("点「获取」；下载中点中间的方块停止。")) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(56.dp).background(cs.tertiaryContainer, MochiRoundedRectangle(14.dp)))
@@ -110,14 +109,12 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 LoadingButton(Modifier.align(Alignment.CenterHorizontally))
             }
-        }
-        demoItem {
             DemoSection(tr("进度")) {
                 AutoProgressDemo()
                 StorageBar()
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 title = tr("波浪进度"),
                 footer = tr("暂停或到 100% 时，波浪收平为直线与正圆。"),
@@ -125,7 +122,7 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 WavyProgressDemo()
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("骨架占位")) {
                 var loading by rememberSaveable { mutableStateOf(true) }
                 var round by rememberSaveable { mutableIntStateOf(0) }
@@ -164,7 +161,7 @@ private enum class Download { Get, Waiting, Loading, Open }
 @Composable
 private fun DownloadButton() {
     val cs = MochiTheme.colorScheme
-    var state by remember { mutableStateOf(Download.Get) }
+    var state by rememberSaveable { mutableStateOf(Download.Get) }
     var progress by rememberSaveable { mutableFloatStateOf(0f) }
     LaunchedEffect(state) {
         when (state) {
@@ -211,8 +208,8 @@ private fun AutoProgressDemo() {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val active = LocalWindowInfo.current.isWindowFocused
-    var p by remember { mutableFloatStateOf(0f) }
-    var bar by remember { mutableFloatStateOf(0.35f) }
+    var p by rememberSaveable { mutableFloatStateOf(0f) }
+    var bar by rememberSaveable { mutableFloatStateOf(0.35f) }
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
         while (true) {
@@ -294,7 +291,7 @@ private enum class Submit { Idle, Busy, Done }
 /** 按钮里的加载：提交 → 转圈 → 已提交 → 恢复 */
 @Composable
 private fun LoadingButton(modifier: Modifier = Modifier) {
-    var state by remember { mutableStateOf(Submit.Idle) }
+    var state by rememberSaveable { mutableStateOf(Submit.Idle) }
     LaunchedEffect(state) {
         when (state) {
             Submit.Busy -> {

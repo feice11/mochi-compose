@@ -1,0 +1,58 @@
+# Wide screens and landscape
+
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/wide-screens.md)
+
+## Window and container widths
+
+On Android and desktop, `MochiDefaults` in `ui.feice.mochi.theme` uses available width. Rotating a phone, entering split screen or resizing a desktop window can change its `MochiWidthClass`.
+
+| Width after horizontal safe insets | Class | Default root navigation | List and detail |
+|---|---|---|---|
+| Below `600dp` | `Compact` | Bottom bar | One pane |
+| At least `600dp` and below `840dp` | `Medium` | Rail | One pane |
+| At least `840dp` | `Expanded` | Rail | Two panes |
+
+Each scaffold measures its own container. A `900dp` window with an `88dp` rail leaves `812dp` for the page. A [list and detail scaffold](../components/list-detail.md) there still shows one pane.
+
+`availableWidth()` subtracts the left and right insets from the union of `safeDrawing` and `mandatorySystemGestures`. This includes display cutouts and side navigation bars. `widthClass()` classifies this window width. In a nested layout that already handles insets, pass the available `Dp` to `widthClass(width)`.
+
+```kotlin
+val window = MochiDefaults.widthClass()
+val width = MochiDefaults.availableWidth()
+BoxWithConstraints {
+    val pane = MochiDefaults.widthClass(maxWidth)
+    Text("$window ($width) / $pane ($maxWidth)")
+}
+```
+
+## Root tabs
+
+[MochiTabScaffold](../components/tabbar.md) switches to a [navigation rail](../components/navigation-rail.md) at `MochiDefaults.MediumWidth`. The default rail sits on the left in left-to-right layouts. The selected tab and each tab's scroll position survive the switch. Reselecting the current tab scrolls to the top. Custom scrollers register `MochiTabReselectHandler`.
+
+With the rail, `LocalMochiBottomBarInset` is zero. Custom lists can still use `MochiTabScaffoldDefaults.contentBottomPadding()` to clear the system navigation bar. To keep bottom tabs at all widths, pass `adaptiveNavigation = false`.
+
+```kotlin
+MochiTabScaffold(items = tabs, adaptiveNavigation = false) { index ->
+    Text(tabs[index].label)
+}
+```
+
+## Text width and short windows
+
+[Title scaffolds](../components/navbar.md) center their content and cap it at `MochiDefaults.ContentMaxWidth` (`640dp` including `16dp` on each side). Keep this width for forms and reading. For a grid or a preview beside controls, set `LocalMochiContentMaxWidth` on that page. A finite value such as `960.dp` sets a new limit. `Dp.Infinity` removes it. Horizontal safe insets still apply.
+
+```kotlin
+CompositionLocalProvider(LocalMochiContentMaxWidth provides Dp.Infinity) {
+    MochiLazyLargeTitleScaffold(title = "Library") {
+        item { Text("Photos") }
+    }
+}
+```
+
+`MochiDefaults.isCompactHeight()` returns true for a window shorter than `480dp`. Large-title scaffolds then show only the compact top-bar title, keeping the search slot. The height check uses the window, independent of the keyboard inset. Save the selected item and editable values with `rememberSaveable` outside width-dependent branches.
+
+## Overlays
+
+At `600dp` of usable width, a [sheet](../components/sheet.md) centers with at least `16dp` on each side and a maximum width of `640dp`. [Dialogs](../components/dialog.md) scroll long content and keep actions in view when space permits. [Menus](../components/dropdown.md) and [popovers](../components/popover.md) account for side insets and the keyboard.
+
+Open **Navigation → Landscape and wide screens** in the demo. Resize the window and compare the reported window width with the content width after changing the limit.

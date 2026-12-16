@@ -35,6 +35,7 @@ internal actual fun stringResource(id: MochiString, vararg args: Any): String {
         MochiString.Spectrum -> AndroidR.string.mochi_spectrum
         MochiString.Sliders -> AndroidR.string.mochi_sliders
         MochiString.Opacity -> AndroidR.string.mochi_opacity
+        MochiString.Hue -> AndroidR.string.mochi_hue
         MochiString.Saturation -> AndroidR.string.mochi_saturation
         MochiString.Chroma -> AndroidR.string.mochi_chroma
         MochiString.Lightness -> AndroidR.string.mochi_lightness
@@ -42,6 +43,8 @@ internal actual fun stringResource(id: MochiString, vararg args: Any): String {
         MochiString.Green -> AndroidR.string.mochi_green
         MochiString.Blue -> AndroidR.string.mochi_blue
         MochiString.RecentColor -> AndroidR.string.mochi_recent_color
+        MochiString.RevertInitialColor -> AndroidR.string.mochi_revert_initial_color
+        MochiString.HexColorValue -> AndroidR.string.mochi_hex_color_value
         MochiString.PreviousMonth -> AndroidR.string.mochi_previous_month
         MochiString.NextMonth -> AndroidR.string.mochi_next_month
         MochiString.DismissToast -> AndroidR.string.mochi_dismiss_toast

@@ -50,10 +50,9 @@ import ui.feice.mochi.basic.MochiStepper
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.elastic.mochiPressDeform
@@ -98,8 +97,8 @@ fun SymbolEffectPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var indexing by rememberSaveable { mutableStateOf(false) }
     var pinned by rememberSaveable { mutableStateOf(false) }
 
-    DemoPage(entry, modifier) {
-        demoItem(key = "discrete") {
+    DemoPanelsPage(entry, modifier) {
+        panel(key = "discrete") {
             DemoSection(
                 title = tr("点按触发"),
                 container = false,
@@ -108,7 +107,7 @@ fun SymbolEffectPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 DiscreteEffectGrid(options)
             }
         }
-        demoItem(key = "options") {
+        panel(key = "options") {
             DemoSettingsSection(
                 title = tr("播放设置"),
                 footer = tr("调整动画速度和单次触发的重复次数。"),
@@ -120,7 +119,7 @@ fun SymbolEffectPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem(key = "indefinite") {
+        panel(key = "indefinite") {
             val cs = MochiTheme.colorScheme
             MochiListSection(
                 header = tr("持续状态"),
@@ -185,10 +184,10 @@ fun SymbolEffectPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem(key = "replace") {
+        panel(key = "replace") {
             ReplaceAndVisibilitySection()
         }
-        demoItem(key = "variable-color") {
+        panel(key = "variable-color") {
             VariableColorSection(options)
         }
     }

@@ -15,17 +15,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
-import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.MochiTabRow
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
-import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.tab
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.navigation.MochiNavigationRail
@@ -37,16 +35,16 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPage(entry, modifier) {
         demoItem {
             val items = persistentListOf(
-                MochiTabItem(tr("照片")) { Glyph(DemoIcons.IMAGE, it) },
-                MochiTabItem(tr("视频")) { Glyph(DemoIcons.FILM, it) },
-                MochiTabItem(tr("文档")) { Glyph(DemoIcons.NOTE, it) },
+                DemoIcons.IMAGE.tab(tr("照片")),
+                DemoIcons.FILM.tab(tr("视频")),
+                DemoIcons.NOTE.tab(tr("文档")),
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 MochiNavigationRail(
                     items,
                     selected,
                     { selected = it },
-                    Modifier.height(280.dp).clip(MochiTheme.shapes.large),
+                    Modifier.height(280.dp),
                 )
                 StorageSummary(selected, Modifier.weight(1f))
             }

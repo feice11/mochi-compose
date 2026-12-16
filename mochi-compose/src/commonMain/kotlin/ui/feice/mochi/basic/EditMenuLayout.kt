@@ -85,6 +85,8 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
 private val EditPageTurnSpring: AnimationSpec<Float> = MochiMotions.responseSpring(0.28f, 0.92f)
+
+// 同一高亮的前沿先到，后沿随后追上。两个边缘都按 0.2px 收束，翻页与按下各自计时。
 private val HighlightLeadSpring: SpringSpec<Float> = spring(
     dampingRatio = 1.0f,
     stiffness = MochiMotions.stiffnessFor(0.15f),

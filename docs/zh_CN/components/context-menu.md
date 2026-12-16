@@ -4,6 +4,12 @@
 
 位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 给卡片、列表行、缩略图、桌面图标和聊天气泡加上长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎。同包还提供快捷表情回应条 `MochiReactionBar` 和网页预览卡片 `MochiWebPreviewCard`（仅 Android 支持实时网页预览）。
 
+预览、附件和菜单共用两侧安全区，底部避让软键盘。长按大图时，若原尺寸放不下，抬起的预览按原比例缩小，为附件和菜单留出空间。
+
+`preview` 收到的最大高度已扣除附件和操作菜单占用的空间。预览照片时，先给说明留位，再用 `ContentScale.Fit` 将原图等比放入剩余空间。窗口较矮时，固定高度的图片可能把说明挤出预览。
+
+`enabled = false` 或 `items` 为空时，组件会关闭已打开的菜单，移除长按手势和对应的无障碍操作。内容自身的点击行为由调用方控制。
+
 - **按压蓄力**：手指按下后，目标内容在系统长按判定时间内缩小至 `0.95×`，表示继续按住会展开菜单；中途抬手、滑出触摸阈值或手势被取消时弹簧复位至 `1.0×`，普通轻点和外层列表滚动不受影响。
 - 默认开启 `blurBackdrop = true`。Skiko 和 AndroidX API 29+（API 29–30 需 GLSL） 在 `MochiGraphicsLevel.High` 及以上复用背景图层，叠加最高 `22.dp` 模糊与压暗效果。关闭选项、档位不足、无背景源或不支持模糊时，菜单使用 `MochiDefaults.scrim()`。
 - **两种预览方式**：

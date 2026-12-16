@@ -44,10 +44,9 @@ import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.elapsedMillis
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -56,8 +55,8 @@ import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiDrawIcon
-import ui.feice.mochi.effect.content.MochiFlyInText
 import ui.feice.mochi.effect.content.MochiMorphIcon
+import ui.feice.mochi.effect.content.MochiStreamingText
 import ui.feice.mochi.effect.content.mochiBounce
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -83,8 +82,8 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 
-    DemoPage(entry, modifier) {
-        demoItem(key = "icons") {
+    DemoPanelsPage(entry, modifier) {
+        panel(key = "icons") {
             DemoSection(tr("图标")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     IconCycle(
@@ -129,7 +128,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "blur-text") {
+        panel(key = "blur-text") {
             DemoSection(tr("文字模糊替换")) {
                 val states = remember { listOf(tr("未连接"), tr("正在连接…"), tr("已连接")) }
                 var i by rememberSaveable { mutableIntStateOf(0) }
@@ -161,7 +160,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "visibility") {
+        panel(key = "visibility") {
             DemoSection(tr("出现与消失")) {
                 var shown by rememberSaveable { mutableStateOf(true) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -185,7 +184,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "counter") {
+        panel(key = "counter") {
             DemoSection(tr("数字计数器")) {
                 var n by rememberSaveable { mutableLongStateOf(128L) }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -245,9 +244,17 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "fly-in") {
-            DemoSection(tr("流式文字"), footer = tr("点播放，播完再点改写结尾。")) {
-                val script = remember { listOf(tr("今天"), tr("今天天"), tr("今天天气"), tr("今天天气真"), tr("今天天气真不错"), tr("今天天气真不错，我们去公园走走吧")) }
+        panel(key = "fly-in") {
+            DemoSection(tr("流式文字")) {
+                val script = listOf(
+                    tr("周四下午", "We meet", "Nos vemos"),
+                    tr("周四下午三点开会，", "We meet Thursday at 3 pm", "Nos vemos el jueves a las tres"),
+                    tr(
+                        "周四下午三点开会，地点是二楼。",
+                        "We meet Thursday at 3 pm on the second floor.",
+                        "Nos vemos el jueves a las tres en la segunda planta.",
+                    ),
+                )
                 var step by rememberSaveable { mutableIntStateOf(-1) }
                 var corrected by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(step) {
@@ -258,7 +265,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 val line = when {
                     step < 0 -> ""
-                    corrected -> script[step].replace(tr("公园走走"), tr("河边散步"))
+                    corrected -> script[step].replace(tr("二楼", "second", "segunda"), tr("三楼", "third", "tercera"))
                     else -> script[step]
                 }
                 Box(
@@ -268,23 +275,30 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    MochiFlyInText(line, style = ts.body)
+                    MochiStreamingText(line, style = ts.body)
                 }
                 MochiButtonGroup(Modifier.fillMaxWidth()) {
                     MochiButton({
                         corrected = false
                         step = 0
                     }, Modifier.weight(1f), style = MochiButtonStyle.ProminentGlass) { Text(tr("播放", "Play", "Iniciar")) }
-                    MochiButton({ corrected = !corrected }, Modifier.weight(1f), style = MochiButtonStyle.Glass) { Text(tr("改写结尾")) }
-                    MochiButton({
-                        step = -1
-                    }, Modifier.weight(1f), style = MochiButtonStyle.Glass, behavior = MochiButtonDefaults.behavior(fuseGroup = "clear")) {
-                        Text(tr("清空"))
-                    }
+                    MochiButton(
+                        { corrected = !corrected },
+                        Modifier.weight(1f),
+                        enabled = step == script.lastIndex,
+                        style = MochiButtonStyle.Glass,
+                    ) { Text(tr("更正", "Correct", "Corregir")) }
+                    MochiButton(
+                        { step = -1 },
+                        Modifier.weight(1f),
+                        enabled = step >= 0,
+                        style = MochiButtonStyle.Glass,
+                        behavior = MochiButtonDefaults.behavior(fuseGroup = "clear"),
+                    ) { Text(tr("清空")) }
                 }
             }
         }
-        demoItem(key = "depth") {
+        panel(key = "depth") {
             DemoSection(tr("景深切换")) {
                 val steps = remember {
                     listOf(

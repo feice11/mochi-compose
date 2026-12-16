@@ -17,8 +17,7 @@ import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiLogView
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListRow
@@ -37,7 +36,7 @@ fun LogViewPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             "archive/part-$file.zip  $result"
         }.toImmutableList()
     }
-    DemoPage(
+    DemoPanelsPage(
         entry,
         modifier,
         actions = {
@@ -46,10 +45,10 @@ fun LogViewPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         },
     ) {
-        demoItem {
+        panel {
             MochiLogView(lines = lines, state = state, followTail = follow)
         }
-        demoItem {
+        panel {
             MochiListSection {
                 MochiListRow(
                     title = tr("跟随末尾", "Follow new entries", "Seguir registros nuevos"),

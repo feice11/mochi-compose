@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlShadowAlpha
+import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
@@ -186,7 +187,7 @@ public fun MochiSegmentedControl(
     val currentPadPx by rememberUpdatedState(padPx)
     val currentPressScale by rememberUpdatedState(behavior.pressScale)
     val maxShift = with(density) { Offset(4.dp.toPx(), 2.dp.toPx()) }
-    val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
+    val alpha = controlAlpha(enabled)
     val transitioning by remember(state) {
         derivedStateOf { state.held || abs(state.pos - current) > 0.001f || abs(state.vel) > 0.01f }
     }
@@ -197,6 +198,7 @@ public fun MochiSegmentedControl(
         dims.syncGlowSpecs(glowSpec)
     }
 
+    LaunchedEffect(state, current) { state.wake() }
     LaunchedEffect(state, n, hPx, haptics) {
         state.run(n, { current }, haptics, { Size(dims.width.coerceAtLeast(1f), hPx) }, maxShift)
     }

@@ -33,7 +33,7 @@ import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
@@ -63,8 +63,8 @@ import ui.feice.mochi.theme.MochiTheme
 fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val scope = rememberCoroutineScope()
-    DemoPage(entry, modifier) {
-        demoItem(key = "push") {
+    DemoPanelsPage(entry, modifier) {
+        panel(key = "push") {
             MochiListSection(
                 header = tr("推入"),
                 footer = tr("往右滑返回；长按返回按钮跳回更早的一页。"),
@@ -81,7 +81,7 @@ fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "source") {
+        panel(key = "source") {
             DemoSection(
                 tr("从卡片展开"),
                 footer = tr("点卡片展开详情，往右滑缩回原位。"),
@@ -95,7 +95,7 @@ fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "code") {
+        panel(key = "code") {
             DemoSection(tr("用法")) {
                 Code(
                     "Modifier.mochiNavSource(key, radius, bg)\n" +

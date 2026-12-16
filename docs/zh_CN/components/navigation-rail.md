@@ -4,11 +4,19 @@
 
 `ui.feice.mochi.navigation`
 
-将 `MochiNavigationRail` 和正文放在高度有限的同一行，宿主处理系统栏边距。在宽度判断之外保存选中位置，窄屏[标签栏](tabbar.md)与宽屏侧栏可共用目的地。侧栏为实色，高度不足时可纵向滚动。抽屉见[侧边栏](sidebar.md)。
+[根页标签脚手架](tabbar.md)在可用宽度达到 `600dp` 时自动显示 `MochiNavigationRail`，并处理安全区、标签选择和重选回顶。侧栏沿用主题的栏材质。实色栏的选中块拖着尾滴移动，玻璃栏按下时显示透镜。选中项或视口尺寸改变时，侧栏会将当前项滚入可见区域。抽屉见[侧边栏](sidebar.md)。
+
+单独使用时，将侧栏和正文放在高度有限的同一行，由宿主处理系统栏边距。需要切换布局时，在宽度判断之外保存选中位置。
+
+从当前项上下拖动，松手选中指尖所在项。全部项目都放得下时，可从任一项起拖。高度不足时，从其他项起拖滚动列表。取消拖动时选中块回到原项。禁用后不能点按、拖选或滚动。
+
+传一对 `ImageVector` 时，实色侧栏用 `MochiMorphIcon` 切换轮廓。只传一个图标时沿用它。玻璃栏优先使用实心图标。自定义图标插槽保留，切换时以模糊过渡，标签文本变化用 `MochiBlurText`。
 
 ```kotlin
+val photo = requireNotNull(rememberMochiLucideIcon("image", MochiIconStyle.Outline))
+val selectedPhoto = requireNotNull(rememberMochiLucideIcon("image", MochiIconStyle.Filled))
 val destinations = persistentListOf(
-    MochiTabItem("Photos") { MochiLucideIcon("image", tint = it) },
+    MochiTabItem("Photos", photo, selectedPhoto),
     MochiTabItem("Videos") { MochiLucideIcon("film", tint = it) },
 )
 var index by rememberSaveable { mutableIntStateOf(0) }
@@ -22,7 +30,7 @@ Row(Modifier.fillMaxSize()) {
 |---|---|---|---|
 | `items` | `ImmutableList<MochiTabItem>` | — | 标题、图标与角标。 |
 | `selectedIndex` | `Int` | — | 从 0 开始，越界时无选中项。 |
-| `onSelect` | `(Int) -> Unit` | — | 回传点击位置，选中状态由调用方保存。 |
+| `onSelect` | `(Int) -> Unit` | — | 回传点击或拖选的位置，选中状态由调用方保存。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于根节点。 |
 | `enabled` | `Boolean` | `true` | 是否可选择。 |
 | `showLabels` | `Boolean` | `true` | 隐藏标题时仍保留读屏名称。 |

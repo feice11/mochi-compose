@@ -3,9 +3,9 @@
 
 package ui.feice.mochi.demo.pages
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +46,7 @@ import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.MoreDots
@@ -58,6 +60,7 @@ import ui.feice.mochi.list.MochiListSectionFooter
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.navigation.MochiNavigator
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
@@ -68,7 +71,7 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val scope = rememberCoroutineScope()
     val tint = MochiTheme.colorScheme.onSurface
-    DemoPage(
+    DemoPanelsPage(
         entry = entry,
         modifier = modifier,
         actions = {
@@ -79,14 +82,14 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             )
         },
     ) {
-        demoItem(key = "folder-coalesce") {
+        panel(key = "folder-coalesce") {
             MochiListSection(header = tr("文件夹", "Folders", "Carpetas")) {
                 PushRow(sharedBarRouteTitle("select"), DemoIcons.LIST_EDIT, Tone.Primary) { nav?.push("bar/select") }
                 PushRow(sharedBarRouteTitle("folder/0"), DemoIcons.NOTE, Tone.Primary) { nav?.push("bar/folder/0") }
                 PushRow(sharedBarRouteTitle("browse"), DemoIcons.FOLDER, Tone.Primary) { nav?.push("bar/browse") }
             }
         }
-        demoItem(key = "multi-step") {
+        panel(key = "multi-step") {
             MochiListSection(header = tr("推进去看")) {
                 PushRow(tr("收件箱"), DemoIcons.SHARE, Tone.Primary) { nav?.push("bar/0") }
                 // 不等上一页推完，几页同时转场时顶栏也要连续
@@ -100,7 +103,7 @@ fun SharedBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem(key = "usage") {
+        panel(key = "usage") {
             DemoSection(tr("用法")) {
                 Code(
                     "MochiBarButton(\"编辑\", onClick = { … }, navId = \"edit\")\nMochiBarIconButton(onClick = { … }, navId = \"folder.add\", contentKey = \"folder-add\") { … }",
@@ -179,7 +182,7 @@ private fun SharedFolderFlowPage(depth: Int, modifier: Modifier = Modifier) {
             navigationIcon = { MochiBackButton(history = ::routeTitle) },
             actions = {
                 if (isSingleMore) {
-                    var expanded by remember { mutableStateOf(false) }
+                    var expanded by rememberSaveable { mutableStateOf(false) }
                     val enterFolderLabel = tr("进入下一层文件夹", "Open Next Folder", "Abrir carpeta siguiente")
                     val shareFolderLabel = tr("共享文件夹", "Share Folder", "Compartir carpeta")
                     val deleteLabel = tr("删除")
@@ -272,83 +275,70 @@ private fun FolderEditBarActions(tint: Color, onNewFolder: () -> Unit, onEdit: (
  */
 @Composable
 private fun FolderAddIcon(color: Color = LocalContentColor.current) {
-    val folderPath = remember { Path() }
     MochiIcon("folder-add", Modifier.size(width = 30.dp, height = 22.dp), tint = color) { slot ->
-        Canvas(slot.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            val w = size.width
-            val h = size.height
-            val stroke = 1.85.dp.toPx()
+        Spacer(
+            slot.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+                val w = size.width
+                val h = size.height
+                val stroke = Stroke(width = 1.85.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val left = w * 0.06f
+                val right = w * 0.80f
+                val topTab = h * 0.14f
+                val topBody = h * 0.28f
+                val bottom = h * 0.88f
+                val r = h * 0.125f
 
-            // 1. 圆角文件夹轮廓（左上方梯形标签页平滑过渡到文件夹顶沿）
-            val left = w * 0.06f
-            val right = w * 0.80f
-            val topTab = h * 0.14f
-            val topBody = h * 0.28f
-            val bottom = h * 0.88f
-            val r = h * 0.125f
-
-            folderPath.rewind()
-            folderPath.moveTo(left + r, topTab)
-            folderPath.lineTo(w * 0.33f, topTab)
-            folderPath.cubicTo(w * 0.39f, topTab, w * 0.41f, topBody, w * 0.47f, topBody)
-            folderPath.lineTo(right - r, topBody)
-            folderPath.quadraticTo(right, topBody, right, topBody + r)
-            folderPath.lineTo(right, bottom - r)
-            folderPath.quadraticTo(right, bottom, right - r, bottom)
-            folderPath.lineTo(left + r, bottom)
-            folderPath.quadraticTo(left, bottom, left, bottom - r)
-            folderPath.lineTo(left, topTab + r)
-            folderPath.quadraticTo(left, topTab, left + r, topTab)
-            folderPath.close()
-
-            drawPath(
-                path = folderPath,
-                color = color,
-                style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-            // 文件夹内部前盖顶线
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(left, topBody),
-                size = Size(right - left, bottom - topBody),
-                cornerRadius = CornerRadius(r, r),
-                style = Stroke(width = stroke, join = StrokeJoin.Round),
-            )
-
-            // 2. 右上角透明镂空环 + 实心加号圆章
-            val badgeCenter = Offset(w * 0.80f, h * 0.29f)
-            val badgeRadius = 5.35.dp.toPx()
-            val haloRadius = badgeRadius + 1.45.dp.toPx()
-            drawCircle(
-                color = Color.Transparent,
-                radius = haloRadius,
-                center = badgeCenter,
-                blendMode = BlendMode.Clear,
-            )
-            drawCircle(
-                color = color,
-                radius = badgeRadius,
-                center = badgeCenter,
-            )
-            val arm = badgeRadius * 0.52f
-            val plusStroke = 1.65.dp.toPx()
-            drawLine(
-                color = Color.Transparent,
-                start = Offset(badgeCenter.x - arm, badgeCenter.y),
-                end = Offset(badgeCenter.x + arm, badgeCenter.y),
-                strokeWidth = plusStroke,
-                cap = StrokeCap.Round,
-                blendMode = BlendMode.Clear,
-            )
-            drawLine(
-                color = Color.Transparent,
-                start = Offset(badgeCenter.x, badgeCenter.y - arm),
-                end = Offset(badgeCenter.x, badgeCenter.y + arm),
-                strokeWidth = plusStroke,
-                cap = StrokeCap.Round,
-                blendMode = BlendMode.Clear,
-            )
-        }
+                // 前盖和外框共用同一条轮廓，避免两组不同的圆角叠在一起。
+                val front = MochiRoundedRectangle(r.toDp()).createOutline(
+                    Size(right - left, bottom - topBody),
+                    layoutDirection,
+                    this,
+                )
+                val tab = Path().apply {
+                    moveTo(left, (topBody + bottom) / 2f)
+                    lineTo(left, topTab + r)
+                    quadraticTo(left, topTab, left + r, topTab)
+                    lineTo(w * 0.33f, topTab)
+                    cubicTo(w * 0.39f, topTab, w * 0.41f, topBody, w * 0.47f, topBody)
+                }
+                val badgeCenter = Offset(w * 0.80f, h * 0.29f)
+                val badgeRadius = 5.35.dp.toPx()
+                val haloRadius = badgeRadius + 1.45.dp.toPx()
+                onDrawBehind {
+                    drawPath(tab, color, style = stroke)
+                    translate(left, topBody) { drawOutline(front, color, style = stroke) }
+                    drawCircle(
+                        color = Color.Transparent,
+                        radius = haloRadius,
+                        center = badgeCenter,
+                        blendMode = BlendMode.Clear,
+                    )
+                    drawCircle(
+                        color = color,
+                        radius = badgeRadius,
+                        center = badgeCenter,
+                    )
+                    val arm = badgeRadius * 0.52f
+                    val plusStroke = 1.65.dp.toPx()
+                    drawLine(
+                        color = Color.Transparent,
+                        start = Offset(badgeCenter.x - arm, badgeCenter.y),
+                        end = Offset(badgeCenter.x + arm, badgeCenter.y),
+                        strokeWidth = plusStroke,
+                        cap = StrokeCap.Round,
+                        blendMode = BlendMode.Clear,
+                    )
+                    drawLine(
+                        color = Color.Transparent,
+                        start = Offset(badgeCenter.x, badgeCenter.y - arm),
+                        end = Offset(badgeCenter.x, badgeCenter.y + arm),
+                        strokeWidth = plusStroke,
+                        cap = StrokeCap.Round,
+                        blendMode = BlendMode.Clear,
+                    )
+                }
+            },
+        )
     }
 }
 
@@ -360,7 +350,7 @@ private fun StepActions(layout: BarLayout, onNext: () -> Unit) {
     val tint = MochiTheme.colorScheme.onSurface
     when (layout) {
         BarLayout.ShareMoreGroup -> MochiBarGroup(navId = "trailing") {
-            var more by remember { mutableStateOf(false) }
+            var more by rememberSaveable { mutableStateOf(false) }
             val nextLabel = tr("打开下一页")
             val favLabel = tr("收藏")
             val delLabel = tr("删除")

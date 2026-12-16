@@ -76,6 +76,7 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.utils.stringResource
 import ui.feice.mochi.utils.systemGestureExclusion
 
 /** 色谱选择：二级分段切换 HSB / HSL / HCT / Lab / LCH，连续坐标统一存于顶层 [ColorPickerSession] */
@@ -242,7 +243,7 @@ private fun SpectrumPlane(model: SpectrumModel, session: ColorPickerSession, onC
         }
 
         LabeledChannelSlider(
-            label = model.sliderLabel,
+            label = stringResource(model.sliderLabel),
             shown = (z * model.sliderMax).roundToInt().toLong(),
             suffix = model.sliderSuffix,
             value = z,

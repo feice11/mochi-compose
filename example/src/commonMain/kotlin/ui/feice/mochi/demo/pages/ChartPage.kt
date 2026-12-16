@@ -48,9 +48,8 @@ import ui.feice.mochi.chart.MochiLineChart
 import ui.feice.mochi.chart.MochiSectorChart
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
@@ -61,11 +60,11 @@ import ui.feice.mochi.theme.emphasized
 /** 图表 */
 @Composable
 fun ChartPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    DemoPage(entry, modifier) {
-        demoItem("steps") { StepsBarSection() }
-        demoItem("temperature") { TemperatureLineSection() }
-        demoItem("screen-time") { ScreenTimeBarSection() }
-        demoItem("storage") { StorageSectorSection() }
+    DemoPanelsPage(entry, modifier) {
+        panel("steps") { StepsBarSection() }
+        panel("temperature") { TemperatureLineSection() }
+        panel("screen-time") { ScreenTimeBarSection() }
+        panel("storage") { StorageSectorSection() }
     }
 }
 

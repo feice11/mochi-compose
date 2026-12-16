@@ -41,10 +41,10 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -56,6 +56,7 @@ import ui.feice.mochi.effect.metaball.MochiMetaballFrame
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.rememberMochiHaptics
@@ -63,8 +64,8 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 /** 融球连接：把照片拖进相簿。标签栏选中块、从按钮长出的菜单用的是同一套。 */
 @Composable
 fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(
                 tr("把照片拖进相簿"),
                 footer = tr("把照片拖到相簿附近，连上后松手。"),
@@ -72,7 +73,7 @@ fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 AlbumStage()
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("用法")) {
                 Code(
                     "val renderer = rememberMochiMetaballRenderer()\ndrawMochiMetaball(\n    renderer,\n    MochiMetaballFrame(a, b, fuse),\n    colors, shadow, glow = glow,\n)",
@@ -91,12 +92,9 @@ private val Shots = listOf(
     Shot("IMG_2051", DemoIcons.HEART),
 )
 
-private val StageHeight = 400.dp
 private val AlbumWidth = 200.dp
 private val AlbumHeight = 56.dp
 private val AlbumBottomPadding = 24.dp
-private val PhotoSize = 150.dp
-private val PhotoTopPadding = 36.dp
 private val AbsorbSpring = MochiMotions.responseSpring(0.32f, 1f)
 private val AppearSpring = MochiMotions.responseSpring(0.4f, 0.62f)
 private val ReturnSpring = mochiSpring<Offset>(400, bounce = 0.25)
@@ -105,6 +103,12 @@ private val ReturnSpring = mochiSpring<Offset>(400, bounce = 0.25)
 private fun AlbumStage() {
     // 颈部最粗能到多少
     val fuse = 32.dp
+    val short = MochiDefaults.isCompactHeight()
+    val photoSize = if (short) 104.dp else 150.dp
+    val photoTopPadding = if (short) MochiDefaults.PageHorizontalPadding else MochiDefaults.StageSpacing
+    val fuseRange = 54.dp
+    val minHeight = photoTopPadding + photoSize + fuseRange + AlbumHeight + AlbumBottomPadding
+    val stageHeight = if (short) (demoPreviewHeight(400.dp) - MochiDefaults.PageHorizontalPadding * 2).coerceAtLeast(minHeight) else 400.dp
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val shadows = MochiTheme.shadows
@@ -129,12 +133,14 @@ private fun AlbumStage() {
     val albumWPx = with(density) { AlbumWidth.toPx() }
     val albumHPx = with(density) { AlbumHeight.toPx() }
     val albumBottomOffsetPx = with(density) { (AlbumBottomPadding + AlbumHeight).toPx() }
-    val photoSizePx = with(density) { PhotoSize.toPx() }
-    val photoTopPx = with(density) { PhotoTopPadding.toPx() }
+    val photoSizePx = with(density) { photoSize.toPx() }
+    val photoTopPx = with(density) { photoTopPadding.toPx() }
     val photoCornerPx = with(density) { 28.dp.toPx() }
-    val fuseRangePx = with(density) { 54.dp.toPx() }
+    val fuseRangePx = with(density) { fuseRange.toPx() }
     val fuseMaxPx = with(density) { fuse.toPx() }
-    val centerDeltaY = with(density) { (StageHeight - AlbumBottomPadding - AlbumHeight / 2 - (PhotoTopPadding + PhotoSize / 2)).toPx() }
+    val centerDeltaY = with(density) {
+        (stageHeight - AlbumBottomPadding - AlbumHeight / 2 - (photoTopPadding + photoSize / 2)).toPx()
+    }
     val shotStyle = remember(ts.footnote) { ts.footnote.emphasized() }
     val countFormat = remember { { v: Long -> tr("$v 张照片", "Photos: $v", "Fotos: $v") } }
 
@@ -143,7 +149,7 @@ private fun AlbumStage() {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(StageHeight),
+            .height(stageHeight),
     ) {
         Box(
             Modifier
@@ -247,8 +253,8 @@ private fun AlbumStage() {
         Column(
             Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = PhotoTopPadding)
-                .size(PhotoSize)
+                .padding(top = photoTopPadding)
+                .size(photoSize)
                 .graphicsLayer {
                     val k = absorb.value
                     val d = currentDrag()

@@ -45,8 +45,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -62,6 +65,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -92,7 +97,7 @@ import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
-import ui.feice.mochi.overlay.InWindowOverlay
+import ui.feice.mochi.overlay.InWindowBanner
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -115,6 +120,81 @@ internal const val TopBannerStartScaleX = 0.42f
 internal const val TopBannerStartScaleY = 1.82f
 internal const val TopBannerPressScale = 1.028f
 
+internal enum class TopBannerRelease { Tap, Dismiss, Return }
+
+/** 提示和通知共用一次手势的采样、跟手和松手交接。每次按下只接管自己的拖动任务。 */
+internal suspend fun AwaitPointerEventScope.dragTopBanner(
+    down: PointerInputChange,
+    scope: CoroutineScope,
+    drag: Animatable<Float, *>,
+    reduceMotion: Boolean,
+    dismissPx: Float,
+    pullLimit: Dp,
+    exitHeight: Float,
+    onDrag: (Offset) -> Unit,
+): TopBannerRelease {
+    val tracker = VelocityTracker()
+    tracker.addPointerInputChange(down)
+    val start = drag.value
+    var dy = 0f
+    var shown = start
+    var moved = false
+    var released = false
+    val updates = Channel<Float>(Channel.CONFLATED)
+    val driver = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        if (drag.isRunning) drag.stop()
+        for (y in updates) drag.snapTo(y)
+    }
+    try {
+        while (true) {
+            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (c.isConsumed) break
+            tracker.addPointerInputChange(c)
+            dy += c.position.y - c.previousPosition.y
+            if (abs(dy) > viewConfiguration.touchSlop) moved = true
+            shown = start + when {
+                dy < 0f -> dy
+                reduceMotion -> 0f
+                else -> rubberBand(dy, size.height.coerceAtLeast(1) * 3f, (pullLimit.toPx() - start).coerceAtLeast(0f))
+            }
+            c.consume()
+            if (!c.pressed) {
+                released = true
+                break
+            }
+            updates.trySend(shown)
+            onDrag(c.position)
+        }
+    } finally {
+        // 未消费的尾帧不能再调用 snapTo，否则会把刚启动的回弹或退出动画取消。
+        driver.cancel()
+        updates.cancel()
+        if (!released) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                if (reduceMotion) drag.snapTo(0f) else drag.animateTo(0f, TopBannerDragResetSpring)
+            }
+        }
+    }
+    if (!released) return TopBannerRelease.Return
+    if (!moved) return TopBannerRelease.Tap
+    val v = tracker.calculateVelocity().y
+    val dismiss = dy < -dismissPx || v < -600f
+    val away = shown - size.height * exitHeight
+    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        if (reduceMotion) {
+            drag.snapTo(if (dismiss) shown else 0f)
+        } else {
+            drag.snapTo(shown)
+            if (dismiss) {
+                drag.animateTo(away, MochiMotionTokens.Settle, initialVelocity = v.coerceAtMost(0f))
+            } else {
+                drag.animateTo(0f, MochiMotionTokens.Control, initialVelocity = v)
+            }
+        }
+    }
+    return if (dismiss) TopBannerRelease.Dismiss else TopBannerRelease.Return
+}
+
 /**
  * 窗口级顶部横幅通知宿主，使用 [MochiNotificationState.show] 弹出或原地替换。
  *
@@ -133,10 +213,10 @@ public fun MochiNotificationHost(
     val active = controller.shown ?: return
     val needsBackdrop = glassOn(GlassRole.Sheet)
 
-    InWindowOverlay(
+    InWindowBanner(
         leaving = { controller.closing || state.current?.id != active.id },
         needsBackdrop = needsBackdrop,
-    ) {
+    ) { inputTarget ->
         val density = LocalDensity.current
         val statusTopPx = rememberSafeStatusBarTopPx().toFloat()
         val topMarginPx = with(density) { topMargin.toPx() }
@@ -165,6 +245,7 @@ public fun MochiNotificationHost(
                 glass = glass,
                 topInsetPx = topInsetPx,
                 colors = resolvedColors,
+                modifier = inputTarget,
             )
         }
     }
@@ -362,6 +443,7 @@ private fun NotificationBannerSurface(
     glass: GlassFill?,
     topInsetPx: Float,
     colors: MochiNotificationColors,
+    modifier: Modifier = Modifier,
 ) {
     DisposableEffect(data.id) { onDispose { controller.held = false } }
     val density = LocalDensity.current
@@ -376,13 +458,9 @@ private fun NotificationBannerSurface(
     val currentData by rememberUpdatedState(data)
     val glassGlow = remember(scope) { GlassGlowState(scope) }
     val solidGlow = rememberMochiGlowState(remember(colors.glow) { MochiGlowSpec(colors.glow) })
-    val snapDrag = remember { Channel<Float>(Channel.CONFLATED) }
-    LaunchedEffect(snapDrag) {
-        for (y in snapDrag) controller.drag.snapTo(y)
-    }
 
     Box(
-        Modifier
+        modifier
             .widthIn(max = MochiNotificationDefaults.MaxWidth)
             .fillMaxWidth()
             .onSizeChanged {
@@ -418,65 +496,25 @@ private fun NotificationBannerSurface(
                     if (!controller.reduceMotion) {
                         scope.launch { controller.press.animateTo(TopBannerPressScale, TopBannerPressDownSpring) }
                     }
-                    val tracker = VelocityTracker()
-                    var dy = 0f
-                    var lastShownDy = 0f
-                    var moved = false
-                    var completed = false
-                    try {
-                        tracker.addPosition(down.uptimeMillis, down.position)
-                        while (true) {
-                            val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            tracker.addPosition(c.uptimeMillis, c.position)
-                            dy += c.position.y - c.previousPosition.y
-                            if (!moved && abs(dy) > viewConfiguration.touchSlop) moved = true
-                            val shownDy = if (dy < 0f) {
-                                dy
-                            } else if (controller.reduceMotion) {
-                                0f
-                            } else {
-                                rubberBand(dy, size.height.coerceAtLeast(1) * 3f, 16.dp.toPx())
-                            }
-                            lastShownDy = shownDy
-                            snapDrag.trySend(shownDy)
-                            if (glass != null) {
-                                glassGlow.drag(c.position + Offset(0f, controller.translationY(topInsetPx)))
-                            }
-                            c.consume()
-                            if (!c.pressed) break
+                    val release = try {
+                        dragTopBanner(
+                            down,
+                            scope,
+                            controller.drag,
+                            controller.reduceMotion,
+                            dismissPx,
+                            16.dp,
+                            1.2f,
+                        ) { position ->
+                            if (glass != null) glassGlow.drag(position + Offset(0f, controller.translationY(topInsetPx)))
                         }
-                        completed = true
                     } finally {
                         controller.held = false
                         glassGlow.release()
                         scope.launch { controller.press.animateTo(1f, TopBannerPressReleaseSpring) }
-                        if (!completed) {
-                            scope.launch { controller.drag.snapTo(0f) }
-                        }
                     }
-                    val v = tracker.calculateVelocity().y
-                    if (moved && (dy < -dismissPx || v < -600f)) {
-                        if (!controller.reduceMotion) {
-                            val away = lastShownDy - size.height * 1.2f
-                            scope.launch {
-                                controller.drag.snapTo(lastShownDy)
-                                controller.drag.animateTo(away, MochiMotionTokens.Settle, initialVelocity = v.coerceAtMost(0f))
-                            }
-                        }
-                        state.dismiss()
-                    } else if (!moved) {
-                        currentData.onClick?.invoke()
-                        state.dismiss()
-                    } else {
-                        scope.launch {
-                            if (controller.reduceMotion) {
-                                controller.drag.snapTo(0f)
-                            } else {
-                                controller.drag.snapTo(lastShownDy)
-                                controller.drag.animateTo(0f, MochiMotionTokens.Control, initialVelocity = v)
-                            }
-                        }
-                    }
+                    if (release == TopBannerRelease.Tap) currentData.onClick?.invoke()
+                    if (release != TopBannerRelease.Return) state.dismiss()
                 }
             },
     ) {

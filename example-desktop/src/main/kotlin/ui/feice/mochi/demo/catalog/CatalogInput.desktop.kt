@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.demo.catalog
 
-import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -82,11 +81,11 @@ private fun isBackShortcut(event: KeyEvent): Boolean = event.type == KeyEventTyp
     !event.isMetaPressed &&
     !event.isShiftPressed
 
-/** 网格和栏按钮已有 clickable。目录行只处理指针，需要补上键盘入口。 */
+/** 为可点击卡片、栏按钮与列表行补充手形光标和键盘聚焦外框；列表行自身已处理聚焦与按键激活。 */
 @Composable
-internal fun Modifier.catalogTarget(shape: Shape? = null, onActivate: (() -> Unit)? = null): Modifier {
+internal fun Modifier.catalogTarget(shape: Shape? = null, @Suppress("UNUSED_PARAMETER") onActivate: (() -> Unit)? = null): Modifier {
     var focused by remember { mutableStateOf(false) }
-    val target = pointerHoverIcon(PointerIcon.Hand)
+    return pointerHoverIcon(PointerIcon.Hand)
         .onFocusChanged { focused = it.isFocused }
         .then(
             if (focused) {
@@ -95,17 +94,6 @@ internal fun Modifier.catalogTarget(shape: Shape? = null, onActivate: (() -> Uni
                 Modifier
             },
         )
-    if (onActivate == null) return target
-    return target.onKeyEvent { event ->
-        when (event.key) {
-            Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
-                if (event.type == KeyEventType.KeyUp) onActivate()
-                true
-            }
-
-            else -> false
-        }
-    }.focusable()
 }
 
 @Composable

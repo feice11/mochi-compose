@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +14,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -64,6 +63,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotion
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -75,6 +75,7 @@ import ui.feice.mochi.basic.menu.PanelGlass
 import ui.feice.mochi.basic.menu.computeFrame
 import ui.feice.mochi.basic.menu.round
 import ui.feice.mochi.basic.menu.unionWith
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.glassOn
@@ -87,6 +88,7 @@ import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.LocalView
@@ -220,8 +222,8 @@ public fun MochiPopoverBox(
 ) {
     val view = LocalView.current
     val anchor = remember { AnchorTracker() }
-    val progress = remember { Animatable(0f) }
-    val effects = remember { Animatable(0f) }
+    val progress = remember { MochiSpringState(0f) }
+    val effects = remember { MochiSpringState(0f) }
     var visible by remember { mutableStateOf(false) }
     var measured by remember { mutableStateOf(false) }
     val reduceMotion = mochiReduceMotion()
@@ -252,7 +254,8 @@ public fun MochiPopoverBox(
             coroutineScope {
                 launch { progress.animateTo(1f, motion.openSpatial) }
                 launch {
-                    snapshotFlow { progress.value }.first { it >= motion.contentAt }
+                    // 显影已开始时直接续上，反向不再停在半透明等面板过阈值。
+                    if (effects.value <= 0f) snapshotFlow { progress.value }.first { it >= motion.contentAt }
                     effects.animateTo(1f, motion.openEffects)
                 }
             }
@@ -316,7 +319,7 @@ public fun MochiPopoverBox(
 @Composable
 private fun PopoverOverlay(
     anchorOnScreen: () -> Rect,
-    progress: Animatable<Float, *>,
+    progress: MochiSpringState,
     effects: () -> Float,
     style: MochiStyle,
     colors: MochiPopoverColors,
@@ -347,18 +350,19 @@ private fun PopoverOverlay(
     Box(
         Modifier
             .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+            .windowInsetsPadding(horizontalSafeInsets())
             .onGloballyPositioned {
                 origin = it.positionInWindow() + view.windowOriginOnScreen()
                 containerSize = it.size.toSize()
-            }
-            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+            },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val o = origin ?: return@Box
         if (containerSize == Size.Zero) return@Box
         val anchor = anchorOnScreen().translate(-o)
         val safeTop = rememberSafeStatusBarTopPx().toFloat()
-        val safeBottom = rememberSafeNavigationBarBottomPx().toFloat()
+        val safeBottom = max(rememberSafeNavigationBarBottomPx(), WindowInsets.safeDrawing.getBottom(density)).toFloat()
         val arrowH = if (arrow && !cover) with(density) { MochiPopoverDefaults.ArrowHeight.toPx() } else 0f
         val placement = popoverPlacement(
             anchor = anchor,
@@ -372,6 +376,7 @@ private fun PopoverOverlay(
             cover = cover,
             align = style.align,
             rtl = rtl,
+            minHeight = px.itemHeight,
         )
         val target = placement.rect
         val upward = placement.upward
@@ -508,7 +513,7 @@ private fun PopoverOverlay(
                             compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
                                 CompositingStrategy.Offscreen
                             } else {
-                                CompositingStrategy.ModulateAlpha
+                                nestedLayerAlphaStrategy
                             }
                             scaleX = s
                             scaleY = s
@@ -539,7 +544,7 @@ private fun PopoverOverlay(
 private fun lerpY(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 
 @Composable
-private fun PopoverGlassMotion(progress: Animatable<Float, *>) {
+private fun PopoverGlassMotion(progress: MochiSpringState) {
     val active by remember(progress) {
         derivedStateOf { progress.value < 0.995f || progress.isRunning }
     }

@@ -106,7 +106,7 @@ Glass tab bars render filled icons (`selectedIcon`, matching SF Symbols `.fill`)
 
 ## 4. Text
 
-Choose between large and compact title scaffolds based on outside-card section headings (`MochiListSectionHeader`). When section headings (such as "Color settings" or "Theme palette") organize the body, default to `MochiCompactTitleScaffold` (or `MochiTitleBar` over an existing scroller), keeping the section headings while omitting a standalone body large title or top spacer; screens without outside-card section headings may use `MochiLargeTitleScaffold` (explanatory paragraphs and titles inside cards do not affect this choice). In the sample app, Theme uses a compact bar; Components, Effects, and Navigation start expanded, collapse into the top bar on upward scroll, re-expand at the top, and save scroll positions per tab. See [Default title policy](../components/navbar.md#default-title-policy).
+Choose between large and compact title scaffolds based on outside-card section headings (`MochiListSectionHeader`). When section headings (such as "Color settings" or "Theme palette") organize the body, default to `MochiCompactTitleScaffold` (or `MochiTitleBar` over an existing scroller), keeping the section headings while omitting a standalone body large title or top spacer; screens without outside-card section headings may use `MochiLargeTitleScaffold` (explanatory paragraphs and titles inside cards do not affect this choice). In the sample app, Theme uses a compact bar. Components, Effects and Navigation save scroll positions per tab. Their titles start expanded and collapse on scroll at window heights of `480dp` or more. [Shorter windows](wide-screens.md) show only the compact title. See [Default title policy](../components/navbar.md#default-title-policy).
 
 - Read font sizes and line heights exclusively from `MochiTheme.textStyles`, covering both MD3E scales and iOS semantic slots (`largeTitle`, `navTitle`, `body`, `subhead`, `footnote`).
 - Line height splits evenly above and below so CJK glyphs share a horizontal centerline with adjacent icons; text defaults to `TextMotion.Animated` (subpixel positioning) to eliminate glyph-by-glyph jitter while scaling, translating, or resizing.
@@ -165,7 +165,7 @@ For multi-page sheet flows, pass a dedicated `MochiNavigator` to both `MochiShee
 - Reserve liquid glass for bars and overlays floating above content; controls resting on a plain solid backdrop receive no backdrop source and render solid. Draw glass outer shadows only when content sits underneath: library title bars omit shadows at scroll position zero and fade them in as content scrolls underneath, while body buttons, chips, and sheet header rows draw none; custom floating bars supply equivalent progress via `LocalMochiGlassShadow`.
 - Fade horizontally scrollable rows (chips, carousels) on scrollable edges with `mochiScrollFadeMask(state, vertical = false)` and extend scroll bounds to screen edges via `bleed` (`MochiChipGroup`). Build all solid-to-clear fades with 16-stop S-curve `MochiSmoothGradient`, keeping clipped edges at full mask strength until the final quarter of the fade extent. Clip full-bleed card content to the card's G2 outline. Register floating top bars, bottom bars, and toolbars with `mochiNavOccluder` (built into library bars). Call `mochiEnableEdgeToEdge()` in the `Activity` so status and navigation bars stay fully transparent with system contrast scrims disabled.
 
-See [Effects](effects.md), [Overscroll](overscroll.md), and [Navigation](navigation.md).
+See [Effects](effects.md), [Overscroll](overscroll.md) (discrete mouse-wheel ticks stop at bounds without rubber-band stretch or post-wheel fling, while touch and trackpads retain elastic bounce), and [Navigation](navigation.md).
 
 ### Choreography: several components moving together
 
@@ -190,6 +190,12 @@ One state change often moves several elements (when the keyboard rises, the bott
 | `Bounce` | `0.34s` / `0.55` | Badge pop-in, selection frame, trigger pulse |
 | `PressDown` / `PressRelease` | `0.22s` / `0.62`, `0.38s` / `0.62` | Press settle down and release bounce back |
 | `Fade` / `FadeOut` | `150ms` / `120ms` eased | Opacity fade-in and fade-out |
+| `controlReset` (internal) | Stiffness `500`, damping ratio `1.0` | Field background, cancelled hold, and date range end marker exit. Each value type keeps its default Compose threshold. |
+| `inputShake` (internal) | Stiffness `1100`, damping ratio `0.16` | A validation failure adds an impulse at rest. Repeated failures preserve the current velocity. |
+| `highlightFade` (internal) | Release `350ms`, cancellation `120ms` | List rows and text fields use `FastOutSlowInEasing` for both press highlight transitions. |
+| `lineFade` (internal) | `160ms` | Code field focus outlines and list dividers |
+
+Set the visibility threshold in the units of the animated value. Calendar selection markers use `Control` with a threshold of `0.003` cells. Height changes use `Settle` with a threshold of `0.5px`. When a disclosure row reverses direction, scale the fade-in duration by the remaining opacity and the fade-out duration by both the current opacity and card expansion fraction. Round the result to milliseconds.
 
 Only four categories sit outside these tiers: native extracted or fitted curves (iOS menus `MochiMotions.Ios26` / `Ios27Menu`, lens magnification, liquid-glass press flex), physical inertial settling (wheel pickers), in-place content transitions (`MochiSprings.snappy(300)`), and app-facing `MochiMotionScheme` tokens. New components pick an existing tier first and add a documented tier to `MochiMotionTokens` only when none fits.
 

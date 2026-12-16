@@ -38,18 +38,17 @@ import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
-import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.basic.rememberSaveableMochiSheetState
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListButton
@@ -121,7 +120,7 @@ private val AllActionCatalog get() = listOf(
 /** 分享面板 */
 @Composable
 fun ShareSheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    val sheetState = rememberMochiSheetState()
+    val sheetState = rememberSaveableMochiSheetState()
     val toastState = rememberMochiToastState()
     val cs = MochiTheme.colorScheme
 
@@ -331,8 +330,8 @@ fun ShareSheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val orderModified = pinnedIds != DefaultPinnedIds || unpinnedIds != DefaultUnpinnedIds
 
     Box(modifier.fillMaxSize()) {
-        DemoPage(entry, Modifier.mochiSheetBackdrop(sheetState)) {
-            demoItem("preview") {
+        DemoPanelsPage(entry, Modifier.mochiSheetBackdrop(sheetState)) {
+            panel("preview") {
                 DemoSection(
                     title = tr("分享内容"),
                     footer = tr("往上拉展开全屏，点面板底部的「编辑操作…」调整常用项。"),
@@ -368,7 +367,7 @@ fun ShareSheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
 
-            demoItem("settings") {
+            panel("settings") {
                 DemoSettingsSection(tr("设置")) {
                     Toggles(
                         label = tr("内容"),
@@ -387,7 +386,7 @@ fun ShareSheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
 
-            demoItem("favorites") {
+            panel("favorites") {
                 MochiListSection(
                     header = tr("常用操作"),
                     footer = tr("在分享面板里调整顺序后，这里会跟着更新。"),

@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,11 +37,10 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -75,6 +76,11 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val count = 4
     val unread = 3
     val scrollBehavior = rememberMochiTabBarScrollBehavior()
+    var collapsed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(scrollBehavior) {
+        if (collapsed) scrollBehavior.collapse()
+        snapshotFlow { scrollBehavior.collapsed }.collect { collapsed = it }
+    }
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var layout by rememberSaveable { mutableStateOf(TabBarDemoLayout.Standard) }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -95,8 +101,8 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
     val sel = selected.coerceIn(0, count - 1)
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("试一试"), footer = tr("点标签或按住左右滑。"), padding = 0.dp, animateHeight = true) {
                 MochiBlurVisibility(layout == TabBarDemoLayout.Search, contentAlignment = Alignment.TopStart) {
                     MochiBlurText(
@@ -154,7 +160,7 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSettingsSection(tr("布局")) {
                 Toggles(tr("布局"), LayoutOptions, layout) {
                     layout = it

@@ -31,9 +31,11 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.basic.parts.mochiPointerInput
-import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 勾选圈的配色 */
@@ -77,7 +79,12 @@ public fun MochiCheckbox(
 ) {
     val haptics = rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
-    val progressState = animateFloatAsState(if (checked) 1f else 0f, MochiMotionTokens.Settle, label = "check")
+    val target = if (checked) 1f else 0f
+    val progressState = if (mochiReduceMotion()) {
+        rememberUpdatedState(target)
+    } else {
+        animateFloatAsState(target, MochiMotionTokens.Settle, label = "check")
+    }
     val currentChecked by rememberUpdatedState(checked)
     val currentOnChange by rememberUpdatedState(onCheckedChange)
     val interactive = onCheckedChange != null
@@ -117,7 +124,7 @@ public fun MochiCheckbox(
                         )
                 },
             )
-            .then(if (enabled) Modifier else Modifier.alpha(MochiDefaults.DisabledAlpha)),
+            .alpha(controlAlpha(enabled)),
     )
 }
 
@@ -128,7 +135,12 @@ internal fun MochiCheckCircle(progress: Float, colors: MochiCheckboxColors, modi
 }
 
 @Composable
-internal fun MochiCheckCircle(progress: () -> Float, colors: MochiCheckboxColors, modifier: Modifier = Modifier) {
+internal fun MochiCheckCircle(
+    progress: () -> Float,
+    colors: MochiCheckboxColors,
+    modifier: Modifier = Modifier,
+    dash: () -> Float = { 0f },
+) {
     Spacer(
         modifier
             .size(MochiCheckboxDefaults.Size)
@@ -137,11 +149,8 @@ internal fun MochiCheckCircle(progress: () -> Float, colors: MochiCheckboxColors
                 val ringRadius = r - 0.75.dp.toPx()
                 val ringStroke = Stroke(1.5.dp.toPx())
                 val checkStroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                val fullCheck = Path().apply {
-                    moveTo(size.width * 0.28f, size.height * 0.52f)
-                    lineTo(size.width * 0.44f, size.height * 0.67f)
-                    lineTo(size.width * 0.73f, size.height * 0.36f)
-                }
+                val fullCheck = Path()
+                var lastDash = Float.NaN
                 var measure: PathMeasure? = null
                 var seg: Path? = null
                 onDrawBehind {
@@ -150,6 +159,15 @@ internal fun MochiCheckCircle(progress: () -> Float, colors: MochiCheckboxColors
                     if (p > 0f) {
                         val clamped = p.coerceIn(0f, 1f)
                         drawCircle(colors.checked, r * (0.6f + 0.4f * p), alpha = clamped)
+                        val mix = dash().coerceIn(0f, 1f)
+                        if (lastDash != mix) {
+                            lastDash = mix
+                            fullCheck.rewind()
+                            fullCheck.moveTo(size.width * 0.28f, size.height * lerp(0.52f, 0.5f, mix))
+                            fullCheck.lineTo(size.width * lerp(0.44f, 0.5f, mix), size.height * lerp(0.67f, 0.5f, mix))
+                            fullCheck.lineTo(size.width * lerp(0.73f, 0.72f, mix), size.height * lerp(0.36f, 0.5f, mix))
+                            measure?.setPath(fullCheck, false)
+                        }
                         if (p >= 1f) {
                             drawPath(fullCheck, colors.checkmark, style = checkStroke)
                         } else {

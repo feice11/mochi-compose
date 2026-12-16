@@ -8,7 +8,11 @@ Title scaffolds (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, `MochiL
 
 - **Outside-card section headings decide the scaffold**: When outside-card section headings (such as `MochiListSection(header = "...")` for "Color settings" or "General") organize the body, use `MochiCompactTitleScaffold` or `MochiLazyCompactTitleScaffold` (or standalone `MochiTitleBar` when using an existing scroll container). Keep only the compact top bar and omit a standalone body large title or empty title placeholder, while keeping the section headings themselves.
 - **Pages without outside-card section headings**: Inboxes, flat lists, and top-level catalog tabs can keep an expanded body large title. Base this choice strictly on outside-card section headings, not on descriptive text or card presence; introduction headings inside cards are unaffected. Temporarily hiding section labels while filtering search results should not switch the page between scaffolds.
-- **Scroll-driven collapse on catalog and tab pages**: Top-level catalog tabs with a large title start expanded at scroll offset `0`, collapse into the centered top-bar title on upward scroll, and expand again when scrolled back to the top. Inside `MochiTabScaffold`, each tab preserves its scroll position independently, and reselecting the active tab scrolls back to the expanded top.
+- **Scroll-driven collapse on catalog and tab pages**: At window heights of `480dp` or more, top-level catalog tabs with a large title start expanded at scroll offset `0`, collapse into the centered top-bar title on upward scroll, and expand again when scrolled back to the top. Inside `MochiTabScaffold`, each tab preserves its scroll position independently, and reselecting the active tab scrolls back to the expanded top.
+
+Below `480dp` of window height the large-title scaffolds keep only the compact title. The lazy version keeps item index `0` for the header so restoring the scroll position still selects the same body item. The search slot remains available.
+
+All four scaffolds handle horizontal safe insets and keyboard padding. They center the top bar and body within `640dp` by default, including `16dp` on each side of the body. [Wide screens and landscape](../guide/wide-screens.md) shows how to set `LocalMochiContentMaxWidth`. A standalone `MochiTitleBar` handles horizontal insets but leaves width to its parent.
 
 ## MochiLargeTitleScaffold and MochiCompactTitleScaffold
 

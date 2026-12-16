@@ -264,7 +264,9 @@ MochiHoldButton(
 ```
 
 - Each press starts a new timer. Hold continuously for `holdMillis` milliseconds, even if system animations are disabled. The system animation scale does not change the time required.
-- The capsule deforms slightly while held. The `colors.progress` fill advances at a constant rate in the reading direction.
+- With the button focused, hold Enter, numeric keypad Enter or Space to confirm. Releasing early, moving focus away, deactivating the window or disabling the button cancels the keyboard hold.
+- Keyboard, mouse and touch share one timer. When inputs overlap, only the first press counts. Key repeats cannot restart the timer or trigger another confirmation. Release all inputs before pressing again.
+- The capsule deforms slightly while held with a pointer. The `colors.progress` fill advances at a constant rate in the reading direction.
 - When the fill reaches the end, the button requests a confirmation haptic and calls `onConfirm`. After `250ms`, the fill springs back to zero (`stiffness = 300f`).
 - Releasing early, canceling the gesture or letting a parent take over scrolling cancels the hold. The fill springs back (`stiffness = 500f`) without calling `onConfirm`. With reduced motion, the fill resets without a spring.
 - The enabled button exposes `onLongClick` to accessibility services for direct confirmation.

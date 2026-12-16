@@ -227,7 +227,7 @@ internal fun CounterWheel(digit: Int?, direction: Int, born: Boolean, glyphs: Di
     )
 
     // 弹簧按「还剩几格 + 现在多快」现算：滚一格和滚九格回弹一样大，连按时动量接着走
-    LaunchedEffectTarget(target.toFloat()) { t ->
+    LaunchedEffectTarget(target.toFloat(), reduceMotion) { t ->
         if (currentReduce) {
             hold.clear()
             roll.snapTo(t)
@@ -239,7 +239,7 @@ internal fun CounterWheel(digit: Int?, direction: Int, born: Boolean, glyphs: Di
         if ((t - roll.value) * roll.velocity < 0f) hold.freeze(abs(roll.velocity) + abs(shift.velocity))
         roll.animateTo(t, retargetSpring(t - roll.value, roll.velocity))
     }
-    LaunchedEffectTarget(if (absent) RetireShift else 0f) { t ->
+    LaunchedEffectTarget(if (absent) RetireShift else 0f, reduceMotion) { t ->
         if (currentReduce) {
             hold.clear()
             shift.snapTo(t)
@@ -249,7 +249,7 @@ internal fun CounterWheel(digit: Int?, direction: Int, born: Boolean, glyphs: Di
         shift.animateTo(t, retargetSpring(t - shift.value, shift.velocity))
     }
     val presenceGen = remember { mutableIntStateOf(0) }
-    LaunchedEffectTarget(if (absent) 0f else 1f) { t ->
+    LaunchedEffectTarget(if (absent) 0f else 1f, reduceMotion) { t ->
         val gen = ++presenceGen.intValue
         if (currentReduce) {
             presence.snapTo(t)
@@ -512,10 +512,10 @@ private fun rememberMotionHold(position: () -> Float, speed: () -> Float): Motio
  * 在上一次还在跑时发起新的一次，新动画在调用点读到的是活的速度，连按的动量才接得上
  */
 @Composable
-private fun LaunchedEffectTarget(target: Float, onTarget: suspend (Float) -> Unit) {
+private fun LaunchedEffectTarget(target: Float, reduceMotion: Boolean, onTarget: suspend (Float) -> Unit) {
     val latestTarget by rememberUpdatedState(target)
     val latestOnTarget by rememberUpdatedState(onTarget)
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reduceMotion) {
         val scope = CoroutineScope(coroutineContext)
         snapshotFlow { latestTarget }.collect { value -> scope.launch { latestOnTarget(value) } }
     }

@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.navigation
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -56,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
@@ -76,6 +76,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiSearchBar
@@ -108,7 +109,7 @@ public enum class MochiSidebarStyle {
  */
 @Stable
 public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
-    internal val anim = Animatable(if (initiallyOpen) 1f else 0f)
+    internal val anim = MochiSpringState(if (initiallyOpen) 1f else 0f)
     internal var spec: AnimationSpec<Float> = MochiMotionTokens.Page
     internal var scope: CoroutineScope? = null
 
@@ -140,11 +141,15 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
         anim.animateTo(if (open) 1f else 0f, spec)
     }
 
-    /** @param velocity 打开进度每秒的变化量，接着手势的速度走 */
-    internal fun settle(open: Boolean, velocity: Float = 0f) {
+    /** 拖动结束时交接末帧位置与每秒的进度变化量。程序反向则延续当前弹簧。 */
+    internal fun settle(open: Boolean, velocity: Float? = null, start: Float? = null) {
         isOpen = open
         val s = scope ?: return
-        s.launch { anim.animateTo(if (open) 1f else 0f, spec, initialVelocity = velocity) }
+        s.launch(start = CoroutineStart.UNDISPATCHED) {
+            // 同一帧收到移动和抬起时，拖动协程可能还没有读到最后一点。
+            if (start != null && start != anim.value) anim.snapTo(start)
+            anim.animateTo(if (open) 1f else 0f, spec, initialVelocity = velocity)
+        }
     }
 
     internal companion object {
@@ -531,23 +536,26 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
             if (onMain) down.consume()
             val slop = viewConfiguration.touchSlop
             tracker.resetTracking()
-            tracker.addPosition(down.uptimeMillis, down.position)
+            tracker.addPointerInputChange(down)
             var dx = 0f
             var dy = 0f
             var claimed = false
+            var released = false
             var base = 0f
             try {
                 while (true) {
                     val ev = awaitPointerEvent(if (onMain) PointerEventPass.Initial else PointerEventPass.Main)
                     val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                     if (!ch.pressed) {
+                        released = !ch.isConsumed
+                        tracker.addPointerInputChange(ch)
                         if (onMain) ch.consume()
                         break
                     }
                     // 按下那一下会在 Main 阶段再送来一次，行的点按检测已经消费了它，不算子元素接手；只看之后的移动
                     if (!claimed && !onMain && ch.previousPressed && ch.isConsumed) return@awaitEachGesture
                     if (onMain || claimed) ch.consume()
-                    tracker.addPosition(ch.uptimeMillis, ch.position)
+                    tracker.addPointerInputChange(ch)
                     dx += ch.position.x - ch.previousPosition.x
                     dy += ch.position.y - ch.previousPosition.y
                     if (!claimed) {
@@ -584,15 +592,15 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.sidebarG
                 }
                 pendingProgress = Float.NaN
                 if (claimed) {
-                    val v = tracker.calculateVelocity().x / travel
+                    val v = if (released) tracker.calculateVelocity().x / travel else 0f
                     val p = (base + dx / travel).coerceIn(0f, 1f)
-                    state.settle(sidebarSettle(p, v, fling), v)
-                } else if (onMain) {
+                    state.settle(if (released) sidebarSettle(p, v, fling) else state.isOpen, v, start = p)
+                } else if (onMain && released) {
                     state.close()
                 }
             } catch (c: CancellationException) {
                 pendingProgress = Float.NaN
-                if (claimed) state.settle(state.isOpen)
+                if (claimed) state.settle(state.isOpen, velocity = 0f, start = (base + dx / travel).coerceIn(0f, 1f))
                 throw c
             }
         }

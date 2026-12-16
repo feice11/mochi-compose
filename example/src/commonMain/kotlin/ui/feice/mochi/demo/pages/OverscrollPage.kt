@@ -27,11 +27,11 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
@@ -46,15 +46,15 @@ import ui.feice.mochi.theme.emphasized
 /** 越界回弹：竖向收件箱和横向相簿。 */
 @Composable
 fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("收件箱"), footer = tr("拖出顶部或底部，或者用力甩到头。"), padding = 0.dp) {
                 val effect = rememberMochiOverscrollEffect()
                 val fling = MochiScrollDefaults.flingBehavior()
                 LazyColumn(
                     Modifier
                         .fillMaxWidth()
-                        .height(360.dp)
+                        .height(demoPreviewHeight(360.dp))
                         // 只在自己里面回弹，不带动外面的页面
                         .mochiContainedScroll(effect),
                     contentPadding = PaddingValues(vertical = 6.dp),
@@ -65,7 +65,7 @@ fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("相簿"), footer = tr("横着拖出两端。"), padding = 0.dp) {
                 val listState = rememberLazyListState()
                 val effect = rememberMochiOverscrollEffect()

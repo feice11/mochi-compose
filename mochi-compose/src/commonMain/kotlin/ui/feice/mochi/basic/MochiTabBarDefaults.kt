@@ -4,10 +4,12 @@
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -16,9 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
@@ -41,12 +46,38 @@ import ui.feice.mochi.utils.MochiHapticProfile
  * @param badge 图标右上角的角标：null = 没有，"" = 一个小红点，其他 = 红色胶囊里的文字（通常是数字）
  */
 @Immutable
-public class MochiTabItem(
+public class MochiTabItem private constructor(
     public val label: String,
-    public val selectedIcon: (@Composable (tint: Color) -> Unit)? = null,
-    public val badge: String? = null,
+    public val selectedIcon: (@Composable (tint: Color) -> Unit)?,
+    public val badge: String?,
     public val icon: @Composable (tint: Color) -> Unit,
-)
+    internal val vectors: TabVectors?,
+) {
+    public constructor(
+        label: String,
+        selectedIcon: (@Composable (tint: Color) -> Unit)? = null,
+        badge: String? = null,
+        icon: @Composable (tint: Color) -> Unit,
+    ) : this(label, selectedIcon, badge, icon, null)
+
+    /** 矢量图标在侧栏里按轮廓变形。底栏沿用同一对图标。 */
+    public constructor(
+        label: String,
+        icon: ImageVector,
+        selectedIcon: ImageVector = icon,
+        badge: String? = null,
+        size: Dp = 24.dp,
+    ) : this(
+        label,
+        { Image(selectedIcon, null, Modifier.size(size), colorFilter = ColorFilter.tint(it)) },
+        badge,
+        { Image(icon, null, Modifier.size(size), colorFilter = ColorFilter.tint(it)) },
+        TabVectors(icon, selectedIcon, size),
+    )
+}
+
+@Immutable
+internal class TabVectors(val icon: ImageVector, val selectedIcon: ImageVector, val size: Dp)
 
 /** 标签栏配色 */
 @Immutable

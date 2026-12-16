@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.IntOffset
@@ -25,6 +30,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import com.kyant.backdrop.Backdrop
 import java.util.IdentityHashMap
+import kotlin.math.roundToInt
 import ui.feice.mochi.effect.glass.GlassMotion
 import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.effect.glass.MotionKeyedBackdrop
@@ -52,8 +58,36 @@ private object WindowOrigin : PopupPositionProvider {
     ): IntOffset = IntOffset.Zero
 }
 
+// 窗口层只接收提示矩形里的新手势。正文仍按原窗口排版，玻璃取样和退场动画的坐标保持不变。
+private class BannerRegion : PopupPositionProvider {
+    var host: LayoutCoordinates? = null
+    var bounds by mutableStateOf(IntRect.Zero)
+        private set
+
+    val target = Modifier.onGloballyPositioned { node ->
+        val root = host
+        if (root != null && root.isAttached && node.isAttached) {
+            val rect = root.localBoundingBoxOf(node, clipBounds = false)
+            bounds = IntRect(rect.left.roundToInt(), rect.top.roundToInt(), rect.right.roundToInt(), rect.bottom.roundToInt())
+        }
+    }
+
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset = bounds.topLeft
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-internal actual fun PlatformWindowOverlay(leaving: () -> Boolean, source: GlassSource?, content: @Composable () -> Unit) {
+internal actual fun PlatformWindowOverlay(
+    leaving: () -> Boolean,
+    source: GlassSource?,
+    nonModal: Boolean,
+    content: @Composable (Modifier) -> Unit,
+) {
     val window = LocalWindowInfo.current
     DisposableEffect(window) {
         synchronized(overlayCounts) {
@@ -69,15 +103,17 @@ internal actual fun PlatformWindowOverlay(leaving: () -> Boolean, source: GlassS
 
     // Skiko 的 Popup 使用场景图层。坐标从窗口原点算，系统栏和键盘边距由浮层内容处理。
     val closing = leaving()
+    val region = remember(nonModal) { if (nonModal) BannerRegion() else null }
     // 可聚焦的 Popup 即使关闭 dismissOnBackPress 也会拦截返回。只隔离它自己的处理器，
     // 让菜单触发器、面板和内嵌导航继续按宿主的注册顺序处理返回。
     val hostOwner = LocalNavigationEventDispatcherOwner.current
     val popupOwner = rememberNavigationEventDispatcherOwner(parent = null)
     CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides popupOwner) {
         Popup(
-            popupPositionProvider = WindowOrigin,
+            popupPositionProvider = region ?: WindowOrigin,
             properties = PopupProperties(
-                focusable = !closing,
+                focusable = !closing && !nonModal,
+                consumePointerInputOutside = !closing && !nonModal,
                 dismissOnBackPress = false,
                 dismissOnClickOutside = false,
                 clippingEnabled = false,
@@ -93,14 +129,16 @@ internal actual fun PlatformWindowOverlay(leaving: () -> Boolean, source: GlassS
                 Modifier
                     .layout { measurable, constraints ->
                         val child = measurable.measure(constraints)
-                        layout(if (closing) 0 else child.width, if (closing) 0 else child.height) {
-                            child.place(0, 0)
+                        val rect = region?.bounds ?: IntRect(0, 0, child.width, child.height)
+                        layout(if (closing) 0 else rect.width, if (closing) 0 else rect.height) {
+                            child.place(-rect.left, -rect.top)
                         }
                     }
+                    .then(if (region != null) Modifier.onPlaced { region.host = it } else Modifier)
                     .fillMaxSize(),
             ) {
                 CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides (hostOwner ?: popupOwner)) {
-                    OverlayContent(localSource, remember { GlassMotion() }, content)
+                    OverlayContent(localSource, remember { GlassMotion() }) { content(region?.target ?: Modifier) }
                 }
             }
         }

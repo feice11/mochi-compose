@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +32,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
@@ -80,8 +83,10 @@ import ui.feice.mochi.navigation.MochiTabScaffoldDefaults
 import ui.feice.mochi.navigation.MochiTitleBar
 import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.navigation.mochiNavSource
+import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.MochiWidthClass
 import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.theme.mochiOpticalLeading
 
@@ -98,6 +103,22 @@ internal fun CatalogGrid(
     onListModeChange: (Boolean) -> Unit,
     state: LazyGridState = rememberLazyGridState(),
 ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        CatalogContents(title, entries, listMode, onListModeChange, state, maxWidth)
+    }
+}
+
+@Composable
+private fun CatalogContents(
+    title: String,
+    entries: ImmutableList<CatalogEntry>,
+    listMode: Boolean,
+    onListModeChange: (Boolean) -> Unit,
+    state: LazyGridState,
+    availableWidth: Dp,
+) {
+    val compactHeight = MochiDefaults.isCompactHeight()
+    val listPadding = MochiDefaults.PageHorizontalPadding + (availableWidth - LocalMochiContentMaxWidth.current).coerceAtLeast(0.dp) / 2
     val countSubtitle = tr("共 ${entries.size} 个", "${entries.size} items", "${entries.size} elementos")
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -133,9 +154,11 @@ internal fun CatalogGrid(
     }
     MochiTabReselectHandler { if (listMode) listState.animateScrollToItem(0) else state.animateScrollToItem(0) }
     val edgeProgress = if (listMode) MochiScrollEdgeDefaults.progress(listState) else MochiScrollEdgeDefaults.progress(state)
-    val titleProgress = remember(state, listState, listMode) {
+    val titleProgress = remember(state, listState, listMode, compactHeight) {
         {
-            if (listMode) {
+            if (compactHeight) {
+                1f
+            } else if (listMode) {
                 catalogTitleProgress(
                     listState.firstVisibleItemIndex,
                     listState.firstVisibleItemScrollOffset,
@@ -167,13 +190,13 @@ internal fun CatalogGrid(
                 modifier = contentModifier,
                 flingBehavior = MochiScrollDefaults.flingBehavior(),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
+                    start = listPadding,
+                    end = listPadding,
                     top = top + MochiTitleBarDefaults.Height + 12.dp,
                     bottom = bottom,
                 ),
             ) {
-                item(key = "catalog-title") { CatalogHeader(title, countSubtitle, largeTitleReveal) }
+                item(key = "catalog-title") { if (!compactHeight) CatalogHeader(title, countSubtitle, largeTitleReveal) }
                 mochiListSection(key = "entries") {
                     rows(entries, key = { it.id }) { entry ->
                         val open: () -> Unit = { nav?.push(entry.id) }
@@ -196,21 +219,25 @@ internal fun CatalogGrid(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = when (MochiDefaults.widthClass(availableWidth)) {
+                    MochiWidthClass.Compact -> GridCells.Fixed(if (availableWidth < 320.dp) 1 else 2)
+                    MochiWidthClass.Medium, MochiWidthClass.Expanded -> GridCells.Adaptive(176.dp)
+                },
                 state = state,
                 modifier = contentModifier,
                 flingBehavior = MochiScrollDefaults.flingBehavior(),
                 overscrollEffect = overscroll,
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = top + MochiTitleBarDefaults.Height + 12.dp,
+                    start = MochiDefaults.PageHorizontalPadding,
+                    end = MochiDefaults.PageHorizontalPadding,
+                    top = top + MochiTitleBarDefaults.Height + if (compactHeight) 0.dp else CatalogGridSpacing,
                     bottom = (bottom - CatalogGridSpacing).coerceAtLeast(0.dp),
                 ),
                 horizontalArrangement = Arrangement.spacedBy(CatalogGridSpacing),
                 verticalArrangement = Arrangement.spacedBy(CatalogGridSpacing),
             ) {
-                item(key = "catalog-title", span = { GridItemSpan(2) }, contentType = "header") {
+                item(key = "catalog-title", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                    if (compactHeight) return@item
                     val largeTitleStyle = MochiTheme.textStyles.largeTitle
                     Column(Modifier.padding(bottom = 8.dp)) {
                         Text(
@@ -241,8 +268,8 @@ internal fun CatalogGrid(
                         )
                     }
                 }
-                items(entries, key = { it.id }, contentType = { "card" }) { CatalogCard(it) }
-                item(key = CatalogBounceFillKey, span = { GridItemSpan(2) }, contentType = CatalogBounceFillKey) {
+                items(entries, key = { it.id }, contentType = { "card" }) { CatalogCard(it, compactHeight) }
+                item(key = CatalogBounceFillKey, span = { GridItemSpan(maxLineSpan) }, contentType = CatalogBounceFillKey) {
                     Spacer(
                         Modifier.fillMaxWidth().layout { m, c ->
                             val p = m.measure(c.copy(minHeight = 0, maxHeight = fill.coerceAtLeast(0)))
@@ -282,7 +309,7 @@ private fun CatalogHeader(title: String, subtitle: String, reveal: () -> Float) 
 private fun CatalogControls(listMode: Boolean, onListModeChange: (Boolean) -> Unit) {
     val nav = MochiNavigator.current
     val tint = MochiTheme.colorScheme.onSurface
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
     val grid = tr("网格", "Grid", "Cuadrícula")
     val list = tr("列表", "List", "Lista")
     val menu = remember(grid, list) {
@@ -321,7 +348,7 @@ private fun catalogTitleProgress(index: Int, offset: Int, height: Int): Float {
 
 /** 目录卡片，同时是打开页面的转场来源。 */
 @Composable
-private fun CatalogCard(entry: CatalogEntry, modifier: Modifier = Modifier) {
+private fun CatalogCard(entry: CatalogEntry, compactHeight: Boolean, modifier: Modifier = Modifier) {
     val ts = MochiTheme.textStyles
     val titleStyle = remember(ts.titleMedium) { ts.titleMedium.emphasized() }
     val nav = MochiNavigator.current
@@ -342,14 +369,15 @@ private fun CatalogCard(entry: CatalogEntry, modifier: Modifier = Modifier) {
             .mochiPressDeform()
             // 不裁切：G2 路径的抗锯齿裁切每次变形都要在 CPU 上重做遮罩，滚动和转场时很费电
             .background(bg, shape)
-            .height(184.dp)
+            .heightIn(min = if (compactHeight) 116.dp else 184.dp)
             .mochiPressGlow(glow, shape)
             .catalogTarget(shape)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(16.dp),
+            .padding(MochiDefaults.PageHorizontalPadding),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        AppIcon(entry.glyph, entry.iconColors(), 56.dp, Modifier, shape = CatalogIconShape)
-        Spacer(Modifier.weight(1f))
+        AppIcon(entry.glyph, entry.iconColors(), if (compactHeight) 44.dp else 56.dp, shape = CatalogIconShape)
+        Spacer(Modifier.height(8.dp))
         Text(entry.title, style = titleStyle, modifier = Modifier)
     }
 }

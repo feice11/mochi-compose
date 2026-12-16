@@ -27,6 +27,7 @@
     <string name="mochi_spectrum">Espectro</string>
     <string name="mochi_sliders">Reguladores</string>
     <string name="mochi_opacity">Opacidad</string>
+    <string name="mochi_hue">Matiz</string>
     <string name="mochi_saturation">Saturación</string>
     <string name="mochi_chroma">Croma</string>
     <string name="mochi_lightness">Luminosidad</string>
@@ -34,6 +35,8 @@
     <string name="mochi_green">Verde</string>
     <string name="mochi_blue">Azul</string>
     <string name="mochi_recent_color">Color reciente</string>
+    <string name="mochi_revert_initial_color">Restaurar color inicial</string>
+    <string name="mochi_hex_color_value">Valor hexadecimal de color</string>
     <string name="mochi_previous_month">Mes anterior</string>
     <string name="mochi_next_month">Mes siguiente</string>
     <string name="mochi_dismiss_toast">Cerrar aviso</string>

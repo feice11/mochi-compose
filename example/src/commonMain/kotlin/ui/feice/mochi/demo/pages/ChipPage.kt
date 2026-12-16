@@ -20,9 +20,8 @@ import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiRemovableChip
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -42,8 +41,8 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var tastes by rememberSaveable { mutableStateOf(setOf(tr("咸"), tr("辣"))) }
     var filters by rememberSaveable { mutableStateOf(AllFilters) }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             // bleed = 页面左右边距：滑动区伸到屏幕边，第一个芯片仍和卡片对齐
             Column {
                 MochiListSectionHeader(tr("单选"))
@@ -66,7 +65,7 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 })
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("多选"), container = false) {
                 MochiChipGroup(wrap = true, contentPadding = PaddingValues(0.dp)) {
                     Tastes.forEach { t ->
@@ -88,7 +87,7 @@ fun ChipPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("可移除"), container = false, footer = tr("点芯片移除。")) {
                 MochiBlurCrossfade(filters.isEmpty()) { empty ->
                     if (empty) {

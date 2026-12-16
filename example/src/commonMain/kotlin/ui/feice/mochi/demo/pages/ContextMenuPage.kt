@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import java.io.Serializable
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -60,10 +63,10 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.IconColors
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
@@ -97,6 +100,9 @@ private val HomeIconSize = 60.dp
 private val HomeIconCorner = HomeIconSize * 0.2237f
 private val HomeIconShape = MochiRoundedRectangle(HomeIconCorner)
 
+// 资源解码前按原图的 3:2 占位，避免加载完后整行移动。
+private fun photoAspectRatio(bitmap: ImageBitmap?): Float = if (bitmap == null) 3f / 2f else bitmap.width.toFloat() / bitmap.height
+
 /** 长按预览 */
 @Composable
 fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
@@ -105,9 +111,14 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val toast = rememberMochiToastState()
     val isDark = MochiTheme.colorScheme.isDark
 
-    val chatMessages = remember { mutableStateListOf(*InitialChatMessages.toTypedArray()) }
-    val threads = remember { mutableStateListOf(*InitialThreads.toTypedArray()) }
-    val photos = remember { mutableStateListOf(*InitialPhotos.toTypedArray()) }
+    val chatMessages = rememberDemoList { InitialChatMessages }
+    val threads = rememberDemoList<ConversationThread, ThreadState>(
+        save = { thread -> ThreadState(thread.id, thread.unread, thread.pinned, thread.muteSetting) },
+        restore = { saved ->
+            InitialThreads.first { it.id == saved.id }.copy(unread = saved.unread, pinned = saved.pinned, muteSetting = saved.muteSetting)
+        },
+    ) { InitialThreads }
+    val photos = rememberDemoList { InitialPhotos }
     val preloadedPhotos = rememberPreloadedPhotos(PhotoResIds)
     val reactions = remember { buildTapbackReactions() }
 
@@ -118,11 +129,11 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 
     Box(modifier.fillMaxSize()) {
-        DemoPage(
+        DemoPanelsPage(
             entry = entry,
             modifier = Modifier.mochiSheetBackdrop(browser.sheetState),
         ) {
-            demoItem("web_links") {
+            panel("web_links") {
                 WebLinksSection(
                     isDark = isDark,
                     coverBitmap = preloadedPhotos[R.drawable.photo_kingfisher],
@@ -138,7 +149,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("chat_tapback") {
+            panel("chat_tapback") {
                 ChatTapbackSection(
                     messages = chatMessages,
                     reactions = reactions,
@@ -171,7 +182,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("thread_peek") {
+            panel("thread_peek") {
                 ThreadPeekSection(
                     threads = threads,
                     onOpenThread = { thread ->
@@ -211,7 +222,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("photo_grid") {
+            panel("photo_grid") {
                 PhotoGridSection(
                     photos = photos,
                     bitmaps = preloadedPhotos,
@@ -242,7 +253,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
 
-            demoItem("home_icons") {
+            panel("home_icons") {
                 HomeQuickActionsSection(
                     onLaunchApp = { toast.show(tr("已打开${it.name}", "Opened ${it.name}", "${it.name} abierto")) },
                     onQuickAction = { app, action -> toast.show("${app.name}：$action") },
@@ -379,14 +390,14 @@ private fun RichLinkCard(spec: WebLinkSpec, coverBitmap: ImageBitmap?, onClick: 
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(148.dp)
+                .aspectRatio(photoAspectRatio(coverBitmap))
                 .background(cs.surfaceContainerHighest),
         ) {
             if (coverBitmap != null) {
                 Image(
                     bitmap = coverBitmap,
                     contentDescription = spec.title,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -409,7 +420,7 @@ private data class ChatMessage(
     val time: String,
     val mine: Boolean,
     val reactionIndex: Int = -1,
-)
+) : Serializable
 
 @Immutable
 private class ReactionMeta(val id: String, val label: String, val iconName: String, val tint: Color)
@@ -576,6 +587,8 @@ private fun MessageBubbleSurface(msg: ChatMessage) {
         )
     }
 }
+
+private data class ThreadState(val id: String, val unread: Int, val pinned: Boolean, val muteSetting: String?) : Serializable
 
 @Immutable
 private data class ConversationMessage(val mine: Boolean, val text: String, val time: String)
@@ -860,7 +873,7 @@ private data class GalleryPhoto(
     val dateText: String,
     val album: String,
     val favorite: Boolean,
-)
+) : Serializable
 
 private val InitialPhotos get() = listOf(
     GalleryPhoto("p1", R.drawable.photo_lorikeet, tr("彩虹吸蜜鹦鹉"), tr("捷克 布拉格动物园"), tr("2015年5月7日"), tr("动物"), favorite = true),
@@ -999,41 +1012,50 @@ private fun PhotoPreviewPlatter(photo: GalleryPhoto, bitmap: ImageBitmap?) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val titleStyle = remember(ts.subhead) { ts.subhead.emphasized() }
-    Column(
-        Modifier
-            .width(348.dp)
+    val aspect = photoAspectRatio(bitmap)
+    Layout(
+        modifier = Modifier
+            .widthIn(max = 348.dp)
             .clip(PreviewPlatterShape)
             .background(MochiDefaults.groupedContainer()),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(cs.surfaceContainerHighest),
-        ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = photo.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+        content = {
+            Box(Modifier.background(cs.surfaceContainerHighest)) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = photo.title,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(photo.location, style = titleStyle, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(photo.dateText, style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(photo.location, style = titleStyle, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(photo.dateText, style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (photo.favorite) {
+                    MochiLucideIcon("heart", style = MochiIconStyle.Filled, tint = Color(0xFFFF2D55), size = 18.dp)
+                }
             }
-            if (photo.favorite) {
-                MochiLucideIcon("heart", style = MochiIconStyle.Filled, tint = Color(0xFFFF2D55), size = 18.dp)
-            }
+        },
+    ) { (image, caption), constraints ->
+        // 横屏的可用高度取决于下方菜单。先给两行说明留位，再按照片比例收窄托盘。
+        val available = (constraints.maxHeight - caption.minIntrinsicHeight(constraints.maxWidth)).coerceAtLeast(0)
+        val width = maxOf((available * aspect).roundToInt(), caption.maxIntrinsicWidth(available))
+            .coerceIn(constraints.minWidth, constraints.maxWidth)
+        val label = caption.measure(constraints.copy(minWidth = width, maxWidth = width))
+        val height = minOf((width / aspect).roundToInt(), constraints.maxHeight - label.height)
+        val picture = image.measure(Constraints.fixed(width, height))
+        layout(width, height + label.height) {
+            picture.place(0, 0)
+            label.place(0, height)
         }
     }
 }

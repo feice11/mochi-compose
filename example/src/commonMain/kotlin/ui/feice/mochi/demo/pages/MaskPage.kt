@@ -5,7 +5,6 @@ package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,16 +14,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.mask.MochiFadeEdges
 import ui.feice.mochi.effect.mask.mochiFadeMask
@@ -43,8 +39,8 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val extent = 24f
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(
                 tr("滚动区域"),
                 padding = 0.dp,
@@ -67,7 +63,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("横向滚动"),
                 padding = 0.dp,
@@ -97,63 +93,40 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("任意容器"),
                 padding = 0.dp,
             ) {
-                val bg = remember(cs.primaryContainer, cs.tertiaryContainer) {
-                    Brush.linearGradient(listOf(cs.primaryContainer, cs.tertiaryContainer))
-                }
-                Box(
+                Column(
                     Modifier
                         .fillMaxWidth()
                         .height(160.dp)
-                        // 按卡片轮廓裁一下，四角才是圆的
-                        .clip(MochiTheme.shapes.extraLarge)
-                        .background(bg),
+                        .mochiFadeMask(MochiFadeEdges(bottom = 72.dp))
+                        .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(160.dp)
-                            .mochiFadeMask(MochiFadeEdges(bottom = 72.dp))
-                            .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onPrimaryContainer)
-                        Text(LongText, style = ts.body, color = cs.onPrimaryContainer)
-                    }
+                    Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onSurface)
+                    Text(LongText, style = ts.body, color = cs.onSurface)
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSection(
                 tr("渐进模糊"),
                 padding = 0.dp,
             ) {
-                val bg = remember(cs.tertiaryContainer, cs.primaryContainer) {
-                    Brush.linearGradient(listOf(cs.tertiaryContainer, cs.primaryContainer))
-                }
-                Box(
+                Column(
                     Modifier
                         .fillMaxWidth()
                         .height(200.dp)
-                        .clip(MochiTheme.shapes.extraLarge)
-                        .background(bg),
+                        .mochiFadeMask(MochiFadeEdges(bottom = extent.dp))
+                        .mochiProgressiveBlur(MochiFadeEdges(top = 56.dp, bottom = 72.dp), blur = 4.dp)
+                        .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(200.dp)
-                            .mochiFadeMask(MochiFadeEdges(bottom = extent.dp))
-                            .mochiProgressiveBlur(MochiFadeEdges(top = 56.dp, bottom = 72.dp), blur = 4.dp)
-                            .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onPrimaryContainer)
-                        Text(LongText + LongText, style = ts.body, color = cs.onPrimaryContainer)
-                    }
+                    Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onSurface)
+                    Text(LongText + LongText, style = ts.body, color = cs.onSurface)
                 }
             }
         }

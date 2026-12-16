@@ -19,31 +19,39 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -57,6 +65,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
@@ -76,16 +86,17 @@ import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -96,6 +107,7 @@ import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.anim.snapToSteady
+import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
@@ -109,6 +121,9 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.resolveSharedBackdrop
 import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
+import ui.feice.mochi.effect.overscroll.WheelScrollTracker
+import ui.feice.mochi.effect.overscroll.trackWheelScrollInput
+import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.navigation.LocalMochiNavSurface
 import ui.feice.mochi.navigation.LocalMochiPredictiveBack
 import ui.feice.mochi.navigation.MochiNavSurface
@@ -116,13 +131,16 @@ import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.navigation.rememberMochiScreenCorners
+import ui.feice.mochi.navigation.sidebarNavigationBars
 import ui.feice.mochi.overlay.InWindowOverlay
+import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.LocalMochiElevated
 import ui.feice.mochi.theme.LocalMochiSheetGlass
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiForceDarkStatusBarsEffect
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.utils.BackEventCompat
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.PredictiveBackHandler
@@ -137,6 +155,26 @@ public fun rememberMochiSheetState(
     detents: List<MochiSheetDetent> = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
     initial: MochiSheetDetent = detents.firstOrNull() ?: MochiSheetDetent.Large,
 ): MochiSheetState = remember { MochiSheetState(detents, initial) }
+
+/**
+ * 与 [rememberMochiSheetState] 相同，另在状态恢复时重新打开原档位。
+ * 只保存已打开面板的目标档位。调用方仍需保存面板内容和选择。
+ */
+@Composable
+public fun rememberSaveableMochiSheetState(
+    detents: List<MochiSheetDetent> = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+    initial: MochiSheetDetent = detents.firstOrNull() ?: MochiSheetDetent.Large,
+): MochiSheetState = rememberSaveable(
+    saver = Saver<MochiSheetState, String>(
+        save = { if (it.isVisible) it.targetDetent.name else null },
+        restore = { name ->
+            MochiSheetState(detents, initial).apply {
+                show()
+                targetDetent = this.detents.firstOrNull { it.name == name } ?: this.initial
+            }
+        },
+    ),
+) { MochiSheetState(detents, initial) }
 
 /**
  * 给面板「后面」的页面用：面板拉到全屏时页面缩小、顶边退到状态栏下面、变成圆角卡片，后面露出黑底（iOS 的卡片堆叠）。
@@ -189,9 +227,11 @@ private data class SheetBackdropElement(val state: MochiSheetState) : ModifierNo
     }
 }
 
-private class SheetBackdropNode(var state: MochiSheetState) :
+private class SheetBackdropNode(initial: MochiSheetState) :
     Modifier.Node(),
     LayoutModifierNode {
+    // 相同尺寸下换面板也要让已挂载的 layerBlock 重新观察新状态。
+    var state by mutableStateOf(initial)
     private val shapeCache = SheetBackdropShapeCache()
 
     private val layerBlock: GraphicsLayerScope.() -> Unit = {
@@ -247,7 +287,8 @@ private const val SheetBackdropThreshold = 0.002f
 
 /**
  * 底部面板。配置了面板玻璃且有可用背景时，半屏档使用玻璃，展开到全屏时过渡到实色。
- * - 半屏时悬浮：左右和底部留 8dp，底部圆角与屏幕同心；顶部两角上限为 48dp，小圆角不额外缩减
+ * - 可用宽度达到 [MochiDefaults.MediumWidth] 时居中，最大宽度为 [MochiDefaults.ContentMaxWidth]
+ * - 半屏时悬浮，左右和底部再留 8dp，顶部两角上限为 48dp
  * - 拖动和展开/收起时保持原来的单层连续圆角轮廓，后面的页面（[mochiSheetBackdrop]）随展开缩小退后
  * - 全屏停稳后开启补底，上拉及回弹继续铺满；向下收起或返回时撤回，导航安全区只约束内容
  * - 内部导航默认继承面板转场圆角；全屏补底时侧推只保留顶部两角，底部两角为直角
@@ -452,6 +493,7 @@ public fun MochiSheet(
         }
         val framePeriod = rememberFramePeriodNanos()
         val grabberColor = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+        val grabberPath = if (grabber) remember { G2PathCache() } else null
         val surfaceClipCache = remember { SheetSurfaceClipCache() }
         val glassClipCache = remember { SheetSurfaceClipCache() }
         val holdRect = remember(state) {
@@ -472,7 +514,9 @@ public fun MochiSheet(
         val focusManager = LocalFocusManager.current
         val snapTop = remember(state) { Channel<Float>(Channel.CONFLATED) }
         LaunchedEffect(state, snapTop) {
-            for (y in snapTop) state.top.snapToSteady(y)
+            for (y in snapTop) {
+                if (state.dragging) state.top.snapToSteady(y)
+            }
         }
         // 半屏展开且存在全屏档时使用临界阻尼弹簧（无过冲），防止越过 mediumTop 闪烁全屏样式
         val detentSpring: (Float) -> AnimationSpec<Float> = remember(state, spring) {
@@ -484,6 +528,31 @@ public fun MochiSheet(
                 }
             }
         }
+
+        // 拖面板和拖内容共用一次速度投影。这里只交接松手位置和初速，换档弹簧由下面的显示监听启动。
+        fun settleDrag(start: Float, shown: Float, velocity: Float) {
+            state.dragging = false
+            if (!state.requested) return
+            val projected = shown + velocity * 0.22f
+            val target = state.detents.minBy { abs(state.topOf(it) - projected) }
+            if (abs(state.height - projected) < abs(state.topOf(target) - projected)) {
+                state.hasReleaseVelocity = true
+                state.releaseVelocity = velocity
+                state.pendingCloseTop = shown
+                state.hide()
+                return
+            }
+            val from = state.detents.minBy { abs(state.topOf(it) - start) }
+            if (state.topOf(target) != state.topOf(from)) currentHaptics.tick()
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                state.top.snapToSteady(shown)
+                if (!state.requested || state.dragging) return@launch
+                state.currentVelocity = velocity
+                // 回到原档也要发出请求，否则目标没变时监听收不到松手事件。
+                state.animateTo(target)
+            }
+        }
+
         // 面板里的内容能竖着滚（[MochiSheetContent]）：往上滚先把面板拉到最高一档再滚内容；
         // 内容滚到顶还往下拖，拖的是面板。松手按速度投影吸附到最近的一档，和拖面板本身同一套规则
         val sheetScroll = remember(state, highestTop, reduceMotion, detentSpring) {
@@ -496,6 +565,14 @@ public fun MochiSheet(
                     if (moving) {
                         moving = false
                         state.dragging = false
+                    }
+                }
+
+                // 列表接管时不经过 settleDrag，仍要同步保存的档位，否则旋转后面板会缩回半屏。
+                fun reachedHighest(highest: Float) {
+                    if (MochiSheetDetent.Large in state.detents && abs(highest - state.largeTop) <= 0.5f) {
+                        state.bottomFilled = true
+                        state.targetDetent = MochiSheetDetent.Large
                     }
                 }
 
@@ -521,7 +598,9 @@ public fun MochiSheet(
                         resetDrag()
                         return Offset.Zero
                     }
-                    if (source != NestedScrollSource.UserInput || state.top.value.isNaN()) return Offset.Zero
+                    if (source != NestedScrollSource.UserInput || WheelScrollTracker.wheelActive || state.top.value.isNaN()) {
+                        return Offset.Zero
+                    }
                     val top = if (moving) raw else state.top.value
                     val highest = highestTop()
                     // 往上：面板还没到最高一档，先拉面板
@@ -530,9 +609,9 @@ public fun MochiSheet(
                     if (available.y < 0f && moving) {
                         moving = false
                         state.dragging = false
-                        if (MochiSheetDetent.Large in state.detents && abs(raw - state.largeTop) <= 0.5f) {
-                            state.bottomFilled = true
-                        }
+                        // 最后一帧还可能在通道里，交还内容滚动前先落到最高一档。
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { state.top.snapToSteady(highest) }
+                        reachedHighest(highest)
                     }
                     return Offset.Zero
                 }
@@ -542,7 +621,9 @@ public fun MochiSheet(
                         resetDrag()
                         return Offset.Zero
                     }
-                    if (source != NestedScrollSource.UserInput || state.top.value.isNaN()) return Offset.Zero
+                    if (source != NestedScrollSource.UserInput || WheelScrollTracker.wheelActive || state.top.value.isNaN()) {
+                        return Offset.Zero
+                    }
                     // 内容滚到顶了还往下拖：拖面板
                     if (available.y > 0f) return Offset(0f, move(available.y))
                     return Offset.Zero
@@ -557,52 +638,10 @@ public fun MochiSheet(
                     if (raw <= highest + 0.5f && v <= 0f) {
                         state.currentVelocity = 0f
                         state.top.snapToSteady(highest)
-                        if (MochiSheetDetent.Large in state.detents && abs(highest - state.largeTop) <= 0.5f) {
-                            state.bottomFilled = true
-                        }
+                        reachedHighest(highest)
                         return Velocity.Zero
                     }
-                    val projected = raw + v * 0.22f
-                    val targets = state.detents.map { state.topOf(it) } + state.height
-                    val target = targets.minBy { abs(it - projected) }
-                    if (target == state.height) {
-                        state.top.snapToSteady(raw)
-                        state.hasReleaseVelocity = true
-                        state.releaseVelocity = v
-                        state.pendingCloseTop = raw
-                        state.hide()
-                    } else {
-                        val targetDetent = state.detents.minBy { abs(state.topOf(it) - target) }
-                        val from = state.detents.map { state.topOf(it) }.minBy { abs(it - dragStartTop) }
-                        if (target != from) currentHaptics.tick()
-                        state.targetDetent = targetDetent
-                        val expandingToLarge = MochiSheetDetent.Large in state.detents && target == state.largeTop
-                        scope.launch {
-                            if (!state.requested) return@launch
-                            state.top.snapToSteady(raw)
-                            val settled = if (reduceMotion) {
-                                state.currentVelocity = 0f
-                                state.top.snapToSteady(target)
-                                true
-                            } else {
-                                state.beginAnimating()
-                                try {
-                                    state.currentVelocity = v
-                                    interruptible {
-                                        state.top.animateToSteady(target, detentSpring(target), v, framePeriod) {
-                                            state.currentVelocity = it
-                                            if (expandingToLarge && state.top.value <= state.largeTop + 0.5f) {
-                                                state.bottomFilled = true
-                                            }
-                                        }
-                                    }
-                                } finally {
-                                    state.endAnimating()
-                                }
-                            }
-                            if (settled && state.requested && expandingToLarge) state.bottomFilled = true
-                        }
-                    }
+                    settleDrag(dragStartTop, raw, v)
                     return available
                 }
 
@@ -784,24 +823,27 @@ public fun MochiSheet(
         if (hideNavigationBar) HideNavBarWhileFloating(state)
 
         val scrim = MochiDefaults.scrim()
+        // 遮罩和点按关闭覆盖整个窗口。隐藏导航栏时仍保留侧边三键栏的宽度，换档时正文不跳。
+        val sideInsets = horizontalSafeInsets().union(sidebarNavigationBars().only(WindowInsetsSides.Horizontal))
         Box(
             Modifier
                 .fillMaxSize()
+                .drawBehind {
+                    val a = 0.7f * state.presence + 0.3f * state.largeness
+                    if (a > 0f) drawRect(scrim, alpha = a.coerceAtMost(1f))
+                }
+                .pointerInput(state) { detectTapGestures { state.hide() } }
+                .windowInsetsPadding(sideInsets)
+                .layout { measurable, constraints ->
+                    val width = sheetWidth(constraints.maxWidth)
+                    val sheet = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+                    layout(constraints.maxWidth, sheet.height) { sheet.place((constraints.maxWidth - width) / 2, 0) }
+                }
                 .onSizeChanged {
                     state.height = it.height.toFloat()
                     state.width = it.width
-                }
-                .pointerInput(state) { detectTapGestures { state.hide() } },
+                },
         ) {
-            // 和对话框、长按预览同一个遮罩色；半屏时浅一些，拉到全屏才到满
-            Spacer(
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val a = 0.7f * state.presence + 0.3f * state.largeness
-                        if (a > 0f) drawRect(scrim, alpha = a.coerceAtMost(1f))
-                    },
-            )
             if (glass != null) {
                 val needGlassClip = !MochiGraphics.shaders ||
                     corners.topLeft != corners.topRight ||
@@ -986,11 +1028,18 @@ public fun MochiSheet(
                                     val down = awaitFirstDown(requireUnconsumed = false)
                                     if (!state.requested || state.top.value.isNaN()) return@awaitEachGesture
                                     val tracker = VelocityTracker()
-                                    fun screen(p: Offset): Offset {
-                                        val y0 = sheetCoords[0]?.takeIf { it.isAttached }?.positionInWindow()?.y ?: 0f
-                                        return Offset(p.x, p.y + y0)
+
+                                    // 面板跟着手指移动。每批历史点和抬手点都换到窗口坐标，
+                                    // 否则面板上移后，原地松手会被计算成一次向下的甩动。
+                                    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                                    fun track(change: PointerInputChange): Float {
+                                        val origin = sheetCoords[0]?.takeIf { it.isAttached }?.positionInWindow() ?: Offset.Zero
+                                        change.historical.forEach { tracker.addPosition(it.uptimeMillis, origin + it.position) }
+                                        val point = origin + change.position
+                                        tracker.addPosition(change.uptimeMillis, point)
+                                        return point.y
                                     }
-                                    tracker.addPosition(down.uptimeMillis, screen(down.position))
+                                    track(down)
                                     var raw = state.top.value
                                     var lastShown = raw
                                     val dragStartTop = raw
@@ -1025,88 +1074,43 @@ public fun MochiSheet(
                                             lastShown = shown
                                             snapTop.trySend(shown)
                                         }
+                                        var lastY = track(drag)
                                         apply()
-                                        var lastY = screen(drag.position).y
-                                        verticalDrag(drag.id) { c ->
-                                            val now = screen(c.position)
-                                            raw += now.y - lastY
-                                            lastY = now.y
-                                            tracker.addPosition(c.uptimeMillis, now)
+                                        val released = verticalDrag(drag.id) { c ->
+                                            val now = track(c)
+                                            raw += now - lastY
+                                            lastY = now
                                             apply()
                                             c.consume()
                                         }
-                                        val v = tracker.calculateVelocity().y
-                                        // 速度投影：使用同步最新的 lastShown，避免异步 snapTo 未完成造成一帧滞后
-                                        val projected = lastShown + v * 0.22f
-                                        val targets = state.detents.map { state.topOf(it) } + state.height
-                                        val target = targets.minBy { abs(it - projected) }
-                                        // 换到另一档（半屏 ↔ 全屏）时轻震一下，和 iOS 一样
-                                        val from = state.detents.map { state.topOf(it) }.minBy { abs(it - dragStartTop) }
-                                        if (target != state.height && target != from) currentHaptics.tick()
-                                        if (target == state.height) {
-                                            // 速度和松手位置同步交由关闭分支在同一协程内对齐，避免异步 snapTo 竞态
-                                            state.hasReleaseVelocity = true
-                                            state.releaseVelocity = v
-                                            state.pendingCloseTop = lastShown
-                                            state.hide()
-                                        } else {
-                                            val targetDetent = state.detents.minBy { abs(state.topOf(it) - target) }
-                                            state.targetDetent = targetDetent
-                                            val expandingToLarge = MochiSheetDetent.Large in state.detents && target == state.largeTop
-                                            scope.launch {
-                                                if (!state.requested) return@launch
-                                                state.top.snapToSteady(lastShown)
-                                                val settled = if (reduceMotion) {
-                                                    state.currentVelocity = 0f
-                                                    state.top.snapToSteady(target)
-                                                    true
-                                                } else {
-                                                    state.beginAnimating()
-                                                    try {
-                                                        state.currentVelocity = v
-                                                        interruptible {
-                                                            state.top.animateToSteady(
-                                                                target,
-                                                                detentSpring(target),
-                                                                v,
-                                                                framePeriod,
-                                                            ) {
-                                                                state.currentVelocity = it
-                                                                if (expandingToLarge && state.top.value <= state.largeTop + 0.5f) {
-                                                                    state.bottomFilled = true
-                                                                }
-                                                            }
-                                                        }
-                                                    } finally {
-                                                        state.endAnimating()
-                                                    }
-                                                }
-                                                if (settled && state.requested && expandingToLarge) {
-                                                    state.bottomFilled = true
+                                        if (released) {
+                                            currentEvent.changes.firstOrNull { it.changedToUpIgnoreConsumed() }?.let { up ->
+                                                val delta = track(up) - lastY
+                                                if (delta != 0f) {
+                                                    raw += delta
+                                                    apply()
                                                 }
                                             }
                                         }
+                                        val v = if (released) tracker.calculateVelocity().y else 0f
+                                        settleDrag(dragStartTop, lastShown, v)
                                     } finally {
                                         state.dragging = false
                                     }
                                 }
                             }
                             .pointerInput(Unit) { detectTapGestures { } }
+                            .trackWheelScrollInput()
                             .nestedScroll(sheetScroll)
                             // 小横条浮在顶部中间，不占位置：头部按钮才能贴着圆角放（和圆角同心）
                             .drawWithContent {
                                 drawContent()
-                                if (grabber) {
+                                if (grabberPath != null) {
                                     val w = 36.dp.toPx()
                                     val h = 5.dp.toPx()
                                     val x = (size.width - w) / 2f
                                     val y = 6.dp.toPx()
-                                    drawRoundRect(
-                                        color = grabberColor,
-                                        topLeft = Offset(x, y),
-                                        size = Size(w, h),
-                                        cornerRadius = CornerRadius(h / 2f, h / 2f),
-                                    )
+                                    drawG2Capsule(grabberPath, Offset(x, y), Size(w, h), grabberColor)
                                 }
                             },
                     ) {
@@ -1135,8 +1139,6 @@ public fun MochiSheet(
                                     val p = m.measure(Constraints.fixed(c.maxWidth, fixedContentHeight()))
                                     layout(c.maxWidth, c.maxHeight) { p.place(0, 0) }
                                 }
-                                // 横屏时挖孔在侧边：表面照旧铺满，内容让开
-                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                                 // 面板抬到顶仍被键盘盖住的那一截，从正文容器底部让出（逐帧，只重新测量）
                                 .layout { m, c ->
                                     val k = keyboardPadding().coerceAtMost(c.maxHeight)
@@ -1154,7 +1156,7 @@ public fun MochiSheet(
                     }
                 },
             ) { ms, c ->
-                // 外壳恒定全屏宽度测量（零 Constraints 宽度抖动，彻底消灭形变期间整树重测与 HarfBuzz 文本重排）；
+                // 外壳按当前面板宽度测量，拖动期间不重排文字。
                 // 左右外缝由外壳 graphicsLayer 硬件裁切 + 玻璃 fillMerge + 纯色绘制逐帧连续平滑过渡。
                 val effHeight = if (state.height > 0f) state.height else c.maxHeight.toFloat()
                 val effMediumTop = maxOf(effHeight * 0.5f, state.largeTop)
@@ -1298,38 +1300,94 @@ public fun MochiSheetScaffold(
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    SheetScaffoldLayout(header, MochiScrollEdgeDefaults.progress(scrollState), contentPadding, modifier) { body, padding ->
+        Column(
+            modifier = body.verticalScroll(scrollState).padding(padding),
+            verticalArrangement = verticalArrangement,
+            content = content,
+        )
+    }
+}
+
+/**
+ * 带固定头部的长列表面板。在 [MochiSheet] 里直接使用，向上拖先展开面板，列表回到顶部后向下拖可收起面板。
+ * [header] 通常放 [MochiSheetHeader]。正文用 [LazyListScope.items] 或 [ui.feice.mochi.list.mochiListSection] 按行加载。
+ * [listState] 可在面板外保存。头部高度决定顶部留白，[contentPadding] 只覆盖左右与底部间距。
+ */
+@Composable
+public fun MochiLazySheetScaffold(
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues? = null,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(16.dp),
+    content: LazyListScope.() -> Unit,
+) {
+    SheetScaffoldLayout(header, MochiScrollEdgeDefaults.progress(listState), contentPadding, modifier) { body, padding ->
+        CompositionLocalProvider(LocalMochiListItemSpacing provides verticalArrangement.spacing) {
+            LazyColumn(
+                modifier = body,
+                state = listState,
+                contentPadding = padding,
+                verticalArrangement = verticalArrangement,
+                content = content,
+            )
+        }
+    }
+}
+
+// 列表和普通正文都在测量时读取头部高度和键盘挤压后的底边留白，键盘逐帧移动时无需重组列表。
+private class SheetScaffoldPadding(
+    private val density: Density,
+    private val corner: (() -> Float)?,
+    private val headerPx: IntState,
+    private val custom: PaddingValues?,
+) : PaddingValues {
+    private val metrics = corner as? SheetLayoutMetrics
+    private val guard = if (metrics?.hasFloatingDetent == true) metrics.floatInsetPx.roundToInt() else 0
+
+    private fun horizontal(value: Dp?): Dp = with(density) {
+        if (value == null) sheetStableHorizontalInset(metrics, corner).toDp() else (value.roundToPx() + guard).toDp()
+    }
+
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = horizontal(custom?.calculateLeftPadding(layoutDirection))
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = horizontal(custom?.calculateRightPadding(layoutDirection))
+
+    override fun calculateTopPadding(): Dp = with(density) {
+        val gap = (sheetStableTopInset(metrics, corner) - HeaderBandExtra.roundToPx()).coerceAtLeast(0)
+        (headerPx.intValue + gap).toDp()
+    }
+
+    override fun calculateBottomPadding(): Dp = with(density) {
+        val gap = custom?.calculateBottomPadding()?.roundToPx() ?: sheetStableTopInset(metrics, corner)
+        (gap + (metrics?.navBottomInsetPx?.invoke() ?: 0)).toDp()
+    }
+}
+
+@Composable
+private fun SheetScaffoldLayout(
+    header: @Composable () -> Unit,
+    progress: () -> Float,
+    contentPadding: PaddingValues?,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier, PaddingValues) -> Unit,
+) {
     val corner = LocalMochiSheetCorner.current
-    val metrics = corner as? SheetLayoutMetrics
+    val density = LocalDensity.current
     val cs = MochiTheme.colorScheme
     // 玻璃面板的底色是透明的，头部那层底色仍用纯色面板的颜色（盖在玻璃上，照 iOS 27 的玻璃面板）
     val edgeColor = if (cs.isDark) cs.surfaceContainerLow else cs.surfaceContainer
     val headerPx = remember { mutableIntStateOf(0) }
-    val progress = MochiScrollEdgeDefaults.progress(scrollState)
-    val layoutDirection = LocalLayoutDirection.current
+    val padding = remember(density, corner, headerPx, contentPadding) {
+        SheetScaffoldPadding(density, corner, headerPx, contentPadding)
+    }
     Box(modifier.fillMaxWidth()) {
-        Column(
+        content(
             Modifier
                 .fillMaxWidth()
-                // 滚进头部下面的那段在容器里自己模糊（模糊带在绘制阶段直接读取 headerPx，零重组）
-                .mochiScrollEdgeBlur(linePx = { headerPx.intValue.toFloat() }, progress = progress)
-                // 放不下时能竖着滚：滚到顶再往下拖、往上推还没到最高一档时，拖的是面板（见 MochiSheet）
-                .verticalScroll(scrollState)
-                .layout { m, c ->
-                    val horizontal = sheetStableHorizontalInset(metrics, corner)
-                    val vertical = sheetStableTopInset(metrics, corner)
-                    val navBottom = metrics?.navBottomInsetPx?.invoke() ?: 0
-                    val floatingGuard = if (metrics?.hasFloatingDetent == true) metrics.floatInsetPx.roundToInt() else 0
-                    val start = contentPadding?.let { it.calculateLeftPadding(layoutDirection).roundToPx() + floatingGuard } ?: horizontal
-                    val end = contentPadding?.let { it.calculateRightPadding(layoutDirection).roundToPx() + floatingGuard } ?: horizontal
-                    val bottom = (contentPadding?.calculateBottomPadding()?.roundToPx() ?: vertical) + navBottom
-                    // 头部自带往下多出的 HeaderBandExtra，正文和按钮之间仍是同心内缩那么远
-                    val top = headerPx.intValue + (vertical - HeaderBandExtra.roundToPx()).coerceAtLeast(0)
-                    val w = (c.maxWidth - start - end).coerceAtLeast(0)
-                    val p = m.measure(c.copy(minWidth = w, maxWidth = w, minHeight = 0))
-                    layout(c.maxWidth, p.height + top + bottom) { p.place(start, top) }
-                },
-            verticalArrangement = verticalArrangement,
-            content = content,
+                .mochiScrollEdgeBlur(linePx = { headerPx.intValue.toFloat() }, progress = progress),
+            padding,
         )
         Box(
             Modifier

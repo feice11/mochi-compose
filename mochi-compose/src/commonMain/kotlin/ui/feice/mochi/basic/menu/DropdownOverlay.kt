@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -36,9 +39,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -55,6 +58,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerInputEventHandler
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -94,6 +98,7 @@ import ui.feice.mochi.basic.MochiTrigger
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.opaqueButtonColor
 import ui.feice.mochi.basic.popoverPlacement
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rememberMochiRubberBandState
 import ui.feice.mochi.effect.elastic.rubberStretched
 import ui.feice.mochi.effect.glass.GlassMotionWhile
@@ -114,6 +119,7 @@ import ui.feice.mochi.gesture.mochiButtonGesture
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.LocalView
 import ui.feice.mochi.utils.MochiString
@@ -239,13 +245,25 @@ internal fun MochiOverlay(
     val closeMenuLabel = stringResource(MochiString.CloseMenu)
     val menuPaneTitle = stringResource(MochiString.Menu)
 
+    val contextMorphTickState = remember(morph, reduceMotion) {
+        derivedStateOf {
+            computeContextMenuMorphTick(
+                progressValue = progress.value,
+                closeFrom = morph?.invoke(),
+                reduceMotion = reduceMotion,
+            )
+        }
+    }
+    val contextMorphTick = { contextMorphTickState.value }
+    // 遮罩覆盖整个宿主，菜单和子菜单在左右安全区内共用坐标原点。
+    ContextMenuBackdropVeil(
+        enabled = detach && blurBackdrop,
+        scrim = scrim,
+        tick = contextMorphTick,
+    )
     Box(
         Modifier
             .fillMaxSize()
-            .onGloballyPositioned {
-                origin = it.positionInWindow() + view.windowOriginOnScreen()
-                containerSize = it.size.toSize()
-            }
             .menuPointerInput(interactive, submenus) { detectTapGestures { closeTopLevel() } }
             .then(
                 if (interactive) {
@@ -259,29 +277,19 @@ internal fun MochiOverlay(
                 } else {
                     Modifier.semantics { hideFromAccessibility() }
                 },
-            ),
+            )
+            .windowInsetsPadding(horizontalSafeInsets())
+            .onGloballyPositioned {
+                origin = it.positionInWindow() + view.windowOriginOnScreen()
+                containerSize = it.size.toSize()
+            },
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val o = origin ?: return@Box
         if (containerSize == Size.Zero) return@Box
-        val contextMorphTickState = remember(morph, reduceMotion) {
-            derivedStateOf {
-                computeContextMenuMorphTick(
-                    progressValue = progress.value,
-                    closeFrom = morph?.invoke(),
-                    reduceMotion = reduceMotion,
-                )
-            }
-        }
-        val contextMorphTick = { contextMorphTickState.value }
-        // 长按预览：实时全屏毛玻璃（设备支持模糊且图形档位为高或超高，复用窗口背景层）+ 柔和压暗，其他模式回落为纯色 scrim
-        ContextMenuBackdropVeil(
-            enabled = detach && blurBackdrop,
-            scrim = scrim,
-            tick = contextMorphTick,
-        )
         val button = anchorOnScreen().translate(-o)
         val safeTop = rememberSafeStatusBarTopPx().toFloat()
-        val safeBottom = rememberSafeNavigationBarBottomPx().toFloat()
+        val safeBottom = max(rememberSafeNavigationBarBottomPx(), WindowInsets.safeDrawing.getBottom(density)).toFloat()
         // 主题有菜单玻璃（menuGlass）且浮层底下有页面录制时，面板画成玻璃
         val glass = rememberGlassFill(GlassRole.Menu)
         // iOS 的玻璃菜单（style.liquid）：从按钮开始就是玻璃，跟着当前面板实时变形，开合途中玻璃里有透镜
@@ -298,7 +306,7 @@ internal fun MochiOverlay(
         val start = anchor
         val maxPanelWidth = (containerSize.width - px.margin * 2f).coerceAtLeast(1f)
         val panelWidth = min(if (matchAnchorWidth) max(px.menuWidth, anchor.width) else px.menuWidth, maxPanelWidth)
-        val headerPx = remember(header, content != null, headerStyle, panelWidth, px.panelPadding, density) {
+        val measuredHeader = remember(header, content != null, headerStyle, panelWidth, px.panelPadding, density) {
             if (header == null || content != null) {
                 0f
             } else {
@@ -311,6 +319,10 @@ internal fun MochiOverlay(
                 layout.size.height + with(density) { (HeaderTop + HeaderBottom).toPx() }
             }
         }
+        // 操作确认的长说明单独滚动，至少给列表留一行。
+        val maxPanelHeight = containerSize.height - safeTop - safeBottom - 2f * px.margin
+        val headerPx = min(measuredHeader, (maxPanelHeight - px.itemHeight - 2f * px.panelPadding).coerceAtLeast(0f))
+        val headerScrolls = headerPx < measuredHeader
         val itemsContentHeight = items.itemsContentHeightPx(px.itemHeight, px.dividerSpace)
         var accessorySize by remember { mutableStateOf(Size.Zero) }
         var accessoryMeasured by remember { mutableStateOf(false) }
@@ -334,9 +346,7 @@ internal fun MochiOverlay(
                 accessoryGap = accGapPx,
                 menuGap = menuGapPx,
                 wantedMenuHeight = wantedMenuHeight,
-                itemHeightPx = px.itemHeight,
-                panelPaddingPx = px.panelPadding,
-                headerPx = headerPx,
+                minMenuHeight = minMenuHeight,
             )
         } else {
             Size.Zero
@@ -392,6 +402,7 @@ internal fun MochiOverlay(
                 safeBottom = safeBottom,
                 cover = cover,
                 align = style.align,
+                minHeight = px.itemHeight,
             ).let { it.rect to it.upward }
         } else {
             computeTarget(
@@ -999,7 +1010,7 @@ internal fun MochiOverlay(
                 ) {
                     MochiButtonContentRow(
                         modifier = Modifier
-                            .offset { button.topLeft.round() }
+                            .absoluteOffset { button.topLeft.round() }
                             .size(button.width.toDp(), button.height.toDp())
                             .then(
                                 if (rootActive) {
@@ -1011,7 +1022,7 @@ internal fun MochiOverlay(
                             .graphicsLayer {
                                 val f = frame()
                                 val m = morphFrame()
-                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                                compositingStrategy = nestedLayerAlphaStrategy
                                 if (separated) {
                                     translationX = 0f
                                     translationY = 0f
@@ -1054,12 +1065,12 @@ internal fun MochiOverlay(
         val itemH = px.itemHeight
 
         // 弹出层（内容模式）：面板里可能有自己处理拖动的控件
-        val hasContent = content != null
+        val hasContent = content != null || headerScrolls
 
         // 其余带玻璃的面板（弹出层）：玻璃放在裁剪盒外面，避免内容 clip = true 切掉液态玻璃外投影与 G2 超圆肩部高光
         if (glass != null && !liquidGlass) {
             with(density) {
-                Box(Modifier.offset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
+                Box(Modifier.absoluteOffset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
                     PanelGlass(
                         glass,
                         target,
@@ -1094,6 +1105,7 @@ internal fun MochiOverlay(
                         fast = moving,
                     )
                 },
+            contentAlignment = AbsoluteAlignment.TopLeft,
         ) {
             // FlClash 开合或透镜生效时，内容平移/缩放由外层面板目标尺寸 Box 统一承担，内层不再重复平移
             val activeLens = if (distortContent) lens else null
@@ -1103,7 +1115,7 @@ internal fun MochiOverlay(
             with(density) {
                 Box(
                     Modifier
-                        .offset { target.topLeft.round() }
+                        .absoluteOffset { target.topLeft.round() }
                         .size(target.width.toDp(), target.height.toDp())
                         .then(
                             if (morphOn) {
@@ -1118,7 +1130,7 @@ internal fun MochiOverlay(
                                     compositingStrategy = if (animActive || abs(s - 1f) > 0.002f) {
                                         CompositingStrategy.Offscreen
                                     } else {
-                                        CompositingStrategy.ModulateAlpha
+                                        nestedLayerAlphaStrategy
                                     }
                                     scaleX = s
                                     scaleY = s
@@ -1164,7 +1176,8 @@ internal fun MochiOverlay(
                                 Modifier.clearAndSetSemantics { hideFromAccessibility() }
                             },
                         )
-                        .menuPointerInput(rootActive, controller, scroller, hasContent) {
+                        .menuWheelScroll(rootActive && !hasContent, controller, scroller)
+                        .menuPointerInput(rootActive, controller, scroller, hasContent, o) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val origin2 = currentTarget.topLeft + o
@@ -1184,7 +1197,7 @@ internal fun MochiOverlay(
                                         controller.track(origin2 + down.position)
                                     }
                                     down.consume()
-                                    tracker.addPosition(down.uptimeMillis, down.position)
+                                    tracker.addPointerInputChange(down)
                                     val slop = viewConfiguration.touchSlop
                                     while (true) {
                                         val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -1202,7 +1215,7 @@ internal fun MochiOverlay(
                                             if (!c.pressed) break
                                             continue
                                         }
-                                        tracker.addPosition(c.uptimeMillis, c.position)
+                                        tracker.addPointerInputChange(c)
                                         if (canScroll && !scrolling && abs(c.position.y - down.position.y) > slop) {
                                             scrolling = true
                                             if (panelHeld) {
@@ -1273,6 +1286,14 @@ internal fun MochiOverlay(
                                     color = style.onPanelColor.copy(alpha = 0.6f),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .then(
+                                            if (headerScrolls) {
+                                                Modifier.heightIn(max = (px.panelPadding + headerPx).toDp())
+                                                    .verticalScroll(rememberScrollState())
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
                                         .padding(
                                             start = px.panelPadding.toDp() + HeaderPadding,
                                             end = px.panelPadding.toDp() + HeaderPadding,
@@ -1286,7 +1307,7 @@ internal fun MochiOverlay(
                                                     val f = innerFrame()
                                                     val ev = innerEffects().coerceIn(0f, 1f)
                                                     alpha = ev
-                                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                                    compositingStrategy = nestedLayerAlphaStrategy
                                                     translationX = f.panel.center.x - target.center.x
                                                     translationY = f.panel.center.y - target.center.y
                                                 }
@@ -1295,7 +1316,7 @@ internal fun MochiOverlay(
                                 )
                             }
                             val levelViewport = target.height - px.panelPadding * 2f - headerPx
-                            val levelMaxScroll = max(0f, items.itemsContentHeightPx(itemH, px.dividerSpace) - levelViewport)
+                            val levelMaxScroll = max(0f, itemsContentHeight - levelViewport)
                             MochiList(
                                 items = items,
                                 selectedIndex = selectedIndex,
@@ -1319,7 +1340,7 @@ internal fun MochiOverlay(
                                     .padding(style.panelPadding)
                                     .padding(top = headerPx.toDp())
                                     // morphOn 时外层已承担显影/缩放/平移，省掉一层恒等 graphicsLayer；
-                                    // 非 morph 模式继续放在遮罩外层，并用 ModulateAlpha 避免额外离屏 FBO。
+                                    // 非 morph 模式继续放在遮罩外层，在 Android 端用 ModulateAlpha 避免额外离屏 FBO。
                                     .then(
                                         if (morphOn) {
                                             Modifier
@@ -1334,7 +1355,7 @@ internal fun MochiOverlay(
                                                 compositingStrategy = if (!liquidGlass && (animActive || abs(s - 1f) > 0.002f)) {
                                                     CompositingStrategy.Offscreen
                                                 } else {
-                                                    CompositingStrategy.ModulateAlpha
+                                                    nestedLayerAlphaStrategy
                                                 }
                                                 scaleX = s
                                                 scaleY = s
@@ -1357,37 +1378,7 @@ internal fun MochiOverlay(
                             ) {
                                 // 滚动条：贴在右侧内边距里的细胶囊，越界时被压短（和 iOS 一样）
                                 if (levelMaxScroll > 1f) {
-                                    Spacer(
-                                        Modifier
-                                            .fillMaxSize()
-                                            .drawBehind {
-                                                val a = barAlpha.value
-                                                if (a <= 0.01f) return@drawBehind
-                                                val contentHeightPx = items.itemsContentHeightPx(itemH, px.dividerSpace)
-                                                val maxSc = contentHeightPx - size.height
-                                                // 像素取整后选项可能正好放得下，此时没有滚动条。
-                                                if (maxSc <= 0f || size.height <= 0f) return@drawBehind
-                                                val sc = controller.scroll
-                                                val over = if (sc < 0f) {
-                                                    -sc
-                                                } else if (sc > maxSc) {
-                                                    sc - maxSc
-                                                } else {
-                                                    0f
-                                                }
-                                                val w = 3.dp.toPx()
-                                                val h = (size.height * size.height / contentHeightPx - over).coerceAtLeast(w * 3f)
-                                                val y = (sc.coerceIn(0f, maxSc) / maxSc) * (size.height - h)
-                                                val x = size.width + px.panelPadding / 2f - w / 2f
-                                                drawRoundRect(
-                                                    color = style.onPanelColor,
-                                                    topLeft = Offset(x, y),
-                                                    size = Size(w, h),
-                                                    cornerRadius = CornerRadius(w / 2f, w / 2f),
-                                                    alpha = 0.35f * a,
-                                                )
-                                            },
-                                    )
+                                    MenuScrollbar(controller, { barAlpha.value }, itemsContentHeight, px.panelPadding, style.onPanelColor)
                                 }
                             }
                         }

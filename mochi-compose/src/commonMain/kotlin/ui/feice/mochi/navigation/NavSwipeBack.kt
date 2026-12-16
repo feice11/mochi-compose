@@ -48,7 +48,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
         val slop = viewConfiguration.touchSlop
         val w = size.width.toFloat().coerceAtLeast(1f)
         tracker.resetTracking()
-        tracker.addPosition(down.uptimeMillis, down.position)
+        tracker.addPointerInputChange(down)
         var dx = 0f
         var dy = 0f
         var claimed = false
@@ -120,7 +120,8 @@ internal suspend fun PointerInputScope.fullSwipeBack(
             while (true) {
                 val ev = awaitPointerEvent()
                 val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                if (!ch.pressed) break
+                tracker.addPointerInputChange(ch)
+                if (!ch.pressed && !claimed) break
                 if (e.closing || e !in nav.entries) {
                     abortedByClose = true
                     break
@@ -164,11 +165,11 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         startFollowDriver()
                     }
                 } else {
-                    tracker.addPointerInputChange(ch)
                     ch.consume()
                     dx += ch.position.x - ch.previousPosition.x
                     dy += ch.position.y - ch.previousPosition.y
                     if (e.back.value != 0f) e.backDy = dy
+                    if (!ch.pressed) break
                     val u = dx.coerceAtLeast(0f) / w
                     targetDrag = dampedBackDrag(u, sourceMorph = e.source != null && !useSideExit)
                     dragSignal.trySend(Unit)

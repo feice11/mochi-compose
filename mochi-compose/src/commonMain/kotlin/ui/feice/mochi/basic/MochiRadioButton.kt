@@ -20,8 +20,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.effect.glow.mochiPressIndication
-import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /** 一组选项中选一项。整行已用 selectable 时传入空回调值 null，让行独占点击和读屏焦点。 */
@@ -52,7 +52,7 @@ public fun MochiRadioButton(
         )
     }
     Box(modifier.then(input), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(MochiRadioButtonDefaults.Size).alpha(if (enabled) 1f else MochiDefaults.DisabledAlpha)) {
+        Canvas(Modifier.size(MochiRadioButtonDefaults.Size).alpha(controlAlpha(enabled))) {
             val progress = fraction.value.coerceIn(0f, 1f)
             val stroke = 2.dp.toPx().coerceAtMost(size.minDimension / 2f)
             val radius = (size.minDimension - stroke) / 2f

@@ -5,16 +5,26 @@
 
 package ui.feice.mochi.navigation
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -30,13 +40,19 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.LocalTabBarLink
 import ui.feice.mochi.basic.MochiTabBar
 import ui.feice.mochi.basic.MochiTabBarBehavior
@@ -50,6 +66,7 @@ import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.mochiBottomBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiWidthClass
 
 /**
  * 底部栏（标签栏、底部工具栏）从屏幕底边往上占了多高，包括导航栏和栏四周的留白。
@@ -103,9 +120,12 @@ public object MochiTabScaffoldDefaults {
 }
 
 /**
- * 根页的标签页骨架（iOS 的 UITabBarController）：底部浮起的 [MochiTabBar] + 每个标签一页。接好了标签页的那些惯例：
+ * 根页标签骨架。扣除左右安全区后，宽度达到 [MochiDefaults.MediumWidth] 时在起始侧显示
+ * [MochiNavigationRail]，其余宽度显示底部 [MochiTabBar]。传 `adaptiveNavigation = false` 可固定使用底栏。
+ *
  * - 各标签的页面状态和滚动位置各自保留（切走再切回来还在原处）；切换用同层级的景深过渡，也可以左右滑跟手切换
  * - 再点一次当前标签：平滑回到顶部（页面用 Mochi 的标题骨架时自动接好；自己写的滚动页用 [MochiTabReselectHandler]）
+ * - 侧栏常驻，空间不足时可纵向滚动。[behavior] 和 [collapseOnScroll] 只作用于底栏
  * - 正文底部自动让出标签栏的高度（[LocalMochiBottomBarInset]），不用在列表末尾手写补白
  * - 往下滚时标签栏收成只剩当前图标的小圆、往上滚展开（纯色、玻璃标签栏都是）
  * - 玻璃标签栏（主题 materials.bar 不为 null）：标签页内容录成玻璃的背景来源；纯色标签栏：后面垫一层渐隐底色
@@ -141,8 +161,42 @@ public fun MochiTabScaffold(
     collapseOnScroll: Boolean = true,
     content: @Composable (index: Int) -> Unit,
 ) {
+    MochiTabScaffold(
+        items = items,
+        adaptiveNavigation = true,
+        modifier = modifier,
+        state = state,
+        onSelect = onSelect,
+        colors = colors,
+        behavior = behavior,
+        background = background,
+        swipeBetweenTabs = swipeBetweenTabs,
+        collapseOnScroll = collapseOnScroll,
+        content = content,
+    )
+}
+
+/**
+ * 控制根页是否按可用宽度在侧栏和底栏间切换。两种布局共用 [state]、页面和重选回调。
+ *
+ * @param adaptiveNavigation 为 true 时从中等宽度开始显示侧栏，为 false 时始终显示底栏。
+ */
+@Composable
+public fun MochiTabScaffold(
+    items: ImmutableList<MochiTabItem>,
+    adaptiveNavigation: Boolean,
+    modifier: Modifier = Modifier,
+    state: MochiTabScaffoldState = rememberMochiTabScaffoldState(),
+    onSelect: (Int) -> Unit = {},
+    colors: MochiTabBarColors = MochiTabBarDefaults.colors(),
+    behavior: MochiTabBarBehavior = MochiTabBarDefaults.behavior(),
+    background: Color = MochiDefaults.groupedBackground(),
+    swipeBetweenTabs: Boolean = true,
+    collapseOnScroll: Boolean = true,
+    content: @Composable (index: Int) -> Unit,
+) {
+    if (items.isEmpty()) return
     val scrollBehavior = rememberMochiTabBarScrollBehavior()
-    val backdrop = if (glassOn(GlassRole.Bar)) rememberMochiBackdrop(background) else null
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     // 按标签栏高度 + 上下留白 + 底部导航栏预估首帧高度，消除首帧 onSizeChanged 触发的整棵标签页二次重组
@@ -167,41 +221,95 @@ public fun MochiTabScaffold(
             currentOnSelect(index)
         }
     }
+    val reselect: (Int) -> Unit = { index ->
+        scrollBehavior.expand()
+        scope.launch { state.pages[index]?.action?.invoke() }
+    }
     val pages = remember(items.size) { List(items.size) { it } }
     // 页面转场和标签栏共用一个时钟：选中块等页面预热完起步再出发，拖页面时跟手、松手接页面的速度
     val link = remember(state) { TabBarLink(state.selectedIndex) }
-    Box(modifier.fillMaxSize().background(background)) {
-        CompositionLocalProvider(LocalMochiBottomBarInset provides with(density) { barPx.toDp() }) {
-            MochiTabPageTransition(
-                targetState = state.selectedIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (backdrop != null) {
-                            Modifier.mochiBottomBackdropSource(backdrop, bottomCaptureHeight)
-                        } else {
-                            Modifier
-                        },
+    val safeInsets = WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures)
+    BoxWithConstraints(
+        modifier.fillMaxSize().background(background).windowInsetsPadding(safeInsets.only(WindowInsetsSides.Horizontal)),
+    ) {
+        val useRail = adaptiveNavigation && MochiDefaults.widthClass(maxWidth) != MochiWidthClass.Compact
+        val selected = state.selectedIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0))
+        val reduce = mochiReduceMotion()
+        val target = if (useRail) 1f else 0f
+        // Activity 重建时沿用离开前的布局位置。连续调窗则由同一条弹簧接着走。
+        val placement = rememberSaveable(saver = NavigationPlacementSaver) { Animatable(target) }
+        LaunchedEffect(useRail, reduce) {
+            if (reduce) placement.snapTo(target) else placement.animateTo(target, MochiMotionTokens.Page)
+        }
+        val fraction = if (reduce) target else placement.value.coerceIn(0f, 1f)
+        val opacity = rememberSaveable(saver = NavigationPlacementSaver) { Animatable(target) }
+        LaunchedEffect(useRail, reduce) {
+            if (reduce) opacity.snapTo(target) else opacity.animateTo(target, MochiMotionTokens.Fade)
+        }
+        val railOpacity = if (reduce) target else opacity.value
+        val showBottom = !useRail || fraction < 1f
+        val backdrop = if (showBottom && glassOn(GlassRole.Bar)) rememberMochiBackdrop(background) else null
+        val bottomInset = with(density) { barPx.toDp() * (1f - fraction) }
+        // 只替换导航控件，页面始终在同一组合位置，调整窗口大小时保留列表和输入状态。
+        Row(Modifier.fillMaxSize()) {
+            if (useRail || fraction > 0f) {
+                CompositionLocalProvider(LocalTabBarLink provides link) {
+                    NavigationRail(
+                        items = items,
+                        selectedIndex = selected,
+                        onSelect = { if (it == selected) reselect(it) else select(it) },
+                        enabled = useRail,
+                        showLabels = true,
+                        colors = colors,
+                        behavior = behavior,
+                        modifier = Modifier
+                            .then(if (useRail) Modifier else Modifier.clearAndSetSemantics {})
+                            .layout { child, constraints ->
+                                val width = minOf(MochiNavigationRailDefaults.Width.roundToPx(), constraints.maxWidth)
+                                val p = child.measure(constraints.copy(minWidth = width, maxWidth = width))
+                                val visible = (width * fraction).roundToInt()
+                                layout(visible, p.height) { p.placeRelative(visible - width, 0) }
+                            }
+                            .graphicsLayer { alpha = railOpacity }
+                            .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Vertical)),
                     )
-                    .then(if (collapseOnScroll) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
-                pages = if (swipeBetweenTabs) pages else null,
-                onPageChange = select,
-                background = background,
-                link = link,
-                linkIndex = { it },
-            ) { page ->
-                val slot = remember { TabPageSlot() }
-                DisposableEffect(state, page, slot) {
-                    state.pages[page] = slot
-                    onDispose { if (state.pages[page] === slot) state.pages.remove(page) }
                 }
-                // 底部条带 backdrop 仅供底部标签栏取样，不覆写子页面的 LocalGlassSources.page
-                CompositionLocalProvider(LocalMochiTabPage provides slot) { content(page) }
+            }
+            CompositionLocalProvider(LocalMochiBottomBarInset provides bottomInset) {
+                MochiTabPageTransition(
+                    targetState = selected,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (backdrop != null) {
+                                Modifier.mochiBottomBackdropSource(backdrop, bottomCaptureHeight)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .then(if (!useRail && collapseOnScroll) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
+                    pages = if (swipeBetweenTabs) pages else null,
+                    onPageChange = select,
+                    background = background,
+                    link = link,
+                    linkIndex = { it },
+                ) { page ->
+                    if (page !in items.indices) return@MochiTabPageTransition
+                    val slot = remember { TabPageSlot() }
+                    DisposableEffect(state, page, slot) {
+                        state.pages[page] = slot
+                        onDispose { if (state.pages[page] === slot) state.pages.remove(page) }
+                    }
+                    // 底部条带 backdrop 仅供底部标签栏取样，不覆写子页面的 LocalGlassSources.page
+                    CompositionLocalProvider(LocalMochiTabPage provides slot) { content(page) }
+                }
             }
         }
+        if (!showBottom) return@BoxWithConstraints
         CompositionLocalProvider(LocalTabBarLink provides link) {
             MochiTabBar(
-                selectedIndex = state.selectedIndex,
+                selectedIndex = selected,
+                enabled = !useRail,
                 onSelect = select,
                 items = items,
                 colors = colors,
@@ -209,19 +317,26 @@ public fun MochiTabScaffold(
                 backdrop = backdrop,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .then(if (useRail) Modifier.clearAndSetSemantics {} else Modifier)
+                    .graphicsLayer {
+                        alpha = 1f - railOpacity
+                        translationY = size.height * fraction
+                    }
                     // 量的是含留白的整块高度；收起、推入新页时的位移不影响它，正文底部不跟着跳
                     .onSizeChanged { barPx = it.height }
                     .mochiHideWhenCovered()
                     .padding(horizontal = 24.dp, vertical = TabBarVerticalPadding),
                 scrollBehavior = if (collapseOnScroll) scrollBehavior else null,
-                onReselect = { index ->
-                    scrollBehavior.expand()
-                    scope.launch { state.pages[index]?.action?.invoke() }
-                },
+                onReselect = reselect,
             )
         }
     }
 }
+
+private val NavigationPlacementSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
+    save = { it.value },
+    restore = { Animatable(it) },
+)
 
 private val TabBarVerticalPadding = 12.dp
 private val BottomBackdropCaptureHeight = 136.dp

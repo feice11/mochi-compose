@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -16,6 +17,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -78,6 +81,30 @@ class ContextMenuPreviewTest {
         assertEquals(anchor.left, placement.cardTarget.left, eps)
         assertEquals(anchor.top, placement.cardTarget.top, eps)
         assertNonOverlappingInSafeArea(placement.accessoryTarget, placement.cardTarget, placement.menuTarget, hasAccessory = true)
+    }
+
+    @Test
+    fun largeImagePreservesItsAspectRatioInsideAShortWindow() {
+        val anchor = Rect(0f, 0f, 800f, 600f)
+        val placement = computeLiftedCardPlacement(
+            anchor = anchor,
+            container = Size(800f, 360f),
+            menuWidth = 240f,
+            wantedMenuHeight = 360f,
+            minMenuHeight = 180f,
+            accessorySize = Size(300f, 46f),
+            safeTop = 24f,
+            safeBottom = 16f,
+            margin = 12f,
+            accessoryGap = 8f,
+            menuGap = 10f,
+        )
+        val preview = placement.cardTarget
+        assertEquals(anchor.width / anchor.height, preview.width / preview.height, 0.001f)
+        assertTrue(placement.accessoryTarget.top >= 36f - eps)
+        assertTrue(placement.accessoryTarget.bottom < preview.top)
+        assertTrue(preview.bottom < placement.menuTarget.top)
+        assertTrue(placement.menuTarget.bottom <= 332f + eps)
     }
 
     @Test
@@ -150,8 +177,7 @@ class ContextMenuPreviewTest {
             accessoryGap = accGap,
             menuGap = menuGap,
             wantedMenuHeight = 560f,
-            itemHeightPx = 144f,
-            panelPaddingPx = 24f,
+            minMenuHeight = 400f,
         )
         val previewSize = Size(minOf(980f, maxSize.width), minOf(1100f, maxSize.height))
         for (anchorY in listOf(180f, 1100f, 2120f)) {
@@ -170,6 +196,44 @@ class ContextMenuPreviewTest {
                 menuGap = menuGap,
             )
             assertNonOverlappingInSafeArea(placement.accessoryTarget, placement.cardTarget, placement.menuTarget, hasAccessory = false)
+        }
+    }
+
+    @Test
+    fun richPreviewFitsItsMeasuredHeightWithAnAccessoryAndScrollableMenu() {
+        for (height in listOf(320f, 411f, 844f)) {
+            val window = Size(914f, height)
+            val accessory = Size(300f, 46f)
+            val measured = computePreviewMaxSize(
+                container = window,
+                safeTop = 24f,
+                safeBottom = 16f,
+                margin = 12f,
+                accessoryHeight = accessory.height,
+                accessoryGap = 8f,
+                menuGap = 10f,
+                wantedMenuHeight = 248f,
+                minMenuHeight = 184f,
+            )
+            val placement = computeRichPreviewPlacement(
+                anchor = Rect(40f, 128f, 200f, 288f),
+                previewSize = measured,
+                container = window,
+                menuWidth = 240f,
+                wantedMenuHeight = 248f,
+                minMenuHeight = 184f,
+                accessorySize = accessory,
+                safeTop = 24f,
+                safeBottom = 16f,
+                margin = 12f,
+                accessoryGap = 8f,
+                menuGap = 10f,
+            )
+            assertEquals(measured.height, placement.cardTarget.height, 0.001f)
+            assertTrue(placement.accessoryTarget.top >= 36f - eps)
+            assertEquals(8f, placement.cardTarget.top - placement.accessoryTarget.bottom, eps)
+            assertEquals(10f, placement.menuTarget.top - placement.cardTarget.bottom, eps)
+            assertTrue(placement.menuTarget.bottom <= height - 28f + eps)
         }
     }
 
@@ -207,6 +271,33 @@ class ContextMenuPreviewTest {
             interpolateContextMenuStage(anchor, 56f, placement, 72f, 1f, hasRichPreview = false).liftScale,
             1e-3f,
         )
+    }
+
+    @Test
+    fun disabledOrEmptyMenuDoesNotAnnounceAnUnavailableLongPress() {
+        var enabled by mutableStateOf(false)
+        var items by mutableStateOf(persistentListOf(MochiItem("打开链接")))
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides true) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    MochiContextMenu(items, enabled = enabled, modifier = Modifier.testTag("anchor")) {
+                        Text("链接")
+                    }
+                }
+            }
+        }
+        val anchor = rule.onNodeWithTag("anchor")
+        val noLongClick = SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick)
+        anchor.assert(noLongClick)
+        rule.runOnIdle { enabled = true }
+        anchor.performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.onNodeWithText("打开链接").assertExists()
+        rule.runOnIdle { items = persistentListOf() }
+        rule.onNodeWithText("打开链接").assertDoesNotExist()
+        anchor.assert(noLongClick)
+        rule.runOnIdle { items = persistentListOf(MochiItem("拷贝链接")) }
+        anchor.performSemanticsAction(SemanticsActions.OnLongClick)
+        rule.onNodeWithText("拷贝链接").assertExists()
     }
 
     @Test

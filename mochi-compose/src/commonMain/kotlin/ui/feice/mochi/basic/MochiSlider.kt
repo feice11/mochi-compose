@@ -22,7 +22,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -31,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -223,11 +223,22 @@ public fun MochiSlider(
                 .height(44.dp)
                 .semantics {
                     progressBarRangeInfo = ProgressBarRangeInfo(cleanValue, safeRange, steps.coerceAtLeast(0))
-                    if (enabled && !zeroSpan) {
+                    if (!enabled || zeroSpan) {
+                        disabled()
+                    } else {
                         setProgress { v ->
                             val r = range
-                            val invalid = r.start.isNaN() || r.endInclusive.isNaN() || r.endInclusive <= r.start
-                            if (!v.isNaN() && !invalid) currentOnChange(v.coerceIn(r.start, r.endInclusive))
+                            val length = r.endInclusive - r.start
+                            if (!v.isFinite() || !length.isFinite() || length <= 0f) return@setProgress false
+                            val requested = v.coerceIn(r.start, r.endInclusive)
+                            val next = if (currentSteps <= 0 && currentDetents.isEmpty()) {
+                                requested
+                            } else {
+                                (r.start + snap((requested - r.start) / length) * length).coerceIn(r.start, r.endInclusive)
+                            }
+                            if (cleanValue == next) return@setProgress false
+                            currentOnChange(next)
+                            currentOnFinished?.invoke()
                             true
                         }
                     }
@@ -403,6 +414,11 @@ public fun MochiSlider(
                     val trackL = left - thumbW / 2f
                     val trackR = right + thumbW / 2f
                     drawG2Capsule(state.obtainInactivePath(), Rect(trackL, cy - th / 2f, trackR, cy + th / 2f), colors.inactiveTrack, alpha)
+                    val originX = when {
+                        originFraction == null -> 0f
+                        isRtl -> right - (right - left) * originFraction
+                        else -> left + (right - left) * originFraction
+                    }
                     if (originFraction == null) {
                         val activeRect = if (isRtl) {
                             Rect(tx - th / 2f, cy - th / 2f, trackR, cy + th / 2f)
@@ -412,35 +428,23 @@ public fun MochiSlider(
                         drawG2Capsule(state.obtainActivePath(), activeRect, colors.activeTrack, alpha)
                     } else {
                         // 从原点往拇指那边填；原点处画一个小刻度
-                        val ox = if (isRtl) right - (right - left) * originFraction else left + (right - left) * originFraction
-                        val l = min(ox, tx) - th / 2f
-                        val r = max(ox, tx) + th / 2f
+                        val l = min(originX, tx) - th / 2f
+                        val r = max(originX, tx) + th / 2f
                         drawG2Capsule(state.obtainActivePath(), Rect(l, cy - th / 2f, r, cy + th / 2f), colors.activeTrack, alpha)
-                        val tickHalfW = 1.dp.toPx()
-                        val tickHalfH = th / 2f + 3.dp.toPx()
-                        drawRoundRect(
-                            colors.tick,
-                            topLeft = Offset(ox - tickHalfW, cy - tickHalfH),
-                            size = Size(tickHalfW * 2f, tickHalfH * 2f),
-                            cornerRadius = CornerRadius(tickHalfW, tickHalfW),
-                            alpha = alpha,
-                        )
                     }
-                    if (detentFractions.isNotEmpty()) {
+                    if (originFraction != null || detentFractions.isNotEmpty()) {
                         val tickHalfW = 1.dp.toPx()
                         val tickHalfH = th / 2f + 3.dp.toPx()
                         val tickSize = Size(tickHalfW * 2f, tickHalfH * 2f)
-                        val tickCorner = CornerRadius(tickHalfW, tickHalfW)
+                        val tickPath = state.obtainTickPath()
+                        val y = cy - tickHalfH
+                        if (originFraction != null) {
+                            drawG2Capsule(tickPath, Offset(originX - tickHalfW, y), tickSize, colors.tick, alpha)
+                        }
                         for (i in detentFractions.indices) {
                             val d = detentFractions[i]
                             val dx = if (isRtl) right - (right - left) * d else left + (right - left) * d
-                            drawRoundRect(
-                                colors.tick,
-                                topLeft = Offset(dx - tickHalfW, cy - tickHalfH),
-                                size = tickSize,
-                                cornerRadius = tickCorner,
-                                alpha = alpha,
-                            )
+                            drawG2Capsule(tickPath, Offset(dx - tickHalfW, y), tickSize, colors.tick, alpha)
                         }
                     }
                     if (steps > 0) {
@@ -489,6 +493,7 @@ private class SliderState(initial: Float) {
     var reduceMotion = false
     var glow: MochiGlowState? by mutableStateOf(null)
         private set
+    private var tickPathCache: G2PathCache? = null
     private var thumbPathCache: G2PathCache? = null
     private var inactivePathCache: G2PathCache? = null
     private var activePathCache: G2PathCache? = null
@@ -501,6 +506,8 @@ private class SliderState(initial: Float) {
         }
         return MochiGlowState(spec, pointer = null, followScope = scope).also { glow = it }
     }
+
+    fun obtainTickPath(): G2PathCache = tickPathCache ?: G2PathCache().also { tickPathCache = it }
 
     fun obtainThumbPath(): G2PathCache = thumbPathCache ?: G2PathCache().also { thumbPathCache = it }
 

@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,10 +34,11 @@ import ui.feice.mochi.basic.mochiRefreshHold
 import ui.feice.mochi.basic.rememberMochiRefreshState
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
+import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
@@ -52,11 +52,11 @@ import ui.feice.mochi.theme.MochiTheme
 @Composable
 fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
-    val items = remember { mutableStateListOf(*Notes.toTypedArray()) }
+    val items = rememberDemoList { Notes }
     var counter by rememberSaveable { mutableIntStateOf(1) }
     var clearEpoch by remember { mutableIntStateOf(0) }
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("下拉刷新"), padding = 0.dp) {
                 val overscroll = rememberMochiOverscrollEffect()
                 val list = rememberLazyListState()
@@ -70,9 +70,13 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
                 Box(
-                    Modifier.fillMaxWidth().height(380.dp).clip(MochiTheme.shapes.extraLarge).semantics {
-                        contentDescription = tr("刷新列表")
-                    },
+                    Modifier
+                        .fillMaxWidth()
+                        .height(demoPreviewHeight(380.dp))
+                        .clip(MochiTheme.shapes.extraLarge)
+                        .semantics {
+                            contentDescription = tr("刷新列表")
+                        },
                 ) {
                     MochiBlurCrossfade(items.isEmpty(), Modifier.fillMaxSize()) { empty ->
                         if (empty) {
@@ -106,7 +110,7 @@ fun RefreshPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             MochiListSection(footer = tr("清空后点「加载示例」恢复。")) {
                 MochiListRow(tr("清空列表"), onClick = {
                     clearEpoch++

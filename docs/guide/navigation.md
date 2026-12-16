@@ -28,7 +28,43 @@ In `ui.feice.mochi.navigation`. Provides a `String`-route back stack, source-con
 | `rememberMochiNavSettled()` | Returns `State<Boolean>` indicating whether the enclosing page has finished opening and is not closing |
 | `rememberMochiScreenCorners()` / `MochiScreenCorners` | Reads the display's four physical corner radii in `px` for G2 continuous transition contours |
 
-`mochiSharedElement` is deprecated and has no effect; use `mochiNavSource` instead (use `mochiNavSharedElement` for element flight inside a source morph, and `navId` on bar controls for shared toolbars during pushes).
+`mochiSharedElement` is deprecated and has no effect. Use `mochiNavSource` for container transitions, `mochiNavSharedElement` for elements within a container and `navId` for shared toolbar controls during a push.
+
+### Route parameters and restoration
+
+Include a stable record ID in the route, such as `map/42`. This example accepts positive decimal integers without leading zeros. The `unavailable` composable displays an error and a way back for `map/0`, `map/01`, `map/42/old` or a value outside the `Long` range.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.navigation.MochiNavHost
+import ui.feice.mochi.navigation.rememberMochiNavigator
+
+private fun mapId(route: String): Long? {
+    val id = route.removePrefix("map/").toLongOrNull() ?: return null
+    return id.takeIf { it > 0 && route == "map/$it" }
+}
+
+@Composable
+fun MapNavigation(
+    maps: @Composable ((Long) -> Unit) -> Unit,
+    details: @Composable (Long) -> Unit,
+    unavailable: @Composable (() -> Unit) -> Unit,
+) {
+    val nav = rememberMochiNavigator(root = "maps")
+    MochiNavHost(nav) { route ->
+        if (route == "maps") {
+            maps { id -> nav.push("map/$id") }
+        } else {
+            val id = mapId(route)
+            if (id == null) unavailable { nav.pop() } else details(id)
+        }
+    }
+}
+```
+
+`rememberMochiNavigator` uses `rememberSaveable` to save routes and source keys for entries that are still open. When the system restores the stack, load the map again by ID. If it has been deleted, explain what happened and offer a way back. Call `pop()` in the back button callback to avoid changing the stack during composition.
+
+When opening a card, the `key` in `push("map/$id", from = key)` must match `mochiNavSource(key, …)`. The transition uses `from` to find its source. The detail screen still reads the ID from the route.
 
 ## MochiNavHost and transition parameters
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -293,5 +294,93 @@ class MochiColorPickerInteractionTest {
         rule.onNodeWithContentDescription("关闭").performTouchInput { click() }
         rule.waitForIdle()
         assertEquals("未修改关闭面板时不得把已选预设色覆盖回旧草稿色", firstPreset.toArgb(), selected?.toArgb())
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-w900dp-h360dp-land-xhdpi")
+    fun colorPickerSheetReachesHexAndPresetsInShortLandscapeWindow() {
+        var color by mutableStateOf(Color(0xFF0A84FF))
+        val presetA = Color(0xFFFF9500)
+        val presetB = Color(0xFFAF52DE)
+        lateinit var sheetState: MochiSheetState
+
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides true) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    sheetState = rememberMochiSheetState(
+                        detents = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+                        initial = MochiSheetDetent.Large,
+                    )
+                    Box(Modifier.fillMaxSize()) {
+                        MochiColorWell(
+                            state = sheetState,
+                            color = color,
+                            onColorChange = { color = it },
+                            title = "强调色",
+                            presets = listOf(presetA, presetB),
+                        )
+                    }
+                }
+            }
+        }
+        rule.runOnIdle { sheetState.show() }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("网格").assertExists()
+        val hexNode = rule.onNodeWithTag("mochiColorHexInput")
+        hexNode.performScrollTo()
+        rule.waitForIdle()
+        hexNode.performTextReplacement("0x8034C759")
+        rule.waitForIdle()
+        assertEquals(0x8034C759.toInt(), color.toArgb())
+
+        val swatches = rule.onAllNodesWithContentDescription("最近使用颜色")
+        assertEquals(2, swatches.fetchSemanticsNodes().size)
+        swatches[0].performScrollTo().performTouchInput { click() }
+        rule.waitForIdle()
+        assertEquals(presetA.toArgb(), color.toArgb())
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun englishLocaleLocalizesHueRevertAndHexDescriptions() {
+        var picked by mutableStateOf(Color(0xFF0A84FF))
+        lateinit var sheetState: MochiSheetState
+
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides true) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    sheetState = rememberMochiSheetState(
+                        detents = listOf(MochiSheetDetent.Large),
+                        initial = MochiSheetDetent.Large,
+                    )
+                    Box(Modifier.fillMaxSize())
+                    MochiColorPickerSheet(
+                        state = sheetState,
+                        color = picked,
+                        onColorChange = { picked = it },
+                    )
+                }
+            }
+        }
+        rule.runOnIdle { sheetState.show() }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Spectrum").performTouchInput { click() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Hue").assertExists()
+
+        rule.onNodeWithText("Sliders").performTouchInput { click() }
+        rule.waitForIdle()
+        rule.onNodeWithText("HSB").performTouchInput { click() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Hue").assertExists()
+        rule.onNodeWithText("Saturation").assertExists()
+        rule.onNodeWithText("Lightness").assertExists()
+
+        val hexNode = rule.onNodeWithContentDescription("Hex color value")
+        hexNode.performTextReplacement("#FF3B30")
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Revert to initial color").assertExists()
     }
 }

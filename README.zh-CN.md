@@ -81,14 +81,14 @@ fun PlaybackSettings() {
 
 | 分类 | 文档 |
 |---|---|
-| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
-| 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
-| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关与复选框](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md) |
-| 数值 | [滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
-| 输入 | [文本框](docs/zh_CN/components/textfield.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
+| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[列表与详情](docs/zh_CN/components/list-detail.md)、[分步引导](docs/zh_CN/components/guide-host.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
+| 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[可编辑网格](docs/zh_CN/components/editable-grid.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[任务进度卡](docs/zh_CN/components/task-progress-card.md)、[跑马灯](docs/zh_CN/components/marquee-text.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
+| 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关、复选框与三态选择](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md) |
+| 数值 | [横向与竖向滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
+| 输入 | [文本框](docs/zh_CN/components/textfield.md)、[整数输入](docs/zh_CN/components/int-field.md)、[候选输入](docs/zh_CN/components/suggestion-field.md)、[输入坞与附件](docs/zh_CN/components/composer-bar.md)、[编辑菜单](docs/zh_CN/components/edit-menu.md) |
 | 菜单 | [下拉菜单](docs/zh_CN/components/dropdown.md)、[上下文菜单与预览](docs/zh_CN/components/context-menu.md)、[弹出层与轮盘菜单](docs/zh_CN/components/popover.md) |
-| 反馈 | [对话框](docs/zh_CN/components/dialog.md)、[提示条与横幅](docs/zh_CN/components/toast.md)、[工具提示](docs/zh_CN/components/tooltip.md)、[通知堆叠](docs/zh_CN/components/card-stack.md) |
-| 面板 | [底部面板](docs/zh_CN/components/sheet.md)、[分享](docs/zh_CN/components/share-sheet.md)、[浏览器](docs/zh_CN/components/browser-sheet.md) |
+| 反馈 | [对话框](docs/zh_CN/components/dialog.md)、[提示队列、撤销与横幅](docs/zh_CN/components/toast.md)、[工具提示](docs/zh_CN/components/tooltip.md)、[通知堆叠](docs/zh_CN/components/card-stack.md) |
+| 面板 | [底部面板与懒加载列表](docs/zh_CN/components/sheet.md)、[分享](docs/zh_CN/components/share-sheet.md)、[浏览器](docs/zh_CN/components/browser-sheet.md) |
 | 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
 | 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[日志](docs/zh_CN/components/log-view.md)、[图表](docs/zh_CN/components/chart.md) |
 | 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[形状与变形](docs/zh_CN/components/shapes.md)、[实色容器与分隔线](docs/zh_CN/components/surface.md) |
@@ -97,7 +97,7 @@ fun PlaybackSettings() {
 
 | 分类 | 文档 |
 |---|---|
-| 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
+| 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
 | 接入 | [应用接入](docs/zh_CN/guide/application-integration.md)、[转场与预测性返回](docs/zh_CN/guide/navigation.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
 | Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |

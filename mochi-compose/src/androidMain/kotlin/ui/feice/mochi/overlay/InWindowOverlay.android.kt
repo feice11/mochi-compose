@@ -56,16 +56,22 @@ import ui.feice.mochi.utils.LocalView
  * 无浮层时置为 [View.GONE]），避免每次弹出菜单 / 对话框 / 面板都新建 AndroidComposeView 并触发布局重排。
  */
 @Composable
-internal actual fun PlatformWindowOverlay(leaving: () -> Boolean, source: GlassSource?, content: @Composable () -> Unit) {
+internal actual fun PlatformWindowOverlay(
+    leaving: () -> Boolean,
+    source: GlassSource?,
+    nonModal: Boolean,
+    content: @Composable (Modifier) -> Unit,
+) {
     val hostView = LocalView.current.nativeView
     val parent = rememberCompositionContext()
     val locals = currentCompositionLocalContext
-    val slot = remember { OverlaySlot(locals, source, leaving, content) }
+    val render: @Composable () -> Unit = { content(Modifier) }
+    val slot = remember { OverlaySlot(locals, source, leaving, render) }
     SideEffect {
         if (slot.locals != locals) slot.locals = locals
         if (slot.below != source) slot.below = source
         slot.leaving = leaving
-        if (slot.content !== content) slot.content = content
+        if (slot.content !== render) slot.content = render
     }
     DisposableEffect(hostView, slot) {
         val decor = hostView.rootView as? ViewGroup ?: return@DisposableEffect onDispose {}

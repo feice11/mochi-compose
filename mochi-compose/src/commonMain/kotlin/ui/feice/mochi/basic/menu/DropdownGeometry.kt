@@ -16,6 +16,7 @@ import ui.feice.mochi.basic.MochiAlign
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiOpenMode
 import ui.feice.mochi.basic.MochiStyle
+import ui.feice.mochi.basic.popoverPlacement
 import ui.feice.mochi.effect.elastic.jellyStretch
 import ui.feice.mochi.effect.elastic.rubberStretched
 import ui.feice.mochi.effect.metaball.MochiBlob
@@ -147,30 +148,21 @@ internal fun computeTarget(
     dividerCount: Int = 0,
 ): Pair<Rect, Boolean> {
     // 锚点是按钮时面板至少和按钮一样宽；锚点是大卡片（长按预览）时按菜单自己的宽度；窄屏或分屏下不超过容器可用宽度
-    val maxW = (container.width - px.margin * 2f).coerceAtLeast(1f)
-    val w = min(if (matchAnchorWidth) max(px.menuWidth, button.width) else px.menuWidth, maxW)
-    val wanted = itemCount * px.itemHeight + dividerCount * px.dividerSpace + px.panelPadding * 2f + headerPx
-    val cover = mode == MochiOpenMode.Cover
-    // 长列表最多伸到状态栏下面一点、导航栏上面一点（safeTop / safeBottom 是系统栏占的高度）
-    val floor = container.height - safeBottom - px.margin
-    val ceil = safeTop + px.margin
-    val below = if (cover) floor - button.top else floor - button.bottom - px.gap
-    val above = if (cover) button.bottom - ceil else button.top - px.gap - ceil
-    val upward = below < wanted && above > below
-    val h = min(wanted, max(if (upward) above else below, px.itemHeight + px.panelPadding * 2f + headerPx))
-    var left = when (px.align) {
-        MochiAlign.Start -> button.left
-        MochiAlign.Center -> button.center.x - w / 2f
-        MochiAlign.End -> button.right - w
-    }
-    left = left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
-    val top = when {
-        cover && upward -> button.bottom - h
-        cover -> button.top
-        upward -> button.top - px.gap - h
-        else -> button.bottom + px.gap
-    }
-    return Rect(left, top, left + w, top + h) to upward
+    val padding = px.panelPadding * 2f + headerPx
+    val placement = popoverPlacement(
+        anchor = button,
+        container = container,
+        width = if (matchAnchorWidth) max(px.menuWidth, button.width) else px.menuWidth,
+        contentHeight = itemCount * px.itemHeight + dividerCount * px.dividerSpace + padding,
+        gap = px.gap,
+        margin = px.margin,
+        safeTop = safeTop,
+        safeBottom = safeBottom,
+        cover = mode == MochiOpenMode.Cover,
+        align = px.align,
+        minHeight = px.itemHeight + padding,
+    )
+    return placement.rect to placement.upward
 }
 
 /**

@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.basic
 
+import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,6 +12,17 @@ import org.junit.Test
 import ui.feice.mochi.navigation.MochiScreenCorners
 
 class SheetGeometryTest {
+    @Test
+    fun widthUsesAvailableSpaceIncludingAtTheMediumBoundary() {
+        with(Density(2.5f)) {
+            assertEquals(1499, sheetWidth(1499))
+            assertEquals(1420, sheetWidth(1500))
+            assertEquals(1520, sheetWidth(1600))
+            assertEquals(1600, sheetWidth(1680))
+            assertEquals(1600, sheetWidth(2400))
+        }
+    }
+
     @Test
     fun expandedAndOverpulledSheetsAlwaysEndAtTheWindowBottom() {
         for (w in listOf(320, 1080, 2400)) {

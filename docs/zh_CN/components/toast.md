@@ -48,6 +48,63 @@ toast.show(
 )
 ```
 
+### 撤销上一次操作
+
+先更新应用数据，再调用 `showUndo`。下面用收藏状态示例。点击胶囊会恢复收藏，超时、上滑或替换提示会保留取消收藏后的状态。
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.rememberMochiToastState
+
+@Composable
+fun FavoritePhoto() {
+    val toast = rememberMochiToastState()
+    var favorite by rememberSaveable { mutableStateOf(true) }
+    MochiButton(
+        onClick = {
+            favorite = !favorite
+            if (favorite) {
+                toast.show("已收藏")
+            } else {
+                toast.showUndo("已取消收藏", actionLabel = "撤销") {
+                    favorite = true
+                    toast.show("已收藏")
+                }
+            }
+        },
+    ) { Text(if (favorite) "取消收藏" else "添加到收藏") }
+    MochiToastHost(toast)
+}
+```
+
+`showUndo(title, actionLabel, durationMillis, onUndo)` 立即替换当前提示。传入简短的本地化操作名，整条胶囊共用一个点击目标。辅助功能还可单独关闭提示。回调里可以调用 `show` 显示操作结果。
+
+倒计时从入场结束开始。左侧[进度环](refresh.md)和自动关闭共用计时器，按住时一起暂停。松手后至少保留 `800ms`，剩余弧长在这段时间内走完。应用负责保留可恢复的数据。提示及其回调只在当前状态实例中有效。
+
+### 依次显示
+
+`enqueue` 和 `show` 的参数、默认值相同。在与宿主同生命周期的界面协程中调用 `enqueue`，它会等待前面的提示结束。自己的提示关闭或被替换后，调用返回 `Unit`。取消协程会从队列移除对应提示，已经显示的会立即收起。
+
+```kotlin
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+
+val scope = rememberCoroutineScope()
+
+// 在下载完成的回调里调用
+scope.launch { toast.enqueue("地图已下载") }
+scope.launch { toast.enqueue("离线词典已下载") }
+```
+
+`dismiss()` 只结束当前提示。`show` 和 `showUndo` 会立即替换当前提示，队列里的其他消息继续等待。每个状态只接一个 `MochiToastHost`。
+
 ## 参数与默认值
 
 ### `MochiNotificationHost`
@@ -105,6 +162,15 @@ toast.show(
 |---|---|---|
 | `IslandWidth` | `120.dp` | 兼容保留的紧凑胶囊参考宽度（展开后最大宽度为 `360.dp`）。 |
 | `IslandHeight` | `36.dp` | 兼容保留的紧凑胶囊参考高度。 |
+
+`MochiUndoToastDefaults` 用于 `showUndo`。操作名不能为空白，停留时长须为正数。
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `DurationMillis` | `5000L` | 可撤销时长，单位为毫秒。 |
+| `RingSize` | `28.dp` | 倒计时圆环直径。 |
+| `RingStrokeWidth` | `3.dp` | 倒计时圆环线宽。 |
+| `ActionSpacing` | `16.dp` | 提示正文和操作名的间距。 |
 
 ## 动效、原地替换与手势
 

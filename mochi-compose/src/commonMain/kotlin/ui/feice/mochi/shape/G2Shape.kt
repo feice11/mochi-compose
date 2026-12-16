@@ -200,16 +200,22 @@ internal class G2PathCache {
     private var x = Float.NaN
     private var y = Float.NaN
 
-    fun get(rect: Rect, radius: Float, smoothing: Float): Path {
-        if (rect.width != w || rect.height != h || radius != r || smoothing != s) {
-            w = rect.width
-            h = rect.height
+    /** 在原点缓存轮廓，供只改变绘制位置的刻度或滚动条复用。 */
+    fun getLocal(width: Float, height: Float, radius: Float, smoothing: Float): Path {
+        if (width != w || height != h || radius != r || smoothing != s) {
+            w = width
+            h = height
             r = radius
             s = smoothing
             local.rewind()
-            local.addG2RoundRect(Rect(0f, 0f, rect.width, rect.height), radius, smoothing)
+            local.addG2RoundRect(Rect(0f, 0f, width, height), radius, smoothing)
             x = Float.NaN
         }
+        return local
+    }
+
+    fun get(rect: Rect, radius: Float, smoothing: Float): Path {
+        getLocal(rect.width, rect.height, radius, smoothing)
         if (rect.left == 0f && rect.top == 0f) return local
         if (rect.left != x || rect.top != y) {
             x = rect.left

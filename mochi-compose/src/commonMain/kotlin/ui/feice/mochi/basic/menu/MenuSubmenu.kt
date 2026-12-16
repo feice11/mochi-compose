@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -35,9 +35,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,6 +66,7 @@ import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPressStyle
 import ui.feice.mochi.basic.MochiStyle
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rememberMochiRubberBandState
 import ui.feice.mochi.effect.elastic.rubberStretched
 import ui.feice.mochi.effect.glass.GlassFill
@@ -146,7 +148,7 @@ internal fun computeSubmenuTarget(
     val ceil = safeTop + px.margin
     val floor = container.height - safeBottom - px.margin
     val minH = px.itemHeight + px.panelPadding * 2f
-    val maxH = max(floor - ceil, minH)
+    val maxH = (floor - ceil).coerceAtLeast(1f)
     val wanted = contentHeight ?: (itemCount * px.itemHeight + dividerCount * px.dividerSpace + px.panelPadding * 2f)
     val h = min(max(wanted, minH), maxH)
     val left = parentTarget.left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
@@ -503,7 +505,7 @@ internal fun SubmenuSurface(
 
     val acceptsInput = interactive && isTopActive && !page.exiting && rootExpanded
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         val sweep = remember(page.sourceBounds, target, rootTarget, px) {
             val margin = px.rubberMax + 0.1f * max(target.width, target.height)
             page.sourceBounds.unionWith(target).unionWith(rootTarget).inflate(margin)
@@ -560,7 +562,7 @@ internal fun SubmenuSurface(
         // 2) 非液态玻璃的面板玻璃移出裁剪盒之外，避免切掉外投影与 G2 超圆肩部高光
         if (glass != null && !liquidGlass) {
             with(density) {
-                Box(Modifier.offset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
+                Box(Modifier.absoluteOffset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
                     PanelGlass(
                         glass,
                         target,
@@ -597,12 +599,13 @@ internal fun SubmenuSurface(
                         fast = moving,
                     )
                 },
+            contentAlignment = AbsoluteAlignment.TopLeft,
         ) {
             val hasCustomPanel = customPanel != null
             with(density) {
                 Box(
                     Modifier
-                        .offset { target.topLeft.round() }
+                        .absoluteOffset { target.topLeft.round() }
                         .size(target.width.toDp(), target.height.toDp())
                         .graphicsLayer {
                             val m = morphState.value
@@ -631,7 +634,7 @@ internal fun SubmenuSurface(
                             compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
                                 CompositingStrategy.Offscreen
                             } else {
-                                CompositingStrategy.ModulateAlpha
+                                nestedLayerAlphaStrategy
                             }
                             scaleX = s
                             scaleY = s
@@ -648,9 +651,10 @@ internal fun SubmenuSurface(
                                 Modifier.clearAndSetSemantics { hideFromAccessibility() }
                             },
                         )
+                        .menuWheelScroll(acceptsInput && !hasCustomPanel, controller, scroller)
                         .then(
                             if (acceptsInput) {
-                                Modifier.pointerInput(controller, scroller, hasCustomPanel) {
+                                Modifier.pointerInput(controller, scroller, hasCustomPanel, overlayOrigin) {
                                     awaitEachGesture {
                                         val down = awaitFirstDown(requireUnconsumed = false)
                                         val origin2 = currentTarget.topLeft + overlayOrigin
@@ -675,7 +679,7 @@ internal fun SubmenuSurface(
                                                 controller.track(origin2 + down.position)
                                             }
                                             down.consume()
-                                            tracker.addPosition(down.uptimeMillis, down.position)
+                                            tracker.addPointerInputChange(down)
                                             val slop = viewConfiguration.touchSlop
                                             while (true) {
                                                 val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -693,7 +697,7 @@ internal fun SubmenuSurface(
                                                     if (!c.pressed) break
                                                     continue
                                                 }
-                                                tracker.addPosition(c.uptimeMillis, c.position)
+                                                tracker.addPointerInputChange(c)
                                                 if (canScroll && !scrolling && abs(c.position.y - down.position.y) > slop) {
                                                     scrolling = true
                                                     if (glowHeld) {
@@ -780,7 +784,7 @@ internal fun SubmenuSurface(
                         }
                     } else {
                         val itemH = px.itemHeight
-                        val levelMaxScroll = max(0f, shownItems.itemsContentHeightPx(itemH, px.dividerSpace) - viewport)
+                        val levelMaxScroll = max(0f, shownContentHeight - viewport)
                         MochiList(
                             items = shownItems,
                             selectedIndex = -1,
@@ -813,34 +817,7 @@ internal fun SubmenuSurface(
                                 },
                         ) {
                             if (levelMaxScroll > 1f) {
-                                Spacer(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .drawBehind {
-                                            val a = barAlpha.value
-                                            if (a <= 0.01f) return@drawBehind
-                                            val content = shownItems.itemsContentHeightPx(itemH, px.dividerSpace)
-                                            val maxSc = content - size.height
-                                            if (maxSc <= 0f || size.height <= 0f) return@drawBehind
-                                            val sc = controller.scroll
-                                            val over = when {
-                                                sc < 0f -> -sc
-                                                sc > maxSc -> sc - maxSc
-                                                else -> 0f
-                                            }
-                                            val w = 3.dp.toPx()
-                                            val h = (size.height * size.height / content - over).coerceAtLeast(w * 3f)
-                                            val y = (sc.coerceIn(0f, maxSc) / maxSc) * (size.height - h)
-                                            val x = size.width + px.panelPadding / 2f - w / 2f
-                                            drawRoundRect(
-                                                color = style.onPanelColor,
-                                                topLeft = Offset(x, y),
-                                                size = Size(w, h),
-                                                cornerRadius = CornerRadius(w / 2f, w / 2f),
-                                                alpha = 0.35f * a,
-                                            )
-                                        },
-                                )
+                                MenuScrollbar(controller, { barAlpha.value }, shownContentHeight, px.panelPadding, style.onPanelColor)
                             }
                         }
                     }

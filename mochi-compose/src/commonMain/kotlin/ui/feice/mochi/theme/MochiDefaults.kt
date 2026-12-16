@@ -15,6 +15,34 @@ import androidx.compose.ui.unit.dp
 
 /** 各组件共用的几个数值，统一在这里，免得每个组件各写一个差不多的数 */
 public object MochiDefaults {
+    /** 可用宽度达到 600dp 时，标签骨架默认改用侧栏。 */
+    public val MediumWidth: Dp = 600.dp
+
+    /** 可用宽度达到 840dp 时，列表和详情默认并排。 */
+    public val ExpandedWidth: Dp = 840.dp
+
+    /** 标题骨架的正文宽度上限，包含两侧页边距。可用 [LocalMochiContentMaxWidth] 覆盖。 */
+    public val ContentMaxWidth: Dp = 640.dp
+
+    /** 按容器扣除安全区后的 [width] 分档。 */
+    public fun widthClass(width: Dp): MochiWidthClass = when {
+        width >= ExpandedWidth -> MochiWidthClass.Expanded
+        width >= MediumWidth -> MochiWidthClass.Medium
+        else -> MochiWidthClass.Compact
+    }
+
+    /** 窗口扣除左右安全区后的宽度。嵌套布局可将自己的可用宽度传给 [widthClass]。 */
+    @Composable
+    public fun availableWidth(): Dp = safeWindowWidth()
+
+    /** 当前窗口的可用宽度分档。 */
+    @Composable
+    public fun widthClass(): MochiWidthClass = widthClass(availableWidth())
+
+    /** 窗口高度不足 480dp 时收起大标题。软键盘的弹出不会单独触发折叠。 */
+    @Composable
+    public fun isCompactHeight(): Boolean = compactWindowHeight()
+
     /** 页面正文左右对齐基准线（16dp，与顶栏按钮外缘及列表卡片外缘共线） */
     public val PageHorizontalPadding: Dp = 16.dp
 

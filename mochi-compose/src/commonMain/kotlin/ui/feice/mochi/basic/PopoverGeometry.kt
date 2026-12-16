@@ -12,7 +12,7 @@ import kotlin.math.min
 internal data class PopoverPlacement(val rect: Rect, val upward: Boolean)
 
 /**
- * 按内容尺寸算弹出层的位置（[computeTarget] 的「任意内容」版）：
+ * 按内容尺寸计算菜单和弹出层的位置：
  * - 默认在锚点下面隔 [gap]；下面放不下、上面更宽裕时翻到上面
  * - [cover] 时从锚点所在位置铺开（iOS 26 按钮「长成」面板），不留间距
  * - 高度最多到状态栏 / 导航栏内侧 [margin]；横向按 [align] 对齐锚点，再夹在屏幕边距里
@@ -29,14 +29,20 @@ internal fun popoverPlacement(
     cover: Boolean,
     align: MochiAlign,
     rtl: Boolean = false,
+    minHeight: Float = 0f,
 ): PopoverPlacement {
-    val w = min(width, (container.width - margin * 2f).coerceAtLeast(1f))
-    val floor = container.height - safeBottom - margin
-    val ceil = safeTop + margin
+    val side = margin.coerceAtMost(((container.width - 1f) / 2f).coerceAtLeast(0f))
+    val w = min(width, (container.width - side * 2f).coerceAtLeast(1f))
+    val available = (container.height - safeTop - safeBottom).coerceAtLeast(1f)
+    val edge = margin.coerceAtMost((available - 1f) / 2f)
+    val ceil = safeTop + edge
+    val floor = safeTop + available - edge
     val below = if (cover) floor - anchor.top else floor - anchor.bottom - gap
     val above = if (cover) anchor.bottom - ceil else anchor.top - gap - ceil
     val upward = below < contentHeight && above > below
-    val h = min(contentHeight, max(if (upward) above else below, 0f))
+    // 键盘弹起或锚点已滚出可见区时，优先让面板留在安全区内，必要时覆盖锚点。
+    val room = if (upward) above else below
+    val h = minOf(contentHeight, max(room, minHeight), floor - ceil)
     val effectiveAlign = when {
         !rtl -> align
         align == MochiAlign.Start -> MochiAlign.End
@@ -48,13 +54,13 @@ internal fun popoverPlacement(
         MochiAlign.Center -> anchor.center.x - w / 2f
         MochiAlign.End -> anchor.right - w
     }
-    left = left.coerceIn(margin, max(margin, container.width - margin - w))
+    left = left.coerceIn(side, max(side, container.width - side - w))
     val top = when {
         cover && upward -> anchor.bottom - h
         cover -> anchor.top
         upward -> anchor.top - gap - h
         else -> anchor.bottom + gap
-    }
+    }.coerceIn(ceil, max(ceil, floor - h))
     return PopoverPlacement(Rect(left, top, left + w, top + h), upward)
 }
 

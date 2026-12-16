@@ -60,8 +60,9 @@ public fun MochiProgressRing(
     } else {
         null
     }
-    Box(
-        modifier
+    MochiProgressRing(
+        progress = { pState.value },
+        modifier = modifier
             .size(size)
             .semantics {
                 progressBarRangeInfo = if (indeterminate) {
@@ -69,29 +70,51 @@ public fun MochiProgressRing(
                 } else {
                     ProgressBarRangeInfo(cleanProgress, 0f..1f)
                 }
-            }
-            .drawWithCache {
-                val sw = strokeWidth.toPx()
-                val d = (this.size.minDimension - sw).coerceAtLeast(0f)
-                val topLeft = Offset((this.size.width - d) / 2f, (this.size.height - d) / 2f)
-                val arcSize = Size(d, d)
-                val stroke = Stroke(sw, cap = StrokeCap.Round)
-                // 开口朝下：起点在左下，顺时针绕过顶上到右下
-                val start = if (sweep >= 360f) -90f else 90f + (360f - sweep) / 2f
-                onDrawBehind {
-                    if (d <= 0f) return@onDrawBehind
-                    drawArc(trackColor, start, sweep, false, topLeft, arcSize, style = stroke)
-                    if (indeterminate) {
-                        // 不确定进度：四分之一圈的弧一直绕着转；关掉动画时停在顶上
-                        drawArc(color, (angle?.value ?: 0f) - 90f, 90f, false, topLeft, arcSize, style = stroke)
-                    } else {
-                        val p = pState.value
-                        if (p > 0f) {
-                            drawArc(color, start, sweep * p.coerceIn(0f, 1f), false, topLeft, arcSize, style = stroke)
-                        }
+            },
+        color = color,
+        strokeWidth = strokeWidth,
+        trackColor = trackColor,
+        sweep = sweep,
+        rotation = if (indeterminate) ({ angle?.value ?: 0f }) else null,
+        content = content,
+    )
+}
+
+// 已有时钟的进度只在绘制时读取。倒计时和按住暂停无需再套一次进度弹簧。
+@Composable
+internal fun MochiProgressRing(
+    progress: () -> Float,
+    color: Color,
+    strokeWidth: Dp,
+    modifier: Modifier = Modifier,
+    trackColor: Color = color.copy(alpha = color.alpha * MochiProgressDefaults.TrackAlpha),
+    sweep: Float = 360f,
+    rotation: (() -> Float)? = null,
+    content: (@Composable () -> Unit)? = null,
+) {
+    Box(
+        modifier.drawWithCache {
+            val sw = strokeWidth.toPx()
+            val d = (this.size.minDimension - sw).coerceAtLeast(0f)
+            val topLeft = Offset((this.size.width - d) / 2f, (this.size.height - d) / 2f)
+            val arcSize = Size(d, d)
+            val stroke = Stroke(sw, cap = StrokeCap.Round)
+            // 开口朝下：起点在左下，顺时针绕过顶上到右下
+            val start = if (sweep >= 360f) -90f else 90f + (360f - sweep) / 2f
+            onDrawBehind {
+                if (d <= 0f) return@onDrawBehind
+                drawArc(trackColor, start, sweep, false, topLeft, arcSize, style = stroke)
+                if (rotation != null) {
+                    // 不确定进度：四分之一圈的弧一直绕着转；关掉动画时停在顶上
+                    drawArc(color, rotation() - 90f, 90f, false, topLeft, arcSize, style = stroke)
+                } else {
+                    val p = progress()
+                    if (p > 0f) {
+                        drawArc(color, start, sweep * p.coerceIn(0f, 1f), false, topLeft, arcSize, style = stroke)
                     }
                 }
-            },
+            }
+        },
         contentAlignment = Alignment.Center,
     ) { content?.invoke() }
 }

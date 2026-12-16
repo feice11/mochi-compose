@@ -10,8 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -170,7 +168,7 @@ public fun MochiTextField(
     val targetContainer = if (error != null) colors.errorContainer else colors.container
     val containerState = animateColorAsState(
         targetContainer,
-        spring(stiffness = 500f),
+        MochiMotionTokens.controlReset(),
         label = "fieldContainer",
     )
     val density = LocalDensity.current
@@ -660,7 +658,11 @@ public fun MochiCodeField(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in 0 until length) {
                         val active = focused && enabled && (i == value.length || (value.length == length && i == length - 1))
-                        val ringState = animateFloatAsState(if (active) 1f else 0f, tween(160), label = "cellRing")
+                        val ringState = animateFloatAsState(
+                            if (active) 1f else 0f,
+                            MochiMotionTokens.lineFade,
+                            label = "cellRing",
+                        )
                         val borderCache = remember { G2PathCache() }
                         val fill = if (error) colors.errorContainer else colors.container
                         val borderColor = if (error) colors.error else colors.cursor

@@ -59,6 +59,32 @@ class PopoverGeometryTest {
     }
 
     @Test
+    fun scrolledAnchorAndKeyboardCannotPushPanelOutOfView() {
+        for (y in listOf(-120f, 90f, 300f)) {
+            for (cover in listOf(true, false)) {
+                val panel = popoverPlacement(
+                    anchor = Rect(10f, y, 120f, y + 64f),
+                    container = Size(720f, 320f),
+                    width = 800f,
+                    contentHeight = 500f,
+                    gap = 8f,
+                    margin = 12f,
+                    safeTop = 24f,
+                    safeBottom = 176f,
+                    cover = cover,
+                    align = MochiAlign.Start,
+                    rtl = true,
+                    minHeight = 48f,
+                ).rect
+                assertTrue(panel.top >= 36f && panel.bottom <= 132f)
+                assertTrue(panel.height >= 48f)
+                assertEquals(12f, panel.left)
+                assertEquals(708f, panel.right)
+            }
+        }
+    }
+
+    @Test
     fun arrowStaysOutOfCorners() {
         val panel = Rect(100f, 500f, 700f, 900f)
         assertEquals(400f, popoverArrowX(Rect(380f, 400f, 420f, 440f), panel, 60f, 20f))

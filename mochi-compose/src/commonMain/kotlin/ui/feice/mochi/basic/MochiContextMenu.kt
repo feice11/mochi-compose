@@ -110,8 +110,9 @@ public fun MochiContextMenu(
     var expanded by remember { mutableStateOf(false) }
     // 仅在卡片真正跨越窗口中线时才翻转 alignEnd，避免列表滚动 / 页面转场期间逐帧触发整卡片重组
     var alignEnd by remember { mutableStateOf(false) }
-    LaunchedEffect(enabled) {
-        if (!enabled && expanded) expanded = false
+    val canOpen = enabled && items.isNotEmpty()
+    LaunchedEffect(canOpen) {
+        if (!canOpen && expanded) expanded = false
     }
     val liquid = liquidMenu()
     val dark = MochiTheme.colorScheme.isDark
@@ -144,9 +145,8 @@ public fun MochiContextMenu(
     val reduceMotion = mochiReduceMotion()
     val haptics = rememberMochiHaptics(behavior.hapticProfile)
     val currentHaptics by rememberUpdatedState(haptics)
-    val currentEnabled by rememberUpdatedState(enabled)
+    val currentCanOpen by rememberUpdatedState(canOpen)
     val moreActions = stringResource(MochiString.MoreActions)
-    val currentItems by rememberUpdatedState(items)
 
     Box(
         modifier
@@ -165,17 +165,20 @@ public fun MochiContextMenu(
                 scaleY = hold.value
             }
             .semantics {
-                onLongClick(label = moreActions) {
-                    if (currentEnabled && currentItems.isNotEmpty()) engine.callbacks.open(true)
-                    true
+                if (canOpen) {
+                    onLongClick(label = moreActions) {
+                        if (!currentCanOpen) return@onLongClick false
+                        engine.callbacks.open(true)
+                        true
+                    }
                 }
             }
             .then(
-                if (enabled && items.isNotEmpty()) {
+                if (canOpen) {
                     Modifier.pointerInput(reduceMotion) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            if (engine.callbacks.isExpanded() || !currentEnabled || currentItems.isEmpty()) return@awaitEachGesture
+                            if (engine.callbacks.isExpanded() || !currentCanOpen) return@awaitEachGesture
                             val slop = viewConfiguration.touchSlop
                             val longPressMs = viewConfiguration.longPressTimeoutMillis
                             var shrink: Job? = null

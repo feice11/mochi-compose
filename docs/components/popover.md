@@ -6,6 +6,8 @@ In `ui.feice.mochi.basic`. Covers arbitrary-content popovers (`MochiPopoverButto
 
 ## Popover
 
+`MochiPopoverButton` and `MochiPopoverBox` use the horizontal safe area and stay above the keyboard. The panel remains visible when its anchor scrolls out of view and may cover the anchor if neither side can fit one row. In a button-anchored confirmation, a long heading and message scroll separately to leave room for actions.
+
 ```kotlin
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth

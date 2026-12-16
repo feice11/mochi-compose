@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -61,6 +61,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiAlign
 import ui.feice.mochi.basic.MochiStyle
+import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.mochiTrackedPressDeform
 import ui.feice.mochi.effect.glass.LocalGlassSources
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
@@ -98,9 +99,6 @@ internal const val ContextMenuCommitPressScale = 0.985f
 
 /** 毛玻璃激活时的背景压暗衰减比例 */
 private const val FrostedScrimFactor = 0.48f
-
-/** 展开富预览时至少为下方操作菜单预留的可见行数 */
-private const val ReservedMenuRows = 3.2f
 
 private val StageCloseEaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
 private val StageCloseEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
@@ -183,7 +181,11 @@ internal data class ContextMenuStageFrame(
     val shadowVisibility: Float,
 )
 
-/** 计算富预览内容在窗口安全区内的最大可测量尺寸（预留顶部附件与下方至少 3.2 行菜单空间）。 */
+// 测量和最终排版必须为菜单预留同一段高度，否则贴底的照片说明会被托盘裁掉。
+private fun reservedRichMenuHeight(wanted: Float, minimum: Float, available: Float): Float =
+    min(wanted, minimum.coerceAtLeast(1f)).coerceAtMost(available * 0.38f)
+
+/** 扣除安全区、附件和操作菜单后，富预览可用的测量尺寸。 */
 internal fun computePreviewMaxSize(
     container: Size,
     safeTop: Float,
@@ -193,18 +195,15 @@ internal fun computePreviewMaxSize(
     accessoryGap: Float,
     menuGap: Float,
     wantedMenuHeight: Float,
-    itemHeightPx: Float,
-    panelPaddingPx: Float,
-    headerPx: Float = 0f,
+    minMenuHeight: Float,
 ): Size {
     val maxW = (container.width - margin * 2f).coerceAtLeast(1f)
     val ceilY = safeTop + margin
     val floorY = max(ceilY + 1f, container.height - safeBottom - margin)
     val availH = (floorY - ceilY).coerceAtLeast(1f)
     val accBlock = if (accessoryHeight > 0f) accessoryHeight + accessoryGap else 0f
-    val minRowsH = ReservedMenuRows * itemHeightPx + panelPaddingPx * 2f + headerPx
-    val reservedMenuH = min(wantedMenuHeight, minRowsH).coerceAtMost(availH * 0.36f)
-    val maxH = (availH - accBlock - menuGap - reservedMenuH).coerceAtLeast(itemHeightPx.coerceAtLeast(1f))
+    val reservedMenuH = reservedRichMenuHeight(wantedMenuHeight, minMenuHeight, availH)
+    val maxH = (availH - accBlock - menuGap - reservedMenuH).coerceAtLeast(1f)
     return Size(maxW, maxH)
 }
 
@@ -230,8 +229,17 @@ internal fun computeLiftedCardPlacement(
     val floorY = max(ceilY + 1f, container.height - safeBottom - margin)
     val availH = (floorY - ceilY).coerceAtLeast(1f)
 
-    val cardW = min(anchor.width, maxW).coerceAtLeast(1f)
-    val cardH = anchor.height.coerceAtLeast(1f)
+    val hasAcc = accessorySize.width > 0f && accessorySize.height > 0f
+    val accW = if (hasAcc) min(accessorySize.width, maxW) else 0f
+    val accH = if (hasAcc) accessorySize.height else 0f
+    val aboveCard = if (hasAcc) accH + accessoryGap else 0f
+    val safeMinMenuH = min(wantedMenuHeight, minMenuHeight.coerceAtLeast(1f)).coerceAtMost(availH * 0.45f)
+    // 长按大图时把抬起后的预览等比缩进剩余空间，给操作菜单和附件留位。
+    val maxH = (availH - aboveCard - menuGap - safeMinMenuH).coerceAtLeast(1f)
+    val scale = max(1f, popScale)
+    val fit = minOf(1f, maxW / (anchor.width.coerceAtLeast(1f) * scale), maxH / (anchor.height.coerceAtLeast(1f) * scale))
+    val cardW = (anchor.width * fit).coerceAtLeast(1f)
+    val cardH = (anchor.height * fit).coerceAtLeast(1f)
     val popPadY = cardH * max(0f, popScale - 1f) * 0.5f
     val popPadX = cardW * max(0f, popScale - 1f) * 0.5f
     val cardLeft = anchor.left.coerceIn(
@@ -239,10 +247,7 @@ internal fun computeLiftedCardPlacement(
         max(margin + popPadX, container.width - margin - popPadX - cardW),
     )
 
-    val hasAcc = accessorySize.width > 0f && accessorySize.height > 0f
-    val accW = if (hasAcc) min(accessorySize.width, maxW) else 0f
-    val accH = if (hasAcc) accessorySize.height else 0f
-    val accBlock = if (hasAcc) accH + accessoryGap + popPadY else 0f
+    val accBlock = aboveCard + popPadY
     val effMenuGap = menuGap + popPadY
 
     val anchorFitsHoriz = abs(cardLeft - anchor.left) < 0.5f
@@ -285,28 +290,15 @@ internal fun computeLiftedCardPlacement(
         return ContextMenuStagePlacement(cardRect, Rect.Zero, accessoryBelow = false, menuRect, menuUpward = true)
     }
 
-    val safeMinMenuH = min(wantedMenuHeight, minMenuHeight.coerceAtLeast(1f)).coerceAtMost(availH * 0.45f)
     val remainingForMenu = availH - accBlock - cardH - effMenuGap
     val menuH = min(wantedMenuHeight, max(safeMinMenuH, remainingForMenu)).coerceAtLeast(1f)
 
     val minCardTop = ceilY + accBlock
-    val maxCardTop = floorY - effMenuGap - menuH - cardH
-    val shiftedTop = if (maxCardTop >= minCardTop) {
-        anchor.top.coerceIn(minCardTop, maxCardTop)
-    } else {
-        floorY - effMenuGap - menuH - cardH
-    }
+    val maxCardTop = max(minCardTop, floorY - effMenuGap - menuH - cardH)
+    val shiftedTop = anchor.top.coerceIn(minCardTop, maxCardTop)
     val cardRect = Rect(cardLeft, shiftedTop, cardLeft + cardW, shiftedTop + cardH)
-    val accTop = if (hasAcc) {
-        if (maxCardTop >= minCardTop) {
-            cardRect.top - popPadY - accessoryGap - accH
-        } else {
-            min(cardRect.top - popPadY - accessoryGap - accH, ceilY).coerceAtLeast(safeTop)
-        }
-    } else {
-        0f
-    }
     val accRect = if (hasAcc) {
+        val accTop = cardRect.top - popPadY - accessoryGap - accH
         placeHorizontalAligned(cardRect, accW, accH, accTop, container.width, margin, align)
     } else {
         Rect.Zero
@@ -343,7 +335,7 @@ internal fun computeRichPreviewPlacement(
     val accH = if (hasAcc) accessorySize.height else 0f
     val accBlock = if (hasAcc) accH + accessoryGap else 0f
 
-    val safeMinMenuH = min(wantedMenuHeight, minMenuHeight.coerceAtLeast(1f)).coerceAtMost(availH * 0.38f)
+    val safeMinMenuH = reservedRichMenuHeight(wantedMenuHeight, minMenuHeight, availH)
     val rawPreviewW = (if (previewSize.width > 0f) previewSize.width else anchor.width).coerceIn(1f, maxW)
     val maxPreviewH = (availH - accBlock - menuGap - safeMinMenuH).coerceAtLeast(1f)
     val effPreviewH = (if (previewSize.height > 0f) previewSize.height else anchor.height).coerceIn(1f, maxPreviewH)
@@ -670,7 +662,7 @@ internal fun ContextMenuPreviewStage(
 
         Box(
             Modifier
-                .offset { targetRect.topLeft.round() }
+                .absoluteOffset { targetRect.topLeft.round() }
                 .size(targetRect.width.coerceAtLeast(1f).toDp(), targetRect.height.coerceAtLeast(1f).toDp())
                 .then(
                     if (pressable) {
@@ -803,9 +795,10 @@ internal fun ContextMenuPreviewStage(
                                 val sf = stageFrame()
                                 if (!hasRichPreview) {
                                     val localCenter = sf.cardRect.center - targetRect.topLeft
-                                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                                    scaleX = sf.liftScale
-                                    scaleY = sf.liftScale
+                                    compositingStrategy = nestedLayerAlphaStrategy
+                                    val scale = sf.liftScale * sf.cardRect.width / anchor.width.coerceAtLeast(1f)
+                                    scaleX = scale
+                                    scaleY = scale
                                     translationX = localCenter.x - anchor.width * 0.5f
                                     translationY = localCenter.y - anchor.height * 0.5f
                                 } else {

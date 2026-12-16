@@ -22,10 +22,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -66,10 +66,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.animateToSteady
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -181,7 +183,7 @@ public object MochiDialogDefaults {
  * 跟着缩一下、松手弹回，不关闭（配合按住才关闭的按钮，确保提示被看到）。
  * 点任何一个按钮：先执行它的 onClick，再调 [onDismissRequest]。
  *
- * [icon] 放在标题上面。每次弹出，图标位里的 `MochiLucideIcon`（mochi-icons，或兼容名 `MochiIonicon`）会一笔一笔描出来、实心部分最后淡入
+ * [icon] 默认放在标题上面，低窗口下可与标题并排。每次弹出，图标位里的 `MochiLucideIcon` 会逐笔描出、实心部分最后淡入
  * （通过 [LocalMochiIconDraw]），所有带图标的对话框出场一致，调用方不用自己写动画。警告类提示用 "triangle-exclamation-point" 之类的描边图标。
  */
 @Suppress("ktlint:compose:modifier-not-used-at-root")
@@ -204,6 +206,7 @@ public fun MochiDialog(
     val hasIcon by rememberUpdatedState(icon != null)
     val reduceMotion = mochiReduceMotion()
     val presence = remember { Animatable(0f) }
+    val speed = remember { floatArrayOf(0f) }
     val back = remember { Animatable(0f) }
     // 图标的描绘进度：每次弹出从头画（LocalMochiIconDraw），关闭途中又打开时接着画完
     val iconDraw = remember { Animatable(if (visible) 0f else 1f) }
@@ -237,6 +240,7 @@ public fun MochiDialog(
             if (reduceMotion) {
                 iconDraw.snapTo(1f)
                 presence.snapTo(1f)
+                speed[0] = 0f
                 settled = true
                 return@LaunchedEffect
             }
@@ -248,11 +252,13 @@ public fun MochiDialog(
             // 卡片放大到位的同时，图标一笔一笔画出来（仅在有图标时启动，无图标对话框不空跑 720ms 动画）
             if (hasIcon) {
                 launch {
-                    delay(IconDrawDelayMillis)
-                    iconDraw.animateTo(1f, tween(IconDrawMillis, easing = LinearEasing))
+                    if (fresh) delay(IconDrawDelayMillis)
+                    val remaining = (IconDrawMillis * (1f - iconDraw.value)).roundToInt()
+                    iconDraw.animateTo(1f, tween(remaining, easing = LinearEasing))
                 }
             }
-            presence.animateTo(1f, MochiMotionTokens.Pop)
+            // 遮罩覆盖整个窗口，慢帧后最多前进一个刷新周期。反向时保留上一帧的初速。
+            presence.animateToSteady(1f, MochiMotionTokens.Pop, speed[0], framePeriod, maxStepFrames = 1L) { speed[0] = it }
             settled = true
         } else if (composed) {
             // 对话框里有输入框时，关掉的同时收起键盘（iOS）
@@ -262,8 +268,9 @@ public fun MochiDialog(
             segment = segment.reverseTo(nextClosing = true, currentProgress = presence.value)
             if (reduceMotion) {
                 presence.snapTo(0f)
+                speed[0] = 0f
             } else {
-                presence.animateTo(0f, MochiMotionTokens.Settle)
+                presence.animateToSteady(0f, MochiMotionTokens.Settle, speed[0], framePeriod, maxStepFrames = 1L) { speed[0] = it }
             }
             composed = false
             segment = DialogMotionSegment.OpenDefault
@@ -286,7 +293,7 @@ public fun MochiDialog(
         val imeTarget = imeTargetInsets()
         val caretVisible = remember(density, ime, imeTarget) {
             derivedStateOf {
-                currentVisible && presence.value == 1f && !presence.isRunning &&
+                currentVisible && presence.value == 1f &&
                     !backActive && back.value == 0f && !resizing &&
                     ime.getBottom(density) == imeTarget.getBottom(density)
             }
@@ -358,9 +365,8 @@ public fun MochiDialog(
                         if (up != null && outside && dismissOnOutsideTap && currentVisible) currentOnDismiss()
                     }
                 }
-                .systemBarsPadding()
-                // 里面有输入框时，键盘弹出把卡片顶到键盘上方居中（跟着键盘动画走）
-                .imePadding(),
+                .safeDrawingPadding()
+                .padding(vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             MochiConcentricContainer(corner, inset) {
@@ -369,7 +375,6 @@ public fun MochiDialog(
                 // 弹出 / 收起途中（含首帧回稳阶段）保持运动档画玻璃，避免 3 次金字塔分辨率切换；隔离在独立叶组合里不引起对话框正文重组
                 if (glass != null) {
                     DialogGlassMotion(
-                        presence = presence,
                         back = back,
                         isSettled = { settled },
                         isBackActive = { backActive },
@@ -466,10 +471,17 @@ public fun MochiDialog(
                             },
                         )
                     }
-                    Column {
+                    DialogLayout(
+                        shape = shape,
+                        buttons = { slideEnabled ->
+                            DialogButtons(actions, colors, inset, slideEnabled) { a ->
+                                a.onClick()
+                                currentOnDismiss()
+                            }
+                        },
+                    ) { maxContentHeight ->
                         Column(
                             Modifier
-                                .weight(1f, fill = false)
                                 .graphicsLayer {
                                     // 开合与预测性返回全程锁定离屏层，避免外层 alpha 在 35% 提前到达 1.0 时中途销毁离屏纹理导致文字抖动
                                     compositingStrategy = if (!settled || back.value > 0.001f) {
@@ -478,37 +490,28 @@ public fun MochiDialog(
                                         CompositingStrategy.Auto
                                     }
                                 }
-                                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+                                .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+                                .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (icon != null) {
-                                Box(Modifier.padding(bottom = 4.dp)) {
-                                    CompositionLocalProvider(LocalMochiIconDraw provides { iconDraw.value }) { icon() }
-                                }
-                            }
-                            if (title.isNotEmpty()) {
-                                Text(
-                                    title,
-                                    style = MochiTheme.textStyles.navTitle,
-                                    color = colors.title,
-                                )
-                            }
-                            if (message != null) {
-                                val msgModifier = if (content == null) {
-                                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                                } else {
-                                    Modifier
-                                }
-                                Box(msgModifier) {
-                                    Text(
-                                        message,
-                                        style = MochiTheme.textStyles.bodyLarge.copy(
-                                            fontSize = 15.sp,
-                                            lineHeight = 20.sp,
-                                            letterSpacing = 0.sp,
-                                        ),
-                                        color = colors.message,
-                                    )
+                            if (icon != null || title.isNotEmpty() || message != null) {
+                                CompositionLocalProvider(LocalMochiIconDraw provides { iconDraw.value }) {
+                                    DialogHeading(icon) {
+                                        if (title.isNotEmpty()) {
+                                            Text(title, style = MochiTheme.textStyles.navTitle, color = colors.title)
+                                        }
+                                        if (message != null) {
+                                            Text(
+                                                message,
+                                                style = MochiTheme.textStyles.bodyLarge.copy(
+                                                    fontSize = 15.sp,
+                                                    lineHeight = 20.sp,
+                                                    letterSpacing = 0.sp,
+                                                ),
+                                                color = colors.message,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             if (content != null) {
@@ -516,16 +519,12 @@ public fun MochiDialog(
                                 // 每帧整段重录（长更新日志几千字、每一行都重画，主线程一帧十几毫秒，对话框开合明显卡）。
                                 // 单独一层后内容自己不变就只回放
                                 Column(
-                                    Modifier.weight(1f, fill = false).graphicsLayer(),
+                                    Modifier.heightIn(max = maxContentHeight).graphicsLayer(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     CompositionLocalProvider(LocalMochiDialogCaretVisible provides caretVisible) { content() }
                                 }
                             }
-                        }
-                        DialogButtons(actions, colors, inset) { a ->
-                            a.onClick()
-                            currentOnDismiss()
                         }
                     }
                 }
@@ -554,7 +553,8 @@ internal data class DialogMotionSegment(val closing: Boolean, val fromProgress: 
             return when {
                 fromProgress < 0.999f -> {
                     if (p <= 1f) {
-                        val t = (p - fromProgress) / (1f - fromProgress)
+                        // 反向初速可能暂时带着进度远离终点，避免在很短的剩余区间外推放大。
+                        val t = ((p - fromProgress) / (1f - fromProgress)).coerceAtLeast(0f)
                         lerp(fromEnterScale, 1f, t)
                     } else {
                         1f - (DialogOpenStartScale - 1f) * (p - 1f)
@@ -628,6 +628,7 @@ private fun DialogButtons(
     actions: ImmutableList<MochiDialogAction>,
     colors: MochiDialogColors,
     inset: Dp,
+    slideEnabled: Boolean,
     onAction: (MochiDialogAction) -> Unit,
 ) {
     // iOS 警告框的规矩：并排两个时「取消」在左边；竖排时「取消」在最下面（不管传进来的顺序）
@@ -722,13 +723,15 @@ private fun DialogButtons(
             }
         }
 
-    val m = Modifier.padding(start = inset, end = inset, bottom = inset, top = 20.dp).fillMaxWidth().then(slide)
+    val m = Modifier.padding(start = inset, end = inset, bottom = inset, top = 20.dp)
+        .fillMaxWidth()
+        .then(if (slideEnabled) slide else Modifier)
     val content: @Composable (Int, Modifier) -> Unit = { i, mod ->
         val a = ordered[i]
         DialogButton(
             a,
             colors,
-            slide = handles[i],
+            slide = handles[i].takeIf { slideEnabled },
             onClick = { onAction(a) },
             modifier = mod.onPlaced { slots[i] = it },
         )
@@ -751,7 +754,7 @@ private val DialogButtonGap = 8.dp
 private fun DialogButton(
     action: MochiDialogAction,
     colors: MochiDialogColors,
-    slide: ButtonSlideHandle,
+    slide: ButtonSlideHandle?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -827,16 +830,11 @@ private fun DialogButton(
 private val DialogButtonMaxGrow = 3.dp
 
 @Composable
-private fun DialogGlassMotion(
-    presence: Animatable<Float, *>,
-    back: Animatable<Float, *>,
-    isSettled: () -> Boolean,
-    isBackActive: () -> Boolean,
-) {
+private fun DialogGlassMotion(back: Animatable<Float, *>, isSettled: () -> Boolean, isBackActive: () -> Boolean) {
     val currentSettled by rememberUpdatedState(isSettled)
     val currentBackActive by rememberUpdatedState(isBackActive)
-    val active by remember(presence, back) {
-        derivedStateOf { !currentSettled() || presence.isRunning || currentBackActive() || back.value > 0f }
+    val active by remember(back) {
+        derivedStateOf { !currentSettled() || currentBackActive() || back.value > 0f }
     }
     GlassMotionWhile(active)
 }

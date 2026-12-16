@@ -4,8 +4,10 @@
 
 位于 `ui.feice.mochi.basic` 包。iOS 风格的底部面板组件，支持 `Medium`（半屏悬浮）与 `Large`（全屏展开）两档停靠高度。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏档位渲染液态玻璃，拉向全屏时逐渐过渡为不透明表面。
 
-- **`Medium`（半屏悬浮）**：顶边停在窗口高度一半处，左、右、底三边距窗口边缘留出 `8.dp` 悬浮边距，采用单层连续圆角（G2）轮廓。
-- **`Large`（全屏展开）**：顶边停在状态栏或顶部显示挖孔下方 `12.dp`，左、右与底边贴合窗口边缘铺满到底部。挂有 `Modifier.mochiSheetBackdrop(state)` 的下层根页面同步露出纯黑背景，并以顶边中心为原点缩小至 `0.93×`、下移状态栏高度，在面板顶边上方露出一截圆角页边。
+面板先让出两侧的系统栏、挖孔和强制手势区。剩余宽度小于 `600.dp` 时使用全部可用宽度。达到 `600.dp` 后，面板居中，左右各留至少 `16.dp`，宽度上限为 `640.dp`。这两个档位共用同一宽度，遮罩和点击关闭的范围仍覆盖整个窗口。
+
+- `Medium` 的顶边停在窗口高度的一半。面板在左右两侧和窗口底部再内缩 `8.dp`，四角保持连续圆角（G2）。
+- `Large` 的顶边停在状态栏或顶部挖孔下方 `12.dp`，底边贴合窗口底部。挂有 `Modifier.mochiSheetBackdrop(state)` 的下层根页面同步露出纯黑背景，并以顶边中心为原点缩小至 `0.93×`、下移状态栏高度，在面板顶边上方露出一截圆角页边。
 - **拖动与吸附**：整块面板支持竖向跟手拖动。向上超过最高停靠档位时受橡皮筋阻尼约束（最大拉伸 `48.dp`）；松手时按速度投影吸附至最近档位（在 `Medium` 与 `Large` 之间换档时触发轻触觉反馈），快速向下甩动则将末速度直接交给收起动画关闭面板。
 - **点击遮罩与返回关闭**：点击面板外部压暗遮罩（`MochiDefaults.scrim()`）立即触发收起；从开始收起的那一刻起，触摸事件直接穿透至下层页面，无需等待收起动画结束。收起或预测性返回途中再次调用 `state.show()` 会从当前位置与缩放比例反向展开。接入内部导航器后，系统返回优先弹出面板内子页，停稳于根页时返回才关闭面板。
 
@@ -109,6 +111,41 @@ MochiSheet(sheet) {
 - 正文滚入头部下方后，头部区域启用与页面顶栏相同的滚动边缘效果（`mochiScrollEdgeBlur` + `mochiScrollEdgeFade`）：默认毛玻璃样式下均匀模糊滚入的内容，叠加半透明实色面板底色（浅色 `surfaceContainer`、深色 `surfaceContainerLow`，液态玻璃面板同样叠加该底色），并在头部按钮下沿往下 `8.dp` 处截断并绘制淡细线。
 - 正文左、右、下边距默认采用与头部相同的动态同心内缩；传入 `contentPadding` 时采用其左、右、下边距。内置竖向滚动同样与面板手势嵌套联动，不要额外嵌套滚动容器。
 
+### 长列表（`MochiLazySheetScaffold`）
+
+直接在 `MochiSheet` 中放 `MochiLazySheetScaffold`。它和 `MochiSheetScaffold` 共用固定头部和滚动边缘效果。正文是 `LazyColumn`，只组合视口附近的项。不要在外面再套 `MochiSheetContent` 或 `verticalScroll`。
+
+示例沿用上面的基础导入。`networks` 是名称不重复的 `List<String>`。用 `mochiListSection` 把各行连成一张卡片，每行有独立的键。将 `listState` 放在面板外，关闭后再打开仍停在上次的位置。
+
+```kotlin
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
+import ui.feice.mochi.basic.MochiLazySheetScaffold
+import ui.feice.mochi.basic.rememberSaveableMochiSheetState
+import ui.feice.mochi.list.mochiListSection
+import ui.feice.mochi.list.rows
+
+val sheet = rememberSaveableMochiSheetState()
+val listState = rememberLazyListState()
+var selected by rememberSaveable { mutableStateOf(networks.firstOrNull()) }
+
+MochiButton(onClick = { sheet.show() }) { Text(selected ?: "选择网络") }
+MochiSheet(sheet) {
+    MochiLazySheetScaffold(
+        header = { MochiSheetHeader("选择网络") },
+        listState = listState,
+    ) {
+        mochiListSection(key = "networks") {
+            rows(networks, key = { it }) { name ->
+                MochiListRow(name, checked = name == selected, onClick = { selected = name })
+            }
+        }
+    }
+}
+```
+
+上滑先展开到最高档，再滚动列表。列表回到顶部后继续下拉，面板随手指移动。`rememberSaveableMochiSheetState` 恢复档位，`rememberLazyListState` 恢复首项位置。导航栏和键盘留白由面板处理。
+
 ## 参数
 
 ### `MochiSheet`
@@ -122,9 +159,11 @@ MochiSheet(sheet) {
 | `grabber` | `Boolean` | `true` | 是否在面板顶边下方 `6.dp` 居中绘制 `36.dp × 5.dp` 的拖动指示条（不占布局高度）。 |
 | `hideNavigationBar` | `Boolean` | `true` | 支持 `Medium` 档位时，在非全屏状态下是否自动隐藏系统导航栏图标与手势条；不影响窗口导航栏透明背景策略。 |
 | `navigator` | `MochiNavigator?` | `null` | 与面板内部 `MochiNavHost` 共享的导航器实例；有子页或子页退出转场未结束时优先处理内部返回。 |
-| `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 面板内容（通常为 `MochiSheetHeader` + `MochiSheetContent`、`MochiSheetScaffold` 或 `MochiNavHost`）。 |
+| `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 面板内容（通常为 `MochiSheetHeader` + `MochiSheetContent`、`MochiSheetScaffold`、`MochiLazySheetScaffold` 或 `MochiNavHost`）。 |
 
 ### `rememberMochiSheetState`、`MochiSheetState` 与背景修饰符
+
+需要旋转后恢复面板时，使用 `rememberSaveableMochiSheetState(detents, initial)`，参数与 `rememberMochiSheetState` 相同。它在重建时按目标档位重新打开可见面板，丢弃拖动坐标。选择和表单内容由调用方另行保存。
 
 `rememberMochiSheetState` 参数：
 
@@ -169,6 +208,17 @@ MochiSheet(sheet) {
 | `contentPadding` | `PaddingValues?` | `null` | 正文左、右、下边距覆盖值；为 `null` 时使用动态同心内缩。 |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | 子项垂直排列方式与间距。 |
 | `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 从头部下方滚过的正文内容。 |
+
+### `MochiLazySheetScaffold`
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `header` | `@Composable () -> Unit` | 必填 | 固定头部，通常使用 `MochiSheetHeader`。 |
+| `modifier` | `Modifier` | `Modifier` | 作用于整个脚手架。 |
+| `listState` | `LazyListState` | `rememberLazyListState()` | 列表位置与滚动控制。 |
+| `contentPadding` | `PaddingValues?` | `null` | 默认与头部按钮同心对齐。可覆盖左右与底部间距。顶部由头部高度决定。支持半屏时，自定义左右间距各加 `8.dp`。 |
+| `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | 列表项间距。`mochiListSection` 同组内的行保持相连。 |
+| `content` | `LazyListScope.() -> Unit` | 必填 | 使用 `item`、`items` 或 `mochiListSection` 声明列表项。 |
 
 ## 面板内多页导航
 
@@ -232,7 +282,7 @@ MochiSheet(sheet, navigator = nav) {
   - 半屏悬浮及竖向拖动途中，侧推页面裁切全部四角，底部两角落在面板当前可见底边上。
   - 全屏停稳开启补底后（包括向上橡皮筋过拉及弹簧回程），侧推仅保留顶部两角圆角，底部两角保持直角（`0px`），避免在底部导航区切出缺口。
   - 无转场静止时，圆角裁切完全由面板外层表面承担，不叠加静态裁切层。
-- **无下层压暗与图层高度分离**：面板内侧推子页时，下层页不叠加压暗遮罩，滑入的前景页也不带边缘投影，仅保留连续圆角轮廓。导航转场图层跟随面板包含底部导航区在内的当前可见高度伸缩，各页容器直达窗口物理底边（仅扣减键盘重叠高度），而底部导航栏安全区内边距下沉到 `MochiSheetContent` 与 `MochiSheetScaffold` 的滚动内容末尾，使列表在滚动中可通透滑过手势条并在触底时停在安全区上方；不要在内部 `MochiNavHost` 外侧额外追加底部安全区内边距。
+- **无下层压暗与图层高度分离**：面板内侧推子页时，下层页不叠加压暗遮罩，滑入的前景页也不带边缘投影，仅保留连续圆角轮廓。导航转场图层跟随面板包含底部导航区在内的当前可见高度伸缩，各页容器直达窗口物理底边（仅扣减键盘重叠高度），而底部导航栏安全区内边距下沉到 `MochiSheetContent`、`MochiSheetScaffold` 与 `MochiLazySheetScaffold` 的滚动内容末尾，使列表在滚动中可通透滑过手势条并在触底时停在安全区上方；不要在内部 `MochiNavHost` 外侧额外追加底部安全区内边距。
 
 ## 同心几何、系统栏与键盘
 
@@ -243,7 +293,7 @@ MochiSheet(sheet, navigator = nav) {
   其中 `48.dp` 是根据 `58.dp` 物理圆角参考机型（`58.dp - 10.dp`）确定的固定上限；物理圆角较小的机型直接保留原值而不额外扣减 `10.dp`，系统未上报物理圆角时回退至 `32.dp`。
 - **底部圆角与全屏补底**：悬浮与向下收起途中，底部圆角按 `max(physicalRadius, 32.dp) - floatingGap` 与屏幕物理圆角保持同心。当展开至 `Large` 的动画停稳（或手势从已停稳的 `Large` 档位起拖）时开启底部补齐，底部两角变为直角，并在向上过拉及弹簧回程期间持续保持直达窗口底边的单层表面；一旦向下拖动离开 `Large`、开始关闭或进入预测性返回，立即撤回补底。面板表面全程不叠加系统高度阴影（`shadowElevation = 0f`）。
 - **下层背景页几何（`mochiSheetBackdrop`）**：完整保留下层页面内容而不裁掉下半屏。刚开始从 `Medium` 往上拉时，轮廓与屏幕物理圆弧一致；展开过程中圆角半径与连续曲率贝塞尔控制点随 `largeness` 同步连续插值，到达 `Large` 时四角收敛至面板顶部对应侧的连续圆角半径（并除以 `0.93×` 抵消图层缩放），退回 `Medium` 时复位缩放与裁切。
-- **固定正文测量与首帧稳帧**：面板正文固定按最高停靠档位的高度测量，竖向拖动仅改变外层表面视口高度而不反复重排内部文字与卡片（仅在 `8.dp` 侧边距收拢改变宽度时重新测量）。首次打开时等待浮层完成首帧组合、排版与绘制回稳（`awaitFrameSettle`）后再启动弹出弹簧，消除新建浮层首帧掉帧。
+- **固定正文测量与首帧稳帧**。正文按最高停靠档位的高度测量。拖动时通过裁切改变可见高度和悬浮边距，文字不随之重排。首次打开时，面板等待浮层完成首帧组合、排版与绘制（`awaitFrameSettle`）后再启动弹簧动画。
 
 ### 头部与正文同心内缩
 
@@ -253,7 +303,7 @@ MochiSheet(sheet, navigator = nav) {
 ### 系统导航栏与预测性返回
 
 - **窗口透明导航栏**：只要窗口中存在挂载的 `MochiSheet`，所在 `DialogWindowProvider` 或 Activity 窗口的系统导航栏背景与分隔线（Android 9+）即设为透明，并在 Android 10+ 关闭系统强制导航栏对比度遮罩（`isNavigationBarContrastEnforced = false`），使全屏面板底色与可滚动内容直达导航图标背后而不留实色底条。该规则独立于 `hideNavigationBar`（设为 `false` 同样保持透明）；多个面板共存时按引用计数共享设置，最后一个面板卸载时恢复窗口原始配置。
-- **悬浮自动隐藏导航栏**：`hideNavigationBar = true` 时，包含 `Medium` 档位的面板在停稳于 `Large` 以下时自动隐藏系统导航栏（手势小白条），从屏幕底边上滑仍可临时呼出；到达 `Large` 或关闭时恢复显示，仅支持 `Large` 的面板则全程保留显示。`MochiSheetContent` 与 `MochiSheetScaffold` 在可滚动内容内部预留 `WindowInsets.navigationBarsIgnoringVisibility`（外层容器在横屏下同时避让左右 `displayCutout`），内容滚动时通透穿过导航区，导航栏显隐切换也不会引起跳动。
+- **悬浮自动隐藏导航栏**：`hideNavigationBar = true` 时，包含 `Medium` 档位的面板在停稳于 `Large` 以下时自动隐藏系统导航栏（手势小白条），从屏幕底边上滑仍可临时呼出；到达 `Large` 或关闭时恢复显示，仅支持 `Large` 的面板则全程保留显示。`MochiSheetContent`、`MochiSheetScaffold` 与 `MochiLazySheetScaffold` 在可滚动内容内部预留 `WindowInsets.navigationBarsIgnoringVisibility`，内容滚动时通透穿过导航区，导航栏显隐切换也不会引起跳动。
 - **预测性返回**：在根页执行系统返回手势时，面板以可见底边中心为原点跟手缩小（最大缩至 `90%`），松手提交关闭，滑回则按弹簧恢复原尺寸。
 
 ### 键盘联动
@@ -261,7 +311,7 @@ MochiSheet(sheet, navigator = nav) {
 面板内输入框唤起软键盘时，面板按逐帧读取的 `WindowInsets.ime` 分两段让位：
 
 1. **整体抬升**：面板尚未到达 `Large` 顶边时，整块面板随键盘逐帧向上平移（最高抬至 `largeTop`），仅改变摆放偏移而不修改 `state.top`、停靠档位换算或背景页缩放。
-2. **正文视口缩减**：抬至 `largeTop` 后仍被键盘遮挡的高度从直达窗口底边的 `MochiSheet` 与内部 `MochiNavHost` 页面容器底部同步扣减，同时 `MochiSheetContent` 与 `MochiSheetScaffold` 内部的导航栏底部留白随键盘升起等量收拢至 `0`（避免双重叠加），使聚焦输入框与键盘同步起步滚至键盘上方，而面板外层表面依旧铺至窗口底边。
+2. **正文视口缩减**：抬至 `largeTop` 后仍被键盘遮挡的高度从直达窗口底边的 `MochiSheet` 与内部 `MochiNavHost` 页面容器底部同步扣减，同时 `MochiSheetContent`、`MochiSheetScaffold` 与 `MochiLazySheetScaffold` 内部的导航栏底部留白随键盘升起等量收拢至 `0`（避免双重叠加），使聚焦输入框与键盘同步起步滚至键盘上方，而面板外层表面依旧铺至窗口底边。
 
 键盘开启状态下关闭面板时，面板先主动清除焦点（`clearFocus(force = true)`），让软键盘与面板同步向下收起。
 

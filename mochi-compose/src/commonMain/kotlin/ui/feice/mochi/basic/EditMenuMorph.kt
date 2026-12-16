@@ -58,7 +58,7 @@ import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsShaders
 import ui.feice.mochi.utils.usesGlsl
 
-// ── 水滴→胶囊真实几何生长与内部光学透镜曲线（iOS 26/27 UIEditMenuInteraction）──
+// 编辑菜单从水滴展开为胶囊，主体按比例变化，宽度和锚点按像素变化。锚点跟随选区，响应快于宽度。
 internal val EditOpenSpatialSpring: SpringSpec<Float> = spring(
     dampingRatio = 0.76f,
     stiffness = 400f,

@@ -85,7 +85,7 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `DropdownMenuItem` | [`MochiItem`](../components/dropdown.md) | Map `text` to `label: String` and `leadingIcon` to `icon`. Supply `items` and handle the index in `onItemClick`. |
 | `nonInteractiveScrollbar` | `Modifier.mochiScrollIndicator` | Use `interactive = false` with `LazyListState`, `LazyGridState` or `ScrollState`. For the general `ScrollableState` overload, pass `spec = MochiScrollIndicatorSpec(draggable = false)`. |
 | `Switch`, `Checkbox` | [`MochiSwitch`, `MochiCheckbox`](../components/switch.md) | `checked`, `onCheckedChange`, `enabled` |
-| `TriStateCheckbox` | Foundation `Modifier.triStateToggleable` | Keep `ToggleableState`, `onClick` and `Role.Checkbox`. Draw the mixed state in the app. `MochiCheckbox` only accepts a Boolean. |
+| `TriStateCheckbox` | [`MochiTriStateCheckbox`](../components/switch.md) | Pass `ToggleableState` and `onClick`. A dash marks a mixed selection. |
 | `RadioButton` | [`MochiRadioButton`](../components/radio-button.md) | `selected`, `onClick`, `enabled` |
 | `HorizontalDivider`, `VerticalDivider` | [`MochiHorizontalDivider`, `MochiVerticalDivider`](../components/surface.md) | `thickness`, `color` |
 | `Slider` | [`MochiSlider`](../components/slider.md) | `value`, `onValueChange`, `valueRange`, `steps`, `onValueChangeFinished` |
@@ -95,8 +95,8 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `FilterChip` | [`MochiChip`](../components/chip.md) | `label: String`, `selected`, `onClick`, `leadingIcon` |
 | `Badge`, `BadgedBox` | [`MochiBadge`, `MochiBadgedBox`](../components/badge.md) | Pass a string in `text` or `badge`. Pass `null` to hide it. |
 | `AlertDialog` | [`MochiDialog`](../components/dialog.md) | Set `visible`, keep `onDismissRequest`, map `text` to `message` and pass confirm and cancel buttons as `MochiDialogAction` entries in `actions`. |
-| `ModalBottomSheet` | [`MochiSheet`](../components/sheet.md) | Pass a `MochiSheetState` as `state` in place of `sheetState`. Use `onDismiss` for dismissal. |
-| `SnackbarHost`, `showSnackbar` | [`MochiToastHost`](../components/toast.md) | Create state with `rememberMochiToastState()` and call `show(title, onClick = …)`. The top toast replaces the previous message without a queue or suspending result. |
+| `ModalBottomSheet` | [`MochiSheet`](../components/sheet.md) | Use `MochiSheetState` and `onDismiss`. Put long lists in `MochiLazySheetScaffold`. |
+| `SnackbarHost`, `showSnackbar` | [`MochiToastHost`](../components/toast.md) | Create state with `rememberMochiToastState()`. Use `show` to replace the current toast, `showUndo` for an undo action or `enqueue` to wait in line. It returns `Unit` when the toast ends. |
 | `LinearProgressIndicator` | [`MochiProgressBar`](../components/refresh.md) | Replace `progress = { fraction }` with `progress = fraction`. Omit it for indeterminate progress. |
 | `CircularProgressIndicator` | [`MochiProgressRing`](../components/refresh.md) | Pass `progress = fraction` or `progress = null` for indeterminate progress. Keep `strokeWidth`. |
 | `TooltipBox`, `PlainTooltip` | [`MochiTooltip`](../components/tooltip.md) | Pass the label as `text` and use the trailing slot for the anchor. |

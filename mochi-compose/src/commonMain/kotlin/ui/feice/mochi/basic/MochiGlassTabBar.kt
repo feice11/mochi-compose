@@ -165,30 +165,8 @@ internal fun MochiGlassTabBar(
     val state = remember(scope) { GlassTabState(scope, selected.toFloat()) }
     state.last = (n - 1).toFloat()
     state.reduceMotion = reduce
-    // 外部换了选中项（比如左右滑页面、程序里切标签）：选中块滑过去，不鼓起。
-    // 在 MochiTabScaffold 里（有 TabBarLink）：等页面预热完、真正起步才出发，和页面同起同停；
-    // 拖页面时跟着拖动进度走，松手接着页面的速度。按住标签栏时的透镜（按下、拖动、松手）照旧立刻跟手指
     val link = LocalTabBarLink.current
-    LaunchedEffect(state, link, n) {
-        var wasSwiping = false
-        snapshotFlow {
-            val swipe = link?.swipe ?: Float.NaN
-            val shown = link?.shown(n) ?: selected
-            shown.toLong().and(0xFFFFFFFFL) or (swipe.toRawBits().toLong() shl 32)
-        }.collect { packed ->
-            val swipe = Float.fromBits((packed ushr 32).toInt())
-            val shown = packed.toInt()
-            val swiping = !swipe.isNaN()
-            val handoff = if (wasSwiping && !swiping) link?.takeHandoff() else null
-            wasSwiping = swiping
-            if (state.held) return@collect
-            when {
-                swiping -> state.follow(swipe)
-                handoff != null -> state.slideTo(shown.toFloat(), handoff)
-                state.target != shown.toFloat() -> state.slideTo(shown.toFloat())
-            }
-        }
-    }
+    BindGlassTabMotion(state, link, n) { selected }
 
     // 底栏作为 mochiHideWhenCovered 整条刚体下滑浮层直接采样页面自身背景源，转场全程复用静态共享金字塔与烘焙纹理，
     // 消除 NavCoverBackdrop 1 帧滞后拆建金字塔与 CarriedBackdrop 向屏幕底边外越界取样导致的闪烁
@@ -294,10 +272,10 @@ internal fun MochiGlassTabBar(
     fun fullPx(): Float = min(maxPxState - searchSlot - maxExtra, maxBarWidthPx).coerceAtLeast(minBarWidthPx)
     fun tabPx(): Float = (fullPx() - insetPx * 2f) / n
 
-    // 第 i 项此刻的选中程度（选中块经过时连续变化；首尾橡皮筋越界时边缘项保持 1.0 聚焦，不因越界缩水）
     fun selectedness(i: Int): Float {
-        val clampedPos = state.value.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat())
-        return (1f - abs(clampedPos - i)).coerceIn(0f, 1f)
+        val pos = state.value.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat())
+        val lens = (1f - abs(pos - i)).coerceIn(0f, 1f)
+        return if (inlineLabel && link != null) link.inlineFocus(i, state.held, lens) else lens
     }
 
     // 第 i 格的左边和宽度（横排标签时选中的格子变宽；否则等宽），底栏坐标
@@ -866,41 +844,13 @@ internal fun MochiGlassTabBar(
                                         }
                                     }
                                     Box(
-                                        indicatorModifier.drawBackdrop(
-                                            backdrop = glassBackdrop,
-                                            shape = { MochiCapsule },
-                                            effects = {
-                                                val p = pressProgress().coerceAtLeast(0f)
-                                                if (p > 0.002f && glass.style != MochiGlassStyle.Frosted) {
-                                                    lens(
-                                                        LensRefractionHeight.toPx() * p,
-                                                        LensRefractionAmount.toPx() * p,
-                                                        chromaticAberration = true,
-                                                    )
-                                                }
-                                            },
-                                            highlight = {
-                                                val p = pressProgress().coerceIn(0f, 1f)
-                                                if (p > 0.002f) Highlight.Default.copy(alpha = p) else null
-                                            },
-                                            shadow = {
-                                                val p = pressProgress().coerceIn(0f, 1f)
-                                                if (p > 0.002f) Shadow(alpha = p) else null
-                                            },
-                                            innerShadow = {
-                                                val p = pressProgress().coerceIn(0f, 1f)
-                                                if (p > 0.002f) InnerShadow(radius = LensInnerShadow * p, alpha = p) else null
-                                            },
-                                            layerBlock = {
-                                                val u = lensStretch()
-                                                scaleX = barScaleX() * lensStretchScaleX(u)
-                                                scaleY = barScaleY() * lensStretchScaleY(u)
-                                            },
-                                            onDrawSurface = {
-                                                val p = pressProgress().coerceIn(0f, 1f)
-                                                if (p < 0.999f) drawRect(indicatorColor(), alpha = 1f - p)
-                                                if (p > 0.001f) drawRect(Color.Black.copy(alpha = 0.03f * p))
-                                            },
+                                        indicatorModifier.tabLens(
+                                            glassBackdrop,
+                                            glass,
+                                            ::pressProgress,
+                                            ::indicatorColor,
+                                            { barScaleX() * lensStretchScaleX(lensStretch()) },
+                                            { barScaleY() * lensStretchScaleY(lensStretch()) },
                                         ),
                                     )
                                 } else {
@@ -1139,3 +1089,74 @@ private class MainHoldCache {
         return Rect(left, top, right, bottom).also { cached = it }
     }
 }
+
+@Composable
+internal fun BindGlassTabMotion(state: GlassTabState, link: TabBarLink?, n: Int, selected: () -> Int) {
+    // 外部换了选中项（比如左右滑页面、程序里切标签）：选中块滑过去，不鼓起。
+    // 在 MochiTabScaffold 里（有 TabBarLink）：等页面预热完、真正起步才出发，和页面同起同停；
+    // 拖页面时跟着拖动进度走，松手接着页面的速度。按住标签栏时的透镜（按下、拖动、松手）照旧立刻跟手指
+    val currentSelection by rememberUpdatedState(selected)
+    LaunchedEffect(state, link, n) {
+        var wasSwiping = false
+        snapshotFlow {
+            val swipe = link?.swipe ?: Float.NaN
+            val shown = link?.shown(n) ?: currentSelection()
+            shown.toLong().and(0xFFFFFFFFL) or (swipe.toRawBits().toLong() shl 32)
+        }.collect { packed ->
+            val swipe = Float.fromBits((packed ushr 32).toInt())
+            val shown = packed.toInt()
+            val swiping = !swipe.isNaN()
+            val handoff = if (wasSwiping && !swiping) link?.handoff else null
+            wasSwiping = swiping
+            if (state.held) return@collect
+            when {
+                swiping -> state.follow(swipe)
+                handoff != null -> state.slideTo(shown.toFloat(), handoff)
+                state.target != shown.toFloat() -> state.slideTo(shown.toFloat())
+            }
+        }
+    }
+}
+
+internal fun Modifier.tabLens(
+    glassBackdrop: Backdrop,
+    glass: MochiGlass,
+    pressProgress: () -> Float,
+    indicatorColor: () -> Color,
+    stretchX: () -> Float,
+    stretchY: () -> Float,
+): Modifier = drawBackdrop(
+    backdrop = glassBackdrop,
+    shape = { MochiCapsule },
+    effects = {
+        val p = pressProgress().coerceAtLeast(0f)
+        if (p > 0.002f && glass.style != MochiGlassStyle.Frosted) {
+            lens(
+                LensRefractionHeight.toPx() * p,
+                LensRefractionAmount.toPx() * p,
+                chromaticAberration = true,
+            )
+        }
+    },
+    highlight = {
+        val p = pressProgress().coerceIn(0f, 1f)
+        if (p > 0.002f) Highlight.Default.copy(alpha = p) else null
+    },
+    shadow = {
+        val p = pressProgress().coerceIn(0f, 1f)
+        if (p > 0.002f) Shadow(alpha = p) else null
+    },
+    innerShadow = {
+        val p = pressProgress().coerceIn(0f, 1f)
+        if (p > 0.002f) InnerShadow(radius = LensInnerShadow * p, alpha = p) else null
+    },
+    layerBlock = {
+        scaleX = stretchX()
+        scaleY = stretchY()
+    },
+    onDrawSurface = {
+        val p = pressProgress().coerceIn(0f, 1f)
+        if (p < 0.999f) drawRect(indicatorColor(), alpha = 1f - p)
+        if (p > 0.001f) drawRect(Color.Black.copy(alpha = 0.03f * p))
+    },
+)

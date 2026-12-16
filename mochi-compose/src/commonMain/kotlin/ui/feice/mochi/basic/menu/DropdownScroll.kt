@@ -11,9 +11,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -32,6 +36,39 @@ import ui.feice.mochi.gesture.MochiController
 import ui.feice.mochi.utils.SystemClock
 
 private const val ScrollbarHoldMs = 700L
+private val MenuWheelStep = 64.dp
+
+/** 根菜单与子菜单共用滚轮处理，仅消费菜单内实际可滚动的纵向增量。 */
+internal fun Modifier.menuWheelScroll(enabled: Boolean, controller: MochiController, scroller: DropdownScroller): Modifier = if (!enabled) {
+    this
+} else {
+    pointerInput(controller, scroller) {
+        val stepPx = MenuWheelStep.toPx()
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Main)
+                if (event.type != PointerEventType.Scroll) continue
+                if (controller.maxScroll <= 0f || event.changes.any { it.isConsumed }) continue
+                var deltaY = 0f
+                for (i in event.changes.indices) {
+                    deltaY += event.changes[i].scrollDelta.y
+                }
+                if (deltaY == 0f || !deltaY.isFinite()) continue
+                if (scroller.isMoving || scroller.isOverscrolled) {
+                    scroller.stop(hold = false)
+                }
+                val before = controller.scroll
+                scroller.scrollByClamped(deltaY * stepPx)
+                if (controller.scroll != before) {
+                    controller.pointer?.let(controller::track)
+                    for (i in event.changes.indices) {
+                        event.changes[i].consume()
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** 根菜单与子菜单共用一个策略。连续滚动只更新截止时间，不逐帧重启协程或重复排队淡出。 */
 @Composable
@@ -152,7 +189,11 @@ internal class DropdownScroller(private val controller: MochiController, private
         job?.cancel()
         speed = safeV
         job = scope.launch {
-            val flingBehavior = MochiFlingBehavior(MochiScrollDefaults.DecelerationDefault, stopVelocity) {
+            val flingBehavior = MochiFlingBehavior(
+                rate = MochiScrollDefaults.DecelerationDefault,
+                stopVelocity = stopVelocity,
+                ignoreWheelVelocity = false,
+            ) {
                 // 已取消的旧惯性不能覆盖新手势的速度，低速点击判断必须使用当前实际速度。
                 if (owner == me) speed = it
             }

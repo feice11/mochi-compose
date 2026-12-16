@@ -5,10 +5,12 @@ package ui.feice.mochi.basic.parts
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.effect.glow.MochiGlowState
@@ -32,6 +34,13 @@ internal const val ControlShadowAlpha = 0.22f
 internal fun DrawScope.drawG2Capsule(cache: G2PathCache, rect: Rect, color: Color, alpha: Float = 1f) {
     if (rect.width <= 0f || rect.height <= 0f) return
     drawPath(cache.get(rect, minOf(rect.width, rect.height) / 2f, ControlSmoothing), color, alpha = alpha)
+}
+
+/** 相同尺寸只生成一次轮廓。平移画布，避免从浮点坐标相减得到的宽度误差使缓存失效。 */
+internal fun DrawScope.drawG2Capsule(cache: G2PathCache, topLeft: Offset, size: Size, color: Color, alpha: Float = 1f) {
+    if (size.width <= 0f || size.height <= 0f) return
+    val path = cache.getLocal(size.width, size.height, size.minDimension / 2f, ControlSmoothing)
+    translate(topLeft.x, topLeft.y) { drawPath(path, color, alpha = alpha) }
 }
 
 /**

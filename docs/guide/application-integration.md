@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/application-integration.md)
 
-These are the conventions for Android apps built with Mochi. Each rule applies only when your app has the matching scenario; do not add features just to use a component. Product and platform requirements take precedence. Read this guide alongside [Design principles](design-principles.md) before building screens; if you are modifying the library itself, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once. Draft only if requested. See [layout from content](layout-patterns.md).
+This guide covers Android apps built with Mochi. Choose components for features your app needs. Product and platform requirements take precedence. Read [Design principles](design-principles.md) and [Layout from content](layout-patterns.md) before building screens. For changes to the library, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once in the first reply. Create a wireframe only if requested.
 
 ## Dependencies and versions
 
@@ -18,7 +18,7 @@ Mochi follows semantic versioning. Patches fix bugs, minor releases add compatib
 | Large title, search, pull-to-refresh | Use `MochiLargeTitleScaffold` (or `MochiLazyLargeTitleScaffold`) and `MochiSearchBar`; pass a suspend `onRefresh` callback where needed | Hand-building top bars that miss collapsing titles, scroll-edge effects, or pull-to-refresh; nesting an extra vertical scroll container |
 | Body organized by outside-card section headings | When body content has outside-card section headings (such as "Appearance" or "Color palette"), use `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold` (or `MochiTitleBar` with an existing scroll container), keep the section headings, and omit a separate body large title or blank placeholder; only standalone `MochiTitleBar` requires content to reserve status bar + bar height; headings inside an introduction card are unaffected | Using body copy or card presence as the criterion; deleting section headings; applying duplicate top safe-area insets |
 | Long page (exceeds one screen) | Use `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold`, or `LazyColumn` + `MochiTitleBar`; emit one section per list item, and use `mochiListSection(key, header, footer)` for sections with many rows (each row composes as its own lazy item while rendering inside one continuous rounded card); store editable item state with `rememberSaveable`; attach `mochiContainedScroll` to nested scroll areas | Using `Column` + `verticalScroll` on long screens and dropping frames on the main thread; putting an entire screen inside a single `item`; wrapping each row in its own `MochiListCard`; storing item state in plain `remember` so it resets when scrolled off-screen |
-| Catalog home without outside-card section headings | Keep the large title initially expanded, collapse into the top bar on upward scroll, expand again at the top, and preserve scroll state independently per tab | Forcing initial collapse; removing the large title; inserting extra blank spacers at the top |
+| Catalog home without outside-card section headings | At window heights of `480dp` or more, start expanded and collapse on upward scroll. Shorter windows use the compact title. Keep per-tab scroll state | Adding a spacer for a hidden title |
 | List-to-detail push | Call `nav.push(route)` and use library toolbar controls with stable semantic `navId` values on both pages | Toolbar buttons look styled like Mochi but lack `navId`, sliding off-screen with the outgoing page |
 | Source-card transition | Attach `mochiNavSource(key, cornerRadius, color)` to the whole source card and call `nav.push(route, from = key)` with the same `key`; set `color` to the card's container fill (such as `MochiDefaults.groupedContainer()`) so it bridges cleanly into the destination background, and pair the card with `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)` | Passing `from` on every route; passing a saturated hero fill that flashes across a light or dark detail screen; using bare `clickable` with gray Material ripples; calling deprecated `mochiSharedElement` |
 | Back navigation | Use `MochiBackButton`: inside `MochiNavHost` with entries to pop it calls `pop()`, and at the root entry or outside a host it forwards to system back (dismissing a bottom sheet or finishing the `Activity`); pass a `history` route-to-title mapper when back-history long-press is needed | Registering competing back handlers inside screens; rebuilding the back button as a plain clickable icon |
@@ -28,7 +28,7 @@ Mochi follows semantic versioning. Patches fix bugs, minor releases add compatib
 | Glass vs. solid buttons in page content | Set `style = MochiButtonStyle.ProminentGlass` or `Glass` for glass buttons (which automatically fall back to `Filled` / `Tonal` when `MochiTheme.materials.controlGlass` is `null`); set `Filled`, `Tonal`, `Outlined`, or `Text` for solid buttons (which stay solid even when liquid glass is enabled) | Expecting `Filled` to turn into glass with the theme; disabling global glass or drawing custom backgrounds just to get a solid button |
 | Disabling glass for a subtree | Wrap the region in `MochiMaterialsScope(MochiMaterials()) { ... }` to override materials locally while keeping colors, typography, and control palettes intact | Nesting another `MochiTheme` that resets the entire theme; branching on glass switches inside page code |
 | Single menu button in a bar ("⋯") | Use `MochiBarIconDropdown` (`44dp` circle sharing the same material as `MochiBarIconButton`); wrap a same-row custom search bar in `MochiGlassSurface` so both share the same solid fallback fill when glass is off | Putting a single item inside `MochiBarGroup` (rendering an oval); maintaining separate heights and background colors for a search bar and adjacent bar buttons |
-| Bottom tab bar | Use `MochiTabScaffold` at the root route: preserves per-tab state and scroll position, scrolls to top on reselect, provides `LocalMochiBottomBarInset` so scrolling content clears the bar, and hides when a child route is pushed; switch tabs in code with `rememberMochiTabScaffoldState().select(index)`. Use `MochiTabBar` + `mochiHideWhenCovered()` directly only for custom layouts | Swapping pages with `when (tab)` and losing scroll positions; hardcoding `Spacer(112.dp)` at the bottom of lists; wiring reselect-to-top on only some tabs |
+| Root tabs | Use `MochiTabScaffold` for per-tab state, scroll position and reselect-to-top. It switches from bottom tabs to a [rail](wide-screens.md) at `600dp` of usable width. `LocalMochiBottomBarInset` reports the bottom bar height or zero for a rail. Switch tabs in code with `rememberMochiTabScaffoldState().select(index)`. Use `MochiTabBar` + `mochiHideWhenCovered()` directly only for custom layouts | Swapping pages with `when (tab)` and losing scroll positions; hardcoding `Spacer(112.dp)` at the bottom of lists; wiring reselect-to-top on only some tabs |
 | Multi-page bottom sheet | Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` (back pops child routes before dismissing the sheet); omit `corners` on the inner `MochiNavHost` so it inherits sheet transition rounding (rounded top corners, square bottom corners at full height), and use `MochiSheetHeader` | Dismissing the entire sheet before popping child pages; passing `MochiScreenCorners.None` and losing push-transition corner rounding; omitting shared-toolbar registration inside the sheet |
 | Grouped list content | Use `MochiDefaults.groupedBackground()` for screen backgrounds, `MochiListSection` / `mochiListSection` / `MochiListCard` for grouped cards, and `MochiListRow` for settings and key-value rows (metrics read from iOS 26.0 (24A435) UIKit: `52dp` min row height, `16dp` horizontal padding, `26dp` card corner radius) | Painting custom gray backgrounds; nesting bare `Row` composables inside a padded generic card and bypassing text insets and row height rules |
 | Row status indicators | Put unread dots in `MochiListRow`'s `titleTrailing` slot; put named state chips (`MochiListStatusChip`) in the bottom-end `status` slot | Crowding all status badges next to the title, or pushing trailing dates and values off their baseline |
@@ -127,6 +127,26 @@ Check this table before building a screen. Each need on the left has a Mochi com
 | Top-bar back button | `MochiBackButton` | A plain text button labeled `"Back"` |
 | Introduction and custom-content cards | Prefer `MochiListCard` with row components; use `MochiListDefaults.RowPadding` when custom inner padding is required | Mixing arbitrary `24.dp` and `26.dp` paddings across screens |
 
+### Introduction cards
+
+An offline map card shows the region, map version and storage used. The first row opens the map details. The second displays the storage value. Both rows share one `MochiListCard`. Each `MochiListRow` includes its own padding.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import ui.feice.mochi.list.MochiListCard
+import ui.feice.mochi.list.MochiListRow
+
+@Composable
+fun OfflineMapCard(region: String, version: String, storage: String, onOpen: () -> Unit) {
+    MochiListCard {
+        MochiListRow(title = region, subtitle = version, onClick = onOpen, chevron = true)
+        MochiListRow(title = "Storage used", value = storage)
+    }
+}
+```
+
+A single map preview can sit directly on the page background. To align custom card content with standard rows, use `MochiListDefaults.RowPadding` (`16.dp`) for horizontal padding.
+
 ## 2. Shared toolbars on push pages
 
 Push transitions in Mochi morph the toolbar between the two pages by default. `navId` defaults to `null`, which only suits bars outside navigation; in multi-page push flows, give every participating toolbar control a `navId`.
@@ -212,7 +232,7 @@ Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate(sav
 
 ## 5. Copy and visuals: avoid template defaults
 
-Check UI copy and visual hierarchy against the rules below. One instance is not necessarily wrong; a repeated pattern makes the app look like a template.
+Review the copy and visual hierarchy in context. A choice that works once can make a screen harder to read or use when repeated.
 
 ### Punctuation and formatting
 
@@ -252,9 +272,9 @@ Check UI copy and visual hierarchy against the rules below. One instance is not 
 
 ### Self-check
 
-1. Read each line of UI copy: if you delete it, does the user lose any actionable information? If not, delete it.
+1. Review each line of UI copy. Remove sentences that add nothing readers need to understand or do.
 2. Search your source tree for `·`, `—`, emoji, and the filler adjectives listed above, and justify every remaining occurrence.
-3. For each layout choice, ask whether an unrelated app in another domain would use the exact same arrangement. If yes, replace the template default with a decision tailored to your content.
+3. If the entire layout could move unchanged to an unrelated app, arrange the screen around its own content and primary action.
 
 ## 6. Pre-release checklist
 
@@ -262,7 +282,7 @@ Verify every item that applies to your app before shipping:
 
 - [ ] `MochiTheme` (colors, `LocalMochiControlPalette`, `MochiMaterials`) is wired once at the root; screen code has no appearance or glass-switch branches and passes no per-appearance color overrides to components.
 - [ ] `mochiEnableEdgeToEdge()` runs before `super.onCreate`, `MochiTheme` owns system bar icon contrast, safe-area insets are neither missing nor duplicated, and continuous corners stay concentric with inner elements.
-- [ ] Screens with outside-card section headings use compact title bars and retain those section headings; catalog roots without them keep initially expanded large titles that collapse on scroll.
+- [ ] Screens with outside-card section headings use compact title bars and retain those section headings. Catalog roots without them use collapsing large titles when window height is at least `480dp`.
 - [ ] `MochiNavHost` distinguishes source-card transitions (`from = key`) from push transitions, predictive back is enabled in the manifest, and `MochiBackButton` plus route-history titles work end to end.
 - [ ] Participating push-page toolbar controls, `MochiBarGroup` containers, and group items specify stable semantic `navId` values, and icon controls specify value-stable `contentKey` values.
 - [ ] Bottom tab bars hide when covered by pushed routes, and multi-page bottom sheets use a dedicated `MochiNavigator` so back pops child routes before closing the sheet (where applicable).

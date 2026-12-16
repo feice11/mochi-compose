@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.effect.content
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -13,7 +12,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
@@ -38,6 +37,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.sqrt
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.utils.needsGlBlur
@@ -72,18 +72,16 @@ public fun MochiMorphIcon(
 ) {
     val target = remember(icon) { MorphShape.of(icon) }
     val state = remember { MorphState(target) }
-    val reduceMotion by rememberUpdatedState(mochiReduceMotion())
-    LaunchedEffect(target) { state.morphTo(target, spec, reduceMotion) }
+    val reduceMotion = mochiReduceMotion()
+    LaunchedEffect(target, reduceMotion) { state.morphTo(target, spec, reduceMotion) }
     val settled by remember(state) { derivedStateOf { state.settled } }
     val blurModifier = if (settled) {
         Modifier
     } else if (needsGlBlur) {
-        Modifier.mochiBlur { blur * sin(PI.toFloat() * state.t.value.coerceIn(0f, 1f)) }
+        Modifier.mochiBlur { blur * state.blurFraction }
     } else {
         Modifier.graphicsLayer {
-            val t = state.t.value
-            val r = blur.toPx() * sin(PI.toFloat() * t.coerceIn(0f, 1f))
-            renderEffect = mochiCachedBlur(r)
+            renderEffect = mochiCachedBlur(blur.toPx() * state.blurFraction)
         }
     }
     Canvas(modifier.size(size).then(blurModifier)) {
@@ -152,9 +150,10 @@ private class MorphShape(val contours: List<Contour>, val viewportWidth: Float, 
                             val p = PathParser().addPathNodes(node.pathData).toPath()
                             p.transform(m)
                             if (node.pathFillType == PathFillType.EvenOdd) evenOdd = true
-                            if (node.fill != null) sample(p, true, 0f, node.strokeLineCap, node.strokeLineJoin, out)
+                            val closed = singleContourClosed(node.pathData)
+                            if (node.fill != null) sample(p, closed, true, 0f, node.strokeLineCap, node.strokeLineJoin, out)
                             if (node.stroke != null && node.strokeLineWidth > 0f) {
-                                sample(p, false, node.strokeLineWidth * k, node.strokeLineCap, node.strokeLineJoin, out)
+                                sample(p, closed, false, node.strokeLineWidth * k, node.strokeLineCap, node.strokeLineJoin, out)
                             }
                         }
                     }
@@ -165,13 +164,30 @@ private class MorphShape(val contours: List<Contour>, val viewportWidth: Float, 
                 .also { synchronized(cache) { cache[icon] = it } }
         }
 
-        private fun sample(p: Path, filled: Boolean, width: Float, cap: StrokeCap, join: StrokeJoin, out: MutableList<Contour>) {
-            // Compose PathMeasure 只测第一条轮廓。按 Move 和 Close 分段，保留每笔的闭合状态。
+        // 单笔图标直接测量变换后的路径，省去平台迭代器和逐段重建。中途另起或闭合的路径仍需分段。
+        private fun singleContourClosed(nodes: List<PathNode>): Boolean? {
+            for (i in nodes.indices) {
+                when (nodes[i]) {
+                    is PathNode.MoveTo, is PathNode.RelativeMoveTo -> if (i != 0) return null
+                    PathNode.Close -> if (i != nodes.lastIndex) return null
+                    else -> Unit
+                }
+            }
+            return nodes.lastOrNull() == PathNode.Close
+        }
+
+        private fun sample(
+            p: Path,
+            singleClosed: Boolean?,
+            filled: Boolean,
+            width: Float,
+            cap: StrokeCap,
+            join: StrokeJoin,
+            out: MutableList<Contour>,
+        ) {
             val pm = PathMeasure()
-            val path = Path()
-            fun emit(closed: Boolean) {
+            fun measure(path: Path, closed: Boolean) {
                 if (path.isEmpty) return
-                if (closed) path.close()
                 pm.setPath(path, false)
                 val len = pm.length
                 if (len > 0f) {
@@ -185,6 +201,16 @@ private class MorphShape(val contours: List<Contour>, val viewportWidth: Float, 
                     }
                     out += Contour(xs, ys, closed, filled, width, cap, join)
                 }
+            }
+            if (singleClosed != null) {
+                measure(p, singleClosed)
+                return
+            }
+            // Compose PathMeasure 只测第一条轮廓。按 Move 和 Close 分段，保留每笔的闭合状态。
+            val path = Path()
+            fun emit(closed: Boolean) {
+                if (closed) path.close()
+                measure(path, closed)
                 path.rewind()
             }
             val iterator = p.iterator()
@@ -233,8 +259,16 @@ private class Pair2(val a: Contour, val b: Contour, val ghost: Boolean) {
 }
 
 private class MorphState(initial: MorphShape) {
-    val t = Animatable(1f)
-    var target: MorphShape by mutableStateOf(initial)
+    private var t by mutableStateOf(MochiSpringState(1f))
+    private var target: MorphShape by mutableStateOf(initial)
+    private var source: MorphShape? = null
+    private var startBlur = 0f
+    val blurFraction: Float
+        get() {
+            val x = t.value.coerceIn(0f, 1f)
+            return maxOf(startBlur * (1f - x), sin(PI.toFloat() * x).coerceAtLeast(0f))
+        }
+
     private var pairs: List<Pair2> = initial.contours.map { Pair2(it, it, false) }
 
     private var cachedSettledTarget: MorphShape? = null
@@ -242,31 +276,46 @@ private class MorphState(initial: MorphShape) {
     private var cachedHasFill: Boolean = false
 
     /** 变完了：直接画目标形状，不再模糊 */
-    val settled: Boolean get() = !t.isRunning && t.value == 1f
+    val settled: Boolean get() = !t.isRunning && (t.value == 1f || (source != null && t.value == 0f))
 
     suspend fun morphTo(next: MorphShape, spec: AnimationSpec<Float>, reduceMotion: Boolean) {
-        if (next === target) return
         cachedSettledTarget = null
         if (reduceMotion) {
             pairs = next.contours.map { Pair2(it, it, false) }
+            source = null
             target = next
+            startBlur = 0f
             t.snapTo(1f)
             return
         }
-        // 从当前画面接着变：先把此刻的形状定下来（已经缩没的笔画丢掉）
+        if (next === target || next === source) {
+            // 两图之间来回切换时复用整条轨迹，保留采样点的对应关系、瞬时速度和模糊量。
+            val goal = if (next === target) 1f else 0f
+            if (t.value != goal || t.velocity != 0f) t.animateTo(goal, spec)
+            return
+        }
         val now = t.value
-        val current = pairs.filter { !(it.ghost && now >= 1f) }.map { lerp(it.a, it.b, now) }
-        pairs = match(current, next.contours)
+        val ratio = maxOf(next.viewportWidth, next.viewportHeight) / maxOf(target.viewportWidth, target.viewportHeight)
+        val incoming = pairs.filter { !(it.ghost && now >= 1f) }.associateBy { lerp(it.a, it.b, now, ratio) }
+        val matched = match(incoming.keys.toList(), next.contours)
+        val speed = if (t.velocity == 0f) 0f else projectedVelocity(matched, incoming, t.velocity * ratio)
+        source = when (now) {
+            1f -> target
+            0f -> source
+            else -> null
+        }
+        startBlur = blurFraction
+        pairs = matched
         target = next
-        t.snapTo(0f)
-        t.animateTo(1f, spec)
+        t = MochiSpringState(0f)
+        t.animateTo(1f, spec, initialVelocity = speed)
     }
 
     private val fill = Path()
 
     fun draw(scope: DrawScope, tint: Color): Unit = with(scope) {
         val k = minOf(size.width / target.viewportWidth, size.height / target.viewportHeight)
-        if (settled) {
+        if (settled && t.value == 1f) {
             if (cachedSettledTarget !== target || cachedSettledK != k) {
                 fill.rewind()
                 fill.fillType = target.fillType
@@ -344,10 +393,28 @@ private fun Contour.writeFullPath(out: Path, k: Float) {
     if (closed) out.close()
 }
 
-private fun lerp(a: Contour, b: Contour, t: Float): Contour {
-    val xs = FloatArray(a.xs.size) { a.xs[it] + (b.xs[it] - a.xs[it]) * t }
-    val ys = FloatArray(a.ys.size) { a.ys[it] + (b.ys[it] - a.ys[it]) * t }
-    val w = (a.width + (b.width - a.width) * t).coerceAtLeast(0f)
+// 第三个图标打断时方向可能已变，只把原速度沿新轨迹的分量交给弹簧。
+private fun projectedVelocity(pairs: List<Pair2>, incoming: Map<Contour, Pair2>, speed: Float): Float {
+    var dot = 0.0
+    var length2 = 0.0
+    for (pair in pairs) {
+        val a = pair.a
+        val b = pair.b
+        val old = incoming[a] ?: continue
+        for (i in a.xs.indices) {
+            val dx = b.xs[i] - a.xs[i]
+            val dy = b.ys[i] - a.ys[i]
+            dot += dx * (old.b.xs[i] - old.a.xs[i]) + dy * (old.b.ys[i] - old.a.ys[i])
+            length2 += dx * dx + dy * dy
+        }
+    }
+    return if (length2 > 0.0) (speed * dot / length2).toFloat() else 0f
+}
+
+private fun lerp(a: Contour, b: Contour, t: Float, ratio: Float): Contour {
+    val xs = FloatArray(a.xs.size) { (a.xs[it] + (b.xs[it] - a.xs[it]) * t) * ratio }
+    val ys = FloatArray(a.ys.size) { (a.ys[it] + (b.ys[it] - a.ys[it]) * t) * ratio }
+    val w = (a.width + (b.width - a.width) * t).coerceAtLeast(0f) * ratio
     val half = t >= 0.5f
     return Contour(
         xs,
@@ -458,10 +525,10 @@ public fun MochiDrawIcon(
     stagger: Float = MochiDrawIconDefaults.Stagger,
 ) {
     val shape = remember(icon) { MorphShape.of(icon) }
-    val p = remember { Animatable(if (initiallyDrawn) 1f else 0f) }
-    val reduceMotion by rememberUpdatedState(mochiReduceMotion())
+    val p = remember { MochiSpringState(if (initiallyDrawn) 1f else 0f) }
+    val reduceMotion = mochiReduceMotion()
     val cache = remember(shape) { DrawIconCache(shape.contours.size) }
-    LaunchedEffect(drawn) {
+    LaunchedEffect(drawn, reduceMotion) {
         val target = if (drawn) 1f else 0f
         if (reduceMotion) p.snapTo(target) else p.animateTo(target, spec)
     }

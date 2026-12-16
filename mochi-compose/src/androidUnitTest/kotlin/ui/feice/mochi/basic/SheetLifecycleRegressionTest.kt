@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,27 @@ import ui.feice.mochi.theme.mochiGlassMaterials
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
 class SheetLifecycleRegressionTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun restoreOnlyOpenSheetAndRememberTargetDetent() {
+        val restoration = StateRestorationTester(rule)
+        lateinit var state: MochiSheetState
+        restoration.setContent { state = rememberSaveableMochiSheetState() }
+        rule.runOnIdle { state.animateTo(MochiSheetDetent.Large) }
+        restoration.emulateSavedInstanceStateRestore()
+        rule.runOnIdle {
+            assertTrue(state.isVisible)
+            assertEquals(MochiSheetDetent.Large, state.targetDetent)
+            assertTrue(state.top.value.isNaN())
+            state.hide()
+        }
+        restoration.emulateSavedInstanceStateRestore()
+        rule.runOnIdle {
+            assertFalse(state.isVisible)
+            state.show()
+            assertEquals(MochiSheetDetent.Medium, state.targetDetent)
+        }
+    }
 
     @Test
     fun emptyDetentsUseLargeWhenInitialIsOmitted() {

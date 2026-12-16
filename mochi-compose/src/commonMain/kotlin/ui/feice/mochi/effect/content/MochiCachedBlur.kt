@@ -320,12 +320,12 @@ private fun blurDownsample(r: Float): Int {
 
 /**
  * 给 [mochiBlur] 外面那层 graphicsLayer 设透明度：模糊生效时里面只有一张模糊后的图，透明度直接乘在这张图上
- * （ModulateAlpha），不再为透明度单独开一层离屏——手机 GPU 上那一层离屏比模糊本身还贵。
+ * （Android 的 ModulateAlpha）。桌面端嵌套图层单独合成，避免模糊图仍然可见。
  * 模糊没生效时照常（半透明的内容不会互相透出来）。[blur] 传和 [mochiBlur] 同一个半径
  */
 @Suppress("UNUSED_PARAMETER")
 public fun GraphicsLayerScope.mochiBlurAlpha(alpha: Float, blur: Dp, continuous: Boolean = false) {
     this.alpha = alpha
     val active = scaledBlurRadius(blur.toPx()) > 0f
-    compositingStrategy = if (active && alpha < 1f) AlphaStrategy.ModulateAlpha else AlphaStrategy.Auto
+    compositingStrategy = if (active && alpha < 1f) nestedLayerAlphaStrategy else AlphaStrategy.Auto
 }

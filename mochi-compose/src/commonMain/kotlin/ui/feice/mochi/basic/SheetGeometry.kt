@@ -3,8 +3,16 @@
 
 package ui.feice.mochi.basic
 
+import androidx.compose.ui.unit.Density
 import kotlin.math.roundToInt
 import ui.feice.mochi.navigation.MochiScreenCorners
+import ui.feice.mochi.theme.MochiDefaults
+
+/** 先扣掉两侧安全区，再给玻璃、正文和手势共用同一段宽度。 */
+internal fun Density.sheetWidth(available: Int): Int {
+    if (available < MochiDefaults.MediumWidth.roundToPx()) return available
+    return minOf(MochiDefaults.ContentMaxWidth.roundToPx(), available - 2 * MochiDefaults.PageHorizontalPadding.roundToPx())
+}
 
 /** 面板表面拥有真实可见高度：上拉超过最高停靠点时也必须一直铺到屏幕底边。 */
 internal data class SheetFrame(val x: Int, val y: Int, val width: Int, val height: Int)

@@ -31,10 +31,9 @@ import ui.feice.mochi.basic.MochiTipPopover
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.MochiTheme
@@ -50,8 +49,8 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var tipPopover by rememberSaveable { mutableStateOf(false) }
     var starred by rememberSaveable { mutableStateOf(false) }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(tr("弹出层"), container = false, footer = tr("按住右边的加号可以直接滑选。")) {
                 Row(
                     Modifier.fillMaxWidth(),
@@ -88,7 +87,7 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("提示"), container = false, footer = tr("轻点星星收藏，长按星星展开提示气泡。")) {
                 MochiTipCard(
                     tr("试试长按"),

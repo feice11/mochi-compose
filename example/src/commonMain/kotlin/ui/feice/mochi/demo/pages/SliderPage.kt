@@ -4,6 +4,7 @@
 package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,19 +16,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiIntensitySlider
 import ui.feice.mochi.basic.MochiStepSlider
+import ui.feice.mochi.basic.MochiVerticalSlider
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -51,8 +54,8 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var effortLevel by rememberSaveable { mutableIntStateOf(1) }
     var gain by rememberSaveable { mutableFloatStateOf(0.45f) }
     var offset by rememberSaveable { mutableFloatStateOf(0f) }
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             MochiListSection(header = tr("试一试")) {
                 MochiListSliderRow(
                     volume,
@@ -67,8 +70,6 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     trailing = { Glyph(DemoIcons.SUN, tint, size = 20) },
                 )
             }
-        }
-        demoItem {
             MochiListSection(header = tr("带标题的滑块")) {
                 MochiListSliderRow(
                     gain,
@@ -104,7 +105,24 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem {
+        panel {
+            DemoSection(tr("音量", "Volume", "Volumen"), container = false) {
+                val channels = listOf(
+                    tr("人声", "Vocals", "Voz"),
+                    tr("伴奏", "Backing", "Base"),
+                    tr("返听", "Monitor", "Monitor"),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    channels.forEachIndexed { index, label ->
+                        var amount by rememberSaveable { mutableFloatStateOf(listOf(0.8f, 0.55f, 0.35f)[index]) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MochiCounterText((amount * 100f).roundToInt().toLong(), format = { "$it%" })
+                            MochiVerticalSlider(amount, { amount = it }, Modifier.semantics { contentDescription = label })
+                            Text(label, style = MochiTheme.textStyles.footnote)
+                        }
+                    }
+                }
+            }
             DemoSection(tr("调整条"), container = false) {
                 val effortStyle = MochiTheme.textStyles.titleLarge.emphasized()
                 val spanish = DemoLanguage.locale == DemoLocale.Spanish

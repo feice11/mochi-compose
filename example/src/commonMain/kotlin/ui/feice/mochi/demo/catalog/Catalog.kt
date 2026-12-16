@@ -25,9 +25,12 @@ import ui.feice.mochi.demo.pages.CustomControlsPage
 import ui.feice.mochi.demo.pages.DialogPage
 import ui.feice.mochi.demo.pages.DropdownPage
 import ui.feice.mochi.demo.pages.EditMenuPage
+import ui.feice.mochi.demo.pages.EditableGridPage
 import ui.feice.mochi.demo.pages.ElasticPage
+import ui.feice.mochi.demo.pages.FieldEditingPage
 import ui.feice.mochi.demo.pages.GaugePage
 import ui.feice.mochi.demo.pages.GlowPage
+import ui.feice.mochi.demo.pages.GuideHostPage
 import ui.feice.mochi.demo.pages.IconsPage
 import ui.feice.mochi.demo.pages.IndexBarPage
 import ui.feice.mochi.demo.pages.KeyboardDemoAvailable
@@ -63,6 +66,8 @@ import ui.feice.mochi.demo.pages.TextInputPage
 import ui.feice.mochi.demo.pages.ToastPage
 import ui.feice.mochi.demo.pages.ToolbarPage
 import ui.feice.mochi.demo.pages.TooltipPage
+import ui.feice.mochi.demo.pages.TransferPage
+import ui.feice.mochi.demo.pages.WideScreenPage
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
 import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
 import ui.feice.mochi.demo.supportsWallpaperColors
@@ -148,6 +153,14 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.TEXT_INPUT,
         tone = Tone.Secondary,
         page = { TextInputPage(it) },
+    ),
+    CatalogEntry(
+        id = "field-editing",
+        title = "数量与搜索",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.SEARCH,
+        tone = Tone.Secondary,
+        page = { FieldEditingPage(it) },
     ),
     CatalogEntry(
         id = "composer-bar",
@@ -270,6 +283,22 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.TOOLBAR,
         tone = Tone.Secondary,
         page = { ToolbarPage(it) },
+    ),
+    CatalogEntry(
+        id = "editable-grid",
+        title = "工具整理",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.GRID,
+        tone = Tone.Secondary,
+        page = { EditableGridPage(it) },
+    ),
+    CatalogEntry(
+        id = "transfer",
+        title = "文件传输",
+        group = CatalogGroup.Components,
+        glyph = DemoIcons.FOLDER,
+        tone = Tone.Secondary,
+        page = { TransferPage(it) },
     ),
     CatalogEntry(
         id = "loading",
@@ -435,12 +464,28 @@ val catalog: List<CatalogEntry> = listOf(
         page = { BrowserPage(it) },
     ),
     CatalogEntry(
+        id = "wide-screen",
+        title = "横屏与宽屏",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.WIDE_SCREEN,
+        tone = Tone.Primary,
+        page = { WideScreenPage(it) },
+    ),
+    CatalogEntry(
         id = "navigation-rail",
         title = "常驻侧栏",
         group = CatalogGroup.Navigation,
         glyph = DemoIcons.NAVIGATION_RAIL,
         tone = Tone.Primary,
         page = { NavigationRailPage(it) },
+    ),
+    CatalogEntry(
+        id = "guide-host",
+        title = "分步引导",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.IMAGE,
+        tone = Tone.Primary,
+        page = { GuideHostPage(it) },
     ),
     CatalogEntry(
         id = "sidebar",

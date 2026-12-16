@@ -4,6 +4,8 @@
 
 In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
 
+The dialog centers within the area clear of system bars, cutouts and the keyboard, with `12.dp` above and below. The icon, title and body scroll together while actions stay at the bottom. If the available height cannot fit the actions plus one input row and its top padding, the whole card scrolls. Tap an action to select it. Slide selection pauses while the card can scroll.
+
 ## Usage
 
 ```kotlin
@@ -59,8 +61,8 @@ Use a standard tap action for consent prompts (such as power or mobile-data noti
 | `title` | `String` | Required | Leading-aligned bold title (`17.sp` Semibold via `MochiTheme.textStyles.navTitle`; omitted when empty). |
 | `actions` | `ImmutableList<MochiDialogAction>` | Required | Bottom capsule actions (build with `persistentListOf(...)`). |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the dialog card container. |
-| `message` | `String?` | `null` | Leading-aligned body message (`15.sp`, `20.sp` line height); scrolls vertically automatically when `content == null` so long plain messages keep `actions` visible. |
-| `icon` | `(@Composable () -> Unit)?` | `null` | Header icon slot above `title`; drives stroke-by-stroke draw-in on `MochiLucideIcon` via `LocalMochiIconDraw`. |
+| `message` | `String?` | `null` | Leading-aligned message (`15.sp`, `20.sp` line height). Scrolls with the title and custom content. |
+| `icon` | `(@Composable () -> Unit)?` | `null` | The icon appears above the title. In windows shorter than `480.dp`, an icon up to one third of the body width sits beside the text. `LocalMochiIconDraw` animates the strokes of `MochiLucideIcon`. |
 | `dismissOnOutsideTap` | `Boolean` | `false` | Whether tapping the scrim outside the card invokes `onDismissRequest` (off by default, matching iOS alerts). |
 | `dismissOnBack` | `Boolean` | `true` | Whether the system Back key or predictive back gesture dismisses the dialog; when `false`, predictive back shrinks the card slightly and springs back on release. |
 | `colors` | `MochiDialogColors` | `MochiDialogDefaults.colors()` | Colors for the card, scrim, and action roles. |
@@ -160,7 +162,7 @@ MochiDialog(
 
 ### Text Input and Checkboxes
 
-- **Text input**: Place `MochiDialogTextField` in `content` (see [Text Input](textfield.md)). Opening the dialog clears focus on the underlying page first so closing does not re-raise the page's keyboard; `imePadding()` keeps the alert centered above the software keyboard as it animates, the text caret stays hidden until entry, back, IME, and height animations settle, and closing hides the keyboard in tandem.
+- **Text input**: Place `MochiDialogTextField` in `content` (see [Text Input](textfield.md)). Opening the dialog clears focus on the underlying page first so closing does not re-raise the page's keyboard; `safeDrawingPadding()` keeps the alert centered above the software keyboard as it animates, the text caret stays hidden until entry, back, IME, and height animations settle, and closing hides the keyboard in tandem.
 - **Checkbox rows (such as "Don't show again")**: Add a row with `Modifier.toggleable(...)` in `content` and place `MochiCheckbox(checked = checked, onCheckedChange = null)` at the leading edge as a display-only indicator.
 
 ## Interaction, Motion, and Materials

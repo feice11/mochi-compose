@@ -11,7 +11,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,7 +29,7 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 /** 每次启动弹一次的演示应用提示；按住才能关闭，引导盖着时不弹。 */
 @Composable
 internal fun DemoNotice(appearance: DemoAppearance, visible: Boolean, onCloseNotice: () -> Unit) {
-    var dontShow by remember { mutableStateOf(false) }
+    var dontShow by rememberSaveable { mutableStateOf(false) }
     val haptics = rememberMochiHaptics()
     MochiDialog(
         visible = visible,

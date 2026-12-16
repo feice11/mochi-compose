@@ -6,11 +6,8 @@
 package ui.feice.mochi.list
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +46,7 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.MochiTransition
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiAlign
@@ -161,7 +159,7 @@ public fun MochiListDisclosure(
     )
     // 子行展开时淡入；收起时先淡出再移除，卡片高度随后用同一档收起；快速双击反转时与卡片剩余开合度同步，避免空白闪烁
     val fadeAnim = remember { Animatable(if (expanded) 1f else 0f) }
-    val cardExpansion = remember { Animatable(if (expanded) 1f else 0f, visibilityThreshold = 0.005f) }
+    val cardExpansion = remember { MochiSpringState(if (expanded) 1f else 0f) }
     val showChildren by remember(fadeAnim) { derivedStateOf { fadeAnim.value > 0f } }
     val mounted = expanded || showChildren
 
@@ -169,18 +167,18 @@ public fun MochiListDisclosure(
         if (expanded) {
             val start = max(fadeAnim.value, if (fadeAnim.value == 0f) cardExpansion.value else 0f).coerceIn(0f, 1f)
             if (start > fadeAnim.value) fadeAnim.snapTo(start)
-            val duration = (DisclosureFadeInMs * (1f - start)).roundToInt()
-            if (reduce || duration <= 0) {
+            val spec = MochiMotionTokens.fadeIn(1f - start)
+            if (reduce || spec.durationMillis == 0) {
                 fadeAnim.snapTo(1f)
             } else {
-                fadeAnim.animateTo(1f, tween(duration, easing = FastOutSlowInEasing))
+                fadeAnim.animateTo(1f, spec)
             }
         } else {
-            val duration = (DisclosureFadeOutMs * fadeAnim.value * cardExpansion.value).roundToInt()
-            if (reduce || duration <= 0) {
+            val spec = MochiMotionTokens.fadeOut(fadeAnim.value, cardExpansion.value)
+            if (reduce || spec.durationMillis == 0) {
                 fadeAnim.snapTo(0f)
             } else {
-                fadeAnim.animateTo(0f, tween(duration, easing = FastOutLinearInEasing))
+                fadeAnim.animateTo(0f, spec)
             }
         }
     }
@@ -189,7 +187,7 @@ public fun MochiListDisclosure(
         val goal = if (mounted) 1f else 0f
         if (reduce) {
             cardExpansion.snapTo(goal)
-        } else if (cardExpansion.value != goal) {
+        } else if (cardExpansion.value != goal || cardExpansion.velocity != 0f) {
             cardExpansion.animateTo(goal, transition.spatial)
         }
     }
@@ -404,6 +402,3 @@ public fun MochiListPickerRow(
 private val PickerChipHeight = 34.dp
 
 private val CheckSlot = 40.dp
-
-private const val DisclosureFadeInMs = 150f
-private const val DisclosureFadeOutMs = 120f

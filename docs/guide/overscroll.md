@@ -43,6 +43,7 @@ Each `MochiOverscrollEffect` locks onto its primary axis (vertical or horizontal
   where $d$ is the measured viewport size along the active axis and $c$ is `MochiOverscrollSpec.rubberBand` (corresponding to Cresto's exponential coefficient `maxFraction`). Displayed offsets round to whole pixels, and `effect.offset` reports the exact value applied to the layer.
 - **1:1 inward retraction & velocity handoff**: Dragging back toward content retracts `visibleOffset` `1:1` with the finger before scrolling content, preventing dead travel even after a deep pull. Releasing transfers residual distance and velocity cleanly between the return spring and content fling, and flings that hit an edge transfer unconsumed velocity into an outward bounce and spring return.
 - **Tap pass-through**: `effect.isInProgress` returns `false`, so tapping an item during a visual return bounce dispatches the click directly without consuming it as a stop-scroll gesture.
+- **Discrete mouse wheel vs. touch and trackpad**: Discrete mouse-wheel ticks stop cleanly at scroll bounds without rubber-band stretch, bounce, or post-wheel fling; touch drags, pointer-held drags, and continuous trackpad scrolling retain elastic overscroll.
 
 ### `MochiOverscrollSpec` parameters
 

@@ -22,6 +22,28 @@
   示例在不支持壁纸取色的系统上隐藏该选项，拷贝失败时显示原因。Windows 长按链接可选择用默认浏览器打开。列表已移除指向不存在的触感页的入口。
 - Added a [resizable Windows demo](README.md#windows-demo). It shares the Android catalog pages, WebP images and font subsets. `:example-desktop:packageDistributionForCurrentOS` packages the app with its runtime.
   新增[可调整窗口大小的 Windows 示例](README.zh-CN.md#windows-示例)，与 Android 共用目录页面、WebP 图片和字体子集。`:example-desktop:packageDistributionForCurrentOS` 会将应用和运行时打包到同一目录。
+- Slider ticks, sheet handles and menu scrollbars use continuous corners. Hold buttons also accept a sustained press of Enter or Space, and clickable list rows expose a hand cursor and keyboard activation.
+  滑块刻度、面板抓手和菜单滚动条使用连续圆角。长按确认按钮支持按住回车或空格，可点击列表行默认提供手形光标与键盘焦点激活。
+- Short notifications leave the rest of a desktop window interactive. Long menus and submenus scroll with the mouse wheel, and discrete mouse-wheel scrolling stops at bounds without rubber-band bounce or extra fling overshoot. Nested layers fade with blurred content. Dialogs and photo previews keep their last velocity after a reversal.
+  桌面短提示只接收自身范围内的点击，长菜单和子菜单支持鼠标滚轮滚动，离散鼠标滚轮到边界即停且不触发橡皮筋或额外惯性过冲，模糊内容中的图层随正文淡出。对话框和照片查看器反向时接续上一帧的速度。
+- Vertical sliders support volume controls. Color wells accept presets and pasted Android colors. Toasts can queue or offer undo. New controls cover partial selections, streamed text and long lists in sheets.
+  新增竖向滑块、三态复选框、匀速文字和懒加载面板。选色器支持预设色和粘贴 Android 色值，提示条支持排队和撤销。
+- Tab pages keep the background covered when switching across several tabs. The page behind a full-height sheet now scales as soon as the sheet opens. Popups with separate graphics contexts no longer borrow each other’s glass layers.
+  跨标签切换时正文不再闪白。直接打开全屏面板时背景同步退后。不同窗口各自管理玻璃图层，避免关闭一个弹窗后另一个仍在使用已释放的图层。
+- [Editable grids](docs/components/editable-grid.md) let people reorder and resize cards. [Guided actions](docs/components/guide-host.md) anchor each step to a control.
+  [可编辑网格](docs/zh_CN/components/editable-grid.md)支持拖动排序和调整卡片列宽。[分步引导](docs/zh_CN/components/guide-host.md)把每一步提示放在对应控件旁。
+- The navigation rail shares the tab bar’s moving indicator, glass lens and drag selection. A new `MochiTabItem` constructor accepts vector icons. Resizing moves the navigation controls without rebuilding the pages.
+  常驻侧栏与底栏共用选中块和玻璃透镜，支持拖选。`MochiTabItem` 可传矢量图标。调整窗口宽度时，导航栏换位，正文保留原来的状态。
+- [Integer fields](docs/components/int-field.md) validate a range. [Suggestion fields](docs/components/suggestion-field.md) support tap and keyboard selection. [Task progress cards](docs/components/task-progress-card.md) show progress and an optional action. [Marquee text](docs/components/marquee-text.md) scrolls only when a line overflows.
+  [整数输入](docs/zh_CN/components/int-field.md)支持范围校验。[候选输入](docs/zh_CN/components/suggestion-field.md)支持点选和键盘选择。[任务进度卡](docs/zh_CN/components/task-progress-card.md)可放取消或重试操作。[跑马灯](docs/zh_CN/components/marquee-text.md)只在单行放不下时滚动。
+- Disabled list controls now dim once. Long-press previews reserve space for the menu and photo caption. Empty and disabled menus no longer advertise a long-press action.
+  列表行尾的禁用控件只减淡一次。长按预览为菜单和照片说明留出空间。停用或清空菜单后，读屏服务不再提示长按。
+- Content changes retain the outgoing layer and its velocity when interrupted. Tab swipes can take over a transition in progress. Sheets and transient banners use the last drag samples when settling.
+  内容切换中途折返时，退场内容沿用当前进度与速度。左右滑动可接管正在切换的标签页。面板和顶部提示条松手时计入最后一段拖动。
+- [Wide screens](docs/guide/wide-screens.md) use a navigation rail from `600dp`. `MochiListDetailScaffold` shows two panes from `840dp`. Title scaffolds cap content at `640dp` and collapse large titles below `480dp` of window height.
+  [宽屏](docs/zh_CN/guide/wide-screens.md)下，可用宽度达到 `600dp` 时标签骨架改用侧栏，达到 `840dp` 时 `MochiListDetailScaffold` 显示双栏。标题骨架默认限宽 `640dp`，窗口高度不足 `480dp` 时收起大标题。
+- Sheets now have a width limit. Dialogs and menus adapt to short windows and the keyboard. The demo adds a [landscape page](example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/WideScreenPage.kt) and places related controls and previews side by side on wide screens.
+  底部面板增加宽度上限，对话框和菜单按窗口高度与软键盘位置调整。示例新增[横屏与宽屏页](example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/WideScreenPage.kt)，宽屏下将相关控件与预览并排。
 - Added state colors and `mochiPressIndication` for Foundation controls. See [Custom controls](docs/guide/custom-controls.md).
   手写控件可复用状态色和 `mochiPressIndication`，按钮与列表行示例见[手写组件指南](docs/zh_CN/guide/custom-controls.md)。
 - Added solid surfaces, horizontal and vertical dividers, radio buttons, page tabs, navigation rails, tooltips and a log view. Linear progress supports an unknown total. Text fields expose errors to screen readers.

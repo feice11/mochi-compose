@@ -19,9 +19,8 @@ import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSettingsSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -84,8 +83,8 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         )
     }
 
-    DemoPage(entry, modifier.mochiSheetBackdrop(activeBrowser.sheetState)) {
-        demoItem("online") {
+    DemoPanelsPage(entry, modifier.mochiSheetBackdrop(activeBrowser.sheetState)) {
+        panel("online") {
             MochiListSection(
                 header = tr("在线网页"),
                 footer = tr("侧滑先退回上一级网页，退到首页后再关闭面板。"),
@@ -110,7 +109,7 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem("sandbox") {
+        panel("sandbox") {
             MochiListSection(
                 header = tr("离线示例"),
                 footer = tr("本地网页，离线演示后退、长文滚动和外部链接。"),
@@ -135,7 +134,7 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        demoItem("settings") {
+        panel("settings") {
             DemoSettingsSection(
                 tr("设置"),
                 footer = browserConfigFooter(externalPolicy, halfFirst),

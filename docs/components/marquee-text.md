@@ -1,0 +1,43 @@
+# MochiMarqueeText
+
+[Components](../../README.md#components)  /  [简体中文](../zh_CN/components/marquee-text.md)
+
+Single-line text in `ui.feice.mochi.effect.content` for Android and desktop. Long text scrolls to the end and back once by default. An edge fades only while part of the text is hidden beyond it. Changes to the text use a blur transition.
+
+Give the text a bounded width. Reduced motion uses an ellipsis for overflow. The component inherits the local text style and color and draws no background or glass. See the long file name in the [transfer demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt).
+
+```kotlin
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import ui.feice.mochi.effect.content.MochiMarqueeText
+
+@Composable
+fun FileName(name: String) {
+    MochiMarqueeText(name, Modifier.width(220.dp))
+}
+```
+
+## Parameters
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | Required | Text to display. Line breaks become spaces. |
+| `modifier` | `Modifier` | `Modifier` | Layout constraints for the line. |
+| `enabled` | `Boolean` | `true` | Use an ellipsis when disabled. |
+| `color` | `Color` | `Color.Unspecified` | Falls back to the style or the local content color. |
+| `style` | `TextStyle` | `LocalTextStyle.current` | Text style. |
+| `iterations` | `Int` | `MochiMarqueeTextDefaults.Iterations` | Number of round trips. Zero disables scrolling. |
+| `velocity` | `Dp` | `MochiMarqueeTextDefaults.Velocity` | Travel distance per second. Must be finite and positive. |
+| `pauseMillis` | `Int` | `MochiMarqueeTextDefaults.PauseMillis` | Nonnegative pause at each end in milliseconds. |
+| `fadeLength` | `Dp` | `MochiMarqueeTextDefaults.FadeLength` | Finite nonnegative fade length. Zero turns off fading. |
+
+## MochiMarqueeTextDefaults
+
+| Name | Value | Description |
+|---|---|---|
+| `Iterations` | `1` | One round trip. |
+| `Velocity` | `30.dp` | Distance per second. |
+| `PauseMillis` | `1200` | Pause at each end in milliseconds. |
+| `FadeLength` | `12.dp` | Fade length at a clipped edge. |

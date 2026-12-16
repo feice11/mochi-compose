@@ -35,17 +35,33 @@ import ui.feice.mochi.utils.HostView
  */
 @Composable
 internal fun InWindowOverlay(leaving: () -> Boolean = { false }, needsBackdrop: Boolean = true, content: @Composable () -> Unit) {
+    WindowSurface(leaving, needsBackdrop, nonModal = false) { content() }
+}
+
+/** 用 [content] 收到的 Modifier 标明提示本身，其他位置继续交给下面的页面。 */
+@Composable
+internal fun InWindowBanner(leaving: () -> Boolean, needsBackdrop: Boolean, content: @Composable (Modifier) -> Unit) {
+    WindowSurface(leaving, needsBackdrop, nonModal = true, content)
+}
+
+@Composable
+private fun WindowSurface(leaving: () -> Boolean, needsBackdrop: Boolean, nonModal: Boolean, content: @Composable (Modifier) -> Unit) {
     val source = if (needsBackdrop) overlayBackdropSource() else null
     val demand = source?.demand
     DisposableEffect(demand) {
         demand?.acquire()
         onDispose { demand?.release() }
     }
-    PlatformWindowOverlay(leaving, source, content)
+    PlatformWindowOverlay(leaving, source, nonModal, content)
 }
 
 @Composable
-internal expect fun PlatformWindowOverlay(leaving: () -> Boolean, source: GlassSource?, content: @Composable () -> Unit)
+internal expect fun PlatformWindowOverlay(
+    leaving: () -> Boolean,
+    source: GlassSource?,
+    nonModal: Boolean,
+    content: @Composable (Modifier) -> Unit,
+)
 
 internal expect fun HostView.hasMochiOverlay(): Boolean
 

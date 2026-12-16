@@ -5,7 +5,7 @@
 分组卡片列表（Inset Grouped），位于 `ui.feice.mochi.list` 包，尺寸与排版对齐 iOS 26「设置」与系统列表单元格。
 
 - **`MochiListSection`**：带可选上方小标题（`header`）与下方说明（`footer`）的圆角分组卡片（连续曲率圆角 `26dp`）。卡片默认使用 `MochiDefaults.groupedContainer()` 底色，置于 `MochiDefaults.groupedBackground()` 页面背景之上。行间绘制 `0.5dp` 细分隔线，左端对齐当前行的文字起点，右端延伸至卡片边缘；按住某一行时，其上下相邻的分隔线随按下高亮同步淡出与恢复。
-- **`MochiListRow`**：标准列表行。支持可选行首图标（图标块 `Tile` 或符号图标 `Symbol`）、单行省略标题、最多两行的副标题、标题旁状态点（`titleTrailing`）、右下角状态胶囊（`status`），以及行尾的值、转圈加载、自定义控件、对勾与导航箭头「›」。可点击行按下后延迟 `70ms` 点亮整行灰底高亮（避免触摸滚动时闪烁），松手后平滑淡出。
+- **`MochiListRow`**：标准列表行。支持可选行首图标（图标块 `Tile` 或符号图标 `Symbol`）、单行省略标题、最多两行的副标题、标题旁状态点（`titleTrailing`）、右下角状态胶囊（`status`），以及行尾的值、转圈加载、自定义控件、对勾与导航箭头「›」。可点击行按下后延迟 `70ms` 点亮整行灰底高亮（避免触摸滚动时闪烁），松手后平滑淡出，并在桌面与外接键鼠下默认提供手形光标与键盘焦点激活（回车或空格）。
 - **`MochiListButton`**：仅含强调色或警示色文字的操作行，默认与普通纯文字行一致靠左对齐（`16dp`），传 `centered = true` 时居中显示（如独立成组的「退出登录」）。
 - **`MochiListCard`**：不含小标题与说明的纯卡片容器，适合组合自定义信息块与操作行；自定义子项通过 `Modifier.mochiListDivider(inset)` 声明下方分隔线的起点。
 - **`MochiSwipeRow`**：支持左右滑动露出胶囊操作按钮的行包装容器，跟手拖拽，按位置与速度投影吸附，越过 `60%` 宽度直接触发首项操作，删除时滑出并连续收起行高。
@@ -375,7 +375,7 @@ MochiListPickerRow(
 | `chevron` | `Boolean` | `false` | 是否显示行尾导航箭头「›」 |
 | `checked` | `Boolean` | `false` | 是否显示行尾选中对勾 |
 | `loading` | `Boolean` | `false` | 是否显示行尾 `MochiActivityIndicator` 转圈 |
-| `enabled` | `Boolean` | `true` | 是否启用；禁用时整体降低不透明度并拦截点击 |
+| `enabled` | `Boolean` | `true` | 禁用时减淡整行并关闭行点击。行尾控件需单独传入 `enabled`。行与行尾的开关、勾选框、单选按钮或分段选择器同时禁用时，`MochiDefaults.DisabledAlpha` 只应用一次 |
 | `destructive` | `Boolean` | `false` | 标题是否使用警示色 `colors.destructive` |
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 行配色 |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | 标题右侧 `8dp` 处垂直居中的紧凑标记（如未读小圆点） |

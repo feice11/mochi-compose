@@ -27,11 +27,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
+import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.mochiSheetBackdrop
+import ui.feice.mochi.basic.rememberSaveableMochiSheetState
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -59,27 +61,42 @@ fun ColorPickerPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         accentContrast,
     )
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    val accentSheet = rememberSaveableMochiSheetState(initial = MochiSheetDetent.Large)
+    val paperSheet = rememberSaveableMochiSheetState(initial = MochiSheetDetent.Large)
+    DemoPanelsPage(entry, modifier.mochiSheetBackdrop(accentSheet).mochiSheetBackdrop(paperSheet)) {
+        panel {
             MochiListSection(header = tr("颜色")) {
                 MochiListRow(
                     title = tr("强调色"),
                     subtitle = accent.opacitySubtitle(),
                     value = accent.hexRgb(),
                     trailing = {
-                        MochiColorWell(accent, { accentArgb = it.toArgb() }, title = tr("强调色"))
+                        MochiColorWell(
+                            accentSheet,
+                            accent,
+                            { accentArgb = it.toArgb() },
+                            title = tr("强调色"),
+                            presets = listOf(Color(0xFF0A84FF), Color(0xFF248A3D), Color(0xFFAF52DE)),
+                        )
                     },
                 )
                 MochiListRow(
                     title = tr("纸张"),
                     value = paper.hexRgb(),
                     trailing = {
-                        MochiColorWell(paper, { paperArgb = it.toArgb() }, title = tr("纸张"), supportsAlpha = false)
+                        MochiColorWell(
+                            paperSheet,
+                            paper,
+                            { paperArgb = it.toArgb() },
+                            title = tr("纸张"),
+                            supportsAlpha = false,
+                            presets = listOf(Color.White, Color(0xFFFFF4D6), Color(0xFF1C1C1E)),
+                        )
                     },
                 )
             }
         }
-        demoItem {
+        panel {
             DemoSection(tr("预览"), footer = previewFooter) {
                 Box(
                     Modifier

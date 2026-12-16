@@ -28,7 +28,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -62,10 +62,16 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.animateToSteady
+import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.anim.rememberFramePeriodNanos
+import ui.feice.mochi.anim.snapToSteady
 import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.MochiBackdrop
@@ -112,6 +118,33 @@ public class MochiLightboxState internal constructor() {
 }
 
 internal data class LightboxSourceInfo(val boundsInRoot: Rect, val cornerRadius: Dp)
+
+/** 图片和遮罩共用进度。首帧等待排版，反向沿用上一帧的速度，只有手势松开才指定新的初速。 */
+internal class LightboxMotion(initiallyOpen: Boolean) {
+    private val progress = Animatable(if (initiallyOpen) 1f else 0f)
+    val value get() = progress.value
+    var velocity = 0f
+        private set
+
+    suspend fun settle(open: Boolean) {
+        progress.snapToSteady(if (open) 1f else 0f)
+        velocity = 0f
+    }
+
+    suspend fun animate(open: Boolean, framePeriod: Long, fresh: Boolean = false, releaseVelocity: Float? = null) {
+        if (fresh) {
+            if (value != 0f || velocity != 0f) settle(false)
+            awaitFrameSettle(framePeriod)
+        }
+        progress.animateToSteady(
+            if (open) 1f else 0f,
+            if (open) MochiMotionTokens.Present else MochiMotionTokens.Settle,
+            releaseVelocity ?: velocity,
+            framePeriod,
+            maxStepFrames = 1L,
+        ) { velocity = it }
+    }
+}
 
 /** 创建并记住 [MochiLightboxState] 实例。 */
 @Composable
@@ -170,8 +203,9 @@ public fun MochiLightbox(
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
 
-    var shownKey by remember { mutableStateOf<Any?>(state.activeKey) }
-    val openProgress = remember { Animatable(if (state.activeKey != null) 1f else 0f) }
+    var shownKey by remember(state) { mutableStateOf<Any?>(state.activeKey) }
+    val openProgress = remember(state) { LightboxMotion(state.activeKey != null) }
+    val framePeriod = rememberFramePeriodNanos()
     val dragX = remember { Animatable(0f) }
     val dragY = remember { Animatable(0f) }
     val zoom = remember { Animatable(1f) }
@@ -180,25 +214,25 @@ public fun MochiLightbox(
 
     var hostRootOffset by remember { mutableStateOf(Offset.Zero) }
     var hostSize by remember { mutableStateOf(Size.Zero) }
-    var releaseStartRect by remember { mutableStateOf<Rect?>(null) }
     var armed by remember { mutableStateOf(false) }
 
     val controlPxSpec = remember { MochiMotionTokens.Control.forPixels() }
     val dismissThresholdPx = with(density) { MochiLightboxDefaults.DismissDragThreshold.toPx() }
     val flingVelocityPx = with(density) { MochiLightboxDefaults.DismissVelocityThreshold.toPx() }
-    var closingVelocityY by remember { mutableFloatStateOf(0f) }
+    var closingVelocityY by remember { mutableStateOf<Float?>(null) }
 
     BackHandler(enabled = state.activeKey != null) {
         state.dismiss()
     }
 
-    LaunchedEffect(state.activeKey, reduceMotion, dragProgressOverride != null) {
+    val pendingClose = state.activeKey == null && state.closingKey != null
+    LaunchedEffect(state, state.activeKey, pendingClose, reduceMotion, dragProgressOverride != null) {
         val target = state.activeKey
         if (target != null) {
-            val resumingSameKey = shownKey == target && openProgress.value > 0.002f
+            val resumingSameKey = shownKey == target
             shownKey = target
             state.closingKey = null
-            releaseStartRect = null
+            closingVelocityY = null
             if (!resumingSameKey) {
                 dragX.snapTo(0f)
                 dragY.snapTo(0f)
@@ -207,46 +241,45 @@ public fun MochiLightbox(
                 panY.snapTo(0f)
             }
             if (dragProgressOverride != null) {
-                openProgress.snapTo(1f)
+                openProgress.settle(open = true)
                 return@LaunchedEffect
             }
             if (reduceMotion) {
                 dragX.snapTo(0f)
                 dragY.snapTo(0f)
-                openProgress.snapTo(1f)
+                openProgress.settle(open = true)
             } else if (resumingSameKey) {
                 coroutineScope {
                     launch { dragX.animateTo(0f, controlPxSpec) }
                     launch { dragY.animateTo(0f, controlPxSpec) }
-                    launch { openProgress.animateTo(1f, MochiMotionTokens.Present) }
+                    launch { openProgress.animate(open = true, framePeriod = framePeriod) }
                 }
             } else {
-                openProgress.snapTo(0f)
-                openProgress.animateTo(1f, MochiMotionTokens.Present)
+                openProgress.animate(open = true, framePeriod = framePeriod, fresh = true)
             }
         } else if (shownKey != null) {
             state.closingKey = shownKey
             if (reduceMotion) {
-                openProgress.snapTo(0f)
+                openProgress.settle(open = false)
             } else {
-                val initVel = if (closingVelocityY != 0f && hostSize.height > 1f) {
-                    -(abs(closingVelocityY) / hostSize.height).coerceAtMost(4f)
-                } else {
-                    0f
+                val initVel = closingVelocityY?.takeIf { hostSize.height > 1f }?.let {
+                    -(abs(it) / hostSize.height).coerceAtMost(4f)
                 }
-                closingVelocityY = 0f
+                closingVelocityY = null
                 coroutineScope {
                     launch { zoom.animateTo(1f, MochiMotionTokens.Settle) }
                     launch { panX.animateTo(0f, controlPxSpec) }
                     launch { panY.animateTo(0f, controlPxSpec) }
-                    launch { openProgress.animateTo(0f, MochiMotionTokens.Settle, initialVelocity = initVel) }
+                    launch { openProgress.animate(open = false, framePeriod = framePeriod, releaseVelocity = initVel) }
                 }
             }
             dragX.snapTo(0f)
             dragY.snapTo(0f)
-            releaseStartRect = null
             state.closingKey = null
             shownKey = null
+        } else if (pendingClose) {
+            // 在同一帧内打开又关闭，媒体层还未挂载，没有退场动画来归还缩略图。
+            state.closingKey = null
         }
     }
 
@@ -264,11 +297,7 @@ public fun MochiLightbox(
     val curDragX = if (extDrag != null) 0f else dragX.value
     val curDragY = if (extDrag != null) extDrag * dismissThresholdPx * 1.35f else dragY.value
     val dragSpanPx = (hostSize.height * 0.36f).coerceAtLeast(dismissThresholdPx * 2f)
-    val dragFrac = if (releaseStartRect != null) {
-        0f
-    } else {
-        extDrag ?: (abs(curDragY) / dragSpanPx).coerceIn(0f, 0.88f)
-    }
+    val dragFrac = extDrag ?: (abs(curDragY) / dragSpanPx).coerceIn(0f, 0.88f)
 
     val veilAlpha = (openClamped * (1f - dragFrac)).coerceIn(0f, 1f)
     val backdropLayer = backdrop?.layer
@@ -298,9 +327,11 @@ public fun MochiLightbox(
         val cy = fullRect.center.y + curDragY
         Rect(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
     }
-    val activeEndRect = releaseStartRect ?: draggedFullRect
-    val currentRect = lerpRect(localSrcRect, activeEndRect, openVal)
-    val endCornerDp = if (dragFrac > 0.01f || releaseStartRect != null) srcCornerDp * 0.75f else 4.dp
+    val currentRect = lerpRect(localSrcRect, draggedFullRect, openVal)
+    // 手势协程可跨帧存活。点击与平移要用最新边界，不能沿用首帧尚未测量的尺寸。
+    val hitRect by rememberUpdatedState(currentRect)
+    val panBounds by rememberUpdatedState(fullRect)
+    val endCornerDp = if (dragFrac > 0.01f) srcCornerDp * 0.75f else 4.dp
     val currentCornerDp = srcCornerDp + (endCornerDp - srcCornerDp) * openClamped
 
     Box(
@@ -334,7 +365,7 @@ public fun MochiLightbox(
                         }
                     },
                     onTap = { pt ->
-                        if (zoom.value <= 1.02f && !currentRect.contains(pt)) {
+                        if (zoom.value <= 1.02f && !hitRect.contains(pt)) {
                             state.dismiss()
                         }
                     },
@@ -346,10 +377,12 @@ public fun MochiLightbox(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     tracker.resetTracking()
-                    tracker.addPosition(down.uptimeMillis, down.position)
+                    tracker.addPointerInputChange(down)
                     var dx = dragX.value
                     var dy = dragY.value
                     var dragging = false
+                    var dragJob: Job? = null
+                    var released = false
                     armed = false
                     val slop = viewConfiguration.touchSlop
 
@@ -357,11 +390,17 @@ public fun MochiLightbox(
                         while (true) {
                             val ev = awaitPointerEvent()
                             val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            tracker.addPointerInputChange(ch)
+                            val delta = ch.positionChange()
                             if (!ch.pressed) {
-                                if (dragging) ch.consume()
+                                released = !ch.isConsumed
+                                if (dragging) {
+                                    dx += delta.x
+                                    dy += delta.y
+                                    ch.consume()
+                                }
                                 break
                             }
-                            val delta = ch.positionChange()
                             if (zoom.value > 1.02f) {
                                 // 放大态：单指平移浏览细节
                                 if (!dragging && (ch.position - down.position).getDistance() > slop) {
@@ -369,8 +408,8 @@ public fun MochiLightbox(
                                 }
                                 if (dragging) {
                                     ch.consume()
-                                    val maxPx = (fullRect.width * (zoom.value - 1f) * 0.5f).coerceAtLeast(0f)
-                                    val maxPy = (fullRect.height * (zoom.value - 1f) * 0.5f).coerceAtLeast(0f)
+                                    val maxPx = (panBounds.width * (zoom.value - 1f) * 0.5f).coerceAtLeast(0f)
+                                    val maxPy = (panBounds.height * (zoom.value - 1f) * 0.5f).coerceAtLeast(0f)
                                     scope.launch {
                                         panX.snapTo((panX.value + delta.x).coerceIn(-maxPx, maxPx))
                                         panY.snapTo((panY.value + delta.y).coerceIn(-maxPy, maxPy))
@@ -384,14 +423,14 @@ public fun MochiLightbox(
                                 if (dragging) {
                                     dx += delta.x
                                     dy += delta.y
-                                    tracker.addPosition(ch.uptimeMillis, ch.position)
                                     ch.consume()
                                     val nowArmed = abs(dy) >= dismissThresholdPx
                                     if (nowArmed != armed) {
                                         armed = nowArmed
                                         currentHaptics.threshold()
                                     }
-                                    scope.launch {
+                                    dragJob?.cancel()
+                                    dragJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                         dragX.snapTo(dx)
                                         dragY.snapTo(dy)
                                     }
@@ -399,6 +438,7 @@ public fun MochiLightbox(
                             }
                         }
                     } catch (e: CancellationException) {
+                        dragJob?.cancel()
                         scope.launch {
                             launch { dragX.animateTo(0f, controlPxSpec) }
                             launch { dragY.animateTo(0f, controlPxSpec) }
@@ -406,22 +446,19 @@ public fun MochiLightbox(
                         throw e
                     }
 
+                    dragJob?.cancel()
                     if (dragging && zoom.value <= 1.02f) {
+                        if (!released) tracker.resetTracking()
                         val vel = tracker.calculateVelocity()
-                        val commit = abs(dy) >= dismissThresholdPx || abs(vel.y) >= flingVelocityPx
-                        if (commit) {
-                            // 锁住松手这一帧的实时卡片矩形作为缩回动画的精确起点，杜绝跳回全屏再缩回
-                            val endFrac = (abs(dy) / dragSpanPx).coerceIn(0f, 0.88f)
-                            val sc = 1f - 0.34f * endFrac
-                            val w = fullRect.width * sc
-                            val h = fullRect.height * sc
-                            val cx = fullRect.center.x + dx
-                            val cy = fullRect.center.y + dy
-                            releaseStartRect = Rect(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
-                            closingVelocityY = vel.y
-                            state.dismiss()
-                        } else {
-                            scope.launch {
+                        val commit = released && (abs(dy) >= dismissThresholdPx || abs(vel.y) >= flingVelocityPx)
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                            // 图片尺寸和遮罩明暗共用最后的拖动位移，缩回期间都从松手帧继续。
+                            dragX.snapTo(dx)
+                            dragY.snapTo(dy)
+                            if (commit) {
+                                closingVelocityY = vel.y
+                                state.dismiss()
+                            } else {
                                 launch { dragX.animateTo(0f, controlPxSpec, initialVelocity = vel.x) }
                                 launch { dragY.animateTo(0f, controlPxSpec, initialVelocity = vel.y) }
                             }

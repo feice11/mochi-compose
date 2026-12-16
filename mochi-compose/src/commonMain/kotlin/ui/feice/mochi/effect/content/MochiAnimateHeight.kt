@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.effect.glass.LocalGlassMotion
 import ui.feice.mochi.utils.SystemClock
@@ -43,15 +43,13 @@ import ui.feice.mochi.utils.SystemClock
 public fun Modifier.mochiAnimateHeight(
     shape: Shape = RectangleShape,
     enabled: Boolean = true,
-    animationSpec: AnimationSpec<Float> = defaultHeightSpring(),
+    animationSpec: AnimationSpec<Float> = DefaultHeightSpring,
 ): Modifier = this then AnimateHeightElement(shape, enabled, animationSpec)
 
 internal fun Modifier.mochiTrackAnimatedHeight(shape: Shape, onMotionChanged: (Boolean) -> Unit): Modifier =
-    this then AnimateHeightElement(shape, true, defaultHeightSpring(), onMotionChanged)
+    this then AnimateHeightElement(shape, true, DefaultHeightSpring, onMotionChanged)
 
-// 和 [MochiMotionTokens.Settle] 同一档（展开箭头、滑动删除收起也用它，同一次展开 / 收起同时停）；阈值按像素
-private fun defaultHeightSpring(): AnimationSpec<Float> =
-    spring(dampingRatio = 1f, stiffness = MochiMotions.stiffnessFor(0.28f), visibilityThreshold = 0.5f)
+private val DefaultHeightSpring = MochiMotionTokens.Settle.forPixels()
 
 private data class AnimateHeightElement(
     val shape: Shape,

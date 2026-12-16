@@ -38,12 +38,11 @@ import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Chevron
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.DemoPage
+import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.MoreDots
-import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.theme.LocalContentColor
@@ -52,13 +51,13 @@ import ui.feice.mochi.theme.MochiTheme
 /** 选择列表：单选胶囊和操作菜单，分离与包裹两种展开 */
 @Composable
 fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf<String?>(null) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
     var motionIndex by rememberSaveable { mutableIntStateOf(0) }
     var sortIndex by rememberSaveable { mutableIntStateOf(0) }
     var longIndex by rememberSaveable { mutableIntStateOf(0) }
-    var trigger by remember { mutableStateOf(MochiTrigger.Press) }
-    var forceMode by remember { mutableStateOf<MochiOpenMode?>(null) }
-    var pressStyle by remember { mutableStateOf(MochiPressStyle.Grow) }
+    var trigger by rememberSaveable { mutableStateOf(MochiTrigger.Press) }
+    var forceMode by rememberSaveable { mutableStateOf<MochiOpenMode?>(null) }
+    var pressStyle by rememberSaveable { mutableStateOf(MochiPressStyle.Grow) }
     val toast = rememberMochiToastState()
 
     val motion = MochiMotions.all[motionIndex]
@@ -100,8 +99,8 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         )
     }
 
-    DemoPage(entry, modifier) {
-        demoItem {
+    DemoPanelsPage(entry, modifier) {
+        panel {
             DemoSection(
                 tr("试一试"),
                 footer = tr("按住按钮直接滑到选项上，松手即选中。"),
@@ -182,8 +181,6 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-        }
-        demoItem {
             DemoSection(tr("长列表")) {
                 MochiDropdown(
                     expanded = open == "long",
@@ -200,7 +197,7 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
-        demoItem {
+        panel {
             DemoSettingsSection(tr("交互")) {
                 Toggles(tr("打开方式"), TriggerOptions, trigger) { trigger = it }
                 Toggles(tr("展开形式"), OpenModeOptions, forceMode) {

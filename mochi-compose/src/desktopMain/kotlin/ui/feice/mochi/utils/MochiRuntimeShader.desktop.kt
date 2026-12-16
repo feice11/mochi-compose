@@ -25,6 +25,8 @@ import ui.feice.mochi.effect.glass.engine.LIQUID_COMBINED_AGSL
 
 internal actual fun Modifier.systemGestureExclusion(): Modifier = this
 
+internal actual fun DrawScope.canDrawRuntimeShader(): Boolean = true
+
 internal actual class MochiRuntimeShader actual constructor(source: String) {
     private val builder = RuntimeEffect.makeForShader(source).use { RuntimeShaderBuilder(it) }
     private val atlas = if (source == LIQUID_COMBINED_AGSL) LiquidAtlasBounds() else null

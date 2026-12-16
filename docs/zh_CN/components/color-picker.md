@@ -6,6 +6,21 @@
 
 分两组：拾取任意颜色的色块与底部选色面板（`MochiColorWell`、`MochiColorPickerSheet`），以及预览和切换 Material You 动态配色的三色圆盘色板（`MochiSeedPalette`、`MochiSeedSwatch`）。`MochiColorPickerSheet` 基于[底部面板](sheet.md)（`MochiSheet`）构建，按 `MochiTheme.materials.sheetGlass`（`sheet ?: bar`）呈现液态玻璃或纯色面板材质。
 
+## 预设色与粘贴色值
+
+页面持有 `MochiSheetState` 时，用 `Modifier.mochiSheetBackdrop(sheet)` 让背景跟随面板缩放。传给 `MochiColorWell` 的 `presets` 固定在最近使用的颜色前。两组去重后共显示至多 8 色。点原色与现色的对比块可还原。
+
+粘贴 `0x800A84FF` 和 `#0A84FF80` 得到相同的半透明蓝色。只有 `0x` 开头的八位值把透明度放在开头。禁用透明度时保留 RGB。
+
+```kotlin
+MochiColorWell(
+    state = sheet,
+    color = accent,
+    onColorChange = { accent = it },
+    presets = listOf(Color(0xFF0A84FF), Color(0xFF248A3D)),
+)
+```
+
 ## 基本用法
 
 ```kotlin
@@ -72,16 +87,18 @@ MochiSeedPalette(
 
 ### `MochiColorWell`
 
-绘制带外圈彩虹环的圆形当前色块（颜色含透明度时内衬 `1.dp` 内缩棋盘格以消除边缘抗锯齿叠色），具备 `44.dp` 外扩触控热区与弹性按压形变，点击默认以 `Large` 档打开内置的半屏/全屏两档 `MochiColorPickerSheet`，并在关闭面板时将本次颜色按 ARGB 去重记入最近使用列表（最多保留 8 个）。
+绘制带外圈彩虹环的圆形当前色块（颜色含透明度时内衬 `1.dp` 内缩棋盘格以消除边缘抗锯齿叠色），具备 `44.dp` 外扩触控热区与弹性按压形变，点击默认以 `Large` 档打开半屏/全屏两档 `MochiColorPickerSheet`，并在关闭面板时将本次颜色按 ARGB 去重记入最近使用列表（最多保留 8 个）。页面自行持有 `state` 的重载可将面板状态传给 `Modifier.mochiSheetBackdrop(state)`，并可通过 `presets` 传入排在最近使用前面的固定预设色。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
+| `state` | `MochiSheetState` | 内部 `Medium` / `Large`（初始 `Large`） | 可选重载：由页面持有面板状态以便接入 `mochiSheetBackdrop`。 |
 | `color` | `Color` | 必填 | 当前选中的颜色。 |
 | `onColorChange` | `(Color) -> Unit` | 必填 | 颜色变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
 | `title` | `String` | 本地化的「颜色」 | 选色面板顶栏标题及色块无障碍说明。 |
-| `supportsAlpha` | `Boolean` | `true` | 是否在面板中显示不透明度滑块并支持 8 位 `#RRGGBBAA` 十六进制输入。 |
+| `supportsAlpha` | `Boolean` | `true` | 是否在面板中显示不透明度滑块并支持透明通道十六进制输入。 |
 | `size` | `Dp` | `MochiColorPickerDefaults.WellSize` | 色块视觉直径。 |
+| `presets` | `List<Color>` | `emptyList()` | 可选重载（配合 `state`）：固定排在最近使用颜色之前的预设色列表。 |
 
 ### `MochiColorPickerSheet`
 
@@ -144,4 +161,4 @@ MochiSeedPalette(
    `HSL`、`HCT`、`Lab` 与 `LCH` 首帧同步预渲染并在 `Dispatchers.Default` 后台更新滑块变化（保留上一有效帧不闪灰）；从纯白或纯黑切入时保持饱满的第三维饱和度/彩度，使二维平面呈现完整色谱。对于超出 sRGB 显示范围的 HCT、Lab 与 LCH 坐标点，采样器固定明度与色相并将彩度降至 sRGB 边界，避免平面色相偏移或色带断层。
 3. **滑块**：支持在 RGB（红、绿、蓝 `0..255`）与 HSB（色相 `0°..360°`、饱和度 `0%..100%`、明度 `0%..100%`）两组 `24.dp` 高 G2 胶囊实时渐变滑块间切换（`44.dp` 触控热区）。按在拇指热区走无跳变相对微调，轻点空白轨道直接跳达并触发 `MochiCounterText` 滚动，拖动中直接显示等宽 `tnum` 读数。
 
-面板底部常驻可选的棋盘格不透明度渐变滑块、`48.dp` 双半原色/当前色对比块（改色后点按左半还原初始色）、`#RRGGBB` / `#RRGGBBAA` 十六进制输入胶囊（支持回车/失焦提交 3 位 `#RGB` 简写，编辑期保护半成品输入与输入法组合选区），以及横向滚动的最近使用色块（`recents` 为空时不显示分隔竖线）。
+面板底部常驻可选的棋盘格不透明度渐变滑块、`48.dp` 双半原色/当前色对比块（改色后点按左半还原初始色）、`#RRGGBB` / `#RRGGBBAA` 十六进制输入胶囊（同时支持粘贴或输入 `0xRRGGBB` 与 Android `0xAARRGGBB` 色值，回车/失焦提交 3 位 `#RGB` 简写，编辑期保护半成品输入与输入法组合选区），以及横向滚动的预设色与最近使用色块（列表为空时不显示分隔竖线）。

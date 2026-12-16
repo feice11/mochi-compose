@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -383,7 +384,7 @@ internal suspend fun PointerInputScope.detectHorizontalDismissOrTap(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val tracker = VelocityTracker()
-        tracker.addPosition(down.uptimeMillis, down.position)
+        tracker.addPointerInputChange(down)
         val start = currentOffset()
         val slop = viewConfiguration.touchSlop
         var dx = 0f
@@ -402,7 +403,7 @@ internal suspend fun PointerInputScope.detectHorizontalDismissOrTap(
                 return@awaitEachGesture
             }
             if (ch.isConsumed) return@awaitEachGesture
-            tracker.addPosition(ch.uptimeMillis, ch.position)
+            tracker.addPointerInputChange(ch)
             dx += ch.position.x - ch.previousPosition.x
             dy += ch.position.y - ch.previousPosition.y
             // 纵向滚动优先，立即放行给外层滚动容器
@@ -474,28 +475,22 @@ internal suspend fun PointerInputScope.detectHorizontalDismissOrTap(
             while (true) {
                 val ev = awaitPointerEvent(PointerEventPass.Initial)
                 val c = ev.changes.firstOrNull { it.id == activePointerId } ?: break
-                if (!c.pressed) {
-                    if (!c.isConsumed) {
-                        c.consume()
-                        completedDrag = true
-                    }
-                    break
-                }
                 if (c.isConsumed) break
-                tracker.addPosition(c.uptimeMillis, c.position)
+                tracker.addPointerInputChange(c)
                 val stepDx = c.position.x - c.previousPosition.x
                 if (stepDx != 0f) {
                     raw += stepDx
                     applyDrag(raw)
                 }
                 c.consume()
+                if (!c.pressed) {
+                    completedDrag = true
+                    break
+                }
             }
             dragChannel.close()
             dragJob.cancel()
-            if (!completedDrag) {
-                settleBack(0f, lastApplied)
-                return@awaitEachGesture
-            }
+            if (!completedDrag) return@awaitEachGesture
             val vx = tracker.calculateVelocity().x
             val cur = lastApplied
             val w = size.width.toFloat().coerceAtLeast(1f)

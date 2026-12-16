@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/switch.md)
 
-位于 `ui.feice.mochi.basic` 包。本页包含胶囊拨动开关 `MochiSwitch` 与圆形勾选圈 `MochiCheckbox`。两者属于正文与列表行内控件，采用纯色轨道与实心图形绘制，不使用液态玻璃材质。
+位于 `ui.feice.mochi.basic` 包。开关 `MochiSwitch`、勾选圈 `MochiCheckbox` 和三态勾选圈 `MochiTriStateCheckbox` 使用实色绘制，可放在正文或列表行中。
 
 ## 基本用法
 
@@ -92,3 +92,51 @@ MochiCheckbox(
 | `Size` | `24.dp` | 勾选圈直径 |
 
 `MochiCheckboxDefaults.colors(...)` 默认采用 `checked = MochiTheme.colorScheme.primary`、`checkmark = MochiTheme.colorScheme.onPrimary` 与 `ring = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)`。
+
+## MochiTriStateCheckbox
+
+用一个勾选圈表示一组文件的选择。未选时显示空心圈，部分选中时显示横线，全选时显示对勾。横线和对勾互换时实心圆保持原大小。开启减弱动态效果时直接显示目标状态。
+
+下面的「全选」在部分选中时选中全部文件，在全选时清空选择。空列表禁用控件。
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
+import ui.feice.mochi.basic.MochiTriStateCheckbox
+
+@Composable
+fun SelectAllFiles(total: Int, selected: Int, onSelectAll: (Boolean) -> Unit) {
+    val state = when (selected) {
+        0 -> ToggleableState.Off
+        total -> ToggleableState.On
+        else -> ToggleableState.Indeterminate
+    }
+    MochiTriStateCheckbox(
+        state = state,
+        onClick = { onSelectAll(state != ToggleableState.On) },
+        modifier = Modifier.semantics { contentDescription = "全选文件" },
+        enabled = total > 0,
+    )
+}
+```
+
+整行可操作时，在行上设置 `Modifier.triStateToggleable` 和 `Role.Checkbox`，行尾用 `MochiTriStateCheckbox(state, onClick = null)`。这样整行只有一个操作和一个读屏焦点。
+
+### MochiTriStateCheckbox 参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `state` | `ToggleableState` | 必填 | `Off` 未选，`Indeterminate` 部分选中，`On` 全选 |
+| `onClick` | `(() -> Unit)?` | 必填 | 调用方决定下一步选择，传 `null` 时仅绘制标记 |
+| `modifier` | `Modifier` | `Modifier` | 作用于外层操作区域 |
+| `enabled` | `Boolean` | `true` | 禁用时不响应操作，保留勾选状态 |
+| `colors` | `MochiCheckboxColors` | `MochiCheckboxDefaults.colors()` | 复用勾选圈配色，横线与对勾同色 |
+
+### MochiTriStateCheckboxDefaults
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `TouchSize` | `44.dp` | 独立操作时的最小触控尺寸。仅展示时使用 `MochiCheckboxDefaults.Size`（`24.dp`） |

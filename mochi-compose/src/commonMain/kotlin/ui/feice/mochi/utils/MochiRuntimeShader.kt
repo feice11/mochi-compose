@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 
 internal expect fun Modifier.systemGestureExclusion(): Modifier
 
+internal expect fun DrawScope.canDrawRuntimeShader(): Boolean
+
 internal expect class MochiRuntimeShader(source: String) {
     val shader: Shader
     fun glShader(scope: DrawScope, left: Float, top: Float, right: Float, bottom: Float): Shader?
@@ -30,8 +32,11 @@ internal class RuntimeBrush(private val program: MochiRuntimeShader) {
 
     fun forBounds(scope: DrawScope, rect: Rect): ShaderBrush? = forBounds(scope, rect.left, rect.top, rect.right, rect.bottom)
 
-    fun forBounds(scope: DrawScope, l: Float, t: Float, r: Float, b: Float): ShaderBrush? =
-        if (usesDirectGl) program.glShader(scope, l, t, r, b)?.let { ShaderBrush(it) } else brush
+    fun forBounds(scope: DrawScope, l: Float, t: Float, r: Float, b: Float): ShaderBrush? = when {
+        usesDirectGl -> program.glShader(scope, l, t, r, b)?.let { ShaderBrush(it) }
+        scope.canDrawRuntimeShader() -> brush
+        else -> null
+    }
 
     val brush: ShaderBrush
         get() {

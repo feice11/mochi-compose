@@ -4,6 +4,18 @@
 
 位于 `ui.feice.mochi.basic` 包。本页包含连续/刻度滑块 `MochiSlider` 与离散分档滑条 `MochiStepSlider`。两者属于正文内控件，采用纯色连续曲率胶囊绘制，不使用液态玻璃材质；在分组列表卡片中放置滑块时可使用 `ui.feice.mochi.list.MochiListSliderRow`。
 
+## 竖向音量
+
+`MochiVerticalSlider` 向上拖动增大，向下减小。默认宽 44dp、高 180dp，可用 `Modifier.height` 改长度。起点、吸附、刻度和无障碍调节与横向滑块共用。多个声道并排时给每条标明名称。
+
+```kotlin
+MochiVerticalSlider(
+    value = volume,
+    onValueChange = { volume = it },
+    modifier = Modifier.semantics { contentDescription = channelName },
+)
+```
+
 ## 基本用法
 
 ```kotlin
@@ -85,6 +97,13 @@ MochiSlider(
 | `DetentPull` | `0.025f` | `detents` 磁性吸附半径占总行程的比例 |
 
 `MochiSliderDefaults.colors(...)` 默认采用 `activeTrack = MochiTheme.colorScheme.primary`、`inactiveTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.sliderThumb()`、`thumbShadow = Color.Black.copy(alpha = 0.22f)` 与 `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`。
+
+## MochiVerticalSliderDefaults
+
+| 名称 | 值 | 说明 |
+|---|---|---|
+| `Width` | `44.dp` | 纵向滑块的默认触控宽度 |
+| `Height` | `180.dp` | 纵向滑块的默认轨道总高度；可通过 `Modifier.height(...)` 覆盖 |
 
 ## MochiStepSlider
 

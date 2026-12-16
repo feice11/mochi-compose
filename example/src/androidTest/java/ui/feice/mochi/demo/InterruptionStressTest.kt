@@ -4,6 +4,7 @@
 package ui.feice.mochi.demo
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -33,6 +34,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,19 +65,27 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicReferenceArray
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.basic.MochiBadge
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiContextMenu
 import ui.feice.mochi.basic.MochiDialog
@@ -100,17 +111,21 @@ import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.pages.blurfx.BlurPhotoIds
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
+import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurPortal
 import ui.feice.mochi.effect.content.MochiBlurRevealText
 import ui.feice.mochi.effect.content.MochiBlurRevealUnit
+import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiProgressiveImage
 import ui.feice.mochi.effect.content.createMochiBlurThumbnail
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.scroll.mochiVelocityBlur
 import ui.feice.mochi.ios.iosColorScheme
 import ui.feice.mochi.navigation.MochiNavHost
+import ui.feice.mochi.navigation.MochiNavigationRail
 import ui.feice.mochi.navigation.rememberMochiNavigator
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
@@ -120,7 +135,7 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.mochiGlassMaterials
 
 /**
- * 全库连续打断与随机折返压测（12 个新增模糊组件 + 12 个既有核心动画组件）：
+ * 组件连续打断与随机折返压测。
  * 每个组件执行 22 次 30~120ms 随机间隔的高频打断/反向切换，实时抓取硬件合成帧序列，
  * 检测单帧闪白/闪黑（1-frame flash）与瞬时跳变（step discontinuity），断言突变帧数为 0。
  */
@@ -247,6 +262,51 @@ class InterruptionStressTest {
     }
 
     @Test
+    fun recreateDuringReplacementDisposesOldLayersAndMountsOnlyLatestTarget() {
+        var target by mutableIntStateOf(0)
+        val mounted = CountDownLatch(1)
+        val overlapping = CountDownLatch(1)
+        val disposed = CountDownLatch(2)
+        val restored = CountDownLatch(1)
+        val live = mutableSetOf<Int>()
+        fun mount(rebuilt: Boolean) {
+            rule.scenario.onActivity { activity ->
+                activity.setContent {
+                    CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                        MochiBlurCrossfade(target, transition = MochiBlurTransitions.Depth) { item ->
+                            DisposableEffect(item) {
+                                live += item
+                                if (rebuilt) {
+                                    restored.countDown()
+                                } else if (live.size == 2) {
+                                    overlapping.countDown()
+                                } else {
+                                    mounted.countDown()
+                                }
+                                onDispose {
+                                    live -= item
+                                    if (!rebuilt) disposed.countDown()
+                                }
+                            }
+                            Box(Modifier.size(96.dp).background(if (item == 0) Color.Black else Color.Blue))
+                        }
+                    }
+                }
+            }
+        }
+
+        mount(false)
+        assertTrue(mounted.await(5, TimeUnit.SECONDS))
+        rule.scenario.onActivity { target = 1 }
+        assertTrue(overlapping.await(5, TimeUnit.SECONDS))
+        rule.scenario.recreate()
+        assertTrue(disposed.await(5, TimeUnit.SECONDS))
+        mount(true)
+        assertTrue(restored.await(5, TimeUnit.SECONDS))
+        rule.scenario.onActivity { assertEquals(setOf(1), live) }
+    }
+
+    @Test
     fun stressAllNewAndExistingComponentsZeroSpikes() {
         val copyThread = HandlerThread("stress-pixel-copy").apply { start() }
         try {
@@ -276,6 +336,7 @@ class InterruptionStressTest {
             seed: Int = name.hashCode(),
             driveTouchHoldOnCenter: (() -> Offset?)? = null,
             assetsReady: CountDownLatch? = null,
+            sampleBounds: (() -> Rect)? = null,
             scene: @Composable (step: Int) -> Unit,
         ): StressResult {
             var stepState by mutableIntStateOf(0)
@@ -316,29 +377,35 @@ class InterruptionStressTest {
             check(committed.await(5, TimeUnit.SECONDS)) { "$name: scene frame not committed" }
             SystemClock.sleep(160)
 
+            val sampleRect = sampleBounds?.invoke()
             val ring = sharedRing
             val times = ArrayList<Long>(256)
             val rawDiffList = ArrayList<Double>(256)
             val bridgeDiffList = ArrayList<Double>(256)
             val running = AtomicBoolean(true)
+            var slowCopies = 0
+            var longestCopyMs = 0L
             fun sample(): Long {
                 val count = times.size
                 val latch = CountDownLatch(1)
                 var result = PixelCopy.ERROR_UNKNOWN
                 val t0 = SystemClock.uptimeMillis()
-                PixelCopy.request(
-                    win,
-                    sharedBmp,
-                    { res ->
-                        result = res
-                        latch.countDown()
-                    },
-                    copyHandler,
-                )
+                val listener = PixelCopy.OnPixelCopyFinishedListener { res ->
+                    result = res
+                    latch.countDown()
+                }
+                if (sampleRect == null) {
+                    PixelCopy.request(win, sharedBmp, listener, copyHandler)
+                } else {
+                    PixelCopy.request(win, Rect(sampleRect), sharedBmp, listener, copyHandler)
+                }
                 // 超时不会取消异步写入。终止本次测试，禁止下一次请求复用仍在写入的位图。
-                check(latch.await(150, TimeUnit.MILLISECONDS)) { "$name: PixelCopy timeout at frame $count" }
+                check(latch.await(1, TimeUnit.SECONDS)) { "$name: PixelCopy timeout at frame $count" }
                 check(result == PixelCopy.SUCCESS) { "$name: PixelCopy error $result at frame $count" }
                 val now = SystemClock.uptimeMillis()
+                val elapsed = now - t0
+                if (elapsed > 150L) slowCopies++
+                longestCopyMs = max(longestCopyMs, elapsed)
                 val curBuf = ring[count % 3]
                 sharedBmp.getPixels(curBuf, 0, sampleW, 0, 0, sampleW, sampleH)
                 val dPrev = if (count >= 1) meanAbsRgbDiff(ring[(count - 1) % 3], curBuf) else 0.0
@@ -414,12 +481,14 @@ class InterruptionStressTest {
                 "InterruptionStress",
                 String.format(
                     Locale.US,
-                    "%s | frames=%d | flash=%d | step=%d | maxNormDiff=%.2f",
+                    "%s | frames=%d | flash=%d | step=%d | maxNormDiff=%.2f | slowCopies=%d | longestCopyMs=%d",
                     res.name,
                     res.frames,
                     res.flashSpikes,
                     res.stepSpikes,
                     res.maxNormDiff,
+                    slowCopies,
+                    longestCopyMs,
                 ),
             )
             return res
@@ -808,6 +877,70 @@ class InterruptionStressTest {
                     },
                 ) {
                     Text("长按确认 $count")
+                }
+            }
+        }
+
+        for (glass in listOf(false, true)) {
+            val bounds = AtomicReference<Rect>()
+            val centers = AtomicReferenceArray<Offset>(tabItems.size)
+            val changes = AtomicInteger()
+            val order = intArrayOf(3, 0, 1, 2, 1, 3, 2, 0)
+            var nextTap = 0
+            val items = tabItems.mapIndexed { index, item ->
+                MochiTabItem(item.label) { tint ->
+                    Box(
+                        Modifier.size(18.dp).background(tint, CircleShape)
+                            .onGloballyPositioned { centers.set(index, it.boundsInWindow().center) },
+                    )
+                }
+            }.toImmutableList()
+            results += runStressCase(
+                name = if (glass) "26_rail_glass" else "25_rail_solid",
+                useGlassMaterials = glass,
+                driveTouchHoldOnCenter = {
+                    val point = centers.get(order[nextTap++ % order.size])
+                    point?.let { Offset(checkNotNull(bounds.get()).exactCenterX(), it.y) }
+                },
+                // 只比较侧栏所在的窄条，避免整屏静止区域稀释单帧突变。
+                sampleBounds = { checkNotNull(bounds.get()) },
+            ) {
+                var selected by remember { mutableIntStateOf(0) }
+                val backdrop = rememberMochiBackdrop(MochiDefaults.groupedBackground())
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { StressBackdropPattern() }
+                    CompositionLocalProvider(LocalMochiBackdrop provides backdrop) {
+                        MochiNavigationRail(
+                            items = items,
+                            selectedIndex = selected,
+                            onSelect = {
+                                if (selected != it) changes.incrementAndGet()
+                                selected = it
+                            },
+                            modifier = Modifier.onGloballyPositioned {
+                                val r = it.boundsInWindow()
+                                bounds.set(Rect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt()))
+                            },
+                        )
+                    }
+                }
+            }
+            assertTrue("Rail did not switch destinations", changes.get() > 1)
+        }
+
+        results += runStressCase("27_replacement_and_badge") { step ->
+            Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MochiBlurCrossfade(step % 2, transition = MochiBlurTransitions.Depth) { index ->
+                        Text(if (index == 0) "全部消息" else "未读", style = MochiTheme.textStyles.headlineSmall)
+                    }
+                    MochiBadge(
+                        when (step % 5) {
+                            0 -> null
+                            1 -> ""
+                            else -> (step + 90).toString()
+                        },
+                    )
                 }
             }
         }

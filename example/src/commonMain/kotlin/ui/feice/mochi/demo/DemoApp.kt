@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiTabBarDefaults
-import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.demo.about.AboutPage
 import ui.feice.mochi.demo.catalog.CatalogGrid
 import ui.feice.mochi.demo.catalog.CatalogGroup
@@ -22,7 +21,7 @@ import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.catalog.catalogShortcuts
 import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.tab
 import ui.feice.mochi.demo.pages.PushStepPage
 import ui.feice.mochi.demo.pages.SharedBarRoutePage
 import ui.feice.mochi.demo.pages.StretchyHeaderDemoPage
@@ -134,22 +133,12 @@ private fun HomeScreen(
     changeView: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tabs = remember(DemoLanguage.locale) {
-        persistentListOf(
-            MochiTabItem(tr("组件"), selectedIcon = {
-                Glyph(DemoIcons.GRID, it, size = 22, filled = true)
-            }) { Glyph(DemoIcons.GRID, it, size = 22) },
-            MochiTabItem(tr("效果"), selectedIcon = {
-                Glyph(DemoIcons.EFFECTS, it, size = 22, filled = true)
-            }) { Glyph(DemoIcons.EFFECTS, it, size = 22) },
-            MochiTabItem(tr("导航"), selectedIcon = {
-                Glyph(DemoIcons.NAVIGATION, it, size = 22, filled = true)
-            }) { Glyph(DemoIcons.NAVIGATION, it, size = 22) },
-            MochiTabItem(tr("主题"), selectedIcon = {
-                Glyph(DemoIcons.PALETTE, it, size = 22, filled = true)
-            }) { Glyph(DemoIcons.PALETTE, it, size = 22) },
-        )
-    }
+    val tabs = persistentListOf(
+        DemoIcons.GRID.tab(tr("组件")),
+        DemoIcons.EFFECTS.tab(tr("效果")),
+        DemoIcons.NAVIGATION.tab(tr("导航")),
+        DemoIcons.PALETTE.tab(tr("主题")),
+    )
     MochiTabScaffold(
         items = tabs,
         state = homeTabs,
