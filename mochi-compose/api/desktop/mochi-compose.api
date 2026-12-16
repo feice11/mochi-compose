@@ -4747,3 +4747,13 @@ public final class ui/feice/mochi/utils/MochiPrerenderedKt {
 	public static final fun MochiPrerendered (Ljava/lang/Object;Landroidx/compose/ui/Modifier;JLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/window/ComposableSingletons$MochiWindowTitleBarKt {
+	public static final field INSTANCE Lui/feice/mochi/window/ComposableSingletons$MochiWindowTitleBarKt;
+	public fun <init> ()V
+	public final fun getLambda$-1980292273$mochi_compose ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class ui/feice/mochi/window/MochiWindowTitleBarKt {
+	public static final fun MochiWindowTitleBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+

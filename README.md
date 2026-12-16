@@ -149,7 +149,9 @@ From the repository root on Windows, use JDK 21 to run the catalog.
 ./gradlew :example-desktop:run
 ```
 
-The window opens at up to 420 × 840 dp and fits the desktop work area. Its minimum size is 320 × 400 dp. Close it to quit. Use the mouse wheel to scroll the catalog or Tab to move between entries. Press Enter to open the focused entry.
+The window opens at up to 420 × 840 dp and fits the desktop work area. Its minimum size is 320 × 400 dp. Drag the title bar to move the window or double-click to maximize and restore it. Use the mouse wheel to scroll the catalog or Tab to move between entries. Press Enter to open the focused entry.
+
+Desktop apps can reuse [`MochiWindowTitleBar`](mochi-compose/src/desktopMain/kotlin/ui/feice/mochi/window/MochiWindowTitleBar.kt). Inside `MochiTheme`, supply a title, an icon and a set of `MochiBarGroupItem` actions. Attach window gestures to `dragModifier`. The [demo window](example-desktop/src/main/kotlin/ui/feice/mochi/demo/WindowChrome.kt) keeps the title bar separate from the page so window controls remain available while a menu or sheet is open.
 
 Android and Windows share the catalog pages, WebP images and subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
 

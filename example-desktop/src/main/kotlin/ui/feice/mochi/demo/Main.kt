@@ -3,15 +3,31 @@
 
 package ui.feice.mochi.demo
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.ComposeWindow
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+import ui.feice.mochi.demo.onboarding.OnboardingLayer
+import ui.feice.mochi.effect.content.MochiThemeRevealHost
+import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
 import ui.feice.mochi.icons.MochiLucide
 
 fun main(args: Array<String>) {
@@ -23,12 +39,49 @@ fun main(args: Array<String>) {
             width = minOf(420, available.width).dp,
             height = minOf(840, available.height).dp,
         )
-        Window(onCloseRequest = ::exitApplication, state = state, title = "Mochi", resizable = true) {
+        Window(onCloseRequest = ::exitApplication, state = state, title = "Mochi", undecorated = true, resizable = true) {
             LaunchedEffect(window) {
                 window.minimumSize = Dimension(320, 400)
                 MochiLucide.preload()
             }
-            DemoRoot(startRoute = args.firstOrNull())
+            DesktopRoot(window, state, args.firstOrNull(), ::exitApplication)
+        }
+    }
+}
+
+@Composable
+private fun DesktopRoot(window: ComposeWindow, state: WindowState, startRoute: String?, onClose: () -> Unit) {
+    val appearance = rememberDemoAppearance()
+    if (startRoute != null && appearance.onboarding) {
+        appearance.onboarding = false
+        appearance.hideNotice = true
+    }
+    WindowChrome(window, state, appearance, onClose)
+    val reveal = rememberMochiThemeRevealState()
+    appearance.reveal = reveal
+    // 揭开转场包在主题外面，换主题时整屏（含引导层）一起揭开
+    MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
+        DemoTheme(appearance) {
+            Box(Modifier.fillMaxSize()) {
+                key(DemoLanguage.locale) {
+                    var dismissed by rememberSaveable { mutableStateOf(false) }
+                    val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding
+                    val covered = startRoute == null && (appearance.onboarding || showNotice)
+                    DemoApp(
+                        controller = appearance.controller,
+                        modifier = if (covered) {
+                            Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+                        } else {
+                            Modifier
+                        },
+                        initialRoute = startRoute ?: "home",
+                    )
+                    if (startRoute == null) {
+                        OnboardingLayer(appearance)
+                        DemoNotice(appearance, showNotice) { dismissed = true }
+                    }
+                }
+            }
         }
     }
 }

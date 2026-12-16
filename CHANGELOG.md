@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added `MochiWindowTitleBar` for desktop apps. The Windows demo now uses the app icon and themed window controls.
+  桌面端新增 `MochiWindowTitleBar`。Windows 示例使用应用图标，窗口按钮随主题切换。
+- Fixed dark patches on desktop glass when a sheet slides across the window edge.
+  修复桌面端面板滑过窗口边缘时玻璃局部发灰的问题。
+- Fixed a desktop crash when resizing a window while the share sheet closes and a toast appears.
+  修复桌面端分享面板关上、短提示出现时调整窗口大小可能崩溃的问题。
 - The Windows catalog shows a hand cursor and keyboard focus. Opening search focuses the text field.
   Windows 目录支持鼠标悬停和键盘焦点，打开搜索页后可直接输入。
 - Windows and Android now use the same font metrics in two-line list rows. Updated the keyboard, download and text selection messages in all three demo languages.

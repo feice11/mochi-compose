@@ -149,7 +149,9 @@ API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGla
 ./gradlew :example-desktop:run
 ```
 
-窗口默认 420 × 840 dp，不超过桌面工作区，最小可缩至 320 × 400 dp，关窗即退出。目录支持鼠标滚轮滚动，也可以按 Tab 切换条目，按 Enter 打开。
+窗口默认 420 × 840 dp，不超过桌面工作区，最小可缩至 320 × 400 dp。拖动标题栏移动窗口，双击可最大化或还原。目录支持鼠标滚轮滚动，也可以按 Tab 切换条目，按 Enter 打开。
+
+桌面应用可复用 [`MochiWindowTitleBar`](mochi-compose/src/desktopMain/kotlin/ui/feice/mochi/window/MochiWindowTitleBar.kt)。在 `MochiTheme` 中传入标题、图标和一组 `MochiBarGroupItem`，把窗口手势挂到 `dragModifier`。[示例窗口](example-desktop/src/main/kotlin/ui/feice/mochi/demo/WindowChrome.kt)把标题栏与正文分开，打开菜单或面板时仍能操作窗口按钮。
 
 Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
 
