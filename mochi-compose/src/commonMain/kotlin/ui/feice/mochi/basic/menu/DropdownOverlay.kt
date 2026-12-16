@@ -1176,6 +1176,7 @@ internal fun MochiOverlay(
                                 Modifier.clearAndSetSemantics { hideFromAccessibility() }
                             },
                         )
+                        .menuWheelScroll(rootActive && !hasContent, controller, scroller)
                         .menuPointerInput(rootActive, controller, scroller, hasContent, o) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)

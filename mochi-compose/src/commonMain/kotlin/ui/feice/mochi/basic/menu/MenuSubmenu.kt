@@ -651,6 +651,7 @@ internal fun SubmenuSurface(
                                 Modifier.clearAndSetSemantics { hideFromAccessibility() }
                             },
                         )
+                        .menuWheelScroll(acceptsInput && !hasCustomPanel, controller, scroller)
                         .then(
                             if (acceptsInput) {
                                 Modifier.pointerInput(controller, scroller, hasCustomPanel, overlayOrigin) {
