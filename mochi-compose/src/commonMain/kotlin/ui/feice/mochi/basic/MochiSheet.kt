@@ -176,19 +176,33 @@ public fun rememberSaveableMochiSheetState(
     ),
 ) { MochiSheetState(detents, initial) }
 
+/** 底部面板与下层背景联动的默认参数。 */
+public object MochiSheetDefaults {
+    /**
+     * 面板拉向 `Large` 档时，[mochiSheetBackdrop] 是否默认将下层页面缩小为圆角卡片并露出黑底。
+     * Android 默认开启（`true`），桌面窗口默认关闭（`false`，仅保留遮罩压暗）。
+     */
+    public val ShrinkBackdrop: Boolean = defaultSheetBackdropShrink
+}
+
 /**
- * 给面板「后面」的页面用：面板拉到全屏时页面缩小、顶边退到状态栏下面、变成圆角卡片，后面露出黑底（iOS 的卡片堆叠）。
- * 加在页面的根上。
+ * 给面板「后面」的页面用：开启 [shrink] 时，面板拉到全屏页面缩小、顶边退到状态栏下面、变成圆角卡片，后面露出黑底（iOS 的卡片堆叠）。
+ * 桌面窗口默认关闭 [shrink]（只保留面板自身的遮罩压暗），可通过显式传入 [shrink] 覆盖平台默认值。加在页面的根上。
  */
-public fun Modifier.mochiSheetBackdrop(state: MochiSheetState): Modifier =
-    this then SheetBackdropScrimElement(state) then SheetBackdropElement(state)
+@JvmOverloads
+public fun Modifier.mochiSheetBackdrop(state: MochiSheetState, shrink: Boolean = MochiSheetDefaults.ShrinkBackdrop): Modifier =
+    if (shrink) {
+        this then SheetBackdropScrimElement(state) then SheetBackdropElement(state)
+    } else {
+        this
+    }
 
 private data class SheetBackdropScrimElement(val state: MochiSheetState) : ModifierNodeElement<SheetBackdropScrimNode>() {
     override fun create(): SheetBackdropScrimNode = SheetBackdropScrimNode(state)
 
     override fun update(node: SheetBackdropScrimNode) {
         if (node.state !== state) {
-            node.state = state
+            node.updateState(state)
             node.invalidateDraw()
         }
     }
@@ -202,6 +216,26 @@ private data class SheetBackdropScrimElement(val state: MochiSheetState) : Modif
 private class SheetBackdropScrimNode(var state: MochiSheetState) :
     Modifier.Node(),
     DrawModifierNode {
+    override fun onAttach() {
+        state.shrinkBackdropAttachments++
+    }
+
+    override fun onDetach() {
+        if (state.shrinkBackdropAttachments > 0) {
+            state.shrinkBackdropAttachments--
+        }
+    }
+
+    fun updateState(next: MochiSheetState) {
+        if (isAttached) {
+            if (state.shrinkBackdropAttachments > 0) {
+                state.shrinkBackdropAttachments--
+            }
+            next.shrinkBackdropAttachments++
+        }
+        state = next
+    }
+
     override fun ContentDrawScope.draw() {
         // 必须在 placeWithLayer 缩放裁切层外侧绘制未缩放全屏黑底，否则退后 0.93× 的四周留缝会漏出空背景
         if (state.largeness > SheetBackdropThreshold) {
@@ -1181,7 +1215,9 @@ public fun MochiSheet(
 
 @Composable
 private fun SheetStatusBarEffect(state: MochiSheetState) {
-    val forceDark by remember(state) { derivedStateOf { state.largeness > SheetBackdropThreshold } }
+    val forceDark by remember(state) {
+        derivedStateOf { state.shrinkBackdropAttachments > 0 && state.largeness > SheetBackdropThreshold }
+    }
     MochiForceDarkStatusBarsEffect(forceDark)
 }
 

@@ -93,6 +93,9 @@ public class MochiSheetState internal constructor(detents: List<MochiSheetDetent
 
     /** 关闭途中异常离开组合时标记需重置顶部位置，避免下次重开从半空闪现 */
     internal var pendingResetTop = false
+
+    /** 当前已挂载且开启了缩放退后的 mochiSheetBackdrop 节点数 */
+    internal var shrinkBackdropAttachments by mutableIntStateOf(0)
     internal var height by mutableFloatStateOf(0f)
     internal var width by mutableIntStateOf(0)
     internal var largeTop by mutableFloatStateOf(0f)

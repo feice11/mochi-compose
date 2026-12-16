@@ -1652,6 +1652,12 @@ public final class ui/feice/mochi/basic/MochiShareTarget {
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
 }
 
+public final class ui/feice/mochi/basic/MochiSheetDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/basic/MochiSheetDefaults;
+	public final fun getShrinkBackdrop ()Z
+}
+
 public final class ui/feice/mochi/basic/MochiSheetDetent : java/lang/Enum {
 	public static final field Large Lui/feice/mochi/basic/MochiSheetDetent;
 	public static final field Medium Lui/feice/mochi/basic/MochiSheetDetent;
@@ -1667,6 +1673,8 @@ public final class ui/feice/mochi/basic/MochiSheetKt {
 	public static final fun MochiSheetHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSheetScaffold (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun mochiSheetBackdrop (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiSheetState;)Landroidx/compose/ui/Modifier;
+	public static final fun mochiSheetBackdrop (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiSheetState;Z)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiSheetBackdrop$default (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiSheetState;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static final fun rememberMochiSheetState (Ljava/util/List;Lui/feice/mochi/basic/MochiSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSheetState;
 	public static final fun rememberSaveableMochiSheetState (Ljava/util/List;Lui/feice/mochi/basic/MochiSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSheetState;
 }

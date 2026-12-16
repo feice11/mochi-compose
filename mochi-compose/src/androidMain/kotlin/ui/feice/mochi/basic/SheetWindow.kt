@@ -25,6 +25,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import ui.feice.mochi.theme.refreshMochiSystemBars
 
+internal actual val defaultSheetBackdropShrink: Boolean = true
+
 /** A transparent window bar is separate from hiding its icons while the sheet floats. */
 @Composable
 internal actual fun TransparentSheetNavigationBar() {
