@@ -10,11 +10,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -75,6 +77,49 @@ class LandscapeOverlayTest {
         assertTrue(icon.right < title.left)
         rule.onNodeWithText("末行").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("选择").assertIsDisplayed()
+    }
+
+    @Test
+    fun shortPermissionDialogKeepsThreeActionsInsideTheWindowAndSkipsDisabledActions() {
+        var selection = ""
+        var dismissals = 0
+        rule.setContent {
+            CompositionLocalProvider(LocalMochiReduceMotion provides true) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    Box(Modifier.fillMaxSize().testTag("window"))
+                    MochiDialog(
+                        visible = true,
+                        onDismissRequest = { dismissals++ },
+                        title = "允许「相机」访问你的照片？",
+                        icon = { Box(Modifier.size(64.dp)) },
+                        message = "用来保存你拍的照片，以及从相册里挑一张做头像。",
+                        actions = persistentListOf(
+                            MochiDialogAction("不允许", MochiDialogActionRole.Cancel) { selection = "deny" },
+                            MochiDialogAction("允许完全访问", MochiDialogActionRole.Primary) { selection = "allow" },
+                            MochiDialogAction("限制访问", enabled = false) { selection = "limited" },
+                        ),
+                    )
+                }
+            }
+        }
+        val window = rule.onNodeWithTag("window").fetchSemanticsNode().boundsInWindow
+        val allow = rule.onNodeWithText("允许完全访问").assertIsDisplayed()
+        val limit = rule.onNodeWithText("限制访问").assertIsDisplayed()
+        val deny = rule.onNodeWithText("不允许").assertIsDisplayed()
+        val last = deny.fetchSemanticsNode().boundsInWindow
+        assertTrue(allow.fetchSemanticsNode().boundsInWindow.bottom < limit.fetchSemanticsNode().boundsInWindow.top)
+        assertTrue(limit.fetchSemanticsNode().boundsInWindow.bottom < last.top)
+        assertTrue(last.bottom <= window.bottom - with(rule.density) { MochiDialogDefaults.ButtonInset.toPx() })
+        limit.performTouchInput { click() }
+        rule.runOnIdle {
+            assertEquals("", selection)
+            assertEquals(0, dismissals)
+        }
+        deny.performTouchInput { click() }
+        rule.runOnIdle {
+            assertEquals("deny", selection)
+            assertEquals(1, dismissals)
+        }
     }
 
     @Test

@@ -24,6 +24,8 @@ import ui.feice.mochi.effect.content.blurSigma
 
 internal actual fun Modifier.systemGestureExclusion(): Modifier = this
 
+internal actual fun DrawScope.canDrawRuntimeShader(): Boolean = true
+
 internal actual class MochiRuntimeShader actual constructor(source: String) {
     private val builder = RuntimeEffect.makeForShader(source).use { RuntimeShaderBuilder(it) }
     private var snapshot: Shader? = null

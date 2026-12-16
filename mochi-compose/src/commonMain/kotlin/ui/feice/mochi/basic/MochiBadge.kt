@@ -3,17 +3,16 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +35,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiTheme
@@ -71,47 +73,46 @@ public fun MochiBadge(
     color: Color = MochiBadgeDefaults.color(),
     contentColor: Color = MochiBadgeDefaults.contentColor(),
 ) {
-    val presence = remember { Animatable(if (text != null) 1f else 0f) }
-    val bump = remember { Animatable(1f) }
+    val scale = remember { MochiSpringState(if (text != null) 1f else 0f) }
     var shown by remember { mutableStateOf(text) }
     if (text != null || shown != null) {
-        LaunchedEffect(text) {
-            if (text != null) {
-                val changed = shown != null && shown != text && presence.value > 0.5f
-                shown = text
-                if (changed) {
-                    bump.snapTo(1.25f)
-                    bump.animateTo(1f, MochiMotionTokens.Bounce)
-                } else if (presence.value != 1f) {
-                    presence.animateTo(1f, MochiMotionTokens.Bounce)
-                }
-            } else {
-                if (presence.value != 0f) {
-                    presence.animateTo(0f, MochiMotionTokens.Settle)
-                }
-                shown = null
+        val reduce = mochiReduceMotion()
+        LaunchedEffect(text, reduce) {
+            val changed = text != null && shown != null && shown != text
+            val goal = if (text != null) 1f else 0f
+            if (text != null) shown = text
+            // 进场、退场和数字更新只驱动一个缩放量。正在运动时保留速度，停稳后才补一次脉冲。
+            when {
+                reduce -> scale.snapTo(goal)
+
+                scale.value != goal || scale.velocity != 0f ->
+                    scale.animateTo(goal, if (text == null) MochiMotionTokens.Settle else MochiMotionTokens.Bounce)
+
+                changed -> scale.pulse(restValue = 1f, amplitude = 0.25f)
             }
+            if (text == null) shown = null
         }
     }
     val value = shown ?: return
     val dot = value.isEmpty()
     val prev = remember { arrayOf(value) }
-    val dir = remember(value) {
+    val number = if (dot) prev[0] else value
+    val dir = remember(number) {
         val a = prev[0].toIntOrNull()
-        val b = value.toIntOrNull()
-        prev[0] = value
+        val b = number.toIntOrNull()
         if (a != null && b != null) b.compareTo(a) else 0
     }
+    SideEffect { prev[0] = number }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val footnoteStyle = MochiTheme.textStyles.footnote
     val badgeStyle = remember(footnoteStyle) { footnoteStyle.merge(BadgeTextStyle) }
-    val animating by remember { derivedStateOf { presence.value != 1f || bump.value != 1f } }
+    val animating by remember { derivedStateOf { scale.isRunning || scale.value != 1f } }
     Box(
         modifier
             .then(
                 if (animating) {
                     Modifier.graphicsLayer {
-                        val s = presence.value.coerceAtLeast(0f) * bump.value
+                        val s = scale.value.coerceAtLeast(0f)
                         scaleX = s
                         scaleY = s
                         transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 1f)
@@ -120,28 +121,27 @@ public fun MochiBadge(
                     Modifier
                 },
             )
-            .then(
-                if (dot) {
-                    Modifier.size(MochiBadgeDefaults.DotSize)
-                } else {
-                    // 宽度只跟着计数器自己的逐位宽度动画走（一套动画），不再套 animateContentSize：
-                    // 两套尺寸动画会互相打架，而且 animateContentSize 会把正在变宽的文字裁掉一截
-                    Modifier
-                        .height(MochiBadgeDefaults.Height)
-                        .widthIn(min = MochiBadgeDefaults.Height)
-                },
-            )
             .background(color, MochiCapsule),
         contentAlignment = Alignment.Center,
     ) {
-        if (!dot) {
-            MochiCounterText(
-                value,
-                direction = dir,
-                color = contentColor,
-                style = badgeStyle,
-                modifier = Modifier.padding(horizontal = 5.dp),
-            )
+        // 点和数字之间由模糊替换过渡尺寸。只改数字时，宽度完全跟随计数器。
+        MochiBlurCrossfade(dot) { isDot ->
+            if (isDot) {
+                Box(Modifier.size(MochiBadgeDefaults.DotSize))
+            } else {
+                Box(
+                    modifier = Modifier.height(MochiBadgeDefaults.Height).widthIn(min = MochiBadgeDefaults.Height),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MochiCounterText(
+                        number,
+                        direction = dir,
+                        color = contentColor,
+                        style = badgeStyle,
+                        modifier = Modifier.padding(horizontal = 5.dp),
+                    )
+                }
+            }
         }
     }
 }
@@ -167,23 +167,23 @@ public fun MochiBadgedBox(
  * 图标右上角的摆放（标签栏和 [MochiBadgedBox] 共用）：左边缘钉住，变长时只往右长（iOS），
  * 不会往左盖住图标；对外只报最小胶囊的宽度，不随文字变化挤动布局。
  */
-private fun BoxScope.badgeAnchorModifier(dot: Boolean): Modifier = Modifier
+@Composable
+internal fun BoxScope.badgeAnchor(badge: String?): Modifier = Modifier
     .align(Alignment.TopEnd)
-    .offset(x = if (dot) 3.dp else 9.dp, y = if (dot) (-1).dp else (-5).dp)
     .layout { measurable, _ ->
         val p = measurable.measure(Constraints())
-        val w = if (dot) p.width else MochiBadgeDefaults.Height.roundToPx()
-        val x = if (layoutDirection == LayoutDirection.Rtl) w - p.width else 0
-        layout(w, p.height) { p.place(x, 0) }
+        // 以测得的当前高度插值锚点，数字与圆点互换或退场时不提前换位置。
+        val dot = MochiBadgeDefaults.DotSize.roundToPx()
+        val full = MochiBadgeDefaults.Height.roundToPx()
+        val progress = when {
+            full > dot -> ((p.height - dot).toFloat() / (full - dot)).coerceIn(0f, 1f)
+            badge == "" -> 0f
+            else -> 1f
+        }
+        val dx = (3.dp + 6.dp * progress).roundToPx()
+        val dy = ((-1).dp - 4.dp * progress).roundToPx()
+        layout(minOf(p.height, p.width), p.height) { p.placeRelative(dx, dy) }
     }
-
-@Composable
-internal fun BoxScope.badgeAnchor(badge: String?): Modifier {
-    // 消失动画期间 badge 已是 null：按最后一次的形状摆放，免得缩回时跳位置
-    var lastDot by remember { mutableStateOf(badge?.isEmpty() ?: false) }
-    if (badge != null) lastDot = badge.isEmpty()
-    return badgeAnchorModifier(lastDot)
-}
 
 private val BadgeTextStyle = TextStyle(
     fontSize = 12.sp,

@@ -99,9 +99,6 @@ internal const val ContextMenuCommitPressScale = 0.985f
 /** 毛玻璃激活时的背景压暗衰减比例 */
 private const val FrostedScrimFactor = 0.48f
 
-/** 展开富预览时至少为下方操作菜单预留的可见行数 */
-private const val ReservedMenuRows = 3.2f
-
 private val StageCloseEaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
 private val StageCloseEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
@@ -183,7 +180,11 @@ internal data class ContextMenuStageFrame(
     val shadowVisibility: Float,
 )
 
-/** 计算富预览内容在窗口安全区内的最大可测量尺寸（预留顶部附件与下方至少 3.2 行菜单空间）。 */
+// 测量和最终排版必须为菜单预留同一段高度，否则贴底的照片说明会被托盘裁掉。
+private fun reservedRichMenuHeight(wanted: Float, minimum: Float, available: Float): Float =
+    min(wanted, minimum.coerceAtLeast(1f)).coerceAtMost(available * 0.38f)
+
+/** 扣除安全区、附件和操作菜单后，富预览可用的测量尺寸。 */
 internal fun computePreviewMaxSize(
     container: Size,
     safeTop: Float,
@@ -193,18 +194,15 @@ internal fun computePreviewMaxSize(
     accessoryGap: Float,
     menuGap: Float,
     wantedMenuHeight: Float,
-    itemHeightPx: Float,
-    panelPaddingPx: Float,
-    headerPx: Float = 0f,
+    minMenuHeight: Float,
 ): Size {
     val maxW = (container.width - margin * 2f).coerceAtLeast(1f)
     val ceilY = safeTop + margin
     val floorY = max(ceilY + 1f, container.height - safeBottom - margin)
     val availH = (floorY - ceilY).coerceAtLeast(1f)
     val accBlock = if (accessoryHeight > 0f) accessoryHeight + accessoryGap else 0f
-    val minRowsH = ReservedMenuRows * itemHeightPx + panelPaddingPx * 2f + headerPx
-    val reservedMenuH = min(wantedMenuHeight, minRowsH).coerceAtMost(availH * 0.36f)
-    val maxH = (availH - accBlock - menuGap - reservedMenuH).coerceAtLeast(itemHeightPx.coerceAtLeast(1f))
+    val reservedMenuH = reservedRichMenuHeight(wantedMenuHeight, minMenuHeight, availH)
+    val maxH = (availH - accBlock - menuGap - reservedMenuH).coerceAtLeast(1f)
     return Size(maxW, maxH)
 }
 
@@ -336,7 +334,7 @@ internal fun computeRichPreviewPlacement(
     val accH = if (hasAcc) accessorySize.height else 0f
     val accBlock = if (hasAcc) accH + accessoryGap else 0f
 
-    val safeMinMenuH = min(wantedMenuHeight, minMenuHeight.coerceAtLeast(1f)).coerceAtMost(availH * 0.38f)
+    val safeMinMenuH = reservedRichMenuHeight(wantedMenuHeight, minMenuHeight, availH)
     val rawPreviewW = (if (previewSize.width > 0f) previewSize.width else anchor.width).coerceIn(1f, maxW)
     val maxPreviewH = (availH - accBlock - menuGap - safeMinMenuH).coerceAtLeast(1f)
     val effPreviewH = (if (previewSize.height > 0f) previewSize.height else anchor.height).coerceIn(1f, maxPreviewH)

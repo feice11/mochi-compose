@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerInputEventHandler
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -345,9 +346,7 @@ internal fun MochiOverlay(
                 accessoryGap = accGapPx,
                 menuGap = menuGapPx,
                 wantedMenuHeight = wantedMenuHeight,
-                itemHeightPx = px.itemHeight,
-                panelPaddingPx = px.panelPadding,
-                headerPx = headerPx,
+                minMenuHeight = minMenuHeight,
             )
         } else {
             Size.Zero
@@ -1197,7 +1196,7 @@ internal fun MochiOverlay(
                                         controller.track(origin2 + down.position)
                                     }
                                     down.consume()
-                                    tracker.addPosition(down.uptimeMillis, down.position)
+                                    tracker.addPointerInputChange(down)
                                     val slop = viewConfiguration.touchSlop
                                     while (true) {
                                         val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -1215,7 +1214,7 @@ internal fun MochiOverlay(
                                             if (!c.pressed) break
                                             continue
                                         }
-                                        tracker.addPosition(c.uptimeMillis, c.position)
+                                        tracker.addPointerInputChange(c)
                                         if (canScroll && !scrolling && abs(c.position.y - down.position.y) > slop) {
                                             scrolling = true
                                             if (panelHeld) {

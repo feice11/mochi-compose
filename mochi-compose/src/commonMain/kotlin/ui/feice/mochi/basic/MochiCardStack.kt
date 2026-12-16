@@ -48,6 +48,7 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.forPixels
@@ -131,7 +132,7 @@ public fun <T> MochiCardStack(
     val haptics = rememberMochiHaptics(hapticProfile)
     val currentHaptics by rememberUpdatedState(haptics)
 
-    val expandAnim = remember { Animatable(if (expanded) 1f else 0f) }
+    val expandAnim = remember { MochiSpringState(if (expanded) 1f else 0f) }
     val groupOffsetX = remember { Animatable(0f) }
     val groupCollapse = remember { Animatable(1f) }
     var groupDismissing by remember { mutableStateOf(false) }

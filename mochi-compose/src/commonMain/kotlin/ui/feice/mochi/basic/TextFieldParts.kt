@@ -3,8 +3,6 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -74,6 +72,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.lucideScaledPath
 import ui.feice.mochi.basic.platform.imeTargetInsets
@@ -101,21 +100,23 @@ internal fun dialogAwareCaret(color: Color): SolidColor {
 
 /** 抖一下（iOS 密码输错）：trigger 每变一次（第一次组合不算、变成 null 不算）左右衰减着晃几下，并轻震 */
 @Composable
-internal fun rememberMochiShake(trigger: Any?): Animatable<Float, AnimationVector1D> {
-    val offset = remember { Animatable(0f) }
+internal fun rememberMochiShake(trigger: Any?): MochiSpringState {
+    val offset = remember { MochiSpringState(0f) }
     val haptics = ui.feice.mochi.utils.rememberMochiHaptics()
     val reduce = mochiReduceMotion()
     val previous = remember { arrayOf(trigger) }
     LaunchedEffect(trigger, reduce) {
-        // 校验通过或切换减弱动态效果时，旧动画可能停在非零偏移。
-        offset.snapTo(0f)
-        if (previous[0] == trigger) return@LaunchedEffect
+        val changed = previous[0] != trigger
         previous[0] = trigger
-        if (trigger == null || trigger == false) return@LaunchedEffect
-        haptics.reject()
-        if (reduce) return@LaunchedEffect
-        // 欠阻尼弹簧：初速度把它甩出去约 10dp，来回衰减四五下停住
-        offset.animateTo(0f, spring(dampingRatio = 0.16f, stiffness = 1100f), initialVelocity = 360f)
+        val error = trigger != null && trigger != false
+        if (changed && error) haptics.reject()
+        if (reduce || !error) {
+            offset.snapTo(0f)
+        } else if (changed) {
+            // 同一次晃动中再次校验失败，保留位移与速度。静止后才重新给约 10dp 的冲量。
+            val impulse = if (offset.value == 0f && offset.velocity == 0f) 360f else null
+            offset.animateTo(0f, spring(dampingRatio = 0.16f, stiffness = 1100f), initialVelocity = impulse)
+        }
     }
     return offset
 }

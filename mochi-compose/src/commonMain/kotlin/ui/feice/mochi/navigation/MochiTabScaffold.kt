@@ -5,6 +5,8 @@
 
 package ui.feice.mochi.navigation
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -37,13 +40,19 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.LocalTabBarLink
 import ui.feice.mochi.basic.MochiTabBar
 import ui.feice.mochi.basic.MochiTabBarBehavior
@@ -186,6 +195,7 @@ public fun MochiTabScaffold(
     collapseOnScroll: Boolean = true,
     content: @Composable (index: Int) -> Unit,
 ) {
+    if (items.isEmpty()) return
     val scrollBehavior = rememberMochiTabBarScrollBehavior()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -224,18 +234,46 @@ public fun MochiTabScaffold(
     ) {
         val useRail = adaptiveNavigation && MochiDefaults.widthClass(maxWidth) != MochiWidthClass.Compact
         val selected = state.selectedIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0))
-        val backdrop = if (!useRail && glassOn(GlassRole.Bar)) rememberMochiBackdrop(background) else null
-        val bottomInset = if (useRail) 0.dp else with(density) { barPx.toDp() }
+        val reduce = mochiReduceMotion()
+        val target = if (useRail) 1f else 0f
+        // Activity 重建时沿用离开前的布局位置。连续调窗则由同一条弹簧接着走。
+        val placement = rememberSaveable(saver = NavigationPlacementSaver) { Animatable(target) }
+        LaunchedEffect(useRail, reduce) {
+            if (reduce) placement.snapTo(target) else placement.animateTo(target, MochiMotionTokens.Page)
+        }
+        val fraction = if (reduce) target else placement.value.coerceIn(0f, 1f)
+        val opacity = rememberSaveable(saver = NavigationPlacementSaver) { Animatable(target) }
+        LaunchedEffect(useRail, reduce) {
+            if (reduce) opacity.snapTo(target) else opacity.animateTo(target, MochiMotionTokens.Fade)
+        }
+        val railOpacity = if (reduce) target else opacity.value
+        val showBottom = !useRail || fraction < 1f
+        val backdrop = if (showBottom && glassOn(GlassRole.Bar)) rememberMochiBackdrop(background) else null
+        val bottomInset = with(density) { barPx.toDp() * (1f - fraction) }
         // 只替换导航控件，页面始终在同一组合位置，调整窗口大小时保留列表和输入状态。
         Row(Modifier.fillMaxSize()) {
-            if (useRail) {
-                MochiNavigationRail(
-                    items = items,
-                    selectedIndex = selected,
-                    onSelect = { if (it == selected) reselect(it) else select(it) },
-                    modifier = Modifier.background(colors.container).windowInsetsPadding(safeInsets.only(WindowInsetsSides.Vertical)),
-                    colors = colors,
-                )
+            if (useRail || fraction > 0f) {
+                CompositionLocalProvider(LocalTabBarLink provides link) {
+                    NavigationRail(
+                        items = items,
+                        selectedIndex = selected,
+                        onSelect = { if (it == selected) reselect(it) else select(it) },
+                        enabled = useRail,
+                        showLabels = true,
+                        colors = colors,
+                        behavior = behavior,
+                        modifier = Modifier
+                            .then(if (useRail) Modifier else Modifier.clearAndSetSemantics {})
+                            .layout { child, constraints ->
+                                val width = minOf(MochiNavigationRailDefaults.Width.roundToPx(), constraints.maxWidth)
+                                val p = child.measure(constraints.copy(minWidth = width, maxWidth = width))
+                                val visible = (width * fraction).roundToInt()
+                                layout(visible, p.height) { p.placeRelative(visible - width, 0) }
+                            }
+                            .graphicsLayer { alpha = railOpacity }
+                            .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Vertical)),
+                    )
+                }
             }
             CompositionLocalProvider(LocalMochiBottomBarInset provides bottomInset) {
                 MochiTabPageTransition(
@@ -256,6 +294,7 @@ public fun MochiTabScaffold(
                     link = link,
                     linkIndex = { it },
                 ) { page ->
+                    if (page !in items.indices) return@MochiTabPageTransition
                     val slot = remember { TabPageSlot() }
                     DisposableEffect(state, page, slot) {
                         state.pages[page] = slot
@@ -266,10 +305,11 @@ public fun MochiTabScaffold(
                 }
             }
         }
-        if (useRail) return@BoxWithConstraints
+        if (!showBottom) return@BoxWithConstraints
         CompositionLocalProvider(LocalTabBarLink provides link) {
             MochiTabBar(
                 selectedIndex = selected,
+                enabled = !useRail,
                 onSelect = select,
                 items = items,
                 colors = colors,
@@ -277,6 +317,11 @@ public fun MochiTabScaffold(
                 backdrop = backdrop,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .then(if (useRail) Modifier.clearAndSetSemantics {} else Modifier)
+                    .graphicsLayer {
+                        alpha = 1f - railOpacity
+                        translationY = size.height * fraction
+                    }
                     // 量的是含留白的整块高度；收起、推入新页时的位移不影响它，正文底部不跟着跳
                     .onSizeChanged { barPx = it.height }
                     .mochiHideWhenCovered()
@@ -287,6 +332,11 @@ public fun MochiTabScaffold(
         }
     }
 }
+
+private val NavigationPlacementSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
+    save = { it.value },
+    restore = { Animatable(it) },
+)
 
 private val TabBarVerticalPadding = 12.dp
 private val BottomBackdropCaptureHeight = 136.dp

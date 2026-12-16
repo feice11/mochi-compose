@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -279,7 +280,7 @@ public fun MochiSwipeRow(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (removing || performing[0]) return@awaitEachGesture
                     val tracker = VelocityTracker()
-                    tracker.addPosition(down.uptimeMillis, down.position)
+                    tracker.addPointerInputChange(down)
                     val start = offset.value
                     val wasOpened = opened
                     val startSide = when {
@@ -302,7 +303,7 @@ public fun MochiSwipeRow(
                             return@awaitEachGesture
                         }
                         if (ch.isConsumed) return@awaitEachGesture
-                        tracker.addPosition(ch.uptimeMillis, ch.position)
+                        tracker.addPointerInputChange(ch)
                         dx += ch.position.x - ch.previousPosition.x
                         dy += ch.position.y - ch.previousPosition.y
                         // 纵向滚动优先：明显竖划时立即放手给外层列表
@@ -392,21 +393,18 @@ public fun MochiSwipeRow(
                         while (true) {
                             val ev = awaitPointerEvent(PointerEventPass.Initial)
                             val c = ev.changes.firstOrNull { it.id == activePointerId } ?: break
-                            if (!c.pressed) {
-                                if (!c.isConsumed) {
-                                    c.consume()
-                                    completedDrag = true
-                                }
-                                break
-                            }
                             if (c.isConsumed) break
-                            tracker.addPosition(c.uptimeMillis, c.position)
+                            tracker.addPointerInputChange(c)
                             val stepDx = c.position.x - c.previousPosition.x
                             if (stepDx != 0f) {
                                 raw += stepDx
                                 apply(raw)
                             }
                             c.consume()
+                            if (!c.pressed) {
+                                completedDrag = true
+                                break
+                            }
                         }
                         dragChannel.close()
                         dragJob.cancel()

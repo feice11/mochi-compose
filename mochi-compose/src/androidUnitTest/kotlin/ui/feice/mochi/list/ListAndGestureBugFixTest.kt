@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -34,6 +35,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -59,6 +62,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.MochiSwitchDefaults
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lightColorScheme
 
@@ -67,6 +73,103 @@ import ui.feice.mochi.theme.lightColorScheme
 @Config(sdk = [35], qualifiers = "w360dp-h640dp-xhdpi")
 class ListAndGestureBugFixTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun disablingPressedRowClearsHighlightAndCancelsTheTap() {
+        val info = ListItemInfo(0.dp)
+        var enabled by mutableStateOf(true)
+        var taps = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                CompositionLocalProvider(LocalListRowGeometry provides info) {
+                    MochiListRow("下载", Modifier.testTag("row"), onClick = { taps++ }, enabled = enabled)
+                }
+            }
+        }
+        rule.mainClock.advanceTimeByFrame()
+        val row = rule.onNodeWithTag("row")
+        row.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(120L)
+        rule.runOnIdle {
+            assertEquals(1f, info.pressValue, 0f)
+            enabled = false
+            Snapshot.sendApplyNotifications()
+        }
+        rule.mainClock.advanceTimeByFrame()
+        // 等禁用状态真正应用到手势节点，抬手前高亮就应清空。
+        rule.waitForIdle()
+        row.assertIsNotEnabled()
+        rule.runOnIdle { assertEquals(0f, info.pressValue, 0f) }
+        row.performTouchInput { up() }
+        rule.runOnIdle {
+            assertEquals(0f, info.pressValue, 0f)
+            assertEquals(0, taps)
+            enabled = true
+            Snapshot.sendApplyNotifications()
+        }
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        row.assertIsEnabled()
+        rule.runOnIdle { assertEquals(0f, info.pressValue, 0f) }
+        row.performTouchInput { click() }
+        rule.mainClock.advanceTimeBy(450L)
+        rule.runOnIdle {
+            assertEquals(1, taps)
+            assertEquals(0f, info.pressValue, 0f)
+        }
+    }
+
+    @Test
+    fun disabledTrailingSwitchDimsOnlyOnceAndRemainsNonInteractive() {
+        lateinit var view: View
+        var rowEnabled by mutableStateOf(true)
+        var switchEnabled by mutableStateOf(true)
+        var changes = 0
+        var position = Offset.Zero
+        var size = IntSize.Zero
+        rule.setContent {
+            view = LocalView.current
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                MochiListRow(
+                    title = "网络",
+                    enabled = rowEnabled,
+                    modifier = Modifier.background(Color.Black),
+                    trailing = {
+                        MochiSwitch(
+                            checked = true,
+                            onCheckedChange = { changes++ },
+                            enabled = switchEnabled,
+                            colors = MochiSwitchDefaults.colors(checkedTrack = Color.Black, thumb = Color.White),
+                            modifier = Modifier.testTag("switch").onGloballyPositioned {
+                                position = it.positionInRoot()
+                                size = it.size
+                            },
+                        )
+                    },
+                )
+            }
+        }
+
+        // 取黑底上白色拇指的中心，避开圆角和投影。
+        fun thumbBrightness(): Float {
+            rule.waitForIdle()
+            val pixels = captureViewPixels(view, position, size)
+            return pixels[pixels.width * 3 / 4, pixels.height / 2].red
+        }
+        assertEquals(1f, thumbBrightness(), 0.02f)
+        rule.runOnIdle { switchEnabled = false }
+        assertEquals(MochiDefaults.DisabledAlpha, thumbBrightness(), 0.02f)
+        rule.runOnIdle { rowEnabled = false }
+        assertEquals(MochiDefaults.DisabledAlpha, thumbBrightness(), 0.02f)
+        rule.onNodeWithTag("switch", useUnmergedTree = true).performTouchInput { click() }
+        rule.runOnIdle { assertEquals(0, changes) }
+        rule.runOnIdle {
+            rowEnabled = true
+            switchEnabled = true
+        }
+        assertEquals(1f, thumbBrightness(), 0.02f)
+    }
 
     @Test
     fun lazyListSectionLastRowPressHidesInterSegmentDividerAboveIt() {

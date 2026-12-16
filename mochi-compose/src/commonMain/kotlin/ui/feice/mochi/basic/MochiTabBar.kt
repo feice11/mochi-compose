@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -73,11 +74,13 @@ import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.MochiBackdrop
 import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
+import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.glow.drawGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
+import ui.feice.mochi.effect.metaball.MochiMetaballRenderer
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
@@ -291,6 +294,7 @@ public fun MochiTabBar(
         }
     }
 
+    LaunchedEffect(state, selected) { state.wake() }
     LaunchedEffect(state, n, hPx, link, haptics) {
         state.run(n, { link?.shown(n) ?: selected }, haptics, { Size(fullPx(), hPx) }, maxShift, link)
     }
@@ -428,41 +432,8 @@ public fun MochiTabBar(
                             if (barGlow.intensity > 0.01f) {
                                 drawGlow(barGlow, Outline.Generic(barP), barGlow.center, intensityScale = 0.6f, base = colors.container)
                             }
-                            // 选中块后面拖着的水滴：一开始就比选中块小一圈（藏在选中块里面，探出来时已经是一滴），
-                            // 离得越远越小，和选中块之间拉出融球颈。
-                            // smin(a, b, k) 在 |a-b| < k 的地方都会往外胀 (k-|a-b|)²/4k。选中块平直的上下沿外面 |a-b| 恰好是
-                            // 两者半高差 hd，所以只有 k ≤ hd 才完全不胀（以前按「最多胀 k/4」封顶是错的，点快了交界处会鼓起来）。
-                            // 水滴高度按这一帧选中块的实际高度算（果冻压扁时也跟着变矮），hd 始终够大，颈不会太细
-                            val tailPosition = state.dropletPosition
-                            val gap = abs(state.pos - tailPosition)
-                            val activeGlow = glow.intensity > 0.01f
-                            val useMetaball = fusePx > 0f &&
-                                (gap > 0.03f || (activeGlow && supportsShaders && MochiGraphics.shaders))
-                            if (useMetaball) {
-                                val k = lerp(0.66f, 0.45f, smoothstep(0.3f, 1.4f, gap))
-                                val cell = slot(tailPosition, c, size.width, isRtl).translate(state.offset)
-                                val hw = cell.width * k / 2f
-                                val hh = ind.height * k / 2f
-                                val drop = Rect(cell.center.x - hw, cell.center.y - hh, cell.center.x + hw, cell.center.y + hh)
-                                val fuseCap = max(0f, ind.height - drop.height) / 2f * 0.95f
-                                val fuse = fusePx * proximityFuse(drop, ind, tabW() * 1.1f) * smoothstep(0.03f, 0.2f, gap)
-                                drawMochiMetaball(
-                                    renderer,
-                                    MochiMetaballFrame(
-                                        a = MochiBlob(drop, drop.height / 2f),
-                                        b = MochiBlob(ind, ind.height / 2f),
-                                        fuse = min(fuse, fuseCap),
-                                        blend = 0f,
-                                    ),
-                                    MochiMetaballColors(colors.indicator, colors.indicator, Color.Transparent),
-                                    glow = glow,
-                                )
-                            } else {
-                                val path = renderer.pathB.get(ind, ind.height / 2f, 1f)
-                                drawPath(path, colors.indicator)
-                                if (activeGlow) {
-                                    drawGlow(glow, Outline.Generic(path), glow.center, base = colors.indicator)
-                                }
+                            drawTabIndicator(state, ind, tabW(), renderer, colors, glow, fusePx, vertical = false) {
+                                slot(it, c, size.width, isRtl).translate(state.offset)
                             }
                         }
                         .pointerInput(enabled, n, padPx, inlineLabel, rtl) {
@@ -813,3 +784,53 @@ internal val AccessoryHeight = 48.dp
 private val LinkFuse = 14.dp
 
 private val BarPadding = 4.dp
+
+/** 两种导航共用尾滴比例与融合上限。沿运动方向取步长，沿短轴限制融球颈。 */
+internal inline fun DrawScope.drawTabIndicator(
+    state: TabBarState,
+    ind: Rect,
+    step: Float,
+    renderer: MochiMetaballRenderer,
+    colors: MochiTabBarColors,
+    glow: MochiGlowState,
+    fusePx: Float,
+    vertical: Boolean,
+    tailCell: (Float) -> Rect,
+) {
+    // 选中块后面拖着的水滴：一开始就比选中块小一圈（藏在选中块里面，探出来时已经是一滴），
+    // 离得越远越小，和选中块之间拉出融球颈。
+    // smin(a, b, k) 在 |a-b| < k 的地方都会往外胀 (k-|a-b|)²/4k。选中块平直的上下沿外面 |a-b| 恰好是
+    // 两者半高差 hd，所以只有 k ≤ hd 才完全不胀（以前按「最多胀 k/4」封顶是错的，点快了交界处会鼓起来）。
+    // 水滴高度按这一帧选中块的实际高度算（果冻压扁时也跟着变矮），hd 始终够大，颈不会太细
+    val tailPosition = state.dropletPosition
+    val gap = abs(state.pos - tailPosition)
+    val activeGlow = glow.intensity > 0.01f
+    val useMetaball = fusePx > 0f &&
+        (gap > 0.03f || (activeGlow && supportsShaders && MochiGraphics.shaders))
+    if (useMetaball) {
+        val k = lerp(0.66f, 0.45f, smoothstep(0.3f, 1.4f, gap))
+        val cell = tailCell(tailPosition)
+        val hw = (if (vertical) ind.width else cell.width) * k / 2f
+        val hh = (if (vertical) cell.height else ind.height) * k / 2f
+        val drop = Rect(cell.center.x - hw, cell.center.y - hh, cell.center.x + hw, cell.center.y + hh)
+        val fuseCap = max(0f, if (vertical) ind.width - drop.width else ind.height - drop.height) / 2f * 0.95f
+        val fuse = fusePx * proximityFuse(drop, ind, step * 1.1f) * smoothstep(0.03f, 0.2f, gap)
+        drawMochiMetaball(
+            renderer,
+            MochiMetaballFrame(
+                a = MochiBlob(drop, (if (vertical) drop.width else drop.height) / 2f),
+                b = MochiBlob(ind, (if (vertical) ind.width else ind.height) / 2f),
+                fuse = min(fuse, fuseCap),
+                blend = 0f,
+            ),
+            MochiMetaballColors(colors.indicator, colors.indicator, Color.Transparent),
+            glow = glow,
+        )
+    } else {
+        val path = renderer.pathB.get(ind, (if (vertical) ind.width else ind.height) / 2f, 1f)
+        drawPath(path, colors.indicator)
+        if (activeGlow) {
+            drawGlow(glow, Outline.Generic(path), glow.center, base = colors.indicator)
+        }
+    }
+}

@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -53,6 +52,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.effect.elastic.rubberBand
@@ -139,7 +139,7 @@ public fun MochiFocusLens(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
 
-    val presence = remember { Animatable(if (state.isVisible) 1f else 0f) }
+    val presence = remember { MochiSpringState(if (state.isVisible) 1f else 0f) }
     var hostSize by remember { mutableStateOf(IntSize.Zero) }
 
     LaunchedEffect(state.isVisible, reduceMotion, progressOverride != null) {

@@ -67,14 +67,13 @@ internal class TabBarLink(initial: Int) {
             }
         }
 
-    /** 松手时页面的速度（项 / 秒），玻璃标签栏的透镜从这个速度出发；取一次就清零（纯色标签栏的选中块本来就带着跟手时的速度） */
-    private var handoff = 0f
+    // 布局切换期间两个栏可能同时在场。每个观察者在拖动结束时各读一次。
+    var handoff: Float = 0f
+        private set
 
     fun handOff(velocity: Float) {
-        handoff = velocity
+        handoff = if (velocity.isFinite()) velocity else 0f
     }
-
-    fun takeHandoff(): Float = handoff.also { handoff = 0f }
 
     /** 标签栏此刻该指向的那一项：页面起步之前仍指着旧的一项 */
     fun shown(n: Int): Int = started.coerceIn(0, (n - 1).coerceAtLeast(0))
@@ -136,6 +135,7 @@ internal class TabBarState(initial: Float) {
 
     var reduceMotion: Boolean = false
         set(value) {
+            if (field == value) return
             field = value
             wake()
         }
@@ -214,14 +214,18 @@ internal class TabBarState(initial: Float) {
         spring.snapTo(Offset(pos, 0f))
         tailSpring.snapTo(Offset(tail, 0f))
         shift.snapTo(offset)
+        var wasSwiping = false
         var nearest = selected()
         val unbind = link?.bind(::wake)
         try {
             while (true) {
                 val t = target(n, selected(), link)
-                // 拖页面时选中块用跟手的紧弹簧追着页面的位置，速度和页面一致；松手只换目标和弹簧参数、不清速度，
-                // 于是接着这股速度走向目标（换页或弹回），不停一下再走
+                // 拖动中跟随页面，松手时接收页面按项数换算的速度。
                 val swiping = link != null && !link.swipe.isNaN()
+                if (wasSwiping && !swiping && !held && link != null) {
+                    spring.inheritVelocity(Offset(link.handoff, 0f))
+                }
+                wasSwiping = swiping
                 if (reduceMotion) {
                     pos = t
                     tail = t

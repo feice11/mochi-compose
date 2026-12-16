@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -108,6 +109,31 @@ public fun MochiBlurRevealText(
     style: TextStyle = LocalTextStyle.current,
     maxLines: Int = Int.MAX_VALUE,
 ) {
+    // 换文案时保留旧层，让它从当前可见程度退出。重播和反向仍由各自的波前接管。
+    MochiBlurCrossfade(
+        targetState = text,
+        modifier = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+        transition = MochiBlurTransitions.Subtle,
+        contentAlignment = Alignment.CenterStart,
+    ) { shown ->
+        RevealText(shown, visible, trigger, progress, unit, maxBlur, slideOffset, staggerMillis, color, style, maxLines)
+    }
+}
+
+@Composable
+private fun RevealText(
+    text: String,
+    visible: Boolean,
+    trigger: Any,
+    progress: (() -> Float)?,
+    unit: MochiBlurRevealUnit,
+    maxBlur: Dp,
+    slideOffset: Dp,
+    staggerMillis: Int,
+    color: Color,
+    style: TextStyle,
+    maxLines: Int,
+) {
     val ink = when {
         color != Color.Unspecified -> color
         style.color != Color.Unspecified -> style.color
@@ -134,16 +160,12 @@ public fun MochiBlurRevealText(
     val currentReduce by rememberUpdatedState(reduceMotion)
     val currentStagger by rememberUpdatedState(staggerMillis)
     var frameTick by remember { mutableIntStateOf(0) }
-    val replayCount = remember { IntArray(1) }
     val lastTrigger = remember { arrayOf(trigger) }
-    val lastText = remember { arrayOf(text) }
 
     LaunchedEffect(visible, trigger, text, slices.size, reduceMotion, progress != null) {
         if (progress != null) return@LaunchedEffect
         val triggerChanged = lastTrigger[0] != trigger
-        val textChanged = lastText[0] != text
         lastTrigger[0] = trigger
-        lastText[0] = text
 
         if (currentReduce) {
             driver.snapAll(slices.size, if (currentVisible) 1f else 0f)
@@ -151,20 +173,13 @@ public fun MochiBlurRevealText(
             return@LaunchedEffect
         }
 
-        if ((triggerChanged || textChanged) && currentVisible) {
-            replayCount[0]++
-            // 若已有可见单元且触发重播，先快速模糊隐退再开启新一波揭示
-            if (triggerChanged && !textChanged && driver.anyVisible(slices.size)) {
-                var prevNs = 0L
-                while (driver.anyVisible(slices.size)) {
-                    val now = withFrameNanos { it }
-                    val dt = if (prevNs == 0L) 0.016f else ((now - prevNs) / 1e9f).coerceIn(1e-4f, 0.05f)
-                    prevNs = now
-                    driver.stepTowardZeroFast(slices.size, dt)
-                    frameTick++
-                }
-            } else if (textChanged) {
-                driver.snapAll(slices.size, 0f)
+        if (triggerChanged && currentVisible && driver.anyVisible(slices.size)) {
+            var prevNs = 0L
+            while (driver.anyVisible(slices.size)) {
+                val now = withFrameNanos { it }
+                val dt = if (prevNs == 0L) 0.016f else ((now - prevNs) / 1e9f).coerceIn(1e-4f, 0.05f)
+                prevNs = now
+                driver.stepTowardZeroFast(slices.size, dt)
                 frameTick++
             }
         }
@@ -203,8 +218,7 @@ public fun MochiBlurRevealText(
     }
 
     Spacer(
-        modifier = modifier
-            .clearAndSetSemantics { this.text = AnnotatedString(text) }
+        modifier = Modifier
             .layout { measurable, constraints ->
                 val targetMaxW = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
                 if (measuredMaxWidth != targetMaxW) {

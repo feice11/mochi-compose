@@ -234,6 +234,11 @@ internal class ListItemInfo(inset: Dp, var leading: Boolean = false, var end: Dp
     val pressValue: Float
         get() = pressAnim?.value ?: 0f
 
+    // 行被禁用时，旧手势的淡出也会取消。列表分隔线和下一次按压都不再读旧动画。
+    fun clearPress() {
+        pressAnim = null
+    }
+
     /** 卡片在这一项上方 / 下方额外留的白（首末行离圆角远一点），按下高亮要一起盖住（px） */
     var extraTop by mutableFloatStateOf(0f)
     var extraBottom by mutableFloatStateOf(0f)

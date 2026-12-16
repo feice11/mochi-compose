@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.effect.content
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +49,7 @@ import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.mask.MochiSmoothGradient
 import ui.feice.mochi.theme.LocalContentColor
@@ -197,16 +197,20 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
     val dying = remember { mutableStateListOf<FlyDying>() }
     val wave = remember { FlyWave() }
     val latest = remember { FlyLatest() }
-    val scroll = remember { Animatable(0f) }
+    val scroll = remember { MochiSpringState(0f) }
     var scrollTarget by remember { mutableFloatStateOf(0f) }
     var now by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     // 减弱动态效果（应用的开关，或系统关了动画）：字直接出现、直接消失（不飞、不留退场的影子）
     val reduceMotion = mochiReduceMotion()
-    LaunchedEffect(text) {
+    LaunchedEffect(text, reduceMotion) {
         val next = text.splitChars()
         if (reduceMotion) {
             val settled = SystemClock.uptimeMillis() - FlyInstantAgeMs
             chars.clear()
+            ghosts.clear()
+            dying.clear()
+            wave.next = 0L
+            wave.index = 0
             next.forEach { chars += FlyChar(it, settled, FlyOmega) }
             now = SystemClock.uptimeMillis()
             return@LaunchedEffect
@@ -271,7 +275,9 @@ private fun FlyInLine(text: String, color: Color, style: TextStyle, leadingGap: 
         }
     }
     // 放不下时往左让出的距离：弹簧滚过去，不跳
-    LaunchedEffect(scrollTarget) { scroll.animateTo(scrollTarget, ScrollSpring) }
+    LaunchedEffect(scrollTarget, reduceMotion) {
+        if (reduceMotion) scroll.snapTo(scrollTarget) else scroll.animateTo(scrollTarget, ScrollSpring)
+    }
     val measurer = rememberTextMeasurer()
     val shown = chars.joinToString("") { it.ch }
     val layout = remember(shown, style, color) { measurer.measure(shown, style.copy(color = color), maxLines = 1, softWrap = false) }

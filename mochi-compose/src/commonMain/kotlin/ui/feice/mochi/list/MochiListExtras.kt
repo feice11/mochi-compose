@@ -49,6 +49,7 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.MochiTransition
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiAlign
@@ -161,7 +162,7 @@ public fun MochiListDisclosure(
     )
     // 子行展开时淡入；收起时先淡出再移除，卡片高度随后用同一档收起；快速双击反转时与卡片剩余开合度同步，避免空白闪烁
     val fadeAnim = remember { Animatable(if (expanded) 1f else 0f) }
-    val cardExpansion = remember { Animatable(if (expanded) 1f else 0f, visibilityThreshold = 0.005f) }
+    val cardExpansion = remember { MochiSpringState(if (expanded) 1f else 0f) }
     val showChildren by remember(fadeAnim) { derivedStateOf { fadeAnim.value > 0f } }
     val mounted = expanded || showChildren
 
@@ -189,7 +190,7 @@ public fun MochiListDisclosure(
         val goal = if (mounted) 1f else 0f
         if (reduce) {
             cardExpansion.snapTo(goal)
-        } else if (cardExpansion.value != goal) {
+        } else if (cardExpansion.value != goal || cardExpansion.velocity != 0f) {
             cardExpansion.animateTo(goal, transition.spatial)
         }
     }

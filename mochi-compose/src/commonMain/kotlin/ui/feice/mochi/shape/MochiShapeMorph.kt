@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.shape
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateDpAsState
@@ -14,7 +13,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,6 +36,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.anim.mochiReduceMotion
 
@@ -185,9 +184,9 @@ public fun rememberMochiMorphShape(
     aspectFit: Boolean = false,
 ): Shape {
     val controller = remember { MorphShapeController(target) }
-    val reduceMotion by rememberUpdatedState(mochiReduceMotion())
+    val reduceMotion = mochiReduceMotion()
     val latestSpec by rememberUpdatedState(spec)
-    LaunchedEffect(target) {
+    LaunchedEffect(target, reduceMotion) {
         controller.animateTo(target, latestSpec, reduceMotion)
     }
     return controller.currentShape(rotationDegrees, aspectFit)
@@ -317,87 +316,47 @@ internal class DynamicG2RoundedShape(
 
 @Stable
 private class MorphShapeController(initial: MochiPolygon) {
-    private var fromPolygon by mutableStateOf(initial)
-    private var toPolygon by mutableStateOf(initial)
+    private var settled by mutableStateOf(initial)
     private var activeMorph by mutableStateOf<MochiShapeMorph?>(null)
-    private var goalValue by mutableFloatStateOf(1f)
-    private val progress = Animatable(1f)
+    private val progress = MochiSpringState(1f)
 
     suspend fun animateTo(next: MochiPolygon, spec: AnimationSpec<Float>, reduceMotion: Boolean) {
-        val currentTarget = if (goalValue == 1f) toPolygon else fromPolygon
-        if (next == currentTarget && (!progress.isRunning || progress.targetValue == goalValue)) {
-            if (reduceMotion) {
-                fromPolygon = next
-                toPolygon = next
-                activeMorph = null
-                goalValue = 1f
-                progress.snapTo(1f)
-            }
-            return
-        }
+        val active = activeMorph
+        if (active == null && settled == next) return
         if (reduceMotion) {
-            fromPolygon = next
-            toPolygon = next
+            settled = next
             activeMorph = null
-            goalValue = 1f
             progress.snapTo(1f)
             return
         }
-        val p = progress.value
-        val inFlight = activeMorph != null && (progress.isRunning || (p > 0.001f && p < 0.999f))
-        if (inFlight) {
-            // 反向切回原端点的情形直接翻转目标，完整继承当前弹簧动量
-            if (next == fromPolygon && goalValue == 1f) {
-                goalValue = 0f
-                progress.animateTo(0f, spec)
-                toPolygon = next
-                activeMorph = null
-                goalValue = 1f
-                progress.snapTo(1f)
-                return
+        // 协程取消时 isRunning 已经为 false。以仍在显示的轮廓为准，包括第一帧和弹簧过冲。
+        when (next) {
+            active?.start -> progress.animateTo(0f, spec)
+
+            active?.end -> progress.animateTo(1f, spec)
+
+            else -> {
+                val p = progress.value.coerceIn(0f, 1f)
+                val start = when {
+                    active == null -> settled
+                    p == 0f -> active.start
+                    p == 1f -> active.end
+                    else -> snapshotPolygon(active.start.polygon, active.end.polygon, p)
+                }
+                // 切到第三种轮廓时重设的是插值坐标。上一段若在反向播放，速度也要换向。
+                val speed = if (progress.targetValue == 0f) -progress.velocity else progress.velocity
+                activeMorph = MochiShapeMorph(start, next)
+                progress.snapTo(0f)
+                progress.animateTo(1f, spec, initialVelocity = speed)
             }
-            if (next == toPolygon && goalValue == 0f) {
-                goalValue = 1f
-                progress.animateTo(1f, spec)
-                fromPolygon = next
-                activeMorph = null
-                return
-            }
-            // 半途切往第三个全新形状：采样当前插值轮廓作为新起点，防止跳回旧端点
-            val snapshot = activeMorph?.let { snapshotPolygon(it.start.polygon, it.end.polygon, p.coerceIn(0f, 1f)) } ?: currentTarget
-            fromPolygon = snapshot
-            toPolygon = next
-            activeMorph = MochiShapeMorph(snapshot, next)
-            goalValue = 1f
-            progress.snapTo(0f)
-            progress.animateTo(1f, spec)
-            fromPolygon = next
-            activeMorph = null
-            return
         }
-        val start = currentTarget
-        if (start == next) {
-            fromPolygon = next
-            toPolygon = next
-            activeMorph = null
-            goalValue = 1f
-            progress.snapTo(1f)
-            return
-        }
-        fromPolygon = start
-        toPolygon = next
-        activeMorph = MochiShapeMorph(start, next)
-        goalValue = 1f
-        progress.snapTo(0f)
-        progress.animateTo(1f, spec)
-        fromPolygon = next
+        settled = next
         activeMorph = null
     }
 
     fun currentShape(rotationDegrees: Float, aspectFit: Boolean): Shape {
-        val m = activeMorph ?: return (if (goalValue == 1f) toPolygon else fromPolygon).withTransform(rotationDegrees, aspectFit)
-        val totalRotation = toPolygon.rotationDegrees + rotationDegrees
-        return m.shape(progress.value, totalRotation, aspectFit || toPolygon.aspectFit)
+        val m = activeMorph ?: return settled.withTransform(rotationDegrees, aspectFit)
+        return m.shape(progress.value, m.end.rotationDegrees + rotationDegrees, aspectFit || m.end.aspectFit)
     }
 }
 

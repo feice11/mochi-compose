@@ -116,6 +116,11 @@ public class MochiFollowSpring(public var response: Float, public var dampingRat
         if (resetClock) lastNanos = 0L
     }
 
+    /** 接手手势速度，保留当前位移和时间基准。 */
+    internal fun inheritVelocity(value: Offset) {
+        if (value.x.isFinite() && value.y.isFinite()) velocity = value
+    }
+
     /** 往 target 积分 dt 秒 */
     public fun step(target: Offset, dt: Float): Offset {
         val omega = (2f * PI.toFloat()) / response

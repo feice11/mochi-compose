@@ -3,13 +3,11 @@
 
 package ui.feice.mochi.effect.content
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -29,14 +27,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.utils.lerp
@@ -83,7 +85,7 @@ public fun <T> MochiBlurPortal(
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable (T) -> Unit,
 ) {
-    val reduceMotion by rememberUpdatedState(mochiReduceMotion())
+    val reduceMotion = mochiReduceMotion()
     val currentForward by rememberUpdatedState(forward)
     val currentSpec by rememberUpdatedState(spec)
     val currentPrevious by rememberUpdatedState(previousState)
@@ -93,7 +95,7 @@ public fun <T> MochiBlurPortal(
     val slots = remember { mutableStateListOf(PortalSlot(targetState, initial = 1f)) }
     var scrubbing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(targetState) {
+    LaunchedEffect(targetState, reduceMotion, scrubbing) {
         if (scrubbing) return@LaunchedEffect
         if (reduceMotion) {
             slots.toList().forEach { it.job?.cancel() }
@@ -109,40 +111,20 @@ public fun <T> MochiBlurPortal(
         val enterHiddenScale = if (fwd) MochiBlurPortalDefaults.NearScale else MochiBlurPortalDefaults.FarScale
 
         for (s in slots.toList()) {
-            if (s.key == targetState) continue
-            s.leaving = true
-            if (s.p.value >= 0.98f) {
-                s.hiddenScale = exitHiddenScale
-            }
-            s.job?.cancel()
-            s.job = scope.launch {
-                s.p.animateTo(0f, currentSpec) {
-                    if (value < 0.008f) slots.remove(s)
-                }
-                slots.remove(s)
-            }
+            if (s.key == targetState || s.leaving) continue
+            if (s.p.value == 1f && s.p.velocity == 0f) s.hiddenScale = exitHiddenScale
+            s.settle(scope, slots, false, currentSpec)
         }
-        val targetSlot = slots.firstOrNull { it.key == targetState }?.also {
-            if (slots.lastOrNull() !== it) {
-                slots.remove(it)
-                slots.add(it)
-            }
-        } ?: PortalSlot(targetState, 0f).also {
+        // 中途折返不调换两层的绘制顺序，半透明重叠处不会突然变色。
+        val targetSlot = slots.firstOrNull { it.key == targetState } ?: PortalSlot(targetState, 0f).also {
             it.hiddenScale = enterHiddenScale
             slots.add(it)
         }
-        targetSlot.leaving = false
-        if (targetSlot.p.value <= 0.02f) {
-            targetSlot.hiddenScale = enterHiddenScale
-        }
-        targetSlot.job?.cancel()
-        targetSlot.job = scope.launch {
-            targetSlot.p.animateTo(1f, currentSpec)
-        }
+        targetSlot.settle(scope, slots, true, currentSpec)
     }
 
     val swipeModifier = if (swipeBackEnabled && previousState != null && onSwipeBack != null) {
-        Modifier.pointerInput(targetState, previousState) {
+        Modifier.pointerInput(targetState, previousState, reduceMotion) {
             val tracker = VelocityTracker()
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -159,7 +141,6 @@ public fun <T> MochiBlurPortal(
 
                 val widthPx = size.width.toFloat().coerceAtLeast(1f)
                 scrubbing = true
-                slots.toList().forEach { it.job?.cancel() }
 
                 val curSlot = slots.firstOrNull { it.key == targetState }
                     ?: PortalSlot<T>(targetState, 1f).also { slots.add(it) }
@@ -169,91 +150,51 @@ public fun <T> MochiBlurPortal(
                 val backSlot = slots.firstOrNull { it.key == typedPrev }
                     ?: PortalSlot<T>(typedPrev, 0f).also { slots.add(0, it) }
 
-                curSlot.leaving = true
-                if (curSlot.p.value >= 0.98f) {
-                    curSlot.hiddenScale = MochiBlurPortalDefaults.NearScale
-                }
-                backSlot.leaving = false
-                if (backSlot.p.value <= 0.02f) {
-                    backSlot.hiddenScale = MochiBlurPortalDefaults.FarScale
-                }
+                // 只接管两层。连续切换时还没退完的其他层继续离场。
+                curSlot.job?.cancel()
+                backSlot.job?.cancel()
+                val startCurrent = curSlot.p.value
+                val startPrevious = backSlot.p.value
+                if (startCurrent == 1f) curSlot.hiddenScale = MochiBlurPortalDefaults.NearScale
+                if (startPrevious == 0f) backSlot.hiddenScale = MochiBlurPortalDefaults.FarScale
 
                 tracker.resetTracking()
-                tracker.addPosition(drag.uptimeMillis, drag.position)
+                tracker.addPointerInputChange(down)
+                tracker.addPointerInputChange(drag)
                 var dx = overSlop
 
                 fun syncScrub() {
-                    val f = (dx / widthPx).coerceIn(0f, 1f)
-                    scope.launch {
-                        curSlot.p.snapTo(1f - f)
-                        backSlot.p.snapTo(f)
+                    val delta = dx / widthPx
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        curSlot.p.snapTo((startCurrent - delta).coerceIn(0f, 1f))
+                        backSlot.p.snapTo((startPrevious + delta).coerceIn(0f, 1f))
                     }
                 }
 
-                try {
+                fun finish(commit: Boolean, velocity: Float) {
+                    scrubbing = false
+                    val motion = if (commit) currentSpec else MochiMotionTokens.Control
+                    curSlot.settle(scope, slots, !commit, motion, -velocity, reduceMotion)
+                    backSlot.settle(scope, slots, commit, motion, velocity, reduceMotion)
+                }
+
+                val released = try {
                     syncScrub()
                     horizontalDrag(drag.id) { change ->
-                        dx = (dx + change.positionChange().x).coerceAtLeast(0f)
-                        tracker.addPosition(change.uptimeMillis, change.position)
+                        dx = (dx + change.positionChange().x).coerceIn(0f, widthPx)
+                        tracker.addPointerInputChange(change)
                         change.consume()
                         syncScrub()
                     }
                 } catch (e: CancellationException) {
-                    scrubbing = false
-                    scope.launch {
-                        curSlot.leaving = false
-                        curSlot.p.animateTo(1f, MochiMotionTokens.Control)
-                    }
-                    scope.launch {
-                        backSlot.leaving = true
-                        backSlot.p.animateTo(0f, MochiMotionTokens.Control)
-                        slots.remove(backSlot)
-                    }
+                    finish(false, 0f)
                     throw e
                 }
 
-                val vx = tracker.calculateVelocity().x / widthPx
-                val finalF = (dx / widthPx).coerceIn(0f, 1f)
-                val commit = finalF > 0.42f || vx > 1.1f
-                scrubbing = false
-                if (commit) {
-                    if (reduceMotion) {
-                        scope.launch {
-                            backSlot.p.snapTo(1f)
-                            slots.remove(curSlot)
-                        }
-                    } else {
-                        curSlot.job = scope.launch {
-                            curSlot.p.animateTo(0f, currentSpec, initialVelocity = -vx) {
-                                if (value < 0.008f) slots.remove(curSlot)
-                            }
-                            slots.remove(curSlot)
-                        }
-                        backSlot.job = scope.launch {
-                            backSlot.p.animateTo(1f, currentSpec, initialVelocity = vx)
-                        }
-                    }
-                    currentOnSwipeBack?.invoke()
-                } else {
-                    curSlot.leaving = false
-                    backSlot.leaving = true
-                    if (reduceMotion) {
-                        scope.launch {
-                            curSlot.p.snapTo(1f)
-                            slots.remove(backSlot)
-                        }
-                    } else {
-                        curSlot.job = scope.launch {
-                            curSlot.p.animateTo(1f, MochiMotionTokens.Control, initialVelocity = -vx)
-                        }
-                        backSlot.job = scope.launch {
-                            backSlot.p.animateTo(0f, MochiMotionTokens.Control, initialVelocity = vx) {
-                                if (value < 0.008f) slots.remove(backSlot)
-                            }
-                            slots.remove(backSlot)
-                        }
-                    }
-                }
+                val vx = if (released) tracker.calculateVelocity().x / widthPx else 0f
+                val commit = released && (dx / widthPx > 0.42f || vx > 1.1f)
+                finish(commit, vx)
+                if (commit) currentOnSwipeBack?.invoke()
             }
         }
     } else {
@@ -295,11 +236,34 @@ public fun <T> MochiBlurPortal(
 
 @Stable
 private class PortalSlot<T>(val key: T, initial: Float) {
-    val p = Animatable(initial)
+    val p = MochiSpringState(initial)
     var leaving by mutableStateOf(false)
     var hiddenScale: Float = MochiBlurPortalDefaults.NearScale
     var job: Job? = null
     val active: Boolean by derivedStateOf { p.isRunning || p.value < 0.999f }
+
+    fun settle(
+        scope: CoroutineScope,
+        slots: MutableList<PortalSlot<T>>,
+        visible: Boolean,
+        spec: FiniteAnimationSpec<Float>,
+        velocity: Float? = null,
+        immediate: Boolean = false,
+    ) {
+        // 松手后回调会同步改变 targetState。复用这次落定，否则下一帧会丢掉松手速度。
+        if (velocity == null && visible == !leaving && job?.isActive == true) return
+        val goal = if (visible) 1f else 0f
+        job?.cancel()
+        leaving = !visible
+        job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (immediate) {
+                p.snapTo(goal)
+            } else if (p.value != goal || (velocity ?: p.velocity) != 0f) {
+                p.animateTo(goal, spec, velocity)
+            }
+            if (!visible) slots.remove(this@PortalSlot)
+        }
+    }
 }
 
 @Composable

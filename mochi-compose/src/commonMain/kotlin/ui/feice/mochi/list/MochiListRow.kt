@@ -65,12 +65,12 @@ import androidx.compose.ui.unit.sp
 import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.LocalMochiHostControls
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.parts.LocalDisabledAlphaApplied
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.basic.platform.compactPlatformTextStyle
 import ui.feice.mochi.shape.ConcentricTop
@@ -334,11 +334,11 @@ internal fun ListRowImpl(
             }
             if (trailing != null) {
                 Box(Modifier.layoutId(ListRowSlot.Control).disabledAlpha(alpha)) {
-                    if (LocalContentColor.current == colors.content) {
-                        trailing()
-                    } else {
-                        CompositionLocalProvider(LocalContentColor provides colors.content) { trailing() }
-                    }
+                    CompositionLocalProvider(
+                        LocalContentColor provides colors.content,
+                        LocalDisabledAlphaApplied provides (!enabled || LocalDisabledAlphaApplied.current),
+                        content = trailing,
+                    )
                 }
             }
             if (checked) {
@@ -550,26 +550,30 @@ private fun Modifier.rowTapAndSemantics(
     clickable(role = Role.Button, onClick = onTap).semantics { if (checked) selected = true }
 } else if (clickable && scope != null) {
     pointerInput(info) {
-        detectTapGestures(
-            onPress = {
-                val highlight = info.press
-                // 稍等一下再亮：手指是来滚动的话，还没亮就被滚动接走了，不会闪一下
-                var lit: Job? = scope.launch {
-                    delay(HighlightDelayMillis)
-                    highlight.snapTo(1f)
-                }
-                val released = tryAwaitRelease()
-                lit?.cancel()
-                lit = null
-                if (released) {
-                    highlight.snapTo(1f)
-                }
-                scope.launch {
-                    highlight.animateTo(0f, tween(if (released) 350 else 120))
-                }
-            },
-            onTap = { onTap() },
-        )
+        try {
+            detectTapGestures(
+                onPress = {
+                    val highlight = info.press
+                    // 等滚动手势有机会接管，避免划过列表时闪一下。
+                    val lit = scope.launch {
+                        delay(HighlightDelayMillis)
+                        highlight.snapTo(1f)
+                    }
+                    val released = try {
+                        tryAwaitRelease()
+                    } finally {
+                        lit.cancel()
+                    }
+                    if (released) highlight.snapTo(1f)
+                    scope.launch {
+                        highlight.animateTo(0f, tween(if (released) 350 else 120))
+                    }
+                },
+                onTap = { onTap() },
+            )
+        } finally {
+            info.clearPress()
+        }
     }.semantics(mergeDescendants = true) {
         role = Role.Button
         if (checked) selected = true

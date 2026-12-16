@@ -29,6 +29,10 @@ import ui.feice.mochi.utils.gl.GlRenderer
 
 internal actual fun Modifier.systemGestureExclusion(): Modifier = excludeSystemGesture()
 
+// 同一个 View 也可能被绘制到 Bitmap 的软件画布上。此时由调用方沿用无着色器的绘制路径。
+internal actual fun DrawScope.canDrawRuntimeShader(): Boolean =
+    Build.VERSION.SDK_INT >= 33 && drawContext.canvas.nativeCanvas.isHardwareAccelerated
+
 internal actual class MochiRuntimeShader actual constructor(private val source: String) {
     private val floats = mutableMapOf<String, FloatArray>()
     private val ints = mutableMapOf<String, Int>()

@@ -59,6 +59,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
@@ -88,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -497,7 +500,9 @@ public fun MochiSheet(
         val focusManager = LocalFocusManager.current
         val snapTop = remember(state) { Channel<Float>(Channel.CONFLATED) }
         LaunchedEffect(state, snapTop) {
-            for (y in snapTop) state.top.snapToSteady(y)
+            for (y in snapTop) {
+                if (state.dragging) state.top.snapToSteady(y)
+            }
         }
         // 半屏展开且存在全屏档时使用临界阻尼弹簧（无过冲），防止越过 mediumTop 闪烁全屏样式
         val detentSpring: (Float) -> AnimationSpec<Float> = remember(state, spring) {
@@ -509,6 +514,31 @@ public fun MochiSheet(
                 }
             }
         }
+
+        // 拖面板和拖内容共用一次速度投影。这里只交接松手位置和初速，换档弹簧由下面的显示监听启动。
+        fun settleDrag(start: Float, shown: Float, velocity: Float) {
+            state.dragging = false
+            if (!state.requested) return
+            val projected = shown + velocity * 0.22f
+            val target = state.detents.minBy { abs(state.topOf(it) - projected) }
+            if (abs(state.height - projected) < abs(state.topOf(target) - projected)) {
+                state.hasReleaseVelocity = true
+                state.releaseVelocity = velocity
+                state.pendingCloseTop = shown
+                state.hide()
+                return
+            }
+            val from = state.detents.minBy { abs(state.topOf(it) - start) }
+            if (state.topOf(target) != state.topOf(from)) currentHaptics.tick()
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                state.top.snapToSteady(shown)
+                if (!state.requested || state.dragging) return@launch
+                state.currentVelocity = velocity
+                // 回到原档也要发出请求，否则目标没变时监听收不到松手事件。
+                state.animateTo(target)
+            }
+        }
+
         // 面板里的内容能竖着滚（[MochiSheetContent]）：往上滚先把面板拉到最高一档再滚内容；
         // 内容滚到顶还往下拖，拖的是面板。松手按速度投影吸附到最近的一档，和拖面板本身同一套规则
         val sheetScroll = remember(state, highestTop, reduceMotion, detentSpring) {
@@ -555,6 +585,8 @@ public fun MochiSheet(
                     if (available.y < 0f && moving) {
                         moving = false
                         state.dragging = false
+                        // 最后一帧还可能在通道里，交还内容滚动前先落到最高一档。
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { state.top.snapToSteady(highest) }
                         if (MochiSheetDetent.Large in state.detents && abs(raw - state.largeTop) <= 0.5f) {
                             state.bottomFilled = true
                         }
@@ -587,47 +619,7 @@ public fun MochiSheet(
                         }
                         return Velocity.Zero
                     }
-                    val projected = raw + v * 0.22f
-                    val targets = state.detents.map { state.topOf(it) } + state.height
-                    val target = targets.minBy { abs(it - projected) }
-                    if (target == state.height) {
-                        state.top.snapToSteady(raw)
-                        state.hasReleaseVelocity = true
-                        state.releaseVelocity = v
-                        state.pendingCloseTop = raw
-                        state.hide()
-                    } else {
-                        val targetDetent = state.detents.minBy { abs(state.topOf(it) - target) }
-                        val from = state.detents.map { state.topOf(it) }.minBy { abs(it - dragStartTop) }
-                        if (target != from) currentHaptics.tick()
-                        state.targetDetent = targetDetent
-                        val expandingToLarge = MochiSheetDetent.Large in state.detents && target == state.largeTop
-                        scope.launch {
-                            if (!state.requested) return@launch
-                            state.top.snapToSteady(raw)
-                            val settled = if (reduceMotion) {
-                                state.currentVelocity = 0f
-                                state.top.snapToSteady(target)
-                                true
-                            } else {
-                                state.beginAnimating()
-                                try {
-                                    state.currentVelocity = v
-                                    interruptible {
-                                        state.top.animateToSteady(target, detentSpring(target), v, framePeriod) {
-                                            state.currentVelocity = it
-                                            if (expandingToLarge && state.top.value <= state.largeTop + 0.5f) {
-                                                state.bottomFilled = true
-                                            }
-                                        }
-                                    }
-                                } finally {
-                                    state.endAnimating()
-                                }
-                            }
-                            if (settled && state.requested && expandingToLarge) state.bottomFilled = true
-                        }
-                    }
+                    settleDrag(dragStartTop, raw, v)
                     return available
                 }
 
@@ -1014,11 +1006,18 @@ public fun MochiSheet(
                                     val down = awaitFirstDown(requireUnconsumed = false)
                                     if (!state.requested || state.top.value.isNaN()) return@awaitEachGesture
                                     val tracker = VelocityTracker()
-                                    fun screen(p: Offset): Offset {
-                                        val y0 = sheetCoords[0]?.takeIf { it.isAttached }?.positionInWindow()?.y ?: 0f
-                                        return Offset(p.x, p.y + y0)
+
+                                    // 面板跟着手指移动。每批历史点和抬手点都换到窗口坐标，
+                                    // 否则面板上移后，原地松手会被计算成一次向下的甩动。
+                                    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                                    fun track(change: PointerInputChange): Float {
+                                        val origin = sheetCoords[0]?.takeIf { it.isAttached }?.positionInWindow() ?: Offset.Zero
+                                        change.historical.forEach { tracker.addPosition(it.uptimeMillis, origin + it.position) }
+                                        val point = origin + change.position
+                                        tracker.addPosition(change.uptimeMillis, point)
+                                        return point.y
                                     }
-                                    tracker.addPosition(down.uptimeMillis, screen(down.position))
+                                    track(down)
                                     var raw = state.top.value
                                     var lastShown = raw
                                     val dragStartTop = raw
@@ -1053,67 +1052,26 @@ public fun MochiSheet(
                                             lastShown = shown
                                             snapTop.trySend(shown)
                                         }
+                                        var lastY = track(drag)
                                         apply()
-                                        var lastY = screen(drag.position).y
-                                        verticalDrag(drag.id) { c ->
-                                            val now = screen(c.position)
-                                            raw += now.y - lastY
-                                            lastY = now.y
-                                            tracker.addPosition(c.uptimeMillis, now)
+                                        val released = verticalDrag(drag.id) { c ->
+                                            val now = track(c)
+                                            raw += now - lastY
+                                            lastY = now
                                             apply()
                                             c.consume()
                                         }
-                                        val v = tracker.calculateVelocity().y
-                                        // 速度投影：使用同步最新的 lastShown，避免异步 snapTo 未完成造成一帧滞后
-                                        val projected = lastShown + v * 0.22f
-                                        val targets = state.detents.map { state.topOf(it) } + state.height
-                                        val target = targets.minBy { abs(it - projected) }
-                                        // 换到另一档（半屏 ↔ 全屏）时轻震一下，和 iOS 一样
-                                        val from = state.detents.map { state.topOf(it) }.minBy { abs(it - dragStartTop) }
-                                        if (target != state.height && target != from) currentHaptics.tick()
-                                        if (target == state.height) {
-                                            // 速度和松手位置同步交由关闭分支在同一协程内对齐，避免异步 snapTo 竞态
-                                            state.hasReleaseVelocity = true
-                                            state.releaseVelocity = v
-                                            state.pendingCloseTop = lastShown
-                                            state.hide()
-                                        } else {
-                                            val targetDetent = state.detents.minBy { abs(state.topOf(it) - target) }
-                                            state.targetDetent = targetDetent
-                                            val expandingToLarge = MochiSheetDetent.Large in state.detents && target == state.largeTop
-                                            scope.launch {
-                                                if (!state.requested) return@launch
-                                                state.top.snapToSteady(lastShown)
-                                                val settled = if (reduceMotion) {
-                                                    state.currentVelocity = 0f
-                                                    state.top.snapToSteady(target)
-                                                    true
-                                                } else {
-                                                    state.beginAnimating()
-                                                    try {
-                                                        state.currentVelocity = v
-                                                        interruptible {
-                                                            state.top.animateToSteady(
-                                                                target,
-                                                                detentSpring(target),
-                                                                v,
-                                                                framePeriod,
-                                                            ) {
-                                                                state.currentVelocity = it
-                                                                if (expandingToLarge && state.top.value <= state.largeTop + 0.5f) {
-                                                                    state.bottomFilled = true
-                                                                }
-                                                            }
-                                                        }
-                                                    } finally {
-                                                        state.endAnimating()
-                                                    }
-                                                }
-                                                if (settled && state.requested && expandingToLarge) {
-                                                    state.bottomFilled = true
+                                        if (released) {
+                                            currentEvent.changes.firstOrNull { it.changedToUpIgnoreConsumed() }?.let { up ->
+                                                val delta = track(up) - lastY
+                                                if (delta != 0f) {
+                                                    raw += delta
+                                                    apply()
                                                 }
                                             }
                                         }
+                                        val v = if (released) tracker.calculateVelocity().y else 0f
+                                        settleDrag(dragStartTop, lastShown, v)
                                     } finally {
                                         state.dragging = false
                                     }

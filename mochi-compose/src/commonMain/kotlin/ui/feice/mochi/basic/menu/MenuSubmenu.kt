@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -677,7 +678,7 @@ internal fun SubmenuSurface(
                                                 controller.track(origin2 + down.position)
                                             }
                                             down.consume()
-                                            tracker.addPosition(down.uptimeMillis, down.position)
+                                            tracker.addPointerInputChange(down)
                                             val slop = viewConfiguration.touchSlop
                                             while (true) {
                                                 val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -695,7 +696,7 @@ internal fun SubmenuSurface(
                                                     if (!c.pressed) break
                                                     continue
                                                 }
-                                                tracker.addPosition(c.uptimeMillis, c.position)
+                                                tracker.addPointerInputChange(c)
                                                 if (canScroll && !scrolling && abs(c.position.y - down.position.y) > slop) {
                                                     scrolling = true
                                                     if (glowHeld) {

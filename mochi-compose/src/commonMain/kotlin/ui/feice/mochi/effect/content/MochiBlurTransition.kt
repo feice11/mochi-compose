@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.effect.content
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -23,7 +22,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +48,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.Text
@@ -141,7 +139,7 @@ public object MochiBlurTransitions {
 
 /** 叠在原位的一份内容：p = 1 完全显出，0 完全隐去 */
 private class BlurSlot<T>(val key: T, initial: Float) {
-    val p = Animatable(initial)
+    val p by lazy(LazyThreadSafetyMode.NONE) { MochiSpringState(initial) }
 
     /** 隐去时往哪边偏：+1 往下、−1 往上（乘上内容高度和 slide） */
     var sign by mutableFloatStateOf(0f)
@@ -158,7 +156,7 @@ private class BlurSlot<T>(val key: T, initial: Float) {
 }
 
 /** 先等 [delayMs] 毫秒（停在起点）再按 [inner] 走：景深切换里新内容等旧的先让开。 */
-internal class DelayedFloatSpec(private val delayMs: Int, private val inner: FiniteAnimationSpec<Float>) : FiniteAnimationSpec<Float> {
+internal class DelayedFloatSpec(private val delayMs: Int, val inner: FiniteAnimationSpec<Float>) : FiniteAnimationSpec<Float> {
     override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<Float, V>): VectorizedFiniteAnimationSpec<V> =
         DelayedVectorized(delayMs * 1_000_000L, inner.vectorize(converter))
 
@@ -209,7 +207,6 @@ private class CrossfadeActivation {
  *   只有 [MochiBlurTransition.slide] 不为 0 时才有位移
  * @param contentAlignment 新旧内容大小不同时，各自在占位里怎么对齐
  */
-@Suppress("ktlint:compose:content-slot-reused") // 静态快路径与动态交叉淡化单向切换（首次变化后永不回退），无状态反复迁移问题
 @Composable
 public fun <T> MochiBlurCrossfade(
     targetState: T,
@@ -219,69 +216,57 @@ public fun <T> MochiBlurCrossfade(
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable (T) -> Unit,
 ) {
-    // 静态快速路径：targetState 从未变化时直接渲染内容，零 Animatable / LaunchedEffect / 模糊层开销；
-    // 首次发生变化时才挂载完整的交叉淡化机制，并以 initialState 作为退出槽无缝过渡到 targetState
-    val initialState = remember { targetState }
+    // 首次替换也保留原槽位和调用位置，避免退出层里的 remember 状态或滚轮进度被重建。
+    val slots = remember { mutableStateListOf(BlurSlot(targetState, 1f)) }
     val activation = remember { CrossfadeActivation() }
-    if (!activation.active && targetState != initialState) {
-        activation.active = true
-    }
-    if (!activation.active) {
-        Box(modifier, contentAlignment = contentAlignment) {
-            content(targetState)
-        }
-        return
-    }
-
-    val slots = remember { mutableStateListOf(BlurSlot(initialState, 1f)) }
-    val scope = rememberCoroutineScope()
-    val dir by rememberUpdatedState(direction)
-    val spec by rememberUpdatedState(transition)
-    val reduce by rememberUpdatedState(mochiReduceMotion())
-    LaunchedEffect(targetState) {
-        if (reduce) {
-            // 减弱动态效果：直接换成新内容
-            slots.toList().forEach { it.job?.cancel() }
-            slots.removeAll { it.key != targetState }
-            val s = slots.firstOrNull() ?: BlurSlot(targetState, 1f).also { slots.add(it) }
+    if (!activation.active && slots.first().key != targetState) activation.active = true
+    val active = activation.active
+    if (active) {
+        val scope = rememberCoroutineScope()
+        val reduce = mochiReduceMotion()
+        LaunchedEffect(targetState, reduce) {
+            if (reduce) {
+                slots.forEach { it.job?.cancel() }
+                slots.removeAll { it.key != targetState }
+                val slot = slots.firstOrNull() ?: BlurSlot(targetState, 1f).also { slots.add(it) }
+                slot.leaving = false
+                slot.p.snapTo(1f)
+                return@LaunchedEffect
+            }
+            val d = direction.coerceIn(-1, 1).toFloat()
+            for (s in slots.toList()) {
+                // 连续换到第三项时，上一轮已退场的内容按原来的速度走完。
+                if (s.key == targetState || s.leaving) continue
+                if (s.p.value == 1f && s.p.velocity == 0f) {
+                    s.sign = -d
+                    s.hiddenScale = transition.exitScale
+                }
+                s.leaving = true
+                s.job?.cancel()
+                s.job = scope.launch {
+                    s.p.animateTo(0f, transition.exit)
+                    slots.remove(s)
+                }
+            }
+            val s = slots.firstOrNull { it.key == targetState } ?: BlurSlot(targetState, 0f).also {
+                it.sign = d
+                it.hiddenScale = transition.scale
+                slots.add(it)
+            }
+            val enter = transition.enter
+            // 景深进入的等待只用于新图层，已经可见的图层中途折返时直接接续。
+            val spec = if (s.leaving && enter is DelayedFloatSpec) enter.inner else enter
             s.leaving = false
-            s.p.snapTo(1f)
-            return@LaunchedEffect
-        }
-        val d = dir.coerceIn(-1, 1).toFloat()
-        for (s in slots.toList()) {
-            if (s.key == targetState) continue
-            // 仅从静止态出发退场时刷新方向与缩放；半途被打断时沿当前几何原路退回，避免位移或缩放瞬跳
-            if (s.p.value >= 0.98f) {
-                s.sign = -d
-                s.hiddenScale = spec.exitScale
-            }
-            s.leaving = true
             s.job?.cancel()
-            s.job = scope.launch {
-                s.p.animateTo(0f, spec.exit) { if (value < 0.01f) slots.remove(s) }
-                slots.remove(s)
-            }
+            s.job = scope.launch { s.p.animateTo(1f, spec) }
         }
-        val s = slots.firstOrNull { it.key == targetState } ?: BlurSlot(targetState, 0f).also {
-            it.sign = d
-            it.hiddenScale = spec.scale
-            slots.add(it)
-        }
-        if (s.p.value <= 0.02f) {
-            s.sign = d
-            s.hiddenScale = spec.scale
-        }
-        s.leaving = false
-        s.job?.cancel()
-        s.job = scope.launch { s.p.animateTo(1f, spec.enter) }
     }
 
     Layout(
         content = {
             for (s in slots) {
                 key(s) {
-                    BlurLayer(s, transition) { content(s.key) }
+                    BlurLayer(s, transition, active, contentAlignment) { content(s.key) }
                 }
             }
         },
@@ -365,19 +350,22 @@ private fun <T> layerBlur(s: BlurSlot<T>, transition: MochiBlurTransition): Dp {
 }
 
 @Composable
-private fun <T> BlurLayer(s: BlurSlot<T>, transition: MochiBlurTransition, content: @Composable () -> Unit) {
-    val blurRadius = remember(s, transition) { { layerBlur(s, transition) } }
-    Layout(
-        content = content,
-        modifier = Modifier
-            .then(BlurSlotTransformElement(s, transition))
-            .mochiBlur(overflow = transition.overflow, radius = blurRadius),
-    ) { measurables, constraints ->
-        val pls = measurables.map { it.measure(constraints) }
-        val w = pls.maxOfOrNull { it.width } ?: 0
-        val h = pls.maxOfOrNull { it.height } ?: 0
-        layout(w, h) { pls.forEach { it.place(0, 0) } }
+private fun <T> BlurLayer(
+    s: BlurSlot<T>,
+    transition: MochiBlurTransition,
+    active: Boolean,
+    alignment: Alignment,
+    content: @Composable () -> Unit,
+) {
+    // 没有换过内容时不创建弹簧、模糊层和动画协程。
+    val layer = if (active) {
+        val blurRadius = remember(s, transition) { { layerBlur(s, transition) } }
+        Modifier.then(BlurSlotTransformElement(s, transition))
+            .mochiBlur(overflow = transition.overflow, radius = blurRadius)
+    } else {
+        Modifier
     }
+    Box(layer, contentAlignment = alignment) { content() }
 }
 
 private class BlurSlotTransformElement<T>(val slot: BlurSlot<T>, val transition: MochiBlurTransition) :

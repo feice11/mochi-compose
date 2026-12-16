@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -308,7 +309,7 @@ private fun WheelColumn(
                 var dragJob: Job? = null
                 try {
                     val tracker = VelocityTracker()
-                    tracker.addPosition(down.uptimeMillis, down.position)
+                    tracker.addPointerInputChange(down)
                     var raw = offset.value
                     val max = WheelGeometry.maxOffset(count, itemPx)
                     fun apply(dy: Float) {
@@ -353,17 +354,25 @@ private fun WheelColumn(
                         }
                         return@awaitEachGesture
                     }
-                    verticalDrag(start.id) { ch ->
-                        tracker.addPosition(ch.uptimeMillis, ch.position)
+                    tracker.addPointerInputChange(start)
+                    val released = verticalDrag(start.id) { ch ->
+                        tracker.addPointerInputChange(ch)
                         val dy = ch.positionChange().y
                         apply(dy)
                         ch.consume()
+                    }
+                    if (released) {
+                        currentEvent.changes.firstOrNull { it.changedToUpIgnoreConsumed() }?.let { up ->
+                            tracker.addPointerInputChange(up)
+                            val dy = up.positionChange().y
+                            if (dy != 0f) apply(dy)
+                        }
                     }
                     dragging = false
                     settled = true
                     dragChannel?.close()
                     val job = dragJob
-                    val v = -tracker.calculateVelocity().y
+                    val v = if (released) -tracker.calculateVelocity().y else 0f
                     scope.launch {
                         job?.join()
                         settle(v)

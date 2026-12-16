@@ -31,8 +31,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.basic.parts.mochiPointerInput
-import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
 
@@ -117,7 +117,7 @@ public fun MochiCheckbox(
                         )
                 },
             )
-            .then(if (enabled) Modifier else Modifier.alpha(MochiDefaults.DisabledAlpha)),
+            .alpha(controlAlpha(enabled)),
     )
 }
 

@@ -66,10 +66,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -203,7 +205,7 @@ public fun MochiDialog(
     val currentVisible by rememberUpdatedState(visible)
     val hasIcon by rememberUpdatedState(icon != null)
     val reduceMotion = mochiReduceMotion()
-    val presence = remember { Animatable(0f) }
+    val presence = remember { MochiSpringState(0f) }
     val back = remember { Animatable(0f) }
     // 图标的描绘进度：每次弹出从头画（LocalMochiIconDraw），关闭途中又打开时接着画完
     val iconDraw = remember { Animatable(if (visible) 0f else 1f) }
@@ -248,8 +250,9 @@ public fun MochiDialog(
             // 卡片放大到位的同时，图标一笔一笔画出来（仅在有图标时启动，无图标对话框不空跑 720ms 动画）
             if (hasIcon) {
                 launch {
-                    delay(IconDrawDelayMillis)
-                    iconDraw.animateTo(1f, tween(IconDrawMillis, easing = LinearEasing))
+                    if (fresh) delay(IconDrawDelayMillis)
+                    val remaining = (IconDrawMillis * (1f - iconDraw.value)).roundToInt()
+                    iconDraw.animateTo(1f, tween(remaining, easing = LinearEasing))
                 }
             }
             presence.animateTo(1f, MochiMotionTokens.Pop)
@@ -547,7 +550,8 @@ internal data class DialogMotionSegment(val closing: Boolean, val fromProgress: 
             return when {
                 fromProgress < 0.999f -> {
                     if (p <= 1f) {
-                        val t = (p - fromProgress) / (1f - fromProgress)
+                        // 反向初速可能暂时带着进度远离终点，避免在很短的剩余区间外推放大。
+                        val t = ((p - fromProgress) / (1f - fromProgress)).coerceAtLeast(0f)
                         lerp(fromEnterScale, 1f, t)
                     } else {
                         1f - (DialogOpenStartScale - 1f) * (p - 1f)
@@ -824,7 +828,7 @@ private val DialogButtonMaxGrow = 3.dp
 
 @Composable
 private fun DialogGlassMotion(
-    presence: Animatable<Float, *>,
+    presence: MochiSpringState,
     back: Animatable<Float, *>,
     isSettled: () -> Boolean,
     isBackActive: () -> Boolean,

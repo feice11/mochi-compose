@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
 import ui.feice.mochi.basic.parts.MinTouchTarget
+import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.basic.parts.drawG2Capsule
 import ui.feice.mochi.basic.parts.drawPillThumb
 import ui.feice.mochi.basic.parts.mochiPointerInput
@@ -139,6 +140,7 @@ public fun MochiSwitch(
     val restShadow = remember(shadows.contact, density) { shadows.contact.resolve(density, false) }
     val staticGeom = remember(density) { SwitchStaticGeometry.obtain(density) }
     val interactive = enabled && onCheckedChange != null
+    val opacity = controlAlpha(enabled)
 
     SideEffect {
         state.syncChecked(checked)
@@ -162,11 +164,11 @@ public fun MochiSwitch(
                 .size(64.dp, 28.dp)
                 // 不可用：整个开关作为一层淡掉（iOS 的做法）。只给轨道、拇指各自乘透明度时，轨道颜色会透过拇指，拇指发灰发蓝
                 .then(
-                    if (enabled) {
+                    if (opacity == 1f) {
                         Modifier
                     } else {
                         Modifier.graphicsLayer {
-                            alpha = MochiDefaults.DisabledAlpha
+                            alpha = opacity
                             compositingStrategy = CompositingStrategy.Offscreen
                         }
                     },

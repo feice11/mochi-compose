@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -63,19 +62,16 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
-import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSurface
@@ -277,10 +273,6 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
 
         val shadowColor = MochiTheme.colorScheme.shadow
         val shadow = MochiTheme.shadows.lifted
-        val snapDrag = remember { Channel<Float>(Channel.CONFLATED) }
-        LaunchedEffect(snapDrag) {
-            for (y in snapDrag) drag.snapTo(y)
-        }
         val scope = rememberCoroutineScope()
         val glassGlow = remember(scope) { GlassGlowState(scope) }
         val solidGlow = rememberMochiGlowState(remember(resolvedColors.glow) { MochiGlowSpec(resolvedColors.glow) })
@@ -348,65 +340,25 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                             if (!reduceMotion) {
                                 scope.launch { press.animateTo(1.04f, TopBannerPressDownSpring) }
                             }
-                            val tracker = VelocityTracker()
-                            var dy = 0f
-                            var lastShownDy = 0f
-                            var moved = false
-                            var completed = false
-                            try {
-                                tracker.addPosition(down.uptimeMillis, down.position)
-                                while (true) {
-                                    val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                    tracker.addPosition(c.uptimeMillis, c.position)
-                                    dy += c.position.y - c.previousPosition.y
-                                    if (!moved && abs(dy) > viewConfiguration.touchSlop) moved = true
-                                    val shownDy = if (dy < 0f) {
-                                        dy
-                                    } else if (reduceMotion) {
-                                        0f
-                                    } else {
-                                        rubberBand(dy, size.height.coerceAtLeast(1) * 3f, 14.dp.toPx())
-                                    }
-                                    lastShownDy = shownDy
-                                    snapDrag.trySend(shownDy)
-                                    if (glass != null) {
-                                        glassGlow.drag(c.position + Offset(0f, translationY()))
-                                    }
-                                    c.consume()
-                                    if (!c.pressed) break
+                            val release = try {
+                                dragTopBanner(
+                                    down,
+                                    scope,
+                                    drag,
+                                    reduceMotion,
+                                    dismissPx,
+                                    14.dp,
+                                    1.5f,
+                                ) { position ->
+                                    if (glass != null) glassGlow.drag(position + Offset(0f, translationY()))
                                 }
-                                completed = true
                             } finally {
                                 held = false
                                 glassGlow.release()
                                 scope.launch { press.animateTo(1f, TopBannerPressReleaseSpring) }
-                                if (!completed) {
-                                    scope.launch { drag.snapTo(0f) }
-                                }
                             }
-                            val v = tracker.calculateVelocity().y
-                            if (moved && (dy < -dismissPx || v < -600f)) {
-                                if (!reduceMotion) {
-                                    val away = lastShownDy - size.height * 1.5f
-                                    scope.launch {
-                                        drag.snapTo(lastShownDy)
-                                        drag.animateTo(away, MochiMotionTokens.Settle, initialVelocity = v.coerceAtMost(0f))
-                                    }
-                                }
-                                state.dismiss()
-                            } else if (!moved) {
-                                currentToast.onClick?.invoke()
-                                state.dismiss()
-                            } else {
-                                scope.launch {
-                                    if (reduceMotion) {
-                                        drag.snapTo(0f)
-                                    } else {
-                                        drag.snapTo(lastShownDy)
-                                        drag.animateTo(0f, MochiMotionTokens.Control, initialVelocity = v)
-                                    }
-                                }
-                            }
+                            if (release == TopBannerRelease.Tap) currentToast.onClick?.invoke()
+                            if (release != TopBannerRelease.Return) state.dismiss()
                         }
                     },
             ) {
