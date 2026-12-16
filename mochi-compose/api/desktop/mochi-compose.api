@@ -4970,9 +4970,9 @@ public final class ui/feice/mochi/utils/MochiPrerenderedKt {
 public final class ui/feice/mochi/window/ComposableSingletons$MochiWindowTitleBarKt {
 	public static final field INSTANCE Lui/feice/mochi/window/ComposableSingletons$MochiWindowTitleBarKt;
 	public fun <init> ()V
-	public final fun getLambda$-133008841$mochi_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$-1328671174$mochi_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1980292273$mochi_compose ()Lkotlin/jvm/functions/Function2;
-	public final fun getLambda$455236293$mochi_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1244647052$mochi_compose ()Lkotlin/jvm/functions/Function2;
 }
 
 public final class ui/feice/mochi/window/MochiWindowBackState {
@@ -5029,9 +5029,9 @@ public final class ui/feice/mochi/window/MochiWindowTitleBarDefaults {
 }
 
 public final class ui/feice/mochi/window/MochiWindowTitleBarKt {
-	public static final fun MochiWindowScaffold (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/awt/ComposeWindow;ZZLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowBackState;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiWindowScaffold (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/awt/ComposeWindow;ZZLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowBackState;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiWindowTitleBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiWindowTitleBar (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightColors;ZLkotlin/jvm/functions/Function0;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiWindowTitleBar (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;ZLkotlin/jvm/functions/Function0;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class ui/feice/mochi/window/MochiWindowTrafficLightColors {
@@ -5044,5 +5044,13 @@ public final class ui/feice/mochi/window/MochiWindowTrafficLightColors {
 	public final fun getMinimize-0d7_KjU ()J
 	public final fun getSymbol-0d7_KjU ()J
 	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/window/MochiWindowTrafficLightOrder : java/lang/Enum {
+	public static final field MacOs Lui/feice/mochi/window/MochiWindowTrafficLightOrder;
+	public static final field RightAligned Lui/feice/mochi/window/MochiWindowTrafficLightOrder;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/window/MochiWindowTrafficLightOrder;
+	public static fun values ()[Lui/feice/mochi/window/MochiWindowTrafficLightOrder;
 }
 

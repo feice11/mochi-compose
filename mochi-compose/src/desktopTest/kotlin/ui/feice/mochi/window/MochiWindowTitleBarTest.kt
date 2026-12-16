@@ -88,6 +88,7 @@ class MochiWindowTitleBarTest {
     fun windowScaffoldRevealsBackButtonRespondsToMouseSideBackAndKeepsTrafficLightsUsableDuringModal() {
         var subPage by mutableStateOf(false)
         var dialogOpen by mutableStateOf(false)
+        var order by mutableStateOf(MochiWindowTrafficLightOrder.RightAligned)
         var closeClicks = 0
         var minClicks = 0
         var maxClicks = 0
@@ -99,6 +100,7 @@ class MochiWindowTitleBarTest {
                     onMinimize = { minClicks++ },
                     onToggleMaximize = { maxClicks++ },
                     onClose = { closeClicks++ },
+                    trafficLightOrder = order,
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         BackHandler(enabled = subPage) { subPage = false }
@@ -147,6 +149,24 @@ class MochiWindowTitleBarTest {
             val restBodyLum = lum(restBmp.getColor(160, 80))
             // 1) 平时标题栏与页面底色一体无色差
             assertEquals("平时标题栏与正文底色应完全一致无分界色差", restBodyLum, restTitleLum, 1.0)
+            // 默认右上角顺序：从左到右为 最大化(绿) · 最小化(黄) · 关闭(红)，关闭位于最外侧贴右边
+            val maxRightDefault = checkNotNull(findDesc("最大化")).boundsInWindow.left
+            val minRightDefault = checkNotNull(findDesc("最小化")).boundsInWindow.left
+            val closeRightDefault = checkNotNull(findDesc("关闭")).boundsInWindow.left
+            assertTrue(
+                "默认 RightAligned 顺序应为 绿(最大化) < 黄(最小化) < 红(关闭): max=$maxRightDefault min=$minRightDefault close=$closeRightDefault",
+                maxRightDefault < minRightDefault && minRightDefault < closeRightDefault,
+            )
+            // 可通过参数切回 macOS 左至右原序：关闭(红) · 最小化(黄) · 最大化(绿)
+            order = MochiWindowTrafficLightOrder.MacOs
+            step().close()
+            assertTrue(
+                "切换 MacOs 顺序后应为 红(关闭) < 黄(最小化) < 绿(最大化)",
+                checkNotNull(findDesc("关闭")).boundsInWindow.left < checkNotNull(findDesc("最小化")).boundsInWindow.left &&
+                    checkNotNull(findDesc("最小化")).boundsInWindow.left < checkNotNull(findDesc("最大化")).boundsInWindow.left,
+            )
+            order = MochiWindowTrafficLightOrder.RightAligned
+            step().close()
             // 根页面无返回栈时不显示左上返回按钮
             assertEquals(null, findDesc("返回"))
 

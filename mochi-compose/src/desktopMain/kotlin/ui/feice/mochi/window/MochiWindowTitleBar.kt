@@ -81,11 +81,22 @@ import ui.feice.mochi.theme.MochiTheme
  * 桌面窗口右上角系统控制按钮的视觉样式。
  */
 public enum class MochiWindowControlsStyle {
-    /** macOS 式三色圆点红绿灯（默认）：整组悬停时在三个圆点内同时显示 × − + 符号。 */
+    /** macOS 式三色圆点红绿灯（默认）：整组悬停时在三个圆点内同时显示符号。 */
     TrafficLights,
 
     /** Windows 式胶囊栏按钮（− □ ×）。 */
     Windows,
+}
+
+/**
+ * 红绿灯三颗圆点的左右排列顺序。
+ */
+public enum class MochiWindowTrafficLightOrder {
+    /** 右上角贴边顺序（默认）：左至右为 绿（+ 最大化/还原）· 黄（− 最小化）· 红（× 关闭），关闭键位于最外侧贴窗口右边。 */
+    RightAligned,
+
+    /** macOS 左上角原序：左至右为 红（× 关闭）· 黄（− 最小化）· 绿（+ 最大化/还原）。 */
+    MacOs,
 }
 
 /**
@@ -309,6 +320,7 @@ public fun MochiWindowTitleBar(
     maximized: Boolean = false,
     windowActive: Boolean = true,
     controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
+    trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
     canNavigateBack: Boolean = false,
     onNavigateBack: (() -> Unit)? = null,
@@ -391,6 +403,7 @@ public fun MochiWindowTitleBar(
                         onToggleMaximize = onToggleMaximize,
                         maximized = maximized,
                         windowActive = windowActive,
+                        order = trafficLightOrder,
                         colors = trafficLightColors,
                         labels = labels,
                     )
@@ -425,6 +438,7 @@ public fun MochiWindowScaffold(
     maximized: Boolean = false,
     windowActive: Boolean = true,
     controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
+    trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
     backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
@@ -456,6 +470,7 @@ public fun MochiWindowScaffold(
                         onToggleMaximize = onToggleMaximize,
                         maximized = maximized,
                         windowActive = windowActive,
+                        order = trafficLightOrder,
                         colors = trafficLightColors,
                         labels = labels,
                         modalOverlayPass = true,
@@ -498,6 +513,7 @@ public fun MochiWindowScaffold(
                     maximized = maximized,
                     windowActive = windowActive,
                     controlsStyle = controlsStyle,
+                    trafficLightOrder = trafficLightOrder,
                     trafficLightColors = trafficLightColors,
                     canNavigateBack = backState?.canNavigateBack == true,
                     onNavigateBack = if (backState != null) {
@@ -577,6 +593,7 @@ internal fun MochiTrafficLightControls(
     onToggleMaximize: () -> Unit,
     maximized: Boolean,
     windowActive: Boolean,
+    order: MochiWindowTrafficLightOrder,
     colors: MochiWindowTrafficLightColors,
     labels: MochiWindowControlLabels,
     modifier: Modifier = Modifier,
@@ -590,20 +607,15 @@ internal fun MochiTrafficLightControls(
         label = "trafficLightSymbols",
     )
     // 模态顶层命中层在未悬停时保持完全透明，让底层标题栏里的红绿灯与整条标题栏由同一遮罩自然压暗；
-    // 鼠标移入红绿灯组时点亮完整色点与 × − + 符号。
+    // 鼠标移入红绿灯组时点亮完整色点与符号。
     val passAlpha by animateFloatAsState(
         targetValue = if (!modalOverlayPass || groupHovered) 1f else 0f,
         animationSpec = MochiMotionTokens.Control,
         label = "trafficLightModalPass",
     )
 
-    Row(
-        modifier
-            .hoverable(groupInteraction)
-            .alpha(passAlpha),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
+    @Composable
+    fun CloseDot() {
         TrafficLightDot(
             activeColor = colors.close,
             inactiveColor = colors.inactive,
@@ -614,6 +626,10 @@ internal fun MochiTrafficLightControls(
             label = labels.close,
             onClick = onClose,
         )
+    }
+
+    @Composable
+    fun MinimizeDot() {
         TrafficLightDot(
             activeColor = colors.minimize,
             inactiveColor = colors.inactive,
@@ -624,6 +640,10 @@ internal fun MochiTrafficLightControls(
             label = labels.minimize,
             onClick = onMinimize,
         )
+    }
+
+    @Composable
+    fun MaximizeDot() {
         TrafficLightDot(
             activeColor = colors.maximize,
             inactiveColor = colors.inactive,
@@ -634,6 +654,28 @@ internal fun MochiTrafficLightControls(
             label = if (maximized) labels.restore else labels.maximize,
             onClick = onToggleMaximize,
         )
+    }
+
+    Row(
+        modifier
+            .hoverable(groupInteraction)
+            .alpha(passAlpha),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        when (order) {
+            MochiWindowTrafficLightOrder.RightAligned -> {
+                MaximizeDot()
+                MinimizeDot()
+                CloseDot()
+            }
+
+            MochiWindowTrafficLightOrder.MacOs -> {
+                CloseDot()
+                MinimizeDot()
+                MaximizeDot()
+            }
+        }
     }
 }
 
