@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -159,6 +160,41 @@ public fun MochiTabScaffold(
     background: Color = MochiDefaults.groupedBackground(),
     swipeBetweenTabs: Boolean = true,
     collapseOnScroll: Boolean = true,
+    railStyle: MochiNavigationRailStyle = MochiNavigationRailDefaults.Style,
+    railDividersAfter: Set<Int> = emptySet(),
+    railFooter: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable (index: Int) -> Unit,
+) {
+    MochiTabScaffold(
+        items = items,
+        adaptiveNavigation = true,
+        modifier = modifier,
+        state = state,
+        onSelect = onSelect,
+        colors = colors,
+        behavior = behavior,
+        background = background,
+        swipeBetweenTabs = swipeBetweenTabs,
+        collapseOnScroll = collapseOnScroll,
+        railStyle = railStyle,
+        railDividersAfter = railDividersAfter,
+        railFooter = railFooter,
+        content = content,
+    )
+}
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun MochiTabScaffold(
+    items: ImmutableList<MochiTabItem>,
+    modifier: Modifier = Modifier,
+    state: MochiTabScaffoldState = rememberMochiTabScaffoldState(),
+    onSelect: (Int) -> Unit = {},
+    colors: MochiTabBarColors = MochiTabBarDefaults.colors(),
+    behavior: MochiTabBarBehavior = MochiTabBarDefaults.behavior(),
+    background: Color = MochiDefaults.groupedBackground(),
+    swipeBetweenTabs: Boolean = true,
+    collapseOnScroll: Boolean = true,
     content: @Composable (index: Int) -> Unit,
 ) {
     MochiTabScaffold(
@@ -193,6 +229,9 @@ public fun MochiTabScaffold(
     background: Color = MochiDefaults.groupedBackground(),
     swipeBetweenTabs: Boolean = true,
     collapseOnScroll: Boolean = true,
+    railStyle: MochiNavigationRailStyle = MochiNavigationRailDefaults.Style,
+    railDividersAfter: Set<Int> = emptySet(),
+    railFooter: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable (index: Int) -> Unit,
 ) {
     if (items.isEmpty()) return
@@ -262,6 +301,9 @@ public fun MochiTabScaffold(
                         showLabels = true,
                         colors = colors,
                         behavior = behavior,
+                        style = railStyle,
+                        dividersAfter = railDividersAfter,
+                        footer = railFooter,
                         modifier = Modifier
                             .then(if (useRail) Modifier else Modifier.clearAndSetSemantics {})
                             .layout { child, constraints ->
@@ -331,6 +373,36 @@ public fun MochiTabScaffold(
             )
         }
     }
+}
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun MochiTabScaffold(
+    items: ImmutableList<MochiTabItem>,
+    adaptiveNavigation: Boolean,
+    modifier: Modifier = Modifier,
+    state: MochiTabScaffoldState = rememberMochiTabScaffoldState(),
+    onSelect: (Int) -> Unit = {},
+    colors: MochiTabBarColors = MochiTabBarDefaults.colors(),
+    behavior: MochiTabBarBehavior = MochiTabBarDefaults.behavior(),
+    background: Color = MochiDefaults.groupedBackground(),
+    swipeBetweenTabs: Boolean = true,
+    collapseOnScroll: Boolean = true,
+    content: @Composable (index: Int) -> Unit,
+) {
+    MochiTabScaffold(
+        items = items,
+        adaptiveNavigation = adaptiveNavigation,
+        modifier = modifier,
+        state = state,
+        onSelect = onSelect,
+        colors = colors,
+        behavior = behavior,
+        background = background,
+        swipeBetweenTabs = swipeBetweenTabs,
+        collapseOnScroll = collapseOnScroll,
+        content = content,
+    )
 }
 
 private val NavigationPlacementSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(

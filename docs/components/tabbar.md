@@ -95,6 +95,9 @@ MochiNavHost(navigator) { route ->
 | `background` | `Color` | `MochiDefaults.groupedBackground()` | Root container background and base color for glass backdrop sampling |
 | `swipeBetweenTabs` | `Boolean` | `true` | Enables horizontal swipe gestures between adjacent tabs |
 | `collapseOnScroll` | `Boolean` | `true` | Collapses and expands the tab bar on vertical scroll; when `false`, the bar stays expanded while reselect-to-top and push hiding remain active |
+| `railStyle` | `MochiNavigationRailStyle` | `MochiNavigationRailDefaults.Style` | Wide-screen navigation rail appearance (`Docked` full-height by default, or `Floating` capsule) |
+| `railDividersAfter` | `Set<Int>` | `emptySet()` | Inserts short group dividers below the listed item indices on the wide-screen rail |
+| `railFooter` | `(@Composable ColumnScope.() -> Unit)?` | `null` | Bottom-pinned auxiliary slot on the wide-screen rail (pair with `MochiNavigationRailItem`) |
 | `content` | `@Composable (index: Int) -> Unit` | Required | Composable page content for tab `index` |
 
 ### State and Bottom Inset Helpers
