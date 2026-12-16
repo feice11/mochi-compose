@@ -18,8 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
-import ui.feice.mochi.basic.MochiListGroup
-import ui.feice.mochi.basic.MochiSwitchRow
+import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.basic.MochiTabRow
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -46,7 +47,7 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 DemoIcons.FILM.tab(tr("视频")),
                 DemoIcons.NOTE.tab(tr("文档")),
             )
-            val settingsItem = DemoIcons.SLIDERS.tab(tr("设置"))
+            val settingsItem = DemoIcons.SLIDER.tab(tr("设置"))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 MochiNavigationRail(
                     items = items,
@@ -64,12 +65,8 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
                 StorageSummary(selected, Modifier.weight(1f), settingsCount)
             }
-            MochiListGroup {
-                MochiSwitchRow(
-                    title = tr("悬浮胶囊样式"),
-                    checked = floating,
-                    onCheckedChange = { floating = it },
-                )
+            MochiListSection {
+                MochiListRow(tr("悬浮胶囊样式"), trailing = { MochiSwitch(floating, { floating = it }) })
             }
         }
     }
