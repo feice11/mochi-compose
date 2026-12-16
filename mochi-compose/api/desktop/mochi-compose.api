@@ -4360,7 +4360,8 @@ public final class ui/feice/mochi/theme/ColorSchemeMode : java/lang/Enum {
 }
 
 public final class ui/feice/mochi/theme/DynamicColorSchemeKt {
-	public static final fun dynamicMochiColorScheme (ZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;
+	public static final synthetic fun dynamicMochiColorScheme (ZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;
+	public static final fun dynamicMochiColorScheme (ZZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;
 }
 
 public final class ui/feice/mochi/theme/MochiColorScheme {
@@ -4447,10 +4448,14 @@ public final class ui/feice/mochi/theme/MochiColorScheme {
 	public fun hashCode ()I
 	public final fun isDark ()Z
 	public fun toString ()Ljava/lang/String;
+	public final fun withPureBlackDark (Z)Lui/feice/mochi/theme/MochiColorScheme;
+	public static synthetic fun withPureBlackDark$default (Lui/feice/mochi/theme/MochiColorScheme;ZILjava/lang/Object;)Lui/feice/mochi/theme/MochiColorScheme;
 }
 
 public final class ui/feice/mochi/theme/MochiColorSchemeKt {
-	public static final fun darkColorScheme-ek8zF_U (JLui/feice/mochi/theme/PaletteStyle;D)Lui/feice/mochi/theme/MochiColorScheme;
+	public static final fun darkColorScheme-Iv8Zu3U (JLui/feice/mochi/theme/PaletteStyle;DZ)Lui/feice/mochi/theme/MochiColorScheme;
+	public static synthetic fun darkColorScheme-Iv8Zu3U$default (JLui/feice/mochi/theme/PaletteStyle;DZILjava/lang/Object;)Lui/feice/mochi/theme/MochiColorScheme;
+	public static final synthetic fun darkColorScheme-ek8zF_U (JLui/feice/mochi/theme/PaletteStyle;D)Lui/feice/mochi/theme/MochiColorScheme;
 	public static synthetic fun darkColorScheme-ek8zF_U$default (JLui/feice/mochi/theme/PaletteStyle;DILjava/lang/Object;)Lui/feice/mochi/theme/MochiColorScheme;
 	public static final fun getDefaultKeyColor ()J
 	public static final fun lightColorScheme-ek8zF_U (JLui/feice/mochi/theme/PaletteStyle;D)Lui/feice/mochi/theme/MochiColorScheme;
@@ -4908,8 +4913,10 @@ public final class ui/feice/mochi/theme/MochiTheme {
 
 public final class ui/feice/mochi/theme/MochiThemeKt {
 	public static final fun MochiHostTheme-Ic2awPA (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;Lui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lui/feice/mochi/basic/MochiHostControls;JLandroidx/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiTheme (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiTheme (Lui/feice/mochi/theme/ThemeController;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun MochiTheme (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiTheme (Lui/feice/mochi/theme/MochiColorScheme;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun MochiTheme (Lui/feice/mochi/theme/ThemeController;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiTheme (Lui/feice/mochi/theme/ThemeController;Lui/feice/mochi/theme/MochiTextStyles;Lui/feice/mochi/theme/MochiShapes;Lui/feice/mochi/theme/MochiMotionScheme;ZZLui/feice/mochi/theme/MochiMaterials;Lui/feice/mochi/theme/MochiShadows;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun animateMochiColorScheme (Lui/feice/mochi/theme/MochiColorScheme;ZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;
 	public static final fun getLocalContentColor ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalTextStyle ()Landroidx/compose/runtime/ProvidableCompositionLocal;
@@ -4955,16 +4962,21 @@ public final class ui/feice/mochi/theme/ThemeController {
 	public static final field $stable I
 	public synthetic fun <init> (Lui/feice/mochi/theme/ColorSchemeMode;JLui/feice/mochi/theme/PaletteStyle;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Lui/feice/mochi/theme/ColorSchemeMode;JLui/feice/mochi/theme/PaletteStyle;DLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun colorScheme (ZLandroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiColorScheme;
+	public synthetic fun <init> (Lui/feice/mochi/theme/ColorSchemeMode;JLui/feice/mochi/theme/PaletteStyle;DZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lui/feice/mochi/theme/ColorSchemeMode;JLui/feice/mochi/theme/PaletteStyle;DZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final synthetic fun colorScheme (ZLandroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiColorScheme;
+	public final fun colorScheme (ZZLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/theme/MochiColorScheme;
 	public final fun currentColorScheme (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiColorScheme;
 	public final fun getColorSchemeMode ()Lui/feice/mochi/theme/ColorSchemeMode;
 	public final fun getContrastLevel ()D
 	public final fun getKeyColor-0d7_KjU ()J
 	public final fun getPaletteStyle ()Lui/feice/mochi/theme/PaletteStyle;
+	public final fun getPureBlackDark ()Z
 	public final fun setColorSchemeMode (Lui/feice/mochi/theme/ColorSchemeMode;)V
 	public final fun setContrastLevel (D)V
 	public final fun setKeyColor-8_81llA (J)V
 	public final fun setPaletteStyle (Lui/feice/mochi/theme/PaletteStyle;)V
+	public final fun setPureBlackDark (Z)V
 }
 
 public final class ui/feice/mochi/theme/ThemeControllerKt {

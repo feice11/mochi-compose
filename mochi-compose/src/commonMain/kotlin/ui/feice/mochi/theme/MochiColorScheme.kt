@@ -67,7 +67,29 @@ public data class MochiColorScheme(
     val surfaceContainer: Color,
     val surfaceContainerHigh: Color,
     val surfaceContainerHighest: Color,
-)
+) {
+    /**
+     * 深色模式下按 [enabled] 将页面画布与最深槽位（[background]、[surface]、[surfaceDim]、[surfaceContainerLowest]）切换为纯黑，
+     * 其余容器档位（[surfaceContainerLow] 至 [surfaceContainerHighest]、[surfaceBright]）保持深灰色调分层；浅色模式原样返回。
+     */
+    public fun withPureBlackDark(enabled: Boolean = true): MochiColorScheme {
+        if (!isDark || !enabled) return this
+        if (
+            background == Color.Black &&
+            surface == Color.Black &&
+            surfaceDim == Color.Black &&
+            surfaceContainerLowest == Color.Black
+        ) {
+            return this
+        }
+        return copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceDim = Color.Black,
+            surfaceContainerLowest = Color.Black,
+        )
+    }
+}
 
 /** 种子色 → tonal 配色的算法，对应 Material 的 dynamic scheme variant */
 public enum class PaletteStyle { TonalSpot, Expressive, Vibrant, Content, Fidelity, Neutral }
@@ -82,12 +104,20 @@ public fun lightColorScheme(
     contrastLevel: Double = 0.0,
 ): MochiColorScheme = generateColorScheme(keyColor, isDark = false, style, contrastLevel)
 
-/** 深色配色，参数同 [lightColorScheme] */
+/** 深色配色，默认采用 MD3 表面色调层级；[pureBlackDark] 为 true 时将画布与分组背景设为纯黑，容器与浮层保留深灰层级。 */
 public fun darkColorScheme(
     keyColor: Color = DefaultKeyColor,
     style: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,
-): MochiColorScheme = generateColorScheme(keyColor, isDark = true, style, contrastLevel)
+    pureBlackDark: Boolean = false,
+): MochiColorScheme = generateColorScheme(keyColor, isDark = true, style, contrastLevel).withPureBlackDark(pureBlackDark)
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+public fun darkColorScheme(
+    keyColor: Color = DefaultKeyColor,
+    style: PaletteStyle = PaletteStyle.TonalSpot,
+    contrastLevel: Double = 0.0,
+): MochiColorScheme = darkColorScheme(keyColor, style, contrastLevel, pureBlackDark = false)
 
 private data class SchemeKey(val argb: Int, val isDark: Boolean, val style: PaletteStyle, val contrast: Double)
 
@@ -133,11 +163,22 @@ private fun buildScheme(k: SchemeKey): DynamicScheme {
 /**
  * 直接构建最终 Mochi 配色（消除二次/三次 copy 与无用的浅色容器色求值）：
  * - 浅色模式的分组底色提亮：照 iOS 分组底色（F2F2F7，色调约 95）取中性色板的 95，surfaceContainerLow 提到 97；
+ * - 深色模式按 MD3 标准表面色调阶梯（Lowest 4 / 画布 6 / Low 10 / Container 12 / High 17 / Highest 22 / Bright 24）从种子色中性色板派生，
+ *   避免 SPEC_2025 将深色画布压至近似纯黑的色调 4；
  * - 副标题、说明文字（onSurfaceVariant）改从中性色板取，色调降 4。
  */
 private fun DynamicScheme.toMochiColorScheme(): MochiColorScheme {
     val neutral = neutralPalette
     val variantTone = (lstarFromArgb(onSurfaceVariant) - VariantToneDrop).roundToInt().coerceIn(0, 100)
+    fun darkSurfaceColor(md3Tone: Int, specArgb: Int): Color {
+        val tone = if (contrastLevel == 0.0) {
+            md3Tone
+        } else {
+            maxOf(md3Tone, lstarFromArgb(specArgb).roundToInt()).coerceIn(0, 100)
+        }
+        return Color(neutral.tone(tone))
+    }
+    val darkCanvas = if (isDark) darkSurfaceColor(6, surface) else Color.Unspecified
     return MochiColorScheme(
         isDark = isDark,
         primary = Color(primary),
@@ -153,9 +194,9 @@ private fun DynamicScheme.toMochiColorScheme(): MochiColorScheme {
         onTertiary = Color(onTertiary),
         tertiaryContainer = Color(tertiaryContainer),
         onTertiaryContainer = Color(onTertiaryContainer),
-        background = Color(background),
+        background = if (isDark) darkCanvas else Color(background),
         onBackground = Color(onBackground),
-        surface = Color(surface),
+        surface = if (isDark) darkCanvas else Color(surface),
         onSurface = Color(onSurface),
         surfaceVariant = Color(surfaceVariant),
         onSurfaceVariant = Color(neutral.tone(variantTone)),
@@ -170,13 +211,13 @@ private fun DynamicScheme.toMochiColorScheme(): MochiColorScheme {
         outlineVariant = Color(outlineVariant),
         scrim = Color(scrim),
         shadow = Color(shadow),
-        surfaceBright = Color(surfaceBright),
-        surfaceDim = Color(surfaceDim),
-        surfaceContainerLowest = Color(surfaceContainerLowest),
-        surfaceContainerLow = Color(if (isDark) surfaceContainerLow else neutral.tone(97)),
-        surfaceContainer = Color(if (isDark) surfaceContainer else neutral.tone(95)),
-        surfaceContainerHigh = Color(surfaceContainerHigh),
-        surfaceContainerHighest = Color(surfaceContainerHighest),
+        surfaceBright = if (isDark) darkSurfaceColor(24, surfaceBright) else Color(surfaceBright),
+        surfaceDim = if (isDark) darkCanvas else Color(surfaceDim),
+        surfaceContainerLowest = if (isDark) darkSurfaceColor(4, surfaceContainerLowest) else Color(surfaceContainerLowest),
+        surfaceContainerLow = if (isDark) darkSurfaceColor(10, surfaceContainerLow) else Color(neutral.tone(97)),
+        surfaceContainer = if (isDark) darkSurfaceColor(12, surfaceContainer) else Color(neutral.tone(95)),
+        surfaceContainerHigh = if (isDark) darkSurfaceColor(17, surfaceContainerHigh) else Color(surfaceContainerHigh),
+        surfaceContainerHighest = if (isDark) darkSurfaceColor(22, surfaceContainerHighest) else Color(surfaceContainerHighest),
     )
 }
 

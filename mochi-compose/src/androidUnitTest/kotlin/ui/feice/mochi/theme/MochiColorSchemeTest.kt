@@ -4,9 +4,12 @@
 package ui.feice.mochi.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.materialkolor.hct.Hct
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MochiColorSchemeTest {
@@ -56,5 +59,27 @@ class MochiColorSchemeTest {
             val scheme = lightColorScheme(Color(0xFF102000L or step.toLong()), PaletteStyle.TonalSpot, contrastLevel = (step - 48) / 48.0)
             assertEquals(false, scheme.isDark)
         }
+    }
+
+    @Test fun darkColorSchemeDefaultsToMd3SurfaceHierarchyAndSupportsPureBlack() {
+        val defaultDark = darkColorScheme()
+        assertNotEquals(Color.Black, defaultDark.background)
+        assertNotEquals(Color.Black, defaultDark.surface)
+        assertTrue(defaultDark.surfaceContainerLowest.luminance() < defaultDark.background.luminance())
+        assertTrue(defaultDark.background.luminance() < defaultDark.surfaceContainerLow.luminance())
+        assertTrue(defaultDark.surfaceContainerLow.luminance() < defaultDark.surfaceContainer.luminance())
+        assertTrue(defaultDark.surfaceContainer.luminance() < defaultDark.surfaceContainerHigh.luminance())
+        assertTrue(defaultDark.surfaceContainerHigh.luminance() < defaultDark.surfaceContainerHighest.luminance())
+        assertTrue(defaultDark.surfaceContainerHighest.luminance() < defaultDark.surfaceBright.luminance())
+
+        val pureBlack = darkColorScheme(pureBlackDark = true)
+        assertEquals(Color.Black, pureBlack.background)
+        assertEquals(Color.Black, pureBlack.surface)
+        assertEquals(Color.Black, pureBlack.surfaceDim)
+        assertEquals(Color.Black, pureBlack.surfaceContainerLowest)
+        assertEquals(defaultDark.surfaceContainerLow, pureBlack.surfaceContainerLow)
+        assertEquals(defaultDark.surfaceContainer, pureBlack.surfaceContainer)
+        assertEquals(defaultDark.surfaceContainerHigh, pureBlack.surfaceContainerHigh)
+        assertEquals(defaultDark.surfaceContainerHighest, pureBlack.surfaceContainerHighest)
     }
 }

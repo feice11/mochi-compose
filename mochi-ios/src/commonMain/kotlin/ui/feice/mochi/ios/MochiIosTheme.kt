@@ -15,6 +15,7 @@ import ui.feice.mochi.theme.MochiScrollEdge
 import ui.feice.mochi.theme.MochiShapes
 import ui.feice.mochi.theme.MochiTextStyles
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.animateMochiColorScheme
 import ui.feice.mochi.theme.defaultMotionScheme
 import ui.feice.mochi.theme.defaultShapes
 import ui.feice.mochi.theme.defaultTextStyles
@@ -22,13 +23,44 @@ import ui.feice.mochi.theme.mochiGlassMaterials
 
 /**
  * iOS 外观：系统语义色（[IosPalette]，iOS 26.5 原值）、开关颜色和玻璃材质。布局、动效、手势仍是 Mochi 的。
- * [highContrast] 对应 iOS 的「增强对比度」；应用里要直接用 iOS 原色时读 [LocalIosPalette]。
+ * [highContrast] 对应 iOS 的「增强对比度」；[pureBlackDark] 默认开启（遵循 iOS 原生纯黑深色背景，设为 `false` 时切换为分层冷灰深色表面）；
+ * 应用里要直接用 iOS 原色时读 [LocalIosPalette]。
  * [glass] / [blur] 是两个独立开关：浮在内容上的栏用液态玻璃（[glassMaterial]，默认 [MochiGlassDefaults.Regular]）、
  * 顶栏下面的内容均匀模糊，默认都开；关掉玻璃后栏是纯色，关掉模糊后顶栏是几乎不透明的底色。
  *
  * 玻璃要背景来源才看得到背后的内容（`rememberMochiBackdrop` + `Modifier.mochiBackdropSource` + `LocalMochiBackdrop`），
  * 没有来源时栏按材质的 fallback 画成纯色。
  */
+@Composable
+public fun MochiIosTheme(
+    isDark: Boolean = isSystemInDarkTheme(),
+    highContrast: Boolean = false,
+    pureBlackDark: Boolean = true,
+    textStyles: MochiTextStyles = defaultTextStyles(),
+    shapes: MochiShapes = defaultShapes(),
+    motionScheme: MochiMotionScheme = defaultMotionScheme(),
+    glass: Boolean = true,
+    blur: Boolean = true,
+    glassMaterial: MochiGlass = MochiGlassDefaults.Regular,
+    materials: MochiMaterials = iosMaterials(glass = glass, blur = blur, glassMaterial = glassMaterial),
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalMochiControlPalette provides iosControlPalette(isDark, highContrast),
+        LocalIosPalette provides IosPalette.of(isDark, highContrast, pureBlackDark = pureBlackDark),
+    ) {
+        MochiTheme(
+            colors = animateMochiColorScheme(iosColorScheme(isDark, highContrast, pureBlackDark = pureBlackDark)),
+            textStyles = textStyles,
+            shapes = shapes,
+            motionScheme = motionScheme,
+            materials = materials,
+            content = content,
+        )
+    }
+}
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
 @Composable
 public fun MochiIosTheme(
     isDark: Boolean = isSystemInDarkTheme(),
@@ -42,19 +74,19 @@ public fun MochiIosTheme(
     materials: MochiMaterials = iosMaterials(glass = glass, blur = blur, glassMaterial = glassMaterial),
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(
-        LocalMochiControlPalette provides iosControlPalette(isDark, highContrast),
-        LocalIosPalette provides IosPalette.of(isDark, highContrast),
-    ) {
-        MochiTheme(
-            colors = iosColorScheme(isDark, highContrast),
-            textStyles = textStyles,
-            shapes = shapes,
-            motionScheme = motionScheme,
-            materials = materials,
-            content = content,
-        )
-    }
+    MochiIosTheme(
+        isDark = isDark,
+        highContrast = highContrast,
+        pureBlackDark = true,
+        textStyles = textStyles,
+        shapes = shapes,
+        motionScheme = motionScheme,
+        glass = glass,
+        blur = blur,
+        glassMaterial = glassMaterial,
+        materials = materials,
+        content = content,
+    )
 }
 
 /**

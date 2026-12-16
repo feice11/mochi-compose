@@ -32,8 +32,18 @@ private val NothingControlLight = MochiControlPalette(
 /** White knobs remain distinct on red active tracks and neutral inactive tracks; selected tabs use the red accent. */
 public fun nothingControlPalette(isDark: Boolean): MochiControlPalette = if (isDark) NothingControlDark else NothingControlLight
 
-/** Full semantic palette, independent of wallpaper seed colors. */
-public fun nothingColorScheme(isDark: Boolean): MochiColorScheme = if (isDark) NothingDark else NothingLight
+/**
+ * Full semantic palette, independent of wallpaper seed colors.
+ * Dark mode defaults to an MD3 neutral surface hierarchy; set [pureBlackDark] to true for a pure black canvas with charcoal cards.
+ */
+public fun nothingColorScheme(isDark: Boolean, pureBlackDark: Boolean = false): MochiColorScheme = when {
+    !isDark -> NothingLight
+    pureBlackDark -> NothingDarkPureBlack
+    else -> NothingDark
+}
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+public fun nothingColorScheme(isDark: Boolean): MochiColorScheme = nothingColorScheme(isDark, pureBlackDark = false)
 
 private val NothingLight: MochiColorScheme by lazy(LazyThreadSafetyMode.PUBLICATION) {
     lightColorScheme().copy(
@@ -62,13 +72,17 @@ private val NothingDark: MochiColorScheme by lazy(LazyThreadSafetyMode.PUBLICATI
         secondaryContainer = Color(0xFF303030), onSecondaryContainer = Color(0xFFE5E5E5),
         tertiary = Color(0xFFFFB3B7), onTertiary = Color(0xFF680A10),
         tertiaryContainer = Color(0xFF353535), onTertiaryContainer = Color(0xFFF2F2F2),
-        background = Color.Black, onBackground = Color(0xFFF2F2F2),
-        surface = Color(0xFF1C1C1C), onSurface = Color(0xFFF2F2F2),
-        surfaceVariant = Color(0xFF353535), onSurfaceVariant = Color(0xFFA8A8A8), surfaceTint = Color.Transparent,
+        background = Color(0xFF131313), onBackground = Color(0xFFF2F2F2),
+        surface = Color(0xFF131313), onSurface = Color(0xFFF2F2F2),
+        surfaceVariant = Color(0xFF363636), onSurfaceVariant = Color(0xFFA8A8A8), surfaceTint = Color.Transparent,
         inverseSurface = Color(0xFFF2F2F2), inverseOnSurface = Color(0xFF1C1C1C),
         outline = Color(0xFF888888), outlineVariant = Color(0xFF424242), scrim = Color.Black, shadow = Color.Black,
-        surfaceBright = Color(0xFF353535), surfaceDim = Color.Black, surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color(0xFF141414), surfaceContainer = Color(0xFF1C1C1C),
-        surfaceContainerHigh = Color(0xFF282828), surfaceContainerHighest = Color(0xFF353535),
+        surfaceBright = Color(0xFF3B3B3B), surfaceDim = Color(0xFF131313), surfaceContainerLowest = Color(0xFF0D0D0D),
+        surfaceContainerLow = Color(0xFF1B1B1B), surfaceContainer = Color(0xFF212121),
+        surfaceContainerHigh = Color(0xFF2B2B2B), surfaceContainerHighest = Color(0xFF363636),
     )
+}
+
+private val NothingDarkPureBlack: MochiColorScheme by lazy(LazyThreadSafetyMode.PUBLICATION) {
+    NothingDark.withPureBlackDark(enabled = true)
 }

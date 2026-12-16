@@ -7,9 +7,12 @@ import android.R.color as SystemColor
 import android.content.res.Resources
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +46,17 @@ class DynamicColorSchemeTest {
             assertEquals(resources.color(SystemColor.system_neutral2_200), dark.onSurfaceVariant)
             assertEquals(dark.primary, light.inversePrimary)
             assertEquals(darkColorScheme().error, dark.error)
+            assertNotEquals(Color.Black, dark.background)
+            assertTrue(dark.surfaceContainerLowest.luminance() < dark.background.luminance())
+            assertTrue(dark.background.luminance() < dark.surfaceContainerLow.luminance())
+            assertTrue(dark.surfaceContainerLow.luminance() < dark.surfaceContainer.luminance())
+            assertTrue(dark.surfaceContainer.luminance() < dark.surfaceContainerHigh.luminance())
+            assertTrue(dark.surfaceContainerHigh.luminance() < dark.surfaceContainerHighest.luminance())
+
+            val pureBlack = dynamicMochiColorScheme(dark = true, pureBlackDark = true)
+            assertEquals(Color.Black, pureBlack.background)
+            assertEquals(Color.Black, pureBlack.surface)
+            assertEquals(dark.surfaceContainer, pureBlack.surfaceContainer)
         }
     }
 

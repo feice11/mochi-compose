@@ -29,7 +29,34 @@ import ui.feice.mochi.effect.glow.mochiPressIndication
 
 /**
  * 组件库主题：MD3 Expressive 的配色 / 字阶 / 形状 / 动效。
+ * 深色模式默认采用 MD3 表面色调层级；[pureBlackDark]（默认跟随 `controller.pureBlackDark`）为 true 时将深色画布与分组背景切换为纯黑。
  */
+@Composable
+public fun MochiTheme(
+    controller: ThemeController = remember { ThemeController() },
+    textStyles: MochiTextStyles = defaultTextStyles(),
+    shapes: MochiShapes = defaultShapes(),
+    motionScheme: MochiMotionScheme = defaultMotionScheme(),
+    systemBarAppearance: Boolean = true,
+    pureBlackDark: Boolean = controller.pureBlackDark,
+    materials: MochiMaterials = LocalMochiMaterials.current,
+    shadows: MochiShadows = LocalMochiShadows.current,
+    content: @Composable () -> Unit,
+) {
+    MochiTheme(
+        colors = animateMochiColorScheme(controller.currentColorScheme().withPureBlackDark(pureBlackDark)),
+        textStyles = textStyles,
+        shapes = shapes,
+        motionScheme = motionScheme,
+        systemBarAppearance = systemBarAppearance,
+        pureBlackDark = false,
+        materials = materials,
+        shadows = shadows,
+        content = content,
+    )
+}
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
 @Composable
 public fun MochiTheme(
     controller: ThemeController = remember { ThemeController() },
@@ -42,11 +69,12 @@ public fun MochiTheme(
     content: @Composable () -> Unit,
 ) {
     MochiTheme(
-        colors = animateMochiColorScheme(controller.currentColorScheme()),
+        controller = controller,
         textStyles = textStyles,
         shapes = shapes,
         motionScheme = motionScheme,
         systemBarAppearance = systemBarAppearance,
+        pureBlackDark = controller.pureBlackDark,
         materials = materials,
         shadows = shadows,
         content = content,
@@ -85,7 +113,35 @@ private class SchemeTransition(initial: MochiColorScheme) {
 
 private const val ColorTransitionMillis = 420
 
-/** 直接传入配色的 [MochiTheme] 重载。 */
+/** 直接传入配色的 [MochiTheme] 重载；[pureBlackDark] 为 true 时在深色下将画布与分组背景切换为纯黑，容器与浮层保留层级。 */
+@Composable
+public fun MochiTheme(
+    colors: MochiColorScheme,
+    textStyles: MochiTextStyles = defaultTextStyles(),
+    shapes: MochiShapes = defaultShapes(),
+    motionScheme: MochiMotionScheme = defaultMotionScheme(),
+    systemBarAppearance: Boolean = true,
+    pureBlackDark: Boolean = false,
+    materials: MochiMaterials = LocalMochiMaterials.current,
+    shadows: MochiShadows = LocalMochiShadows.current,
+    content: @Composable () -> Unit,
+) {
+    val resolvedColors = if (pureBlackDark) colors.withPureBlackDark(true) else colors
+    MochiWideGamutWindowEffect()
+    MochiGraphicsWindowEffect()
+    if (systemBarAppearance) MochiSystemBarsEffect(resolvedColors.isDark)
+    MochiHostTheme(
+        colors = resolvedColors,
+        textStyles = textStyles,
+        shapes = shapes,
+        motionScheme = motionScheme,
+        materials = materials,
+        shadows = shadows,
+        content = content,
+    )
+}
+
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
 @Composable
 public fun MochiTheme(
     colors: MochiColorScheme,
@@ -97,14 +153,13 @@ public fun MochiTheme(
     shadows: MochiShadows = LocalMochiShadows.current,
     content: @Composable () -> Unit,
 ) {
-    MochiWideGamutWindowEffect()
-    MochiGraphicsWindowEffect()
-    if (systemBarAppearance) MochiSystemBarsEffect(colors.isDark)
-    MochiHostTheme(
+    MochiTheme(
         colors = colors,
         textStyles = textStyles,
         shapes = shapes,
         motionScheme = motionScheme,
+        systemBarAppearance = systemBarAppearance,
+        pureBlackDark = false,
         materials = materials,
         shadows = shadows,
         content = content,

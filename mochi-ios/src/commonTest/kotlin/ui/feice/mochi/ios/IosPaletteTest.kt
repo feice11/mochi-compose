@@ -59,4 +59,19 @@ class IosPaletteTest {
             assertTrue(p.switchTrack != Color.Unspecified)
         }
     }
+
+    @Test
+    fun darkDefaultsToPureBlackAndSupportsLayeredGrayWhenDisabled() {
+        val nativeDark = iosColorScheme(isDark = true)
+        assertEquals(Color.Black, nativeDark.background)
+        assertEquals(Color(0xFF1C1C1E), nativeDark.surfaceContainer)
+
+        val layeredDark = iosColorScheme(isDark = true, pureBlackDark = false)
+        assertTrue("Layered iOS dark canvas must not be pure black", layeredDark.background.luminance() > 0f)
+        assertTrue(layeredDark.surfaceContainerLowest.luminance() < layeredDark.background.luminance())
+        assertTrue(layeredDark.background.luminance() < layeredDark.surfaceContainerLow.luminance())
+        assertTrue(layeredDark.surfaceContainerLow.luminance() < layeredDark.surfaceContainer.luminance())
+        assertTrue(layeredDark.surfaceContainer.luminance() < layeredDark.surfaceContainerHigh.luminance())
+        assertTrue(layeredDark.surfaceContainerHigh.luminance() < layeredDark.surfaceContainerHighest.luminance())
+    }
 }

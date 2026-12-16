@@ -94,7 +94,7 @@ private fun Resources.systemTones(dark: Boolean): MochiColorScheme {
     val deep = readColor(SystemColor.system_neutral1_800)
     val charcoal = readColor(SystemColor.system_neutral1_900)
     val black = readColor(SystemColor.system_neutral1_1000)
-    val surface = if (dark) lerp(black, charcoal, 0.6f) else lerp(nearlyWhite, pale, 0.25f)
+    val surface = if (dark) lerp(black, charcoal, 0.78f) else lerp(nearlyWhite, pale, 0.25f)
     val onSurface = if (dark) light else charcoal
     return base.copy(
         primary = primary,
@@ -123,12 +123,12 @@ private fun Resources.systemTones(dark: Boolean): MochiColorScheme {
         outlineVariant = pick(SystemColor.system_neutral2_200, SystemColor.system_neutral2_700),
         scrim = black,
         shadow = black,
-        surfaceBright = if (dark) lerp(deep, readColor(SystemColor.system_neutral1_700), 0.4f) else surface,
+        surfaceBright = if (dark) lerp(deep, readColor(SystemColor.system_neutral1_700), 0.42f) else surface,
         surfaceDim = if (dark) surface else lerp(light, dim, 0.3f),
-        surfaceContainerLowest = if (dark) lerp(black, charcoal, 0.4f) else white,
+        surfaceContainerLowest = if (dark) lerp(black, charcoal, 0.66f) else white,
         surfaceContainerLow = if (dark) charcoal else lerp(nearlyWhite, pale, 0.75f),
-        surfaceContainer = if (dark) lerp(charcoal, deep, 0.2f) else lerp(pale, light, 0.2f),
-        surfaceContainerHigh = if (dark) lerp(charcoal, deep, 0.7f) else lerp(pale, light, 0.6f),
-        surfaceContainerHighest = if (dark) lerp(deep, readColor(SystemColor.system_neutral1_700), 0.2f) else light,
+        surfaceContainer = if (dark) lerp(charcoal, deep, 0.22f) else lerp(pale, light, 0.2f),
+        surfaceContainerHigh = if (dark) lerp(charcoal, deep, 0.72f) else lerp(pale, light, 0.6f),
+        surfaceContainerHighest = if (dark) lerp(deep, readColor(SystemColor.system_neutral1_700), 0.22f) else light,
     )
 }

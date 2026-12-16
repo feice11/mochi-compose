@@ -40,7 +40,22 @@ public class ThemeController(
     keyColor: Color = DefaultKeyColor,
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     contrastLevel: Double = 0.0,
+    pureBlackDark: Boolean = false,
 ) {
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        colorSchemeMode: ColorSchemeMode = ColorSchemeMode.MonetSystem,
+        keyColor: Color = DefaultKeyColor,
+        paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
+        contrastLevel: Double = 0.0,
+    ) : this(
+        colorSchemeMode = colorSchemeMode,
+        keyColor = keyColor,
+        paletteStyle = paletteStyle,
+        contrastLevel = contrastLevel,
+        pureBlackDark = false,
+    )
+
     /** 控制明暗模式，以及是否优先使用系统壁纸色。 */
     public var colorSchemeMode: ColorSchemeMode by mutableStateOf(colorSchemeMode)
 
@@ -53,6 +68,9 @@ public class ThemeController(
     /** 生成色板时的对比度调整值，0 表示默认对比度。 */
     public var contrastLevel: Double by mutableStateOf(contrastLevel)
 
+    /** 深色模式下是否将页面画布与最深背景设为纯黑（容器与浮层仍保留色调分层）。 */
+    public var pureBlackDark: Boolean by mutableStateOf(pureBlackDark)
+
     /** 当前模式下实际用的配色 */
     @Composable
     public fun currentColorScheme(): MochiColorScheme {
@@ -63,7 +81,7 @@ public class ThemeController(
             ColorSchemeMode.Light, ColorSchemeMode.MonetLight -> false
             ColorSchemeMode.Dark, ColorSchemeMode.MonetDark -> true
         }
-        return colorScheme(dark)
+        return colorScheme(dark, pureBlackDark)
     }
 
     /**
@@ -71,14 +89,20 @@ public class ThemeController(
      * 用于预览：比如在深色界面里预览这套主题，预览也该是深色的。
      */
     @Composable
-    public fun colorScheme(isDark: Boolean): MochiColorScheme {
+    public fun colorScheme(isDark: Boolean, pureBlackDark: Boolean = this.pureBlackDark): MochiColorScheme {
         val mode = colorSchemeMode
         val monet = mode == ColorSchemeMode.MonetSystem || mode == ColorSchemeMode.MonetLight || mode == ColorSchemeMode.MonetDark
         val seed = if (monet) systemSeedColor() ?: keyColor else keyColor
         val style = paletteStyle
         val contrast = contrastLevel
-        return remember(seed, isDark, style, contrast) { generateColorScheme(seed, isDark, style, contrast) }
+        return remember(seed, isDark, style, contrast, pureBlackDark) {
+            generateColorScheme(seed, isDark, style, contrast).withPureBlackDark(pureBlackDark)
+        }
     }
+
+    @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+    @Composable
+    public fun colorScheme(isDark: Boolean): MochiColorScheme = colorScheme(isDark, pureBlackDark = this.pureBlackDark)
 }
 
 /** 无系统壁纸色时由 [ThemeController] 使用应用种子色。 */

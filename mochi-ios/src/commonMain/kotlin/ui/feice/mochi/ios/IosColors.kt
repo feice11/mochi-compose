@@ -317,14 +317,51 @@ public data class IosPalette(
             quaternaryFill = Color(0x42767680),
         )
 
-        /** 按深浅色、增强对比度、层级取一套 */
-        public fun of(isDark: Boolean, highContrast: Boolean = false, elevated: Boolean = false): IosPalette = when {
+        /** 按深浅色、增强对比度、层级与深色纯黑开关取一套。iOS 深色默认 [pureBlackDark] 为 true（原生纯黑背景）；关闭后使用分层冷灰表面。 */
+        public fun of(
+            isDark: Boolean,
+            highContrast: Boolean = false,
+            elevated: Boolean = false,
+            pureBlackDark: Boolean = true,
+        ): IosPalette = when {
             !isDark -> if (highContrast) LightHighContrast else Light
-            highContrast -> if (elevated) DarkHighContrastElevated else DarkHighContrast
-            else -> if (elevated) DarkElevated else Dark
+
+            highContrast -> when {
+                elevated -> DarkHighContrastElevated
+                pureBlackDark -> DarkHighContrast
+                else -> DarkHighContrastLayered
+            }
+
+            else -> when {
+                elevated -> DarkElevated
+                pureBlackDark -> Dark
+                else -> DarkLayered
+            }
         }
+
+        @Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+        public fun of(isDark: Boolean, highContrast: Boolean = false, elevated: Boolean = false): IosPalette =
+            of(isDark = isDark, highContrast = highContrast, elevated = elevated, pureBlackDark = true)
     }
 }
+
+private val DarkLayered: IosPalette = IosPalette.Dark.copy(
+    background = Color(0xFF131316),
+    secondaryBackground = Color(0xFF222225),
+    tertiaryBackground = Color(0xFF2C2C2E),
+    groupedBackground = Color(0xFF131316),
+    secondaryGroupedBackground = Color(0xFF222225),
+    tertiaryGroupedBackground = Color(0xFF2C2C2E),
+)
+
+private val DarkHighContrastLayered: IosPalette = IosPalette.DarkHighContrast.copy(
+    background = Color(0xFF151518),
+    secondaryBackground = Color(0xFF27272A),
+    tertiaryBackground = Color(0xFF363638),
+    groupedBackground = Color(0xFF151518),
+    secondaryGroupedBackground = Color(0xFF27272A),
+    tertiaryGroupedBackground = Color(0xFF363638),
+)
 
 /** 当前 iOS 外观的系统语义色，[MochiIosTheme] 提供；应用里要用 iOS 原色时读它 */
 public val LocalIosPalette: androidx.compose.runtime.ProvidableCompositionLocal<IosPalette> = staticCompositionLocalOf { IosPalette.Light }
@@ -365,6 +402,9 @@ private val IosControlDarkHighContrast = buildIosControlPalette(isDark = true, h
 /**
  * 把 iOS 的系统语义色映射到 Mochi 的颜色角色。iOS 没有 Material 的「容器色」体系，按组件实际怎么用这些角色来对：
  *
+ * - iOS 深色默认保持原生纯黑画布（[pureBlackDark] 默认为 `true`，`systemBackground` / `systemGroupedBackground` 为 `#000000`，分组卡片 `#1C1C1E`）；
+ * - 显式传入 `pureBlackDark = false` 时，深色画布与各档容器切换为保持 iOS 冷灰倾向的分层深灰（`#131316` 画布、`#222225` 分组卡片、`#2C2C2E` / `#3A3A3C` 浮层）。
+ *
  * | Mochi 角色 | iOS |
  * |---|---|
  * | primary / onPrimary | tintColor（系统蓝）/ 白（filled 按钮） |
@@ -376,25 +416,31 @@ private val IosControlDarkHighContrast = buildIosControlPalette(isDark = true, h
  * | background、onBackground | systemGroupedBackground、label |
  * | surface、surfaceVariant | systemBackground、secondarySystemBackground |
  * | onSurface、onSurfaceVariant | label、secondaryLabel |
- * | 分组页的底色 / 卡片（surfaceContainer… 按 Mochi 的分组规则） | systemGroupedBackground / secondarySystemGroupedBackground |
+ * | 分组页的底色 / 卡片（background / surfaceContainer） | systemGroupedBackground / secondarySystemGroupedBackground |
  * | 深色下弹窗、面板用的 surfaceContainerHigh / Highest | elevated 层级的 secondary / tertiary 背景 |
  * | outline、outlineVariant | opaqueSeparator、separator |
  */
-public fun iosColorScheme(isDark: Boolean, highContrast: Boolean = false): MochiColorScheme = when {
+public fun iosColorScheme(isDark: Boolean, highContrast: Boolean = false, pureBlackDark: Boolean = true): MochiColorScheme = when {
     !isDark -> if (highContrast) IosSchemeLightHighContrast else IosSchemeLight
-    highContrast -> IosSchemeDarkHighContrast
-    else -> IosSchemeDark
+    highContrast -> if (pureBlackDark) IosSchemeDarkHighContrast else IosSchemeDarkHighContrastLayered
+    else -> if (pureBlackDark) IosSchemeDark else IosSchemeDarkLayered
 }
 
-private val IosSchemeLight = buildIosColorScheme(isDark = false, highContrast = false)
-private val IosSchemeDark = buildIosColorScheme(isDark = true, highContrast = false)
-private val IosSchemeLightHighContrast = buildIosColorScheme(isDark = false, highContrast = true)
-private val IosSchemeDarkHighContrast = buildIosColorScheme(isDark = true, highContrast = true)
+@Deprecated("Binary compatibility bridge", level = DeprecationLevel.HIDDEN)
+public fun iosColorScheme(isDark: Boolean, highContrast: Boolean = false): MochiColorScheme =
+    iosColorScheme(isDark = isDark, highContrast = highContrast, pureBlackDark = true)
 
-private fun buildIosColorScheme(isDark: Boolean, highContrast: Boolean): MochiColorScheme {
-    val p = IosPalette.of(isDark, highContrast)
-    val e = IosPalette.of(isDark, highContrast, elevated = true)
-    val other = IosPalette.of(!isDark, highContrast)
+private val IosSchemeLight = buildIosColorScheme(isDark = false, highContrast = false, pureBlackDark = true)
+private val IosSchemeDark = buildIosColorScheme(isDark = true, highContrast = false, pureBlackDark = true)
+private val IosSchemeDarkLayered = buildIosColorScheme(isDark = true, highContrast = false, pureBlackDark = false)
+private val IosSchemeLightHighContrast = buildIosColorScheme(isDark = false, highContrast = true, pureBlackDark = true)
+private val IosSchemeDarkHighContrast = buildIosColorScheme(isDark = true, highContrast = true, pureBlackDark = true)
+private val IosSchemeDarkHighContrastLayered = buildIosColorScheme(isDark = true, highContrast = true, pureBlackDark = false)
+
+private fun buildIosColorScheme(isDark: Boolean, highContrast: Boolean, pureBlackDark: Boolean): MochiColorScheme {
+    val p = IosPalette.of(isDark, highContrast, elevated = false, pureBlackDark = pureBlackDark)
+    val e = IosPalette.of(isDark, highContrast, elevated = true, pureBlackDark = pureBlackDark)
+    val other = IosPalette.of(!isDark, highContrast, elevated = false, pureBlackDark = true)
     return MochiColorScheme(
         isDark = isDark,
         primary = p.tint,
@@ -427,11 +473,26 @@ private fun buildIosColorScheme(isDark: Boolean, highContrast: Boolean): MochiCo
         outlineVariant = p.separator,
         scrim = Color.Black,
         shadow = Color.Black,
-        surfaceBright = e.tertiaryBackground,
+        surfaceBright = when {
+            !isDark -> e.tertiaryBackground
+            pureBlackDark -> e.tertiaryBackground
+            highContrast -> Color(0xFF545456)
+            else -> Color(0xFF48484A)
+        },
         surfaceDim = if (isDark) p.background else p.gray5,
-        // Mochi 的分组规则：浅色 底 = surfaceContainer、卡片 = surfaceContainerLowest；深色 底 = surfaceContainerLowest、卡片 = surfaceContainer
-        surfaceContainerLowest = if (isDark) p.groupedBackground else p.secondaryGroupedBackground,
-        surfaceContainerLow = e.background,
+        // 分组规则：浅色 底 = surfaceContainer、卡片 = surfaceContainerLowest；深色 底 = background、卡片 = surfaceContainer
+        surfaceContainerLowest = when {
+            !isDark -> p.secondaryGroupedBackground
+            pureBlackDark -> p.groupedBackground
+            highContrast -> Color(0xFF0E0E10)
+            else -> Color(0xFF0D0D0F)
+        },
+        surfaceContainerLow = when {
+            !isDark -> e.background
+            pureBlackDark -> e.background
+            highContrast -> Color(0xFF202023)
+            else -> Color(0xFF1C1C1E)
+        },
         surfaceContainer = if (isDark) p.secondaryGroupedBackground else p.groupedBackground,
         surfaceContainerHigh = if (isDark) e.secondaryBackground else p.tertiaryGroupedBackground,
         surfaceContainerHighest = if (isDark) e.tertiaryBackground else p.gray5,

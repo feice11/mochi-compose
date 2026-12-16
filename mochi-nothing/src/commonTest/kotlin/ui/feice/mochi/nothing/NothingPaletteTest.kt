@@ -80,13 +80,28 @@ class NothingPaletteTest {
     fun primaryActionsUseRedWhileGroupedSurfacesStayNeutral() {
         val light = nothingColorScheme(false)
         val dark = nothingColorScheme(true)
+        val pureBlack = nothingColorScheme(isDark = true, pureBlackDark = true)
         assertEquals(Color(0xFFF2F2F2), light.background)
         assertEquals(Color.White, light.surfaceContainerLowest)
-        assertEquals(Color.Black, dark.surfaceContainerLowest)
-        assertEquals(Color(0xFF1C1C1C), dark.surfaceContainer)
-        for (scheme in listOf(light, dark)) {
+        assertEquals(Color(0xFF131313), dark.background)
+        assertEquals(Color(0xFF0D0D0D), dark.surfaceContainerLowest)
+        assertEquals(Color(0xFF212121), dark.surfaceContainer)
+        assertTrue(dark.surfaceContainerLowest.luminance() < dark.background.luminance())
+        assertTrue(dark.background.luminance() < dark.surfaceContainerLow.luminance())
+        assertTrue(dark.surfaceContainerLow.luminance() < dark.surfaceContainer.luminance())
+        assertTrue(dark.surfaceContainer.luminance() < dark.surfaceContainerHigh.luminance())
+        assertTrue(dark.surfaceContainerHigh.luminance() < dark.surfaceContainerHighest.luminance())
+
+        assertEquals(Color.Black, pureBlack.background)
+        assertEquals(Color.Black, pureBlack.surface)
+        assertEquals(Color.Black, pureBlack.surfaceContainerLowest)
+        assertEquals(dark.surfaceContainer, pureBlack.surfaceContainer)
+        assertEquals(dark.surfaceContainerHigh, pureBlack.surfaceContainerHigh)
+
+        for (scheme in listOf(light, dark, pureBlack)) {
             assertTrue("Primary emphasis must be visibly red", scheme.primary.red > scheme.primary.green * 2f)
             for (color in listOf(
+                scheme.background,
                 scheme.secondary,
                 scheme.surfaceVariant,
                 scheme.surfaceContainer,

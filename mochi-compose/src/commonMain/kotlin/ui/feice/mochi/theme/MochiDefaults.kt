@@ -82,8 +82,8 @@ public object MochiDefaults {
     public fun scrim(): Color = Color.Black.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.5f else 0.3f)
 
     /**
-     * iOS 分组样式（inset grouped）的页面底色：浅色是一层浅灰，卡片是白的，卡片从底色上清楚地浮出来；
-     * 深色是最深的底，卡片亮一档
+     * 分组样式（inset grouped）的页面画布底色：浅色是一层浅灰配白卡片；
+     * 深色默认取 MD3 画布色 [MochiColorScheme.background]（开启纯黑深色时为 `#000000`），卡片与浮层逐档变亮。
      */
     @Composable
     @ReadOnlyComposable
@@ -93,7 +93,7 @@ public object MochiDefaults {
         } else if (LocalMochiElevated.current) {
             if (isDark) surfaceContainerLow else surfaceContainer
         } else {
-            if (isDark) surfaceContainerLowest else surfaceContainer
+            if (isDark) background else surfaceContainer
         }
     }
 
