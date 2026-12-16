@@ -56,4 +56,24 @@ class WindowGesturesTest {
             resizeBounds(start, min, dx = -30, dy = -600, cursor = Cursor.SW_RESIZE_CURSOR),
         )
     }
+
+    @Test
+    fun clampFloatingWindowLocationPreventsDraggingTitleBarAboveWorkAreaAcrossMonitorsAndScales() {
+        // 副屏（负坐标 + 顶部状态栏/任务栏占用 35px，等效 125%/150% 缩放逻辑工作区）
+        assertEquals(
+            Point(-1200, 35),
+            clampFloatingWindowLocation(x = -1200, y = -40, windowWidth = 420, workArea = workArea),
+        )
+        // 主屏 150% 缩放（逻辑工作区 0, 0, 1280, 680）：往上拖到 -120 时顶边停在 0，不嵌到屏幕外
+        val primary150 = Rectangle(0, 0, 1280, 680)
+        assertEquals(
+            Point(240, 0),
+            clampFloatingWindowLocation(x = 240, y = -120, windowWidth = 420, workArea = primary150),
+        )
+        // 往左右屏幕外拖时至少保留 96px 可抓取标题栏宽度
+        assertEquals(
+            Point(-324, 60),
+            clampFloatingWindowLocation(x = -900, y = 60, windowWidth = 420, workArea = primary150),
+        )
+    }
 }

@@ -68,6 +68,20 @@ internal fun dragRestoreOffset(cursorX: Int, windowX: Int, beforeWidth: Int, res
     return Point((safeRestored * anchor).toInt(), titleY)
 }
 
+/**
+ * 窗口模式拖拽位置约束：窗口顶边不得高于目标显示器工作区顶边（`y >= workArea.y`），
+ * 横向至少保留可抓取宽度在工作区内，防止标题栏被拖出屏幕外无法抓回。
+ */
+internal fun clampFloatingWindowLocation(x: Int, y: Int, windowWidth: Int, workArea: Rectangle, minVisibleWidth: Int = 96): Point {
+    val safeWidth = windowWidth.coerceAtLeast(1)
+    val grip = minOf(minVisibleWidth.coerceAtLeast(32), safeWidth, workArea.width.coerceAtLeast(32))
+    val minX = workArea.x - safeWidth + grip
+    val maxX = workArea.x + workArea.width - grip
+    val clampedX = if (minX <= maxX) x.coerceIn(minX, maxX) else x
+    val clampedY = maxOf(y, workArea.y)
+    return Point(clampedX, clampedY)
+}
+
 internal fun resizeBounds(start: Rectangle, minimum: Dimension, dx: Int, dy: Int, cursor: Int): Rectangle {
     val left = cursor == Cursor.W_RESIZE_CURSOR || cursor == Cursor.NW_RESIZE_CURSOR || cursor == Cursor.SW_RESIZE_CURSOR
     val right = cursor == Cursor.E_RESIZE_CURSOR || cursor == Cursor.NE_RESIZE_CURSOR || cursor == Cursor.SE_RESIZE_CURSOR
@@ -99,10 +113,13 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
     }
 
     fun minimize() {
-        state.isMinimized = true
+        if (!WindowsNativeFrame.minimize(window, state)) {
+            state.isMinimized = true
+        }
     }
 
     fun toggle() {
+        if (WindowsNativeFrame.toggleMaximize(window, state)) return
         if (state.placement == WindowPlacement.Maximized) {
             state.placement = WindowPlacement.Floating
             window.placement = WindowPlacement.Floating
@@ -144,8 +161,11 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
         .pointerInput(this) {
             detectDragGestures(onDragStart = { start() }, onDragEnd = ::end) { change, _ ->
                 change.consume()
-                val cursor = MouseInfo.getPointerInfo()?.location ?: return@detectDragGestures
-                window.setLocation(cursor.x - offset.x, cursor.y - offset.y)
+                val pointer = MouseInfo.getPointerInfo() ?: return@detectDragGestures
+                val cursor = pointer.location
+                val area = pointer.device.defaultConfiguration.workArea()
+                val clamped = clampFloatingWindowLocation(cursor.x - offset.x, cursor.y - offset.y, window.width, area)
+                window.setLocation(clamped.x, clamped.y)
             }
         }
 }

@@ -91,7 +91,7 @@ internal fun DesktopRoot(window: ComposeWindow, state: WindowState, startRoute: 
     // 揭开转场包在主题与一体式标题栏最外层，换主题时整窗（含标题栏、红绿灯与引导层）同步揭开无分层
     MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
         DemoTheme(appearance) {
-            InstallWindowSystemChrome(window)
+            InstallWindowSystemChrome(window, state, hitRegions)
             Box(Modifier.fillMaxSize()) {
                 DesktopWindowScaffold(
                     window = window,
@@ -120,7 +120,7 @@ internal fun DesktopRoot(window: ComposeWindow, state: WindowState, startRoute: 
                         }
                     }
                 }
-                if (state.placement != WindowPlacement.Maximized) {
+                if (!WindowsNativeFrame.isSupported && state.placement != WindowPlacement.Maximized) {
                     WindowResizeHandles(window, gestures)
                 }
             }

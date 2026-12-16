@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,17 +19,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
-import com.sun.jna.Native
-import com.sun.jna.Platform
-import com.sun.jna.Pointer
-import com.sun.jna.ptr.IntByReference
-import com.sun.jna.win32.StdCallLibrary
 import java.awt.Color
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
 import javax.imageio.ImageIO
+import kotlinx.coroutines.delay
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.window.MochiWindowBackState
 import ui.feice.mochi.window.MochiWindowControlLabels
@@ -64,27 +61,38 @@ internal fun rememberWindowActive(window: ComposeWindow): Boolean {
 }
 
 @Composable
-internal fun InstallWindowSystemChrome(window: ComposeWindow) {
+internal fun InstallWindowSystemChrome(window: ComposeWindow, state: WindowState, hitRegions: MochiWindowHitRegions) {
     val bgArgb = MochiDefaults.groupedBackground().toArgb()
     SideEffect {
         val awtBg = Color(bgArgb, true)
         if (window.background != awtBg) window.background = awtBg
         if (window.contentPane.background != awtBg) window.contentPane.background = awtBg
     }
-    DisposableEffect(window) {
+    DisposableEffect(window, state, hitRegions) {
         if (window.jMenuBar != null) window.jMenuBar = null
         window.iconImages = windowIcons
         val display = HierarchyListener {
-            if (it.changeFlags and HierarchyEvent.DISPLAYABILITY_CHANGED.toLong() != 0L) {
-                WindowsDwmCornerHelper.roundCorners(window)
+            if (it.changeFlags and HierarchyEvent.DISPLAYABILITY_CHANGED.toLong() != 0L && window.isDisplayable) {
+                WindowsNativeFrame.install(window, state, hitRegions)
             }
         }
-        if (Platform.isWindows()) {
+        if (WindowsNativeFrame.isSupported) {
             window.addHierarchyListener(display)
-            WindowsDwmCornerHelper.roundCorners(window)
+            if (window.isDisplayable) {
+                WindowsNativeFrame.install(window, state, hitRegions)
+            }
         }
         onDispose {
             window.removeHierarchyListener(display)
+            WindowsNativeFrame.uninstall(window)
+        }
+    }
+    // SkiaLayer 的 SunAwtCanvas 子句柄在首帧挂载后补做一次枚举校验，确保 HTCAPTION 穿透万无一失
+    LaunchedEffect(window) {
+        if (WindowsNativeFrame.isSupported) {
+            WindowsNativeFrame.refreshChildren(window)
+            delay(120)
+            WindowsNativeFrame.refreshChildren(window)
         }
     }
 }
@@ -110,12 +118,20 @@ internal fun DesktopWindowScaffold(
         maximize = tr("最大化", "Maximize", "Maximizar"),
         restore = tr("还原", "Restore", "Restaurar"),
     )
+    // Windows 64 位下由 Win32 HTCAPTION 原生接管拖拽、Aero Snap 与双击缩放（保留完整系统过渡动画），其他平台回退至 Compose 拖拽
+    val dragMod = if (WindowsNativeFrame.isSupported) Modifier else gestures.dragModifier()
+    val handleClose: () -> Unit = {
+        if (!WindowsNativeFrame.requestCloseWithAnimation(window)) {
+            onClose()
+        }
+    }
 
     MochiWindowScaffold(
         title = window.title.ifBlank { "Mochi" },
         onMinimize = gestures::minimize,
         onToggleMaximize = gestures::toggle,
-        onClose = onClose,
+        onClose = handleClose,
+        dragModifier = dragMod,
         window = window,
         maximized = maximized,
         windowActive = active,
@@ -123,26 +139,7 @@ internal fun DesktopWindowScaffold(
         backState = backState,
         labels = labels,
         hitRegions = hitRegions,
-        dragModifier = gestures.dragModifier(),
         icon = { Image(iconBitmap, contentDescription = null, modifier = Modifier.fillMaxSize()) },
         content = content,
     )
-}
-
-@Suppress("ktlint:standard:function-naming") // JNA 按 Win32 导出名查找函数。
-internal object WindowsDwmCornerHelper {
-    private const val DWMWA_WINDOW_CORNER_PREFERENCE = 33
-    private const val DWMWCP_ROUND = 2
-
-    private interface Dwm : StdCallLibrary {
-        fun DwmSetWindowAttribute(hwnd: Pointer, attribute: Int, value: IntByReference, size: Int): Int
-    }
-
-    fun roundCorners(window: ComposeWindow) {
-        if (!Platform.isWindows() || !window.isDisplayable) return
-        runCatching {
-            val dwm = Native.load("dwmapi", Dwm::class.java)
-            dwm.DwmSetWindowAttribute(Native.getWindowPointer(window), DWMWA_WINDOW_CORNER_PREFERENCE, IntByReference(DWMWCP_ROUND), 4)
-        }
-    }
 }
