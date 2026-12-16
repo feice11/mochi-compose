@@ -38,10 +38,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import java.io.Serializable
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -97,6 +100,9 @@ private val PreviewPlatterShape = MochiRoundedRectangle(PreviewPlatterRadius)
 private val HomeIconSize = 60.dp
 private val HomeIconCorner = HomeIconSize * 0.2237f
 private val HomeIconShape = MochiRoundedRectangle(HomeIconCorner)
+
+// 资源解码前按原图的 3:2 占位，避免加载完后整行移动。
+private fun photoAspectRatio(bitmap: ImageBitmap?): Float = if (bitmap == null) 3f / 2f else bitmap.width.toFloat() / bitmap.height
 
 /** 长按预览 */
 @Composable
@@ -383,14 +389,14 @@ private fun RichLinkCard(spec: WebLinkSpec, coverBitmap: ImageBitmap?, onClick: 
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(148.dp)
+                .aspectRatio(photoAspectRatio(coverBitmap))
                 .background(cs.surfaceContainerHighest),
         ) {
             if (coverBitmap != null) {
                 Image(
                     bitmap = coverBitmap,
                     contentDescription = spec.title,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -1005,41 +1011,50 @@ private fun PhotoPreviewPlatter(photo: GalleryPhoto, bitmap: ImageBitmap?) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val titleStyle = remember(ts.subhead) { ts.subhead.emphasized() }
-    Column(
-        Modifier
-            .width(348.dp)
+    val aspect = photoAspectRatio(bitmap)
+    Layout(
+        modifier = Modifier
+            .widthIn(max = 348.dp)
             .clip(PreviewPlatterShape)
             .background(MochiDefaults.groupedContainer()),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(cs.surfaceContainerHighest),
-        ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = photo.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+        content = {
+            Box(Modifier.background(cs.surfaceContainerHighest)) {
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = photo.title,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(photo.location, style = titleStyle, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(photo.dateText, style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(photo.location, style = titleStyle, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(photo.dateText, style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (photo.favorite) {
+                    MochiLucideIcon("heart", style = MochiIconStyle.Filled, tint = Color(0xFFFF2D55), size = 18.dp)
+                }
             }
-            if (photo.favorite) {
-                MochiLucideIcon("heart", style = MochiIconStyle.Filled, tint = Color(0xFFFF2D55), size = 18.dp)
-            }
+        },
+    ) { (image, caption), constraints ->
+        // 横屏的可用高度取决于下方菜单。先给两行说明留位，再按照片比例收窄托盘。
+        val available = (constraints.maxHeight - caption.minIntrinsicHeight(constraints.maxWidth)).coerceAtLeast(0)
+        val width = maxOf((available * aspect).roundToInt(), caption.maxIntrinsicWidth(available))
+            .coerceIn(constraints.minWidth, constraints.maxWidth)
+        val label = caption.measure(constraints.copy(minWidth = width, maxWidth = width))
+        val height = minOf((width / aspect).roundToInt(), constraints.maxHeight - label.height)
+        val picture = image.measure(Constraints.fixed(width, height))
+        layout(width, height + label.height) {
+            picture.place(0, 0)
+            label.place(0, height)
         }
     }
 }

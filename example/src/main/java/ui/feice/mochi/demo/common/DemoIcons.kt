@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.icons.rememberMochiLucideIcon
@@ -198,4 +199,11 @@ internal fun Tone.tile(): IconColors {
         }
     }
     return remember(container, content) { IconColors(container, content) }
+}
+
+@Composable
+internal fun DemoIcon.tab(label: String): MochiTabItem {
+    val outline = vector()
+    val filled = vector(filled = true)
+    return remember(label, outline, filled) { MochiTabItem(label, outline, filled, size = 22.dp) }
 }

@@ -18,21 +18,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiSegmentedControl
-import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.MochiTabRow
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
-import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.tab
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.navigation.MochiListDetailScaffold
@@ -49,9 +47,9 @@ fun WideScreenPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var limit by rememberSaveable { mutableIntStateOf(2) }
     val widths = listOf(320.dp, 480.dp, MochiDefaults.ContentMaxWidth)
     val tabs = persistentListOf(
-        MochiTabItem(tr("窗口", "Window", "Ventana")) { Glyph(DemoIcons.DESKTOP, it) },
-        MochiTabItem(tr("正文", "Content", "Contenido")) { Glyph(DemoIcons.NOTE, it) },
-        MochiTabItem(tr("导航")) { Glyph(DemoIcons.NAVIGATION_RAIL, it) },
+        DemoIcons.DESKTOP.tab(tr("窗口", "Window", "Ventana")),
+        DemoIcons.NOTE.tab(tr("正文", "Content", "Contenido")),
+        DemoIcons.NAVIGATION_RAIL.tab(tr("导航")),
     )
     CompositionLocalProvider(LocalMochiContentMaxWidth provides Dp.Infinity) {
         DemoPage(entry, modifier) {
@@ -66,7 +64,7 @@ fun WideScreenPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                                 tabs,
                                 selected,
                                 { selected = it },
-                                Modifier.height(256.dp).clip(MochiTheme.shapes.large),
+                                Modifier.height(256.dp),
                             )
                         },
                     ) {
