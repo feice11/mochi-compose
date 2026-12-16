@@ -6,6 +6,10 @@ In `ui.feice.mochi.basic`. `MochiContextMenu` adds an iOS 26 `UIContextMenuInter
 
 The preview, accessory and menu share the same horizontal safe area and stay above the keyboard. A lifted image that would overflow scales down proportionally to leave room for the accessory and menu.
 
+The maximum height passed to `preview` excludes the space reserved for the accessory and menu. For a photo preview, measure the caption first and use `ContentScale.Fit` to fit the whole image into the remaining space. A fixed image height can push the caption out of a short window.
+
+When `enabled = false` or `items` is empty, the component closes any open menu and removes both the long-press gesture and its accessibility action. The caller controls taps on the content itself.
+
 - **Press anticipation**: On touch down, the content shrinks toward `0.95×` over the system long-press timeout to show that holding will open the menu. Lifting early, dragging past touch slop, or a cancelled gesture springs it back to `1.0×`; normal taps and parent scrolling are unaffected.
 - With `blurBackdrop = true` (the default), Skiko and AndroidX API 29+ (GLSL required on API 29–30) reuse the existing backdrop layer at `MochiGraphicsLevel.High` or higher. The menu combines up to `22.dp` of blur with dimming. Without a backdrop, blur support or the required tier, or when the option is off, the menu uses `MochiDefaults.scrim()`.
 - **Two preview modes**:

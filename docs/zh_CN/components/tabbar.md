@@ -29,7 +29,7 @@ import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
 根页的 `MochiTabScaffold` 先扣除左右安全区。可用宽度小于 `600dp` 时显示底栏，达到 `600dp` 时改用起始侧的[常驻侧栏](navigation-rail.md)。分屏或调整窗口大小时，当前标签、各页滚动位置和重选回顶操作都保留。需要固定底栏时传 `MochiTabScaffold(items = tabs, adaptiveNavigation = false) { … }`。
 
-侧栏宽 `88dp`，显示图标和文字，高度不足时可纵向滚动。此时 `LocalMochiBottomBarInset` 为 `0.dp`。底栏的玻璃取样和滚动收起只在底栏显示时生效。
+侧栏宽 `88dp`，显示图标和文字，高度不足时可纵向滚动。此时 `LocalMochiBottomBarInset` 为 `0.dp`。侧栏和底栏共用选中块的弹簧、拖动和栏材质。调整窗口宽度时，一边收起底栏，一边给侧栏留出位置。随滚动收起只作用于底栏。
 
 - **状态保留与同级过渡**：访问过的标签页保留在组合树中，各自保存页面状态与滚动位置；切换时执行同层级景深交叉淡入淡出（缩放 `0.94`–`1.0`），新页首次渲染前先以 `1/255` 透明度预热帧率，并与标签栏共用同一套时钟同起同停；开启 `swipeBetweenTabs` 时支持左右滑动跟手切换，松手速度直接移交给页面与指示块弹簧。
 - **重选回顶**：点击当前已选中的标签会展开底栏并执行回顶动作。使用 Mochi 标题脚手架的页面已自动登记；自建 `LazyColumn` + `MochiTitleBar` 的页面调用 `MochiTabReselectHandler { listState.animateScrollToItem(0) }` 登记（每页仅最先登记的处理器生效，页内弹窗或面板的嵌套滚动区域不会覆盖主列表）。

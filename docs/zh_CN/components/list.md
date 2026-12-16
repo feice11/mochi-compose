@@ -375,7 +375,7 @@ MochiListPickerRow(
 | `chevron` | `Boolean` | `false` | 是否显示行尾导航箭头「›」 |
 | `checked` | `Boolean` | `false` | 是否显示行尾选中对勾 |
 | `loading` | `Boolean` | `false` | 是否显示行尾 `MochiActivityIndicator` 转圈 |
-| `enabled` | `Boolean` | `true` | 是否启用；禁用时整体降低不透明度并拦截点击 |
+| `enabled` | `Boolean` | `true` | 禁用时减淡整行并关闭行点击。行尾控件需单独传入 `enabled`。行与行尾的开关、勾选框、单选按钮或分段选择器同时禁用时，`MochiDefaults.DisabledAlpha` 只应用一次 |
 | `destructive` | `Boolean` | `false` | 标题是否使用警示色 `colors.destructive` |
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | 行配色 |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | 标题右侧 `8dp` 处垂直居中的紧凑标记（如未读小圆点） |

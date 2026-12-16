@@ -81,11 +81,11 @@ fun PlaybackSettings() {
 
 | Category | Reference |
 |---|---|
-| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [List and detail](docs/components/list-detail.md) · [Toolbars](docs/components/toolbar.md) |
-| Lists | [Groups, editing and index](docs/components/list.md) · [Refresh and progress](docs/components/refresh.md) · [Scroll effects](docs/components/scroll-effects.md) |
+| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md) · [Toolbars](docs/components/toolbar.md) |
+| Lists | [Groups, editing and index](docs/components/list.md), [Editable grids](docs/components/editable-grid.md) · [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md) · [Scroll effects](docs/components/scroll-effects.md) |
 | Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switch and checkbox](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
 | Values | [Slider](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
-| Input | [Text field](docs/components/textfield.md) · [Composer and attachments](docs/components/composer-bar.md) · [Edit menu](docs/components/edit-menu.md) |
+| Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md) · [Composer and attachments](docs/components/composer-bar.md) · [Edit menu](docs/components/edit-menu.md) |
 | Menus | [Dropdown](docs/components/dropdown.md) · [Context menu and preview](docs/components/context-menu.md) · [Popovers and radial menus](docs/components/popover.md) |
 | Feedback | [Dialogs](docs/components/dialog.md) · [Toasts and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md) · [Notification stack](docs/components/card-stack.md) |
 | Sheets | [Bottom sheet](docs/components/sheet.md) · [Sharing](docs/components/share-sheet.md) · [Browser](docs/components/browser-sheet.md) |

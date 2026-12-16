@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- [Editable grids](docs/components/editable-grid.md) let people reorder and resize cards. [Guided actions](docs/components/guide-host.md) anchor each step to a control.
+  [可编辑网格](docs/zh_CN/components/editable-grid.md)支持拖动排序和调整卡片列宽。[分步引导](docs/zh_CN/components/guide-host.md)把每一步提示放在对应控件旁。
+- The navigation rail shares the tab bar’s moving indicator, glass lens and drag selection. A new `MochiTabItem` constructor accepts vector icons. Resizing moves the navigation controls without rebuilding the pages.
+  常驻侧栏与底栏共用选中块和玻璃透镜，支持拖选。`MochiTabItem` 可传矢量图标。调整窗口宽度时，导航栏换位，正文保留原来的状态。
+- [Integer fields](docs/components/int-field.md) validate a range. [Suggestion fields](docs/components/suggestion-field.md) support tap and keyboard selection. [Task progress cards](docs/components/task-progress-card.md) show progress and an optional action. [Marquee text](docs/components/marquee-text.md) scrolls only when a line overflows.
+  [整数输入](docs/zh_CN/components/int-field.md)支持范围校验。[候选输入](docs/zh_CN/components/suggestion-field.md)支持点选和键盘选择。[任务进度卡](docs/zh_CN/components/task-progress-card.md)可放取消或重试操作。[跑马灯](docs/zh_CN/components/marquee-text.md)只在单行放不下时滚动。
+- Disabled list controls now dim once. Long-press previews reserve space for the menu and photo caption. Empty and disabled menus no longer advertise a long-press action.
+  列表行尾的禁用控件只减淡一次。长按预览为菜单和照片说明留出空间。停用或清空菜单后，读屏服务不再提示长按。
+- Content changes retain the outgoing layer and its velocity when interrupted. Tab swipes can take over a transition in progress. Sheets and transient banners use the last drag samples when settling.
+  内容切换中途折返时，退场内容沿用当前进度与速度。左右滑动可接管正在切换的标签页。面板和顶部提示条松手时计入最后一段拖动。
 - [Wide screens](docs/guide/wide-screens.md) use a navigation rail from `600dp`. `MochiListDetailScaffold` shows two panes from `840dp`. Title scaffolds cap content at `640dp` and collapse large titles below `480dp` of window height.
   [宽屏](docs/zh_CN/guide/wide-screens.md)下，可用宽度达到 `600dp` 时标签骨架改用侧栏，达到 `840dp` 时 `MochiListDetailScaffold` 显示双栏。标题骨架默认限宽 `640dp`，窗口高度不足 `480dp` 时收起大标题。
 - Sheets now have a width limit. Dialogs and menus adapt to short windows and the keyboard. The demo adds a [landscape page](example/src/main/java/ui/feice/mochi/demo/pages/WideScreenPage.kt) and places related controls and previews side by side on wide screens.

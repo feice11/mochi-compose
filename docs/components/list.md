@@ -375,7 +375,7 @@ MochiListPickerRow(
 | `chevron` | `Boolean` | `false` | Whether to draw a trailing navigation chevron (`›`) |
 | `checked` | `Boolean` | `false` | Whether to draw a trailing selection checkmark |
 | `loading` | `Boolean` | `false` | Whether to show a trailing `MochiActivityIndicator` spinner |
-| `enabled` | `Boolean` | `true` | Whether the row is enabled; dims content and disables taps when `false` |
+| `enabled` | `Boolean` | `true` | When disabled, the row dims its content and ignores row taps. Pass `enabled` separately to trailing controls. When both the row and a trailing switch, checkbox, radio button or segmented control are disabled, `MochiDefaults.DisabledAlpha` applies once |
 | `destructive` | `Boolean` | `false` | Renders `title` in `colors.destructive` when `true` |
 | `colors` | `MochiListColors` | `MochiListDefaults.colors()` | Row color palette |
 | `titleTrailing` | `(@Composable () -> Unit)?` | `null` | Compact indicator centered `8dp` to the right of `title` (such as an unread dot) |
