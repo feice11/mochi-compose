@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.focus.focusProperties
@@ -26,17 +28,80 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.sun.jna.Platform
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+import kotlin.system.exitProcess
 import ui.feice.mochi.demo.catalog.DesktopWindowShortcuts
+import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
 import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
 import ui.feice.mochi.icons.MochiLucide
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.window.MochiWindowControlLabels
+import ui.feice.mochi.window.MochiWindowControlsStyle
 import ui.feice.mochi.window.MochiWindowHitRegions
+import ui.feice.mochi.window.MochiWindowScaffold
+import ui.feice.mochi.window.MochiWindowTrafficLightOrder
 import ui.feice.mochi.window.rememberMochiWindowBackState
 
+private fun configureDesktopRuntimeDefaults() {
+    if (System.getProperty("skiko.renderApi") == null) {
+        System.setProperty("skiko.renderApi", "DIRECT3D")
+    }
+    if (System.getProperty("skiko.gpu.resourceCacheLimit") == null) {
+        System.setProperty("skiko.gpu.resourceCacheLimit", "67108864")
+    }
+    // 默认遵循系统省电策略（Auto）；仅当显式传入 -Dmochi.gpu=discrete 时强制请求独显
+    if (System.getProperty("mochi.gpu")?.equals("discrete", ignoreCase = true) == true) {
+        System.setProperty("skiko.gpu.priority", "discrete")
+        System.setProperty("skiko.directx.gpu.priority", "discrete")
+    }
+}
+
+@OptIn(InternalComposeUiApi::class)
+private fun runCdsWarmup() {
+    DemoLanguage.initialize("zh-CN")
+    Platform.isWindows()
+    WindowsNativeFrame.isSupported
+    check(catalog.isNotEmpty())
+    MochiRoundedRectangle(28.dp)
+    MochiWindowControlLabels()
+    check(MochiWindowControlsStyle.TrafficLights != MochiWindowControlsStyle.Windows)
+    check(MochiWindowTrafficLightOrder.RightAligned != MochiWindowTrafficLightOrder.MacOs)
+    val scene = ImageComposeScene(width = 420, height = 840)
+    try {
+        scene.setContent {
+            val appearance = rememberDemoAppearance()
+            DemoTheme(appearance) {
+                MochiWindowScaffold(
+                    title = "Mochi",
+                    onClose = {},
+                    onMinimize = {},
+                    onToggleMaximize = {},
+                ) {
+                    DemoApp(
+                        controller = appearance.controller,
+                        initialRoute = "home",
+                        shortcutsEnabled = false,
+                    )
+                }
+            }
+        }
+        scene.render(0L).close()
+        scene.render(16_000_000L).close()
+    } finally {
+        scene.close()
+    }
+}
+
 fun main(args: Array<String>) {
+    configureDesktopRuntimeDefaults()
+    if ("--cds-warmup" in args) {
+        runCdsWarmup()
+        exitProcess(0)
+    }
     DemoLanguage.initialize()
     val available = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
     application {
