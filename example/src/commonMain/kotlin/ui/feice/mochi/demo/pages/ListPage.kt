@@ -67,7 +67,6 @@ import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.mochiReorderable
 import ui.feice.mochi.list.rememberMochiReorderState
 import ui.feice.mochi.list.rows
-import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
@@ -88,7 +87,6 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val read = remember { mutableStateListOf<String>() }
     val flagged = remember { mutableStateListOf<String>() }
     val pinned = remember { mutableStateListOf<String>() }
-    val nav = MochiNavigator.current
 
     LaunchedEffect(loadingRow) {
         if (loadingRow >= 0) {
@@ -300,16 +298,6 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
                 MochiListSectionFooter(tr("长按一行后上下拖。"))
-            }
-        }
-        demoItem {
-            MochiListSection(header = tr("触感")) {
-                MochiListRow(
-                    tr("触感反馈"),
-                    subtitle = tr("试听各类操作震动"),
-                    chevron = true,
-                    onClick = { nav?.push("haptics") },
-                )
             }
         }
         mochiListSection(

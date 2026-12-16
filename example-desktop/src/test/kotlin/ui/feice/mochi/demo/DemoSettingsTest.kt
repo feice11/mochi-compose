@@ -36,11 +36,23 @@ class DemoSettingsTest {
     }
 
     @Test
+    fun unavailableWallpaperColorsPreserveShade() {
+        for ((old, expected) in listOf(
+            ColorSchemeMode.MonetLight to ColorSchemeMode.Light,
+            ColorSchemeMode.MonetDark to ColorSchemeMode.Dark,
+            ColorSchemeMode.MonetSystem to ColorSchemeMode.System,
+        )) {
+            settings("appearance").edit().putString("mochiMode", old.name).apply()
+            assertEquals(expected, DemoAppearance(settings("appearance")).controller.colorSchemeMode)
+        }
+    }
+
+    @Test
     fun invalidValuesFallBackWithoutChangingOtherPreferences() {
         settings("language").edit().putString("language", "es").apply()
         settings("appearance").edit().putString("mochiMode", "unknown").putString("mochiSeed", "NaN").apply()
         val appearance = DemoAppearance(settings("appearance"))
-        assertEquals(ColorSchemeMode.MonetSystem, appearance.controller.colorSchemeMode)
+        assertEquals(ColorSchemeMode.System, appearance.controller.colorSchemeMode)
         assertEquals("es", settings("language").getString("language", null))
     }
 }

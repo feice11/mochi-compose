@@ -117,7 +117,9 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         onboarding = false
     }
 
-    private val initialMode = enumValue(prefs.getString("mochiMode", null), ColorSchemeMode.MonetSystem)
+    private val initialMode = enumValue(prefs.getString("mochiMode", null), ColorSchemeMode.MonetSystem).let {
+        if (supportsWallpaperColors) it else it.withoutWallpaper()
+    }
 
     val controller = ThemeController(
         initialMode,
@@ -292,4 +294,11 @@ internal fun demoMaterials(appearance: DemoAppearance): MochiMaterials {
     val edge = MochiScrollEdge.of(appearance.topBarStyle)
     if (!appearance.glass) return MochiMaterials(scrollEdge = edge)
     return mochiGlassMaterials(appearance.glassMaterial, scrollEdge = edge)
+}
+
+internal fun ColorSchemeMode.withoutWallpaper() = when (this) {
+    ColorSchemeMode.MonetSystem -> ColorSchemeMode.System
+    ColorSchemeMode.MonetLight -> ColorSchemeMode.Light
+    ColorSchemeMode.MonetDark -> ColorSchemeMode.Dark
+    else -> this
 }

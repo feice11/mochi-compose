@@ -147,7 +147,6 @@ internal val spanishStringsPagesB: Map<String, String> = mapOf(
         "Prueba otra palabra: un nombre en inglés (heart), una etiqueta (love) o una palabra en chino (喜欢).",
     "自然" to "Naturaleza",
     // pages/ListPage.kt
-    "试听各类操作震动" to "Prueba la vibración de cada acción",
     // pages/LoadingPage.kt
     "波浪进度" to "Progreso ondulado",
     "暂停或到 100% 时，波浪收平为直线与正圆。" to "En pausa o al 100 %, la onda se aplana en una línea recta y un círculo perfecto.",

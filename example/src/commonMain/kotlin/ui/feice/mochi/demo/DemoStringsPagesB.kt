@@ -143,7 +143,6 @@ internal val demoStringsPagesB: Map<String, String> = mapOf(
     "换个词试试：可以搜英文名（heart）、英文标签（love）或中文（喜欢）" to "Try another word: an icon name (heart), a tag (love) or a Chinese keyword (喜欢).",
     "自然" to "Nature",
     // pages/ListPage.kt
-    "试听各类操作震动" to "Try the vibration for each action",
     // pages/LoadingPage.kt
     "波浪进度" to "Wavy Progress",
     "暂停或到 100% 时，波浪收平为直线与正圆。" to "When paused or at 100%, the wave flattens into a straight line and a perfect circle.",

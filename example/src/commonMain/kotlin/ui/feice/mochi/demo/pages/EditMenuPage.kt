@@ -40,6 +40,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -103,8 +104,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             translated = incomingTranslated,
             canDelete = false,
             onCopy = {
-                actions.copy(IncomingMessage)
-                bubbleFeedback = tr("已拷贝消息")
+                bubbleFeedback = actions.copyFeedback(IncomingMessage, tr("已拷贝消息"))
             },
             onAction = { action -> bubbleFeedback = tr("已选择「$action」", "Selected “$action”", "Seleccionaste «$action»") },
             onToggleStar = {
@@ -126,8 +126,7 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             translated = false,
             canDelete = true,
             onCopy = {
-                actions.copy(OutgoingMessage)
-                bubbleFeedback = tr("已拷贝消息")
+                bubbleFeedback = actions.copyFeedback(OutgoingMessage, tr("已拷贝消息"))
             },
             onAction = { action -> bubbleFeedback = tr("已选择「$action」", "Selected “$action”", "Seleccionaste «$action»") },
             onToggleStar = { bubbleFeedback = tr("已收藏") },

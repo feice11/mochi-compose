@@ -38,5 +38,4 @@ private val photoNames = mapOf(
     R.drawable.photo_strawberries to "photo_strawberries",
 )
 
-internal suspend fun demoPhotoBytes(resId: Int) =
-    Res.readBytes("files/drawable-nodpi/${photoNames.getValue(resId)}.webp")
+internal suspend fun demoPhotoBytes(resId: Int) = Res.readBytes("files/drawable-nodpi/${photoNames.getValue(resId)}.webp")

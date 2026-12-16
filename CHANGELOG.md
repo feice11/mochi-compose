@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The demo now hides wallpaper colors on unsupported systems and reports clipboard failures. On Windows, long-pressing a link shows actions for the default browser. Removed a list entry that led to a missing haptics page.
+  示例在不支持壁纸取色的系统上隐藏该选项，拷贝失败时显示原因。Windows 长按链接可选择用默认浏览器打开。列表已移除指向不存在的触感页的入口。
 - Added a [resizable Windows demo](README.md#windows-demo). It shares the Android catalog pages, WebP images and font subsets. `:example-desktop:packageDistributionForCurrentOS` packages the app with its runtime.
   新增[可调整窗口大小的 Windows 示例](README.zh-CN.md#windows-示例)，与 Android 共用目录页面、WebP 图片和字体子集。`:example-desktop:packageDistributionForCurrentOS` 会将应用和运行时打包到同一目录。
 - Added state colors and `mochiPressIndication` for Foundation controls. See [Custom controls](docs/guide/custom-controls.md).

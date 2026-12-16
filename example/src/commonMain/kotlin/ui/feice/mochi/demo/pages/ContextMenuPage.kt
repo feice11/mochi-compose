@@ -54,6 +54,8 @@ import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.demo.R
+import ui.feice.mochi.demo.SupportsWebPreview
+import ui.feice.mochi.demo.browserUnavailable
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcon
@@ -63,6 +65,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.IconColors
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
@@ -109,7 +112,9 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val reactions = remember { buildTapbackReactions() }
 
     fun openLink(spec: WebLinkSpec) {
-        actions.openArticle(browser, spec.url, spec.title, spec.html(isDark))
+        if (!actions.openArticle(browser, spec.url, spec.title, spec.html(isDark))) {
+            toast.show(browserUnavailable())
+        }
     }
 
     Box(modifier.fillMaxSize()) {
@@ -123,10 +128,13 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     coverBitmap = preloadedPhotos[R.drawable.photo_kingfisher],
                     onOpenLink = ::openLink,
                     onCopyLink = { url ->
-                        actions.copy(url)
-                        toast.show(tr("已拷贝链接"), subtitle = url)
+                        toast.show(actions.copyFeedback(url, tr("已拷贝链接")), subtitle = url)
                     },
-                    onShareLink = { spec -> if (!actions.share(spec.url, spec.title)) toast.show(tr("已拷贝链接"), subtitle = spec.url) },
+                    onShareLink = { spec ->
+                        if (!actions.share(spec.url, spec.title)) {
+                            toast.show(actions.copyFeedback(spec.url, tr("已拷贝链接")), subtitle = spec.url)
+                        }
+                    },
                 )
             }
 
@@ -145,8 +153,7 @@ fun ContextMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     onAction = { msg, action ->
                         when (action) {
                             "copy" -> {
-                                actions.copy(msg.text)
-                                toast.show(tr("已拷贝消息"))
+                                toast.show(actions.copyFeedback(msg.text, tr("已拷贝消息")))
                             }
 
                             "delete" -> {
@@ -269,36 +276,48 @@ private fun WebLinksSection(
 ) {
     val featured = FeaturedWebLink
 
-    fun buildLinkMenuItems(spec: WebLinkSpec): ImmutableList<MochiItem> = persistentListOf(
-        MochiItem(
+    fun buildLinkMenuItems(spec: WebLinkSpec): ImmutableList<MochiItem> {
+        val open = MochiItem(
             label = tr("打开链接"),
             icon = { MochiLucideIcon("compass", tint = it) },
             onClick = { onOpenLink(spec) },
-        ),
-        MochiItem(
-            label = tr("在内置浏览器中打开"),
-            icon = { MochiLucideIcon("globe", tint = it) },
-            onClick = { onOpenLink(spec) },
-        ),
-        MochiItem(
+        )
+        val copy = MochiItem(
             label = tr("拷贝链接"),
-            divider = true,
+            divider = SupportsWebPreview,
             icon = { MochiLucideIcon("copy", tint = it) },
             onClick = { onCopyLink(spec.url) },
-        ),
-        MochiItem(
-            label = tr("分享…"),
-            icon = { MochiLucideIcon("share", tint = it) },
-            onClick = { onShareLink(spec) },
-        ),
-    )
+        )
+        if (!SupportsWebPreview) return persistentListOf(open, copy)
+        return persistentListOf(
+            open,
+            MochiItem(
+                label = tr("在内置浏览器中打开"),
+                icon = { MochiLucideIcon("globe", tint = it) },
+                onClick = { onOpenLink(spec) },
+            ),
+            copy,
+            MochiItem(
+                label = tr("分享…"),
+                icon = { MochiLucideIcon("share", tint = it) },
+                onClick = { onShareLink(spec) },
+            ),
+        )
+    }
+
+    fun preview(spec: WebLinkSpec): (@Composable () -> Unit)? {
+        if (!SupportsWebPreview) return null
+        return {
+            MochiWebPreviewCard(url = spec.url, title = spec.title, html = spec.html(isDark), baseUrl = spec.url)
+        }
+    }
 
     val featuredItems = remember(featured) { buildLinkMenuItems(featured) }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DemoSection(
             title = tr("链接"),
-            footer = tr("长按预览网页，点预览卡片直接打开。"),
+            footer = if (SupportsWebPreview) tr("长按预览网页，点预览卡片直接打开。") else null,
             padding = 14.dp,
         ) {
             MochiContextMenu(
@@ -307,14 +326,7 @@ private fun WebLinksSection(
                 cornerRadius = LinkCardRadius,
                 previewCornerRadius = PreviewPlatterRadius,
                 onPreviewClick = { onOpenLink(featured) },
-                preview = {
-                    MochiWebPreviewCard(
-                        url = featured.url,
-                        title = featured.title,
-                        html = featured.html(isDark),
-                        baseUrl = featured.url,
-                    )
-                },
+                preview = preview(featured),
             ) {
                 RichLinkCard(spec = featured, coverBitmap = coverBitmap, onClick = { onOpenLink(featured) })
             }
@@ -332,14 +344,7 @@ private fun WebLinksSection(
                         cornerRadius = ThreadRowRadius,
                         previewCornerRadius = PreviewPlatterRadius,
                         onPreviewClick = { onOpenLink(spec) },
-                        preview = {
-                            MochiWebPreviewCard(
-                                url = spec.url,
-                                title = spec.title,
-                                html = spec.html(isDark),
-                                baseUrl = spec.url,
-                            )
-                        },
+                        preview = preview(spec),
                     ) {
                         MochiListRow(
                             title = spec.title,

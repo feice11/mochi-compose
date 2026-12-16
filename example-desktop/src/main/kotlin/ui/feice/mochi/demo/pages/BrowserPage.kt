@@ -6,10 +6,12 @@ package ui.feice.mochi.demo.pages
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import ui.feice.mochi.basic.MochiToastHost
+import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.demo.browserUnavailable
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
-import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -17,8 +19,8 @@ import ui.feice.mochi.list.MochiListSection
 @Composable
 fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val handler = LocalUriHandler.current
-    val actions = rememberDemoActions()
-    DemoPage(entry, modifier) {
+    val toast = rememberMochiToastState()
+    DemoPage(entry, modifier, overlay = { MochiToastHost(toast) }) {
         demoItem("online") {
             MochiListSection(
                 header = tr("在线网页"),
@@ -39,7 +41,7 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         chevron = true,
                         onClick = {
                             val url = "https://$address"
-                            runCatching { handler.openUri(url) }.onFailure { actions.copy(url) }
+                            runCatching { handler.openUri(url) }.onFailure { toast.show(browserUnavailable()) }
                         },
                     )
                 }

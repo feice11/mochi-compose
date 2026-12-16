@@ -40,7 +40,9 @@ import ui.feice.mochi.demo.rememberLanguageSelection
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.supportsForceGlsl
 import ui.feice.mochi.demo.supportsLegacyLiquidGlass
+import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.demo.withoutWallpaper
 import ui.feice.mochi.effect.content.crossfadeOrChange
 import ui.feice.mochi.effect.content.revealIfShadeChanges
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
@@ -71,8 +73,8 @@ private val LanguageOptions = DemoLocale.entries.map { it.nativeName to it }
 private val GlassOpticsOptions get() = listOf(tr("折射") to false, tr("毛玻璃") to true)
 private val NothingModeOptions get() = listOf(tr("跟随系统") to NothingMode.System, tr("浅") to NothingMode.Light, tr("深") to NothingMode.Dark)
 private val ColorModeOptions
-    get() = listOf(
-        tr("系统取色") to ColorSchemeMode.MonetSystem,
+    get() = listOfNotNull(
+        if (supportsWallpaperColors) tr("系统取色") to ColorSchemeMode.MonetSystem else null,
         tr("跟随系统") to ColorSchemeMode.System,
         tr("浅") to ColorSchemeMode.Light,
         tr("深") to ColorSchemeMode.Dark,
@@ -244,7 +246,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
 
                         ThemeSection.Seed -> DemoSection(
                             section.title,
-                            footer = tr("选了色块后，「系统取色」换成同样明暗的静态配色。"),
+                            footer = if (supportsWallpaperColors) tr("选了色块后，「系统取色」换成同样明暗的静态配色。") else null,
                         ) {
                             val mode = controller.colorSchemeMode
                             val monet = mode == ColorSchemeMode.MonetSystem ||
@@ -254,12 +256,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                 selected = if (monet) null else controller.keyColor,
                                 onSelect = { seed ->
                                     controller.keyColor = seed
-                                    controller.colorSchemeMode = when (controller.colorSchemeMode) {
-                                        ColorSchemeMode.MonetSystem -> ColorSchemeMode.System
-                                        ColorSchemeMode.MonetLight -> ColorSchemeMode.Light
-                                        ColorSchemeMode.MonetDark -> ColorSchemeMode.Dark
-                                        else -> controller.colorSchemeMode
-                                    }
+                                    controller.colorSchemeMode = controller.colorSchemeMode.withoutWallpaper()
                                 },
                                 style = controller.paletteStyle,
                             )

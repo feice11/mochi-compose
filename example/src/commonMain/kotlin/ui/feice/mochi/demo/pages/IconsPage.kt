@@ -71,6 +71,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -202,8 +203,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 
     IconSheet(sheet, picked, catalogByName[picked], onCopy = { code ->
-        actions.copy(code)
-        toast.show(tr("已复制代码"), subtitle = code)
+        toast.show(actions.copyFeedback(code, tr("已复制代码")), subtitle = code)
     })
     MochiToastHost(toast)
 }

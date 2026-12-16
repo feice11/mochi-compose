@@ -36,23 +36,21 @@ internal object DemoActions {
 
     fun vector(name: String, style: MochiIconStyle, weight: FontWeight = FontWeight.Normal) = MochiLucide.vector(name, style, weight)
 
-    fun copy(text: String) {
-        runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
-            .onFailure { System.err.println(it.message) }
-    }
+    fun copy(text: String): Boolean = runCatching {
+        Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+    }.isSuccess
 
-    fun share(url: String, title: String): Boolean {
-        copy(url)
-        return false
-    }
+    fun share(url: String, title: String): Boolean = false
 
-    fun openArticle(browser: MochiBrowserState, url: String, title: String, html: String) {
+    fun openArticle(browser: MochiBrowserState, url: String, title: String, html: String): Boolean {
         // 链接指向演示用的虚构文章，只打开随应用提供的本地正文。
-        runCatching {
+        return runCatching {
             val file = Files.createTempFile("mochi-", ".html").toFile()
             file.deleteOnExit()
             file.writeText(html)
             Desktop.getDesktop().browse(file.toURI())
-        }.onFailure { copy(url) }
+        }.isSuccess
     }
 }
+
+internal const val SupportsWebPreview = false

@@ -66,6 +66,7 @@ import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -187,8 +188,7 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
     val onCopy = remember(actions, toast) {
         { code: String ->
-            actions.copy(code)
-            toast.show(tr("已复制代码"), subtitle = code.lineSequence().firstOrNull().orEmpty())
+            toast.show(actions.copyFeedback(code, tr("已复制代码")), subtitle = code.lineSequence().firstOrNull().orEmpty())
         }
     }
 

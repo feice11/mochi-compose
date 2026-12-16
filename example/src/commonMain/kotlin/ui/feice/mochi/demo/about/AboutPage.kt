@@ -59,6 +59,7 @@ import ui.feice.mochi.demo.common.Tag
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
@@ -116,8 +117,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
         val open: (String) -> Unit = { url ->
             runCatching { uriHandler.openUri(url) }.onFailure {
                 // 没有能打开链接的应用：复制下来，让用户自己粘贴
-                actions.copy(url)
-                toast.show(tr("已复制链接"), subtitle = url)
+                toast.show(actions.copyFeedback(url, tr("已复制链接")), subtitle = url)
             }
         }
         Box(modifier.fillMaxSize()) {
