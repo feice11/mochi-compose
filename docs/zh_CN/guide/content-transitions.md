@@ -14,7 +14,7 @@ Mochi 组件里的离散内容变化不瞬切：图标、文字、角标与数�
 | 任意内容替换 | `MochiBlurCrossfade` | 通用原位模糊交叉组件，`MochiBlurText` 与 `MochiBlurVisibility` 基于它构建 |
 | 数字增减 | `MochiCounterText` | 发生变化的数位按 `0–9` 弧面滚轮转动，速度越快越模糊，落定带轻微回弹 |
 | 流式文本 | `MochiFlyInText` | 追加字符如软纸带从近处飞入并卷平落定，修改或清空的旧字符向远处退开淡出 |
-| 匀速输出 | `MochiStreamingText` | 把分批收到的单行转写按固定间隔放出，已显示的字可随时更正 |
+| 匀速输出 | `MochiStreamingText` | 把分批收到的单行转写按固定间隔放出，已显示的字支持后续更正 |
 | 滚动联动显隐 | `Modifier.mochiBlurReveal` | 按 `0f..1f` 连续进度实时控制透明度、模糊与位移，无计时器延迟 |
 
 ## 图标变形、描绘与回弹

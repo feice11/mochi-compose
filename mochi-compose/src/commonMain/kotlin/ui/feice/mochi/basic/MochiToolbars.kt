@@ -210,6 +210,7 @@ public fun MochiKeyboardToolbar(
     }
 }
 
+// 紧跟软键盘升降帧的短程临界阻尼跟手弹簧。
 private val KeyboardToolbarSpring = spring<Float>(dampingRatio = 1f, stiffness = 900f)
 
 /**

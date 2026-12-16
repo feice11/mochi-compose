@@ -758,12 +758,16 @@ private fun RadialFace(state: MochiRadialMenuState, frame: LevelFrame, dark: Boo
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
                     val forward = targetState.depth >= initialState.depth
+                    // 新层级错开 40ms 再淡入，避免与退场环叠字；退场直接走标准短淡出。
                     (
                         fadeIn(
                             tween(170, delayMillis = 40),
                         ) + scaleIn(MochiMotionTokens.Pop, initialScale = if (forward) 0.82f else 1.14f)
                         ) togetherWith
-                        (fadeOut(tween(120)) + scaleOut(MochiMotionTokens.QuickSettle, targetScale = if (forward) 1.14f else 0.82f))
+                        (
+                            fadeOut(MochiMotionTokens.FadeOut) +
+                                scaleOut(MochiMotionTokens.QuickSettle, targetScale = if (forward) 1.14f else 0.82f)
+                            )
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -1058,7 +1062,11 @@ private fun RadialHub(
         AnimatedContent(
             targetState = title,
             transitionSpec = {
-                if (reduceMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0)) else fadeIn(tween(160)) togetherWith fadeOut(tween(110))
+                if (reduceMotion) {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                } else {
+                    fadeIn(MochiMotionTokens.Fade) togetherWith fadeOut(MochiMotionTokens.FadeOut)
+                }
             },
             label = "radialHub",
         ) { t ->

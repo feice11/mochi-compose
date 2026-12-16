@@ -594,6 +594,8 @@ private fun MonthYearWheels(
 
 private val CjkLanguages = setOf("zh", "ja", "ko")
 private val SelectionMoveSpring = MochiMotionTokens.controlSpring(visibilityThreshold = 0.003f)
+
+// 区间终点落点带轻微回弹，连线底色紧跟选中圆快速收束。
 private val EndEnterSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 500f)
 private val EndExitSpring = MochiMotionTokens.controlReset<Float>()
 private val RangeFadeSpring = spring<Float>(dampingRatio = 1f, stiffness = 600f)
