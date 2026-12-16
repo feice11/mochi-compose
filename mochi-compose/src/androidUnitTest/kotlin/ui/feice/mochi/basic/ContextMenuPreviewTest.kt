@@ -81,6 +81,30 @@ class ContextMenuPreviewTest {
     }
 
     @Test
+    fun largeImagePreservesItsAspectRatioInsideAShortWindow() {
+        val anchor = Rect(0f, 0f, 800f, 600f)
+        val placement = computeLiftedCardPlacement(
+            anchor = anchor,
+            container = Size(800f, 360f),
+            menuWidth = 240f,
+            wantedMenuHeight = 360f,
+            minMenuHeight = 180f,
+            accessorySize = Size(300f, 46f),
+            safeTop = 24f,
+            safeBottom = 16f,
+            margin = 12f,
+            accessoryGap = 8f,
+            menuGap = 10f,
+        )
+        val preview = placement.cardTarget
+        assertEquals(anchor.width / anchor.height, preview.width / preview.height, 0.001f)
+        assertTrue(placement.accessoryTarget.top >= 36f - eps)
+        assertTrue(placement.accessoryTarget.bottom < preview.top)
+        assertTrue(preview.bottom < placement.menuTarget.top)
+        assertTrue(placement.menuTarget.bottom <= 332f + eps)
+    }
+
+    @Test
     fun liftedCardNearTopAndBottomShiftsCleanlyWithoutOverlap() {
         val nearTop = Rect(120f, 150f, 760f, 300f)
         val topPlace = computeLiftedCardPlacement(

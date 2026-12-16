@@ -22,10 +22,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -181,7 +181,7 @@ public object MochiDialogDefaults {
  * 跟着缩一下、松手弹回，不关闭（配合按住才关闭的按钮，确保提示被看到）。
  * 点任何一个按钮：先执行它的 onClick，再调 [onDismissRequest]。
  *
- * [icon] 放在标题上面。每次弹出，图标位里的 `MochiLucideIcon`（mochi-icons，或兼容名 `MochiIonicon`）会一笔一笔描出来、实心部分最后淡入
+ * [icon] 默认放在标题上面，低窗口下可与标题并排。每次弹出，图标位里的 `MochiLucideIcon` 会逐笔描出、实心部分最后淡入
  * （通过 [LocalMochiIconDraw]），所有带图标的对话框出场一致，调用方不用自己写动画。警告类提示用 "triangle-exclamation-point" 之类的描边图标。
  */
 @Suppress("ktlint:compose:modifier-not-used-at-root")
@@ -358,9 +358,8 @@ public fun MochiDialog(
                         if (up != null && outside && dismissOnOutsideTap && currentVisible) currentOnDismiss()
                     }
                 }
-                .systemBarsPadding()
-                // 里面有输入框时，键盘弹出把卡片顶到键盘上方居中（跟着键盘动画走）
-                .imePadding(),
+                .safeDrawingPadding()
+                .padding(vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             MochiConcentricContainer(corner, inset) {
@@ -466,10 +465,17 @@ public fun MochiDialog(
                             },
                         )
                     }
-                    Column {
+                    DialogLayout(
+                        shape = shape,
+                        buttons = { slideEnabled ->
+                            DialogButtons(actions, colors, inset, slideEnabled) { a ->
+                                a.onClick()
+                                currentOnDismiss()
+                            }
+                        },
+                    ) { maxContentHeight ->
                         Column(
                             Modifier
-                                .weight(1f, fill = false)
                                 .graphicsLayer {
                                     // 开合与预测性返回全程锁定离屏层，避免外层 alpha 在 35% 提前到达 1.0 时中途销毁离屏纹理导致文字抖动
                                     compositingStrategy = if (!settled || back.value > 0.001f) {
@@ -478,37 +484,28 @@ public fun MochiDialog(
                                         CompositingStrategy.Auto
                                     }
                                 }
-                                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+                                .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+                                .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (icon != null) {
-                                Box(Modifier.padding(bottom = 4.dp)) {
-                                    CompositionLocalProvider(LocalMochiIconDraw provides { iconDraw.value }) { icon() }
-                                }
-                            }
-                            if (title.isNotEmpty()) {
-                                Text(
-                                    title,
-                                    style = MochiTheme.textStyles.navTitle,
-                                    color = colors.title,
-                                )
-                            }
-                            if (message != null) {
-                                val msgModifier = if (content == null) {
-                                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                                } else {
-                                    Modifier
-                                }
-                                Box(msgModifier) {
-                                    Text(
-                                        message,
-                                        style = MochiTheme.textStyles.bodyLarge.copy(
-                                            fontSize = 15.sp,
-                                            lineHeight = 20.sp,
-                                            letterSpacing = 0.sp,
-                                        ),
-                                        color = colors.message,
-                                    )
+                            if (icon != null || title.isNotEmpty() || message != null) {
+                                CompositionLocalProvider(LocalMochiIconDraw provides { iconDraw.value }) {
+                                    DialogHeading(icon) {
+                                        if (title.isNotEmpty()) {
+                                            Text(title, style = MochiTheme.textStyles.navTitle, color = colors.title)
+                                        }
+                                        if (message != null) {
+                                            Text(
+                                                message,
+                                                style = MochiTheme.textStyles.bodyLarge.copy(
+                                                    fontSize = 15.sp,
+                                                    lineHeight = 20.sp,
+                                                    letterSpacing = 0.sp,
+                                                ),
+                                                color = colors.message,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             if (content != null) {
@@ -516,16 +513,12 @@ public fun MochiDialog(
                                 // 每帧整段重录（长更新日志几千字、每一行都重画，主线程一帧十几毫秒，对话框开合明显卡）。
                                 // 单独一层后内容自己不变就只回放
                                 Column(
-                                    Modifier.weight(1f, fill = false).graphicsLayer(),
+                                    Modifier.heightIn(max = maxContentHeight).graphicsLayer(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     CompositionLocalProvider(LocalMochiDialogCaretVisible provides caretVisible) { content() }
                                 }
                             }
-                        }
-                        DialogButtons(actions, colors, inset) { a ->
-                            a.onClick()
-                            currentOnDismiss()
                         }
                     }
                 }
@@ -628,6 +621,7 @@ private fun DialogButtons(
     actions: ImmutableList<MochiDialogAction>,
     colors: MochiDialogColors,
     inset: Dp,
+    slideEnabled: Boolean,
     onAction: (MochiDialogAction) -> Unit,
 ) {
     // iOS 警告框的规矩：并排两个时「取消」在左边；竖排时「取消」在最下面（不管传进来的顺序）
@@ -722,13 +716,15 @@ private fun DialogButtons(
             }
         }
 
-    val m = Modifier.padding(start = inset, end = inset, bottom = inset, top = 20.dp).fillMaxWidth().then(slide)
+    val m = Modifier.padding(start = inset, end = inset, bottom = inset, top = 20.dp)
+        .fillMaxWidth()
+        .then(if (slideEnabled) slide else Modifier)
     val content: @Composable (Int, Modifier) -> Unit = { i, mod ->
         val a = ordered[i]
         DialogButton(
             a,
             colors,
-            slide = handles[i],
+            slide = handles[i].takeIf { slideEnabled },
             onClick = { onAction(a) },
             modifier = mod.onPlaced { slots[i] = it },
         )
@@ -751,7 +747,7 @@ private val DialogButtonGap = 8.dp
 private fun DialogButton(
     action: MochiDialogAction,
     colors: MochiDialogColors,
-    slide: ButtonSlideHandle,
+    slide: ButtonSlideHandle?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

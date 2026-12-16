@@ -11,6 +11,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +25,13 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -45,13 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -94,8 +96,10 @@ import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.withMochiItemAnimation
+import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.usesGlsl
 
@@ -103,6 +107,7 @@ import ui.feice.mochi.utils.usesGlsl
  * iOS 的大标题页面（UINavigationBar 的 large title）：
  * 页面已有「配色」「主题色板」这类卡片外分组小标题时默认用 [MochiCompactTitleScaffold]，不再新增正文独立大标题。
  * 没有此类分组小标题的目录页可保留展开大标题；自带滚动容器时用 [MochiTitleBar] 接滚动进度，不再套此滚动容器。
+ * - 窗口高度不足 480dp 时只显示顶栏标题。正文宽度上限见 [LocalMochiContentMaxWidth]。
  * - 大标题跟着内容滚动；滚到顶栏下面时，顶栏中间的小标题淡入
  * - 顶栏的底色只在内容滚到它下面时出现（滚动 0 → 8dp 之间精确跟随），往下渐隐、不画分隔线
  * - 在顶部往下拉（越界回弹）时，大标题以左边为原点放大一点
@@ -134,7 +139,7 @@ public fun MochiLargeTitleScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     MochiTitleScaffold(
-        largeTitle = true,
+        requestLargeTitle = true,
         title = title,
         modifier = modifier,
         subtitle = subtitle,
@@ -175,7 +180,7 @@ public fun MochiCompactTitleScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     MochiTitleScaffold(
-        largeTitle = false,
+        requestLargeTitle = false,
         title = title,
         modifier = modifier,
         subtitle = subtitle,
@@ -214,7 +219,7 @@ public fun MochiLazyLargeTitleScaffold(
 ) {
     val currentContent by rememberUpdatedState(content)
     MochiTitleScaffold(
-        largeTitle = true,
+        requestLargeTitle = true,
         title = title,
         modifier = modifier,
         subtitle = subtitle,
@@ -248,7 +253,7 @@ public fun MochiLazyCompactTitleScaffold(
 ) {
     val currentContent by rememberUpdatedState(content)
     MochiTitleScaffold(
-        largeTitle = false,
+        requestLargeTitle = false,
         title = title,
         modifier = modifier,
         subtitle = subtitle,
@@ -268,6 +273,7 @@ public fun MochiLazyCompactTitleScaffold(
 @Stable
 private class TitleScroll(
     val key: Any,
+    val interactionSource: InteractionSource,
     val list: LazyListState?,
     val value: () -> Float,
     val scrolling: () -> Boolean,
@@ -280,6 +286,7 @@ private class TitleScroll(
 private fun rememberTitleScroll(state: ScrollState): TitleScroll = remember(state) {
     TitleScroll(
         key = state,
+        interactionSource = state.interactionSource,
         list = null,
         value = { state.value.toFloat() },
         scrolling = { state.isScrollInProgress },
@@ -296,6 +303,7 @@ private fun rememberTitleScroll(state: LazyListState, contentSpacing: Dp): Title
         val pastFirst = derivedStateOf { state.firstVisibleItemIndex > 0 }
         TitleScroll(
             key = state,
+            interactionSource = state.interactionSource,
             list = state,
             value = { if (pastFirst.value) Float.MAX_VALUE / 4f else state.firstVisibleItemScrollOffset.toFloat() },
             scrolling = { state.isScrollInProgress },
@@ -423,7 +431,7 @@ private fun LazyBody(state: LazyListState, b: TitleBodyParams, content: LazyList
             // 末尾补位那一项也占一段项间距：底部留白减掉这段，内容长时看起来和原来一样
             contentPadding = PaddingValues(
                 start = 16.dp,
-                top = status + b.barHeight + b.top,
+                top = (status + b.barHeight + b.top).coerceAtLeast(0.dp),
                 end = 16.dp,
                 bottom = (bottom - b.spacing).coerceAtLeast(0.dp),
             ),
@@ -452,7 +460,7 @@ private const val BounceFillKey = "mochi-bounce-fill"
 @Composable
 private fun MochiTitleScaffold(
     title: String,
-    largeTitle: Boolean,
+    requestLargeTitle: Boolean,
     subtitle: String?,
     scroll: TitleScroll,
     navigationIcon: (@Composable () -> Unit)?,
@@ -465,6 +473,7 @@ private fun MochiTitleScaffold(
     modifier: Modifier = Modifier,
     body: TitleBody,
 ) {
+    val largeTitle = requestLargeTitle && !MochiDefaults.isCompactHeight()
     val density = LocalDensity.current
     val overscroll = rememberMochiOverscrollEffect()
     var headerPx by remember { mutableIntStateOf(0) }
@@ -514,22 +523,12 @@ private fun MochiTitleScaffold(
     } else {
         baseFling
     }
-    // 合并滚动状态单一监听：滚动期间玻璃降采样、大标题停在半中间时兜底吸附。
-    // 注意：绝不能在 scroll.scrolling() 里无差别收起软键盘——当位于屏幕键盘范围内的输入框或底部搜索工具栏获焦弹出键盘时，
-    // BringIntoView 会触发程序化滚动让输入框避让键盘，若在此处调 hide() 会导致屏幕键盘刚弹出就立马收回；
-    // 收键盘改由下方 imeDismissScroll 仅在真实手指拖动（NestedScrollSource.UserInput）时触发。
+    // 输入框避让键盘时也可能发出 UserInput 滚动，只有列表真正开始拖动才收起键盘。
     val imeVisible = rememberImeVisibility()
     val currentKeyboard by rememberUpdatedState(LocalSoftwareKeyboardController.current)
-    val imeDismissScroll = remember(imeVisible) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y != 0f) {
-                    if (imeVisible()) {
-                        currentKeyboard?.hide()
-                    }
-                }
-                return Offset.Zero
-            }
+    LaunchedEffect(scroll.interactionSource, imeVisible) {
+        scroll.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start && imeVisible()) currentKeyboard?.hide()
         }
     }
     val currentAnyGlass by rememberUpdatedState(MochiTheme.materials.anyGlass)
@@ -614,9 +613,15 @@ private fun MochiTitleScaffold(
     Box(
         modifier
             .fillMaxSize()
-            .background(background),
+            .background(background)
+            .windowInsetsPadding(horizontalSafeInsets())
+            .imePadding()
+            .wrapContentWidth()
+            .widthIn(max = LocalMochiContentMaxWidth.current),
     ) {
-        val hasHeader = largeTitle || searchBar != null
+        // 保留第 0 项，避免旋转恢复滚动位置时正文错一项。空项的间距从顶部留白扣除。
+        val collapsedItem = requestLargeTitle && !largeTitle && searchBar == null && scroll.list != null
+        val hasHeader = largeTitle || searchBar != null || collapsedItem
         val header: (@Composable () -> Unit)? = remember(
             hasHeader,
             largeTitle,
@@ -646,10 +651,9 @@ private fun MochiTitleScaffold(
             }
         }
         val activeBarBackdrop = if (hasBarContent) barBackdrop else null
-        val bodyModifier = remember(activeBarBackdrop, barBottom, scrollEdgeProgress, imeDismissScroll) {
+        val bodyModifier = remember(activeBarBackdrop, barBottom, scrollEdgeProgress) {
             Modifier
                 .fillMaxSize()
-                .nestedScroll(imeDismissScroll)
                 // 融合「滚动边缘模糊 + 玻璃背景来源」为单次全屏录制与单次顶带 Offscreen 烘焙；无顶栏按钮时零全屏录制
                 .mochiScrollEdgeBlurSource(barBottom, scrollEdgeProgress, backdrop = activeBarBackdrop)
         }
@@ -657,7 +661,11 @@ private fun MochiTitleScaffold(
             // 紧凑页没有标题占位；刷新留白由整个正文一次性承担。
             if (largeTitle) Modifier else Modifier.mochiRefreshHold(refresh)
         }
-        val bodyTop = if (largeTitle) 0.dp else 12.dp
+        val bodyTop = when {
+            largeTitle -> 0.dp
+            collapsedItem -> 12.dp - contentSpacing
+            else -> 12.dp
+        }
         val bodyParams = remember(bodyModifier, overscroll, fling, bodyHold, barHeight, bodyTop, contentSpacing, header) {
             TitleBodyParams(
                 modifier = bodyModifier,

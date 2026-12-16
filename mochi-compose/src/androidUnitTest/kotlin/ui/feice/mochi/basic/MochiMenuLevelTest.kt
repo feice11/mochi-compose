@@ -352,6 +352,30 @@ class MochiMenuLevelTest {
         assertEquals(parent.height * 0.94f, shrunk.height, 0.01f)
     }
 
+    @Test fun menusFitEvenWhenTheKeyboardLeavesLessThanOneRow() {
+        val px = MochiPx(testMenuStyle(), Density(1f))
+        val window = Size(720f, 320f)
+        val anchor = Rect(590f, 230f, 720f, 280f)
+        val top = 24f
+        val bottom = 232f
+        val (root, _) = computeTarget(
+            anchor,
+            window,
+            5,
+            MochiOpenMode.Cover,
+            px,
+            safeTop = top,
+            safeBottom = bottom,
+        )
+        val child = computeSubmenuTarget(root, anchor, window, 10, px, top, bottom, overlapPx = 8f)
+        for (panel in listOf(root, child)) {
+            assertTrue(panel.top >= top + px.margin)
+            assertTrue(panel.bottom <= window.height - bottom - px.margin)
+            assertTrue(panel.right <= window.width - px.margin)
+            assertTrue(panel.height > 0f)
+        }
+    }
+
     @Test fun confirmationDialogBoxDisabledActionStaysDisabledAndDoesNotDismiss() {
         var expanded by mutableStateOf(true)
         var disabledClicked = false

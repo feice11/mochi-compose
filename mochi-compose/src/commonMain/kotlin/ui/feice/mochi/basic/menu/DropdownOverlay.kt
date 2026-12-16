@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -36,6 +39,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -114,6 +118,7 @@ import ui.feice.mochi.gesture.mochiButtonGesture
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.LocalView
 import ui.feice.mochi.utils.MochiString
@@ -239,13 +244,25 @@ internal fun MochiOverlay(
     val closeMenuLabel = stringResource(MochiString.CloseMenu)
     val menuPaneTitle = stringResource(MochiString.Menu)
 
+    val contextMorphTickState = remember(morph, reduceMotion) {
+        derivedStateOf {
+            computeContextMenuMorphTick(
+                progressValue = progress.value,
+                closeFrom = morph?.invoke(),
+                reduceMotion = reduceMotion,
+            )
+        }
+    }
+    val contextMorphTick = { contextMorphTickState.value }
+    // 遮罩覆盖整个宿主，菜单和子菜单在左右安全区内共用坐标原点。
+    ContextMenuBackdropVeil(
+        enabled = detach && blurBackdrop,
+        scrim = scrim,
+        tick = contextMorphTick,
+    )
     Box(
         Modifier
             .fillMaxSize()
-            .onGloballyPositioned {
-                origin = it.positionInWindow() + view.windowOriginOnScreen()
-                containerSize = it.size.toSize()
-            }
             .menuPointerInput(interactive, submenus) { detectTapGestures { closeTopLevel() } }
             .then(
                 if (interactive) {
@@ -259,29 +276,19 @@ internal fun MochiOverlay(
                 } else {
                     Modifier.semantics { hideFromAccessibility() }
                 },
-            ),
+            )
+            .windowInsetsPadding(horizontalSafeInsets())
+            .onGloballyPositioned {
+                origin = it.positionInWindow() + view.windowOriginOnScreen()
+                containerSize = it.size.toSize()
+            },
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val o = origin ?: return@Box
         if (containerSize == Size.Zero) return@Box
-        val contextMorphTickState = remember(morph, reduceMotion) {
-            derivedStateOf {
-                computeContextMenuMorphTick(
-                    progressValue = progress.value,
-                    closeFrom = morph?.invoke(),
-                    reduceMotion = reduceMotion,
-                )
-            }
-        }
-        val contextMorphTick = { contextMorphTickState.value }
-        // 长按预览：实时全屏毛玻璃（设备支持模糊且图形档位为高或超高，复用窗口背景层）+ 柔和压暗，其他模式回落为纯色 scrim
-        ContextMenuBackdropVeil(
-            enabled = detach && blurBackdrop,
-            scrim = scrim,
-            tick = contextMorphTick,
-        )
         val button = anchorOnScreen().translate(-o)
         val safeTop = rememberSafeStatusBarTopPx().toFloat()
-        val safeBottom = rememberSafeNavigationBarBottomPx().toFloat()
+        val safeBottom = max(rememberSafeNavigationBarBottomPx(), WindowInsets.safeDrawing.getBottom(density)).toFloat()
         // 主题有菜单玻璃（menuGlass）且浮层底下有页面录制时，面板画成玻璃
         val glass = rememberGlassFill(GlassRole.Menu)
         // iOS 的玻璃菜单（style.liquid）：从按钮开始就是玻璃，跟着当前面板实时变形，开合途中玻璃里有透镜
@@ -298,7 +305,7 @@ internal fun MochiOverlay(
         val start = anchor
         val maxPanelWidth = (containerSize.width - px.margin * 2f).coerceAtLeast(1f)
         val panelWidth = min(if (matchAnchorWidth) max(px.menuWidth, anchor.width) else px.menuWidth, maxPanelWidth)
-        val headerPx = remember(header, content != null, headerStyle, panelWidth, px.panelPadding, density) {
+        val measuredHeader = remember(header, content != null, headerStyle, panelWidth, px.panelPadding, density) {
             if (header == null || content != null) {
                 0f
             } else {
@@ -311,6 +318,10 @@ internal fun MochiOverlay(
                 layout.size.height + with(density) { (HeaderTop + HeaderBottom).toPx() }
             }
         }
+        // 操作确认的长说明单独滚动，至少给列表留一行。
+        val maxPanelHeight = containerSize.height - safeTop - safeBottom - 2f * px.margin
+        val headerPx = min(measuredHeader, (maxPanelHeight - px.itemHeight - 2f * px.panelPadding).coerceAtLeast(0f))
+        val headerScrolls = headerPx < measuredHeader
         val itemsContentHeight = items.itemsContentHeightPx(px.itemHeight, px.dividerSpace)
         var accessorySize by remember { mutableStateOf(Size.Zero) }
         var accessoryMeasured by remember { mutableStateOf(false) }
@@ -392,6 +403,7 @@ internal fun MochiOverlay(
                 safeBottom = safeBottom,
                 cover = cover,
                 align = style.align,
+                minHeight = px.itemHeight,
             ).let { it.rect to it.upward }
         } else {
             computeTarget(
@@ -999,7 +1011,7 @@ internal fun MochiOverlay(
                 ) {
                     MochiButtonContentRow(
                         modifier = Modifier
-                            .offset { button.topLeft.round() }
+                            .absoluteOffset { button.topLeft.round() }
                             .size(button.width.toDp(), button.height.toDp())
                             .then(
                                 if (rootActive) {
@@ -1054,12 +1066,12 @@ internal fun MochiOverlay(
         val itemH = px.itemHeight
 
         // 弹出层（内容模式）：面板里可能有自己处理拖动的控件
-        val hasContent = content != null
+        val hasContent = content != null || headerScrolls
 
         // 其余带玻璃的面板（弹出层）：玻璃放在裁剪盒外面，避免内容 clip = true 切掉液态玻璃外投影与 G2 超圆肩部高光
         if (glass != null && !liquidGlass) {
             with(density) {
-                Box(Modifier.offset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
+                Box(Modifier.absoluteOffset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
                     PanelGlass(
                         glass,
                         target,
@@ -1094,6 +1106,7 @@ internal fun MochiOverlay(
                         fast = moving,
                     )
                 },
+            contentAlignment = AbsoluteAlignment.TopLeft,
         ) {
             // FlClash 开合或透镜生效时，内容平移/缩放由外层面板目标尺寸 Box 统一承担，内层不再重复平移
             val activeLens = if (distortContent) lens else null
@@ -1103,7 +1116,7 @@ internal fun MochiOverlay(
             with(density) {
                 Box(
                     Modifier
-                        .offset { target.topLeft.round() }
+                        .absoluteOffset { target.topLeft.round() }
                         .size(target.width.toDp(), target.height.toDp())
                         .then(
                             if (morphOn) {
@@ -1164,7 +1177,7 @@ internal fun MochiOverlay(
                                 Modifier.clearAndSetSemantics { hideFromAccessibility() }
                             },
                         )
-                        .menuPointerInput(rootActive, controller, scroller, hasContent) {
+                        .menuPointerInput(rootActive, controller, scroller, hasContent, o) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val origin2 = currentTarget.topLeft + o
@@ -1273,6 +1286,14 @@ internal fun MochiOverlay(
                                     color = style.onPanelColor.copy(alpha = 0.6f),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .then(
+                                            if (headerScrolls) {
+                                                Modifier.heightIn(max = (px.panelPadding + headerPx).toDp())
+                                                    .verticalScroll(rememberScrollState())
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
                                         .padding(
                                             start = px.panelPadding.toDp() + HeaderPadding,
                                             end = px.panelPadding.toDp() + HeaderPadding,

@@ -1651,6 +1651,7 @@ public final class ui/feice/mochi/basic/MochiSheetKt {
 	public static final fun MochiSheetScaffold (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun mochiSheetBackdrop (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiSheetState;)Landroidx/compose/ui/Modifier;
 	public static final fun rememberMochiSheetState (Ljava/util/List;Lui/feice/mochi/basic/MochiSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSheetState;
+	public static final fun rememberSaveableMochiSheetState (Ljava/util/List;Lui/feice/mochi/basic/MochiSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSheetState;
 }
 
 public final class ui/feice/mochi/basic/MochiSheetState {
@@ -3432,6 +3433,16 @@ public final class ui/feice/mochi/navigation/MochiLargeTitleKt {
 	public static final fun MochiLazyLargeTitleScaffold-kbRbctU (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;JFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
 }
 
+public final class ui/feice/mochi/navigation/MochiListDetailDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/navigation/MochiListDetailDefaults;
+	public final fun getListWidth-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/navigation/MochiListDetailScaffoldKt {
+	public static final fun MochiListDetailScaffold-nSlTg7c (ZLkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;FFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class ui/feice/mochi/navigation/MochiNavBarItemKt {
 	public static final fun mochiNavBarItem (Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun mochiNavBarItem$default (Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/Object;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
@@ -3653,6 +3664,7 @@ public final class ui/feice/mochi/navigation/MochiTabScaffoldDefaults {
 
 public final class ui/feice/mochi/navigation/MochiTabScaffoldKt {
 	public static final fun MochiTabReselectHandler (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
+	public static final fun MochiTabScaffold-SPO2TK8 (Lkotlinx/collections/immutable/ImmutableList;ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiTabScaffold-ueL0Wzs (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalMochiBottomBarInset ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun rememberMochiTabScaffoldState (ILandroidx/compose/runtime/Composer;II)Lui/feice/mochi/navigation/MochiTabScaffoldState;
@@ -4290,18 +4302,25 @@ public final class ui/feice/mochi/theme/MochiDefaults {
 	public static final field $stable I
 	public static final field DisabledAlpha F
 	public static final field INSTANCE Lui/feice/mochi/theme/MochiDefaults;
+	public final fun availableWidth-chRvn1I (Landroidx/compose/runtime/Composer;I)F
 	public final fun controlThumb-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun controlTrack-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun fill-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun getContentMaxWidth-D9Ej5fM ()F
+	public final fun getExpandedWidth-D9Ej5fM ()F
+	public final fun getMediumWidth-D9Ej5fM ()F
 	public final fun getPageHorizontalPadding-D9Ej5fM ()F
 	public final fun getSectionSpacing-D9Ej5fM ()F
 	public final fun getStageSpacing-D9Ej5fM ()F
 	public final fun groupedBackground-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun groupedContainer-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun isCompactHeight (Landroidx/compose/runtime/Composer;I)Z
 	public final fun scrim-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun sheetBackground-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun sliderThumb-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun switchTrack-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun widthClass (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/theme/MochiWidthClass;
+	public final fun widthClass-0680j_4 (F)Lui/feice/mochi/theme/MochiWidthClass;
 }
 
 public final class ui/feice/mochi/theme/MochiDefaultsKt {
@@ -4681,6 +4700,19 @@ public final class ui/feice/mochi/theme/MochiTopBarStyle : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/theme/MochiTopBarStyle;
 	public static fun values ()[Lui/feice/mochi/theme/MochiTopBarStyle;
+}
+
+public final class ui/feice/mochi/theme/MochiWidthClass : java/lang/Enum {
+	public static final field Compact Lui/feice/mochi/theme/MochiWidthClass;
+	public static final field Expanded Lui/feice/mochi/theme/MochiWidthClass;
+	public static final field Medium Lui/feice/mochi/theme/MochiWidthClass;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/theme/MochiWidthClass;
+	public static fun values ()[Lui/feice/mochi/theme/MochiWidthClass;
+}
+
+public final class ui/feice/mochi/theme/MochiWindowSizeKt {
+	public static final fun getLocalMochiContentMaxWidth ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/theme/PaletteStyle : java/lang/Enum {

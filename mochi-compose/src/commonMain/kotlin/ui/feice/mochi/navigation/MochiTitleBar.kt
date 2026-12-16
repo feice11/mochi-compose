@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -44,6 +45,7 @@ import ui.feice.mochi.effect.glass.rememberUnderTintBackdrop
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiTopBarStyle
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.utils.supportsBlur
 
 /** Shared defaults for compact titles and the collapsed state of large-title pages. */
@@ -162,7 +164,7 @@ public fun MochiTitleBar(
     val providedGlassSources = remember(currentGlassSources, barSource) {
         if (barSource != null) currentGlassSources.copy(bar = barSource) else currentGlassSources
     }
-    Box(modifier.fillMaxWidth().then(edgeFade)) {
+    Box(modifier.fillMaxWidth().then(edgeFade).windowInsetsPadding(horizontalSafeInsets())) {
         // 栏里玻璃的外阴影跟着背景渐隐走：内容停在顶部、栏后面只有纯色底时没有阴影，内容滚进栏下面时渐渐出来
         if (hasControls) {
             CompositionLocalProvider(

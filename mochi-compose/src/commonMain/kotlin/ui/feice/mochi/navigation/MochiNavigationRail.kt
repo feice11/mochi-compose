@@ -20,6 +20,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -57,11 +58,14 @@ public fun MochiNavigationRail(
 ) {
     val state = rememberLazyListState()
     val overscroll = rememberMochiOverscrollEffect()
-    LaunchedEffect(selectedIndex, items.size) {
-        if (selectedIndex in items.indices) {
+    LaunchedEffect(state, selectedIndex, items.size) {
+        if (selectedIndex !in items.indices) return@LaunchedEffect
+        // 只在选中项或视口变化时定位，用户滚动查看其它目的地时不抢回位置。
+        snapshotFlow { state.layoutInfo.viewportSize }.collect { viewport ->
+            if (viewport.height == 0) return@collect
             val layout = state.layoutInfo
             val item = layout.visibleItemsInfo.find { it.index == selectedIndex }
-            if (item == null || item.offset < 0 || item.offset + item.size > layout.viewportEndOffset) {
+            if (item == null || item.offset < layout.viewportStartOffset || item.offset + item.size > layout.viewportEndOffset) {
                 state.scrollToItem(selectedIndex)
             }
         }

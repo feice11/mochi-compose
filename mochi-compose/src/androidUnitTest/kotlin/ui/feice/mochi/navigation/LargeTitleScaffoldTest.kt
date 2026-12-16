@@ -46,7 +46,8 @@ import ui.feice.mochi.theme.lightColorScheme
 import ui.feice.mochi.theme.mochiOpticalLeading
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+// 这里验证展开大标题的对齐和下拉缩放，低窗口的紧凑标题另见 WideScreenTest。
+@Config(sdk = [34], qualifiers = "w360dp-h720dp-port-mdpi")
 class LargeTitleScaffoldTest {
     @get:Rule val rule = createComposeRule()
 

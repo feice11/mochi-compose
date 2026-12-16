@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -146,7 +147,7 @@ internal fun computeSubmenuTarget(
     val ceil = safeTop + px.margin
     val floor = container.height - safeBottom - px.margin
     val minH = px.itemHeight + px.panelPadding * 2f
-    val maxH = max(floor - ceil, minH)
+    val maxH = (floor - ceil).coerceAtLeast(1f)
     val wanted = contentHeight ?: (itemCount * px.itemHeight + dividerCount * px.dividerSpace + px.panelPadding * 2f)
     val h = min(max(wanted, minH), maxH)
     val left = parentTarget.left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
@@ -503,7 +504,7 @@ internal fun SubmenuSurface(
 
     val acceptsInput = interactive && isTopActive && !page.exiting && rootExpanded
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         val sweep = remember(page.sourceBounds, target, rootTarget, px) {
             val margin = px.rubberMax + 0.1f * max(target.width, target.height)
             page.sourceBounds.unionWith(target).unionWith(rootTarget).inflate(margin)
@@ -560,7 +561,7 @@ internal fun SubmenuSurface(
         // 2) 非液态玻璃的面板玻璃移出裁剪盒之外，避免切掉外投影与 G2 超圆肩部高光
         if (glass != null && !liquidGlass) {
             with(density) {
-                Box(Modifier.offset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
+                Box(Modifier.absoluteOffset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
                     PanelGlass(
                         glass,
                         target,
@@ -597,12 +598,13 @@ internal fun SubmenuSurface(
                         fast = moving,
                     )
                 },
+            contentAlignment = AbsoluteAlignment.TopLeft,
         ) {
             val hasCustomPanel = customPanel != null
             with(density) {
                 Box(
                     Modifier
-                        .offset { target.topLeft.round() }
+                        .absoluteOffset { target.topLeft.round() }
                         .size(target.width.toDp(), target.height.toDp())
                         .graphicsLayer {
                             val m = morphState.value
@@ -650,7 +652,7 @@ internal fun SubmenuSurface(
                         )
                         .then(
                             if (acceptsInput) {
-                                Modifier.pointerInput(controller, scroller, hasCustomPanel) {
+                                Modifier.pointerInput(controller, scroller, hasCustomPanel, overlayOrigin) {
                                     awaitEachGesture {
                                         val down = awaitFirstDown(requireUnconsumed = false)
                                         val origin2 = currentTarget.topLeft + overlayOrigin

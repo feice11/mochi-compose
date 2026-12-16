@@ -19,12 +19,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +38,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -116,6 +118,7 @@ import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.navigation.rememberMochiScreenCorners
+import ui.feice.mochi.navigation.sidebarNavigationBars
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalMochiElevated
 import ui.feice.mochi.theme.LocalMochiSheetGlass
@@ -123,6 +126,7 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiForceDarkStatusBarsEffect
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.utils.BackEventCompat
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.PredictiveBackHandler
@@ -137,6 +141,26 @@ public fun rememberMochiSheetState(
     detents: List<MochiSheetDetent> = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
     initial: MochiSheetDetent = detents.firstOrNull() ?: MochiSheetDetent.Large,
 ): MochiSheetState = remember { MochiSheetState(detents, initial) }
+
+/**
+ * 与 [rememberMochiSheetState] 相同，另在状态恢复时重新打开原档位。
+ * 只保存已打开面板的目标档位。调用方仍需保存面板内容和选择。
+ */
+@Composable
+public fun rememberSaveableMochiSheetState(
+    detents: List<MochiSheetDetent> = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+    initial: MochiSheetDetent = detents.firstOrNull() ?: MochiSheetDetent.Large,
+): MochiSheetState = rememberSaveable(
+    saver = Saver<MochiSheetState, String>(
+        save = { if (it.isVisible) it.targetDetent.name else null },
+        restore = { name ->
+            MochiSheetState(detents, initial).apply {
+                show()
+                targetDetent = this.detents.firstOrNull { it.name == name } ?: this.initial
+            }
+        },
+    ),
+) { MochiSheetState(detents, initial) }
 
 /**
  * 给面板「后面」的页面用：面板拉到全屏时页面缩小、顶边退到状态栏下面、变成圆角卡片，后面露出黑底（iOS 的卡片堆叠）。
@@ -247,7 +271,8 @@ private const val SheetBackdropThreshold = 0.002f
 
 /**
  * 底部面板。配置了面板玻璃且有可用背景时，半屏档使用玻璃，展开到全屏时过渡到实色。
- * - 半屏时悬浮：左右和底部留 8dp，底部圆角与屏幕同心；顶部两角上限为 48dp，小圆角不额外缩减
+ * - 可用宽度达到 [MochiDefaults.MediumWidth] 时居中，最大宽度为 [MochiDefaults.ContentMaxWidth]
+ * - 半屏时悬浮，左右和底部再留 8dp，顶部两角上限为 48dp
  * - 拖动和展开/收起时保持原来的单层连续圆角轮廓，后面的页面（[mochiSheetBackdrop]）随展开缩小退后
  * - 全屏停稳后开启补底，上拉及回弹继续铺满；向下收起或返回时撤回，导航安全区只约束内容
  * - 内部导航默认继承面板转场圆角；全屏补底时侧推只保留顶部两角，底部两角为直角
@@ -784,24 +809,27 @@ public fun MochiSheet(
         if (hideNavigationBar) HideNavBarWhileFloating(state)
 
         val scrim = MochiDefaults.scrim()
+        // 遮罩和点按关闭覆盖整个窗口。隐藏导航栏时仍保留侧边三键栏的宽度，换档时正文不跳。
+        val sideInsets = horizontalSafeInsets().union(sidebarNavigationBars().only(WindowInsetsSides.Horizontal))
         Box(
             Modifier
                 .fillMaxSize()
+                .drawBehind {
+                    val a = 0.7f * state.presence + 0.3f * state.largeness
+                    if (a > 0f) drawRect(scrim, alpha = a.coerceAtMost(1f))
+                }
+                .pointerInput(state) { detectTapGestures { state.hide() } }
+                .windowInsetsPadding(sideInsets)
+                .layout { measurable, constraints ->
+                    val width = sheetWidth(constraints.maxWidth)
+                    val sheet = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+                    layout(constraints.maxWidth, sheet.height) { sheet.place((constraints.maxWidth - width) / 2, 0) }
+                }
                 .onSizeChanged {
                     state.height = it.height.toFloat()
                     state.width = it.width
-                }
-                .pointerInput(state) { detectTapGestures { state.hide() } },
+                },
         ) {
-            // 和对话框、长按预览同一个遮罩色；半屏时浅一些，拉到全屏才到满
-            Spacer(
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val a = 0.7f * state.presence + 0.3f * state.largeness
-                        if (a > 0f) drawRect(scrim, alpha = a.coerceAtMost(1f))
-                    },
-            )
             if (glass != null) {
                 val needGlassClip = !MochiGraphics.shaders ||
                     corners.topLeft != corners.topRight ||
@@ -1135,8 +1163,6 @@ public fun MochiSheet(
                                     val p = m.measure(Constraints.fixed(c.maxWidth, fixedContentHeight()))
                                     layout(c.maxWidth, c.maxHeight) { p.place(0, 0) }
                                 }
-                                // 横屏时挖孔在侧边：表面照旧铺满，内容让开
-                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                                 // 面板抬到顶仍被键盘盖住的那一截，从正文容器底部让出（逐帧，只重新测量）
                                 .layout { m, c ->
                                     val k = keyboardPadding().coerceAtMost(c.maxHeight)
@@ -1154,7 +1180,7 @@ public fun MochiSheet(
                     }
                 },
             ) { ms, c ->
-                // 外壳恒定全屏宽度测量（零 Constraints 宽度抖动，彻底消灭形变期间整树重测与 HarfBuzz 文本重排）；
+                // 外壳按当前面板宽度测量，拖动期间不重排文字。
                 // 左右外缝由外壳 graphicsLayer 硬件裁切 + 玻璃 fillMerge + 纯色绘制逐帧连续平滑过渡。
                 val effHeight = if (state.height > 0f) state.height else c.maxHeight.toFloat()
                 val effMediumTop = maxOf(effHeight * 0.5f, state.largeTop)

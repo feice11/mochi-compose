@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -87,6 +87,7 @@ import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.LocalView
@@ -347,18 +348,19 @@ private fun PopoverOverlay(
     Box(
         Modifier
             .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+            .windowInsetsPadding(horizontalSafeInsets())
             .onGloballyPositioned {
                 origin = it.positionInWindow() + view.windowOriginOnScreen()
                 containerSize = it.size.toSize()
-            }
-            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+            },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val o = origin ?: return@Box
         if (containerSize == Size.Zero) return@Box
         val anchor = anchorOnScreen().translate(-o)
         val safeTop = rememberSafeStatusBarTopPx().toFloat()
-        val safeBottom = rememberSafeNavigationBarBottomPx().toFloat()
+        val safeBottom = max(rememberSafeNavigationBarBottomPx(), WindowInsets.safeDrawing.getBottom(density)).toFloat()
         val arrowH = if (arrow && !cover) with(density) { MochiPopoverDefaults.ArrowHeight.toPx() } else 0f
         val placement = popoverPlacement(
             anchor = anchor,
@@ -372,6 +374,7 @@ private fun PopoverOverlay(
             cover = cover,
             align = style.align,
             rtl = rtl,
+            minHeight = px.itemHeight,
         )
         val target = placement.rect
         val upward = placement.upward
