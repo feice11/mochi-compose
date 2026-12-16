@@ -19,7 +19,7 @@ fun BuildOutput(entries: ImmutableList<String>, follow: Boolean) {
 
 传入新列表时默认保留阅读位置。若列表只在末尾追加，这个位置仍对应原来的记录。若会删除开头的记录，位置按索引保留。需要保留哪段历史由调用方决定。
 
-打开 `followTail` 时立即滚到末尾。随后记录数或末条文字变化会再次滚到底部。查看旧记录时可将它设为 `false`。示例中的[日志页](../../../example/src/main/java/ui/feice/mochi/demo/pages/LogViewPage.kt)保留最近 200 条校验结果。
+打开 `followTail` 时立即滚到末尾。随后记录数或末条文字变化会再次滚到底部。查看旧记录时可将它设为 `false`。示例中的[日志页](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/LogViewPage.kt)保留最近 200 条校验结果。
 
 ## 参数
 

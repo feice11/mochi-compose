@@ -20,7 +20,7 @@
 
 Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-style grouped lists, collapsing titles and menus that expand from their triggers. The core module works without a `material3` dependency.
 
-**Try the demo from this branch.** Choose **Theme → Language** for English, Español or 简体中文. Search for “Frosted” to try a glass preset, or open **About → Integration Guide** to copy Compose snippets.
+**Try the demo from this branch.** [Run it on Windows](#windows-demo) or build the Android app. Choose **Theme → Language** for English, Español or 简体中文. Search for “Frosted” to try a glass preset, or open **About → Integration Guide** to copy Compose snippets.
 
 ## Installation
 
@@ -131,13 +131,33 @@ Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-Use JDK 17+ and Android SDK 36. The command compiles the AndroidX catalog. JVM screenshot tests need JDK 21.
+### Android demo
+
+Compile the AndroidX catalog with JDK 17+ and Android SDK 36. JVM screenshot tests need JDK 21.
 
 ```bash
 ./gradlew :example:compileDebugKotlin
 ```
 
 See [Contributing](CONTRIBUTING.md) for checks by change type and the public API baselines.
+
+### Windows demo
+
+From the repository root on Windows, use JDK 21 to run the catalog.
+
+```powershell
+./gradlew :example-desktop:run
+```
+
+The window opens at 420 × 840 dp or less if the screen is shorter. Its minimum size is 320 × 400 dp. Close it to quit. Android and Windows share the catalog pages, WebP images and subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
+
+To build a portable copy, run the following command.
+
+```powershell
+./gradlew :example-desktop:packageDistributionForCurrentOS
+```
+
+Copy the entire `example-desktop/build/compose/binaries/main/app/Mochi/` directory, including its bundled runtime. Launch `Mochi.exe` inside that directory.
 
 ## Community
 

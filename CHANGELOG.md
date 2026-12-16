@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a [resizable Windows demo](README.md#windows-demo). It shares the Android catalog pages, WebP images and font subsets. `:example-desktop:packageDistributionForCurrentOS` packages the app with its runtime.
+  新增[可调整窗口大小的 Windows 示例](README.zh-CN.md#windows-示例)，与 Android 共用目录页面、WebP 图片和字体子集。`:example-desktop:packageDistributionForCurrentOS` 会将应用和运行时打包到同一目录。
 - Added state colors and `mochiPressIndication` for Foundation controls. See [Custom controls](docs/guide/custom-controls.md).
   手写控件可复用状态色和 `mochiPressIndication`，按钮与列表行示例见[手写组件指南](docs/zh_CN/guide/custom-controls.md)。
 - Added solid surfaces, horizontal and vertical dividers, radio buttons, page tabs, navigation rails, tooltips and a log view. Linear progress supports an unknown total. Text fields expose errors to screen readers.

@@ -6,7 +6,7 @@
 
 ## 1. 先核对目录与现有组件
 
-动手前先检查 `example/src/main/java/ui/feice/mochi/demo/catalog/Catalog.kt` 以及库内各包（`basic/`、`list/`、`navigation/`、`picker/`、`effect/`），确认需求无法通过现有组件或参数组合满足。
+动手前先检查 `example/src/commonMain/kotlin/ui/feice/mochi/demo/catalog/Catalog.kt` 以及库内各包（`basic/`、`list/`、`navigation/`、`picker/`、`effect/`），确认需求无法通过现有组件或参数组合满足。
 
 `Catalog.kt` 通过 `CatalogGroup`（`Components`、`Effects`、`Navigation`）与 `CatalogEntry(id, title, group, glyph, tone, page)` 组织演示条目；在组件实现完成后，连同可运行的 `page` 一起加入 `val catalog: List<CatalogEntry>`，并与同类条目相邻排列。
 
@@ -78,8 +78,8 @@ API 签名约定（与 miuix 保持一致）：
 
 ## 5. 演示页与目录登记
 
-1. 在 `example/src/main/java/ui/feice/mochi/demo/pages/` 下新建 `XxxPage(entry: CatalogEntry, modifier: Modifier = Modifier)`，最外层使用 `DemoPage(entry, modifier) { ... }`。`DemoPage` 提供带 `MochiDefaults.groupedBackground()` 的 `LazyColumn`，将 `entry.title` 作为首项光学左对齐大标题渲染，向上滚动时模糊交接至顶部 `MochiTitleBar`，自动录制列表作为顶栏玻璃的 `mochiBackdropSource`，并接好 `MochiBackButton(history = ::routeTitle)`。
-2. 在 `DemoPage` 作用域内用 `demoItem { ... }` 包裹每个分组。开关、分段切换等交互配置项使用 `DemoSettingsSection(title, footer)`（底层封装 `MochiListSection`，作用域内的 `Toggles` 基于 `MochiListRow` + `MochiSegmentedControl` 排版），或直接使用 `MochiListSection` 搭配 `MochiListRow` / `MochiListSliderRow`。仅自定义交互舞台使用 `DemoSection`（`DemoCard`），不要在设置行外叠加通用卡片内边距。演示辅助组件位于 `example/src/main/java/ui/feice/mochi/demo/common/`（`DemoWidgets.kt`、`DemoIcons.kt`、`DemoComposer.kt`：含 `DemoPage`、`demoItem`、`DemoSection`、`DemoSettingsSection`、`DemoIcons`、`Glyph`、`AppIcon`、`Code`、`Caption`、`Tag`）。
+1. 在 `example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/` 下新建 `XxxPage(entry: CatalogEntry, modifier: Modifier = Modifier)`，最外层使用 `DemoPage(entry, modifier) { ... }`。`DemoPage` 提供带 `MochiDefaults.groupedBackground()` 的 `LazyColumn`，将 `entry.title` 作为首项光学左对齐大标题渲染，向上滚动时模糊交接至顶部 `MochiTitleBar`，自动录制列表作为顶栏玻璃的 `mochiBackdropSource`，并接好 `MochiBackButton(history = ::routeTitle)`。
+2. 在 `DemoPage` 作用域内用 `demoItem { ... }` 包裹每个分组。开关、分段切换等交互配置项使用 `DemoSettingsSection(title, footer)`（底层封装 `MochiListSection`，作用域内的 `Toggles` 基于 `MochiListRow` + `MochiSegmentedControl` 排版），或直接使用 `MochiListSection` 搭配 `MochiListRow` / `MochiListSliderRow`。仅自定义交互舞台使用 `DemoSection`（`DemoCard`），不要在设置行外叠加通用卡片内边距。演示辅助组件位于 `example/src/commonMain/kotlin/ui/feice/mochi/demo/common/`（`DemoWidgets.kt`、`DemoIcons.kt`、`DemoComposer.kt`：含 `DemoPage`、`demoItem`、`DemoSection`、`DemoSettingsSection`、`DemoIcons`、`Glyph`、`AppIcon`、`Code`、`Caption`、`Tag`）。
 3. 若演示页还需侧推独立子路由（如 `push/`、`bar/`），当子页正文含卡片外分组小标题时使用 `MochiCompactTitleScaffold`（已有滚动容器时配合 `MochiTitleBar`），保留分组小标题且不额外放置正文大标题或空白占位；顶栏操作配置稳定的 `navId` 与图标 `contentKey`，并在 `DemoApp.kt` 的 `routeTitle` 中补充子路由标题映射。
 4. 在 `DemoIcons`（`DemoIcons.kt`）中添加不与其他目录项重复的 `DemoIcon("lucide-name")` 常量，随后在 `Catalog.kt` 的 `catalog` 列表中按分类就近添加 `CatalogEntry(id = "...", title = "...", group = ..., glyph = DemoIcons.XXX, tone = ..., page = { XxxPage(it) })`（菜单与导航类用 `Tone.Primary`，控件、列表、选择器与展示类用 `Tone.Secondary`，效果类用 `Tone.Tertiary`）。`entry.id` 同时作为路由名与首页目录卡片的 `mochiNavSource` 键。
 5. 演示页内部需要代码触发返回时调用 `MochiNavigator.current?.pop()`（顶栏返回按钮已由 `DemoPage` 处理）。

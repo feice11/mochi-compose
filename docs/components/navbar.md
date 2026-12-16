@@ -82,7 +82,7 @@ fun SettingsScreen() {
 | `onRefresh` | `(suspend () -> Unit)?` | `null` | Optional suspend pull-to-refresh callback; `null` disables pull to refresh |
 | `content` | `@Composable ColumnScope.() -> Unit` | Required | Scrollable body content (padded `16.dp` horizontally; compact scaffolds add `12.dp` top padding below the bar) |
 
-Use `MochiBackButton`, `MochiBarButton`, `MochiBarIconButton`, `MochiBarIconDropdown`, or `MochiBarGroup` in the top bar (`44.dp` tall, `16.dp` from the screen edges, aligned with grouped card edges below); see [Button → Bar buttons](button.md#bar-buttons). On push pages, register stable `navId` and icon `contentKey` values on `actions`; see [Navigation → Shared toolbar](../guide/navigation.md#shared-toolbar). For sample implementations, see [NavBarPage.kt](../../example/src/main/java/ui/feice/mochi/demo/pages/NavBarPage.kt), [PushPage.kt](../../example/src/main/java/ui/feice/mochi/demo/pages/PushPage.kt), and [SharedBarPage.kt](../../example/src/main/java/ui/feice/mochi/demo/pages/SharedBarPage.kt).
+Use `MochiBackButton`, `MochiBarButton`, `MochiBarIconButton`, `MochiBarIconDropdown`, or `MochiBarGroup` in the top bar (`44.dp` tall, `16.dp` from the screen edges, aligned with grouped card edges below); see [Button → Bar buttons](button.md#bar-buttons). On push pages, register stable `navId` and icon `contentKey` values on `actions`; see [Navigation → Shared toolbar](../guide/navigation.md#shared-toolbar). For sample implementations, see [NavBarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/NavBarPage.kt), [PushPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/PushPage.kt), and [SharedBarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SharedBarPage.kt).
 
 ### Collapsing title, snapping, and optical leading
 
@@ -157,7 +157,7 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 
 ## MochiTitleBar
 
-Standalone compact top bar, also rendered internally by all four title scaffolds. Use `MochiTitleBar` directly when a page manages its own `LazyColumn`, `LazyVerticalGrid`, or pager. It applies `statusBarsPadding()` plus `barHeight` internally and lifts its row content upward by `MochiTitleBarDefaults.ContentLift` (`3.dp`) visually, placing button and title centers `22.dp` below the status bar (`44.dp` bar buttons sit flush against the status-bar bottom) without changing layout height. Do not add status-bar padding to `MochiTitleBar` a second time; reserve the status-bar inset plus `MochiTitleBarDefaults.Height` in the scrolling content's top padding. See [DemoApp.kt](../../example/src/main/java/ui/feice/mochi/demo/DemoApp.kt) for complete catalog and Theme setups.
+Standalone compact top bar, also rendered internally by all four title scaffolds. Use `MochiTitleBar` directly when a page manages its own `LazyColumn`, `LazyVerticalGrid`, or pager. It applies `statusBarsPadding()` plus `barHeight` internally and lifts its row content upward by `MochiTitleBarDefaults.ContentLift` (`3.dp`) visually, placing button and title centers `22.dp` below the status bar (`44.dp` bar buttons sit flush against the status-bar bottom) without changing layout height. Do not add status-bar padding to `MochiTitleBar` a second time; reserve the status-bar inset plus `MochiTitleBarDefaults.Height` in the scrolling content's top padding. See [DemoApp.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/DemoApp.kt) for complete catalog and Theme setups.
 
 ```kotlin
 import androidx.compose.foundation.layout.Box

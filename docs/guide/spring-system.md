@@ -61,7 +61,7 @@ fun SlidingThumb(on: Boolean, travelPx: Float, modifier: Modifier = Modifier) {
 }
 ```
 
-Changing `on` cancels the old coroutine. Keep the same state so `animateTo` inherits its velocity. Pass `initialVelocity = 0f` to start from rest. Repeatedly tap the [focus switch in the elasticity demo](../../example/src/main/java/ui/feice/mochi/demo/pages/ElasticPage.kt) to try it.
+Changing `on` cancels the old coroutine. Keep the same state so `animateTo` inherits its velocity. Pass `initialVelocity = 0f` to start from rest. Repeatedly tap the [focus switch in the elasticity demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/ElasticPage.kt) to try it.
 
 ## Interaction guidelines
 

@@ -211,4 +211,4 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 | `ItemInset` | `10.dp` | 行高亮胶囊与头部距侧边栏左右边的距离 |
 | `ItemPadding` | `14.dp` | 行内文字距高亮胶囊左右边的内边距 |
 
-完整交互示例见 [SidebarPage.kt](../../../example/src/main/java/ui/feice/mochi/demo/pages/SidebarPage.kt)（示例本身作为目录推入的子页运行，显式传入 `swipeToOpen = true` 以演示独立应用根容器，并在个人资料设置子页中展示两种样式切换与子页右滑返回）。
+完整交互示例见 [SidebarPage.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SidebarPage.kt)（示例本身作为目录推入的子页运行，显式传入 `swipeToOpen = true` 以演示独立应用根容器，并在个人资料设置子页中展示两种样式切换与子页右滑返回）。

@@ -80,3 +80,21 @@ Dictionary source tables are fetched locally into `rust/target/dict-src/` by `ru
   - `chinese-poetry/chinese-poetry` — MIT License
   - `rtransformation/rime-opencc_emoji_symbols` — MIT License
   - `aoguai/rime_kaomoji_dict` — MIT License
+
+## Example fonts / 示例字体
+
+The example embeds subsets of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) (400, 500, 600, 700) and [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) (400, 700). The static fonts were extracted from the variable fonts with fontTools. The SIL Open Font License 1.1 and copyright notices are included in the Android and desktop resources for [Sans](example/src/commonMain/composeResources/files/raw/noto_sans_sc_license.txt) and [Serif](example/src/commonMain/composeResources/files/raw/noto_serif_sc_license.txt).
+
+示例用 fontTools 从 Noto Sans SC 和 Noto Serif SC 可变字体中提取静态字重，保留演示文案所需的字形。两端都打包了 SIL Open Font License 1.1 和版权声明。字体只用于示例，不随组件库发布。
+
+Code snippets use the regular weight of [Noto Sans Mono CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans/Mono), subset with fontTools. Both apps include its [SIL Open Font License 1.1](example/src/commonMain/composeResources/files/raw/noto_mono_license.txt).
+
+代码片段用 Noto Sans Mono CJK SC 常规字重子集，两个应用都附带该字体的许可。
+
+To refresh these subsets after a translation change, use fontTools 4.63.0 with the two variable fonts from Google Fonts and the regular CJK mono font linked above. The script uses each font’s OS/2 typographic metrics for its horizontal header so Android and Skia use the same Compose line heights.
+
+翻译增添生僻字后，用 fontTools 4.63.0 和上方链接中的三份原始字体重新生成子集。脚本将字体 OS/2 表中的排印度量写入 hhea 表，让 Android 与 Skia 按相同的 Compose 行高排版。
+
+```powershell
+python example/tools/subset_fonts.py 'NotoSansSC[wght].ttf' 'NotoSerifSC[wght].ttf' NotoSansMonoCJKsc-Regular.otf
+```

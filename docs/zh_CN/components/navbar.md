@@ -82,7 +82,7 @@ fun SettingsScreen() {
 | `onRefresh` | `(suspend () -> Unit)?` | `null` | 可选挂起刷新回调；为 `null` 时不启用下拉刷新 |
 | `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 正文内容（左右各留 `16.dp` 边距；紧凑骨架在顶栏下额外留 `12.dp` 顶部间距） |
 
-顶栏操作统一使用 `MochiBackButton`、`MochiBarButton`、`MochiBarIconButton`、`MochiBarIconDropdown` 或 `MochiBarGroup`（高 `44.dp`，距屏幕左右边 `16.dp`，与下方分组卡片外边缘对齐），见 [按钮 → 顶栏按钮](button.md#顶栏按钮)。侧推页面的 `actions` 默认应登记稳定的 `navId` 与图标 `contentKey`，见 [导航 → 共享顶栏](../guide/navigation.md#共享顶栏)。演示页面见 [NavBarPage.kt](../../../example/src/main/java/ui/feice/mochi/demo/pages/NavBarPage.kt)、[PushPage.kt](../../../example/src/main/java/ui/feice/mochi/demo/pages/PushPage.kt) 与 [SharedBarPage.kt](../../../example/src/main/java/ui/feice/mochi/demo/pages/SharedBarPage.kt)。
+顶栏操作统一使用 `MochiBackButton`、`MochiBarButton`、`MochiBarIconButton`、`MochiBarIconDropdown` 或 `MochiBarGroup`（高 `44.dp`，距屏幕左右边 `16.dp`，与下方分组卡片外边缘对齐），见 [按钮 → 顶栏按钮](button.md#顶栏按钮)。侧推页面的 `actions` 默认应登记稳定的 `navId` 与图标 `contentKey`，见 [导航 → 共享顶栏](../guide/navigation.md#共享顶栏)。演示页面见 [NavBarPage.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/NavBarPage.kt)、[PushPage.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/PushPage.kt) 与 [SharedBarPage.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SharedBarPage.kt)。
 
 ### 折叠大标题、吸附与光学左对齐
 
@@ -157,7 +157,7 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 
 ## MochiTitleBar
 
-独立紧凑顶栏组件，也是四个标题骨架内部复用的顶栏实现。页面使用自定义 `LazyColumn`、`LazyVerticalGrid` 或分页器时直接调用 `MochiTitleBar`。组件内部已包含状态栏安全区（`statusBarsPadding()`）与 `barHeight`，并将按钮与标题的绘制位置向上微调 `MochiTitleBarDefaults.ContentLift`（`3.dp`），使内容中心落在状态栏下方 `22.dp` 处（`44.dp` 栏按钮顶边紧贴状态栏底边）而不改变占位高度；不要在外层重复添加状态栏内边距，只需为下方滚动内容预留状态栏高度加 `MochiTitleBarDefaults.Height`。完整目录与主题页接法见 [DemoApp.kt](../../../example/src/main/java/ui/feice/mochi/demo/DemoApp.kt)。
+独立紧凑顶栏组件，也是四个标题骨架内部复用的顶栏实现。页面使用自定义 `LazyColumn`、`LazyVerticalGrid` 或分页器时直接调用 `MochiTitleBar`。组件内部已包含状态栏安全区（`statusBarsPadding()`）与 `barHeight`，并将按钮与标题的绘制位置向上微调 `MochiTitleBarDefaults.ContentLift`（`3.dp`），使内容中心落在状态栏下方 `22.dp` 处（`44.dp` 栏按钮顶边紧贴状态栏底边）而不改变占位高度；不要在外层重复添加状态栏内边距，只需为下方滚动内容预留状态栏高度加 `MochiTitleBarDefaults.Height`。完整目录与主题页接法见 [DemoApp.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/DemoApp.kt)。
 
 ```kotlin
 import androidx.compose.foundation.layout.Box

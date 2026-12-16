@@ -1,8 +1,8 @@
 # 示例应用照片来源 / Photo Credits
 
-示例应用中的照片（上下文菜单相册、滚动效果卡片与弹性头图、模糊特效、混合字对照、玻璃样式预览等）分为「美食与静物」和「动物与微距」两类，全部取自 Wikimedia Commons，原图均来自 Unsplash，在 Commons 上以 CC0 1.0（公有领域贡献）发布。图片统一缩放至 1080px 宽并转换为 WebP 格式（质量 80），存放于 `example/src/main/res/drawable-nodpi/photo_*.webp`。示例里写到的拍摄地点和日期只取自原图页面的描述与拍摄日期。
+示例应用中的照片（上下文菜单相册、滚动效果卡片与弹性头图、模糊特效、混合字对照、玻璃样式预览等）分为「美食与静物」和「动物与微距」两类，全部取自 Wikimedia Commons，原图均来自 Unsplash，在 Commons 上以 CC0 1.0（公有领域贡献）发布。图片统一缩放至 1080px 宽并转换为 WebP 格式（质量 80），存放于 `example/src/commonMain/composeResources/files/drawable-nodpi/photo_*.webp`。示例里写到的拍摄地点和日期只取自原图页面的描述与拍摄日期。
 
-The photos used in the catalog app (the context menu album, the scroll effects cards and stretchy header, the blur effects, the vibrancy comparison and the glass style previews) cover two subjects: food and still life, and animals and macro. All of them come from Wikimedia Commons; each was originally published on Unsplash and is released on Commons under CC0 1.0 (public domain dedication). Each image is resized to 1080px wide, encoded as WebP (quality 80), and stored under `example/src/main/res/drawable-nodpi/photo_*.webp`. Any location or date shown in the app is taken only from the source page's description and capture date.
+The photos used in the catalog app (the context menu album, the scroll effects cards and stretchy header, the blur effects, the vibrancy comparison and the glass style previews) cover two subjects: food and still life, and animals and macro. All of them come from Wikimedia Commons; each was originally published on Unsplash and is released on Commons under CC0 1.0 (public domain dedication). Each image is resized to 1080px wide, encoded as WebP (quality 80), and stored under `example/src/commonMain/composeResources/files/drawable-nodpi/photo_*.webp`. Any location or date shown in the app is taken only from the source page's description and capture date.
 
 ## 美食与静物 / Food and still life
 

@@ -60,7 +60,7 @@ fun SlidingThumb(on: Boolean, travelPx: Float, modifier: Modifier = Modifier) {
 }
 ```
 
-切换 `on` 会取消旧协程。保持同一份状态，`animateTo` 默认继承速度。显式传 `initialVelocity = 0f` 会从静止起步。示例可在[形变页的勿扰开关](../../../example/src/main/java/ui/feice/mochi/demo/pages/ElasticPage.kt)连续点按观察。
+切换 `on` 会取消旧协程。保持同一份状态，`animateTo` 默认继承速度。显式传 `initialVelocity = 0f` 会从静止起步。示例可在[形变页的勿扰开关](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/ElasticPage.kt)连续点按观察。
 
 ## 交互规范
 

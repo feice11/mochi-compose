@@ -45,14 +45,18 @@ mochi-nothing/        optional Nothing appearance (io.github.feice11:mochi-nothi
 mochi-material3/      optional Material 3 migration bridge (io.github.feice11:mochi-material3) / 可选的 Material 3 迁移模块
 mochi-icons/          full Lucide vector set (io.github.feice11:mochi-icons) / 完整 Lucide 矢量图标模块
 mochi-lint/           Android Lint checks shipped inside the mochi-compose AAR (lintPublish) / 随 mochi-compose AAR 发布的 Lint 检查
-example/              catalog demo app / 示例目录应用
-  demo/               app shell and appearance settings / 应用外壳与外观设置
+example/              Android catalog and shared demo sources / Android 示例与共享源码
+  src/commonMain/kotlin/ui/feice/mochi/demo/  shared app shell and appearance settings / 共享应用外壳与外观设置
     catalog/          catalog registry / 目录注册表
     pages/            one demo page per component family / 各组件演示页
     theme/            appearance, palette, and glass preset pages / 外观、色板与玻璃样式页
     common/           demo-only helpers (DemoPage, DemoSection, ...); consumer apps must not copy them / 演示专用辅助组件，业务应用不可依赖
     onboarding/ about/  first-run onboarding and about page / 首次启动引导与关于页
-  starter/            MochiAppStarter, self-contained copyable app skeleton / 独立可复制的应用骨架
+  src/commonMain/composeResources/  shared demo assets / 示例共享资源
+  src/main/java/ui/feice/mochi/
+    demo/             MainActivity, WebView page and Android adapters / Android 入口、WebView 页与平台实现
+    starter/          MochiAppStarter, self-contained copyable app skeleton / 独立可复制的应用骨架
+example-desktop/      Windows catalog, window and desktop adapters / Windows 示例入口、窗口与平台实现
 docs/                 English documentation; docs/zh_CN/ holds 1:1 Chinese counterparts / 英文文档，中文对应版本位于 docs/zh_CN/ 同名文件
 llms.txt              compact reference index for coding assistants / 面向编程助手的精简接入索引
 spotless/             Apache-2.0 license header templates / Apache-2.0 版权头模板
@@ -137,6 +141,25 @@ When changing a component's public API, defaults, or visible behavior, update al
 - `EXAMPLE_VERSION_CODE` in `gradle.properties`: increment by `1` when runtime demo behavior changes; pure documentation edits or starter changes that do not alter the launched demo app do not require a bump.
   `gradle.properties` 中的 `EXAMPLE_VERSION_CODE`：改变了演示应用运行表现时递增 `1`；纯文档修订或不影响启动演示的应用骨架调整无需递增。
 
+### Windows demo / Windows 示例
+
+Both `:example` and `:example-desktop` compile `example/src/commonMain/kotlin`. Edit shared pages there. Keep platform implementations in matching packages under `example/src/main/java` and `example-desktop/src/main/kotlin`. The browser demo uses WebView only on Android.
+
+`:example` 和 `:example-desktop` 都编译 `example/src/commonMain/kotlin`，共享页面在这里修改。平台实现放在 `example/src/main/java` 与 `example-desktop/src/main/kotlin` 下的同名包。浏览器示例只在 Android 上使用 WebView。
+
+On Windows with JDK 21, run the first command at the repository root. The initial size is 420 × 840 dp, limited by the desktop work area. Resize to 320 × 400 dp and back. Close the window to quit. The second command builds a portable copy.
+
+在 Windows 上使用 JDK 21，从仓库根目录运行第一条命令。窗口初始尺寸为 420 × 840 dp，高度不超过桌面工作区。将窗口缩到最小的 320 × 400 dp，再拉回原尺寸。关窗退出后，运行第二条命令生成免安装目录。
+
+```powershell
+./gradlew :example-desktop:run
+./gradlew :example-desktop:packageDistributionForCurrentOS
+```
+
+Distribute the entire `example-desktop/build/compose/binaries/main/app/Mochi/` directory. Run `Mochi.exe` there with the bundled runtime.
+
+分发时完整复制 `example-desktop/build/compose/binaries/main/app/Mochi/` 目录。`Mochi.exe` 使用该目录自带的运行时。
+
 ## Verification scope / 验证范围
 
 Always honor the verification scope requested for the current task. Clean compilation is not proof of interactive or on-device behavior, and this checklist does not authorize operating connected devices when acceptance testing is reserved by the user. Report formatting/build checks, automated JVM tests, and device verification separately.
@@ -154,7 +177,9 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 | Docs only / 只改文档 | Run `python .github/scripts/check_docs.py` for local links, translations and README coverage. / 无需构建，运行左侧命令检查本地链接、双语配对和 README 收录情况。 |
 | Component code / 组件代码 | `./gradlew spotlessCheck :mochi-compose:compileDebugKotlinAndroid :mochi-compose:compileKotlinDesktop`, plus related tests / 再加相关测试：`./gradlew :mochi-compose:testDebugUnitTest --tests "*Xxx*"` |
 | Visible appearance / 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
-| Demo page or starter / 演示页或骨架 | `./gradlew :example:compileDebugKotlin`; `:example:assembleDebug` only when installing / 要安装时才 `:example:assembleDebug` |
+| Shared demo page / 共享演示页 | `./gradlew :example:compileDebugKotlin :example-desktop:compileKotlin` |
+| Android demo or starter / Android 演示或骨架 | `./gradlew :example:compileDebugKotlin` (use `:example:assembleDebug` for installation / 要安装时才运行 `:example:assembleDebug`) |
+| Desktop demo / 桌面演示 | `./gradlew :example-desktop:compileKotlin` |
 | Public API / 公开 API | Add `./gradlew apiCheck` (or `apiDump` for intentional changes) / 加 `apiCheck`，有意修改时 `apiDump` |
 | Lint rules / Lint 规则 | `./gradlew :mochi-lint:test` |
 | Release builds, all screenshots, baseline profiles / 发布构建、全量截图、基线配置 | Leave to CI, or run before tagging a release / 交给 CI，或在打发布标签前运行 |

@@ -19,7 +19,7 @@ fun BuildOutput(entries: ImmutableList<String>, follow: Boolean) {
 
 Passing a new list preserves the reading position by default. For append-only logs the same record stays in view. Removing entries from the front preserves the index. The caller decides how much history to retain.
 
-Turning on `followTail` scrolls to the end. Changes to the entry count or the last entry’s text scroll there again. Set it to `false` to review older entries. The [log demo](../../example/src/main/java/ui/feice/mochi/demo/pages/LogViewPage.kt) keeps the latest 200 verification results.
+Turning on `followTail` scrolls to the end. Changes to the entry count or the last entry’s text scroll there again. Set it to `false` to review older entries. The [log demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/LogViewPage.kt) keeps the latest 200 verification results.
 
 ## Parameters
 

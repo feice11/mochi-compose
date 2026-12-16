@@ -20,7 +20,7 @@
 
 Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供 iOS 风格的分组列表、折叠大标题和从按钮展开的菜单。核心模块不依赖 `material3`。
 
-**试用当前分支的示例应用**　进入「主题 → 语言」切换简体中文、English 或 Español。搜索「毛玻璃」可试用材质预设，在「关于 → 应用接入指南」可复制 Compose 示例。
+**试用当前分支的示例应用**　可[在 Windows 上运行](#windows-示例)或构建 Android 应用。进入「主题 → 语言」切换简体中文、English 或 Español。搜索「毛玻璃」可试用材质预设，在「关于 → 应用接入指南」可复制 Compose 示例。
 
 ## 安装
 
@@ -131,13 +131,33 @@ API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGla
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
 </p>
 
-构建需要 JDK 17+ 与 Android SDK 36。该命令编译 AndroidX 示例目录。运行 JVM 截图测试需要 JDK 21。
+### Android 示例
+
+使用 JDK 17+ 与 Android SDK 36 编译 AndroidX 示例目录。运行 JVM 截图测试需要 JDK 21。
 
 ```bash
 ./gradlew :example:compileDebugKotlin
 ```
 
 按改动范围选择验证命令、核对公开 API 基线时，请参考[贡献指南](CONTRIBUTING.md)。
+
+### Windows 示例
+
+在 Windows 上使用 JDK 21，从仓库根目录运行示例。
+
+```powershell
+./gradlew :example-desktop:run
+```
+
+窗口默认 420 × 840 dp，高度不超过桌面工作区，最小可缩至 320 × 400 dp，关窗即退出。Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
+
+运行以下命令生成免安装目录。
+
+```powershell
+./gradlew :example-desktop:packageDistributionForCurrentOS
+```
+
+分发时完整复制 `example-desktop/build/compose/binaries/main/app/Mochi/` 目录，保留其中的运行时。双击目录里的 `Mochi.exe` 即可启动。
 
 ## 社区
 
