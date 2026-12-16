@@ -450,6 +450,26 @@ class LiquidGlassTransitionTest {
                     frozen = false,
                 ),
             )
+
+            val popup = object : GraphicsContext by graphicsContext {}
+            assertFalse(
+                pyr.acquire(
+                    consumer = SharedPyramidConsumer { error("Foreign window was registered") },
+                    density = density,
+                    layoutDirection = LayoutDirection.Ltr,
+                    context = popup,
+                    srcW = 360f,
+                    srcH = 200f,
+                    roiLeftPx = 0f,
+                    roiTopPx = 80f,
+                    roiRightPx = 360f,
+                    roiBottomPx = 200f,
+                    scale = 0.5f,
+                    reqLod = 2,
+                    largeGlass = false,
+                    frozen = false,
+                ),
+            )
             val epochBefore = pyr.layoutEpoch
             val before = pyr.originInGlass(backdrop.sampleOffset(barCoords), density.density)
             // 同一张图集内等尺寸平移时，源像素可复用，玻璃下的图集原点必须反向移动。

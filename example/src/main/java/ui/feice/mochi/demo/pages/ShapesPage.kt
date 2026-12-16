@@ -58,6 +58,7 @@ import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.basic.rememberSaveableMochiSheetState
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -195,7 +196,7 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 
-    DemoPage(entry, modifier, list = list) {
+    DemoPage(entry, modifier.mochiSheetBackdrop(sheet), list = list) {
         demoItem(key = "stage") {
             MorphStageSection(currentShape, onStep = stepShape, onRandom = randomShape)
         }

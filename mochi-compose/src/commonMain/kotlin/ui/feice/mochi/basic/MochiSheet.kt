@@ -35,11 +35,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -216,9 +218,11 @@ private data class SheetBackdropElement(val state: MochiSheetState) : ModifierNo
     }
 }
 
-private class SheetBackdropNode(var state: MochiSheetState) :
+private class SheetBackdropNode(initial: MochiSheetState) :
     Modifier.Node(),
     LayoutModifierNode {
+    // 相同尺寸下换面板也要让已挂载的 layerBlock 重新观察新状态。
+    var state by mutableStateOf(initial)
     private val shapeCache = SheetBackdropShapeCache()
 
     private val layerBlock: GraphicsLayerScope.() -> Unit = {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -86,6 +87,29 @@ internal fun <T : Any> MochiTabPageTransition(
     var warming by remember { mutableStateOf<Any?>(null) }
 
     var owner by remember { mutableStateOf<Job?>(null) }
+
+    // 跨项点击时，镜片经过的标签没有对应的页面，不应短暂撑开。
+    DisposableEffect(link, layers) {
+        val focus: (Int) -> Float = { index ->
+            if (layers.size < 2) {
+                Float.NaN
+            } else {
+                var total = 0f
+                var selected = 0f
+                for (i in layers.indices) {
+                    val layer = layers[i]
+                    val weight = tabDepthWeight(layer.progress)
+                    total += weight
+                    if (currentLinkIndex(layer.key) == index) selected = weight
+                }
+                if (total > 0f) selected / total else Float.NaN
+            }
+        }
+        link?.pageFocus = focus
+        onDispose {
+            if (link != null && link.pageFocus === focus) link.pageFocus = null
+        }
+    }
 
     suspend fun depthTo(target: TabPageLayer<T>) {
         owner = currentCoroutineContext()[Job]
@@ -263,8 +287,13 @@ internal fun <T : Any> MochiTabPageTransition(
                                     val layer = layers.firstOrNull { it.key == k } ?: return@graphicsLayer
                                     val v = layer.progress.coerceIn(0f, 1f)
                                     val isWarming = warming == k
-                                    val peak = if (layers.size > 2) layers.maxOf { it.progress } else 1f
-                                    val fadeAlpha = tabDepthAlpha(v, peak)
+                                    var below = 0f
+                                    for (i in layers.indices) {
+                                        val lower = layers[i]
+                                        if (lower === layer) break
+                                        below += tabDepthWeight(lower.progress)
+                                    }
+                                    val fadeAlpha = tabDepthAlpha(v, below)
                                     val a = if (isWarming && fadeAlpha < WarmAlpha) WarmAlpha else fadeAlpha
                                     compositingStrategy = when {
                                         fadeAlpha > 0.001f && fadeAlpha < 0.999f -> CompositingStrategy.Offscreen
@@ -333,14 +362,12 @@ private class TabPageLayer<T>(val key: T, visible: Float = 1f) {
 private const val TabPageMinScale = 0.94f
 private val TabPageSpring = MochiMotionTokens.Page
 
-/** 景深样式：离目标页还剩多少（1 - 这个值）时开始淡入；中点附近两页都很淡，像 iOS 的淡入淡出切换 */
-private const val DepthFadeStart = 0.35f
+internal fun tabDepthWeight(progress: Float): Float = smoothstep(0f, 1f, progress.coerceIn(0f, 1f))
 
-// 三页以上同时交接时，所有页的进度可能都低于 0.35。只在最亮一页也低于两页交叉点时
-// 按比例拉回淡化区间，避免正文全透明。缩放和弹簧速度仍按原进度计算。
-internal fun tabDepthAlpha(progress: Float, peak: Float): Float {
-    val visible = if (peak > 0f && peak < 0.5f) 0.5f * (progress / peak) else progress
-    return smoothstep(DepthFadeStart, 1f, visible)
+// 从下往上合成。下方已有内容时按权重让出画面，最下面的可见页始终铺底。
+internal fun tabDepthAlpha(progress: Float, below: Float): Float {
+    val weight = tabDepthWeight(progress)
+    return if (weight > 0f) weight / (below + weight) else 0f
 }
 
 /** 新页预热时的透明度：渲染线程会真正画它，肉眼看不出来 */

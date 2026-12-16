@@ -32,6 +32,14 @@ import ui.feice.mochi.utils.MochiHaptics
  */
 @Stable
 internal class TabBarLink(initial: Int) {
+    var pageFocus by mutableStateOf<((Int) -> Float)?>(null)
+
+    fun inlineFocus(index: Int, held: Boolean, lens: Float): Float {
+        if (held || swipe.isFinite()) return lens
+        val focus = pageFocus?.invoke(index) ?: return lens
+        return if (focus.isFinite()) focus else lens
+    }
+
     private val startedState = mutableIntStateOf(initial)
     private val pendingState = mutableIntStateOf(-1)
     private val swipeState = mutableFloatStateOf(Float.NaN)

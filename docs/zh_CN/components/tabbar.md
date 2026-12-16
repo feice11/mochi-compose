@@ -4,6 +4,8 @@
 
 独立标签栏 `MochiTabBar` 位于 `ui.feice.mochi.basic` 包，根页标签脚手架 `MochiTabScaffold` 位于 `ui.feice.mochi.navigation` 包。组件提供 iOS 26 风格的底部悬浮胶囊导航栏：默认按主题 `MochiTheme.materials.bar` 自动在纯色融球底栏与液态玻璃透镜底栏之间切换，支持速度驱动的指示块形变、按住滑选与逐格触感、随滚动收起为单图标胶囊、独立搜索圆钮及上方附件条。
 
+用 `MochiTabScaffold` 跨项点选时，只有参与切换的页面分配文字宽度。按住拖动仍会逐项预览。预热期间保留旧页，随后按各页的可见比例叠放，连续改点也不会露出空白背景。
+
 ## 引入
 
 ```kotlin

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,6 +37,30 @@ import ui.feice.mochi.theme.lightColorScheme
 @Config(sdk = [35], qualifiers = "w900dp-h320dp-land-xhdpi")
 class LandscapeOverlayTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test
+    fun switchingSheetAtTheSameWindowSizeUpdatesTheBackdropLayer() {
+        val useLarge = mutableStateOf(false)
+        lateinit var large: MochiSheetState
+        rule.setContent {
+            val both = rememberMochiSheetState()
+            large = rememberMochiSheetState(listOf(MochiSheetDetent.Large))
+            Box(Modifier.fillMaxSize().mochiSheetBackdrop(if (useLarge.value) large else both)) {
+                Box(Modifier.fillMaxSize().testTag("backdrop"))
+            }
+        }
+        fun width() = rule.onNodeWithTag("backdrop").fetchSemanticsNode().boundsInRoot.width
+        val full = width()
+        rule.runOnIdle {
+            large.height = 1000f
+            large.largeTop = 0f
+            runBlocking { large.top.snapTo(0f) }
+            useLarge.value = true
+        }
+        assertEquals(full * 0.93f, width(), 1f)
+        rule.runOnIdle { useLarge.value = false }
+        assertEquals(full, width(), 1f)
+    }
 
     @Test
     fun expandedSheetIsCenteredAndCapped() {

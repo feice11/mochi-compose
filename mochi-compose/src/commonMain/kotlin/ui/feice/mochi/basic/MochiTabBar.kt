@@ -230,8 +230,11 @@ public fun MochiTabBar(
     fun fullPx(): Float = min(maxPxState - searchSlot - maxExtra, maxBarWidthPx).coerceAtLeast(minBarWidthPx)
     fun tabW(): Float = (fullPx() - padPx * 2f) / n
 
-    // 第 i 项此刻的选中程度（选中块经过时连续变化）
-    fun selectedness(i: Int): Float = (1f - abs(state.pos - i)).coerceIn(0f, 1f)
+    fun selectedness(i: Int): Float {
+        val pos = state.pos.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat())
+        val lens = (1f - abs(pos - i)).coerceIn(0f, 1f)
+        return if (inlineLabel && link != null) link.inlineFocus(i, state.held, lens) else lens
+    }
 
     // 第 i 格的左边和宽度（横排标签时选中的格子变宽；否则等宽）
     fun cellLeft(i: Int): Float {

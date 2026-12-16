@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tab pages keep the background covered when switching across several tabs. The page behind a full-height sheet now scales as soon as the sheet opens. Popups with separate graphics contexts no longer borrow each other’s glass layers.
+  跨标签切换时正文不再闪白。直接打开全屏面板时背景同步退后。不同窗口各自管理玻璃图层，避免关闭一个弹窗后另一个仍在使用已释放的图层。
 - [Editable grids](docs/components/editable-grid.md) let people reorder and resize cards. [Guided actions](docs/components/guide-host.md) anchor each step to a control.
   [可编辑网格](docs/zh_CN/components/editable-grid.md)支持拖动排序和调整卡片列宽。[分步引导](docs/zh_CN/components/guide-host.md)把每一步提示放在对应控件旁。
 - The navigation rail shares the tab bar’s moving indicator, glass lens and drag selection. A new `MochiTabItem` constructor accepts vector icons. Resizing moves the navigation controls without rebuilding the pages.

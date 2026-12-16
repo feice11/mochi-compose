@@ -4,6 +4,8 @@
 
 `MochiTabBar` is in `ui.feice.mochi.basic`, and the root tab scaffold `MochiTabScaffold` is in `ui.feice.mochi.navigation`. Together they implement the iOS 26 floating capsule tab bar: `MochiTabBar` switches automatically between a solid metaball capsule and a liquid glass lens bar based on `MochiTheme.materials.bar`, supporting velocity-driven indicator deformation, press-and-slide scrubbing with haptic ticks, scroll-driven collapse into a single-icon pill, a detached search button, and a top accessory bar.
 
+In `MochiTabScaffold`, tapping across tabs expands labels only for the pages involved. Dragging still previews each tab. The old page stays visible during warm-up. Pages then share coverage so that switching again mid-transition does not expose the background.
+
 ## Imports
 
 ```kotlin

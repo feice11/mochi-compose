@@ -479,6 +479,8 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         val clampedB = roiBottomPx.coerceIn(0f, srcH)
         if (clampedR <= clampedL || clampedB <= clampedT) return false
 
+        // 不同弹窗的图层随各自的窗口释放。后来的窗口走局部取样，避免前一个关闭后继续借用它的图层。
+        if (pyrGraphicsContext != null && pyrGraphicsContext !== context) return false
         if (!consumers.contains(consumer)) {
             consumers.add(consumer)
         }
