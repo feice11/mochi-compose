@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.navigation
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,8 +27,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,25 +39,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
@@ -70,10 +78,15 @@ import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.TabBarState
 import ui.feice.mochi.basic.drawTabIndicator
+import ui.feice.mochi.basic.labelAlpha
+import ui.feice.mochi.basic.labelBlur
 import ui.feice.mochi.basic.scaleAround
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiMorphIcon
+import ui.feice.mochi.effect.content.mochiBlur
+import ui.feice.mochi.effect.content.mochiBlurAlpha
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
 import ui.feice.mochi.effect.glass.GlassRole
@@ -83,21 +96,28 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.rememberSolidBackdrop
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
+import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
+import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 常驻导航侧栏。默认采用贴紧起始边、自顶向下通高排布的 [MochiNavigationRailStyle.Docked] 样式，
- * 背景融入页面画布（玻璃主题下使用栏玻璃材质），选中胶囊在项目间连续平移并支持随时打断与上下拖选；
- * 可通过 [dividersAfter] 在指定索引后插入分组短分隔线，通过 [footer] 在底部固定辅助入口（如设置），
- * 或传 `style = MochiNavigationRailStyle.Floating` 切换为垂直居中的独立胶囊容器。
+ * 常驻导航侧栏。与底部 [ui.feice.mochi.basic.MochiTabBar] 共用 [MochiTabBarBehavior] 与弹簧形变动效引擎：
+ * - 默认采用贴紧起始边通高排布的 [MochiNavigationRailStyle.Docked]、包裹图标与文字的 [MochiNavigationRailIndicator.Tile]
+ *   连续圆角方块、全部显示文字（`MochiTabBarDefaults.behavior()`）以及实心抬升选中态（`solidSelected = true`）；
+ * - 传 `style = MochiNavigationRailStyle.Floating` 可切换为垂直居中的独立悬浮容器（玻璃主题下与底栏共用液态玻璃与透镜）；
+ * - 传 `indicator = MochiNavigationRailIndicator.Pill` 可切换为仅包裹图标的小胶囊；
+ * - 通过 [behavior] 可在全部显示文字、仅选中项显示文字（`selectedLabelOnly = true`）、仅图标（`showLabels = false`）三档之间平滑过渡；
+ * - 可通过 [dividersAfter] 插入分组短分隔线，通过 [footer] 与 [MochiNavigationRailItem] 固定底部辅助入口。
  */
 @Composable
 public fun MochiNavigationRail(
@@ -106,9 +126,11 @@ public fun MochiNavigationRail(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    showLabels: Boolean = true,
-    colors: MochiTabBarColors = MochiTabBarDefaults.colors(),
+    behavior: MochiTabBarBehavior = MochiTabBarDefaults.behavior(),
     style: MochiNavigationRailStyle = MochiNavigationRailDefaults.Style,
+    indicator: MochiNavigationRailIndicator = MochiNavigationRailDefaults.Indicator,
+    solidSelected: Boolean = MochiNavigationRailDefaults.SolidSelected,
+    colors: MochiTabBarColors = MochiNavigationRailDefaults.colors(solidSelected = solidSelected, style = style),
     dividersAfter: Set<Int> = emptySet(),
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
@@ -117,10 +139,11 @@ public fun MochiNavigationRail(
         selectedIndex = selectedIndex,
         onSelect = onSelect,
         enabled = enabled,
-        showLabels = showLabels,
-        colors = colors,
-        behavior = MochiTabBarDefaults.behavior(),
+        behavior = behavior,
         style = style,
+        indicator = indicator,
+        solidSelected = solidSelected,
+        colors = colors,
         dividersAfter = dividersAfter,
         footer = footer,
         modifier = modifier,
@@ -136,7 +159,7 @@ public fun MochiNavigationRail(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     showLabels: Boolean = true,
-    colors: MochiTabBarColors = MochiTabBarDefaults.colors(),
+    colors: MochiTabBarColors = MochiNavigationRailDefaults.colors(),
 ) {
     MochiNavigationRail(
         items = items,
@@ -144,15 +167,14 @@ public fun MochiNavigationRail(
         onSelect = onSelect,
         modifier = modifier,
         enabled = enabled,
-        showLabels = showLabels,
+        behavior = if (showLabels) MochiTabBarDefaults.behavior() else MochiTabBarDefaults.iconOnlyBehavior(),
         colors = colors,
-        style = MochiNavigationRailDefaults.Style,
     )
 }
 
 /**
  * 常驻侧栏底部固定区域（[MochiNavigationRail] 的 `footer` 插槽）的目的地或操作项，
- * 保持与上方主导航一致的图标在上、标签在下排布与键盘同心连续圆角焦点环。
+ * 保持与上方主导航一致的方块/胶囊几何、文字档位、实心/线框图标过渡与同心连续圆角焦点环。
  */
 @Composable
 public fun MochiNavigationRailItem(
@@ -161,14 +183,41 @@ public fun MochiNavigationRailItem(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    showLabel: Boolean = true,
-    colors: MochiTabBarColors = MochiTabBarDefaults.colors(),
+    behavior: MochiTabBarBehavior = MochiTabBarDefaults.behavior(),
+    indicator: MochiNavigationRailIndicator = MochiNavigationRailDefaults.Indicator,
+    solidSelected: Boolean = MochiNavigationRailDefaults.SolidSelected,
+    colors: MochiTabBarColors = MochiNavigationRailDefaults.colors(solidSelected = solidSelected),
 ) {
     val density = LocalDensity.current
-    val rowHeight = railDockedRowHeight(showLabel, density)
+    val reduce = mochiReduceMotion()
+    val hasAnyLabel = behavior.showLabels || behavior.selectedLabelOnly
+    val onlySelectedLabel = behavior.selectedLabelOnly
+    val spatialSpec = if (reduce) snap() else MochiMotionTokens.Control
+    val targetRowHeight = railTargetRowHeight(hasAnyLabel, density)
+    val rowHeightPx by animateFloatAsState(
+        targetValue = with(density) { targetRowHeight.toPx() },
+        animationSpec = spatialSpec,
+        label = "railFooterRowHeight",
+    )
+    val labelVis by animateFloatAsState(
+        targetValue = when {
+            !hasAnyLabel -> 0f
+            onlySelectedLabel -> if (selected) 1f else 0f
+            else -> 1f
+        },
+        animationSpec = spatialSpec,
+        label = "railFooterLabelVis",
+    )
+    val isTile = indicator == MochiNavigationRailIndicator.Tile
+    val targetGeometry =
+        railTargetIndicatorGeometry(isTile = isTile, hasAnyLabel = hasAnyLabel, rowHeightPx = rowHeightPx, density = density)
+    val indWidthPx by animateFloatAsState(targetGeometry.widthPx, spatialSpec, label = "railFooterIndW")
+    val indHeightPx by animateFloatAsState(targetGeometry.heightPx, spatialSpec, label = "railFooterIndH")
+    val indTopPx by animateFloatAsState(targetGeometry.topPx, spatialSpec, label = "railFooterIndTop")
+    val indRadiusPx by animateFloatAsState(targetGeometry.radiusPx, spatialSpec, label = "railFooterIndR")
+
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val reduce = mochiReduceMotion()
     val highlight by animateFloatAsState(
         targetValue = when {
             selected -> 1f
@@ -176,18 +225,33 @@ public fun MochiNavigationRailItem(
             else -> 0f
         },
         animationSpec = if (reduce) snap() else MochiMotionTokens.PressRelease,
-        label = "railFooterItem",
+        label = "railFooterHighlight",
     )
-    val tint = lerp(colors.content, colors.selectedContent, if (selected) 1f else 0f)
+    val colorSpec = remember(reduce) { if (reduce) snap() else MochiMotionTokens.controlReset<Color>() }
+    val contentColor by animateColorAsState(colors.content, colorSpec, label = "railFooterContent")
+    val selectedContentColor by animateColorAsState(colors.selectedContent, colorSpec, label = "railFooterSelectedContent")
+    val indicatorColor by animateColorAsState(colors.indicator, colorSpec, label = "railFooterIndColor")
+    val borderColor by animateColorAsState(
+        MochiNavigationRailDefaults.indicatorBorderColor(solidSelected),
+        colorSpec,
+        label = "railFooterBorder",
+    )
+
+    val tint = lerp(contentColor, selectedContentColor, if (selected) 1f else 0f)
     val previewOnly = LocalMochiPreviewOnly.current
-    val indicatorHeight = if (showLabel) MochiNavigationRailDefaults.IndicatorHeight else DockedIconOnlyIndicatorHeight
-    val indicatorTop = if (showLabel) DockedIndicatorTop else (rowHeight - indicatorHeight) / 2
-    Column(
+    val focusShape = remember(isTile) {
+        if (isTile) MochiRoundedRectangle(MochiNavigationRailDefaults.TileCornerRadius) else MochiCapsule
+    }
+    val indPath = remember { G2PathCache() }
+    val borderPath = remember { G2PathCache() }
+    val rowHeightDp = with(density) { rowHeightPx.toDp() }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(rowHeight)
+            .height(rowHeightDp)
             .alpha(if (enabled) 1f else MochiDefaults.DisabledAlpha)
-            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(MochiCapsule, inset = 2.dp))
+            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(focusShape, inset = 2.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -195,47 +259,76 @@ public fun MochiNavigationRailItem(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .semantics { if (!showLabel) contentDescription = item.label }
-            .padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .semantics { if (!hasAnyLabel) contentDescription = item.label }
+            .drawBehind {
+                if (highlight <= 0.005f) return@drawBehind
+                val left = (size.width - indWidthPx) * 0.5f
+                val rect = Rect(left, indTopPx, left + indWidthPx, indTopPx + indHeightPx)
+                val maxR = min(rect.width, rect.height) * 0.5f
+                val radius = indRadiusPx.coerceIn(0f, maxR)
+                val fillAlpha = if (selected) indicatorColor.alpha * highlight else indicatorColor.alpha * 0.7f * highlight
+                if (fillAlpha > 0.001f) {
+                    val path = indPath.get(rect, radius, 1f)
+                    drawPath(path, indicatorColor.copy(alpha = 1f), alpha = fillAlpha)
+                }
+                if (selected && borderColor.isSpecified && borderColor.alpha * highlight > 0.002f) {
+                    val strokeW = 1f
+                    val half = strokeW * 0.5f
+                    val inner = Rect(rect.left + half, rect.top + half, rect.right - half, rect.bottom - half)
+                    if (inner.width > 0f && inner.height > 0f) {
+                        val strokePath = borderPath.get(inner, (radius - half).coerceAtLeast(0f), 1f)
+                        drawPath(strokePath, borderColor.copy(alpha = 1f), alpha = borderColor.alpha * highlight, style = Stroke(strokeW))
+                    }
+                }
+            },
     ) {
-        Spacer(Modifier.height(indicatorTop))
-        Box(
-            modifier = Modifier
-                .size(MochiNavigationRailDefaults.IndicatorWidth, indicatorHeight)
-                .then(
-                    if (highlight > 0.005f) {
-                        val alpha = if (selected) colors.indicator.alpha else colors.indicator.alpha * 0.7f * highlight
-                        Modifier.background(colors.indicator.copy(alpha = alpha), MochiCapsule)
-                    } else {
-                        Modifier
-                    },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            RailIconContent(item = item, active = selected, tint = tint, colors = colors)
-        }
-        if (showLabel) {
-            Spacer(Modifier.height(DockedLabelGap))
-            MochiBlurText(
-                item.label,
-                color = tint,
-                style = MochiTheme.textStyles.labelMedium.copy(textAlign = TextAlign.Center),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                contentAlignment = Alignment.Center,
-            )
-        }
+        RailCellContent(
+            item = item,
+            active = selected,
+            solidSelected = solidSelected,
+            tint = tint,
+            colors = colors,
+            composeLabel = hasAnyLabel || labelVis > 0.001f,
+            labelVisibility = { labelVis },
+        )
     }
 }
 
+private class IndicatorGeometry(val widthPx: Float, val heightPx: Float, val topPx: Float, val radiusPx: Float)
+
+private fun railTargetRowHeight(hasAnyLabel: Boolean, density: Density, lineHeightSp: androidx.compose.ui.unit.TextUnit): Dp =
+    if (hasAnyLabel) {
+        with(density) { maxOf(64.dp, 48.dp + (if (lineHeightSp.isSp) lineHeightSp else 16.sp).toDp()) }
+    } else {
+        IconOnlyRowHeight
+    }
+
 @Composable
-private fun railDockedRowHeight(showLabels: Boolean, density: androidx.compose.ui.unit.Density): Dp = if (showLabels) {
-    val line = MochiTheme.textStyles.labelMedium.lineHeight
-    with(density) { maxOf(60.dp, 42.dp + (if (line.isSp) line else 16.sp).toDp()) }
-} else {
-    MochiNavigationRailDefaults.MinItemHeight
-}
+private fun railTargetRowHeight(hasAnyLabel: Boolean, density: Density): Dp =
+    railTargetRowHeight(hasAnyLabel, density, MochiTheme.textStyles.labelMedium.lineHeight)
+
+private fun railTargetIndicatorGeometry(isTile: Boolean, hasAnyLabel: Boolean, rowHeightPx: Float, density: Density): IndicatorGeometry =
+    with(density) {
+        if (isTile) {
+            val w = MochiNavigationRailDefaults.TileWidth.toPx()
+            val inset = TileVerticalInset.toPx()
+            val h = (rowHeightPx - inset * 2f).coerceAtLeast(MochiNavigationRailDefaults.TileIconOnlyHeight.toPx())
+            val top = (rowHeightPx - h) * 0.5f
+            val r = MochiNavigationRailDefaults.TileCornerRadius.toPx()
+            IndicatorGeometry(w, h, top, r)
+        } else {
+            val w = MochiNavigationRailDefaults.IndicatorWidth.toPx()
+            if (hasAnyLabel) {
+                val h = MochiNavigationRailDefaults.IndicatorHeight.toPx()
+                val top = PillLabeledTop.toPx()
+                IndicatorGeometry(w, h, top, h * 0.5f)
+            } else {
+                val h = PillIconOnlyHeight.toPx()
+                val top = (rowHeightPx - h) * 0.5f
+                IndicatorGeometry(w, h, top, h * 0.5f)
+            }
+        }
+    }
 
 @Composable
 internal fun NavigationRail(
@@ -243,17 +336,22 @@ internal fun NavigationRail(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     enabled: Boolean,
-    showLabels: Boolean,
-    colors: MochiTabBarColors,
     behavior: MochiTabBarBehavior,
-    modifier: Modifier = Modifier,
     style: MochiNavigationRailStyle = MochiNavigationRailDefaults.Style,
+    indicator: MochiNavigationRailIndicator = MochiNavigationRailDefaults.Indicator,
+    solidSelected: Boolean = MochiNavigationRailDefaults.SolidSelected,
+    colors: MochiTabBarColors = MochiNavigationRailDefaults.colors(solidSelected = solidSelected, style = style),
     dividersAfter: Set<Int> = emptySet(),
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val count = items.size
     if (count == 0) return
     val docked = style == MochiNavigationRailStyle.Docked
+    val isTile = indicator == MochiNavigationRailIndicator.Tile
+    val hasAnyLabel = behavior.showLabels || behavior.selectedLabelOnly
+    val onlySelectedLabel = behavior.selectedLabelOnly
+
     val scroll = rememberScrollState()
     val overscroll = rememberMochiOverscrollEffect()
     var viewportHeightPx by remember { mutableIntStateOf(0) }
@@ -263,48 +361,110 @@ internal fun NavigationRail(
     val link = LocalTabBarLink.current
     val reduce = mochiReduceMotion()
     val density = LocalDensity.current
-    val rowHeight = if (docked) {
-        railDockedRowHeight(showLabels, density)
-    } else if (showLabels) {
-        val line = MochiTheme.textStyles.labelMedium.lineHeight
-        with(density) { maxOf(64.dp, 44.dp + (if (line.isSp) line else 16.sp).toDp()) }
+
+    val spatialSpec = if (reduce) snap() else MochiMotionTokens.Control
+    val settleSpec = if (reduce) snap() else MochiMotionTokens.Settle
+    val colorSpec = remember(reduce) { if (reduce) snap() else MochiMotionTokens.controlReset<Color>() }
+
+    val floatingProgress by animateFloatAsState(
+        targetValue = if (docked) 0f else 1f,
+        animationSpec = spatialSpec,
+        label = "railFloating",
+    )
+    val allLabelsProgress by animateFloatAsState(
+        targetValue = if (hasAnyLabel && !onlySelectedLabel) 1f else 0f,
+        animationSpec = spatialSpec,
+        label = "railAllLabels",
+    )
+    val anyLabelProgress by animateFloatAsState(
+        targetValue = if (hasAnyLabel) 1f else 0f,
+        animationSpec = spatialSpec,
+        label = "railAnyLabel",
+    )
+    val targetRowHeight = railTargetRowHeight(hasAnyLabel, density)
+    val step by animateFloatAsState(
+        targetValue = with(density) { targetRowHeight.toPx() },
+        animationSpec = spatialSpec,
+        label = "railRowHeight",
+    )
+    val rowHeightDp = with(density) { step.toDp() }
+
+    val targetVerticalPad = when {
+        docked -> MochiNavigationRailDefaults.Padding
+        isTile -> FloatingTileVerticalPad
+        else -> FloatingPillVerticalPad
+    }
+    val padPx by animateFloatAsState(
+        targetValue = with(density) { targetVerticalPad.toPx() },
+        animationSpec = spatialSpec,
+        label = "railVerticalPad",
+    )
+    val verticalPadDp = with(density) { padPx.toDp() }
+
+    val targetGeometry = railTargetIndicatorGeometry(isTile = isTile, hasAnyLabel = hasAnyLabel, rowHeightPx = step, density = density)
+    val indicatorWidthPx by animateFloatAsState(targetGeometry.widthPx, spatialSpec, label = "railIndW")
+    val indicatorHeightPx by animateFloatAsState(targetGeometry.heightPx, spatialSpec, label = "railIndH")
+    val indicatorTopOffsetPx by animateFloatAsState(targetGeometry.topPx, spatialSpec, label = "railIndTop")
+    val indicatorCornerRadiusPx by animateFloatAsState(targetGeometry.radiusPx, spatialSpec, label = "railIndR")
+
+    val targetFloatingCorner = if (isTile) {
+        MochiNavigationRailDefaults.TileCornerRadius + RailInset
     } else {
-        MochiNavigationRailDefaults.MinItemHeight
+        MochiNavigationRailDefaults.IndicatorHeight * 0.5f + FloatingPillInset
     }
-    val step = with(density) { rowHeight.roundToPx().toFloat() }
-    val verticalPad = if (docked) MochiNavigationRailDefaults.Padding else RailInset
-    val padPx = with(density) { verticalPad.roundToPx().toFloat() }
-    val edge = with(density) { RailInset.roundToPx().toFloat() }
-    val dividerSlotPx = with(density) { RailDividerSlotHeight.roundToPx().toFloat() }
-    val indicatorWidth = MochiNavigationRailDefaults.IndicatorWidth
-    val indicatorHeight = when {
-        !docked -> rowHeight
-        showLabels -> MochiNavigationRailDefaults.IndicatorHeight
-        else -> DockedIconOnlyIndicatorHeight
-    }
-    val indicatorWidthPx = with(density) { indicatorWidth.toPx() }
-    val indicatorHeightPx = with(density) { indicatorHeight.toPx() }
-    val indicatorTopOffsetPx = when {
-        !docked -> 0f
-        showLabels -> with(density) { DockedIndicatorTop.toPx() }
-        else -> (step - indicatorHeightPx) * 0.5f
+    val floatingCornerRadiusValue by animateFloatAsState(
+        targetValue = targetFloatingCorner.value,
+        animationSpec = spatialSpec,
+        label = "railFloatingCorner",
+    )
+    val floatingCornerRadius = floatingCornerRadiusValue.dp
+
+    val animContainerColor by animateColorAsState(colors.container, colorSpec, label = "railContainerColor")
+    val animIndicatorColor by animateColorAsState(colors.indicator, colorSpec, label = "railIndColor")
+    val animSelectedContentColor by animateColorAsState(colors.selectedContent, colorSpec, label = "railSelContentColor")
+    val animContentColor by animateColorAsState(colors.content, colorSpec, label = "railContentColor")
+    val animBorderColor by animateColorAsState(
+        MochiNavigationRailDefaults.indicatorBorderColor(solidSelected),
+        colorSpec,
+        label = "railIndBorderColor",
+    )
+    val animatedColors = remember(
+        colors,
+        animContainerColor,
+        animIndicatorColor,
+        animSelectedContentColor,
+        animContentColor,
+    ) {
+        colors.copy(
+            container = animContainerColor,
+            indicator = animIndicatorColor,
+            selectedContent = animSelectedContentColor,
+            content = animContentColor,
+        )
     }
 
-    val itemOffsetsPx = remember(count, step, padPx, dividerSlotPx, dividersAfter) {
-        val offsets = FloatArray(count)
-        var acc = padPx
-        for (i in 0 until count) {
-            offsets[i] = acc
-            acc += step
-            if (i < count - 1 && i in dividersAfter) {
-                acc += dividerSlotPx
-            }
+    val dividerSlotMaxPx = with(density) { RailDividerSlotHeight.roundToPx().toFloat() }
+    val dividerFractions = FloatArray((count - 1).coerceAtLeast(0))
+    for (i in 0 until count - 1) {
+        val active = i in dividersAfter
+        val frac by animateFloatAsState(
+            targetValue = if (active) 1f else 0f,
+            animationSpec = settleSpec,
+            label = "railDivider",
+        )
+        dividerFractions[i] = frac
+    }
+
+    val itemOffsetsPx = FloatArray(count)
+    var acc = padPx
+    for (i in 0 until count) {
+        itemOffsetsPx[i] = acc
+        acc += step
+        if (i < count - 1) {
+            acc += dividerSlotMaxPx * dividerFractions[i]
         }
-        offsets
     }
-    val totalContentHeightPx = remember(itemOffsetsPx, count, step, padPx) {
-        if (count == 0) 0f else itemOffsetsPx[count - 1] + step + padPx
-    }
+    val totalContentHeightPx = itemOffsetsPx[count - 1] + step + padPx
 
     val haptics = rememberMochiHaptics(behavior.hapticProfile)
     val scope = rememberCoroutineScope()
@@ -332,12 +492,13 @@ internal fun NavigationRail(
     }
     if (lens != null) {
         lens.last = (count - 1).toFloat()
-        lens.unitDp = step / density.density
+        lens.unitDp = (step / density.density).coerceAtLeast(1f)
         lens.reduceMotion = reduce
         BindGlassTabMotion(lens, link, count) { selected.coerceIn(0, count - 1) }
     }
     val glow = rememberMochiGlowState()
     val renderer = rememberMochiMetaballRenderer()
+    val borderPath = remember { G2PathCache() }
     val held = solid?.held ?: (lens?.held == true)
     val lift by animateFloatAsState(
         if (solid != null && held && !reduce) behavior.pressScale else 1f,
@@ -376,7 +537,7 @@ internal fun NavigationRail(
             val c0 = itemOffsetsPx[i] + step * 0.5f
             val c1 = itemOffsetsPx[i + 1] + step * 0.5f
             if (localY <= c1) {
-                return i + (localY - c0) / (c1 - c0)
+                return i + (localY - c0) / (c1 - c0).coerceAtLeast(1f)
             }
         }
         return (count - 1).toFloat()
@@ -384,192 +545,203 @@ internal fun NavigationRail(
 
     fun position() = solid?.pos ?: checkNotNull(lens).value
 
-    LaunchedEffect(scroll, selected, viewportHeightPx, itemOffsetsPx, step) {
+    val selectedTopPx = if (valid) itemOffsetsPx[selected].roundToInt() else 0
+    val selectedBottomPx = if (valid) (itemOffsetsPx[selected] + step).roundToInt() else 0
+    LaunchedEffect(scroll, selected, valid, viewportHeightPx, selectedTopPx, selectedBottomPx) {
         if (!valid || viewportHeightPx <= 0) return@LaunchedEffect
-        val itemTop = itemOffsetsPx[selected].roundToInt()
-        val itemBottom = (itemOffsetsPx[selected] + step).roundToInt()
-        if (itemTop < scroll.value) {
-            scroll.scrollTo(itemTop)
-        } else if (itemBottom > scroll.value + viewportHeightPx) {
-            scroll.scrollTo((itemBottom - viewportHeightPx).coerceAtLeast(0))
+        if (selectedTopPx < scroll.value) {
+            scroll.scrollTo(selectedTopPx)
+        } else if (selectedBottomPx > scroll.value + viewportHeightPx) {
+            scroll.scrollTo((selectedBottomPx - viewportHeightPx).coerceAtLeast(0))
         }
     }
 
-    val dividerColor = MochiTheme.colorScheme.outlineVariant
+    val cs = MochiTheme.colorScheme
+    val shadows = MochiTheme.shadows
+    val dividerColor = cs.outlineVariant
     val hairlineColor = dividerColor.copy(alpha = 0.45f)
+    val floatingClipShape = remember(floatingCornerRadius) { MochiRoundedRectangle(floatingCornerRadius) }
+    val outerPadPx = with(density) { MochiNavigationRailDefaults.Padding.toPx() }
 
-    @Composable
-    fun DestinationsViewport(cellColors: MochiTabBarColors, modifier: Modifier = Modifier) {
-        val clipShape = if (docked) RectangleShape else MochiCapsule
-        Box(
-            modifier
-                .selectableGroup()
-                .then(
-                    if (enabled) {
-                        Modifier.railGestures(
-                            solid = solid,
-                            lens = lens,
-                            scroll = scroll,
-                            count = count,
-                            step = step,
-                            haptics = haptics,
-                            indexAt = ::indexAt,
-                            selected = { selected },
-                            onSelect = { select(it) },
-                        )
-                    } else {
-                        Modifier
-                    },
-                ),
-        ) {
-            RailGlassLens(
-                style = style,
-                fill = fill,
-                lens = lens,
-                colors = colors,
-                indicatorWidth = indicatorWidth,
-                indicatorHeight = indicatorHeight,
-                indicatorTopOffsetPx = indicatorTopOffsetPx,
-                showLens = valid || held,
-                top = ::top,
-            )
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .clip(clipShape)
-                    .then(if (enabled) Modifier.mochiPressGlow(glow, clipShape) else Modifier)
-                    .drawBehind {
-                        if (solid == null || (!valid && !held)) return@drawBehind
-                        fun cell(index: Float): Rect = if (docked) {
-                            val left = (size.width - indicatorWidthPx) * 0.5f
-                            val y = top(index) + indicatorTopOffsetPx
-                            Rect(left, y, left + indicatorWidthPx, y + indicatorHeightPx)
-                        } else {
-                            Rect(edge, top(index), size.width - edge, top(index) + step)
-                        }
-                        val stretch = jellyStretch(solid.vel) * behavior.gel
-                        val cross = jellyCrossScale(stretch) * (1f + (lift - 1f) * 0.35f)
-                        val rect = cell(solid.pos).scaleAround(cross, (1f + stretch) * lift)
-                        drawTabIndicator(solid, rect, step, renderer, colors, glow, behavior.fuseRadius.toPx(), true, ::cell)
-                    },
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { viewportHeightPx = it.height }
-                        .verticalScroll(scroll, enabled = enabled)
-                        .mochiContainedScroll(overscroll)
-                        .padding(vertical = verticalPad),
-                ) {
-                    for (index in 0 until count) {
-                        RailDestination(
-                            item = items[index],
-                            selected = index == selected,
-                            enabled = enabled,
-                            showLabels = showLabels,
-                            docked = docked,
-                            indicatorHeight = indicatorHeight,
-                            colors = cellColors,
-                            selectedness = { if (valid || held) 1f - abs(position() - index).coerceIn(0f, 1f) else 0f },
-                            onClick = { select(index) },
-                            modifier = Modifier.fillMaxWidth().height(rowHeight),
-                        )
-                        if (index < count - 1 && index in dividersAfter) {
+    var lastFooter by remember { mutableStateOf(footer) }
+    if (footer != null) {
+        SideEffect { lastFooter = footer }
+    }
+
+    Column(
+        modifier = modifier
+            .width(MochiNavigationRailDefaults.Width)
+            .fillMaxHeight()
+            .alpha(if (enabled || link != null) 1f else MochiDefaults.DisabledAlpha),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Layout(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            content = {
+                Box {
+                    RailSurface(
+                        floatingProgress = floatingProgress,
+                        floatingCornerRadius = floatingCornerRadius,
+                        solidSelected = solidSelected,
+                        fill = fill,
+                        colors = animatedColors,
+                        hairlineColor = hairlineColor,
+                    ) { cellColors ->
+                        val viewportClip = if (floatingProgress > 0.01f) floatingClipShape else RectangleShape
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .selectableGroup()
+                                .then(
+                                    if (enabled) {
+                                        Modifier.railGestures(
+                                            solid = solid,
+                                            lens = lens,
+                                            scroll = scroll,
+                                            count = count,
+                                            step = step,
+                                            haptics = haptics,
+                                            indexAt = ::indexAt,
+                                            selected = { selected },
+                                            onSelect = { select(it) },
+                                        )
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        ) {
+                            RailGlassLens(
+                                floatingProgress = floatingProgress,
+                                clipShape = floatingClipShape,
+                                fill = fill,
+                                lens = lens,
+                                solidSelected = solidSelected,
+                                colors = animatedColors,
+                                borderColor = animBorderColor,
+                                indicatorWidthPx = indicatorWidthPx,
+                                indicatorHeightPx = indicatorHeightPx,
+                                indicatorTopOffsetPx = indicatorTopOffsetPx,
+                                indicatorCornerRadiusPx = indicatorCornerRadiusPx,
+                                showLens = valid || held,
+                                top = ::top,
+                            )
                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(RailDividerSlotHeight),
-                                contentAlignment = Alignment.Center,
+                                Modifier
+                                    .matchParentSize()
+                                    .clip(viewportClip)
+                                    .then(if (enabled) Modifier.mochiPressGlow(glow, viewportClip) else Modifier)
+                                    .drawBehind {
+                                        if (solid == null || (!valid && !held)) return@drawBehind
+                                        fun cell(index: Float): Rect {
+                                            val left = (size.width - indicatorWidthPx) * 0.5f
+                                            val y = top(index) + indicatorTopOffsetPx
+                                            return Rect(left, y, left + indicatorWidthPx, y + indicatorHeightPx)
+                                        }
+                                        val stretch = jellyStretch(solid.vel) * behavior.gel
+                                        val cross = jellyCrossScale(stretch) * (1f + (lift - 1f) * 0.35f)
+                                        val rect = cell(solid.pos).scaleAround(cross, (1f + stretch) * lift)
+                                        val indShadow = if (solidSelected && !cs.isDark) {
+                                            shadows.contact.resolve(this, dark = false)
+                                        } else {
+                                            MochiMetaballShadow.None
+                                        }
+                                        drawTabIndicator(
+                                            state = solid,
+                                            ind = rect,
+                                            step = step,
+                                            renderer = renderer,
+                                            colors = animatedColors,
+                                            glow = glow,
+                                            fusePx = behavior.fuseRadius.toPx(),
+                                            vertical = true,
+                                            cornerRadiusPx = indicatorCornerRadiusPx,
+                                            borderPath = borderPath,
+                                            borderColor = animBorderColor,
+                                            borderWidthPx = 1f,
+                                            shadow = indShadow,
+                                            tailCell = ::cell,
+                                        )
+                                    },
                             ) {
-                                Box(
-                                    Modifier
-                                        .size(MochiNavigationRailDefaults.DividerWidth, 1.dp)
-                                        .background(dividerColor),
-                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(scroll, enabled = enabled)
+                                        .mochiContainedScroll(overscroll)
+                                        .padding(vertical = verticalPadDp),
+                                ) {
+                                    for (index in 0 until count) {
+                                        fun selectedness(): Float = if (valid || held) 1f - abs(position() - index).coerceIn(0f, 1f) else 0f
+                                        RailDestination(
+                                            item = items[index],
+                                            selected = index == selected,
+                                            enabled = enabled,
+                                            hasAnyLabel = hasAnyLabel,
+                                            composeLabel = hasAnyLabel || anyLabelProgress > 0.001f,
+                                            isTile = isTile,
+                                            solidSelected = solidSelected,
+                                            colors = cellColors,
+                                            selectedness = ::selectedness,
+                                            labelVisibility = {
+                                                (anyLabelProgress * max(allLabelsProgress, selectedness())).coerceIn(0f, 1f)
+                                            },
+                                            onClick = { select(index) },
+                                            modifier = Modifier.fillMaxWidth().height(rowHeightDp),
+                                        )
+                                        if (index < count - 1) {
+                                            val divFrac = dividerFractions[index]
+                                            if (divFrac > 0.001f) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(RailDividerSlotHeight * divFrac),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Box(
+                                                        Modifier
+                                                            .size(MochiNavigationRailDefaults.DividerWidth, 1.dp)
+                                                            .background(dividerColor.copy(alpha = dividerColor.alpha * divFrac)),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            },
+        ) { measurables, constraints ->
+            val maxW = constraints.maxWidth
+            val maxH = constraints.maxHeight
+            val fp = floatingProgress.coerceIn(0f, 1f)
+            val horizInset = (outerPadPx * fp).roundToInt()
+            val containerW = (maxW - horizInset * 2).coerceAtLeast(0)
+            val floatingH = min(maxH.toFloat(), totalContentHeightPx)
+            val containerH = lerp(maxH.toFloat(), floatingH, fp).roundToInt().coerceAtLeast(0)
+            val floatingTop = ((maxH - floatingH) * 0.5f).coerceAtLeast(0f)
+            val containerTop = (floatingTop * fp).roundToInt()
+            if (viewportHeightPx != containerH) {
+                viewportHeightPx = containerH
+            }
+            val placeable = measurables[0].measure(Constraints.fixed(containerW, containerH))
+            layout(maxW, maxH) {
+                placeable.place(horizInset, containerTop)
             }
         }
-    }
-
-    if (docked) {
-        Box(
-            modifier = modifier
-                .width(MochiNavigationRailDefaults.Width)
-                .fillMaxHeight()
-                .alpha(if (enabled || link != null) 1f else MochiDefaults.DisabledAlpha),
-        ) {
-            RailSurface(
-                style = style,
-                fill = fill,
-                colors = colors,
-                hairlineColor = hairlineColor,
-            ) { cellColors ->
-                Column(Modifier.fillMaxSize()) {
-                    DestinationsViewport(
-                        cellColors = cellColors,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .clipToBounds(),
-                    )
-                    if (footer != null) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp, bottom = MochiNavigationRailDefaults.Padding),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            content = footer,
-                        )
-                    }
-                }
-            }
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .width(MochiNavigationRailDefaults.Width)
-                .fillMaxHeight()
-                .padding(horizontal = MochiNavigationRailDefaults.Padding)
-                .alpha(if (enabled || link != null) 1f else MochiDefaults.DisabledAlpha),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(with(density) { totalContentHeightPx.toDp() })
-                        .then(if (fill == null) Modifier.background(colors.container, MochiCapsule) else Modifier),
-                ) {
-                    RailSurface(
-                        style = style,
-                        fill = fill,
-                        colors = colors,
-                        hairlineColor = hairlineColor,
-                    ) { cellColors ->
-                        DestinationsViewport(
-                            cellColors = cellColors,
-                            modifier = Modifier.matchParentSize(),
-                        )
-                    }
-                }
-            }
-            if (footer != null) {
+        MochiBlurVisibility(visible = footer != null, modifier = Modifier.fillMaxWidth()) {
+            val activeFooter = footer ?: lastFooter
+            if (activeFooter != null) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp, bottom = MochiNavigationRailDefaults.Padding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    content = footer,
+                    content = activeFooter,
                 )
             }
         }
@@ -577,9 +749,15 @@ internal fun NavigationRail(
 }
 
 internal val RailInset = 4.dp
-private val DockedIndicatorTop = 4.dp
-private val DockedLabelGap = 4.dp
-private val DockedIconOnlyIndicatorHeight = 36.dp
+private val FloatingPillInset = 8.dp
+private val TileVerticalInset = 2.dp
+private val FloatingTileVerticalPad = 2.dp
+private val FloatingPillVerticalPad = 3.dp
+private val IconOnlyRowHeight = 60.dp
+private val PillLabeledTop = 5.dp
+private val PillIconOnlyHeight = 36.dp
+private val RailLabelGap = 5.dp
+private val RailLabelDrift = 5.dp
 private val RailDividerSlotHeight = 17.dp
 
 @Composable
@@ -587,11 +765,13 @@ private fun RailDestination(
     item: MochiTabItem,
     selected: Boolean,
     enabled: Boolean,
-    showLabels: Boolean,
-    docked: Boolean,
-    indicatorHeight: Dp,
+    hasAnyLabel: Boolean,
+    composeLabel: Boolean,
+    isTile: Boolean,
+    solidSelected: Boolean,
     colors: MochiTabBarColors,
     selectedness: () -> Float,
+    labelVisibility: () -> Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -599,74 +779,120 @@ private fun RailDestination(
     val tint = lerp(colors.content, colors.selectedContent, fraction)
     val active = fraction >= 0.5f
     val previewOnly = LocalMochiPreviewOnly.current
-    if (docked) {
-        Column(
-            modifier = modifier
-                .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(MochiCapsule, inset = 2.dp))
-                .selectable(selected, null, null, enabled && !previewOnly, Role.Tab, onClick)
-                .semantics { if (!showLabels) contentDescription = item.label }
-                .padding(horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val topGap = if (showLabels) DockedIndicatorTop else (MochiNavigationRailDefaults.MinItemHeight - indicatorHeight) / 2
-            Spacer(Modifier.height(topGap))
-            Box(
-                modifier = Modifier.size(MochiNavigationRailDefaults.IndicatorWidth, indicatorHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-                RailIconContent(item = item, active = active, tint = tint, colors = colors)
-            }
-            if (showLabels) {
-                Spacer(Modifier.height(DockedLabelGap))
-                MochiBlurText(
-                    item.label,
-                    color = tint,
-                    style = MochiTheme.textStyles.labelMedium.copy(textAlign = TextAlign.Center),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    contentAlignment = Alignment.Center,
+    val focusShape = remember(isTile) {
+        if (isTile) MochiRoundedRectangle(MochiNavigationRailDefaults.TileCornerRadius) else MochiCapsule
+    }
+    Box(
+        modifier = modifier
+            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(focusShape, inset = 2.dp))
+            .selectable(selected, null, null, enabled && !previewOnly, Role.Tab, onClick)
+            .semantics { if (!hasAnyLabel) contentDescription = item.label },
+    ) {
+        RailCellContent(
+            item = item,
+            active = active,
+            solidSelected = solidSelected,
+            tint = tint,
+            colors = colors,
+            composeLabel = composeLabel,
+            labelVisibility = labelVisibility,
+        )
+    }
+}
+
+@Composable
+private fun RailCellContent(
+    item: MochiTabItem,
+    active: Boolean,
+    solidSelected: Boolean,
+    tint: Color,
+    colors: MochiTabBarColors,
+    composeLabel: Boolean,
+    labelVisibility: () -> Float,
+) {
+    val vis = labelVisibility().coerceIn(0f, 1f)
+    val settledVisible = vis >= 0.999f
+    val settledHidden = vis <= 0.001f
+    Layout(
+        modifier = Modifier.fillMaxSize(),
+        content = {
+            Box(contentAlignment = Alignment.Center) {
+                RailIconContent(
+                    item = item,
+                    active = active,
+                    solidSelected = solidSelected,
+                    tint = tint,
+                    colors = colors,
                 )
             }
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(MochiCapsule, inset = 2.dp))
-                .selectable(selected, null, null, enabled && !previewOnly, Role.Tab, onClick)
-                .semantics { if (!showLabels) contentDescription = item.label }
-                .padding(horizontal = MochiNavigationRailDefaults.Padding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        ) {
-            RailIconContent(item = item, active = active, tint = tint, colors = colors)
-            if (showLabels) {
-                MochiBlurText(
-                    item.label,
-                    color = tint,
-                    style = MochiTheme.textStyles.labelMedium.copy(textAlign = TextAlign.Center),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    contentAlignment = Alignment.Center,
-                )
+            if (composeLabel) {
+                Box(
+                    when {
+                        settledVisible -> Modifier
+                        settledHidden -> Modifier.drawWithContent {}
+                        else -> Modifier.mochiBlur { labelBlur(labelVisibility().coerceIn(0f, 1f)) }
+                    },
+                ) {
+                    MochiBlurText(
+                        item.label,
+                        color = tint,
+                        style = MochiTheme.textStyles.labelMedium.copy(textAlign = TextAlign.Center),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        contentAlignment = Alignment.Center,
+                    )
+                }
+            }
+        },
+    ) { measurables, constraints ->
+        val maxW = constraints.maxWidth
+        val maxH = constraints.maxHeight
+        val loose = Constraints(minWidth = 0, maxWidth = maxW, minHeight = 0, maxHeight = maxH)
+        val iconPlaceable = measurables[0].measure(loose)
+        val labelMaxW = (maxW - 8.dp.roundToPx()).coerceAtLeast(0)
+        val labelPlaceable = measurables.getOrNull(1)?.measure(loose.copy(maxWidth = labelMaxW))
+        val gapPx = RailLabelGap.toPx()
+        val driftPx = RailLabelDrift.toPx()
+        val liveVis = labelVisibility().coerceIn(0f, 1f)
+        val labelH = labelPlaceable?.height ?: 16.dp.roundToPx()
+        val totalLabeledH = iconPlaceable.height + gapPx + labelH
+        val labeledIconTop = (maxH - totalLabeledH) * 0.5f - 1.dp.toPx()
+        val centeredIconTop = (maxH - iconPlaceable.height) * 0.5f
+        val iconTop = lerp(centeredIconTop, labeledIconTop, liveVis).roundToInt()
+        val iconX = (maxW - iconPlaceable.width) / 2
+        layout(maxW, maxH) {
+            iconPlaceable.place(iconX, iconTop)
+            if (labelPlaceable != null && liveVis > 0.001f) {
+                val labelX = (maxW - labelPlaceable.width) / 2
+                val baseLabelTop = labeledIconTop + iconPlaceable.height + gapPx
+                val labelTop = (baseLabelTop + (1f - liveVis) * driftPx).roundToInt()
+                if (liveVis >= 0.999f) {
+                    labelPlaceable.place(labelX, labelTop)
+                } else {
+                    labelPlaceable.placeWithLayer(labelX, labelTop) {
+                        mochiBlurAlpha(labelAlpha(liveVis), labelBlur(liveVis))
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RailIconContent(item: MochiTabItem, active: Boolean, tint: Color, colors: MochiTabBarColors) {
+private fun RailIconContent(item: MochiTabItem, active: Boolean, solidSelected: Boolean, tint: Color, colors: MochiTabBarColors) {
+    val useFilled = active && solidSelected
     MochiBadgedBox(item.badge, color = colors.badge, contentColor = colors.onBadge) {
         val vectors = item.vectors
         when {
             vectors != null -> MochiMorphIcon(
-                if (active || glassOn(GlassRole.Bar)) vectors.selectedIcon else vectors.icon,
+                if (useFilled) vectors.selectedIcon else vectors.icon,
                 tint = tint,
                 size = vectors.size,
             )
 
             item.selectedIcon == null -> item.icon(tint)
 
-            else -> MochiBlurCrossfade(active || glassOn(GlassRole.Bar)) { filled ->
+            else -> MochiBlurCrossfade(useFilled) { filled ->
                 (if (filled) item.selectedIcon else item.icon)(tint)
             }
         }

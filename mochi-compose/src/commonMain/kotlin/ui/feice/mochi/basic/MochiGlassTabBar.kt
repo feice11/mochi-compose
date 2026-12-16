@@ -43,7 +43,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1123,9 +1125,11 @@ internal fun Modifier.tabLens(
     indicatorColor: () -> Color,
     stretchX: () -> Float,
     stretchY: () -> Float,
+    shape: () -> Shape = { MochiCapsule },
+    onDrawExtra: (DrawScope.() -> Unit)? = null,
 ): Modifier = drawBackdrop(
     backdrop = glassBackdrop,
-    shape = { MochiCapsule },
+    shape = shape,
     effects = {
         val p = pressProgress().coerceAtLeast(0f)
         if (p > 0.002f && glass.style != MochiGlassStyle.Frosted) {
@@ -1156,5 +1160,6 @@ internal fun Modifier.tabLens(
         val p = pressProgress().coerceIn(0f, 1f)
         if (p < 0.999f) drawRect(indicatorColor(), alpha = 1f - p)
         if (p > 0.001f) drawRect(Color.Black.copy(alpha = 0.03f * p))
+        onDrawExtra?.invoke(this)
     },
 )

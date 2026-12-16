@@ -3705,19 +3705,34 @@ public final class ui/feice/mochi/navigation/MochiNavSpec {
 public final class ui/feice/mochi/navigation/MochiNavigationRailDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/navigation/MochiNavigationRailDefaults;
+	public static final field SolidSelected Z
+	public final fun colors-vdvs08g (ZLui/feice/mochi/navigation/MochiNavigationRailStyle;JJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiTabBarColors;
 	public final fun getDividerWidth-D9Ej5fM ()F
+	public final fun getIndicator ()Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
 	public final fun getIndicatorHeight-D9Ej5fM ()F
 	public final fun getIndicatorWidth-D9Ej5fM ()F
 	public final fun getMinItemHeight-D9Ej5fM ()F
 	public final fun getPadding-D9Ej5fM ()F
 	public final fun getStyle ()Lui/feice/mochi/navigation/MochiNavigationRailStyle;
+	public final fun getTileCornerRadius-D9Ej5fM ()F
+	public final fun getTileHeight-D9Ej5fM ()F
+	public final fun getTileIconOnlyHeight-D9Ej5fM ()F
+	public final fun getTileWidth-D9Ej5fM ()F
 	public final fun getWidth-D9Ej5fM ()F
 }
 
+public final class ui/feice/mochi/navigation/MochiNavigationRailIndicator : java/lang/Enum {
+	public static final field Pill Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
+	public static final field Tile Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
+	public static fun values ()[Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
+}
+
 public final class ui/feice/mochi/navigation/MochiNavigationRailKt {
+	public static final fun MochiNavigationRail (Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiTabBarBehavior;Lui/feice/mochi/navigation/MochiNavigationRailStyle;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarColors;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final synthetic fun MochiNavigationRail (Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/basic/MochiTabBarColors;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiNavigationRail (Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/navigation/MochiNavigationRailStyle;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun MochiNavigationRailItem (Lui/feice/mochi/basic/MochiTabItem;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZZLui/feice/mochi/basic/MochiTabBarColors;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiNavigationRailItem (Lui/feice/mochi/basic/MochiTabItem;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/basic/MochiTabBarBehavior;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarColors;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class ui/feice/mochi/navigation/MochiNavigationRailStyle : java/lang/Enum {
@@ -3874,8 +3889,8 @@ public final class ui/feice/mochi/navigation/MochiTabScaffoldDefaults {
 
 public final class ui/feice/mochi/navigation/MochiTabScaffoldKt {
 	public static final fun MochiTabReselectHandler (Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V
-	public static final fun MochiTabScaffold-MkJ_17s (Lkotlinx/collections/immutable/ImmutableList;ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLui/feice/mochi/navigation/MochiNavigationRailStyle;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
-	public static final fun MochiTabScaffold-PxGRaVc (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLui/feice/mochi/navigation/MochiNavigationRailStyle;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiTabScaffold-37dI38Q (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLui/feice/mochi/basic/MochiTabBarBehavior;Lui/feice/mochi/navigation/MochiNavigationRailStyle;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarColors;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiTabScaffold-F8TAfjg (Lkotlinx/collections/immutable/ImmutableList;ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLui/feice/mochi/basic/MochiTabBarBehavior;Lui/feice/mochi/navigation/MochiNavigationRailStyle;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarColors;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final synthetic fun MochiTabScaffold-SPO2TK8 (Lkotlinx/collections/immutable/ImmutableList;ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final synthetic fun MochiTabScaffold-ueL0Wzs (Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiTabScaffoldState;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;JZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalMochiBottomBarInset ()Landroidx/compose/runtime/ProvidableCompositionLocal;

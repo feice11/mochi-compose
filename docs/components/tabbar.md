@@ -95,7 +95,11 @@ MochiNavHost(navigator) { route ->
 | `background` | `Color` | `MochiDefaults.groupedBackground()` | Root container background and base color for glass backdrop sampling |
 | `swipeBetweenTabs` | `Boolean` | `true` | Enables horizontal swipe gestures between adjacent tabs |
 | `collapseOnScroll` | `Boolean` | `true` | Collapses and expands the tab bar on vertical scroll; when `false`, the bar stays expanded while reselect-to-top and push hiding remain active |
+| `railBehavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | Label visibility (`All` / `SelectedOnly` / `IconOnly`), gel stretch, and haptics for the wide-screen navigation rail |
 | `railStyle` | `MochiNavigationRailStyle` | `MochiNavigationRailDefaults.Style` | Wide-screen navigation rail appearance (`Docked` full-height by default, or `Floating` capsule) |
+| `railIndicator` | `MochiNavigationRailIndicator` | `MochiNavigationRailDefaults.Indicator` | Wide-screen rail indicator shape (`Tile` wrapping icon and label by default, or `Pill` wrapping icon only) |
+| `railSolidSelected` | `Boolean` | `MochiNavigationRailDefaults.SolidSelected` | Whether the wide-screen rail uses a solid elevated indicator with filled `selectedIcon` (`true` by default) |
+| `railColors` | `MochiTabBarColors` | `MochiNavigationRailDefaults.colors(railSolidSelected, railStyle)` | Color tokens for the wide-screen navigation rail |
 | `railDividersAfter` | `Set<Int>` | `emptySet()` | Inserts short group dividers below the listed item indices on the wide-screen rail |
 | `railFooter` | `(@Composable ColumnScope.() -> Unit)?` | `null` | Bottom-pinned auxiliary slot on the wide-screen rail (pair with `MochiNavigationRailItem`) |
 | `content` | `@Composable (index: Int) -> Unit` | Required | Composable page content for tab `index` |

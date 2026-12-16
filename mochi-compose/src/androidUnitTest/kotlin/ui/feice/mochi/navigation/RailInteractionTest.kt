@@ -18,11 +18,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,6 +40,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.TabBarLink
 import ui.feice.mochi.theme.MochiTheme
@@ -195,5 +198,64 @@ class RailInteractionTest {
         rule.onNodeWithTag("One").assertIsDisplayed()
         rule.runOnIdle { items = persistentListOf() }
         rule.waitForIdle()
+    }
+
+    @Test
+    fun railSupportsAllConfigurableModesRapidClicksAndMidFlightInterruption() {
+        var selected by mutableIntStateOf(0)
+        var style by mutableStateOf(MochiNavigationRailDefaults.Style)
+        var indicator by mutableStateOf(MochiNavigationRailDefaults.Indicator)
+        var solidSelected by mutableStateOf(MochiNavigationRailDefaults.SolidSelected)
+        var behavior by mutableStateOf(MochiTabBarDefaults.behavior())
+
+        rule.setContent {
+            MochiTheme(systemBarAppearance = false) {
+                MochiNavigationRail(
+                    items = tabs,
+                    selectedIndex = selected,
+                    onSelect = { selected = it },
+                    modifier = Modifier.height(360.dp).testTag("railModes"),
+                    behavior = behavior,
+                    style = style,
+                    indicator = indicator,
+                    solidSelected = solidSelected,
+                    dividersAfter = setOf(1),
+                )
+            }
+        }
+
+        // 跨多项点击并在飞行中途打断改点另一项
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Four").performClick()
+        frames(4)
+        assertEquals(3, selected)
+        rule.onNodeWithText("Two").performClick()
+        frames(3)
+        assertEquals(1, selected)
+        rule.onNodeWithText("Three").performClick()
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Three").assertIsSelected()
+        assertEquals(2, selected)
+
+        // 依次切换 Floating、Pill、非实心、仅选中文字与仅图标，验证状态与无障碍语义全程连贯
+        rule.runOnIdle {
+            style = MochiNavigationRailStyle.Floating
+            indicator = MochiNavigationRailIndicator.Pill
+            solidSelected = false
+            behavior = MochiTabBarDefaults.behavior(selectedLabelOnly = true)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Three").assertIsSelected()
+
+        rule.runOnIdle {
+            behavior = MochiTabBarDefaults.iconOnlyBehavior()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("One")
+            .assertContentDescriptionEquals("One")
+            .performClick()
+            .assertIsSelected()
+        assertEquals(0, selected)
     }
 }
