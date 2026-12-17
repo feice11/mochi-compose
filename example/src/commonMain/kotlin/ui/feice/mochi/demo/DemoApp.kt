@@ -22,12 +22,15 @@ import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.catalog.catalogShortcuts
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.tab
+import ui.feice.mochi.demo.pages.PageTransitionDetailPage
+import ui.feice.mochi.demo.pages.PageTransitionsRoutePrefix
 import ui.feice.mochi.demo.pages.PushStepPage
 import ui.feice.mochi.demo.pages.SharedBarRoutePage
 import ui.feice.mochi.demo.pages.StretchyHeaderDemoPage
 import ui.feice.mochi.demo.pages.StretchyHeaderRoute
 import ui.feice.mochi.demo.pages.StretchyHeaderTitle
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
+import ui.feice.mochi.demo.pages.pageTransitionRouteTitle
 import ui.feice.mochi.demo.pages.sharedBarRouteTitle
 import ui.feice.mochi.demo.theme.GlassPresetPage
 import ui.feice.mochi.demo.theme.GlassPresetRoute
@@ -91,6 +94,8 @@ fun DemoApp(
 
                 route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
 
+                route.startsWith(PageTransitionsRoutePrefix) -> PageTransitionDetailPage(route.removePrefix(PageTransitionsRoutePrefix))
+
                 route.startsWith("bar/") -> SharedBarRoutePage(route.removePrefix("bar/"))
 
                 route == StretchyHeaderRoute -> StretchyHeaderDemoPage()
@@ -118,6 +123,7 @@ internal fun routeTitle(route: String): String = when {
     route == StretchyHeaderRoute -> StretchyHeaderTitle
     route == "peer" || route.startsWith("app/") -> catalog.firstOrNull { it.id == "push" }?.title ?: route
     route.startsWith("push/") -> route.removePrefix("push/").let { tr("第 $it 页", "Page $it", "Página $it") }
+    route.startsWith(PageTransitionsRoutePrefix) -> pageTransitionRouteTitle(route.removePrefix(PageTransitionsRoutePrefix))
     route.startsWith("bar/") -> sharedBarRouteTitle(route.removePrefix("bar/"))
     else -> catalog.firstOrNull { it.id == route }?.title ?: route
 }

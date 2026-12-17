@@ -433,6 +433,14 @@ val catalog: List<CatalogEntry> = listOf(
         page = { PushPage(it) },
     ),
     CatalogEntry(
+        id = "page-transitions",
+        title = "页面切换",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.TRANSITION,
+        tone = Tone.Primary,
+        page = { ui.feice.mochi.demo.pages.PageTransitionsPage(it) },
+    ),
+    CatalogEntry(
         id = "tab-row",
         title = "页内标签",
         group = CatalogGroup.Navigation,
