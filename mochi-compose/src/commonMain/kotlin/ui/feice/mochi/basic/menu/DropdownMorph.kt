@@ -61,6 +61,9 @@ private const val RimDepthDp = 8f
 internal fun menuDampedSpring(stiffness: Float, ratio: Float, t: Float): Float {
     if (t <= 0f) return 0f
     val w = sqrt(stiffness)
+    if (ratio >= 0.9999f) {
+        return 1f - exp(-w * t) * (1f + w * t)
+    }
     val zw = ratio * w
     val wd = w * sqrt(1f - ratio * ratio)
     return 1f - exp(-zw * t) * (cos(wd * t) + zw / wd * sin(wd * t))
@@ -69,6 +72,7 @@ internal fun menuDampedSpring(stiffness: Float, ratio: Float, t: Float): Float {
 internal fun menuOpenSpring(t: Float) = menuDampedSpring(400f, 0.754f, t)
 private fun cornersLeft(t: Float) = 1f - menuDampedSpring(324f, 0.75f, t)
 private fun dropletSpring(t: Float) = menuDampedSpring(165f, 0.8f, t)
+private fun coverCloseSpring(t: Float) = menuDampedSpring(420f, 1f, t)
 
 /** 在 [peak] 秒升到 1 再落回，iOS 27 水滴的过冲和鼓起 */
 internal fun riseAndFall(t: Float, peak: Float, sharpness: Float): Float {
@@ -240,6 +244,7 @@ internal fun morphClose(
     density: Float,
     detach: Boolean = false,
     minTop: Float = Float.NEGATIVE_INFINITY,
+    cover: Boolean = false,
 ): MorphFrame {
     val o = startT?.let { opening(it, anchor, card, cardRadius, density, minTop) }
     val from = o?.platter ?: card
@@ -249,14 +254,16 @@ internal fun morphClose(
         anchor.width * DropletShare,
         anchor.height * DropletShare,
     )
-    // 弹簧到时间还在微微晃，最后 100ms 收住，按钮正好接在水滴落下的地方
+    // 弹簧到时间还在微微晃，最后 100ms 收住，按钮正好接在水滴落下的地方；
+    // 原位包裹模式采用临界阻尼单调收敛并取消反向抬升冲量，避免胶囊越过原位边界回弹。
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
-    val progress = 1f + (dropletSpring(t) - 1f) * ringing
+    val closeSpring = if (cover) coverCloseSpring(t) else dropletSpring(t)
+    val progress = 1f + (closeSpring - 1f) * ringing
     val toCard = from.center.y - anchor.center.y
     val away = sign(toCard)
     val dist = abs(toCard) / density.coerceAtLeast(1e-3f)
-    val dip = min(0.21f * dist, 22f) * density * riseAndFall(t, 0.072f, 2.4f)
-    val lift = min(0.25f * dist, 19f) * density * riseAndFall(t, 0.176f, 4.9f)
+    val dip = if (cover) 0f else min(0.21f * dist, 22f) * density * riseAndFall(t, 0.072f, 2.4f)
+    val lift = if (cover) 0f else min(0.25f * dist, 19f) * density * riseAndFall(t, 0.176f, 4.9f)
     val maxFrom = max(from.width, from.height).coerceAtLeast(1f)
     val scale = lerp(1f, PlatterInControl * min(anchor.width, anchor.height) / maxFrom, progress)
     val beyond = beyondRound(anchor)
@@ -332,7 +339,7 @@ internal fun MorphFrame.detached(): MorphFrame =
  * @param closeFrom 开始收起时的进度
  * @param value 此刻的进度
  */
-internal fun morphReopenProgress(closeFrom: Float, value: Float, grow: Boolean = false): Float {
+internal fun morphReopenProgress(closeFrom: Float, value: Float, grow: Boolean = false, cover: Boolean = false): Float {
     val t = (1f - value / closeFrom.coerceAtLeast(1e-3f)).coerceIn(0f, 1f) * MorphCloseSeconds
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
     val opened = if (closeFrom >= 1f) 1f else menuOpenSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
@@ -340,7 +347,8 @@ internal fun morphReopenProgress(closeFrom: Float, value: Float, grow: Boolean =
         val k = menuDampedSpring(420f, 0.9f, t)
         (opened * (1f - k) * ringing).coerceIn(0f, 1f)
     } else {
-        val closing = 1f + (dropletSpring(t) - 1f) * ringing
+        val closeSpring = if (cover) coverCloseSpring(t) else dropletSpring(t)
+        val closing = 1f + (closeSpring - 1f) * ringing
         (1f - closing).coerceIn(0f, 1f) * opened
     }
     // 打开弹簧在过冲前是单调的：找第一个到达 settled 的时刻

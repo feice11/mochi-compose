@@ -105,10 +105,10 @@ public data class MochiDropdownBehavior(
     /** 选中后等多久再收起（让选中块滑过去） */
     val dismissDelayMillis: Long = 150,
     /**
-     * 玻璃菜单（iOS 27 样式）时按钮是否直接变形成菜单（包裹）。默认 false：照 [openMode] 开，
-     * Detach 时玻璃面板在按钮外面长出来、按钮留在原处（选择列表用，和纯色时一致）；true：不管 [openMode] 都包裹
+     * 玻璃菜单（iOS 27 样式）时按钮是否直接变形成菜单（包裹）。默认 true：不管 [openMode] 都包裹；
+     * false：照 [openMode] 开，Detach 时玻璃面板在按钮外面长出来、按钮留在原处（选择列表行尾胶囊用，和纯色时一致）
      */
-    val liquidCover: Boolean = false,
+    val liquidCover: Boolean = true,
 )
 
 /** 形变参数：融球、果冻、橡皮筋 */
@@ -220,7 +220,7 @@ public object MochiDropdownDefaults {
     private fun iconMenuContainerColor(): Color =
         if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHighest else Color.White
 
-    /** 文字菜单默认按下即展开，面板与按钮分离并对齐起始侧。 */
+    /** 文字菜单默认按下即展开，纯色下分离并对齐起始侧，液态玻璃下默认原位包裹变形。 */
     public fun behavior(
         openMode: MochiOpenMode = MochiOpenMode.Detach,
         trigger: MochiTrigger = MochiTrigger.Press,
@@ -229,7 +229,7 @@ public object MochiDropdownDefaults {
         hapticProfile: MochiHapticProfile = MochiHapticProfile.IosLike,
         align: MochiAlign = MochiAlign.Start,
         dismissDelayMillis: Long = 150,
-        liquidCover: Boolean = false,
+        liquidCover: Boolean = true,
     ): MochiDropdownBehavior =
         MochiDropdownBehavior(openMode, trigger, pressStyle, itemLayout, hapticProfile, align, dismissDelayMillis, liquidCover)
 

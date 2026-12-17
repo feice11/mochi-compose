@@ -320,6 +320,7 @@ class DropdownFrameExportDesktopTest {
                                             behavior = MochiDropdownBehavior(
                                                 openMode = MochiOpenMode.Detach,
                                                 align = MochiAlign.Start,
+                                                liquidCover = false,
                                             ),
                                             menuWidth = 210.dp,
                                         ) {

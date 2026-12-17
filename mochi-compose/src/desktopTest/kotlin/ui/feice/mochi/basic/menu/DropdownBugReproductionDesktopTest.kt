@@ -140,6 +140,7 @@ class DropdownBugReproductionDesktopTest {
                                     behavior = MochiDropdownBehavior(
                                         openMode = MochiOpenMode.Detach,
                                         align = MochiAlign.Start,
+                                        liquidCover = false,
                                     ),
                                     menuWidth = 200.dp,
                                 ) {

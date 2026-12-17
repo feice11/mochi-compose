@@ -498,6 +498,9 @@ internal fun MochiOverlay(
         // iOS 玻璃菜单开合时的透镜和 kick（见 MenuLens；仅旧非 morph 玻璃菜单使用，morphOn 时不分配 5 个空 Animatable）
         val lens = remember(liquidGlass, morphOn) { if (liquidGlass && !morphOn) MenuLens() else null }
         val clipShapeCache = remember { PanelClipShapeCache() }
+        val contentBlurCache = remember { BlurEffectCache() }
+        val glyphBlurCache = remember { BlurEffectCache() }
+        val groupBlurCache = remember { BlurEffectCache() }
         // FlClash 开合：按线性进度折算成时间，算托盘、水滴和内容（见 DropdownMorph）
         val dens = density.density
         val morphState = remember(
@@ -553,11 +556,7 @@ internal fun MochiOverlay(
                     }
                 }
                 val seedCard = contextStagePlacement?.cardTarget ?: liveAnchor
-                val seedFrom = when {
-                    detach -> detachSeed(seedCard, target, dens)
-                    separated -> anchorEdgeSeed(liveAnchor, target, dens)
-                    else -> liveAnchor
-                }
+                val seedFrom = if (detach) detachSeed(seedCard, target, dens) else liveAnchor
                 val keepGlyph = detach || separated
                 val minPlatterTop = safeTop + px.margin
                 if (from == null) {
@@ -581,6 +580,7 @@ internal fun MochiOverlay(
                         dens,
                         detach = keepGlyph,
                         minTop = minPlatterTop,
+                        cover = cover,
                     )
                 }
             }
@@ -916,8 +916,11 @@ internal fun MochiOverlay(
                     .fillMaxSize()
                     .graphicsLayer {
                         val m = morphFrame()
-                        // 组缩成水滴沉进托盘：直接按透明度和缩放交叉淡换，不在全屏层挂 BlurEffect 离屏缓冲
-                        alpha = m?.glyphAlpha ?: (1f - smoothstep(0f, 0.25f, progress.value))
+                        val a = m?.glyphAlpha ?: (1f - smoothstep(0f, 0.25f, progress.value))
+                        val blur = if (m != null) groupBlurCache.get(m.glyphBlur * dens, visibleAlpha = a) else null
+                        alpha = a
+                        renderEffect = blur
+                        compositingStrategy = if (blur != null) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                     }
                     .drawBehind {
                         val m = morphFrame()
@@ -1016,8 +1019,9 @@ internal fun MochiOverlay(
                             .graphicsLayer {
                                 val f = frame()
                                 val m = morphFrame()
-                                compositingStrategy = nestedLayerAlphaStrategy
                                 if (separated) {
+                                    compositingStrategy = nestedLayerAlphaStrategy
+                                    renderEffect = null
                                     translationX = 0f
                                     translationY = 0f
                                     scaleX = f.scale
@@ -1026,8 +1030,11 @@ internal fun MochiOverlay(
                                     return@graphicsLayer
                                 }
                                 if (m != null) {
-                                    // 按钮内容缩进水滴里：跟着水滴走、缩放，托盘长起来时在磨砂下平滑淡掉（不挂 RenderEffect 模糊）
+                                    // 按钮内容缩进水滴里：跟着水滴走、缩放，托盘长起来时带光学模糊淡出
                                     val a = if (mergeGroup != null) 0f else m.glyphAlpha
+                                    val blur = if (mergeGroup != null) null else glyphBlurCache.get(m.glyphBlur * dens, visibleAlpha = a)
+                                    compositingStrategy = if (blur != null) CompositingStrategy.Offscreen else nestedLayerAlphaStrategy
+                                    renderEffect = blur
                                     translationX = m.droplet.center.x - button.center.x
                                     translationY = m.droplet.center.y - button.center.y
                                     scaleX = m.droplet.width / button.width.coerceAtLeast(1f)
@@ -1035,6 +1042,8 @@ internal fun MochiOverlay(
                                     alpha = a
                                     return@graphicsLayer
                                 }
+                                compositingStrategy = nestedLayerAlphaStrategy
+                                renderEffect = null
                                 scaleX = f.scale
                                 scaleY = f.scale
                                 // 从按钮组里脱出来时这一格的图标跟着组画（见上），克隆只留手势
@@ -1113,19 +1122,17 @@ internal fun MochiOverlay(
                         .size(target.width.toDp(), target.height.toDp())
                         .then(
                             if (morphOn) {
-                                Modifier.graphicsLayer {
-                                    val m = morphFrame() ?: return@graphicsLayer
+                                Modifier.menuLensLayer(
+                                    effect = {
+                                        val m = morphFrame()
+                                        if (m == null) null else contentBlurCache.get(m.blur * dens, visibleAlpha = m.reveal)
+                                    },
+                                ) {
+                                    val m = morphFrame() ?: return@menuLensLayer
                                     val p = frame().panel
                                     val retreatScale = if (reduceMotion) 1f else 1f - SubmenuParentShrink * firstChildRetreat()
                                     val s = m.contentScale * retreatScale
-                                    val animActive = progress.isRunning || progress.value < 0.999f || submenus.anyRunning
                                     alpha = m.reveal
-                                    // 整个开合与子菜单退后动画期间全程锁定 Offscreen，杜绝欠阻尼弹簧跨越 scale = 1.0 时来回启停纹理导致文字抖动
-                                    compositingStrategy = if (animActive || abs(s - 1f) > 0.002f) {
-                                        CompositingStrategy.Offscreen
-                                    } else {
-                                        nestedLayerAlphaStrategy
-                                    }
                                     scaleX = s
                                     scaleY = s
                                     translationX = p.center.x - target.center.x

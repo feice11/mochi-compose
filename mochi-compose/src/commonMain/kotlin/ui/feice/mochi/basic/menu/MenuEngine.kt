@@ -325,7 +325,13 @@ internal fun rememberMochiEngine(
             }
             // 收起途中又打开：从和此刻形状一样的打开时刻接着走（见 morphReopenProgress）
             if (engine.morph && closing != null && progress.value > 0f) {
-                progress.snapTo(morphReopenProgress(closing, progress.value))
+                progress.snapTo(
+                    morphReopenProgress(
+                        closing,
+                        progress.value,
+                        cover = engine.style.openMode == MochiOpenMode.Cover,
+                    ),
+                )
             }
             engine.closeFrom = null
             if (fresh) {
