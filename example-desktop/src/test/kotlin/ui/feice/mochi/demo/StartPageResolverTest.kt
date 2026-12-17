@@ -39,6 +39,14 @@ class StartPageResolverTest {
             "custom-controls",
             StartPageResolver.resolveStartRoute(emptyArray(), systemProperty = null, environmentVariable = "CustomControls"),
         )
+        assertEquals(
+            "desktop-window",
+            StartPageResolver.resolveStartRoute(emptyArray(), systemProperty = null, environmentVariable = "DesktopWindow"),
+        )
+        assertEquals(
+            "desktop-window",
+            StartPageResolver.resolveStartRoute(emptyArray(), systemProperty = null, environmentVariable = "桌面窗口"),
+        )
     }
 
     @Test

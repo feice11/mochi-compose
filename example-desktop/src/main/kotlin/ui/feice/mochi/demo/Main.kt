@@ -3,10 +3,10 @@
 
 package ui.feice.mochi.demo
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -19,19 +19,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
-import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.sun.jna.Platform
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+import javax.imageio.ImageIO
 import kotlin.system.exitProcess
+import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.demo.catalog.DesktopWindowShortcuts
 import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.onboarding.OnboardingLayer
@@ -39,12 +38,20 @@ import ui.feice.mochi.effect.content.MochiThemeRevealHost
 import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
 import ui.feice.mochi.icons.MochiLucide
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.window.MochiDesktopTopBar
+import ui.feice.mochi.window.MochiDesktopWindow
 import ui.feice.mochi.window.MochiWindowControlLabels
 import ui.feice.mochi.window.MochiWindowControlsStyle
-import ui.feice.mochi.window.MochiWindowHitRegions
 import ui.feice.mochi.window.MochiWindowScaffold
 import ui.feice.mochi.window.MochiWindowTrafficLightOrder
-import ui.feice.mochi.window.rememberMochiWindowBackState
+import ui.feice.mochi.window.isMochiNativeWindowsFrameSupported
+
+private val demoWindowAwtIcons by lazy {
+    listOf(16, 32, 48, 64, 128, 256).map { size ->
+        val url = checkNotNull(DemoAppearance::class.java.getResource("/window/mochi-$size.png"))
+        ImageIO.read(url)
+    }
+}
 
 private fun configureDesktopRuntimeDefaults() {
     if (System.getProperty("skiko.renderApi") == null) {
@@ -64,7 +71,7 @@ private fun configureDesktopRuntimeDefaults() {
 private fun runCdsWarmup() {
     DemoLanguage.initialize("zh-CN")
     Platform.isWindows()
-    WindowsNativeFrame.isSupported
+    isMochiNativeWindowsFrameSupported
     check(catalog.isNotEmpty())
     MochiRoundedRectangle(28.dp)
     MochiWindowControlLabels()
@@ -81,6 +88,12 @@ private fun runCdsWarmup() {
                     onMinimize = {},
                     onToggleMaximize = {},
                 ) {
+                    MochiDesktopTopBar(
+                        breadcrumbs = persistentListOf("Mochi"),
+                        onMinimize = {},
+                        onToggleMaximize = {},
+                        onClose = {},
+                    )
                     DemoApp(
                         controller = appearance.controller,
                         initialRoute = "home",
@@ -112,83 +125,72 @@ fun main(args: Array<String>) {
             width = minOf(requestedSize?.first ?: 420, available.width).dp,
             height = minOf(requestedSize?.second ?: 840, available.height).dp,
         )
-        Window(
+        val appearance = rememberDemoAppearance()
+        if (startRoute != null && appearance.onboarding) {
+            appearance.onboarding = false
+            appearance.hideNotice = true
+        }
+        val reveal = rememberMochiThemeRevealState()
+        appearance.reveal = reveal
+
+        var dismissed by rememberSaveable { mutableStateOf(false) }
+        val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding
+        val covered = startRoute == null && (appearance.onboarding || showNotice)
+        val iconBitmap = remember { demoWindowAwtIcons.last().toComposeImageBitmap() }
+
+        val labels = key(DemoLanguage.locale) {
+            MochiWindowControlLabels(
+                back = tr("返回"),
+                close = tr("关闭", "Close", "Cerrar"),
+                minimize = tr("最小化", "Minimize", "Minimizar"),
+                maximize = tr("最大化", "Maximize", "Maximizar"),
+                restore = tr("还原", "Restore", "Restaurar"),
+            )
+        }
+
+        MochiDesktopWindow(
             onCloseRequest = ::exitApplication,
             state = state,
             title = "Mochi",
-            undecorated = true,
-            resizable = true,
+            awtIcons = demoWindowAwtIcons,
+            minimumSize = Dimension(320, 400),
+            labels = labels,
+            backEnabled = !covered,
+            fallbackOnBack = DesktopWindowShortcuts::invokeRegisteredBack,
             onPreviewKeyEvent = DesktopWindowShortcuts::onPreviewKeyEvent,
             onKeyEvent = DesktopWindowShortcuts::onKeyEvent,
-        ) {
-            LaunchedEffect(window) {
-                window.minimumSize = Dimension(320, 400)
-                window.undecoratedResizerThickness = 0.dp
-                MochiLucide.preload()
-            }
-            DesktopRoot(window, state, startRoute, ::exitApplication)
-        }
-    }
-}
-
-@Composable
-internal fun DesktopRoot(window: ComposeWindow, state: WindowState, startRoute: String?, onClose: () -> Unit) {
-    val appearance = rememberDemoAppearance()
-    if (startRoute != null && appearance.onboarding) {
-        appearance.onboarding = false
-        appearance.hideNotice = true
-    }
-    val gestures = remember(window, state) { WindowGestures(window, state) }
-    val hitRegions = remember { MochiWindowHitRegions() }
-    val reveal = rememberMochiThemeRevealState()
-    appearance.reveal = reveal
-
-    var dismissed by rememberSaveable { mutableStateOf(false) }
-    val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding
-    val covered = startRoute == null && (appearance.onboarding || showNotice)
-    val backState = rememberMochiWindowBackState(
-        enabled = !covered,
-        window = window,
-        fallbackOnBack = DesktopWindowShortcuts::invokeRegisteredBack,
-    )
-    SideEffect {
-        DesktopWindowShortcuts.bindWindowBack(backState::navigateBack)
-    }
-
-    // 揭开转场包在主题与一体式标题栏最外层，换主题时整窗（含标题栏、红绿灯与引导层）同步揭开无分层
-    MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
-        DemoTheme(appearance) {
-            InstallWindowSystemChrome(window, state, hitRegions)
-            Box(Modifier.fillMaxSize()) {
-                DesktopWindowScaffold(
-                    window = window,
-                    state = state,
-                    gestures = gestures,
-                    backState = backState,
-                    hitRegions = hitRegions,
-                    onClose = onClose,
-                ) {
-                    Box(Modifier.fillMaxSize()) {
-                        key(DemoLanguage.locale) {
-                            DemoApp(
-                                controller = appearance.controller,
-                                modifier = if (covered) {
-                                    Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
-                                } else {
-                                    Modifier
-                                },
-                                initialRoute = startRoute ?: "home",
-                                shortcutsEnabled = !covered,
-                            )
-                            if (startRoute == null) {
-                                OnboardingLayer(appearance)
-                                DemoNotice(appearance, showNotice) { dismissed = true }
-                            }
-                        }
+            titleBarIcon = { Image(iconBitmap, contentDescription = null, modifier = Modifier.fillMaxSize()) },
+            decorator = { windowContent ->
+                // 揭开转场包在主题与一体式窗口外壳最外层，换主题时整窗（含标题栏、红绿灯与引导层）同步揭开无分层
+                MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
+                    DemoTheme(appearance) {
+                        windowContent()
                     }
                 }
-                if (!WindowsNativeFrame.isSupported && state.placement != WindowPlacement.Maximized) {
-                    WindowResizeHandles(window, gestures)
+            },
+        ) {
+            LaunchedEffect(window) {
+                MochiLucide.preload()
+            }
+            SideEffect {
+                DesktopWindowShortcuts.bindWindowBack(backState::navigateBack)
+            }
+            Box(Modifier.fillMaxSize()) {
+                key(DemoLanguage.locale) {
+                    DemoApp(
+                        controller = appearance.controller,
+                        modifier = if (covered) {
+                            Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+                        } else {
+                            Modifier
+                        },
+                        initialRoute = startRoute ?: "home",
+                        shortcutsEnabled = !covered,
+                    )
+                    if (startRoute == null) {
+                        OnboardingLayer(appearance)
+                        DemoNotice(appearance, showNotice) { dismissed = true }
+                    }
                 }
             }
         }

@@ -38,4 +38,5 @@ internal val demoStringsAdditions = mapOf(
     "按钮组调节" to "Button group playground",
     "目录列表视图" to "Catalog list view",
     "目录网格视图" to "Catalog grid view",
+    "桌面窗口" to "Desktop window",
 )

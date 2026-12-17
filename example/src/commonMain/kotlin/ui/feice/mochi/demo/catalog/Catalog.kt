@@ -69,6 +69,7 @@ import ui.feice.mochi.demo.pages.TooltipPage
 import ui.feice.mochi.demo.pages.TransferPage
 import ui.feice.mochi.demo.pages.WideScreenPage
 import ui.feice.mochi.demo.pages.blurfx.BlurFxPage
+import ui.feice.mochi.demo.pages.platformCatalogEntries
 import ui.feice.mochi.demo.pages.vibrancy.VibrancyPage
 import ui.feice.mochi.demo.supportsWallpaperColors
 
@@ -584,4 +585,4 @@ val catalog: List<CatalogEntry> = listOf(
         tone = Tone.Tertiary,
         page = { VibrancyPage(it) },
     ),
-).filter { it.id != "keyboard" || KeyboardDemoAvailable }
+).filter { it.id != "keyboard" || KeyboardDemoAvailable } + platformCatalogEntries

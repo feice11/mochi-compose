@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.Role
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
@@ -390,7 +392,7 @@ public fun MochiDesktopTopBar(
                         contentDescription = tipLabel,
                         onClick = {
                             if (showBack) {
-                                onNavigateBack?.invoke()
+                                onNavigateBack.invoke()
                             } else {
                                 onRootNavigationClick?.invoke()
                             }
@@ -428,73 +430,91 @@ public fun MochiDesktopTopBar(
             val ancestors = if (breadcrumbs.size > 1) breadcrumbs.subList(0, breadcrumbs.lastIndex) else emptyList()
             val leafTitle = breadcrumbs.lastOrNull().orEmpty()
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MochiBlurVisibility(visible = ancestors.isNotEmpty()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ancestors.forEachIndexed { idx, crumb ->
-                            val clickableAncestor = onBreadcrumbClick != null
-                            if (clickableAncestor) {
-                                BreadcrumbSegmentButton(
-                                    text = crumb,
-                                    color = cs.onSurfaceVariant.copy(alpha = secondaryAlpha),
-                                    hitRegions = hitRegions,
-                                    onClick = { onBreadcrumbClick?.invoke(idx) },
-                                )
-                            } else {
+            // 2 & 3. 标题/面包屑 + 中部伸展拖拽空白区：整体占 weight(1f)，确保右侧快捷区与窗口红绿灯在窄窗下永不被挤出裁切
+            Layout(
+                content = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MochiBlurVisibility(visible = ancestors.isNotEmpty()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ancestors.forEachIndexed { idx, crumb ->
+                                    val clickableAncestor = onBreadcrumbClick != null
+                                    if (clickableAncestor) {
+                                        BreadcrumbSegmentButton(
+                                            text = crumb,
+                                            color = cs.onSurfaceVariant.copy(alpha = secondaryAlpha),
+                                            hitRegions = hitRegions,
+                                            onClick = { onBreadcrumbClick.invoke(idx) },
+                                        )
+                                    } else {
+                                        MochiBlurText(
+                                            text = crumb,
+                                            modifier = Modifier.then(dragModifier),
+                                            style = MochiTheme.textStyles.subhead,
+                                            color = cs.onSurfaceVariant.copy(alpha = secondaryAlpha),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Text(
+                                        text = " › ",
+                                        modifier = Modifier.then(dragModifier),
+                                        style = MochiTheme.textStyles.subhead,
+                                        color = cs.onSurfaceVariant.copy(alpha = secondaryAlpha * 0.72f),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .then(dragModifier),
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            val baseTitleStyle = MochiTheme.textStyles.subhead
+                            val titleStyle = remember(baseTitleStyle) { baseTitleStyle.copy(fontWeight = FontWeight.SemiBold) }
+                            MochiBlurText(
+                                text = leafTitle,
+                                style = titleStyle,
+                                color = cs.onSurface.copy(alpha = primaryAlpha),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (!subtitle.isNullOrBlank()) {
                                 MochiBlurText(
-                                    text = crumb,
-                                    modifier = Modifier.then(dragModifier),
-                                    style = MochiTheme.textStyles.subhead,
+                                    text = subtitle,
+                                    style = MochiTheme.textStyles.labelSmall,
                                     color = cs.onSurfaceVariant.copy(alpha = secondaryAlpha),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Text(
-                                text = " › ",
-                                modifier = Modifier.then(dragModifier),
-                                style = MochiTheme.textStyles.subhead,
-                                color = cs.onSurfaceVariant.copy(alpha = secondaryAlpha * 0.72f),
-                                maxLines = 1,
-                            )
                         }
                     }
-                }
 
-                Column(
-                    modifier = Modifier.then(dragModifier),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    val baseTitleStyle = MochiTheme.textStyles.subhead
-                    val titleStyle = remember(baseTitleStyle) { baseTitleStyle.copy(fontWeight = FontWeight.SemiBold) }
-                    MochiBlurText(
-                        text = leafTitle,
-                        style = titleStyle,
-                        color = cs.onSurface.copy(alpha = primaryAlpha),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Box(
+                        Modifier
+                            .fillMaxHeight()
+                            .then(dragModifier),
                     )
-                    if (!subtitle.isNullOrBlank()) {
-                        MochiBlurText(
-                            text = subtitle,
-                            style = MochiTheme.textStyles.labelSmall,
-                            color = cs.onSurfaceVariant.copy(alpha = secondaryAlpha),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) { measurables, constraints ->
+                val titlePlaceable = measurables[0].measure(constraints.copy(minWidth = 0))
+                val remainingWidth = (constraints.maxWidth - titlePlaceable.width).coerceAtLeast(0)
+                val spacerPlaceable = measurables[1].measure(
+                    Constraints.fixed(remainingWidth, constraints.maxHeight),
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    titlePlaceable.placeRelative(0, (constraints.maxHeight - titlePlaceable.height) / 2)
+                    spacerPlaceable.placeRelative(titlePlaceable.width, 0)
                 }
             }
-
-            // 3. 中部伸展拖拽与双击最大化空白区
-            Spacer(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .then(dragModifier),
-            )
 
             // 4. 右侧顶栏快捷目的地胶囊组与自定义操作按钮区
             val hasDestinations = destinations.isNotEmpty()

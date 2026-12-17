@@ -38,4 +38,5 @@ internal val spanishStringsAdditions = mapOf(
     "按钮组调节" to "Editor de grupos de botones",
     "目录列表视图" to "Vista de lista del catálogo",
     "目录网格视图" to "Vista de cuadrícula del catálogo",
+    "桌面窗口" to "Ventana de escritorio",
 )
