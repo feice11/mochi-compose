@@ -32,7 +32,7 @@ MochiMorphIcon(
 `MochiMorphIcon` 将 `ImageVector` 拆解为独立轮廓（合并分组的平移、缩放与旋转变换），每条轮廓均匀采样 `96` 个顶点：
 
 - **同类轮廓配对**：填充轮廓仅与填充轮廓配对，描边轮廓仅与描边轮廓配对，按「中心距离 + 长度差」贪心匹配；闭合轮廓自动旋转起点使对应顶点移动总路程最短，同时保持绕向不变以保留镂空孔洞。
-- **增减笔画与中段模糊**：未配对的笔画从自身几何中心生长或收缩消失，描边线宽同步插值；过渡中点叠加正弦曲线模糊（默认峰值 `1.5dp`）柔化中间过渡形态。中途再次切换图标时从当前插值形态连续接力。
+- **增减笔画与中段模糊**：未配对的笔画从自身几何中心生长或收缩消失，描边线宽同步插值；过渡中点通过 `mochiBlur(continuous = true)` 叠加带 `3σ` 外溢留白的连续正弦模糊（默认峰值 `1.75dp`）柔化中间几何形态。中途再次切换图标时从当前插值形态连续接力。
 - **大跨度图标替代方案**：当两个图标几何结构差异过大、不适合逐笔变形时，改用模糊替换：`MochiBlurCrossfade(iconName) { MochiLucideIcon(it, size = 24.dp) }`。
 
 | 参数 | 类型 | 默认值 | 说明 |
@@ -41,8 +41,8 @@ MochiMorphIcon(
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
 | `tint` | `Color` | `LocalContentColor.current` | 图标整体着色 |
 | `size` | `Dp` | `24.dp` | 图标边长，内部按 `ImageVector` 自身 `viewport` 等比缩放 |
-| `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | 变形弹簧，默认 `MochiSprings.snappy(300)` |
-| `blur` | `Dp` | `MochiMorphIconDefaults.Blur`（`1.5.dp`） | 变形至一半时的峰值模糊半径（需开启 `MochiGraphics.blur`） |
+| `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | 变形弹簧，默认 `mochiSpring(440, bounce = 0.10)` |
+| `blur` | `Dp` | `MochiMorphIconDefaults.Blur`（`1.75.dp`） | 变形至一半时的峰值连续模糊半径（需开启 `MochiGraphics.blur`） |
 
 ### 逐笔描绘（`MochiDrawIcon`）
 
@@ -94,29 +94,29 @@ MochiBlurCrossfade(
 }
 ```
 
-透明度按 `smoothstep` 变化，半透明交汇处新旧两层都已充分模糊，不会出现两层清晰文字重影。新旧内容尺寸相同时过渡期间跳过父级重排；尺寸不同时按各层显出程度加权计算占位宽高，平滑推开相邻元素。中途切回旧状态时直接从当前进度反向恢复清晰。
+退场与入场按非对称时序与错峰曲线交叠进行：旧层以 `280ms` 临界阻尼先行退让，新层以 `480ms` 临界阻尼（对齐 SwiftUI `Spring.smooth` 默认周期）收束对焦。不透明度按 `smoothstep(0f, 0.86f, p)` 提前升满，模糊半径按 `blur * (1f - p^1.6f)` 连续变化——退场初期迅速散焦打散旧字锐边，入场后半程在文字已具备饱满浓度后连续收束至 `0`，避免中段对比度塌陷发灰。离屏模糊层自动向四周留出 `3σ + overflow` 边距并将图层不透明度直接合入该留白层，柔边不会被外层边界裁成直角。新旧内容尺寸相同时跳过父级重排；尺寸不同时按各层显出程度加权计算占位宽高，平滑推开相邻元素。中途切回旧状态时从当前进度与速度连续恢复。
 
 ### `MochiBlurTransition` 参数
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `blur` | `Dp` | `8.dp` | 完全隐去时的模糊半径（需开启 `MochiGraphics.blur`）。无法模糊时保留透明度、缩放与位移。 |
-| `scale` | `Float` | `0.9f` | 新内容入场起始缩放比例（默认也作为旧内容退场目标缩放） |
+| `blur` | `Dp` | `7.dp` | 完全隐去时的模糊半径（需开启 `MochiGraphics.blur`，按 iOS `.blurReplace` 录屏近似拟合）。无法模糊时保留透明度、缩放与位移。 |
+| `scale` | `Float` | `0.86f` | 新内容入场起始缩放比例（默认也作为旧内容退场目标缩放，对应 `.blurReplace(.downUp)`） |
 | `slide` | `Float` | `0f` | 完全隐去时沿 `direction`（`+1` 向上、`-1` 向下、`0` 原位）偏移的内容高度倍数 |
-| `enter` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | 新内容入场动画曲线（透明度与模糊截断在 `0..1`，微回弹体现在缩放与位移上） |
-| `exit` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | 旧内容退场动画曲线（不透明度低于 `0.01f` 时提前移除图层以释放离屏缓冲） |
-| `overflow` | `Dp` | `0.dp` | 内容超出自身布局边界的绘制边距；包裹液态玻璃时传 `mochiGlassOverflow()` 防止外阴影被裁成直角 |
-| `exitScale` | `Float` | `scale` | 旧内容退场缩至的比例；与 `scale` 分离设置可构成前后景深切换 |
+| `enter` | `AnimationSpec<Float>` | `MochiSprings.smooth(480)` | 新内容入场动画曲线（默认临界阻尼不过冲；带微回弹的预设将透明度与模糊截断在 `0..1`，弹性体现在缩放与位移上） |
+| `exit` | `AnimationSpec<Float>` | `MochiSprings.smooth(280)` | 旧内容退场动画曲线，比入场更快散焦让位 |
+| `overflow` | `Dp` | `0.dp` | 内容超出自身布局边界的额外绘制边距（叠加在自动 `3σ` 模糊留白之外）；包裹液态玻璃时传 `mochiGlassOverflow()` 防止外阴影被裁成直角 |
+| `exitScale` | `Float` | `scale` | 旧内容退场目标缩放比例；设为大于 `1f`（如 `1.12f`）可实现 `.blurReplace(.upUp)` 放大消散退场，也可与 `scale` 分离构成前后景深切换 |
 
 ### `MochiBlurTransitions` 五种内置预设
 
 | 预设 | `blur` | `scale` / `exitScale` | `slide` | 入场 / 退场时序 | 适用场景 |
 |---|---|---|---|---|---|
-| `Replace` | `8.dp` | `0.9f` / `0.9f` | `0f` | `snappy(300)` / `snappy(300)` | 常规按钮文案、行尾状态值、图标原位替换（`MochiBlurText` 与 `MochiBlurCrossfade` 默认值） |
-| `Appear` | `10.dp` | `0.8f` / `0.8f` | `0f` | `snappy(300)` / `snappy(300)` | 角标、提示说明、状态胶囊的出现与消失（`MochiBlurVisibility` 默认值） |
-| `Subtle` | `3.dp` | `0.97f` / `0.97f` | `0f` | `snappy(220)` / `snappy(160)` | 同屏多处文本随输入高频刷新（输入法候选词、搜索联想、实时筛选结果），缩短模糊图层驻留时间 |
-| `Depth` | `0.dp` | `1.03f` / `0.96f` | `0f` | 延迟 `60ms` 弹簧 / `QuickSettle` 退场 | 前后景深面板切换（如键盘按键区与面板切换）或高频无模糊替换；需微模糊时可对主焦点用 `Depth.copy(blur = 4.dp)` |
-| `Counter` | `5.dp` | `1.0f` / `1.0f` | `0.55f` | `spring(0.58f, 380f)` / `snappy(300)` | 纵向滑动带落定回弹的数位与符号过渡（`MochiCounterText` 默认值） |
+| `Replace` | `7.dp` | `0.86f` / `0.86f` | `0f` | `smooth(480)` / `smooth(280)` | 常规按钮文案、行尾状态值、图标原位替换（`MochiBlurText` 与 `MochiBlurCrossfade` 默认值） |
+| `Appear` | `9.dp` | `0.78f` / `0.78f` | `0f` | `mochiSpring(460, 0.08)` / `smooth(280)` | 角标、提示说明、状态胶囊的出现与消失（`MochiBlurVisibility` 默认值） |
+| `Subtle` | `3.5.dp` | `0.96f` / `0.96f` | `0f` | `smooth(320)` / `smooth(200)` | 同屏多处文本随输入高频刷新（输入法候选词、搜索联想、实时筛选结果），缩短模糊图层驻留时间 |
+| `Depth` | `0.dp` | `1.04f` / `0.95f` | `0f` | 延迟 `60ms` `smooth(380)` / `smooth(220)` | 前后景深面板切换（如键盘按键区与面板切换）或高频无模糊替换；需微模糊时可对主焦点用 `Depth.copy(blur = 4.dp)` |
+| `Counter` | `5.dp` | `0.94f` / `0.94f` | `0.55f` | `mochiSpring(440, 0.14)` / `smooth(280)` | 纵向滑动带克制落定回弹的伴随符号与数位过渡（`MochiCounterText` 默认值） |
 
 ## 数字计数器
 
@@ -265,9 +265,9 @@ Box(
 )
 ```
 
-- **自适应降采样**：大半径模糊自动将内容缩小至 `1/2`、`1/4` 或 `1/8` 分辨率，扣除双线性放大带来的插值柔化后以等效小半径执行高斯模糊再放大回原尺寸（整体误差小于 `5%`，像素填充量减少 `4–64` 倍）；接近清晰的小半径恢复全分辨率以保证收尾锐利。
-- **分档纹理缓存与连续模式**：默认 `continuous = false` 将半径按 `1.5×` 比例分档，一次完整过渡每层仅重算约 `8` 次模糊，并将结果存入带 `3σ` 外溢边距的离屏缓存层，档位不变时的平移、缩放与淡化仅合成缓存纹理。整页推入推出等大面积模糊可传 `continuous = true` 逐帧连续改变半径并省去外层缓存切换。AndroidX API 31+ 的 `MochiTheme` 在后台线程预热模糊，Skiko 跳过这一步。
-- **零额外离屏透明度（`mochiBlurAlpha`）**：在外层 `graphicsLayer` 中调用 `mochiBlurAlpha(alpha, blur, continuous)`，模糊激活期间自动切换为 `CompositingStrategy.ModulateAlpha`，将不透明度直接乘在已缓存的单张模糊纹理上，省去手机 GPU 上高昂的整层透明度离屏开销。
+- **自适应降采样与矢量全分辨率保护**：文字、图标、角标与数位滚轮等中小尺寸节点（短边小于 `128px` 或面积小于 `120,000px²`）始终保持全分辨率模糊，防止矢量字形在低倍率下微调坍缩发灰或放大产生网格块；仅大面积面板在 `sigma >= 6.5` 或 `14` 时降采样至 `1/2` 或 `1/4`，扣除双线性放大带来的插值柔化后以等效小半径执行高斯模糊再放大回原尺寸。
+- **分档纹理缓存与连续模式**：默认 `continuous = false` 将半径按 `1.5×` 比例分档供滚动联动（`mochiBlurReveal`）复用纹理；原位内容过渡（`MochiBlurCrossfade`、`MochiMorphIcon`、`MochiCounterText`、`MochiBlurPortal`）使用 `continuous = true` 在带 `3σ + overflow` 边距的离屏层内逐帧连续改变半径，收尾细化至 `0.15px` 平滑落零。AndroidX API 31+ 的 `MochiTheme` 在后台线程预热模糊，Skiko 跳过这一步。
+- **零额外离屏透明度（`mochiBlurAlpha`）**：在外层 `graphicsLayer` 中调用 `mochiBlurAlpha(alpha, blur, continuous)`，模糊激活期间自动切换为平台支持的嵌套图层透明度策略，省去手机 GPU 上额外的整层透明度离屏开销。
 - **外溢边距与裁切顺序**：包裹带外投影的液态玻璃时传入 `overflow = mochiGlassOverflow()`（或在 `MochiBlurTransition` 中设置 `overflow = mochiGlassOverflow()`），使离屏层额外录制外部阴影范围而不将其裁成直角。需要将模糊软边一并裁掉时把 `clip` 放在 `mochiBlur` 外侧；需要保留模糊软边时放在内侧。
 
 ### `MochiSprings` 弹簧预设
@@ -276,7 +276,7 @@ Box(
 
 | 预设函数 | 基础回弹量（`bounce`） | 默认时长（`durationMillis`） | 特性说明 |
 |---|---|---|---|
-| `MochiSprings.smooth` | `0.0` | `500` | 临界阻尼，平滑落定无过冲 |
+| `MochiSprings.smooth` | `0.0` | `500` | 临界阻尼，平滑落定无过冲；模糊替换默认采用 `smooth(480)` 入场与 `smooth(280)` 退场 |
 | `MochiSprings.crisp` | `0.1` | `300` | 短促收敛，带极轻微回弹 |
-| `MochiSprings.snappy` | `0.15` | `500` | 默认档；内容变换（模糊替换、计数器退场、图标变形）统一使用 `MochiSprings.snappy(300)` |
+| `MochiSprings.snappy` | `0.15` | `500` | 利落响应，带轻微弹性回弹 |
 | `MochiSprings.bouncy` | `0.3` | `500` | 明显弹性过冲（可通过 `extraBounce` 参数进一步增减回弹量） |
