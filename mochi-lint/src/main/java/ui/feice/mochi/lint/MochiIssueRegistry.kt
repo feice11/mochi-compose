@@ -26,6 +26,9 @@ class MochiIssueRegistry : IssueRegistry() {
         MochiContentDetector.INSTANT_COUNTER,
         MochiContentDetector.DOUBLE_SIZE_ANIMATION,
         MochiMotionDetector.INLINE_MOTION,
+        MochiShadowDetector.UNAUTHORIZED_SHADOW,
+        MochiShadowDetector.HARDCODED_SHADOW,
+        MochiShadowDetector.UNAUTHORIZED_BORDER,
     )
 
     override val api: Int = CURRENT_API
