@@ -35,12 +35,14 @@ import ui.feice.mochi.icons.MochiLucide
 
 fun main(args: Array<String>) {
     DemoLanguage.initialize()
+    val startRoute = StartPageResolver.resolveStartRoute(args)
+    val requestedSize = StartPageResolver.resolveWindowSize(args)
     val available = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
     application {
         val state = rememberWindowState(
             position = WindowPosition(Alignment.Center),
-            width = minOf(420, available.width).dp,
-            height = minOf(840, available.height).dp,
+            width = minOf(requestedSize?.first ?: 420, available.width).dp,
+            height = minOf(requestedSize?.second ?: 840, available.height).dp,
         )
         Window(
             onCloseRequest = ::exitApplication,
@@ -56,7 +58,7 @@ fun main(args: Array<String>) {
                 window.undecoratedResizerThickness = 0.dp
                 MochiLucide.preload()
             }
-            DesktopRoot(window, state, args.firstOrNull(), ::exitApplication)
+            DesktopRoot(window, state, startRoute, ::exitApplication)
         }
     }
 }
