@@ -12,6 +12,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -113,6 +123,18 @@ public fun rememberMochiWindowBackState(
     }
 
     return state
+}
+
+/** 判断是否为桌面端标准返回快捷键 `Alt+←`。 */
+public fun isMochiWindowBackShortcut(event: KeyEvent): Boolean = event.type == KeyEventType.KeyDown &&
+    event.key == Key.DirectionLeft &&
+    event.isAltPressed &&
+    !event.isCtrlPressed &&
+    !event.isMetaPressed &&
+    !event.isShiftPressed
+
+internal fun Modifier.mochiKeyboardBackShortcut(onBack: () -> Boolean): Modifier = onKeyEvent { event ->
+    if (isMochiWindowBackShortcut(event)) onBack() else false
 }
 
 /** Compose 场景级鼠标后退侧键修饰符（用于未提供宿主 AWT Window 的单元测试或内嵌场景）。 */

@@ -94,6 +94,7 @@ kotlin {
             dependencies {
                 implementation("org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0")
                 implementation("org.jetbrains.compose.ui:ui-backhandler:${libs.versions.composeMultiplatform.get()}")
+                implementation(libs.jna)
                 api(libs.cmp.ui)
                 api(libs.cmp.foundation)
                 implementation(libs.kyant.backdropCmp)

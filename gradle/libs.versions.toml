@@ -16,6 +16,7 @@ backdrop = "1.0.6"
 backdropCmp = "2.0.1"
 materialKolor = "4.1.1"
 collectionsImmutable = "0.5.2"
+jna = "5.14.0"
 commonsCompress = "1.27.1"
 mlkitTranslate = "17.0.3"
 mlkitBarcode = "17.3.0"
@@ -77,6 +78,7 @@ lint-api = { group = "com.android.tools.lint", name = "lint-api", version.ref = 
 lint-checks = { group = "com.android.tools.lint", name = "lint-checks", version.ref = "lint" }
 lint-tests = { group = "com.android.tools.lint", name = "lint-tests", version.ref = "lint" }
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "collectionsImmutable" }
+jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -60,7 +60,7 @@ dependencies {
     implementation(project(":mochi-ios"))
     implementation(project(":mochi-icons"))
     implementation(compose.desktop.currentOs)
-    implementation("net.java.dev.jna:jna:5.14.0")
+    implementation(libs.jna)
     implementation("org.jetbrains.compose.components:components-resources:${libs.versions.composeMultiplatform.get()}")
     implementation("org.jetbrains.compose.ui:ui-backhandler:${libs.versions.composeMultiplatform.get()}")
     testImplementation(libs.junit)
