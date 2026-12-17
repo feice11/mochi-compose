@@ -84,6 +84,15 @@ API 签名约定（与 miuix 保持一致）：
 4. 在 `DemoIcons`（`DemoIcons.kt`）中添加不与其他目录项重复的 `DemoIcon("lucide-name")` 常量，随后在 `Catalog.kt` 的 `catalog` 列表中按分类就近添加 `CatalogEntry(id = "...", title = "...", group = ..., glyph = DemoIcons.XXX, tone = ..., page = { XxxPage(it) })`（菜单与导航类用 `Tone.Primary`，控件、列表、选择器与展示类用 `Tone.Secondary`，效果类用 `Tone.Tertiary`）。`entry.id` 同时作为路由名与首页目录卡片的 `mochiNavSource` 键。
 5. 演示页内部需要代码触发返回时调用 `MochiNavigator.current?.pop()`（顶栏返回按钮已由 `DemoPage` 处理）。
 
+## 新组件视觉自检清单
+
+提交新组件或改版既有控件前，必须逐条完成与库内同类组件的横向核对：
+
+- [ ] **复用同类组件的令牌、形状与选中配色**：先找库内职责最接近的既有组件（例如常驻/悬浮侧栏对标底栏 `MochiTabBar`，横向编辑菜单与表情回应条对标下拉菜单 `MochiDropdown`），直接复用其表面色阶、圆角令牌与选中配色来源（`MochiDefaults.selectedIndicator()` 读取 `secondaryContainer`、`MochiDefaults.selectedContent()` 读取 `LocalMochiControlPalette.current?.tabSelected` 或 `onSecondaryContainer`），不另起炉灶写固定白底灰字或异色高亮。
+- [ ] **严守阴影白名单，不新增或硬编码阴影档位**：只有浮在页面内容之上的外框与浮层（底栏/悬浮侧栏外框、FAB、菜单、弹窗/提示浮层、开关/滑块/取色拇指、长按拖拽拾起项）允许调用 `drawMochiShadow`；正文卡片、列表行、按钮、分段选择器滑块与栏内选中指示块默认不画阴影。阴影必须读取现有 `MochiTheme.shadows` 档位与 `MochiTheme.colorScheme.shadow`，不得新增阴影档位、不得手写 `MochiMetaballShadow(...)` / `drawRoundRectShadow(...)` 或使用 `Modifier.shadow` / `shadowElevation`，且浅色与深色下的视觉浓淡均不得重于底栏外框的 `raised`。
+- [ ] **不加装饰描边，圆角由运行时实际间距推导同心**：纯色表面、选中指示块、卡片与浮动胶囊依靠容器色阶区分层次，不私加 `0.5dp` / `1dp` 装饰描边；外框与内嵌块的圆角按运行时实际内边距实时推导（`inner = (outer - padding).coerceAtLeast(4.dp)` 或 `outer = inner + padding`），不写死脱离间距的固定圆角常量。
+- [ ] **附与同类组件的浅/深色同屏对照截图**：交付前必须在浅色与深色模式下截取新组件与同类基准组件（如侧栏与底栏、新浮层与下拉菜单）的同屏对照图，逐眼核对表面明度、选中色、同心圆角与阴影浓淡一致，并通过 `./gradlew :mochi-lint:test :example:lintDebug` 检查无 `MochiUnauthorizedShadow`、`MochiHardcodedShadow`、`MochiUnauthorizedBorder` 告警。
+
 ## 6. 验证与提交
 
 1. 迭代过程中按 [CONTRIBUTING](../../../CONTRIBUTING.md) 的「迭代时的快速验证」表只跑相关检查；以下完整清单在提交前或交给 CI 运行。

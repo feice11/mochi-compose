@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -43,7 +42,6 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
-import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -111,7 +109,6 @@ public fun MochiStepSlider(
     colors: MochiStepSliderColors = MochiStepSliderDefaults.colors(),
 ) {
     val n = count.coerceAtLeast(2)
-    val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val haptics = rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
@@ -133,10 +130,6 @@ public fun MochiStepSlider(
     }
     val containerPath = remember { G2PathCache() }
     val fillPath = remember { G2PathCache() }
-    val dark = MochiTheme.colorScheme.isDark
-    val shadowColor = MochiTheme.colorScheme.shadow
-    val shadow = MochiTheme.shadows.low
-    val resolvedShadow = remember(shadow, density, dark) { shadow.resolve(density, dark) }
     Box(
         modifier
             .fillMaxWidth()
@@ -242,16 +235,9 @@ public fun MochiStepSlider(
                     val off = pad + h / 2f + travel * i / (n - 1)
                     return if (isRtl) size.width - off else off
                 }
-                // 外胶囊 + 一层很淡的柔和投影
+                // 外层实色胶囊（正文轨道容器默认无外阴影）
                 val outer = Rect(0f, 0f, size.width, size.height)
                 val outerPath = containerPath.get(outer, size.height / 2f, ControlSmoothing)
-                drawMochiShadow(
-                    outer,
-                    size.height / 2f,
-                    resolvedShadow,
-                    shadowColor,
-                    opaqueInterior = enabled && colors.container.alpha >= 1f,
-                )
                 drawPath(outerPath, colors.container, alpha = alpha)
                 // 刻度点
                 val dot = h * 0.11f

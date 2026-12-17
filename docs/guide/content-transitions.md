@@ -32,7 +32,7 @@ MochiMorphIcon(
 `MochiMorphIcon` decomposes an `ImageVector` into contours (applying group translations, scales, and rotations) and samples `96` evenly spaced points along each contour:
 
 - **Same-kind contour pairing**: Filled contours pair only with fills and stroked contours pair only with strokes, matched greedily by center distance plus arc-length difference. Closed contours rotate their start index to minimize point travel while preserving winding direction so cut-out holes stay intact.
-- **Unpaired strokes & midpoint blur**: Unpaired contours grow from or collapse into their own centroid while stroke widths interpolate continuously. A sine-shaped blur peaking halfway through (`1.5dp` by default) softens irregular intermediate geometry. Changing `icon` mid-animation retargets smoothly from the current interpolated shape.
+- **Unpaired strokes & midpoint blur**: Unpaired contours grow from or collapse into their own centroid while stroke widths interpolate continuously. A continuous sine-shaped blur via `mochiBlur(continuous = true)` padded by `3σ` (`1.75dp` peak by default) softens intermediate geometry. Changing `icon` mid-animation retargets from the current interpolated shape.
 - **Dissimilar icons**: When two icons share too little geometry for a clean path morph, use blur replacement instead: `MochiBlurCrossfade(iconName) { MochiLucideIcon(it, size = 24.dp) }`.
 
 | Parameter | Type | Default | Description |
@@ -41,8 +41,8 @@ MochiMorphIcon(
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the icon canvas |
 | `tint` | `Color` | `LocalContentColor.current` | Uniform tint color applied across the icon |
 | `size` | `Dp` | `24.dp` | Icon side length; the vector's own viewport scales to fit |
-| `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | Morph spring, defaulting to `MochiSprings.snappy(300)` |
-| `blur` | `Dp` | `MochiMorphIconDefaults.Blur` (`1.5.dp`) | Peak blur radius at the midpoint of the morph when `MochiGraphics.blur` is true |
+| `spec` | `AnimationSpec<Float>` | `MochiMorphIconDefaults.Spring` | Morph spring, defaulting to `mochiSpring(440, bounce = 0.10)` |
+| `blur` | `Dp` | `MochiMorphIconDefaults.Blur` (`1.75.dp`) | Peak continuous blur radius at the midpoint of the morph when `MochiGraphics.blur` is true |
 
 ### Sequential stroke draw (`MochiDrawIcon`)
 
@@ -94,29 +94,29 @@ MochiBlurCrossfade(
 }
 ```
 
-Alpha follows a `smoothstep` curve so both copies are blurred where they cross, avoiding double sharp text. When outgoing and incoming items share identical dimensions, parent relayout is skipped during the transition; when sizes differ, occupied width and height blend by visibility weight so surrounding elements shift smoothly. Reverting to a previous state mid-flight resumes sharpening that slot from its current progress.
+Outgoing and incoming layers overlap with asymmetric timing and phase-staggered curves: the outgoing slot exits in `280ms` (critically damped) so it clears early, while the incoming slot settles in `480ms` (critically damped, aligned with SwiftUI `Spring.smooth`). Alpha follows `smoothstep(0f, 0.86f, p)` to reach full contrast before sharpening finishes, while blur follows `blur * (1f - p^1.6f)` continuously—defocusing outgoing edges immediately and pulling incoming content into sharp focus without a mid-transition contrast drop. The offscreen blur layer pads all four sides by `3σ + overflow` and applies layer alpha directly to that padded buffer so soft halos are not clipped to the element's tight bounds. When outgoing and incoming items share identical dimensions, parent relayout is skipped; when sizes differ, occupied width and height blend by visibility weight. Reverting to a previous state mid-flight resumes from the current progress and velocity.
 
 ### `MochiBlurTransition` parameters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `blur` | `Dp` | `8.dp` | Blur radius when fully hidden when `MochiGraphics.blur` is true. Without blur, transitions keep alpha, scale and slide. |
-| `scale` | `Float` | `0.9f` | Initial scale for incoming content (also used for outgoing content unless `exitScale` differs) |
+| `blur` | `Dp` | `7.dp` | Blur radius when hidden when `MochiGraphics.blur` is true (approximate fit to iOS `.blurReplace`). Without blur, transitions keep alpha, scale, and slide. |
+| `scale` | `Float` | `0.86f` | Initial scale for incoming content (also outgoing target scale by default, matching `.blurReplace(.downUp)`) |
 | `slide` | `Float` | `0f` | Vertical offset when hidden as a fraction of content height along `direction` (`+1` up, `-1` down, `0` in place) |
-| `enter` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | Incoming animation spec (alpha and blur clamp to `0..1`; scale and slide show the slight spring overshoot) |
-| `exit` | `AnimationSpec<Float>` | `MochiSprings.snappy(300)` | Outgoing animation spec (slots are removed once progress drops below `0.01f` to free offscreen layers early) |
-| `overflow` | `Dp` | `0.dp` | Extra margin drawn outside layout bounds; pass `mochiGlassOverflow()` when wrapping liquid glass so outer shadows are not clipped |
-| `exitScale` | `Float` | `scale` | Target scale for outgoing content; set distinct from `scale` for depth transitions |
+| `enter` | `AnimationSpec<Float>` | `MochiSprings.smooth(480)` | Incoming animation spec (critically damped by default; presets with bounce clamp alpha and blur to `0..1` while scale and slide reflect the slight overshoot) |
+| `exit` | `AnimationSpec<Float>` | `MochiSprings.smooth(280)` | Outgoing animation spec, faster than `enter` so old content clears early |
+| `overflow` | `Dp` | `0.dp` | Extra margin drawn outside layout bounds in addition to automatic `3σ` blur padding; pass `mochiGlassOverflow()` when wrapping liquid glass so outer shadows are not clipped |
+| `exitScale` | `Float` | `scale` | Outgoing target scale; set above `1f` (such as `1.12f`) for `.blurReplace(.upUp)` forward-dissolve scaling, or pair with `scale` for depth transitions |
 
 ### `MochiBlurTransitions` presets
 
 | Preset | `blur` | `scale` / `exitScale` | `slide` | Enter / exit timing | Primary use case |
 |---|---|---|---|---|---|
-| `Replace` | `8.dp` | `0.9f` / `0.9f` | `0f` | `snappy(300)` / `snappy(300)` | Standard button labels, trailing row values, and icon swaps (default for `MochiBlurText` and `MochiBlurCrossfade`) |
-| `Appear` | `10.dp` | `0.8f` / `0.8f` | `0f` | `snappy(300)` / `snappy(300)` | Badges, inline hints, and status chips appearing or disappearing (default for `MochiBlurVisibility`) |
-| `Subtle` | `3.dp` | `0.97f` / `0.97f` | `0f` | `snappy(220)` / `snappy(160)` | High-frequency multi-item text updates while typing (IME candidates, search suggestions, live filters) |
-| `Depth` | `0.dp` | `1.03f` / `0.96f` | `0f` | `60ms` delayed spring / `QuickSettle` exit | Receding-depth panel swaps (such as keyboard to emoji panel) or zero-blur rapid switches; use `Depth.copy(blur = 4.dp)` on a focal element if blur is desired |
-| `Counter` | `5.dp` | `1.0f` / `1.0f` | `0.55f` | `spring(0.58f, 380f)` / `snappy(300)` | Directional vertical slide with landing bounce for digits and symbols (default for `MochiCounterText`) |
+| `Replace` | `7.dp` | `0.86f` / `0.86f` | `0f` | `smooth(480)` / `smooth(280)` | Standard button labels, trailing row values, and icon swaps (default for `MochiBlurText` and `MochiBlurCrossfade`) |
+| `Appear` | `9.dp` | `0.78f` / `0.78f` | `0f` | `mochiSpring(460, 0.08)` / `smooth(280)` | Badges, inline hints, and status chips appearing or disappearing (default for `MochiBlurVisibility`) |
+| `Subtle` | `3.5.dp` | `0.96f` / `0.96f` | `0f` | `smooth(320)` / `smooth(200)` | High-frequency multi-item text updates while typing (IME candidates, search suggestions, live filters) |
+| `Depth` | `0.dp` | `1.04f` / `0.95f` | `0f` | `60ms` delayed `smooth(380)` / `smooth(220)` | Receding-depth panel swaps (such as keyboard to emoji panel) or zero-blur rapid switches; use `Depth.copy(blur = 4.dp)` on a focal element if blur is desired |
+| `Counter` | `5.dp` | `0.94f` / `0.94f` | `0.55f` | `mochiSpring(440, 0.14)` / `smooth(280)` | Directional vertical slide with restrained landing bounce for companion symbols and digits (default for `MochiCounterText`) |
 
 ## Counter text
 
@@ -265,9 +265,9 @@ Box(
 )
 ```
 
-- **Adaptive downsampling**: Large blur radii draw content at `1/2`, `1/4`, or `1/8` resolution, subtract bilinear upscaling softness from the low-resolution Gaussian radius, and scale back up within `5%` of full-resolution sigma while cutting pixel fill by `4–64x`. Small radii near completion stay at full resolution for a crisp finish.
-- **Stepped texture cache vs. continuous mode**: By default (`continuous = false`), radii are quantized into `1.5x` steps (~`8` re-blurs per transition) and cached in an offscreen layer padded by `3σ`, so frames that only translate, scale, or fade composite the cached texture without re-blurring. Pass `continuous = true` for large-area page blurs where steps would be visible; this omits the extra cache layer to avoid per-frame render-target switches. On AndroidX API 31+, `MochiTheme` warms up blur on a background thread. Skiko skips this Android-specific step.
-- **Zero-layer alpha modulation (`mochiBlurAlpha`)**: Call `mochiBlurAlpha(alpha, blur, continuous)` in the outer `graphicsLayer`. While blur is active, it switches to `CompositingStrategy.ModulateAlpha` so alpha multiplies directly onto the single blurred texture without allocating a second offscreen layer.
+- **Adaptive downsampling with full-DPI vector preservation**: Compact content such as text, icons, badges, and digit wheels (short side `< 128px` or area `< 120,000px²`) always blurs at full native resolution so glyph hinting and thin strokes do not collapse or mosaic; only large panels downsample to `1/2` (`sigma >= 6.5`) or `1/4` (`sigma >= 14`), subtracting bilinear upscaling softness from the low-resolution Gaussian radius before scaling back up.
+- **Stepped texture cache vs. continuous mode**: By default (`continuous = false`), radii are quantized into `1.5x` steps for scroll-linked caching (`mochiBlurReveal`). In-place animated transitions (`MochiBlurCrossfade`, `MochiMorphIcon`, `MochiCounterText`, `MochiBlurPortal`) pass `continuous = true` to vary blur radius smoothly every frame down to `0.15px` inside a `3σ + overflow` padded layer. On AndroidX API 31+, `MochiTheme` warms up blur on a background thread. Skiko skips this Android-specific step.
+- **Zero-layer alpha modulation (`mochiBlurAlpha`)**: Call `mochiBlurAlpha(alpha, blur, continuous)` in the outer `graphicsLayer`. While blur is active, it selects the platform's nested-layer alpha compositing strategy to avoid unnecessary extra offscreen passes on mobile GPUs.
 - **Glass shadow overflow & clipping**: Pass `overflow = mochiGlassOverflow()` (or `MochiBlurTransition.copy(overflow = mochiGlassOverflow())`) when blurring liquid-glass controls so outer shadows are recorded inside the blur margin without clipping to a rectangle. Place `clip` modifiers outside `mochiBlur` to trim blur spill, or inside `mochiBlur` to preserve soft spill edges.
 
 ### `MochiSprings` presets
@@ -276,7 +276,7 @@ Box(
 
 | Preset | Base `bounce` | Default `durationMillis` | Notes |
 |---|---|---|---|
-| `MochiSprings.smooth` | `0.0` | `500` | Critically damped with zero overshoot |
+| `MochiSprings.smooth` | `0.0` | `500` | Critically damped with zero overshoot; default family for blur replacement (`smooth(480)` enter, `smooth(280)` exit) |
 | `MochiSprings.crisp` | `0.1` | `300` | Quick settle with minimal rebound |
-| `MochiSprings.snappy` | `0.15` | `500` | Default preset; content transitions (`Replace`, `Appear`, `Counter` exit, `MochiMorphIcon`) use `MochiSprings.snappy(300)` |
+| `MochiSprings.snappy` | `0.15` | `500` | Quick response with light rebound |
 | `MochiSprings.bouncy` | `0.3` | `500` | Pronounced spring rebound (adjustable via `extraBounce`) |

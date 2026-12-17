@@ -4,13 +4,15 @@
 package ui.feice.mochi.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.MochiTabBarBehavior
 import ui.feice.mochi.basic.MochiTabBarColors
+import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiTheme
 
@@ -32,16 +34,85 @@ public enum class MochiNavigationRailIndicator {
     Pill,
 }
 
-/** 常驻侧栏的几何尺寸、默认外观与配色。 */
+/**
+ * 由底部 [MochiTabBarDefaults] 的配色、连续圆角与弹簧规则派生的常驻侧栏组合预设。
+ *
+ * @property style 容器排布（贴边通高 [MochiNavigationRailStyle.Docked] 或垂直居中悬浮 [MochiNavigationRailStyle.Floating]）。
+ * @property indicator 选中块形状（仅包裹图标的 [MochiNavigationRailIndicator.Pill] 或同时包裹图标与文字的 [MochiNavigationRailIndicator.Tile]）。
+ * @property solidSelected 为 `true` 时使用与底栏一致的 `secondaryContainer` 实心选中块；为 `false` 时隐藏底块并以强调色高亮图标与文字。
+ * @property behavior 与底栏共用的文字显示档位、果冻拉伸与触感配置。
+ */
+@Immutable
+public data class MochiNavigationRailPreset(
+    val style: MochiNavigationRailStyle,
+    val indicator: MochiNavigationRailIndicator,
+    val solidSelected: Boolean,
+    val behavior: MochiTabBarBehavior,
+)
+
+/** 常驻侧栏的几何尺寸、具名预设、默认外观与配色。 */
 public object MochiNavigationRailDefaults {
     /** 默认容器样式。 */
     public val Style: MochiNavigationRailStyle = MochiNavigationRailStyle.Docked
 
-    /** 默认选中块形状。 */
-    public val Indicator: MochiNavigationRailIndicator = MochiNavigationRailIndicator.Tile
+    /** 默认选中块形状（与底栏同源的原尺寸胶囊）。 */
+    public val Indicator: MochiNavigationRailIndicator = MochiNavigationRailIndicator.Pill
 
-    /** 默认是否采用实心抬升底块与实心图标表达选中项。 */
+    /** 默认是否采用与底栏一致的实心 `secondaryContainer` 底块表达选中项。 */
     public const val SolidSelected: Boolean = true
+
+    /**
+     * 常驻侧栏默认交互与文字显示配置：默认仅选中项显示标签（`selectedLabelOnly = true`），
+     * 物理拉伸与触感规则直接复用 [MochiTabBarDefaults.behavior]。
+     */
+    public fun behavior(showLabels: Boolean = true, selectedLabelOnly: Boolean = true): MochiTabBarBehavior = if (showLabels) {
+        MochiTabBarDefaults.behavior(selectedLabelOnly = selectedLabelOnly)
+    } else {
+        MochiTabBarDefaults.iconOnlyBehavior(selectedLabelOnly = false)
+    }
+
+    /** 预设 1（默认）：底栏同款胶囊——贴边通高、`56×32dp` 原尺寸胶囊、实心选中底块、仅选中项显示文字。 */
+    public val PillPreset: MochiNavigationRailPreset = MochiNavigationRailPreset(
+        style = MochiNavigationRailStyle.Docked,
+        indicator = MochiNavigationRailIndicator.Pill,
+        solidSelected = true,
+        behavior = behavior(showLabels = true, selectedLabelOnly = true),
+    )
+
+    /** 预设 2：实心方块——贴边通高、`64dp` 宽 G2 连续圆角方块同时包裹图标与文字、全部显示文字。 */
+    public val TilePreset: MochiNavigationRailPreset = MochiNavigationRailPreset(
+        style = MochiNavigationRailStyle.Docked,
+        indicator = MochiNavigationRailIndicator.Tile,
+        solidSelected = true,
+        behavior = behavior(showLabels = true, selectedLabelOnly = false),
+    )
+
+    /** 预设 3：悬浮包裹——垂直居中的悬浮同心容器（与底栏共用 `raised` 阴影或液态玻璃材质）+ 底栏同款胶囊 + 仅选中项显示文字。 */
+    public val FloatingPreset: MochiNavigationRailPreset = MochiNavigationRailPreset(
+        style = MochiNavigationRailStyle.Floating,
+        indicator = MochiNavigationRailIndicator.Pill,
+        solidSelected = true,
+        behavior = behavior(showLabels = true, selectedLabelOnly = true),
+    )
+
+    /** 预设 4：纯图标——贴边通高、原尺寸胶囊居中、隐藏全部标签文字。 */
+    public val IconOnlyPreset: MochiNavigationRailPreset = MochiNavigationRailPreset(
+        style = MochiNavigationRailStyle.Docked,
+        indicator = MochiNavigationRailIndicator.Pill,
+        solidSelected = true,
+        behavior = MochiTabBarDefaults.iconOnlyBehavior(),
+    )
+
+    /** 预设 5：强调色文字无底块——贴边通高、不绘制选中底块、以强调色高亮选中图标与文字。 */
+    public val AccentOnlyPreset: MochiNavigationRailPreset = MochiNavigationRailPreset(
+        style = MochiNavigationRailStyle.Docked,
+        indicator = MochiNavigationRailIndicator.Pill,
+        solidSelected = false,
+        behavior = behavior(showLabels = true, selectedLabelOnly = true),
+    )
+
+    /** 默认预设（[PillPreset]）。 */
+    public val DefaultPreset: MochiNavigationRailPreset = PillPreset
 
     /** 默认宽度，可用外层 width 调整。 */
     public val Width: Dp = 88.dp
@@ -74,70 +145,58 @@ public object MochiNavigationRailDefaults {
     public val Padding: Dp = 8.dp
 
     /**
-     * 按当前主题明暗、[style] 与 [solidSelected] 生成常驻侧栏配色：
-     * - [solidSelected] 为 `true` 时，选中块采用比背景亮一档的不透明实色底，图标与文字使用主前景色；
-     * - [solidSelected] 为 `false` 时，选中块采用淡强调色半透明底，图标与文字使用强调色；
-     * - 未选中项统一使用 `onSurfaceVariant` 次要灰且无底块。
+     * 与底部 [MochiTabBarDefaults.colors] 同源的常驻侧栏配色：
+     * - [solidSelected] 为 `true` 时直接复用底栏配色（`indicator = secondaryContainer`、`selectedContent = tabSelected ?: onSecondaryContainer`，玻璃模式下同底栏）；
+     * - [solidSelected] 为 `false` 时不画选中底块（`indicator = Color.Transparent`），选中图标与文字使用强调色（`tabSelected ?: primary`）。
      */
     @Composable
     public fun colors(
         solidSelected: Boolean = SolidSelected,
-        style: MochiNavigationRailStyle = Style,
-        container: Color = defaultContainerColor(solidSelected, style),
-        indicator: Color = defaultIndicatorColor(solidSelected, style),
-        selectedContent: Color = defaultSelectedContentColor(solidSelected),
-        content: Color = MochiTheme.colorScheme.onSurfaceVariant,
-        shadow: Color = MochiTheme.colorScheme.shadow,
-        badge: Color = MochiTheme.colorScheme.error,
-        onBadge: Color = MochiTheme.colorScheme.onError,
-    ): MochiTabBarColors = remember(container, indicator, selectedContent, content, shadow, badge, onBadge) {
-        MochiTabBarColors(container, indicator, selectedContent, content, shadow, badge, onBadge)
-    }
-
-    @Composable
-    @ReadOnlyComposable
-    private fun defaultContainerColor(solidSelected: Boolean, style: MochiNavigationRailStyle): Color {
-        val cs = MochiTheme.colorScheme
-        val floating = style == MochiNavigationRailStyle.Floating
-        return when {
-            !floating -> if (cs.isDark) cs.surfaceContainerLowest else cs.surfaceContainer
-            solidSelected -> if (cs.isDark) cs.surfaceContainer else cs.surfaceContainerLow
-            else -> if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
+        @Suppress("UNUSED_PARAMETER") style: MochiNavigationRailStyle = Style,
+        container: Color = Color.Unspecified,
+        indicator: Color = Color.Unspecified,
+        selectedContent: Color = Color.Unspecified,
+        content: Color = Color.Unspecified,
+        shadow: Color = Color.Unspecified,
+        badge: Color = Color.Unspecified,
+        onBadge: Color = Color.Unspecified,
+    ): MochiTabBarColors {
+        val base = MochiTabBarDefaults.colors()
+        val accent = LocalMochiControlPalette.current?.tabSelected?.takeIf { it.isSpecified }
+            ?: MochiTheme.colorScheme.primary
+        val resolvedContainer = if (container.isSpecified) container else base.container
+        val resolvedIndicator = when {
+            indicator.isSpecified -> indicator
+            solidSelected -> base.indicator
+            else -> Color.Transparent
         }
-    }
-
-    @Composable
-    @ReadOnlyComposable
-    private fun defaultIndicatorColor(solidSelected: Boolean, style: MochiNavigationRailStyle): Color {
-        val cs = MochiTheme.colorScheme
-        if (solidSelected) {
-            val floating = style == MochiNavigationRailStyle.Floating
-            return when {
-                cs.isDark && floating -> cs.surfaceContainerHighest
-                cs.isDark -> cs.surfaceContainerHigh
-                else -> cs.surfaceContainerLowest
-            }
+        val resolvedSelectedContent = when {
+            selectedContent.isSpecified -> selectedContent
+            solidSelected -> base.selectedContent
+            else -> accent
         }
-        val accent = LocalMochiControlPalette.current?.tabSelected?.takeIf { it.isSpecified } ?: cs.primary
-        return accent.copy(alpha = if (cs.isDark) 0.22f else 0.14f)
-    }
-
-    @Composable
-    @ReadOnlyComposable
-    private fun defaultSelectedContentColor(solidSelected: Boolean): Color {
-        val cs = MochiTheme.colorScheme
-        if (solidSelected) return cs.onSurface
-        return LocalMochiControlPalette.current?.tabSelected?.takeIf { it.isSpecified } ?: cs.primary
-    }
-
-    @Composable
-    @ReadOnlyComposable
-    internal fun indicatorBorderColor(solidSelected: Boolean): Color {
-        if (!solidSelected) return Color.Transparent
-        return if (MochiTheme.colorScheme.isDark) {
-            Color.White.copy(alpha = 0.09f)
-        } else {
-            Color.Black.copy(alpha = 0.06f)
+        val resolvedContent = if (content.isSpecified) content else base.content
+        val resolvedShadow = if (shadow.isSpecified) shadow else base.shadow
+        val resolvedBadge = if (badge.isSpecified) badge else base.badge
+        val resolvedOnBadge = if (onBadge.isSpecified) onBadge else base.onBadge
+        return remember(
+            resolvedContainer,
+            resolvedIndicator,
+            resolvedSelectedContent,
+            resolvedContent,
+            resolvedShadow,
+            resolvedBadge,
+            resolvedOnBadge,
+        ) {
+            MochiTabBarColors(
+                container = resolvedContainer,
+                indicator = resolvedIndicator,
+                selectedContent = resolvedSelectedContent,
+                content = resolvedContent,
+                shadow = resolvedShadow,
+                badge = resolvedBadge,
+                onBadge = resolvedOnBadge,
+            )
         }
     }
 }

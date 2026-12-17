@@ -33,11 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
@@ -72,11 +74,11 @@ import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
 import ui.feice.mochi.effect.glass.glassGlowInput
 import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.resolved
-import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.MochiCapsule
-import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiIcon
 import ui.feice.mochi.theme.MochiTheme
@@ -131,13 +133,17 @@ public object MochiReactionBarDefaults {
     /** 构建适配当前主题深浅色的回应条配色 */
     @Composable
     public fun colors(
-        container: Color = if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHigh else Color.White,
+        container: Color = if (MochiTheme.colorScheme.isDark) {
+            MochiTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MochiTheme.colorScheme.surfaceContainerLowest
+        },
         content: Color = MochiTheme.colorScheme.onSurface,
-        selectedContainer: Color = MochiTheme.colorScheme.primary.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.24f else 0.14f),
-        selectedContent: Color = MochiTheme.colorScheme.primary,
-        moreContainer: Color = MochiTheme.colorScheme.onSurface.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.14f else 0.07f),
+        selectedContainer: Color = MochiDefaults.selectedIndicator(),
+        selectedContent: Color = MochiDefaults.selectedContent(),
+        moreContainer: Color = MochiDefaults.fill(),
         moreContent: Color = MochiTheme.colorScheme.onSurfaceVariant,
-        border: Color = if (MochiTheme.colorScheme.isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.06f),
+        border: Color = Color.Transparent,
         shadow: Color = MochiTheme.colorScheme.shadow,
     ): MochiReactionBarColors = remember(
         container,
@@ -187,6 +193,8 @@ public fun MochiReactionBar(
     val morphClock = LocalContextMenuMorphClock.current
     val dark = MochiTheme.colorScheme.isDark
     val solidDark = colors.container.luminance() < 0.5f
+    val shadows = MochiTheme.shadows
+    val borderPathCache = remember { G2PathCache() }
     val haptics = rememberMochiHaptics()
     val currentHaptics by rememberUpdatedState(haptics)
     val reduceMotion = mochiReduceMotion()
@@ -316,25 +324,31 @@ public fun MochiReactionBar(
                 if (glass == null) {
                     Modifier
                         .drawBehind {
-                            val shadow = MochiMetaballShadow(
-                                ambientOffset = 4.dp.toPx(),
-                                ambientSigma = 11.dp.toPx(),
-                                ambientAlpha = if (solidDark) 0.24f else 0.08f,
-                                keyOffset = 1.5.dp.toPx(),
-                                keySigma = 3.5.dp.toPx(),
-                                keyAlpha = if (solidDark) 0.14f else 0.05f,
-                                ambientInset = 1.dp.toPx(),
-                            )
+                            val rect = Rect(Offset.Zero, size)
+                            val radius = size.height * 0.5f
                             drawMochiShadow(
-                                rect = Rect(Offset.Zero, size),
-                                cornerRadius = size.height * 0.5f,
-                                shadow = shadow,
+                                rect = rect,
+                                cornerRadius = radius,
+                                shadow = shadows.raised.resolve(this, solidDark),
                                 color = colors.shadow,
-                                opaqueInterior = true,
+                                opaqueInterior = colors.container.alpha >= 1f,
                             )
                         }
                         .background(colors.container, MochiCapsule)
-                        .mochiBorder(0.5.dp, colors.border, MochiCapsule)
+                        .drawWithContent {
+                            drawContent()
+                            if (colors.border.alpha > 0.004f) {
+                                val strokeW = 0.5.dp.toPx()
+                                val insetRect = Rect(Offset.Zero, size).deflate(strokeW * 0.5f)
+                                if (insetRect.width > 0f && insetRect.height > 0f) {
+                                    drawPath(
+                                        borderPathCache.get(insetRect, insetRect.height * 0.5f, 1f),
+                                        colors.border,
+                                        style = Stroke(strokeW),
+                                    )
+                                }
+                            }
+                        }
                 } else {
                     Modifier
                 },

@@ -6,10 +6,8 @@ package ui.feice.mochi.effect.content
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.animation.core.VectorizedFiniteAnimationSpec
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -46,93 +44,111 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.anim.mochiSpring
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.theme.LocalTextStyle
 import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.needsGlBlur
 import ui.feice.mochi.utils.smoothstep
 
 /**
- * 内容换掉时的「模糊替换」参数（iOS 的 blur replace / numericText 那一类内容过渡）：
- * 旧内容一边变糊、缩小、淡出，新内容从糊、小、透明里清晰起来，两者叠在原位交叉进行。
+ * 内容换掉时的「模糊替换」参数（对齐 iOS SwiftUI `.blurReplace` / `.contentTransition`）：
+ * 旧内容快速变糊、按方向缩放、先行淡出让位，新内容从散焦、缩放、透明态平滑收束对焦，两者叠在原位错峰交接。
  *
- * @param blur 完全隐去时的模糊半径。模糊不可用时仅淡入淡出和缩放
- * @param scale 完全隐去时的缩放（新内容从这个大小长到原大）
- * @param slide 完全隐去时沿 direction 方向的位移，按内容自己的高度算（计数器的数字滚动用它）
- * @param enter 新内容出现的动画（不该过冲，不然透明度和模糊会冲过头）
- * @param exit 旧内容消失的动画，比出现快一点：旧的先让开，新的再清晰起来
+ * @param blur 完全隐去时的模糊半径（基于 iOS 录屏拟合的近似默认值 `7.dp`）。模糊不可用时仅淡入淡出和缩放
+ * @param scale 新内容入场起始缩放比例（近似 iOS `.blurReplace(.downUp)` 默认取 `0.86f`）
+ * @param slide 完全隐去时沿 direction 方向的位移，按内容自己的高度算（计数器的数字与符号滚动用它）
+ * @param enter 新内容出现的动画：默认对齐 iOS `Animation.default`（`Spring.smooth` 约 `480ms` 临界阻尼，不过冲）
+ * @param exit 旧内容消失的动画：默认 `280ms` 临界阻尼，比入场更快让开，使新内容后半程独自清晰对焦
  * @param overflow 内容画出自己边界的距离。包着玻璃（外阴影画在玻璃外面）时传 [ui.feice.mochi.effect.glass.mochiGlassOverflow]：
- *   模糊和半透明的图层按这一圈往外留边，过渡中阴影不会被切成直角矩形。默认 0（文字、图标）
- * @param exitScale 旧内容消失时缩到多大，默认和 [scale] 一样。分开设就是「景深切换」：
- *   新内容从略大（例如 1.03）缩回原大，旧内容缩小（例如 0.96）退到后面，见 [MochiBlurTransitions.Depth]
+ *   模糊和半透明的图层按这一圈往外留边，过渡中阴影不会被切成直角矩形。默认 0（文字、图标仍自动留出 3σ 模糊柔边）
+ * @param exitScale 旧内容消失时缩到多大，默认和 [scale] 一样（`.downUp`）；设为大于 1（如 `1.12f`）即 `.upUp` 放大散焦退场，
+ *   也可与略大于 1 的 [scale] 组合构成前后景深切换（见 [MochiBlurTransitions.Depth]）
  */
 @Immutable
 public data class MochiBlurTransition(
-    val blur: Dp = 8.dp,
-    val scale: Float = 0.9f,
+    val blur: Dp = 7.dp,
+    val scale: Float = 0.86f,
     val slide: Float = 0f,
-    val enter: AnimationSpec<Float> = ContentSpring,
-    val exit: AnimationSpec<Float> = ContentSpring,
+    val enter: AnimationSpec<Float> = ContentEnterSpring,
+    val exit: AnimationSpec<Float> = ContentExitSpring,
     val overflow: Dp = 0.dp,
     val exitScale: Float = scale,
 )
 
-/** 内容变换统一的弹簧：SwiftUI 的 snappy，300ms、回弹 0.15（利落，收尾带一点点弹，不拖） */
-internal val ContentSpring: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.001f)
+/**
+ * 内容入场默认弹簧：对齐 SwiftUI iOS 17+ `Animation.default` / `Spring.smooth`（周期约 0.48–0.50s、临界阻尼 bounce = 0），
+ * 给散焦收束留足可感知的对焦时间，同时避免文字缩放与透明度过冲。
+ */
+internal val ContentEnterSpring: AnimationSpec<Float> = MochiSprings.smooth(480, visibilityThreshold = 0.001f)
+
+/** 内容退场默认弹簧（近似拟合）：280ms 临界阻尼，旧内容更快散焦退场让位，避免与新内容在半程死撞导致对比度塌陷。 */
+internal val ContentExitSpring: AnimationSpec<Float> = MochiSprings.smooth(280, visibilityThreshold = 0.001f)
+
+/** 保留内部别名兼容同包引用。 */
+internal val ContentSpring: AnimationSpec<Float> = ContentEnterSpring
+
+/** 独立元素显隐入场弹簧（近似拟合）：460ms 带极轻微空间弹性（bounce = 0.08），透明度与模糊仍截断在 [0, 1]。 */
+private val AppearEnterSpring: AnimationSpec<Float> = mochiSpring(460, bounce = 0.08, visibilityThreshold = 0.001f)
 
 /**
- * 计数器新数字的弹簧：阻尼比 0.58，越过终点约 12%（滚动距离的 12%，约字高的 7%）再回来，约 450ms 停稳。
- * 透明度和模糊照样截断在 1，回弹只体现在位移上。
+ * 计数器伴随字符与滑动数字的入场弹簧（近似拟合）：440ms、微回弹（bounce = 0.14，阻尼比 0.86），
+ * 与弧面数字滚轮（约 445ms、9.5% 过冲）节奏一致，回弹仅体现在位移与缩放上。
  */
-internal val CounterSpring: AnimationSpec<Float> = spring(dampingRatio = 0.58f, stiffness = 380f, visibilityThreshold = 0.001f)
+internal val CounterSpring: AnimationSpec<Float> = mochiSpring(440, bounce = 0.14, visibilityThreshold = 0.001f)
 
 /** 内置的几种模糊替换 */
 public object MochiBlurTransitions {
-    /** 文字、图标换成别的：原位交叉，轻微缩放 */
+    /** 文字、图标换成别的（对应 `.blurReplace(.downUp)`）：旧内容缩小散焦先退，新内容从小放大平滑对焦 */
     public val Replace: MochiBlurTransition = MochiBlurTransition()
 
-    /** 出现 / 消失：从更小、更糊里长出来 */
-    public val Appear: MochiBlurTransition = MochiBlurTransition(blur = 10.dp, scale = 0.8f)
+    /** 出现 / 消失：从更小（0.78）、更柔和散焦（9.dp）里生长落定，收起时干脆退回 */
+    public val Appear: MochiBlurTransition = MochiBlurTransition(
+        blur = 9.dp,
+        scale = 0.78f,
+        enter = AppearEnterSpring,
+        exit = ContentExitSpring,
+    )
 
     /**
-     * 一屏里很多文字跟着打字一起换（输入法候选、搜索联想、筛选结果）：只有一点点模糊、几乎不缩放，
-     * 旧的很快让开（约 160ms）、新的约 220ms 清楚。换得勤的地方用 [Replace] 太抢眼，同时开的模糊图层也多。
+     * 一屏里很多文字跟着打字一起换（输入法候选、搜索联想、筛选结果）：微弱连续模糊、轻微缩放，
+     * 旧的约 200ms 临界阻尼让开、新的约 320ms 平滑清楚，兼顾高频响应与柔和度。
      */
     public val Subtle: MochiBlurTransition = MochiBlurTransition(
-        blur = 3.dp,
-        scale = 0.97f,
-        enter = MochiSprings.snappy(220, visibilityThreshold = 0.001f),
-        exit = MochiSprings.snappy(160, visibilityThreshold = 0.001f),
+        blur = 3.5.dp,
+        scale = 0.96f,
+        enter = MochiSprings.smooth(320, visibilityThreshold = 0.001f),
+        exit = MochiSprings.smooth(200, visibilityThreshold = 0.001f),
     )
 
     /**
      * 景深切换（键盘在按键区和 emoji 面板之间切换的那种）：旧内容缩小退到后面、很快淡掉，
-     * 新内容稍等一下从略大缩回原大、淡入，两份不会同时清楚。不模糊；要模糊用 copy(blur = …)。
+     * 新内容稍等一下从略大缩回原大、淡入，两份不会同时清楚。默认不模糊；要模糊用 copy(blur = …)。
      */
     public val Depth: MochiBlurTransition = MochiBlurTransition(
         blur = 0.dp,
-        scale = 1.03f,
-        exitScale = 0.96f,
+        scale = 1.04f,
+        exitScale = 0.95f,
         enter = DelayedFloatSpec(
             DepthEnterDelayMs,
-            spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.001f),
+            MochiSprings.smooth(380, visibilityThreshold = 0.001f),
         ),
-        exit = MochiMotionTokens.QuickSettle,
+        exit = MochiSprings.smooth(220, visibilityThreshold = 0.001f),
     )
 
     /**
-     * 计数器的一位数字：沿变化方向滚过去（变大往上、变小往下），带一点模糊，不缩放。
-     * 新数字滚到位时冲过头一点再回来（iOS numericText 的回弹），旧数字利落地走掉不回弹。
+     * 计数器的伴随符号或单格滚动：沿变化方向滑过去（变大往上、变小往下），带连续模糊与轻微缩放。
+     * 新内容到位时带克制回弹（iOS numericText 节奏），旧内容临界阻尼利落退场。
      */
     public val Counter: MochiBlurTransition = MochiBlurTransition(
         blur = 5.dp,
-        scale = 1f,
+        scale = 0.94f,
         slide = 0.55f,
         enter = CounterSpring,
-        exit = ContentSpring,
+        exit = ContentExitSpring,
     )
 }
 
@@ -338,14 +354,20 @@ internal fun steppedBlurLevel(px: Float): Int {
 }
 
 /**
- * 模糊和隐去程度成正比：过渡到一半时正好是一半的模糊，整段过渡都看得出在糊开 / 聚拢。
- * （以前为了少几次离屏模糊按 hidden^1.5 走，一半时只剩 35%，看起来模糊很淡、过渡像是一闪就完了；
- * 现在模糊分档缓存、大半径降采样，按线性走也不贵。）几乎看不见（< 2%）时不模糊，画了也看不出来
+ * 不透明度与模糊错峰曲线（按公开录屏与光学对比度拟合的近似曲线）：
+ * - 不透明度在 p ∈ [0, 0.86] 提前升满，避免细笔画在高斯模糊摊薄墨迹后再叠乘低 alpha 造成中段发灰掏空；
+ * - 模糊按 `1 - p^1.6` 变化：退场（p 从 1 降下）初期斜率更陡，第一时间柔化旧字锐边避免重影；
+ *   入场后半程在文字已具备饱满浓度后连续平滑收束至 0，呈现清晰的光学对焦尾段。
  */
+private const val BlurAlphaFullAt = 0.86f
+private const val BlurCurveExponent = 1.6f
+
+internal fun slotBlurAlpha(p: Float): Float = smoothstep(0f, BlurAlphaFullAt, p.coerceIn(0f, 1f))
+
 private fun <T> layerBlur(s: BlurSlot<T>, transition: MochiBlurTransition): Dp {
     val p = s.p.value.coerceIn(0f, 1f)
-    val hidden = 1f - p
-    return if (smoothstep(0f, 1f, p) < 0.02f) 0.dp else transition.blur * hidden
+    if (slotBlurAlpha(p) < 0.01f || p >= 0.997f) return 0.dp
+    return transition.blur * (1f - p.pow(BlurCurveExponent))
 }
 
 @Composable
@@ -359,8 +381,9 @@ private fun <T> BlurLayer(
     // 没有换过内容时不创建弹簧、模糊层和动画协程。
     val layer = if (active) {
         val blurRadius = remember(s, transition) { { layerBlur(s, transition) } }
+        val layerAlpha = remember(s) { { slotBlurAlpha(s.p.value) } }
         Modifier.then(BlurSlotTransformElement(s, transition))
-            .mochiBlur(overflow = transition.overflow, radius = blurRadius)
+            .mochiBlurLayer(continuous = true, overflow = transition.overflow, alpha = layerAlpha, radius = blurRadius)
     } else {
         Modifier
     }
@@ -399,12 +422,15 @@ private class BlurSlotTransformNode<T>(var slot: BlurSlot<T>, var transition: Mo
                 pl.placeWithLayer(0, 0) {
                     val tr = transition
                     val p = s.p.value.coerceIn(0f, 1f)
-                    // 透明度走 smoothstep：淡到一半时已经糊开了，不会看到两份清楚的字叠在一起
-                    val a = smoothstep(0f, 1f, p)
-                    mochiBlurAlpha(a, layerBlur(s, tr))
-                    // 内容画出边界（玻璃阴影）时，半透明也不开按自身范围的离屏层：那一层会把阴影切成直角，透明度直接乘到每一笔上
-                    if (tr.overflow > 0.dp && a < 1f) compositingStrategy = nestedLayerAlphaStrategy
-                    // 缩放和位移用没截断的进度：snappy 弹簧收尾那一点点回弹在这里看得到（透明度、模糊照样截断）
+                    val a = slotBlurAlpha(p)
+                    val blur = layerBlur(s, tr)
+                    val delegatedToBlurLayer = !needsGlBlur && (tr.overflow > 0.dp || continuousBlurRadius(blur.toPx()) > 0f)
+                    if (delegatedToBlurLayer) {
+                        this.alpha = 1f
+                    } else {
+                        mochiBlurAlpha(a, blur, continuous = true)
+                    }
+                    // 缩放和位移用没截断的进度：带微回弹的预设（Appear / Counter）收尾弹性体现在几何变换上，透明度与模糊照样截断
                     val raw = s.p.value
                     val hiddenScale = s.hiddenScale
                     val k = hiddenScale + (1f - hiddenScale) * raw

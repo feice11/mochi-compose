@@ -41,6 +41,7 @@ import kotlin.math.ceil
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.drawFilteredLayer
 import ui.feice.mochi.utils.needsGlBlur
 
@@ -51,20 +52,33 @@ import ui.feice.mochi.utils.needsGlBlur
  * 才复用上一帧的模糊结果；图层一移动、一缩放（或者屏幕上别处在局部刷新），裁剪范围就变了，每一帧都要重新模糊一遍。
  * 这里把模糊图层再画进一层离屏图层（四周留出模糊外溢的那圈），模糊只在离屏层重画时算一次，之后每帧只合成这张图。
  *
- * - 半径大时将宽高分别缩至 1/2、1/4 或 1/8，按等效的小半径模糊后放大。半径小时恢复原分辨率。
+ * - 中小尺寸内容（文字、图标、角标、数位滚轮）保持全分辨率模糊，避免矢量字形在低倍率下微调坍缩发灰或放大产生网格块；
+ *   仅大面积面板在大半径时降采样至 1/2 或 1/4，按扣除双线性插值柔化后的等效半径模糊再放大。
  * - 默认半径按 1.5 倍分档复用同一个模糊效果（见 [mochiCachedBlur]），过渡中每层只重新模糊 8 次左右；
  *   [radius] 在绘制阶段读，变了但落在同一档时不重画
- * - [continuous] = true：半径逐帧连续变化、不分档（整页推进推出这类大面积模糊，分档会看到一级一级地跳）。
- *   半径变了的帧要重新模糊，降采样仍然生效。
+ * - [continuous] = true：半径逐帧连续变化、不分档（内容原位模糊替换、图标变形、整页推进推出等）。
  * - 半径为 0（或者系统不支持模糊）时不建任何图层，和没加一样
  * - 位移、缩放、透明度、裁剪放在它外面的 graphicsLayer 里：`Modifier.graphicsLayer { alpha = … }.mochiBlur { … }`；
  *   想让模糊外溢的那圈也被裁掉，把裁剪放在它外面，想让外溢的软边留着，把裁剪放在它里面
  * - [overflow]：内容画出自己边界的距离（玻璃的外阴影，见 [ui.feice.mochi.effect.glass.mochiGlassOverflow]）。
- *   模糊图层按这一圈往外多录，模糊时外面的阴影不会被切成直角矩形；默认 0，只录内容自己的范围
+ *   模糊图层按这一圈往外多录，模糊时外面的阴影不会被切成直角矩形；默认 0，只录内容自己的范围加 3σ 模糊留白
  */
 public fun Modifier.mochiBlur(continuous: Boolean = false, overflow: Dp = 0.dp, radius: () -> Dp): Modifier =
-    // 仅在模糊生效时给内部内容垫一层独立图层（换档重画只录图层引用）；半径为 0 静止时走 place(0, 0) 不建任何硬件图层
-    this then CachedBlurElement(radius, continuous, overflow) then BlurContentLayerElement(radius)
+    mochiBlurLayer(continuous = continuous, overflow = overflow, alpha = null, radius = radius)
+
+/**
+ * 供内部过渡容器把不透明度直接合入带 3σ + [overflow] 留白的离屏模糊层，避免桌面端外层紧贴内容尺寸的 saveLayerAlpha 把模糊柔边裁成直角。
+ */
+internal fun Modifier.mochiBlurLayer(
+    continuous: Boolean = false,
+    overflow: Dp = 0.dp,
+    alpha: (() -> Float)? = null,
+    radius: () -> Dp,
+): Modifier {
+    // 连续模式下每帧半径都在变，省去内层独立硬件图层；仅分档模式在模糊生效时给子内容垫一层独立图层（换档重画只录图层引用）
+    val base = this then CachedBlurElement(radius, continuous, overflow, alpha)
+    return if (continuous) base else base then BlurContentLayerElement(radius)
+}
 
 private class BlurContentLayerElement(val radius: () -> Dp) : ModifierNodeElement<BlurContentLayerNode>() {
     override fun create(): BlurContentLayerNode = BlurContentLayerNode(radius)
@@ -123,24 +137,38 @@ private class BlurContentLayerNode(var radius: () -> Dp) :
     }
 }
 
-private class CachedBlurElement(val radius: () -> Dp, val continuous: Boolean, val overflow: Dp) : ModifierNodeElement<CachedBlurNode>() {
-    override fun create(): CachedBlurNode = CachedBlurNode(radius, continuous, overflow)
+private class CachedBlurElement(val radius: () -> Dp, val continuous: Boolean, val overflow: Dp, val alpha: (() -> Float)?) :
+    ModifierNodeElement<CachedBlurNode>() {
+    override fun create(): CachedBlurNode = CachedBlurNode(radius, continuous, overflow, alpha)
 
     override fun update(node: CachedBlurNode) {
         val radiusChanged = node.radius !== radius
+        val alphaChanged = node.alpha !== alpha
         val structuralChanged = node.continuous != continuous || node.overflow != overflow
         node.radius = radius
         node.continuous = continuous
         node.overflow = overflow
+        node.alpha = alpha
         if (radiusChanged || structuralChanged) {
             node.invalidatePlan()
+        } else if (alphaChanged) {
+            node.invalidateDraw()
         }
     }
 
-    override fun hashCode(): Int = (radius.hashCode() * 31 + continuous.hashCode()) * 31 + overflow.hashCode()
+    override fun hashCode(): Int {
+        var result = radius.hashCode()
+        result = result * 31 + continuous.hashCode()
+        result = result * 31 + overflow.hashCode()
+        result = result * 31 + (alpha?.hashCode() ?: 0)
+        return result
+    }
 
-    override fun equals(other: Any?): Boolean =
-        other is CachedBlurElement && other.radius === radius && other.continuous == continuous && other.overflow == overflow
+    override fun equals(other: Any?): Boolean = other is CachedBlurElement &&
+        other.radius === radius &&
+        other.continuous == continuous &&
+        other.overflow == overflow &&
+        other.alpha === alpha
 
     override fun InspectorInfo.inspectableProperties() {
         name = "mochiBlur"
@@ -149,10 +177,10 @@ private class CachedBlurElement(val radius: () -> Dp, val continuous: Boolean, v
     }
 }
 
-/** 这一刻怎么模糊：原分辨率下的半径 [radius]（px）、降采样倍数 [k]、低分辨率上实际用的半径 [low] */
-internal data class BlurPlan(val radius: Float, val k: Int, val low: Float, val sharedEffect: RenderEffect? = null)
+/** 这一刻的目标模糊半径 [radius]（原分辨率 px）及分档序号 [level]（连续模式为 -1） */
+internal data class BlurPlan(val radius: Float, val level: Int = -1)
 
-private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var overflow: Dp) :
+private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var overflow: Dp, var alpha: (() -> Float)?) :
     Modifier.Node(),
     DrawModifierNode {
     // lambda 变更时由 Element.update 重置 plan 并重绘，避免捕获非 State 参数的旧值滞留
@@ -183,17 +211,46 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
 
     override fun ContentDrawScope.draw() {
         val p = planState(requireDensity()).value
+        val a = alpha?.invoke()?.coerceIn(0f, 1f) ?: 1f
+        if (a <= 0.001f) {
+            release()
+            return
+        }
         if (p == null || size.width < 1f || size.height < 1f) {
+            releaseCache()
+            val overPx = overflow.toPx().coerceAtLeast(0f)
+            if (alpha != null && !needsGlBlur && overPx > 0f && a < 0.999f && size.width >= 1f && size.height >= 1f) {
+                val pad = ceil(overPx).toInt() + 1
+                val w = ceil(size.width).toInt() + pad * 2
+                val h = ceil(size.height).toInt() + pad * 2
+                val i = inner ?: requireGraphicsContext().createGraphicsLayer().also { inner = it }
+                i.compositingStrategy = CompositingStrategy.Auto
+                i.renderEffect = null
+                i.alpha = a
+                i.record(IntSize(w, h)) {
+                    translate(pad.toFloat(), pad.toFloat()) { this@draw.drawContent() }
+                }
+                translate(-pad.toFloat(), -pad.toFloat()) { drawLayer(i) }
+                return
+            }
             release()
             drawContent()
             return
         }
-        val k = p.k
-        // 内容画出边界的那一圈（外阴影）也录进来：带模糊的图层按自己的范围离屏，范围外的会被切掉
-        val over = ceil(overflow.toPx() / k).toInt().coerceAtLeast(0) + glBlurPadding(p.low)
-        val shift = over.toFloat() * k
-        val w = ceil(size.width / k).toInt() + over * 2
-        val h = ceil(size.height / k).toInt() + over * 2
+        val k = blurDownsample(p.radius, size.width, size.height)
+        val low = if (continuous) {
+            val raw = lowRadius(p.radius, k)
+            if (raw < 2f) (raw * 8f).roundToInt() / 8f else (raw * 4f).roundToInt() / 4f
+        } else {
+            lowRadius(p.radius, k)
+        }
+        // 外溢阴影与 3σ 高斯扩散一并录进离屏层范围，避免 Android RenderNode 或桌面端 saveLayerAlpha 将柔边切成直角
+        val overPx = overflow.toPx().coerceAtLeast(0f)
+        val haloPx = 3f * blurSigma(p.radius)
+        val pad = ceil((overPx + haloPx) / k).toInt().coerceAtLeast(0) + 1
+        val shift = pad.toFloat() * k
+        val w = ceil(size.width / k).toInt() + pad * 2
+        val h = ceil(size.height / k).toInt() + pad * 2
 
         val ctx = requireGraphicsContext()
         val i = inner ?: ctx.createGraphicsLayer().also { inner = it }
@@ -203,16 +260,19 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
         if (i.compositingStrategy != wantInnerStrategy) {
             i.compositingStrategy = wantInnerStrategy
         }
-        val e = p.sharedEffect ?: if (p.low == effectLow && effect != null) {
+        val e = if (!continuous && p.level >= 0 && k == 1) {
+            mochiCachedBlur(p.radius) ?: layerBlurEffect(low, low, TileMode.Decal)
+        } else if (low == effectLow && effect != null) {
             effect!!
         } else {
-            layerBlurEffect(p.low, p.low, TileMode.Decal).also {
+            layerBlurEffect(low, low, TileMode.Decal).also {
                 effect = it
-                effectLow = p.low
+                effectLow = low
             }
         }
+        val layerAlpha = if (!needsGlBlur && alpha != null) a else 1f
         i.record(IntSize(w, h)) {
-            translate(over.toFloat(), over.toFloat()) {
+            translate(pad.toFloat(), pad.toFloat()) {
                 if (k == 1) {
                     this@draw.drawContent()
                 } else {
@@ -221,25 +281,26 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
             }
         }
         if (continuous || k == 1 || needsGlBlur) {
-            // 连续模式、小半径和 GL 已有本帧结果，直接合成，省去外层缓存。
+            // 连续模式、全分辨率小节点与 GL 直接合成单层结果，省去二次离屏烘焙与 8-bit 预乘放大暗边
             releaseCache()
+            i.alpha = layerAlpha
             translate(-shift, -shift) {
                 if (k == 1) drawFilteredLayer(i, e) else scale(k.toFloat(), pivot = Offset.Zero) { drawFilteredLayer(i, e) }
             }
             return
         }
-        // 分档且 k > 1：外层 graphicsLayer 平移 / 缩放 / 淡化不会重新进入此 draw()，直接合成已烘焙的 outer 纹理；
-        // 仅当换档、尺寸变化或子内容失效触发 draw() 时才重新录制 inner 与 outer，确保子内容变更实时刷新
+        // 分档且大面积降采样（k > 1）：烘焙到 outer 供平移 / 缩放 / 淡化直接复用纹理
+        i.alpha = 1f
         val o = outer ?: ctx.createGraphicsLayer().also {
             it.compositingStrategy = CompositingStrategy.Offscreen
             outer = it
         }
-        val pad = ceil(3f * blurSigma(p.radius) / k).roundToInt() + 1
-        o.record(IntSize(w + pad * 2, h + pad * 2)) {
-            translate(pad.toFloat(), pad.toFloat()) { drawFilteredLayer(i, e) }
+        o.alpha = layerAlpha
+        o.record(IntSize(w, h)) {
+            drawFilteredLayer(i, e)
         }
         withTransform({
-            translate(-pad.toFloat() * k - shift, -pad.toFloat() * k - shift)
+            translate(-shift, -shift)
             scale(k.toFloat(), k.toFloat(), pivot = Offset.Zero)
         }) { drawLayer(o) }
     }
@@ -268,25 +329,26 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
 
 private val SteppedPlans: Array<BlurPlan?> = arrayOfNulls(MaxBlurLevel + 1)
 
-/** 分档：半径落到 1.5 倍一档的预计算档位上，全进程共享同一组 BlurPlan 与降采样 BlurEffect */
+/** 分档：半径落到 1.5 倍一档的预计算档位上 */
 private fun steppedPlan(px: Float): BlurPlan? {
     val level = steppedBlurLevel(px)
     if (level < 0) return null
-    return SteppedPlans[level] ?: run {
-        val r = StepRatio.pow(level)
-        val k = blurDownsample(r)
-        val low = lowRadius(r, k)
-        BlurPlan(r, k, low, layerBlurEffect(low, low, TileMode.Decal)).also { SteppedPlans[level] = it }
-    }
+    return SteppedPlans[level] ?: BlurPlan(StepRatio.pow(level), level).also { SteppedPlans[level] = it }
 }
 
-/** 连续：半径照实算，低分辨率上的半径按 1/4 px 取整（再细肉眼看不出，只会多重画） */
+/** 连续模式下的有效模糊半径：收尾细化至 0.15px（sigma ≈ 0.59px），避免在 0.75px（sigma ≈ 0.93px）单帧突跳回锐利原图 */
+internal fun continuousBlurRadius(px: Float): Float {
+    if (!MochiGraphics.blur) return 0f
+    val radius = px * MochiGraphics.blurScale
+    return if (radius.isFinite() && radius >= 0.15f) radius else 0f
+}
+
+/** 连续：半径按细粒度取整，兼顾对焦平滑度与同帧滤镜复用 */
 private fun continuousPlan(px: Float): BlurPlan? {
-    val r = scaledBlurRadius(px)
+    val r = continuousBlurRadius(px)
     if (r == 0f) return null
-    val k = blurDownsample(r)
-    val low = (lowRadius(r, k) * 4f).roundToInt() / 4f
-    return BlurPlan(r, k, low)
+    val q = if (r < 2f) (r * 8f).roundToInt() / 8f else (r * 4f).roundToInt() / 4f
+    return if (q >= 0.125f) BlurPlan(q) else null
 }
 
 /** 系统把模糊半径换成高斯 sigma 的方式 */
@@ -305,15 +367,17 @@ private fun lowRadius(r: Float, k: Int): Float {
 }
 
 /**
- * 降采样倍数：每降一倍要求低分辨率上的 sigma 不小于 1.25（糊到这个程度，放大回去的插值误差在整体模糊里不到 5%），
- * 最多 8 倍。分档时 k 的切换落在换档的那一帧，和换档一起发生、看不出来
+ * 降采样倍数：
+ * - 文字、图标、角标、数位滚轮等中小尺寸节点（短边 < 128px 或面积 < 120000px²）固定 k = 1 原分辨率光栅化，
+ *   避免字形在 1/4、1/8 缩放下微调坍缩发灰，以及放大时出现双线性网格马赛克与 8-bit 预乘低透明度暗边。
+ * - 大面积面板仅在低分辨率 sigma >= 3.25（避免插值网格）时降采样至 1/2 或 1/4，不使用 1/8。
  */
-private fun blurDownsample(r: Float): Int {
+private fun blurDownsample(r: Float, width: Float, height: Float): Int {
+    if (minOf(width, height) < 128f || width * height < 120_000f) return 1
     val sigma = blurSigma(r)
     return when {
-        sigma >= 10f -> 8
-        sigma >= 5f -> 4
-        sigma >= 2.5f -> 2
+        sigma >= 14f -> 4
+        sigma >= 6.5f -> 2
         else -> 1
     }
 }
@@ -323,9 +387,9 @@ private fun blurDownsample(r: Float): Int {
  * （Android 的 ModulateAlpha）。桌面端嵌套图层单独合成，避免模糊图仍然可见。
  * 模糊没生效时照常（半透明的内容不会互相透出来）。[blur] 传和 [mochiBlur] 同一个半径
  */
-@Suppress("UNUSED_PARAMETER")
 public fun GraphicsLayerScope.mochiBlurAlpha(alpha: Float, blur: Dp, continuous: Boolean = false) {
     this.alpha = alpha
-    val active = scaledBlurRadius(blur.toPx()) > 0f
+    val px = blur.toPx()
+    val active = if (continuous) continuousBlurRadius(px) > 0f else scaledBlurRadius(px) > 0f
     compositingStrategy = if (active && alpha < 1f) nestedLayerAlphaStrategy else AlphaStrategy.Auto
 }

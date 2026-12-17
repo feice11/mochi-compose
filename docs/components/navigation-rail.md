@@ -4,17 +4,17 @@
 
 `ui.feice.mochi.navigation`
 
-The [root tab scaffold](tabbar.md) displays `MochiNavigationRail` at available widths of `600dp` or more. It handles safe insets, selection and reselecting a tab to scroll to the top. `MochiNavigationRail` shares `MochiTabBarBehavior`, `MochiTabItem` (including `selectedIcon`), and the spring indicator motion engine with `MochiTabBar`:
+The [root tab scaffold](tabbar.md) displays `MochiNavigationRail` at available widths of `600dp` or more. It handles safe insets, selection and reselecting a tab to scroll to the top. `MochiNavigationRail` shares color tokens (`MochiTabBarDefaults.colors()`), `MochiTabBarBehavior`, `MochiTabItem` (including `selectedIcon`), and the spring indicator motion engine with `MochiTabBar`:
 
-- **Default style (`Docked + Tile + All labels + Solid`)**: `MochiNavigationRailStyle.Docked` docks the rail flush to the leading edge across the full height with top-aligned destinations, icons above labels, and a background integrated into the page canvas (using the theme's bar glass material when glass is enabled). `MochiNavigationRailIndicator.Tile` wraps both icon and label in a `64dp`-wide continuous-curvature (`18dp` G2) rounded rectangle. With `solidSelected = true`, the selected tile uses an opaque elevated surface one step brighter than the rail background with a subtle hairline border, morphs to the filled `selectedIcon` when provided, and renders the active icon and label in the primary `onSurface` foreground while unselected destinations remain in `onSurfaceVariant` secondary gray without background blocks.
-- **Configurable variants**: Pass `style = MochiNavigationRailStyle.Floating` for a vertically centered floating container (sharing liquid glass and press lens with `MochiTabBar` when glass is active). Pass `indicator = MochiNavigationRailIndicator.Pill` for the compact icon-only capsule (`56dp × 32dp`). Pass `solidSelected = false` for a translucent accent-tinted indicator while keeping outline icons. Pass `behavior` (`MochiTabBarDefaults.behavior()`, `MochiTabBarDefaults.behavior(selectedLabelOnly = true)`, or `MochiTabBarDefaults.iconOnlyBehavior()`) to switch between all labels, selected label only, and icon-only layouts.
-- **Continuous interruptible motion**: Cross-destination selection stretches and settles along the same spring as `MochiTabBar`, responds on the press frame, and can be interrupted mid-flight without snapping backward. Switching between `Docked` and `Floating`, `Tile` and `Pill`, `solidSelected`, and label modes animates smoothly without instant cuts. It brings the selected item into view when the selection or viewport size changes. For a drawer see [Sidebar](sidebar.md).
+- **Core design rule**: **Selection indicators never add drop shadows or borders, derive their colors from the same source as `MochiTabBar`, and derive outer corner radii from the runtime-measured gap to remain concentric**. When `solidSelected = true`, the indicator uses the exact `secondaryContainer` fill of `MochiTabBar` (inheriting Monet dynamic colors and matching `MochiTabBar` across Mochi, iOS, and Nothing appearances), with `LocalMochiControlPalette.current?.tabSelected ?: onSecondaryContainer` (`primary` on glass bars) for the active icon and label; when `solidSelected = false`, no background block is drawn (`Color.Transparent`) while active icons and labels render in the accent color. Neither solid nor non-solid indicators draw shadows or strokes; the `Floating` outer container uses the exact same `MochiTheme.shadows.raised` shadow tier as `MochiTabBar`, and both the floating container corner radius and keyboard focus ring radius equal `innerRadius + actualMinGap` computed at runtime without hardcoded constants. Press glow tracks and clips strictly to the pressed item contour without lighting up empty rail space.
+- **Default appearance and tab-derived presets (`MochiNavigationRailPreset`)**: Defaults to `MochiNavigationRailDefaults.DefaultPreset` (`PillPreset`: `Docked + Pill + selectedLabelOnly = true + Solid`) — full-height edge-docked layout with the original `56dp × 32dp` (`56dp × 36dp` in icon-only mode) continuous capsule, showing the label only below the active item while unselected items center their outline icons. `MochiNavigationRailDefaults` provides five named presets derived from `MochiTabBar` rules: `PillPreset` (default tab-style capsule), `TilePreset` (`64dp`-wide `18dp` G2 solid tile wrapping icon and all labels), `FloatingPreset` (vertically centered concentric floating container with tab capsule), `IconOnlyPreset` (docked icon-only capsule), and `AccentOnlyPreset` (accent icon and label without a background block).
+- **Continuous interruptible motion**: Cross-destination selection stretches and settles along the same spring as `MochiTabBar`, responds on the press frame, and can be interrupted mid-flight without snapping backward. Switching between presets or individual `Docked` / `Floating`, `Tile` / `Pill`, `solidSelected`, and label options animates smoothly without instant cuts. It brings the selected item into view when the selection or viewport size changes. For a drawer see [Sidebar](sidebar.md).
 
 When using the rail on its own, place it beside the content in a row with bounded height and handle window insets in the host. Pass `dividersAfter` to insert short group dividers after specific item indices, and use `footer` with `MochiNavigationRailItem` to pin auxiliary actions (such as Settings) at the bottom of the rail. Keep the selected index outside any width branch.
 
 Drag vertically from the current item and release over a destination to select it. When all items fit, the drag can start anywhere on the rail. In a short window, dragging from another item scrolls the list. Cancelling the gesture returns the indicator to the original item. Disabling the rail also disables scrolling.
 
-Pass a pair of `ImageVector` icons to morph between outlines and filled shapes with `MochiMorphIcon` when `solidSelected` is `true`. A single icon serves both states. Custom icon slots use a blur crossfade transition, and labels use `MochiBlurText` when their text changes.
+Pass a pair of `ImageVector` icons to morph between outlines and filled shapes with `MochiMorphIcon` when active. A single icon serves both states. Custom icon slots use a blur crossfade transition, and labels use `MochiBlurText` when their text changes.
 
 ```kotlin
 val home = requireNotNull(rememberMochiLucideIcon("house", MochiIconStyle.Outline))
@@ -31,10 +31,7 @@ Row(Modifier.fillMaxSize()) {
         items = destinations,
         selectedIndex = index,
         onSelect = { index = it },
-        behavior = MochiTabBarDefaults.behavior(),
-        style = MochiNavigationRailStyle.Docked,
-        indicator = MochiNavigationRailIndicator.Tile,
-        solidSelected = true,
+        preset = MochiNavigationRailDefaults.DefaultPreset,
         dividersAfter = setOf(1),
         footer = { MochiNavigationRailItem(settings, onClick = { /* open settings */ }) },
     )
@@ -49,13 +46,14 @@ Row(Modifier.fillMaxSize()) {
 | `items` | `ImmutableList<MochiTabItem>` | — | Destination labels, outline/filled icons, and badges. |
 | `selectedIndex` | `Int` | — | Zero-based active index. An out-of-range index leaves all items unselected. |
 | `onSelect` | `(Int) -> Unit` | — | Invoked with the index selected by tap or vertical drag. |
+| `preset` | `MochiNavigationRailPreset` | (required in preset overload) | Applies a tab-derived preset (`style`, `indicator`, `solidSelected`, `behavior`) from `MochiNavigationRailDefaults`. |
 | `modifier` | `Modifier` | `Modifier` | Applied to the root rail column. |
 | `enabled` | `Boolean` | `true` | Enables tap, vertical drag selection, and scrolling. |
-| `behavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | Shared with `MochiTabBar`; controls all labels (`showLabels = true`), selected label only (`selectedLabelOnly = true`), or icon-only (`MochiTabBarDefaults.iconOnlyBehavior()`), plus gel stretch and haptics. |
-| `style` | `MochiNavigationRailStyle` | `MochiNavigationRailDefaults.Style` | `Docked` for a full-height edge-docked rail, or `Floating` for a vertically centered floating container. |
-| `indicator` | `MochiNavigationRailIndicator` | `MochiNavigationRailDefaults.Indicator` | `Tile` for a continuous rounded rectangle wrapping icon and label, or `Pill` for an icon-only capsule. |
-| `solidSelected` | `Boolean` | `MochiNavigationRailDefaults.SolidSelected` | `true` for an opaque elevated indicator block with filled `selectedIcon` and `onSurface` foreground; `false` for a translucent accent indicator with outline icons. |
-| `colors` | `MochiTabBarColors` | `MochiNavigationRailDefaults.colors(solidSelected, style)` | Container, indicator, active/inactive foreground, shadow, and badge colors. |
+| `behavior` | `MochiTabBarBehavior` | `MochiNavigationRailDefaults.behavior()` | Shared with `MochiTabBar`; defaults to selected label only (`selectedLabelOnly = true`), and also supports all labels (`selectedLabelOnly = false`) or icon-only (`MochiTabBarDefaults.iconOnlyBehavior()`). |
+| `style` | `MochiNavigationRailStyle` | `MochiNavigationRailDefaults.Style` | `Docked` for a full-height edge-docked rail, or `Floating` for a vertically centered concentric floating container. |
+| `indicator` | `MochiNavigationRailIndicator` | `MochiNavigationRailDefaults.Indicator` | `Pill` (default) for the original `56dp × 32dp` icon capsule, or `Tile` for a `64dp`-wide continuous rounded rectangle wrapping icon and label. |
+| `solidSelected` | `Boolean` | `MochiNavigationRailDefaults.SolidSelected` | `true` for an opaque `secondaryContainer` block matching `MochiTabBar` (zero shadow, zero border); `false` for no block with accent-colored icon and label. |
+| `colors` | `MochiTabBarColors` | `MochiNavigationRailDefaults.colors(solidSelected, style)` | Container, indicator, active/inactive foreground, shadow, and badge colors derived from `MochiTabBarDefaults.colors()`. |
 | `dividersAfter` | `Set<Int>` | `emptySet()` | Inserts a short group divider below each listed item index. |
 | `footer` | `(@Composable ColumnScope.() -> Unit)?` | `null` | Bottom-pinned slot for auxiliary actions (pair with `MochiNavigationRailItem`). |
 
@@ -68,9 +66,9 @@ Row(Modifier.fillMaxSize()) {
 | `modifier` | `Modifier` | `Modifier` | Applied to the item container. |
 | `selected` | `Boolean` | `false` | Whether the auxiliary item renders in the active state. |
 | `enabled` | `Boolean` | `true` | Enables click and focus interaction. |
-| `behavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | Matches label visibility and row height with the main rail. |
-| `indicator` | `MochiNavigationRailIndicator` | `MochiNavigationRailDefaults.Indicator` | Matches `Tile` or `Pill` press/active indicator geometry. |
-| `solidSelected` | `Boolean` | `MochiNavigationRailDefaults.SolidSelected` | Matches solid or translucent active indicator styling. |
+| `behavior` | `MochiTabBarBehavior` | `MochiNavigationRailDefaults.behavior()` | Matches label visibility (selected label only by default) and row height with the main rail. |
+| `indicator` | `MochiNavigationRailIndicator` | `MochiNavigationRailDefaults.Indicator` | Matches `Pill` or `Tile` press/active indicator geometry. |
+| `solidSelected` | `Boolean` | `MochiNavigationRailDefaults.SolidSelected` | Matches solid indicator block or accent-only styling. |
 | `colors` | `MochiTabBarColors` | `MochiNavigationRailDefaults.colors(solidSelected)` | Color tokens for the footer item. |
 
 ### MochiNavigationRailDefaults
@@ -78,8 +76,14 @@ Row(Modifier.fillMaxSize()) {
 | Name | Value | Description |
 |---|---|---|
 | `Style` | `MochiNavigationRailStyle.Docked` | Default rail container style. |
-| `Indicator` | `MochiNavigationRailIndicator.Tile` | Default selected indicator shape. |
-| `SolidSelected` | `true` | Default solid elevated selection mode. |
+| `Indicator` | `MochiNavigationRailIndicator.Pill` | Default selected indicator shape (original capsule). |
+| `SolidSelected` | `true` | Default solid `secondaryContainer` selection mode. |
+| `DefaultPreset` / `PillPreset` | `MochiNavigationRailPreset` | Default preset: docked full-height + original pill + solid block + selected label only. |
+| `TilePreset` | `MochiNavigationRailPreset` | Solid tile preset: docked full-height + `64dp` G2 rounded rectangle wrapping icon and label + all labels. |
+| `FloatingPreset` | `MochiNavigationRailPreset` | Floating wrapper preset: vertically centered concentric floating container + tab capsule + selected label only. |
+| `IconOnlyPreset` | `MochiNavigationRailPreset` | Icon-only preset: docked full-height + centered capsule + labels hidden. |
+| `AccentOnlyPreset` | `MochiNavigationRailPreset` | Accent-only preset: docked full-height + no background block + accent icon and selected label. |
+| `behavior(showLabels, selectedLabelOnly)` | `MochiTabBarBehavior` | Returns the shared behavior with `selectedLabelOnly = true` by default. |
 | `Width` | `88dp` | Default rail width. |
 | `MinItemHeight` | `52dp` | Minimum destination height. |
 | `TileWidth` | `64dp` | Width of the `Tile` indicator. |
@@ -87,7 +91,7 @@ Row(Modifier.fillMaxSize()) {
 | `TileIconOnlyHeight` | `56dp` | Height of the `Tile` indicator in icon-only mode. |
 | `TileCornerRadius` | `18dp` | Continuous G2 corner radius of the `Tile` indicator. |
 | `IndicatorWidth` | `56dp` | Width of the `Pill` indicator. |
-| `IndicatorHeight` | `32dp` | Height of the `Pill` indicator when labels are shown. |
+| `IndicatorHeight` | `32dp` | Height of the `Pill` indicator when labels are shown (`36dp` in icon-only mode). |
 | `DividerWidth` | `32dp` | Width of group dividers. |
 | `Padding` | `8dp` | Outer content inset. |
-| `colors(solidSelected, style, ...)` | `MochiTabBarColors` | Builds theme-aware light/dark colors for solid or translucent selection across `Docked` and `Floating` styles. |
+| `colors(solidSelected, style, ...)` | `MochiTabBarColors` | Delegates to `MochiTabBarDefaults.colors()` for Monet and appearance-consistent colors. |

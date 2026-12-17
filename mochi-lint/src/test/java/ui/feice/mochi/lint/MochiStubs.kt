@@ -358,6 +358,158 @@ internal object MochiStubs {
         ).indented(),
     )
 
+    val shadows = arrayOf(
+        kotlin(
+            """
+            package androidx.compose.ui.draw
+
+            import androidx.compose.ui.Modifier
+
+            fun Modifier.shadow(elevation: Float, shape: Any = Any(), clip: Boolean = false): Modifier = this
+            fun Modifier.dropShadow(shape: Any, shadow: Any): Modifier = this
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package androidx.compose.ui.graphics
+
+            import androidx.compose.ui.Modifier
+
+            interface GraphicsLayerScope {
+                var shadowElevation: Float
+            }
+
+            fun Modifier.graphicsLayer(shadowElevation: Float = 0f): Modifier = this
+            fun Modifier.graphicsLayer(block: GraphicsLayerScope.() -> Unit): Modifier = this
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package androidx.compose.foundation
+
+            import androidx.compose.ui.Modifier
+            import androidx.compose.ui.graphics.Color
+
+            fun Modifier.border(width: Float, color: Color, shape: Any = Any()): Modifier = this
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.shape
+
+            import androidx.compose.ui.Modifier
+            import androidx.compose.ui.graphics.Color
+
+            fun Modifier.mochiBorder(width: Float, color: Color, shape: Any): Modifier = this
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.effect.metaball
+
+            import androidx.compose.ui.graphics.drawscope.DrawScope
+
+            data class MochiMetaballShadow(
+                val ambientOffset: Float,
+                val ambientSigma: Float,
+                val ambientAlpha: Float,
+                val keyOffset: Float,
+                val keySigma: Float,
+                val keyAlpha: Float,
+                val ambientInset: Float = 0f,
+            ) {
+                companion object {
+                    val None: MochiMetaballShadow = TODO()
+                    fun elevated(density: Any, elevation: Float, dark: Boolean, visibility: Float = 1f): MochiMetaballShadow = None
+                }
+            }
+
+            fun DrawScope.drawMochiMetaball(
+                renderer: Any,
+                frame: Any,
+                colors: Any,
+                shadow: MochiMetaballShadow = MochiMetaballShadow.None,
+            ) {}
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.effect.shadow
+
+            import androidx.compose.ui.graphics.Color
+            import androidx.compose.ui.graphics.drawscope.DrawScope
+            import ui.feice.mochi.effect.metaball.MochiMetaballShadow
+
+            fun DrawScope.drawMochiShadow(rect: Any, cornerRadius: Float, shadow: MochiMetaballShadow, color: Color) {}
+            fun DrawScope.drawRoundRectShadow(rect: Any, cornerRadius: Float, sigma: Float, dy: Float, color: Color) {}
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.theme
+
+            import ui.feice.mochi.effect.metaball.MochiMetaballShadow
+
+            data class MochiShadowLevel(
+                val ambientOffset: Float,
+                val ambientBlur: Float,
+                val ambientInset: Float,
+                val ambientAlpha: Float,
+                val ambientAlphaDark: Float,
+                val keyOffset: Float,
+                val keyBlur: Float,
+                val keyAlpha: Float,
+                val keyAlphaDark: Float,
+            ) {
+                fun resolve(density: Any, dark: Boolean, visibility: Float = 1f): MochiMetaballShadow = MochiMetaballShadow.None
+            }
+
+            class MochiShadows(
+                val contact: MochiShadowLevel,
+                val raised: MochiShadowLevel,
+                val floating: MochiShadowLevel,
+            )
+
+            object MochiTheme {
+                val shadows: MochiShadows = TODO()
+            }
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.basic
+
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+
+            @Composable
+            fun MochiSegmentedControl(selectedIndex: Int, onSelect: (Int) -> Unit, items: List<String>, modifier: Modifier = Modifier) {}
+
+            @Composable
+            fun MochiCardStack(
+                items: List<String>,
+                expanded: Boolean,
+                onExpandedChange: (Boolean) -> Unit,
+                modifier: Modifier = Modifier,
+            ) {}
+
+            @Composable
+            fun MochiTabBar(selectedIndex: Int, onSelect: (Int) -> Unit, items: List<Any>, modifier: Modifier = Modifier) {}
+            """,
+        ).indented(),
+        kotlin(
+            """
+            package ui.feice.mochi.navigation
+
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+
+            @Composable
+            fun MochiNavigationRail(selectedIndex: Int, onSelect: (Int) -> Unit, items: List<Any>, modifier: Modifier = Modifier) {}
+            """,
+        ).indented(),
+    )
+
     val all: Array<TestFile> = arrayOf(
         compose,
         ui,

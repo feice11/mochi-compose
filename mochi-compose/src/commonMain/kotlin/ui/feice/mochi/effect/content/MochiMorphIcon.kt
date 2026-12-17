@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
@@ -39,16 +38,16 @@ import kotlin.math.sqrt
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.anim.mochiSpring
 import ui.feice.mochi.theme.LocalContentColor
-import ui.feice.mochi.utils.needsGlBlur
 
 /** 图标原位变形的默认参数 */
 public object MochiMorphIconDefaults {
-    /** 变形的弹簧：和内容变换一样用 snappy（300ms、回弹 0.15） */
-    public val Spring: AnimationSpec<Float> = ContentSpring
+    /** 变形的弹簧（近似 SF Symbols Magic Replace 节奏）：440ms、微回弹 0.10，给笔画配对迁移留足可辨识过程 */
+    public val Spring: AnimationSpec<Float> = mochiSpring(440, bounce = 0.10, visibilityThreshold = 0.001f)
 
-    /** 变形到一半时的最大模糊（掩盖中间形状不规整的那一下） */
-    public val Blur: Dp = 1.5.dp
+    /** 变形到一半时的峰值连续模糊（柔化中间几何过渡形态） */
+    public val Blur: Dp = 1.75.dp
 }
 
 /**
@@ -77,12 +76,8 @@ public fun MochiMorphIcon(
     val settled by remember(state) { derivedStateOf { state.settled } }
     val blurModifier = if (settled) {
         Modifier
-    } else if (needsGlBlur) {
-        Modifier.mochiBlur { blur * state.blurFraction }
     } else {
-        Modifier.graphicsLayer {
-            renderEffect = mochiCachedBlur(blur.toPx() * state.blurFraction)
-        }
+        Modifier.mochiBlur(continuous = true) { blur * state.blurFraction }
     }
     Canvas(modifier.size(size).then(blurModifier)) {
         state.draw(this, tint)

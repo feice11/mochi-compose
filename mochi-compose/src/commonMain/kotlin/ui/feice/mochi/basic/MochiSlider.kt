@@ -82,7 +82,7 @@ public object MochiSliderDefaults {
         activeTrack: Color = MochiTheme.colorScheme.primary,
         inactiveTrack: Color = MochiDefaults.controlTrack(),
         thumb: Color = MochiDefaults.sliderThumb(),
-        thumbShadow: Color = Color.Black.copy(alpha = 0.22f),
+        thumbShadow: Color = MochiTheme.colorScheme.shadow,
         tick: Color = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
     ): MochiSliderColors = remember(activeTrack, inactiveTrack, thumb, thumbShadow, tick) {
         MochiSliderColors(activeTrack, inactiveTrack, thumb, thumbShadow, tick)
@@ -191,6 +191,7 @@ public fun MochiSlider(
     val currentGlowSpec by rememberUpdatedState(glowSpec)
     val scope = rememberCoroutineScope()
     val shadows = MochiTheme.shadows
+    val dark = MochiTheme.colorScheme.isDark
 
     SideEffect {
         state.targetFraction = fraction
@@ -468,6 +469,7 @@ public fun MochiSlider(
                         shadows,
                         state.glow,
                         state.obtainThumbPath(),
+                        dark = dark,
                     )
                 },
         )

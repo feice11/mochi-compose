@@ -58,11 +58,12 @@ import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.ControlSmoothing
 import ui.feice.mochi.basic.parts.mochiPointerInput
-import ui.feice.mochi.effect.shadow.drawRoundRectShadow
+import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.navigation.LocalMochiNavEntry
 import ui.feice.mochi.navigation.LocalMochiNavigator
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
 import ui.feice.mochi.utils.lerp
@@ -180,6 +181,9 @@ private fun IntensityTrack(
     val fallbackGradient = remember { FallbackFieldCache() }
     val trackCache = remember { G2PathCache() }
     val borderCache = remember { G2PathCache() }
+    val shadows = MochiTheme.shadows
+    val dark = MochiTheme.colorScheme.isDark
+    val shadowColor = MochiTheme.colorScheme.shadow
 
     Box(
         modifier
@@ -339,7 +343,6 @@ private fun IntensityTrack(
                 val hairStroke = Stroke(hair)
                 val tickBaseRadius = MochiIntensitySliderDefaults.TickSize.toPx() / 2f
                 val thumbBaseRadius = MochiIntensitySliderDefaults.ThumbSize.toPx() / 2f
-                val thumbShadowSigma = (2f * density) * 0.57735f + 0.5f
                 val trackRect = Rect(left, top, left + w, top + trackH)
                 val trackPath = if (w > 0f) trackCache.get(trackRect, trackH / 2f, ControlSmoothing) else null
                 val borderPath = if (w > 0f) {
@@ -397,14 +400,17 @@ private fun IntensityTrack(
                     // 到顶时的爆散：在拇指下面，可以飞出轨道
                     fx.drawBurst(this, cx, cy, colors, alpha)
 
-                    // 拇指：白圆 + 0.5dp 描边 + 2dp 淡阴影（API 33+ 解析着色器零阴影纹理缓存）
+                    // 拇指：白圆 + 0.5dp 描边 + 主题 contact/contactPressed 双层淡投影
                     val radius = thumbBaseRadius * thumbScale.value
-                    drawRoundRectShadow(
+                    val pressFrac = ((thumbScale.value - 1f) / (PressedScale - 1f)).coerceIn(0f, 1f)
+                    val resolvedShadow = ui.feice.mochi.theme.lerp(shadows.contact, shadows.contactPressed, pressFrac)
+                        .resolve(this, dark, alpha)
+                    drawMochiShadow(
                         Rect(cx - radius, cy - radius, cx + radius, cy + radius),
                         cornerRadius = radius,
-                        sigma = thumbShadowSigma,
-                        dy = 0f,
-                        color = Color.Black.copy(alpha = 0.1f * alpha),
+                        shadow = resolvedShadow,
+                        color = shadowColor,
+                        opaqueInterior = alpha >= 0.99f && colors.thumb.alpha >= 1f,
                     )
                     drawCircle(colors.thumb, radius, Offset(cx, cy), alpha = alpha)
                     drawCircle(colors.thumbBorder, radius - hair / 2f, Offset(cx, cy), style = hairStroke, alpha = alpha)

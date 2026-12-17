@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,11 +36,15 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ui.feice.mochi.basic.MochiTabBarColors
 import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabItem
+import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.MochiControlPalette
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.darkColorScheme
@@ -55,6 +60,7 @@ class MochiNavigationRailDesktopTest {
         val itemCentersY = FloatArray(4)
         var footerBounds = Rect.Zero
         var canvasColor = Color.Unspecified
+        var expectedIndicatorColor = Color.Unspecified
 
         val destinations = persistentListOf(
             MochiTabItem("主页") { tint ->
@@ -96,6 +102,7 @@ class MochiNavigationRailDesktopTest {
             MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
                 val bg = MochiDefaults.groupedBackground()
                 canvasColor = bg
+                expectedIndicatorColor = MochiTabBarDefaults.colors().indicator
                 Row(Modifier.fillMaxSize().background(bg)) {
                     MochiNavigationRail(
                         items = destinations,
@@ -130,30 +137,37 @@ class MochiNavigationRailDesktopTest {
             val dockedTopIconY = itemCentersY[0]
             val gap01 = itemCentersY[1] - itemCentersY[0]
             val gap12 = itemCentersY[2] - itemCentersY[1]
+            val gap23 = itemCentersY[3] - itemCentersY[2]
 
-            // 1. 默认 Docked + Tile + 全部文字 + 实心：首项顶部对齐、分组分隔线拉开间距、底部固定项贴近底端
+            // 1. 默认 Docked + Pill + 仅选中项显示文字 + 实心：首项顶部对齐且图标上移让出标签、分组分隔线拉开间距、底部固定项贴近底端
             assertTrue("Expected top-aligned first icon in Docked style, got y=$dockedTopIconY", dockedTopIconY < 45f)
-            assertTrue("Expected divider gap between item 1 and 2 ($gap12 > $gap01 + 12)", gap12 > gap01 + 12f)
+            assertTrue("Expected selected item 0 icon shifted up vs centered unselected items ($gap01 > $gap23 + 6)", gap01 > gap23 + 6f)
+            assertTrue("Expected divider gap between item 1 and 2 ($gap12 > $gap23 + 12)", gap12 > gap23 + 12f)
             assertTrue("Expected footer pinned near bottom, got $footerBounds", footerBounds.bottom > 500f)
 
-            // 2. 像素断言：贴边空白区与画布底色一致，首项实心 Tile 同时覆盖图标外侧与文字下方，未选中项无底块
+            // 2. 像素断言：贴边空白区与画布底色一致，首项实心 56×32dp Pill 与底栏 indicator 同色且仅包裹图标，无阴影无描边
             val dockedPixels = scene.render(clock).use { it.toComposeImageBitmap().toPixelMap() }
             val railEmptyBg = dockedPixels[44, 380]
             assertTrue(
                 "Expected docked rail background integrated with page canvas, got $railEmptyBg vs $canvasColor",
                 colorDiff(railEmptyBg, canvasColor) < 0.02f,
             )
-            val tileUpperSample = dockedPixels[20, dockedTopIconY.roundToInt()]
-            val tileLowerSample = dockedPixels[20, (dockedTopIconY + 24f).roundToInt()]
+            val pillInnerSample = dockedPixels[26, dockedTopIconY.roundToInt()]
+            val pillLabelBelowSample = dockedPixels[22, (dockedTopIconY + 24f).roundToInt()]
+            val pillOutsideLeftSample = dockedPixels[12, dockedTopIconY.roundToInt()]
             assertTrue(
-                "Expected solid white Tile around first icon, got $tileUpperSample vs $canvasColor",
-                tileUpperSample.red > 0.98f && colorDiff(tileUpperSample, canvasColor) > 0.03f,
+                "Expected default Pill indicator to match MochiTabBarDefaults.colors().indicator, got $pillInnerSample vs $expectedIndicatorColor",
+                colorDiff(pillInnerSample, expectedIndicatorColor) < 0.025f,
             )
             assertTrue(
-                "Expected Tile indicator to also wrap label area below icon, got $tileLowerSample vs $canvasColor",
-                tileLowerSample.red > 0.98f && colorDiff(tileLowerSample, canvasColor) > 0.03f,
+                "Expected 56×32dp Pill not to cover label area below icon and to cast zero contact shadow, got $pillLabelBelowSample vs $canvasColor",
+                colorDiff(pillLabelBelowSample, canvasColor) < 0.02f,
             )
-            val unselectedBgSample = dockedPixels[20, itemCentersY[1].roundToInt()]
+            assertTrue(
+                "Expected zero border/shadow outside Pill left edge, got $pillOutsideLeftSample vs $canvasColor",
+                colorDiff(pillOutsideLeftSample, canvasColor) < 0.015f,
+            )
+            val unselectedBgSample = dockedPixels[24, itemCentersY[1].roundToInt()]
             assertTrue(
                 "Expected unselected item to have no background block, got $unselectedBgSample vs $canvasColor",
                 colorDiff(unselectedBgSample, canvasColor) < 0.02f,
@@ -213,8 +227,8 @@ class MochiNavigationRailDesktopTest {
         var behavior by mutableStateOf(MochiTabBarDefaults.behavior())
         val rowBounds = Array(4) { Rect.Zero }
         var filledSelectedCalls by mutableIntStateOf(0)
-        var outlineSelectedCalls by mutableIntStateOf(0)
         var darkCanvas = Color.Unspecified
+        var expectedDarkIndicator = Color.Unspecified
 
         fun makeItem(index: Int, title: String): MochiTabItem = MochiTabItem(
             label = title,
@@ -223,7 +237,6 @@ class MochiNavigationRailDesktopTest {
                 Box(Modifier.size(20.dp).background(tint, CircleShape))
             },
             icon = { tint ->
-                if (index == selected) outlineSelectedCalls++
                 Box(Modifier.size(20.dp).background(tint))
             },
         )
@@ -232,6 +245,7 @@ class MochiNavigationRailDesktopTest {
             MochiTheme(colors = darkColorScheme(), systemBarAppearance = false) {
                 val bg = MochiDefaults.groupedBackground()
                 darkCanvas = bg
+                expectedDarkIndicator = MochiTabBarDefaults.colors().indicator
                 val items = persistentListOf(
                     makeItem(0, "组件"),
                     makeItem(1, "效果"),
@@ -316,8 +330,8 @@ class MochiNavigationRailDesktopTest {
             assertTrue("Expected solidSelected=true to render filled selectedIcon", filledSelectedCalls > 0)
             val solidTilePixel = darkSolidPixels[24, rowBounds[0].center.y.roundToInt()]
             assertTrue(
-                "Expected dark solid Tile brighter than rail canvas, got $solidTilePixel vs $darkCanvas",
-                solidTilePixel.red > darkCanvas.red + 0.05f,
+                "Expected dark solid Tile to match MochiTabBarDefaults.colors().indicator ($expectedDarkIndicator), got $solidTilePixel vs canvas $darkCanvas",
+                colorDiff(solidTilePixel, expectedDarkIndicator) < 0.025f && colorDiff(solidTilePixel, darkCanvas) > 0.04f,
             )
 
             // 2. 跨多项点击（0 -> 3）+ 半途打断改点 1：跨项飞行中有形变拉伸，打断帧零回抽并平滑折返至 1
@@ -395,16 +409,18 @@ class MochiNavigationRailDesktopTest {
             indicator = MochiNavigationRailIndicator.Tile
             advance(35)
 
-            // 5. solidSelected true -> false 平滑切换：底色平滑过渡，且选中图标切换回线框版（outline icon）
-            outlineSelectedCalls = 0
+            // 5. solidSelected true -> false 平滑切换：底块平滑淡出至无底块透明（与画布一致），中间帧连续插值
             solidSelected = false
             advance(5)
             val midColorPixel = scene.render(clock).use { it.toComposeImageBitmap().toPixelMap() }[24, rowBounds[0].center.y.roundToInt()]
             advance(30)
             val nonSolidPixel = scene.render(clock).use { it.toComposeImageBitmap().toPixelMap() }[24, rowBounds[0].center.y.roundToInt()]
-            assertTrue("Expected solidSelected=false to switch to outline icon", outlineSelectedCalls > 0)
             assertTrue(
-                "Expected smooth color transition between solid and tinted non-solid indicator: solid=$solidTilePixel mid=$midColorPixel nonSolid=$nonSolidPixel",
+                "Expected solidSelected=false to draw no indicator block (matching canvas $darkCanvas), got $nonSolidPixel",
+                colorDiff(nonSolidPixel, darkCanvas) < 0.02f,
+            )
+            assertTrue(
+                "Expected smooth color transition between solid and non-solid indicator: solid=$solidTilePixel mid=$midColorPixel nonSolid=$nonSolidPixel",
                 colorDiff(midColorPixel, solidTilePixel) > 0.005f && colorDiff(midColorPixel, nonSolidPixel) > 0.005f,
             )
             solidSelected = true
@@ -441,6 +457,164 @@ class MochiNavigationRailDesktopTest {
             assertNotNull("IconOnly rail must retain accessible contentDescription", foundAccessibleDesc)
         } finally {
             scene.close()
+        }
+    }
+
+    @Test
+    fun colorsMatchTabBarConcentricOuterRadiusZeroIndicatorShadowAndSingleItemPressGlowIsolation() {
+        // 1. 默认预设与同心圆角几何推导公式防回归断言
+        assertEquals(MochiNavigationRailIndicator.Pill, MochiNavigationRailDefaults.Indicator)
+        assertTrue(MochiNavigationRailDefaults.behavior().selectedLabelOnly)
+        assertTrue(MochiNavigationRailDefaults.behavior().showLabels)
+        assertEquals(MochiNavigationRailDefaults.PillPreset, MochiNavigationRailDefaults.DefaultPreset)
+        assertFalse(MochiNavigationRailDefaults.TilePreset.behavior.selectedLabelOnly)
+        assertEquals(MochiNavigationRailStyle.Floating, MochiNavigationRailDefaults.FloatingPreset.style)
+        assertFalse(MochiNavigationRailDefaults.IconOnlyPreset.behavior.showLabels)
+        assertFalse(MochiNavigationRailDefaults.AccentOnlyPreset.solidSelected)
+
+        // Tile: containerW=72 (88 - 2*8), indW=64 -> horizGap=4; topPad=2 + indTop=2 -> topGap=4; innerR=18 -> outerR=22
+        assertEquals(
+            22f,
+            deriveConcentricOuterCornerPx(
+                innerCornerRadiusPx = 18f,
+                containerWidthPx = 72f,
+                indicatorWidthPx = 64f,
+                topPadPx = 2f,
+                indicatorTopOffsetPx = 2f,
+            ),
+            0.001f,
+        )
+        // Labeled Pill (d547dfb 56×32): containerW=72, indW=56 -> horizGap=8; topPad=4 + indTop=4 -> topGap=8; innerR=16 -> outerR=24
+        assertEquals(
+            24f,
+            deriveConcentricOuterCornerPx(
+                innerCornerRadiusPx = 16f,
+                containerWidthPx = 72f,
+                indicatorWidthPx = 56f,
+                topPadPx = 4f,
+                indicatorTopOffsetPx = 4f,
+            ),
+            0.001f,
+        )
+        // IconOnly Pill (56×36): containerW=72, indW=56 -> horizGap=8; topPad=0 + indTop=8 -> topGap=8; innerR=18 -> outerR=26
+        assertEquals(
+            26f,
+            deriveConcentricOuterCornerPx(
+                innerCornerRadiusPx = 18f,
+                containerWidthPx = 72f,
+                indicatorWidthPx = 56f,
+                topPadPx = 0f,
+                indicatorTopOffsetPx = 8f,
+            ),
+            0.001f,
+        )
+        // 自定义侧栏宽度（如 containerW=84, indW=64 -> horizGap=10, topGap=10 -> outerR=28）：完全由运行时实际间距推导
+        assertEquals(
+            28f,
+            deriveConcentricOuterCornerPx(
+                innerCornerRadiusPx = 18f,
+                containerWidthPx = 84f,
+                indicatorWidthPx = 64f,
+                topPadPx = 8f,
+                indicatorTopOffsetPx = 2f,
+            ),
+            0.001f,
+        )
+
+        // 2. 侧栏与底栏配色同源断言（浅色、深色、Nothing 控件色板 tabSelected 覆盖、非实心模式）
+        val nothingAccent = Color(0xFFD71921)
+        val nothingPalette = MochiControlPalette(
+            thumb = Color.White,
+            tabSelected = nothingAccent,
+        )
+        var lightTabColors: MochiTabBarColors? = null
+        var lightRailSolid: MochiTabBarColors? = null
+        var lightRailAccentOnly: MochiTabBarColors? = null
+        var darkTabColors: MochiTabBarColors? = null
+        var darkRailSolid: MochiTabBarColors? = null
+        var nothingTabColors: MochiTabBarColors? = null
+        var nothingRailSolid: MochiTabBarColors? = null
+        var nothingRailAccentOnly: MochiTabBarColors? = null
+
+        val colorScene = ImageComposeScene(width = 64, height = 64, density = Density(1f)) {
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                lightTabColors = MochiTabBarDefaults.colors()
+                lightRailSolid = MochiNavigationRailDefaults.colors(solidSelected = true)
+                lightRailAccentOnly = MochiNavigationRailDefaults.colors(solidSelected = false)
+            }
+            MochiTheme(colors = darkColorScheme(), systemBarAppearance = false) {
+                darkTabColors = MochiTabBarDefaults.colors()
+                darkRailSolid = MochiNavigationRailDefaults.colors(solidSelected = true)
+                CompositionLocalProvider(LocalMochiControlPalette provides nothingPalette) {
+                    nothingTabColors = MochiTabBarDefaults.colors()
+                    nothingRailSolid = MochiNavigationRailDefaults.colors(solidSelected = true)
+                    nothingRailAccentOnly = MochiNavigationRailDefaults.colors(solidSelected = false)
+                }
+            }
+        }
+        try {
+            colorScene.render(0L).close()
+            assertEquals(checkNotNull(lightTabColors), checkNotNull(lightRailSolid))
+            assertEquals(checkNotNull(darkTabColors), checkNotNull(darkRailSolid))
+            assertEquals(checkNotNull(nothingTabColors), checkNotNull(nothingRailSolid))
+            assertEquals(nothingAccent, checkNotNull(nothingRailSolid).selectedContent)
+            assertEquals(Color.Transparent, checkNotNull(lightRailAccentOnly).indicator)
+            assertEquals(Color.Transparent, checkNotNull(nothingRailAccentOnly).indicator)
+            assertEquals(nothingAccent, checkNotNull(nothingRailAccentOnly).selectedContent)
+        } finally {
+            colorScene.close()
+        }
+
+        // 3. 选中指示块零阴影零描边 + 单条目按压辉光隔离像素断言
+        var darkBg = Color.Unspecified
+        val items = persistentListOf(
+            MochiTabItem("主页") { tint -> Box(Modifier.size(18.dp).background(tint, CircleShape)) },
+            MochiTabItem("发现") { tint -> Box(Modifier.size(18.dp).background(tint, CircleShape)) },
+            MochiTabItem("资料库") { tint -> Box(Modifier.size(18.dp).background(tint, CircleShape)) },
+            MochiTabItem("收藏") { tint -> Box(Modifier.size(18.dp).background(tint, CircleShape)) },
+        )
+        val glowScene = ImageComposeScene(width = 320, height = 480, density = Density(1f)) {
+            MochiTheme(colors = darkColorScheme(), systemBarAppearance = false) {
+                darkBg = MochiDefaults.groupedBackground()
+                Row(Modifier.fillMaxSize().background(darkBg)) {
+                    MochiNavigationRail(
+                        items = items,
+                        selectedIndex = 0,
+                        onSelect = {},
+                        preset = MochiNavigationRailDefaults.PillPreset,
+                    )
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }
+        try {
+            var clock = 0L
+            fun pump(frames: Int) {
+                repeat(frames) {
+                    clock += 16_000_000L
+                    Snapshot.sendApplyNotifications()
+                    glowScene.render(clock).close()
+                }
+            }
+            pump(10)
+            val restPixels = glowScene.render(clock).use { it.toComposeImageBitmap().toPixelMap() }
+            // 按住下方空白区 y=420：整条侧栏不得发光，且首项选中胶囊不得被拽离原位
+            glowScene.sendPointerEvent(PointerEventType.Press, position = Offset(44f, 420f), timeMillis = clock / 1_000_000L)
+            pump(14)
+            val emptyHeldPixels = glowScene.render(clock).use { it.toComposeImageBitmap().toPixelMap() }
+            assertEquals(restPixels[44, 420], emptyHeldPixels[44, 420])
+            assertEquals(restPixels[24, 28], emptyHeldPixels[24, 28])
+            glowScene.sendPointerEvent(PointerEventType.Release, position = Offset(44f, 420f), timeMillis = clock / 1_000_000L)
+            pump(10)
+
+            // 按住第 1 项（y=88）：下半空白区 y=380 与第 3 项背景必须保持零高光污染
+            glowScene.sendPointerEvent(PointerEventType.Press, position = Offset(44f, 88f), timeMillis = clock / 1_000_000L)
+            pump(16)
+            val item1HeldPixels = glowScene.render(clock).use { it.toComposeImageBitmap().toPixelMap() }
+            assertEquals("Pressing item 1 must never light up lower rail strip", restPixels[44, 380], item1HeldPixels[44, 380])
+            assertEquals("Pressing item 1 must never light up item 3 background", restPixels[20, 212], item1HeldPixels[20, 212])
+        } finally {
+            glowScene.close()
         }
     }
 

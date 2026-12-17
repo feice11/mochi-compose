@@ -100,7 +100,8 @@ public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit,
     val scope = rememberCoroutineScope()
     val accent = MochiTheme.colorScheme.primary
     val dark = MochiTheme.colorScheme.isDark
-    val shadow = MochiTheme.shadows.lifted
+    val shadow = MochiTheme.shadows.raised
+    val shadowColor = MochiTheme.colorScheme.shadow
     val footnote = MochiTheme.textStyles.footnote
     val labelStyle = remember(footnote) {
         footnote.copy(
@@ -250,6 +251,7 @@ public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit,
                 accent = accent,
                 dark = dark,
                 shadow = shadow,
+                shadowColor = shadowColor,
                 modifier = Modifier.align(Alignment.TopStart),
             )
         }
@@ -266,6 +268,7 @@ private fun IndexBarBubble(
     accent: Color,
     dark: Boolean,
     shadow: MochiShadowLevel,
+    shadowColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val label = labels.getOrElse(shownIndex().coerceIn(0, labels.lastIndex)) { "" }
@@ -293,7 +296,7 @@ private fun IndexBarBubble(
                     size.toRect(),
                     size.minDimension / 2f,
                     resolvedShadow,
-                    Color.Black,
+                    shadowColor,
                     opaqueInterior = bubbleColor.alpha >= 1f,
                 )
             }

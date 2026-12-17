@@ -22,12 +22,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +34,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.GlassTabState
 import ui.feice.mochi.basic.LensGrowX
 import ui.feice.mochi.basic.LensGrowY
@@ -49,6 +50,8 @@ import ui.feice.mochi.basic.tabLens
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.LocalMochiGlassDark
+import ui.feice.mochi.effect.glow.MochiGlowDefaults
+import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.MochiCapsule
@@ -57,7 +60,7 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHaptics
 
-/** 只接管拖选。轻点、键盘和无障碍点击都由各项的 selectable 处理。 */
+/** 只接管拖选与单条目按压辉光。轻点、键盘和无障碍点击都由各项的 selectable 处理。 */
 internal fun Modifier.railGestures(
     solid: TabBarState?,
     lens: GlassTabState?,
@@ -68,10 +71,16 @@ internal fun Modifier.railGestures(
     indexAt: (Float) -> Float,
     selected: () -> Int,
     onSelect: (Int) -> Unit,
-): Modifier = pointerInput(solid, lens, scroll, count, step, haptics) {
+    totalContentHeightPx: Float = Float.POSITIVE_INFINITY,
+    glow: MochiGlowState? = null,
+    glowScope: CoroutineScope? = null,
+    indicatorSize: () -> Size = { Size.Zero },
+): Modifier = pointerInput(solid, lens, scroll, count, step, haptics, totalContentHeightPx, glow, glowScope) {
     val tracker = TabDragTracker(TabDragSlop.toPx(), TabDragHandoffSpan.toPx())
     awaitEachGesture {
         val down = awaitFirstDown(pass = PointerEventPass.Initial)
+        val localDownY = down.position.y + scroll.value.toFloat()
+        if (localDownY < 0f || localDownY > totalContentHeightPx) return@awaitEachGesture
         val start = tracker.onDown(down.position.y, count, indexAt)
         val scrollable = scroll.canScrollBackward || scroll.canScrollForward
         if (scrollable && (start != selected() || scroll.isScrollInProgress)) return@awaitEachGesture
@@ -80,6 +89,11 @@ internal fun Modifier.railGestures(
             held = true
         }
         lens?.press(start.toFloat(), down.position.y)
+        val activeGlow = if (glow != null && glowScope != null) glow else null
+        if (activeGlow != null && glowScope != null) {
+            val glowRadius = MochiGlowDefaults.radius(indicatorSize(), this)
+            glowScope.launch { activeGlow.press(down.position, glowRadius) }
+        }
         var tick = start
         var target: Int? = null
         var releaseTarget: Int? = null
@@ -104,6 +118,7 @@ internal fun Modifier.railGestures(
                     break
                 }
                 val y = change.position.y
+                activeGlow?.moveTo(change.position)
                 if (tracker.onMove(y, indexAt)) {
                     solid?.finger = tracker.currentIndex
                     lens?.drag(tracker.currentIndex, tracker.effectiveDragDx(y), y)
@@ -118,6 +133,10 @@ internal fun Modifier.railGestures(
         } finally {
             solid?.release(releaseTarget)
             lens?.release((releaseTarget ?: selected()).toFloat())
+            if (activeGlow != null && glowScope != null) {
+                activeGlow.markReleased()
+                glowScope.launch { activeGlow.release() }
+            }
         }
         if (tracker.dragging && target != null) onSelect(target)
     }
@@ -127,7 +146,6 @@ internal fun Modifier.railGestures(
 internal fun BoxScope.RailSurface(
     floatingProgress: Float,
     floatingCornerRadius: Dp,
-    solidSelected: Boolean,
     fill: GlassFill?,
     colors: MochiTabBarColors,
     hairlineColor: Color,
@@ -142,8 +160,6 @@ internal fun BoxScope.RailSurface(
         val dark = MochiTheme.colorScheme.isDark
         val shadows = MochiTheme.shadows
         val containerPath = remember { G2PathCache() }
-        val borderPath = remember { G2PathCache() }
-        val outerBorderColor = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.05f)
         Box(
             Modifier
                 .matchParentSize()
@@ -165,21 +181,6 @@ internal fun BoxScope.RailSurface(
                             if (containerAlpha > 0.001f) {
                                 val path = containerPath.get(rect, radius, 1f)
                                 drawPath(path, colors.container.copy(alpha = 1f), alpha = containerAlpha)
-                            }
-                            val strokeAlpha = outerBorderColor.alpha * fp
-                            if (solidSelected && strokeAlpha > 0.002f) {
-                                val strokeWidth = 1f
-                                val half = strokeWidth * 0.5f
-                                val inner = Rect(half, half, size.width - half, size.height - half)
-                                if (inner.width > 0f && inner.height > 0f) {
-                                    val strokePath = borderPath.get(inner, (radius - half).coerceAtLeast(0f), 1f)
-                                    drawPath(
-                                        strokePath,
-                                        outerBorderColor.copy(alpha = 1f),
-                                        alpha = strokeAlpha,
-                                        style = Stroke(strokeWidth),
-                                    )
-                                }
                             }
                         }
                     } else {
@@ -219,16 +220,8 @@ internal fun BoxScope.RailSurface(
     ) {
         val adaptive = fill.material.adaptive
         val foreground = LocalContentColor.current
-        val resolvedColors = if (adaptive) {
-            colors.copy(
-                content = foreground.copy(alpha = 0.62f),
-                selectedContent = if (solidSelected) foreground else colors.selectedContent,
-            )
-        } else {
-            colors
-        }
         Box(Modifier.fillMaxSize()) {
-            cells(this, resolvedColors)
+            cells(this, if (adaptive) colors.copy(content = foreground) else colors)
         }
     }
 }
@@ -241,7 +234,6 @@ internal fun BoxScope.RailGlassLens(
     lens: GlassTabState?,
     solidSelected: Boolean,
     colors: MochiTabBarColors,
-    borderColor: Color,
     indicatorWidthPx: Float,
     indicatorHeightPx: Float,
     indicatorTopOffsetPx: Float,
@@ -256,7 +248,6 @@ internal fun BoxScope.RailGlassLens(
     val indicatorHeight = with(density) { indicatorHeightPx.toDp() }
     val indicatorCorner = with(density) { indicatorCornerRadiusPx.toDp() }
     val lensShape = remember(indicatorCorner) { MochiRoundedRectangle(indicatorCorner) }
-    val borderPath = remember { G2PathCache() }
     val effectiveClip = if (floatingProgress > 0.01f) clipShape else RectangleShape
     Box(
         Modifier
@@ -275,33 +266,14 @@ internal fun BoxScope.RailGlassLens(
                     pressProgress = { lens.pressProgress },
                     indicatorColor = {
                         when {
-                            solidSelected -> colors.indicator.copy(alpha = if (dark) 0.78f else 0.88f)
-                            fill.material.adaptive -> Color.Black.copy(alpha = if (dark) 0.28f else 0.10f)
+                            !solidSelected -> Color.Transparent
+                            fill.material.adaptive -> Color.Black.copy(alpha = if (dark) 0.3f else 0.1f)
                             else -> colors.indicator
                         }
                     },
                     stretchX = { lensStretchScaleY(lens.stretch) * (1f + 2f * LensGrowX.value / safeHeightDp * lens.growProgress) },
                     stretchY = { lensStretchScaleX(lens.stretch) * (1f + 2f * LensGrowY.value / safeHeightDp * lens.growProgress) },
                     shape = { lensShape },
-                    onDrawExtra = if (solidSelected && borderColor.isSpecified && borderColor.alpha > 0.001f) {
-                        {
-                            val rest = 1f - lens.pressProgress.coerceIn(0f, 1f)
-                            val strokeAlpha = borderColor.alpha * rest
-                            if (strokeAlpha > 0.002f) {
-                                val strokeWidth = 1f
-                                val half = strokeWidth * 0.5f
-                                val inner = Rect(half, half, size.width - half, size.height - half)
-                                if (inner.width > 0f && inner.height > 0f) {
-                                    val maxR = min(size.width, size.height) * 0.5f
-                                    val r = indicatorCornerRadiusPx.coerceIn(0f, maxR)
-                                    val path = borderPath.get(inner, (r - half).coerceAtLeast(0f), 1f)
-                                    drawPath(path, borderColor.copy(alpha = 1f), alpha = strokeAlpha, style = Stroke(strokeWidth))
-                                }
-                            }
-                        }
-                    } else {
-                        null
-                    },
                 ),
         )
     }

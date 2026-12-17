@@ -166,4 +166,4 @@ Box(
 | `highlight` | 浅色 `onSurface.copy(alpha = 0.08f)` / 深色 `0.14f` | 纯色模式下按住或滑选时的内缩同心高亮胶囊底色 |
 | `divider` | 浅色 `outlineVariant.copy(alpha = 0.56f)` / 深色 `0.42f` | 纯色模式下相邻操作项之间的内缩细竖向分隔线颜色 |
 | `shadow` | `MochiTheme.colorScheme.shadow` | 纯色模式下的双层浮动胶囊投影基色 |
-| `border` | 浅色 `outlineVariant.copy(alpha = 0.50f)` / 深色 `Color.White.copy(alpha = 0.14f)` | 纯色模式下的 `1.dp` 镜面细描边基色（数据类构造函数默认值为 `Color.Transparent`） |
+| `border` | `Color.Transparent` | 可选纯色胶囊描边色（纯色浮层默认不画装饰描边） |
