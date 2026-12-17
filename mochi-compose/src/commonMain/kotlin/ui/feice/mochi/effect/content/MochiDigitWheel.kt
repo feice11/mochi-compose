@@ -53,6 +53,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiSprings
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.utils.HalfPi
 import ui.feice.mochi.utils.smoothstep
@@ -107,8 +108,8 @@ private const val MotionFade = 0.45f
 /** 退场的格子往下沉多远（格）：走满 2 格时无论停在哪个相位都已离开本格。进场从 +1 升到 0 */
 private const val RetireShift = 2f
 
-/** 位数变化时宽度的过渡：临界阻尼，干脆不弹 */
-private val DigitSlideSpring = spring<Float>(dampingRatio = 1f, stiffness = 1200f, visibilityThreshold = 0.01f)
+/** 位数变化时宽度的过渡：380ms 临界阻尼，与数位滚轮升降节奏同步推拉相邻数字，不急跳不回弹 */
+private val DigitSlideSpring = MochiSprings.smooth<Float>(380, visibilityThreshold = 0.005f)
 
 /** 一种字体字号下的 0–9：排好版的字形和量出来的墨迹 */
 internal class DigitGlyphs(
