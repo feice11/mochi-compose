@@ -3,6 +3,7 @@
 
 import java.io.File
 import java.io.RandomAccessFile
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.JavaExec
 import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
@@ -100,6 +101,7 @@ compose.desktop {
             "-XX:SharedArchiveFile=\$APPDIR/mochi-app.jsa",
             "-Dskiko.renderApi=DIRECT3D",
             "-Dskiko.gpu.resourceCacheLimit=67108864",
+            "-Dcompose.scrolling.smooth.enabled=false",
             "-Dmochi.version=$demoVersion",
         )
         nativeDistributions {
@@ -139,17 +141,105 @@ tasks.withType<JavaExec>().configureEach {
     )
 }
 
+val hotReloadRootDir: File = rootProject.projectDir
+val hotReloadRootPath: String = hotReloadRootDir.absolutePath
+
+fun computeHotReloadWrapperEnv(rootPath: String, baseEnv: Map<String, *>): Map<String, String> {
+    val isWin = System.getProperty("os.name").lowercase().contains("win")
+    val pathKey = baseEnv.keys.firstOrNull { it.equals("PATH", ignoreCase = true) } ?: "Path"
+    val existingPath = baseEnv[pathKey]?.toString().orEmpty()
+    val systemRoot = baseEnv.entries.firstOrNull { it.key.equals("SystemRoot", ignoreCase = true) }?.value?.toString()
+        ?.takeIf { it.isNotBlank() } ?: "C:\\Windows"
+    val system32 = "$systemRoot\\System32"
+    val pathEntries = LinkedHashSet<String>()
+    // Compose Hot Reload 的 GradleRecompiler 在 Windows 下固定执行 `cmd /c gradlew.bat`；
+    // 将仓库根目录前置写入 Path，保证即便宿主终端开启了 NoDefaultCurrentDirectoryInExePath 或工作目录在子模块也能定位到 gradlew.bat
+    pathEntries.add(rootPath)
+    existingPath.split(File.pathSeparatorChar).filter { it.isNotBlank() }.forEach(pathEntries::add)
+    if (isWin) {
+        pathEntries.add(system32)
+    }
+    return buildMap {
+        put(pathKey, pathEntries.joinToString(File.pathSeparator))
+        if (isWin) {
+            val pathExtKey = baseEnv.keys.firstOrNull { it.equals("PATHEXT", ignoreCase = true) } ?: "PATHEXT"
+            val existingPathExt = baseEnv[pathExtKey]?.toString().orEmpty()
+            val resolvedPathExt = if (existingPathExt.contains(".BAT", ignoreCase = true)) {
+                existingPathExt
+            } else {
+                ".COM;.EXE;.BAT;.CMD;$existingPathExt".trimEnd(';')
+            }
+            put(pathExtKey, resolvedPathExt)
+            val comSpecKey = baseEnv.keys.firstOrNull { it.equals("ComSpec", ignoreCase = true) } ?: "ComSpec"
+            if (baseEnv[comSpecKey]?.toString().isNullOrBlank()) {
+                put(comSpecKey, "$system32\\cmd.exe")
+            }
+        }
+    }
+}
+
 tasks.withType<AbstractComposeHotRun>().configureEach {
+    workingDir = hotReloadRootDir
     mainClass.set("ui.feice.mochi.demo.MainKt")
     isAutoReloadEnabled.set(hotAutoReload)
+    environment.keys.removeIf { it.equals("NoDefaultCurrentDirectoryInExePath", ignoreCase = true) }
+    environment(computeHotReloadWrapperEnv(hotReloadRootPath, environment))
     jvmArgs(
         "-Xms64m",
         "-Xmx512m",
         "-XX:+UseG1GC",
         "-Dskiko.renderApi=DIRECT3D",
         "-Dskiko.gpu.resourceCacheLimit=67108864",
+        "-Dcompose.scrolling.smooth.enabled=false",
         "-Dmochi.version=$demoVersion",
     )
+}
+
+tasks.matching { it.name == "hotRunJvmAsync" || it.name == "hotRunAsync" }.configureEach {
+    val rootPath = hotReloadRootPath
+    val providerFactory = providers
+    runCatching {
+        val field = generateSequence<Class<*>>(javaClass) { it.superclass }
+            .mapNotNull { cls ->
+                cls.declaredFields.firstOrNull { it.name == "orchestrationListenerPortEnvironmentVariables" }
+            }
+            .firstOrNull()
+            ?: return@runCatching
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        val baseProvider = field.get(this) as? Provider<Map<String, String>>
+        val mergedProvider = providerFactory.provider {
+            val sysEnv = System.getenv()
+            val isWin = System.getProperty("os.name").lowercase().contains("win")
+            val pathKey = sysEnv.keys.firstOrNull { it.equals("PATH", ignoreCase = true) } ?: "Path"
+            val existingPath = sysEnv[pathKey].orEmpty()
+            val systemRoot = sysEnv.entries.firstOrNull { it.key.equals("SystemRoot", ignoreCase = true) }?.value
+                ?.takeIf { it.isNotBlank() } ?: "C:\\Windows"
+            val system32 = "$systemRoot\\System32"
+            val entries = LinkedHashSet<String>()
+            entries.add(rootPath)
+            existingPath.split(File.pathSeparatorChar).filter { it.isNotBlank() }.forEach(entries::add)
+            if (isWin) entries.add(system32)
+
+            LinkedHashMap<String, String>().apply {
+                baseProvider?.orNull?.let(::putAll)
+                put(pathKey, entries.joinToString(File.pathSeparator))
+                if (isWin) {
+                    val pathExtKey = sysEnv.keys.firstOrNull { it.equals("PATHEXT", ignoreCase = true) } ?: "PATHEXT"
+                    val existingPathExt = sysEnv[pathExtKey].orEmpty()
+                    put(
+                        pathExtKey,
+                        if (existingPathExt.contains(".BAT", ignoreCase = true)) {
+                            existingPathExt
+                        } else {
+                            ".COM;.EXE;.BAT;.CMD;$existingPathExt".trimEnd(';')
+                        },
+                    )
+                }
+            }
+        }
+        field.set(this, mergedProvider)
+    }
 }
 
 tasks.register("hotRunDesktop") {
