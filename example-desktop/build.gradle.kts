@@ -3,11 +3,15 @@
 
 import java.io.File
 import java.io.RandomAccessFile
+import org.gradle.api.tasks.JavaExec
+import org.gradle.process.CommandLineArgumentProvider
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.reload.gradle.AbstractComposeHotRun
 
 plugins {
     kotlin("jvm")
     alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.compose.hot.reload)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -110,6 +114,54 @@ compose.desktop {
             modules("java.desktop", "java.instrument", "java.logging", "jdk.unsupported", "jdk.localedata")
         }
     }
+}
+
+val requestedStartPage = providers.gradleProperty("mochi.startPage")
+    .orElse(providers.gradleProperty("startPage"))
+    .orElse(providers.environmentVariable("MOCHI_START_PAGE"))
+val requestedWindowSize = providers.gradleProperty("mochi.windowSize")
+    .orElse(providers.environmentVariable("MOCHI_WINDOW_SIZE"))
+val requestedSettingsDir = providers.gradleProperty("mochi.settingsDir")
+    .orElse(providers.environmentVariable("MOCHI_DEMO_SETTINGS_DIR"))
+val hotAutoReload = providers.gradleProperty("mochi.hotAutoReload")
+    .map { it.toBoolean() }
+    .orElse(true)
+
+tasks.withType<JavaExec>().configureEach {
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            buildList {
+                requestedStartPage.orNull?.takeIf { it.isNotBlank() }?.let { add("-Dmochi.startPage=$it") }
+                requestedWindowSize.orNull?.takeIf { it.isNotBlank() }?.let { add("-Dmochi.windowSize=$it") }
+                requestedSettingsDir.orNull?.takeIf { it.isNotBlank() }?.let { add("-Dmochi.demo.settingsDir=$it") }
+            }
+        },
+    )
+}
+
+tasks.withType<AbstractComposeHotRun>().configureEach {
+    mainClass.set("ui.feice.mochi.demo.MainKt")
+    isAutoReloadEnabled.set(hotAutoReload)
+    jvmArgs(
+        "-Xms64m",
+        "-Xmx512m",
+        "-XX:+UseG1GC",
+        "-Dskiko.renderApi=DIRECT3D",
+        "-Dskiko.gpu.resourceCacheLimit=67108864",
+        "-Dmochi.version=$demoVersion",
+    )
+}
+
+tasks.register("hotRunDesktop") {
+    group = "Compose Hot Reload: Run"
+    description = "以 Compose Hot Reload 模式启动桌面示例窗口（默认开启保存自动热重载）"
+    dependsOn(tasks.matching { it.name == "hotRunJvm" || it.name == "hotRun" })
+}
+
+tasks.register("hotRunDesktopAsync") {
+    group = "Compose Hot Reload: Run"
+    description = "后台启动 Compose Hot Reload 桌面示例窗口并立即退出 Gradle（释放构建锁）"
+    dependsOn(tasks.matching { it.name == "hotRunJvmAsync" || it.name == "hotRunAsync" })
 }
 
 tasks.matching { it.name == "packageAppImage" || it.name == "createDistributable" }.configureEach {
