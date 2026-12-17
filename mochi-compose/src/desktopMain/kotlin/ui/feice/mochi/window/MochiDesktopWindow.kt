@@ -25,7 +25,6 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
-import java.awt.Color as AwtColor
 import java.awt.Dimension
 import java.awt.Image as AwtImage
 import java.awt.event.HierarchyEvent
@@ -362,10 +361,10 @@ private fun InstallMochiSystemWindowChrome(
 ) {
     val bgArgb = MochiDefaults.groupedBackground().toArgb()
     SideEffect {
-        val awtBg = AwtColor(bgArgb, true)
-        if (window.background != awtBg) window.background = awtBg
-        if (window.contentPane.background != awtBg) window.contentPane.background = awtBg
-        DesktopWheelSmootherHost.syncWindow(window)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
+        if (WindowsNativeFrame.isSupported) {
+            WindowsNativeFrame.updateBackground(window, bgArgb)
+        }
         if (window.minimumSize != minimumSize) window.minimumSize = minimumSize
     }
     LaunchedEffect(window) {
@@ -376,32 +375,32 @@ private fun InstallMochiSystemWindowChrome(
         if (awtIcons.isNotEmpty()) {
             window.iconImages = awtIcons
         }
-        DesktopWheelSmootherHost.syncWindow(window)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
         val display = HierarchyListener {
             if (it.changeFlags and HierarchyEvent.DISPLAYABILITY_CHANGED.toLong() != 0L && window.isDisplayable) {
-                DesktopWheelSmootherHost.syncWindow(window)
-                WindowsNativeFrame.install(window, state, hitRegions, resizable)
+                DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
+                WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             }
         }
         if (WindowsNativeFrame.isSupported) {
             window.addHierarchyListener(display)
             if (window.isDisplayable) {
-                WindowsNativeFrame.install(window, state, hitRegions, resizable)
+                WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             }
         }
         onDispose {
             window.removeHierarchyListener(display)
-            DesktopWheelSmootherHost.detach(window)
+            DesktopSkiaLayerBridge.detach(window)
             WindowsNativeFrame.uninstall(window)
         }
     }
     LaunchedEffect(window) {
-        DesktopWheelSmootherHost.syncWindow(window)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
         if (WindowsNativeFrame.isSupported) {
             WindowsNativeFrame.refreshChildren(window)
         }
         delay(120)
-        DesktopWheelSmootherHost.syncWindow(window)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
         if (WindowsNativeFrame.isSupported) {
             WindowsNativeFrame.refreshChildren(window)
         }

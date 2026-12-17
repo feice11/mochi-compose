@@ -12,6 +12,9 @@
 - **非 Windows 平台优雅降级**：在 macOS 与 Linux 上自动回退至 Compose 拖拽、双击标题栏最大化/还原、边缘与四角贴靠、工作区顶边防越界及 8 方向边缘缩放手柄，对外保持同一套 `MochiDesktopWindowScope` 接口。
 - **窗口级返回路由**：内置 `MochiWindowBackState` 与 `NavigationEventDispatcher` 宿主，统一接管页内 `BackHandler`、鼠标侧键（`PointerButton.Back` / `XButton1`）以及 `Alt + ←` 键盘返回快捷键。
 - **模态遮罩同步压暗**：配合 `MochiDesktopTopBar`、`MochiWindowTitleBar` 或 `MochiWindowScaffold` 使用时，页内弹出对话框、底部面板或菜单期间顶栏背景会随遮罩同步压暗，同时保持最外侧窗口控制按钮在遮罩层之上可点击、可关闭窗口。
+- **滚轮与精确触控板分流**：默认关闭 Compose Desktop 内置的 100ms 匀速滚轮动画。离散鼠标滚轮由帧同步指数衰减平滑器（`tau = 34ms`）驱动，拨动当帧即刻响应、连续拨轮叠加提速、到边界即停且不拉出橡皮筋；Windows 精确触控板连续 `WM_MOUSEWHEEL` 流零延迟 1:1 直通，保留系统驱动原生惯性与边界弹性。
+- **ClearType 次像素文字光栅化**：在开启 ClearType 的 Windows 不透明窗口中，自动将底层 `SkiaLayer` 像素几何对齐至系统 `RGB_H` / `BGR_H`，并为 `MochiTheme.textStyles` 注入 `FontSmoothing.SubpixelAntiAlias` 与字阶对应的 `FontHinting`。液态玻璃、磨砂栏及过渡模糊动效进行中的离屏图层按半透明合成规则使用灰度抗锯齿，静止的不透明正文与卡片保持次像素渲染。
+- **缩放防黑边与运行时 DPI / 分辨率同步**：Direct3D 渲染与原生 `WM_ERASEBKGND` 同步填充当前主题实色背景，并在 `SkiaLayer.reshape` 首帧绘制前同步触发布局更新；接管 `WM_DPICHANGED`、`WM_DISPLAYCHANGE` 与 `WM_SETTINGCHANGE`，运行中更改系统缩放比例或屏幕分辨率时自动重对齐显示器工作区、子画布尺寸、`LocalDensity` 与顶栏命中坐标。
 
 ```kotlin
 import androidx.compose.foundation.layout.Box

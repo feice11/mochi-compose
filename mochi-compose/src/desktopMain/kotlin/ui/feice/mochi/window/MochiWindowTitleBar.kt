@@ -79,6 +79,7 @@ import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.ProvideMochiDesktopTypography
 
 /**
  * 桌面窗口右上角系统控制按钮的视觉样式。
@@ -614,34 +615,37 @@ internal fun MochiWindowScaffoldLayout(
         }
     }
 
+    val windowTransparent = DesktopSkiaLayerBridge.isWindowTransparent(window)
     CompositionLocalProvider(
         LocalDesktopWindowGlassSource provides glassSource,
         LocalDesktopModalWindowControls provides modalControls,
         LocalMochiWindowHandlesBack provides (backState != null),
     ) {
-        MochiDesktopIconTooltipHost(
-            window = window,
-            modifier = modifier
-                .fillMaxSize()
-                .background(background)
-                .then(
-                    if (backState != null) {
-                        Modifier
-                            .mochiMouseBackButton(backState::navigateBack)
-                            .mochiKeyboardBackShortcut(backState::navigateBack)
-                    } else {
-                        Modifier
-                    },
-                ),
-        ) {
-            Column(
-                Modifier
+        ProvideMochiDesktopTypography(windowTransparent = windowTransparent) {
+            MochiDesktopIconTooltipHost(
+                window = window,
+                modifier = modifier
                     .fillMaxSize()
-                    .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders),
+                    .background(background)
+                    .then(
+                        if (backState != null) {
+                            Modifier
+                                .mochiMouseBackButton(backState::navigateBack)
+                                .mochiKeyboardBackShortcut(backState::navigateBack)
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
-                topBar()
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    content()
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders),
+                ) {
+                    topBar()
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        content()
+                    }
                 }
             }
         }

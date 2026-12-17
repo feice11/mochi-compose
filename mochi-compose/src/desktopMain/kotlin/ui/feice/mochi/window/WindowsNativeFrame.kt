@@ -19,13 +19,13 @@ import javax.swing.SwingUtilities
 
 /**
  * Windows 原生无边框自绘标题栏桥接：
- * 1. 为 `ComposeWindow` 保留 `WS_OVERLAPPEDWINDOW`（`WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU`），
- *    从而完整恢复 DWM 打开、最小化、最大化、还原与关闭动画，同时保留 Aero Snap、`Win+方向键`、标题栏双击最大化与原生边缘缩放；
- * 2. 通过 `WM_NCCALCSIZE` 将整个窗口设为自绘客户区（最大化时精确对齐所在显示器的物理工作区 `rcWork`，不遮挡任务栏）；
- * 3. 通过主窗口与子 `SunAwtCanvas` 的 `WM_NCHITTEST` 协同，将边缘映射为原生缩放热区、标题栏空白区映射为 `HTCAPTION`、
- *    红绿灯/返回键/顶栏操作按钮与页面正文保留为 `HTCLIENT`；
- * 4. 通过 `WM_MOVING` 与 `WM_WINDOWPOSCHANGING` 限制窗口模式下顶边不越过目标显示器工作区顶边（`y >= rcWork.top`），
- *    在多显示器与 100%/125%/150% 等任意缩放比例下均保证标题栏始终留在屏幕内可抓取。
+ * 1. 为 `ComposeWindow` 保留 `WS_OVERLAPPEDWINDOW`，恢复 DWM 打开、最小化、最大化、还原与关闭动画，
+ *    支持 Aero Snap、`Win+方向键`、标题栏双击最大化与原生边缘缩放；
+ * 2. 通过 `WM_NCCALCSIZE` 将整个窗口设为自绘客户区（最大化时精确对齐所在显示器物理工作区 `rcWork`）；
+ * 3. 通过主窗口与子 `SunAwtCanvas` 的 `WM_NCHITTEST` 与 `WM_ERASEBKGND` 协同，映射边缘缩放热区与 `HTCAPTION`，
+ *    并在原生消息线程用当前主题背景画刷同步填充缩放期间新露出的客户区边缘，消除黑边闪烁；
+ * 4. 接管 `WM_DPICHANGED`、`WM_DISPLAYCHANGE` 与 `WM_SETTINGCHANGE`，在运行中修改系统缩放、跨不同 DPI 显示器拖动
+ *    或修改屏幕分辨率时自动对齐新工作区与客户区子画布，立即触发 `SkiaLayer` 密度与顶栏命中区同步。
  */
 @Suppress("ktlint:standard:function-naming", "ktlint:standard:property-naming")
 internal object WindowsNativeFrame {
@@ -44,14 +44,19 @@ internal object WindowsNativeFrame {
     private const val WM_DESTROY = 0x0002
     private const val WM_SIZE = 0x0005
     internal const val WM_CLOSE = 0x0010
+    internal const val WM_ERASEBKGND = 0x0014
+    private const val WM_SETTINGCHANGE = 0x001A
     private const val WM_GETMINMAXINFO = 0x0024
     internal const val WM_WINDOWPOSCHANGING = 0x0046
+    internal const val WM_DISPLAYCHANGE = 0x007E
     private const val WM_NCCALCSIZE = 0x0083
     internal const val WM_NCHITTEST = 0x0084
     private const val WM_NCACTIVATE = 0x0086
     internal const val WM_SYSCOMMAND = 0x0112
     private const val WM_PARENTNOTIFY = 0x0210
     internal const val WM_MOVING = 0x0216
+    internal const val WM_DPICHANGED = 0x02E0
+    private const val WM_PRINTCLIENT = 0x0318
 
     internal const val SC_MINIMIZE = 0xF020L
     internal const val SC_MAXIMIZE = 0xF030L
@@ -150,6 +155,7 @@ internal object WindowsNativeFrame {
         fun IsIconic(hwnd: Pointer): Boolean
         fun GetWindowRect(hwnd: Pointer, lpRect: RECT): Boolean
         fun GetClientRect(hwnd: Pointer, lpRect: RECT): Boolean
+        fun FillRect(hDC: Pointer, lprc: RECT, hbr: Pointer): Int
         fun ScreenToClient(hwnd: Pointer, lpPoint: POINT): Boolean
         fun GetCursorPos(lpPoint: POINT): Boolean
         fun MonitorFromWindow(hwnd: Pointer, dwFlags: Int): Pointer?
@@ -160,6 +166,11 @@ internal object WindowsNativeFrame {
         fun GetDpiForWindow(hwnd: Pointer): Int
     }
 
+    private interface Gdi32Ex : StdCallLibrary {
+        fun CreateSolidBrush(crColor: Int): Pointer?
+        fun DeleteObject(hObject: Pointer): Boolean
+    }
+
     private interface DwmapiEx : StdCallLibrary {
         fun DwmSetWindowAttribute(hwnd: Pointer, dwAttribute: Int, pvAttribute: IntByReference, cbAttribute: Int): Int
         fun DwmExtendFrameIntoClientArea(hwnd: Pointer, pMarInset: MARGINS): Int
@@ -167,6 +178,10 @@ internal object WindowsNativeFrame {
 
     internal val user32: User32Ex by lazy {
         Native.load("user32", User32Ex::class.java, W32APIOptions.DEFAULT_OPTIONS)
+    }
+
+    private val gdi32: Gdi32Ex by lazy {
+        Native.load("gdi32", Gdi32Ex::class.java, W32APIOptions.DEFAULT_OPTIONS)
     }
 
     private val dwmapi: DwmapiEx by lazy {
@@ -184,6 +199,15 @@ internal object WindowsNativeFrame {
         var prevFrameProc: Long = 0L,
         val children: ConcurrentHashMap<Long, ChildHook> = ConcurrentHashMap(),
     ) {
+        private val brushLock = Any()
+
+        @Volatile
+        private var currentColorRef: Int = -1
+
+        @Volatile
+        var bgBrush: Pointer? = null
+            private set
+
         val frameCallback = object : WndProcCallback {
             override fun callback(hwnd: Pointer, uMsg: Int, wParam: Long, lParam: Long): Long =
                 handleFrameMessage(this@FrameSession, hwnd, uMsg, wParam, lParam)
@@ -196,22 +220,52 @@ internal object WindowsNativeFrame {
             }
         }
 
+        fun updateBackgroundArgb(argb: Int) {
+            val r = (argb ushr 16) and 0xFF
+            val g = (argb ushr 8) and 0xFF
+            val b = argb and 0xFF
+            val colorRef = r or (g shl 8) or (b shl 16)
+            if (colorRef == currentColorRef && bgBrush != null) return
+            synchronized(brushLock) {
+                if (colorRef == currentColorRef && bgBrush != null) return
+                val nextBrush = runCatching { gdi32.CreateSolidBrush(colorRef) }.getOrNull() ?: return
+                val oldBrush = bgBrush
+                bgBrush = nextBrush
+                currentColorRef = colorRef
+                if (oldBrush != null) {
+                    runCatching { gdi32.DeleteObject(oldBrush) }
+                }
+            }
+        }
+
         fun hookChild(childHwnd: Pointer) {
             val key = Pointer.nativeValue(childHwnd)
             if (key == 0L || key == Pointer.nativeValue(frameHwnd) || children.containsKey(key)) return
             val cb = object : WndProcCallback {
                 override fun callback(hwnd: Pointer, uMsg: Int, wParam: Long, lParam: Long): Long {
                     val hook = children[Pointer.nativeValue(hwnd)] ?: return user32.DefWindowProcW(hwnd, uMsg, wParam, lParam)
-                    if (uMsg == WM_NCHITTEST) {
-                        val sx = signedLowWord(lParam)
-                        val sy = signedHighWord(lParam)
-                        val hit = hitTestFrame(this@FrameSession, sx, sy)
-                        if (hit != HTCLIENT) return HTTRANSPARENT
-                    } else if (uMsg == WM_PARENTNOTIFY && (wParam.toInt() and 0xFFFF) == WM_CREATE && lParam != 0L) {
-                        hookChild(Pointer(lParam))
-                        user32.EnumChildWindows(hwnd, enumChildCallback, 0L)
-                    } else if (uMsg == WM_DESTROY) {
-                        unhookChild(hwnd)
+                    when (uMsg) {
+                        WM_NCHITTEST -> {
+                            val sx = signedLowWord(lParam)
+                            val sy = signedHighWord(lParam)
+                            val hit = hitTestFrame(this@FrameSession, sx, sy)
+                            if (hit != HTCLIENT) return HTTRANSPARENT
+                        }
+
+                        WM_ERASEBKGND -> {
+                            if (eraseWithThemeBrush(hwnd, wParam, bgBrush)) return 1L
+                        }
+
+                        WM_PARENTNOTIFY -> {
+                            if ((wParam.toInt() and 0xFFFF) == WM_CREATE && lParam != 0L) {
+                                hookChild(Pointer(lParam))
+                                user32.EnumChildWindows(hwnd, enumChildCallback, 0L)
+                            }
+                        }
+
+                        WM_DESTROY -> {
+                            unhookChild(hwnd)
+                        }
                     }
                     return user32.CallWindowProcW(hook.prevWndProc, hwnd, uMsg, wParam, lParam)
                 }
@@ -239,12 +293,23 @@ internal object WindowsNativeFrame {
                 runCatching { user32.SetWindowLongPtrW(frameHwnd, GWLP_WNDPROC, prevFrameProc) }
                 prevFrameProc = 0L
             }
+            synchronized(brushLock) {
+                bgBrush?.let { brush -> runCatching { gdi32.DeleteObject(brush) } }
+                bgBrush = null
+                currentColorRef = -1
+            }
         }
     }
 
     private val sessions = ConcurrentHashMap<Long, FrameSession>()
 
-    fun install(window: ComposeWindow, state: WindowState, hitRegions: MochiWindowHitRegions, resizable: Boolean = true) {
+    fun install(
+        window: ComposeWindow,
+        state: WindowState,
+        hitRegions: MochiWindowHitRegions,
+        resizable: Boolean = true,
+        backgroundArgb: Int? = null,
+    ) {
         if (!isSupported || !window.isDisplayable) return
         val hwnd = Native.getWindowPointer(window) ?: return
         val key = Pointer.nativeValue(hwnd)
@@ -253,11 +318,17 @@ internal object WindowsNativeFrame {
         val existing = sessions[key]
         if (existing != null) {
             existing.resizable = resizable
+            if (backgroundArgb != null) existing.updateBackgroundArgb(backgroundArgb)
             user32.EnumChildWindows(hwnd, existing.enumChildCallback, 0L)
             return
         }
 
         val session = FrameSession(window, state, hitRegions, resizable, hwnd)
+        if (backgroundArgb != null) {
+            session.updateBackgroundArgb(backgroundArgb)
+        } else {
+            window.background?.let { session.updateBackgroundArgb(it.rgb) }
+        }
         val prev = user32.SetWindowLongPtrW(hwnd, GWLP_WNDPROC, session.frameCallback)
         if (prev == 0L) return
         session.prevFrameProc = prev
@@ -287,6 +358,12 @@ internal object WindowsNativeFrame {
             0,
             SWP_FRAMECHANGED or SWP_NOMOVE or SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE,
         )
+    }
+
+    fun updateBackground(window: ComposeWindow, backgroundArgb: Int) {
+        if (!isSupported || !window.isDisplayable) return
+        val hwnd = Native.getWindowPointer(window) ?: return
+        sessions[Pointer.nativeValue(hwnd)]?.updateBackgroundArgb(backgroundArgb)
     }
 
     fun refreshChildren(window: ComposeWindow) {
@@ -321,26 +398,33 @@ internal object WindowsNativeFrame {
         return user32.PostMessageW(hwnd, WM_CLOSE, 0L, 0L)
     }
 
+    private fun eraseWithThemeBrush(hwnd: Pointer, wParam: Long, brush: Pointer?): Boolean {
+        if (wParam == 0L || brush == null) return false
+        val rc = RECT()
+        if (!user32.GetClientRect(hwnd, rc)) return false
+        if (rc.right <= rc.left || rc.bottom <= rc.top) return true
+        return user32.FillRect(Pointer(wParam), rc, brush) != 0
+    }
+
     private fun handleFrameMessage(session: FrameSession, hwnd: Pointer, uMsg: Int, wParam: Long, lParam: Long): Long {
         when (uMsg) {
             WM_NCCALCSIZE -> {
                 if (wParam != 0L && lParam != 0L) {
                     if (user32.IsZoomed(hwnd)) {
-                        val mon = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
-                        if (mon != null) {
-                            val mi = MONITORINFO()
-                            if (user32.GetMonitorInfoW(mon, mi)) {
-                                Pointer(lParam).write(
-                                    0,
-                                    intArrayOf(mi.rcWork.left, mi.rcWork.top, mi.rcWork.right, mi.rcWork.bottom),
-                                    0,
-                                    4,
-                                )
-                            }
+                        queryWorkArea(hwnd)?.let { work ->
+                            Pointer(lParam).write(0, intArrayOf(work.left, work.top, work.right, work.bottom), 0, 4)
                         }
                     }
                     return 0L
                 }
+            }
+
+            WM_ERASEBKGND -> {
+                if (eraseWithThemeBrush(hwnd, wParam, session.bgBrush)) return 1L
+            }
+
+            WM_PRINTCLIENT -> {
+                if (eraseWithThemeBrush(hwnd, wParam, session.bgBrush)) return 0L
             }
 
             WM_NCACTIVATE -> {
@@ -358,8 +442,15 @@ internal object WindowsNativeFrame {
                     val prev = user32.CallWindowProcW(session.prevFrameProc, hwnd, uMsg, wParam, lParam)
                     val dpi = runCatching { user32.GetDpiForWindow(hwnd) }.getOrDefault(96).coerceAtLeast(96)
                     val minSize = session.window.minimumSize
-                    val minW = ((minSize.width * dpi + 48) / 96).coerceAtLeast(240)
-                    val minH = ((minSize.height * dpi + 48) / 96).coerceAtLeast(300)
+                    var minW = ((minSize.width * dpi + 48) / 96).coerceAtLeast(240)
+                    var minH = ((minSize.height * dpi + 48) / 96).coerceAtLeast(300)
+                    // 高缩放搭配低分辨率（如 175% @ 1280x720）时不超过当前显示器工作区宽高
+                    queryWorkArea(hwnd)?.let { work ->
+                        val workW = (work.right - work.left).coerceAtLeast(160)
+                        val workH = (work.bottom - work.top).coerceAtLeast(200)
+                        minW = minW.coerceAtMost(workW)
+                        minH = minH.coerceAtMost(workH)
+                    }
                     Pointer(lParam).write(24L, intArrayOf(minW, minH), 0, 2)
                     return prev
                 }
@@ -421,6 +512,61 @@ internal object WindowsNativeFrame {
                 }
             }
 
+            WM_DPICHANGED -> {
+                val suggested = if (lParam != 0L) RECT(Pointer(lParam)) else null
+                val prev = user32.CallWindowProcW(session.prevFrameProc, hwnd, uMsg, wParam, lParam)
+                if (!user32.IsIconic(hwnd)) {
+                    if (user32.IsZoomed(hwnd)) {
+                        alignMaximizedToWorkArea(hwnd)
+                    } else if (suggested != null) {
+                        val mon = user32.MonitorFromRect(suggested, MONITOR_DEFAULTTONEAREST)
+                            ?: user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+                        val mi = MONITORINFO()
+                        val bounds = if (mon != null && user32.GetMonitorInfoW(mon, mi)) {
+                            val dpi = (wParam.toInt() and 0xFFFF).coerceAtLeast(96)
+                            val grip = ((96 * dpi + 48) / 96).coerceAtLeast(64)
+                            clampPhysicalRectToWorkArea(
+                                suggested.left,
+                                suggested.top,
+                                suggested.right,
+                                suggested.bottom,
+                                mi.rcWork.left,
+                                mi.rcWork.top,
+                                mi.rcWork.right,
+                                mi.rcWork.bottom,
+                                grip,
+                            )
+                        } else {
+                            intArrayOf(suggested.left, suggested.top, suggested.right, suggested.bottom)
+                        }
+                        user32.SetWindowPos(
+                            hwnd,
+                            null,
+                            bounds[0],
+                            bounds[1],
+                            (bounds[2] - bounds[0]).coerceAtLeast(1),
+                            (bounds[3] - bounds[1]).coerceAtLeast(1),
+                            SWP_NOZORDER or SWP_NOACTIVATE or SWP_FRAMECHANGED,
+                        )
+                    }
+                }
+                scheduleSkiaDisplaySync(session.window)
+                return prev
+            }
+
+            WM_DISPLAYCHANGE, WM_SETTINGCHANGE -> {
+                val prev = user32.CallWindowProcW(session.prevFrameProc, hwnd, uMsg, wParam, lParam)
+                if (!user32.IsIconic(hwnd)) {
+                    if (user32.IsZoomed(hwnd)) {
+                        alignMaximizedToWorkArea(hwnd)
+                    } else {
+                        reclampFloatingWindowAfterDisplayChange(hwnd)
+                    }
+                }
+                scheduleSkiaDisplaySync(session.window)
+                return prev
+            }
+
             WM_PARENTNOTIFY -> {
                 if ((wParam.toInt() and 0xFFFF) == WM_CREATE && lParam != 0L) {
                     session.hookChild(Pointer(lParam))
@@ -445,6 +591,60 @@ internal object WindowsNativeFrame {
             }
         }
         return user32.CallWindowProcW(session.prevFrameProc, hwnd, uMsg, wParam, lParam)
+    }
+
+    private fun queryWorkArea(hwnd: Pointer): RECT? {
+        val mon = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) ?: return null
+        val mi = MONITORINFO()
+        return if (user32.GetMonitorInfoW(mon, mi)) mi.rcWork else null
+    }
+
+    private fun alignMaximizedToWorkArea(hwnd: Pointer) {
+        val work = queryWorkArea(hwnd) ?: return
+        user32.SetWindowPos(
+            hwnd,
+            null,
+            work.left,
+            work.top,
+            (work.right - work.left).coerceAtLeast(1),
+            (work.bottom - work.top).coerceAtLeast(1),
+            SWP_NOZORDER or SWP_NOACTIVATE or SWP_FRAMECHANGED,
+        )
+    }
+
+    private fun reclampFloatingWindowAfterDisplayChange(hwnd: Pointer) {
+        val wr = RECT()
+        if (!user32.GetWindowRect(hwnd, wr)) return
+        val work = queryWorkArea(hwnd) ?: return
+        val dpi = runCatching { user32.GetDpiForWindow(hwnd) }.getOrDefault(96).coerceAtLeast(96)
+        val grip = ((96 * dpi + 48) / 96).coerceAtLeast(64)
+        val clamped = clampPhysicalRectToWorkArea(
+            wr.left,
+            wr.top,
+            wr.right,
+            wr.bottom,
+            work.left,
+            work.top,
+            work.right,
+            work.bottom,
+            grip,
+        )
+        if (clamped[0] != wr.left || clamped[1] != wr.top || clamped[2] != wr.right || clamped[3] != wr.bottom) {
+            user32.SetWindowPos(
+                hwnd,
+                null,
+                clamped[0],
+                clamped[1],
+                (clamped[2] - clamped[0]).coerceAtLeast(1),
+                (clamped[3] - clamped[1]).coerceAtLeast(1),
+                SWP_NOZORDER or SWP_NOACTIVATE or SWP_FRAMECHANGED,
+            )
+        }
+    }
+
+    private fun scheduleSkiaDisplaySync(window: ComposeWindow) {
+        val task = { DesktopSkiaLayerBridge.onDisplayOrDpiChanged(window) }
+        if (SwingUtilities.isEventDispatchThread()) task() else SwingUtilities.invokeLater(task)
     }
 
     private fun syncWindowState(state: WindowState, maximized: Boolean?, minimized: Boolean) {
@@ -513,4 +713,33 @@ internal object WindowsNativeFrame {
     private fun signedHighWord(lParam: Long): Int = ((lParam ushr 16) and 0xFFFFL).toShort().toInt()
 
     private fun packPoint(x: Int, y: Int): Long = (x.toLong() and 0xFFFFFFFFL) or (y.toLong() shl 32)
+}
+
+/**
+ * 在 DPI 缩放或屏幕分辨率变更后将物理像素窗口矩形夹紧至目标显示器工作区内：
+ * - 宽高不超过显示器新工作区宽高；
+ * - 顶边不越出 `workTop` 且不沉入工作区底边以下，横向至少保留 [minVisibleGripPx] 可抓取宽度。
+ */
+internal fun clampPhysicalRectToWorkArea(
+    rectLeft: Int,
+    rectTop: Int,
+    rectRight: Int,
+    rectBottom: Int,
+    workLeft: Int,
+    workTop: Int,
+    workRight: Int,
+    workBottom: Int,
+    minVisibleGripPx: Int = 96,
+): IntArray {
+    val workW = (workRight - workLeft).coerceAtLeast(1)
+    val workH = (workBottom - workTop).coerceAtLeast(1)
+    val targetW = (rectRight - rectLeft).coerceIn(1, workW)
+    val targetH = (rectBottom - rectTop).coerceIn(1, workH)
+    val grip = minOf(minVisibleGripPx.coerceAtLeast(32), targetW, workW)
+    val minX = workLeft - targetW + grip
+    val maxX = workRight - grip
+    val clampedX = if (minX <= maxX) rectLeft.coerceIn(minX, maxX) else workLeft
+    val maxTop = (workBottom - minOf(48, targetH, workH)).coerceAtLeast(workTop)
+    val clampedY = rectTop.coerceIn(workTop, maxTop)
+    return intArrayOf(clampedX, clampedY, clampedX + targetW, clampedY + targetH)
 }
