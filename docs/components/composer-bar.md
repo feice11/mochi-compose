@@ -137,7 +137,7 @@ Circular `38.dp` action button for the `leadingButton` and `secondaryAction` slo
 | `enabled` | `Boolean` | `true` | Controls whether the button accepts clicks and press deformation. |
 | `size` | `Dp` | `MochiComposerBarDefaults.ButtonSize` | Circle diameter (`38.dp` by default). |
 | `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | Backdrop source sampled when control or bar liquid glass is active. |
-| `colors` | `MochiComposerBarColors` | `MochiComposerBarDefaults.colors()` | Solid fallback container, icon, hairline border, and press-glow colors. |
+| `colors` | `MochiComposerBarColors` | `MochiComposerBarDefaults.colors()` | Solid fallback container, icon, and press-glow colors. |
 | `content` | `@Composable () -> Unit` | Required | Centered icon content (receives contrast-adapted `LocalContentColor`). |
 
 ## Defaults (`MochiComposerBarDefaults`)
@@ -170,5 +170,5 @@ Obtain an instance via `MochiComposerBarDefaults.colors(...)`:
 | `disabledSendContainer` | `MochiDefaults.fill()` | Inactive trailing send circle fill when `secondaryAction` is `null`. |
 | `disabledSendContent` | `MochiTheme.colorScheme.onSurfaceVariant` | Inactive trailing send arrow tint when `secondaryAction` is `null`. |
 | `bannerContainer` | `MochiDefaults.fill().copy(alpha = 0.10f)` (light) / `0.22f` (dark) | Embedded reply banner background fill inside the platter. |
-| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | Reply banner separator and solid-mode `0.5.dp` hairline border base color. |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | Reply banner and attachment-strip separator color inside the platter. |
 | `glow` | `Color.White.copy(alpha = 0.28f)` (light) / `0.18f` (dark) | Fingertip radial press-glow color on solid circular buttons. |

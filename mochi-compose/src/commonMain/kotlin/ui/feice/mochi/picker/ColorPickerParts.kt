@@ -62,7 +62,6 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSegmentedDefaults
 import ui.feice.mochi.basic.Text
-import ui.feice.mochi.basic.parts.ControlShadowAlpha
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -148,7 +147,7 @@ private fun SpectrumPlane(model: SpectrumModel, session: ColorPickerSession, onC
     val dark = MochiTheme.colorScheme.isDark
     val contactLevel = MochiTheme.shadows.contact
     val resolvedContact = remember(contactLevel, density, dark) { contactLevel.resolve(density, dark) }
-    val shadowColor = MochiTheme.colorScheme.shadow.copy(alpha = ControlShadowAlpha)
+    val shadowColor = MochiTheme.colorScheme.shadow
     val opaqueColor = session.opaqueColor
     val sliderStops = remember(model, posX, posY) { spectrumSliderStops(model, posX, posY) }
     val sliderThumbColor = if (model == SpectrumModel.HSB) {
@@ -278,7 +277,7 @@ internal fun ColorLoupeOverlay(state: ColorLoupeState, opaqueColor: Color, modif
     )
     val density = LocalDensity.current
     val dark = MochiTheme.colorScheme.isDark
-    val liftedLevel = MochiTheme.shadows.lifted
+    val raisedLevel = MochiTheme.shadows.raised
     val shadowBase = MochiTheme.colorScheme.shadow
 
     Spacer(
@@ -296,7 +295,7 @@ internal fun ColorLoupeOverlay(state: ColorLoupeState, opaqueColor: Color, modif
             val rect = Rect(center.x - outerR, center.y - outerR, center.x + outerR, center.y + outerR)
             val hairStroke = Stroke(0.5.dp.toPx())
 
-            drawMochiShadow(rect, outerR, liftedLevel.resolve(density, dark, alpha), shadowBase, opaqueInterior = alpha >= 0.99f)
+            drawMochiShadow(rect, outerR, raisedLevel.resolve(density, dark, alpha), shadowBase, opaqueInterior = alpha >= 0.99f)
             drawCircle(Color.White.copy(alpha = alpha), radius = outerR, center = center)
             drawCircle(Color.Black.copy(alpha = 0.2f * alpha), radius = outerR, center = center, style = hairStroke)
             if (innerR > 0f) {
@@ -407,7 +406,7 @@ internal fun ColorChannelSlider(
     val shadows = MochiTheme.shadows
     val dark = MochiTheme.colorScheme.isDark
     val borderColor = MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-    val shadowBase = MochiTheme.colorScheme.shadow.copy(alpha = ControlShadowAlpha)
+    val shadowBase = MochiTheme.colorScheme.shadow
     val trackPathCache = remember { G2PathCache() }
     val innerPathCache = remember { G2PathCache() }
 

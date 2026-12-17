@@ -166,4 +166,4 @@ Box(
 | `highlight` | `onSurface.copy(alpha = 0.08f)` (light) / `0.14f` (dark) | Inset concentric sliding highlight pill color in solid mode |
 | `divider` | `outlineVariant.copy(alpha = 0.56f)` (light) / `0.42f` (dark) | Hairline vertical divider color between adjacent cells in solid mode |
 | `shadow` | `MochiTheme.colorScheme.shadow` | Dual-layer floating capsule shadow base color in solid mode |
-| `border` | `outlineVariant.copy(alpha = 0.50f)` (light) / `Color.White.copy(alpha = 0.14f)` (dark) | `1.dp` specular rim border base color in solid mode (`Color.Transparent` default on the raw constructor) |
+| `border` | `Color.Transparent` | Optional solid capsule rim border color (solid overlays draw no decorative border by default) |

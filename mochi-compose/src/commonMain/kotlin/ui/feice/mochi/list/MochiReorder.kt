@@ -27,11 +27,13 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -39,8 +41,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
-import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.theme.LocalMochiColorScheme
+import ui.feice.mochi.theme.LocalMochiShadows
 import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.rememberMochiHaptics
 
@@ -277,6 +281,7 @@ private class ReorderElement(val state: MochiReorderState, val key: Any, val ind
 
 private class ReorderNode(initialState: MochiReorderState, var key: Any, initialIndex: Int, var liftedColor: Color) :
     DelegatingNode(),
+    CompositionLocalConsumerModifierNode,
     LayoutModifierNode,
     DrawModifierNode,
     LayoutAwareModifierNode {
@@ -294,9 +299,24 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
     private var shiftActive by mutableStateOf(false)
 
     override fun ContentDrawScope.draw() {
-        if (state.draggingKey == key || state.settleKey == key) {
+        val lifting = state.draggingKey == key
+        val settling = state.settleKey == key
+        if (lifting || settling) {
+            val l = (if (lifting) state.lift.value else state.settleLift.value).coerceIn(0f, 1f)
             val r = 12.dp.toPx()
-            drawPath(liftedPath.get(Rect(0f, 0f, size.width, size.height), r, 1f), liftedColor)
+            val rect = Rect(0f, 0f, size.width, size.height)
+            if (l > 0.001f) {
+                val cs = currentValueOf(LocalMochiColorScheme)
+                val shadows = currentValueOf(LocalMochiShadows)
+                drawMochiShadow(
+                    rect = rect,
+                    cornerRadius = r,
+                    shadow = shadows.raised.resolve(this, cs.isDark, l),
+                    color = cs.shadow,
+                    opaqueInterior = liftedColor.alpha >= 1f,
+                )
+            }
+            drawPath(liftedPath.get(rect, r, 1f), liftedColor)
         }
         drawContent()
     }
@@ -440,18 +460,9 @@ private class ReorderNode(initialState: MochiReorderState, var key: Any, initial
                     val s = 1f + 0.03f * l
                     scaleX = s
                     scaleY = s
-                    // 系统阴影的底边实影（spot）压到四成：拖起来的行只要一圈淡淡的浮起感，不要底下一道又硬又重的影子
-                    shadowElevation = 12.dp.toPx() * l
-                    spotShadowColor = LiftSpotShadow
-                    shape = RowShape
                     clip = false
                 }
             }
         }
     }
 }
-
-// 拖起来的那一行：使用硬件原生圆角矩形投射阴影，避免对 Outline.Generic G2 路径走慢路径阴影计算
-private val RowShape = MochiRoundedRectangle(12.dp)
-
-private val LiftSpotShadow = Color.Black.copy(alpha = 0.4f)

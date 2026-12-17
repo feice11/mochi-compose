@@ -220,14 +220,14 @@ MochiContextMenu(
 
 | Name | Default | Description |
 |---|---|---|
-| `container` | `Color.White` (light) / `surfaceContainerHigh` (dark) | Solid capsule fill color when menu glass is inactive |
+| `container` | `surfaceContainerLowest` (light) / `surfaceContainerHigh` (dark) | Solid capsule fill color when menu glass is inactive |
 | `content` | `MochiTheme.colorScheme.onSurface` | Unselected reaction icon color in solid mode (adapts to `MochiGlassContent.label` on glass) |
-| `selectedContainer` | `primary.copy(alpha = 0.14f)` (light) / `0.24f` (dark) | Default circular highlight fill behind a selected reaction when `selectedTint` is `Color.Unspecified` |
-| `selectedContent` | `MochiTheme.colorScheme.primary` | Default icon tint for a selected reaction when `selectedTint` is `Color.Unspecified` |
-| `moreContainer` | `onSurface.copy(alpha = 0.07f)` (light) / `0.14f` (dark) | Circular fill of the optional trailing `+` button in solid mode |
+| `selectedContainer` | `MochiDefaults.selectedIndicator()` (`secondaryContainer`) | Default circular highlight fill behind a selected reaction when `selectedTint` is `Color.Unspecified`, shared with tab bars and dropdowns |
+| `selectedContent` | `MochiDefaults.selectedContent()` (`tabSelected` when specified, otherwise `onSecondaryContainer`) | Default icon tint for a selected reaction when `selectedTint` is `Color.Unspecified` |
+| `moreContainer` | `MochiDefaults.fill()` | Circular fill of the optional trailing `+` button in solid mode |
 | `moreContent` | `MochiTheme.colorScheme.onSurfaceVariant` | Plus glyph tint of the trailing `+` button in solid mode |
-| `border` | `Color.Black.copy(alpha = 0.06f)` (light) / `Color.White.copy(alpha = 0.12f)` (dark) | `0.5.dp` hairline border color in solid mode |
-| `shadow` | `MochiTheme.colorScheme.shadow` | Floating dual-layer capsule shadow base color in solid mode |
+| `border` | `Color.Transparent` | Optional capsule border color in solid mode (no decorative border by default) |
+| `shadow` | `MochiTheme.colorScheme.shadow` | Base color for the `MochiTheme.shadows.raised` dual-layer capsule shadow in solid mode |
 
 ### `MochiWebPreviewCard`
 

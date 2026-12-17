@@ -137,7 +137,7 @@ MochiToolbarScaffold(
 | `enabled` | `Boolean` | `true` | 是否允许点击与按压形变。 |
 | `size` | `Dp` | `MochiComposerBarDefaults.ButtonSize` | 圆钮直径（默认 `38.dp`）。 |
 | `backdrop` | `MochiBackdrop?` | `LocalMochiBackdrop.current` | 开启控件或栏液态玻璃时采样的背景源。 |
-| `colors` | `MochiComposerBarColors` | `MochiComposerBarDefaults.colors()` | 纯色回退模式下的容器、图标、细描边与按压柔光配色。 |
+| `colors` | `MochiComposerBarColors` | `MochiComposerBarDefaults.colors()` | 纯色回退模式下的容器、图标与按压柔光配色。 |
 | `content` | `@Composable () -> Unit` | 必填 | 居中渲染的图标内容（内部自动注入对比度适配的 `LocalContentColor`）。 |
 
 ## 默认值（`MochiComposerBarDefaults`）
@@ -170,5 +170,5 @@ MochiToolbarScaffold(
 | `disabledSendContainer` | `MochiDefaults.fill()` | `secondaryAction` 为 `null` 且不可发送时的右侧发送圆钮底色。 |
 | `disabledSendContent` | `MochiTheme.colorScheme.onSurfaceVariant` | `secondaryAction` 为 `null` 且不可发送时的右侧发送圆钮箭头颜色。 |
 | `bannerContainer` | 浅色 `MochiDefaults.fill().copy(alpha = 0.10f)` / 深色 `0.22f` | 输入胶囊内部引用回复横幅的内嵌底色。 |
-| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | 引用横幅分隔线与纯色模式 `0.5.dp` 细描边基色。 |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | 输入胶囊内部引用横幅与附件区的细分隔线颜色。 |
 | `glow` | 浅色 `Color.White.copy(alpha = 0.28f)` / 深色 `0.18f` | 纯色圆形按钮按下时的指尖径向柔光颜色。 |

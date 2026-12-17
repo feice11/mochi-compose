@@ -46,6 +46,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -103,6 +104,7 @@ import ui.feice.mochi.effect.glass.LocalMochiGlassDark
 import ui.feice.mochi.effect.glass.MochiGlassContent
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.rememberGlassFill
+import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -721,24 +723,34 @@ private fun RadialDisk(state: MochiRadialMenuState, items: List<MochiRadialItem>
             ) { RadialFace(state, frame, dark, glass = true, reduceMotion = reduceMotion) }
         }
     } else {
-        val panel = if (cs.isDark) cs.surfaceContainerHigh else Color.White
+        val shadows = MochiTheme.shadows
+        val panel = if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     scaleX = scale()
                     scaleY = scale()
-                    this.alpha = alpha()
-                    shadowElevation = 24.dp.toPx()
-                    shape = CircleShape
-                    clip = false
-                    ambientShadowColor = Color.Black.copy(alpha = 0.3f)
-                    spotShadowColor = Color.Black.copy(alpha = 0.3f)
                 }
-                .background(panel, CircleShape),
+                .drawBehind {
+                    val vis = alpha()
+                    if (vis > 0.001f) {
+                        val r = size.minDimension * 0.5f
+                        drawMochiShadow(
+                            rect = Rect(Offset.Zero, size),
+                            cornerRadius = r,
+                            shadow = shadows.floating.resolve(this, cs.isDark, vis),
+                            color = cs.shadow,
+                            opaqueInterior = panel.alpha >= 1f && vis >= 0.995f,
+                        )
+                    }
+                }
+                .background(panel.copy(alpha = panel.alpha * alpha()), CircleShape),
         ) {
-            CompositionLocalProvider(LocalContentColor provides cs.onSurface) {
-                RadialFace(state, frame, cs.isDark, glass = false, reduceMotion = reduceMotion)
+            Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha() }) {
+                CompositionLocalProvider(LocalContentColor provides cs.onSurface) {
+                    RadialFace(state, frame, cs.isDark, glass = false, reduceMotion = reduceMotion)
+                }
             }
         }
     }

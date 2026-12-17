@@ -54,7 +54,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
-import ui.feice.mochi.basic.parts.ControlShadowAlpha
 import ui.feice.mochi.basic.parts.controlAlpha
 import ui.feice.mochi.basic.parts.mochiPointerInput
 import ui.feice.mochi.effect.elastic.jellyCrossScale
@@ -63,7 +62,6 @@ import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.glow.drawGlow
-import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiCapsule
@@ -122,7 +120,7 @@ public object MochiSegmentedDefaults {
         return MochiDefaults.fill().compositeOver(base)
     }
 
-    /** 设置底槽、选中块和文字配色，默认使用当前主题。 */
+    /** 设置底槽、选中块和文字配色，默认使用当前主题。正文分段选中块默认不投射阴影。 */
     @Composable
     public fun colors(
         track: Color = trackColor(),
@@ -130,7 +128,7 @@ public object MochiSegmentedDefaults {
         selectedContent: Color = MochiTheme.colorScheme.onSurface,
         // iOS：选中和没选中都是主文字色，只靠字重区分
         content: Color = MochiTheme.colorScheme.onSurface,
-        shadow: Color = MochiTheme.colorScheme.shadow,
+        shadow: Color = Color.Transparent,
     ): MochiSegmentedColors = remember(track, thumb, selectedContent, content, shadow) {
         MochiSegmentedColors(track, thumb, selectedContent, content, shadow)
     }
@@ -179,9 +177,6 @@ public fun MochiSegmentedControl(
     state.reduceMotion = reduce
     val glowSpec = MochiGlowDefaults.spec()
     val currentGlowSpec by rememberUpdatedState(glowSpec)
-    val shadow = MochiTheme.shadows.contact
-    val dark = MochiTheme.colorScheme.isDark
-    val resolvedShadow = remember(shadow, density, dark) { shadow.resolve(density, dark) }
     val lift = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val dims = remember { SegmentDims() }
@@ -245,10 +240,6 @@ public fun MochiSegmentedControl(
                 if (tg != null && tg.intensity > 0.01f) {
                     drawGlow(tg, Outline.Generic(tp), tg.center, intensityScale = 0.5f, base = colors.track)
                 }
-                // 选中块的投影：和开关拇指同一档（contact）的软影，不是错开一层的实心影（那样边上是一道硬线）；
-                // 阴影色按拇指默认阴影色的浓度（22%）
-                val shadowColor = colors.shadow.copy(alpha = colors.shadow.alpha * ControlShadowAlpha)
-                drawMochiShadow(ind, ind.height / 2f, resolvedShadow, shadowColor, opaqueInterior = colors.thumb.alpha >= 1f)
                 val p = dims.obtainThumbPath().get(ind, ind.height / 2f, 1f)
                 drawPath(p, colors.thumb)
                 val g = dims.glow

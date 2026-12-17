@@ -128,11 +128,10 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         labelMode = preset.toDemoLabels()
     }
 
-    fun matchesPreset(preset: MochiNavigationRailPreset): Boolean =
-        style == preset.style &&
-            indicator == preset.indicator &&
-            solidSelected == preset.solidSelected &&
-            labelMode == preset.toDemoLabels()
+    fun matchesPreset(preset: MochiNavigationRailPreset): Boolean = style == preset.style &&
+        indicator == preset.indicator &&
+        solidSelected == preset.solidSelected &&
+        labelMode == preset.toDemoLabels()
 
     DemoPanelsPage(entry, modifier) {
         panel {

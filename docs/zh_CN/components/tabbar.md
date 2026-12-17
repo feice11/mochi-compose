@@ -95,11 +95,11 @@ MochiNavHost(navigator) { route ->
 | `background` | `Color` | `MochiDefaults.groupedBackground()` | 页面容器底色及玻璃背景采样的基底色 |
 | `swipeBetweenTabs` | `Boolean` | `true` | 是否允许左右滑动页面切换标签 |
 | `collapseOnScroll` | `Boolean` | `true` | 是否随正文滚动收起与展开标签栏；设为 `false` 时常驻展开，重选回顶与导航收起照常生效 |
-| `railBehavior` | `MochiTabBarBehavior` | `MochiTabBarDefaults.behavior()` | 宽屏常驻侧栏的文字档位（全部 / 仅选中 / 仅图标）、弹性拉伸与触感参数 |
-| `railStyle` | `MochiNavigationRailStyle` | `MochiNavigationRailDefaults.Style` | 宽屏常驻侧栏外观（默认 `Docked` 贴边通高，可选 `Floating` 悬浮胶囊） |
-| `railIndicator` | `MochiNavigationRailIndicator` | `MochiNavigationRailDefaults.Indicator` | 宽屏常驻侧栏选中块形状（默认 `Tile` 包裹图标与文字，可选 `Pill` 仅包裹图标） |
-| `railSolidSelected` | `Boolean` | `MochiNavigationRailDefaults.SolidSelected` | 宽屏常驻侧栏是否启用实心抬升选中块与实心 `selectedIcon`（默认 `true`） |
-| `railColors` | `MochiTabBarColors` | `MochiNavigationRailDefaults.colors(railSolidSelected, railStyle)` | 宽屏常驻侧栏配色 |
+| `railBehavior` | `MochiTabBarBehavior` | `MochiNavigationRailDefaults.behavior()` | 宽屏常驻侧栏的文字档位（默认仅选中项显示文字 `selectedLabelOnly = true`，可选全部文字或仅图标）、弹性拉伸与触感参数 |
+| `railStyle` | `MochiNavigationRailStyle` | `MochiNavigationRailDefaults.Style` | 宽屏常驻侧栏外观（默认 `Docked` 贴边通高，可选 `Floating` 同心悬浮包裹） |
+| `railIndicator` | `MochiNavigationRailIndicator` | `MochiNavigationRailDefaults.Indicator` | 宽屏常驻侧栏选中块形状（默认 `Pill` 原版胶囊，可选 `Tile` 包裹图标与文字） |
+| `railSolidSelected` | `Boolean` | `MochiNavigationRailDefaults.SolidSelected` | 宽屏常驻侧栏是否启用与底栏一致的 `secondaryContainer` 实心选中块（默认 `true`，零阴影零描边） |
+| `railColors` | `MochiTabBarColors` | `MochiNavigationRailDefaults.colors(railSolidSelected, railStyle)` | 与 `MochiTabBarDefaults.colors()` 同源的宽屏常驻侧栏配色 |
 | `railDividersAfter` | `Set<Int>` | `emptySet()` | 宽屏常驻侧栏在对应索引项目下方插入分组短分隔线 |
 | `railFooter` | `(@Composable ColumnScope.() -> Unit)?` | `null` | 宽屏常驻侧栏底部固定项插槽（可配合 `MochiNavigationRailItem`） |
 | `content` | `@Composable (index: Int) -> Unit` | 必填 | 第 `index` 个标签对应的页面内容 |

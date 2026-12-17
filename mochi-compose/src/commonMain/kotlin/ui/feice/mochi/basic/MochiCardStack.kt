@@ -89,7 +89,7 @@ import ui.feice.mochi.utils.smoothstep
  * @param headerSpacing 展开态顶部分组标题行与首张卡片之间的竖向间距。
  * @param hapticProfile 横滑越过移除阈值与确认清除时的触觉反馈策略。
  * @param header 可选的展开态自定义头部插槽，参数传入收起回调 `onCollapse`；为 `null` 时使用内置标题与「收起」胶囊行。
- * @param content 单张卡片的内容插槽（已包裹在实色 G2 圆角表面、柔和阴影与按压柔光内）。
+ * @param content 单张卡片的内容插槽（已包裹在实色 G2 圆角表面与按压柔光内）。
  */
 @Composable
 public fun <T> MochiCardStack(
@@ -199,10 +199,6 @@ public fun <T> MochiCardStack(
         }
     }
 
-    val dark = MochiTheme.colorScheme.isDark
-    val shadowColor = MochiTheme.colorScheme.shadow
-    val shadowLevel = MochiTheme.shadows.raised
-    val resolvedShadow = remember(shadowLevel, density, dark) { shadowLevel.resolve(density, dark) }
     val cardShape = remember(cornerRadius) { MochiRoundedRectangle(cornerRadius) }
     val cornerRadiusPx = with(density) { cornerRadius.toPx() }
     val flingVelocityPx = with(density) { MochiCardStackDefaults.DismissVelocityThreshold.toPx() }
@@ -343,8 +339,6 @@ public fun <T> MochiCardStack(
                         cornerRadiusPx = cornerRadiusPx,
                         cardShape = cardShape,
                         colors = colors,
-                        resolvedShadow = resolvedShadow,
-                        shadowColor = shadowColor,
                         expandProgress = { expandAnim.value },
                         groupVisibility = { groupCollapse.value.coerceIn(0f, 1f) },
                         haptics = haptics,

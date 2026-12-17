@@ -58,7 +58,7 @@ MochiListSection {
 |---|---|---|
 | `IosGreen` | `Color(0xFF34C759)` | iOS 系统绿色常量，可传给 `MochiSwitchDefaults.colors(checkedTrack = MochiSwitchDefaults.IosGreen)` |
 
-`MochiSwitchDefaults.colors(...)` 默认采用 `checkedTrack = MochiDefaults.switchTrack()`、`uncheckedTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.controlThumb()` 与 `thumbShadow = Color.Black.copy(alpha = 0.22f)`。
+`MochiSwitchDefaults.colors(...)` 默认采用 `checkedTrack = MochiDefaults.switchTrack()`、`uncheckedTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.controlThumb()` 与 `thumbShadow = MochiTheme.colorScheme.shadow`。
 
 ## MochiCheckbox
 

@@ -43,7 +43,6 @@ import ui.feice.mochi.effect.glass.MochiGlassSurface
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGlass
@@ -210,7 +209,6 @@ public fun MochiComposerIconButton(
                 .then(if (enabled) Modifier.mochiPressDeform() else Modifier)
                 .clip(CircleShape)
                 .background(colors.buttonContainer, CircleShape)
-                .mochiBorder(0.5.dp, colors.divider.copy(alpha = 0.4f), CircleShape)
                 .then(if (enabled) Modifier.mochiPressGlow(glow, CircleShape) else Modifier)
                 .semantics { role = Role.Button }
                 .clickable(interaction, indication = null, enabled = enabled, onClick = onClick),
@@ -242,9 +240,7 @@ internal fun ComposerPlatterSurface(
         ) { content(true) }
     } else {
         Box(
-            modifier
-                .background(colors.platterContainer, shape)
-                .mochiBorder(0.5.dp, colors.divider.copy(alpha = 0.4f), shape),
+            modifier.background(colors.platterContainer, shape),
             contentAlignment = Alignment.CenterStart,
         ) { content(false) }
     }
@@ -294,7 +290,6 @@ internal fun ComposerExpandButton(
                 .then(if (enabled) Modifier.mochiPressDeform() else Modifier)
                 .clip(CircleShape)
                 .background(colors.buttonContainer, CircleShape)
-                .mochiBorder(0.5.dp, colors.divider.copy(alpha = 0.4f), CircleShape)
                 .then(if (enabled) Modifier.mochiPressGlow(glow, CircleShape) else Modifier)
                 .semantics {
                     role = Role.Button

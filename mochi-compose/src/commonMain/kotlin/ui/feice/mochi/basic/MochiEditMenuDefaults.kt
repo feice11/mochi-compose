@@ -113,11 +113,7 @@ public object MochiEditMenuDefaults {
         highlight: Color = MochiTheme.colorScheme.onSurface.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.14f else 0.08f),
         divider: Color = MochiTheme.colorScheme.outlineVariant.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.42f else 0.56f),
         shadow: Color = MochiTheme.colorScheme.shadow,
-        border: Color = if (MochiTheme.colorScheme.isDark) {
-            Color.White.copy(alpha = 0.14f)
-        } else {
-            MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.50f)
-        },
+        border: Color = Color.Transparent,
     ): MochiEditMenuColors = remember(container, content, destructive, highlight, divider, shadow, border) {
         MochiEditMenuColors(
             container = container,

@@ -161,10 +161,10 @@ MochiIconDropdown(
 |---|---|---|---|
 | `buttonColor` | `Color` | `MochiTheme.colorScheme.secondaryContainer` | Button fill color (translucent fills are composited onto opaque `panelColor` as a fallback so the panel shadow never bleeds through) |
 | `buttonContentColor` | `Color` | `MochiTheme.colorScheme.onSecondaryContainer` | Foreground text and icon color on the button |
-| `panelColor` | `Color` | `Color.White` in light mode, `surfaceContainerHigh` in dark mode | Menu panel fill color |
+| `panelColor` | `Color` | `surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode | Menu panel fill color |
 | `panelContentColor` | `Color` | `MochiTheme.colorScheme.onSurface` | Default text and icon color for menu items (switches to `MochiGlassContent.label` in liquid glass mode unless customized) |
-| `selectedColor` | `Color` | `MochiTheme.colorScheme.tertiaryContainer` | Pill fill color for the selected row in `MochiItemLayout.Material` |
-| `selectedContentColor` | `Color` | `MochiTheme.colorScheme.onTertiaryContainer` | Foreground color for the selected row in `MochiItemLayout.Material` |
+| `selectedColor` | `Color` | `MochiDefaults.selectedIndicator()` (`secondaryContainer`) | Pill fill color for the selected row in `MochiItemLayout.Material`, shared with tab bars and reaction bars |
+| `selectedContentColor` | `Color` | `MochiDefaults.selectedContent()` (`tabSelected` when specified, otherwise `onSecondaryContainer`) | Foreground color for the selected row in `MochiItemLayout.Material` |
 | `highlightColor` | `Color` | `onSurface.copy(alpha = 0.08f / 0.12f)` | Sliding highlight fill under the hovered or pressed row (`0.08f` light, `0.12f` dark) |
 | `destructiveColor` | `Color` | `MochiTheme.colorScheme.error` | Foreground color for items with `destructive = true` |
 | `shadowColor` | `Color` | `MochiTheme.colorScheme.shadow` | Base color for the two-layer panel shadow |

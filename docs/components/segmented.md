@@ -4,7 +4,7 @@
 
 In `ui.feice.mochi.basic`.
 
-`MochiSegmentedControl` implements the iOS 26 equal-width capsule segmented control: an opaque neutral gray track holding a raised light capsule thumb with a soft contact shadow (`MochiTheme.shadows.contact`), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.
+`MochiSegmentedControl` implements the iOS 26 equal-width capsule segmented control: an opaque neutral gray track holding a light capsule thumb separated by surface contrast (no shadow or border by default), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.
 
 ## Usage
 
@@ -75,7 +75,7 @@ Create an instance with `MochiSegmentedDefaults.colors(...)`:
 | `thumb` | `Color` | `surfaceContainerLowest` (light) / `surfaceBright` (dark) | Raised selected thumb fill |
 | `selectedContent` | `Color` | `onSurface` | Text color of the selected segment |
 | `content` | `Color` | `onSurface` | Text color of unselected segments (matches `selectedContent` by default as in iOS 26, differentiated by font weight) |
-| `shadow` | `Color` | `shadow` | Base color for the thumb's soft contact shadow (rendered at `22%` of its alpha) |
+| `shadow` | `Color` | `Color.Transparent` | Retained compatibility field (in-content segmented thumbs cast no shadow by default) |
 
 ## Defaults
 

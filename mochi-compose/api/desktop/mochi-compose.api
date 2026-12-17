@@ -3706,17 +3706,25 @@ public final class ui/feice/mochi/navigation/MochiNavigationRailDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/navigation/MochiNavigationRailDefaults;
 	public static final field SolidSelected Z
+	public final fun behavior (ZZ)Lui/feice/mochi/basic/MochiTabBarBehavior;
+	public static synthetic fun behavior$default (Lui/feice/mochi/navigation/MochiNavigationRailDefaults;ZZILjava/lang/Object;)Lui/feice/mochi/basic/MochiTabBarBehavior;
 	public final fun colors-vdvs08g (ZLui/feice/mochi/navigation/MochiNavigationRailStyle;JJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiTabBarColors;
+	public final fun getAccentOnlyPreset ()Lui/feice/mochi/navigation/MochiNavigationRailPreset;
+	public final fun getDefaultPreset ()Lui/feice/mochi/navigation/MochiNavigationRailPreset;
 	public final fun getDividerWidth-D9Ej5fM ()F
+	public final fun getFloatingPreset ()Lui/feice/mochi/navigation/MochiNavigationRailPreset;
+	public final fun getIconOnlyPreset ()Lui/feice/mochi/navigation/MochiNavigationRailPreset;
 	public final fun getIndicator ()Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
 	public final fun getIndicatorHeight-D9Ej5fM ()F
 	public final fun getIndicatorWidth-D9Ej5fM ()F
 	public final fun getMinItemHeight-D9Ej5fM ()F
 	public final fun getPadding-D9Ej5fM ()F
+	public final fun getPillPreset ()Lui/feice/mochi/navigation/MochiNavigationRailPreset;
 	public final fun getStyle ()Lui/feice/mochi/navigation/MochiNavigationRailStyle;
 	public final fun getTileCornerRadius-D9Ej5fM ()F
 	public final fun getTileHeight-D9Ej5fM ()F
 	public final fun getTileIconOnlyHeight-D9Ej5fM ()F
+	public final fun getTilePreset ()Lui/feice/mochi/navigation/MochiNavigationRailPreset;
 	public final fun getTileWidth-D9Ej5fM ()F
 	public final fun getWidth-D9Ej5fM ()F
 }
@@ -3732,7 +3740,26 @@ public final class ui/feice/mochi/navigation/MochiNavigationRailIndicator : java
 public final class ui/feice/mochi/navigation/MochiNavigationRailKt {
 	public static final fun MochiNavigationRail (Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiTabBarBehavior;Lui/feice/mochi/navigation/MochiNavigationRailStyle;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarColors;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final synthetic fun MochiNavigationRail (Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/basic/MochiTabBarColors;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiNavigationRail (Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;Lui/feice/mochi/navigation/MochiNavigationRailPreset;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiTabBarColors;Ljava/util/Set;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiNavigationRailItem (Lui/feice/mochi/basic/MochiTabItem;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/basic/MochiTabBarBehavior;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarColors;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/navigation/MochiNavigationRailPreset {
+	public static final field $stable I
+	public fun <init> (Lui/feice/mochi/navigation/MochiNavigationRailStyle;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarBehavior;)V
+	public final fun component1 ()Lui/feice/mochi/navigation/MochiNavigationRailStyle;
+	public final fun component2 ()Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
+	public final fun component3 ()Z
+	public final fun component4 ()Lui/feice/mochi/basic/MochiTabBarBehavior;
+	public final fun copy (Lui/feice/mochi/navigation/MochiNavigationRailStyle;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarBehavior;)Lui/feice/mochi/navigation/MochiNavigationRailPreset;
+	public static synthetic fun copy$default (Lui/feice/mochi/navigation/MochiNavigationRailPreset;Lui/feice/mochi/navigation/MochiNavigationRailStyle;Lui/feice/mochi/navigation/MochiNavigationRailIndicator;ZLui/feice/mochi/basic/MochiTabBarBehavior;ILjava/lang/Object;)Lui/feice/mochi/navigation/MochiNavigationRailPreset;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBehavior ()Lui/feice/mochi/basic/MochiTabBarBehavior;
+	public final fun getIndicator ()Lui/feice/mochi/navigation/MochiNavigationRailIndicator;
+	public final fun getSolidSelected ()Z
+	public final fun getStyle ()Lui/feice/mochi/navigation/MochiNavigationRailStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class ui/feice/mochi/navigation/MochiNavigationRailStyle : java/lang/Enum {
@@ -4561,6 +4588,8 @@ public final class ui/feice/mochi/theme/MochiDefaults {
 	public final fun groupedContainer-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun isCompactHeight (Landroidx/compose/runtime/Composer;I)Z
 	public final fun scrim-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun selectedContent-wmQWz5c (ZLandroidx/compose/runtime/Composer;II)J
+	public final fun selectedIndicator-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun sheetBackground-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun sliderThumb-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun switchTrack-WaAFU9c (Landroidx/compose/runtime/Composer;I)J

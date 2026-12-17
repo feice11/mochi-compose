@@ -4,7 +4,7 @@
 
 位于 `ui.feice.mochi.basic` 包。
 
-`MochiSegmentedControl` 实现 iOS 26 风格的等宽胶囊分段选择器：不透明的中性灰胶囊轨道中承载一枚带柔和接触投影（`MochiTheme.shadows.contact`）的抬升亮色滑块，滑块的高光、跟手弹性与拖尾拉伸动画与[标签栏](tabbar.md)共用同一套引擎。作为正文区域控件，分段选择器始终绘制不透明纯色表面，不受主题液态玻璃开关影响。
+`MochiSegmentedControl` 实现 iOS 26 风格的等宽胶囊分段选择器：不透明的中性灰胶囊轨道中承载一枚亮色选中滑块，滑块依靠轨道与自身的明度对比分层（默认无阴影、无描边），高光、跟手弹性与拖尾拉伸动画与[标签栏](tabbar.md)共用同一套引擎。作为正文区域控件，分段选择器始终绘制不透明纯色表面，不受主题液态玻璃开关影响。
 
 ## 基本用法
 
@@ -75,7 +75,7 @@ MochiSegmentedControl(
 | `thumb` | `Color` | 浅色 `surfaceContainerLowest` / 深色 `surfaceBright` | 抬升选中滑块的填充色 |
 | `selectedContent` | `Color` | `onSurface` | 选中段的文字颜色 |
 | `content` | `Color` | `onSurface` | 未选中段的文字颜色（与 iOS 26 一致，默认与选中段同色，靠字重区分） |
-| `shadow` | `Color` | `shadow` | 选中滑块的接触投影基色（内部按 `22%` 浓度绘制软影） |
+| `shadow` | `Color` | `Color.Transparent` | 兼容保留字段（正文分段选中滑块默认不投射阴影） |
 
 ## 默认值
 

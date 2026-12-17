@@ -45,7 +45,7 @@ See [Theme → MochiShapes](theme.md#mochishapes).
 
 ## 2. Concentric insets and optical balance
 
-1. Concentric corners: a rounded element inset by `padding` inside a rounded container uses inner radius `(outerRadius - padding).coerceAtLeast(4.dp)` (`MochiConcentric.inner` / `MochiConcentricContainer`). Examples include tab bar selection pills, `44dp` bar controls in `MochiSheetHeader` (`max(12dp, topRadius - 22dp)`), and trailing buttons inside text fields (`Height - 2 × TrailingInset`). Elements near edges must never poke into outer corner arcs; inset them or give them concentric corners.
+1. Concentric corners: a rounded element inset by `padding` inside a rounded container uses inner radius `(outerRadius - padding).coerceAtLeast(4.dp)` (`MochiConcentric.inner` / `MochiConcentricContainer`). Examples include tab bar selection pills, `44dp` bar controls in `MochiSheetHeader` (`max(12dp, topRadius - 22dp)`), and trailing buttons inside text fields (`Height - 2 × TrailingInset`). When wrapping an outer floating frame or keyboard focus ring around an inner indicator, derive `outerRadius = innerRadius + gap` from the runtime-measured gap rather than hardcoding two separate constants. Elements near edges must never poke into outer corner arcs; inset them or give them concentric corners.
 2. Equal capsule end margins: an icon inside a capsule sits at the same distance from the outer end as from the top and bottom edges.
 3. Center icons by ink: `›`, back arrows, checkmarks, activity indicators, and magnifiers align on their actual glyph ink center, not their bounding box. Font cap height (`H`) determines the list chevron's glyph dimensions (approx. `0.6 × capHeight` wide by `capHeight` tall, `1.8dp` stroke), never its vertical position.
 4. Layout absorbs whitespace: resolve list and card whitespace through layout padding and natural wrapping while keeping theme font sizes, icon dimensions, and control dimensions unchanged; never back-calculate a group scale factor from card height or row count, and never shrink text or hard-clip to a fixed height.
@@ -98,11 +98,27 @@ Floating bars, menus, alerts, bottom sheets, and bar controls read `MochiTheme.m
 
 Shadows remain wide, soft, and free of banding (`MochiTheme.shadows`). Expensive rendering passes (blur, runtime shaders, soft shadows, high refresh rate) gate on `MochiGraphics` tiers without scattered OS version checks, preserving complete functionality at the lowest tier.
 
+### Shadow whitelist, zero decorative borders, and shared selection colors
+
+Only elements floating above page content may cast shadows, matching the wide, diffuse iOS 26 falloff with virtually no visible contact edge; no tier may feel heavier than the tab bar outer frame's `raised` benchmark. Resolve every shadow from `MochiTheme.shadows` with `MochiTheme.colorScheme.shadow` and draw via `drawMochiShadow`, never hardcoding blur/offset/alpha values, calling `drawRoundRectShadow` directly, or using `Modifier.shadow` or `GraphicsLayerScope.shadowElevation` (enforced by `MochiUnauthorizedShadow` and `MochiHardcodedShadow`).
+
+| Element category | Permitted components | Maximum tier |
+|---|---|---|
+| Floating bar outer frames (excluding inner indicators) | `MochiTabBar`, `MochiNavigationRailStyle.Floating`, `MochiSidebarStyle.Floating` | `raised` at rest, `lifted` while held (floating sidebar drawer uses wider `floating`) |
+| Floating action button | `MochiFloatingActionButton` | `raised` at rest, `lifted` while pressed |
+| Menus and popovers | `MochiDropdown`, `MochiPopover`, `MochiEditMenu`, `MochiRadialMenu`, `MochiReactionBar`, `ContextMenuPreview` | `raised` through `floating` (`floating` spreads wider with a contact edge no heavier than `raised`) |
+| Modal dialogs and overlay prompts | `MochiDialog`, `MochiNotification`, `MochiToast`, `MochiFocusLens`, floating index-bar bubble | `raised` through `floating` |
+| Switch, slider, and color-picker thumbs | `MochiSwitch`, `MochiSlider`, `MochiVerticalSlider`, `MochiIntensitySlider`, 2D spectrum cursor and channel thumbs | `contact` at rest, `contactPressed` while held |
+| Drag-reorder lifted items | `MochiReorder`, `MochiEditableGrid` (only while `lift > 0` during active drag; `0` at rest) | `raised` (scaled by `lift`) |
+| In-page surfaces and selection indicators | `MochiListCard`, `MochiListRow`, `MochiCardStack`, `MochiSegmentedControl`, `MochiStepSlider` outer well, in-bar indicators, body `MochiButton` | None by default |
+
+Solid surfaces separate layers through container luminance (`groupedBackground`, `groupedContainer`, `fill`, `secondaryContainer`) without `0.5dp` / `1dp` decorative borders on cards, list rows, bars, segmented controls, composer bars, or solid menus; reserve borders for `MochiButtonStyle.Outlined`, unchecked radio/checkbox rings, concentric avatar cutout rings, color-swatch contrast hairlines, and keyboard focus rings (checked by `MochiUnauthorizedBorder`). Navigation bars (`MochiTabBar`, `MochiNavigationRail`), dropdown menus (`MochiDropdown`), and reaction bars (`MochiReactionBar`) all read `MochiDefaults.selectedIndicator()` (`secondaryContainer`) for selected fills and `MochiDefaults.selectedContent(glass)` (`LocalMochiControlPalette.current?.tabSelected`, falling back to `primary` on glass or `onSecondaryContainer` on solid) for selected foregrounds without inventing standalone gray/white tiles or disparate container tokens.
+
 ### Theme transitions, tab bars, and avatars
 
 Changing seed color, `PaletteStyle`, or brightness interpolates the entire color scheme over `420ms` (`animateMochiColorScheme`), so individual components never layer extra color animations on top. Switching whole appearances uses an in-place blur `crossfade`; toggling light/dark reveals radially from the finger via `MochiThemeRevealHost` (applying directly without animation when brightness is unchanged, and passing `animate = !reveal.isRevealing` so the revealed frame already holds its final colors).
 
-Glass tab bars render filled icons (`selectedIcon`, matching SF Symbols `.fill`) in both selected and unselected states, distinguishing selection through tint and the selection pill alone; solid tab bars keep outline icons when unselected and filled icons when selected. Avatars use concentric framed components (`MochiAvatarButton` when clickable, `MochiFramedAvatar` when static) with an even gap inside the ring instead of custom-drawn borders.
+Glass tab bars render filled icons (`selectedIcon`, matching SF Symbols `.fill`) in both selected and unselected states, distinguishing selection through tint and the selection pill alone; solid tab bars keep outline icons when unselected and filled icons when selected. Persistent navigation rails (`MochiNavigationRail`) follow the same rule as the bottom tab bar: **selection indicators never add drop shadows or borders, derive their colors from the same `MochiTabBarDefaults.colors()` source, and derive outer floating container and focus-ring corner radii from the runtime-measured gap so corners stay concentric**, while press glow tracks and clips strictly to the pressed item rather than lighting the entire rail strip. Avatars use concentric framed components (`MochiAvatarButton` when clickable, `MochiFramedAvatar` when static) with an even gap inside the ring instead of custom-drawn borders.
 
 ## 4. Text
 
@@ -249,6 +265,7 @@ Verify every item before submitting a component or demo screen:
 - [ ] No `RoundedCornerShape`; corner radii come from `MochiTheme.shapes` or component default tokens
 - [ ] Elements inside rounded containers use concentric radii; list text-only rows, headers, and footers start at `16dp`
 - [ ] Colors, materials, and typography come from `MochiTheme`; verified in both light and dark modes
+- [ ] Shadows appear only on whitelisted floating chrome and control thumbs via `MochiTheme.shadows` (no heavier than `raised`); body cards, rows, buttons, and selection indicators have no shadow or decorative border, and selection colors come from `MochiDefaults.selectedIndicator()` / `selectedContent()`
 - [ ] Every dynamic content change animates; live readouts during a drag update directly
 - [ ] Card heights transition smoothly via `mochiAnimateHeight` by default, render immediately on first layout, continue smoothly on interruption, and never stack onto gesture or per-frame height drivers
 - [ ] Presses show fingertip glow or follow deformation, follow `awaitMochiPress` inside scroll containers, and recover smoothly when interrupted
