@@ -138,7 +138,7 @@ public fun MochiDesktopWindow(
         },
     ) {
         decorator {
-            MochiDesktopWindowFrame(
+            MochiDesktopWindowFrameImpl(
                 window = window,
                 state = state,
                 onCloseRequest = onCloseRequest,
@@ -190,7 +190,7 @@ public fun MochiDesktopWindowFrame(
     topBar: (@Composable MochiDesktopWindowScope.() -> Unit)? = null,
     content: @Composable MochiDesktopWindowScope.() -> Unit,
 ) {
-    MochiDesktopWindowFrame(
+    MochiDesktopWindowFrameImpl(
         window = window,
         state = state,
         onCloseRequest = onCloseRequest,
@@ -213,19 +213,22 @@ public fun MochiDesktopWindowFrame(
 }
 
 @Composable
-internal fun MochiDesktopWindowFrame(
+internal fun MochiDesktopWindowFrameImpl(
     window: ComposeWindow,
     state: WindowState,
     onCloseRequest: () -> Unit,
-    modifier: Modifier = Modifier,
     title: String,
     awtIcons: List<AwtImage>,
     resizable: Boolean,
     minimumSize: Dimension,
     controlsStyle: MochiWindowControlsStyle,
     trafficLightOrder: MochiWindowTrafficLightOrder,
-    trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
     labels: MochiWindowControlLabels,
+    onBindBackDispatcher: (((() -> Boolean)?) -> Unit)?,
+    titleBarIcon: @Composable () -> Unit,
+    topBar: (@Composable MochiDesktopWindowScope.() -> Unit)?,
+    modifier: Modifier = Modifier,
+    trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
     backEnabled: Boolean = true,
     fallbackOnBack: (() -> Boolean)? = null,
     backState: MochiWindowBackState = rememberMochiWindowBackState(
@@ -234,9 +237,6 @@ internal fun MochiDesktopWindowFrame(
         fallbackOnBack = fallbackOnBack,
     ),
     hitRegions: MochiWindowHitRegions = remember { MochiWindowHitRegions() },
-    onBindBackDispatcher: (((() -> Boolean)?) -> Unit)?,
-    titleBarIcon: @Composable () -> Unit,
-    topBar: (@Composable MochiDesktopWindowScope.() -> Unit)?,
     content: @Composable MochiDesktopWindowScope.() -> Unit,
 ) {
     val active = rememberComposeWindowActive(window)

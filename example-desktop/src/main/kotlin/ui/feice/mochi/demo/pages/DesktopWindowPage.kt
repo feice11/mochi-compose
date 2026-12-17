@@ -340,7 +340,11 @@ internal fun DesktopWindowPage(entry: CatalogEntry, modifier: Modifier = Modifie
                     MochiTheme(colors = nothingScheme, systemBarAppearance = false) {
                         TrafficLightPalettePreviewRow(
                             name = tr("Nothing 高对比表面", "Nothing Monochrome", "Nothing monocromo"),
-                            caption = tr("深色纯黑栏底自动配标准三色圆点", "High-contrast dark surface with classic dots", "Superficie oscura con puntos clásicos"),
+                            caption = tr(
+                                "深色纯黑栏底自动配标准三色圆点",
+                                "High-contrast dark surface with classic dots",
+                                "Superficie oscura con puntos clásicos",
+                            ),
                             containerColor = MochiDefaults.groupedContainer(),
                             contentColor = MochiTheme.colorScheme.onSurface,
                         ) {
@@ -399,7 +403,11 @@ internal fun DesktopWindowPage(entry: CatalogEntry, modifier: Modifier = Modifie
                         }
                     }
                     MochiWindowTooltip(
-                        text = tr("点击按钮立即收起提示（已点 $tooltipCount 次）", "Dismisses on click ($tooltipCount taps)", "Se cierra al pulsar ($tooltipCount)"),
+                        text = tr(
+                            "点击按钮立即收起提示（已点 $tooltipCount 次）",
+                            "Dismisses on click ($tooltipCount taps)",
+                            "Se cierra al pulsar ($tooltipCount)",
+                        ),
                     ) {
                         MochiIconButton(onClick = { tooltipCount++ }) {
                             Glyph(DemoIcons.FLAME, MochiTheme.colorScheme.tertiary)

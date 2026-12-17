@@ -81,7 +81,7 @@ fun PlaybackSettings() {
 
 | 分类 | 文档 |
 |---|---|
-| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[列表与详情](docs/zh_CN/components/list-detail.md)、[分步引导](docs/zh_CN/components/guide-host.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
+| 导航 | [标题与搜索](docs/zh_CN/components/navbar.md)、[标签栏](docs/zh_CN/components/tabbar.md)、[页内标签](docs/zh_CN/components/tab-row.md)、[侧边栏](docs/zh_CN/components/sidebar.md)、[常驻侧栏](docs/zh_CN/components/navigation-rail.md)、[桌面窗口](docs/zh_CN/components/desktop-window.md)、[列表与详情](docs/zh_CN/components/list-detail.md)、[分步引导](docs/zh_CN/components/guide-host.md)、[工具栏](docs/zh_CN/components/toolbar.md) |
 | 列表 | [分组、编辑与索引](docs/zh_CN/components/list.md)、[可编辑网格](docs/zh_CN/components/editable-grid.md)、[刷新与进度](docs/zh_CN/components/refresh.md)、[任务进度卡](docs/zh_CN/components/task-progress-card.md)、[跑马灯](docs/zh_CN/components/marquee-text.md)、[滚动效果](docs/zh_CN/components/scroll-effects.md) |
 | 操作 | [按钮与按钮组](docs/zh_CN/components/button.md)、[选择芯片](docs/zh_CN/components/chip.md)、[分段选择](docs/zh_CN/components/segmented.md)、[开关、复选框与三态选择](docs/zh_CN/components/switch.md)、[单选按钮](docs/zh_CN/components/radio-button.md) |
 | 数值 | [横向与竖向滑块](docs/zh_CN/components/slider.md)、[强度调整条](docs/zh_CN/components/intensity-slider.md)、[步进器](docs/zh_CN/components/stepper.md) |
@@ -151,7 +151,7 @@ API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGla
 
 窗口默认 420 × 840 dp，不超过桌面工作区，最小可缩至 320 × 400 dp。拖动标题栏移动窗口，双击可最大化或还原。目录支持鼠标滚轮滚动，也可以按 Tab 切换条目，按 Enter 打开。
 
-桌面应用可复用 [`MochiWindowTitleBar`](mochi-compose/src/desktopMain/kotlin/ui/feice/mochi/window/MochiWindowTitleBar.kt)。在 `MochiTheme` 中传入标题、图标和一组 `MochiBarGroupItem`，把窗口手势挂到 `dragModifier`。[示例窗口](example-desktop/src/main/kotlin/ui/feice/mochi/demo/WindowChrome.kt)把标题栏与正文分开，打开菜单或面板时仍能操作窗口按钮。
+桌面应用可通过 [`MochiDesktopWindow`](docs/zh_CN/components/desktop-window.md) 一行接入原生窗口动画、分屏贴靠、红绿灯控制组、窗口级返回与模态遮罩联动，并可搭配 `MochiDesktopTopBar`、`MochiWindowTitleBar` 与 `MochiWindowTooltip` 构建一体式桌面顶栏导航。详见[示例入口](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt)与[桌面窗口示例页](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt)。
 
 Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
 

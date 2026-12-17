@@ -208,12 +208,21 @@ class MochiDesktopTopBarTest {
             advance(16)
             val backBtn = checkNotNull(findDesc("返回"))
             val homeBtn = checkNotNull(findDesc("回到首页"))
-            assertTrue("左侧返回按钮必须排除在 HTCAPTION 拖拽区之外", !hitRegions.isCaptionArea(backBtn.boundsInWindow.center.x, backBtn.boundsInWindow.center.y))
+            assertTrue(
+                "左侧返回按钮必须排除在 HTCAPTION 拖拽区之外",
+                !hitRegions.isCaptionArea(backBtn.boundsInWindow.center.x, backBtn.boundsInWindow.center.y),
+            )
 
             // 点击单步返回：从三级退回二级
             val bc = backBtn.boundsInWindow.center
             scene.sendPointerEvent(PointerEventType.Press, bc, timeMillis = 600L, type = PointerType.Mouse, button = PointerButton.Primary)
-            scene.sendPointerEvent(PointerEventType.Release, bc, timeMillis = 616L, type = PointerType.Mouse, button = PointerButton.Primary)
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                bc,
+                timeMillis = 616L,
+                type = PointerType.Mouse,
+                button = PointerButton.Primary,
+            )
             advance(16)
             assertEquals(listOf("版本库", "实例配置"), stack.toList())
 
@@ -222,7 +231,13 @@ class MochiDesktopTopBarTest {
             advance(16)
             val hc = checkNotNull(findDesc("回到首页")).boundsInWindow.center
             scene.sendPointerEvent(PointerEventType.Press, hc, timeMillis = 900L, type = PointerType.Mouse, button = PointerButton.Primary)
-            scene.sendPointerEvent(PointerEventType.Release, hc, timeMillis = 916L, type = PointerType.Mouse, button = PointerButton.Primary)
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                hc,
+                timeMillis = 916L,
+                type = PointerType.Mouse,
+                button = PointerButton.Primary,
+            )
             advance(16)
             assertEquals(listOf("版本库"), stack.toList())
         } finally {
@@ -279,7 +294,8 @@ class MochiDesktopTopBarTest {
                                 )
                             },
                             navigationRail = {
-                                MochiNavigationRail(items = railItems, selectedIndex = 0, onSelect = {}, modifier = Modifier.fillMaxHeight())
+                                MochiNavigationRail(items = railItems, selectedIndex = 0, onSelect = {
+                                }, modifier = Modifier.fillMaxHeight())
                             },
                         ) {
                             Box(
@@ -326,7 +342,8 @@ class MochiDesktopTopBarTest {
                                 )
                             },
                             navigationRail = {
-                                MochiNavigationRail(items = railItems, selectedIndex = 1, onSelect = {}, modifier = Modifier.fillMaxHeight())
+                                MochiNavigationRail(items = railItems, selectedIndex = 1, onSelect = {
+                                }, modifier = Modifier.fillMaxHeight())
                             },
                         ) {
                             Box(

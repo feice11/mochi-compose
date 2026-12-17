@@ -173,8 +173,20 @@ class MochiWindowTooltipTest {
             assertNotNull("悬停满延迟后应显示 MochiIconButton 的悬浮提示气泡", findText("刷新资源目录"))
 
             // 2. 点击 MochiIconButton：点击正常触发且提示气泡立即收起
-            scene.sendPointerEvent(PointerEventType.Press, firstTarget, timeMillis = nowMs + 4L, type = PointerType.Mouse, button = PointerButton.Primary)
-            scene.sendPointerEvent(PointerEventType.Release, firstTarget, timeMillis = nowMs + 12L, type = PointerType.Mouse, button = PointerButton.Primary)
+            scene.sendPointerEvent(
+                PointerEventType.Press,
+                firstTarget,
+                timeMillis = nowMs + 4L,
+                type = PointerType.Mouse,
+                button = PointerButton.Primary,
+            )
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                firstTarget,
+                timeMillis = nowMs + 12L,
+                type = PointerType.Mouse,
+                button = PointerButton.Primary,
+            )
             repeat(4) { step() }
             assertEquals(1, iconClicks)
             assertNull("点击按钮后悬浮提示应立即收起", findText("刷新资源目录"))
@@ -187,8 +199,20 @@ class MochiWindowTooltipTest {
             repeat(4) { step() }
             assertNotNull("相邻 MochiBarIconButton 应正常弹出悬浮提示", findText("打开构建终端"))
 
-            scene.sendPointerEvent(PointerEventType.Press, secondTarget, timeMillis = nowMs + 4L, type = PointerType.Mouse, button = PointerButton.Primary)
-            scene.sendPointerEvent(PointerEventType.Release, secondTarget, timeMillis = nowMs + 12L, type = PointerType.Mouse, button = PointerButton.Primary)
+            scene.sendPointerEvent(
+                PointerEventType.Press,
+                secondTarget,
+                timeMillis = nowMs + 4L,
+                type = PointerType.Mouse,
+                button = PointerButton.Primary,
+            )
+            scene.sendPointerEvent(
+                PointerEventType.Release,
+                secondTarget,
+                timeMillis = nowMs + 12L,
+                type = PointerType.Mouse,
+                button = PointerButton.Primary,
+            )
             repeat(4) { step() }
             assertEquals(1, barClicks)
             assertTrue(iconClicks == 1 && barClicks == 1)

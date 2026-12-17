@@ -550,6 +550,7 @@ internal fun MochiWindowScaffoldLayout(
     onMinimize: () -> Unit,
     onToggleMaximize: () -> Unit,
     onClose: () -> Unit,
+    topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     window: ComposeWindow? = null,
     maximized: Boolean = false,
@@ -560,7 +561,6 @@ internal fun MochiWindowScaffoldLayout(
     backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     hitRegions: MochiWindowHitRegions? = null,
-    topBar: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val background = MochiDefaults.groupedBackground()

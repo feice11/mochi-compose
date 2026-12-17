@@ -228,11 +228,11 @@ internal fun MochiWindowControlTooltip(
 private fun MochiWindowTooltipImpl(
     text: String,
     interactionSource: MutableInteractionSource,
-    modifier: Modifier,
     enabled: Boolean,
     delayMillis: Long,
     placement: MochiWindowTooltipPlacement,
     externalCancelKey: Long,
+    modifier: Modifier = Modifier,
     content: @Composable (MutableInteractionSource) -> Unit,
 ) {
     val coordinator = LocalDesktopTooltipCoordinator.current
@@ -395,8 +395,8 @@ internal fun DesktopTooltipBubblePopup(
 @Composable
 internal fun MochiWindowTooltipBubbleSurface(
     text: String,
-    glassFill: ui.feice.mochi.effect.glass.GlassFill? = null,
     modifier: Modifier = Modifier,
+    glassFill: ui.feice.mochi.effect.glass.GlassFill? = null,
 ) {
     val cs = MochiTheme.colorScheme
     val corner = MochiWindowTooltipDefaults.CornerRadius
