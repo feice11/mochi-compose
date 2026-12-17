@@ -13,10 +13,7 @@ import java.awt.Component
 import java.awt.Container
 import java.beans.PropertyChangeListener
 import java.lang.reflect.Field
-import java.lang.reflect.Proxy
 import java.util.WeakHashMap
-import java.util.concurrent.CancellationException
-import java.util.concurrent.locks.LockSupport
 import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -124,17 +121,6 @@ internal object DesktopSkiaLayerBridge {
         private var renderWrapper: MochiSkikoRenderDelegate? = null
         private var subpixelTextEnabled: Boolean = isMochiDesktopSubpixelTextDefault
         private var appliedPixelGeometry: PixelGeometry? = null
-        private var d3dAsyncFenceBound = false
-        private var d3dDrawLock: Any? = null
-
-        @Volatile
-        private var pendingAsyncDrawLockEntry = false
-
-        @Volatile
-        private var expectedSwapWidth = -1
-
-        @Volatile
-        private var expectedSwapHeight = -1
 
         private val graphicsConfigListener = PropertyChangeListener {
             handleDisplayOrDpiChanged()
@@ -168,11 +154,8 @@ internal object DesktopSkiaLayerBridge {
             if (skiaLayer !== layer) {
                 skiaLayer = layer
                 appliedPixelGeometry = null
-                d3dAsyncFenceBound = false
-                d3dDrawLock = null
             }
             DesktopWheelSmootherHost.syncWindow(window)
-            bindDirect3DAsyncDrawFenceIfNeeded(layer)
 
             if (!layer.transparency) {
                 if (layer.background != awtBackground) layer.background = awtBackground
@@ -238,9 +221,6 @@ internal object DesktopSkiaLayerBridge {
             val layer = skiaLayer ?: return
             if (!layer.isShowing) return
 
-            // 先排空 FrameDispatcher 已派发到 skiko-dispatcher-to-block-on 的上一帧异步 drawAndSwap，
-            // 防止其持有的旧尺寸 LayerDrawScope 在本次同步上屏之后反向把 DXGI SwapChain 缩回旧宽高
-            awaitInFlightDirect3DDraw()
 
             layer.checkContentScale()
             val gcTransform = layer.graphicsConfiguration?.defaultTransform
@@ -249,13 +229,8 @@ internal object DesktopSkiaLayerBridge {
             // 非整倍数缩放（如 125%）下向上取整，防止子 SunAwtCanvas 比物理客户区短 1px 露出底框
             val logW = ceil(physicalWidth / scaleX - 1e-4).toInt().coerceAtLeast(1)
             val logH = ceil(physicalHeight / scaleY - 1e-4).toInt().coerceAtLeast(1)
-            val expectedRenderW = (logW * scaleX).toInt()
-            val expectedRenderH = (logH * scaleY).toInt()
-            expectedSwapWidth = expectedRenderW
-            expectedSwapHeight = expectedRenderH
 
             val wrapper = renderWrapper
-            val seqBefore = wrapper?.renderCount ?: 0L
 
             val rootPane = window.rootPane
             if (rootPane.x != 0 || rootPane.y != 0 || rootPane.width != logW || rootPane.height != logH) {
@@ -286,96 +261,9 @@ internal object DesktopSkiaLayerBridge {
             }
 
             wrapper?.forceSyncComposeContainerSize()
-            if (wrapper == null ||
-                wrapper.renderCount == seqBefore ||
-                abs(wrapper.lastRenderedWidth - expectedRenderW) > 1 ||
-                abs(wrapper.lastRenderedHeight - expectedRenderH) > 1
-            ) {
-                layer.doLayout()
-                layer.renderImmediately()
-            }
-        }
-
-        private fun awaitInFlightDirect3DDraw() {
-            val lock = d3dDrawLock ?: return
-            if (pendingAsyncDrawLockEntry) {
-                val deadline = System.nanoTime() + 25_000_000L
-                while (pendingAsyncDrawLockEntry && System.nanoTime() < deadline) {
-                    LockSupport.parkNanos(100_000L)
-                }
-            }
-            synchronized(lock) {
-                // 等待正在持有 drawLock 的异步 Direct3D swap 完整退出
-            }
-        }
-
-        @Suppress("UNCHECKED_CAST")
-        private fun bindDirect3DAsyncDrawFenceIfNeeded(layer: SkiaLayer) {
-            if (d3dAsyncFenceBound) return
-            runCatching {
-                val redrawer = SkiaLayer::class.java.methods
-                    .firstOrNull { it.name.startsWith("getRedrawer") && it.parameterCount == 0 }
-                    ?.invoke(layer)
-                    ?: return
-                if (!redrawer.javaClass.name.endsWith("Direct3DRedrawer")) {
-                    d3dAsyncFenceBound = true
-                    return
-                }
-                val lockField = findFieldInHierarchy(redrawer.javaClass, "drawLock") ?: return
-                val lockObj = lockField.get(redrawer) ?: return
-                val analyticsField = findFieldInHierarchy(redrawer.javaClass, "deviceAnalytics")
-                val origAnalytics = analyticsField?.get(redrawer)
-                if (analyticsField != null && origAnalytics != null && !Proxy.isProxyClass(origAnalytics.javaClass)) {
-                    val analyticsIfaces = origAnalytics.javaClass.interfaces
-                    if (analyticsIfaces.isNotEmpty()) {
-                        val proxy = Proxy.newProxyInstance(
-                            origAnalytics.javaClass.classLoader,
-                            analyticsIfaces,
-                        ) { _, method, args ->
-                            when (method.name) {
-                                "beforeFrameRender" -> pendingAsyncDrawLockEntry = true
-                                "afterFrameRender" -> pendingAsyncDrawLockEntry = false
-                            }
-                            if (args == null) {
-                                method.invoke(origAnalytics)
-                            } else {
-                                method.invoke(origAnalytics, *args)
-                            }
-                        }
-                        analyticsField.set(redrawer, proxy)
-                    }
-                }
-
-                val ctxField = findFieldInHierarchy(redrawer.javaClass, "contextHandler")
-                val ctxHandler = ctxField?.get(redrawer)
-                if (ctxHandler != null) {
-                    val drawContentField = findFieldInHierarchy(ctxHandler.javaClass, "drawContent")
-                    val origDrawContent = drawContentField?.get(ctxHandler) as? Function1<Canvas, Unit>
-                    if (drawContentField != null && origDrawContent != null) {
-                        val curWField = findFieldInHierarchy(ctxHandler.javaClass, "currentWidth")
-                        val curHField = findFieldInHierarchy(ctxHandler.javaClass, "currentHeight")
-                        val guardedDraw: (Canvas) -> Unit = { d3dCanvas ->
-                            pendingAsyncDrawLockEntry = false
-                            if (!SwingUtilities.isEventDispatchThread()) {
-                                val targetW = expectedSwapWidth
-                                val targetH = expectedSwapHeight
-                                val curW = curWField?.getInt(ctxHandler) ?: targetW
-                                val curH = curHField?.getInt(ctxHandler) ?: targetH
-                                if (targetW > 0 && targetH > 0 && (abs(curW - targetW) > 2 || abs(curH - targetH) > 2)) {
-                                    SwingUtilities.invokeLater {
-                                        if (layer.isShowing) layer.renderImmediately()
-                                    }
-                                    throw CancellationException("Skip stale pre-resize LayerDrawScope")
-                                }
-                            }
-                            origDrawContent.invoke(d3dCanvas)
-                        }
-                        drawContentField.set(ctxHandler, guardedDraw)
-                    }
-                }
-                d3dDrawLock = lockObj
-                d3dAsyncFenceBound = true
-            }
+            // 只请求下一帧，不在窗口消息回调里同步上屏：同步 Present 会与 DXGI SwapChain 取缓冲互等而卡死界面
+            layer.doLayout()
+            layer.needRender()
         }
 
         private fun findFieldInHierarchy(startClass: Class<*>, fieldName: String): Field? {

@@ -16,7 +16,6 @@ import com.sun.jna.win32.StdCallLibrary
 import com.sun.jna.win32.W32APIOptions
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.locks.LockSupport
 import javax.swing.SwingUtilities
 
 /**
@@ -692,24 +691,6 @@ internal object WindowsNativeFrame {
         if (SwingUtilities.isEventDispatchThread()) task() else SwingUtilities.invokeLater(task)
     }
 
-    private fun isEdtBlockedInNativeWindowCall(): Boolean {
-        val edt = edtThread ?: return false
-        return runCatching {
-            edt.stackTrace.any { frame ->
-                frame.isNativeMethod &&
-                    frame.className.startsWith("sun.awt.windows.W") &&
-                    (
-                        frame.methodName == "_setBounds" ||
-                            frame.methodName == "reshape" ||
-                            frame.methodName == "show" ||
-                            frame.methodName == "hide" ||
-                            frame.methodName == "_dispose" ||
-                            frame.methodName == "setState"
-                        )
-            }
-        }.getOrDefault(false)
-    }
-
     private fun syncNativeResizeAndPresent(session: FrameSession, physW: Int, physH: Int) {
         if (!session.syncingNativeResize.compareAndSet(false, true)) return
         try {
@@ -719,31 +700,11 @@ internal object WindowsNativeFrame {
                 alignChildCanvasesToClient(session, physW, physH)
                 return
             }
-            if (user32.InSendMessage() && isEdtBlockedInNativeWindowCall()) {
-                alignChildCanvasesToClient(session, physW, physH)
-                SwingUtilities.invokeLater {
-                    DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
-                }
-                return
-            }
-            val done = AtomicBoolean(false)
-            SwingUtilities.invokeLater {
-                edtThread = Thread.currentThread()
-                try {
-                    DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
-                } finally {
-                    done.set(true)
-                }
-            }
-            val msg = MSG()
-            val deadlineNs = System.nanoTime() + 200_000_000L
-            while (!done.get() && System.nanoTime() < deadlineNs) {
-                // 在等待 EDT 更新 ComposeScene 约束并完成 Direct3D Present 期间泵送跨线程 SendMessage，
-                // 使 EDT 内 HardwareLayer.setBounds 投递到 AWT-Windows 的子窗口尺寸变更立即无阻塞执行
-                user32.PeekMessageW(msg, null, 0, 0, PM_NOREMOVE)
-                LockSupport.parkNanos(200_000L)
-            }
+            // 不阻塞窗口消息线程等待 EDT 同步上屏：那样会与 Direct3D 取缓冲互等，造成整窗卡死
             alignChildCanvasesToClient(session, physW, physH)
+            SwingUtilities.invokeLater {
+                DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
+            }
         } finally {
             session.syncingNativeResize.set(false)
         }
