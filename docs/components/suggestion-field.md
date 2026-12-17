@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/suggestion-field.md)
 
-A suggestion field in `ui.feice.mochi.basic`. Focusing the field expands an inline list below it, moving the following content down. The app filters and ranks results. Empty results take no space. Lists taller than `maxHeight` scroll independently.
+`ui.feice.mochi.basic.MochiSuggestionField` expands an inline completion list below a focused text input for search queries, tags, or dynamic candidates, pushing the following content down. The app filters and ranks results. Empty results take no space. Lists taller than `maxHeight` scroll independently.
 
 Tap a row or use the up and down arrow keys and Enter (`Enter` / `NumPadEnter`) to pick a suggestion, or press `Escape` to clear focus and dismiss the list. By default, picking a suggestion fills the field. Supplying `onSuggestionSelect` gives the caller control over selection. The IME search action (or pressing Enter with no highlighted item) sends the raw text to `onSearch`. Selecting, searching, pressing `Escape`, losing focus, or disabling the field clears focus and closes the list.
 

@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/stepper.md)
 
-In `ui.feice.mochi.basic`. Capsule numeric stepper displaying a rolling counter value on the start side and a pair of `−` / `+` capsule buttons separated by `2dp` on the end side. Built with `MochiButtonStyle.Tonal`, it is an in-content and list-row control rendered with solid tonal fills without liquid glass.
+`ui.feice.mochi.basic.MochiStepper` increments or decrements small integer counts in fixed steps, displaying a rolling counter value on the start side and a pair of `−` / `+` capsule buttons separated by `2dp` on the end side. Built with `MochiButtonStyle.Tonal`, it is an in-content and list-row control rendered with solid tonal fills without liquid glass.
 
 ## Usage
 

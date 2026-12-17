@@ -2,13 +2,18 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/slider.md)
 
-In `ui.feice.mochi.basic`. Covers the continuous/ticked slider `MochiSlider` and the discrete level selector `MochiStepSlider`. Both are in-content controls drawn with solid continuous-curvature capsules without liquid glass; use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
+`MochiSlider`, `MochiVerticalSlider`, and `MochiStepSlider` (`ui.feice.mochi.basic`) adjust continuous values, vertical channel levels, or discrete stepped settings along a solid G2 continuous-curvature capsule track without liquid glass; use `ui.feice.mochi.list.MochiListSliderRow` when embedding sliders inside grouped list cards.
 
 ## Vertical volume
 
 Drag `MochiVerticalSlider` up to increase the value and down to decrease it. It measures 44dp by 180dp by default. Use `Modifier.height` to set the length. It shares the horizontal slider’s origin, detents, steps and accessibility actions. Give each channel a distinct name.
 
 ```kotlin
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import ui.feice.mochi.basic.MochiVerticalSlider
+
 MochiVerticalSlider(
     value = volume,
     onValueChange = { volume = it },

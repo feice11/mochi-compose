@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/textfield.md)
 
-位于 `ui.feice.mochi.basic` 包。包含 6 个文字输入与表单组件：独立输入框 `MochiTextField`、原地编辑 `MochiInlineTextField`、分组卡片输入行 `MochiListTextFieldRow`、分组卡片选择行 `MochiListFormRow`、对话框输入框 `MochiDialogTextField` 和验证码输入框 `MochiCodeField`。另有基础文本组件 `Text` 与字体模糊切换开关 `LocalMochiFontCrossfade`。这组输入组件属于正文内控件，用纯色或半透明填充底色，不用液态玻璃材质。
+`MochiTextField` 及其余 5 个配套输入组件（`ui.feice.mochi.basic` 包）用于独立表单（`MochiTextField`）、标题原地改名（`MochiInlineTextField`）、分组卡片输入与选择行（`MochiListTextFieldRow`、`MochiListFormRow`）、对话框输入（`MochiDialogTextField`）和分格验证码输入（`MochiCodeField`），同包还提供基础文本组件 `Text` 与字体模糊切换开关 `LocalMochiFontCrossfade`。这组输入组件属于正文内控件，用纯色或半透明填充底色，不用液态玻璃材质。
 
 ## MochiTextField
 
@@ -130,6 +130,13 @@ MochiTextField(
 原地重命名控件（适用于标题、文件夹或列表名称改名）。进入编辑态时文本字号与布局位置不变，只在文字墨迹外侧淡入圆角高亮底色、全选原文本并拉起软键盘。
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiInlineTextField
+import ui.feice.mochi.theme.MochiTheme
+
 var title by remember { mutableStateOf("我的提醒") }
 var editing by remember { mutableStateOf(false) }
 
@@ -298,6 +305,8 @@ MochiDialog(
 分格数字验证码输入框，每格显示一位数字。
 
 ```kotlin
+import ui.feice.mochi.basic.MochiCodeField
+
 MochiCodeField(
     value = code,
     onValueChange = {

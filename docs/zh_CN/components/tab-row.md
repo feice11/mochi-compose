@@ -2,13 +2,20 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/tab-row.md)
 
-`ui.feice.mochi.basic`
+`ui.feice.mochi.basic.MochiTabRow` 用于通过带下划线的横向标签条切换同一页面内的平级子视图。
 
-用 `MochiTabRow` 切换同一页内的内容。默认均分宽度。标题长或分给每项的宽度不足 44dp 时开启滚动。选中屏外标签时会滚到对应位置。下划线直接绘制在当前背景上，不采样玻璃。
+默认均分可用宽度；标题较长或单项分配宽度不足 `44dp` 时开启 `scrollable = true` 横向滚动。选中屏外标签时自动滚入视野，下划线直接绘制在当前背景上而不采样玻璃。
 
 ## 基本用法
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiTabRow
+
 val labels = persistentListOf("JPEG", "PNG", "WebP")
 var index by rememberSaveable { mutableIntStateOf(0) }
 MochiTabRow(labels, index, onSelect = { index = it })

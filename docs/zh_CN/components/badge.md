@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/badge.md)
 
-徽标（`MochiBadgedBox`、`MochiBadge`）、头像（`MochiAvatar`、`MochiAvatarGroup`、`MochiAvatarButton`、`MochiFramedAvatar`）与仪表（`MochiGauge`、`MochiLinearGauge`）位于 `ui.feice.mochi.basic` 包。
+`MochiBadgedBox` 与 `MochiBadge` 用于在图标角落显示未读数或状态红点，`MochiAvatar`（及 `MochiAvatarGroup`、`MochiAvatarButton`、`MochiFramedAvatar`）用于在列表行与顶栏展示用户缩写或头像图片，`MochiGauge`（及 `MochiLinearGauge`）用于展示电量、存储空间等有界数值仪表（均位于 `ui.feice.mochi.basic` 包）。
 
 其中可点击的 `MochiAvatarButton` 复用顶栏按钮底座（`MochiButtonDefaults.barColors()`），在顶栏中按 `MochiTheme.materials` 呈现液态玻璃、滚动边缘模糊半透明底或纯色样式。
 
@@ -11,8 +11,8 @@
 ```kotlin
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiAvatar
@@ -35,7 +35,7 @@ MochiBadge(text = "99+")
 MochiAvatar(initials = "王")
 MochiAvatar {
     Image(
-        painter = painterResource(R.drawable.avatar),
+        bitmap = avatarBitmap,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = Modifier.matchParentSize(),
@@ -52,7 +52,7 @@ MochiAvatarButton(onClick = { openProfile() }) {
 }
 MochiFramedAvatar(size = 48.dp) {
     Image(
-        painter = painterResource(R.drawable.avatar),
+        bitmap = avatarBitmap,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = Modifier.matchParentSize(),

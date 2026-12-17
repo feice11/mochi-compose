@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/chart.md)
 
-In `ui.feice.mochi.chart`. Covers the bar chart `MochiBarChart`, the polyline and monotone cubic curve chart `MochiLineChart`, and the donut / pie chart `MochiSectorChart`. All three are in-content data visualization components rendered with solid theme tokens without liquid glass. Default geometry metrics, the `300ms` hold-to-select delay, and automatic tick density are approximations estimated from the default appearance of Swift Charts on iOS 17 / 26 (`BarMark`, `LineMark`, `AreaMark`, `SectorMark`).
+`MochiBarChart`, `MochiLineChart`, and `MochiSectorChart` (`ui.feice.mochi.chart`) visualize categorical comparisons, continuous or spline trends, and part-to-whole proportions inside cards and detail pages. All three are in-content data visualization components rendered with solid theme tokens without liquid glass. Default geometry metrics, the `300ms` hold-to-select delay, and automatic tick density are approximations estimated from the default appearance of Swift Charts on iOS 17 / 26 (`BarMark`, `LineMark`, `AreaMark`, `SectorMark`).
 
 ## Usage
 

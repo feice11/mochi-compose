@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/intensity-slider.md)
 
-位于 `ui.feice.mochi.basic` 包。面向推理强度、效果强度、通透度等单向递增量设计的胶囊强度滑条，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。作为正文内控件，其轨道与旋钮始终使用实色绘制，不受主题液态玻璃设置影响。
+`ui.feice.mochi.basic.MochiIntensitySlider` 用于在一体式胶囊轨道上调节推理强度、效果强度或通透度等单向递增量，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。作为正文内控件，其轨道与旋钮始终使用实色绘制，不受主题液态玻璃设置影响。
 
 ## 基本用法
 

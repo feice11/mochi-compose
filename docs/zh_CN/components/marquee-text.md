@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/marquee-text.md)
 
-`ui.feice.mochi.effect.content` 中的单行滚动文字。Android 和桌面端都按实测宽度判断是否滚动。文字放不下时默认滚到末尾，再回到开头停住。两端只在仍有内容被遮挡时渐隐。文字换成新内容时原位模糊过渡。
+`ui.feice.mochi.effect.content.MochiMarqueeText` 用于在固定宽度区域内往返滚动超长的单行标题或文件名，避免关键后缀被直接截断。Android 和桌面端都按实测宽度判断是否滚动。文字放不下时默认滚到末尾，再回到开头停住。两端只在仍有内容被遮挡时渐隐。文字换成新内容时原位模糊过渡。
 
 父布局需要提供有限宽度。减弱动态效果时过长的文字以省略号结尾。文字读取当前字样和前景色，不绘制背景或玻璃。可在[文件传输页](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt)查看长文件名。
 

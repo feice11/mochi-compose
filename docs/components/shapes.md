@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/shapes.md)
 
-Normalized rounded polygons (`MochiPolygon`), the 40-entry preset catalog (`MochiExpressiveShapes`), feature-aligned contour morphing (`MochiShapeMorph`), and dynamic shape state functions live in `ui.feice.mochi.shape` inside the core `mochi-compose` module. Polygon-morphing loading indicators (`MochiMorphIndicator`, `MochiContainedMorphIndicator`) and interactive morphing containers (`MochiMorphBox`) live in `ui.feice.mochi.basic`.
+`MochiRoundedRectangle`, `MochiCapsule`, and `MochiPolygon` (`ui.feice.mochi.shape`, alongside `MochiExpressiveShapes` and `MochiShapeMorph`) draw G2 continuous-curvature corners and morphable 40-preset rounded polygons, powering polygon-morphing loading indicators (`MochiMorphIndicator`, `MochiContainedMorphIndicator`) and interactive morphing containers (`MochiMorphBox` in `ui.feice.mochi.basic`).
 
 All polygon geometry and feature-matched interpolation are built on `androidx.graphics:graphics-shapes` with no `androidx.compose.material3` dependency. Components read colors, spatial/effects springs, and continuous corner tokens from `MochiTheme`.
 
@@ -36,8 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiContainedMorphIndicator
 import ui.feice.mochi.basic.MochiMorphBox
@@ -54,7 +54,7 @@ import ui.feice.mochi.theme.MochiTheme
 
 // 1. Use a preset shape directly as a Compose Shape for clipping and antialiased borders
 Image(
-    painter = painterResource(R.drawable.avatar),
+    bitmap = avatarBitmap,
     contentDescription = null,
     contentScale = ContentScale.Crop,
     modifier = Modifier

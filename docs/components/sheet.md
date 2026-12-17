@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/sheet.md)
 
-In `ui.feice.mochi.basic`. iOS-style modal bottom sheet with `Medium` (floating half-screen) and `Large` (full-height) detents. When sheet glass is configured in the theme (`MochiTheme.materials.sheetGlass`), the sheet renders liquid glass at the medium detent and crossfades to an opaque surface as it expands to full height.
+`ui.feice.mochi.basic.MochiSheet` presents supplementary tasks, pickers, or multi-step sub-flows in a draggable modal bottom sheet with `Medium` (floating half-screen) and `Large` (full-height) detents. When sheet glass is configured in the theme (`MochiTheme.materials.sheetGlass`), the sheet renders liquid glass at the medium detent and crossfades to an opaque surface as it expands to full height.
 
 The sheet excludes system bars, cutouts and mandatory gesture areas on both sides. It uses all remaining width below `600.dp`. At `600.dp` or more, it centers the sheet with at least `16.dp` on each side and caps its width at `640.dp`. Both detents use this width. The scrim and outside-tap target still cover the entire window.
 

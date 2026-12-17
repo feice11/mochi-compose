@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/context-menu.md)
 
-位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 给卡片、列表行、缩略图、桌面图标和聊天气泡加上长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎。同包还提供快捷表情回应条 `MochiReactionBar` 和网页预览卡片 `MochiWebPreviewCard`（仅 Android 支持实时网页预览）。
+`ui.feice.mochi.basic.MochiContextMenu` 用于为卡片、列表行、缩略图、桌面图标和聊天气泡提供长按（或鼠标右键）抬起预览与分离式操作菜单。它与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎，同包还提供快捷表情回应条 `MochiReactionBar` 和网页预览卡片 `MochiWebPreviewCard`（仅 Android 支持实时网页预览）。
 
 预览、附件和菜单共用两侧安全区，底部避让软键盘。长按大图时，若原尺寸放不下，抬起的预览按原比例缩小，为附件和菜单留出空间。
 

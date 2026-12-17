@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/navbar.md)
 
-标题页面骨架（`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold`、`MochiLazyLargeTitleScaffold`、`MochiLazyCompactTitleScaffold`）、紧凑顶栏 `MochiTitleBar` 与 `mochiScrollEdgeFade` 位于 `ui.feice.mochi.navigation` 包；`mochiScrollEdgeBlur` 位于 `ui.feice.mochi.effect.mask` 包；`MochiScrollEdge` 与 `MochiTopBarStyle` 位于 `ui.feice.mochi.theme` 包；`MochiSearchBar` 位于 `ui.feice.mochi.basic` 包。当 `MochiTheme.materials.controlGlass` 开启时，顶栏操作按钮与栏内搜索框自动取样背景渲染为液态玻璃；顶栏的边缘模糊与半透明底色随 `MochiTheme.materials.scrollEdge` 切换。
+`MochiLargeTitleScaffold` 与 `MochiCompactTitleScaffold`（及懒加载变体与紧凑顶栏 `MochiTitleBar`，位于 `ui.feice.mochi.navigation` 包）用于构建一级标签页与二级详情页的顶部导航栏，统筹滚动边缘渐隐与模糊（`mochiScrollEdgeFade`、`ui.feice.mochi.effect.mask.mochiScrollEdgeBlur` 及 `ui.feice.mochi.theme.MochiScrollEdge` / `MochiTopBarStyle`）以及栏内搜索框（`ui.feice.mochi.basic.MochiSearchBar`）。当 `MochiTheme.materials.controlGlass` 开启时，顶栏操作按钮与栏内搜索框自动取样背景渲染为液态玻璃；顶栏的边缘模糊与半透明底色随 `MochiTheme.materials.scrollEdge` 切换。
 
 ## 默认标题规则
 

@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/share-sheet.md)
 
-In `ui.feice.mochi.basic`. An iOS 26 `UIActivityViewController`-style share and action sheet built on `MochiSheet`, an internal `MochiNavHost`, `MochiListSection`, and `rememberMochiReorderState`.
+`ui.feice.mochi.basic.MochiShareSheet` presents a modal bottom sheet for sharing content to recent contacts, horizontal app targets, and customizable action rows (built on `MochiSheet`, an internal `MochiNavHost`, `MochiListSection`, and `rememberMochiReorderState`).
 
 - **Floating liquid glass and full-height card stack**: Opens at `MochiSheetDetent.Medium` by default and drags up to `MochiSheetDetent.Large`. When sheet glass is enabled (`MochiTheme.materials.sheetGlass`), the floating medium detent refracts the underlying window content and crossfades to an opaque sheet background as it expands to full height; on Android (or when `shrink = true` is passed explicitly), a root page carrying `Modifier.mochiSheetBackdrop(state)` scales back into a rounded stacked card (desktop leaves the rear window unscaled by default).
 - **Concentric preview header**: Reads the sheet's active top corner radius so the trailing `44.dp` circular close button aligns concentrically with the `48.dp` G2 rounded thumbnail, title, subtitle, and optional options pill; scrolling body content underneath engages scroll-edge blur and a bottom hairline.

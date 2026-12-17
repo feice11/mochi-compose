@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/editable-grid.md)
 
-An equal-height grid of tool cards in `ui.feice.mochi.list`. The available width determines the number of columns. Each card occupies one or more columns in a single row. Cards that do not fit start a new row. Narrow screens limit the visible span while the app keeps the requested span.
+`ui.feice.mochi.list.MochiEditableGrid` arranges a small set of dashboard or control-center tool cards into an equal-height multi-column grid that users can reorder and resize by column span. The available width determines the number of columns. Each card occupies one or more columns in a single row. Cards that do not fit start a new row. Narrow screens limit the visible span while the app keeps the requested span.
 
 Long-press and drag over another card to move it. Other cards make room as you drag. Drag the bottom trailing handle to resize in column steps. Tap it to widen by one column or wrap to one column at full width. Changes commit on release. Cancelling, changing the column count or leaving edit mode discards the preview. A regular tap on a card invokes `onItemClick`.
 

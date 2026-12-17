@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/picker.md)
 
-Wheel and date-time pickers live in `ui.feice.mochi.picker`; the menu-style form picker row `MochiListPickerRow` lives in `ui.feice.mochi.list`.
+`MochiWheelPicker`, `MochiTimePicker`, `MochiDatePicker`, and `MochiDurationPicker` (`ui.feice.mochi.picker`) select discrete options, times, calendar dates, or durations via 3D cylindrical wheels or compact form-row popovers (`MochiDateField`, `MochiTimeField`, and `ui.feice.mochi.list.MochiListPickerRow`).
 
-This family includes cylindrical wheel pickers (`MochiWheelPicker`, `MochiWheelPickerGroup`), time/date/duration wheels (`MochiTimePicker`, `MochiDatePicker`, `MochiDurationPicker`), compact trailing popover chips (`MochiDateField`, `MochiTimeField`), and dropdown list rows (`MochiListPickerRow`). The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`; their material (liquid glass or solid surface) follows `MochiTheme.materials.menu`.
+The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`; their material (liquid glass or solid surface) follows `MochiTheme.materials.menu`.
 
 To support Android API 23+ and shared multiplatform code without requiring API 26+ `java.time`, dates and times use the built-in immutable value types `MochiDate` and `MochiTime`. On Android API 26+ and desktop JVM, convert to and from `java.time` with `toLocalDate()` / `MochiDate.fromLocalDate()` and `toLocalTime()` / `MochiTime.fromLocalTime()`.
 

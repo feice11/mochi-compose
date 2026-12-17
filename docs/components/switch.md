@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/switch.md)
 
-In `ui.feice.mochi.basic`. The switch (`MochiSwitch`), checkbox (`MochiCheckbox`) and tri-state checkbox (`MochiTriStateCheckbox`) use solid fills in page content and list rows.
+`MochiSwitch`, `MochiCheckbox`, and `MochiTriStateCheckbox` (`ui.feice.mochi.basic`) toggle boolean settings, multi-select items, and parent/child batch selections using solid fills in page content and list rows.
 
 ## Usage
 
@@ -65,6 +65,12 @@ MochiListSection {
 Circular check control for multi-select items and "Don't show again" rows, sharing the same drawing implementation as `MochiSelectableRow` in list edit mode. Draws a `1.5dp` ring when unchecked; checking expands a solid disc, strokes the checkmark along its path, and triggers a confirmation haptic.
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiCheckbox
+
 var dontAskAgain by remember { mutableStateOf(false) }
 
 MochiCheckbox(

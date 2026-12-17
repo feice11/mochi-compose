@@ -2,13 +2,24 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/radio-button.md)
 
-`ui.feice.mochi.basic`
+`ui.feice.mochi.basic.MochiRadioButton` selects one option from a mutually exclusive group in forms or tappable list rows.
 
-Use `MochiRadioButton` for mutually exclusive options. Place the group under `Modifier.selectableGroup()`. Give each standalone button an accessible name. Inside a tappable `MochiListRow`, pass `onClick`, `selected`, and `role = Role.RadioButton` to the row and `onClick = null` to the indicator. The ring is solid and ignores glass settings.
+Place standalone groups under `Modifier.selectableGroup()` and give each standalone button an accessible name. Inside a tappable `MochiListRow`, pass `onClick`, `selected`, and `role = Role.RadioButton` to the row and `onClick = null` to the indicator. The ring is solid and ignores glass settings.
 
 ## Usage
 
 ```kotlin
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import ui.feice.mochi.basic.MochiRadioButton
+
 var bitrate by rememberSaveable { mutableIntStateOf(256) }
 Column(Modifier.selectableGroup()) {
     listOf(128, 256, 320).forEach { rate ->

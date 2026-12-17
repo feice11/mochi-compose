@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/popover.md)
 
-位于 `ui.feice.mochi.basic` 包。包含承载任意内容的弹出层（`MochiPopoverButton`、`MochiPopoverBox`）、操作确认（`MochiConfirmationDialogBox`、`MochiConfirmationDialog`）、内嵌与气泡提示（`MochiTipCard`、`MochiTipPopover`），以及环形扇区轮盘菜单（`MochiRadialMenu`）。按钮锚定弹出层与[下拉菜单](dropdown.md)共用同一套水滴托盘形变引擎，非按钮锚定弹出层按 `motion` 的空间弹簧展开并在越过 `motion.contentAt` 后显影内容；主题开启菜单玻璃（`MochiTheme.materials.menuGlass`，解析为 `menu ?: bar`）且存在背景采样源时，面板自动渲染为液态玻璃表面。
+`MochiPopoverButton` 与 `MochiPopoverBox`（`ui.feice.mochi.basic` 包）用于在触发控件旁弹出自定义浮层面板、操作确认（`MochiConfirmationDialogBox`、`MochiConfirmationDialog`）、气泡提示（`MochiTipCard`、`MochiTipPopover`）或环形轮盘菜单（`MochiRadialMenu`）而无需跳转新页面。按钮锚定弹出层与[下拉菜单](dropdown.md)共用同一套水滴托盘形变引擎，非按钮锚定弹出层按 `motion` 的空间弹簧展开并在越过 `motion.contentAt` 后显影内容；主题开启菜单玻璃（`MochiTheme.materials.menuGlass`，解析为 `menu ?: bar`）且存在背景采样源时，面板自动渲染为液态玻璃表面。
 
 ## 弹出层
 
@@ -237,7 +237,7 @@ MochiTipPopover(
 
 ## 轮盘菜单（MochiRadialMenu）
 
-位于 `ui.feice.mochi.basic` 包。从悬浮球或工具把手中心展开的环形快捷轮盘菜单：按下入口即在窗口浮层展开圆盘，支持一笔按住滑选、二级子轮盘原地切换、轻点驻留点选，以及长按静止自动切换为把手拖动。
+`MochiRadialMenu`（`ui.feice.mochi.basic` 包）用于围绕悬浮球或可拖动工具把手展开环形扇区快捷菜单：按下入口即在窗口浮层展开圆盘，支持一笔按住滑选、二级子轮盘原地切换、轻点驻留点选，以及长按静止自动切换为把手拖动。
 
 ```kotlin
 import androidx.compose.foundation.layout.offset

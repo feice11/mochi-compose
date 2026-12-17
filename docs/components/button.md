@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/button.md)
 
-In `ui.feice.mochi.basic` (`MochiBackButton` is in `ui.feice.mochi.navigation`).
+`MochiButton`, `MochiIconButton`, `MochiBarButton`, and `MochiDownloadButton` (`ui.feice.mochi.basic`, alongside `ui.feice.mochi.navigation.MochiBackButton`) trigger primary/secondary actions, icon commands, top/bottom bar actions, and multi-stage downloads.
 
 Buttons scale up slightly on press, emit a damped radial highlight from the touch point, and shift and stretch slightly toward the finger. Releasing beyond `cancelSlop` cancels the click, while releasing inside springs back with a light bounce. Inside a `MochiButtonGroup`, a pressed button enlarges and forms a metaball neck with close neighbors of the same kind while pulling nearby buttons slightly toward it.
 

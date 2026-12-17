@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/surface.md)
 
-In `ui.feice.mochi.basic`. `MochiSurface` clips its background and children to the same shape. Nested `Text` and icons inherit `LocalContentColor` by default. The surface adds no padding or shadow and stays solid when the theme enables glass. For a floating bar that samples its backdrop, see [Custom controls](../guide/custom-controls.md).
+`ui.feice.mochi.basic.MochiSurface` wraps custom cards or tiles in a shape-clipped solid container where nested `Text` and icons inherit `LocalContentColor` by default. The surface adds no padding or shadow and stays solid when the theme enables glass. For a floating bar that samples its backdrop, see [Custom controls](../guide/custom-controls.md).
 
 ## Usage
 

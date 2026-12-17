@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/switch.md)
 
-位于 `ui.feice.mochi.basic` 包。开关 `MochiSwitch`、勾选圈 `MochiCheckbox` 和三态勾选圈 `MochiTriStateCheckbox` 使用实色绘制，可放在正文或列表行中。
+`MochiSwitch`、`MochiCheckbox` 与 `MochiTriStateCheckbox`（`ui.feice.mochi.basic` 包）用于在正文与列表行中切换布尔开关状态、多选勾选及父子全选/半选状态，均采用实色绘制。
 
 ## 基本用法
 
@@ -65,6 +65,12 @@ MochiListSection {
 圆形勾选圈控件，适用于多选列表、「不再提示」复选项等场景，与列表编辑模式 `MochiSelectableRow` 共用同一套绘制实现。未选中时绘制 `1.5dp` 细线圆环；选中时主色实心圆从中心放大填满，同时对勾沿路径一笔画出并伴随确认触感。
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiCheckbox
+
 var dontAskAgain by remember { mutableStateOf(false) }
 
 MochiCheckbox(

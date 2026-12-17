@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/textfield.md)
 
-In `ui.feice.mochi.basic`. Six text-entry and form components: standalone `MochiTextField`, in-place `MochiInlineTextField`, grouped card row `MochiListTextFieldRow`, grouped card picker row `MochiListFormRow`, alert input `MochiDialogTextField`, and verification code input `MochiCodeField`. The package also has the base `Text` composable and `LocalMochiFontCrossfade`. The six inputs are in-content controls with solid or translucent fills, not liquid glass.
+`MochiTextField` and its five companion inputs (`ui.feice.mochi.basic`) handle text entry across standalone forms (`MochiTextField`), in-place renames (`MochiInlineTextField`), grouped list cards (`MochiListTextFieldRow`, `MochiListFormRow`), modal alerts (`MochiDialogTextField`), and segmented verification codes (`MochiCodeField`), alongside the base `Text` composable and `LocalMochiFontCrossfade`. All six inputs are in-content controls rendered with solid or translucent fills rather than liquid glass.
 
 ## MochiTextField
 
@@ -130,6 +130,13 @@ Obtain an instance via `MochiTextFieldDefaults.colors(...)`:
 In-place rename control for titles, folders, or list names. Entering edit mode keeps the text size and layout position fixed while fading in a rounded highlight behind the text bounds, selecting the existing text, and opening the keyboard.
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiInlineTextField
+import ui.feice.mochi.theme.MochiTheme
+
 var title by remember { mutableStateOf("My Reminders") }
 var editing by remember { mutableStateOf(false) }
 
@@ -298,6 +305,8 @@ MochiDialog(
 Segmented numeric verification code input displaying one digit per cell.
 
 ```kotlin
+import ui.feice.mochi.basic.MochiCodeField
+
 MochiCodeField(
     value = code,
     onValueChange = {

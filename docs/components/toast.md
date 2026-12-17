@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toast.md)
 
-In `ui.feice.mochi.basic`, providing two top-anchored feedback overlays that share the same elastic entry/exit motion and adapt to `MochiTheme.materials`:
+`MochiToastHost` and `MochiNotificationHost` (`ui.feice.mochi.basic`) present non-blocking top-anchored feedback for brief status confirmations, undoable actions, or multi-line in-app notification banners, sharing elastic entry/exit motion and adapting to `MochiTheme.materials`:
 
 - **Notification banner (`MochiNotificationHost`)**: A wide top card (`MochiRoundedRectangle`, `24.dp` corner radius) with a vertically centered `38.dp` leading app icon, a bold primary title paired with a baseline-aligned trailing timestamp, an optional bold subtitle, and a regular body message.
 - **Capsule toast (`MochiToastHost`)**: A compact top capsule (`MochiCapsule`) for brief status updates and confirmations.
@@ -16,6 +16,7 @@ When Liquid Glass is enabled in `MochiTheme.materials`, both overlays render via
 ```kotlin
 import ui.feice.mochi.basic.MochiNotificationHost
 import ui.feice.mochi.basic.rememberMochiNotificationState
+import ui.feice.mochi.icons.MochiLucideIcon
 
 val notification = rememberMochiNotificationState()
 
@@ -26,7 +27,7 @@ notification.show(
     subtitle = "The Brian Tran Band Tour",
     message = "An update was detected on this page.",
     time = "now",
-    icon = { AppIcon() },
+    icon = { MochiLucideIcon("bell") },
     onClick = { openDetailPage() },
 )
 ```

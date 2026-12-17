@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/spotlight.md)
 
-位于 `ui.feice.mochi.basic` 包，包含两个用背景模糊突出局部内容的检视组件：
+`MochiLightbox` 与 `MochiFocusLens`（`ui.feice.mochi.basic` 包）用于通过背景模糊突出缩略图或目标控件，分别适用于大图全屏缩放浏览与局部放大高亮检视：
 
 - **图片灯箱（`MochiLightbox` 与 `Modifier.mochiLightboxSource`）**：从源缩略图的真实位置与 G2 圆角放大至全屏居中画幅，支持背景模糊与透明度随单指拖拽连续消退，以及双击放大与单指平移浏览。
 - **焦点镜头（`MochiFocusLens`）**：单次录制子画布内容，外圈呈现缓存复用的散焦模糊层，镜头视窗内呈现锐利放大画面，支持按住激活与常驻拖动两种模式。
@@ -10,7 +10,7 @@
 ## 背景模糊架构与减弱动态效果
 
 - **单次背景录制**：`MochiLightbox` 读取同级页面容器提供的 `MochiBackdrop`（默认读取 `LocalMochiBackdrop.current`，也可显式传入挂载于底层页面的 `rememberMochiBackdrop()` 实例），底层页面每次重绘仅录制一次；`MochiLightbox` 必须作为背景来源容器的同级后置兄弟节点放置，不可嵌在背景来源内部。`MochiFocusLens` 直接将自身 `content` 单次录制进清晰 `GraphicsLayer`，并从同一份录制图层派生外圈缓存模糊层。
-- Skiko 和 AndroidX API 29+（API 29–30 需 GLSL） 支持背景模糊。渲染时根据半径选择 `1×`、`2×` 或 `4×` 降采样，越界采样沿用边缘像素。`MochiGraphics.blur` 为 `false` 或缺少所需背景源时，组件使用 `fallbackScrimColor`。
+- Skiko 和 AndroidX API 29+（API 29–30 需 GLSL）支持背景模糊。渲染时根据半径选择 `1×`、`2×` 或 `4×` 降采样，越界采样沿用边缘像素。`MochiGraphics.blur` 为 `false` 或缺少所需背景源时，组件使用 `fallbackScrimColor`。
 - **减弱动态效果（`LocalMochiReduceMotion`）**：系统关闭动画或 `LocalMochiReduceMotion` 为 `true` 时，展开与收起进度直接跳变至 `0f` 或 `1f`，`MochiFocusLens` 停用弹出缩放与边缘橡皮筋越界拉伸。
 
 ---

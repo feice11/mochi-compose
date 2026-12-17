@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/segmented.md)
 
-In `ui.feice.mochi.basic`.
+`ui.feice.mochi.basic.MochiSegmentedControl` switches between 2 to 5 closely related views or filter modes along an equal-width horizontal capsule track.
 
-`MochiSegmentedControl` implements the iOS 26 equal-width capsule segmented control: an opaque neutral gray track holding a light capsule thumb separated by surface contrast (no shadow or border by default), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.
+An opaque neutral gray track holds a light capsule thumb separated by surface contrast (no shadow or border by default), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.
 
 ## Usage
 

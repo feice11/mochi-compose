@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/toast.md)
 
-位于 `ui.feice.mochi.basic` 包，提供两类顶部反馈浮层，共用同一套弹性进出场轨迹并适配主题材质（`MochiTheme.materials`）：
+`MochiToastHost` 与 `MochiNotificationHost`（`ui.feice.mochi.basic` 包）用于在窗口顶部弹出不抢焦点的操作完成提示、可撤销提示或应用内多行通知横幅，共用弹性进出场轨迹并适配主题材质（`MochiTheme.materials`）：
 
 - **横幅通知（`MochiNotificationHost`）**：宽幅顶部卡片（`MochiRoundedRectangle`，圆角 `24.dp`），左侧居中放置 `38.dp` 应用图标，右侧首行左对齐加粗标题与右对齐时间戳，其下依次排布加粗副标题与常规正文。
 - **胶囊提示（`MochiToastHost`）**：紧凑型顶部胶囊提示（`MochiCapsule`），适用于操作完成或状态切换提示。
@@ -16,6 +16,7 @@
 ```kotlin
 import ui.feice.mochi.basic.MochiNotificationHost
 import ui.feice.mochi.basic.rememberMochiNotificationState
+import ui.feice.mochi.icons.MochiLucideIcon
 
 val notification = rememberMochiNotificationState()
 
@@ -26,7 +27,7 @@ notification.show(
     subtitle = "Brian Tran 乐队巡演",
     message = "检测到当前页面有内容更新。",
     time = "刚刚",
-    icon = { AppIcon() },
+    icon = { MochiLucideIcon("bell") },
     onClick = { openDetailPage() },
 )
 ```

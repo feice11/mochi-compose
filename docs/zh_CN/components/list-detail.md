@@ -2,9 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/list-detail.md)
 
-`ui.feice.mochi.navigation`
+`ui.feice.mochi.navigation.MochiListDetailScaffold` 用于组织主列表与详情双栏布局，在容器可用宽度达到 `840dp` 时将列表置于起始侧、详情并排置于另一侧。
 
-容器可用宽度达到 `840dp` 时，`MochiListDetailScaffold` 把列表放在起始侧，详情放在另一侧。宽度不足或没有宽度约束时，`showDetail` 决定显示哪一栏。骨架只负责排版，两栏各自设置背景与材质。
+宽度不足或没有宽度约束时，由 `showDetail` 决定显示哪一栏。骨架只负责排版，两栏各自设置背景与材质。
 
 ## 选择与返回
 
@@ -40,7 +40,9 @@ fun FolderBrowser() {
         if (current == null) {
             Text("请选择文件夹")
         } else {
-            MochiListRow(title = current, value = "关闭", onClick = { folder = null })
+            MochiListSection {
+                MochiListRow(title = current, value = "关闭", onClick = { folder = null })
+            }
         }
     }
 }

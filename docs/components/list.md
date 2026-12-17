@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/list.md)
 
-Inset grouped list cards in `ui.feice.mochi.list`, modeled on the cell metrics and typography of iOS 26 Settings and UIKit grouped tables.
+`MochiListSection` and `MochiListRow` (`ui.feice.mochi.list`) group settings, navigation entries, and form controls into inset rounded cards modeled on iOS 26 Settings and grouped tables.
 
 - **`MochiListSection`**: A rounded card (`26dp` continuous corner radius) with an optional `header` above and `footer` below. Cards default to `MochiDefaults.groupedContainer()` over a `MochiDefaults.groupedBackground()` page background. `0.5dp` hairline dividers between rows start at the row's text start inset and extend to the trailing card edge; pressing a row fades out both adjacent dividers in sync with the press highlight and fades them back in on release.
 - **`MochiListRow`**: Standard list cell supporting an optional leading icon (`Tile` or `Symbol`), a single-line truncated `title`, a `subtitle` of up to two lines, an inline `titleTrailing` dot, a bottom-right `status` slot, and trailing accessories (`value`, `loading` spinner, custom `trailing` control, `checked` checkmark, and `chevron`). Pressing a clickable row activates a full-row highlight after a `70ms` scroll-disambiguation delay so touch scrolling never flashes rows, fading out smoothly on release, while exposing a hand pointer icon and keyboard focus activation (Enter or Space) by default.
@@ -326,6 +326,7 @@ Long-pressing a row fires a haptic and lifts the row (`1.03x` scale, soft elevat
 - **Menu picker rows (`MochiListPickerRow`)**: Row with a trailing capsule dropdown (`MochiDropdown`) and up/down chevron; see [Wheels, time, and date → In forms](picker.md#in-forms). For inline text-input and form rows (`MochiListTextFieldRow`, `MochiListFormRow`), see [Text input](textfield.md).
 
 ```kotlin
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch

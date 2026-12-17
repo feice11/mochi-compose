@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/popover.md)
 
-In `ui.feice.mochi.basic`. Covers arbitrary-content popovers (`MochiPopoverButton`, `MochiPopoverBox`), confirmation dialogs (`MochiConfirmationDialogBox`, `MochiConfirmationDialog`), inline and anchored tips (`MochiTipCard`, `MochiTipPopover`), and the circular sector radial menu (`MochiRadialMenu`). Button-anchored popovers share the droplet-platter morph engine of [`MochiDropdown`](dropdown.md), while non-button popovers expand along `motion` spatial springs and reveal their content past `motion.contentAt`; when menu glass (`MochiTheme.materials.menuGlass`, resolving `menu ?: bar`) is enabled with an active backdrop source, panels render automatically as liquid glass.
+`MochiPopoverButton` and `MochiPopoverBox` (`ui.feice.mochi.basic`) anchor custom floating content, action confirmations (`MochiConfirmationDialogBox`, `MochiConfirmationDialog`), contextual tips (`MochiTipCard`, `MochiTipPopover`), or radial gestures (`MochiRadialMenu`) to a trigger control without leaving the current screen. Button-anchored popovers share the droplet-platter morph engine of [`MochiDropdown`](dropdown.md), while non-button popovers expand along `motion` spatial springs and reveal their content past `motion.contentAt`; when menu glass (`MochiTheme.materials.menuGlass`, resolving `menu ?: bar`) is enabled with an active backdrop source, panels render automatically as liquid glass.
 
 ## Popover
 
@@ -237,7 +237,7 @@ MochiTipPopover(
 
 ## Radial Menu (MochiRadialMenu)
 
-In `ui.feice.mochi.basic`. A circular sector menu anchored to a floating button or tool handle: pressing the anchor opens a radial disk in the window overlay, supporting single-stroke press-and-slide selection, in-place drill-down into second-level groups, sticky tap mode, and hold-still fallback to handle dragging.
+`MochiRadialMenu` (`ui.feice.mochi.basic`) opens a circular sector menu around a floating button or draggable tool handle: pressing the anchor opens a radial disk in the window overlay, supporting single-stroke press-and-slide selection, in-place drill-down into second-level groups, sticky tap mode, and hold-still fallback to handle dragging.
 
 ```kotlin
 import androidx.compose.foundation.layout.offset

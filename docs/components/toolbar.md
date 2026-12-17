@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toolbar.md)
 
-In `ui.feice.mochi.basic`. This page covers the iOS 26 bottom toolbar family (`MochiToolbarScaffold`, `MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`), the keyboard input accessory bar (`MochiKeyboardToolbar`), and the destructive hold-to-confirm button (`MochiHoldButton`). Wrapping a screen in `MochiToolbarScaffold` connects bottom toolbars to `MochiTheme.materials.controlGlass` so bar buttons and search capsules render as liquid glass over page content. With glass disabled they render as solid capsules and no backdrop is recorded.
+`MochiToolbarScaffold` and the bottom toolbar family (`MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`, `MochiKeyboardToolbar`, and `MochiHoldButton` in `ui.feice.mochi.basic`) float primary page actions, multi-select batch commands, bottom search capsules, or keyboard input accessories along the bottom of a screen. Wrapping a screen in `MochiToolbarScaffold` connects bottom toolbars to `MochiTheme.materials.controlGlass` so bar buttons and search capsules render as liquid glass over page content; with glass disabled they render as solid capsules and no backdrop is recorded.
 
 The built-in search placeholder, keyboard Done button, and previous/next accessibility labels follow the app or system locale. Mochi supplies English, Spanish, and Simplified Chinese strings. A caller can still pass a custom placeholder or Done label.
 

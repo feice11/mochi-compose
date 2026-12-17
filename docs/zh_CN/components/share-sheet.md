@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/share-sheet.md)
 
-位于 `ui.feice.mochi.basic` 包。仿 iOS 26 `UIActivityViewController` 的内容分享与操作面板，由 `MochiSheet`、面板内 `MochiNavHost`、`MochiListSection` 与 `rememberMochiReorderState` 组合而成。
+`ui.feice.mochi.basic.MochiShareSheet` 用于在底部模态面板中将内容分享给最近联系人、横向应用列表及可排序操作项（由 `MochiSheet`、面板内 `MochiNavHost`、`MochiListSection` 与 `rememberMochiReorderState` 组合而成）。
 
 - **半屏液态玻璃与全屏堆叠**：面板默认停靠在 `MochiSheetDetent.Medium` 半屏悬浮档位，可向上拖动展开至 `MochiSheetDetent.Large`。当主题启用面板玻璃（`MochiTheme.materials.sheetGlass`）时，半屏悬浮态渲染液态玻璃并透出底层画面，拉向全屏时逐渐过渡为不透明面板底色；在 Android 上（或显式传 `shrink = true` 时），挂有 `Modifier.mochiSheetBackdrop(state)` 的下层根页面同步缩小退后为圆角堆叠卡片（桌面端默认保持原窗口尺寸不缩退）。
 - **同心预览头部**：头部读取面板当前顶部圆角，使右侧 `44.dp` 关闭圆钮与左侧 `48.dp` 连续圆角缩略图、主副标题及可选格式选项胶囊保持同心边距；正文向上滚入头部下方时自动启用滚动边缘模糊与渐隐细线。

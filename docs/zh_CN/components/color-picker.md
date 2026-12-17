@@ -2,9 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/color-picker.md)
 
-颜色选择与动态主题色板组件位于 `ui.feice.mochi.picker` 包。
+`MochiColorWell` 与 `MochiColorPickerSheet`（`ui.feice.mochi.picker` 包）用于在底部面板中拾取自定义颜色，`MochiSeedPalette` 与 `MochiSeedSwatch` 用于预览和切换 Material You 动态主题种子色。
 
-分两组：拾取任意颜色的色块与底部选色面板（`MochiColorWell`、`MochiColorPickerSheet`），以及预览和切换 Material You 动态配色的三色圆盘色板（`MochiSeedPalette`、`MochiSeedSwatch`）。`MochiColorPickerSheet` 基于[底部面板](sheet.md)（`MochiSheet`）构建，按 `MochiTheme.materials.sheetGlass`（`sheet ?: bar`）呈现液态玻璃或纯色面板材质。
+`MochiColorPickerSheet` 基于[底部面板](sheet.md)（`MochiSheet`）构建，按 `MochiTheme.materials.sheetGlass`（`sheet ?: bar`）呈现液态玻璃或纯色面板材质。
 
 ## 预设色与粘贴色值
 
@@ -13,6 +13,16 @@
 粘贴 `0x800A84FF` 和 `#0A84FF80` 得到相同的半透明蓝色。只有 `0x` 开头的八位值把透明度放在开头。禁用透明度时保留 RGB。
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.picker.MochiColorWell
+
+val sheet = rememberMochiSheetState()
+var accent by remember { mutableStateOf(Color(0xFF0A84FF)) }
 MochiColorWell(
     state = sheet,
     color = accent,
@@ -32,21 +42,24 @@ import androidx.compose.ui.graphics.Color
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.picker.MochiColorPickerSheet
 import ui.feice.mochi.picker.MochiColorWell
 
 // 列表行尾色块（内置面板与最近使用记录）
 var accent by remember { mutableStateOf(Color(0xFF0A84FF)) }
-MochiListRow(
-    title = "强调色",
-    trailing = {
-        MochiColorWell(
-            color = accent,
-            onColorChange = { accent = it },
-            title = "强调色",
-        )
-    },
-)
+MochiListSection {
+    MochiListRow(
+        title = "强调色",
+        trailing = {
+            MochiColorWell(
+                color = accent,
+                onColorChange = { accent = it },
+                title = "强调色",
+            )
+        },
+    )
+}
 
 // 自行管理面板开关与最近使用列表
 val sheetState = rememberMochiSheetState(

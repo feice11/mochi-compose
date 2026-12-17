@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/shapes.md)
 
-归一化圆角多边形（`MochiPolygon`）、40 项预设形状目录（`MochiExpressiveShapes`）、连续轮廓变形（`MochiShapeMorph`）及动态形状状态函数位于核心库 `mochi-compose` 的 `ui.feice.mochi.shape` 包；基于多边形序列变形构建的加载指示器（`MochiMorphIndicator`、`MochiContainedMorphIndicator`）与可交互变形容器（`MochiMorphBox`）位于 `ui.feice.mochi.basic` 包。
+`MochiRoundedRectangle`、`MochiCapsule` 与 `MochiPolygon`（`ui.feice.mochi.shape` 包，含 40 项预设目录 `MochiExpressiveShapes` 与轮廓插值 `MochiShapeMorph`）用于绘制 G2 连续曲率圆角及可连续变形的圆角多边形，并驱动变形加载指示器（`MochiMorphIndicator`、`MochiContainedMorphIndicator`）与可交互变形容器（`ui.feice.mochi.basic.MochiMorphBox`）。
 
 多边形几何与特征对齐插值基于 `androidx.graphics:graphics-shapes` 实现，不引入 `androidx.compose.material3` 依赖；组件的颜色角色、空间/效果弹簧与连续圆角刻度从 `MochiTheme` 读取。
 
@@ -36,8 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiContainedMorphIndicator
 import ui.feice.mochi.basic.MochiMorphBox
@@ -54,7 +54,7 @@ import ui.feice.mochi.theme.MochiTheme
 
 // 1. 直接将预设形状作为 Compose Shape 用于裁剪与抗锯齿描边
 Image(
-    painter = painterResource(R.drawable.avatar),
+    bitmap = avatarBitmap,
     contentDescription = null,
     contentScale = ContentScale.Crop,
     modifier = Modifier

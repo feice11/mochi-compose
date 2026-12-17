@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/list.md)
 
-分组卡片列表（Inset Grouped），位于 `ui.feice.mochi.list` 包，尺寸与排版对齐 iOS 26「设置」与系统列表单元格。
+`MochiListSection` 与 `MochiListRow`（`ui.feice.mochi.list` 包）用于将设置项、导航入口与表单控件组织为内缩圆角分组卡片（尺寸与排版参照 iOS 26「设置」分组列表）。
 
 - **`MochiListSection`**：带可选上方小标题（`header`）与下方说明（`footer`）的圆角分组卡片（连续曲率圆角 `26dp`）。卡片默认使用 `MochiDefaults.groupedContainer()` 底色，置于 `MochiDefaults.groupedBackground()` 页面背景之上。行间绘制 `0.5dp` 细分隔线，左端对齐当前行的文字起点，右端延伸至卡片边缘；按住某一行时，其上下相邻的分隔线随按下高亮同步淡出与恢复。
 - **`MochiListRow`**：标准列表行。支持可选行首图标（图标块 `Tile` 或符号图标 `Symbol`）、单行省略标题、最多两行的副标题、标题旁状态点（`titleTrailing`）、右下角状态胶囊（`status`），以及行尾的值、转圈加载、自定义控件、对勾与导航箭头「›」。可点击行按下后延迟 `70ms` 点亮整行灰底高亮（避免触摸滚动时闪烁），松手后平滑淡出，并在桌面与外接键鼠下默认提供手形光标与键盘焦点激活（回车或空格）。
@@ -326,6 +326,7 @@ MochiListCard(showDividers = !reorder.isDragging) {
 - **菜单式选择行（`MochiListPickerRow`）**：行尾内嵌带上下双箭头的胶囊下拉菜单（`MochiDropdown`），详见[滚筒与时间日期 → 表单里](picker.md#表单里)。表单文本输入行（`MochiListTextFieldRow`、`MochiListFormRow`）详见[文字输入](textfield.md)。
 
 ```kotlin
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch

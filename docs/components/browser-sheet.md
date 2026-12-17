@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/browser-sheet.md)
 
-In `ui.feice.mochi.basic`. On Android, `MochiBrowserSheet` hosts an `android.webkit.WebView` in a `MochiSheet`. Use `MochiBrowserView` to embed it in a custom container. Network URLs require the `INTERNET` permission.
+`ui.feice.mochi.basic.MochiBrowserSheet` opens external or in-app web pages inside a modal `MochiSheet` on Android without leaving the application; use `MochiBrowserView` to embed `android.webkit.WebView` in a custom container. Network URLs require the `INTERNET` permission.
 
 **The desktop target does not support WebView.** `MochiBrowserSheet` and [`MochiWebPreviewCard`](context-menu.md) render nothing and make no network requests. `MochiBrowserState.isVisible` stays `false`, and `open(url)` and `dismiss()` have no effect. `ProvideMochiBrowserUriHandler` leaves the host's `LocalUriHandler` in place. Use that handler to open links on desktop.
 

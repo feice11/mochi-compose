@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/edit-menu.md)
 
-位于 `ui.feice.mochi.basic` 包。包含仿 iOS `UIEditMenuInteraction` 的横向胶囊编辑菜单（`MochiEditMenu`、`Modifier.mochiEditMenu`、`MochiEditMenuBox`），以及接管文本选区上下文菜单的工具栏桥接（`ProvideMochiTextToolbar`、`rememberMochiTextToolbar`、`MochiTextToolbar`）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`）且有背景取样源时，胶囊渲染为液态玻璃，前景与分隔线按玻璃调整对比度；纯色模式下为 G2 连续曲率胶囊加双层浮动投影（`MochiTheme.shadows.floating`）。
+`MochiEditMenu` 与 `ProvideMochiTextToolbar`（`ui.feice.mochi.basic` 包）用于在选中文本或目标元素上方悬浮展示剪切、复制、粘贴等横向胶囊快捷指令栏（配套 `Modifier.mochiEditMenu`、`MochiEditMenuBox`、`rememberMochiTextToolbar` 与 `MochiTextToolbar`）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`）且有背景取样源时，胶囊渲染为液态玻璃，前景与分隔线按玻璃调整对比度；纯色模式下为 G2 连续曲率胶囊加双层浮动投影（`MochiTheme.shadows.floating`）。
 
 ## 文本选区工具栏
 

@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/int-field.md)
 
-A single-line integer field in `ui.feice.mochi.basic`. The callback runs as soon as the number changes within range. An empty field, a lone minus sign or an out-of-range number can stay on screen while editing. Overflow and out-of-range numbers show an error. An edit containing other characters is rejected in full.
+`ui.feice.mochi.basic.MochiIntField` edits a bounded integer on a single line for quantities, ports, or numeric limits, invoking the callback as soon as the number changes within range. An empty field, a lone minus sign or an out-of-range number can stay on screen while editing. Overflow and out-of-range numbers show an error. An edit containing other characters is rejected in full.
 
 Done, focus loss, disabling, recreation and changes to the external value or range discard temporary text and display `value`. Use `rememberSaveable` for the last accepted number. Values passed in by the caller are never clamped.
 

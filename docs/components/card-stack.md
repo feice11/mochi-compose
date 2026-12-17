@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/card-stack.md)
 
-In `ui.feice.mochi.basic`. An iOS 26 Lock Screen and Notification Center–inspired notification card stack (`MochiCardStack`). When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack reveals a group header with a compact "Show Less" capsule button and spreads all cards into a uniformly spaced vertical list. Following body surface conventions, cards always use opaque `MochiDefaults.groupedContainer()` surfaces and `26.dp` G2 continuous corners (`MochiRoundedRectangle`), separating stacked layers through proportional scale and `backContainerColor` with no outer drop shadow by default and without switching to liquid glass.
+`ui.feice.mochi.basic.MochiCardStack` groups related notification or feed cards into a collapsible stack that expands into a uniformly spaced vertical list on tap. When collapsed, the top card renders in full with up to two proportionally scaled backing layers peeking beneath its bottom edge; tapping the stack reveals a group header with a compact "Show Less" capsule button. Following body surface conventions, cards always use opaque `MochiDefaults.groupedContainer()` surfaces and `26.dp` G2 continuous corners (`MochiRoundedRectangle`), separating stacked layers through proportional scale and `backContainerColor` with no outer drop shadow by default and without switching to liquid glass.
 
 ## Usage
 

@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/scroll-effects.md)
 
-滚动指示器、视口边缘滚动过渡、顶部弹性头图与速度感应运动模糊位于 `ui.feice.mochi.effect.scroll` 包。滚动指示器默认根据当前浅色或深色 `MochiTheme.colorScheme.onSurface` 自动适配对比度，不使用液态玻璃材质；四个能力的逐帧位置、缩放、模糊半径与进度均在布局放置、图形图层或绘制阶段读取，滚动期间不触发重组。开启系统「减弱动态效果」或通过 `LocalMochiReduceMotion` 停用动态时，越界压缩、边缘缩放位移、头图拉伸视差与速度模糊自动关闭，基础滚动与顶栏显隐照常工作。
+`MochiScrollIndicator`、`mochiScrollTransition`、`MochiStretchyHeader` 与 `mochiVelocityBlur`（`ui.feice.mochi.effect.scroll` 包）用于为滚动容器添加可拖拽滚动指示器、视口边缘子项过渡、下拉拉伸弹性头图与快速甩动单向运动模糊。滚动指示器默认根据当前浅色或深色 `MochiTheme.colorScheme.onSurface` 自动适配对比度，不使用液态玻璃材质；四个能力的逐帧位置、缩放、模糊半径与进度均在布局放置、图形图层或绘制阶段读取，滚动期间不触发重组。开启系统「减弱动态效果」或通过 `LocalMochiReduceMotion` 停用动态时，越界压缩、边缘缩放位移、头图拉伸视差与速度模糊自动关闭，基础滚动与顶栏显隐照常工作。
 
 ## 滚动指示器
 
@@ -238,8 +238,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBarBackdrop
@@ -273,7 +273,7 @@ Box(Modifier.fillMaxSize()) {
                 state = headerState,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.album_cover),
+                    bitmap = coverBitmap,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,

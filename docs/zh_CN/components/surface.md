@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/surface.md)
 
-包名为 `ui.feice.mochi.basic`。`MochiSurface` 用一个形状裁切底色与内容，子树中的 `Text` 和图标默认继承 `LocalContentColor`。它不添加内边距或阴影，也不随主题玻璃开关变化。需要取样背景的浮动栏见[手写组件指南](../guide/custom-controls.md)。
+`ui.feice.mochi.basic.MochiSurface` 用于包裹自定义卡片或色块，以同一形状裁切底色与子内容并向子树下发 `LocalContentColor`。它不添加内边距或阴影，也不随主题玻璃开关变化。需要取样背景的浮动栏见[手写组件指南](../guide/custom-controls.md)。
 
 ## 用法
 

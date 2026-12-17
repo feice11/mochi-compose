@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/list-detail.md)
 
-`ui.feice.mochi.navigation`
+`ui.feice.mochi.navigation.MochiListDetailScaffold` coordinates a master list and a detail pane, placing the list on the start side and the detail beside it when the container has at least `840dp` of usable width.
 
-`MochiListDetailScaffold` places the list on the start side and the detail on the other side when the container has at least `840dp` of usable width. With less space or an unbounded width, `showDetail` selects a single pane. The scaffold leaves the background and materials to the two panes.
+With less space or an unbounded width, `showDetail` selects a single pane. The scaffold leaves the background and materials to the two panes.
 
 ## Selection and back navigation
 
@@ -40,7 +40,9 @@ fun FolderBrowser() {
         if (current == null) {
             Text("Select a folder")
         } else {
-            MochiListRow(title = current, value = "Close", onClick = { folder = null })
+            MochiListSection {
+                MochiListRow(title = current, value = "Close", onClick = { folder = null })
+            }
         }
     }
 }

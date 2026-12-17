@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dialog.md)
 
-In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
+`ui.feice.mochi.basic.MochiDialog` interrupts the current flow with a centered modal alert when an action requires explicit acknowledgement, destructive confirmation, or short text input. When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
 
 The dialog centers within the area clear of system bars, cutouts and the keyboard, with `12.dp` above and below. The icon, title and body scroll together while actions stay at the bottom. If the available height cannot fit the actions plus one input row and its top padding, the whole card scrolls. Tap an action to select it. Slide selection pauses while the card can scroll.
 
@@ -35,6 +35,14 @@ MochiDialog(
 Pass `ui.feice.mochi.icons.MochiLucideIcon` to the `icon` slot to display a header symbol. As the card scales into place, the icon traces its strokes in sequence; the caller writes no animation code:
 
 ```kotlin
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiTheme
+
 MochiDialog(
     visible = show,
     onDismissRequest = { show = false },
@@ -120,6 +128,14 @@ Geometry constants:
 Wrap long changelogs, terms, or option lists inside `MochiDialogScrollContent` within the `content` slot:
 
 ```kotlin
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiTheme
+
 MochiDialog(
     visible = show,
     onDismissRequest = { show = false },

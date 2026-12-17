@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/sidebar.md)
 
-In `ui.feice.mochi.navigation`. `MochiSidebarLayout` is a start-edge navigation drawer with two styles: a compact push layout (`MochiSidebarStyle.Push`) and an iPadOS 26-style concentric floating panel (`MochiSidebarStyle.Floating`). It supports a full-page `1:1` swipe to open and system predictive back to close, and comes with header, section-header, item, and profile-row components.
+`ui.feice.mochi.navigation.MochiSidebarLayout` houses secondary destinations, account switching, or multi-folder hierarchies in a start-edge navigation drawer, offering both a compact push drawer (`MochiSidebarStyle.Push`) and an iPadOS 26-style concentric floating panel (`MochiSidebarStyle.Floating`). It supports a full-page `1:1` swipe to open and system predictive back to close, paired with header, section-header, item, and profile-row components.
 
 ## Usage
 

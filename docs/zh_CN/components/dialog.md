@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dialog.md)
 
-位于 `ui.feice.mochi.basic` 包。iOS 26 风格的居中警告框（`MochiDialog`）。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片按[当前图形档位](../guide/compatibility.md)绘制玻璃；未启用玻璃时渲染为实色连续圆角卡片，带浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
+`ui.feice.mochi.basic.MochiDialog` 用于在需要用户明确知悉、确认高危操作或填写简短信息时弹出居中模态警告框。当主题启用警告框材质（`MochiTheme.materials.alertGlass`，`mochiGlassMaterials` 默认配置为厚实液态玻璃 `MochiGlassDefaults.Thick`）且窗口具备背景录制源时，卡片按[当前图形档位](../guide/compatibility.md)绘制玻璃；未启用玻璃时渲染为实色连续圆角卡片，带浮动投影（`MochiTheme.shadows.floating`）。若需点击外部即取消或从触发按钮长出的操作确认，参见[弹出层、确认与轮盘菜单](popover.md)中的 `MochiConfirmationDialog` 与 `MochiConfirmationDialogBox`。
 
 对话框在系统栏、挖孔和软键盘以外的区域居中，上下各留 `12.dp`。正文过长时，图标、标题和正文一起滚动，按钮固定在底部。若按钮和一行输入框连同上边距仍放不下，整张卡片可以滚动。这时点按按钮执行操作，按钮间的滑选暂停。
 
@@ -35,6 +35,14 @@ MochiDialog(
 需要展示顶部警示图标时，将 `ui.feice.mochi.icons.MochiLucideIcon` 传入 `icon` 插槽。卡片放大落位时，图标会逐笔描绘出场，调用方不用写动画代码：
 
 ```kotlin
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiTheme
+
 MochiDialog(
     visible = show,
     onDismissRequest = { show = false },
@@ -120,6 +128,14 @@ MochiDialog(
 当对话框内需要放置长更新日志、协议条款或多行选项列表时，在 `content` 插槽中使用 `MochiDialogScrollContent`：
 
 ```kotlin
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiTheme
+
 MochiDialog(
     visible = show,
     onDismissRequest = { show = false },

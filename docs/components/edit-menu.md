@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/edit-menu.md)
 
-In `ui.feice.mochi.basic`. Includes an iOS `UIEditMenuInteraction`-style horizontal capsule edit menu (`MochiEditMenu`, `Modifier.mochiEditMenu`, `MochiEditMenuBox`) and text selection toolbar bridges (`ProvideMochiTextToolbar`, `rememberMochiTextToolbar`, `MochiTextToolbar`). When menu glass (`MochiTheme.materials.menuGlass`) is enabled and a backdrop source exists, the capsule renders as liquid glass with foreground and separator colors adjusted for contrast; in solid mode it is a G2 continuous-curvature capsule with a dual-layer floating shadow (`MochiTheme.shadows.floating`).
+`MochiEditMenu` and `ProvideMochiTextToolbar` (`ui.feice.mochi.basic`) float a horizontal capsule bar of cut/copy/paste and custom inline commands above selected text or target elements. When menu glass (`MochiTheme.materials.menuGlass`) is enabled and a backdrop source exists, the capsule renders as liquid glass with foreground and separator colors adjusted for contrast; in solid mode it is a G2 continuous-curvature capsule with a dual-layer floating shadow (`MochiTheme.shadows.floating`).
 
 ## Text Selection Toolbar
 

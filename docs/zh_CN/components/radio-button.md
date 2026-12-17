@@ -2,13 +2,24 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/radio-button.md)
 
-`ui.feice.mochi.basic`
+`ui.feice.mochi.basic.MochiRadioButton` 用于在表单或整行可点击列表中从互斥选项组里选择唯一一项。
 
-用 `MochiRadioButton` 表达互斥选择。外层用 `Modifier.selectableGroup()` 标记分组。独立按钮要提供无障碍名称。放在 `MochiListRow` 中且整行可点时，给行传 `onClick`、`selected` 与 `role = Role.RadioButton`，圆点传 `onClick = null`。圆环用实色，不受玻璃设置影响。
+独立分组外层用 `Modifier.selectableGroup()` 标记，并为独立按钮提供无障碍名称。放在 `MochiListRow` 中且整行可点时，给行传 `onClick`、`selected` 与 `role = Role.RadioButton`，圆点传 `onClick = null`。圆环用实色，不受玻璃设置影响。
 
 ## 基本用法
 
 ```kotlin
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import ui.feice.mochi.basic.MochiRadioButton
+
 var bitrate by rememberSaveable { mutableIntStateOf(256) }
 Column(Modifier.selectableGroup()) {
     listOf(128, 256, 320).forEach { rate ->

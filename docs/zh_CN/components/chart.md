@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/chart.md)
 
-位于 `ui.feice.mochi.chart` 包。本页包含柱状图 `MochiBarChart`、折线与单调三次曲线图 `MochiLineChart` 以及环形图 / 饼图 `MochiSectorChart`。三者均属于正文与卡片内的数据展示组件，采用主题语义令牌纯色绘制，不使用液态玻璃材质。默认几何尺寸、按住选点延迟（`300ms`）与自动刻度密度参照 iOS 17 / 26 Swift Charts（`BarMark`、`LineMark`、`AreaMark`、`SectorMark`）的默认观感估算，属于近似值。
+`MochiBarChart`、`MochiLineChart` 与 `MochiSectorChart`（`ui.feice.mochi.chart` 包）用于在详情页或统计卡片内展示类别对比柱状图、折线与单调三次样条趋势图以及环形 / 饼图占比。三者均属于正文与卡片内的数据展示组件，采用主题语义令牌纯色绘制，不使用液态玻璃材质。默认几何尺寸、按住选点延迟（`300ms`）与自动刻度密度参照 iOS 17 / 26 Swift Charts（`BarMark`、`LineMark`、`AreaMark`、`SectorMark`）的默认观感估算，属于近似值。
 
 ## 基本用法
 

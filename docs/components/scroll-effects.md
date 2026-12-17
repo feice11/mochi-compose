@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/scroll-effects.md)
 
-Scroll indicators, viewport-edge scroll transitions, stretchy headers, and velocity-driven motion blur live in `ui.feice.mochi.effect.scroll`. Scroll indicators adapt their contrast automatically to light and dark `MochiTheme.colorScheme.onSurface` tokens without liquid glass, and every per-frame offset, scale, blur radius, and progress value across all four APIs is evaluated during layout placement, graphics-layer update, or draw, so scrolling causes no recomposition. When system reduced motion is enabled or `LocalMochiReduceMotion` is set to `true`, overscroll compression, edge scale/offset transitions, header stretch/parallax, and velocity blur turn off automatically; standard scrolling and title-bar visibility still work.
+`MochiScrollIndicator`, `mochiScrollTransition`, `MochiStretchyHeader`, and `mochiVelocityBlur` (`ui.feice.mochi.effect.scroll`) add interactive scrollbars, viewport-edge item transitions, pull-to-stretch hero headers, and fast-fling directional motion blur to scrollable containers. Scroll indicators adapt their contrast automatically to light and dark `MochiTheme.colorScheme.onSurface` tokens without liquid glass, and every per-frame offset, scale, blur radius, and progress value across all four APIs is evaluated during layout placement, graphics-layer update, or draw, so scrolling causes no recomposition. When system reduced motion is enabled or `LocalMochiReduceMotion` is set to `true`, overscroll compression, edge scale/offset transitions, header stretch/parallax, and velocity blur turn off automatically; standard scrolling and title-bar visibility still work.
 
 ## Scroll Indicator
 
@@ -238,8 +238,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBarBackdrop
@@ -273,7 +273,7 @@ Box(Modifier.fillMaxSize()) {
                 state = headerState,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.album_cover),
+                    bitmap = coverBitmap,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,

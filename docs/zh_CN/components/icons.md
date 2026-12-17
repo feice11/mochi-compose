@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/icons.md)
 
-`MochiLucideIcon` 与图标目录位于独立的 `mochi-icons` 模块（`ui.feice.mochi.icons` 包）；图标替换接口与符号上下文位于核心库 `mochi-compose`（`ui.feice.mochi.theme` 包）。核心库本身不包含外部图标资产。
+`ui.feice.mochi.icons.MochiLucideIcon` 用于在顶底栏、按钮、导航项与列表行中按名称渲染内置的 2,170 个 Lucide 矢量图标（随独立的 `mochi-icons` 模块提供；图标替换接口与符号上下文位于核心库 `mochi-compose` 的 `ui.feice.mochi.theme` 包，核心库本身不捆绑外部图标资产）。
 
 `mochi-icons` 内置完整的 [Lucide](https://lucide.dev) 1.86.0 图标集（ISC 协议），共 2,170 个描边矢量图标，基于 `24×24` 视口，按 `1.5dp` 基准线宽校准。有描边（`Outline`）、实心（`Filled`）与直角（`Sharp`）三种画法，支持按墨迹面积做光学归一、随文字字重缩放线宽（`LocalMochiSymbolWeight`），以及在弹窗等场景中逐笔描绘出场（`LocalMochiIconDraw`）。旧版 `MochiIonicon`、`rememberMochiIonicon` 与 `MochiIonicons`（含历史 Ionicons 图标名及 `-outline` / `-sharp` 后缀）仍作为兼容别名保留，二进制与源码均兼容。
 
@@ -140,7 +140,7 @@ if (vector != null) {
 
 在代码中调用 `MochiLucide.search(catalog, query)` 时，检索器对空格分隔的多个词执行交集匹配，结果按「名称完全相等 → 名称前缀匹配 → 名称包含 → 英文标签前缀或中文关键词包含」四档排序，同档内按字母序排列。
 
-图标路径数据打包为约 `498 KiB` 的文本资源（`lucide.txt`），首次访问时建立行偏移索引，按需解析单个图标并存入容量为 1024 的 最近使用缓存（按解析名、画法、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiLucide.preload(context)` 预热路径表、兼容映射表与检索索引，避免首屏首次绘制时等待资源读取。
+图标路径数据打包为约 `498 KiB` 的文本资源（`lucide.txt`），首次访问时建立行偏移索引，按需解析单个图标并存入容量为 1024 的最近使用缓存（按解析名、画法、线宽倍率、`optical` 区分）。应用启动时可在后台协程调用 `MochiLucide.preload(context)` 预热路径表、兼容映射表与检索索引，避免首屏首次绘制时等待资源读取。
 
 ## 图标集替换与描绘出场
 
