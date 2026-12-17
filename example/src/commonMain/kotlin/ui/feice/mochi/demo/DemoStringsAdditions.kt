@@ -39,4 +39,5 @@ internal val demoStringsAdditions = mapOf(
     "目录列表视图" to "Catalog list view",
     "目录网格视图" to "Catalog grid view",
     "桌面窗口" to "Desktop window",
+    "页面切换" to "Page transitions",
 )

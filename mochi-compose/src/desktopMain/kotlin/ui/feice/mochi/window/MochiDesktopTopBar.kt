@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,12 +55,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.navigation.LocalMochiWindowHandlesBack
+import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -167,6 +171,141 @@ public object MochiDesktopTopBarDefaults {
             }
         }.build()
     }
+}
+
+/**
+ * 在 [MochiDesktopWindowScope] 内直接与 [MochiNavigator] 联动的桌面一体式顶栏导航重载：
+ * - 顶栏本身保持固定静止（不随正文纵向推入而位移或缩放），仅对标题与层级面包屑执行 [MochiBlurText] 过渡，对返回簇执行 [MochiBlurVisibility] 渐显；
+ * - 自动绑定 [MochiNavigator.backStack]、返回上一级、深层一键回根页、面包屑逐级跳转，以及窗口最小化/最大化/关闭、`dragModifier` 与 `hitRegions`。
+ */
+@Composable
+public fun MochiDesktopWindowScope.MochiDesktopTopBar(
+    navigator: MochiNavigator,
+    routeTitle: (route: String) -> String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    showHomeWhenDeep: Boolean = true,
+    homeLabel: String = "回到首页",
+    rootNavigationIcon: ImageVector? = null,
+    onRootNavigationClick: (() -> Unit)? = null,
+    rootNavigationLabel: String = "",
+    destinations: ImmutableList<MochiDesktopTopBarDestination> = persistentListOf(),
+    selectedDestinationIndex: Int = -1,
+    onSelectDestination: ((Int) -> Unit)? = null,
+    background: Color = MochiDefaults.groupedBackground(),
+    backgroundProgress: () -> Float = { 1f },
+    height: Dp = MochiDesktopTopBarDefaults.Height,
+    controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
+    trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
+    trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
+    labels: MochiWindowControlLabels = MochiWindowControlLabels(),
+    leadingIcon: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val stack = navigator.backStack
+    val breadcrumbs = remember(stack, routeTitle) {
+        stack.map(routeTitle).toImmutableList()
+    }
+    MochiDesktopTopBar(
+        breadcrumbs = breadcrumbs,
+        modifier = modifier,
+        subtitle = subtitle,
+        canNavigateBack = navigator.canPop,
+        onNavigateBack = { navigator.pop() },
+        canNavigateHome = showHomeWhenDeep && stack.size >= 3,
+        onNavigateHome = { navigator.popTo(0) },
+        homeLabel = homeLabel,
+        onBreadcrumbClick = { index -> navigator.popTo(index) },
+        rootNavigationIcon = rootNavigationIcon,
+        onRootNavigationClick = onRootNavigationClick,
+        rootNavigationLabel = rootNavigationLabel,
+        destinations = destinations,
+        selectedDestinationIndex = selectedDestinationIndex,
+        onSelectDestination = onSelectDestination,
+        background = background,
+        backgroundProgress = backgroundProgress,
+        height = height,
+        controlsStyle = controlsStyle,
+        trafficLightOrder = trafficLightOrder,
+        trafficLightColors = trafficLightColors,
+        labels = labels,
+        leadingIcon = leadingIcon,
+        actions = actions,
+    )
+}
+
+/**
+ * 在非窗口作用域（如测试画布或自定义嵌入宿主）中直接与 [MochiNavigator] 联动的桌面一体式顶栏导航重载：
+ * 顶栏保持原位静止，自动根据 [MochiNavigator.backStack] 驱动 [MochiBlurText] 面包屑、返回按钮与一键回首页动作。
+ */
+@Composable
+public fun MochiDesktopTopBar(
+    navigator: MochiNavigator,
+    routeTitle: (route: String) -> String,
+    onMinimize: () -> Unit,
+    onToggleMaximize: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
+    subtitle: String? = null,
+    maximized: Boolean = false,
+    windowActive: Boolean = true,
+    showHomeWhenDeep: Boolean = true,
+    homeLabel: String = "回到首页",
+    rootNavigationIcon: ImageVector? = null,
+    onRootNavigationClick: (() -> Unit)? = null,
+    rootNavigationLabel: String = "",
+    destinations: ImmutableList<MochiDesktopTopBarDestination> = persistentListOf(),
+    selectedDestinationIndex: Int = -1,
+    onSelectDestination: ((Int) -> Unit)? = null,
+    background: Color = MochiDefaults.groupedBackground(),
+    backgroundProgress: () -> Float = { 1f },
+    height: Dp = MochiDesktopTopBarDefaults.Height,
+    controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
+    trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
+    trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
+    labels: MochiWindowControlLabels = MochiWindowControlLabels(),
+    hitRegions: MochiWindowHitRegions? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val stack = navigator.backStack
+    val breadcrumbs = remember(stack, routeTitle) {
+        stack.map(routeTitle).toImmutableList()
+    }
+    MochiDesktopTopBar(
+        breadcrumbs = breadcrumbs,
+        onMinimize = onMinimize,
+        onToggleMaximize = onToggleMaximize,
+        onClose = onClose,
+        modifier = modifier,
+        dragModifier = dragModifier,
+        subtitle = subtitle,
+        maximized = maximized,
+        windowActive = windowActive,
+        canNavigateBack = navigator.canPop,
+        onNavigateBack = { navigator.pop() },
+        canNavigateHome = showHomeWhenDeep && stack.size >= 3,
+        onNavigateHome = { navigator.popTo(0) },
+        homeLabel = homeLabel,
+        onBreadcrumbClick = { index -> navigator.popTo(index) },
+        rootNavigationIcon = rootNavigationIcon,
+        onRootNavigationClick = onRootNavigationClick,
+        rootNavigationLabel = rootNavigationLabel,
+        destinations = destinations,
+        selectedDestinationIndex = selectedDestinationIndex,
+        onSelectDestination = onSelectDestination,
+        background = background,
+        backgroundProgress = backgroundProgress,
+        height = height,
+        controlsStyle = controlsStyle,
+        trafficLightOrder = trafficLightOrder,
+        trafficLightColors = trafficLightColors,
+        labels = labels,
+        hitRegions = hitRegions,
+        leadingIcon = leadingIcon,
+        actions = actions,
+    )
 }
 
 /**
@@ -692,7 +831,9 @@ public fun MochiDesktopTopBarScaffold(
                     .weight(1f)
                     .fillMaxHeight(),
             ) {
-                content()
+                CompositionLocalProvider(LocalMochiWindowHandlesBack provides true) {
+                    content()
+                }
             }
         }
     }

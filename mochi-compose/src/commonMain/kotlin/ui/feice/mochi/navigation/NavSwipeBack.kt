@@ -47,11 +47,16 @@ internal suspend fun PointerInputScope.fullSwipeBack(
         if (top !== e || nav.under(e) == null || e.closing || e.backActive || !nav.canPop) return@awaitEachGesture
         val slop = viewConfiguration.touchSlop
         val w = size.width.toFloat().coerceAtLeast(1f)
+        val h = size.height.toFloat().coerceAtLeast(1f)
+        val tr = nav.effectiveTransition(e)
+        val allowDownward = e.source == null && tr.supportsDownwardSwipeDismiss
+        val useSharedBar = e.source == null && tr.usesHorizontalSharedBar
         tracker.resetTracking()
         tracker.addPointerInputChange(down)
         var dx = 0f
         var dy = 0f
         var claimed = false
+        var verticalDismiss = false
         var abortedByClose = false
         var baseP = 1f
         var baseM = 1f
@@ -73,7 +78,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
             driverJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 if (!isSource) {
                     e.progress.stopSteady()
-                    e.barMotion.takeOver(startP)
+                    if (useSharedBar) e.barMotion.takeOver(startP) else e.barMotion.snapTo(1f)
                 } else {
                     e.progress.stopSteady()
                     e.move.stopSteady()
@@ -104,7 +109,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     if (!isSource) {
                         val nextP = (startP - cur).coerceIn(0f, 1f)
                         e.progress.snapTo(nextP)
-                        e.barMotion.dragTo(nextP)
+                        if (useSharedBar) e.barMotion.dragTo(nextP)
                     } else if (sideMode) {
                         e.callerSideExit?.progress?.snapTo((startSide + cur).coerceIn(0f, 1f))
                     } else {
@@ -130,16 +135,20 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     if (ch.isConsumed) return@awaitEachGesture
                     dx += ch.position.x - ch.previousPosition.x
                     dy += ch.position.y - ch.previousPosition.y
-                    if (abs(dy) > slop && abs(dy) >= abs(dx)) return@awaitEachGesture
-                    if (dx < -slop) return@awaitEachGesture
-                    if (dx > slop && dx > abs(dy) * 1.2f) {
+                    val claimHorizontal = dx > slop && dx > abs(dy) * 1.2f
+                    val claimVertical = allowDownward && dy > slop && dy > abs(dx) * 1.2f
+                    if (!claimVertical && abs(dy) > slop && abs(dy) >= abs(dx)) return@awaitEachGesture
+                    if (!claimHorizontal && dx < -slop) return@awaitEachGesture
+                    if (allowDownward && dy < -slop) return@awaitEachGesture
+                    if (claimHorizontal || claimVertical) {
                         ch.consume()
                         claimed = true
+                        verticalDismiss = claimVertical
                         e.started = true
                         baseP = e.progress.value.coerceIn(0f, 1f)
                         baseM = e.move.value.coerceIn(0f, 1f)
                         baseC = effectiveClip(e).coerceIn(0f, 1f)
-                        e.beginBarMotion(returning = true)
+                        if (useSharedBar) e.beginBarMotion(returning = true)
                         e.steadyVel.fill(0f)
                         e.backActive = true
                         e.backEdge = BackEventCompat.EDGE_LEFT
@@ -170,7 +179,11 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     dy += ch.position.y - ch.previousPosition.y
                     if (e.back.value != 0f) e.backDy = dy
                     if (!ch.pressed) break
-                    val u = dx.coerceAtLeast(0f) / w
+                    val u = if (verticalDismiss) {
+                        dy.coerceAtLeast(0f) / h
+                    } else {
+                        dx.coerceAtLeast(0f) / w
+                    }
                     targetDrag = dampedBackDrag(u, sourceMorph = e.source != null && !useSideExit)
                     dragSignal.trySend(Unit)
                 }
@@ -180,12 +193,16 @@ internal suspend fun PointerInputScope.fullSwipeBack(
             dragSignal.close()
             if (!claimed || abortedByClose || e.closing || e !in nav.entries) return@awaitEachGesture
 
-            val vx = tracker.calculateVelocity().x
+            val vel = tracker.calculateVelocity()
+            val primaryDisp = if (verticalDismiss) dy else dx
+            val primaryVel = if (verticalDismiss) vel.y else vel.x
+            val span = if (verticalDismiss) h else w
+            val mult = nav.durationScale.coerceAtLeast(0f)
             val isSlide = e.source == null
             val isTop = nav.entries.lastOrNull { !it.closing } === e
-            val commit = isTop && dx > 0f && vx > -FullSwipeCancelVelocity.toPx()
+            val commit = isTop && primaryDisp > 0f && primaryVel > -FullSwipeCancelVelocity.toPx()
             val springVelP = -springState[1]
-            val rawVelU = (vx / w).coerceAtLeast(0f)
+            val rawVelU = (primaryVel / span).coerceAtLeast(0f)
             e.backActive = false
 
             if (commit) {
@@ -203,16 +220,31 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     e.turnClipVelocity = relVel
                 }
             } else {
-                val cancelVel = if (isTop) max(springVelP.coerceAtLeast(0f), (-vx / w).coerceAtLeast(0f)).coerceAtMost(8f) else 0f
+                val cancelVel = if (isTop) {
+                    max(
+                        springVelP.coerceAtLeast(0f),
+                        (-primaryVel / span).coerceAtLeast(0f),
+                    ).coerceAtMost(8f)
+                } else {
+                    0f
+                }
                 if (isSlide) {
                     scope.launch {
                         e.beginAnimating()
                         try {
                             coroutineScope {
-                                launch {
-                                    e.barMotion.animateTo(1f, framePeriodNanos, cancelVel)
+                                if (useSharedBar) {
+                                    launch {
+                                        e.barMotion.animateTo(1f, framePeriodNanos, cancelVel, durationMultiplier = mult)
+                                    }
                                 }
-                                e.progress.animateToSteady(1f, geo.spec.push, cancelVel, framePeriodNanos) { }
+                                e.progress.animateToSteady(
+                                    target = 1f,
+                                    spec = tr.enterSpring(geo.spec),
+                                    initialVelocity = cancelVel,
+                                    framePeriodNanos = framePeriodNanos,
+                                    durationMultiplier = mult,
+                                ) { }
                             }
                         } finally {
                             e.endAnimating()
@@ -224,8 +256,17 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         try {
                             val sideExit = e.callerSideExit
                             if (sideExit != null) {
-                                val sideCancelVel = -max((-springState[1]).coerceAtLeast(0f), (-vx / w).coerceAtLeast(0f)).coerceAtMost(8f)
-                                sideExit.progress.animateToSteady(0f, geo.spec.cancel, sideCancelVel, framePeriodNanos) { }
+                                val sideCancelVel = -max(
+                                    (-springState[1]).coerceAtLeast(0f),
+                                    (-primaryVel / span).coerceAtLeast(0f),
+                                ).coerceAtMost(8f)
+                                sideExit.progress.animateToSteady(
+                                    target = 0f,
+                                    spec = geo.spec.cancel,
+                                    initialVelocity = sideCancelVel,
+                                    framePeriodNanos = framePeriodNanos,
+                                    durationMultiplier = mult,
+                                ) { }
                                 if (!e.closing && !e.backActive && e.callerSideExit === sideExit) {
                                     e.callerSideExit = null
                                     if (e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
@@ -244,9 +285,22 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         e.beginAnimating()
                         try {
                             coroutineScope {
-                                launch { e.move.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos) { } }
-                                launch { e.clip.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos) { } }
-                                launch { e.progress.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos) { } }
+                                launch {
+                                    e.move.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos, durationMultiplier = mult) { }
+                                }
+                                launch {
+                                    e.clip.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos, durationMultiplier = mult) { }
+                                }
+                                launch {
+                                    e.progress.animateToSteady(
+                                        1f,
+                                        geo.spec.cancel,
+                                        cancelVel,
+                                        framePeriodNanos,
+                                        durationMultiplier = mult,
+                                    ) {
+                                    }
+                                }
                             }
                             if (!e.closing && !e.backActive && e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
                                 e.clipIndependent = false
@@ -262,14 +316,23 @@ internal suspend fun PointerInputScope.fullSwipeBack(
             driverJob = null
             dragSignal.close()
             if (claimed && !e.closing && e in nav.entries) {
+                val mult = nav.durationScale.coerceAtLeast(0f)
                 e.backActive = false
                 if (e.source == null) {
                     scope.launch {
                         e.beginAnimating()
                         try {
                             coroutineScope {
-                                launch { e.barMotion.animateTo(1f, framePeriodNanos) }
-                                e.progress.animateToSteady(1f, geo.spec.push, 0f, framePeriodNanos) { }
+                                if (useSharedBar) {
+                                    launch { e.barMotion.animateTo(1f, framePeriodNanos, durationMultiplier = mult) }
+                                }
+                                e.progress.animateToSteady(
+                                    target = 1f,
+                                    spec = tr.enterSpring(geo.spec),
+                                    initialVelocity = 0f,
+                                    framePeriodNanos = framePeriodNanos,
+                                    durationMultiplier = mult,
+                                ) { }
                             }
                         } finally {
                             e.endAnimating()
@@ -281,7 +344,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         try {
                             val sideExit = e.callerSideExit
                             if (sideExit != null) {
-                                sideExit.progress.animateToSteady(0f, geo.spec.cancel, 0f, framePeriodNanos) { }
+                                sideExit.progress.animateToSteady(0f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { }
                                 if (!e.closing && !e.backActive && e.callerSideExit === sideExit) {
                                     e.callerSideExit = null
                                 }
@@ -297,9 +360,11 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         e.beginAnimating()
                         try {
                             coroutineScope {
-                                launch { e.move.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos) { } }
-                                launch { e.clip.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos) { } }
-                                launch { e.progress.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos) { } }
+                                launch { e.move.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { } }
+                                launch { e.clip.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { } }
+                                launch {
+                                    e.progress.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { }
+                                }
                             }
                             if (!e.closing && !e.backActive && e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
                                 e.clipIndependent = false

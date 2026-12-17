@@ -60,6 +60,10 @@ internal actual fun rememberPlatformScreenCorners(): MochiScreenCorners {
     return corners
 }
 
+internal actual fun platformDefaultPageTransition(): MochiPageTransition = MochiPageTransition.IosPush
+
+internal actual val platformUsesSlideFallbackCorner: Boolean = true
+
 /** 还拿不到 insets 时返回 null */
 private fun View.readScreenCorners(): MochiScreenCorners? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return MochiScreenCorners.None

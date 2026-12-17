@@ -63,6 +63,9 @@ public fun MochiBackButton(
     history: ((route: String) -> String)? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    if (LocalMochiWindowHandlesBack.current && LocalMochiNavSurface.current == null && onClick == null) {
+        return
+    }
     val nav = MochiNavigator.current
     val currentHistory by rememberUpdatedState(history)
     val hasHistory by remember(nav, history != null) {

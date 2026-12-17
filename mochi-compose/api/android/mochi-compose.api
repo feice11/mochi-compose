@@ -3796,11 +3796,14 @@ public final class ui/feice/mochi/navigation/MochiNavBarItemKt {
 public final class ui/feice/mochi/navigation/MochiNavDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/navigation/MochiNavDefaults;
+	public final fun defaultTransition ()Lui/feice/mochi/navigation/MochiPageTransition;
 	public final fun spec-JS0qdAg (Landroidx/compose/animation/core/AnimationSpec;Landroidx/compose/animation/core/AnimationSpec;Landroidx/compose/animation/core/AnimationSpec;FFJJLandroidx/compose/animation/core/AnimationSpec;JLandroidx/compose/animation/core/AnimationSpec;Landroidx/compose/animation/core/AnimationSpec;JLandroidx/compose/runtime/Composer;III)Lui/feice/mochi/navigation/MochiNavSpec;
 }
 
 public final class ui/feice/mochi/navigation/MochiNavHostKt {
 	public static final fun MochiNavHost (Lui/feice/mochi/navigation/MochiNavigator;Landroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiNavSpec;Lui/feice/mochi/navigation/MochiScreenCorners;ZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiNavHost (Lui/feice/mochi/navigation/MochiNavigator;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiNavSpec;Lui/feice/mochi/navigation/MochiScreenCorners;ZZLui/feice/mochi/navigation/MochiPageTransition;FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiNavHost (Lui/feice/mochi/navigation/MochiNavigator;Lui/feice/mochi/navigation/MochiPageTransition;Landroidx/compose/ui/Modifier;Lui/feice/mochi/navigation/MochiNavSpec;Lui/feice/mochi/navigation/MochiScreenCorners;ZZFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class ui/feice/mochi/navigation/MochiNavModifiersKt {
@@ -3925,11 +3928,15 @@ public final class ui/feice/mochi/navigation/MochiNavigator {
 	public final fun getBackStack ()Ljava/util/List;
 	public final fun getCanPop ()Z
 	public final fun getCurrent ()Ljava/lang/String;
+	public final fun getDurationScale ()F
 	public final fun isTransitioning ()Z
 	public final fun pop ()Z
 	public final fun popTo (I)Z
 	public final fun push (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun push (Ljava/lang/String;Lui/feice/mochi/navigation/MochiPageTransition;Ljava/lang/String;)V
 	public static synthetic fun push$default (Lui/feice/mochi/navigation/MochiNavigator;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public static synthetic fun push$default (Lui/feice/mochi/navigation/MochiNavigator;Ljava/lang/String;Lui/feice/mochi/navigation/MochiPageTransition;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun setDurationScale (F)V
 }
 
 public final class ui/feice/mochi/navigation/MochiNavigator$Companion {
@@ -3939,6 +3946,28 @@ public final class ui/feice/mochi/navigation/MochiNavigator$Companion {
 public final class ui/feice/mochi/navigation/MochiNavigatorKt {
 	public static final fun rememberMochiNavSettled (Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
 	public static final fun rememberMochiNavigator (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/navigation/MochiNavigator;
+}
+
+public final class ui/feice/mochi/navigation/MochiPageTransition : java/lang/Enum {
+	public static final field Companion Lui/feice/mochi/navigation/MochiPageTransition$Companion;
+	public static final field DesktopVertical Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field IosCover Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field IosModal Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field IosPush Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field IosZoom Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MaterialContainerTransform Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MaterialFade Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MaterialFadeThrough Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MaterialSharedAxisX Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MaterialSharedAxisY Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MaterialSharedAxisZ Lui/feice/mochi/navigation/MochiPageTransition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/navigation/MochiPageTransition;
+	public static fun values ()[Lui/feice/mochi/navigation/MochiPageTransition;
+}
+
+public final class ui/feice/mochi/navigation/MochiPageTransition$Companion {
+	public final fun getPlatformDefault ()Lui/feice/mochi/navigation/MochiPageTransition;
 }
 
 public final class ui/feice/mochi/navigation/MochiScreenCorners {
