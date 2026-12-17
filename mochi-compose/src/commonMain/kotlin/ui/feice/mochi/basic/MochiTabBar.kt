@@ -301,7 +301,7 @@ public fun MochiTabBar(
         }
     }
 
-    val motionTarget = link?.shown(n) ?: selected
+    val motionTarget = link?.let { if (it.pending in 0 until n) it.pending else it.shown(n) } ?: selected
     val swipingPages = isSwipingPages()
     LaunchedEffect(inlineFocus, motionTarget, swipingPages, n) {
         if (swipingPages) {

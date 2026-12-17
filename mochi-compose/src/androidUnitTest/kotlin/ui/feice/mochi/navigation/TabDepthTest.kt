@@ -4,33 +4,25 @@
 package ui.feice.mochi.navigation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import ui.feice.mochi.basic.TabInlineFocus
+import ui.feice.mochi.utils.smoothstep
 
 class TabDepthTest {
     @Test
-    fun switchingAndReversingKeepTheWholeImageCovered() {
+    fun eachPageFadesIndependentlyWithV030DepthCurveAndMinimalMidpointOverlap() {
         for (i in 0..100) {
-            val t = i / 100f
-            checkComposition(1f - t, t)
-            checkComposition(t, (1f - t) * 0.5f, (1f - t) * 0.5f)
-            checkComposition(t * 0.1f, 0f, t * 0.9f, 1f - t)
+            val v = i / 100f
+            assertEquals(smoothstep(0.35f, 1f, v), tabPageDepthAlpha(v), 0f)
+            if (v <= 0.35f) {
+                assertEquals("Pages at or below DepthFadeStart (0.35) must be fully transparent", 0f, tabPageDepthAlpha(v), 0f)
+            }
         }
-        assertEquals(0f, tabDepthAlpha(0f, 0f), 0f)
-        assertEquals(0.5f, tabDepthAlpha(0.5f, tabDepthWeight(0.5f)), 0f)
-    }
-
-    private fun checkComposition(vararg progress: Float) {
-        var total = 0f
-        val alpha = FloatArray(progress.size) { i ->
-            tabDepthAlpha(progress[i], total).also { total += tabDepthWeight(progress[i]) }
-        }
-        var remaining = 1f
-        for (i in progress.indices.reversed()) {
-            assertEquals(tabDepthWeight(progress[i]) / total, alpha[i] * remaining, 0.00001f)
-            remaining *= 1f - alpha[i]
-        }
-        assertEquals(0f, remaining, 0.00001f)
+        val midAlpha = tabPageDepthAlpha(0.5f)
+        assertTrue("Midpoint alpha should fade faint (~13.5%) through background like v0.3.0, got $midAlpha", midAlpha in 0.12f..0.15f)
+        assertTrue("Mutual two-page overlap at midpoint must stay below 2% to avoid ghosting", midAlpha * midAlpha < 0.02f)
+        assertEquals(1f, tabPageDepthAlpha(1f), 0f)
     }
 
     @Test

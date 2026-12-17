@@ -379,20 +379,22 @@ public fun MochiTabScaffold(
                         {
                             val sel = state.selectedIndex
                             val focusFn = link.pageFocus
-                            var weighted = 0f
-                            var weightSum = 0f
+                            var inTransition = false
+                            var remaining = 1f
                             if (focusFn != null) {
                                 for ((idx, pageSlot) in state.pages) {
-                                    val w = focusFn(idx)
-                                    if (w.isFinite() && w > 0f) {
-                                        val p = if (pageSlot.hasTopBar) pageSlot.topBarProgress().coerceIn(0f, 1f) else 0f
-                                        weighted += w * p
-                                        weightSum += w
+                                    val pageAlpha = focusFn(idx)
+                                    if (pageAlpha.isFinite()) {
+                                        inTransition = true
+                                        if (pageAlpha > 0f && pageSlot.hasTopBar) {
+                                            val p = pageSlot.topBarProgress().coerceIn(0f, 1f)
+                                            remaining *= 1f - pageAlpha * p
+                                        }
                                     }
                                 }
                             }
-                            if (weightSum > 0f) {
-                                (weighted / weightSum).coerceIn(0f, 1f)
+                            if (inTransition) {
+                                (1f - remaining).coerceIn(0f, 1f)
                             } else {
                                 val cur = state.pages[sel]
                                 if (cur != null && cur.hasTopBar) cur.topBarProgress().coerceIn(0f, 1f) else 0f

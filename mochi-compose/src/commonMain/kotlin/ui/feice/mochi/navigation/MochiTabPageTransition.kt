@@ -40,7 +40,6 @@ import androidx.compose.ui.layout.Layout
 import kotlin.math.abs
 import kotlin.math.sign
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -53,10 +52,10 @@ import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.basic.TabBarLink
 import ui.feice.mochi.effect.content.nestedLayerAlphaStrategy
 import ui.feice.mochi.effect.elastic.rubberBand
-import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.smoothstep
 
 /**
- * 底部标签页的景深切换，保留已访问页面的状态和布局。
+ * 底部标签页与常驻侧栏主页面的景深切换，保留已访问页面的状态和布局。
  *
  * 给了 [link] 时把这次切换的时钟交给标签栏：页面真正起步（预热完）那一刻写 [TabBarLink.started]，
  * 左右拖时写跟手位置 [TabBarLink.swipe]，松手写速度。[linkIndex] 把页面换成标签栏里的第几项
@@ -73,7 +72,6 @@ internal fun <T : Any> MochiTabPageTransition(
     content: @Composable (T) -> Unit,
 ) {
     val retained = remember { LinkedHashSet<T>() }
-    val warmed = remember { HashSet<T>().apply { add(targetState) } }
     val holder = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
     val framePeriod = rememberFramePeriodNanos()
@@ -83,38 +81,27 @@ internal fun <T : Any> MochiTabPageTransition(
     val currentTarget by rememberUpdatedState(targetState)
     val currentLinkIndex by rememberUpdatedState(linkIndex)
     val layers = remember { mutableStateListOf(TabPageLayer(targetState)) }
+    // 松手换页时带过去的速度（页 / 秒），换页的弹簧接着它走
+    var handoffVelocity by remember { mutableFloatStateOf(0f) }
     // 等新页画好的那几帧：它用几乎看不见的透明度先真正画一次（透明度 0 时渲染线程直接跳过不画），
     // 第一次绘制（文字、离屏层、着色器）的开销落在动画开始之前
     var warming by remember { mutableStateOf<Any?>(null) }
-
-    // 目标页变更的同一组合遍即同步入列置顶（非手势拖拽期），避免等 LaunchedEffect 晚一帧才开始首帧组合与预热
-    if (layers.lastOrNull()?.key != targetState && layers.none { it.dragValue.isFinite() }) {
-        val existing = layers.firstOrNull { it.key == targetState }
-        if (existing == null) {
-            layers.add(TabPageLayer(targetState, visible = if (reduceMotion) 1f else 0f))
-        } else {
-            layers.remove(existing)
-            layers.add(existing)
-        }
-    }
-
     var owner by remember { mutableStateOf<Job?>(null) }
 
-    // 跨项点击时，镜片经过的标签没有对应的页面，不应短暂撑开。
+    // 向宽屏贴边侧栏顶栏延伸带暴露在场各页当前景深不透明度，使侧栏上方顶栏与右侧页面顶栏按同一曲线淡化无接缝
     DisposableEffect(link, layers) {
         val focus: (Int) -> Float = { index ->
             if (layers.size < 2) {
                 Float.NaN
             } else {
-                var total = 0f
-                var selected = 0f
+                var pageAlpha = 0f
                 for (i in layers.indices) {
                     val layer = layers[i]
-                    val weight = tabDepthWeight(layer.progress)
-                    total += weight
-                    if (currentLinkIndex(layer.key) == index) selected = weight
+                    if (currentLinkIndex(layer.key) == index) {
+                        pageAlpha = tabPageDepthAlpha(layer.progress)
+                    }
                 }
-                if (total > 0f) selected / total else Float.NaN
+                pageAlpha
             }
         }
         link?.pageFocus = focus
@@ -123,7 +110,7 @@ internal fun <T : Any> MochiTabPageTransition(
         }
     }
 
-    suspend fun depthTo(target: TabPageLayer<T>, settledFrameNanos: Long = Long.MIN_VALUE, advanceFirstFrame: Boolean = false) {
+    suspend fun depthTo(target: TabPageLayer<T>, handoff: Float, warm: Boolean = false) {
         owner = currentCoroutineContext()[Job]
         for (layer in layers) {
             if (layer.dragValue.isFinite()) {
@@ -146,21 +133,22 @@ internal fun <T : Any> MochiTabPageTransition(
             fun go(l: TabPageLayer<T>) {
                 val to = if (l === target) 1f else 0f
                 // 松手换页：目标页带着手指的速度显出，其余同速隐去；否则各自接着当前速度
-                val v0 = l.velocity
+                val v0 = if (handoff != 0f) (if (l === target) handoff else -handoff) else l.velocity
                 if (l.vis.value != to) {
-                    launch(start = CoroutineStart.UNDISPATCHED) {
-                        l.vis.animateToSteady(
-                            target = to,
-                            spec = TabPageSpring,
-                            initialVelocity = v0,
-                            framePeriodNanos = framePeriod,
-                            settledFrameNanos = settledFrameNanos,
-                            advanceFirstFrame = advanceFirstFrame,
-                        ) { l.velocity = it }
-                    }
+                    launch { l.vis.animateToSteady(to, TabPageSpring, v0, framePeriod) { l.velocity = it } }
                 }
             }
             for (l in layers.toList()) if (l !== target) go(l)
+            if (warm) {
+                // 新页先用几乎看不见的透明度真正画一次（第一次绘制的开销落在它显出之前），画好、帧率回稳再显出；
+                // 其余的页这期间照常隐去
+                warming = target.key
+                try {
+                    awaitFrameSettle(framePeriod)
+                } finally {
+                    warming = null
+                }
+            }
             // 页面这一刻起步：标签栏的选中块同时出发（之前的预热期间它停在原处，见 TabBarLink）
             link?.let {
                 val i = currentLinkIndex(target.key)
@@ -184,24 +172,26 @@ internal fun <T : Any> MochiTabPageTransition(
             layers.add(target)
         }
         if (reduceMotion) {
-            warmed.add(targetState)
-            depthTo(target)
+            handoffVelocity = 0f
+            depthTo(target, 0f, warm = false)
             return@LaunchedEffect
         }
-        // 已组合保留过的标签页无需重复预热等待，当帧直接启动切换动画；仅首次进入的新页预热首绘帧率
-        val needsWarmup = targetState !in warmed && target.vis.value < 1f
-        link?.pending = if (needsWarmup) currentLinkIndex(targetState) else -1
-        var settledAt = Long.MIN_VALUE
-        if (needsWarmup) {
+        val fresh = existing == null && handoffVelocity == 0f
+        // 要预热：告诉标签栏这一页还没起步（纯色与玻璃标签栏松手后停在新的一项等页面，不被拉回旧的一项）
+        link?.pending = if (fresh) currentLinkIndex(targetState) else -1
+        // 原来静止（只有一页）：先等新页画好再一起开始，前一页不会先淡掉一截、露出底色
+        if (fresh && layers.size == 2) {
             warming = targetState
             try {
-                settledAt = awaitFrameSettle(framePeriod)
-                warmed.add(targetState)
+                awaitFrameSettle(framePeriod)
             } finally {
                 warming = null
             }
         }
-        depthTo(target, settledFrameNanos = settledAt, advanceFirstFrame = true)
+        val v = handoffVelocity
+        handoffVelocity = 0f
+        // 切换途中又换了新页：其余的页照常隐去，新页一边预热
+        depthTo(target, v, warm = fresh && layers.size > 2)
     }
 
     val swipe = if (pages == null) {
@@ -269,9 +259,10 @@ internal fun <T : Any> MochiTabPageTransition(
                         layer.velocity = ((if (layer === candidate) 1f else 0f) - initial) * toward
                     }
                     if (go) {
+                        handoffVelocity = toward
                         currentOnPageChange(checkNotNull(candidate).key)
                     } else if (currentTarget == current.key) {
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) { depthTo(current) }
+                        scope.launch { depthTo(current, 0f) }
                     }
                 }
                 val completed = try {
@@ -296,8 +287,9 @@ internal fun <T : Any> MochiTabPageTransition(
             if (layers.size > 1) {
                 // 多页景深切换或横滑期间读取在场层实时进度，驱动同节点的外层玻璃背景源逐帧重录，避免底栏玻璃停留在旧页快照并在收尾帧突变
                 for (i in layers.indices) layers[i].progress
-                drawRect(background)
             }
+            // 外层始终铺满主题底色：中点两页各自淡至 ~13.5% 时柔和透出主题背景（消除跨标签闪白与单页橡皮筋露底，并为底部玻璃采样源保底）
+            drawRect(background)
         },
     ) {
         // 去过但不在场的页留在组合里，切回来时不用重新组合整页。
@@ -313,14 +305,8 @@ internal fun <T : Any> MochiTabPageTransition(
                                 .graphicsLayer {
                                     val layer = layers.firstOrNull { it.key == k } ?: return@graphicsLayer
                                     val v = layer.progress.coerceIn(0f, 1f)
-                                    val isWarming = warming == k || (!reduceMotion && k == targetState && k !in warmed)
-                                    var below = 0f
-                                    for (i in layers.indices) {
-                                        val lower = layers[i]
-                                        if (lower === layer) break
-                                        below += tabDepthWeight(lower.progress)
-                                    }
-                                    val fadeAlpha = tabDepthAlpha(v, below)
+                                    val isWarming = warming == k
+                                    val fadeAlpha = tabPageDepthAlpha(v)
                                     val a = if (isWarming && fadeAlpha < WarmAlpha) WarmAlpha else fadeAlpha
                                     compositingStrategy = when {
                                         fadeAlpha > 0.001f && fadeAlpha < 0.999f -> CompositingStrategy.Offscreen
@@ -333,8 +319,9 @@ internal fun <T : Any> MochiTabPageTransition(
                                     alpha = a
                                 }
                                 .drawWithContent {
-                                    // 仅在多页景深切换时为缩放卡片补底色，单页静止态由外层 MochiTabScaffold 绘制背景，避免全屏重复过绘
-                                    if (layers.size > 1) drawRect(background)
+                                    // 景深切换或单页橡皮筋缩放时为离屏卡片补齐底色
+                                    val moving = layers.size > 1 || (layers.firstOrNull { it.key == k }?.progress ?: 1f) < 0.9995f
+                                    if (moving) drawRect(background)
                                     drawContent()
                                 },
                         ) {
@@ -389,13 +376,10 @@ private class TabPageLayer<T>(val key: T, visible: Float = 1f) {
 private const val TabPageMinScale = 0.94f
 private val TabPageSpring = MochiMotionTokens.Page
 
-internal fun tabDepthWeight(progress: Float): Float = progress.coerceIn(0f, 1f)
+/** 景深样式：离目标页还剩多少（1 - 这个值）时开始淡入；中点附近两页都很淡，像 iOS 的淡入淡出切换 */
+internal const val DepthFadeStart = 0.35f
 
-// 从下往上合成。下方已有内容时按权重让出画面，最下面的可见页始终铺底。
-internal fun tabDepthAlpha(progress: Float, below: Float): Float {
-    val weight = tabDepthWeight(progress)
-    return if (weight > 0f) weight / (below + weight) else 0f
-}
+internal fun tabPageDepthAlpha(progress: Float): Float = smoothstep(DepthFadeStart, 1f, progress.coerceIn(0f, 1f))
 
 /** 新页预热时的透明度：渲染线程会真正画它，肉眼看不出来 */
 private const val WarmAlpha = 1f / 255f

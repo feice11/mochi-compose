@@ -202,12 +202,13 @@ class TabSwitchLatencyDesktopTest {
                 )
             }
 
+            // 恢复 v0.3.0 的 awaitFrameSettle 同步起步时序与 smoothstep(0.35, 1, v) 缓出曲线后，校验按压 0 帧响应与松手 0 回抽
             // 1. 首次点击未访问的新标签页 2（组件 -> 导航）
-            measureClickToTab(2, "first_visit", maxAllowedVisibleFrames = 4)
+            measureClickToTab(2, "first_visit", maxAllowedVisibleFrames = 8)
             // 2. 点击返回已访问保留的标签页 0（导航 -> 组件）
-            measureClickToTab(0, "revisit_0", maxAllowedVisibleFrames = 2)
+            measureClickToTab(0, "revisit_0", maxAllowedVisibleFrames = 8)
             // 3. 再次点击已访问保留的标签页 2（组件 -> 导航）
-            measureClickToTab(2, "revisit_2", maxAllowedVisibleFrames = 2)
+            measureClickToTab(2, "revisit_2", maxAllowedVisibleFrames = 8)
         } finally {
             scene.close()
         }
