@@ -90,17 +90,17 @@ Every preset is driven by `MochiSprings` and `MochiMotionTokens`, supporting ent
 
 | Preset | Motion characteristics |
 |---|---|
-| `DesktopVertical` | Desktop platform default: keeps square `0px` window corners without artificial rounding; enters top-to-bottom below stationary `MochiDesktopTopBar` and exits symmetrically bottom-to-top without scaling the underlying window |
+| `DesktopVertical` | Desktop platform default: vertical shared-axis non-overlapping transition where the outgoing body shifts `24.dp` downward and fades out during the first `35%`, then the incoming body drops from `-24.dp` and fades in (symmetrically reversed on pop); keeps `0px` square window corners, `1.0x` base scale, a stationary top bar with title blur transition, and in-place shared toolbar morphing |
 | `IosPush` | Android platform default: full-width horizontal push from trailing edge with `30%` parallax recession, dimming scrim, and in-place shared toolbar morphing |
 | `IosModal` | iOS page-sheet modal: rises from the bottom with continuous rounded top corners and a top stack gap while the underlying page recedes to `0.94x` with dimming; supports downward swipe-to-dismiss |
 | `IosCover` | iOS full-screen cover: opaque full-bleed page rises from the bottom while the underlying page stays at `1.0x` and dims; supports downward swipe-to-dismiss |
-| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or scales an opaque destination page from `0.88x` to `1.0x` over a dimmed receding parent with soft edge feathering when `from` is omitted |
-| `MaterialSharedAxisX` | Material 3 horizontal shared axis: outgoing page shifts `-30.dp` and fades out early while incoming page slides from `+30.dp` and fades in |
-| `MaterialSharedAxisY` | Material 3 vertical shared axis: outgoing page shifts `-30.dp` upward and fades out early while incoming page rises from `+30.dp` and fades in |
-| `MaterialSharedAxisZ` | Material 3 depth shared axis: outgoing page scales to `1.08x` and fades out early while incoming page scales from `0.88x` to `1.0x` |
+| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or performs a staggered non-overlapping depth zoom (`1.0x -> 1.06x` fade-out followed by `0.90x -> 1.0x` fade-in) when `from` is omitted |
+| `MaterialSharedAxisX` | Material 3 horizontal shared axis: outgoing page shifts `-30.dp` and fades out during the first `35%` while incoming page slides from `+30.dp` and fades in; symmetrically reversed on pop |
+| `MaterialSharedAxisY` | Material 3 vertical shared axis: outgoing page shifts `-30.dp` upward and fades out during the first `35%` while incoming page rises from `+30.dp` and fades in; symmetrically reversed on pop |
+| `MaterialSharedAxisZ` | Material 3 depth shared axis: outgoing page scales to `1.08x` and fades out during the first `35%` while incoming page scales from `0.88x` to `1.0x`; symmetrically reversed on pop |
 | `MaterialFadeThrough` | Material 3 fade through: outgoing page fades out in place during the first `35%`, then incoming page expands from `0.92x` to `1.0x` and fades in |
-| `MaterialContainerTransform` | Material 3 container transform: expands a registered `mochiNavSource` card with a critically damped zero-bounce spring when `from = key` is passed, or expands from a centered rounded container when omitted |
-| `MaterialFade` | Material 3 pure fade: underlying page stays stationary while the top page fades in and out smoothly |
+| `MaterialContainerTransform` | Material 3 container transform: expands a registered `mochiNavSource` card with a critically damped zero-bounce spring when `from = key` is passed, or fades out the outgoing page before unfolding a centered rounded container when omitted |
+| `MaterialFade` | Material 3 pure fade: both pages stay stationary at `1.0x`, clearing the outgoing page in the first `35%` before fading in the incoming page without overlapping text |
 
 ### MochiNavSpec and MochiNavDefaults.spec()
 

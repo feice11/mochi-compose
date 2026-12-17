@@ -531,13 +531,13 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
 
     internal val hasSlideTransition: Boolean
         get() = entries.size >= 2 && entries.last().let {
-            !usesSourceMorph(it) && effectiveTransition(it).usesHorizontalSharedBar && it.inTransition
+            !usesSourceMorph(it) && effectiveTransition(it).usesSharedTopBar && it.inTransition
         }
 
     internal fun slideChainStartIndex(): Int {
         val n = entries.size
         if (n < 2) return -1
-        fun sliding(e: MochiNavEntry) = !usesSourceMorph(e) && effectiveTransition(e).usesHorizontalSharedBar && e.inTransition
+        fun sliding(e: MochiNavEntry) = !usesSourceMorph(e) && effectiveTransition(e).usesSharedTopBar && e.inTransition
         if (!sliding(entries[n - 1])) return -1
         var i = n - 1
         while (i >= 1 && sliding(entries[i])) i--
@@ -697,9 +697,24 @@ internal class MochiNavEntry(
     var morphReverse by mutableStateOf(false)
         private set
 
+    /** 页面自身的无源转场折返方向标记：仅在 0 或 1 端点翻转，保证半途打断返回/重开时纵向与共享轴轨迹零跳变 */
+    var slideReverse by mutableStateOf(false)
+        private set
+
+    fun beginSlideMotion(returning: Boolean) {
+        if (source != null) return
+        val pageP = slideProgress(this)
+        if (returning && pageP >= 1f - MorphEpsilon) {
+            slideReverse = true
+        } else if (!returning && pageP <= MorphEpsilon) {
+            slideReverse = false
+        }
+    }
+
     // 页面位置到达端点时，按钮可能还在回弹。等顶栏也落定才能换轨。
     fun beginBarMotion(returning: Boolean) {
         if (source != null) return
+        beginSlideMotion(returning)
         val p = slideBarProgress(this)
         if (barMotion.pose != null && !barMotion.atRest(if (returning) 1f else 0f)) return
         if (returning && p >= 1f - MorphEpsilon) {

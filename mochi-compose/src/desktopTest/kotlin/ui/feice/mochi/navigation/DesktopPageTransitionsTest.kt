@@ -139,48 +139,43 @@ class DesktopPageTransitionsTest {
             val pushFrames = ArrayList<CapturedAnimFrame>(96)
             pushFrames += CapturedAnimFrame(0f, settledRoot)
 
-            var checkedMidPushGeometry = false
+            var checkedOutgoingPhase = false
+            var checkedIncomingPhase = false
             for (frameIdx in 0 until 130) {
                 val img = stepFrame()
                 val p = pushEntry.progress.value.coerceIn(0f, 1f)
                 pushFrames += CapturedAnimFrame(p, img)
 
-                if (!checkedMidPushGeometry && p in 0.44f..0.58f) {
-                    checkedMidPushGeometry = true
-                    val bodyH = sceneH - topBarH
-                    val boundaryY = topBarH + (bodyH * p).roundToInt()
+                // 任意帧顶栏均不被向上偏移的进入页越界污染
+                val topBarSample = Color(img.getRGB(hostLeftPx + 160, 10))
+                assertFalse(
+                    "顶栏区域不得被进入页内容越界覆盖 (p=$p): $topBarSample",
+                    isCloseColor(topBarSample, childHeaderAccent, tolerance = 0.12f),
+                )
 
-                    // 1. 顶栏不被负向 translationY 的进入页面越界污染（顶栏中部背景保持浅灰而非子页亮蓝横幅）
-                    val topBarSample = Color(img.getRGB(hostLeftPx + 160, 10))
-                    assertFalse(
-                        "顶栏区域不得被向上偏移的进入页内容越界覆盖: $topBarSample",
-                        isCloseColor(topBarSample, childHeaderAccent, tolerance = 0.12f),
-                    )
+                if (!checkedOutgoingPhase && p in 0.14f..0.30f) {
+                    checkedOutgoingPhase = true
+                    // 前 ~35% 仅旧页向下微移淡出，新页尚未淡入（整窗内无任何子页亮蓝横幅像素，绝不双页重叠）
+                    var blueFound = false
+                    for (sy in (topBarH + 2) until (topBarH + 72) step 4) {
+                        val sample = Color(img.getRGB(hostLeftPx + 40, sy))
+                        if (sample.blue - sample.red > 0.20f) {
+                            blueFound = true
+                            break
+                        }
+                    }
+                    assertFalse("DesktopVertical 前 35% 退场期新页必须保持透明不重叠 (p=$p)", blueFound)
+                }
 
-                    // 2. 子页已进入区域 [topBarH, boundaryY] 对应子页局部坐标 [bodyH*(1-p), bodyH]，四角保持 100% 直角贴窗口与侧栏，不附加 28dp 圆角遮罩：
-                    //    - 左上角 (hostLeftPx + 2, topBarH + 2) 与右上角 (sceneW - 2, topBarH + 2) 均为子页实心底色 childPageBg
-                    //    - 当前滑入前缘左下角 (hostLeftPx + 2, boundaryY - 3) 与右下角 (sceneW - 2, boundaryY - 3) 同样为直角实心 childPageBg
-                    val topLeftCorner = Color(img.getRGB(hostLeftPx + 2, topBarH + 2))
-                    val topRightCorner = Color(img.getRGB(sceneW - 2, topBarH + 2))
-                    val bottomLeftCorner = Color(img.getRGB(hostLeftPx + 2, boundaryY - 3))
-                    val bottomRightCorner = Color(img.getRGB(sceneW - 2, boundaryY - 3))
-                    assertColorApprox("桌面纵向推入左上角必须直角贴合侧栏与顶栏", childHeaderAccent, topLeftCorner, 0.04f)
-                    assertColorApprox("桌面纵向推入右上角必须直角贴合窗口右缘与顶栏", childHeaderAccent, topRightCorner, 0.04f)
-                    assertColorApprox("桌面纵向推入当前底边左角必须保持直角无圆角缺口", childPageBg, bottomLeftCorner, 0.04f)
-                    assertColorApprox("桌面纵向推入当前底边右角必须保持直角无圆角缺口", childPageBg, bottomRightCorner, 0.04f)
-
-                    // 3. 底层窗口绝不缩放，且无黑边、白边或缝隙：
-                    //    若底层被缩放到 < 1.0，则左右两侧 (hostLeftPx + 2) 与 (sceneW - 2) 会露出两侧黑边/深色底衬，不再与中心背景同色
-                    val underSampleY = (boundaryY + 28).coerceAtMost(sceneH - 6)
-                    val underLeftEdge = Color(img.getRGB(hostLeftPx + 2, underSampleY))
-                    val underRightEdge = Color(img.getRGB(sceneW - 2, underSampleY))
-                    val underCenterBg = Color(img.getRGB(sceneW - 24, sceneH - 8))
-                    assertColorApprox("底层页面左缘不得因缩放露出黑边或白边", underCenterBg, underLeftEdge, 0.03f)
-                    assertColorApprox("底层页面右缘不得因缩放露出黑边或白边", underCenterBg, underRightEdge, 0.03f)
-                    assertTrue(
-                        "底层页面应带柔和压暗遮罩且不发黑（亮度低于原底色但高于 0.72）: $underCenterBg",
-                        underCenterBg.red in 0.72f..0.94f,
-                    )
+                if (!checkedIncomingPhase && p in 0.56f..0.78f) {
+                    checkedIncomingPhase = true
+                    // 后半程旧页已完全净空，新页从上方 -24dp 下落淡入，左右两侧 100% 直角贴合侧栏与窗口右缘、不缩放底层
+                    val midEdgeY = topBarH + 100
+                    val leftEdge = Color(img.getRGB(hostLeftPx + 2, midEdgeY))
+                    val rightEdge = Color(img.getRGB(sceneW - 2, midEdgeY))
+                    val centerBg = Color(img.getRGB(sceneW - 24, sceneH - 12))
+                    assertColorApprox("桌面纵向共享轴左缘直角贴合侧栏且无缩放黑边", centerBg, leftEdge, 0.04f)
+                    assertColorApprox("桌面纵向共享轴右缘直角贴合窗口右缘且无缩放黑边", centerBg, rightEdge, 0.04f)
                 }
 
                 if (!nav.isTransitioning && p >= 0.999f && frameIdx > 12) {
@@ -190,20 +185,9 @@ class DesktopPageTransitionsTest {
                 }
             }
 
-            assertTrue("推入过程中必须命中最接近 50% 的中间几何校验帧", checkedMidPushGeometry)
+            assertTrue("推入前段应命中旧页单独淡出校验帧", checkedOutgoingPhase)
+            assertTrue("推入后段应命中新页单独下落淡入校验帧", checkedIncomingPhase)
             assertEquals(1f, pushEntry.progress.value, 1e-3f)
-
-            Trans18FilmstripWriter.writeFilmstripSheetIfConfigured(
-                fileName = "01-desktop-vertical-push-frames.jpg",
-                sheetTitle = "BRIEF18 桌面端默认纵向推入（DesktopVertical Push 直角贴窗与顶栏联动）",
-                rows = listOf(
-                    FilmstripRow(
-                        title = "DesktopVertical — Push（推入子页：自顶栏下沿由上往下进入）",
-                        subtitle = "0% / 25% / 50% / 75% / 100%   全屏直角 0px 圆角，底层窗口 1.0x 不缩放，顶栏返回按钮与面包屑模糊过渡",
-                        frames = Trans18FilmstripWriter.pickFiveFrames(pushFrames, listOf(0f, 0.25f, 0.50f, 0.75f, 1f)),
-                    ),
-                ),
-            )
 
             // 现执行返回（Pop）：验证完全落定态顶部色带直角贴合顶栏下沿，且返回方向按 push/pop 对称向上退出
             val settledChild = stepFrame()
@@ -215,18 +199,30 @@ class DesktopPageTransitionsTest {
             assertTrue(nav.pop())
             Snapshot.sendApplyNotifications()
 
-            var checkedMidPopGeometry = false
+            var checkedMidPopCleared = false
             for (frameIdx in 0 until 130) {
                 val img = stepFrame()
                 val p = if (pushEntry in nav.entries) pushEntry.progress.value.coerceIn(0f, 1f) else 0f
                 popFrames += CapturedAnimFrame(p, img)
 
-                if (!checkedMidPopGeometry && p in 0.42f..0.58f) {
-                    checkedMidPopGeometry = true
-                    val bodyH = sceneH - topBarH
-                    val boundaryY = topBarH + (bodyH * p).roundToInt()
-                    val bottomRightCorner = Color(img.getRGB(sceneW - 2, boundaryY - 3))
-                    assertColorApprox("桌面纵向退出中途底边右角同样保持直角", childPageBg, bottomRightCorner, 0.04f)
+                val topBarSample = Color(img.getRGB(hostLeftPx + 160, 10))
+                assertFalse(
+                    "返回期间顶栏区域同样不得被上移退出的子页污染 (p=$p): $topBarSample",
+                    isCloseColor(topBarSample, childHeaderAccent, tolerance = 0.12f),
+                )
+
+                if (!checkedMidPopCleared && p in 0.25f..0.55f) {
+                    checkedMidPopCleared = true
+                    // 返回过 35%（p <= 0.65）后子页已彻底向上淡出净空，整窗内不再残留子页亮蓝横幅，仅根页自下方微升显出
+                    var blueRemaining = false
+                    for (sy in (topBarH + 2) until (topBarH + 72) step 4) {
+                        val sample = Color(img.getRGB(hostLeftPx + 40, sy))
+                        if (sample.blue - sample.red > 0.20f) {
+                            blueRemaining = true
+                            break
+                        }
+                    }
+                    assertFalse("返回后半程顶层子页必须已彻底淡出净空、不与回显根页重叠 (p=$p)", blueRemaining)
                 }
 
                 if (!nav.isTransitioning && nav.entries.size == 1) {
@@ -235,19 +231,25 @@ class DesktopPageTransitionsTest {
                 }
             }
 
-            assertTrue("退出过程中必须命中最接近 50% 的中间几何校验帧", checkedMidPopGeometry)
+            assertTrue("返回后半程应命中子页净空校验帧", checkedMidPopCleared)
             assertEquals(listOf("overview"), nav.backStack)
 
             Trans18FilmstripWriter.writeFilmstripSheetIfConfigured(
-                fileName = "02-desktop-vertical-pop-frames.jpg",
-                sheetTitle = "BRIEF18 桌面端默认纵向返回（DesktopVertical Pop 对称自下往上收起）",
+                fileName = "05-desktop-vertical-non-overlap-frames.jpg",
+                sheetTitle = "BRIEF20 桌面纵向共享轴不重叠转场（DesktopVertical Push & Pop 对称五帧）",
                 rows = listOf(
                     FilmstripRow(
-                        title = "DesktopVertical — Pop（返回上级：正文自下往上对称收起）",
-                        subtitle = "0%（返回起点） / 25% / 50% / 75% / 100%（回到根页）   无残帧，无黑边白边，面包屑平滑退回",
+                        title = "DesktopVertical — Push（旧页前 35% 下移 24dp 淡出，新页自 -24dp 下落淡入）",
+                        subtitle = "0% / 25% / 50% / 75% / 100%   全程零双页重叠，顶栏静止仅做标题模糊过渡，直角 0px、底层 1.0x 不缩放",
+                        frames = Trans18FilmstripWriter.pickFiveFrames(pushFrames, listOf(0f, 0.25f, 0.50f, 0.75f, 1f)),
+                    ),
+                    FilmstripRow(
+                        title = "DesktopVertical — Pop（对称返回：子页前 35% 上移 -24dp 淡出，上级页自 +24dp 微升淡入）",
+                        subtitle = "0%（返回起点） / 25% / 50% / 75% / 100%（回到根页）   对称反向不重叠，顶栏面包屑平滑模糊回退",
                         frames = Trans18FilmstripWriter.pickFiveFrames(popFrames, listOf(1f, 0.75f, 0.50f, 0.25f, 0f)),
                     ),
                 ),
+                subdir = "artifacts/nav20",
             )
         } finally {
             scene.close()
@@ -400,10 +402,9 @@ class DesktopPageTransitionsTest {
         }
     }
 
-    private fun isCloseColor(a: Color, b: Color, tolerance: Float): Boolean =
-        abs(a.red - b.red) <= tolerance &&
-            abs(a.green - b.green) <= tolerance &&
-            abs(a.blue - b.blue) <= tolerance
+    private fun isCloseColor(a: Color, b: Color, tolerance: Float): Boolean = abs(a.red - b.red) <= tolerance &&
+        abs(a.green - b.green) <= tolerance &&
+        abs(a.blue - b.blue) <= tolerance
 
     private fun assertColorApprox(message: String, expected: Color, actual: Color, tolerance: Float) {
         assertTrue(

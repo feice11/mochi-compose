@@ -90,17 +90,17 @@ fun MapNavigation(
 
 | 预设 | 适用规范与运动特征 |
 |---|---|
-| `DesktopVertical` | 桌面端平台默认：全屏保持直角贴窗口、不附加额外圆角；与静止顶栏 `MochiDesktopTopBar` 配合，正文自顶栏下沿自上而下进入、返回时对称向上收起，底层窗口保持 `1.0x` 不缩放 |
+| `DesktopVertical` | 桌面端平台默认：纵向共享轴不重叠交替，旧页正文在前 `35%` 向下微移 `24.dp` 并淡出净空，随后新页正文自上方 `-24.dp` 下落并淡入（返回方向对称反向）；全屏保持 `0px` 直角、底层 `1.0x` 不缩放，顶栏保持原位静止（标题模糊过渡、共享顶栏按钮原位变形） |
 | `IosPush` | Android 端平台默认：新页自尾端全幅推入，底层页以 `30%` 视差退让并压暗，支持共享顶栏控件原位变形 |
 | `IosModal` | iOS 底部模态面板：顶部连续圆角面板自底边升起并保留顶部堆叠边，底层页退缩至 `0.94x` 并压暗，支持向下拖动收起 |
 | `IosCover` | iOS 全屏覆盖：不透明全屏页自底边垂直升起铺满窗口，底层页原位保持 `1.0x` 静止并压暗，支持向下拖动收起 |
-| `IosZoom` | iOS 18 `.zoom` 缩放转场：配合 `mochiNavSource` + `from = key` 时执行卡片到整页的 G2 连续变形（前 `30%` 源内容淡出后再淡入目标页，避免双标题叠影）；省略 `from` 时新页自 `0.88x` 不透明放大、底层页压暗退让且仅缩放层边缘柔和过渡 |
-| `MaterialSharedAxisX` | Material 3 水平共享轴：旧页向首端位移 `30.dp` 先行淡出，新页自尾端 `+30.dp` 滑入并淡入 |
-| `MaterialSharedAxisY` | Material 3 垂直共享轴：旧页向上位移 `30.dp` 先行淡出，新页自下方 `+30.dp` 滑入并淡入 |
-| `MaterialSharedAxisZ` | Material 3 纵深共享轴：旧页放大至 `1.08x` 先行淡出，新页自 `0.88x` 放大至 `1.0x` 显出 |
-| `MaterialFadeThrough` | Material 3 淡入穿透：旧页前 `35%` 原位淡出让位，新页随后自 `0.92x` 舒展至 `1.0x` 并淡入 |
-| `MaterialContainerTransform` | Material 3 容器变换：配合 `mochiNavSource` + `from = key` 时以临界阻尼零回弹曲线展开来源卡片；省略 `from` 时自居中圆角容器展开至窗口轮廓 |
-| `MaterialFade` | Material 3 纯净淡入淡出：底层保持原位静止，顶层以短周期临界阻尼弹簧平滑淡入覆盖与淡出 |
+| `IosZoom` | iOS 18 `.zoom` 缩放转场：配合 `mochiNavSource` + `from = key` 时执行卡片到整页的 G2 连续变形（前 `30%` 源内容淡出后再淡入目标页，避免双标题叠影）；省略 `from` 时按纵深错峰缩放交替（旧页放大至 `1.06x` 先行淡出，新页随后自 `0.90x` 放大淡入） |
+| `MaterialSharedAxisX` | Material 3 水平共享轴：旧页在前 `35%` 向首端位移 `30.dp` 先行淡出，随后新页自尾端 `+30.dp` 滑入并淡入，返回对称反向 |
+| `MaterialSharedAxisY` | Material 3 垂直共享轴：旧页在前 `35%` 向上位移 `30.dp` 先行淡出，随后新页自下方 `+30.dp` 滑入并淡入，返回对称反向 |
+| `MaterialSharedAxisZ` | Material 3 纵深共享轴：旧页在前 `35%` 放大至 `1.08x` 先行淡出，随后新页自 `0.88x` 放大至 `1.0x` 显出，返回对称反向 |
+| `MaterialFadeThrough` | Material 3 淡入穿透：旧页在前 `35%` 原位淡出让位，新页随后自 `0.92x` 舒展至 `1.0x` 并淡入，返回对称反向 |
+| `MaterialContainerTransform` | Material 3 容器变换：配合 `mochiNavSource` + `from = key` 时以临界阻尼零回弹曲线展开来源卡片；省略 `from` 时旧页先行淡出让位后自居中圆角容器展开至窗口轮廓 |
+| `MaterialFade` | Material 3 纯净淡入淡出：双页均保持 `1.0x` 原位静止，旧页在前 `35%` 先行淡出净空后再淡入新页，避免双页文字重叠 |
 
 ### MochiNavSpec 与 MochiNavDefaults.spec()
 

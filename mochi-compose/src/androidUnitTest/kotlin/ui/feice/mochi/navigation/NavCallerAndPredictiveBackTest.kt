@@ -96,11 +96,13 @@ class NavCallerAndPredictiveBackTest {
             snap.revealFrame(pageSize, moveProgress = 1f, scaleProgress = 1f, clipProgress = 1f),
         )
 
-        // 页面内容透明度严格在 moveProgress 0..0.3 线性显影并钳制在 [0f, 1f]
+        // 源卡片与目标页在 CallerRevealSwitch (0.30f) 错峰交接：前 30% 源卡淡出且目标页严格为 0，0.30..0.54 目标页平滑显影，全程零重叠
         assertEquals(0f, navCallerPageAlpha(-0.08f), 1e-4f)
         assertEquals(0f, navCallerPageAlpha(0f), 1e-4f)
-        assertEquals(0.5f, navCallerPageAlpha(0.15f), 1e-4f)
-        assertEquals(1f, navCallerPageAlpha(0.3f), 1e-4f)
+        assertEquals(0f, navCallerPageAlpha(0.30f), 1e-4f)
+        assertEquals(0f, navCallerSourceAlpha(0.30f), 1e-4f)
+        assertEquals(0.5f, navCallerPageAlpha(0.42f), 1e-4f)
+        assertEquals(1f, navCallerPageAlpha(0.54f), 1e-4f)
         assertEquals(1f, navCallerPageAlpha(0.85f), 1e-4f)
 
         // 退场弹簧微回弹 (move < 0, scale < 0) 时，revealFrame 底边受 clip >= 0 约束绝不反掀削短卡片

@@ -25,8 +25,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.content.MochiBlurText
+import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurReveal
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.GlassSource
@@ -48,6 +51,7 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.theme.horizontalSafeInsets
+import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsBlur
 
 /** Shared defaults for compact titles and the collapsed state of large-title pages. */
@@ -185,21 +189,52 @@ public fun MochiTitleBar(
     } else {
         null
     }
-    val edgeFade = Modifier.mochiScrollEdgeFade(background, alpha = backgroundProgress)
+    val nav = LocalMochiNavigator.current
+    val navEntry = LocalMochiNavEntry.current
+    val density = LocalDensity.current
+    val verticalShiftPx = with(density) { DesktopVerticalShift.toPx() }
+    val shiftMaskSpanPx = with(density) { 8.dp.toPx() }
+    val contentShiftY = remember(nav, navEntry, verticalShiftPx) {
+        {
+            if (nav != null && navEntry != null) desktopVerticalContentShiftY(nav, navEntry, verticalShiftPx) else 0f
+        }
+    }
+    val counterShiftY = remember(contentShiftY) { { -contentShiftY() } }
+    val desktopVis = remember(nav, navEntry) {
+        {
+            if (nav != null && navEntry != null) desktopVerticalLayerVisibility(nav, navEntry) else 1f
+        }
+    }
+    val currentBgProg by rememberUpdatedState(backgroundProgress)
+    val effectiveBgProgress = remember(contentShiftY, shiftMaskSpanPx) {
+        {
+            val shiftUp = -contentShiftY()
+            val mask = if (shiftUp > 0f && shiftMaskSpanPx > 0f) smoothstep(0f, shiftMaskSpanPx, shiftUp) else 0f
+            maxOf(currentBgProg(), mask)
+        }
+    }
+    val edgeFade = Modifier.mochiScrollEdgeFade(background, alpha = effectiveBgProgress)
     val providedGlassSources = remember(currentGlassSources, barSource) {
         if (barSource != null) currentGlassSources.copy(bar = barSource) else currentGlassSources
     }
-    Box(modifier.fillMaxWidth().then(edgeFade).windowInsetsPadding(horizontalSafeInsets())) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .graphicsLayer { translationY = counterShiftY() }
+            .then(edgeFade)
+            .windowInsetsPadding(horizontalSafeInsets()),
+    ) {
         // 栏里玻璃的外阴影跟着背景渐隐走：内容停在顶部、栏后面只有纯色底时没有阴影，内容滚进栏下面时渐渐出来
         if (hasControls) {
             CompositionLocalProvider(
+                LocalTitleBarCounterShiftY provides counterShiftY,
                 LocalGlassSources provides providedGlassSources,
                 LocalMochiGlassShadow provides backgroundProgress,
             ) {
-                TitleBarRow(title, subtitle, navigationIcon, actions, barHeight, titleProgress, textColor, subColor)
+                TitleBarRow(title, subtitle, navigationIcon, actions, barHeight, titleProgress, desktopVis, textColor, subColor)
             }
         } else {
-            TitleBarRow(title, subtitle, null, null, barHeight, titleProgress, textColor, subColor)
+            TitleBarRow(title, subtitle, null, null, barHeight, titleProgress, desktopVis, textColor, subColor)
         }
     }
 }
@@ -212,9 +247,16 @@ private fun TitleBarRow(
     actions: (@Composable RowScope.() -> Unit)?,
     barHeight: Dp,
     titleProgress: () -> Float,
+    desktopVis: () -> Float,
     textColor: Color,
     subColor: Color,
 ) {
+    val transitionBlur = remember(desktopVis) {
+        {
+            val v = desktopVis().coerceIn(0f, 1f)
+            if (v >= 0.99f) 0.dp else (6f * (1f - v)).dp
+        }
+    }
     Layout(
         modifier = Modifier
             .fillMaxWidth()
@@ -228,7 +270,9 @@ private fun TitleBarRow(
                 Row(verticalAlignment = Alignment.CenterVertically) { navigationIcon() }
             }
             Column(
-                Modifier.mochiBlurReveal(titleProgress, rise = 6.dp),
+                Modifier
+                    .mochiBlurReveal(titleProgress, rise = 6.dp)
+                    .mochiBlur(radius = transitionBlur),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // 标题换了（切换对话、改名）原地模糊替换，不瞬切

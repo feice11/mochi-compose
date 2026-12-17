@@ -50,7 +50,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
         val h = size.height.toFloat().coerceAtLeast(1f)
         val tr = nav.effectiveTransition(e)
         val allowDownward = e.source == null && tr.supportsDownwardSwipeDismiss
-        val useSharedBar = e.source == null && tr.usesHorizontalSharedBar
+        val useSharedBar = e.source == null && tr.usesSharedTopBar
         tracker.resetTracking()
         tracker.addPointerInputChange(down)
         var dx = 0f
@@ -148,7 +148,11 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         baseP = e.progress.value.coerceIn(0f, 1f)
                         baseM = e.move.value.coerceIn(0f, 1f)
                         baseC = effectiveClip(e).coerceIn(0f, 1f)
-                        if (useSharedBar) e.beginBarMotion(returning = true)
+                        if (useSharedBar) {
+                            e.beginBarMotion(returning = true)
+                        } else if (e.source == null) {
+                            e.beginSlideMotion(returning = true)
+                        }
                         e.steadyVel.fill(0f)
                         e.backActive = true
                         e.backEdge = BackEventCompat.EDGE_LEFT

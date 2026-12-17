@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -269,10 +268,11 @@ internal class NavGeometry(val nav: MochiNavigator) {
 
         if (above != null && aboveTr != null) {
             val cover = nav.slideCoverOf(e).coerceIn(0f, 1f)
+            val aboveRev = above.slideReverse
             when (aboveTr) {
                 MochiPageTransition.DesktopVertical -> {
-                    // 桌面纵向默认转场：底层窗口仅做轻量向下视差退让，严禁缩放窗口，保持全屏直角
-                    ty += DesktopVerticalUnderShift * size.height * cover
+                    // 桌面纵向共享轴：外层保持 0,0 直角整窗与 1.0x 尺寸，旧页在前 ~35% 先行淡出（正文微移由内层承接，顶栏保持原位静止）
+                    layerAlpha *= underSequentialAlpha(cover, aboveRev)
                 }
 
                 MochiPageTransition.IosPush -> {
@@ -291,64 +291,57 @@ internal class NavGeometry(val nav: MochiNavigator) {
                     }
                 }
 
-                MochiPageTransition.IosCover,
-                MochiPageTransition.MaterialContainerTransform,
-                -> Unit
+                MochiPageTransition.IosCover -> Unit
 
                 MochiPageTransition.IosZoom -> {
-                    val sc = lerp(1f, 1.05f, cover)
+                    val sc = lerp(1f, 1.06f, underSequentialShift(cover, aboveRev))
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
+                    layerAlpha *= underSequentialAlpha(cover, aboveRev)
+                }
+
+                MochiPageTransition.MaterialContainerTransform -> {
+                    layerAlpha *= underSequentialAlpha(cover, aboveRev)
                 }
 
                 MochiPageTransition.MaterialSharedAxisX -> {
                     val dist = with(layer) { MaterialSharedAxisDistance.toPx() }
                     val dir = if (isRtl) 1f else -1f
-                    tx += dir * dist * smoothstep(0f, 0.42f, cover)
-                    layerAlpha *= 1f - smoothstep(0.18f, 0.36f, cover)
+                    tx += dir * dist * underSequentialShift(cover, aboveRev)
+                    layerAlpha *= underSequentialAlpha(cover, aboveRev)
                 }
 
                 MochiPageTransition.MaterialSharedAxisY -> {
                     val dist = with(layer) { MaterialSharedAxisDistance.toPx() }
-                    ty -= dist * smoothstep(0f, 0.42f, cover)
-                    layerAlpha *= 1f - smoothstep(0.18f, 0.36f, cover)
+                    ty -= dist * underSequentialShift(cover, aboveRev)
+                    layerAlpha *= underSequentialAlpha(cover, aboveRev)
                 }
 
                 MochiPageTransition.MaterialSharedAxisZ -> {
-                    val sc = lerp(1f, 1.08f, smoothstep(0f, 0.45f, cover))
+                    val sc = lerp(1f, 1.08f, underSequentialShift(cover, aboveRev))
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
-                    layerAlpha *= 1f - smoothstep(0.18f, 0.36f, cover)
+                    layerAlpha *= underSequentialAlpha(cover, aboveRev)
                 }
 
                 MochiPageTransition.MaterialFadeThrough,
                 MochiPageTransition.MaterialFade,
                 -> {
-                    layerAlpha *= 1f - smoothstep(0.18f, 0.36f, cover)
+                    layerAlpha *= underSequentialAlpha(cover, aboveRev)
                 }
             }
         }
 
         if (selfMoving && selfTr != null) {
             val p = slideProgress(e).coerceIn(0f, 1f)
+            val selfRev = e.slideReverse
             when (selfTr) {
                 MochiPageTransition.DesktopVertical -> {
-                    val shift = DesktopVerticalOverShift * size.height * (1f - p)
-                    ty -= shift
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                     val c = activeCorners
-                    if (p < 0.999f) {
-                        val localTop = shift.coerceIn(0f, size.height)
-                        val localBottom = (shift + p * size.height).coerceIn(localTop, size.height)
-                        customOutline = NavPageOutline(
-                            Rect(0f, localTop, size.width, localBottom),
-                            c.topLeft,
-                            c.topRight,
-                            c.bottomRight,
-                            c.bottomLeft,
-                        )
-                    } else if (c != MochiScreenCorners.None) {
+                    if (c != MochiScreenCorners.None) {
                         customOutline = NavPageOutline(full, c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
                     }
                 }
@@ -375,17 +368,18 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 }
 
                 MochiPageTransition.IosZoom -> {
-                    val sc = lerp(0.88f, 1f, p)
+                    val rem = topSequentialShift(p, selfRev)
+                    val sc = lerp(1f, 0.90f, rem)
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
-                    layerAlpha *= smoothstep(0f, 0.10f, p)
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                     val r0 = with(layer) { 20.dp.toPx() }
                     val c = activeCorners
-                    val tl = lerp(r0, c.topLeft, p)
-                    val tr = lerp(r0, c.topRight, p)
-                    val br = lerp(r0, c.bottomRight, p)
-                    val bl = lerp(r0, c.bottomLeft, p)
+                    val tl = lerp(c.topLeft, r0, rem)
+                    val tr = lerp(c.topRight, r0, rem)
+                    val br = lerp(c.bottomRight, r0, rem)
+                    val bl = lerp(c.bottomLeft, r0, rem)
                     if (maxOf(tl, tr, br, bl) > 0.5f) {
                         customOutline = NavPageOutline(full, tl, tr, br, bl)
                     }
@@ -394,53 +388,53 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 MochiPageTransition.MaterialSharedAxisX -> {
                     val dist = with(layer) { MaterialSharedAxisDistance.toPx() }
                     val dir = if (isRtl) -1f else 1f
-                    tx += dir * dist * (1f - p)
-                    layerAlpha *= smoothstep(0.36f, 0.56f, p)
+                    tx += dir * dist * topSequentialShift(p, selfRev)
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                 }
 
                 MochiPageTransition.MaterialSharedAxisY -> {
                     val dist = with(layer) { MaterialSharedAxisDistance.toPx() }
-                    ty += dist * (1f - p)
-                    layerAlpha *= smoothstep(0.36f, 0.56f, p)
+                    ty += dist * topSequentialShift(p, selfRev)
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                 }
 
                 MochiPageTransition.MaterialSharedAxisZ -> {
-                    val sc = lerp(0.88f, 1f, p)
+                    val sc = lerp(1f, 0.88f, topSequentialShift(p, selfRev))
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
-                    layerAlpha *= smoothstep(0.36f, 0.56f, p)
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                 }
 
                 MochiPageTransition.MaterialFadeThrough -> {
-                    val phase = ((p - 0.36f) / 0.64f).coerceIn(0f, 1f)
-                    val sc = lerp(0.92f, 1f, phase)
+                    val sc = lerp(1f, 0.92f, topSequentialShift(p, selfRev))
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
-                    layerAlpha *= smoothstep(0.36f, 0.56f, p)
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                 }
 
                 MochiPageTransition.MaterialContainerTransform -> {
-                    val sc = lerp(0.82f, 1f, p)
+                    val rem = topSequentialShift(p, selfRev)
+                    val sc = lerp(1f, 0.86f, rem)
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
-                    ty += with(layer) { 28.dp.toPx() } * (1f - p)
-                    layerAlpha *= smoothstep(0f, 0.16f, p)
+                    ty += with(layer) { 20.dp.toPx() } * rem
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                     val r0 = with(layer) { MaterialContainerFallbackCorner.toPx() }
                     val c = activeCorners
-                    val tl = lerp(r0, c.topLeft, p)
-                    val tr = lerp(r0, c.topRight, p)
-                    val br = lerp(r0, c.bottomRight, p)
-                    val bl = lerp(r0, c.bottomLeft, p)
+                    val tl = lerp(c.topLeft, r0, rem)
+                    val tr = lerp(c.topRight, r0, rem)
+                    val br = lerp(c.bottomRight, r0, rem)
+                    val bl = lerp(c.bottomLeft, r0, rem)
                     if (maxOf(tl, tr, br, bl) > 0.5f) {
                         customOutline = NavPageOutline(full, tl, tr, br, bl)
                     }
                 }
 
                 MochiPageTransition.MaterialFade -> {
-                    layerAlpha *= smoothstep(0.36f, 0.56f, p)
+                    layerAlpha *= topSequentialAlpha(p, selfRev)
                 }
             }
         }
@@ -483,27 +477,29 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 }
 
                 MochiPageTransition.IosZoom -> {
-                    if (p < 0.999f) {
+                    val rem = topSequentialShift(p, e.slideReverse)
+                    if (rem > 0.001f) {
                         val r0 = with(density) { 20.dp.toPx() }
                         return NavPageOutline(
                             full,
-                            lerp(r0, c.topLeft, p),
-                            lerp(r0, c.topRight, p),
-                            lerp(r0, c.bottomRight, p),
-                            lerp(r0, c.bottomLeft, p),
+                            lerp(c.topLeft, r0, rem),
+                            lerp(c.topRight, r0, rem),
+                            lerp(c.bottomRight, r0, rem),
+                            lerp(c.bottomLeft, r0, rem),
                         ).takeIf { !it.isRectangular }
                     }
                 }
 
                 MochiPageTransition.MaterialContainerTransform -> {
-                    if (p < 0.999f) {
+                    val rem = topSequentialShift(p, e.slideReverse)
+                    if (rem > 0.001f) {
                         val r0 = with(density) { MaterialContainerFallbackCorner.toPx() }
                         return NavPageOutline(
                             full,
-                            lerp(r0, c.topLeft, p),
-                            lerp(r0, c.topRight, p),
-                            lerp(r0, c.bottomRight, p),
-                            lerp(r0, c.bottomLeft, p),
+                            lerp(c.topLeft, r0, rem),
+                            lerp(c.topRight, r0, rem),
+                            lerp(c.bottomRight, r0, rem),
+                            lerp(c.bottomLeft, r0, rem),
                         ).takeIf { !it.isRectangular }
                     }
                 }
@@ -631,17 +627,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 }
             }
 
-            MochiPageTransition.DesktopVertical -> {
-                val selfY = if (nav.under(e) != null && e.source == null &&
-                    nav.effectiveTransition(e) == MochiPageTransition.DesktopVertical
-                ) {
-                    -size.height * (1f - slideProgress(e))
-                } else {
-                    0f
-                }
-                layer.translationY = selfY + DesktopVerticalUnderShift * size.height * nav.slideCoverOf(e)
-            }
-
             MochiPageTransition.IosModal -> {
                 val cover = nav.slideCoverOf(e).coerceIn(0f, 1f)
                 val sc = lerp(1f, 0.94f, cover)
@@ -653,14 +638,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 if (r > 0.5f) {
                     layer.compositingStrategy = CompositingStrategy.Offscreen
                 }
-            }
-
-            MochiPageTransition.IosZoom -> {
-                val cover = nav.slideCoverOf(e).coerceIn(0f, 1f)
-                val sc = lerp(1f, 1.05f, cover)
-                layer.transformOrigin = TransformOrigin.Center
-                layer.scaleX = sc
-                layer.scaleY = sc
             }
 
             else -> Unit
@@ -679,10 +656,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val p = nav.slideCoverOf(e).coerceIn(0f, 1f)
         if (p <= 0.001f) return
         val baseScrim = when (tr) {
-            MochiPageTransition.IosModal,
-            MochiPageTransition.MaterialContainerTransform,
-            -> spec.sourceScrim
-
+            MochiPageTransition.IosModal -> spec.sourceScrim
             else -> spec.scrim
         }
         scope.drawRect(baseScrim.copy(alpha = baseScrim.alpha * p))
@@ -690,39 +664,6 @@ internal class NavGeometry(val nav: MochiNavigator) {
             val r = with(scope) { 16.dp.toPx() } * p
             if (r > 0.5f) {
                 scope.drawG2CornerMasks(full, r, r, r, r)
-            }
-        } else if (tr == MochiPageTransition.IosZoom && p in 0.01f..0.99f) {
-            // 无源 IosZoom：仅在缩放层外边缘绘制柔和渐隐边缘晕影，不在整屏加散焦白雾
-            val sc = lerp(0.88f, 1f, p)
-            val insetX = size.width * (1f - sc) * 0.5f
-            val insetY = size.height * (1f - sc) * 0.5f
-            val zoomRect = Rect(insetX, insetY, size.width - insetX, size.height - insetY)
-            val r0 = with(scope) { 20.dp.toPx() }
-            val c = activeCorners
-            val tl = lerp(r0, c.topLeft, p)
-            val trR = lerp(r0, c.topRight, p)
-            val br = lerp(r0, c.bottomRight, p)
-            val bl = lerp(r0, c.bottomLeft, p)
-            val featherFactor = (1f - p) * smoothstep(0f, 0.12f, p)
-            if (featherFactor > 0.005f) {
-                val rings = 3
-                for (ring in 1..rings) {
-                    val spread = with(scope) { (ring * 3).dp.toPx() }
-                    val ringPath = Path().apply {
-                        addG2RoundRect(
-                            zoomRect.inflate(spread * 0.5f),
-                            tl + spread * 0.5f,
-                            trR + spread * 0.5f,
-                            br + spread * 0.5f,
-                            bl + spread * 0.5f,
-                        )
-                    }
-                    scope.drawPath(
-                        path = ringPath,
-                        color = Color.Black.copy(alpha = 0.055f * featherFactor * (rings + 1 - ring) / rings),
-                        style = Stroke(width = spread),
-                    )
-                }
             }
         }
     }
@@ -1279,6 +1220,69 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedTopFrame = computed
         }
     }
+}
+
+private fun underSequentialAlpha(cover: Float, reverse: Boolean): Float = if (!reverse) {
+    1f - smoothstep(0.04f, 0.35f, cover)
+} else {
+    smoothstep(0.35f, 0.68f, 1f - cover)
+}
+
+private fun topSequentialAlpha(p: Float, reverse: Boolean): Float = if (!reverse) {
+    smoothstep(0.35f, 0.68f, p)
+} else {
+    1f - smoothstep(0.04f, 0.35f, 1f - p)
+}
+
+private fun underSequentialShift(cover: Float, reverse: Boolean): Float = if (!reverse) {
+    smoothstep(0f, 0.35f, cover)
+} else {
+    1f - smoothstep(0.35f, 1f, 1f - cover)
+}
+
+private fun topSequentialShift(p: Float, reverse: Boolean): Float = if (!reverse) {
+    1f - smoothstep(0.35f, 1f, p)
+} else {
+    smoothstep(0f, 0.35f, 1f - p)
+}
+
+/** 桌面纵向共享轴转场中当前条目正文的纵向微移像素量（旧页向下 `+24.dp`，新页自上方 `-24.dp` 下落，返回对称反向）。 */
+internal fun desktopVerticalContentShiftY(nav: MochiNavigator, e: MochiNavEntry, shiftPx: Float): Float {
+    if (shiftPx <= 0f) return 0f
+    val top = nav.entries.lastOrNull() ?: return 0f
+    val slideChainActive = (top.source == null && nav.under(top) != null) ||
+        (e.source == null && nav.under(e) != null && e.inTransition)
+    if (!slideChainActive) return 0f
+    var ty = 0f
+    val above = nav.above(e)?.takeIf { it.source == null }
+    if (above != null && nav.effectiveTransition(above) == MochiPageTransition.DesktopVertical) {
+        val cover = nav.slideCoverOf(e).coerceIn(0f, 1f)
+        ty += shiftPx * underSequentialShift(cover, above.slideReverse)
+    }
+    if (nav.under(e) != null && e.source == null && nav.effectiveTransition(e) == MochiPageTransition.DesktopVertical) {
+        val p = slideProgress(e).coerceIn(0f, 1f)
+        ty -= shiftPx * topSequentialShift(p, e.slideReverse)
+    }
+    return ty
+}
+
+/** 桌面纵向共享轴转场中当前条目的显影进度 `0..1`，供静止顶栏标题执行同步模糊过渡。 */
+internal fun desktopVerticalLayerVisibility(nav: MochiNavigator, e: MochiNavEntry): Float {
+    val top = nav.entries.lastOrNull() ?: return 1f
+    val slideChainActive = (top.source == null && nav.under(top) != null) ||
+        (e.source == null && nav.under(e) != null && e.inTransition)
+    if (!slideChainActive) return 1f
+    var vis = 1f
+    val above = nav.above(e)?.takeIf { it.source == null }
+    if (above != null && nav.effectiveTransition(above) == MochiPageTransition.DesktopVertical) {
+        val cover = nav.slideCoverOf(e).coerceIn(0f, 1f)
+        vis *= underSequentialAlpha(cover, above.slideReverse)
+    }
+    if (nav.under(e) != null && e.source == null && nav.effectiveTransition(e) == MochiPageTransition.DesktopVertical) {
+        val p = slideProgress(e).coerceIn(0f, 1f)
+        vis *= topSequentialAlpha(p, e.slideReverse)
+    }
+    return vis.coerceIn(0f, 1f)
 }
 
 private const val OccluderFadeTo = 0.5f

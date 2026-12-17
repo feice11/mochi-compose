@@ -365,7 +365,7 @@ private fun MochiNavHostImpl(
 
                         val sideMode = useSideExit
                         val clampedStartM = startM.coerceIn(0f, 1f)
-                        val sharedBarSlide = !hasSource && navigator.effectiveTransition(e).usesHorizontalSharedBar
+                        val sharedBarSlide = !hasSource && navigator.effectiveTransition(e).usesSharedTopBar
                         driverJob = launch(start = CoroutineStart.UNDISPATCHED) {
                             if (!hasSource) {
                                 e.progress.stopSteady()
@@ -648,7 +648,7 @@ private fun MochiNavHostImpl(
                         LaunchedEffect(e, e.closing, e.callerTargetLost) {
                             val slide = e.source == null
                             val tr = navigator.effectiveTransition(e)
-                            val useSharedBar = slide && tr.usesHorizontalSharedBar
+                            val useSharedBar = slide && tr.usesSharedTopBar
                             val isMaterialMorph = !slide && tr == MochiPageTransition.MaterialContainerTransform
                             val openScaleSpec = if (isMaterialMorph) MaterialContainerMorphSpring else geo.spec.open
                             val closeScaleSpec = if (isMaterialMorph) MaterialContainerMorphSpring else geo.spec.close
@@ -681,6 +681,7 @@ private fun MochiNavHostImpl(
                                 if (useSharedBar) {
                                     e.beginBarMotion(returning = false)
                                 } else if (slide) {
+                                    e.beginSlideMotion(returning = false)
                                     e.barMotion.snapTo(1f)
                                 }
                                 e.started = true
@@ -989,7 +990,7 @@ private fun restoreCancelledBack(
     val steadyVel = e.steadyVel
     steadyVel.fill(0f)
     val tr = geo.nav.effectiveTransition(e)
-    val useSharedBar = e.source == null && tr.usesHorizontalSharedBar
+    val useSharedBar = e.source == null && tr.usesSharedTopBar
     if (e.source == null) {
         scope.launch {
             e.beginAnimating()
@@ -1401,9 +1402,11 @@ private fun EntryLayer(
                         transformOrigin = TransformOrigin(0f, 0f)
                         scaleX = k
                         scaleY = k
+                        translationY = 0f
                     } else {
                         scaleX = 1f
                         scaleY = 1f
+                        translationY = desktopVerticalContentShiftY(geo.nav, e, DesktopVerticalShift.toPx())
                     }
                 }
                 .graphicsLayer {

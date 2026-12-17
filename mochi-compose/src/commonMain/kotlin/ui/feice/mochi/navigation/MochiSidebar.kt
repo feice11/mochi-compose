@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.navigation
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
@@ -65,7 +67,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.min
@@ -76,7 +77,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
-import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiSearchBar
@@ -85,7 +85,6 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiCapsule
-import ui.feice.mochi.shape.MochiContinuity
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiDefaults
@@ -111,7 +110,7 @@ public enum class MochiSidebarStyle {
  */
 @Stable
 public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
-    internal val anim = MochiSpringState(if (initiallyOpen) 1f else 0f)
+    internal val anim = Animatable(if (initiallyOpen) 1f else 0f)
     internal var spec: AnimationSpec<Float> = MochiMotionTokens.Page
     internal var scope: CoroutineScope? = null
 
@@ -140,17 +139,18 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
     /** 挂起直到动画停稳 */
     public suspend fun animateTo(open: Boolean) {
         isOpen = open
-        anim.animateTo(if (open) 1f else 0f, spec)
+        anim.animateTo(if (open) 1f else 0f, spec, initialVelocity = anim.velocity)
     }
 
-    /** 拖动结束时交接末帧位置与每秒的进度变化量。程序反向则延续当前弹簧。 */
+    /** 拖动结束时交接末帧位置与每秒的进度变化量。程序反向则延续当前速度。 */
     internal fun settle(open: Boolean, velocity: Float? = null, start: Float? = null) {
         isOpen = open
         val s = scope ?: return
         s.launch(start = CoroutineStart.UNDISPATCHED) {
+            val v = velocity ?: anim.velocity
             // 同一帧收到移动和抬起时，拖动协程可能还没有读到最后一点。
             if (start != null && start != anim.value) anim.snapTo(start)
-            anim.animateTo(if (open) 1f else 0f, spec, initialVelocity = velocity)
+            anim.animateTo(if (open) 1f else 0f, spec, initialVelocity = v)
         }
     }
 
@@ -344,7 +344,7 @@ public fun MochiSidebarLayout(
                     val top = FloatingTopCorner
                     val radius = with(density) { (bl - insetPx).toDp() }.coerceAtLeast(top)
                     val shape = remember(radius) {
-                        ContinuousRoundedRectangle(top, top, radius, radius, MochiContinuity)
+                        RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = radius, bottomStart = radius)
                     }
                     val dark = MochiTheme.colorScheme.isDark
                     val shadow = MochiTheme.shadows.floating
