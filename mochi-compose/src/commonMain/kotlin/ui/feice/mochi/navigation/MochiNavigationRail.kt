@@ -96,7 +96,7 @@ import ui.feice.mochi.effect.glass.barGlassSource
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.rememberSolidBackdrop
-import ui.feice.mochi.effect.glow.mochiPressGlow
+import ui.feice.mochi.effect.glow.drawGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
@@ -266,10 +266,18 @@ public fun MochiNavigationRailItem(
                 val rect = Rect(left, indTopPx, left + indWidthPx, indTopPx + indHeightPx)
                 val maxR = min(rect.width, rect.height) * 0.5f
                 val radius = indRadiusPx.coerceIn(0f, maxR)
-                val fillAlpha = if (selected) indicatorColor.alpha * highlight else indicatorColor.alpha * 0.7f * highlight
+                val baseFillColor = if (indicatorColor.alpha > 0.001f) {
+                    indicatorColor
+                } else {
+                    selectedContentColor.copy(alpha = 0.16f)
+                }
+                val fillAlpha = when {
+                    selected -> indicatorColor.alpha * highlight
+                    else -> baseFillColor.alpha * 0.7f * highlight
+                }
                 if (fillAlpha > 0.001f) {
                     val path = indPath.get(rect, radius, 1f)
-                    drawPath(path, indicatorColor.copy(alpha = 1f), alpha = fillAlpha)
+                    drawPath(path, baseFillColor.copy(alpha = 1f), alpha = fillAlpha)
                 }
             },
     ) {
@@ -640,6 +648,10 @@ internal fun NavigationRail(
                                             indexAt = ::indexAt,
                                             selected = { selected },
                                             onSelect = { select(it) },
+                                            totalContentHeightPx = totalContentHeightPx,
+                                            glow = if (solid != null) glow else null,
+                                            glowScope = scope,
+                                            indicatorSize = { Size(indicatorWidthPx, indicatorHeightPx) },
                                         )
                                     } else {
                                         Modifier
@@ -664,9 +676,8 @@ internal fun NavigationRail(
                                 Modifier
                                     .matchParentSize()
                                     .clip(viewportClip)
-                                    .then(if (enabled) Modifier.mochiPressGlow(glow, viewportClip) else Modifier)
                                     .drawBehind {
-                                        if (solid == null || (!valid && !held)) return@drawBehind
+                                        if (solid == null || (!valid && !held && glow.intensity <= 0.01f)) return@drawBehind
                                         fun cell(index: Float): Rect {
                                             val left = (size.width - indicatorWidthPx) * 0.5f
                                             val y = top(index) + indicatorTopOffsetPx
@@ -675,18 +686,27 @@ internal fun NavigationRail(
                                         val stretch = jellyStretch(solid.vel) * behavior.gel
                                         val cross = jellyCrossScale(stretch) * (1f + (lift - 1f) * 0.35f)
                                         val rect = cell(solid.pos).scaleAround(cross, (1f + stretch) * lift)
-                                        drawTabIndicator(
-                                            state = solid,
-                                            ind = rect,
-                                            step = step,
-                                            renderer = renderer,
-                                            colors = animatedColors,
-                                            glow = glow,
-                                            fusePx = behavior.fuseRadius.toPx(),
-                                            vertical = true,
-                                            cornerRadiusPx = indicatorCornerRadiusPx,
-                                            tailCell = ::cell,
-                                        )
+                                        if (animatedColors.indicator.alpha > 0.001f) {
+                                            if (valid || held) {
+                                                drawTabIndicator(
+                                                    state = solid,
+                                                    ind = rect,
+                                                    step = step,
+                                                    renderer = renderer,
+                                                    colors = animatedColors,
+                                                    glow = glow,
+                                                    fusePx = behavior.fuseRadius.toPx(),
+                                                    vertical = true,
+                                                    cornerRadiusPx = indicatorCornerRadiusPx,
+                                                    tailCell = ::cell,
+                                                )
+                                            }
+                                        } else if (glow.intensity > 0.01f) {
+                                            val maxR = min(rect.width, rect.height) * 0.5f
+                                            val indRadius = indicatorCornerRadiusPx.coerceIn(0f, maxR)
+                                            val path = renderer.pathB.get(rect, indRadius, 1f)
+                                            drawGlow(glow, Outline.Generic(path), glow.center)
+                                        }
                                     },
                             ) {
                                 Column(

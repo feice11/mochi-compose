@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.GlassTabState
 import ui.feice.mochi.basic.LensGrowX
 import ui.feice.mochi.basic.LensGrowY
@@ -47,6 +50,8 @@ import ui.feice.mochi.basic.tabLens
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.LocalMochiGlassDark
+import ui.feice.mochi.effect.glow.MochiGlowDefaults
+import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.MochiCapsule
@@ -55,7 +60,7 @@ import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHaptics
 
-/** 只接管拖选。轻点、键盘和无障碍点击都由各项的 selectable 处理。 */
+/** 只接管拖选与单条目按压辉光。轻点、键盘和无障碍点击都由各项的 selectable 处理。 */
 internal fun Modifier.railGestures(
     solid: TabBarState?,
     lens: GlassTabState?,
@@ -66,10 +71,16 @@ internal fun Modifier.railGestures(
     indexAt: (Float) -> Float,
     selected: () -> Int,
     onSelect: (Int) -> Unit,
-): Modifier = pointerInput(solid, lens, scroll, count, step, haptics) {
+    totalContentHeightPx: Float = Float.POSITIVE_INFINITY,
+    glow: MochiGlowState? = null,
+    glowScope: CoroutineScope? = null,
+    indicatorSize: () -> Size = { Size.Zero },
+): Modifier = pointerInput(solid, lens, scroll, count, step, haptics, totalContentHeightPx, glow, glowScope) {
     val tracker = TabDragTracker(TabDragSlop.toPx(), TabDragHandoffSpan.toPx())
     awaitEachGesture {
         val down = awaitFirstDown(pass = PointerEventPass.Initial)
+        val localDownY = down.position.y + scroll.value.toFloat()
+        if (localDownY < 0f || localDownY > totalContentHeightPx) return@awaitEachGesture
         val start = tracker.onDown(down.position.y, count, indexAt)
         val scrollable = scroll.canScrollBackward || scroll.canScrollForward
         if (scrollable && (start != selected() || scroll.isScrollInProgress)) return@awaitEachGesture
@@ -78,6 +89,11 @@ internal fun Modifier.railGestures(
             held = true
         }
         lens?.press(start.toFloat(), down.position.y)
+        val activeGlow = if (glow != null && glowScope != null) glow else null
+        if (activeGlow != null && glowScope != null) {
+            val glowRadius = MochiGlowDefaults.radius(indicatorSize(), this)
+            glowScope.launch { activeGlow.press(down.position, glowRadius) }
+        }
         var tick = start
         var target: Int? = null
         var releaseTarget: Int? = null
@@ -102,6 +118,7 @@ internal fun Modifier.railGestures(
                     break
                 }
                 val y = change.position.y
+                activeGlow?.moveTo(change.position)
                 if (tracker.onMove(y, indexAt)) {
                     solid?.finger = tracker.currentIndex
                     lens?.drag(tracker.currentIndex, tracker.effectiveDragDx(y), y)
@@ -116,6 +133,10 @@ internal fun Modifier.railGestures(
         } finally {
             solid?.release(releaseTarget)
             lens?.release((releaseTarget ?: selected()).toFloat())
+            if (activeGlow != null && glowScope != null) {
+                activeGlow.markReleased()
+                glowScope.launch { activeGlow.release() }
+            }
         }
         if (tracker.dragging && target != null) onSelect(target)
     }
