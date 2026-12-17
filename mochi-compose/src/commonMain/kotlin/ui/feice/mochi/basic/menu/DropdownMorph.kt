@@ -72,7 +72,6 @@ internal fun menuDampedSpring(stiffness: Float, ratio: Float, t: Float): Float {
 internal fun menuOpenSpring(t: Float) = menuDampedSpring(400f, 0.754f, t)
 private fun cornersLeft(t: Float) = 1f - menuDampedSpring(324f, 0.75f, t)
 private fun dropletSpring(t: Float) = menuDampedSpring(165f, 0.8f, t)
-private fun coverCloseSpring(t: Float) = menuDampedSpring(420f, 1f, t)
 
 /** 在 [peak] 秒升到 1 再落回，iOS 27 水滴的过冲和鼓起 */
 internal fun riseAndFall(t: Float, peak: Float, sharpness: Float): Float {
@@ -255,26 +254,38 @@ internal fun morphClose(
         anchor.height * DropletShare,
     )
     // 弹簧到时间还在微微晃，最后 100ms 收住，按钮正好接在水滴落下的地方；
-    // 原位包裹模式采用临界阻尼单调收敛并取消反向抬升冲量，避免胶囊越过原位边界回弹。
+    // 原位包裹模式保持 0.3.0 同根水滴弹簧与尺寸/冲量轨迹，仅钳制越过原位外沿的上冲与末段微过冲。
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
-    val closeSpring = if (cover) coverCloseSpring(t) else dropletSpring(t)
-    val progress = 1f + (closeSpring - 1f) * ringing
+    val rawProgress = 1f + (dropletSpring(t) - 1f) * ringing
+    val progress = if (cover) min(rawProgress, 1f) else rawProgress
     val toCard = from.center.y - anchor.center.y
     val away = sign(toCard)
     val dist = abs(toCard) / density.coerceAtLeast(1e-3f)
-    val dip = if (cover) 0f else min(0.21f * dist, 22f) * density * riseAndFall(t, 0.072f, 2.4f)
-    val lift = if (cover) 0f else min(0.25f * dist, 19f) * density * riseAndFall(t, 0.176f, 4.9f)
+    val dip = min(0.21f * dist, 22f) * density * riseAndFall(t, 0.072f, 2.4f)
+    val lift = min(0.25f * dist, 19f) * density * riseAndFall(t, 0.176f, 4.9f)
     val maxFrom = max(from.width, from.height).coerceAtLeast(1f)
     val scale = lerp(1f, PlatterInControl * min(anchor.width, anchor.height) / maxFrom, progress)
     val beyond = beyondRound(anchor)
     val pc = progress.coerceIn(0f, 1f)
-    val platter = rectAt(
+    val rawPlatter = rectAt(
         Offset(lerp(from.center.x, anchor.center.x, progress), lerp(from.center.y, anchor.center.y, progress) + away * dip * ringing),
         max(0f, from.width * scale + beyond.width * pc),
         max(0f, lerp(from.height, from.width, progress) * scale + beyond.height * pc),
     )
+    val platter = if (!cover) {
+        rawPlatter
+    } else {
+        val minPlatY = min(anchor.top, from.top)
+        val maxPlatY = max(anchor.bottom, from.bottom)
+        val dy = when {
+            away >= 0f && rawPlatter.top < minPlatY -> minPlatY - rawPlatter.top
+            away < 0f && rawPlatter.bottom > maxPlatY -> maxPlatY - rawPlatter.bottom
+            else -> 0f
+        }
+        if (dy == 0f) rawPlatter else rawPlatter.translate(0f, dy)
+    }
     val radius = max(0f, lerp(fromRadius, from.width / 2f, progress) * scale)
-    val droplet = rectAt(
+    val rawDroplet = rectAt(
         Offset(
             lerp(fromDroplet.center.x, anchor.center.x, progress),
             lerp(fromDroplet.center.y, anchor.center.y, progress) - away * lift * ringing,
@@ -282,6 +293,18 @@ internal fun morphClose(
         lerp(fromDroplet.width, anchor.width, progress),
         lerp(fromDroplet.height, anchor.height, progress),
     )
+    val droplet = if (!cover) {
+        rawDroplet
+    } else {
+        val minDropY = min(anchor.top, fromDroplet.top)
+        val maxDropY = max(anchor.bottom, fromDroplet.bottom)
+        val dy = when {
+            away >= 0f && rawDroplet.top < minDropY -> minDropY - rawDroplet.top
+            away < 0f && rawDroplet.bottom > maxDropY -> maxDropY - rawDroplet.bottom
+            else -> 0f
+        }
+        if (dy == 0f) rawDroplet else rawDroplet.translate(0f, dy)
+    }
     val absorbed = EaseInOut.transform(((t / MorphCloseSeconds - 0.6f) / 0.3f).coerceIn(0f, 1f))
     val blend = containedBlend(MorphBlendDp * density * min(1f, t / 0.05f) * (1f - absorbed), platter, radius, droplet)
     val out = EaseOut.transform((t / ContentOut).coerceIn(0f, 1f))
@@ -339,7 +362,7 @@ internal fun MorphFrame.detached(): MorphFrame =
  * @param closeFrom 开始收起时的进度
  * @param value 此刻的进度
  */
-internal fun morphReopenProgress(closeFrom: Float, value: Float, grow: Boolean = false, cover: Boolean = false): Float {
+internal fun morphReopenProgress(closeFrom: Float, value: Float, grow: Boolean = false): Float {
     val t = (1f - value / closeFrom.coerceAtLeast(1e-3f)).coerceIn(0f, 1f) * MorphCloseSeconds
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
     val opened = if (closeFrom >= 1f) 1f else menuOpenSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
@@ -347,8 +370,7 @@ internal fun morphReopenProgress(closeFrom: Float, value: Float, grow: Boolean =
         val k = menuDampedSpring(420f, 0.9f, t)
         (opened * (1f - k) * ringing).coerceIn(0f, 1f)
     } else {
-        val closeSpring = if (cover) coverCloseSpring(t) else dropletSpring(t)
-        val closing = 1f + (closeSpring - 1f) * ringing
+        val closing = 1f + (dropletSpring(t) - 1f) * ringing
         (1f - closing).coerceIn(0f, 1f) * opened
     }
     // 打开弹簧在过冲前是单调的：找第一个到达 settled 的时刻

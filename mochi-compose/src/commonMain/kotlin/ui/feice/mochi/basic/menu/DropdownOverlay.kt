@@ -513,6 +513,7 @@ internal fun MochiOverlay(
             grow,
             anchorRadius,
             mergeGroup,
+            cover,
             detach,
             separated,
             reduceMotion,
