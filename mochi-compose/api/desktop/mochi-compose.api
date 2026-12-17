@@ -4583,6 +4583,8 @@ public final class ui/feice/mochi/theme/MochiDefaults {
 	public final fun groupedContainer-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun isCompactHeight (Landroidx/compose/runtime/Composer;I)Z
 	public final fun scrim-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+	public final fun selectedContent-wmQWz5c (ZLandroidx/compose/runtime/Composer;II)J
+	public final fun selectedIndicator-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun sheetBackground-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun sliderThumb-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
 	public final fun switchTrack-WaAFU9c (Landroidx/compose/runtime/Composer;I)J

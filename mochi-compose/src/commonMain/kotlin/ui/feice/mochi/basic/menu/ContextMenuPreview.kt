@@ -68,7 +68,6 @@ import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.hasLiveSource
 import ui.feice.mochi.effect.glass.mochiBackdropBlur
 import ui.feice.mochi.effect.glass.resolveSharedBackdrop
-import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
@@ -588,6 +587,7 @@ internal fun ContextMenuAccessoryStage(
 @Composable
 internal fun ContextMenuPreviewShadow(stageFrame: () -> ContextMenuStageFrame, style: MochiStyle, hasRichPreview: Boolean) {
     val dark = style.panelColor.luminance() < 0.5f
+    val raisedShadow = MochiTheme.shadows.raised
     Spacer(
         Modifier
             .fillMaxSize()
@@ -597,19 +597,10 @@ internal fun ContextMenuPreviewShadow(stageFrame: () -> ContextMenuStageFrame, s
                 if (vis <= 0.001f) return@drawBehind
                 val rect = if (!hasRichPreview) sf.cardRect.scaledAroundCenter(sf.liftScale) else sf.cardRect
                 if (rect.width <= 2f || rect.height <= 2f) return@drawBehind
-                val shadow = MochiMetaballShadow(
-                    ambientOffset = 5.dp.toPx(),
-                    ambientSigma = 13.dp.toPx(),
-                    ambientAlpha = (if (dark) 0.26f else 0.09f) * vis,
-                    keyOffset = 2.dp.toPx(),
-                    keySigma = 4.dp.toPx(),
-                    keyAlpha = (if (dark) 0.16f else 0.055f) * vis,
-                    ambientInset = 1.5.dp.toPx(),
-                )
                 drawMochiShadow(
                     rect = rect,
                     cornerRadius = sf.cardRadiusPx,
-                    shadow = shadow,
+                    shadow = raisedShadow.resolve(this, dark, vis),
                     color = style.shadowColor,
                     opaqueInterior = true,
                 )

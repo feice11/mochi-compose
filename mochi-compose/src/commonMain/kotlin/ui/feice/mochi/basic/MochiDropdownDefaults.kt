@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiHapticProfile
 
@@ -160,15 +161,19 @@ public object MochiDropdownDefaults {
     /** 面板离屏幕边缘至少这么远 */
     public val ScreenMargin: Dp = 12.dp
 
-    /** MD3E 配色：按钮 secondaryContainer，面板浅色白色、深色 surfaceContainerHigh，选中项 tertiaryContainer */
+    /** MD3E 配色：按钮与选中项统一复用 secondaryContainer 同源指示色，面板浅色 surfaceContainerLowest、深色 surfaceContainerHigh */
     @Composable
     public fun dropdownColors(
         buttonColor: Color = MochiTheme.colorScheme.secondaryContainer,
         buttonContentColor: Color = MochiTheme.colorScheme.onSecondaryContainer,
-        panelColor: Color = if (MochiTheme.colorScheme.isDark) MochiTheme.colorScheme.surfaceContainerHigh else Color.White,
+        panelColor: Color = if (MochiTheme.colorScheme.isDark) {
+            MochiTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MochiTheme.colorScheme.surfaceContainerLowest
+        },
         panelContentColor: Color = MochiTheme.colorScheme.onSurface,
-        selectedColor: Color = MochiTheme.colorScheme.tertiaryContainer,
-        selectedContentColor: Color = MochiTheme.colorScheme.onTertiaryContainer,
+        selectedColor: Color = MochiDefaults.selectedIndicator(),
+        selectedContentColor: Color = MochiDefaults.selectedContent(),
         highlightColor: Color = MochiTheme.colorScheme.onSurface.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.12f else 0.08f),
         destructiveColor: Color = MochiTheme.colorScheme.error,
         shadowColor: Color = MochiTheme.colorScheme.shadow,

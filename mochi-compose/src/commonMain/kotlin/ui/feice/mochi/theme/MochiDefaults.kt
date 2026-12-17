@@ -10,6 +10,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -72,6 +73,21 @@ public object MochiDefaults {
     @ReadOnlyComposable
     public fun switchTrack(): Color =
         LocalMochiControlPalette.current?.switchTrack?.takeIf { it != Color.Unspecified } ?: MochiTheme.colorScheme.primary
+
+    /** 栏、菜单与回应条共用的选中指示底色，统一读取主题 [MochiColorScheme.secondaryContainer]。 */
+    @Composable
+    @ReadOnlyComposable
+    public fun selectedIndicator(): Color = MochiTheme.colorScheme.secondaryContainer
+
+    /**
+     * 栏、菜单与回应条共用的选中项前景色：优先读取控件色板 [MochiControlPalette.tabSelected]（如 Nothing 红色指示），
+     * 否则在玻璃表面上使用 [MochiColorScheme.primary]，纯色表面上使用 [MochiColorScheme.onSecondaryContainer]。
+     */
+    @Composable
+    @ReadOnlyComposable
+    public fun selectedContent(glass: Boolean = false): Color =
+        LocalMochiControlPalette.current?.tabSelected?.takeIf { it.isSpecified }
+            ?: MochiTheme.colorScheme.run { if (glass) primary else onSecondaryContainer }
 
     /** 禁用状态的透明度（文字、图标、控件统一用它） */
     public const val DisabledAlpha: Float = 0.4f

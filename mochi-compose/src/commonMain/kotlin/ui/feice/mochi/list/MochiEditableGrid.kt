@@ -18,8 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -47,6 +49,7 @@ import ui.feice.mochi.basic.MochiSurface
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.content.mochiAnimateHeight
+import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
@@ -140,12 +143,28 @@ public fun <T> MochiEditableGrid(
                         val dragging = active != null && active.cell.source == index && !active.resizing
                         AnimateGridCard(motion, cell, dragging, reduce)
                         val shape = MochiEditableGridDefaults.Shape
+                        val raisedShadow = MochiTheme.shadows.raised
+                        val dark = MochiTheme.colorScheme.isDark
+                        val shadowColor = MochiTheme.colorScheme.shadow
+                        val cardColor = MochiDefaults.groupedContainer()
                         MochiSurface(
                             modifier = Modifier
                                 .layoutId(motion)
+                                .drawBehind {
+                                    val lift = motion.lift.value.coerceIn(0f, 1f)
+                                    if (lift > 0.001f) {
+                                        drawMochiShadow(
+                                            rect = Rect(Offset.Zero, size),
+                                            cornerRadius = MochiListDefaults.SectionCorner.toPx(),
+                                            shadow = raisedShadow.resolve(this, dark, lift),
+                                            color = shadowColor,
+                                            opaqueInterior = cardColor.alpha >= 1f,
+                                        )
+                                    }
+                                }
                                 .gridActions(cell, metrics, items.size, editing, resizable, actionLabels, move, resize),
                             shape = shape,
-                            color = MochiDefaults.groupedContainer(),
+                            color = cardColor,
                             contentColor = MochiTheme.colorScheme.onSurface,
                             onClick = onItemClick?.let { click -> { click(item) } },
                         ) {
@@ -176,9 +195,6 @@ public fun <T> MochiEditableGrid(
                         child.placeWithLayer(x, y, zIndex = if (dragging) 2f else 1f) {
                             scaleX = 1f + 0.03f * lift
                             scaleY = scaleX
-                            shadowElevation = 12.dp.toPx() * lift
-                            spotShadowColor = Color.Black.copy(alpha = 0.4f)
-                            shape = MochiEditableGridDefaults.Shape
                         }
                     } else {
                         child.place(x, y, zIndex = if (dragging) 2f else 0f)

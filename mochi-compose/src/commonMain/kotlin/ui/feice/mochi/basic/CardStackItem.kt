@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -60,8 +59,6 @@ import ui.feice.mochi.effect.elastic.rubberBand
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.effect.metaball.MochiMetaballShadow
-import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.utils.MochiHaptics
@@ -102,7 +99,7 @@ internal class CardStackEntryState(initialEntered: Boolean) {
 }
 
 /**
- * 单张堆叠卡片的表面外壳：承载按压形变、不裁切外扩的柔和投影、G2 连续圆角裁切、后层深浅插值底色、按压柔光与展开态单卡手势。
+ * 单张堆叠卡片的表面外壳：承载按压形变、G2 连续圆角裁切、后层深浅插值底色、按压柔光与展开态单卡手势。
  */
 @Composable
 internal fun CardStackItemSurface(
@@ -115,8 +112,6 @@ internal fun CardStackItemSurface(
     cornerRadiusPx: Float,
     cardShape: Shape,
     colors: MochiCardStackColors,
-    resolvedShadow: MochiMetaballShadow,
-    shadowColor: Color,
     expandProgress: () -> Float,
     groupVisibility: () -> Float,
     haptics: MochiHaptics,
@@ -286,25 +281,11 @@ internal fun CardStackItemSurface(
         else -> Modifier
     }
 
-    // 外层承载按压形变与不带离屏缓冲的柔和阴影，防止半透明状态将外扩阴影裁成直角矩形
+    // 外层承载按压形变与手势，正文卡片默认无外阴影
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .then(pressModifier)
-            .drawBehind {
-                val vis = resolveCardVisibility()
-                if (vis <= 0.005f) return@drawBehind
-                val topClip = state.topClipPx.coerceIn(0f, size.height)
-                val bodyRect = Rect(0f, topClip, size.width, size.height)
-                if (bodyRect.width <= 0f || bodyRect.height <= 0f) return@drawBehind
-                drawMochiShadow(
-                    rect = bodyRect,
-                    cornerRadius = cornerRadiusPx,
-                    shadow = resolvedShadow,
-                    color = shadowColor.copy(alpha = shadowColor.alpha * vis),
-                    opaqueInterior = colors.containerColor.alpha >= 1f && vis >= 0.995f,
-                )
-            }
             .then(expandedGestureModifier)
             .then(semanticsModifier),
     ) {

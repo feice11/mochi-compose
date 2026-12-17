@@ -89,7 +89,7 @@ public object MochiSwitchDefaults {
         checkedTrack: Color = MochiDefaults.switchTrack(),
         uncheckedTrack: Color = MochiDefaults.controlTrack(),
         thumb: Color = MochiDefaults.controlThumb(),
-        thumbShadow: Color = Color.Black.copy(alpha = 0.22f),
+        thumbShadow: Color = MochiTheme.colorScheme.shadow,
     ): MochiSwitchColors = remember(checkedTrack, uncheckedTrack, thumb, thumbShadow) {
         MochiSwitchColors(checkedTrack, uncheckedTrack, thumb, thumbShadow)
     }
@@ -141,7 +141,8 @@ public fun MochiSwitch(
     val currentGlowSpec by rememberUpdatedState(glowSpec)
     val scope = rememberCoroutineScope()
     val shadows = MochiTheme.shadows
-    val restShadow = remember(shadows.contact, density) { shadows.contact.resolve(density, false) }
+    val dark = MochiTheme.colorScheme.isDark
+    val restShadow = remember(shadows.contact, density, dark) { shadows.contact.resolve(density, dark) }
     val staticGeom = remember(density) { SwitchStaticGeometry.obtain(density) }
     val previewOnly = LocalMochiPreviewOnly.current
     val interactive = enabled && onCheckedChange != null && !previewOnly
@@ -364,6 +365,7 @@ public fun MochiSwitch(
                         shadows,
                         g,
                         state.obtainThumbPath(),
+                        dark = dark,
                     )
                 },
         )
