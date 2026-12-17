@@ -100,6 +100,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private var cachedProgress = Float.NaN
     private var cachedMove = Float.NaN
     private var cachedClip = Float.NaN
+    private var cachedFade = Float.NaN
+    private var cachedFadeClosing = false
     private var cachedBack = Float.NaN
     private var cachedBackDy = Float.NaN
     private var cachedBackEdge = Int.MIN_VALUE
@@ -841,8 +843,22 @@ internal class NavGeometry(val nav: MochiNavigator) {
 
     private fun occluderAlpha(top: MochiNavEntry): Float {
         val side = top.callerSideExit
-        val clipP = if (side != null) side.clipProgress else effectiveClip(top)
-        return 1f - smoothstep(0f, OccluderFadeTo, clipP.coerceIn(0f, 1f))
+        val clipP = (if (side != null) side.clipProgress else effectiveClip(top)).coerceIn(0f, 1f)
+        val t = top.fade.value.coerceIn(0f, 1f)
+        return if (top.fadeClosing) {
+            lerp(top.fadeFromOccluder, 1f, smoothstep(0f, 1f, t))
+        } else {
+            lerp(top.fadeFromOccluder, 1f - smoothstep(0f, OccluderFadeTo, clipP), t)
+        }
+    }
+
+    /** 淡化换方向：记下此刻源卡片、目标页与下层栏副本的透明度，之后沿 MochiMotionTokens.Fade 连续过渡 */
+    fun turnFade(e: MochiNavEntry, closing: Boolean) {
+        val f = frame(e)
+        e.fadeFromSource = f.sourceAlpha.coerceIn(0f, 1f)
+        e.fadeFromPage = f.pageAlpha.coerceIn(0f, 1f)
+        e.fadeFromOccluder = occluderAlpha(e).coerceIn(0f, 1f)
+        e.fadeClosing = closing
     }
 
     fun drawOccluders(scope: DrawScope) {
@@ -1077,6 +1093,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val scaleP = side?.scaleProgress ?: e.progress.value
         val moveP = side?.moveProgress ?: e.move.value
         val clipP = side?.clipProgress ?: effectiveClip(e)
+        val fadeV = e.fade.value
+        val fadeCl = e.fadeClosing
         val bk = e.back.value
         val bkDy = if (bk != 0f) e.backDy else 0f
         val bkEdge = if (bk != 0f) e.backEdge else 0
@@ -1096,6 +1114,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedProgress == scaleP &&
             cachedMove == moveP &&
             cachedClip == clipP &&
+            cachedFade == fadeV &&
+            cachedFadeClosing == fadeCl &&
             cachedBack == bk &&
             cachedBackDy == bkDy &&
             cachedBackEdge == bkEdge &&
@@ -1116,12 +1136,13 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val bgMix: Float
         val baseRect: Rect
         val cf = clipP.coerceIn(0f, 1f)
-        val fadeP = min(scaleP, moveP).coerceIn(0f, 1f)
+        val p = scaleP.coerceIn(0f, 1f)
         if (snap != null) {
             baseRect = snap.revealFrame(size, moveP, scaleP, clipP)
-            sourceAlpha = navCallerSourceAlpha(fadeP)
-            pageAlpha = navCallerPageAlpha(fadeP)
-            bgMix = navCallerBgMix(fadeP)
+            val fades = resolveCallerFades(e, src, baseRect, p, fadeV, fadeCl)
+            sourceAlpha = fades.first
+            pageAlpha = fades.second
+            bgMix = navCallerBgMix(pageAlpha)
         } else if (src != null) {
             val mf = moveP.coerceAtMost(1f)
             val sf = scaleP.coerceAtMost(1f)
@@ -1130,11 +1151,12 @@ internal class NavGeometry(val nav: MochiNavigator) {
             val w = lerp(src.rect.width, size.width, sf).coerceAtLeast(1f)
             val h = lerp(src.rect.height, size.height, cf).coerceAtLeast(1f)
             baseRect = Rect(left, top, left + w, top + h)
-            sourceAlpha = navCallerSourceAlpha(fadeP)
-            pageAlpha = navCallerPageAlpha(fadeP)
-            bgMix = navCallerBgMix(fadeP)
+            val fades = resolveCallerFades(e, src, baseRect, p, fadeV, fadeCl)
+            sourceAlpha = fades.first
+            pageAlpha = fades.second
+            bgMix = navCallerBgMix(pageAlpha)
         } else {
-            alpha = scaleP.coerceIn(0f, 1f)
+            alpha = p
             sourceAlpha = 0f
             pageAlpha = 1f
             bgMix = 1f
@@ -1167,6 +1189,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedProgress = scaleP
             cachedMove = moveP
             cachedClip = clipP
+            cachedFade = fadeV
+            cachedFadeClosing = fadeCl
             cachedBack = bk
             cachedBackDy = bkDy
             cachedBackEdge = bkEdge
@@ -1179,6 +1203,47 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedSrcColor = src?.color ?: Color.Unspecified
             cachedTopFrame = computed
         }
+    }
+
+    private fun resolveCallerFades(
+        e: MochiNavEntry,
+        src: SourceInfo?,
+        baseRect: Rect,
+        openProgress: Float,
+        fadeValue: Float,
+        closing: Boolean,
+    ): Pair<Float, Float> {
+        val srcRect = src?.rect
+        val wide = srcRect != null && size.width > 0f && srcRect.width / size.width > WideSourceFrom
+        val heightRatio = if (srcRect != null && size.height > 0f) {
+            val span = (size.height - srcRect.height).coerceAtLeast(1f)
+            ((baseRect.height - srcRect.height) / span).coerceIn(0f, 1f)
+        } else {
+            openProgress
+        }
+        val t = fadeValue.coerceIn(0f, 1f)
+        if (closing) {
+            val pageA = (e.fadeFromPage * (1f - smoothstep(0f, ClosePageOutTo, t))).coerceIn(0f, 1f)
+            val srcA = if (wide) {
+                if (pageA > 0.004f) 0f else navCallerSourceAlpha(openProgress, wide = true, heightRatio = heightRatio)
+            } else {
+                lerp(e.fadeFromSource, 1f, smoothstep(CloseCardInFrom, 1f, t)).coerceIn(0f, 1f)
+            }
+            return srcA to pageA
+        }
+        val targetSrc = navCallerSourceAlpha(openProgress, wide = wide, heightRatio = heightRatio)
+        val targetPage = navCallerPageAlpha(openProgress, wide = wide)
+        if (t >= 0.999f) {
+            return targetSrc to targetPage
+        }
+        if (e.fadeFromSource > 0.004f) {
+            val firstHalf = (t * 2f).coerceIn(0f, 1f)
+            val secondHalf = ((t - 0.5f) * 2f).coerceIn(0f, 1f)
+            val srcA = lerp(e.fadeFromSource, targetSrc, firstHalf)
+            val pageA = if (t <= 0.5f) 0f else lerp(0f, targetPage, secondHalf)
+            return srcA to pageA
+        }
+        return lerp(e.fadeFromSource, targetSrc, t) to lerp(e.fadeFromPage, targetPage, t)
     }
 }
 

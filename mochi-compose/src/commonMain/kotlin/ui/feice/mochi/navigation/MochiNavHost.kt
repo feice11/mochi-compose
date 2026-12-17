@@ -38,9 +38,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -586,7 +588,21 @@ private fun MochiNavHostImpl(
                                             e.clip.snapTo(effectiveClip(e))
                                             e.clipIndependent = true
                                         }
+                                        val reversingFade = e.fadeClosing
+                                        if (reversingFade) {
+                                            geo.turnFade(e, closing = false)
+                                            e.fade.snapTo(0f)
+                                        }
                                         coroutineScope {
+                                            if (reversingFade) {
+                                                launch {
+                                                    e.fade.animateWallClock(
+                                                        targetValue = 1f,
+                                                        animationSpec = MochiMotionTokens.Fade,
+                                                        durationMultiplier = mult,
+                                                    )
+                                                }
+                                            }
                                             if (e.move.value != 1f || turnMoveV != 0f) {
                                                 launch {
                                                     e.move.animateWallClock(
@@ -720,7 +736,16 @@ private fun MochiNavHostImpl(
                                         e.clip.snapTo(effectiveClip(e))
                                         e.clipIndependent = true
                                     }
+                                    geo.turnFade(e, closing = true)
+                                    e.fade.snapTo(0f)
                                     coroutineScope {
+                                        launch {
+                                            e.fade.animateWallClock(
+                                                targetValue = 1f,
+                                                animationSpec = MochiMotionTokens.Fade,
+                                                durationMultiplier = mult,
+                                            )
+                                        }
                                         if (e.back.value != 0f) {
                                             launch {
                                                 e.back.animateWallClock(0f, closeScaleSpec, durationMultiplier = mult)
@@ -1018,9 +1043,8 @@ private fun EntryLayer(
                     if (localBounds.width <= 0f || localBounds.height <= 0f) return@drawWithContent
                     val sourceAlpha = f.sourceAlpha.coerceIn(0f, 1f)
                     val pageAlpha = f.pageAlpha.coerceIn(0f, 1f)
+                    val opaqueCover = f.srcColor.alpha >= 0.999f || surface?.glass == null
                     clipRect(0f, 0f, localBounds.width, localBounds.height) {
-                        // M3 fadeMode=THROUGH：底层始终铺实心过渡背景色（源卡片底色平滑过渡到目标页底色），
-                        // 前 30% 源卡片内容先行淡出至 0，30% 之后目标页内容再淡入，任意一帧两套文字零重叠、零双重曝光。
                         val destFillColor: Color
                         val destBaseAlpha: Float
                         if (surface != null) {
@@ -1034,9 +1058,24 @@ private fun EntryLayer(
                         }
                         val destSolid = destFillColor.copy(alpha = (destFillColor.alpha * destBaseAlpha).coerceIn(0f, 1f))
                         val srcSolid = if (f.srcColor.alpha > 0f) f.srcColor else destSolid
-                        val containerBg = lerp(srcSolid, destSolid, f.bgMix.coerceIn(0f, 1f))
-                        if (containerBg.alpha > 0f) {
-                            drawRect(containerBg, size = localBounds.size)
+
+                        if (opaqueCover) {
+                            if (destSolid.alpha > 0f) {
+                                drawRect(destSolid, size = localBounds.size)
+                            }
+                            if (pageAlpha > 0.001f) {
+                                this@drawWithContent.drawContent()
+                            }
+                            val cover = (1f - pageAlpha).coerceIn(0f, 1f)
+                            if (cover > 0.001f) {
+                                drawRect(srcSolid.copy(alpha = (srcSolid.alpha * cover).coerceIn(0f, 1f)), size = localBounds.size)
+                            }
+                        } else {
+                            val containerBg = lerp(srcSolid, destSolid, f.bgMix.coerceIn(0f, 1f))
+                            if (containerBg.alpha > 0f) {
+                                drawRect(containerBg, size = localBounds.size)
+                            }
+                            this@drawWithContent.drawContent()
                         }
 
                         if (sourceAlpha > 0.004f) {
@@ -1047,16 +1086,32 @@ private fun EntryLayer(
                                 geo.nav.overlayLayerVersion
                             } else if (srcSize.width > 0f && srcSize.height > 0f) {
                                 val kCard = localBounds.width / srcSize.width
-                                srcLayer.alpha = sourceAlpha
-                                scale(kCard, kCard, pivot = Offset.Zero) {
-                                    drawLayer(srcLayer)
+                                srcLayer.alpha = 1f
+                                if (sourceAlpha >= 0.999f) {
+                                    scale(kCard, kCard, pivot = Offset.Zero) {
+                                        drawLayer(srcLayer)
+                                    }
+                                } else {
+                                    val cardBounds = Rect(
+                                        0f,
+                                        0f,
+                                        localBounds.width,
+                                        (srcSize.height * kCard).coerceAtMost(localBounds.height),
+                                    )
+                                    drawIntoCanvas { canvas ->
+                                        canvas.saveLayer(cardBounds, Paint().apply { alpha = sourceAlpha })
+                                        try {
+                                            scale(kCard, kCard, pivot = Offset.Zero) {
+                                                drawLayer(srcLayer)
+                                            }
+                                        } finally {
+                                            canvas.restore()
+                                        }
+                                    }
                                 }
                             }
                         }
 
-                        if (pageAlpha > 0.004f) {
-                            this@drawWithContent.drawContent()
-                        }
                         if (!f.outline.isRectangular) {
                             drawG2CornerMasks(localBounds, f.tl, f.tr, f.br, f.bl)
                         }
@@ -1117,9 +1172,11 @@ private fun EntryLayer(
                 .graphicsLayer {
                     val morphing = geo.isSourceMorphing(e)
                     val above = geo.nav.above(e)
-                    val needOffscreen = morphing || (above != null && above.source != null && above.inTransition)
+                    val f = if (morphing) geo.frame(e) else null
+                    val translucentMorph = f != null && f.srcColor.alpha < 0.999f && surface?.glass != null
+                    val needOffscreen = translucentMorph || (above != null && above.source != null && above.inTransition)
                     compositingStrategy = if (needOffscreen) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                    alpha = if (morphing) geo.frame(e).pageAlpha else 1f
+                    alpha = if (translucentMorph) checkNotNull(f).pageAlpha else 1f
                 }
                 .drawWithContent {
                     if (surface != null && geo.isSourceMorphing(e)) {

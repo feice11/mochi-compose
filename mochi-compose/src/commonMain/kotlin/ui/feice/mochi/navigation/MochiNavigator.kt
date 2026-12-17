@@ -757,6 +757,13 @@ internal class MochiNavEntry(
     var turnMoveVelocity = 0f
     var turnClipVelocity = 0f
 
+    /** 从来源打开的页：交叉淡化时钟（0 → 1，按 MochiMotionTokens.Fade 150ms 走），对齐 0.3.0 的收起/掉头显隐时序 */
+    val fade = Animatable(1f)
+    var fadeClosing by mutableStateOf(false)
+    var fadeFromSource = 0f
+    var fadeFromPage = 1f
+    var fadeFromOccluder = 0f
+
     /** 各通道实时稳态弹簧速度缓存：[0] = progress, [1] = move, [2] = clip；手势打断或转场收敛时即时清零 */
     val steadyVel = FloatArray(3)
 
@@ -773,7 +780,7 @@ internal class MochiNavEntry(
             progress.isRunning || progress.value != 1f || back.value != 0f ||
             (
                 source != null && (
-                    move.isRunning || move.value != 1f ||
+                    move.isRunning || move.value != 1f || fade.isRunning ||
                         (clipIndependent && (clip.isRunning || clip.value != 1f))
                     )
                 )
