@@ -36,6 +36,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -152,7 +154,7 @@ public object MochiRadialMenuDefaults {
     public val DeadZone: androidx.compose.ui.unit.Dp = 16.dp
 
     /** 停在一组上这么久展开第二级 */
-    public const val DwellMillis: Long = 340L
+    public const val DwellMillis: Long = 420L
 
     /** 按住把手不动这么久，轮盘收起、改成拖动把手（给了拖动回调时） */
     public const val HoldMillis: Long = 460L
@@ -174,6 +176,8 @@ public class MochiRadialMenuState internal constructor() {
     internal var computeInitialWheelCenter: (Offset) -> Offset = { it }
     internal val path = mutableStateListOf<Int>()
     internal var highlighted by mutableIntStateOf(-1)
+    internal var dwellActive by mutableStateOf(false)
+    internal var dwellProgress by mutableFloatStateOf(0f)
 
     /** 松手后还开着、等点选（轻点把手打开，或松手在一组上） */
     internal var sticky by mutableStateOf(false)
@@ -196,6 +200,8 @@ public class MochiRadialMenuState internal constructor() {
         anchor = at
         path.clear()
         highlighted = -1
+        dwellActive = false
+        dwellProgress = 0f
         sticky = false
         requested = true
         haptics?.tapOpen()
@@ -206,17 +212,26 @@ public class MochiRadialMenuState internal constructor() {
         requested = false
         sticky = false
         highlighted = -1
+        dwellActive = false
+        dwellProgress = 0f
     }
 
     internal fun highlight(i: Int) {
         if (i == highlighted) return
         highlighted = i
-        if (i >= 0) haptics?.tick()
+        dwellProgress = 0f
+        if (i < 0) {
+            dwellActive = false
+        } else {
+            haptics?.tick()
+        }
     }
 
     internal fun drill(i: Int) {
         path.add(i)
         highlighted = -1
+        dwellActive = false
+        dwellProgress = 0f
         haptics?.threshold()
     }
 
@@ -228,6 +243,8 @@ public class MochiRadialMenuState internal constructor() {
         } else {
             path.removeAt(path.lastIndex)
             highlighted = -1
+            dwellActive = false
+            dwellProgress = 0f
             haptics?.tick()
         }
     }
@@ -296,7 +313,7 @@ private fun annularSector(path: Path, c: Offset, inner: Float, outer: Float, mid
  *
  * - 按下就在元素中心展开轮盘（挨着屏幕边时整盘挪进来）；手指不离开屏幕滑到一格上，松手执行。
  *   指哪选哪：命中看手指在盘上的实际位置，滑出盘外按方向算
- * - 滑到一组上继续滑出盘沿（或停一下），原地换成第二级，一笔滑完
+ * - 滑到一组上停留 [MochiRadialMenuDefaults.DwellMillis]，原地换成第二级，一笔滑完
  * - 没滑开就松手（轻点）：轮盘留着，再点格子；点中间返回上一级，点外面收起
  * - 第二级里滑回中间圆停一下：回到上一级
  * - 滑开后又回到中间松手：取消
@@ -330,9 +347,6 @@ private suspend fun PointerInputScope.anchorGesture(
 ) {
     val dead = MochiRadialMenuDefaults.DeadZone.toPx()
     val hub = MochiRadialMenuDefaults.HubRadius.toPx()
-    val radiusPx = MochiRadialMenuDefaults.Radius.toPx()
-    val innerRing = radiusPx - 6.dp.toPx()
-    val rim = radiusPx + 6.dp.toPx()
     awaitEachGesture {
         val down = awaitFirstDown()
         down.consume()
@@ -343,29 +357,30 @@ private suspend fun PointerInputScope.anchorGesture(
         // 离这个点滑开 dead 以后才开始选（按下时、展开第二级后各重算一次），防止一按下就落在某一格上
         var armFrom = down.position
         var armed = false
-        // 屏幕边角触发时初始坐标相对钳制后的 wheelCenter 可能已在外圈之外：须先滑入轮盘内圈才允许向外滑出快速钻取子菜单
-        var enteredWheel = (base + armFrom - state.wheelCenter).getDistance() <= innerRing
         var pos = down.position
         var moved = false
         var holding = false
         var completed = false
-        val t0 = SystemClock.uptimeMillis()
+        val sysStart = SystemClock.uptimeMillis()
+        val t0 = down.uptimeMillis
+        var clockNow = t0
         var dwellFrom = t0
         // 第二级里滑回中间圆停一下：回到上一级（中间圆显示着「‹ 组名」）
         var hubFrom = -1L
         try {
             while (true) {
-                val nowBefore = SystemClock.uptimeMillis()
+                val sysNow = t0 + (SystemClock.uptimeMillis() - sysStart).coerceAtLeast(0L)
+                if (sysNow > clockNow) clockNow = sysNow
                 val activeGroup = armed && state.highlighted >= 0 && state.level.getOrNull(state.highlighted)?.isGroup == true
                 val timeoutMs: Long? = when {
                     holding -> null
 
-                    !moved && holdEnabled() -> (MochiRadialMenuDefaults.HoldMillis - (nowBefore - t0)).coerceAtLeast(1L)
+                    !moved && holdEnabled() -> (MochiRadialMenuDefaults.HoldMillis - (clockNow - t0)).coerceAtLeast(1L)
 
-                    activeGroup -> (MochiRadialMenuDefaults.DwellMillis - (nowBefore - dwellFrom)).coerceAtLeast(1L)
+                    activeGroup -> (MochiRadialMenuDefaults.DwellMillis - (clockNow - dwellFrom)).coerceAtLeast(1L)
 
                     hubFrom >= 0L && state.path.isNotEmpty() ->
-                        (MochiRadialMenuDefaults.DwellMillis - (nowBefore - hubFrom)).coerceAtLeast(1L)
+                        (MochiRadialMenuDefaults.DwellMillis - (clockNow - hubFrom)).coerceAtLeast(1L)
 
                     else -> null
                 }
@@ -374,10 +389,19 @@ private suspend fun PointerInputScope.anchorGesture(
                 } else {
                     awaitPointerEvent()
                 }
-                val now = SystemClock.uptimeMillis()
                 val change = event?.changes?.firstOrNull { it.id == down.id }
+                val sysAfter = t0 + (SystemClock.uptimeMillis() - sysStart).coerceAtLeast(0L)
+                if (sysAfter > clockNow) clockNow = sysAfter
+                if (event == null && timeoutMs != null) {
+                    clockNow += timeoutMs
+                } else if (change != null && change.uptimeMillis > clockNow) {
+                    clockNow = change.uptimeMillis
+                }
+                val now = clockNow
                 if (event != null && (change == null || !change.pressed)) {
                     change?.consume()
+                    state.dwellActive = false
+                    state.dwellProgress = 0f
                     if (holding) {
                         holding = false
                         onEnd()
@@ -407,7 +431,6 @@ private suspend fun PointerInputScope.anchorGesture(
                 if (holding) continue
                 val rel = base + pos - state.wheelCenter
                 val d = rel.getDistance()
-                if (d <= innerRing) enteredWheel = true
                 if ((pos - down.position).getDistance() > dead) moved = true
                 if (!moved && holdEnabled() && now - t0 >= MochiRadialMenuDefaults.HoldMillis) {
                     holding = true
@@ -419,8 +442,6 @@ private suspend fun PointerInputScope.anchorGesture(
                 if (!armed && (pos - armFrom).getDistance() > dead) armed = true
                 if (!armed) continue
                 // 命中看手指实际在盘上的哪儿（轮盘被屏幕边挤开时也是指哪选哪）；滑出盘外按方向算，照样选中那一格
-                val startDist = (base + armFrom - state.wheelCenter).getDistance()
-                val canRimDrill = shouldAllowRadialRimDrill(startDist, enteredWheel, innerRing, rim)
                 val level = state.level
                 if (d > hub && level.isNotEmpty()) {
                     val i = sectorOf(rel, level.size)
@@ -430,16 +451,16 @@ private suspend fun PointerInputScope.anchorGesture(
                         dwellFrom = now
                     }
                     val item = level.getOrNull(target)
-                    val shouldDrill = (canRimDrill && d > rim) || now - dwellFrom >= MochiRadialMenuDefaults.DwellMillis
-                    if (item != null && item.isGroup && shouldDrill) {
+                    state.dwellActive = item?.isGroup == true
+                    if (item != null && item.isGroup && now - dwellFrom >= MochiRadialMenuDefaults.DwellMillis) {
                         state.drill(target)
                         armFrom = pos
                         armed = false
-                        enteredWheel = d <= innerRing
                         dwellFrom = now
                     }
                     hubFrom = -1L
                 } else {
+                    state.dwellActive = false
                     if (state.highlighted != -1) state.highlight(-1)
                     if (d <= hub && state.path.isNotEmpty()) {
                         if (hubFrom < 0) hubFrom = now
@@ -447,7 +468,6 @@ private suspend fun PointerInputScope.anchorGesture(
                             state.back()
                             armFrom = pos
                             armed = false
-                            enteredWheel = true
                             hubFrom = -1L
                         }
                     } else {
@@ -456,6 +476,8 @@ private suspend fun PointerInputScope.anchorGesture(
                 }
             }
         } finally {
+            state.dwellActive = false
+            state.dwellProgress = 0f
             if (!completed) {
                 if (holding) {
                     holding = false
@@ -498,9 +520,6 @@ internal fun clampRadialWheelCenter(
         if (t <= b) a.y.coerceIn(t, b) else windowHeight / 2f,
     )
 }
-
-internal fun shouldAllowRadialRimDrill(startDist: Float, enteredWheel: Boolean, innerRing: Float, rim: Float): Boolean =
-    if (startDist > rim || startDist > innerRing) enteredWheel else true
 
 /** 显示由 [mochiRadialMenuAnchor] 打开的环形菜单。选中可用的末级选项后调用 [onSelect]。 */
 @Composable
@@ -551,6 +570,24 @@ public fun MochiRadialMenu(state: MochiRadialMenuState, items: ImmutableList<Moc
                 }
                 state.path.clear()
             }
+        }
+    }
+    LaunchedEffect(state, state.dwellActive, state.highlighted) {
+        if (!state.dwellActive || state.highlighted < 0) {
+            state.dwellProgress = 0f
+            return@LaunchedEffect
+        }
+        state.dwellProgress = 0f
+        var startNanos = -1L
+        val durationNanos = MochiRadialMenuDefaults.DwellMillis * 1_000_000L
+        while (true) {
+            val done = withFrameNanos { nanos ->
+                if (startNanos < 0L) startNanos = nanos
+                val p = ((nanos - startNanos).toFloat() / durationNanos.toFloat()).coerceIn(0f, 1f)
+                state.dwellProgress = p
+                p >= 1f
+            }
+            if (done) break
         }
     }
     val visible by remember(state) { derivedStateOf { state.requested || state.progress.value > 0f } }
@@ -789,6 +826,8 @@ private fun RadialFace(state: MochiRadialMenuState, frame: LevelFrame, dark: Boo
             RadialRing(
                 items = level.items,
                 highlighted = if (active) state.highlighted else -1,
+                dwellingGroup = { active && state.dwellActive },
+                dwellProgress = { if (active && state.dwellActive) state.dwellProgress else 0f },
                 dark = dark,
                 glass = glass,
                 reduceMotion = reduceMotion,
@@ -811,6 +850,8 @@ private fun RadialFace(state: MochiRadialMenuState, frame: LevelFrame, dark: Boo
 private fun RadialRing(
     items: List<MochiRadialItem>,
     highlighted: Int,
+    dwellingGroup: () -> Boolean,
+    dwellProgress: () -> Float,
     dark: Boolean,
     glass: Boolean,
     reduceMotion: Boolean,
@@ -868,26 +909,12 @@ private fun RadialRing(
                 val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
                 drawLine(separator, c + dir * (hub + 10.dp.toPx()), c + dir * (radius - 16.dp.toPx()), 1.dp.toPx(), StrokeCap.Round)
             }
-            // 一组的格子在外沿画一小段弧：这一格还能往外展开
-            val arcStroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
-            items.forEachIndexed { i, item ->
-                if (!item.isGroup) return@forEachIndexed
-                val r = radius - 8.dp.toPx()
-                val sweep = minOf(step * 0.22f, 16f)
-                drawArc(
-                    color = lerp(secondary, cs.onPrimary, glow[i].value.coerceIn(0f, 1f)),
-                    startAngle = angleOf(i, n) - sweep / 2f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = Offset(c.x - r, c.y - r),
-                    size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
-                    style = arcStroke,
-                )
-            }
             // 扇面：和盘沿、中间圆同心的一段圆环，四边离开盘沿 / 中间圆 / 两侧分隔线各一点，四个角是圆的。
-            // 指向的格子扇面从里往外长出来（外沿跟着弹簧到位），当前生效的那格常驻一块淡的
+            // 单项立即铺满强调色；按住停留在分组项上时，底色先铺淡一层，实心扇面随停留进度从内向外推满到盘沿
             val outerRest = radius - 6.dp.toPx()
             val gapLen = 3.dp.toPx()
+            val activeDwell = dwellingGroup()
+            val progress = if (activeDwell) dwellProgress().coerceIn(0f, 1f) else 0f
             fun wedge(i: Int, outer: Float, color: Color) {
                 if (color.alpha <= 0.004f || outer <= inner + 1f) return
                 annularSector(sectorScratch, c, inner, outer, angleOf(i, n), step, gapLen)
@@ -899,7 +926,34 @@ private fun RadialRing(
                 val h = glow[i].value
                 if (h <= 0.004f) continue
                 val grow = h.coerceIn(0f, 1.2f)
-                wedge(i, inner + (outerRest - inner) * (0.55f + 0.45f * grow), litFill.copy(alpha = litFill.alpha * h.coerceIn(0f, 1f)))
+                val alpha = litFill.alpha * h.coerceIn(0f, 1f)
+                val fullOuter = inner + (outerRest - inner) * (0.55f + 0.45f * grow)
+                if (items[i].isGroup && activeDwell && i == highlighted) {
+                    wedge(i, fullOuter, litFill.copy(alpha = alpha * 0.30f))
+                    val fillOuter = inner + (outerRest - inner) * (0.24f + 0.76f * progress)
+                    wedge(i, minOf(fullOuter, fillOuter), litFill.copy(alpha = alpha))
+                } else {
+                    wedge(i, fullOuter, litFill.copy(alpha = alpha))
+                }
+            }
+            // 一组的格子在外沿画一段弧：常态是短弧，按住停留准备展开二级时随进度向两侧铺开
+            val arcStroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
+            items.forEachIndexed { i, item ->
+                if (!item.isGroup) return@forEachIndexed
+                val r = radius - 8.dp.toPx()
+                val restSweep = minOf(step * 0.22f, 16f)
+                val p = if (activeDwell && i == highlighted) progress else 0f
+                val fullSweep = (step - 12f).coerceAtLeast(restSweep)
+                val sweep = lerp(restSweep, fullSweep, p)
+                drawArc(
+                    color = lerp(secondary, cs.onPrimary, glow[i].value.coerceIn(0f, 1f)),
+                    startAngle = angleOf(i, n) - sweep / 2f,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = Offset(c.x - r, c.y - r),
+                    size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
+                    style = arcStroke,
+                )
             }
         }
         val mid = with(density) { ((radius + hub) / 2f + 3.dp.toPx()) }

@@ -428,12 +428,13 @@ class OverlayMotionBugFixTest {
             assertTrue("Corner micro-move should highlight sector", radialState.highlighted >= 0)
             assertTrue("Corner micro-move outside rim must NOT auto-drill into group", radialState.path.isEmpty())
 
-            // 2) 手指先滑入轮盘内圈（wheelCenter 左侧 70dp < innerRing 126dp），再向外滑出越过外圈阈值 rim (138dp)：立即成功快速钻取
+            // 2) 手指滑入内圈或继续滑出外圈阈值 rim (138dp)：停留未满 DwellMillis 前均不进二级，停留满 DwellMillis 后才展开二级
             val centerInAnchor = radialState.wheelCenter - anchorTopLeft
             val insideRingPoint = centerInAnchor + Offset(-with(rule.density) { 70.dp.toPx() }, 0f)
             val outsideRimPoint = centerInAnchor + Offset(-with(rule.density) { 150.dp.toPx() }, 0f)
 
             rule.onNodeWithTag("cornerRadialAnchor").performTouchInput {
+                advanceEventTime(16L)
                 moveTo(insideRingPoint)
             }
             rule.mainClock.advanceTimeBy(16L)
@@ -441,11 +442,16 @@ class OverlayMotionBugFixTest {
             assertTrue("Entering inner ring alone before dwell should stay on root level", radialState.path.isEmpty())
 
             rule.onNodeWithTag("cornerRadialAnchor").performTouchInput {
+                advanceEventTime(16L)
                 moveTo(outsideRimPoint)
             }
             rule.mainClock.advanceTimeBy(16L)
             rule.waitForIdle()
-            assertEquals("Sliding outward past rim after entering wheel must drill into submenu", 1, radialState.path.size)
+            assertTrue("Sliding outward past rim before DwellMillis must NOT immediately drill", radialState.path.isEmpty())
+
+            rule.mainClock.advanceTimeBy(MochiRadialMenuDefaults.DwellMillis + 32L)
+            rule.waitForIdle()
+            assertEquals("Dwelling past DwellMillis outside rim must drill into submenu", 1, radialState.path.size)
 
             rule.onNodeWithTag("cornerRadialAnchor").performTouchInput { up() }
         } finally {
