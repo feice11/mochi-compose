@@ -1126,7 +1126,6 @@ internal fun Modifier.tabLens(
     stretchX: () -> Float,
     stretchY: () -> Float,
     shape: () -> Shape = { MochiCapsule },
-    onDrawExtra: (DrawScope.() -> Unit)? = null,
 ): Modifier = drawBackdrop(
     backdrop = glassBackdrop,
     shape = shape,
@@ -1160,6 +1159,5 @@ internal fun Modifier.tabLens(
         val p = pressProgress().coerceIn(0f, 1f)
         if (p < 0.999f) drawRect(indicatorColor(), alpha = 1f - p)
         if (p > 0.001f) drawRect(Color.Black.copy(alpha = 0.03f * p))
-        onDrawExtra?.invoke(this)
     },
 )
