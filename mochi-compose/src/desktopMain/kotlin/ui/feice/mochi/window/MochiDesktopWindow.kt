@@ -117,6 +117,7 @@ public fun MochiDesktopWindow(
     topBar: (@Composable MochiDesktopWindowScope.() -> Unit)? = null,
     content: @Composable MochiDesktopWindowScope.() -> Unit,
 ) {
+    ensureComposeBuiltinWheelSmoothingDisabled()
     var registeredBackDispatcher by remember { mutableStateOf<(() -> Boolean)?>(null) }
     Window(
         onCloseRequest = onCloseRequest,
@@ -364,6 +365,7 @@ private fun InstallMochiSystemWindowChrome(
         val awtBg = AwtColor(bgArgb, true)
         if (window.background != awtBg) window.background = awtBg
         if (window.contentPane.background != awtBg) window.contentPane.background = awtBg
+        DesktopWheelSmootherHost.syncWindow(window)
         if (window.minimumSize != minimumSize) window.minimumSize = minimumSize
     }
     LaunchedEffect(window) {
@@ -374,8 +376,10 @@ private fun InstallMochiSystemWindowChrome(
         if (awtIcons.isNotEmpty()) {
             window.iconImages = awtIcons
         }
+        DesktopWheelSmootherHost.syncWindow(window)
         val display = HierarchyListener {
             if (it.changeFlags and HierarchyEvent.DISPLAYABILITY_CHANGED.toLong() != 0L && window.isDisplayable) {
+                DesktopWheelSmootherHost.syncWindow(window)
                 WindowsNativeFrame.install(window, state, hitRegions, resizable)
             }
         }
@@ -387,13 +391,18 @@ private fun InstallMochiSystemWindowChrome(
         }
         onDispose {
             window.removeHierarchyListener(display)
+            DesktopWheelSmootherHost.detach(window)
             WindowsNativeFrame.uninstall(window)
         }
     }
     LaunchedEffect(window) {
+        DesktopWheelSmootherHost.syncWindow(window)
         if (WindowsNativeFrame.isSupported) {
             WindowsNativeFrame.refreshChildren(window)
-            delay(120)
+        }
+        delay(120)
+        DesktopWheelSmootherHost.syncWindow(window)
+        if (WindowsNativeFrame.isSupported) {
             WindowsNativeFrame.refreshChildren(window)
         }
     }

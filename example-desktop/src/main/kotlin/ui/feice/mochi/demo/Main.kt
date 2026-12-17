@@ -60,6 +60,9 @@ private fun configureDesktopRuntimeDefaults() {
     if (System.getProperty("skiko.gpu.resourceCacheLimit") == null) {
         System.setProperty("skiko.gpu.resourceCacheLimit", "67108864")
     }
+    if (System.getProperty("compose.scrolling.smooth.enabled") == null) {
+        System.setProperty("compose.scrolling.smooth.enabled", "false")
+    }
     // 默认遵循系统省电策略（Auto）；仅当显式传入 -Dmochi.gpu=discrete 时强制请求独显
     if (System.getProperty("mochi.gpu")?.equals("discrete", ignoreCase = true) == true) {
         System.setProperty("skiko.gpu.priority", "discrete")
