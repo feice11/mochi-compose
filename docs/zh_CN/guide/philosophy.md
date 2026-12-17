@@ -12,7 +12,7 @@
 
 > 界面像实体一样运作：触碰立即响应，运动连续可逆，从哪里展开就回到哪里。交互细节由组件库处理，应用代码只写业务逻辑。
 
-Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶、多边形形状为基底，圆角用 Kyant 的 G2 连续曲率；排版规范、组件、跟手交互、可打断弹簧动效与可选 液态玻璃对齐 iOS 26；工程与 API 规范参考 miuix。几方来源冲突时怎么取舍，见下文各节。
+Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶、多边形形状为基底，圆角用 Kyant 的 G2 连续曲率；排版规范、组件、跟手交互、可打断弹簧动效与可选液态玻璃对齐 iOS 26；工程与 API 规范参考 miuix。几方来源冲突时怎么取舍，见下文各节。
 
 ---
 
@@ -75,10 +75,11 @@ Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶
 
 ## 4. 实体、留白与克制：画布扎实，主次分明
 
-页面画布采用实色背景（`groupedBackground`）。头图、核心大字号读数、单一主操作舞台与空状态可直接排布在画布上，靠留白与尺寸梯度拉开主次；仅在归拢设置项、键值属性或同构列表时使用实色分组卡片（`groupedContainer`），且正文最多使用一层卡片，不在卡片内再套子卡片或装饰性玻璃、彩色渐变。浮在内容之上的栏、菜单、底部面板、对话框与栏内控件支持通过 `MochiTheme(materials = …)` 开启可选的 液态玻璃（`MochiGlass`）以及默认开启的滚动边缘模糊（`MochiScrollEdge`）。
+页面画布采用实色背景（`groupedBackground`）。头图、核心大字号读数、单一主操作舞台与空状态可直接排布在画布上，靠留白与尺寸梯度拉开主次；仅在归拢设置项、键值属性或同构列表时使用实色分组卡片（`groupedContainer`），且正文最多使用一层卡片，不在卡片内再套子卡片或装饰性玻璃、彩色渐变。浮在内容之上的栏、菜单、底部面板、对话框与栏内控件支持通过 `MochiTheme(materials = …)` 开启可选的液态玻璃（`MochiGlass`）以及默认开启的滚动边缘模糊（`MochiScrollEdge`）。
 
 - 颜色取自 `MochiTheme.colorScheme` 与 `MochiDefaults`，同时适配浅色与深色模式，组件内不硬编码色值。
 - 材质边界清晰：`MochiMaterials` 作用于浮动栏与浮层，列表与正文卡片保持实色；正文按钮默认采用纯色样式（`Filled`、`Tonal`），在显式指定玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且主题开启控件玻璃时绘制液态玻璃。
+- 纯色表面依靠容器色阶（`groupedBackground`、`groupedContainer`、`MochiDefaults.selectedIndicator()`）区分层次，不给正文卡片、列表行、按钮或选中指示块加 `0.5dp` / `1dp` 装饰描边或阴影；阴影仅通过 `MochiTheme.shadows`（视觉不重于 `raised`）用于浮动栏外框、FAB、菜单、弹窗/提示浮层、控件拇指与拖拽拾起项。
 - 渐变用于「实色渐隐至透明」的功能边缘（滚动边缘效果、渐变遮罩），采用 S 曲线插值的 `MochiSmoothGradient`，不作背景装饰。
 - 按压反馈表现为指尖亮起的柔光与轻微跟手形变（`mochiPressGlow`、`mochiPressDeform`），不描亮边，不产生过曝白斑。
 - 触感只在离散状态实际改变或越过触发阈值时触发。
@@ -183,6 +184,7 @@ Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶
 | `RoundedCornerShape(n.dp)` | 几何 | `MochiTheme.shapes.*` / `MochiRoundedRectangle` |
 | 硬编码 `Color(0xFF…)` | 实体与克制 | `MochiTheme.colorScheme` / `MochiDefaults` |
 | 满屏卡片、卡片套卡片，或给正文卡片加渐变/玻璃 | 实体与留白 | 头图与主操作直接排在 `groupedBackground` 上；正文最多一层实色 `groupedContainer` 卡片 |
+| 给正文卡片、列表行、按钮或选中块加阴影或装饰细描边 | 实体与克制 | 依靠容器色阶（`groupedBackground`、`groupedContainer`、`MochiDefaults.selectedIndicator()`）区分层次；`MochiTheme.shadows` 仅用于浮动外框与控件拇指 |
 | 所有按钮都写成「图标 + 文字」或并排等宽双胶囊 | 实体与留白 | 通用操作用 `MochiIconButton`（主操作可用 `56～72dp` 大圆钮），具体动作用纯文字 `MochiButton` |
 | `clickable` 搭配系统默认水波纹 | 实体与克制 | `mochiPressDeform` + `mochiPressGlow`，设 `indication = null` |
 | 普通按钮搭配自绘弹出层 | 复用 | `MochiDropdown` / `MochiPopoverButton` |

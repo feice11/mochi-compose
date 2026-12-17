@@ -156,6 +156,19 @@ On Windows with JDK 21, run the first command at the repository root. The initia
 ./gradlew :example-desktop:packageDistributionForCurrentOS
 ```
 
+For fast visual iteration, `:example-desktop` integrates JetBrains Compose Hot Reload (dev tasks only; `packageDistributionForCurrentOS` is unaffected). Pass `-Pmochi.startPage=<name>` (or `MOCHI_START_PAGE=<name>` / `--args="--page=<name>"`) to jump straight to a catalog page by class name, route ID, or localized title (`NavigationRail`, `wide-screen`, `theme/Colors`, `常驻侧栏`), and `-Pmochi.windowSize=960x700` (or `MOCHI_WINDOW_SIZE=960x700`) to set the initial window size. When sharing `gradle.lock` across worktrees, launch `hotRunDesktopAsync -Pmochi.hotAutoReload=false` so Gradle exits immediately after the window opens, then run `:example-desktop:reload` after edits. Composable bodies, defaults, and theme tokens reload in place while keeping page state; restart the window after changing Gradle scripts, `Main.kt` startup wiring, JNA native bindings, enum entries, or bundled static assets.
+
+桌面示例接入了 JetBrains Compose Hot Reload（仅作用于开发期 `hotRun*` / `reload` 任务，不影响正式打包产物）。可通过 `-Pmochi.startPage=<名称>`（或环境变量 `MOCHI_START_PAGE`、命令行 `--page=<名称>`）按组件类名、路由 ID 或界面标题直达指定页面（如 `NavigationRail`、`wide-screen`、`theme/Colors`、`常驻侧栏`），并用 `-Pmochi.windowSize=960x700`（或 `MOCHI_WINDOW_SIZE`）指定初始窗口尺寸。多 worktree 共用 `gradle.lock` 时，用 `hotRunDesktopAsync -Pmochi.hotAutoReload=false` 让窗口独立常驻并立即释放构建锁，改完代码后执行 `:example-desktop:reload` 增量推送。`@Composable` 函数体、默认常量与主题令牌可保留页面状态原地热更；修改构建脚本、`Main.kt` 启动入口、JNA 原生绑定、已实例化枚举项或打包静态资源时需重启窗口。
+
+```powershell
+# Single checkout: auto-reload on save / 单工作区保存自动热更
+./gradlew :example-desktop:hotRunDesktop -Pmochi.startPage=NavigationRail -Pmochi.windowSize=960x700
+
+# Shared build lock across worktrees / 多 worktree 共用构建锁
+./gradlew :example-desktop:hotRunDesktopAsync -Pmochi.hotAutoReload=false -Pmochi.startPage=NavigationRail
+./gradlew :example-desktop:reload
+```
+
 Distribute the entire `example-desktop/build/compose/binaries/main/app/Mochi/` directory. Run `Mochi.exe` there with the bundled runtime.
 
 分发时完整复制 `example-desktop/build/compose/binaries/main/app/Mochi/` 目录。`Mochi.exe` 使用该目录自带的运行时。
@@ -179,7 +192,7 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 | Visible appearance / 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
 | Shared demo page / 共享演示页 | `./gradlew :example:compileDebugKotlin :example-desktop:compileKotlin` |
 | Android demo or starter / Android 演示或骨架 | `./gradlew :example:compileDebugKotlin` (use `:example:assembleDebug` for installation / 要安装时才运行 `:example:assembleDebug`) |
-| Desktop demo / 桌面演示 | `./gradlew :example-desktop:compileKotlin` |
+| Desktop demo / 桌面演示 | `./gradlew :example-desktop:compileKotlin` (`:example-desktop:hotRunDesktop -Pmochi.startPage=<Page>` for live UI checks / 界面联调用热重载直达页) |
 | Public API / 公开 API | Add `./gradlew apiCheck` (or `apiDump` for intentional changes) / 加 `apiCheck`，有意修改时 `apiDump` |
 | Lint rules / Lint 规则 | `./gradlew :mochi-lint:test` |
 | Release builds, all screenshots, baseline profiles / 发布构建、全量截图、基线配置 | Leave to CI, or run before tagging a release / 交给 CI，或在打发布标签前运行 |

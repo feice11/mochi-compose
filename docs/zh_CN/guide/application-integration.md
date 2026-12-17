@@ -28,9 +28,9 @@ Mochi 遵循语义化版本。补丁版本修复问题，次版本增加兼容�
 | 正文玻璃按钮与纯色按钮 | 需要玻璃质感时指定 `style = MochiButtonStyle.ProminentGlass` 或 `Glass`（主题未启用控件玻璃时自动回退为 `Filled` / `Tonal`）；需要纯色时使用 `Filled` / `Tonal` / `Outlined` / `Text`（即使开启液态玻璃也保持纯色） | 期望 `Filled` 随主题自动变成玻璃；为了放一个纯色按钮去关闭全局玻璃开关或手绘背景 |
 | 局部子树关闭玻璃 | 使用 `MochiMaterialsScope(MochiMaterials()) { ... }` 仅覆盖该子树的材质，保留外层配色、字阶与控件配色 | 在局部子树外再套一层 `MochiTheme` 重置整套主题；在业务页面里按玻璃开关写条件分支 |
 | 栏内单个菜单按钮（「⋯」） | 使用 `MochiBarIconDropdown`（`44dp` 圆形，与 `MochiBarIconButton` 共用材质）；同一排的自定义搜索框使用 `MochiGlassSurface`，无玻璃时两者自动保持同一纯色底 | 用只含一项的 `MochiBarGroup`（呈椭圆胶囊）；同排搜索框与按钮各自手写高度和底色 |
-| 根页标签 | `MochiTabScaffold` 保留各标签状态与滚动位置，再次点击当前标签回顶。可用宽度达到 `600dp` 时从底栏切换为[侧栏](wide-screens.md)。`LocalMochiBottomBarInset` 返回底栏高度，使用侧栏时为零。代码切页调用 `rememberMochiTabScaffoldState().select(index)`。仅特殊自定义布局才直接使用 `MochiTabBar` + `mochiHideWhenCovered()` | 手写 `when (tab)` 切换页面导致丢失滚动位置；在列表末尾硬编码 `Spacer(112.dp)`；只在部分标签页接入回顶 |
+| 根页标签 | `MochiTabScaffold` 保留各标签状态与滚动位置，再次点击当前标签回顶。可用宽度达到 `600dp` 时从底栏切换为[侧栏](wide-screens.md)（`MochiNavigationRail`，默认 `PillPreset` 仅选中项显示文字，顶栏滚动边缘横跨贴边侧栏）。`LocalMochiBottomBarInset` 返回底栏高度，使用侧栏时为零。代码切页调用 `rememberMochiTabScaffoldState().select(index)`。仅特殊自定义布局才直接使用 `MochiTabBar` + `mochiHideWhenCovered()` | 手写 `when (tab)` 切换页面导致丢失滚动位置；在列表末尾硬编码 `Spacer(112.dp)`；只在部分标签页接入回顶 |
 | 多页底部面板 | 创建独立的 `MochiNavigator` 同时传给 `MochiSheet` 与面板内的 `MochiNavHost`（返回键先退面板子页再关面板）；内部 `MochiNavHost` 省略 `corners` 参数以自动继承面板转场圆角（全屏高度时顶部圆角、底部直角），顶栏配合 `MochiSheetHeader` | 按返回直接关掉整个面板；传 `MochiScreenCorners.None` 导致面板内侧推失去圆角；面板内侧推页漏接共享顶栏 |
-| 分组列表内容 | 页面背景用 `MochiDefaults.groupedBackground()`，卡片用 `MochiListSection` / `mochiListSection` / `MochiListCard`，设置项与键值行用 `MochiListRow`（数值取自 iOS 26.0（24A435）UIKit：最小行高 `52dp`、左右边距 `16dp`、卡片圆角 `26dp`） | 手写灰白底色；在带内边距的通用卡片里套裸 `Row`，破坏文字起点缩进与标准行高 |
+| 分组列表内容 | 页面背景用 `MochiDefaults.groupedBackground()`，卡片用 `MochiListSection` / `mochiListSection` / `MochiListCard`，设置项与键值行用 `MochiListRow`（数值取自 iOS 26.0（24A435）UIKit：最小行高 `52dp`、左右边距 `16dp`、卡片圆角 `26dp`；整行点击与单选/复选统一走 `MochiListRow` 的 `onClick`、`selected`、`toggleableState`、`role` 或 `MochiSelectableRow`） | 手写灰白底色；在带内边距的通用卡片里套裸 `Row`；在 `MochiListRow` 外层手挂带 `indication` 的 `clickable`、`selectable` 或 `toggleable` |
 | 行内状态标记 | 未读圆点放入 `MochiListRow` 的 `titleTrailing` 插槽；「置顶」「示例」等具名状态使用右下角 `status` 插槽中的 `MochiListStatusChip` | 把所有状态标签都塞在标题右侧，或挤占右侧日期与数值的基线位置 |
 | 操作与弹出菜单 | 复用 `MochiButton`、`MochiIconButton`、`MochiDropdown`、`MochiIconDropdown`、`MochiContextMenu` | 用 `.background(...)` 加 `.clickable(...)` 自拼控件，遗漏按压形变、拖出取消、按住滑选或二级子菜单返回栈 |
 | 提示条与确认框 | 在跨路由存活的层级持有 `rememberMochiToastState()` 与 `MochiToastHost`；破坏性或需确认的操作使用 `MochiDialog`（或 `MochiConfirmationDialog`） | 每次触发提示时重新创建 Host；把只读状态标签当成可点击按钮 |
@@ -97,6 +97,7 @@ fun AppTheme(
 
 - 全应用从 `MochiTheme.textStyles`（`largeTitle`、`headlineMedium`、`headlineSmall`、`titleLarge`、`navTitle`、`body`、`subhead`、`footnote`、`labelSmall` 等）配合 `.emphasized()` 或 `.prominent()` 取用字阶，不要在页面里零散调用 `.copy(fontSize = ..., lineHeight = ...)` 覆盖字号与行高，以免破坏字阶比例与行内垂直居中（等宽数字仅追加 `fontFeatureSettings = "tnum"`）。
 - 页面正文、分隔线与通栏横向 `LazyRow` 的 `contentPadding` 统一对齐 `MochiListDefaults.RowPadding`（`16.dp`，与顶栏按钮外边距 `MochiButtonDefaults.BarHorizontalPadding` 共线），不在同一页面混用 `12.dp`、`16.dp`、`20.dp` 等多套左右边距。
+- 纯色表面依靠容器色阶（`groupedBackground`、`groupedContainer`、`MochiDefaults.selectedIndicator()` + `selectedContent(glass)`）区分层次，不给正文卡片、列表行、栏或选中块添加 `0.5dp` / `1dp` 装饰描边或阴影；阴影仅限浮动栏外框、FAB、菜单、弹窗/提示浮层、控件拇指与拖拽拾起项通过 `MochiTheme.shadows` 绘制（视觉不重于 `raised`，禁用 `Modifier.shadow` 与 `shadowElevation`），键盘同心焦点环使用 `Modifier.mochiFocusRing`。
 
 ### 场景 → 组件对照
 
@@ -188,7 +189,7 @@ Mochi 的侧推转场默认让顶栏在两页之间变形。顶栏控件的 `nav
 
 [README 安装示例](../../../README.zh-CN.md#安装)使用 0.5.0，配套的 [v0.5.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.5.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide。核心和图标模块请使用相同版本。
 
-在本仓库内接入当前骨架时，启用 Compose 并使用以下本地模块依赖。工程采用 `compileSdk = 36`、`minSdk = 23`、Kotlin `2.3.0` 和 Java `17`。
+在本仓库内接入当前骨架时，启用 Compose 并使用以下本地模块依赖。工程采用 `compileSdk = 36`、`minSdk = 23`、Kotlin `2.3.21` 和 Java `17`。
 
 ```kotlin
 dependencies {
@@ -289,5 +290,5 @@ dependencies {
 - [ ] 分组列表遵循 iOS 26 行高与 `16.dp` 页面对齐基准线，状态标签槽位正确，文字、数值与卡片高度变化各自只有一个动画所有者。
 - [ ] 滚动容器具备越界回弹与 `MochiScrollDefaults.flingBehavior()`，搜索、下拉刷新、空状态与错误重试完整可用（按业务适用）。
 - [ ] 点击热区不小于 `44dp`，纯图标控件具备无障碍语义，禁用态、拖出取消、大字号、减弱动画与低版本系统视觉回退表现正常。
-- [ ] 关闭玻璃效果后内容仍清晰可读。未使用已废弃的 `mochiSharedElement`。
-- [ ] 已对照第 5 节完成文案与视觉排查，无中点「·」乱拼异质信息、口号式副标题、空洞形容词、emoji 图标或渐变背景。
+- [ ] 关闭玻璃效果后内容仍清晰可读；阴影仅经 `MochiTheme.shadows` 用于白名单浮层与控件拇指（正文卡片、列表行、按钮与选中指示块无阴影、无装饰描边，选中配色走 `MochiDefaults.selectedIndicator()` / `selectedContent()`）。未使用已废弃的 `mochiSharedElement`。
+- [ ] 已对照第 5 节与 `./gradlew lint`（[Lint 检查](lint.md)）完成文案与视觉排查，无中点「·」乱拼异质信息、口号式副标题、空洞形容词、emoji 图标、渐变背景或未处理的 `Mochi*` 提示。

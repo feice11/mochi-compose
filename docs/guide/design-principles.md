@@ -39,15 +39,15 @@ Higher items in this list override lower ones:
 - All rounded rectangles and pills use `MochiRoundedRectangle` / `MochiCapsule` (`MochiContinuity`); never use `RoundedCornerShape`. True circles may use `CircleShape`.
 - Read corner radii from `MochiTheme.shapes`. General cards and bottom sheets use `28dp` (`extraLarge`), demo introduction cards use `32dp` (`extraLargeIncreased`), and grouped list sections use `26dp` (`MochiListDefaults.SectionCorner`).
 - App-icon-like squircles use `MochiSuperellipse` (`n = 5f` by default), curving continuously along the entire edge with no tangent seam.
-- Navigation transitions retain screen-reported corner radii with G2 continuous contours. Source-card transitions (`mochiNavSource`) keep the rear page stationary by default and mask the captured page's corners via an exterior alpha mask; sheet backdrops (`mochiSheetBackdrop`) interpolate continuously from physical screen corners to the sheet's top G2 corners.
+- Navigation transitions retain screen-reported corner radii with G2 continuous contours. Source-card transitions (`mochiNavSource`) keep the rear page stationary by default and mask the captured page's corners via an exterior alpha mask; sheet backdrops (`mochiSheetBackdrop(state, shrink = MochiSheetDefaults.ShrinkBackdrop)`, enabled by default on Android and off on desktop) interpolate continuously from physical screen corners to the sheet's top G2 corners when `shrink` is active.
 
 See [Theme → MochiShapes](theme.md#mochishapes).
 
 ## 2. Concentric insets and optical balance
 
-1. Concentric corners: a rounded element inset by `padding` inside a rounded container uses inner radius `(outerRadius - padding).coerceAtLeast(4.dp)` (`MochiConcentric.inner` / `MochiConcentricContainer`). Examples include tab bar selection pills, `44dp` bar controls in `MochiSheetHeader` (`max(12dp, topRadius - 22dp)`), and trailing buttons inside text fields (`Height - 2 × TrailingInset`). When wrapping an outer floating frame or keyboard focus ring around an inner indicator, derive `outerRadius = innerRadius + gap` from the runtime-measured gap rather than hardcoding two separate constants. Elements near edges must never poke into outer corner arcs; inset them or give them concentric corners.
+1. Concentric corners: a rounded element inset by `padding` inside a rounded container uses inner radius `(outerRadius - padding).coerceAtLeast(4.dp)` (`MochiConcentric.inner` / `MochiConcentricContainer`). Examples include tab bar selection pills, `44dp` bar controls in `MochiSheetHeader` (`max(12dp, topRadius - 22dp)`), and trailing buttons inside text fields (`Height - 2 × TrailingInset`). When wrapping an outer floating frame or keyboard focus ring (`Modifier.mochiFocusRing` / `MochiFocusRingDefaults`) around an inner indicator, derive `outerRadius = innerRadius + gap` from the runtime-measured gap rather than hardcoding two separate constants. Elements near edges must never poke into outer corner arcs; inset them or give them concentric corners.
 2. Equal capsule end margins: an icon inside a capsule sits at the same distance from the outer end as from the top and bottom edges.
-3. Center icons by ink: `›`, back arrows, checkmarks, activity indicators, and magnifiers align on their actual glyph ink center, not their bounding box. Font cap height (`H`) determines the list chevron's glyph dimensions (approx. `0.6 × capHeight` wide by `capHeight` tall, `1.8dp` stroke), never its vertical position.
+3. Center icons by ink: `›`, back arrows, checkmarks, activity indicators, and magnifiers align on their actual glyph ink center, not their bounding box. Font cap height (`H`) determines the list chevron's glyph dimensions (approx. `0.6 × capHeight` wide by `capHeight` tall, `1.65dp` stroke), never its vertical position.
 4. Layout absorbs whitespace: resolve list and card whitespace through layout padding and natural wrapping while keeping theme font sizes, icon dimensions, and control dimensions unchanged; never back-calculate a group scale factor from card height or row count, and never shrink text or hard-clip to a fixed height.
 5. Consistent text start inset: text-only rows, section headers (`MochiListSectionHeader`), and section footers (`MochiListSectionFooter`) all start at `16dp` (`MochiListDefaults.TextRowPadding`).
 
@@ -80,9 +80,9 @@ Keep only compact unread dots beside the title in `MochiListRow.titleTrailing`, 
 
 #### Settings sections and demo cards
 
-Build settings groups with `MochiListSection` / `MochiListRow` (`DemoSettingsSection` in the demo app); do not place bare `Row`s inside generic cards. Demo introduction cards use `24dp` content padding and the theme's `32dp` (`extraLargeIncreased`) outer corner, sharing `MochiSuperellipse(5f)` icon tiles with catalog entries to display the icon, title, and summary; home catalog tabs share an item-count subtitle ("共 X 个") across expanded and collapsed headers, while the Theme tab omits a subtitle.
+Build settings groups with `MochiListSection` / `MochiListRow` (`DemoSettingsSection` in the demo app); do not place bare `Row`s inside generic cards. Demo introduction cards use `24dp` content padding and the theme's `32dp` (`extraLargeIncreased`) outer corner, sharing `MochiSuperellipse(5f)` icon tiles with catalog entries to display the icon, title, and summary; home catalog tabs share an item-count subtitle ("12 items") across expanded and collapsed headers, while the Theme tab omits a subtitle.
 
-See [Theme](theme.md) and [List](../components/list.md).
+See [Theme → Concentric corners](theme.md#concentric-corners) and [List](../components/list.md).
 
 ## 3. Color and material
 
@@ -112,7 +112,7 @@ Only elements floating above page content may cast shadows, matching the wide, d
 | Drag-reorder lifted items | `MochiReorder`, `MochiEditableGrid` (only while `lift > 0` during active drag; `0` at rest) | `raised` (scaled by `lift`) |
 | In-page surfaces and selection indicators | `MochiListCard`, `MochiListRow`, `MochiCardStack`, `MochiSegmentedControl`, `MochiStepSlider` outer well, in-bar indicators, body `MochiButton` | None by default |
 
-Solid surfaces separate layers through container luminance (`groupedBackground`, `groupedContainer`, `fill`, `secondaryContainer`) without `0.5dp` / `1dp` decorative borders on cards, list rows, bars, segmented controls, composer bars, or solid menus; reserve borders for `MochiButtonStyle.Outlined`, unchecked radio/checkbox rings, concentric avatar cutout rings, color-swatch contrast hairlines, and keyboard focus rings (checked by `MochiUnauthorizedBorder`). Navigation bars (`MochiTabBar`, `MochiNavigationRail`), dropdown menus (`MochiDropdown`), and reaction bars (`MochiReactionBar`) all read `MochiDefaults.selectedIndicator()` (`secondaryContainer`) for selected fills and `MochiDefaults.selectedContent(glass)` (`LocalMochiControlPalette.current?.tabSelected`, falling back to `primary` on glass or `onSecondaryContainer` on solid) for selected foregrounds without inventing standalone gray/white tiles or disparate container tokens.
+Solid surfaces separate layers through container luminance (`groupedBackground`, `groupedContainer`, `fill`, `secondaryContainer`) without `0.5dp` / `1dp` decorative borders on cards, list rows, bars, segmented controls, composer bars, or solid menus; reserve borders for `MochiButtonStyle.Outlined`, unchecked radio/checkbox rings, concentric avatar cutout rings, color-swatch contrast hairlines, and keyboard focus rings (`Modifier.mochiFocusRing`, checked by `MochiUnauthorizedBorder`). Navigation bars (`MochiTabBar`, `MochiNavigationRail`), dropdown menus (`MochiDropdown`), and reaction bars (`MochiReactionBar`) all read `MochiDefaults.selectedIndicator()` (`secondaryContainer`) for selected fills and `MochiDefaults.selectedContent(glass)` (`LocalMochiControlPalette.current?.tabSelected`, falling back to `primary` on glass or `onSecondaryContainer` on solid) for selected foregrounds without inventing standalone gray/white tiles or disparate container tokens.
 
 ### Theme transitions, tab bars, and avatars
 
@@ -136,7 +136,7 @@ See [Theme](theme.md).
 
 See the [Mochi spring system](spring-system.md). Use `MochiSpringState` for velocity handoff and `pulse` for icon feedback.
 
-- Library components select spatial springs from `MochiMotionTokens` (see Choreography below), custom app motion uses `MochiTheme.motionScheme`, in-place content transitions use `MochiSprings.snappy(300)`, and menus use `MochiMotions` (`Ios26` for solid, `Ios27Menu` for liquid glass). Opening may overshoot slightly; closing uses critical damping with zero bounce.
+- Library components select spatial springs from `MochiMotionTokens` (see Choreography below), custom app motion uses `MochiTheme.motionScheme`, in-place content transitions use `MochiBlurTransitions` (`MochiSprings.smooth(480)` enter / `smooth(280)` exit for `Replace`, `mochiSpring(460, bounce = 0.08)` for `Appear`, `mochiSpring(440, bounce = 0.14)` for `MochiCounterText`) and `MochiMorphIconDefaults.Spring` (`mochiSpring(440, bounce = 0.10)`), and menus use `MochiMotions` (`Ios26` for solid, `Ios27Menu` for liquid glass). Opening may overshoot slightly; closing uses critical damping with zero bounce.
 - Menus bloom from their trigger button and shrink back into it; pages expand from `mochiNavSource` cards and collapse back on Back. Interrupted animations continue from their current value and velocity without snapping to the start.
 - Overscroll follows the iOS rubber-band formula (`ProvideMochiOverscroll`) with no hard stop; when the system animation scale is zero, elastic deformations turn off and content transitions complete immediately.
 
@@ -169,7 +169,7 @@ Dropdown menus, popovers, button-anchored confirmations, tip bubbles, and compac
 
 Floating `MochiSheet` detents hide the system navigation handle as soon as opening is requested (`hideNavigationBar = true`). Top corner radii follow `max(physicalRadius, 32dp) - floatingInset`, capped at `48dp`. Inside `MochiSheetHeader`, `44dp` bar buttons sit at equal top/start/end concentric insets of `max(12dp, topRadius - 22dp)` with no bottom padding; wrap body content in `MochiSheetContent` (or `MochiSheetScaffold` for a pinned header) to match those horizontal insets and top gap.
 
-Bottom fill turns on once expansion to `Large` settles, stays active during upward overpull and spring return, and clears on downward collapse, dismissal, or predictive back. Safe-area insets apply only to body content while the sheet surface extends to the screen bottom; the rear page (`mochiSheetBackdrop`) stays uncropped, morphing its corners continuously from physical screen arcs at medium to the sheet's top G2 corners at full height without system elevation shadows. Option cards inside sheets use the grouped container color.
+Bottom fill turns on once expansion to `Large` settles, stays active during upward overpull and spring return, and clears on downward collapse, dismissal, or predictive back. Safe-area insets apply only to body content while the sheet surface extends to the screen bottom; when `shrink` is enabled (`MochiSheetDefaults.ShrinkBackdrop`, `true` on Android and `false` on desktop), the rear page (`mochiSheetBackdrop`) stays uncropped, morphing its corners continuously from physical screen arcs at medium to the sheet's top G2 corners at full height without system elevation shadows. Option cards inside sheets use the grouped container color.
 
 For multi-page sheet flows, pass a dedicated `MochiNavigator` to both `MochiSheet` and its internal `MochiNavHost`, registering stable `navId` values on header buttons for shared toolbar transitions. The outer sheet clips the resting surface; inner side pushes inherit the sheet's current corners (with square bottom corners at full height), and push outlines, dimming, and shadows use the full visible surface height including the navigation bar area, unaffected by fixed body measurement or safe insets. System Back pops internal pages first, and repeated Back presses during the last child's exit animation neither dismiss the sheet nor leak to the rear page.
 
@@ -213,7 +213,7 @@ One state change often moves several elements (when the keyboard rises, the bott
 
 Set the visibility threshold in the units of the animated value. Calendar selection markers use `Control` with a threshold of `0.003` cells. Height changes use `Settle` with a threshold of `0.5px`. When a disclosure row reverses direction, scale the fade-in duration by the remaining opacity and the fade-out duration by both the current opacity and card expansion fraction. Round the result to milliseconds.
 
-Only four categories sit outside these tiers: native extracted or fitted curves (iOS menus `MochiMotions.Ios26` / `Ios27Menu`, lens magnification, liquid-glass press flex), physical inertial settling (wheel pickers), in-place content transitions (`MochiSprings.snappy(300)`), and app-facing `MochiMotionScheme` tokens. New components pick an existing tier first and add a documented tier to `MochiMotionTokens` only when none fits.
+Only four categories sit outside these tiers: native extracted or fitted curves (iOS menus `MochiMotions.Ios26` / `Ios27Menu`, lens magnification, liquid-glass press flex), physical inertial settling (wheel pickers), in-place content transitions (`MochiBlurTransitions` and `MochiMorphIconDefaults`), and app-facing `MochiMotionScheme` tokens. New components pick an existing tier first and add a documented tier to `MochiMotionTokens` only when none fits.
 
 ## 6. No instant content swaps
 
@@ -234,7 +234,7 @@ See [Content transitions](content-transitions.md).
 
 ## 8. Haptics
 
-Haptics fire in two cases only: when state commits, or when crossing a threshold changes what releasing will do. Ordinary taps and releases are silent by default. Route feedback exclusively through Android system haptics (`View.performHapticFeedback`) via `rememberMochiHaptics`, never raw `vibrate(ms)`.
+Haptics fire in two cases only: when state commits, or when crossing a threshold changes what releasing will do. Ordinary taps and releases are silent by default. Route feedback exclusively through `rememberMochiHaptics` (`View.performHapticFeedback` on AndroidX, `LocalHapticFeedback` on desktop Skiko), never raw `vibrate(ms)`.
 
 ## 9. Reuse
 
@@ -278,4 +278,4 @@ Verify every item before submitting a component or demo screen:
 
 - [ ] Applicable push-screen toolbars use library bar controls and register stable `navId` and icon `contentKey` values, including button group items.
 - [ ] Source-card (`mochiNavSource`) versus push navigation is chosen accurately; `mochiSharedElement` is deprecated and has no effect; use `mochiNavSource` instead.
-- [ ] Every integration checklist item reports either "integrated + code location" or "not applicable + reason", keeping compilation, automated tests, and on-device verification distinct.
+- [ ] Application deliveries list only the Mochi mechanisms actually wired and their code locations (without enumerating unused components as "not applicable"), keeping compilation, automated tests, and on-device verification distinct.
