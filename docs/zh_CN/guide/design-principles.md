@@ -45,7 +45,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 ## 二、同心与光学平衡
 
-1. 同形同心：圆角容器内距离边缘 `padding` 放置的圆角元素，其内圆角等于 `(外圆角 - padding).coerceAtLeast(4.dp)`（`MochiConcentric.inner` / `MochiConcentricContainer`）。典型场景包括标签栏选中胶囊、面板头部 `44dp` 按钮（边距 `max(12dp, 顶部圆角 - 22dp)`）以及输入框内嵌发送按钮（`Height - 2 × TrailingInset`）。靠边元素不得刺入外层圆角弧线，应向内缩进或采用同心圆角。
+1. 同形同心：圆角容器内距离边缘 `padding` 放置的圆角元素，其内圆角等于 `(外圆角 - padding).coerceAtLeast(4.dp)`（`MochiConcentric.inner` / `MochiConcentricContainer`）。典型场景包括标签栏选中胶囊、面板头部 `44dp` 按钮（边距 `max(12dp, 顶部圆角 - 22dp)`）以及输入框内嵌发送按钮（`Height - 2 × TrailingInset`）。由内层指示块包出悬浮外框或键盘焦点环时，按运行时实测间距反向推导 `外圆角 = 内圆角 + 间距`，不把内外圆角分别写死为独立常量。靠边元素不得刺入外层圆角弧线，应向内缩进或采用同心圆角。
 2. 四周等距：胶囊内的图标到外侧端点的距离等于到上下边缘的距离。
 3. 图标按墨迹居中：`›`、返回箭头、对勾、转圈加载与放大镜按字形实际墨迹中心对齐，不按包围盒居中。大写字母高度（cap-height，`H`）仅决定列表右箭头的字形尺寸（约 `0.6 × capHeight` 宽、`capHeight` 高、`1.8dp` 线宽），不决定其纵向位置。
 4. 布局消化留白：列表与卡片留白完全通过布局内边距与自然换行计算，保持主题字号、图标尺寸与控件尺寸不变；不从卡片高度或行数反算整体缩放比例，也不缩小字号或按固定高度裁切正文。
@@ -97,6 +97,22 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 浮在内容上的栏、菜单、警告框、底部面板及栏内控件读取 `MochiTheme.materials`（可通过 `mochiGlassMaterials()` 或 `iosMaterials(glass, blur)` 配置）。液态玻璃（`MochiGlass`：`Regular`、`Thick`、`Frosted`）与顶栏滚动边缘模糊（`MochiScrollEdge`，默认 `MochiScrollEdge.Default` 毛玻璃样式）是两个独立开关，任何外观都可开启。正文卡片与列表内嵌控件始终保持实色；正文按钮默认使用纯色样式（`Filled`、`Tonal`），仅在显式选用玻璃样式（`MochiButtonStyle.ProminentGlass` / `Glass`）且 `materials.controlGlass` 非空时绘制玻璃。需要局部关闭玻璃（如包含 `WebView` 的页面）时使用 `MochiMaterialsScope(MochiMaterials())`。
 
 阴影保持宽柔分层、无色带断层（`MochiTheme.shadows`）。模糊、运行时着色器、柔和阴影与高刷新率等高开销特性通过 `MochiGraphics` 图形档位统一控制，不散落系统版本分支；最低图形档位以简化画法保留完整交互功能。
+
+### 阴影白名单、零装饰描边与选中同源
+
+只有浮在页面内容之上的元素允许投射阴影，整体观感对齐 iOS 26 的大半径淡扩散（几乎看不到硬接触边），任何档位的视觉浓淡都不得重于底栏外框的 `raised` 基准。所有阴影统一从 `MochiTheme.shadows` 解析档位并传入 `MochiTheme.colorScheme.shadow` 经 `drawMochiShadow` 绘制，不使用硬编码模糊半径/偏移/透明度、直接调用 `drawRoundRectShadow`、`Modifier.shadow` 或 `GraphicsLayerScope.shadowElevation`（由 `MochiUnauthorizedShadow` 与 `MochiHardcodedShadow` 检查）。
+
+| 元素类别 | 允许的组件范围 | 最高档位 |
+|---|---|---|
+| 浮动栏外框（不含栏内选中块） | `MochiTabBar`、`MochiNavigationRailStyle.Floating`、`MochiSidebarStyle.Floating` | 静止 `raised`，按住过渡至 `lifted`（悬浮侧边抽屉用扩散更宽的 `floating`） |
+| 悬浮操作按钮 | `MochiFloatingActionButton` | 静止 `raised`，按压过渡至 `lifted` |
+| 菜单与弹出面板 | `MochiDropdown`、`MochiPopover`、`MochiEditMenu`、`MochiRadialMenu`、`MochiReactionBar`、`ContextMenuPreview` | `raised` 至 `floating`（`floating` 扩散半径更宽，接触边浓淡不高于 `raised`） |
+| 模态弹窗与浮层提示 | `MochiDialog`、`MochiNotification`、`MochiToast`、`MochiFocusLens`、字母索引浮动气泡 | `raised` 至 `floating` |
+| 开关、滑块与取色拇指 | `MochiSwitch`、`MochiSlider`、`MochiVerticalSlider`、`MochiIntensitySlider`、选色器二维游标与通道拇指 | 静止 `contact`，按住 `contactPressed` |
+| 拖拽排序拾起项 | `MochiReorder`、`MochiEditableGrid`（仅 `lift > 0` 长按拖拽期间，落定后为 `0`） | `raised`（按 `lift` 插值显隐） |
+| 正文内表面与选中指示块 | `MochiListCard`、`MochiListRow`、`MochiCardStack`、`MochiSegmentedControl`、`MochiStepSlider` 外框、栏内选中块、正文 `MochiButton` | 默认无阴影 |
+
+纯色表面通过容器色阶（`groupedBackground`、`groupedContainer`、`fill`、`secondaryContainer`）区分层次，不给卡片、列表行、底栏/侧栏、分段选择器、输入底栏或纯色菜单添加 `0.5dp` / `1dp` 装饰描边；描边仅用于 `MochiButtonStyle.Outlined`、未选中单选/复选框外圈、头像同心裁切环、选色器色块对比细线与键盘焦点环（由 `MochiUnauthorizedBorder` 检查）。导航栏（`MochiTabBar`、`MochiNavigationRail`）、下拉菜单（`MochiDropdown`）与表情回应条（`MochiReactionBar`）的选中底块统一读取 `MochiDefaults.selectedIndicator()`（`secondaryContainer`），选中前景统一读取 `MochiDefaults.selectedContent(glass)`（优先采用 `LocalMochiControlPalette.current?.tabSelected`，否则玻璃态取 `primary`、纯色态取 `onSecondaryContainer`），不在组件内另写独立灰白底色或异色容器。
 
 ### 主题过渡、标签栏与头像
 
@@ -249,6 +265,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 - [ ] 未使用 `RoundedCornerShape`，圆角半径取自 `MochiTheme.shapes` 或组件默认值令牌
 - [ ] 圆角容器内的子元素满足同心关系；分组列表纯文字行、小标题与说明从 `16dp` 起排
 - [ ] 颜色、材质与字阶全部取自 `MochiTheme`，浅色与深色模式都已核对
+- [ ] 阴影仅用于白名单浮层与控件拇指并经 `MochiTheme.shadows` 绘制（视觉不重于 `raised`）；正文卡片、列表行、按钮与选中指示块无阴影、无装饰描边，选中配色走 `MochiDefaults.selectedIndicator()` / `selectedContent()`
 - [ ] 动态内容变化配有连续过渡；拖动过程中逐帧变化的读数直接显示
 - [ ] 卡片高度默认通过 `mochiAnimateHeight` 平滑过渡，首次布局直接呈现，中途打断平滑衔接，未与手势或逐帧高度动画重复叠加
 - [ ] 按压具备指尖高光或跟手形变，滚动容器内遵循 `awaitMochiPress` 节奏，中途打断连续衔接

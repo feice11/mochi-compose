@@ -220,14 +220,14 @@ MochiContextMenu(
 
 | 名称 | 默认值 | 说明 |
 |---|---|---|
-| `container` | 浅色 `Color.White` / 深色 `surfaceContainerHigh` | 未启用菜单玻璃时的纯色胶囊底色 |
+| `container` | 浅色 `surfaceContainerLowest` / 深色 `surfaceContainerHigh` | 未启用菜单玻璃时的纯色胶囊底色 |
 | `content` | `MochiTheme.colorScheme.onSurface` | 纯色模式下未选中回应图标颜色（启用玻璃时切换为 `MochiGlassContent.label`） |
-| `selectedContainer` | 浅色 `primary.copy(alpha = 0.14f)` / 深色 `0.24f` | `selectedTint` 未指定时的选中态圆形高亮底色 |
-| `selectedContent` | `MochiTheme.colorScheme.primary` | `selectedTint` 未指定时的选中态图标颜色 |
-| `moreContainer` | 浅色 `onSurface.copy(alpha = 0.07f)` / 深色 `0.14f` | 纯色模式下尾部可选「`+`」圆钮底色 |
+| `selectedContainer` | `MochiDefaults.selectedIndicator()`（`secondaryContainer`） | `selectedTint` 未指定时的选中态圆形高亮底色，与底栏和下拉菜单选中色同源 |
+| `selectedContent` | `MochiDefaults.selectedContent()`（优先 `tabSelected`，否则 `onSecondaryContainer`） | `selectedTint` 未指定时的选中态图标颜色 |
+| `moreContainer` | `MochiDefaults.fill()` | 纯色模式下尾部可选「`+`」圆钮底色 |
 | `moreContent` | `MochiTheme.colorScheme.onSurfaceVariant` | 纯色模式下尾部「`+`」圆钮图标着色 |
-| `border` | 浅色 `Color.Black.copy(alpha = 0.06f)` / 深色 `Color.White.copy(alpha = 0.12f)` | 纯色模式下的 `0.5.dp` 细描边颜色 |
-| `shadow` | `MochiTheme.colorScheme.shadow` | 纯色模式下的双层浮动胶囊投影基色 |
+| `border` | `Color.Transparent` | 可选纯色胶囊描边颜色（默认不画装饰描边） |
+| `shadow` | `MochiTheme.colorScheme.shadow` | 纯色模式下 `MochiTheme.shadows.raised` 双层投影基色 |
 
 ### `MochiWebPreviewCard`
 

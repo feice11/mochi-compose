@@ -96,7 +96,7 @@ MochiSlider(
 | `MaxStretch` | `10.dp` | 拖出两端时整条滑块的最大橡皮筋拉伸距离 |
 | `DetentPull` | `0.025f` | `detents` 磁性吸附半径占总行程的比例 |
 
-`MochiSliderDefaults.colors(...)` 默认采用 `activeTrack = MochiTheme.colorScheme.primary`、`inactiveTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.sliderThumb()`、`thumbShadow = Color.Black.copy(alpha = 0.22f)` 与 `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`。
+`MochiSliderDefaults.colors(...)` 默认采用 `activeTrack = MochiTheme.colorScheme.primary`、`inactiveTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.sliderThumb()`、`thumbShadow = MochiTheme.colorScheme.shadow` 与 `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`。
 
 ## MochiVerticalSliderDefaults
 
@@ -126,7 +126,7 @@ MochiStepSlider(
 
 ### 交互与几何细节
 
-- **同心三层结构**：外层为带柔和低投影的胶囊容器（高 `56dp`），内层主色填充段从左端铺至旋钮右缘（四周内缩 `Padding` `8dp`），白色圆形旋钮嵌在填充段右端并留出 `ThumbRing`（`4dp`）宽的主色外圈；外胶囊、填充段与旋钮三者同心。
+- **同心三层结构**：外层为实色胶囊容器（高 `56dp`，默认无外阴影），内层主色填充段从左端铺至旋钮右缘（四周内缩 `Padding` `8dp`），白色圆形旋钮嵌在填充段右端并留出 `ThumbRing`（`4dp`）宽的主色外圈；外胶囊、填充段与旋钮三者同心。
 - **刻度与交互**：每一档绘制一枚圆点（已越过段为淡白色 `tickOnFill`，未到达段为半透明前景色 `tick`，旋钮覆盖处自动隐藏）。点击任意位置直达最近档位；按住拖动时旋钮微幅放大并紧跟手指，每越过一档触发轻刻度触感并立即回调 `onValueChange`（无需等待松手），松手或外部修改 `value` 时以带微幅回弹的弹簧吸附到位。
 - **档位文案搭配**：需要展示当前档位名称时，可在滑条上方放置标题行，右侧档位名称使用主题主色，用 `MochiBlurText` 在切换时模糊过渡。
 

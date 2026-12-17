@@ -161,10 +161,10 @@ MochiIconDropdown(
 |---|---|---|---|
 | `buttonColor` | `Color` | `MochiTheme.colorScheme.secondaryContainer` | 按钮底色（半透明色会作为后备预先合成到不透明 `panelColor` 上，避免底部阴影透出） |
 | `buttonContentColor` | `Color` | `MochiTheme.colorScheme.onSecondaryContainer` | 按钮前景文字与图标颜色 |
-| `panelColor` | `Color` | 浅色 `Color.White`，深色 `surfaceContainerHigh` | 菜单面板底色 |
+| `panelColor` | `Color` | 浅色 `surfaceContainerLowest`，深色 `surfaceContainerHigh` | 菜单面板底色 |
 | `panelContentColor` | `Color` | `MochiTheme.colorScheme.onSurface` | 菜单项默认文字与图标颜色（液态玻璃模式下未自定义时切换为 `MochiGlassContent.label`） |
-| `selectedColor` | `Color` | `MochiTheme.colorScheme.tertiaryContainer` | `MochiItemLayout.Material` 下当前选中项的胶囊底色 |
-| `selectedContentColor` | `Color` | `MochiTheme.colorScheme.onTertiaryContainer` | `MochiItemLayout.Material` 下当前选中项的前景色 |
+| `selectedColor` | `Color` | `MochiDefaults.selectedIndicator()`（`secondaryContainer`） | `MochiItemLayout.Material` 下当前选中项的胶囊底色，与底栏和回应条选中色同源 |
+| `selectedContentColor` | `Color` | `MochiDefaults.selectedContent()`（优先 `tabSelected`，否则 `onSecondaryContainer`） | `MochiItemLayout.Material` 下当前选中项的前景色 |
 | `highlightColor` | `Color` | `onSurface.copy(alpha = 0.08f / 0.12f)` | 手指滑过或按住菜单项时的滑动高亮底色（浅色 `0.08f`，深色 `0.12f`） |
 | `destructiveColor` | `Color` | `MochiTheme.colorScheme.error` | `destructive = true` 菜单项的前景色 |
 | `shadowColor` | `Color` | `MochiTheme.colorScheme.shadow` | 面板双层投影基础色 |

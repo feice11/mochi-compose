@@ -288,16 +288,16 @@ fun AppTheme(
 
 ## 阴影档位（`MochiShadows`）
 
-组件通过 `MochiTheme.shadows` 按语义层级选取阴影档位。每一档 `MochiShadowLevel` 由「内收大半径淡环境影（ambient）」与「贴边小半径软接触影（key）」双层高斯阴影组成，并为浅色与深色模式分别配置透明度系数：
+组件通过 `MochiTheme.shadows` 按语义层级选取阴影档位，并统一乘在 `MochiTheme.colorScheme.shadow` 上。只有浮在页面内容之上的外框、浮层与控件拇指允许投射阴影（正文卡片、列表行、普通按钮、分段选择器滑块与栏内选中指示块默认无阴影）。每一档 `MochiShadowLevel` 由「内收大半径淡环境影（ambient）」与「贴边小半径软接触影（key）」双层高斯阴影组成，越高的浮层扩散半径越大、接触影越淡，使顶层浮层的视觉浓淡始终不重于底栏外框的 `raised`：
 
 | 档位 | 默认参数特征 | 典型使用组件 |
 |---|---|---|
-| `contact` | 仅接触影（偏移 `1.5.dp`、模糊 `3.dp`、系数 `0.5`） | 静止态开关拇指、滑块圆钮、分段选择器选中滑块 |
-| `contactPressed` | 仅接触影（偏移 `3.5.dp`、模糊 `7.dp`、系数 `0.8`） | 按住拖动中的开关与滑块拇指 |
-| `low` | `elevation(0.2f)` | 步进滑条浮块 |
-| `raised` | `elevation(0.35f)` | 静止态纯色标签栏 |
-| `lifted` | `elevation(0.6f)` | 按住态标签栏、字母索引条、提示条（`MochiToastHost`） |
-| `floating` | 扩散半径同 `elevation(1f)`，加深不透明度（环境影浅 `0.17` / 深 `0.34`，接触影浅 `0.06` / 深 `0.20`） | 展开的下拉菜单、上下文菜单、弹出层、警告框与侧边栏 |
+| `contact` | 环境影 `2.dp / 6.dp`（浅 `0.05` / 深 `0.08`）+ 接触影 `1.dp / 2.5.dp`（浅 `0.03` / 深 `0.045`） | 静止态开关拇指、滑块圆钮、强度滑条圆钮、取色器游标与通道拇指 |
+| `contactPressed` | 环境影 `4.dp / 10.dp`（浅 `0.065` / 深 `0.10`）+ 接触影 `1.5.dp / 4.dp`（浅 `0.028` / 深 `0.045`） | 按住拖动中的开关、滑块与取色器拇指 |
+| `low` | `elevation(0.2f)`（合成峰值浅 `8.4%` / 深 `15.8%`） | 低浮起轻浮层 |
+| `raised` | `elevation(0.35f)`（合成峰值浅 `8.6%` / 深 `16.3%`，全库视觉浓淡上限基准） | 静止态纯色底栏与悬浮侧栏外框、FAB、表情回应条、长按拖拽拾起项、字母索引气泡 |
+| `lifted` | `elevation(0.6f)`（合成峰值浅 `9.0%` / 深 `17.1%`） | 按住态底栏与 FAB、提示条（`MochiToastHost`） |
+| `floating` | `elevation(1f)`（模糊 `28.dp`、内收 `8.dp`，环境影浅 `0.082` / 深 `0.155`，接触影浅 `0.016` / 深 `0.034`） | 展开的下拉菜单、编辑菜单、轮盘菜单、弹出层、警告框、顶部通知、放大镜与浮动侧边栏 |
 | `rest` | `elevation(0f)` | 菜单与弹出层展开动画的起始插值档位 |
 
 在根部替换单个档位或切换无阴影扁平风格：
@@ -392,6 +392,7 @@ MochiConcentricContainer(corner = corner, padding = padding) {
   - `groupedBackground()` / `groupedContainer()`：iOS 内嵌分组列表（inset grouped）的页面背景与卡片表面色（浅色灰底白卡片；深色纯黑或最深底配亮一档卡片）。在底部面板内部（`LocalMochiElevated.current == true`）自动切换为 elevated 层级色阶；在玻璃面板内部自动返回透明页面底与半透明卡片色以透出面板玻璃。
   - `sheetBackground()`：底部面板表面背景色（浅色 `surfaceContainer`、深色 `surfaceContainerLow`，玻璃面板内读取为透明）。
   - `fill()`：控件底槽半透明填充色（默认浅色 `onSurface` `12%`、深色 `24%`），用于关闭态开关轨道、滑块未填充段与分段选择器底槽，在白卡片与灰页面底上都能清晰分辨。
+  - `selectedIndicator()` / `selectedContent(glass)`：导航栏、下拉菜单与表情回应条共用的选中底块与前景着色来源（底块统一为 `secondaryContainer`；前景色优先读取 `LocalMochiControlPalette.current?.tabSelected`，否则玻璃态取 `primary`、纯色态取 `onSecondaryContainer`）。
   - `DisabledAlpha`（`0.4f`）与 `scrim()`（浅色黑 `30%`、深色黑 `50%`）：全局统一的禁用态不透明度与模态遮罩颜色。
 - **外观控件配色（`MochiControlPalette`）**：外观模块通过 `LocalMochiControlPalette` 覆盖开关与滑块圆钮（`thumb`、`sliderThumb`）、未激活轨道（`inactiveTrack`）、开关激活轨道（`switchTrack`）、控件底槽填充（`fill`）、列表右箭头（`listChevron`）、列表分隔线（`listDivider`）及标签栏选中色（`tabSelected`），未指定的角色保持 `Color.Unspecified` 并回退至 Mochi 默认规则。
 - `MochiGraphics.level` 默认为 `High`。`Mid` 保留平台支持的模糊和阴影，关闭玻璃折射和融球连接，主题揭开使用硬边。`Extra` 将 `blurScale` 设为 `1.5f`，仅 AndroidX 请求当前分辨率下的最高刷新率。

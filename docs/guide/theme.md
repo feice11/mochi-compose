@@ -288,16 +288,16 @@ For the normalized polygon library (`MochiExpressiveShapes` covering all 35 Mate
 
 ## Shadow levels (`MochiShadows`)
 
-Components select semantic shadow levels from `MochiTheme.shadows`. Each `MochiShadowLevel` combines a wide, inset ambient Gaussian layer with a tight, soft key contact layer, storing separate light and dark opacity multipliers:
+Components select semantic shadow levels from `MochiTheme.shadows`, all multiplied directly against `MochiTheme.colorScheme.shadow`. Only outer frames, overlays, and control thumbs floating above page content cast shadows (body cards, list rows, regular buttons, segmented control thumbs, and bar selection indicators draw no shadow by default). Each `MochiShadowLevel` pairs an inset, wide ambient Gaussian layer with a tight, soft key contact layer; higher tiers spread wider with softer contact edges so top-level overlays never look heavier than the `raised` tab bar frame:
 
 | Level | Default Profile | Used By |
 |---|---|---|
-| `contact` | Contact layer only (`1.5.dp` offset, `3.dp` blur, `0.5` alpha multiplier) | Resting switch thumbs, slider knobs, segmented control indicators |
-| `contactPressed` | Contact layer only (`3.5.dp` offset, `7.dp` blur, `0.8` alpha multiplier) | Held or dragged switch and slider thumbs |
-| `low` | `elevation(0.2f)` | Step slider knobs |
-| `raised` | `elevation(0.35f)` | Solid tab bars at rest |
-| `lifted` | `elevation(0.6f)` | Held tab bars, alphabet index bars, toasts (`MochiToastHost`) |
-| `floating` | Spread matching `elevation(1f)` with deeper opacity (ambient `0.17` light / `0.34` dark, key `0.06` light / `0.20` dark) | Open dropdowns, context menus, popovers, alerts, and sidebars |
+| `contact` | Ambient `2.dp / 6.dp` (`0.05` light / `0.08` dark) + key `1.dp / 2.5.dp` (`0.03` light / `0.045` dark) | Resting switch thumbs, slider knobs, intensity slider knobs, color-picker cursors and channel thumbs |
+| `contactPressed` | Ambient `4.dp / 10.dp` (`0.065` light / `0.10` dark) + key `1.5.dp / 4.dp` (`0.028` light / `0.045` dark) | Held or dragged switch, slider, and color-picker thumbs |
+| `low` | `elevation(0.2f)` (`8.4%` light / `15.8%` dark combined peak) | Low-elevation floating accents |
+| `raised` | `elevation(0.35f)` (`8.6%` light / `16.3%` dark combined peak; visual weight benchmark) | Resting solid tab bar and floating rail outer frames, FABs, reaction bars, lifted drag-reorder items, alphabet index bubbles |
+| `lifted` | `elevation(0.6f)` (`9.0%` light / `17.1%` dark combined peak) | Held tab bars and FABs, toasts (`MochiToastHost`) |
+| `floating` | `elevation(1f)` (`28.dp` blur, `8.dp` inset; ambient `0.082` light / `0.155` dark, key `0.016` light / `0.034` dark) | Open dropdowns, edit menus, radial menus, popovers, alerts, top notifications, focus lenses, and floating sidebars |
 | `rest` | `elevation(0f)` | Starting interpolation state for expanding menus and popovers |
 
 Override individual levels or flatten all shadows at the root:
@@ -392,6 +392,7 @@ Presets built via `MochiMotions.springPreset` use critical damping (`ζ = 1.0`) 
   - `groupedBackground()` / `groupedContainer()`: iOS inset-grouped page and card colors (light gray page with white cards in light mode; deepest surface with one-step-brighter cards in dark mode). Inside bottom sheets (`LocalMochiElevated.current == true`), both automatically step up to the elevated surface pair; inside glass sheets, `groupedBackground()` becomes transparent and `groupedContainer()` becomes translucent so the sheet's glass shows through.
   - `sheetBackground()`: Bottom sheet surface color (`surfaceContainer` in light mode, `surfaceContainerLow` in dark mode, or transparent inside a glass sheet).
   - `fill()`: Translucent control track fill (`onSurface` at `12%` in light mode, `24%` in dark mode by default) used for inactive switch tracks, unfilled slider/progress segments, and segmented control wells so tracks remain visible on both white cards and gray pages.
+  - `selectedIndicator()` / `selectedContent(glass)`: Shared selection pill and foreground colors across navigation bars, dropdown menus, and reaction bars (`secondaryContainer` indicator fill; `LocalMochiControlPalette.current?.tabSelected` when specified, falling back to `primary` on glass or `onSecondaryContainer` on solid surfaces).
   - `DisabledAlpha` (`0.4f`) and `scrim()` (`30%` black in light mode, `50%` black in dark mode): Shared disabled opacity and modal backdrop scrim.
 - **Appearance control overrides (`MochiControlPalette`)**: Appearance modules provide `LocalMochiControlPalette` to override switch and slider knobs (`thumb`, `sliderThumb`), inactive tracks (`inactiveTrack`), active switch tracks (`switchTrack`), control wells (`fill`), list row chevrons (`listChevron`), list dividers (`listDivider`), and selected tab tint (`tabSelected`). Roles left as `Color.Unspecified` fall back to Mochi's defaults.
 - `MochiGraphics.level` defaults to `High`. `Mid` retains supported blur and shadows, disables glass refraction and metaball necks, and uses a hard reveal edge. `Extra` sets `blurScale` to `1.5f`. Only AndroidX requests the highest refresh rate at the current resolution.

@@ -96,7 +96,7 @@ MochiSlider(
 | `MaxStretch` | `10.dp` | Maximum rubber-band stretch past either end |
 | `DetentPull` | `0.025f` | Magnetic snap radius around each detent as a fraction of the full range |
 
-`MochiSliderDefaults.colors(...)` defaults to `activeTrack = MochiTheme.colorScheme.primary`, `inactiveTrack = MochiDefaults.controlTrack()`, `thumb = MochiDefaults.sliderThumb()`, `thumbShadow = Color.Black.copy(alpha = 0.22f)`, and `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`.
+`MochiSliderDefaults.colors(...)` defaults to `activeTrack = MochiTheme.colorScheme.primary`, `inactiveTrack = MochiDefaults.controlTrack()`, `thumb = MochiDefaults.sliderThumb()`, `thumbShadow = MochiTheme.colorScheme.shadow`, and `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`.
 
 ## MochiVerticalSliderDefaults
 
@@ -126,7 +126,7 @@ MochiStepSlider(
 
 ### Interaction and geometry
 
-- **Concentric three-layer capsule**: Renders a `56dp`-tall outer capsule with a soft low shadow, an inner fill segment inset by `Padding` (`8dp`) that extends from the start to the right edge of the thumb, and a white circular thumb framed by a `ThumbRing` (`4dp`) ring of the fill color, keeping the outer shell, fill, and thumb concentric.
+- **Concentric three-layer capsule**: Renders a `56dp`-tall solid outer capsule (with no outer drop shadow by default), an inner fill segment inset by `Padding` (`8dp`) that extends from the start to the right edge of the thumb, and a white circular thumb framed by a `ThumbRing` (`4dp`) ring of the fill color, keeping the outer shell, fill, and thumb concentric.
 - **Ticks and snapping**: Draws one dot per level (`tickOnFill` over the filled segment, `tick` ahead, hidden beneath the thumb). Tapping jumps to the nearest level; dragging scales the thumb slightly, tracks the finger, and invokes `onValueChange` with a tick haptic immediately as each level is crossed, settling onto the nearest level with a slight spring bounce on release (and using the same spring when `value` changes externally).
 - **Pairing with level labels**: To display the active level name, place a header row above the slider and render the level text in the primary color with `MochiBlurText` so it blur-crossfades when the level changes.
 

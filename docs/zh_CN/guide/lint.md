@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/lint.md)
 
-`mochi-compose` 自带 Android Lint 检查，覆盖版面、文案、圆角、按压反馈和内容过渡。规则对应 [应用接入规范](application-integration.md) 与 [设计规范](design-principles.md)。
+`mochi-compose` 自带 Android Lint 检查，覆盖版面、文案、圆角、阴影与描边、按压反馈和内容过渡。规则对应 [应用接入规范](application-integration.md) 与 [设计规范](design-principles.md)。
 
 ## 接入
 
@@ -29,6 +29,9 @@
 | `MochiInstantCounter` | Warning | Material 或 Mochi 的 `Text` 直接显示 `Int` 或 `Long` 引用的无参 `toString()` 结果 | 变化的整数用 `MochiCounterText(count.toLong())` |
 | `MochiDoubleSizeAnimation` | Warning | `MochiBlurText`、`MochiCounterText` 自身或只含这一项的 Compose 基础布局使用 `animateContentSize` | 去掉外层尺寸动画，让文字组件独自控制尺寸变化 |
 | `MochiInlineMotion` | Informational | Android 应用模块的 `@Composable` 函数里直接调用 Compose 的 `spring` 或 `tween`，跳过非 `Float` 动画和显式使用 `LinearEasing` 的时间轴 | 按用途选择 `MochiMotionTokens`，如位移用 `Control`，淡入用 `Fade` |
+| `MochiUnauthorizedShadow` | Warning | 在浮动白名单（底栏/悬浮侧栏外框、FAB、菜单、弹窗/提示浮层、开关/滑块/取色拇指及拖拽拾起项）之外调用 `drawMochiShadow`、`drawRoundRectShadow`、`Modifier.shadow`、`Modifier.dropShadow` 或设置非零 `shadowElevation` | 正文卡片、列表行、按钮与选中指示块默认不画阴影；确属浮层组件时复用现有浮层容器 |
+| `MochiHardcodedShadow` | Warning | 在 `MochiShadows.kt` / `MochiMetaball.kt` 之外直接构造 `MochiMetaballShadow` 或 `MochiShadowLevel`、直接调用 `drawRoundRectShadow` / `Paint.setShadowLayer`，或使用 `Modifier.shadow` / 非零 `shadowElevation` | 从 `MochiTheme.shadows` 解析语义档位并配合 `MochiTheme.colorScheme.shadow` 调用 `drawMochiShadow` |
+| `MochiUnauthorizedBorder` | Warning | 库内非描边白名单组件调用 `mochiBorder` / `Modifier.border`，或应用层向 `MochiListCard`、`MochiListSection`、`MochiListRow`、`MochiCardStack`、`MochiSegmentedControl`、`MochiTabBar`、`MochiNavigationRail` 等传入描边修饰符 | 去掉装饰性细描边，依靠 `groupedBackground`、`groupedContainer` 与 `MochiDefaults.selectedIndicator()` 的表面色阶区分层次 |
 
 显式传入 `indication`（含 `null`）或将 `enabled` 固定为 `false` 时，按压检查跳过该调用。图标和数字检查跳过已有 `MochiBlurCrossfade`、`AnimatedContent` 或 `Crossfade` 的内容。数字检查也跳过常量、拼接和带进制参数的转换。
 
