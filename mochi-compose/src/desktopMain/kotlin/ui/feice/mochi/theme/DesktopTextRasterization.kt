@@ -1,10 +1,14 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist")
+
 package ui.feice.mochi.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.FontHinting
@@ -106,25 +110,26 @@ private val clearTypeAnimatedParagraphStyle: PlatformParagraphStyle by lazy {
     )
 }
 
-@OptIn(ExperimentalTextApi::class)
-private val grayscaleFallbackParagraphStyle: PlatformParagraphStyle by lazy {
-    PlatformParagraphStyle(
-        FontRasterizationSettings(
-            smoothing = FontSmoothing.AntiAlias,
-            hinting = if (Platform.isWindows()) FontHinting.Normal else FontHinting.Slight,
-            subpixelPositioning = true,
-            autoHintingForced = false,
-        ),
-    )
+/**
+ * 桌面端次像素锐利文字（ClearType）的平台默认开关：Windows 默认开启（`true`），macOS、Linux 等其他系统默认关闭（`false`）。
+ */
+public val isMochiDesktopSubpixelTextDefault: Boolean
+    get() = Platform.isWindows()
+
+/**
+ * 控制当前组合树是否启用桌面端 ClearType 次像素文字光栅化；运行时切换即时重排文本样式。
+ */
+public val LocalMochiDesktopSubpixelText: ProvidableCompositionLocal<Boolean> = compositionLocalOf {
+    isMochiDesktopSubpixelTextDefault
 }
 
 internal fun TextStyle.withDesktopRasterization(subpixelEnabled: Boolean): TextStyle {
-    // 尊重调用方已显式传入的自定义 PlatformParagraphStyle
-    if (platformStyle?.paragraphStyle != null) return this
-    val targetParagraph = when {
-        !subpixelEnabled -> grayscaleFallbackParagraphStyle
-        textMotion == TextMotion.Animated -> clearTypeAnimatedParagraphStyle
-        else -> clearTypeStaticParagraphStyle
+    // 尊重调用方已显式传入的自定义 PlatformParagraphStyle；关闭次像素开关时保持 Compose 默认灰度抗锯齿样式
+    if (platformStyle?.paragraphStyle != null || !subpixelEnabled) return this
+    val targetParagraph = if (textMotion == TextMotion.Animated) {
+        clearTypeAnimatedParagraphStyle
+    } else {
+        clearTypeStaticParagraphStyle
     }
     return copy(
         platformStyle = PlatformTextStyle(
@@ -134,45 +139,54 @@ internal fun TextStyle.withDesktopRasterization(subpixelEnabled: Boolean): TextS
     )
 }
 
-internal fun MochiTextStyles.withDesktopRasterization(subpixelEnabled: Boolean): MochiTextStyles = copy(
-    displayLarge = displayLarge.withDesktopRasterization(subpixelEnabled),
-    displayMedium = displayMedium.withDesktopRasterization(subpixelEnabled),
-    displaySmall = displaySmall.withDesktopRasterization(subpixelEnabled),
-    headlineLarge = headlineLarge.withDesktopRasterization(subpixelEnabled),
-    headlineMedium = headlineMedium.withDesktopRasterization(subpixelEnabled),
-    headlineSmall = headlineSmall.withDesktopRasterization(subpixelEnabled),
-    titleLarge = titleLarge.withDesktopRasterization(subpixelEnabled),
-    titleMedium = titleMedium.withDesktopRasterization(subpixelEnabled),
-    titleSmall = titleSmall.withDesktopRasterization(subpixelEnabled),
-    bodyLarge = bodyLarge.withDesktopRasterization(subpixelEnabled),
-    bodyMedium = bodyMedium.withDesktopRasterization(subpixelEnabled),
-    bodySmall = bodySmall.withDesktopRasterization(subpixelEnabled),
-    labelLarge = labelLarge.withDesktopRasterization(subpixelEnabled),
-    labelMedium = labelMedium.withDesktopRasterization(subpixelEnabled),
-    labelSmall = labelSmall.withDesktopRasterization(subpixelEnabled),
-    largeTitle = largeTitle.withDesktopRasterization(subpixelEnabled),
-    navTitle = navTitle.withDesktopRasterization(subpixelEnabled),
-    body = body.withDesktopRasterization(subpixelEnabled),
-    subhead = subhead.withDesktopRasterization(subpixelEnabled),
-    footnote = footnote.withDesktopRasterization(subpixelEnabled),
-)
+internal fun MochiTextStyles.withDesktopRasterization(subpixelEnabled: Boolean): MochiTextStyles {
+    if (!subpixelEnabled) return this
+    return copy(
+        displayLarge = displayLarge.withDesktopRasterization(true),
+        displayMedium = displayMedium.withDesktopRasterization(true),
+        displaySmall = displaySmall.withDesktopRasterization(true),
+        headlineLarge = headlineLarge.withDesktopRasterization(true),
+        headlineMedium = headlineMedium.withDesktopRasterization(true),
+        headlineSmall = headlineSmall.withDesktopRasterization(true),
+        titleLarge = titleLarge.withDesktopRasterization(true),
+        titleMedium = titleMedium.withDesktopRasterization(true),
+        titleSmall = titleSmall.withDesktopRasterization(true),
+        bodyLarge = bodyLarge.withDesktopRasterization(true),
+        bodyMedium = bodyMedium.withDesktopRasterization(true),
+        bodySmall = bodySmall.withDesktopRasterization(true),
+        labelLarge = labelLarge.withDesktopRasterization(true),
+        labelMedium = labelMedium.withDesktopRasterization(true),
+        labelSmall = labelSmall.withDesktopRasterization(true),
+        largeTitle = largeTitle.withDesktopRasterization(true),
+        navTitle = navTitle.withDesktopRasterization(true),
+        body = body.withDesktopRasterization(true),
+        subhead = subhead.withDesktopRasterization(true),
+        footnote = footnote.withDesktopRasterization(true),
+    )
+}
 
 /**
- * 在桌面不透明窗口根部统一注入 ClearType 次像素文字光栅化与 Hinting 配置；
- * 透明窗口或系统关闭 ClearType 时自动降级为灰度抗锯齿，避免透明边缘彩色伪影。
+ * 桌面端文字光栅化主题入口：
+ * - [subpixelText] 默认在 Windows 开启、其他系统关闭；开启且窗口不透明、系统支持 ClearType 时注入 LCD 次像素抗锯齿与字阶 Hinting；
+ * - [subpixelText] 为 `false`、透明窗口或系统关闭 ClearType 时回退至 Compose 默认灰度抗锯齿，运行时切换即时生效。
  */
 @Composable
-internal fun ProvideMochiDesktopTypography(windowTransparent: Boolean = false, content: @Composable () -> Unit) {
-    val subpixel = !windowTransparent && DesktopClearTypeConfig.isSubpixelSupported
+public fun ProvideMochiDesktopTypography(
+    subpixelText: Boolean = LocalMochiDesktopSubpixelText.current,
+    windowTransparent: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val effectiveSubpixel = subpixelText && !windowTransparent && DesktopClearTypeConfig.isSubpixelSupported
     val baseStyles = LocalMochiTextStyles.current
     val baseDefaultText = LocalTextStyle.current
-    val desktopStyles = remember(baseStyles, subpixel) {
-        baseStyles.withDesktopRasterization(subpixel)
+    val desktopStyles = remember(baseStyles, effectiveSubpixel) {
+        baseStyles.withDesktopRasterization(effectiveSubpixel)
     }
-    val desktopDefaultText = remember(baseDefaultText, subpixel) {
-        baseDefaultText.withDesktopRasterization(subpixel)
+    val desktopDefaultText = remember(baseDefaultText, effectiveSubpixel) {
+        baseDefaultText.withDesktopRasterization(effectiveSubpixel)
     }
     CompositionLocalProvider(
+        LocalMochiDesktopSubpixelText provides subpixelText,
         LocalMochiTextStyles provides desktopStyles,
         LocalTextStyle provides desktopDefaultText,
         content = content,

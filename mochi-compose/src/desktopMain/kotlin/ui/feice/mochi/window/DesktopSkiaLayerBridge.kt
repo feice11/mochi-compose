@@ -25,6 +25,7 @@ import org.jetbrains.skia.PixelGeometry
 import org.jetbrains.skiko.SkiaLayer
 import org.jetbrains.skiko.SkikoRenderDelegate
 import ui.feice.mochi.theme.DesktopClearTypeConfig
+import ui.feice.mochi.theme.isMochiDesktopSubpixelTextDefault
 
 /**
  * 连接 [ComposeWindow] 内部 [SkiaLayer] 的桌面宿主桥接器：
@@ -60,7 +61,12 @@ internal object DesktopSkiaLayerBridge {
         return layer?.transparency == true
     }
 
-    fun syncWindow(window: ComposeWindow, state: WindowState?, backgroundArgb: Int) {
+    fun syncWindow(
+        window: ComposeWindow,
+        state: WindowState?,
+        backgroundArgb: Int,
+        subpixelText: Boolean = isMochiDesktopSubpixelTextDefault,
+    ) {
         val opaqueArgb = backgroundArgb or (0xFF shl 24)
         val awtBg = AwtColor(opaqueArgb, false)
         if (!window.isUndecorated || findSkiaLayer(window.contentPane)?.transparency != true) {
@@ -82,8 +88,14 @@ internal object DesktopSkiaLayerBridge {
             sessions.getOrPut(window) { BridgeSession(window) }
         }
         session.state = state
+        session.updateSubpixelText(subpixelText)
         session.updateBackground(opaqueArgb, awtBg)
         session.tryBindSkiaLayer()
+    }
+
+    fun updateSubpixelText(window: ComposeWindow, subpixelText: Boolean) {
+        val session = synchronized(sessions) { sessions[window] } ?: return
+        session.updateSubpixelText(subpixelText)
     }
 
     fun onDisplayOrDpiChanged(window: ComposeWindow) {
@@ -110,7 +122,8 @@ internal object DesktopSkiaLayerBridge {
         var opaqueBackgroundArgb: Int = 0xFFF5F5F7.toInt()
         private var awtBackground: AwtColor = AwtColor(opaqueBackgroundArgb, false)
         private var renderWrapper: MochiSkikoRenderDelegate? = null
-        private var pixelGeometryApplied = false
+        private var subpixelTextEnabled: Boolean = isMochiDesktopSubpixelTextDefault
+        private var appliedPixelGeometry: PixelGeometry? = null
         private var d3dAsyncFenceBound = false
         private var d3dDrawLock: Any? = null
 
@@ -141,13 +154,20 @@ internal object DesktopSkiaLayerBridge {
             }
         }
 
+        fun updateSubpixelText(enabled: Boolean) {
+            if (subpixelTextEnabled != enabled) {
+                subpixelTextEnabled = enabled
+                skiaLayer?.let(::syncLayerPixelGeometryIfNeeded)
+            }
+        }
+
         fun tryBindSkiaLayer() {
             val layer = skiaLayer?.takeIf { it.isDisplayable || it.parent != null }
                 ?: findSkiaLayer(window.contentPane)
                 ?: return
             if (skiaLayer !== layer) {
                 skiaLayer = layer
-                pixelGeometryApplied = false
+                appliedPixelGeometry = null
                 d3dAsyncFenceBound = false
                 d3dDrawLock = null
             }
@@ -157,8 +177,8 @@ internal object DesktopSkiaLayerBridge {
             if (!layer.transparency) {
                 if (layer.background != awtBackground) layer.background = awtBackground
                 if (layer.canvas.background != awtBackground) layer.canvas.background = awtBackground
-                applySystemPixelGeometryIfNeeded(layer)
             }
+            syncLayerPixelGeometryIfNeeded(layer)
 
             val currentDelegate = layer.renderDelegate
             if (currentDelegate != null && currentDelegate !is MochiSkikoRenderDelegate) {
@@ -376,18 +396,21 @@ internal object DesktopSkiaLayerBridge {
                 candidate.javaClass.declaredFields.any { it.name == "_composeContainer" }
             }
 
-        private fun applySystemPixelGeometryIfNeeded(layer: SkiaLayer) {
-            if (pixelGeometryApplied) return
-            pixelGeometryApplied = true
-            val desired = DesktopClearTypeConfig.systemPixelGeometry
-            if (desired == PixelGeometry.UNKNOWN) return
+        private fun syncLayerPixelGeometryIfNeeded(layer: SkiaLayer) {
+            val desired = if (subpixelTextEnabled && !layer.transparency) {
+                DesktopClearTypeConfig.systemPixelGeometry
+            } else {
+                PixelGeometry.UNKNOWN
+            }
+            if (appliedPixelGeometry == desired && layer.pixelGeometry == desired) return
+            appliedPixelGeometry = desired
             runCatching {
                 val field = SkiaLayer::class.java.getDeclaredField("pixelGeometry")
                 field.isAccessible = true
                 val current = field.get(layer) as? PixelGeometry
                 if (current != desired) {
                     field.set(layer, desired)
-                    // 若 Direct3DRedrawer 此前已用 UNKNOWN 初始化过 Surface，将 currentWidth 置 0 使下一帧自动按新 PixelGeometry 重建 Surface
+                    // 将 Direct3DContextHandler.currentWidth 置 0，使下一帧立即按新的 SurfaceProps(pixelGeometry) 重建 DXGI Surface
                     val redrawer = SkiaLayer::class.java.methods
                         .firstOrNull { it.name.startsWith("getRedrawer") && it.parameterCount == 0 }
                         ?.invoke(layer)

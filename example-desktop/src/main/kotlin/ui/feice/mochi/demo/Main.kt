@@ -158,6 +158,7 @@ fun main(args: Array<String>) {
             awtIcons = demoWindowAwtIcons,
             minimumSize = Dimension(320, 400),
             labels = labels,
+            subpixelText = appearance.subpixelText,
             backEnabled = !covered,
             fallbackOnBack = DesktopWindowShortcuts::invokeRegisteredBack,
             onPreviewKeyEvent = DesktopWindowShortcuts::onPreviewKeyEvent,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.graphics.Color
@@ -113,6 +114,7 @@ class DesktopExperience21Test {
         fun edt(block: () -> Unit) = SwingUtilities.invokeAndWait(block)
 
         val listState = LazyListState()
+        val subpixelTextState = mutableStateOf(true)
         lateinit var overscroll: MochiOverscrollEffect
         lateinit var window: ComposeWindow
         lateinit var state: WindowState
@@ -134,6 +136,7 @@ class DesktopExperience21Test {
                                 onCloseRequest = {},
                                 title = "Mochi",
                                 minimumSize = Dimension(320, 400),
+                                subpixelText = subpixelTextState.value,
                                 hitRegions = hitRegions,
                             ) {
                                 overscroll = rememberMochiOverscrollEffect()
@@ -174,12 +177,13 @@ class DesktopExperience21Test {
             }
             val layer = checkNotNull(skiaLayer)
 
-            // 1. 验证纯白底纯黑字下的 ClearType 次像素抗锯齿：
+            // 1. 验证纯白底纯黑字下的 ClearType 次像素抗锯齿及运行时 subpixelText 开关即时切换：
             //    注意 SkiaLayer.screenshot() 内部固定以 Canvas(bitmap, surfaceProps = null)（即 PixelGeometry.UNKNOWN）回放 Picture，
             //    会强行抹除次像素边缘；此处按 Direct3DContextHandler.initCanvas 真实上屏路径以 SurfaceProps(pixelGeometry = layer.pixelGeometry) 回放当前帧 Picture。
-            if (layer.pixelGeometry != PixelGeometry.UNKNOWN) {
-                var subpixelColoredPixels = 0
+            fun countSubpixelPixels(): Int {
+                var colored = 0
                 edt {
+                    layer.renderImmediately()
                     val shot = captureSkiaLayerWithSurfaceGeometry(layer)
                     assertNotNull("SkiaLayer Picture 回放位图应非空", shot)
                     val bmp = checkNotNull(shot)
@@ -194,7 +198,7 @@ class DesktopExperience21Test {
                                 val b = argb and 0xFF
                                 val lum = (r + g + b) / 3
                                 if (lum in 35..235 && abs(r - b) >= 12) {
-                                    subpixelColoredPixels++
+                                    colored++
                                 }
                             }
                         }
@@ -202,9 +206,31 @@ class DesktopExperience21Test {
                         bmp.close()
                     }
                 }
+                return colored
+            }
+
+            if (layer.pixelGeometry != PixelGeometry.UNKNOWN) {
+                val subpixelColoredPixels = countSubpixelPixels()
                 assertTrue(
-                    "开启 ClearType 的 Windows 不透明窗口应渲染 RGB 次像素抗锯齿边缘（实际 |R-B|>=12 像素数=$subpixelColoredPixels）",
+                    "开启 ClearType 的 Windows 不透明窗口默认应渲染 RGB 次像素抗锯齿边缘（实际 |R-B|>=12 像素数=$subpixelColoredPixels）",
                     subpixelColoredPixels > 80,
+                )
+
+                // 运行时关闭 subpixelText：应即时切回 Compose 默认灰度抗锯齿且 SkiaLayer.pixelGeometry 重置为 UNKNOWN
+                edt { subpixelTextState.value = false }
+                Thread.sleep(50)
+                val grayscaleColoredPixels = countSubpixelPixels()
+                assertEquals("关闭 subpixelText 后 SkiaLayer 应立即回退为 PixelGeometry.UNKNOWN", PixelGeometry.UNKNOWN, layer.pixelGeometry)
+                assertEquals("关闭 subpixelText 后白底黑字不应再有 RGB 次像素边缘", 0, grayscaleColoredPixels)
+
+                // 运行时重新开启 subpixelText：应即时恢复 ClearType 次像素抗锯齿
+                edt { subpixelTextState.value = true }
+                Thread.sleep(50)
+                val restoredColoredPixels = countSubpixelPixels()
+                assertTrue("重新开启 subpixelText 后 SkiaLayer 应立即恢复系统次像素排列", layer.pixelGeometry != PixelGeometry.UNKNOWN)
+                assertTrue(
+                    "重新开启 subpixelText 后应立即恢复 RGB 次像素抗锯齿（实际像素数=$restoredColoredPixels）",
+                    restoredColoredPixels > 80,
                 )
             }
 

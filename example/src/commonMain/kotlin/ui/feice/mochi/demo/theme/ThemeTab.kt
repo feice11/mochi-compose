@@ -40,6 +40,7 @@ import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.isDark
 import ui.feice.mochi.demo.rememberLanguageSelection
 import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.supportsDesktopSubpixelText
 import ui.feice.mochi.demo.supportsForceGlsl
 import ui.feice.mochi.demo.supportsLegacyLiquidGlass
 import ui.feice.mochi.demo.supportsWallpaperColors
@@ -189,6 +190,17 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     subtitle = tr("仅标题使用衬线体"),
                                     trailing = { MochiSwitch(settings.serif, { on -> reveal.crossfadeOrChange { settings.serif = on } }) },
                                 )
+                                if (supportsDesktopSubpixelText) {
+                                    MochiListRow(
+                                        tr("锐利文字（ClearType）", "Sharp text (ClearType)", "Texto nítido (ClearType)"),
+                                        subtitle = tr(
+                                            "不透明表面启用 LCD 次像素抗锯齿，关闭时使用灰度抗锯齿",
+                                            "LCD subpixel anti-aliasing on opaque surfaces; grayscale when off",
+                                            "Suavizado subpíxel LCD en superficies opacas; escala de grises al apagar",
+                                        ),
+                                        trailing = { MochiSwitch(settings.subpixelText, { settings.subpixelText = it }) },
+                                    )
+                                }
                             }
                         }
 

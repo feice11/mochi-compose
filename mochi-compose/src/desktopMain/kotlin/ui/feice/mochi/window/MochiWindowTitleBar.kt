@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -76,6 +77,7 @@ import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.navigation.LocalMochiWindowHandlesBack
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.LocalMochiControlPalette
+import ui.feice.mochi.theme.LocalMochiDesktopSubpixelText
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
@@ -499,6 +501,7 @@ public fun MochiWindowScaffold(
     controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
     trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
+    subpixelText: Boolean = LocalMochiDesktopSubpixelText.current,
     backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     hitRegions: MochiWindowHitRegions? = null,
@@ -516,6 +519,7 @@ public fun MochiWindowScaffold(
         controlsStyle = controlsStyle,
         trafficLightOrder = trafficLightOrder,
         trafficLightColors = trafficLightColors,
+        subpixelText = subpixelText,
         backState = backState,
         labels = labels,
         hitRegions = hitRegions,
@@ -559,6 +563,7 @@ internal fun MochiWindowScaffoldLayout(
     controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
     trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
+    subpixelText: Boolean = LocalMochiDesktopSubpixelText.current,
     backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     hitRegions: MochiWindowHitRegions? = null,
@@ -616,12 +621,17 @@ internal fun MochiWindowScaffoldLayout(
     }
 
     val windowTransparent = DesktopSkiaLayerBridge.isWindowTransparent(window)
+    if (window != null) {
+        SideEffect {
+            DesktopSkiaLayerBridge.updateSubpixelText(window, subpixelText)
+        }
+    }
     CompositionLocalProvider(
         LocalDesktopWindowGlassSource provides glassSource,
         LocalDesktopModalWindowControls provides modalControls,
         LocalMochiWindowHandlesBack provides (backState != null),
     ) {
-        ProvideMochiDesktopTypography(windowTransparent = windowTransparent) {
+        ProvideMochiDesktopTypography(subpixelText = subpixelText, windowTransparent = windowTransparent) {
             MochiDesktopIconTooltipHost(
                 window = window,
                 modifier = modifier

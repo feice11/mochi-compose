@@ -21,3 +21,5 @@ internal fun rememberDemoSettings(name: String): DemoSettings {
 internal val supportsWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 internal val supportsLegacyLiquidGlass = Build.VERSION.SDK_INT in 29..32
 internal val supportsForceGlsl = Build.VERSION.SDK_INT >= 33
+internal val supportsDesktopSubpixelText = false
+internal val defaultDesktopSubpixelText = false

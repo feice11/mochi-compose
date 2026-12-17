@@ -112,6 +112,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
     )
 
     var serif by mutableStateOf(prefs.getBoolean("mochiSerif", false))
+    var subpixelText by mutableStateOf(prefs.getBoolean("subpixelText", defaultDesktopSubpixelText))
 
     // 走完或跳过引导才记下；没走完下次启动还会弹出
     var onboarded by mutableStateOf(prefs.getBoolean("onboarded", false))
@@ -177,6 +178,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
         predictiveBack,
         topBarStyle,
         serif,
+        subpixelText,
         onboarded,
         hideNotice,
         controller.colorSchemeMode,
@@ -213,6 +215,7 @@ internal class DemoAppearance(private val prefs: DemoSettings) {
             .putBoolean("onboarded", onboarded)
             .putBoolean("hideNotice", hideNotice)
             .putBoolean("mochiSerif", serif)
+            .putBoolean("subpixelText", subpixelText)
             .putString("mochiMode", controller.colorSchemeMode.name)
             .putInt("mochiSeed", controller.keyColor.toArgb())
             .putString("mochiPalette", controller.paletteStyle.name)
