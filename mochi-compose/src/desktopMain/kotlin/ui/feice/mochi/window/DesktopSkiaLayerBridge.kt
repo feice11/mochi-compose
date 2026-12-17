@@ -12,8 +12,14 @@ import java.awt.Color as AwtColor
 import java.awt.Component
 import java.awt.Container
 import java.beans.PropertyChangeListener
+import java.lang.reflect.Field
+import java.lang.reflect.Proxy
 import java.util.WeakHashMap
+import java.util.concurrent.CancellationException
+import java.util.concurrent.locks.LockSupport
+import javax.swing.SwingUtilities
 import kotlin.math.abs
+import kotlin.math.ceil
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.PixelGeometry
 import org.jetbrains.skiko.SkiaLayer
@@ -85,6 +91,11 @@ internal object DesktopSkiaLayerBridge {
         session.handleDisplayOrDpiChanged()
     }
 
+    fun onNativeResize(window: ComposeWindow, physicalWidth: Int, physicalHeight: Int) {
+        val session = synchronized(sessions) { sessions[window] } ?: return
+        session.handleNativeResize(physicalWidth, physicalHeight)
+    }
+
     fun detach(window: ComposeWindow) {
         val removed = synchronized(sessions) { sessions.remove(window) }
         removed?.dispose()
@@ -100,6 +111,17 @@ internal object DesktopSkiaLayerBridge {
         private var awtBackground: AwtColor = AwtColor(opaqueBackgroundArgb, false)
         private var renderWrapper: MochiSkikoRenderDelegate? = null
         private var pixelGeometryApplied = false
+        private var d3dAsyncFenceBound = false
+        private var d3dDrawLock: Any? = null
+
+        @Volatile
+        private var pendingAsyncDrawLockEntry = false
+
+        @Volatile
+        private var expectedSwapWidth = -1
+
+        @Volatile
+        private var expectedSwapHeight = -1
 
         private val graphicsConfigListener = PropertyChangeListener {
             handleDisplayOrDpiChanged()
@@ -126,8 +148,11 @@ internal object DesktopSkiaLayerBridge {
             if (skiaLayer !== layer) {
                 skiaLayer = layer
                 pixelGeometryApplied = false
+                d3dAsyncFenceBound = false
+                d3dDrawLock = null
             }
             DesktopWheelSmootherHost.syncWindow(window)
+            bindDirect3DAsyncDrawFenceIfNeeded(layer)
 
             if (!layer.transparency) {
                 if (layer.background != awtBackground) layer.background = awtBackground
@@ -187,6 +212,170 @@ internal object DesktopSkiaLayerBridge {
             layer.needRender()
         }
 
+        fun handleNativeResize(physicalWidth: Int, physicalHeight: Int) {
+            if (physicalWidth <= 0 || physicalHeight <= 0 || !window.isDisplayable) return
+            tryBindSkiaLayer()
+            val layer = skiaLayer ?: return
+            if (!layer.isShowing) return
+
+            // 先排空 FrameDispatcher 已派发到 skiko-dispatcher-to-block-on 的上一帧异步 drawAndSwap，
+            // 防止其持有的旧尺寸 LayerDrawScope 在本次同步上屏之后反向把 DXGI SwapChain 缩回旧宽高
+            awaitInFlightDirect3DDraw()
+
+            layer.checkContentScale()
+            val gcTransform = layer.graphicsConfiguration?.defaultTransform
+            val scaleX = (gcTransform?.scaleX ?: layer.contentScale.toDouble()).coerceAtLeast(0.5)
+            val scaleY = (gcTransform?.scaleY ?: layer.contentScale.toDouble()).coerceAtLeast(0.5)
+            // 非整倍数缩放（如 125%）下向上取整，防止子 SunAwtCanvas 比物理客户区短 1px 露出底框
+            val logW = ceil(physicalWidth / scaleX - 1e-4).toInt().coerceAtLeast(1)
+            val logH = ceil(physicalHeight / scaleY - 1e-4).toInt().coerceAtLeast(1)
+            val expectedRenderW = (logW * scaleX).toInt()
+            val expectedRenderH = (logH * scaleY).toInt()
+            expectedSwapWidth = expectedRenderW
+            expectedSwapHeight = expectedRenderH
+
+            val wrapper = renderWrapper
+            val seqBefore = wrapper?.renderCount ?: 0L
+
+            val rootPane = window.rootPane
+            if (rootPane.x != 0 || rootPane.y != 0 || rootPane.width != logW || rootPane.height != logH) {
+                rootPane.setBounds(0, 0, logW, logH)
+            }
+            val layeredPane = window.layeredPane
+            if (layeredPane.x != 0 || layeredPane.y != 0 || layeredPane.width != logW || layeredPane.height != logH) {
+                layeredPane.setBounds(0, 0, logW, logH)
+            }
+            val contentPane = window.contentPane
+            if (contentPane.x != 0 || contentPane.y != 0 || contentPane.width != logW || contentPane.height != logH) {
+                contentPane.setBounds(0, 0, logW, logH)
+            }
+
+            val composePanel = findComposeContainerHost(layer) ?: layer.parent
+            // 关键：SkiaLayer.reshape 内部先调用 redrawer.syncBounds() + redrawer.renderImmediately()、最后才调用 validate() 更新 layer.canvas；
+            // 必须先将 layer.canvas（HardwareLayer / SunAwtCanvas）设为新逻辑宽高，Direct3DContextHandler 才会在当帧直接按新尺寸重建 SwapChain 并上屏
+            if (layer.canvas.x != 0 || layer.canvas.y != 0 || layer.canvas.width != logW || layer.canvas.height != logH) {
+                layer.canvas.setBounds(0, 0, logW, logH)
+            }
+            if (composePanel != null &&
+                (composePanel.x != 0 || composePanel.y != 0 || composePanel.width != logW || composePanel.height != logH)
+            ) {
+                composePanel.setBounds(0, 0, logW, logH)
+            }
+            if (layer.x != 0 || layer.y != 0 || layer.width != logW || layer.height != logH) {
+                layer.setBounds(0, 0, logW, logH)
+            }
+
+            wrapper?.forceSyncComposeContainerSize()
+            if (wrapper == null ||
+                wrapper.renderCount == seqBefore ||
+                abs(wrapper.lastRenderedWidth - expectedRenderW) > 1 ||
+                abs(wrapper.lastRenderedHeight - expectedRenderH) > 1
+            ) {
+                layer.doLayout()
+                layer.renderImmediately()
+            }
+        }
+
+        private fun awaitInFlightDirect3DDraw() {
+            val lock = d3dDrawLock ?: return
+            if (pendingAsyncDrawLockEntry) {
+                val deadline = System.nanoTime() + 25_000_000L
+                while (pendingAsyncDrawLockEntry && System.nanoTime() < deadline) {
+                    LockSupport.parkNanos(100_000L)
+                }
+            }
+            synchronized(lock) {
+                // 等待正在持有 drawLock 的异步 Direct3D swap 完整退出
+            }
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        private fun bindDirect3DAsyncDrawFenceIfNeeded(layer: SkiaLayer) {
+            if (d3dAsyncFenceBound) return
+            runCatching {
+                val redrawer = SkiaLayer::class.java.methods
+                    .firstOrNull { it.name.startsWith("getRedrawer") && it.parameterCount == 0 }
+                    ?.invoke(layer)
+                    ?: return
+                if (!redrawer.javaClass.name.endsWith("Direct3DRedrawer")) {
+                    d3dAsyncFenceBound = true
+                    return
+                }
+                val lockField = findFieldInHierarchy(redrawer.javaClass, "drawLock") ?: return
+                val lockObj = lockField.get(redrawer) ?: return
+                val analyticsField = findFieldInHierarchy(redrawer.javaClass, "deviceAnalytics")
+                val origAnalytics = analyticsField?.get(redrawer)
+                if (analyticsField != null && origAnalytics != null && !Proxy.isProxyClass(origAnalytics.javaClass)) {
+                    val analyticsIfaces = origAnalytics.javaClass.interfaces
+                    if (analyticsIfaces.isNotEmpty()) {
+                        val proxy = Proxy.newProxyInstance(
+                            origAnalytics.javaClass.classLoader,
+                            analyticsIfaces,
+                        ) { _, method, args ->
+                            when (method.name) {
+                                "beforeFrameRender" -> pendingAsyncDrawLockEntry = true
+                                "afterFrameRender" -> pendingAsyncDrawLockEntry = false
+                            }
+                            if (args == null) {
+                                method.invoke(origAnalytics)
+                            } else {
+                                method.invoke(origAnalytics, *args)
+                            }
+                        }
+                        analyticsField.set(redrawer, proxy)
+                    }
+                }
+
+                val ctxField = findFieldInHierarchy(redrawer.javaClass, "contextHandler")
+                val ctxHandler = ctxField?.get(redrawer)
+                if (ctxHandler != null) {
+                    val drawContentField = findFieldInHierarchy(ctxHandler.javaClass, "drawContent")
+                    val origDrawContent = drawContentField?.get(ctxHandler) as? Function1<Canvas, Unit>
+                    if (drawContentField != null && origDrawContent != null) {
+                        val curWField = findFieldInHierarchy(ctxHandler.javaClass, "currentWidth")
+                        val curHField = findFieldInHierarchy(ctxHandler.javaClass, "currentHeight")
+                        val guardedDraw: (Canvas) -> Unit = { d3dCanvas ->
+                            pendingAsyncDrawLockEntry = false
+                            if (!SwingUtilities.isEventDispatchThread()) {
+                                val targetW = expectedSwapWidth
+                                val targetH = expectedSwapHeight
+                                val curW = curWField?.getInt(ctxHandler) ?: targetW
+                                val curH = curHField?.getInt(ctxHandler) ?: targetH
+                                if (targetW > 0 && targetH > 0 && (abs(curW - targetW) > 2 || abs(curH - targetH) > 2)) {
+                                    SwingUtilities.invokeLater {
+                                        if (layer.isShowing) layer.renderImmediately()
+                                    }
+                                    throw CancellationException("Skip stale pre-resize LayerDrawScope")
+                                }
+                            }
+                            origDrawContent.invoke(d3dCanvas)
+                        }
+                        drawContentField.set(ctxHandler, guardedDraw)
+                    }
+                }
+                d3dDrawLock = lockObj
+                d3dAsyncFenceBound = true
+            }
+        }
+
+        private fun findFieldInHierarchy(startClass: Class<*>, fieldName: String): Field? {
+            var current: Class<*>? = startClass
+            while (current != null && current != Any::class.java) {
+                val found = current.declaredFields.firstOrNull { it.name == fieldName }
+                if (found != null) {
+                    found.isAccessible = true
+                    return found
+                }
+                current = current.superclass
+            }
+            return null
+        }
+
+        private fun findComposeContainerHost(start: Component): Component? = generateSequence(start.parent) { it.parent }
+            .firstOrNull { candidate ->
+                candidate.javaClass.declaredFields.any { it.name == "_composeContainer" }
+            }
+
         private fun applySystemPixelGeometryIfNeeded(layer: SkiaLayer) {
             if (pixelGeometryApplied) return
             pixelGeometryApplied = true
@@ -238,6 +427,12 @@ internal object DesktopSkiaLayerBridge {
         val delegate: SkikoRenderDelegate,
         private val backgroundArgbProvider: () -> Int,
     ) : SkikoRenderDelegate {
+        var renderCount: Long = 0L
+            private set
+        var lastRenderedWidth: Int = -1
+            private set
+        var lastRenderedHeight: Int = -1
+            private set
         private var lastSyncedWidth = -1
         private var lastSyncedHeight = -1
         private var syncingLayout = false
@@ -273,13 +468,25 @@ internal object DesktopSkiaLayerBridge {
             }
 
             delegate.onRender(canvas, width, height, nanoTime)
+            lastRenderedWidth = width
+            lastRenderedHeight = height
+            renderCount++
+        }
+
+        fun forceSyncComposeContainerSize() {
+            syncComposeContainerSize()
         }
 
         private fun syncComposeContainerSize() {
             runCatching {
                 if (!cachedContainerResolved) {
                     cachedContainerResolved = true
-                    val pane = skiaLayer.parent ?: window.contentPane
+                    val pane = generateSequence<Component>(skiaLayer.parent) { it.parent }
+                        .firstOrNull { candidate ->
+                            candidate.javaClass.declaredFields.any { it.name == "_composeContainer" }
+                        }
+                        ?: skiaLayer.parent
+                        ?: window.contentPane
                     val containerField = pane.javaClass.declaredFields.firstOrNull { it.name == "_composeContainer" }
                     if (containerField != null) {
                         containerField.isAccessible = true

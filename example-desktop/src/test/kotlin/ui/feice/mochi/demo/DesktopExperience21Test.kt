@@ -88,6 +88,7 @@ class DesktopExperience21Test {
     interface TestUser32 : StdCallLibrary {
         fun GetWindowRect(hwnd: Pointer, lpRect: WinRect): Boolean
         fun GetClientRect(hwnd: Pointer, lpRect: WinRect): Boolean
+        fun SetWindowPos(hwnd: Pointer, hwndInsertAfter: Pointer?, x: Int, y: Int, cx: Int, cy: Int, uFlags: Int): Boolean
         fun SendMessageW(hwnd: Pointer, msg: Int, wParam: Long, lParam: Long): Long
         fun EnumChildWindows(hWndParent: Pointer, lpEnumFunc: EnumChildCallback, lParam: Long): Boolean
         fun GetClassNameW(hwnd: Pointer, lpClassName: CharArray, nMaxCount: Int): Int
@@ -324,9 +325,54 @@ class DesktopExperience21Test {
             }
             assertEquals("精确触控板事件流停止后不应残留二次平滑推进", afterTpImmediatePx, afterTpWaitPx, 1.0f)
 
-            // 4. 验证运行时 WM_DPICHANGED 后客户区与 SunAwtCanvas 子窗口对齐且顶栏命中区有效
+            // 4. 验证连续 8 帧横向+纵向拉高 SetWindowPos：返回当刻（0ms 等待）子 SunAwtCanvas 与 ComposeScene 必须已同步跟上新宽高
             val u32 = Native.load("user32", TestUser32::class.java, W32APIOptions.DEFAULT_OPTIONS)
             val hwnd = checkNotNull(Native.getWindowPointer(window))
+            val initCr = WinRect()
+            assertTrue(u32.GetClientRect(hwnd, initCr))
+            val baseW = (initCr.right - initCr.left).coerceAtLeast(480)
+            val baseH = (initCr.bottom - initCr.top).coerceAtLeast(600)
+            for (step in 1..8) {
+                val targetW = if (step in 5..6) baseW + 4 * 32 else baseW + step * 32
+                val targetH = baseH + step * 34
+                assertTrue(u32.SetWindowPos(hwnd, null, 120, 24, targetW, targetH, 0x0004))
+                val stepCr = WinRect()
+                assertTrue(u32.GetClientRect(hwnd, stepCr))
+                var stepCanvas: WinRect? = null
+                u32.EnumChildWindows(
+                    hwnd,
+                    object : EnumChildCallback {
+                        override fun callback(hwnd: Pointer, lParam: Long): Boolean {
+                            val buf = CharArray(64)
+                            val len = u32.GetClassNameW(hwnd, buf, buf.size)
+                            if (len > 0 && String(buf, 0, len) == "SunAwtCanvas") {
+                                val r = WinRect()
+                                if (u32.GetWindowRect(hwnd, r)) {
+                                    stepCanvas = r
+                                }
+                                return false
+                            }
+                            return true
+                        }
+                    },
+                    0L,
+                )
+                val cv = checkNotNull(stepCanvas)
+                val clientW = stepCr.right - stepCr.left
+                val clientH = stepCr.bottom - stepCr.top
+                val cvW = cv.right - cv.left
+                val cvH = cv.bottom - cv.top
+                assertTrue(
+                    "连续缩放第 $step 帧返回瞬间 SunAwtCanvas 宽度应已覆盖客户区: clientW=$clientW canvasW=$cvW",
+                    cvW >= clientW && cvW <= clientW + 2,
+                )
+                assertTrue(
+                    "连续缩放第 $step 帧返回瞬间 SunAwtCanvas 高度应已覆盖客户区: clientH=$clientH canvasH=$cvH",
+                    cvH >= clientH && cvH <= clientH + 2,
+                )
+            }
+
+            // 5. 验证运行时 WM_DPICHANGED 后客户区与 SunAwtCanvas 子窗口对齐且顶栏命中区有效
             val suggested = Memory(16L).apply {
                 write(0L, intArrayOf(140, 90, 140 + 660, 90 + 840), 0, 4)
             }
@@ -392,6 +438,11 @@ class DesktopExperience21Test {
         val cwd = File(System.getProperty("user.dir") ?: ".")
         val repoRoot = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile ?: return
         val outDir = File(repoRoot, "artifacts/desktop21").apply { mkdirs() }
+        val curveCsv = File(outDir, "01-scroll-curve-data.csv")
+        val curvePng = File(outDir, "01-scroll-time-curve.png")
+        if (curveCsv.exists() && curvePng.exists() && !java.lang.Boolean.getBoolean("mochi.exportScrollCurveArtifact")) {
+            return
+        }
 
         // 生成改前（Compose 默认 6dp 首帧限幅 + 100ms LinearEasing 匀速折线）与改后（Mochi 实测指数衰减曲线）的对照数据与图表
         val csvLines = ArrayList<String>()

@@ -15,6 +15,8 @@ import com.sun.jna.ptr.IntByReference
 import com.sun.jna.win32.StdCallLibrary
 import com.sun.jna.win32.W32APIOptions
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.LockSupport
 import javax.swing.SwingUtilities
 
 /**
@@ -86,9 +88,13 @@ internal object WindowsNativeFrame {
     internal const val HTBOTTOMRIGHT = 17L
 
     private const val MONITOR_DEFAULTTONEAREST = 2
+    private const val PM_NOREMOVE = 0x0000
     private const val DWMWA_TRANSITIONS_FORCEDISABLED = 3
     private const val DWMWA_WINDOW_CORNER_PREFERENCE = 33
     private const val DWMWCP_ROUND = 2
+
+    @Volatile
+    private var edtThread: Thread? = null
 
     val isSupported: Boolean = Platform.isWindows() && Platform.is64Bit()
 
@@ -142,6 +148,25 @@ internal object WindowsNativeFrame {
         @JvmField var cyBottomHeight: Int = 1,
     ) : Structure()
 
+    @Structure.FieldOrder("hwnd", "message", "wParam", "lParam", "time", "ptX", "ptY", "lPrivate")
+    class MSG : Structure() {
+        @JvmField var hwnd: Pointer? = null
+
+        @JvmField var message: Int = 0
+
+        @JvmField var wParam: Long = 0L
+
+        @JvmField var lParam: Long = 0L
+
+        @JvmField var time: Int = 0
+
+        @JvmField var ptX: Int = 0
+
+        @JvmField var ptY: Int = 0
+
+        @JvmField var lPrivate: Int = 0
+    }
+
     interface User32Ex : StdCallLibrary {
         fun GetWindowLongPtrW(hwnd: Pointer, nIndex: Int): Long
         fun SetWindowLongPtrW(hwnd: Pointer, nIndex: Int, dwNewLong: Long): Long
@@ -151,6 +176,8 @@ internal object WindowsNativeFrame {
         fun SetWindowPos(hwnd: Pointer, hwndInsertAfter: Pointer?, x: Int, y: Int, cx: Int, cy: Int, uFlags: Int): Boolean
         fun PostMessageW(hwnd: Pointer, msg: Int, wParam: Long, lParam: Long): Boolean
         fun SendMessageW(hwnd: Pointer, msg: Int, wParam: Long, lParam: Long): Long
+        fun PeekMessageW(lpMsg: MSG, hWnd: Pointer?, wMsgFilterMin: Int, wMsgFilterMax: Int, wRemoveMsg: Int): Boolean
+        fun InSendMessage(): Boolean
         fun IsZoomed(hwnd: Pointer): Boolean
         fun IsIconic(hwnd: Pointer): Boolean
         fun GetWindowRect(hwnd: Pointer, lpRect: RECT): Boolean
@@ -200,6 +227,7 @@ internal object WindowsNativeFrame {
         val children: ConcurrentHashMap<Long, ChildHook> = ConcurrentHashMap(),
     ) {
         private val brushLock = Any()
+        val syncingNativeResize = AtomicBoolean(false)
 
         @Volatile
         private var currentColorRef: Int = -1
@@ -310,6 +338,11 @@ internal object WindowsNativeFrame {
         resizable: Boolean = true,
         backgroundArgb: Int? = null,
     ) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            edtThread = Thread.currentThread()
+        } else if (edtThread == null) {
+            SwingUtilities.invokeLater { edtThread = Thread.currentThread() }
+        }
         if (!isSupported || !window.isDisplayable) return
         val hwnd = Native.getWindowPointer(window) ?: return
         val key = Pointer.nativeValue(hwnd)
@@ -575,11 +608,23 @@ internal object WindowsNativeFrame {
             }
 
             WM_SIZE -> {
+                val prev = user32.CallWindowProcW(session.prevFrameProc, hwnd, uMsg, wParam, lParam)
                 when (wParam) {
                     SIZE_MAXIMIZED -> syncWindowState(session.state, maximized = true, minimized = false)
                     SIZE_MINIMIZED -> syncWindowState(session.state, maximized = null, minimized = true)
                     SIZE_RESTORED -> syncWindowState(session.state, maximized = false, minimized = false)
                 }
+                if (wParam != SIZE_MINIMIZED && !user32.IsIconic(hwnd)) {
+                    val cr = RECT()
+                    if (user32.GetClientRect(hwnd, cr)) {
+                        val physW = cr.right - cr.left
+                        val physH = cr.bottom - cr.top
+                        if (physW > 0 && physH > 0) {
+                            syncNativeResizeAndPresent(session, physW, physH)
+                        }
+                    }
+                }
+                return prev
             }
 
             WM_DESTROY -> {
@@ -645,6 +690,92 @@ internal object WindowsNativeFrame {
     private fun scheduleSkiaDisplaySync(window: ComposeWindow) {
         val task = { DesktopSkiaLayerBridge.onDisplayOrDpiChanged(window) }
         if (SwingUtilities.isEventDispatchThread()) task() else SwingUtilities.invokeLater(task)
+    }
+
+    private fun isEdtBlockedInNativeWindowCall(): Boolean {
+        val edt = edtThread ?: return false
+        return runCatching {
+            edt.stackTrace.any { frame ->
+                frame.isNativeMethod &&
+                    frame.className.startsWith("sun.awt.windows.W") &&
+                    (
+                        frame.methodName == "_setBounds" ||
+                            frame.methodName == "reshape" ||
+                            frame.methodName == "show" ||
+                            frame.methodName == "hide" ||
+                            frame.methodName == "_dispose" ||
+                            frame.methodName == "setState"
+                        )
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun syncNativeResizeAndPresent(session: FrameSession, physW: Int, physH: Int) {
+        if (!session.syncingNativeResize.compareAndSet(false, true)) return
+        try {
+            if (SwingUtilities.isEventDispatchThread()) {
+                edtThread = Thread.currentThread()
+                DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
+                alignChildCanvasesToClient(session, physW, physH)
+                return
+            }
+            if (user32.InSendMessage() && isEdtBlockedInNativeWindowCall()) {
+                alignChildCanvasesToClient(session, physW, physH)
+                SwingUtilities.invokeLater {
+                    DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
+                }
+                return
+            }
+            val done = AtomicBoolean(false)
+            SwingUtilities.invokeLater {
+                edtThread = Thread.currentThread()
+                try {
+                    DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
+                } finally {
+                    done.set(true)
+                }
+            }
+            val msg = MSG()
+            val deadlineNs = System.nanoTime() + 200_000_000L
+            while (!done.get() && System.nanoTime() < deadlineNs) {
+                // 在等待 EDT 更新 ComposeScene 约束并完成 Direct3D Present 期间泵送跨线程 SendMessage，
+                // 使 EDT 内 HardwareLayer.setBounds 投递到 AWT-Windows 的子窗口尺寸变更立即无阻塞执行
+                user32.PeekMessageW(msg, null, 0, 0, PM_NOREMOVE)
+                LockSupport.parkNanos(200_000L)
+            }
+            alignChildCanvasesToClient(session, physW, physH)
+        } finally {
+            session.syncingNativeResize.set(false)
+        }
+    }
+
+    private fun alignChildCanvasesToClient(session: FrameSession, physW: Int, physH: Int) {
+        user32.EnumChildWindows(
+            session.frameHwnd,
+            object : EnumChildProc {
+                override fun callback(hwnd: Pointer, lParam: Long): Boolean {
+                    session.hookChild(hwnd)
+                    val r = RECT()
+                    if (user32.GetWindowRect(hwnd, r)) {
+                        val cw = r.right - r.left
+                        val ch = r.bottom - r.top
+                        if (cw < physW || ch < physH || cw > physW + 2 || ch > physH + 2) {
+                            user32.SetWindowPos(
+                                hwnd,
+                                null,
+                                0,
+                                0,
+                                physW,
+                                physH,
+                                SWP_NOZORDER or SWP_NOACTIVATE,
+                            )
+                        }
+                    }
+                    return true
+                }
+            },
+            0L,
+        )
     }
 
     private fun syncWindowState(state: WindowState, maximized: Boolean?, minimized: Boolean) {

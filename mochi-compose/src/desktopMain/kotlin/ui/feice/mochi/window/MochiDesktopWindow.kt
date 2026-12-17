@@ -383,25 +383,27 @@ private fun InstallMochiSystemWindowChrome(
             }
         }
         if (WindowsNativeFrame.isSupported) {
-            window.addHierarchyListener(display)
+            window.contentPane.addHierarchyListener(display)
             if (window.isDisplayable) {
                 WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             }
         }
         onDispose {
-            window.removeHierarchyListener(display)
+            window.contentPane.removeHierarchyListener(display)
             DesktopSkiaLayerBridge.detach(window)
             WindowsNativeFrame.uninstall(window)
         }
     }
     LaunchedEffect(window) {
         DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
-        if (WindowsNativeFrame.isSupported) {
+        if (WindowsNativeFrame.isSupported && window.isDisplayable) {
+            WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             WindowsNativeFrame.refreshChildren(window)
         }
         delay(120)
         DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
-        if (WindowsNativeFrame.isSupported) {
+        if (WindowsNativeFrame.isSupported && window.isDisplayable) {
+            WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             WindowsNativeFrame.refreshChildren(window)
         }
     }
