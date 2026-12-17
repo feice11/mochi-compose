@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,9 @@ import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiOpenMode
 import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
@@ -320,5 +324,132 @@ class DropdownBugReproductionDesktopTest {
         } finally {
             scene.close()
         }
+    }
+
+    /**
+     * 守护测试 4（液态玻璃包裹模式关闭回收：WindowPopup 与 PageHost 双宿主行为一致，且 192..512ms 全程入口蓝色按钮不得消失露底）：
+     */
+    @Test
+    fun liquidGlassCoverCloseKeepsAnchorVisibleThroughoutRetractionInBothHosts() {
+        val sampleFrames = listOf(12, 15, 18, 21, 25, 32) // 对应 192ms, 240ms, 288ms, 336ms, 400ms, 512ms
+        val winColors = captureCoverCloseAnchorColors(usePageHost = false, sampleFrameIndices = sampleFrames)
+        val pageColors = captureCoverCloseAnchorColors(usePageHost = true, sampleFrameIndices = sampleFrames)
+
+        sampleFrames.forEachIndexed { i, frameIdx ->
+            val ms = frameIdx * 16
+            val wc = winColors[i]
+            val pc = pageColors[i]
+            val minBlue = if (frameIdx <= 12) 0.65f else 0.82f
+            val maxRed = if (frameIdx <= 12) 0.40f else 0.25f
+            assertTrue(
+                "WindowPopup 液态玻璃包裹回收 ${ms}ms 处入口按钮消失露出了橙色底条: $wc",
+                wc.blue > minBlue && wc.red < maxRed,
+            )
+            assertTrue(
+                "PageHost 液态玻璃包裹回收 ${ms}ms 处入口按钮消失露出了橙色底条: $pc",
+                pc.blue > minBlue && pc.red < maxRed,
+            )
+            val diff = abs(wc.red - pc.red) + abs(wc.green - pc.green) + abs(wc.blue - pc.blue)
+            assertTrue(
+                "液态玻璃包裹回收 ${ms}ms 处 WindowPopup ($wc) 与 PageHost ($pc) 渲染不一致 (diff=$diff)",
+                diff < 0.08f,
+            )
+        }
+    }
+
+    private fun captureCoverCloseAnchorColors(usePageHost: Boolean, sampleFrameIndices: List<Int>): List<Color> {
+        var expanded by mutableStateOf(false)
+        val pageBg = Color(0xFFDCE6F7)
+        val backdropOrange = Color(0xFFFF5500)
+        val anchorBlue = Color(0xFF2B5CE6)
+        val scene = ImageComposeScene(width = 360, height = 420, density = Density(1f)) {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    MochiMaterialsScope(mochiGlassMaterials()) {
+                        val content: @Composable () -> Unit = {
+                            Box(Modifier.fillMaxSize().background(pageBg)) {
+                                Canvas(Modifier.fillMaxSize()) {
+                                    drawRect(
+                                        backdropOrange,
+                                        androidx.compose.ui.geometry.Offset(10f, 10f),
+                                        androidx.compose.ui.geometry.Size(180f, 60f),
+                                    )
+                                }
+                                Row(Modifier.fillMaxSize().padding(16.dp), verticalAlignment = Alignment.Top) {
+                                    MochiDropdown(
+                                        expanded = expanded,
+                                        onExpandedChange = { expanded = it },
+                                        items = testItems,
+                                        onItemClick = {},
+                                        selectedIndex = 0,
+                                        colors = MochiDropdownDefaults.dropdownColors(
+                                            buttonColor = anchorBlue,
+                                            buttonContentColor = Color.White,
+                                            panelColor = Color.White,
+                                        ),
+                                        behavior = MochiDropdownBehavior(
+                                            openMode = MochiOpenMode.Cover,
+                                            align = MochiAlign.Start,
+                                            liquidCover = true,
+                                        ),
+                                        menuWidth = 200.dp,
+                                    ) {
+                                        Text("最近编辑", style = MochiTheme.textStyles.labelLarge)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("▾", style = MochiTheme.textStyles.labelLarge)
+                                    }
+                                }
+                            }
+                        }
+                        if (usePageHost) {
+                            MochiPageMenuHost { content() }
+                        } else {
+                            val winBackdrop = rememberMochiBackdrop(Color.Transparent)
+                            CompositionLocalProvider(LocalMochiBackdrop provides winBackdrop) {
+                                Box(Modifier.fillMaxSize().mochiBackdropSource(winBackdrop)) { content() }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            var nowNs = 0L
+            fun pump(): SkiaPixelSampler {
+                Snapshot.sendApplyNotifications()
+                val img = scene.render(nowNs)
+                nowNs += 16_000_000L
+                return SkiaPixelSampler(img)
+            }
+            pump().close()
+            pump().close()
+            expanded = true
+            repeat(48) { pump().close() }
+
+            expanded = false
+            pump().close() // 启动关闭
+            val wanted = sampleFrameIndices.toHashSet()
+            val maxFrame = sampleFrameIndices.max()
+            val sampled = ArrayList<Color>(sampleFrameIndices.size)
+            for (f in 1..maxFrame) {
+                val s = pump()
+                try {
+                    if (f in wanted) {
+                        // 采样入口胶囊按钮上内边距纯色背景区 (52, 22)（避开居中文字，且在 192ms 弹簧上提与静止位均处于胶囊内部，正对下方橙色参考带）
+                        sampled += s.colorAt(52, 22)
+                    }
+                } finally {
+                    s.close()
+                }
+            }
+            return sampled
+        } finally {
+            scene.close()
+        }
+    }
+
+    private class SkiaPixelSampler(private val image: org.jetbrains.skia.Image) {
+        fun colorAt(x: Int, y: Int): Color = image.toComposeImageBitmap().toPixelMap()[x, y]
+        fun close() = image.close()
     }
 }

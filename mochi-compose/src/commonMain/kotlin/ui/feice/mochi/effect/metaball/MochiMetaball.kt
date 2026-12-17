@@ -169,6 +169,9 @@ private object SharedSinglePassMetaballShader : ThreadLocal<SinglePassMetaballSh
     override fun initialValue(): SinglePassMetaballShader? = if (supportsShaders || usesDirectGl) SinglePassMetaballShader() else null
 }
 
+/** 仅供桌面逐帧对比测试切换渲染 46584e4c^ 原始融球行为；常规运行恒为 false。 */
+internal var render46584e4cMetaballForTest: Boolean = false
+
 /** 记住融球绘制器，供 [drawMochiMetaball] 在帧间复用绘制缓存。 */
 @Composable
 public fun rememberMochiMetaballRenderer(): MochiMetaballRenderer = remember { MochiMetaballRenderer() }
@@ -261,14 +264,19 @@ public fun DrawScope.drawMochiMetaball(
     f.fillDrawBounds(shadow, colors.shadow.alpha, bounds)
 
     // 半透明本体需要单遍合成以避免重叠处变深。不透明本体即使正在融合也沿用 G2 路径。
-    if (singlePass != null && !opaque) {
+    if (singlePass != null && (!opaque || (render46584e4cMetaballForTest && f.fuse > 0.5f))) {
         val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
+        val effColors = if (render46584e4cMetaballForTest && colors.a.alpha >= 0.999f && colors.b.alpha < 0.999f) {
+            colors.copy(a = colors.a.copy(alpha = 0.998f))
+        } else {
+            colors
+        }
         singlePass.update(
             f = f,
             smoothing = smoothing,
             blendWidth = blendWidth,
             shadow = shadow,
-            colors = colors,
+            colors = effColors,
             touch = (glow?.center ?: Offset.Zero) - glowOrigin,
             glow = glowVal,
             glowRadius = glow?.radius ?: 1f,
@@ -290,7 +298,7 @@ public fun DrawScope.drawMochiMetaball(
     fun drawPlain() {
         val colorA = lerpColor(colors.a, colors.b, f.merge)
         val colorB = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
-        val keepOpaqueAnchor = !opaque && colorA.alpha >= 0.999f && !f.aCoincidesB
+        val keepOpaqueAnchor = !render46584e4cMetaballForTest && !opaque && colorA.alpha >= 0.999f && !f.aCoincidesB
         val canvas = drawContext.canvas
         if (!opaque && !keepOpaqueAnchor) canvas.saveLayer(Rect(bounds[0], bounds[1], bounds[2], bounds[3]), renderer.layerPaint)
         try {
@@ -302,7 +310,7 @@ public fun DrawScope.drawMochiMetaball(
         }
     }
     if (shaders == null || !opaque) return drawPlain()
-    val disconnected = f.fuse <= 0.01f && !f.aCoincidesB
+    val disconnected = !render46584e4cMetaballForTest && f.fuse <= 0.01f && !f.aCoincidesB
     val needUnder = hasShadow || !disconnected
     val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
     val hole = renderer.holeScratch

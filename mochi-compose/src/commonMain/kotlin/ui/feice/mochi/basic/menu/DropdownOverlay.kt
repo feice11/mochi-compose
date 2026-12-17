@@ -661,7 +661,7 @@ internal fun MochiOverlay(
                             panel,
                             radius,
                             neck,
-                            1f,
+                            m.settled,
                             currentPress,
                             0f,
                         )
@@ -841,14 +841,6 @@ internal fun MochiOverlay(
                             b = f.metaball.b,
                             fuse = 0f,
                             blend = 1f,
-                            merge = 0f,
-                        )
-
-                        m != null && liquidGlass -> MochiMetaballFrame(
-                            a = f.metaball.a,
-                            b = f.metaball.a,
-                            fuse = 0f,
-                            blend = 0f,
                             merge = 0f,
                         )
 
@@ -1448,6 +1440,8 @@ private fun MenuGlassMotion(progress: Animatable<Float, *>, submenus: SubmenuSta
     GlassMotionWhile(active)
 }
 
+internal var render46584e4cBaselineForTest: Boolean = false
+
 internal fun overlayPanelGlassAlpha(
     hasGlass: Boolean,
     liquidGlass: Boolean,
@@ -1459,6 +1453,23 @@ internal fun overlayPanelGlassAlpha(
     closeFrom: Float? = null,
 ): Float {
     if (!hasGlass) return 0f
+    if (render46584e4cBaselineForTest) {
+        return if (liquidGlass) {
+            when {
+                separated && morph != null -> (smoothstep(0.04f, 0.42f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
+                glassButton || grow -> 1f
+                morph == null -> glassAlpha(progress)
+                else -> (smoothstep(0.12f, 0.55f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
+            }
+        } else {
+            if (morph != null) {
+                val base = if (separated) smoothstep(0.04f, 0.42f, morph.settled) else morph.settled
+                (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
+            } else {
+                smoothstep(0f, 0.6f, progress)
+            }
+        }
+    }
     val openedSettled = if (closeFrom != null) {
         if (closeFrom >= 1f) 1f else menuOpenSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
     } else {
@@ -1475,14 +1486,11 @@ internal fun overlayPanelGlassAlpha(
 
             morph == null -> glassAlpha(progress)
 
-            else -> {
-                val base = smoothstep(0.12f, 0.55f, openedSettled)
-                (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
-            }
+            else -> (smoothstep(0.12f, 0.55f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
         }
     } else {
         if (morph != null) {
-            val base = if (separated) smoothstep(0.04f, 0.42f, openedSettled) else openedSettled
+            val base = if (separated) smoothstep(0.04f, 0.42f, openedSettled) else morph.settled
             (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
         } else {
             smoothstep(0f, 0.6f, progress)
