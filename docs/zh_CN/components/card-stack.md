@@ -27,6 +27,7 @@ MochiCardStack(
     expanded = expanded,
     onExpandedChange = { expanded = it },
     title = "通知中心",
+    collapseLabel = "收起",
     onCardClick = { item -> openNotification(item) },
     onDismiss = { item -> notifications.remove(item) },
     onDismissAll = {

@@ -177,7 +177,7 @@ MochiContextMenu(
 | `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | G2 连续曲率平滑度与面板外橡皮筋拉出上限 |
 | `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | 控制菜单项错开显影（`stagger`）；液态玻璃模式下默认解析为 `MochiMotions.Ios27Menu` |
 | `menuWidth` | `Dp` | `MochiDropdownDefaults.MenuWidth` | 菜单面板宽度（独立于卡片宽度；液态玻璃模式下默认宽度切换为 `250.dp`） |
-| `blurBackdrop` | `Boolean` | `true` | 是否在展开期间对窗口底层页面施加 `22.dp` 实时毛玻璃模糊（需 `MochiGraphics.blur` 可用且图形档位为 `MochiGraphicsLevel.High` 或更高生效） |
+| `blurBackdrop` | `Boolean` | `true` | 是否在展开期间对窗口底层页面施加 `22.dp` 实时毛玻璃模糊（需 `MochiGraphics.blur` 在 Skiko 或 AndroidX API 29+ 上可用，其中 API 29–30 需启用 GLSL，且图形档位为 `MochiGraphicsLevel.High` 或更高） |
 | `previewCornerRadius` | `Dp` | `24.dp` | 传入 `preview` 时展开态富预览托盘的目标圆角半径 |
 | `onPreviewClick` | `(() -> Unit)?` | `null` | 轻点已展开预览卡片时的提交回调（触发确认触感、收起菜单并执行回调） |
 | `preview` | `(@Composable () -> Unit)?` | `null` | 可选的展开态富预览视图（如 `MochiWebPreviewCard`、会话消息速览或宽幅大图） |

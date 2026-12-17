@@ -6,6 +6,8 @@
 
 Use `MochiRadioButton` for mutually exclusive options. Place the group under `Modifier.selectableGroup()`. Give each standalone button an accessible name. Inside a tappable `MochiListRow`, pass `onClick`, `selected`, and `role = Role.RadioButton` to the row and `onClick = null` to the indicator. The ring is solid and ignores glass settings.
 
+## Usage
+
 ```kotlin
 var bitrate by rememberSaveable { mutableIntStateOf(256) }
 Column(Modifier.selectableGroup()) {

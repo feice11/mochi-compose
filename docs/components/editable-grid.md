@@ -10,6 +10,8 @@ The grid lays out every card at once. Use it for a small set of tools in a paren
 
 Screen readers can move a card earlier or later and widen or narrow it by one column. Only available actions are exposed at boundaries. The [tools example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/EditableGridPage.kt) saves order and span.
 
+## Usage
+
 ```kotlin
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState

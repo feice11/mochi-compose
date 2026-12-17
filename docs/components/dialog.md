@@ -184,5 +184,5 @@ MochiDialog(
 
 ### Liquid Glass and Solid Fallback
 
-- When `MochiTheme.materials.alertGlass` is active, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass (`GlassRole.Alert`, locking its tone to the theme with `adaptive = false`); during open and close animations it switches to the motion rendering tier (`GlassMotionWhile`) and re-renders at full resolution once settled.
+- When `MochiTheme.materials.alertGlass` is active, the card renders thick liquid glass (`GlassRole.Alert`, locking its tone to the theme with `adaptive = false`); during open and close animations it switches to the motion rendering tier (`GlassMotionWhile`) and re-renders at full resolution once settled.
 - When default `MochiDialogDefaults.colors()` are used on a glass card, `title`, `message`, and `Default`/`Cancel` button labels adapt to `MochiGlassContent.label` (`Destructive` keeps `error` red), non-primary buttons draw a single low-opacity fill (`8%` alpha in light mode, `14%` in dark mode) without stacking a second glass layer, and `Primary` buttons render tinted prominent control glass when control glass is enabled. Explicit custom `colors` passed by callers are preserved unchanged.

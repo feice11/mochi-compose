@@ -42,7 +42,7 @@ fun InboxScreen(onRefresh: suspend () -> Unit) {
         subtitle = "Updated just now",
         navigationIcon = { MochiBackButton() },
         actions = { MochiBarButton("Edit", onClick = { }, navId = "app.primary") },
-        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }, placeholder = "Search", cancelText = "Cancel") },
+        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }) },
         onRefresh = onRefresh,
     ) {
         MochiListSection {
@@ -57,7 +57,7 @@ fun SettingsScreen() {
     MochiCompactTitleScaffold(
         title = "Settings",
         navigationIcon = { MochiBackButton() },
-        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }, placeholder = "Search", cancelText = "Cancel") },
+        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }) },
     ) {
         MochiListSection(header = "Connections") {
             MochiListRow("Wi-Fi", value = "Connected", chevron = true, onClick = { })
@@ -297,7 +297,6 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
             onQueryChange = onQueryChange,
             modifier = Modifier.weight(1f),
             placeholder = "Search mail",
-            cancelText = "Cancel",
             height = MochiButtonDefaults.BarItemSize,
         )
         MochiBarIconButton(onClick = onFilter, navId = "app.filter", contentKey = "filter") {

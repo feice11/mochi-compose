@@ -10,6 +10,8 @@
 
 屏幕阅读器可向前、向后移动卡片或增减一列。处于边界时只提供可用的操作。[工具整理页](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/EditableGridPage.kt)展示如何保留顺序和跨度。
 
+## 基本用法
+
 ```kotlin
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -27,8 +29,8 @@ import ui.feice.mochi.list.MochiEditableGrid
 @Composable
 fun ToolGrid() {
     val scroll = rememberScrollState()
-    var tools by rememberSaveable { mutableStateOf(arrayOf("Calendar", "Clock", "Files")) }
-    var widths by rememberSaveable { mutableStateOf(mapOf("Calendar" to 2)) }
+    var tools by rememberSaveable { mutableStateOf(arrayOf("日历", "时钟", "文件")) }
+    var widths by rememberSaveable { mutableStateOf(mapOf("日历" to 2)) }
     Column(Modifier.verticalScroll(scroll)) {
         MochiEditableGrid(
             items = tools.toList().toImmutableList(),

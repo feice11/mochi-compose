@@ -6,11 +6,15 @@
 
 Use `MochiTabRow` to switch views of the same content. Fixed tabs share the width. Use scrolling for long labels or when a tab would get less than 44dp. Changing the selection reveals a hidden tab. The row draws an underline on the existing background without glass.
 
+## Usage
+
 ```kotlin
 val labels = persistentListOf("JPEG", "PNG", "WebP")
 var index by rememberSaveable { mutableIntStateOf(0) }
 MochiTabRow(labels, index, onSelect = { index = it })
 ```
+
+## Parameters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -21,6 +25,8 @@ MochiTabRow(labels, index, onSelect = { index = it })
 | `enabled` | `Boolean` | `true` | Allow selection. |
 | `scrollable` | `Boolean` | `false` | Measure each tab at its natural width and allow scrolling. |
 | `colors` | `MochiTabBarColors` | `MochiTabBarDefaults.colors()` | Shared with the tab bar. |
+
+## Defaults
 
 | Name | Value | Description |
 |---|---|---|

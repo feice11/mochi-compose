@@ -67,13 +67,7 @@ MochiDatePicker(
     min = MochiDate(2020, 1, 1),
     max = MochiDate(2030, 12, 31),
 )
-MochiDurationPicker(
-    seconds = seconds,
-    onSecondsChange = { seconds = it },
-    hourLabel = "hr",
-    minuteLabel = "min",
-    secondLabel = "sec",
-)
+MochiDurationPicker(seconds = seconds, onSecondsChange = { seconds = it })
 ```
 
 ## In forms

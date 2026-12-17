@@ -26,7 +26,7 @@ fun FolderBrowser() {
         showDetail = folder != null,
         listPane = {
             MochiListSection {
-                for (name in listOf("Photos", "Videos")) {
+                for (name in listOf("照片", "视频")) {
                     MochiListRow(
                         title = name,
                         checked = folder == name,
@@ -38,9 +38,9 @@ fun FolderBrowser() {
     ) {
         val current = folder
         if (current == null) {
-            Text("Select a folder")
+            Text("请选择文件夹")
         } else {
-            MochiListRow(title = current, value = "Close", onClick = { folder = null })
+            MochiListRow(title = current, value = "关闭", onClick = { folder = null })
         }
     }
 }

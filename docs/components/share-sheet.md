@@ -125,7 +125,7 @@ Box(Modifier.fillMaxSize()) {
 | `title` | `String` | Required | Single-line primary title (`body.emphasized()`, ellipsized on overflow). |
 | `subtitle` | `String?` | `null` | Single-line secondary metadata (`footnote`). |
 | `optionsLabel` | `String?` | `null` | Optional options button label rendered beneath the subtitle as `optionsLabel ›`. |
-| `onOptionsClick` | `(() -> Unit)?` | `null` | Callback invoked when tapping the options pill. |
+| `onOptionsClick` | `(() -> Unit)?` | `null` | Callback invoked when tapping the options label; renders an interactive tinted pill when non-`null`. |
 | `thumbnail` | `(@Composable () -> Unit)?` | `null` | Leading `48.dp` continuous-corner thumbnail slot. |
 
 #### `MochiShareContact`

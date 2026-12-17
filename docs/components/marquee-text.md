@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/marquee-text.md)
 
-Single-line text in `ui.feice.mochi.effect.content` for Android and desktop. Long text scrolls to the end and back once by default. An edge fades only while part of the text is hidden beyond it. Changes to the text use a blur transition.
+Single-line scrolling text in `ui.feice.mochi.effect.content`. Both Android and desktop decide whether to scroll from the measured text width. Overflowing text scrolls to the end and returns to the start once by default. Each end fades only while part of the text remains clipped beyond it. Replacing the text transitions in place with a blur fade.
 
 Give the text a bounded width. Reduced motion uses an ellipsis for overflow. The component inherits the local text style and color and draws no background or glass. See the long file name in the [transfer demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt).
 
@@ -28,7 +28,7 @@ fun FileName(name: String) {
 | `enabled` | `Boolean` | `true` | Use an ellipsis when disabled. |
 | `color` | `Color` | `Color.Unspecified` | Falls back to the style or the local content color. |
 | `style` | `TextStyle` | `LocalTextStyle.current` | Text style. |
-| `iterations` | `Int` | `MochiMarqueeTextDefaults.Iterations` | Number of round trips. Zero disables scrolling. |
+| `iterations` | `Int` | `MochiMarqueeTextDefaults.Iterations` | Nonnegative number of round trips. Zero disables scrolling. |
 | `velocity` | `Dp` | `MochiMarqueeTextDefaults.Velocity` | Travel distance per second. Must be finite and positive. |
 | `pauseMillis` | `Int` | `MochiMarqueeTextDefaults.PauseMillis` | Nonnegative pause at each end in milliseconds. |
 | `fadeLength` | `Dp` | `MochiMarqueeTextDefaults.FadeLength` | Finite nonnegative fade length. Zero turns off fading. |

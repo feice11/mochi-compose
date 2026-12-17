@@ -10,6 +10,8 @@ The field accepts digits `0` through `9` and an initial `-` for signed ranges. I
 
 The [quantity and search example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt) pairs `MochiIntField` with [`MochiSuggestionField`](suggestion-field.md) to pick a drink, set the quantity and calculate the total.
 
+## Usage
+
 ```kotlin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

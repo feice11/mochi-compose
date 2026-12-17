@@ -10,6 +10,8 @@
 
 [数量与搜索示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt)将 `MochiIntField` 与 [`MochiSuggestionField`](suggestion-field.md) 配合用于选择饮品、修改杯数和计算合计。
 
+## 基本用法
+
 ```kotlin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

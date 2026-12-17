@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/tooltip.md)
 
-`ui.feice.mochi.basic.MochiTooltip` 为单个控件显示简短说明。Android 上长按查看，轻点仍执行控件的操作。鼠标移入时显示，移出时关闭。Android 和 desktop 共用同一套定位和配色。
+`ui.feice.mochi.basic.MochiTooltip` 为单个控件显示简短说明。Android 上长按查看，轻点仍执行控件的操作。鼠标移入时显示，移出时关闭。Android 和桌面端共用同一套定位和配色。
 
 ```kotlin
 import androidx.compose.runtime.Composable

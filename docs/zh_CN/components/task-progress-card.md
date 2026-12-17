@@ -14,8 +14,8 @@ import ui.feice.mochi.basic.Text
 
 @Composable
 fun ExportTask(name: String, progress: Float?, onCancel: () -> Unit) {
-    MochiTaskProgressCard(name, progress, status = "Exporting audio") {
-        MochiButton(onClick = onCancel) { Text("Cancel") }
+    MochiTaskProgressCard(name, progress, status = "正在导出音频") {
+        MochiButton(onClick = onCancel) { Text("取消") }
     }
 }
 ```

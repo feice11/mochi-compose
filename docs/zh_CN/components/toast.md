@@ -22,10 +22,10 @@ val notification = rememberMochiNotificationState()
 MochiNotificationHost(state = notification)
 
 notification.show(
-    title = "Notify Me",
-    subtitle = "The Brian Tran Band Tour",
-    message = "An update was detected on this page.",
-    time = "now",
+    title = "更新提醒",
+    subtitle = "Brian Tran 乐队巡演",
+    message = "检测到当前页面有内容更新。",
+    time = "刚刚",
     icon = { AppIcon() },
     onClick = { openDetailPage() },
 )

@@ -8,6 +8,8 @@ Tap a row or use the up and down arrow keys and Enter (`Enter` / `NumPadEnter`) 
 
 The [quantity and search example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt) pairs [`MochiIntField`](int-field.md) with `MochiSuggestionField` to pick a drink, set the quantity and calculate the total.
 
+## Usage
+
 ```kotlin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
