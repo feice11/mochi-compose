@@ -402,7 +402,8 @@ internal class BarGroupHandle(var color: Color? = null) {
             val v = view ?: return Rect.Zero
             return Rect(c.positionInWindow() + v.windowOriginOnScreen(), c.size.toSize())
         }
-    var hidden by mutableStateOf(false)
+    var overlayVisible by mutableStateOf<(() -> Boolean)?>(null)
+    val hidden: Boolean get() = overlayVisible?.invoke() == true
     var dropdownCount by mutableIntStateOf(0)
     var capturingCount by mutableIntStateOf(0)
     val capturing: Boolean get() = capturingCount > 0

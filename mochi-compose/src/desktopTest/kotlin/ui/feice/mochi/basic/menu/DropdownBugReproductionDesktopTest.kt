@@ -1,0 +1,324 @@
+// Copyright 2026, mochi-compose contributors
+// SPDX-License-Identifier: Apache-2.0
+
+package ui.feice.mochi.basic.menu
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import ui.feice.mochi.anim.LocalMochiReduceMotion
+import ui.feice.mochi.basic.MochiAlign
+import ui.feice.mochi.basic.MochiBarGroup
+import ui.feice.mochi.basic.MochiBarGroupDropdownItem
+import ui.feice.mochi.basic.MochiBarGroupItem
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiDropdown
+import ui.feice.mochi.basic.MochiDropdownBehavior
+import ui.feice.mochi.basic.MochiDropdownDefaults
+import ui.feice.mochi.basic.MochiItem
+import ui.feice.mochi.basic.MochiOpenMode
+import ui.feice.mochi.basic.MochiPageMenuHost
+import ui.feice.mochi.basic.Text
+import ui.feice.mochi.effect.metaball.MochiBlob
+import ui.feice.mochi.effect.metaball.MochiMetaballColors
+import ui.feice.mochi.effect.metaball.MochiMetaballFrame
+import ui.feice.mochi.effect.metaball.MochiMetaballShadow
+import ui.feice.mochi.effect.metaball.drawMochiMetaball
+import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
+import ui.feice.mochi.theme.MochiMaterialsScope
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.lightColorScheme
+import ui.feice.mochi.theme.mochiGlassMaterials
+
+@OptIn(ExperimentalComposeUiApi::class)
+class DropdownBugReproductionDesktopTest {
+    private val testItems = persistentListOf(
+        MochiItem("最近编辑"),
+        MochiItem("创建时间"),
+        MochiItem("文件大小"),
+    )
+
+    /**
+     * 复现缺陷 1A（分离模式异色块在拉丝断开 fuse=0 近距时隔空串色 & 纯色分离 MochiDropdown 展开全过程原位保持）：
+     * 分离断开（fuse = 0）且入口与面板异色紧邻（间距 2px < 5dp）时，入口底边与面板顶边必须各自保持独立纯色不互相染色。
+     */
+    @Test
+    fun separatedUnfusedMetaballPreservesDistinctAnchorAndPanelColors() {
+        val scene = ImageComposeScene(width = 240, height = 240, density = Density(1f)) {
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                val renderer = rememberMochiMetaballRenderer()
+                Canvas(Modifier.fillMaxSize().background(Color(0xFFCCCCCC))) {
+                    val anchor = MochiBlob(Rect(24f, 20f, 144f, 68f), 24f)
+                    val panel = MochiBlob(Rect(24f, 70f, 204f, 210f), 20f)
+                    drawMochiMetaball(
+                        renderer = renderer,
+                        frame = MochiMetaballFrame(a = anchor, b = panel, fuse = 0f, blend = 1f, merge = 0f),
+                        colors = MochiMetaballColors(a = Color(0xFF1E50E2), b = Color.White, shadow = Color.Black),
+                        shadow = MochiMetaballShadow(
+                            ambientOffset = 4f,
+                            ambientSigma = 8f,
+                            ambientAlpha = 0.08f,
+                            keyOffset = 1f,
+                            keySigma = 3f,
+                            keyAlpha = 0.04f,
+                        ),
+                    )
+                }
+            }
+        }
+        try {
+            scene.render(0L).use { img ->
+                val pm = img.toComposeImageBitmap().toPixelMap()
+                // 采样紧贴两块相邻缝隙的内侧边缘：入口底边内侧 (84, 66) 与面板顶边内侧 (84, 72) 必须各自保持纯净原色，零隔空串色
+                val anchorEdgePx = pm[84, 66]
+                val panelEdgePx = pm[84, 72]
+                assertTrue("分离断开后入口底边不得被面板串色发白: $anchorEdgePx", anchorEdgePx.blue > 0.85f && anchorEdgePx.red < 0.15f)
+                assertTrue("分离断开后面板顶边不得被入口串色发蓝: $panelEdgePx", panelEdgePx.red > 0.96f && panelEdgePx.green > 0.96f)
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    /**
+     * 复现缺陷 1B（液态玻璃分离模式选择列表：展开原位可见 + 关闭回收完整缩回入口原位，不得在半空提前蒸发断片）。
+     */
+    @Test
+    fun liquidGlassDetachKeepsAnchorVisibleAndRetractsAllTheWayBackToAnchor() {
+        var expanded by mutableStateOf(false)
+        val pageBg = Color(0xFFDCE6F7)
+        val anchorBlue = Color(0xFF2B5CE6)
+        val scene = ImageComposeScene(width = 360, height = 420, density = Density(1f)) {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    MochiMaterialsScope(mochiGlassMaterials()) {
+                        MochiPageMenuHost {
+                            Row(
+                                Modifier.fillMaxSize().background(pageBg).padding(16.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                MochiDropdown(
+                                    expanded = expanded,
+                                    onExpandedChange = { expanded = it },
+                                    items = testItems,
+                                    onItemClick = {},
+                                    selectedIndex = 0,
+                                    colors = MochiDropdownDefaults.dropdownColors(
+                                        buttonColor = anchorBlue,
+                                        buttonContentColor = Color.White,
+                                        panelColor = Color.White,
+                                    ),
+                                    behavior = MochiDropdownBehavior(
+                                        openMode = MochiOpenMode.Detach,
+                                        align = MochiAlign.Start,
+                                    ),
+                                    menuWidth = 200.dp,
+                                ) {
+                                    Text("最近编辑", style = MochiTheme.textStyles.labelLarge)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("▾", style = MochiTheme.textStyles.labelLarge)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            var nowNs = 0L
+            fun pump() {
+                Snapshot.sendApplyNotifications()
+                scene.render(nowNs).close()
+                nowNs += 16_000_000L
+            }
+            pump()
+            pump()
+            expanded = true
+            repeat(46) { pump() }
+
+            Snapshot.sendApplyNotifications()
+            scene.render(nowNs).use { openImg ->
+                val anchorAtOpen = openImg.toComposeImageBitmap().toPixelMap()[28, 40]
+                assertTrue("液态玻璃分离模式展开时原位入口按钮不得消失: $anchorAtOpen", anchorAtOpen.blue > 0.75f && anchorAtOpen.red < 0.30f)
+            }
+            nowNs += 16_000_000L
+
+            expanded = false
+            pump()
+            repeat(15) { pump() } // ~256ms 关闭回收后半程
+            Snapshot.sendApplyNotifications()
+            scene.render(nowNs).use { retractImg ->
+                val pm = retractImg.toComposeImageBitmap().toPixelMap()
+                var maxDiffFromBg = 0f
+                for (y in 68..112 step 4) {
+                    for (x in 40..140 step 8) {
+                        val c = pm[x, y]
+                        val diff = abs(c.red - pageBg.red) + abs(c.green - pageBg.green) + abs(c.blue - pageBg.blue)
+                        if (diff > maxDiffFromBg) maxDiffFromBg = diff
+                    }
+                }
+                assertTrue(
+                    "液态玻璃分离模式关闭回收至 ~256ms 时面板在半空提前蒸发消失，入口下方无任何回缩过渡图形 (maxDiffFromBg=$maxDiffFromBg)",
+                    maxDiffFromBg > 0.08f,
+                )
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    /**
+     * 复现缺陷 2（回收吸收期水滴缩回入口底边时原位出现半圆镂空缺块）：
+     * 当半透明淡出的回缩水滴 b（alpha = 0.12）骑跨在不透明入口按钮 a（alpha = 1.0）底边内侧（y = 80 处 dp < db < 0）时，
+     * 入口按钮内部绝不能被半透明水滴的 alpha 啃出一个镂空半圆缺块透出底下的亮橙色背景。
+     */
+    @Test
+    fun retractingTranslucentSeedStraddlingOpaqueAnchorEdgeNeverHollowsOutAnchor() {
+        val backdropOrange = Color(0xFFFF5500)
+        val anchorBlue = Color(0xFF1E50E2)
+        val fadingPanelWhite = Color.White.copy(alpha = 0.12f)
+
+        val scene = ImageComposeScene(width = 240, height = 160, density = Density(1f)) {
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                val renderer = rememberMochiMetaballRenderer()
+                Canvas(Modifier.fillMaxSize().background(backdropOrange)) {
+                    // 入口按钮 y in [40, 88]
+                    val anchor = MochiBlob(Rect(40f, 40f, 180f, 88f), 24f)
+                    // 正在从下方缩回入口下边缘的水滴 y in [56, 96]：在 (110, 80) 处完全位于入口内部 8px，但离水滴中心更近 (dp = -16 < db = -8)
+                    val seed = MochiBlob(Rect(86f, 56f, 134f, 96f), 20f)
+                    drawMochiMetaball(
+                        renderer = renderer,
+                        frame = MochiMetaballFrame(
+                            a = anchor,
+                            b = seed,
+                            fuse = 6f,
+                            blend = 1f,
+                            merge = 0f,
+                        ),
+                        colors = MochiMetaballColors(
+                            a = anchorBlue,
+                            b = fadingPanelWhite,
+                            shadow = Color.Black,
+                        ),
+                        shadow = MochiMetaballShadow(
+                            ambientOffset = 4f,
+                            ambientSigma = 8f,
+                            ambientAlpha = 0.08f,
+                            keyOffset = 1f,
+                            keySigma = 3f,
+                            keyAlpha = 0.04f,
+                        ),
+                    )
+                }
+            }
+        }
+        try {
+            scene.render(0L).use { img ->
+                val pm = img.toComposeImageBitmap().toPixelMap()
+                // 采样入口按钮内部下沿上方 8px 处 (110, 80)：此处完全在不透明蓝色入口内部，绝不能被半透明水滴啃出镂空缺块透出 #FF5500 橙色！
+                val insideAnchorBottom = pm[110, 80]
+                assertTrue(
+                    "回收入口边缘处出现半圆镂空缺块（采样像素 R=${insideAnchorBottom.red}, G=${insideAnchorBottom.green}, B=${insideAnchorBottom.blue}）",
+                    insideAnchorBottom.blue > 0.75f && insideAnchorBottom.red < 0.35f,
+                )
+            }
+        } finally {
+            scene.close()
+        }
+    }
+
+    /**
+     * 守护测试 3（工具栏胶囊组菜单关闭回收结束交接期原位零镂空）：
+     * 关闭回收动画进行及结束卸载浮层的每一帧，原位胶囊组均不得出现空白镂空帧。
+     */
+    @Test
+    fun barGroupDropdownCloseHandoffNeverLeavesHollowFrameAtAnchor() {
+        val backdropOrange = Color(0xFFFF5500)
+        val groupBlue = Color(0xFF1E50E2)
+        var expanded by mutableStateOf(false)
+
+        val scene = ImageComposeScene(width = 320, height = 420, density = Density(1f)) {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    MochiPageMenuHost {
+                        Box(Modifier.fillMaxSize().background(backdropOrange).padding(20.dp)) {
+                            MochiBarGroup(
+                                colors = MochiButtonDefaults.barColors().copy(
+                                    container = groupBlue,
+                                    content = Color.White,
+                                ),
+                            ) {
+                                MochiBarGroupItem(onClick = {}) {
+                                    Box(Modifier.size(16.dp).background(Color.White))
+                                }
+                                MochiBarGroupDropdownItem(
+                                    expanded = expanded,
+                                    onExpandedChange = { expanded = it },
+                                    items = testItems,
+                                    onItemClick = {},
+                                ) {
+                                    Box(Modifier.size(16.dp).background(Color.White))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            var nowNs = 0L
+            fun stepFrame(): Color {
+                Snapshot.sendApplyNotifications()
+                val c = scene.render(nowNs).use { img ->
+                    img.toComposeImageBitmap().toPixelMap()[34, 42]
+                }
+                nowNs += 16_000_000L
+                return c
+            }
+
+            val resting = stepFrame()
+            assertTrue("初始静止帧按钮组原位应为深蓝色: $resting", resting.blue > 0.75f && resting.red < 0.25f)
+
+            expanded = true
+            repeat(48) { stepFrame() }
+
+            expanded = false
+            for (frameIdx in 0 until 40) {
+                val c = stepFrame()
+                if (frameIdx >= 26) {
+                    assertTrue(
+                        "关闭回收交接第 $frameIdx 帧入口原位出现镂空缺块！R=${c.red}, G=${c.green}, B=${c.blue}",
+                        c.blue > 0.65f && c.red < 0.35f,
+                    )
+                }
+            }
+        } finally {
+            scene.close()
+        }
+    }
+}

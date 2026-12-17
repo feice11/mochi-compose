@@ -342,7 +342,6 @@ internal fun DropdownCore(
         DisposableEffect(engine, group) {
             engine.activeGroup = group
             onDispose {
-                group.hidden = false
                 if (engine.activeGroup === group) engine.activeGroup = null
             }
         }

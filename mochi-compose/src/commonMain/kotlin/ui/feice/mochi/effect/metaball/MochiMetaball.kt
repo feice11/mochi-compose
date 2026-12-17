@@ -290,22 +290,24 @@ public fun DrawScope.drawMochiMetaball(
     fun drawPlain() {
         val colorA = lerpColor(colors.a, colors.b, f.merge)
         val colorB = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
+        val keepOpaqueAnchor = !opaque && colorA.alpha >= 0.999f && !f.aCoincidesB
         val canvas = drawContext.canvas
-        if (!opaque) canvas.saveLayer(Rect(bounds[0], bounds[1], bounds[2], bounds[3]), renderer.layerPaint)
+        if (!opaque && !keepOpaqueAnchor) canvas.saveLayer(Rect(bounds[0], bounds[1], bounds[2], bounds[3]), renderer.layerPaint)
         try {
-            val mode = if (opaque) BlendMode.SrcOver else BlendMode.Src
+            val mode = if (opaque || keepOpaqueAnchor) BlendMode.SrcOver else BlendMode.Src
             drawPath(pathA, colorA, blendMode = mode)
             drawPath(pathB, colorB, blendMode = mode)
         } finally {
-            if (!opaque) canvas.restore()
+            if (!opaque && !keepOpaqueAnchor) canvas.restore()
         }
     }
     if (shaders == null || !opaque) return drawPlain()
-    val needUnder = hasShadow || (f.fuse > 0.01f && !f.aCoincidesB)
+    val disconnected = f.fuse <= 0.01f && !f.aCoincidesB
+    val needUnder = hasShadow || !disconnected
     val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
     val hole = renderer.holeScratch
-    val hasHole = !uniformColor && bodyHoleInto(f, smoothing, blendWidth, hole)
-    val needBody = !uniformColor || hasGlow
+    val hasHole = !disconnected && !uniformColor && bodyHoleInto(f, smoothing, blendWidth, hole)
+    val needBody = (!disconnected && !uniformColor) || (hasGlow && !disconnected)
     val needFill = hasHole
     if (needUnder || needBody || needFill) {
         shaders.update(
@@ -338,6 +340,25 @@ public fun DrawScope.drawMochiMetaball(
         } else {
             drawRingBounds(under, bounds[0], bounds[1], bounds[2], bounds[3], 0f, 0f, 0f, 0f)
         }
+    }
+    if (disconnected) {
+        val colorA = lerpColor(colors.a, colors.b, f.merge)
+        val colorB = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
+        if (!hasGlow) {
+            drawPath(pathA, colorA)
+            drawPath(pathB, colorB)
+        } else {
+            val touchLocal = (glow?.center ?: Offset.Zero) - glowOrigin
+            val glowR = glow?.radius ?: 1f
+            val glowCol = glow?.spec?.color ?: Color.Transparent
+            shaders.updateSingle(f.a, smoothing, colorA, touchLocal, glowVal, glowR, glowCol)
+            val brushA = shaders.bodyBrush.forBounds(this, f.a.rect)
+            if (brushA != null) drawPath(pathA, brushA) else drawPath(pathA, colorA)
+            shaders.updateSingle(f.b, smoothing, colorB, touchLocal, glowVal, glowR, glowCol)
+            val brushB = shaders.bodyBrush.forBounds(this, f.b.rect)
+            if (brushB != null) drawPath(pathB, brushB) else drawPath(pathB, colorB)
+        }
+        return
     }
     if (uniformColor && !hasGlow) {
         val flat = lerpColor(colors.a, colors.b, if (f.blend <= 0f) f.merge else max(f.blend, f.merge))
@@ -535,9 +556,15 @@ half4 main(float2 fc) {
     }
 
     float cov = clamp(0.5 - d, 0.0, 1.0);
+    float4 ca = float4(uBtnColor);
+    float4 cb = float4(uPanColor);
+    if (uCoincide < 0.5 && ca.a >= 0.999 && cb.a < 0.999) {
+        float covA = clamp(0.5 - db, 0.0, 1.0) * (1.0 - uCover);
+        cb = mix(cb, float4(mix(ca.rgb, cb.rgb, cb.a), ca.a), covA);
+    }
     if (uTranslucent <= 0.5 && cov >= 1.0) {
         float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
-        float4 fill = mix(float4(uBtnColor), float4(uPanColor), w);
+        float4 fill = mix(ca, cb, w);
         return half4(glowOver(fill, fc, d));
     }
 
@@ -569,7 +596,7 @@ half4 main(float2 fc) {
 
     if (cov <= 0.0) return half4(shadow);
     float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
-    float4 fill = mix(float4(uBtnColor), float4(uPanColor), w);
+    float4 fill = mix(ca, cb, w);
     float4 fillP = glowOver(fill, fc, d) * cov;
     return (uTranslucent > 0.5) ? half4(fillP + shadow) : half4(fillP + shadow * (1.0 - fillP.a));
 }

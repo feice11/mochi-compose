@@ -115,7 +115,7 @@ internal class MochiEngine(
         internal set
 
     internal fun hideOverlay() {
-        activeGroup?.hidden = false
+        activeGroup?.overlayVisible = null
         overlayVisible = false
         overlayReady = false
         overlayOwnsAnchor = false
@@ -510,6 +510,7 @@ internal fun MochiEngine.Overlay(
                     overlayReady = false
                     overlayOwnsAnchor = false
                 },
+                overlayVisible = { overlayVisible },
                 header = header,
                 content = content,
                 contentPadding = contentPadding,
@@ -564,6 +565,7 @@ internal fun MochiEngine.Overlay(
                 overlayReady = false
                 overlayOwnsAnchor = false
             },
+            overlayVisible = { overlayVisible },
             header = header,
             content = content,
             contentPadding = contentPadding,

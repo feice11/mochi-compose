@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,6 +66,7 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.menu.ContextMenuMorphTick
 import ui.feice.mochi.basic.menu.LocalContextMenuMorphClock
+import ui.feice.mochi.basic.menu.menuDampedSpring
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glass.GlassSurface
 import ui.feice.mochi.effect.glass.LocalGlassSources
@@ -470,11 +472,14 @@ private fun ReactionCell(
                     if (reduceMotion) {
                         baseScale = 1f
                         baseAlpha = 1f
+                    } else if (tick.closing) {
+                        baseScale = lerp(0.82f, 1f, tick.reveal)
+                        baseAlpha = tick.reveal
                     } else {
-                        val lag = (index * 0.055f).coerceAtMost(0.55f)
-                        val reveal = smoothstep(lag, lag + 0.35f, tick.reveal)
-                        baseScale = lerp(0.38f, 1f, tick.spatial * reveal).coerceAtLeast(0.01f)
-                        baseAlpha = reveal
+                        val itemT = max(0f, tick.openSeconds - 0.015f - index * 0.016f)
+                        val itemP = menuDampedSpring(460f, 0.64f, itemT)
+                        baseScale = lerp(0.38f, 1f, itemP).coerceAtLeast(0.01f)
+                        baseAlpha = smoothstep(0f, 0.25f, itemP)
                     }
                 } else {
                     baseScale = standaloneScale?.value ?: 1f

@@ -160,6 +160,7 @@ internal fun MochiOverlay(
     matchAnchorWidth: Boolean,
     onReady: (ownsAnchor: Boolean) -> Unit,
     onDisposeOverlay: () -> Unit = {},
+    overlayVisible: () -> Boolean = { true },
     /** 照 FlClash 开合（见 DropdownMorph）：给出开始收起时的进度，null = 在打开；整个参数为 null 用旧编排 */
     morph: (() -> Float?)? = null,
     header: String? = null,
@@ -660,7 +661,7 @@ internal fun MochiOverlay(
                             panel,
                             radius,
                             neck,
-                            m.settled,
+                            1f,
                             currentPress,
                             0f,
                         )
@@ -723,11 +724,11 @@ internal fun MochiOverlay(
         }
         // 菜单从玻璃按钮组里脱出来：浮层接手画整个组，组和面板画成一块玻璃（光滑并集，见 MenuLens），
         // 组里的内容（连同弹菜单的那一格）画在玻璃上面；组自己藏起来。组的位置跟着来源的 kick 走。
-        val hidden = mergeGroup != null
-        if (hidden) {
-            DisposableEffect(mergeGroup) {
-                mergeGroup.hidden = true
-                onDispose { mergeGroup.hidden = false }
+        if (mergeGroup != null) {
+            SideEffect { mergeGroup.overlayVisible = overlayVisible }
+            DisposableEffect(mergeGroup, overlayVisible) {
+                mergeGroup.overlayVisible = overlayVisible
+                onDispose { if (mergeGroup.overlayVisible === overlayVisible) mergeGroup.overlayVisible = null }
             }
         }
 
@@ -749,6 +750,7 @@ internal fun MochiOverlay(
                 morph = morphFrame(),
                 progress = progress.value,
                 separated = separated,
+                closeFrom = morph?.invoke(),
             )
         }
         Spacer(
@@ -1454,18 +1456,33 @@ internal fun overlayPanelGlassAlpha(
     morph: MorphFrame?,
     progress: Float,
     separated: Boolean = false,
+    closeFrom: Float? = null,
 ): Float {
     if (!hasGlass) return 0f
+    val openedSettled = if (closeFrom != null) {
+        if (closeFrom >= 1f) 1f else menuOpenSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
+    } else {
+        morph?.settled ?: 1f
+    }
     return if (liquidGlass) {
         when {
-            separated && morph != null -> (smoothstep(0.04f, 0.42f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
+            separated && morph != null -> {
+                val base = smoothstep(0.01f, 0.22f, openedSettled)
+                (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
+            }
+
             glassButton || grow -> 1f
+
             morph == null -> glassAlpha(progress)
-            else -> (smoothstep(0.12f, 0.55f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
+
+            else -> {
+                val base = smoothstep(0.12f, 0.55f, openedSettled)
+                (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
+            }
         }
     } else {
         if (morph != null) {
-            val base = if (separated) smoothstep(0.04f, 0.42f, morph.settled) else morph.settled
+            val base = if (separated) smoothstep(0.04f, 0.42f, openedSettled) else openedSettled
             (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
         } else {
             smoothstep(0f, 0.6f, progress)

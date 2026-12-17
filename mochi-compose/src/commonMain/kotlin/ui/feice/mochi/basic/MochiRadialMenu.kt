@@ -5,6 +5,8 @@ package ui.feice.mochi.basic
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -96,8 +98,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
@@ -167,7 +167,7 @@ public object MochiRadialMenuDefaults {
 @Stable
 public class MochiRadialMenuState internal constructor() {
     internal var requested by mutableStateOf(false)
-    internal val progress = MochiSpringState(0f)
+    internal val progress = Animatable(0f)
     internal var anchor by mutableStateOf(Offset.Unspecified)
     internal var anchorBounds: Rect = Rect.Zero
 
@@ -560,13 +560,13 @@ public fun MochiRadialMenu(state: MochiRadialMenuState, items: ImmutableList<Moc
                 if (reduceMotion) {
                     state.progress.snapTo(1f)
                 } else {
-                    state.progress.animateTo(1f, MochiMotionTokens.Pop)
+                    state.progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 520f))
                 }
             } else {
                 if (reduceMotion) {
                     state.progress.snapTo(0f)
                 } else {
-                    state.progress.animateTo(0f, MochiMotionTokens.QuickSettle)
+                    state.progress.animateTo(0f, tween(170, easing = FastOutLinearInEasing))
                 }
                 state.path.clear()
             }
@@ -807,16 +807,8 @@ private fun RadialFace(state: MochiRadialMenuState, frame: LevelFrame, dark: Boo
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
                     val forward = targetState.depth >= initialState.depth
-                    // 新层级错开 40ms 再淡入，避免与退场环叠字；退场直接走标准短淡出。
-                    (
-                        fadeIn(
-                            tween(170, delayMillis = 40),
-                        ) + scaleIn(MochiMotionTokens.Pop, initialScale = if (forward) 0.82f else 1.14f)
-                        ) togetherWith
-                        (
-                            fadeOut(MochiMotionTokens.FadeOut) +
-                                scaleOut(MochiMotionTokens.QuickSettle, targetScale = if (forward) 1.14f else 0.82f)
-                            )
+                    (fadeIn(tween(170, delayMillis = 40)) + scaleIn(tween(240), initialScale = if (forward) 0.82f else 1.14f)) togetherWith
+                        (fadeOut(tween(120)) + scaleOut(tween(200), targetScale = if (forward) 1.14f else 0.82f))
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -881,7 +873,7 @@ private fun RadialRing(
                         a.snapTo(target)
                     } else {
                         val on = i == highlighted
-                        a.animateTo(target, if (on) MochiMotionTokens.PressDown else MochiMotionTokens.Settle)
+                        a.animateTo(target, spring(dampingRatio = if (on) 0.62f else 1f, stiffness = if (on) 700f else 420f))
                     }
                 }
             }
@@ -1045,7 +1037,7 @@ private fun RadialCell(
 }
 
 @Composable
-private fun RadialGlassMotion(progress: MochiSpringState) {
+private fun RadialGlassMotion(progress: Animatable<Float, *>) {
     val active by remember(progress) {
         derivedStateOf { progress.value < 0.995f || progress.isRunning }
     }
@@ -1131,7 +1123,7 @@ private fun RadialHub(
                 if (reduceMotion) {
                     fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                 } else {
-                    fadeIn(MochiMotionTokens.Fade) togetherWith fadeOut(MochiMotionTokens.FadeOut)
+                    fadeIn(tween(160)) togetherWith fadeOut(tween(110))
                 }
             },
             label = "radialHub",
