@@ -46,8 +46,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -96,7 +94,6 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.rememberSolidBackdrop
 import ui.feice.mochi.effect.glow.mochiPressGlow
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.effect.overscroll.mochiContainedScroll
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
@@ -231,11 +228,6 @@ public fun MochiNavigationRailItem(
     val contentColor by animateColorAsState(colors.content, colorSpec, label = "railFooterContent")
     val selectedContentColor by animateColorAsState(colors.selectedContent, colorSpec, label = "railFooterSelectedContent")
     val indicatorColor by animateColorAsState(colors.indicator, colorSpec, label = "railFooterIndColor")
-    val borderColor by animateColorAsState(
-        MochiNavigationRailDefaults.indicatorBorderColor(solidSelected),
-        colorSpec,
-        label = "railFooterBorder",
-    )
 
     val tint = lerp(contentColor, selectedContentColor, if (selected) 1f else 0f)
     val previewOnly = LocalMochiPreviewOnly.current
@@ -243,7 +235,6 @@ public fun MochiNavigationRailItem(
         if (isTile) MochiRoundedRectangle(MochiNavigationRailDefaults.TileCornerRadius) else MochiCapsule
     }
     val indPath = remember { G2PathCache() }
-    val borderPath = remember { G2PathCache() }
     val rowHeightDp = with(density) { rowHeightPx.toDp() }
 
     Box(
@@ -271,21 +262,11 @@ public fun MochiNavigationRailItem(
                     val path = indPath.get(rect, radius, 1f)
                     drawPath(path, indicatorColor.copy(alpha = 1f), alpha = fillAlpha)
                 }
-                if (selected && borderColor.isSpecified && borderColor.alpha * highlight > 0.002f) {
-                    val strokeW = 1f
-                    val half = strokeW * 0.5f
-                    val inner = Rect(rect.left + half, rect.top + half, rect.right - half, rect.bottom - half)
-                    if (inner.width > 0f && inner.height > 0f) {
-                        val strokePath = borderPath.get(inner, (radius - half).coerceAtLeast(0f), 1f)
-                        drawPath(strokePath, borderColor.copy(alpha = 1f), alpha = borderColor.alpha * highlight, style = Stroke(strokeW))
-                    }
-                }
             },
     ) {
         RailCellContent(
             item = item,
             active = selected,
-            solidSelected = solidSelected,
             tint = tint,
             colors = colors,
             composeLabel = hasAnyLabel || labelVis > 0.001f,
@@ -423,11 +404,6 @@ internal fun NavigationRail(
     val animIndicatorColor by animateColorAsState(colors.indicator, colorSpec, label = "railIndColor")
     val animSelectedContentColor by animateColorAsState(colors.selectedContent, colorSpec, label = "railSelContentColor")
     val animContentColor by animateColorAsState(colors.content, colorSpec, label = "railContentColor")
-    val animBorderColor by animateColorAsState(
-        MochiNavigationRailDefaults.indicatorBorderColor(solidSelected),
-        colorSpec,
-        label = "railIndBorderColor",
-    )
     val animatedColors = remember(
         colors,
         animContainerColor,
@@ -498,7 +474,6 @@ internal fun NavigationRail(
     }
     val glow = rememberMochiGlowState()
     val renderer = rememberMochiMetaballRenderer()
-    val borderPath = remember { G2PathCache() }
     val held = solid?.held ?: (lens?.held == true)
     val lift by animateFloatAsState(
         if (solid != null && held && !reduce) behavior.pressScale else 1f,
@@ -557,7 +532,6 @@ internal fun NavigationRail(
     }
 
     val cs = MochiTheme.colorScheme
-    val shadows = MochiTheme.shadows
     val dividerColor = cs.outlineVariant
     val hairlineColor = dividerColor.copy(alpha = 0.45f)
     val floatingClipShape = remember(floatingCornerRadius) { MochiRoundedRectangle(floatingCornerRadius) }
@@ -584,7 +558,6 @@ internal fun NavigationRail(
                     RailSurface(
                         floatingProgress = floatingProgress,
                         floatingCornerRadius = floatingCornerRadius,
-                        solidSelected = solidSelected,
                         fill = fill,
                         colors = animatedColors,
                         hairlineColor = hairlineColor,
@@ -619,7 +592,6 @@ internal fun NavigationRail(
                                 lens = lens,
                                 solidSelected = solidSelected,
                                 colors = animatedColors,
-                                borderColor = animBorderColor,
                                 indicatorWidthPx = indicatorWidthPx,
                                 indicatorHeightPx = indicatorHeightPx,
                                 indicatorTopOffsetPx = indicatorTopOffsetPx,
@@ -642,11 +614,6 @@ internal fun NavigationRail(
                                         val stretch = jellyStretch(solid.vel) * behavior.gel
                                         val cross = jellyCrossScale(stretch) * (1f + (lift - 1f) * 0.35f)
                                         val rect = cell(solid.pos).scaleAround(cross, (1f + stretch) * lift)
-                                        val indShadow = if (solidSelected && !cs.isDark) {
-                                            shadows.contact.resolve(this, dark = false)
-                                        } else {
-                                            MochiMetaballShadow.None
-                                        }
                                         drawTabIndicator(
                                             state = solid,
                                             ind = rect,
@@ -657,10 +624,6 @@ internal fun NavigationRail(
                                             fusePx = behavior.fuseRadius.toPx(),
                                             vertical = true,
                                             cornerRadiusPx = indicatorCornerRadiusPx,
-                                            borderPath = borderPath,
-                                            borderColor = animBorderColor,
-                                            borderWidthPx = 1f,
-                                            shadow = indShadow,
                                             tailCell = ::cell,
                                         )
                                     },
@@ -681,7 +644,6 @@ internal fun NavigationRail(
                                             hasAnyLabel = hasAnyLabel,
                                             composeLabel = hasAnyLabel || anyLabelProgress > 0.001f,
                                             isTile = isTile,
-                                            solidSelected = solidSelected,
                                             colors = cellColors,
                                             selectedness = ::selectedness,
                                             labelVisibility = {
@@ -768,7 +730,6 @@ private fun RailDestination(
     hasAnyLabel: Boolean,
     composeLabel: Boolean,
     isTile: Boolean,
-    solidSelected: Boolean,
     colors: MochiTabBarColors,
     selectedness: () -> Float,
     labelVisibility: () -> Float,
@@ -791,7 +752,6 @@ private fun RailDestination(
         RailCellContent(
             item = item,
             active = active,
-            solidSelected = solidSelected,
             tint = tint,
             colors = colors,
             composeLabel = composeLabel,
@@ -804,7 +764,6 @@ private fun RailDestination(
 private fun RailCellContent(
     item: MochiTabItem,
     active: Boolean,
-    solidSelected: Boolean,
     tint: Color,
     colors: MochiTabBarColors,
     composeLabel: Boolean,
@@ -820,7 +779,6 @@ private fun RailCellContent(
                 RailIconContent(
                     item = item,
                     active = active,
-                    solidSelected = solidSelected,
                     tint = tint,
                     colors = colors,
                 )
@@ -879,8 +837,8 @@ private fun RailCellContent(
 }
 
 @Composable
-private fun RailIconContent(item: MochiTabItem, active: Boolean, solidSelected: Boolean, tint: Color, colors: MochiTabBarColors) {
-    val useFilled = active && solidSelected
+private fun RailIconContent(item: MochiTabItem, active: Boolean, tint: Color, colors: MochiTabBarColors) {
+    val useFilled = active || glassOn(GlassRole.Bar)
     MochiBadgedBox(item.badge, color = colors.badge, contentColor = colors.onBadge) {
         val vectors = item.vectors
         when {

@@ -25,9 +25,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -127,7 +125,6 @@ internal fun Modifier.railGestures(
 internal fun BoxScope.RailSurface(
     floatingProgress: Float,
     floatingCornerRadius: Dp,
-    solidSelected: Boolean,
     fill: GlassFill?,
     colors: MochiTabBarColors,
     hairlineColor: Color,
@@ -142,8 +139,6 @@ internal fun BoxScope.RailSurface(
         val dark = MochiTheme.colorScheme.isDark
         val shadows = MochiTheme.shadows
         val containerPath = remember { G2PathCache() }
-        val borderPath = remember { G2PathCache() }
-        val outerBorderColor = if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.05f)
         Box(
             Modifier
                 .matchParentSize()
@@ -165,21 +160,6 @@ internal fun BoxScope.RailSurface(
                             if (containerAlpha > 0.001f) {
                                 val path = containerPath.get(rect, radius, 1f)
                                 drawPath(path, colors.container.copy(alpha = 1f), alpha = containerAlpha)
-                            }
-                            val strokeAlpha = outerBorderColor.alpha * fp
-                            if (solidSelected && strokeAlpha > 0.002f) {
-                                val strokeWidth = 1f
-                                val half = strokeWidth * 0.5f
-                                val inner = Rect(half, half, size.width - half, size.height - half)
-                                if (inner.width > 0f && inner.height > 0f) {
-                                    val strokePath = borderPath.get(inner, (radius - half).coerceAtLeast(0f), 1f)
-                                    drawPath(
-                                        strokePath,
-                                        outerBorderColor.copy(alpha = 1f),
-                                        alpha = strokeAlpha,
-                                        style = Stroke(strokeWidth),
-                                    )
-                                }
                             }
                         }
                     } else {
@@ -219,16 +199,8 @@ internal fun BoxScope.RailSurface(
     ) {
         val adaptive = fill.material.adaptive
         val foreground = LocalContentColor.current
-        val resolvedColors = if (adaptive) {
-            colors.copy(
-                content = foreground.copy(alpha = 0.62f),
-                selectedContent = if (solidSelected) foreground else colors.selectedContent,
-            )
-        } else {
-            colors
-        }
         Box(Modifier.fillMaxSize()) {
-            cells(this, resolvedColors)
+            cells(this, if (adaptive) colors.copy(content = foreground) else colors)
         }
     }
 }
@@ -241,7 +213,6 @@ internal fun BoxScope.RailGlassLens(
     lens: GlassTabState?,
     solidSelected: Boolean,
     colors: MochiTabBarColors,
-    borderColor: Color,
     indicatorWidthPx: Float,
     indicatorHeightPx: Float,
     indicatorTopOffsetPx: Float,
@@ -256,7 +227,6 @@ internal fun BoxScope.RailGlassLens(
     val indicatorHeight = with(density) { indicatorHeightPx.toDp() }
     val indicatorCorner = with(density) { indicatorCornerRadiusPx.toDp() }
     val lensShape = remember(indicatorCorner) { MochiRoundedRectangle(indicatorCorner) }
-    val borderPath = remember { G2PathCache() }
     val effectiveClip = if (floatingProgress > 0.01f) clipShape else RectangleShape
     Box(
         Modifier
@@ -275,33 +245,14 @@ internal fun BoxScope.RailGlassLens(
                     pressProgress = { lens.pressProgress },
                     indicatorColor = {
                         when {
-                            solidSelected -> colors.indicator.copy(alpha = if (dark) 0.78f else 0.88f)
-                            fill.material.adaptive -> Color.Black.copy(alpha = if (dark) 0.28f else 0.10f)
+                            !solidSelected -> Color.Transparent
+                            fill.material.adaptive -> Color.Black.copy(alpha = if (dark) 0.3f else 0.1f)
                             else -> colors.indicator
                         }
                     },
                     stretchX = { lensStretchScaleY(lens.stretch) * (1f + 2f * LensGrowX.value / safeHeightDp * lens.growProgress) },
                     stretchY = { lensStretchScaleX(lens.stretch) * (1f + 2f * LensGrowY.value / safeHeightDp * lens.growProgress) },
                     shape = { lensShape },
-                    onDrawExtra = if (solidSelected && borderColor.isSpecified && borderColor.alpha > 0.001f) {
-                        {
-                            val rest = 1f - lens.pressProgress.coerceIn(0f, 1f)
-                            val strokeAlpha = borderColor.alpha * rest
-                            if (strokeAlpha > 0.002f) {
-                                val strokeWidth = 1f
-                                val half = strokeWidth * 0.5f
-                                val inner = Rect(half, half, size.width - half, size.height - half)
-                                if (inner.width > 0f && inner.height > 0f) {
-                                    val maxR = min(size.width, size.height) * 0.5f
-                                    val r = indicatorCornerRadiusPx.coerceIn(0f, maxR)
-                                    val path = borderPath.get(inner, (r - half).coerceAtLeast(0f), 1f)
-                                    drawPath(path, borderColor.copy(alpha = 1f), alpha = strokeAlpha, style = Stroke(strokeWidth))
-                                }
-                            }
-                        }
-                    } else {
-                        null
-                    },
                 ),
         )
     }

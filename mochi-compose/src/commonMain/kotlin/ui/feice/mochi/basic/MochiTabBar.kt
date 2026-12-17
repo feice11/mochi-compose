@@ -42,10 +42,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -83,7 +81,6 @@ import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
 import ui.feice.mochi.effect.metaball.MochiMetaballRenderer
-import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
@@ -802,10 +799,6 @@ internal inline fun DrawScope.drawTabIndicator(
     fusePx: Float,
     vertical: Boolean,
     cornerRadiusPx: Float = Float.NaN,
-    borderPath: G2PathCache? = null,
-    borderColor: Color = Color.Unspecified,
-    borderWidthPx: Float = 0f,
-    shadow: MochiMetaballShadow = MochiMetaballShadow.None,
     tailCell: (Float) -> Rect,
 ) {
     // 选中块后面拖着的水滴：一开始就比选中块小一圈（藏在选中块里面，探出来时已经是一滴），
@@ -813,12 +806,12 @@ internal inline fun DrawScope.drawTabIndicator(
     // smin(a, b, k) 在 |a-b| < k 的地方都会往外胀 (k-|a-b|)²/4k。选中块平直的上下沿外面 |a-b| 恰好是
     // 两者半高差 hd，所以只有 k ≤ hd 才完全不胀（以前按「最多胀 k/4」封顶是错的，点快了交界处会鼓起来）。
     // 水滴高度按这一帧选中块的实际高度算（果冻压扁时也跟着变矮），hd 始终够大，颈不会太细
+    if (colors.indicator.alpha <= 0.001f) return
     val tailPosition = state.dropletPosition
     val gap = abs(state.pos - tailPosition)
     val activeGlow = glow.intensity > 0.01f
     val maxIndRadius = min(ind.width, ind.height) / 2f
     val indRadius = if (cornerRadiusPx.isNaN()) maxIndRadius else cornerRadiusPx.coerceIn(0f, maxIndRadius)
-    val hasShadow = shadow != MochiMetaballShadow.None && colors.shadow.alpha > 0f
     val useMetaball = fusePx > 0f &&
         (gap > 0.03f || (activeGlow && supportsShaders && MochiGraphics.shaders))
     if (useMetaball) {
@@ -839,30 +832,14 @@ internal inline fun DrawScope.drawTabIndicator(
                 fuse = min(fuse, fuseCap),
                 blend = 0f,
             ),
-            MochiMetaballColors(colors.indicator, colors.indicator, if (hasShadow) colors.shadow else Color.Transparent),
-            shadow = shadow,
+            MochiMetaballColors(colors.indicator, colors.indicator, Color.Transparent),
             glow = glow,
         )
     } else {
-        if (hasShadow) {
-            drawMochiShadow(ind, indRadius, shadow, colors.shadow, opaqueInterior = colors.indicator.alpha >= 1f)
-        }
         val path = renderer.pathB.get(ind, indRadius, 1f)
         drawPath(path, colors.indicator)
         if (activeGlow) {
             drawGlow(glow, Outline.Generic(path), glow.center, base = colors.indicator)
-        }
-    }
-    if (borderPath != null && borderWidthPx > 0f && borderColor.isSpecified && borderColor.alpha > 0.001f) {
-        val neckFade = if (useMetaball) 1f - smoothstep(0.04f, 0.22f, gap) else 1f
-        val strokeAlpha = borderColor.alpha * neckFade
-        if (strokeAlpha > 0.002f) {
-            val half = borderWidthPx * 0.5f
-            val inner = Rect(ind.left + half, ind.top + half, ind.right - half, ind.bottom - half)
-            if (inner.width > 0f && inner.height > 0f) {
-                val strokePath = borderPath.get(inner, (indRadius - half).coerceAtLeast(0f), 1f)
-                drawPath(strokePath, borderColor.copy(alpha = 1f), alpha = strokeAlpha, style = Stroke(borderWidthPx))
-            }
         }
     }
 }
