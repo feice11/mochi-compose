@@ -76,7 +76,7 @@ MochiListSection {
 
 ### Lazy sections
 
-When a section holds many rows (such as feeds, logs, or search results) inside a lazy list, use `LazyListScope.mochiListSection`. `MochiListSectionScope` provides `row(...)`, `rows(count, ...)`, and `rows(items, ...)`: each row is emitted as an individual `LazyColumn` item so only rows near the viewport are composed, while visually and interactively behaving as one `MochiListSection` card (rounded top corners on the first row, rounded bottom corners on the last, text-aligned dividers between segments, and synchronized divider fade across segment boundaries when a row is pressed).
+When a section holds many rows (such as feeds, logs, or search results) inside a lazy list, use `LazyListScope.mochiListSection(key, header = null, footer = null, colors = null, content)`. `MochiListSectionScope` provides `row(key = null, contentType = null, content)`, `rows(count, key = null, contentType = { null }, itemContent)`, and `rows(items, key = null, contentType = { null }, itemContent)`: each row is emitted as an individual `LazyColumn` item so only rows near the viewport are composed, while visually and interactively behaving as one `MochiListSection` card (rounded top corners on the first row, rounded bottom corners on the last, text-aligned dividers between segments, and synchronized divider fade across segment boundaries when a row is pressed).
 
 ```kotlin
 import ui.feice.mochi.list.MochiListButton
@@ -172,7 +172,7 @@ MochiListCard {
 Select between the two iOS list leading styles with `MochiListRow(leadingStyle = ...)`:
 
 - **`MochiListLeadingStyle.Symbol` (default)**: Unbacked symbol icon matching UIKit's default cell `image`. Reserves a box `24` wide scaled with font size (`MochiListDefaults.SymbolWidth`) and one body line tall, centers the icon inside, and leaves `16dp` to the text (`56dp` text start at default font scale). Provides `colors.accent` via `LocalContentColor` and the title's `FontWeight` via `LocalMochiSymbolWeight`, so stroke icons such as `MochiLucideIcon` match the weight of adjacent text automatically.
-- Use `MochiListLeadingStyle.Tile` with `MochiListIconTile` for colored icons in a top-level directory. The default tile is `28.dp` wide with a `15.dp` gap before the text. Set both `leadingSize` and the tile’s `size` when resizing it.
+- Use `MochiListLeadingStyle.Tile` with `MochiListIconTile(containerColor, modifier = Modifier, contentColor = Color.White, size = MochiListDefaults.LeadingSize, cornerRadius = size * 0.2237f, content)` for colored icons in a top-level directory. The default tile is `28.dp` wide with a `15.dp` gap before the text. Set both `leadingSize` and the tile’s `size` when resizing it.
 
 ```kotlin
 MochiListRow(
@@ -193,7 +193,7 @@ When `enabled = false`, the leading tile or symbol dims together with the text a
 ### Status indicators and status chips
 
 - **Unread dot (`titleTrailing`)**: Placed `8dp` to the right of `title` and vertically centered on the title line, reserved for compact indicators such as unread dots while trailing `value` strings (such as dates) stay aligned to the far right.
-- **Named status chips (`status` and `MochiListStatusChip`)**: Read-only named states such as "Pinned" or "Flagged" (never interactive buttons) use `MochiListStatusChip` inside the `status` slot. `MochiListStatusChip` draws a filled `MochiCapsule` using `primary` / `onPrimary` by default, with an optional `14dp` icon, `4dp` icon-to-text gap, `13sp` Semibold single-line ellipsis text, `8dp` horizontal padding, and `3dp` vertical padding. Inside `status`, it sits at the bottom-right, bottom-aligned with `subtitle` with an `8dp` gap between them; without a `subtitle`, it occupies its own line below `title`, truncating its own label when space is tight without displacing the trailing date. Wrap conditional chips in `MochiBlurVisibility`.
+- **Named status chips (`status` and `MochiListStatusChip`)**: Read-only named states such as "Pinned" or "Flagged" (never interactive buttons) use `MochiListStatusChip(text, modifier = Modifier, icon = null, containerColor = MochiTheme.colorScheme.primary, contentColor = MochiTheme.colorScheme.onPrimary)` inside the `status` slot. `MochiListStatusChip` draws a filled `MochiCapsule` using `primary` / `onPrimary` by default, with an optional `14dp` icon, `4dp` icon-to-text gap, `13sp` Semibold single-line ellipsis text, `8dp` horizontal padding, and `3dp` vertical padding. Inside `status`, it sits at the bottom-right, bottom-aligned with `subtitle` with an `8dp` gap between them; without a `subtitle`, it occupies its own line below `title`, truncating its own label when space is tight without displacing the trailing date. Wrap conditional chips in `MochiBlurVisibility`.
 
 ```kotlin
 MochiListRow(
@@ -214,7 +214,7 @@ MochiListRow(
 Trailing slots render from left to right in the order `value` → `loading` → `trailing` → `checked` → `chevron`, sitting `16dp` (`RowPadding`) from the right card edge with at least `16dp` from main content and `8dp` between adjacent trailing items:
 
 - **Baseline vs. row-center alignment**: Only `value` shares `FirstBaseline` with `title`. On single-line rows, `value` sits in the trailing slot (`168dp` max width, `body` `17sp`); when `subtitle` or `status` is present, it moves inline to the right end of the title row in `subhead` (`15sp`). In both layouts, `value` truncates to one line with ellipsis and crossfades with blur when updated. `chevron`, `checked`, and `loading` belong to the whole row and align their optical ink centers to the vertical center of the full row even when a `subtitle` or `status` increases row height. Custom controls in `trailing` also center vertically in the row, and compound controls such as steppers keep one shared center across digits and buttons whether enabled or disabled.
-- **Chevron sizing**: The trailing `›` scales to the measured ink height of capital "H" (`capHeight`) in the current `body` font (height = `capHeight`, width = `0.6 × capHeight`, roughly `7×12dp` with a `1.8dp` round stroke). Font cap height determines only the chevron's glyph dimensions, never its vertical placement.
+- **Chevron sizing**: The trailing `›` scales to the measured ink height of capital "H" (`capHeight`) in the current `body` font (height = `capHeight`, width = `0.6 × capHeight`, roughly `7×12dp` with a `1.65dp` round stroke). Font cap height determines only the chevron's glyph dimensions, never its vertical placement.
 - **Dividers and control palette overrides**: Dividers run from the row's text start (`16dp` on text-only rows, `59dp` after a `28dp` `Tile`, `56dp` after a `Symbol`) to the right card edge regardless of trailing control shape. `LocalMochiControlPalette.current` can override default divider and chevron colors via `listDivider` (fallback: `outlineVariant` at `60%` alpha; the iOS theme uses the system translucent separator) and `listChevron` (fallback: `onSurface` at `30%` alpha). `Color.Unspecified` keeps the Mochi defaults, and explicit `MochiListColors` values take precedence.
 
 ### Slider rows and action rows
@@ -258,7 +258,7 @@ MochiListSection(header = "Haptics") {
 
 ### Disclosure rows
 
-Place `MochiListDisclosure` inside `MochiListCard` or `MochiListSection`. Tapping the header row rotates its trailing chevron `90°` downward and expands `content` below as sibling rows in the same card, keeping standard dividers and animating card height smoothly; on collapse, child rows fade out over `120ms` in the draw phase without recomposing children.
+Place `MochiListDisclosure(title, expanded, onExpandedChange, modifier = Modifier, subtitle = null, value = null, leading = null, colors = MochiListDefaults.colors(), leadingStyle = MochiListLeadingStyle.Symbol, leadingSize = MochiListDefaults.LeadingSize, content)` inside `MochiListCard` or `MochiListSection`. Tapping the header row rotates its trailing chevron `90°` downward and expands `content` below as sibling rows in the same card, keeping standard dividers and animating card height smoothly; on collapse, child rows fade out over `120ms` in the draw phase without recomposing children.
 
 ```kotlin
 MochiListSection {
@@ -275,7 +275,7 @@ MochiListSection {
 
 ### Multi-select edit mode
 
-`rememberMochiListEditState(editing = false)` creates `MochiListEditState` (`editing`, `selected`, `isSelected(key)`, `toggle(key)`, `selectAll(all)`, and `clear()`). Setting `editState.editing = true` slides a `40dp` leading check-circle slot into `MochiSelectableRow` while shifting row content and divider insets right. Because the circle belongs to the row's internal prefix, the press highlight and tap area cover the full row width including the circle. While editing, tapping a row draws the checkmark in one stroke with a tick haptic; outside edit mode, tapping runs `onClick`. Place batch actions in a [bottom toolbar](toolbar.md) (`MochiSelectionToolbar`).
+`rememberMochiListEditState(editing = false)` creates `MochiListEditState` (`editing`, `selected`, `isSelected(key)`, `toggle(key)`, `selectAll(all)`, and `clear()`). Setting `editState.editing = true` slides a `40dp` leading check-circle slot into `MochiSelectableRow(state, key, title, modifier = Modifier, onClick = null, subtitle = null, value = null, leading = null, colors = MochiListDefaults.colors(), leadingStyle = MochiListLeadingStyle.Symbol, leadingSize = MochiListDefaults.LeadingSize)` while shifting row content and divider insets right. Because the circle belongs to the row's internal prefix, the press highlight and tap area cover the full row width including the circle. While editing, tapping a row draws the checkmark in one stroke with a tick haptic; outside edit mode, tapping runs `onClick`. Place batch actions in a [bottom toolbar](toolbar.md) (`MochiSelectionToolbar`).
 
 ```kotlin
 val editState = rememberMochiListEditState()
@@ -322,7 +322,7 @@ Long-pressing a row fires a haptic and lifts the row (`1.03x` scale, soft elevat
 
 ### Alphabet index bar and picker rows
 
-- **Alphabet index bar (`MochiIndexBar`)**: Vertical strip (such as A–Z in Contacts) accepting `labels: ImmutableList<String>` and `onSelect: (Int) -> Unit`. Pressing or sliding fires a tick haptic and calls `onSelect` on each label change so the caller can scroll its list; a `56dp` circular magnified letter bubble pops out `12dp` to the left of the strip, tracking the finger vertically and blur-crossfading letters. The strip occupies `MochiIndexBarDefaults.Width` (`20dp`) while the bubble draws outside layout bounds without taking space: align `MochiIndexBar` flush to the right screen edge with `Alignment.CenterEnd` and no extra end padding (placing letter centers `10dp` from the screen edge), and add `MochiIndexBarDefaults.Width` of trailing padding to adjacent list content.
+- **Alphabet index bar (`MochiIndexBar`)**: Vertical strip (such as A–Z in Contacts) accepting `labels: ImmutableList<String>` and `onSelect: (Int) -> Unit`. Pressing or sliding fires a tick haptic and calls `onSelect` on each label change so the caller can scroll its list; a `56dp` circular magnified letter bubble pops out `12dp` to the left of the strip, tracking the finger vertically and displaying the active letter in real time. The strip occupies `MochiIndexBarDefaults.Width` (`20dp`) while the bubble draws outside layout bounds without taking space: align `MochiIndexBar` flush to the right screen edge with `Alignment.CenterEnd` and no extra end padding (placing letter centers `10dp` from the screen edge), and add `MochiIndexBarDefaults.Width` of trailing padding to adjacent list content.
 - **Menu picker rows (`MochiListPickerRow`)**: Row with a trailing capsule dropdown (`MochiDropdown`) and up/down chevron; see [Wheels, time, and date → In forms](picker.md#in-forms). For inline text-input and form rows (`MochiListTextFieldRow`, `MochiListFormRow`), see [Text input](textfield.md).
 
 ```kotlin

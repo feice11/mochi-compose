@@ -10,11 +10,11 @@
 |---|---|
 | 颜色 | `MochiTheme.colorScheme` 中的 `primary` 与 `onPrimary`、`primaryContainer` 与 `onPrimaryContainer` 成对使用。分组页面和卡片取 `MochiDefaults.groupedBackground()` 与 `groupedContainer()`。 |
 | 文字 | 列表正文用 `MochiTheme.textStyles.body`，副标题用 `subhead`。用 `emphasized()` 加重文字。 |
-| 形状 | `MochiTheme.shapes.medium` 等形状默认使用 G2 连续圆角。`full` 是胶囊。指定半径用 `MochiRoundedRectangle(radius)`，描边用 `Modifier.mochiBorder(width, color, shape)`。 |
+| 形状 | `MochiTheme.shapes.medium` 等形状默认使用 G2 连续圆角。`full` 是胶囊。指定半径用 `MochiRoundedRectangle(radius)`；纯色表面靠容器色阶区分层次，不加 `0.5dp`/`1dp` 装饰描边或正文阴影（`Modifier.mochiBorder` 仅用于描边按钮、未选中勾选圈与色块对比细线）。 |
 | 尺寸 | `MochiButtonDefaults.Height` 为 48dp，`ContentPadding` 默认水平 24dp、垂直 12dp。`MochiListDefaults.RowMinHeight` 为 52dp，`RowPadding` 为 16dp，`RowVerticalPadding` 为 15dp。 |
-| 状态色 | `MochiControlDefaults.colors()` 返回 `MochiControlColors`。常态用分组底色和 `onSurface`，选中用主色容器和对应文字色。禁用时底色和文字分别用 12% 和 38% 的 `onSurface`。 |
+| 状态色 | `MochiControlDefaults.colors()` 返回 `MochiControlColors`。常态用分组底色和 `onSurface`，选中用主色容器和对应文字色（自定义栏/菜单选中块复用 `MochiDefaults.selectedIndicator()` 与 `MochiDefaults.selectedContent(glass)`）。禁用时底色和文字分别用 12% 和 38% 的 `onSurface`。 |
 | 按压 | `mochiPressIndication()` 返回 Foundation 的 `IndicationNodeFactory`，可传给 `clickable`、`toggleable`、`selectable` 或 `LocalIndication`。 |
-| 键盘焦点 | `Modifier.mochiFocusRing(shape, width, inset, color)` 仅在 `Tab` 或方向键等键盘导航聚焦时绘制 G2 同心焦点环，鼠标点击与触摸不显示描边。 |
+| 键盘焦点 | `Modifier.mochiFocusRing(shape, width = MochiFocusRingDefaults.Width, inset = 0.dp, color = Color.Unspecified)`（`Width = 2.dp`，`MochiFocusRingDefaults.color()` 取 `primary`）仅在 `Tab` 或方向键等键盘导航聚焦时绘制 G2 同心焦点环，鼠标点击与触摸不显示描边。 |
 
 `containerColor(enabled, selected, pressed)` 先判断禁用，再选底色，最后合成按压层。禁用时忽略选中和按压。文字和图标用 `contentColor(enabled, selected)`。自己在 Canvas 上画按压效果时传 `pressed = true`。使用 `mochiPressIndication` 时保留 `pressed = false`，避免画两次。
 
@@ -53,6 +53,7 @@ import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiControlDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
@@ -92,6 +93,7 @@ private fun ClearButton(label: String, onClick: () -> Unit, modifier: Modifier =
         modifier
             .then(if (enabled) Modifier.mochiPressDeform() else Modifier)
             .background(background, shape)
+            .mochiFocusRing(shape)
             .clickable(
                 interactionSource = null,
                 indication = mochiPressIndication(shape, glow = colors.glow),

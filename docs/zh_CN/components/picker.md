@@ -6,7 +6,7 @@
 
 组件族涵盖圆柱透视滚筒（`MochiWheelPicker`、`MochiWheelPickerGroup`）、时间/日期/时长滚筒（`MochiTimePicker`、`MochiDatePicker`、`MochiDurationPicker`），以及嵌入列表行尾的紧凑弹出胶囊（`MochiDateField`、`MochiTimeField`）和下拉选择行（`MochiListPickerRow`）。其中 `MochiDateField`、`MochiTimeField` 与 `MochiListPickerRow` 的弹出层由 `MochiPopoverButton` 和 `MochiDropdown` 驱动，材质（液态玻璃或纯色）跟随 `MochiTheme.materials.menu`。
 
-由于库最低支持 API 23，日期与时间使用独立的不可变值类型 `MochiDate` 与 `MochiTime`；在 API 26+ 上可通过 `toLocalDate()` / `MochiDate.fromLocalDate()` 与 `toLocalTime()` / `MochiTime.fromLocalTime()` 和 `java.time` 互转。
+为兼顾 Android API 23+ 与跨平台公共代码（不强制依赖 API 26+ 的 `java.time`），日期与时间使用独立的不可变值类型 `MochiDate` 与 `MochiTime`；在 Android API 26+ 与桌面 JVM 上可通过 `toLocalDate()` / `MochiDate.fromLocalDate()` 与 `toLocalTime()` / `MochiTime.fromLocalTime()` 和 `java.time` 互转。
 
 ## 基本用法
 
@@ -152,7 +152,7 @@ MochiListSection(header = "日程") {
 | `time` | `MochiTime` | 必填 | 当前时间值。 |
 | `onTimeChange` | `(MochiTime) -> Unit` | 必填 | 时间变更回调。 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符。 |
-| `is24Hour` | `Boolean` | `DateFormat.is24HourFormat(LocalContext.current)` | 是否使用 24 小时制；`false` 时增加上午/下午列。 |
+| `is24Hour` | `Boolean` | 系统 12/24 小时制设置 | 是否使用 24 小时制（读取当前平台系统时钟或区域配置）；`false` 时增加上午/下午列。 |
 | `minuteInterval` | `Int` | `1` | 分钟步长（自动限制在 `1..30`）；当前分钟不在步长倍数上时取最近一格。 |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | 滚筒配色。 |
 
@@ -255,4 +255,4 @@ MochiListSection(header = "日程") {
 
 ### 区域列序与边界收敛
 
-在中文、日文、韩文（`zh` / `ja` / `ko`）环境下，`MochiTimePicker` 将「上午/下午」列置于小时列左侧，`MochiDatePicker` 按「年、月、日」顺序排列；其他语言环境下「AM/PM」置于分钟列右侧。非中日韩语言环境的日期列序根据 Android 对应区域的 `yMd` 格式确定：日位于月之前时按「日、月、年」排列（如西班牙语、英国英语），否则按「月、日、年」排列（如美国英语）。`MochiDatePicker` 的月列与日列支持循环滚动，超出当月天数（如 2 月 30 日、4 月 31 日）或超出 `min..max` 边界的项以 `disabledContent` 变灰显示，停稳后自动收敛并回滚到当月月末或有效边界。
+在中文、日文、韩文（`zh` / `ja` / `ko`）环境下，`MochiTimePicker` 将「上午/下午」列置于小时列左侧，`MochiDatePicker` 按「年、月、日」顺序排列；其他语言环境下「AM/PM」置于分钟列右侧。非中日韩语言环境的日期列序根据当前平台系统区域的 `yMd` 格式确定：日位于月之前时按「日、月、年」排列（如西班牙语、英国英语），否则按「月、日、年」排列（如美国英语）。`MochiDatePicker` 的月列与日列支持循环滚动，超出当月天数（如 2 月 30 日、4 月 31 日）或超出 `min..max` 边界的项以 `disabledContent` 变灰显示，停稳后自动收敛并回滚到当月月末或有效边界。

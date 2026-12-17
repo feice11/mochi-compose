@@ -15,7 +15,11 @@ Discrete content changes in Mochi components do not swap abruptly: icons, labels
 | Numeric change | `MochiCounterText` | Changed digits turn on `0–9` arc wheels with speed-linked blur and a slight landing bounce |
 | Streaming text | `MochiFlyInText` | Appended characters fly in from up close like a curling paper strip and flatten on landing; replaced text backs away and fades |
 | Paced streaming text | `MochiStreamingText` | Reveal a transcript at regular intervals as batches arrive and apply corrections to the visible text immediately |
+| Staggered text reveal | `MochiBlurRevealText` | Reveals or hides text unit by unit (`Character`, `Word`, `Line`) with staggered blur and vertical slide |
 | Scroll-linked reveal | `Modifier.mochiBlurReveal` | Drives alpha, blur, and vertical offset directly from a continuous `0f..1f` progress with zero timer lag |
+| Depth portal swap | `MochiBlurPortal` | Transitions full panes along the z-axis (`0.92f` far / `1.06f` near) with continuous blur and optional swipe-back |
+| Progressive image | `MochiProgressiveImage` | Sharpens a loaded `ImageBitmap` out of a blurred thumbnail or placeholder (`createMochiBlurThumbnail`) |
+| Directional blur | `Modifier.mochiAxisBlur` | Applies independent horizontal and vertical Gaussian blur radii (`radiusX`, `radiusY`) |
 
 ## Icon morph, draw & bounce
 
@@ -229,6 +233,92 @@ Box(
 
 `visible` is evaluated during placement and draw without recomposing. Prefer `Modifier.mochiBlurReveal` for blur on all supported renderers. `GraphicsLayerScope.mochiBlurReveal(visible, blur = 4.dp, rise = 0.dp)` sets properties on an existing `graphicsLayer`. On AndroidX API 29–30 this overload cannot capture the layer for GLSL, so it skips blur. On API 31+ a moving or scaling layer with `RenderEffect` may recompute blur each frame.
 
+### Staggered text reveal (`MochiBlurRevealText`)
+
+`MochiBlurRevealText` reveals or hides static text unit by unit (`MochiBlurRevealUnit.Character`, `Word`, or `Line`) with staggered blur, opacity, and vertical slide—or scrubs continuously when `progress` (`0f..1f`) is supplied:
+
+```kotlin
+MochiBlurRevealText(
+    text = headline,
+    visible = shown,
+    unit = MochiBlurRevealUnit.Word,
+    style = MochiTheme.textStyles.headlineSmall,
+)
+```
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `text` | `String` | Required | Text to segment and reveal |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the text layout |
+| `visible` | `Boolean` | `true` | Target visibility when driven by internal spring timing |
+| `trigger` | `Any` | `Unit` | Replays the staggered reveal when changed while `visible` is `true` |
+| `progress` | `(() -> Float)?` | `null` | Optional manual `0f..1f` progress lambda overriding internal timing |
+| `unit` | `MochiBlurRevealUnit` | `MochiBlurRevealUnit.Character` | Segmentation unit: `Character`, `Word`, or `Line` |
+| `maxBlur` | `Dp` | `MochiBlurRevealDefaults.MaxBlur` (`10.dp`) | Peak blur radius while hidden |
+| `slideOffset` | `Dp` | `MochiBlurRevealDefaults.SlideOffset` (`8.dp`) | Vertical slide distance while hidden |
+| `staggerMillis` | `Int` | `75` for `Line`, `28` otherwise | Delay in milliseconds between consecutive units |
+| `color` | `Color` | `Color.Unspecified` | Text color override |
+| `style` | `TextStyle` | `LocalTextStyle.current` | Text style |
+| `maxLines` | `Int` | `Int.MAX_VALUE` | Maximum line count |
+
+## Depth portal & progressive image
+
+### Depth portal (`MochiBlurPortal`)
+
+`MochiBlurPortal` transitions sub-panes or drill-down stages along depth (`FarScale = 0.92f` to `NearScale = 1.06f`) with continuous defocus (`MaxBlur = 14.dp`) and optional horizontal swipe-back preview:
+
+```kotlin
+MochiBlurPortal(
+    targetState = step,
+    forward = step >= previousStep,
+    swipeBackEnabled = step > 0,
+    previousState = (step - 1).takeIf { it >= 0 },
+    onSwipeBack = { step-- },
+) { current ->
+    StepPane(current)
+}
+```
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `targetState` | `T` | Required | Active pane state |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the portal container |
+| `forward` | `Boolean` | `true` | `true` drills deeper (incoming from `0.92f`, outgoing to `1.06f`); `false` reverses |
+| `maxBlur` | `Dp` | `MochiBlurPortalDefaults.MaxBlur` (`14.dp`) | Peak continuous blur radius during the transition |
+| `containerColor` | `Color` | `MochiDefaults.groupedBackground()` | Opaque backdrop color behind transitioning panes |
+| `spec` | `FiniteAnimationSpec<Float>` | `MochiMotionTokens.Page` | Transition animation spec |
+| `swipeBackEnabled` | `Boolean` | `false` | Enables interactive right-swipe back to `previousState` |
+| `previousState` | `T?` | `null` | Underlying state previewed during a swipe-back gesture |
+| `onSwipeBack` | `(() -> Unit)?` | `null` | Callback invoked when a swipe-back gesture commits |
+| `contentAlignment` | `Alignment` | `Alignment.Center` | Alignment of pane content |
+| `content` | `@Composable (T) -> Unit` | Required | Composable rendering a given state |
+
+### Progressive image (`MochiProgressiveImage`)
+
+`MochiProgressiveImage` transitions from a solid placeholder or low-resolution thumbnail (`ImageBitmap.createMochiBlurThumbnail(maxDimension = 36)`) into the full-resolution `ImageBitmap` over `MochiProgressiveImageDefaults.DurationMillis` (`420ms`), clearing `MaxBlur` (`18.dp`) smoothly:
+
+```kotlin
+MochiProgressiveImage(
+    image = fullBitmap,
+    thumbnail = thumbBitmap,
+    contentDescription = null,
+    modifier = Modifier.size(160.dp),
+)
+```
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `image` | `ImageBitmap?` | Required | Full-resolution bitmap (`null` while loading) |
+| `modifier` | `Modifier` | `Modifier` | Modifier applied to the clipped image box |
+| `thumbnail` | `ImageBitmap?` | `null` | Optional low-resolution preview shown blurred before `image` arrives |
+| `contentDescription` | `String?` | `null` | Accessibility description |
+| `contentScale` | `ContentScale` | `ContentScale.Crop` | Image scaling mode |
+| `shape` | `Shape` | `MochiRoundedRectangle(20.dp)` | Clipping shape |
+| `maxBlur` | `Dp` | `MochiProgressiveImageDefaults.MaxBlur` (`18.dp`) | Initial blur radius when sharpening `image` |
+| `skipIfCached` | `Boolean` | `true` | Renders immediately without blur animation if `image` is already non-null on initial composition |
+| `placeholderColor` | `Color` | `MochiTheme.colorScheme.surfaceContainerHighest` | Fill shown when both `image` and `thumbnail` are `null` |
+| `revealOverride` | `(() -> Float)?` | `null` | Optional `0f..1f` progress override (`1f` = fully sharp) |
+
 ## Font crossfade & reduced motion
 
 ### Local font crossfade (`LocalMochiFontCrossfade`)
@@ -269,6 +359,7 @@ Box(
 - **Stepped texture cache vs. continuous mode**: By default (`continuous = false`), radii are quantized into `1.5x` steps for scroll-linked caching (`mochiBlurReveal`). In-place animated transitions (`MochiBlurCrossfade`, `MochiMorphIcon`, `MochiCounterText`, `MochiBlurPortal`) pass `continuous = true` to vary blur radius smoothly every frame down to `0.15px` inside a `3σ + overflow` padded layer. On AndroidX API 31+, `MochiTheme` warms up blur on a background thread. Skiko skips this Android-specific step.
 - **Zero-layer alpha modulation (`mochiBlurAlpha`)**: Call `mochiBlurAlpha(alpha, blur, continuous)` in the outer `graphicsLayer`. While blur is active, it selects the platform's nested-layer alpha compositing strategy to avoid unnecessary extra offscreen passes on mobile GPUs.
 - **Glass shadow overflow & clipping**: Pass `overflow = mochiGlassOverflow()` (or `MochiBlurTransition.copy(overflow = mochiGlassOverflow())`) when blurring liquid-glass controls so outer shadows are recorded inside the blur margin without clipping to a rectangle. Place `clip` modifiers outside `mochiBlur` to trim blur spill, or inside `mochiBlur` to preserve soft spill edges.
+- **Directional axis blur (`Modifier.mochiAxisBlur`)**: `Modifier.mochiAxisBlur(overflow = 0.dp, radiusX = { 0.dp }, radiusY = { 0.dp })` evaluates separate horizontal and vertical blur radii during draw without recomposing (used by [`Modifier.mochiVelocityBlur`](../components/scroll-effects.md) for directional fling motion blur).
 
 ### `MochiSprings` presets
 

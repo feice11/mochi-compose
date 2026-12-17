@@ -64,7 +64,7 @@ MochiTextField(
 
 ### Validation, character limits, and focus
 
-- A non-null `error` changes the background to `colors.errorContainer`, switches the cursor to `colors.error`, and fades in the message below. The field skips the shake on first display. Changing `shakeTrigger` (defaults to `error`) to a new value other than `null` or `false` triggers haptic feedback and a horizontal shake. Pass an incrementing counter for repeated submissions with the same error. Reduced motion keeps the haptic feedback and skips the shake.
+- A non-null `error` changes the background to `colors.errorContainer`, switches the cursor to `colors.error`, and fades in the message below. `shakeTrigger` defaults to `error`: it skips shaking if already non-null on initial composition, and triggers rejection haptics plus a horizontal shake whenever updated to a new non-`null`, non-`false` value afterward. Pass an incrementing counter for repeated submissions with the same error. Reduced motion keeps the haptic feedback and skips the shake.
 - **Character limit and helper text**: Setting `maxLength` truncates excess characters and displays a rolling `current / maxLength` counter at the bottom end (tinted with `colors.error` at the limit); `supportingText` appears at the bottom start when `error` is `null`. Neither occupies vertical space when unset.
 - **Programmatic focus and selection**: Attach `Modifier.focusRequester(...)` to `modifier` to request focus from code. Set `selectAllOnFocus = true` to select all existing text automatically whenever the field gains focus.
 

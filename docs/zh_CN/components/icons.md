@@ -43,7 +43,7 @@ if (vector != null) {
 
 ### `MochiLucideIcon`
 
-绘制单个内置 Lucide 图标（兼容别名：`MochiIonicon`）。若传入不存在的图标名称且不在兼容映射表内，Release 包不绘制任何内容，Debug 包（`FLAG_DEBUGGABLE`）抛出 `IllegalStateException` 以便尽早发现拼写错误。
+绘制单个内置 Lucide 图标（兼容别名：`MochiIonicon`）。若传入不存在的图标名称且不在兼容映射表内，Android Debug 包（`FLAG_DEBUGGABLE`）抛出 `IllegalStateException` 以便尽早发现拼写错误，Android Release 包与桌面 JVM 端静默跳过绘制。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

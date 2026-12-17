@@ -56,7 +56,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### `MochiSelectFrame`
 
-单选预览卡片容器。顶层覆盖一层 `Role.RadioButton` 的透明点击拦截层，确保内部放置的真实按钮、开关等预览组件不会响应误触，同时向无障碍服务暴露单选语义。
+单选预览卡片容器。顶层覆盖一层 `Role.RadioButton` 的透明点击拦截层，确保内部放置的真实按钮、开关等预览组件不会响应误触并向无障碍服务暴露单选语义；同时通过 `LocalMochiPreviewOnly` 屏蔽内部预览子控件的键盘 `Tab` 焦点，并由外框统一绘制外扩同心键盘焦点光环（`mochiFocusRing(outerShape, inset = (-3).dp)`）。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

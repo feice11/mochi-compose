@@ -10,11 +10,11 @@ Custom controls need only `mochi-compose` and Compose Foundation. Put them under
 |---|---|
 | Colors | Pair `primary` with `onPrimary` and `primaryContainer` with `onPrimaryContainer` in `MochiTheme.colorScheme`. Use `MochiDefaults.groupedBackground()` for a grouped page and `groupedContainer()` for cards. |
 | Text | Use `MochiTheme.textStyles.body` for row titles and `subhead` for subtitles. Call `emphasized()` for a heavier weight. |
-| Shapes | Shapes such as `MochiTheme.shapes.medium` use continuous G2 corners by default. `full` is a capsule. Use `MochiRoundedRectangle(radius)` for a specific radius and `Modifier.mochiBorder(width, color, shape)` for borders. |
+| Shapes | Shapes such as `MochiTheme.shapes.medium` use continuous G2 corners by default. `full` is a capsule. Use `MochiRoundedRectangle(radius)` for a specific radius; separate solid surfaces via container luminance without decorative `0.5dp`/`1dp` hairlines or body shadows (`Modifier.mochiBorder` is reserved for explicit outlined buttons, unchecked toggle rings, and contrast swatches). |
 | Dimensions | `MochiButtonDefaults.Height` is 48dp. `ContentPadding` defaults to 24dp horizontally and 12dp vertically. `MochiListDefaults.RowMinHeight` is 52dp, `RowPadding` is 16dp and `RowVerticalPadding` is 15dp. |
-| State colors | `MochiControlDefaults.colors()` returns `MochiControlColors`. The default pair uses the grouped container and `onSurface`. Selection uses the primary container and its content color. Disabled controls use `onSurface` at 12% for the container and 38% for content. |
+| State colors | `MochiControlDefaults.colors()` returns `MochiControlColors`. The default pair uses the grouped container and `onSurface`. Selection uses the primary container and its content color (custom bar/menu selection pills reuse `MochiDefaults.selectedIndicator()` and `MochiDefaults.selectedContent(glass)`). Disabled controls use `onSurface` at 12% for the container and 38% for content. |
 | Press feedback | `mochiPressIndication()` returns a Foundation `IndicationNodeFactory` for `clickable`, `toggleable`, `selectable` or `LocalIndication`. |
-| Keyboard focus | `Modifier.mochiFocusRing(shape, width, inset, color)` draws a concentric G2 focus ring only during keyboard navigation such as `Tab` or arrow keys, never on mouse or touch clicks. |
+| Keyboard focus | `Modifier.mochiFocusRing(shape, width = MochiFocusRingDefaults.Width, inset = 0.dp, color = Color.Unspecified)` (`Width = 2.dp`, `MochiFocusRingDefaults.color()` = `primary`) draws a concentric G2 focus ring only during keyboard navigation such as `Tab` or arrow keys, never on mouse or touch clicks. |
 
 `containerColor(enabled, selected, pressed)` checks whether the control is enabled, chooses a base and composites the pressed overlay. Disabled colors take precedence over selection and presses. Use `contentColor(enabled, selected)` for text and icons. Set `pressed = true` when drawing the pressed state on a canvas. Leave it false with `mochiPressIndication` to avoid drawing the overlay twice.
 
@@ -53,6 +53,7 @@ import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.shape.mochiFocusRing
 import ui.feice.mochi.theme.MochiControlDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
@@ -92,6 +93,7 @@ private fun ClearButton(label: String, onClick: () -> Unit, modifier: Modifier =
         modifier
             .then(if (enabled) Modifier.mochiPressDeform() else Modifier)
             .background(background, shape)
+            .mochiFocusRing(shape)
             .clickable(
                 interactionSource = null,
                 indication = mochiPressIndication(shape, glow = colors.glow),

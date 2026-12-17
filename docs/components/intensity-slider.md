@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/intensity-slider.md)
 
-In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. Its thumb is solid at rest. On Skiko and AndroidX API 29+ (API 29–32 requires GLSL and `MochiGraphics.legacyFullLiquidGlass = true`) with iOS liquid glass and refraction enabled, pressing or dragging the thumb reveals the colored intensity track through the lens.
+In `ui.feice.mochi.basic`. A capsule intensity slider for quantities that increase monotonically toward the right (such as reasoning effort, effect strength, or translucency), supporting both continuous values and discrete stops. Its geometry, easing curves, and high-intensity shader are extracted from `ModelPickerPowerSliderImpl` in the Codex 26.1013 desktop app. As an in-content control, its track and thumb always render with solid colors regardless of theme liquid glass settings.
 
 ## Usage
 
@@ -86,7 +86,7 @@ Obtain an instance via `MochiIntensitySliderDefaults.colors(...)`:
 ## Geometry and appearance
 
 - **Track and anti-aliased fill clipping**: Draws a `24dp` G2 continuous-curvature capsule track at `10%` `onSurface` with a `0.5dp` inner border. The filled segment clips via an axis-aligned `clipRect` and draws `trackPath` directly without an offscreen `saveLayer` or even-odd `BlendMode.DstOut` pass. Its right edge tracks the thumb center across the middle of the range and converges linearly to empty at `0f` or full width at `1f`.
-- **Thumb and ticks**: Draws a `28dp` white circular thumb with a `0.5dp` border and a `2dp` shadow. Tick dots (`4dp`) appear at every stop when `stops >= 2`, or solely at `detent` when continuous; passed ticks use `30%` white and remaining ticks use `50%` `onSurfaceVariant`.
+- **Thumb and ticks**: Draws a `28dp` white circular thumb with a `0.5dp` border and a dual-layer `MochiTheme.shadows.contact` / `contactPressed` soft shadow. Tick dots (`4dp`) appear at every stop when `stops >= 2`, or solely at `detent` when continuous; passed ticks use `30%` white and remaining ticks use `50%` `onSurfaceVariant`.
 
 ## High-intensity visual effects
 
@@ -99,11 +99,11 @@ Above `MochiIntensitySliderDefaults.HighFrom` (`0.5f`), high-intensity effects r
 ## Animation lifecycle and fallbacks
 
 - **On-demand frame loop**: Advances per-frame time only while `value > 0.5f` (or an active burst is finishing), the control is enabled and composed, its bounds intersect the visible window, and its enclosing `MochiNavigator` route is neither covered nor mid-transition. Dropping back to `0.5f` or below, setting `enabled = false`, scrolling outside the visible window bounds, covering or transitioning its navigation route, or leaving composition stops frame invalidation, after which the slider no longer redraws.
-- **Reduced motion**: When system animations are disabled (`ANIMATOR_DURATION_SCALE == 0f`), the high-value gradient renders statically at frame `0` and skips the frame loop, reveal sweep, and particle burst.
+- **Reduced motion**: When reduced motion is active (`mochiReduceMotion()`, including `LocalMochiReduceMotion`, system accessibility reduced motion, or zero animator duration scale), the high-value gradient renders statically at frame `0` and skips the frame loop, reveal sweep, and particle burst.
 - Skiko uses SkSL for the animated field. AndroidX defaults to AGSL on API 33+. On API 23–32, the field uses GLSL when OpenGL ES 3 is available and `MochiGraphics.glslEnabled` is true. Otherwise it uses a static blue-purple gradient. The drifting stars and particle burst remain visible on both paths.
 
 ## Interaction and accessibility
 
-- **Tap and drag** use `Control` for taps, external updates and step changes. Rapid changes retain velocity. Continuous dragging tracks the finger directly. The thumb grows to `32/28` on `PressDown` and springs back on `PressRelease`.
+- **Tap and drag**: Uses `MochiMotionTokens.Control` for taps, external updates, and step changes, retaining velocity across rapid updates. Continuous dragging tracks the finger directly. The thumb grows to `32/28` on `PressDown` and springs back on `PressRelease`.
 - **Detent snapping and haptics**: Continuous sliders play a tick haptic when crossing `detent` or hitting `0f` / `1f`, and snap magnetically within `2.5%` of `detent`. Stepped sliders play a tick haptic on every stop change.
 - **Accessibility**: Publishes `0f..1f` progress-bar semantics with `setProgress` support, reporting `stops - 2` interior steps when stepped.

@@ -39,4 +39,4 @@ fun ExportTask(name: String, progress: Float?, onCancel: () -> Unit) {
 | `Padding` | `16.dp` | Inset on all sides from `MochiDefaults.PageHorizontalPadding`. |
 | `Spacing` | `12.dp` | Gap between the main content, action and progress area. |
 | `DetailSpacing` | `4.dp` | Spacing between detail lines. |
-| `colors()` | `MochiTaskProgressCardColors` | Uses `groupedContainer()`, `onSurface`, `onSurfaceVariant` and `primary`. Track alpha is the progress alpha multiplied by `MochiProgressDefaults.TrackAlpha`. |
+| `colors(container, title, detail, progress, track)` | `MochiTaskProgressCardColors` | `container = MochiDefaults.groupedContainer()`, `title = onSurface`, `detail = onSurfaceVariant`, `progress = primary`, `track = progress.copy(alpha = progress.alpha * MochiProgressDefaults.TrackAlpha)`. |

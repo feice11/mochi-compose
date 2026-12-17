@@ -48,8 +48,8 @@ MochiSegmentedControl(
 | `onSelect` | `(Int) -> Unit` | 必填 | 选中项变更回调 |
 | `items` | `ImmutableList<String>` | 必填 | 各段单行文案列表 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
-| `enabled` | `Boolean` | `true` | 是否可用；为 `false` 时整体不透明度降至 `0.38f` 并关闭手势输入 |
-| `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | 轨道、滑块、选中文字、未选中文字与滑块投影配色 |
+| `enabled` | `Boolean` | `true` | 是否可用；为 `false` 时整体不透明度降至 `0.4f`（`MochiDefaults.DisabledAlpha`）并关闭手势输入 |
+| `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | 轨道、滑块、选中文字与未选中文字配色 |
 | `behavior` | `MochiSegmentedBehavior` | `MochiSegmentedDefaults.behavior()` | 高度、文字左右内边距、果冻拉伸、拖尾系数、按压放大与触感反馈配置 |
 
 ### MochiSegmentedBehavior
@@ -75,7 +75,7 @@ MochiSegmentedControl(
 | `thumb` | `Color` | 浅色 `surfaceContainerLowest` / 深色 `surfaceBright` | 抬升选中滑块的填充色 |
 | `selectedContent` | `Color` | `onSurface` | 选中段的文字颜色 |
 | `content` | `Color` | `onSurface` | 未选中段的文字颜色（与 iOS 26 一致，默认与选中段同色，靠字重区分） |
-| `shadow` | `Color` | `Color.Transparent` | 兼容保留字段（正文分段选中滑块默认不投射阴影） |
+| `shadow` | `Color` | `Color.Transparent` | 兼容保留字段（分段滑块不绘制投影，传入值不生效） |
 
 ## 默认值
 

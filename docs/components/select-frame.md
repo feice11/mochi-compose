@@ -56,7 +56,7 @@ Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 
 ### `MochiSelectFrame`
 
-Single-choice preview card frame. Covers its children with a top-level `selectable` overlay (`Role.RadioButton`) so live controls inside `content` never intercept touches and screen readers announce the card as a radio option.
+Single-choice preview card frame. Covers its children with a top-level `selectable` overlay (`Role.RadioButton`) so live controls inside `content` never intercept touches and screen readers announce the card as a radio option, while `LocalMochiPreviewOnly` suppresses keyboard `Tab` focus inside inner preview controls and the outer frame draws an exterior concentric focus halo (`mochiFocusRing(outerShape, inset = (-3).dp)`).
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

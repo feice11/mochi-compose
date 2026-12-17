@@ -302,7 +302,7 @@ Animates G2 continuous-curvature corner radii, available in uniform-radius and p
 | `bottomLeft` | `Dp` | Required (per-corner overload) | Target bottom-left corner radius. |
 | `spec` | `AnimationSpec<Dp>` | `MochiShapeMorphDefaults.CornerSpring` | Animation spec applied to each corner radius. |
 
-### Border, Superellipse, and Concentric Helpers (`ui.feice.mochi.shape`)
+### Border, Focus Ring, Superellipse, and Concentric Helpers (`ui.feice.mochi.shape`)
 
 #### `Modifier.mochiBorder`
 
@@ -313,6 +313,17 @@ Draws an antialiased stroke inset by half the stroke width along `shape` without
 | `width` | `Dp` | Required | Border stroke width; `<= 0.dp` skips drawing. |
 | `color` | `Color` | Required | Border stroke color; `alpha == 0f` skips drawing. |
 | `shape` | `Shape` | Required | Target `Shape` whose inset outline is stroked (`MochiRoundedRectangle`, `MochiCapsule`, `MochiPolygon`, etc.). |
+
+#### `Modifier.mochiFocusRing`
+
+Draws a concentric G2 continuous focus ring only during keyboard navigation (`Tab`, `Shift+Tab`, or arrow keys); pointer and touch focus suppresses the ring automatically, and nested controls with their own `mochiFocusRing` take precedence over outer focus rings on the same node:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `shape` | `Shape` | `MochiCapsule` | Base outline from which the concentric ring radii are derived (`inset + width / 2`). |
+| `width` | `Dp` | `MochiFocusRingDefaults.Width` | Stroke width of the focus ring (`<= 0.dp` skips drawing). |
+| `inset` | `Dp` | `0.dp` | Signed radial offset relative to `shape` (positive insets inward, negative expands outward). |
+| `color` | `Color` | `Color.Unspecified` | Ring stroke color; resolves `MochiFocusRingDefaults.color()` when `Color.Unspecified`. |
 
 #### `MochiSuperellipse`
 
@@ -378,7 +389,7 @@ Places `MochiMorphIndicator` inside a high-contrast circular backing container f
 
 #### `MochiMorphBox`
 
-Interactive surface available in two overloads: a single-target morphing overload (`shape: MochiPolygon` with optional `pressedShape`) and a three-state interactive overload (`selected: Boolean` morphing across `restShape`, `pressedShape`, and `selectedShape` with animated container/content colors). Passing a non-`null` `onClick` enables press glow, elastic press deformation, click handling, and haptic feedback; `onClick = null` renders a non-interactive or state-driven morphing surface.
+Interactive surface available in two overloads: a single-target morphing overload (`shape: MochiPolygon` with optional `pressedShape`) and a three-state interactive overload (`selected: Boolean` morphing across `restShape`, `pressedShape`, and `selectedShape` with animated container/content colors). Passing a non-`null` `onClick` enables press glow, elastic press deformation, click handling, keyboard focus ring (`mochiFocusRing(animatedShape)`), and haptic feedback; `onClick = null` renders a non-interactive or state-driven morphing surface.
 
 Single-target overload (`MochiMorphBox(shape, ...)`):
 
@@ -429,6 +440,8 @@ Three-state overload (`MochiMorphBox(selected = ..., ...)`):
 
 | Name | Value | Description |
 |---|---|---|
+| `MochiFocusRingDefaults.Width` | `2.dp` | Default stroke width of `Modifier.mochiFocusRing`. |
+| `MochiFocusRingDefaults.color()` | `MochiTheme.colorScheme.primary` | Default focus ring color resolved from the active theme. |
 | `MochiShapeMorphDefaults.Spring` | `MochiSprings.snappy(300)` | Default discrete polygon morph spring (`300ms` snappy response). |
 | `MochiShapeMorphDefaults.PressDownSpring` | `MochiMotionTokens.PressDown` | Spring used when morphing into `pressedShape` on pointer down. |
 | `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | Spring used when releasing from `pressedShape`. |

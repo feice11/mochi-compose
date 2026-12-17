@@ -48,7 +48,7 @@ fun StorageSummary(title: String, used: String, free: String, openDetails: () ->
 | `shape` | `Shape` | `MochiSurfaceDefaults.shape()` | Clips the background, press feedback and children. |
 | `color` | `Color` | `MochiSurfaceDefaults.color()` | Background color. |
 | `contentColor` | `Color` | `MochiSurfaceDefaults.contentColor(color)` | Foreground provided to children. Pass a matching text color for a custom background. |
-| `onClick` | `(() -> Unit)?` | `null` | Adds button semantics and `mochiPressIndication` when provided. A null value leaves click handling to children. |
+| `onClick` | `(() -> Unit)?` | `null` | Enforces `44.dp` minimum touch bounds (`MochiSurfaceDefaults.MinSize`), button semantics, `mochiPressIndication`, and a concentric keyboard focus ring (`mochiFocusRing(shape)`) when provided. A `null` value leaves click handling to children. |
 | `content` | `@Composable BoxScope.() -> Unit` | Required | Use a `Column` or `Row` to arrange multiple children. |
 
 ## MochiHorizontalDivider / MochiVerticalDivider

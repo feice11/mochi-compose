@@ -76,7 +76,7 @@ MochiListSection {
 
 ### 懒加载分组
 
-当单个分组包含大量行（如订阅源、历史记录、搜索结果）并置于懒加载列表中时，使用 `LazyListScope.mochiListSection`。作用域 `MochiListSectionScope` 提供 `row(...)`、`rows(count, ...)` 与 `rows(items, ...)`：每一行作为独立的懒加载列表项按需组合，同时在视觉与交互上保持为同一张完整卡片（首行上圆角、末行下圆角、文字对齐的段间分隔线，以及按住某行时跨段同步淡出上下分隔线）。
+当单个分组包含大量行（如订阅源、历史记录、搜索结果）并置于懒加载列表中时，使用 `LazyListScope.mochiListSection(key, header = null, footer = null, colors = null, content)`。作用域 `MochiListSectionScope` 提供 `row(key = null, contentType = null, content)`、`rows(count, key = null, contentType = { null }, itemContent)` 与 `rows(items, key = null, contentType = { null }, itemContent)`：每一行作为独立的懒加载列表项按需组合，同时在视觉与交互上保持为同一张完整卡片（首行上圆角、末行下圆角、文字对齐的段间分隔线，以及按住某行时跨段同步淡出上下分隔线）。
 
 ```kotlin
 import ui.feice.mochi.list.MochiListButton
@@ -172,7 +172,7 @@ MochiListCard {
 通过 `MochiListRow(leadingStyle = ...)` 选择 iOS 列表的两种行首图标布局：
 
 - **`MochiListLeadingStyle.Symbol`（默认）**：无底块的单色符号图标（对应 UIKit 默认单元格的 `image`）。行首预留随字号缩放的 `24` 宽（`MochiListDefaults.SymbolWidth`）、高等于正文行高的区域并将图标居中，到文字留 `16dp`（默认字号下文字起点为 `56dp`）。内部通过 `LocalContentColor` 提供强调色 `colors.accent`，并通过 `LocalMochiSymbolWeight` 提供当前标题字重，使 `MochiLucideIcon` 等描边图标的线宽随标题字重同步变化。
-- 顶层目录需要彩色图标块时，显式搭配 `MochiListLeadingStyle.Tile` 和 `MochiListIconTile`。默认边长为 `28.dp`，到文字的间距为 `15.dp`。调整尺寸时，让行的 `leadingSize` 与图标块的 `size` 保持一致。
+- 顶层目录需要彩色图标块时，显式搭配 `MochiListLeadingStyle.Tile` 和 `MochiListIconTile(containerColor, modifier = Modifier, contentColor = Color.White, size = MochiListDefaults.LeadingSize, cornerRadius = size * 0.2237f, content)`。默认边长为 `28.dp`，到文字的间距为 `15.dp`。调整尺寸时，让行的 `leadingSize` 与图标块的 `size` 保持一致。
 
 ```kotlin
 MochiListRow(
@@ -193,7 +193,7 @@ MochiListRow(
 ### 状态标记与状态胶囊
 
 - **未读圆点（`titleTrailing`）**：紧跟在标题右侧 `8dp` 处并与标题垂直居中，仅用于未读小圆点等紧凑标记；日期等 `value` 仍保留在标题行最右侧。
-- **具名状态胶囊（`status` 与 `MochiListStatusChip`）**：置顶、标记等只读具名状态（非可点击操作按钮）使用 `MochiListStatusChip` 放入 `status` 插槽。胶囊采用 `MochiCapsule` 实心圆头造型，默认使用主题 `primary` / `onPrimary` 配色，内含可选 `14dp` 图标、`4dp` 图文间距、`13sp` Semibold 单行省略文字，横向内边距 `8dp`、纵向 `3dp`。`status` 位于行右下角，与 `subtitle` 底边对齐且相距 `8dp`；无 `subtitle` 时在标题下方独占一行，空间不足时裁切胶囊文字而不挤占右上角日期。动态显隐时在外层包裹 `MochiBlurVisibility`。
+- **具名状态胶囊（`status` 与 `MochiListStatusChip`）**：置顶、标记等只读具名状态（非可点击操作按钮）使用 `MochiListStatusChip(text, modifier = Modifier, icon = null, containerColor = MochiTheme.colorScheme.primary, contentColor = MochiTheme.colorScheme.onPrimary)` 放入 `status` 插槽。胶囊采用 `MochiCapsule` 实心圆头造型，默认使用主题 `primary` / `onPrimary` 配色，内含可选 `14dp` 图标、`4dp` 图文间距、`13sp` Semibold 单行省略文字，横向内边距 `8dp`、纵向 `3dp`。`status` 位于行右下角，与 `subtitle` 底边对齐且相距 `8dp`；无 `subtitle` 时在标题下方独占一行，空间不足时裁切胶囊文字而不挤占右上角日期。动态显隐时在外层包裹 `MochiBlurVisibility`。
 
 ```kotlin
 MochiListRow(
@@ -214,7 +214,7 @@ MochiListRow(
 行尾各插槽按 `value` → `loading` → `trailing` → `checked` → `chevron` 顺序在右侧从左往右排列，整体距卡片右边缘固定 `16dp`（`RowPadding`），与左侧正文保持至少 `16dp` 间距，相邻行尾元素之间留 `8dp`：
 
 - **基线与中心对齐**：仅 `value` 中的文字与标题共用实测首行基线（`FirstBaseline`）。单行时 `value` 位于行尾区域（最大宽度 `168dp`、字号 `body` `17sp`），存在 `subtitle` 或 `status` 时移入标题行右侧并改用 `subhead`（`15sp`）；两种布局下 `value` 均单行省略，并在数值变化时通过模糊交叉淡变替换。`chevron`、`checked` 与 `loading` 属于整行级别的指示符号，无论副标题或状态胶囊是否让行增高，其光学墨迹中心都对齐整行垂直中心；`trailing` 自定义控件同样在整行垂直居中，步进器等复合控件的数字与按钮在启用和禁用状态下共用同一几何中心。
-- **导航箭头尺寸**：行尾「›」按当前正文字体大写字母「H」的实测墨迹高度（cap-height）确定尺寸（高等于 cap-height、宽为其 `0.6` 倍，默认约 `7×12dp`，圆头描边 `1.8dp`）；cap-height 仅决定箭头字形大小，不改变其整行居中的纵向位置。
+- **导航箭头尺寸**：行尾「›」按当前正文字体大写字母「H」的实测墨迹高度（cap-height）确定尺寸（高等于 cap-height、宽为其 `0.6` 倍，默认约 `7×12dp`，圆头描边 `1.65dp`）；cap-height 仅决定箭头字形大小，不改变其整行居中的纵向位置。
 - **分隔线与控件色板覆盖**：分隔线从文字起点（纯文字行 `16dp`、默认图标块行 `59dp`、符号图标行 `56dp`）画至卡片右边缘，不随行尾控件形状改变右端终点。`LocalMochiControlPalette.current` 的 `listDivider` 与 `listChevron` 可全局覆盖默认分隔线色（回退为 `outlineVariant` 的 `60%` 透明度；iOS 主题下使用系统半透明 separator）与箭头色（回退为 `onSurface` 的 `30%` 透明度）；设为 `Color.Unspecified` 时保留默认回退，显式传入的 `MochiListColors` 参数优先级最高。
 
 ### 滑块行与文字操作行
@@ -258,7 +258,7 @@ MochiListSection(header = "触感反馈") {
 
 ### 可展开行
 
-`MochiListDisclosure` 置于 `MochiListCard` 或 `MochiListSection` 内。点击标题行时，行尾箭头顺时针旋转 `90°` 朝下，`content` 内的子行作为同一卡片的兄弟行在下方展开，分隔线照常绘制，卡片高度同步平滑伸缩；收起时子行在绘制阶段先执行 `120ms` 淡出而不触发重组。
+`MochiListDisclosure(title, expanded, onExpandedChange, modifier = Modifier, subtitle = null, value = null, leading = null, colors = MochiListDefaults.colors(), leadingStyle = MochiListLeadingStyle.Symbol, leadingSize = MochiListDefaults.LeadingSize, content)` 置于 `MochiListCard` 或 `MochiListSection` 内。点击标题行时，行尾箭头顺时针旋转 `90°` 朝下，`content` 内的子行作为同一卡片的兄弟行在下方展开，分隔线照常绘制，卡片高度同步平滑伸缩；收起时子行在绘制阶段先执行 `120ms` 淡出而不触发重组。
 
 ```kotlin
 MochiListSection {
@@ -275,7 +275,7 @@ MochiListSection {
 
 ### 编辑多选
 
-`rememberMochiListEditState(editing = false)` 创建 `MochiListEditState`（提供 `editing`、`selected`、`isSelected(key)`、`toggle(key)`、`selectAll(all)` 与 `clear()`）。当 `editState.editing = true` 时，`MochiSelectableRow` 行首从左侧滑出 `40dp` 宽的圆形勾选槽位，整行内容与分隔线起点同步右移；勾选圈属于行内部前缀，按下高亮与点击热区覆盖包含勾选圈在内的完整行宽。编辑态下点击行即一笔绘出对勾并触发轻震，非编辑态下点击执行 `onClick`。批量操作按钮建议放入[底部工具栏](toolbar.md)（`MochiSelectionToolbar`）。
+`rememberMochiListEditState(editing = false)` 创建 `MochiListEditState`（提供 `editing`、`selected`、`isSelected(key)`、`toggle(key)`、`selectAll(all)` 与 `clear()`）。当 `editState.editing = true` 时，`MochiSelectableRow(state, key, title, modifier = Modifier, onClick = null, subtitle = null, value = null, leading = null, colors = MochiListDefaults.colors(), leadingStyle = MochiListLeadingStyle.Symbol, leadingSize = MochiListDefaults.LeadingSize)` 行首从左侧滑出 `40dp` 宽的圆形勾选槽位，整行内容与分隔线起点同步右移；勾选圈属于行内部前缀，按下高亮与点击热区覆盖包含勾选圈在内的完整行宽。编辑态下点击行即一笔绘出对勾并触发轻震，非编辑态下点击执行 `onClick`。批量操作按钮建议放入[底部工具栏](toolbar.md)（`MochiSelectionToolbar`）。
 
 ```kotlin
 val editState = rememberMochiListEditState()
@@ -322,7 +322,7 @@ MochiListCard(showDividers = !reorder.isDragging) {
 
 ### 字母索引条与菜单选择行
 
-- **字母索引条（`MochiIndexBar`）**：通讯录右侧的竖向索引条（如 A–Z），接收 `labels: ImmutableList<String>` 与 `onSelect: (Int) -> Unit`。按住或上下滑动时，每切换到新字母即轻震并回调 `onSelect`，由调用方驱动列表滚动；条左侧 `12dp` 处弹出 `56dp` 圆形放大预览气泡纵向跟随手指，字母切换时模糊替换。索引条本身仅占 `MochiIndexBarDefaults.Width`（`20dp`）宽度，气泡绘制在布局边界之外且不占空间：将其以 `Alignment.CenterEnd` 直接贴齐屏幕右边缘放置（无需额外加右边距，字母中心距屏幕边 `10dp`），并为旁侧列表内容右侧预留 `MochiIndexBarDefaults.Width`。
+- **字母索引条（`MochiIndexBar`）**：通讯录右侧的竖向索引条（如 A–Z），接收 `labels: ImmutableList<String>` 与 `onSelect: (Int) -> Unit`。按住或上下滑动时，每切换到新字母即轻震并回调 `onSelect`，由调用方驱动列表滚动；条左侧 `12dp` 处弹出 `56dp` 圆形放大预览气泡纵向跟随手指，实时显示当前选中的字母。索引条本身仅占 `MochiIndexBarDefaults.Width`（`20dp`）宽度，气泡绘制在布局边界之外且不占空间：将其以 `Alignment.CenterEnd` 直接贴齐屏幕右边缘放置（无需额外加右边距，字母中心距屏幕边 `10dp`），并为旁侧列表内容右侧预留 `MochiIndexBarDefaults.Width`。
 - **菜单式选择行（`MochiListPickerRow`）**：行尾内嵌带上下双箭头的胶囊下拉菜单（`MochiDropdown`），详见[滚筒与时间日期 → 表单里](picker.md#表单里)。表单文本输入行（`MochiListTextFieldRow`、`MochiListFormRow`）详见[文字输入](textfield.md)。
 
 ```kotlin

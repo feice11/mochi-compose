@@ -179,7 +179,7 @@ MochiSheet(sheet) {
 | `isVisible` | `Boolean` | 当前是否处于请求显示状态（调用 `hide()` 开始收起时即变为 `false`）。 |
 | `show()` | `fun show()` | 请求展开面板；若正处于收起或返回动画途中则原地反向展开。 |
 | `hide()` | `fun hide()` | 请求收起面板。 |
-| `Modifier.mochiSheetBackdrop(state, shrink)` | `(MochiSheetState, Boolean) -> Modifier` | 挂在下层根页面上。`shrink` 默认取 `MochiSheetDefaults.ShrinkBackdrop`（Android 为 `true`，桌面为 `false`）；开启时随面板向 `Large` 展开执行卡片堆叠缩放、下移与圆角插值，关闭时保持页面原始尺寸与直角窗口边缘，可显式传参覆盖默认行为。 |
+| `Modifier.mochiSheetBackdrop(state, shrink = MochiSheetDefaults.ShrinkBackdrop)` | `(MochiSheetState, Boolean) -> Modifier` | 挂在下层根页面上。`shrink` 默认取 `MochiSheetDefaults.ShrinkBackdrop`（Android 为 `true`，桌面为 `false`）；开启时随面板向 `Large` 展开执行卡片堆叠缩放、下移与圆角插值，关闭时保持页面原始尺寸与直角窗口边缘，可显式传参覆盖默认行为。 |
 
 ### `MochiSheetHeader`
 
@@ -196,7 +196,7 @@ MochiSheet(sheet) {
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | 作用于可滚动内容列的修饰符。 |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | 子项垂直排列方式与间距。 |
-| `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 面板正文内容，自动应用与头部按钮对齐的四边动态同心内缩。 |
+| `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 面板正文内容，自动应用与头部按钮对齐的四边恒定安全同心内缩。 |
 
 ### `MochiSheetScaffold`
 
@@ -205,7 +205,7 @@ MochiSheet(sheet) {
 | `header` | `@Composable () -> Unit` | 必填 | 固定悬浮在顶部的头部内容（通常为 `MochiSheetHeader`）。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于脚手架外层容器的修饰符。 |
 | `scrollState` | `ScrollState` | `rememberScrollState()` | 正文竖向滚动状态。 |
-| `contentPadding` | `PaddingValues?` | `null` | 正文左、右、下边距覆盖值；为 `null` 时使用动态同心内缩。 |
+| `contentPadding` | `PaddingValues?` | `null` | 默认与头部按钮同心对齐；可覆盖左、右、下边距（顶部由头部高度决定，含 `Medium` 档位时自定义左右边距各加 `8.dp`）。 |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | 子项垂直排列方式与间距。 |
 | `content` | `@Composable ColumnScope.() -> Unit` | 必填 | 从头部下方滚过的正文内容。 |
 
@@ -298,7 +298,7 @@ MochiSheet(sheet, navigator = nav) {
 ### 头部与正文同心内缩
 
 - `MochiSheetHeader` 将两侧 `44.dp`（`MochiButtonDefaults.BarItemSize`）控件放置在距上、左、右边缘各 `max(12.dp, sheetTopRadius - 22.dp)` 的位置，使圆形按钮与面板顶部圆角同心；按钮与居中标题共用水平中心线，头部自身不附带下边距。拖动指示条独立绘制在顶边下方 `6.dp` 处，不参与头部排版。
-- `MochiSheetContent` 在左、右、上（头部按钮下沿间距）与下四侧应用相同的同心内缩 `max(12.dp, sheetTopRadius - 22.dp)`，使正文左右边缘与头部按钮外沿对齐，并在拖动圆角变化时仅更新摆放位置而不触发重组。
+- `MochiSheetContent` 在开合全程锁定四侧稳定同心内缩（`max(12.dp, stableTopRadius - 22.dp)`，含 `Medium` 停靠点时固定叠加 `8.dp` 悬浮退让），保证拖动途中正文宽度恒定不重排抖动；仅 `MochiSheetHeader` 在摆放阶段随实时圆角微调两侧按钮位置。
 
 ### 系统导航栏与预测性返回
 
@@ -319,6 +319,6 @@ MochiSheet(sheet, navigator = nav) {
 
 当主题配置了面板玻璃（`MochiTheme.materials.sheetGlass`，回退顺序为 `sheet ?: bar`）时，面板背景按 iOS 26 UIKit `SheetLayoutInfo` 渲染：
 
-- **半屏玻璃与全屏不透明过渡**：在 `Large` 以下档位，面板使用标准液态玻璃（`_UIViewGlass` `"sheet"`）取样浮层下方未压暗的窗口画面（`LocalGlassSources.current.overlay`），压暗遮罩仅绘制在面板外侧，避免取样压暗画面经过玻璃提亮矩阵后发灰；面板玻璃固定跟随当前主题明暗（`adaptive = false`），不随背景亮度翻转。拉向 `Large` 的过程中，不透明面板底色 `color` 随 `largeness` 线性淡入，到达全屏时完全不透明（对原生离散切换的连续近似）。
+- **半屏玻璃与全屏不透明过渡**：在 `Large` 以下档位，面板使用标准液态玻璃（`_UIViewGlass` `"sheet"`）取样浮层下方未压暗的窗口画面（`LocalGlassSources.current.overlay`），压暗遮罩仅绘制在面板外侧，避免取样压暗画面经过玻璃提亮矩阵后发灰；面板玻璃固定跟随当前主题明暗（`adaptive = false`），不随背景亮度翻转。拉向 `Large` 的过程中，不透明面板底色 `color` 按 `(largeness * 1.85f).coerceIn(0f, 1f)` 淡入，展开过半（`largeness ≈ 0.54f`）即完全转为不透明实色并跳过后半程的全屏玻璃着色。
 - **透明页面底色自适应**：在 `MochiSheet { ... }` 内部读取 `MochiDefaults.sheetBackground()` 与 `MochiDefaults.groupedBackground()` 会自动返回 `Color.Transparent`，`MochiDefaults.groupedContainer()` 则返回半透明卡片色（浅色 `55%`、深色 `45%` 不透明度）以透出底下的面板玻璃，业务页面无需按玻璃开关编写条件分支。必须在 `MochiSheet` 的内容作用域内调用上述函数，在面板外部调用返回的是常规不透明颜色。
 - **玻璃面板内的侧推过渡**：半屏玻璃状态下面板内页面背景透明，侧推新页时下层页面随遮盖进度按 `1 - cover * (1 - opaque)` 淡出，避免上下两页半透明内容叠印；拉至全屏不透明状态时与常规面板一致。

@@ -44,7 +44,7 @@ MochiSlider(
 ## Interaction and geometry
 
 - **Metrics and track alignment**: Measures `44dp` tall for its touch target, drawing a `6dp` track and a `38×24dp` thumb as G2 continuous-curvature capsules. The track spans the full width of the component so its ends align with surrounding text, while the thumb sits flush inside the track ends at `0%` and `100%`.
-- **Press and relative drag**: Holding enlarges the thumb (`1.2×` width, `1.25×` height), deepens its shadow, activates a pointer-tracking glow, and thickens the track to `1.35×`. Dragging is relative: pressing anywhere starts from the current value without jumping the thumb to the finger. The slider claims the gesture once movement crosses touch slop with horizontal delta at least equal to vertical delta (capturing diagonal drags while letting vertical swipes scroll the page), then tracks horizontal movement exclusively.
+- **Press and relative drag**: Holding enlarges the thumb (`1.2×` width, `1.25×` height), softly widens its `contactPressed` shadow, activates a pointer-tracking glow, and thickens the track to `1.35×`. Dragging is relative: pressing anywhere starts from the current value without jumping the thumb to the finger. The slider claims the gesture once movement crosses touch slop with horizontal delta at least equal to vertical delta (capturing diagonal drags while letting vertical swipes scroll the page), then tracks horizontal movement exclusively.
 - **Jelly stretch and overscroll**: Fast dragging stretches the thumb along its direction of travel. Dragging past either end stretches the entire slider toward that side on a rubber band (up to `MochiSliderDefaults.MaxStretch`, `10dp`), slightly squashes the thumb, and plays a light tick when hitting `0%` or `100%`.
 - **Control palette**: `MochiSliderDefaults.colors()` uses theme `primary` for `activeTrack` and reads `MochiDefaults.controlTrack()` and `sliderThumb()` from the active theme and `LocalMochiControlPalette` (defaulting to `MochiDefaults.fill()` and `Color.White`). Explicit `colors` arguments take precedence.
 
@@ -99,6 +99,8 @@ MochiSlider(
 `MochiSliderDefaults.colors(...)` defaults to `activeTrack = MochiTheme.colorScheme.primary`, `inactiveTrack = MochiDefaults.controlTrack()`, `thumb = MochiDefaults.sliderThumb()`, `thumbShadow = MochiTheme.colorScheme.shadow`, and `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`.
 
 ## MochiVerticalSliderDefaults
+
+`MochiVerticalSlider(value, onValueChange, modifier, enabled, valueRange, steps, origin, detents, onValueChangeFinished, colors, gel, hapticProfile)` accepts the same 12 parameters and defaults as `MochiSlider` (increasing upward from bottom to top):
 
 | Name | Value | Description |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/navigation.md)
 
-位于 `ui.feice.mochi.navigation` 包。提供 `String` 路由返回栈、来源容器变形、侧推转场、跨页共享顶栏与全屏返回手势。应用级接入顺序见 [应用接入规范](application-integration.md)，完整三页骨架见 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
+`ui.feice.mochi.navigation` 提供 `String` 路由返回栈、来源容器变形、侧推转场、跨页共享顶栏与全屏返回手势。应用级接入顺序见 [应用接入规范](application-integration.md)，独立可复制的两页（`home`、`detail`）骨架见 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
 
 ## 转场模式与核心 API
 
@@ -236,7 +236,7 @@ fun DetailActions(onDone: () -> Unit) {
 ## 多页面板与标签栏
 
 - **多页面板**：创建独立的 `rememberMochiNavigator(...)`，同时传给 `MochiSheet(navigator = sheetNav)` 与面板内部的 `MochiNavHost(sheetNav)`（省略 `corners` 参数以自动继承面板轮廓：半屏悬停时底部两角跟随可见圆角底边，展开至全屏时底部两角保持直角）。内部 `spec` 的 `pushBackdrop` 设为与面板一致的表面色，顶栏使用 `MochiSheetHeader` 并配置稳定 `navId`。面板内侧推子页时不重复压暗下层页，正文保持稳定安全区高度，不要在内部 `MochiNavHost` 外再追加底部安全区留白；系统返回与右滑手势会先逐级退出子页，回到根页后才关闭面板。详见 [底部面板](../components/sheet.md)。
-- **根页标签栏**：根部多标签页使用 `MochiTabScaffold`，自动保存各标签独立状态与滚动位置、提供 `LocalMochiBottomBarInset`（自定义滚动页可通过 `MochiTabScaffoldDefaults.contentBottomPadding()` 读取底部留白）、支持再次点击当前标签回顶（自定义列表可通过 `MochiTabReselectHandler` 登记），并可通过 `collapseOnScroll = false` 让标签栏在正文滚动时保持展开（默认为 `true`）。`MochiTabScaffold` 已对标签栏应用 `Modifier.mochiHideWhenCovered()`（自定义底部栏也可直接挂载）：侧推时底部栏留在下层页面内随页面左移，来源变形时由主机独立图层代画并在前 `60%` 覆盖进度内向下滑出屏幕，返回时随进度平滑滑回。详见 [标签栏](../components/tabbar.md)。
+- **根页标签栏与宽屏侧栏**：根部多标签页使用 `MochiTabScaffold`，自动保存各标签独立状态与滚动位置、提供 `LocalMochiBottomBarInset`（自定义滚动页可通过 `MochiTabScaffoldDefaults.contentBottomPadding()` 读取底部留白；侧栏模式下为 `0.dp`）、支持再次点击当前标签回顶（自定义列表可通过 `MochiTabReselectHandler` 登记）、在可用宽度达到 `600dp` 时自动切换为[`MochiNavigationRail`](../components/navigation-rail.md)（默认 `DefaultPreset = PillPreset` 仅选中项显示文字，顶栏滚动边缘横跨贴边侧栏；传 `adaptiveNavigation = false` 可固定底栏），并可通过 `collapseOnScroll = false` 让底部标签栏在正文滚动时保持展开（默认为 `true`）。`MochiTabScaffold` 已对标签栏应用 `Modifier.mochiHideWhenCovered()`（自定义底部栏也可直接挂载）：侧推时底部栏留在下层页面内随页面左移，来源变形时由主机独立图层代画并在前 `60%` 覆盖进度内向下滑出屏幕，返回时随进度平滑滑回。详见 [标签栏](../components/tabbar.md)。
 
 ## 转场就绪与渲染性能
 

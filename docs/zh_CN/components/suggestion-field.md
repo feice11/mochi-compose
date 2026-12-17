@@ -4,9 +4,9 @@
 
 `ui.feice.mochi.basic` 中的候选输入框。获得焦点后在输入框下方展开候选，后面的内容随之下移。应用负责筛选和排序。没有候选时不占空间，超过 `maxHeight` 的列表可在输入框下方滚动。
 
-点击一行或用上下方向键和回车选中，默认将文字写入输入框。传入 `onSuggestionSelect` 后由调用方处理选择。输入法搜索键将原文传给 `onSearch`。选择、搜索、失焦或禁用都会收起列表。
+点击一行或用上下方向键与回车（`Enter` / `NumPadEnter`）选中，按 `Escape` 清除焦点并收起列表；默认将选中文本写入输入框，传入 `onSuggestionSelect` 后由调用方处理选择。输入法搜索键（或无高亮项时按回车）将原文传给 `onSearch`。选择、搜索、按 `Escape`、失焦或禁用都会退出焦点并收起列表。
 
-[数量与搜索示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt)用这两个输入框选择饮品、修改杯数和计算合计。
+[数量与搜索示例](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt)将 [`MochiIntField`](int-field.md) 与 `MochiSuggestionField` 配合用于选择饮品、修改杯数和计算合计。
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -44,12 +44,12 @@ fun CitySearch(cities: ImmutableList<String>, search: (String) -> Unit) {
 | `onSearch` | `(String) -> Unit` | `{}` | 输入法搜索时回调。 |
 | `maxHeight` | `Dp` | `MochiSuggestionFieldDefaults.MaxHeight` | 候选区高度上限，须为有限正值。 |
 | `colors` | `MochiTextFieldColors` | `MochiTextFieldDefaults.colors()` | 输入框的颜色。 |
-| `leading` | `@Composable (() -> Unit)?` | `null` | 输入区前的内容。 |
-| `trailing` | `@Composable (() -> Unit)?` | `null` | 输入区后的内容。 |
+| `leading` | `(@Composable () -> Unit)?` | `null` | 输入区前的内容。 |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | 输入区后的内容。 |
 
 ## MochiSuggestionFieldDefaults
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `MaxHeight` | `MochiListDefaults.RowMinHeight * 4` | 四行单行候选的默认高度。 |
-| `Gap` | `MochiListDefaults.FooterGap` | 输入框与候选列表的间距。 |
+| `MaxHeight` | `MochiListDefaults.RowMinHeight * 4`（`208.dp`） | 四行单行候选的默认高度。 |
+| `Gap` | `MochiListDefaults.FooterGap`（`8.dp`） | 输入框与候选列表的间距。 |

@@ -43,7 +43,7 @@ if (vector != null) {
 
 ### `MochiLucideIcon`
 
-Draws a built-in Lucide icon (legacy alias: `MochiIonicon`). If `name` does not match any catalog entry or compatibility alias, release builds draw nothing while debuggable builds (`FLAG_DEBUGGABLE`) throw an `IllegalStateException` so typos are caught early.
+Draws a built-in Lucide icon (legacy alias: `MochiIonicon`). If `name` does not match any catalog entry or compatibility alias, Android debuggable builds (`FLAG_DEBUGGABLE`) throw an `IllegalStateException` so typos are caught early, whereas Android release builds and desktop JVM draw nothing silently.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

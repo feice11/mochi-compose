@@ -12,11 +12,13 @@ AndroidX 在 API 33+ 默认使用 AGSL，在支持 OpenGL ES 3 的 API 29–32 �
 | 按压高光 | `ui.feice.mochi.effect.glow` | `rememberMochiGlowState`、`Modifier.mochiPressGlow`、`Modifier.mochiGlow`、`MochiGlowDefaults` |
 | 弹性形变 | `ui.feice.mochi.effect.elastic` | `Modifier.mochiPressDeform`、`rubberBand`、`rememberMochiRubberBandState`、`Modifier.mochiRubberBand`、`Modifier.mochiJelly`、`MochiFollowSpring` |
 | 融球连接 | `ui.feice.mochi.effect.metaball` | `rememberMochiMetaballRenderer`、`DrawScope.drawMochiMetaball`、`proximityFuse`、`MochiMetaballShadow` |
-| 渐变遮罩与边缘模糊 | `ui.feice.mochi.effect.mask` | `Modifier.mochiFadeMask`、`Modifier.mochiScrollFadeMask`、`Modifier.mochiProgressiveBlur`、`Modifier.mochiScrollEdgeBlur`、`MochiSmoothGradient` |
+| 渐变遮罩与边缘模糊 | `ui.feice.mochi.effect.mask` | `Modifier.mochiFadeMask`、`Modifier.mochiScrollFadeMask`、`MochiFadeAmount`、`Modifier.mochiProgressiveBlur`、`MochiProgressiveBlurDefaults`、`Modifier.mochiScrollEdgeBlur`、`MochiSmoothGradient` |
 | 柔和投影 | `ui.feice.mochi.effect.shadow` | `DrawScope.drawMochiShadow` |
-| 液态玻璃 | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`、`Modifier.mochiBackdropSource`、`MochiGlassSurface`、`MochiGlassCapsule`、`MochiGlassGroup`、`MochiGlassBlobs`、`MochiVibrant` |
-| 内容变换与主题揭开 | `ui.feice.mochi.effect.content` | `MochiMorphIcon`、`MochiBlurCrossfade`、`MochiBlurText`、`MochiBlurVisibility`、`MochiCounterText`、`MochiThemeRevealHost`，详见[内容变换](content-transitions.md) |
+| 液态玻璃 | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`、`Modifier.mochiBackdropSource`、`MochiGlassSurface`、`MochiGlassCapsule`、`MochiGlassGroup`、`MochiGlassItem`、`MochiGlassBlobs`、`MochiVibrant` |
+| 内容变换与主题揭开 | `ui.feice.mochi.effect.content` | `MochiMorphIcon`、`MochiBlurCrossfade`、`MochiBlurText`、`MochiBlurRevealText`、`MochiBlurVisibility`、`MochiBlurPortal`、`MochiProgressiveImage`、`MochiCounterText`、`MochiThemeRevealHost`，详见[内容变换](content-transitions.md) |
 | 越界回弹 | `ui.feice.mochi.effect.overscroll` | `ProvideMochiOverscroll`、`rememberMochiOverscrollEffect`、`Modifier.mochiContainedScroll`、`MochiScrollDefaults.flingBehavior`，详见[越界回弹](overscroll.md) |
+| 滚动效果 | `ui.feice.mochi.effect.scroll` | `Modifier.mochiScrollIndicator`、`Modifier.mochiScrollTransition`、`MochiStretchyHeader`、`Modifier.mochiVelocityBlur`，详见[滚动效果](../components/scroll-effects.md) |
+| 图标符号动效 | `ui.feice.mochi.effect.symbol` | `Modifier.mochiSymbolEffect`、`MochiSymbol`、`MochiVariableColorSymbol`，详见[图标符号动效](../components/symbol-effects.md) |
 
 ## 卡片高度
 
@@ -57,7 +59,7 @@ Box(
     Modifier
         .background(MochiTheme.colorScheme.secondaryContainer, shape)
         .mochiPressGlow(rememberMochiGlowState(), shape)
-        .clickable { /* ... */ },
+        .clickable(interactionSource = null, indication = null) { /* ... */ },
 )
 ```
 
@@ -187,7 +189,7 @@ Spacer(
 | `merge` | `Float` | `0f` | `0f..1f`，将 `a` 整体过渡为 `b` 色（用于重叠包裹式展开） |
 
 - **距离系数**：`proximityFuse(a, b, restGap)` 在间距大于等于 `restGap` 时返回 `0f`，接触时返回 `1f`，乘以最大融合半径即可得到 `fuse`。
-- **阴影解析**：主题内优先使用 `MochiTheme.shadows.<level>.resolve(density, dark, visibility)`（见[阴影档位](theme.md#阴影档位mochishadows)）；连续高度插值可使用 `MochiMetaballShadow.elevated(density, elevation, dark, visibility)`，无阴影传 `MochiMetaballShadow.None`。
+- **阴影解析**：统一从 `MochiTheme.shadows.<level>.resolve(density, dark, visibility)` 解析档位（见[阴影档位](theme.md#阴影档位mochishadows)）；连续展开进度使用 `ui.feice.mochi.theme.lerp(MochiTheme.shadows.rest, MochiTheme.shadows.floating, progress).resolve(density, dark)` 插值，无阴影传 `MochiMetaballShadow.None`（直接调用 `MochiMetaballShadow.elevated` 会触发 `MochiHardcodedShadow` 检查）。
 - **不透明与半透明绘制**：不透明填充时，`b` 内部安全区运行免 SDF 轻量着色器，仅边缘带与投影环运行完整 SDF 着色器；半透明填充（如 iOS 半透明语义色）在独立离屏层内合并精确 G2 轮廓后单次合成上屏，重叠区不会累加不透明度，外部投影也不会透进表面内部，调用方无需在底层重复绘制形状本体。G2 路径按尺寸自动缓存。
 
 ## 渐变遮罩与边缘模糊
@@ -220,14 +222,14 @@ Box(Modifier.mochiFadeMask(MochiFadeEdges.vertical()) { edge -> /* ... */ }) { /
 
 `mochiFadeMask` 只改变不透明度。以下两种模糊修饰符适用于 Skiko 和 AndroidX API 29+（API 29–30 需 GLSL）。`MochiGraphics.blur` 为 `false` 时，修饰符原样绘制内容，顶栏模糊样式回退为 `SolidFade`。
 
-- `Modifier.mochiProgressiveBlur(edges, blur = 12.dp, amount = { 1f })` 在各条指定边缘混合多级高斯模糊，可与使用相同 `edges` 的 `mochiFadeMask` 叠用。模糊半径低于 `0.3px` 时跳过模糊。
+- `Modifier.mochiProgressiveBlur(edges, blur = MochiProgressiveBlurDefaults.Blur, amount = MochiFadeAmount { 1f })`（`Blur = 12.dp`）在各条指定边缘混合多级高斯模糊，可与使用相同 `edges` 的 `mochiFadeMask` 叠用。模糊半径低于 `0.3px` 时跳过模糊。
 - **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**：顶栏下方的滚动内容模糊，挂在滚动容器上。模糊参数读取 `MochiTheme.materials.scrollEdge`（为 `null` 时不生效）：`Frosted` 样式对 `top` 以上的条带执行降采样高斯模糊并在 `top` 处硬截断；`GradientBlur` 样式在栏下沿附近混合多级模糊。`MochiLargeTitleScaffold`、`MochiCompactTitleScaffold` 与 `MochiSheetScaffold` 已内置接入；自定义页面将 `top` 设为顶栏下沿距容器顶边的距离，`alpha` 与顶栏的 `backgroundProgress` 共用即可。它与导航包中为栏自身铺设半透明底色和细线的 `mochiScrollEdgeFade` 配合使用，直接模糊容器内容，无需额外录制背景源。
 
 两种修饰符只模糊边缘条带。越界采样时沿用最近的边缘像素（`CLAMP`）。
 
 ## 柔和投影
 
-`ui.feice.mochi.effect.shadow` 提供与融球共享 `MochiMetaballShadow` 参数的双层高斯投影（内收大半径环境影 + 贴近底部的柔和接触影），用于替代 Material 的光源高度阴影 `shadowElevation`。绘制时先画阴影再画形状本体，使本体的抗锯齿边缘自然落在柔和阴影上，避免挖洞裁切留下灰暗硬线。
+`ui.feice.mochi.effect.shadow` 提供与融球共享 `MochiMetaballShadow` 参数的双层高斯投影（内收大半径环境影 + 贴近底部的柔和接触影），用于替代 Material 的光源高度阴影 `shadowElevation`。仅白名单浮层（底栏与悬浮侧栏/侧边栏外框、FAB、菜单、模态弹窗/提示条/透镜浮层、开关/滑块/取色拇指及拖拽拾起项）允许绘制投影，视觉浓淡不重于 `raised` 基准；正文卡片、列表行、按钮与选中指示块默认不画阴影（由 `MochiUnauthorizedShadow` 与 `MochiHardcodedShadow` 检查，仅确属自定义浮层容器时才标注 `@Suppress("MochiUnauthorizedShadow")`）。绘制时先画阴影再画形状本体，使本体的抗锯齿边缘自然落在柔和阴影上，避免挖洞裁切留下灰暗硬线。
 
 ```kotlin
 val shadowLevel = MochiTheme.shadows.raised
@@ -262,7 +264,7 @@ Box(
 | `rememberMochiBackdrop` / `Modifier.mochiBackdropSource` | 声明并录制玻璃背后的内容源；通过 `LocalMochiBackdrop` 向浮在上方的栏与玻璃组件提供采样图层 |
 | `rememberMochiBarBackdrop` | 仅在当前主题 `controlGlass` 开启时创建背景源，纯色模式下返回 `null` 免去录制 |
 | `MochiGlassSurface` / `MochiGlassCapsule` | 单块圆角矩形或胶囊玻璃表面，无材质或无背景源时自动回退为材质 `fallbackColor` 纯色 |
-| `MochiGlassGroup` / `rememberMochiGlassGroupState` | 支持 `bloom` 生长收回、`appear`、`pop` 与弹簧定位（子项挂 `Modifier.mochiGlassItem`）。开启 `MochiGraphics.shaders` 时多块玻璃融合为一块，否则不绘制连接部分。 |
+| `MochiGlassGroup` / `rememberMochiGlassGroupState` / `MochiGlassItem` | 通过弹簧定位 `MochiGlassItem` 句柄（`state.item(...)`，支持 `cornerRadius`、`visible`、`dim`）并提供 `bloom` 生长收回、`appear`、`pop`（子项挂 `Modifier.mochiGlassItem`）。开启 `MochiGraphics.shaders` 时多块玻璃融合为一块，否则不绘制连接颈部。 |
 | `MochiGlassBlobs` | 多个 `MochiBlob` 圆角矩形的形变转场。开启 `MochiGraphics.shaders` 时玻璃和纯色模式均可连接相邻形状，否则逐块绘制。 |
 | `MochiVibrant` | 类 iOS `UIVibrancyEffect` 内容活力层，以子内容为遮罩填充经模糊与 `4×5` 色彩矩阵提拉对比度后的背景 |
 | `LocalMochiGlassShadow` / `MochiNoGlassShadow` | 绘制阶段按帧控制玻璃外阴影强度（`0f..1f`），顶栏在内容未滚入下方时借此隐藏阴影 |

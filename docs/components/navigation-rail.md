@@ -83,7 +83,7 @@ Row(Modifier.fillMaxSize()) {
 | `FloatingPreset` | `MochiNavigationRailPreset` | Floating wrapper preset: vertically centered concentric floating container + tab capsule + selected label only. |
 | `IconOnlyPreset` | `MochiNavigationRailPreset` | Icon-only preset: docked full-height + centered capsule + labels hidden. |
 | `AccentOnlyPreset` | `MochiNavigationRailPreset` | Accent-only preset: docked full-height + no background block + accent icon and selected label. |
-| `behavior(showLabels, selectedLabelOnly)` | `MochiTabBarBehavior` | Returns the shared behavior with `selectedLabelOnly = true` by default. |
+| `behavior(showLabels = true, selectedLabelOnly = true)` | `MochiTabBarBehavior` | Returns the shared behavior with `selectedLabelOnly = true` by default. |
 | `Width` | `88dp` | Default rail width. |
 | `MinItemHeight` | `52dp` | Minimum destination height. |
 | `TileWidth` | `64dp` | Width of the `Tile` indicator. |
@@ -94,4 +94,4 @@ Row(Modifier.fillMaxSize()) {
 | `IndicatorHeight` | `32dp` | Height of the `Pill` indicator when labels are shown (`36dp` in icon-only mode). |
 | `DividerWidth` | `32dp` | Width of group dividers. |
 | `Padding` | `8dp` | Outer content inset. |
-| `colors(solidSelected, style, ...)` | `MochiTabBarColors` | Delegates to `MochiTabBarDefaults.colors()` for Monet and appearance-consistent colors. |
+| `colors(solidSelected = SolidSelected, style = Style, container, indicator, selectedContent, content, shadow, badge, onBadge)` | `MochiTabBarColors` | Delegates to `MochiTabBarDefaults.colors()` (`MochiDefaults.selectedIndicator()` and `selectedContent(glass)`), keeping `Docked` solid rails shadowless (`Color.Transparent`) and `Floating` rails on `MochiTheme.colorScheme.shadow`. |

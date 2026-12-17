@@ -195,7 +195,7 @@ MochiIconDropdown(
 | Name | Value | Description |
 |---|---|---|
 | `dropdownColors(...)` | `MochiDropdownColors` | Builds standard dropdown colors with per-parameter overrides |
-| `iconDropdownColors(...)` | `MochiDropdownColors` | Shares one container color (`Color.White` in light mode, `surfaceContainerHighest` in dark mode) between button and panel |
+| `iconDropdownColors(buttonColor, buttonContentColor, panelColor)` | `MochiDropdownColors` | Shares one container color (`Color.White` in light mode, `surfaceContainerHighest` in dark mode) between button and panel by default, with per-parameter overrides |
 | `behavior(...)` | `MochiDropdownBehavior` | Builds interaction behavior (`Detach`, `Press`, `Start` by default) |
 | `iconBehavior(...)` | `MochiDropdownBehavior` | Builds icon dropdown behavior (`MochiOpenMode.Cover` and `MochiAlign.End` by default) |
 | `physics(...)` | `MochiDropdownPhysics` | Builds corner continuity, rubber-band, and metaball/jelly parameters |
@@ -294,10 +294,10 @@ MochiPageMenuHost {
 | Two-layer Gaussian shadow | Solid mode combines a wide downward-offset ambient shadow with a soft contact layer using Gaussian shape coverage and `±0.5/255` dithering; liquid glass mode renders recipe-driven erf and rim shadows scaled by `settled` |
 | Color blend & press glow | The metaball shader interpolates from button fill to panel fill in solid mode; radial press glow falls off from the pointer and expands its radius as the finger moves from the button onto the panel |
 | Dual-spring highlight & rubber band | Fast (`0.19s`) and slow (`0.32s`) springs drive the leading and trailing edges of the hover highlight so it stretches and narrows in motion, scaling to `0.96×` and shifting up to `3.dp` toward the finger while held; outside drags follow the iOS rubber-band curve integrated per frame |
-| In-window overlay attachment | Outside `MochiPageMenuHost`, the overlay attaches directly to the current Activity's `DecorView` in the same window, drawing over navigation bar insets without `PopupWindow` focus theft interrupting press-and-slide gestures |
+| In-window overlay attachment | Outside `MochiPageMenuHost`, the overlay attaches directly to the current Activity's `DecorView` on Android (or the Compose window overlay on desktop), drawing over navigation bar insets without `PopupWindow` focus theft interrupting press-and-slide gestures |
 
 Platform requirements and accessibility:
 
 - With a backdrop and `MochiGraphics.shaders`, the glass droplet and panel merge without relayout. AndroidX uses AGSL on API 33+ and frosted glass by default on API 29–32. GLSL refraction on API 29–32 requires OpenGL ES 3 and `MochiGraphics.legacyFullLiquidGlass`. Without GLSL, API 31–32 uses system blur and API 30 and below use solid G2 shapes. Gestures and timing stay the same.
 - **Reduce motion**: When system animations are disabled (`mochiReduceMotion()` is `true`), droplet morphing, rubber-band pull, and submenu parent shrink/dim are skipped automatically.
-- **Host Activity**: The window overlay intercepts system Back presses via `BackHandler` (collapsing active submenus before closing the root menu) and requires a `ComponentActivity` host.
+- **Host window**: The window overlay intercepts Back / Escape presses (collapsing active submenus before closing the root menu); on Android it requires a `ComponentActivity` host.

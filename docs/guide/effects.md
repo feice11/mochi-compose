@@ -12,11 +12,13 @@ AndroidX defaults to AGSL on API 33+ and GLSL on API 29–32 with OpenGL ES 3. L
 | Press glow | `ui.feice.mochi.effect.glow` | `rememberMochiGlowState`, `Modifier.mochiPressGlow`, `Modifier.mochiGlow`, `MochiGlowDefaults` |
 | Elastic deformation | `ui.feice.mochi.effect.elastic` | `Modifier.mochiPressDeform`, `rubberBand`, `rememberMochiRubberBandState`, `Modifier.mochiRubberBand`, `Modifier.mochiJelly`, `MochiFollowSpring` |
 | Metaball | `ui.feice.mochi.effect.metaball` | `rememberMochiMetaballRenderer`, `DrawScope.drawMochiMetaball`, `proximityFuse`, `MochiMetaballShadow` |
-| Fade mask & edge blur | `ui.feice.mochi.effect.mask` | `Modifier.mochiFadeMask`, `Modifier.mochiScrollFadeMask`, `Modifier.mochiProgressiveBlur`, `Modifier.mochiScrollEdgeBlur`, `MochiSmoothGradient` |
+| Fade mask & edge blur | `ui.feice.mochi.effect.mask` | `Modifier.mochiFadeMask`, `Modifier.mochiScrollFadeMask`, `MochiFadeAmount`, `Modifier.mochiProgressiveBlur`, `MochiProgressiveBlurDefaults`, `Modifier.mochiScrollEdgeBlur`, `MochiSmoothGradient` |
 | Soft shadow | `ui.feice.mochi.effect.shadow` | `DrawScope.drawMochiShadow` |
-| Liquid glass | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`, `Modifier.mochiBackdropSource`, `MochiGlassSurface`, `MochiGlassCapsule`, `MochiGlassGroup`, `MochiGlassBlobs`, `MochiVibrant` |
-| Content transitions & theme reveal | `ui.feice.mochi.effect.content` | `MochiMorphIcon`, `MochiBlurCrossfade`, `MochiBlurText`, `MochiBlurVisibility`, `MochiCounterText`, `MochiThemeRevealHost`; see [Content transitions](content-transitions.md) |
+| Liquid glass | `ui.feice.mochi.effect.glass` | `rememberMochiBackdrop`, `Modifier.mochiBackdropSource`, `MochiGlassSurface`, `MochiGlassCapsule`, `MochiGlassGroup`, `MochiGlassItem`, `MochiGlassBlobs`, `MochiVibrant` |
+| Content transitions & theme reveal | `ui.feice.mochi.effect.content` | `MochiMorphIcon`, `MochiBlurCrossfade`, `MochiBlurText`, `MochiBlurRevealText`, `MochiBlurVisibility`, `MochiBlurPortal`, `MochiProgressiveImage`, `MochiCounterText`, `MochiThemeRevealHost`; see [Content transitions](content-transitions.md) |
 | Overscroll | `ui.feice.mochi.effect.overscroll` | `ProvideMochiOverscroll`, `rememberMochiOverscrollEffect`, `Modifier.mochiContainedScroll`, `MochiScrollDefaults.flingBehavior`; see [Overscroll](overscroll.md) |
+| Scroll effects | `ui.feice.mochi.effect.scroll` | `Modifier.mochiScrollIndicator`, `Modifier.mochiScrollTransition`, `MochiStretchyHeader`, `Modifier.mochiVelocityBlur`; see [Scroll effects](../components/scroll-effects.md) |
+| Symbol effects | `ui.feice.mochi.effect.symbol` | `Modifier.mochiSymbolEffect`, `MochiSymbol`, `MochiVariableColorSymbol`; see [Symbol effects](../components/symbol-effects.md) |
 
 ## Card height
 
@@ -57,7 +59,7 @@ Box(
     Modifier
         .background(MochiTheme.colorScheme.secondaryContainer, shape)
         .mochiPressGlow(rememberMochiGlowState(), shape)
-        .clickable { /* ... */ },
+        .clickable(interactionSource = null, indication = null) { /* ... */ },
 )
 ```
 
@@ -187,7 +189,7 @@ Spacer(
 | `merge` | `Float` | `0f` | `0f..1f`, transitions `a` entirely into `b`'s color (used for overlapping cover-style expansion) |
 
 - **Proximity factor**: `proximityFuse(a, b, restGap)` returns `0f` at distances `>= restGap` and `1f` upon contact; multiply by the maximum fuse radius to compute `fuse`.
-- **Shadow resolution**: Prefer `MochiTheme.shadows.<level>.resolve(density, dark, visibility)` inside themed components (see [Shadow levels](theme.md#shadow-levels-mochishadows)); use `MochiMetaballShadow.elevated(density, elevation, dark, visibility)` for continuous elevation progress or `MochiMetaballShadow.None` for no shadow.
+- **Shadow resolution**: Resolve semantic levels from `MochiTheme.shadows.<level>.resolve(density, dark, visibility)` (see [Shadow levels](theme.md#shadow-levels-mochishadows)); interpolate continuous expansion progress with `ui.feice.mochi.theme.lerp(MochiTheme.shadows.rest, MochiTheme.shadows.floating, progress).resolve(density, dark)`, or pass `MochiMetaballShadow.None` for no shadow (inline `MochiMetaballShadow.elevated` construction triggers `MochiHardcodedShadow`).
 - **Opaque and translucent fills**: For opaque colors, `b`'s interior safe rect runs an SDF-free fill shader while the full SDF shader runs only along the perimeter band and shadow ring. Translucent fills (such as iOS translucent semantic fills) combine exact G2 contours inside an isolated layer and composite onto the page once, preserving uniform alpha across overlaps and keeping the shadow outside the surface; callers do not need to paint the bodies separately underneath. G2 paths are cached by size.
 
 ## Fade mask & edge blur
@@ -220,14 +222,14 @@ Box(Modifier.mochiFadeMask(MochiFadeEdges.vertical()) { edge -> /* ... */ }) { /
 
 `mochiFadeMask` changes opacity only. Both blur modifiers below work on Skiko and AndroidX API 29+ (GLSL required on API 29–30). When `MochiGraphics.blur` is false, they draw the original content and top bars use `SolidFade` for blur styles.
 
-- `Modifier.mochiProgressiveBlur(edges, blur = 12.dp, amount = { 1f })` blends multiple Gaussian blur levels along each selected edge. Use the same `edges` to pair it with `mochiFadeMask`. The renderer skips blur below `0.3px`.
+- `Modifier.mochiProgressiveBlur(edges, blur = MochiProgressiveBlurDefaults.Blur, amount = MochiFadeAmount { 1f })` (`Blur = 12.dp`) blends multiple Gaussian blur levels along each selected edge. Use the same `edges` to pair it with `mochiFadeMask`. The renderer skips blur below `0.3px`.
 - **`Modifier.mochiScrollEdgeBlur(top, alpha = { 1f })`**: Blurs scrolling content underneath a top bar when attached to the scrolling container. Parameters come from `MochiTheme.materials.scrollEdge` (no-op when `null`): `Frosted` applies downsampled Gaussian blur uniformly above `top` with a crisp cutoff at the bar's bottom edge, while `GradientBlur` blends multiple blur levels across the bar boundary. `MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, and `MochiSheetScaffold` wire this automatically; on custom layouts, set `top` to the bar's bottom offset from the container top and share `alpha` with the bar's `backgroundProgress`. It complements `mochiScrollEdgeFade` (which paints the bar's translucent tint and bottom hairline) and blurs the container's own content directly without a backdrop source.
 
 Both modifiers blur only the edge bands. Samples outside the image use the nearest edge pixel (`CLAMP`).
 
 ## Soft shadow
 
-`ui.feice.mochi.effect.shadow` draws a two-layer Gaussian shadow sharing `MochiMetaballShadow` parameters (an inset, wide ambient layer plus a soft contact layer), replacing Material's `shadowElevation` on floating surfaces. Draw the shadow first and the surface path over it so the anti-aliased edge lands directly on the soft shadow without a cutout seam.
+`ui.feice.mochi.effect.shadow` draws a two-layer Gaussian shadow sharing `MochiMetaballShadow` parameters (an inset, wide ambient layer plus a soft contact layer), replacing Material's `shadowElevation` on floating surfaces. Only whitelisted floating chrome (bottom tab bar and floating rail/sidebar outer frames, FABs, menus, modal/toast/lens overlays, switch/slider/color-picker thumbs, and lifted drag-reorder items) cast shadows, with visual weight capped at the `raised` benchmark; body cards, list rows, buttons, and selection indicators cast none (checked by `MochiUnauthorizedShadow` and `MochiHardcodedShadow`; add `@Suppress("MochiUnauthorizedShadow")` only on genuine custom floating overlays). Draw the shadow first and the surface path over it so the anti-aliased edge lands directly on the soft shadow without a cutout seam.
 
 ```kotlin
 val shadowLevel = MochiTheme.shadows.raised
@@ -262,7 +264,7 @@ Box(
 | `rememberMochiBackdrop` / `Modifier.mochiBackdropSource` | Captures background content for glass sampling; expose via `LocalMochiBackdrop` to floating bars and glass controls |
 | `rememberMochiBarBackdrop` | Allocates a backdrop only when `MochiTheme.materials.controlGlass` is active, returning `null` in solid mode |
 | `MochiGlassSurface` / `MochiGlassCapsule` | Standalone rounded-rectangle or capsule glass surface; falls back to `MochiGlass.fallbackColor` when material or backdrop is `null` |
-| `MochiGlassGroup` / `rememberMochiGlassGroupState` | Positions items with springs and supports `bloom`, `appear`, and `pop` (`Modifier.mochiGlassItem`). `MochiGraphics.shaders` enables glass fusion. When disabled, items have no connecting necks. |
+| `MochiGlassGroup` / `rememberMochiGlassGroupState` / `MochiGlassItem` | Positions `MochiGlassItem` handles (`state.item(...)`, `cornerRadius`, `visible`, `dim`) with springs and supports `bloom`, `appear`, and `pop` (`Modifier.mochiGlassItem`). `MochiGraphics.shaders` enables glass fusion; when disabled, items draw without connecting necks. |
 | `MochiGlassBlobs` | Morphs multiple `MochiBlob` rectangles. With `MochiGraphics.shaders` enabled, nearby shapes join in both glass and solid modes. Otherwise, each shape draws separately. |
 | `MochiVibrant` | iOS `UIVibrancyEffect`-style vibrancy layer using child content as an alpha mask over blurred, `4×5` color-matrix-filtered backdrop content |
 | `LocalMochiGlassShadow` / `MochiNoGlassShadow` | Draw-phase lambda (`0f..1f`) scaling outer glass shadow opacity; used by top bars to hide shadow while scroll is at rest |

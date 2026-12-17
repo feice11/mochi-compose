@@ -83,7 +83,7 @@ Row(Modifier.fillMaxSize()) {
 | `FloatingPreset` | `MochiNavigationRailPreset` | 悬浮包裹预设：垂直居中悬浮同心容器 + 底栏同款胶囊 + 仅选中项显示文字。 |
 | `IconOnlyPreset` | `MochiNavigationRailPreset` | 纯图标预设：贴边通高 + 居中胶囊 + 隐藏全部文字。 |
 | `AccentOnlyPreset` | `MochiNavigationRailPreset` | 强调色无底块预设：贴边通高 + 无选中底块 + 强调色图标与选中文字。 |
-| `behavior(showLabels, selectedLabelOnly)` | `MochiTabBarBehavior` | 默认返回 `selectedLabelOnly = true` 的底栏共用行为配置。 |
+| `behavior(showLabels = true, selectedLabelOnly = true)` | `MochiTabBarBehavior` | 默认返回 `selectedLabelOnly = true` 的底栏共用行为配置。 |
 | `Width` | `88dp` | 侧栏默认宽度。 |
 | `MinItemHeight` | `52dp` | 目的地最小高度。 |
 | `TileWidth` | `64dp` | `Tile` 选中方块宽度。 |
@@ -94,4 +94,4 @@ Row(Modifier.fillMaxSize()) {
 | `IndicatorHeight` | `32dp` | 带文字时 `Pill` 选中胶囊高度（仅图标时为 `36dp`）。 |
 | `DividerWidth` | `32dp` | 分组短分隔线宽度。 |
 | `Padding` | `8dp` | 内容外边距。 |
-| `colors(solidSelected, style, ...)` | `MochiTabBarColors` | 委托 `MochiTabBarDefaults.colors()` 生成与底栏一致的莫奈/外观配色。 |
+| `colors(solidSelected = SolidSelected, style = Style, container, indicator, selectedContent, content, shadow, badge, onBadge)` | `MochiTabBarColors` | 委托 `MochiTabBarDefaults.colors()`（`MochiDefaults.selectedIndicator()` 与 `selectedContent(glass)`）生成莫奈/外观配色；纯色 `Docked` 默认无阴影（`Color.Transparent`），`Floating` 使用 `MochiTheme.colorScheme.shadow`。 |

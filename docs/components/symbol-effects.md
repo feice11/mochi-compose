@@ -179,7 +179,7 @@ MochiVariableColorSymbol(
 
 ### `MochiSymbolDefaults` transition factories
 
-When building custom layouts directly with `MochiBlurVisibility` or `MochiBlurCrossfade`, use these factory helpers to obtain matching `MochiBlurTransition` specs:
+When building custom layouts directly with `MochiBlurVisibility` or `MochiBlurCrossfade`, call `MochiSymbolDefaults.visibilityTransition(appear = MochiSymbolScaleDirection.Up, disappear = MochiSymbolScaleDirection.Down, size = MochiSymbolDefaults.Size): MochiBlurTransition` or `MochiSymbolDefaults.replaceTransition(style = MochiSymbolReplaceStyle.DownUp, size = MochiSymbolDefaults.Size): MochiBlurTransition` to obtain matching transition specs:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

@@ -48,8 +48,8 @@ MochiSegmentedControl(
 | `onSelect` | `(Int) -> Unit` | Required | Callback invoked with the newly selected segment index |
 | `items` | `ImmutableList<String>` | Required | Single-line segment labels |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the control |
-| `enabled` | `Boolean` | `true` | Controls the enabled state; lowers overall alpha to `0.38f` and disables pointer input when `false` |
-| `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | Track, thumb, selected label, unselected label, and thumb shadow colors |
+| `enabled` | `Boolean` | `true` | Controls the enabled state; lowers overall alpha to `0.4f` (`MochiDefaults.DisabledAlpha`) and disables pointer input when `false` |
+| `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | Track, thumb, selected label, and unselected label colors |
 | `behavior` | `MochiSegmentedBehavior` | `MochiSegmentedDefaults.behavior()` | Height, segment padding, jelly stretch, trailing lag, press scale, and haptic profile |
 
 ### MochiSegmentedBehavior
@@ -75,7 +75,7 @@ Create an instance with `MochiSegmentedDefaults.colors(...)`:
 | `thumb` | `Color` | `surfaceContainerLowest` (light) / `surfaceBright` (dark) | Raised selected thumb fill |
 | `selectedContent` | `Color` | `onSurface` | Text color of the selected segment |
 | `content` | `Color` | `onSurface` | Text color of unselected segments (matches `selectedContent` by default as in iOS 26, differentiated by font weight) |
-| `shadow` | `Color` | `Color.Transparent` | Retained compatibility field (in-content segmented thumbs cast no shadow by default) |
+| `shadow` | `Color` | `Color.Transparent` | Unused binary-compatibility field (segmented thumbs never cast a shadow) |
 
 ## Defaults
 

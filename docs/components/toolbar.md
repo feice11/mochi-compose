@@ -4,7 +4,7 @@
 
 In `ui.feice.mochi.basic`. This page covers the iOS 26 bottom toolbar family (`MochiToolbarScaffold`, `MochiBottomToolbar`, `MochiFloatingToolbar`, `MochiSelectionToolbar`, `MochiSearchToolbar`), the keyboard input accessory bar (`MochiKeyboardToolbar`), and the destructive hold-to-confirm button (`MochiHoldButton`). Wrapping a screen in `MochiToolbarScaffold` connects bottom toolbars to `MochiTheme.materials.controlGlass` so bar buttons and search capsules render as liquid glass over page content. With glass disabled they render as solid capsules and no backdrop is recorded.
 
-The built-in search placeholder, keyboard Done button, and previous/next accessibility labels follow the Android app locale. Mochi supplies English, Spanish, and Simplified Chinese strings. A caller can still pass a custom placeholder or Done label.
+The built-in search placeholder, keyboard Done button, and previous/next accessibility labels follow the app or system locale. Mochi supplies English, Spanish, and Simplified Chinese strings. A caller can still pass a custom placeholder or Done label.
 
 ## Imports
 
@@ -217,6 +217,7 @@ MochiToolbarScaffold(
 | `onSearch` | `(String) -> Unit` | `{}` | Invoked on keyboard `ImeAction.Search` |
 | `onCancel` | `() -> Unit` | `{}` | Invoked when tapping the focus-revealed circular cancel (`✕`) button (after clearing query and focus) |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | Scroll-edge gradient color; pass `Color.Transparent` to disable |
+| `windowInsets` | `WindowInsets` | `WindowInsets.navigationBars.union(WindowInsets.ime)` | Bottom navigation-bar and software-keyboard inset clearance |
 | `leading` | `(@Composable RowScope.() -> Unit)?` | `null` | Bar button slot to the left of the search field |
 | `trailing` | `(@Composable RowScope.() -> Unit)?` | `null` | Bar button slot to the right of the search field |
 

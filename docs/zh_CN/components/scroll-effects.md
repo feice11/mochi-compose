@@ -107,7 +107,7 @@ LazyColumn(
 | `AutoHideMillis`（`HideDelayMillis`） | `1000L` | 停止滚动后保持可见的静置时长（毫秒） |
 | `FadeOutMillis` | `250` | 静置结束后的淡出时长（毫秒） |
 | `LongPressMillis` | `250L` | 触发滑块直接拖拽所需的按住静止时长（毫秒） |
-| `ExpandMillis` / `RetractMillis` | `200` / `300` | 抓住与松开滑块时的粗细过渡时长（毫秒） |
+| `ExpandMillis` / `RetractMillis` | `200` / `300` | 兼容保留的粗细过渡时长常量（毫秒）；内置滑块现改用 `MochiMotionTokens.Control` 与 `MochiMotionTokens.Settle` 弹簧过渡 |
 
 ### 底层几何计算与无状态绘制
 
@@ -340,7 +340,7 @@ Box(Modifier.fillMaxSize()) {
 | `ParallaxRatio` | `0.5f` | 向上正常滚动时的默认半速视差系数 |
 | `BarFadeSpan` | `36.dp` | 顶栏标题与滚动边缘渐隐在头图收起末尾的默认过渡距离 |
 | `state.progress` | `() -> Float`（`0f..1f`） | 无参折叠进度回调（`0f` 为展开，`1f` 为滚过头图底边） |
-| `state.collapseProgress(collapsedInsetPx)` | `0f..1f` | 扣除顶部预留像素高度后的折叠进度 |
+| `state.collapseProgress(collapsedInsetPx: Float = 0f)` | `0f..1f` | 扣除顶部预留像素高度后的折叠进度 |
 | `state.heightPx` / `pullPx` / `scrollPx` | `Float`（px） | 实测基准高度、当前下拉拉伸量与向上滚动距离（仅限布局或绘制阶段读取） |
 
 ## 速度感应运动模糊

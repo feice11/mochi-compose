@@ -116,19 +116,21 @@ scope.launch { toast.enqueue("离线词典已下载") }
 | `colors` | `MochiNotificationColors` | `MochiNotificationDefaults.colors()` | 纯色模式背景、文本与按压高光配色；液态玻璃模式下使用默认配色时自动切换为 `MochiGlassContent` 令牌。 |
 | `topMargin` | `Dp` | `MochiNotificationDefaults.TopMargin` | 稳态下横幅距状态栏下沿的距离。 |
 
-`MochiNotificationState.show(...)` 参数：
+`MochiNotificationState` 成员（`show(...)`、`isVisible`、`dismiss()`）：
 
-| 参数 | 类型 | 默认值 | 说明 |
+| 成员 / 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `title` | `String` | 必填 | 首行左侧加粗主标题（`subhead` Semibold，单行）。 |
-| `subtitle` | `String?` | `null` | 第二行可选加粗副标题（`subhead` Semibold，单行）。 |
-| `message` | `String?` | `null` | 底行可选常规正文说明（`subhead` Normal，最多两行）。 |
-| `time` | `String?` | `null` | 首行右侧基线对齐的时间戳文本（`footnote`，如 `"now"`）。 |
-| `icon` | `(@Composable () -> Unit)?` | `null` | 左侧垂直居中的 `38.dp` 应用图标插槽。 |
-| `durationMillis` | `Long` | `2800` | 自动收起前的停留时长（毫秒）；按住期间暂停计时，松手后至少保留 `800ms`。 |
-| `onClick` | `(() -> Unit)?` | `null` | 轻点横幅时执行的回调，执行后收起；为 `null` 时轻点仅收起。 |
+| `isVisible` | `Boolean` | 只读属性 | 当前是否有横幅通知请求显示。 |
+| `dismiss()` | `Unit` | 方法 | 收起当前显示的横幅通知。 |
+| `title` | `String` | 必填（`show`） | 首行左侧加粗主标题（`subhead` Semibold，单行）。 |
+| `subtitle` | `String?` | `null`（`show`） | 第二行可选加粗副标题（`subhead` Semibold，单行）。 |
+| `message` | `String?` | `null`（`show`） | 底行可选常规正文说明（`subhead` Normal，最多两行）。 |
+| `time` | `String?` | `null`（`show`） | 首行右侧基线对齐的时间戳文本（`footnote`，如 `"now"`）。 |
+| `icon` | `(@Composable () -> Unit)?` | `null`（`show`） | 左侧垂直居中的 `38.dp` 应用图标插槽。 |
+| `durationMillis` | `Long` | `2800L`（`show`） | 自动收起前的停留时长（毫秒）；按住期间暂停计时，松手后至少保留 `800ms`。 |
+| `onClick` | `(() -> Unit)?` | `null`（`show`） | 轻点横幅时执行的回调，执行后收起；为 `null` 时轻点仅收起。 |
 
-`MochiNotificationDefaults` 常量：
+`MochiNotificationDefaults` 常量与 `colors(...)`：
 
 | 名称 | 值 | 说明 |
 |---|---|---|
@@ -137,6 +139,7 @@ scope.launch { toast.enqueue("离线词典已下载") }
 | `TopMargin` | `8.dp` | 稳态下横幅距状态栏下沿留白。 |
 | `CornerRadius` | `24.dp` | 连续曲率圆角半径。 |
 | `IconSize` | `38.dp` | 左侧应用图标标准尺寸。 |
+| `colors(container, title, message, time, glow)` | `MochiNotificationColors` | 纯色模式横幅配色（浅色 `surfaceContainerLowest` / 深色 `surfaceContainerHigh`、`onSurface`、`88%` 不透明度 `onSurface`、`onSurfaceVariant` 与按压高光）。 |
 
 ### `MochiToastHost`
 
@@ -146,22 +149,25 @@ scope.launch { toast.enqueue("离线词典已下载") }
 | `modifier` | `Modifier` | `Modifier` | 作用于浮层外框容器的修饰符。 |
 | `colors` | `MochiToastColors` | `MochiToastDefaults.colors()` | 纯色模式胶囊背景、主副文本与按压高光配色；液态玻璃模式下使用默认配色时自动切换为 `MochiGlassContent` 令牌。 |
 
-`MochiToastState.show(...)` 参数：
+`MochiToastState` 方法（`show(...)`、`enqueue(...)`、`showUndo(...)`、`dismiss()`）：
 
-| 参数 | 类型 | 默认值 | 说明 |
+| 方法 / 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `title` | `String` | 必填 | 单行主标题文本（`labelLarge` Semibold）。 |
-| `subtitle` | `String?` | `null` | 单行副标题文本（`bodySmall`）。 |
-| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | 左侧同心正方形图标插槽，回调传入当前内容前景色 `tint`。 |
-| `durationMillis` | `Long` | `2200` | 自动收起前的停留时长（毫秒）；按住期间暂停计时，松手后至少保留 `800ms`。 |
-| `onClick` | `(() -> Unit)?` | `null` | 轻点胶囊时执行的回调，执行后收起；为 `null` 时轻点仅收起。 |
+| `dismiss()` | `Unit` | 方法 | 收起当前提示并轮到下一条排队消息。 |
+| `title` | `String` | 必填（`show` / `enqueue` / `showUndo`） | 单行主标题文本（`labelLarge` Semibold）。 |
+| `subtitle` | `String?` | `null`（`show` / `enqueue`） | 单行副标题文本（`bodySmall`）。 |
+| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null`（`show` / `enqueue`） | 左侧同心正方形图标插槽，回调传入当前内容前景色 `tint`。 |
+| `actionLabel` | `String` | 必填（`showUndo`） | 撤销胶囊尾部显示的非空白本地化操作名。 |
+| `durationMillis` | `Long` | `2200L`（`show` / `enqueue`），`5000L`（`showUndo`） | 自动收起前的停留时长（毫秒，`showUndo` 须为正数）；按住期间暂停计时，松手后至少保留 `800ms`。 |
+| `onClick` / `onUndo` | `(() -> Unit)?` / `() -> Unit` | `null`（`show` / `enqueue`），必填（`showUndo`） | 轻点胶囊执行的回调（`onUndo` 仅在点按胶囊时触发，超时、上滑或被替换时不触发）。 |
 
-`MochiToastDefaults` 几何常量：
+`MochiToastDefaults` 几何常量与 `colors(...)`：
 
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `IslandWidth` | `120.dp` | 兼容保留的紧凑胶囊参考宽度（展开后最大宽度为 `360.dp`）。 |
 | `IslandHeight` | `36.dp` | 兼容保留的紧凑胶囊参考高度。 |
+| `colors(container, content, secondary, glow)` | `MochiToastColors` | 纯色模式胶囊配色（`inverseSurface`、对比度提亮至 `>= 12:1` 的 `inverseOnSurface`、`86%` 不透明度 `content` 与 `22%` 不透明度 `Color.White`）。 |
 
 `MochiUndoToastDefaults` 用于 `showUndo`。操作名不能为空白，停留时长须为正数。
 

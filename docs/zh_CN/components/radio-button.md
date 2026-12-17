@@ -19,16 +19,20 @@ Column(Modifier.selectableGroup()) {
 }
 ```
 
+## 参数
+
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `selected` | `Boolean` | — | 是否显示圆点。 |
-| `onClick` | `(() -> Unit)?` | — | 传 null 时只绘制。 |
+| `selected` | `Boolean` | 必填 | 是否绘制中心选中圆点。 |
+| `onClick` | `(() -> Unit)?` | 必填 | 点击回调；传 `null` 时仅展示状态，便于外层整行接管点击。 |
 | `modifier` | `Modifier` | `Modifier` | 作用于根节点。 |
-| `enabled` | `Boolean` | `true` | 是否可选择。 |
-| `colors` | `MochiRadioButtonColors` | `MochiRadioButtonDefaults.colors()` | 选中和空闲颜色。 |
+| `enabled` | `Boolean` | `true` | 是否可选择；为 `false` 时不透明度降为 `0.4f`（`MochiDefaults.DisabledAlpha`）。 |
+| `colors` | `MochiRadioButtonColors` | `MochiRadioButtonDefaults.colors()` | 选中与未选中配色（`MochiRadioButtonColors(selected, unselected)`）。 |
+
+## 默认值
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `MochiRadioButtonDefaults.Size` | `24dp` | 圆环外径。 |
-| `TouchSize` | `44dp` | 独立按钮最小热区。 |
-| `colors()` | `primary / outline` | 选中 / 未选中。 |
+| `MochiRadioButtonDefaults.Size` | `24.dp` | 圆环外径。 |
+| `MochiRadioButtonDefaults.TouchSize` | `44.dp` | 独立按钮最小触控热区。 |
+| `MochiRadioButtonDefaults.colors(selected, unselected)` | `primary` / `outline` | 返回选中态与未选中态的 `MochiRadioButtonColors`。 |

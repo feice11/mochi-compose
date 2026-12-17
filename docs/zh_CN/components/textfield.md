@@ -64,7 +64,7 @@ MochiTextField(
 
 ### 校验、字数限制与焦点
 
-- `error` 非 `null` 时，底色过渡到 `colors.errorContainer`，光标切换为 `colors.error`，下方淡入错误说明。`shakeTrigger` 默认跟随 `error`，首次显示时不抖动。之后改为新的非 `null` 且非 `false` 值可触发触觉反馈与横向抖动。重复提交同一错误时可传递增计数。开启减弱动态效果后只保留触觉反馈。
+- `error` 非 `null` 时，底色过渡到 `colors.errorContainer`，光标切换为 `colors.error`，下方淡入错误说明。`shakeTrigger` 默认跟随 `error`：组件首次组合挂载时若已非空则不抖动，挂载后每次切换为新的非 `null` 且非 `false` 值时触发拒绝触感与横向抖动。重复提交同一错误时可传递增计数。开启减弱动态效果后只保留触觉反馈。
 - **字数上限与辅助说明**：传入 `maxLength` 时超出上限的字符会被截断，右下角以滚动计数器样式显示 `当前字数 / maxLength`（达到上限时转为警示色）；`supportingText` 在未报错时显示于左下方。两者都为空时不占用垂直空间。
 - **代码聚焦与全选**：需要从代码主动请求焦点时，在 `modifier` 上挂载 `Modifier.focusRequester(...)`。设置 `selectAllOnFocus = true` 可在每次获得焦点时自动全选现有文本。
 

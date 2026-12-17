@@ -39,4 +39,4 @@ fun ExportTask(name: String, progress: Float?, onCancel: () -> Unit) {
 | `Padding` | `16.dp` | 四周内边距，跟随 `MochiDefaults.PageHorizontalPadding`。 |
 | `Spacing` | `12.dp` | 主行、行尾操作和进度区之间的间距。 |
 | `DetailSpacing` | `4.dp` | 任务名下各行的间距。 |
-| `colors()` | `MochiTaskProgressCardColors` | 背景取 `groupedContainer()`，标题取 `onSurface`，说明取 `onSurfaceVariant`，进度取 `primary`，轨道透明度乘以 `MochiProgressDefaults.TrackAlpha`。 |
+| `colors(container, title, detail, progress, track)` | `MochiTaskProgressCardColors` | 默认 `container = MochiDefaults.groupedContainer()`、`title = onSurface`、`detail = onSurfaceVariant`、`progress = primary`、`track = progress.copy(alpha = progress.alpha * MochiProgressDefaults.TrackAlpha)`。 |

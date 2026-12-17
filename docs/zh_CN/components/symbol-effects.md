@@ -179,7 +179,7 @@ MochiVariableColorSymbol(
 
 ### `MochiSymbolDefaults` 过渡工厂函数
 
-需要直接配合 `MochiBlurVisibility` 或 `MochiBlurCrossfade` 自定义组合时，可调用以下工厂函数获取 `MochiBlurTransition`：
+需要直接配合 `MochiBlurVisibility` 或 `MochiBlurCrossfade` 自定义组合时，可调用 `MochiSymbolDefaults.visibilityTransition(appear = MochiSymbolScaleDirection.Up, disappear = MochiSymbolScaleDirection.Down, size = MochiSymbolDefaults.Size): MochiBlurTransition` 或 `MochiSymbolDefaults.replaceTransition(style = MochiSymbolReplaceStyle.DownUp, size = MochiSymbolDefaults.Size): MochiBlurTransition` 获取同款 `MochiBlurTransition`：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

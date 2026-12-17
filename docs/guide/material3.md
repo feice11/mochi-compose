@@ -101,14 +101,14 @@ Both functions copy colors by role and preserve app overrides. If omitted, `dark
 | `CircularProgressIndicator` | [`MochiProgressRing`](../components/refresh.md) | Pass `progress = fraction` or `progress = null` for indeterminate progress. Keep `strokeWidth`. |
 | `TooltipBox`, `PlainTooltip` | [`MochiTooltip`](../components/tooltip.md) | Pass the label as `text` and use the trailing slot for the anchor. |
 | `TabRow`, `Tab` | [`MochiTabRow`](../components/tab-row.md) | Use a list of labels for `tabs`, map `selectedTabIndex` to `selectedIndex` and handle taps in `onSelect`. |
-| `NavigationBar`, `NavigationRail` | [`MochiTabBar`](../components/tabbar.md), [`MochiNavigationRail`](../components/navigation-rail.md) | Supply a list of `MochiTabItem` entries in `items`. Use `selectedIndex` and `onSelect` for selection. |
+| `NavigationBar`, `NavigationRail` | [`MochiTabBar`](../components/tabbar.md), [`MochiNavigationRail`](../components/navigation-rail.md) | Supply a list of `MochiTabItem` entries in `items`, using `selectedIndex` and `onSelect` (`MochiNavigationRail` defaults to `PillPreset` with `selectedLabelOnly = true`; pass `preset = MochiNavigationRailDefaults.TilePreset` to show all labels). |
 | `ModalNavigationDrawer` | [`MochiSidebarLayout`](../components/sidebar.md) | Pass `state` from `rememberMochiSidebarState()` in place of `drawerState`. Rename `drawerContent` to `sidebar`. |
 | `Scaffold`, `TopAppBar` | [`MochiCompactTitleScaffold`, `MochiTitleBar`](../components/navbar.md) | Use the title bar alone with an existing scroll container. Pass a string for `title` and keep `navigationIcon` and `actions`. |
 | `ripple()` | [`mochiPressIndication()`](custom-controls.md) | Pass it to Foundation’s `indication` and keep the existing `interactionSource`. |
 | `LoadingIndicator` | `MochiMorphIndicator` | Keep `color`. For determinate progress, pass `progress = { fraction }`. |
 | `LinearWavyProgressIndicator` | [`MochiWavyProgressBar`](../components/refresh.md) | Supply a `Float` or `null` for `progress`. Use `strokeWidth` for track thickness. |
 | `SecondaryTabRow`, `SecondaryScrollableTabRow` | [`MochiTabRow`](../components/tab-row.md) | Use the tab parameters above. Set `scrollable = true` for horizontal scrolling. |
-| `NavigationRailItem` | [`MochiTabItem`](../components/navigation-rail.md) | Put the title and icon on each item. The rail handles selection and clicks. |
+| `NavigationRailItem` | [`MochiTabItem`, `MochiNavigationRailItem`](../components/navigation-rail.md) | Put primary destinations in `items: ImmutableList<MochiTabItem>`; use `MochiNavigationRailItem` inside the rail's `footer` slot for pinned bottom actions. |
 | `NavigationDrawerItem` | `MochiSidebarItem` | Map `label` to `title` and `icon` to `leading`. Keep `selected` and `onClick`. |
 | `RichTooltip` | [`MochiTipPopover`](../components/popover.md) | Pass `title` and `message`, then control visibility with `visible` and `onVisibleChange`. |
 | `SingleChoiceSegmentedButtonRow` | [`MochiSegmentedControl`](../components/segmented.md) | Pass labels in `items` and manage selection with `selectedIndex` and `onSelect`. |

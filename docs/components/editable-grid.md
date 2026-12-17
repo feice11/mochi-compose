@@ -62,8 +62,8 @@ fun ToolGrid() {
 | `minColumnWidth` | `Dp` | `MochiEditableGridDefaults.MinColumnWidth` | Minimum column width of at least 44dp. Displays one column in narrower spaces. |
 | `rowHeight` | `Dp` | `MochiEditableGridDefaults.RowHeight` | Row height of at least 44dp. |
 | `spacing` | `Dp` | `MochiEditableGridDefaults.Spacing` | Nonnegative gap between rows and columns. |
-| `actionLabels` | `MochiGridActionLabels` | `MochiEditableGridDefaults.actionLabels()` | Accessibility labels for moving earlier, moving later, widening and narrowing. |
-| `content` | `@Composable BoxScope.(T, Int) -> Unit` | Required | Receives the item and its displayed span. The grid provides the solid card background. |
+| `actionLabels` | `MochiGridActionLabels` | `MochiEditableGridDefaults.actionLabels()` | Accessibility labels `MochiGridActionLabels(earlier, later, wider, narrower)` for moving earlier, moving later, widening and narrowing. |
+| `content` | `@Composable BoxScope.(T, Int) -> Unit` | Required | Receives the item and its displayed span. The grid draws the solid `groupedContainer()` card background (`26.dp` corner). |
 
 ## MochiEditableGridDefaults
 

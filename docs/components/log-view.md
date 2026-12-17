@@ -41,4 +41,4 @@ Turning on `followTail` scrolls to the end. Changes to the entry count or the la
 | `MaxHeight` | `320.dp` | Upper bound without a fixed height, including inside a vertically scrolling page. |
 | `ContentPadding` | `PaddingValues(16.dp)` | Inset on all sides. |
 | `textStyle()` | `MochiTheme.textStyles.bodySmall.copy(fontFamily = FontFamily.Monospace)` | Keeps the theme font size and line height. |
-| `colors()` | `MochiDefaults.groupedContainer()`, `MochiTheme.colorScheme.onSurface` | Override `container` and `content` separately. |
+| `colors(container, content)` | `MochiLogViewColors` | `container = MochiDefaults.groupedContainer()`, `content = MochiTheme.colorScheme.onSurface`. |

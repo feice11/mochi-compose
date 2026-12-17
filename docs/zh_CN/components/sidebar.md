@@ -200,7 +200,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 | `content` | `Color` | `MochiTheme.colorScheme.onSurface` | 行主文字颜色 |
 | `secondaryContent` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | 分组小标题与副标题颜色 |
 
-### MochiSidebarDefaults 常量
+### MochiSidebarDefaults
 
 | 名称 | 值 | 说明 |
 |---|---|---|
@@ -210,5 +210,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 | `ItemHeight` | `44.dp` | `MochiSidebarItem` 最小行高 |
 | `ItemInset` | `10.dp` | 行高亮胶囊与头部距侧边栏左右边的距离 |
 | `ItemPadding` | `14.dp` | 行内文字距高亮胶囊左右边的内边距 |
+| `swipeToOpen()` | `Boolean` | `@Composable` 默认判断（`MochiNavigator.current?.canPop != true`），仅在当前导航栈无可弹出子页时开启右滑呼出 |
+| `colors(background, panel, scrim, pushScrim, selected, pressed, content, secondaryContent)` | `MochiSidebarColors` | `@Composable` 配色工厂，从 `MochiTheme.colorScheme` 与 `MochiDefaults` 解析默认侧边栏令牌 |
 
 完整交互示例见 [SidebarPage.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SidebarPage.kt)（示例本身作为目录推入的子页运行，显式传入 `swipeToOpen = true` 以演示独立应用根容器，并在个人资料设置子页中展示两种样式切换与子页右滑返回）。

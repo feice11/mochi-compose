@@ -62,8 +62,8 @@ fun ToolGrid() {
 | `minColumnWidth` | `Dp` | `MochiEditableGridDefaults.MinColumnWidth` | 最小列宽，至少 44dp。空间更窄时仅显示一列。 |
 | `rowHeight` | `Dp` | `MochiEditableGridDefaults.RowHeight` | 行高，至少 44dp。 |
 | `spacing` | `Dp` | `MochiEditableGridDefaults.Spacing` | 非负行列间距。 |
-| `actionLabels` | `MochiGridActionLabels` | `MochiEditableGridDefaults.actionLabels()` | 依次为向前、向后、加宽和缩窄的辅助功能操作名。 |
-| `content` | `@Composable BoxScope.(T, Int) -> Unit` | 必填 | 接收卡片数据和实际列数。网格已绘制实色卡片背景。 |
+| `actionLabels` | `MochiGridActionLabels` | `MochiEditableGridDefaults.actionLabels()` | 辅助功能操作文案 `MochiGridActionLabels(earlier, later, wider, narrower)`，依次对应向前、向后、加宽和缩窄。 |
+| `content` | `@Composable BoxScope.(T, Int) -> Unit` | 必填 | 接收卡片数据和实际列数。网格已绘制 `groupedContainer()` 实色卡片背景（`26.dp` 圆角）。 |
 
 ## MochiEditableGridDefaults
 

@@ -107,7 +107,7 @@ Convenience overloads (`ScrollState` / `LazyListState` / `LazyGridState` / `Lazy
 | `AutoHideMillis` (`HideDelayMillis`) | `1000L` | Idle delay before fade-out begins (ms) |
 | `FadeOutMillis` | `250` | Fade-out duration once `AutoHideMillis` elapses (ms) |
 | `LongPressMillis` | `250L` | Stationary hold time on the visible thumb before dragging starts (ms) |
-| `ExpandMillis` / `RetractMillis` | `200` / `300` | Thickness expansion and retraction durations (ms) |
+| `ExpandMillis` / `RetractMillis` | `200` / `300` | Retained compatibility duration constants (ms); built-in thumb thickness transitions use `MochiMotionTokens.Control` and `MochiMotionTokens.Settle` springs |
 
 ### Low-level geometry and stateless drawing
 
@@ -340,7 +340,7 @@ Box(Modifier.fillMaxSize()) {
 | `ParallaxRatio` | `0.5f` | Default half-speed upward parallax ratio |
 | `BarFadeSpan` | `36.dp` | Default scroll span over which the top-bar title and edge fade ramp in |
 | `state.progress` | `() -> Float` (`0f..1f`) | Parameterless collapse progress lambda (`0f` expanded, `1f` past header bottom) |
-| `state.collapseProgress(collapsedInsetPx)` | `0f..1f` | Collapse progress accounting for a reserved top inset in pixels |
+| `state.collapseProgress(collapsedInsetPx: Float = 0f)` | `0f..1f` | Collapse progress accounting for a reserved top inset in pixels |
 | `state.heightPx` / `pullPx` / `scrollPx` | `Float` (px) | Measured resting height, downward pull distance, and upward scroll distance (read in layout or draw only) |
 
 ## Velocity Blur

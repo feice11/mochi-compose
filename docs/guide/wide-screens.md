@@ -27,7 +27,7 @@ BoxWithConstraints {
 
 ## Root tabs
 
-[MochiTabScaffold](../components/tabbar.md) switches to a [navigation rail](../components/navigation-rail.md) at `MochiDefaults.MediumWidth`. The default rail sits on the left in left-to-right layouts. The selected tab and each tab's scroll position survive the switch. Reselecting the current tab scrolls to the top. Custom scrollers register `MochiTabReselectHandler`.
+[MochiTabScaffold](../components/tabbar.md) switches to a [navigation rail](../components/navigation-rail.md) (`MochiNavigationRail`) at `MochiDefaults.MediumWidth` (`600dp`). By default (`MochiNavigationRailDefaults.DefaultPreset = PillPreset`), the `88dp` edge-docked rail sits on the start side, renders a `56×32dp` `secondaryContainer` pill around the selected icon, shows the label only on the selected item (`selectedLabelOnly = true`), and lets the active page's `MochiTitleBar` scroll-edge material extend across the docked rail without a vertical seam. Configure alternative presets (`TilePreset`, `FloatingPreset`, `IconOnlyPreset`, `AccentOnlyPreset`), section dividers (`railDividersAfter`), or bottom pinned controls (`railFooter` with `MochiNavigationRailItem`) through `MochiTabScaffold`'s `rail*` parameters. The selected tab and each tab's scroll position survive the switch; reselecting the current tab scrolls to the top, and custom scrollers register `MochiTabReselectHandler`.
 
 With the rail, `LocalMochiBottomBarInset` is zero. Custom lists can still use `MochiTabScaffoldDefaults.contentBottomPadding()` to clear the system navigation bar. To keep bottom tabs at all widths, pass `adaptiveNavigation = false`.
 
@@ -53,6 +53,6 @@ CompositionLocalProvider(LocalMochiContentMaxWidth provides Dp.Infinity) {
 
 ## Overlays
 
-At `600dp` of usable width, a [sheet](../components/sheet.md) centers with at least `16dp` on each side and a maximum width of `640dp`. [Dialogs](../components/dialog.md) scroll long content and keep actions in view when space permits. [Menus](../components/dropdown.md) and [popovers](../components/popover.md) account for side insets and the keyboard.
+At `600dp` of usable width, a [sheet](../components/sheet.md) centers with at least `16dp` on each side and a maximum width of `640dp`; on desktop windows, `MochiSheetDefaults.ShrinkBackdrop` defaults to `false` so `Modifier.mochiSheetBackdrop(state)` keeps the rear window unscaled (pass `shrink = true` to opt into stacked-card recession). [Dialogs](../components/dialog.md) scroll long content and keep actions in view when space permits. [Menus](../components/dropdown.md) and [popovers](../components/popover.md) account for side insets and the keyboard. Built-in controls display a concentric G2 focus ring (`Modifier.mochiFocusRing`) during keyboard `Tab` and arrow-key navigation while suppressing focus outlines on mouse and touch clicks; desktop JVM windows can pair custom window chrome with `ui.feice.mochi.window.MochiWindowTitleBar(title, modifier, dragModifier, icon, actions)`.
 
 Open **Navigation → Landscape and wide screens** in the demo. Resize the window and compare the reported window width with the content width after changing the limit.

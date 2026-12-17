@@ -41,4 +41,4 @@ fun BuildOutput(entries: ImmutableList<String>, follow: Boolean) {
 | `MaxHeight` | `320.dp` | 未指定固定高度时的上限，适合嵌入纵向滚动页面。 |
 | `ContentPadding` | `PaddingValues(16.dp)` | 四边留白。 |
 | `textStyle()` | `MochiTheme.textStyles.bodySmall.copy(fontFamily = FontFamily.Monospace)` | 保留主题字号和行高。 |
-| `colors()` | `MochiDefaults.groupedContainer()`、`MochiTheme.colorScheme.onSurface` | 可分别通过 `container` 和 `content` 覆盖。 |
+| `colors(container, content)` | `MochiLogViewColors` | 默认 `container = MochiDefaults.groupedContainer()`、`content = MochiTheme.colorScheme.onSurface`。 |

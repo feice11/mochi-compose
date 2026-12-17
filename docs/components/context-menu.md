@@ -193,7 +193,7 @@ MochiContextMenu(
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the capsule (`46.dp` height, `38.dp` circular targets, `4.dp` spacing, `6.dp` horizontal padding) |
 | `selectedIndex` | `Int` | `-1` | Currently selected item index; `-1` indicates no active selection |
 | `onMoreClick` | `(() -> Unit)?` | `null` | Optional callback for a trailing circular `+` button; omitted when `null` |
-| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | Solid container fill, hairline border, floating shadow, and default selection colors |
+| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | Solid container fill, raised shadow (`MochiTheme.shadows.raised`), optional border, and shared selection colors |
 
 ### `MochiReactionItem`
 

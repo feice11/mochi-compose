@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/intensity-slider.md)
 
-位于 `ui.feice.mochi.basic` 包。面向推理强度、效果强度、通透度等单向递增量设计的胶囊强度滑条，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。拇指在静止时为实色。在 Skiko 和 AndroidX API 29+（API 29–32 需 GLSL 和 `MochiGraphics.legacyFullLiquidGlass = true`）上，iOS 主题开启液态玻璃与折射时，按住或拖动拇指即可透过镜面看到下方的强度轨道。
+位于 `ui.feice.mochi.basic` 包。面向推理强度、效果强度、通透度等单向递增量设计的胶囊强度滑条，支持无级连续调节与离散分档两种模式。组件尺寸、缓动曲线与高值着色器提取自 Codex 26.1013 桌面端 `ModelPickerPowerSliderImpl`。作为正文内控件，其轨道与旋钮始终使用实色绘制，不受主题液态玻璃设置影响。
 
 ## 基本用法
 
@@ -86,7 +86,7 @@ MochiIntensitySlider(
 ## 外观与几何结构
 
 - **轨道与填充裁切**：`24dp` 高的 G2 连续曲率胶囊轨道采用 `10%` 前景色底色与 `0.5dp` 内描边。填充段通过水平轴对齐的 `clipRect` 裁切并直接绘制抗锯齿 `trackPath`，无需离屏 `saveLayer` 或奇偶路径 `BlendMode.DstOut` 擦除；填充右缘在中间行程对齐旋钮中心，进入最左/最右端区间时线性收拢至空轨或铺满整条轨道。
-- **旋钮与刻度**：旋钮为 `28dp` 白色实心圆，带 `0.5dp` 描边与 `2dp` 阴影。刻度为 `4dp` 圆点：分档模式下每档绘制一枚，无级模式下仅在 `detent` 位置绘制一枚；已越过刻度使用 `30%` 白色，未越过刻度使用 `50%` 次要文字色。
+- **旋钮与刻度**：旋钮为 `28dp` 白色实心圆，带 `0.5dp` 描边与 `MochiTheme.shadows.contact` / `contactPressed` 双层柔和投影。刻度为 `4dp` 圆点：分档模式下每档绘制一枚，无级模式下仅在 `detent` 位置绘制一枚；已越过刻度使用 `30%` 白色，未越过刻度使用 `50%` 次要文字色。
 
 ## 高强度视觉效果
 
@@ -99,7 +99,7 @@ MochiIntensitySlider(
 ## 动画生命周期与降级
 
 - **按需帧循环**：仅当 `value > 0.5f`（或满格粒子爆散尚未结束）、组件启用且处于组合树中、在窗口可视范围内可见，且所在 `MochiNavigator` 路由未被上层页面遮盖或处于转场途中时才驱动逐帧刷新；当数值回落至 `0.5f` 以下、`enabled = false`、滚出窗口可视区域、所在导航路由被遮盖或正在转场，或组件移出组合树时立即停止帧循环，之后不再重绘。
-- **系统减弱动态效果**：当系统关闭动画（`ANIMATOR_DURATION_SCALE == 0f`）时，高值渐变固定停留在第 `0` 帧，不运行逐帧循环，也不触发揭开过渡与满格爆散粒子。
+- **减弱动态效果**：开启减弱动态（`mochiReduceMotion()`，含 `LocalMochiReduceMotion`、系统无障碍减弱动态效果或动画时长缩放为 `0`）时，高值渐变固定停留在第 `0` 帧，不运行逐帧循环，也不触发揭开过渡与满格爆散粒子。
 - Skiko 用 SkSL 绘制动态流光场。AndroidX 在 API 33+ 默认使用 AGSL。API 23–32 上，设备支持 OpenGL ES 3 且 `MochiGraphics.glslEnabled` 开启时使用 GLSL，否则使用静态蓝紫渐变。两种路径都保留漂移星点和粒子效果。
 
 ## 交互与无障碍

@@ -200,7 +200,7 @@ Account or profile row at the bottom of the sidebar (`52.dp` minimum height with
 | `content` | `Color` | `MochiTheme.colorScheme.onSurface` | Primary row text color |
 | `secondaryContent` | `Color` | `MochiTheme.colorScheme.onSurfaceVariant` | Section-header and subtitle text color |
 
-### MochiSidebarDefaults constants
+### MochiSidebarDefaults
 
 | Name | Value | Description |
 |---|---|---|
@@ -210,5 +210,7 @@ Account or profile row at the bottom of the sidebar (`52.dp` minimum height with
 | `ItemHeight` | `44.dp` | Minimum height of `MochiSidebarItem` |
 | `ItemInset` | `10.dp` | Horizontal inset of row highlight capsules and `MochiSidebarHeader` |
 | `ItemPadding` | `14.dp` | Inner horizontal padding between capsule edges and row content |
+| `swipeToOpen()` | `Boolean` | `@Composable` default (`MochiNavigator.current?.canPop != true`), enabling edge/right-swipe opening only when no child route can pop |
+| `colors(background, panel, scrim, pushScrim, selected, pressed, content, secondaryContent)` | `MochiSidebarColors` | `@Composable` color factory resolving default sidebar tokens from `MochiTheme.colorScheme` and `MochiDefaults` |
 
 See [SidebarPage.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/SidebarPage.kt) for a complete interactive example (because the demo page itself is pushed from the catalog, it passes `swipeToOpen = true` explicitly to simulate a standalone root workspace, with a settings child page demonstrating style switching and child swipe-back priority).

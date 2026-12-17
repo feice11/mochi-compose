@@ -19,16 +19,20 @@ Column(Modifier.selectableGroup()) {
 }
 ```
 
+## Parameters
+
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `selected` | `Boolean` | — | Draw the center dot. |
-| `onClick` | `(() -> Unit)?` | — | Null makes the indicator passive. |
-| `modifier` | `Modifier` | `Modifier` | Applied to the root. |
-| `enabled` | `Boolean` | `true` | Allow selection. |
-| `colors` | `MochiRadioButtonColors` | `MochiRadioButtonDefaults.colors()` | Selected and idle colors. |
+| `selected` | `Boolean` | Required | Whether the center selection dot is drawn. |
+| `onClick` | `(() -> Unit)?` | Required | Callback invoked when selected; `null` makes the indicator passive so an enclosing row can handle taps. |
+| `modifier` | `Modifier` | `Modifier` | Applied to the root layout. |
+| `enabled` | `Boolean` | `true` | Enables selection; lowers opacity to `0.4f` (`MochiDefaults.DisabledAlpha`) when `false`. |
+| `colors` | `MochiRadioButtonColors` | `MochiRadioButtonDefaults.colors()` | Selected and unselected colors (`MochiRadioButtonColors(selected, unselected)`). |
+
+## Defaults
 
 | Name | Value | Description |
 |---|---|---|
-| `MochiRadioButtonDefaults.Size` | `24dp` | Outer diameter. |
-| `TouchSize` | `44dp` | Minimum standalone target. |
-| `colors()` | `primary / outline` | Selected / idle. |
+| `MochiRadioButtonDefaults.Size` | `24.dp` | Outer ring diameter. |
+| `MochiRadioButtonDefaults.TouchSize` | `44.dp` | Minimum standalone touch-target size. |
+| `MochiRadioButtonDefaults.colors(selected, unselected)` | `primary` / `outline` | Returns `MochiRadioButtonColors` for selected and unselected states. |

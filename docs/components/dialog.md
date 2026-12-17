@@ -174,7 +174,7 @@ MochiDialog(
 
 ### Press and Slide Selection
 
-- **Cross-button slide selection**: Pressing any enabled non-hold button expands it slightly (`3.dp` max grow per side), shows a fingertip press glow, and emits a light haptic tick. Sliding across buttons without lifting (horizontally for two side-by-side buttons, vertically for stacked buttons; the `8.dp` gap is split evenly between neighbors) moves the highlight and ticks on each button entered. Lifting over a button fires a confirm haptic, runs `onClick`, and calls `onDismissRequest`; lifting outside the button area cancels without action. Buttons do not translate or form metaball necks, and the card stays stationary.
+- **Cross-button slide selection**: Pressing any enabled non-hold button expands it slightly (`3.dp` max grow per side) and shows a fingertip press glow. Sliding across buttons without lifting (horizontally for two side-by-side buttons, vertically for stacked buttons; the `8.dp` gap is split evenly between neighbors) moves the highlight and fires a light `tick` haptic on each enabled button entered. Lifting over a button runs `onClick` and calls `onDismissRequest` (press-down and release taps do not emit haptics); lifting outside the button area cancels without action. Buttons do not translate or form metaball necks, and the card stays stationary.
 - **Hold-to-confirm (`holdToConfirm`)**: Buttons with `holdToConfirm = true` handle their own press-and-hold gesture, sweeping a progress fill from start to end and firing `onClick` plus dismissal only once full (rolling back if released early). They do not participate in slide selection.
 
 ### Predictive Back and Dismissal

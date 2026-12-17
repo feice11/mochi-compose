@@ -67,14 +67,25 @@ Closing the tip, tapping the scrim or pressing Back calls `onDismiss`. Set `step
 
 ## Parameters
 
+`MochiGuideHost` parameters:
+
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `step` | `MochiGuideStep?` | Required | Current step with stable `anchorKey`, `title` and optional `message` |
-| `onDismiss` | `() -> Unit` | Required | User requests cancellation |
-| `modifier` | `Modifier` | `Modifier` | Host bounds |
-| `tipWidth` | `Dp` | `MochiGuideDefaults.TipWidth` | Positive, finite width. Defaults to 300dp. |
-| `scrim` | `Color` | `MochiGuideDefaults.scrim()` | Theme scrim around the target |
-| `content` | `@Composable BoxScope.() -> Unit` | Required | Page containing the targets |
+| `step` | `MochiGuideStep?` | Required | Current step (`null` hides the guide). |
+| `onDismiss` | `() -> Unit` | Required | User requests cancellation. |
+| `modifier` | `Modifier` | `Modifier` | Host bounds. |
+| `tipWidth` | `Dp` | `MochiGuideDefaults.TipWidth` | Positive, finite width. Defaults to `300.dp`. |
+| `scrim` | `Color` | `MochiGuideDefaults.scrim()` | Theme scrim around the target. |
+| `content` | `@Composable BoxScope.() -> Unit` | Required | Page containing the targets. |
+
+`MochiGuideStep` and `Modifier.mochiGuideAnchor` parameters:
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `MochiGuideStep.anchorKey` | `String` | Required | Non-blank key matching a target's `mochiGuideAnchor(key)` (throws `IllegalArgumentException` if blank). |
+| `MochiGuideStep.title` | `String` | Required | Non-blank tip heading (throws `IllegalArgumentException` if blank). |
+| `MochiGuideStep.message` | `String?` | `null` | Optional secondary body text shown beneath `title`. |
+| `mochiGuideAnchor(key)` | `String` | Required | Non-blank identifier registering the modified node's bounds within the nearest `MochiGuideHost` (throws `IllegalArgumentException` if blank). |
 
 ## MochiGuideDefaults
 

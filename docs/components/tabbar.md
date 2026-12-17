@@ -31,12 +31,12 @@ import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
 `MochiTabScaffold` measures the space left after horizontal safe insets. Below `600dp` it uses a bottom bar. At `600dp` and above it uses a [navigation rail](navigation-rail.md) on the leading edge. Resizing the window or entering split screen preserves the active tab, each page's scroll position and its reselect handler. To keep the bottom bar at any width, use `MochiTabScaffold(items = tabs, adaptiveNavigation = false) { … }`.
 
-The `88dp` rail shows icons and labels and scrolls vertically in short windows. In this layout `LocalMochiBottomBarInset` is `0.dp`. Both layouts share indicator springs, drag handling and the bar material. When the window widens, the bottom bar slides away while the rail takes its place beside the content. Only the bottom bar collapses on scroll.
+The default `88dp` rail (`MochiNavigationRailDefaults.PillPreset`) renders icons with the selected item's label (`selectedLabelOnly = true`, configurable via `railBehavior`) and scrolls vertically in short windows. In this layout `LocalMochiBottomBarInset` is `0.dp`, and the active page's `MochiTitleBar` scroll-edge material extends seamlessly across the docked rail. Both layouts share indicator springs, drag handling and the bar material. When the window widens, the bottom bar slides away while the rail takes its place beside the content. Only the bottom bar collapses on scroll.
 
 - **State retention and peer transitions**: Visited tab pages stay in composition, preserving their UI state and scroll positions. Switching tabs runs a peer depth crossfade (`0.94`–`1.0` scale), pre-warms newly visited pages at `1/255` alpha so first-frame rasterization settles before motion starts, and shares a single clock with the tab indicator so both start and settle together. When `swipeBetweenTabs` is `true`, horizontal drags scrub between adjacent tabs and hand off release velocity to both the page and indicator springs.
 - **Reselect to scroll to top**: Tapping the active tab expands the bar and invokes the page's reselect handler. Mochi title scaffolds register this automatically; custom pages built with `LazyColumn` + `MochiTitleBar` call `MochiTabReselectHandler { listState.animateScrollToItem(0) }` (only the first handler registered in a page takes effect, so nested scroll areas in sheets do not override the main list).
 - **Automatic bottom clearance**: Publishes the bar container's full measured height via `LocalMochiBottomBarInset` (held constant during scroll collapse and push transitions so list padding never jumps). Mochi title scaffolds consume this automatically without a trailing `Spacer(112.dp)`; custom scrollable lists read `MochiTabScaffoldDefaults.contentBottomPadding()`.
-- **Scroll collapse and backdrop capture**: Collapses the bar into a circle showing the active icon on downward scroll and expands it on upward scroll across both solid and glass bars. Records tab content into a `MochiBackdrop` and provides it through `LocalGlassSources` for liquid glass rendering.
+- **Scroll collapse and backdrop capture**: Collapses the bar into a circle showing the active icon on downward scroll and expands it on upward scroll across both solid and glass bars. Records the bottom content strip into a `MochiBackdrop` and passes it directly to `MochiTabBar(backdrop = ...)` without overriding child pages' `LocalGlassSources`.
 - **Push occlusion**: Applies `Modifier.mochiHideWhenCovered()` so pushing a destination in `MochiNavHost` hides the tab bar automatically.
 
 ```kotlin
@@ -190,6 +190,8 @@ Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which
 | `badge` | `String?` | `null` | Top-right badge: `null` hides it, `""` draws a `10.dp` dot, non-empty text draws an `18.dp` capsule |
 | `icon` | `@Composable (tint: Color) -> Unit` | Required | Default unselected-state icon (typically outline) |
 
+A convenience `ImageVector` constructor `MochiTabItem(label: String, icon: ImageVector, selectedIcon: ImageVector = icon, badge: String? = null, size: Dp = 24.dp)` is also provided (enabling `MochiMorphIcon` transitions when displayed inside `MochiNavigationRail`).
+
 ### Colors and Behavior Defaults
 
 `MochiTabBarDefaults.colors()` returns `MochiTabBarColors`:
@@ -197,8 +199,8 @@ Both `icon` and `selectedIcon` receive the live interpolated `tint` color, which
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `container` | `Color` | `surfaceContainerLowest` in light, `surfaceContainerHigh` in dark | Solid capsule fill color |
-| `indicator` | `Color` | `secondaryContainer` | Selection indicator fill color |
-| `selectedContent` | `Color` | `LocalMochiControlPalette.current?.tabSelected`, else `primary` on glass bars or `onSecondaryContainer` on solid bars | Selected icon and label color (red in the Nothing appearance) |
+| `indicator` | `Color` | `MochiDefaults.selectedIndicator()` (`secondaryContainer`) | Selection indicator fill color (shared across bars, dropdowns, and reaction bars) |
+| `selectedContent` | `Color` | `MochiDefaults.selectedContent(glass)` (`LocalMochiControlPalette.current?.tabSelected`, else `primary` on glass bars or `onSecondaryContainer` on solid bars) | Selected icon and label color (red in the Nothing appearance) |
 | `content` | `Color` | `onSurface` on glass bars, `onSurfaceVariant` on solid bars | Unselected icon and label color |
 | `shadow` | `Color` | `shadow` | Soft dual-layer shadow color on solid bars |
 | `badge` | `Color` | `error` | Badge capsule background color |
