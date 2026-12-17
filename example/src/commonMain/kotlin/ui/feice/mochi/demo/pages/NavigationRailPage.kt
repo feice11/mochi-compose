@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabRow
@@ -45,11 +48,27 @@ import ui.feice.mochi.navigation.MochiNavigationRail
 import ui.feice.mochi.navigation.MochiNavigationRailDefaults
 import ui.feice.mochi.navigation.MochiNavigationRailIndicator
 import ui.feice.mochi.navigation.MochiNavigationRailItem
+import ui.feice.mochi.navigation.MochiNavigationRailPreset
 import ui.feice.mochi.navigation.MochiNavigationRailStyle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 private enum class RailDemoLabels { All, SelectedOnly, IconOnly }
+
+private fun MochiNavigationRailPreset.toDemoLabels(): RailDemoLabels = when {
+    !behavior.showLabels && !behavior.selectedLabelOnly -> RailDemoLabels.IconOnly
+    behavior.selectedLabelOnly -> RailDemoLabels.SelectedOnly
+    else -> RailDemoLabels.All
+}
+
+private val RailPresetOptions
+    get() = listOf(
+        tr("底栏同款胶囊", "Tab pill", "Cápsula") to MochiNavigationRailDefaults.PillPreset,
+        tr("实心方块", "Solid tile", "Bloque sólido") to MochiNavigationRailDefaults.TilePreset,
+        tr("悬浮包裹", "Floating", "Flotante") to MochiNavigationRailDefaults.FloatingPreset,
+        tr("纯图标", "Icon only", "Solo iconos") to MochiNavigationRailDefaults.IconOnlyPreset,
+        tr("强调色无底块", "Accent text", "Solo acento") to MochiNavigationRailDefaults.AccentOnlyPreset,
+    )
 
 private val RailStyleOptions
     get() = listOf(
@@ -72,11 +91,12 @@ private val RailLabelOptions
 
 @Composable
 fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
+    val defaultPreset = MochiNavigationRailDefaults.DefaultPreset
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    var style by rememberSaveable { mutableStateOf(MochiNavigationRailDefaults.Style) }
-    var indicator by rememberSaveable { mutableStateOf(MochiNavigationRailDefaults.Indicator) }
-    var labelMode by rememberSaveable { mutableStateOf(RailDemoLabels.All) }
-    var solidSelected by rememberSaveable { mutableStateOf(MochiNavigationRailDefaults.SolidSelected) }
+    var style by rememberSaveable { mutableStateOf(defaultPreset.style) }
+    var indicator by rememberSaveable { mutableStateOf(defaultPreset.indicator) }
+    var labelMode by rememberSaveable { mutableStateOf(defaultPreset.toDemoLabels()) }
+    var solidSelected by rememberSaveable { mutableStateOf(defaultPreset.solidSelected) }
     var showDividers by rememberSaveable { mutableStateOf(false) }
     var showFooter by rememberSaveable { mutableStateOf(false) }
     var settingsCount by rememberSaveable { mutableIntStateOf(0) }
@@ -91,8 +111,8 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val sel = selected.coerceIn(0, items.lastIndex)
 
     val railBehavior = when (labelMode) {
-        RailDemoLabels.All -> MochiTabBarDefaults.behavior()
-        RailDemoLabels.SelectedOnly -> MochiTabBarDefaults.behavior(selectedLabelOnly = true)
+        RailDemoLabels.All -> MochiNavigationRailDefaults.behavior(showLabels = true, selectedLabelOnly = false)
+        RailDemoLabels.SelectedOnly -> MochiNavigationRailDefaults.behavior(showLabels = true, selectedLabelOnly = true)
         RailDemoLabels.IconOnly -> MochiTabBarDefaults.iconOnlyBehavior()
     }
     val railColors = MochiNavigationRailDefaults.colors(
@@ -100,6 +120,19 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         style = style,
     )
     val stageShape = MochiTheme.shapes.extraLarge
+
+    fun applyPreset(preset: MochiNavigationRailPreset) {
+        style = preset.style
+        indicator = preset.indicator
+        solidSelected = preset.solidSelected
+        labelMode = preset.toDemoLabels()
+    }
+
+    fun matchesPreset(preset: MochiNavigationRailPreset): Boolean =
+        style == preset.style &&
+            indicator == preset.indicator &&
+            solidSelected == preset.solidSelected &&
+            labelMode == preset.toDemoLabels()
 
     DemoPanelsPage(entry, modifier) {
         panel {
@@ -154,14 +187,29 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 DemoFooterSlot(
                     tr(
-                        "点选或按住上下拖动切换目的地；切换右侧选项可观察平滑形变过渡。",
-                        "Tap or drag vertically to switch destinations; toggle settings to inspect smooth transitions.",
-                        "Toca o arrastra verticalmente para cambiar de destino; ajusta las opciones para ver las transiciones.",
+                        "右侧顶部可一键切换底栏派生预设，下方保留细项开关；点选或按住上下拖动切换目的地。",
+                        "Pick a tab-derived preset on the top right or fine-tune options below; tap or drag vertically to switch destinations.",
+                        "Elige un preajuste arriba o ajusta las opciones abajo; toca o arrastra verticalmente para cambiar de destino.",
                     ),
                 )
             }
         }
         panel {
+            Column(Modifier.fillMaxWidth()) {
+                MochiListSectionHeader(tr("预设", "Presets", "Preajustes"))
+                MochiChipGroup(
+                    wrap = true,
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    for ((presetLabel, preset) in RailPresetOptions) {
+                        MochiChip(
+                            label = presetLabel,
+                            selected = matchesPreset(preset),
+                            onClick = { applyPreset(preset) },
+                        )
+                    }
+                }
+            }
             DemoSettingsSection(tr("外观", "Appearance", "Apariencia")) {
                 Toggles(tr("容器", "Container", "Contenedor"), RailStyleOptions, style) { style = it }
                 Toggles(tr("选中块", "Indicator", "Indicador"), RailIndicatorOptions, indicator) { indicator = it }

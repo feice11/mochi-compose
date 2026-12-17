@@ -112,12 +112,13 @@ import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /**
- * 常驻导航侧栏。与底部 [ui.feice.mochi.basic.MochiTabBar] 共用 [MochiTabBarBehavior] 与弹簧形变动效引擎：
- * - 默认采用贴紧起始边通高排布的 [MochiNavigationRailStyle.Docked]、包裹图标与文字的 [MochiNavigationRailIndicator.Tile]
- *   连续圆角方块、全部显示文字（`MochiTabBarDefaults.behavior()`）以及实心抬升选中态（`solidSelected = true`）；
- * - 传 `style = MochiNavigationRailStyle.Floating` 可切换为垂直居中的独立悬浮容器（玻璃主题下与底栏共用液态玻璃与透镜）；
- * - 传 `indicator = MochiNavigationRailIndicator.Pill` 可切换为仅包裹图标的小胶囊；
- * - 通过 [behavior] 可在全部显示文字、仅选中项显示文字（`selectedLabelOnly = true`）、仅图标（`showLabels = false`）三档之间平滑过渡；
+ * 常驻导航侧栏。与底部 [ui.feice.mochi.basic.MochiTabBar] 共用配色、[MochiTabBarBehavior] 与弹簧形变动效引擎：
+ * - 默认采用 [MochiNavigationRailDefaults.DefaultPreset]（贴紧起始边通高排布的 [MochiNavigationRailStyle.Docked]、
+ *   与底栏同源的 `56×32dp` [MochiNavigationRailIndicator.Pill] 连续圆角胶囊、仅选中项显示文字 `selectedLabelOnly = true`
+ *   以及与底栏一致的 `secondaryContainer` 实心选中态 `solidSelected = true`）；
+ * - 可直接传入 [MochiNavigationRailPreset]（如 [MochiNavigationRailDefaults.PillPreset]、[MochiNavigationRailDefaults.TilePreset]、
+ *   [MochiNavigationRailDefaults.FloatingPreset]、[MochiNavigationRailDefaults.IconOnlyPreset]、[MochiNavigationRailDefaults.AccentOnlyPreset]），
+ *   或单独组合 [style]、[indicator]、[solidSelected] 与 [behavior]；
  * - 可通过 [dividersAfter] 插入分组短分隔线，通过 [footer] 与 [MochiNavigationRailItem] 固定底部辅助入口。
  */
 @Composable
@@ -127,7 +128,7 @@ public fun MochiNavigationRail(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    behavior: MochiTabBarBehavior = MochiTabBarDefaults.behavior(),
+    behavior: MochiTabBarBehavior = MochiNavigationRailDefaults.behavior(),
     style: MochiNavigationRailStyle = MochiNavigationRailDefaults.Style,
     indicator: MochiNavigationRailIndicator = MochiNavigationRailDefaults.Indicator,
     solidSelected: Boolean = MochiNavigationRailDefaults.SolidSelected,
@@ -144,6 +145,37 @@ public fun MochiNavigationRail(
         style = style,
         indicator = indicator,
         solidSelected = solidSelected,
+        colors = colors,
+        dividersAfter = dividersAfter,
+        footer = footer,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 使用 [MochiNavigationRailPreset] 具名预设配置常驻导航侧栏。
+ */
+@Composable
+public fun MochiNavigationRail(
+    items: ImmutableList<MochiTabItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    preset: MochiNavigationRailPreset,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: MochiTabBarColors = MochiNavigationRailDefaults.colors(solidSelected = preset.solidSelected, style = preset.style),
+    dividersAfter: Set<Int> = emptySet(),
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    NavigationRail(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        enabled = enabled,
+        behavior = preset.behavior,
+        style = preset.style,
+        indicator = preset.indicator,
+        solidSelected = preset.solidSelected,
         colors = colors,
         dividersAfter = dividersAfter,
         footer = footer,
@@ -168,7 +200,7 @@ public fun MochiNavigationRail(
         onSelect = onSelect,
         modifier = modifier,
         enabled = enabled,
-        behavior = if (showLabels) MochiTabBarDefaults.behavior() else MochiTabBarDefaults.iconOnlyBehavior(),
+        behavior = if (showLabels) MochiNavigationRailDefaults.behavior() else MochiTabBarDefaults.iconOnlyBehavior(),
         colors = colors,
     )
 }
@@ -184,7 +216,7 @@ public fun MochiNavigationRailItem(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    behavior: MochiTabBarBehavior = MochiTabBarDefaults.behavior(),
+    behavior: MochiTabBarBehavior = MochiNavigationRailDefaults.behavior(),
     indicator: MochiNavigationRailIndicator = MochiNavigationRailDefaults.Indicator,
     solidSelected: Boolean = MochiNavigationRailDefaults.SolidSelected,
     colors: MochiTabBarColors = MochiNavigationRailDefaults.colors(solidSelected = solidSelected),
@@ -929,10 +961,11 @@ private fun RailCellContent(
         val iconX = (maxW - iconPlaceable.width) / 2
         layout(maxW, maxH) {
             iconPlaceable.place(iconX, iconTop)
-            if (labelPlaceable != null && liveVis > 0.001f) {
+            if (labelPlaceable != null) {
                 val labelX = (maxW - labelPlaceable.width) / 2
                 val labelTop = (baseLabelTop + (1f - liveVis) * driftPx).roundToInt()
-                if (liveVis >= 0.999f) {
+                if (liveVis <= 0.001f || liveVis >= 0.999f) {
+                    // settledHidden 时外层 Box 已用 drawWithContent {} 抑制绘制；仍执行 place 以保留语义树文本与无障碍可读性
                     labelPlaceable.place(labelX, labelTop)
                 } else {
                     labelPlaceable.placeWithLayer(labelX, labelTop) {
