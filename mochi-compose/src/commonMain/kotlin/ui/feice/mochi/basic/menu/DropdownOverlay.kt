@@ -1441,6 +1441,7 @@ private fun MenuGlassMotion(progress: Animatable<Float, *>, submenus: SubmenuSta
 }
 
 internal var render46584e4cBaselineForTest: Boolean = false
+internal var simulate53b67c5SeparatedGlassLagForTest: Boolean = false
 
 internal fun overlayPanelGlassAlpha(
     hasGlass: Boolean,
@@ -1453,44 +1454,38 @@ internal fun overlayPanelGlassAlpha(
     closeFrom: Float? = null,
 ): Float {
     if (!hasGlass) return 0f
-    if (render46584e4cBaselineForTest) {
+    if (simulate53b67c5SeparatedGlassLagForTest && !render46584e4cBaselineForTest) {
+        val openedSettled = if (closeFrom != null) {
+            if (closeFrom >= 1f) 1f else menuOpenSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
+        } else {
+            morph?.settled ?: 1f
+        }
         return if (liquidGlass) {
             when {
-                separated && morph != null -> (smoothstep(0.04f, 0.42f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
+                separated && morph != null -> (smoothstep(0.01f, 0.22f, openedSettled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
                 glassButton || grow -> 1f
                 morph == null -> glassAlpha(progress)
                 else -> (smoothstep(0.12f, 0.55f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
             }
         } else {
             if (morph != null) {
-                val base = if (separated) smoothstep(0.04f, 0.42f, morph.settled) else morph.settled
+                val base = if (separated) smoothstep(0.04f, 0.42f, openedSettled) else morph.settled
                 (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
             } else {
                 smoothstep(0f, 0.6f, progress)
             }
         }
     }
-    val openedSettled = if (closeFrom != null) {
-        if (closeFrom >= 1f) 1f else menuOpenSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
-    } else {
-        morph?.settled ?: 1f
-    }
     return if (liquidGlass) {
         when {
-            separated && morph != null -> {
-                val base = smoothstep(0.01f, 0.22f, openedSettled)
-                (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
-            }
-
+            separated && morph != null -> (smoothstep(0.04f, 0.42f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
             glassButton || grow -> 1f
-
             morph == null -> glassAlpha(progress)
-
             else -> (smoothstep(0.12f, 0.55f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
         }
     } else {
         if (morph != null) {
-            val base = if (separated) smoothstep(0.04f, 0.42f, openedSettled) else morph.settled
+            val base = if (separated) smoothstep(0.04f, 0.42f, morph.settled) else morph.settled
             (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
         } else {
             smoothstep(0f, 0.6f, progress)

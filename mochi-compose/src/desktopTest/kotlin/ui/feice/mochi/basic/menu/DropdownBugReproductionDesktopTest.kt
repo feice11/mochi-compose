@@ -110,10 +110,10 @@ class DropdownBugReproductionDesktopTest {
     }
 
     /**
-     * 复现缺陷 1B（液态玻璃分离模式选择列表：展开原位可见 + 关闭回收完整缩回入口原位，不得在半空提前蒸发断片）。
+     * 守护测试 1B（液态玻璃分离模式选择列表：展开原位可见 + 关闭回收前半程玻璃连续回缩，进入入口胶囊范围前及时淡出不折射入口文字产生重影）。
      */
     @Test
-    fun liquidGlassDetachKeepsAnchorVisibleAndRetractsAllTheWayBackToAnchor() {
+    fun liquidGlassDetachKeepsAnchorVisibleAndFadesBeforeOverlappingAnchorGlyphs() {
         var expanded by mutableStateOf(false)
         val pageBg = Color(0xFFDCE6F7)
         val anchorBlue = Color(0xFF2B5CE6)
@@ -162,6 +162,9 @@ class DropdownBugReproductionDesktopTest {
             }
             pump()
             pump()
+            val restButtonBitmap = scene.render(nowNs).use { it.toComposeImageBitmap().toPixelMap() }
+            nowNs += 16_000_000L
+
             expanded = true
             repeat(46) { pump() }
 
@@ -174,12 +177,12 @@ class DropdownBugReproductionDesktopTest {
 
             expanded = false
             pump()
-            repeat(15) { pump() } // ~256ms 关闭回收后半程
+            repeat(8) { pump() } // ~144ms 关闭回收中段（与 46584e4c^ 基准一致，面板在入口下方收缩可见）
             Snapshot.sendApplyNotifications()
             scene.render(nowNs).use { retractImg ->
                 val pm = retractImg.toComposeImageBitmap().toPixelMap()
                 var maxDiffFromBg = 0f
-                for (y in 68..112 step 4) {
+                for (y in 72..140 step 4) {
                     for (x in 40..140 step 8) {
                         val c = pm[x, y]
                         val diff = abs(c.red - pageBg.red) + abs(c.green - pageBg.green) + abs(c.blue - pageBg.blue)
@@ -187,8 +190,28 @@ class DropdownBugReproductionDesktopTest {
                     }
                 }
                 assertTrue(
-                    "液态玻璃分离模式关闭回收至 ~256ms 时面板在半空提前蒸发消失，入口下方无任何回缩过渡图形 (maxDiffFromBg=$maxDiffFromBg)",
+                    "液态玻璃分离模式关闭回收 ~144ms 处入口下方应有收缩中的玻璃面板 (maxDiffFromBg=$maxDiffFromBg)",
                     maxDiffFromBg > 0.08f,
+                )
+            }
+            nowNs += 16_000_000L
+
+            repeat(12) { pump() } // ~352ms 收缩种子已进入入口胶囊内部：玻璃须已按 46584e4c^ 淡尽，禁止在入口文字上造成折射重影
+            Snapshot.sendApplyNotifications()
+            scene.render(nowNs).use { lateCloseImg ->
+                val pm = lateCloseImg.toComposeImageBitmap().toPixelMap()
+                var maxAnchorDiff = 0f
+                for (y in 20..58 step 2) {
+                    for (x in 20..124 step 2) {
+                        val a = restButtonBitmap[x, y]
+                        val b = pm[x, y]
+                        val d = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+                        if (d > maxAnchorDiff) maxAnchorDiff = d
+                    }
+                }
+                assertTrue(
+                    "液态玻璃分离模式关闭回收后半段 (~352ms) 玻璃透镜叠在入口胶囊上导致文字折射重影 (maxAnchorDiff=$maxAnchorDiff)",
+                    maxAnchorDiff <= 2.5f / 255f,
                 )
             }
         } finally {
