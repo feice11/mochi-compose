@@ -15,6 +15,10 @@ internal expect fun rememberImeVisibility(): () -> Boolean
 @Composable
 internal expect fun rememberPlatformScreenCorners(): MochiScreenCorners
 
+internal expect fun platformDefaultPageTransition(): MochiPageTransition
+
+internal expect val platformUsesSlideFallbackCorner: Boolean
+
 @Composable
 internal expect fun sidebarNavigationBars(): WindowInsets
 

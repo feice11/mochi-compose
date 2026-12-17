@@ -101,14 +101,15 @@ internal class SharedBarMotion(initial: Float) {
         publish()
     }
 
-    suspend fun animateTo(target: Float, period: Long, releaseVelocity: Float = 0f) = mutex.mutate {
+    suspend fun animateTo(target: Float, period: Long, releaseVelocity: Float = 0f, durationMultiplier: Float = 1f) = mutex.mutate {
         val durationScale = currentCoroutineContext()[MotionDurationScale]
+        val mult = if (durationMultiplier.isFinite()) durationMultiplier.coerceAtLeast(0f) else 1f
         retarget(target, releaseVelocity)
-        if (!atRest(target) && (durationScale?.scaleFactor ?: 1f) > 0f) {
+        if (!atRest(target) && (durationScale?.scaleFactor ?: 1f) * mult > 0f) {
             var last = withFrameNanos { it }
             while (!atRest(target)) {
                 val now = withFrameNanos { it }
-                val scale = durationScale?.scaleFactor ?: 1f
+                val scale = (durationScale?.scaleFactor ?: 1f) * mult
                 if (scale <= 0f) break
                 val dt = (now - last).coerceIn(0L, 2L * period) / 1e9f / scale
                 advance(dt.coerceAtMost(1f))

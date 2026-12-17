@@ -60,6 +60,7 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateToSteady(
     maxStepFrames: Long = MaxStepFrames,
     settledFrameNanos: Long = Long.MIN_VALUE,
     advanceFirstFrame: Boolean = false,
+    durationMultiplier: Float = 1f,
     onVelocity: (Float) -> Unit,
 ) {
     steadyMutex(this).mutate {
@@ -69,7 +70,8 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateToSteady(
             return@mutate
         }
         val safeVelocity = if (initialVelocity.isFinite()) initialVelocity else 0f
-        val scale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
+        val mult = if (durationMultiplier.isFinite()) durationMultiplier.coerceAtLeast(0f) else 1f
+        val scale = (currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) * mult
         if (scale <= 0f || (value == target && safeVelocity == 0f)) {
             snapTo(target)
             onVelocity(0f)
@@ -101,7 +103,7 @@ internal suspend fun Animatable<Float, AnimationVector1D>.animateToSteady(
             onVelocity(if (firstVel.isFinite()) firstVel else 0f)
         }
         while (true) {
-            val curScale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
+            val curScale = (currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) * mult
             if (curScale <= 0f) {
                 if (value != lastWritten) throw CancellationException("Animatable mutated externally")
                 snapTo(target)

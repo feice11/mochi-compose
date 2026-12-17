@@ -72,19 +72,63 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     /** 有页面正在打开、拖动返回或关闭 */
     public val isTransitioning: Boolean get() = entries.any { it.inTransition }
 
+    private var durationScaleState by mutableFloatStateOf(1f)
+
+    /**
+     * 页面转场时长倍率（默认 `1f`；设为 `3f` 可将所有推入与返回动画放慢 3 倍以便逐帧观察细节）。
+     */
+    public var durationScale: Float
+        get() = durationScaleState
+        set(value) {
+            durationScaleState = if (value.isFinite()) value.coerceAtLeast(0f) else 1f
+        }
+
+    internal var hostDefaultTransition: MochiPageTransition by mutableStateOf(MochiPageTransition.PlatformDefault)
+    internal var hostPageTransition: ((String) -> MochiPageTransition?)? by mutableStateOf(null)
+
+    internal fun effectiveTransition(e: MochiNavEntry): MochiPageTransition =
+        e.explicitTransition
+            ?: if (e.source != null) {
+                MochiPageTransition.IosZoom
+            } else {
+                hostPageTransition?.invoke(e.route) ?: hostDefaultTransition
+            }
+
+    internal fun usesSourceMorph(e: MochiNavEntry): Boolean =
+        e.source != null && effectiveTransition(e).supportsSourceMorph
+
     /**
      * 打开一页。
      * @param from 来源元素的 key（[mochiNavSource]）。给了就从那个元素「打开应用」式地长成整页，关闭时缩回去；
-     *   不给就是 iOS 的侧推转场（新页从右边推进来，下层页往左退一点）
+     *   不给则采用当前宿主默认转场（Android 默认 [MochiPageTransition.IosPush]，Desktop 默认 [MochiPageTransition.DesktopVertical]）
      */
     public fun push(route: String, from: String? = null) {
+        pushInternal(route = route, from = from, explicitTransition = null)
+    }
+
+    /**
+     * 使用指定的 [MochiPageTransition] 预设打开一页（返回时对称采用同一预设退出）。
+     * @param route 目标路由
+     * @param transition 本次跳转与对应返回所使用的页面转场预设
+     * @param from 可选来源元素的 key（[mochiNavSource]，供 [MochiPageTransition.IosZoom] 与 [MochiPageTransition.MaterialContainerTransform] 执行容器变形）
+     */
+    public fun push(route: String, transition: MochiPageTransition, from: String? = null) {
+        pushInternal(route = route, from = from, explicitTransition = transition)
+    }
+
+    private fun pushInternal(route: String, from: String?, explicitTransition: MochiPageTransition?) {
         pendingPops = 0
-        // 正在退出的同一页（同一个来源且未转侧滑/丢失目标）：直接原地掉头重开，位置与速度连续
+        val effectiveFrom = if (explicitTransition != null && !explicitTransition.supportsSourceMorph) null else from
+        // 正在退出的同一页（同一个来源、同一预设且未转侧滑/丢失目标）：直接原地掉头重开，位置与速度连续
         val leaving = entries.asReversed().takeWhile { it.closing }.firstOrNull {
-            it.source == from && it.route == route && it.callerSideExit == null && !it.callerTargetLost
+            it.source == effectiveFrom &&
+                it.explicitTransition == explicitTransition &&
+                it.route == route &&
+                it.callerSideExit == null &&
+                !it.callerTargetLost
         }
         if (leaving != null) {
-            if (from != null) {
+            if (effectiveFrom != null) {
                 val openTop = entries.lastOrNull { !it.closing }
                 if (openTop != null && openTop !== leaving) {
                     leaving.parentEntry = openTop
@@ -100,13 +144,12 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
             leaving.closing = false
             return
         }
-        // 允许旧卡片缩回与新卡片展开并行过渡；若推入无来源侧推页，则先收尾挂在同一父页上的残余缩回卡片，
-        // 避免长尾缩回条目把侧推链误判成来源形态转场并铺满黑底（普通正在退出的侧推页仍保留以维持底页平滑偏移）
+        // 允许旧卡片缩回与新卡片展开并行过渡；若推入无来源页，则先收尾挂在同一父页上的残余缩回卡片
         val parent = entries.lastOrNull { !it.closing }
-        if (from == null && parent != null) {
+        if (effectiveFrom == null && parent != null) {
             finishSourceReturnsTo(parent)
         }
-        entries += MochiNavEntry(nextId++, route, from, opened = false).also {
+        entries += MochiNavEntry(nextId++, route, effectiveFrom, opened = false, explicitTransition = explicitTransition).also {
             it.parentEntry = parent
         }
     }
@@ -489,12 +532,14 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     }
 
     internal val hasSlideTransition: Boolean
-        get() = entries.size >= 2 && entries.last().let { it.source == null && it.inTransition }
+        get() = entries.size >= 2 && entries.last().let {
+            !usesSourceMorph(it) && effectiveTransition(it).usesHorizontalSharedBar && it.inTransition
+        }
 
     internal fun slideChainStartIndex(): Int {
         val n = entries.size
         if (n < 2) return -1
-        fun sliding(e: MochiNavEntry) = e.source == null && e.inTransition
+        fun sliding(e: MochiNavEntry) = !usesSourceMorph(e) && effectiveTransition(e).usesHorizontalSharedBar && e.inTransition
         if (!sliding(entries[n - 1])) return -1
         var i = n - 1
         while (i >= 1 && sliding(entries[i])) i--
@@ -547,20 +592,33 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         internal fun saver(root: String): Saver<MochiNavigator, Any> = listSaver<MochiNavigator, String>(
             save = { nav ->
                 buildList {
-                    add(nav.nextId.toString())
+                    add("v2:${nav.nextId}")
                     nav.entries.filter { !it.closing }.forEach {
                         add(it.id.toString())
                         add(it.route)
                         add(it.source ?: "")
+                        add(it.explicitTransition?.name ?: "")
                     }
                 }
             },
             restore = { list ->
-                val next = list[0].toInt()
-                val restored = list.drop(1).chunked(3).map { (id, route, source) ->
-                    MochiNavEntry(id.toInt(), route, source.ifEmpty { null }, opened = true)
+                val header = list[0]
+                if (header.startsWith("v2:")) {
+                    val next = header.removePrefix("v2:").toInt()
+                    val restored = list.drop(1).chunked(4).map { (id, route, source, transName) ->
+                        val tr = transName.takeIf { it.isNotEmpty() }?.let { name ->
+                            MochiPageTransition.entries.firstOrNull { it.name == name }
+                        }
+                        MochiNavEntry(id.toInt(), route, source.ifEmpty { null }, opened = true, explicitTransition = tr)
+                    }
+                    MochiNavigator(root, restored, next)
+                } else {
+                    val next = header.toInt()
+                    val restored = list.drop(1).chunked(3).map { (id, route, source) ->
+                        MochiNavEntry(id.toInt(), route, source.ifEmpty { null }, opened = true)
+                    }
+                    MochiNavigator(root, restored, next)
                 }
-                MochiNavigator(root, restored, next)
             },
         )
     }
@@ -577,7 +635,13 @@ internal val LocalMochiNavEntry = staticCompositionLocalOf<MochiNavEntry?> { nul
 
 /** 栈里的一页和它的转场状态 */
 @Stable
-internal class MochiNavEntry(val id: Int, val route: String, val source: String?, opened: Boolean) {
+internal class MochiNavEntry(
+    val id: Int,
+    val route: String,
+    val source: String?,
+    opened: Boolean,
+    val explicitTransition: MochiPageTransition? = null,
+) {
     /** 宿主下层页面（并发多卡片退场/进场时保持各自真实的父页面归属） */
     var parentEntry: MochiNavEntry? = null
 
