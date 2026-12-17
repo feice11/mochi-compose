@@ -175,6 +175,7 @@ public fun MochiTabBar(
     val state = remember { TabBarState(selectedIndex.toFloat()) }
     state.reduceMotion = reduce
     val selected by rememberUpdatedState(selectedIndex.coerceIn(0, n - 1))
+    val inlineFocus = remember { TabInlineFocus(selected) }
     // 在 MochiTabScaffold 里：选中块等页面起步再出发、拖页面时跟手（见 TabBarLink）
     val link = LocalTabBarLink.current
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -230,10 +231,13 @@ public fun MochiTabBar(
     fun fullPx(): Float = min(maxPxState - searchSlot - maxExtra, maxBarWidthPx).coerceAtLeast(minBarWidthPx)
     fun tabW(): Float = (fullPx() - padPx * 2f) / n
 
-    fun selectedness(i: Int): Float {
+    fun isSwipingPages(): Boolean = link != null && link.swipe.isFinite()
+
+    fun selectedness(i: Int): Float = if (inlineLabel) {
+        inlineFocus.select(i, state.pos, n, isSwipingPages())
+    } else {
         val pos = state.pos.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat())
-        val lens = (1f - abs(pos - i)).coerceIn(0f, 1f)
-        return if (inlineLabel && link != null) link.inlineFocus(i, state.held, lens) else lens
+        (1f - abs(pos - i)).coerceIn(0f, 1f)
     }
 
     // 第 i 格的左边和宽度（横排标签时选中的格子变宽；否则等宽）
@@ -297,6 +301,15 @@ public fun MochiTabBar(
         }
     }
 
+    val motionTarget = link?.shown(n) ?: selected
+    val swipingPages = isSwipingPages()
+    LaunchedEffect(inlineFocus, motionTarget, swipingPages, n) {
+        if (swipingPages) {
+            inlineFocus.onPageSwipe(state.pos, n)
+        } else if (!state.held) {
+            inlineFocus.retarget(motionTarget, state.pos, n, swiping = false)
+        }
+    }
     LaunchedEffect(state, selected) { state.wake() }
     LaunchedEffect(state, n, hPx, link, haptics) {
         state.run(n, { link?.shown(n) ?: selected }, haptics, { Size(fullPx(), hPx) }, maxShift, link)
@@ -468,7 +481,9 @@ public fun MochiTabBar(
                                 scrollBehavior?.expand()
                                 val indGlowR = MochiGlowDefaults.radius(Size(tabW(), hPx - padPx * 2f), this)
                                 val barGlowR = MochiGlowDefaults.radius(Size(fullPx(), hPx), this)
-                                state.finger = indexAt(down.position.x)
+                                val initialTab = snapPressTabIndex(indexAt(down.position.x), n)
+                                inlineFocus.retarget(initialTab, state.pos, n, isSwipingPages())
+                                state.finger = initialTab.toFloat()
                                 state.drag = Offset.Zero
                                 state.held = true
                                 scope.launch { glow.press(down.position, indGlowR) }
@@ -476,7 +491,7 @@ public fun MochiTabBar(
                                 scope.launch { lift.animateTo(behavior.pressScale, MochiMotionTokens.PressDown) }
                                 var released = false
                                 var dragged = false
-                                var target = selected
+                                var target = initialTab
                                 val touchSlop = viewConfiguration.touchSlop
                                 try {
                                     while (true) {
@@ -489,16 +504,21 @@ public fun MochiTabBar(
                                         if (scrollBehavior?.collapsed == true) scrollBehavior.expand()
                                         if (!dragged && (ch.position - down.position).getDistance() > touchSlop) {
                                             dragged = true
+                                            inlineFocus.beginScrub(state.pos, n, isSwipingPages())
                                         }
-                                        state.finger = indexAt(ch.position.x)
-                                        state.drag = ch.position - down.position
+                                        if (dragged) {
+                                            state.finger = indexAt(ch.position.x)
+                                            state.drag = ch.position - down.position
+                                        }
                                         glow.moveTo(ch.position)
                                         barGlow.moveTo(ch.position)
                                         ch.consume()
                                     }
-                                    target = state.finger.roundToInt().coerceIn(0, n - 1)
+                                    target = if (dragged) state.finger.roundToInt().coerceIn(0, n - 1) else initialTab
                                 } finally {
-                                    state.release(if (released) target else null)
+                                    val settleTarget = if (released) target else null
+                                    inlineFocus.endGesture(settleTarget ?: selected, state.pos, n, isSwipingPages())
+                                    state.release(settleTarget)
                                     glow.markReleased()
                                     barGlow.markReleased()
                                     scope.launch { glow.release() }
@@ -516,7 +536,12 @@ public fun MochiTabBar(
                         },
                 ) {
                     val showCollapsed by remember { derivedStateOf { barCollapse() > 0f } }
-                    val activeIndex by remember(link, n) { derivedStateOf { link?.shown(n) ?: selected } }
+                    val activeIndex by remember(state, link, n) {
+                        derivedStateOf {
+                            val shown = link?.shown(n) ?: selected
+                            if (shown == selected || abs(state.pos - selected) < abs(state.pos - shown)) selected else shown
+                        }
+                    }
                     // 静止态单树快路径：非拖动、非切页动画时只组合绘制 1 棵图标子树，省去每项双层图标与多余 graphicsLayer
                     val settled by remember(state, link, n) {
                         derivedStateOf {

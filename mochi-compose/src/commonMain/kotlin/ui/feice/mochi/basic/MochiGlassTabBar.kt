@@ -102,6 +102,7 @@ import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassGlowState
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
+import ui.feice.mochi.effect.glass.hasLiveSource
 import ui.feice.mochi.effect.glass.mochiSilentBackdropSource
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
@@ -166,8 +167,9 @@ internal fun MochiGlassTabBar(
     val state = remember(scope) { GlassTabState(scope, selected.toFloat()) }
     state.last = (n - 1).toFloat()
     state.reduceMotion = reduce
+    val inlineFocus = remember { TabInlineFocus(selected) }
     val link = LocalTabBarLink.current
-    BindGlassTabMotion(state, link, n) { selected }
+    BindGlassTabMotion(state, link, n, inlineFocus) { selected }
 
     // 底栏作为 mochiHideWhenCovered 整条刚体下滑浮层直接采样页面自身背景源，转场全程复用静态共享金字塔与烘焙纹理，
     // 消除 NavCoverBackdrop 1 帧滞后拆建金字塔与 CarriedBackdrop 向屏幕底边外越界取样导致的闪烁
@@ -273,10 +275,13 @@ internal fun MochiGlassTabBar(
     fun fullPx(): Float = min(maxPxState - searchSlot - maxExtra, maxBarWidthPx).coerceAtLeast(minBarWidthPx)
     fun tabPx(): Float = (fullPx() - insetPx * 2f) / n
 
-    fun selectedness(i: Int): Float {
+    fun isSwipingPages(): Boolean = link != null && link.swipe.isFinite()
+
+    fun selectedness(i: Int): Float = if (inlineLabel) {
+        inlineFocus.select(i, state.value, n, isSwipingPages())
+    } else {
         val pos = state.value.coerceIn(0f, (n - 1).coerceAtLeast(0).toFloat())
-        val lens = (1f - abs(pos - i)).coerceIn(0f, 1f)
-        return if (inlineLabel && link != null) link.inlineFocus(i, state.held, lens) else lens
+        (1f - abs(pos - i)).coerceIn(0f, 1f)
     }
 
     // 第 i 格的左边和宽度（横排标签时选中的格子变宽；否则等宽），底栏坐标
@@ -565,9 +570,9 @@ internal fun MochiGlassTabBar(
                             )
                         }
                     }
-                    // 仅在按下 / 放大 / 松手透镜活跃期捕获底栏玻璃与挂载玻璃泡 drawBackdrop；
+                    // 仅在按下 / 放大 / 松手透镜活跃期捕获底栏玻璃与挂载玻璃泡 drawBackdrop（按下当帧即预录制避免首帧空源闪黑）；
                     // 静止与滚动期间零 barGlass 离屏录制、零隐藏 Cells 子树
-                    val lensActiveState = remember { derivedStateOf { pressProgress() > 0f || growProgress() > 0f } }
+                    val lensActiveState = remember { derivedStateOf { state.held || pressProgress() > 0f || growProgress() > 0f } }
                     // 主胶囊玻璃固定在行容器最大尺寸上，通过 hold + fillMerge 传入动态胶囊矩形，
                     // 避免滚动收起或搜索展开时每帧改变 GlassBody 布局宽反复撞穿 bucket64 重建 finishLayer 与 l0
                     if (backdrop != null && barGlass != null) {
@@ -577,6 +582,15 @@ internal fun MochiGlassTabBar(
                             heightPx = hPx,
                             barGlass = barGlass,
                             capture = { lensActiveState.value },
+                            observeCapture = {
+                                frame()
+                                barShift()
+                                barScaleX()
+                                barScaleY()
+                                state.glowProgress
+                                state.glowX
+                                light()
+                            },
                             backdrop = page,
                             glass = bodyGlass,
                             faceBackdrop = pageFace,
@@ -635,11 +649,12 @@ internal fun MochiGlassTabBar(
                                     holdMaxCollapse[0] = scrollBehavior?.fraction?.value ?: 0f
                                     scrollBehavior?.expand()
                                     val initialTab = dragTracker.onDown(down.position.x, n) { indexAt(it, size.width.toFloat()) }
+                                    inlineFocus.retarget(initialTab, state.value, n, isSwipingPages())
                                     state.press(initialTab.toFloat(), down.position.x)
                                     var tick = initialTab
                                     var dragged = false
                                     var released = false
-                                    var target = selected
+                                    var target = initialTab
                                     try {
                                         while (true) {
                                             val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -651,6 +666,7 @@ internal fun MochiGlassTabBar(
                                             val x = ch.position.x
                                             if (dragTracker.onMove(x) { indexAt(it, size.width.toFloat()) }) {
                                                 dragged = true
+                                                inlineFocus.beginScrub(state.value, n, isSwipingPages())
                                                 state.drag(dragTracker.currentIndex, dragTracker.effectiveDragDx(x), x)
                                                 val t = state.target.roundToInt().coerceIn(0, n - 1)
                                                 if (t != tick) {
@@ -662,7 +678,9 @@ internal fun MochiGlassTabBar(
                                         }
                                         if (released) target = state.target.roundToInt().coerceIn(0, n - 1)
                                     } finally {
-                                        state.release((if (released) target else selected).toFloat())
+                                        val releaseTarget = if (released) target else selected
+                                        inlineFocus.endGesture(releaseTarget, state.value, n, isSwipingPages())
+                                        state.release(releaseTarget.toFloat())
                                     }
                                     if (released) {
                                         if (target != selected) {
@@ -682,7 +700,12 @@ internal fun MochiGlassTabBar(
                             Box(Modifier.matchParentSize().graphicsLayer { translationX = barShift() }.background(fallback, MochiCapsule))
                         }
                         val lensActive = lensActiveState.value
-                        val activeIndex by remember(link, n) { derivedStateOf { link?.shown(n) ?: selected } }
+                        val activeIndex by remember(state, link, n) {
+                            derivedStateOf {
+                                val shown = link?.shown(n) ?: selected
+                                if (shown == selected || abs(state.value - selected) < abs(state.value - shown)) selected else shown
+                            }
+                        }
                         val settled by remember(state, link, n) {
                             derivedStateOf {
                                 isGlassTabSettled(
@@ -813,9 +836,16 @@ internal fun MochiGlassTabBar(
                                     },
                                 )
 
-                                if (lensActive) {
-                                    // 仅在按压透镜活跃期按需分配 tabsBackdrop / glassBackdrop，静止与滚动期间零闲置 GraphicsLayer
-                                    val tabsBackdrop = rememberMochiBackdrop(Color.Transparent)
+                                // 仅在按压透镜活跃期按需分配 tabsBackdrop / glassBackdrop，静止与滚动期间零闲置 GraphicsLayer
+                                val tabsBackdrop = if (lensActive) rememberMochiBackdrop(Color.Transparent) else null
+                                fun effectivePress(): Float {
+                                    if (!lensActive) return 0f
+                                    val ready = (barGlass == null || barGlass.layer.hasLiveSource()) &&
+                                        tabsBackdrop?.layer?.hasLiveSource() == true
+                                    return if (ready) pressProgress() else 0f
+                                }
+
+                                if (lensActive && tabsBackdrop != null) {
                                     val glassBackdrop = if (barGlass != null) {
                                         rememberMochiCombinedBackdrop(page, barGlass.layer, tabsBackdrop.layer)
                                     } else {
@@ -826,7 +856,17 @@ internal fun MochiGlassTabBar(
                                             .matchParentSize()
                                             .sampleOutset()
                                             .clearAndSetSemantics {}
-                                            .mochiSilentBackdropSource(tabsBackdrop),
+                                            .mochiSilentBackdropSource(
+                                                tabsBackdrop,
+                                                observeState = {
+                                                    state.value
+                                                    barW()
+                                                    barShift()
+                                                    barScaleX()
+                                                    barScaleY()
+                                                    pressProgress()
+                                                },
+                                            ),
                                     ) {
                                         Box(Modifier.padding(SampleMargin).fillMaxSize()) {
                                             Cells(
@@ -847,10 +887,20 @@ internal fun MochiGlassTabBar(
                                         indicatorModifier.tabLens(
                                             glassBackdrop,
                                             glass,
-                                            ::pressProgress,
+                                            ::effectivePress,
                                             ::indicatorColor,
                                             { barScaleX() * lensStretchScaleX(lensStretch()) },
                                             { barScaleY() * lensStretchScaleY(lensStretch()) },
+                                            observeBackdrop = {
+                                                state.value
+                                                barW()
+                                                barShift()
+                                                barScaleX()
+                                                barScaleY()
+                                                state.glowProgress
+                                                state.glowX
+                                                light()
+                                            },
                                         ),
                                     )
                                 } else {
@@ -869,7 +919,7 @@ internal fun MochiGlassTabBar(
                                     modifier = Modifier
                                         .clearAndSetSemantics {}
                                         .drawWithContent {
-                                            if (pressProgress() >= 0.999f) return@drawWithContent
+                                            if (effectivePress() >= 0.999f) return@drawWithContent
                                             val bp = barW()
                                             val grow = growProgress().coerceAtLeast(0f)
                                             val gx = lensGrowXPx * grow
@@ -883,7 +933,7 @@ internal fun MochiGlassTabBar(
                                             val clip = iconClip.get(w, h, cx - w / 2f, size.height / 2f - h / 2f)
                                             clipPath(clip) { this@drawWithContent.drawContent() }
                                         }
-                                        .graphicsLayer { alpha = (1f - pressProgress()).coerceIn(0f, 1f) },
+                                        .graphicsLayer { alpha = (1f - effectivePress()).coerceIn(0f, 1f) },
                                     cellModifier = { i ->
                                         Modifier.graphicsLayer {
                                             val s = cellPressScale(i)
@@ -1029,6 +1079,7 @@ private fun MainTabBarGlassLayer(
     heightPx: Float,
     barGlass: MochiBackdrop,
     capture: () -> Boolean,
+    observeCapture: () -> Unit,
     backdrop: Backdrop,
     glass: MochiGlass,
     faceBackdrop: Backdrop,
@@ -1040,6 +1091,7 @@ private fun MainTabBarGlassLayer(
     hold: () -> Rect?,
     fillMerge: (GlassMergeBuffer) -> Boolean,
 ) {
+    val activeCapture = capture()
     Box(
         Modifier
             .offset { IntOffset(0, rowTop.roundToInt()) }
@@ -1050,7 +1102,12 @@ private fun MainTabBarGlassLayer(
             Modifier
                 .matchParentSize()
                 .sampleOutset()
-                .mochiWindowBackdropSource(barGlass, capture = capture(), bakeOffscreen = true),
+                .mochiWindowBackdropSource(
+                    barGlass,
+                    capture = activeCapture,
+                    bakeOffscreen = true,
+                    observeState = if (activeCapture) observeCapture else null,
+                ),
         ) {
             GlassBody(
                 backdrop = backdrop,
@@ -1091,12 +1148,18 @@ private class MainHoldCache {
 }
 
 @Composable
-internal fun BindGlassTabMotion(state: GlassTabState, link: TabBarLink?, n: Int, selected: () -> Int) {
+internal fun BindGlassTabMotion(
+    state: GlassTabState,
+    link: TabBarLink?,
+    n: Int,
+    inlineFocus: TabInlineFocus? = null,
+    selected: () -> Int,
+) {
     // 外部换了选中项（比如左右滑页面、程序里切标签）：选中块滑过去，不鼓起。
     // 在 MochiTabScaffold 里（有 TabBarLink）：等页面预热完、真正起步才出发，和页面同起同停；
     // 拖页面时跟着拖动进度走，松手接着页面的速度。按住标签栏时的透镜（按下、拖动、松手）照旧立刻跟手指
     val currentSelection by rememberUpdatedState(selected)
-    LaunchedEffect(state, link, n) {
+    LaunchedEffect(state, link, n, inlineFocus) {
         var wasSwiping = false
         snapshotFlow {
             val swipe = link?.swipe ?: Float.NaN
@@ -1109,10 +1172,22 @@ internal fun BindGlassTabMotion(state: GlassTabState, link: TabBarLink?, n: Int,
             wasSwiping = swiping
             if (state.held) return@collect
             when {
-                swiping -> state.follow(swipe)
-                handoff != null -> state.slideTo(shown.toFloat(), handoff)
+                swiping -> {
+                    inlineFocus?.onPageSwipe(state.value, n)
+                    state.follow(swipe)
+                }
+
+                handoff != null -> {
+                    inlineFocus?.retarget(shown, state.value, n, swiping = false)
+                    state.slideTo(shown.toFloat(), handoff)
+                }
+
                 pending >= 0 && state.target == pending.toFloat() -> Unit
-                state.target != shown.toFloat() -> state.slideTo(shown.toFloat())
+
+                state.target != shown.toFloat() -> {
+                    inlineFocus?.retarget(shown, state.value, n, swiping = false)
+                    state.slideTo(shown.toFloat())
+                }
             }
         }
     }
@@ -1125,6 +1200,7 @@ internal fun Modifier.tabLens(
     indicatorColor: () -> Color,
     stretchX: () -> Float,
     stretchY: () -> Float,
+    observeBackdrop: (() -> Unit)? = null,
     shape: () -> Shape = { MochiCapsule },
 ): Modifier = drawBackdrop(
     backdrop = glassBackdrop,
@@ -1156,6 +1232,7 @@ internal fun Modifier.tabLens(
         scaleY = stretchY()
     },
     onDrawSurface = {
+        observeBackdrop?.invoke()
         val p = pressProgress().coerceIn(0f, 1f)
         if (p < 0.999f) drawRect(indicatorColor(), alpha = 1f - p)
         if (p > 0.001f) drawRect(Color.Black.copy(alpha = 0.03f * p))

@@ -90,9 +90,9 @@ internal fun InlineTabCell(
                         Modifier
                             .graphicsLayer {
                                 val s = currentSelectedness()
-                                mochiBlurAlpha(inlineLabelAlpha(s), labelBlur(s))
+                                mochiBlurAlpha(inlineLabelAlpha(s), inlineLabelBlur(s))
                             }
-                            .mochiBlur { labelBlur(currentSelectedness()) }
+                            .mochiBlur { inlineLabelBlur(currentSelectedness()) }
                 },
             ) { label() }
         }),
@@ -127,6 +127,12 @@ internal fun labelAlpha(t: Float): Float = smoothstep(0.35f, 1f, t)
 
 /** 横排标签的透明度：比竖排的晚一点出现，选中程度过半前伸出格子的部分不可见 */
 internal fun inlineLabelAlpha(t: Float): Float = smoothstep(0.55f, 1f, t)
+
+internal fun inlineLabelBlur(t: Float): Dp {
+    if (inlineLabelAlpha(t) < 0.005f) return 0.dp
+    val hidden = 1f - t.coerceIn(0f, 1f)
+    return MochiBlurTransitions.Appear.blur * hidden
+}
 
 internal fun labelBlur(t: Float): Dp {
     if (labelAlpha(t) < 0.02f) return 0.dp

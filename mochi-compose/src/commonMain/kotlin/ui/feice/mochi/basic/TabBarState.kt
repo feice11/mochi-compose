@@ -34,12 +34,6 @@ import ui.feice.mochi.utils.MochiHaptics
 internal class TabBarLink(initial: Int) {
     var pageFocus by mutableStateOf<((Int) -> Float)?>(null)
 
-    fun inlineFocus(index: Int, held: Boolean, lens: Float): Float {
-        if (held || swipe.isFinite()) return lens
-        val focus = pageFocus?.invoke(index) ?: return lens
-        return if (focus.isFinite()) focus else lens
-    }
-
     private val startedState = mutableIntStateOf(initial)
     private val pendingState = mutableIntStateOf(-1)
     private val swipeState = mutableFloatStateOf(Float.NaN)
@@ -100,6 +94,148 @@ internal class TabBarLink(initial: Int) {
 
 /** [ui.feice.mochi.navigation.MochiTabScaffold] 给自己的标签栏的 [TabBarLink]；别处是 null */
 internal val LocalTabBarLink = staticCompositionLocalOf<TabBarLink?> { null }
+
+/**
+ * 横排选中标签（`iconOnlyBehavior(selectedLabelOnly = true)`）的连续焦点权重：
+ * - 全程由选中指示块自身实时位置 `pos` 连续驱动，保证格子宽度、文字显隐与选中胶囊在按下、预热、松手与回弹期间同源同步，
+ *   消除松手瞬间切回页面进度导致的旧标签文字闪回、胶囊错位与二次模糊淡出；
+ * - 非相邻点选或程序跳页（`|to - from| > 1`）期间仅在起止两端 `(from, to)` 间按 `pos` 线性交接，被跨过的中间标签全程保持 `0f` 不撑开；
+ * - 手指越过阈值在栏上连续滑选（`scrubbing`）或左右跟手横滑页面（`swiping`）时切换为邻近透镜，使滑过的中间标签自然展开；
+ * - 半途改点第三项或转入滑选时捕获切换点残差并随 `pos` 移动平滑衰减至 `0`，保证任意打断序列下零单帧跳变。
+ */
+@Stable
+internal class TabInlineFocus(initial: Int) {
+    private var fromIndex = initial
+    private var toIndex = initial
+    private var scrubbing = false
+    private var residualOriginPos = Float.NaN
+    private var residuals = FloatArray(0)
+
+    private fun rawWeight(index: Int, clampedPos: Float, count: Int, useLens: Boolean): Float {
+        if (count <= 0 || index !in 0 until count) return 0f
+        if (useLens) return (1f - abs(clampedPos - index)).coerceIn(0f, 1f)
+        val maxIdx = count - 1
+        val a = fromIndex.coerceIn(0, maxIdx)
+        val b = toIndex.coerceIn(0, maxIdx)
+        if (abs(b - a) <= 1) return (1f - abs(clampedPos - index)).coerceIn(0f, 1f)
+        val u = ((clampedPos - a) / (b - a).toFloat()).coerceIn(0f, 1f)
+        return when (index) {
+            b -> u
+            a -> 1f - u
+            else -> 0f
+        }
+    }
+
+    fun select(index: Int, pos: Float, count: Int, swiping: Boolean = false): Float {
+        if (count <= 0 || index !in 0 until count) return 0f
+        val clamped = pos.coerceIn(0f, (count - 1).toFloat())
+        val useLens = scrubbing || swiping
+        val base = rawWeight(index, clamped, count, useLens)
+        val origin = residualOriginPos
+        if (origin.isNaN() || residuals.isEmpty()) return base
+        val decay = (1f - abs(clamped - origin) / ResidualDecaySpan).coerceIn(0f, 1f)
+        if (decay <= 0f) return base
+        var sum = 0f
+        var picked = 0f
+        for (i in 0 until count) {
+            val ri = if (i < residuals.size) residuals[i] else 0f
+            val v = (rawWeight(i, clamped, count, useLens) + ri * decay).coerceIn(0f, 1f)
+            sum += v
+            if (i == index) picked = v
+        }
+        return if (sum > 1e-4f) picked / sum else base
+    }
+
+    private fun captureResidualsBeforeChange(pos: Float, count: Int, swiping: Boolean, mutate: () -> Unit) {
+        if (count <= 0) {
+            mutate()
+            return
+        }
+        val clamped = pos.coerceIn(0f, (count - 1).toFloat())
+        val prev = FloatArray(count) { select(it, clamped, count, swiping) }
+        mutate()
+        val useLens = scrubbing || swiping
+        var maxDiff = 0f
+        for (i in 0 until count) {
+            val d = abs(prev[i] - rawWeight(i, clamped, count, useLens))
+            if (d > maxDiff) maxDiff = d
+        }
+        if (maxDiff <= 1e-4f) {
+            residualOriginPos = Float.NaN
+        } else {
+            if (residuals.size < count) residuals = FloatArray(count)
+            for (i in 0 until count) {
+                residuals[i] = prev[i] - rawWeight(i, clamped, count, useLens)
+            }
+            residualOriginPos = clamped
+        }
+    }
+
+    fun retarget(target: Int, pos: Float, count: Int, swiping: Boolean = false) {
+        if (count <= 0) return
+        val t = target.coerceIn(0, count - 1)
+        if (!scrubbing && t == toIndex) return
+        val clamped = pos.coerceIn(0f, (count - 1).toFloat())
+        val nearest = clamped.roundToInt().coerceIn(0, count - 1)
+        val atRestAtNearest = abs(clamped - nearest) <= 0.02f
+        captureResidualsBeforeChange(clamped, count, swiping) {
+            scrubbing = false
+            when {
+                atRestAtNearest -> {
+                    fromIndex = nearest
+                    toIndex = t
+                }
+
+                t == fromIndex -> {
+                    fromIndex = toIndex
+                    toIndex = t
+                }
+
+                else -> {
+                    fromIndex = nearest
+                    toIndex = t
+                }
+            }
+        }
+    }
+
+    fun beginScrub(pos: Float, count: Int, swiping: Boolean = false) {
+        if (scrubbing) return
+        captureResidualsBeforeChange(pos, count, swiping) {
+            scrubbing = true
+            val near = pos.roundToInt().coerceIn(0, (count - 1).coerceAtLeast(0))
+            fromIndex = near
+            toIndex = near
+        }
+    }
+
+    fun onPageSwipe(pos: Float, count: Int) {
+        if (count <= 0) return
+        val near = pos.roundToInt().coerceIn(0, count - 1)
+        scrubbing = false
+        fromIndex = near
+        toIndex = near
+        residualOriginPos = Float.NaN
+    }
+
+    fun endGesture(target: Int, pos: Float, count: Int, swiping: Boolean = false) {
+        if (count <= 0) return
+        val t = target.coerceIn(0, count - 1)
+        if (scrubbing) {
+            captureResidualsBeforeChange(pos, count, swiping) {
+                scrubbing = false
+                fromIndex = pos.roundToInt().coerceIn(0, count - 1)
+                toIndex = t
+            }
+        } else {
+            retarget(t, pos, count, swiping)
+        }
+    }
+
+    private companion object {
+        const val ResidualDecaySpan = 0.6f
+    }
+}
 
 /** 选中块的位置（以「第几项」为单位，可以是小数）、拖在后面的水滴、底栏的跟手位移，和它们的弹簧 */
 @Stable

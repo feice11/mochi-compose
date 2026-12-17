@@ -293,7 +293,11 @@ internal fun <T : Any> MochiTabPageTransition(
 
     Box(
         modifier.then(swipe).drawBehind {
-            if (layers.size > 1) drawRect(background)
+            if (layers.size > 1) {
+                // 多页景深切换或横滑期间读取在场层实时进度，驱动同节点的外层玻璃背景源逐帧重录，避免底栏玻璃停留在旧页快照并在收尾帧突变
+                for (i in layers.indices) layers[i].progress
+                drawRect(background)
+            }
         },
     ) {
         // 去过但不在场的页留在组合里，切回来时不用重新组合整页。

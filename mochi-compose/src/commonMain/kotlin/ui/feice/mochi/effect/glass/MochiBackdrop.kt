@@ -1156,6 +1156,7 @@ internal fun Modifier.mochiWindowBackdropSource(
     capture: Boolean,
     captureMaxHeightPx: () -> Int = UnlimitedCaptureHeight,
     bakeOffscreen: Boolean = false,
+    observeState: (() -> Unit)? = null,
 ): Modifier = if (backdrop == null) {
     this
 } else {
@@ -1166,6 +1167,7 @@ internal fun Modifier.mochiWindowBackdropSource(
             captureMaxHeightPx = captureMaxHeightPx,
             captureBottom = false,
             bakeOffscreen = bakeOffscreen,
+            observeState = observeState,
         ),
     )
 }
@@ -1187,15 +1189,17 @@ internal fun Modifier.mochiBottomBackdropSource(backdrop: MochiBackdrop, maxHeig
  * 仅录制到 [backdrop] 而不向主画布输出：供玻璃标签栏按压透镜的选中色图标层单遍录制使用，
  * 省掉外层 `alpha(0f)` 半透明合成层与双遍绘制，且不受平台零不透明度剔除影响。
  */
-internal fun Modifier.mochiSilentBackdropSource(backdrop: MochiBackdrop): Modifier = this.graphicsLayer().then(
-    WindowBackdropSourceElement(
-        backdrop = backdrop,
-        capture = true,
-        captureMaxHeightPx = UnlimitedCaptureHeight,
-        captureBottom = false,
-        silent = true,
-    ),
-)
+internal fun Modifier.mochiSilentBackdropSource(backdrop: MochiBackdrop, observeState: (() -> Unit)? = null): Modifier =
+    this.graphicsLayer().then(
+        WindowBackdropSourceElement(
+            backdrop = backdrop,
+            capture = true,
+            captureMaxHeightPx = UnlimitedCaptureHeight,
+            captureBottom = false,
+            silent = true,
+            observeState = observeState,
+        ),
+    )
 
 private data class WindowBackdropSourceElement(
     val backdrop: MochiBackdrop,
@@ -1204,6 +1208,7 @@ private data class WindowBackdropSourceElement(
     val captureBottom: Boolean = false,
     val silent: Boolean = false,
     val bakeOffscreen: Boolean = false,
+    val observeState: (() -> Unit)? = null,
 ) : ModifierNodeElement<WindowBackdropSourceNode>() {
     override fun create(): WindowBackdropSourceNode = WindowBackdropSourceNode(
         backdrop = backdrop,
@@ -1212,6 +1217,7 @@ private data class WindowBackdropSourceElement(
         captureBottom = captureBottom,
         silent = silent,
         bakeOffscreen = bakeOffscreen,
+        observeState = observeState,
     )
 
     override fun update(node: WindowBackdropSourceNode) {
@@ -1221,6 +1227,7 @@ private data class WindowBackdropSourceElement(
         val bottomChanged = node.captureBottom != captureBottom
         val silentChanged = node.silent != silent
         val bakeChanged = node.bakeOffscreen != bakeOffscreen
+        val observeChanged = node.observeState !== observeState
         if (backdropChanged) {
             node.detachFromBackdrop()
             node.backdrop = backdrop
@@ -1230,6 +1237,7 @@ private data class WindowBackdropSourceElement(
         node.captureBottom = captureBottom
         node.silent = silent
         node.bakeOffscreen = bakeOffscreen
+        node.observeState = observeState
         if (backdropChanged || captureChanged || bottomChanged || silentChanged) {
             node.syncSampleSource()
         }
@@ -1243,7 +1251,7 @@ private data class WindowBackdropSourceElement(
                 node.syncCoordinatesToBackdrop()
                 node.invalidateDraw()
             }
-        } else if (capture && (maxHeightChanged || bottomChanged)) {
+        } else if (capture && (maxHeightChanged || bottomChanged || observeChanged)) {
             node.invalidateDraw()
         }
     }
@@ -1264,6 +1272,7 @@ private class WindowBackdropSourceNode(
     var captureBottom: Boolean,
     var silent: Boolean,
     var bakeOffscreen: Boolean,
+    var observeState: (() -> Unit)?,
 ) : BackdropScrollNode(),
     CompositionLocalConsumerModifierNode,
     GlobalPositionAwareModifierNode {
@@ -1426,6 +1435,7 @@ private class WindowBackdropSourceNode(
         } else {
             unbindEdgeBlurHost()
         }
+        observeState?.invoke()
         val w = ceil(size.width).toInt()
         val h = ceil(size.height).toInt()
         val maxH = captureMaxHeightPx().coerceAtLeast(1)

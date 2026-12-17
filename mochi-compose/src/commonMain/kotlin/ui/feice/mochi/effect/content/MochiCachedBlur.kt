@@ -255,8 +255,12 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
         val ctx = requireGraphicsContext()
         val i = inner ?: ctx.createGraphicsLayer().also { inner = it }
         // continuous && k > 1 时给 inner 设 Offscreen，隔离外层 scale(k) CTM 穿透 RenderEffect；
-        // k == 1 或非 continuous（画进 Offscreen outer 无缩放）时保持 Auto
-        val wantInnerStrategy = if (continuous && k > 1) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        // 分档全分辨率（!continuous && k == 1）同样用单层 Offscreen 缓存模糊纹理，平移或外层 ModulateAlpha 淡化期间不重算高斯模糊
+        val wantInnerStrategy = if ((continuous && k > 1) || (!continuous && k == 1 && !needsGlBlur)) {
+            CompositingStrategy.Offscreen
+        } else {
+            CompositingStrategy.Auto
+        }
         if (i.compositingStrategy != wantInnerStrategy) {
             i.compositingStrategy = wantInnerStrategy
         }

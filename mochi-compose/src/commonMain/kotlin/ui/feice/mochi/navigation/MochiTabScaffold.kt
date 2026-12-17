@@ -77,6 +77,9 @@ import ui.feice.mochi.effect.glass.mochiBottomBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiWidthClass
+import ui.feice.mochi.utils.bakesOffscreenSnapshots
+import ui.feice.mochi.utils.legacyFrostedGlass
+import ui.feice.mochi.utils.usesGlsl
 
 /**
  * 底部栏（标签栏、底部工具栏）从屏幕底边往上占了多高，包括导航栏和栏四周的留白。
@@ -266,9 +269,23 @@ public fun MochiTabScaffold(
     var barPx by remember { mutableIntStateOf(estimatedBarPx) }
     val bottomCaptureMinPx = with(density) { BottomBackdropCaptureHeight.roundToPx() }
     val bottomCapturePaddingPx = with(density) { BottomBackdropCapturePadding.roundToPx() }
-    // 给高底栏 / 大字体 / accessory 留足玻璃采样半径，避免顶部 CLAMP 拉花
-    val bottomCaptureHeight = remember(density, navigationBars, bottomCaptureMinPx, bottomCapturePaddingPx) {
+    val refreshBottomBackdropOnScroll = legacyFrostedGlass || usesGlsl || bakesOffscreenSnapshots
+    // 给高底栏 / 大字体 / accessory 留足玻璃采样半径，避免顶部 CLAMP 拉花；
+    // 需主动刷新快照的平台在此订阅在场标签页的滚动位置，确保 scrollBy / animateScrollToItem 等程序化滚动同样实时更新底栏玻璃背景
+    val bottomCaptureHeight = remember(
+        state,
+        density,
+        navigationBars,
+        bottomCaptureMinPx,
+        bottomCapturePaddingPx,
+        refreshBottomBackdropOnScroll,
+    ) {
         {
+            if (refreshBottomBackdropOnScroll) {
+                for (slot in state.pages.values) {
+                    if (slot.hasTopBar) slot.topBarProgress()
+                }
+            }
             val navBottom = navigationBars.getBottom(density)
             maxOf(barPx, bottomCaptureMinPx + navBottom) + bottomCapturePaddingPx
         }
