@@ -9,14 +9,17 @@
 | Scenario | Setup | Toolbar behavior |
 |---|---|---|
 | Expand a card or icon into a full page | `mochiNavSource` + `push(route, from = key)` | The entire page, including its top bar, morphs out of and back into the source |
-| Push from a list into a detail or settings child page | `push(route)` (omit `from`) | The page slides horizontally; toolbar controls with a registered `navId` stay in place and morph |
+| Push from a list into a detail or settings child page | `push(route)` (omit `from`) | Android slides horizontally with shared toolbar controls; Desktop transitions top-to-bottom below the stationary top bar with square window corners |
+| Select a transition preset per route or per navigation | `MochiNavHost(..., pageTransition = ...)` or `push(route, transition)` | Applies any of the 11 public `MochiPageTransition` presets |
 | Multi-page sheet navigation | Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` | Inner pushes share the sheet toolbar; back pops child pages before dismissing the sheet |
 
 | API | Description |
 |---|---|
 | `rememberMochiNavigator(root)` | Creates and saves a `String`-route stack via `rememberSaveable` across rotation and process recreation |
 | `MochiNavigator.current` | Returns the enclosing `MochiNavHost`'s navigator, or `null` outside a host |
-| `push(route, from = key)` / `push(route)` | Morphs from a registered source container when `from` is given; pushes horizontally when omitted |
+| `push(route, from = key)` / `push(route)` | Morphs from a registered source container when `from` is given; uses the host default transition when omitted |
+| `push(route, transition, from)` | Pushes a page with an explicit `MochiPageTransition` preset (`IosZoom` and `MaterialContainerTransform` also accept `from` for source-card morphing) |
+| `MochiPageTransition` | Public page-transition preset enum covering `PlatformDefault`, Desktop vertical, four iOS presets, and six Material 3 presets |
 | `pop()` / `popTo(index)` | Pops one page, or pops back to `backStack[index]` (`0` is the root page) |
 | `MochiNavHost(...)` | Displays the active stack, driving transition layers, system predictive back, full-screen swipe-back, and shared toolbars |
 | `MochiBackButton(...)` | 44dp circular top-bar back button with automatic shared-toolbar registration and optional long-press history menu |
@@ -76,7 +79,28 @@ When opening a card, the `key` in `push("map/$id", from = key)` must match `moch
 | `corners` | `MochiScreenCorners?` | `null` | Corner-radius override; `null` inherits the sheet outline inside a sheet and uses physical screen corners elsewhere; pass `MochiScreenCorners.None` to disable inner transition rounding |
 | `predictiveBack` | `Boolean` | `LocalMochiPredictiveBack.current` | Shows system predictive-back gesture previews; when `false`, regular back presses and in-app full-screen swipe-back remain active, and nested hosts/sheets inherit the setting |
 | `windowGlass` | `Boolean` | `true` | Records the outermost host's page as a window backdrop for overlays (menus, alerts, sheets) and shared-bar glass controls; pass `false` on pages containing a `WebView` or other native views |
+| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | Host default preset when no explicit preset is provided (`IosPush` on Android, `DesktopVertical` on Desktop) |
+| `pageTransition` | `(route: String) -> MochiPageTransition` | `{ defaultTransition }` | Maps destination routes to a `MochiPageTransition`; overridden when `nav.push(route, transition)` specifies one explicitly |
+| `durationScale` | `Float` | `1f` | Multiplier applied to transition spring timing (for example `3f` for 3x slow-motion inspection, multiplied with `navigator.durationScale`) |
 | `content` | `@Composable (route: String) -> Unit` | Required | Renders page content for each route |
+
+### Page transition presets (`MochiPageTransition`)
+
+Every preset is driven by `MochiSprings` and `MochiMotionTokens`, supporting enter, pop, velocity-continuous mid-flight interruption, system predictive back, swipe-back, Desktop mouse back buttons, and `Alt+Left`:
+
+| Preset | Motion characteristics |
+|---|---|
+| `DesktopVertical` | Desktop platform default: keeps square `0px` window corners without artificial rounding; enters top-to-bottom below stationary `MochiDesktopTopBar` and exits symmetrically bottom-to-top without scaling the underlying window |
+| `IosPush` | Android platform default: full-width horizontal push from trailing edge with `30%` parallax recession, dimming scrim, and in-place shared toolbar morphing |
+| `IosModal` | iOS page-sheet modal: rises from the bottom with continuous rounded top corners and a top stack gap while the underlying page recedes to `0.94x` with dimming; supports downward swipe-to-dismiss |
+| `IosCover` | iOS full-screen cover: opaque full-bleed page rises from the bottom while the underlying page stays at `1.0x` and dims; supports downward swipe-to-dismiss |
+| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour when `from = key` is passed, or performs a `0.88x -> 1.0x` lens zoom with continuous defocus-to-focus blur when `from` is omitted |
+| `MaterialSharedAxisX` | Material 3 horizontal shared axis: outgoing page shifts `-30.dp` and fades out early while incoming page slides from `+30.dp` and fades in |
+| `MaterialSharedAxisY` | Material 3 vertical shared axis: outgoing page shifts `-30.dp` upward and fades out early while incoming page rises from `+30.dp` and fades in |
+| `MaterialSharedAxisZ` | Material 3 depth shared axis: outgoing page scales to `1.08x` and fades out early while incoming page scales from `0.88x` to `1.0x` |
+| `MaterialFadeThrough` | Material 3 fade through: outgoing page fades out in place during the first `35%`, then incoming page expands from `0.92x` to `1.0x` and fades in |
+| `MaterialContainerTransform` | Material 3 container transform: expands a registered `mochiNavSource` card with a critically damped zero-bounce spring when `from = key` is passed, or expands from a centered rounded container when omitted |
+| `MaterialFade` | Material 3 pure fade: underlying page stays stationary while the top page fades in and out smoothly |
 
 ### MochiNavSpec and MochiNavDefaults.spec()
 
@@ -99,7 +123,7 @@ Override individual motion or color tokens through `MochiNavDefaults.spec(...)`:
 
 ### Screen corners and window glass sampling
 
-`rememberMochiScreenCorners()` reads the four physical corner radii from `WindowInsets.getRoundedCorner` on AndroidX API 31+ in `px` and refreshes on orientation changes. Skiko, square displays and AndroidX API 30 and below return `MochiScreenCorners.None` (top-level side pushes fall back to `28.dp` corners when physical radii are `0`). During pushes and source morphs, the host clips pages to a Kyant G2 continuous contour matching these radii or the enclosing sheet's live corners, removing the clip once at rest.
+`rememberMochiScreenCorners()` reads the four physical corner radii from `WindowInsets.getRoundedCorner` on AndroidX API 31+ in `px` and refreshes on orientation changes. Skiko, square displays and AndroidX API 30 and below return `MochiScreenCorners.None` (Android emulators and square displays fall back to `28.dp` corners during top-level `IosPush`, while Desktop full-window transitions stay rectangular flush against the window frame). During pushes and source morphs, the host clips pages to a Kyant G2 continuous contour matching these radii or the enclosing sheet's live corners, removing the clip once at rest.
 
 When liquid glass is active in `MochiTheme.materials` and `windowGlass = true`, the outermost `MochiNavHost` records the page on demand for menus, alerts, sheets, and transitioning shared-bar glass buttons. Pass `windowGlass = false` when a page hosts a `WebView` or another native view that cannot render into offscreen glass layers (which crashes the render thread on some Vulkan devices):
 

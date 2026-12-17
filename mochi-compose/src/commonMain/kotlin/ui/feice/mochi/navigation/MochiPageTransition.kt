@@ -116,10 +116,10 @@ internal val MochiPageTransition.usesUnderScrimOverlay: Boolean
         MochiPageTransition.IosPush,
         MochiPageTransition.IosModal,
         MochiPageTransition.IosCover,
-        MochiPageTransition.IosZoom,
         MochiPageTransition.MaterialContainerTransform,
         -> true
 
+        MochiPageTransition.IosZoom,
         MochiPageTransition.MaterialSharedAxisX,
         MochiPageTransition.MaterialSharedAxisY,
         MochiPageTransition.MaterialSharedAxisZ,
@@ -195,8 +195,8 @@ private val MaterialContainerSpring: AnimationSpec<Float> =
 private val MaterialFadeSpring: AnimationSpec<Float> =
     MochiMotionTokens.Settle
 
-internal val ModalTopRestGap = 18.dp
-internal val ModalTopCornerRadius = 24.dp
+internal val ModalTopRestGap = 24.dp
+internal val ModalTopCornerRadius = 22.dp
 internal val MaterialSharedAxisDistance = 30.dp
 internal val MaterialContainerFallbackCorner = 24.dp
 internal const val DesktopVerticalOverShift = 0.22f

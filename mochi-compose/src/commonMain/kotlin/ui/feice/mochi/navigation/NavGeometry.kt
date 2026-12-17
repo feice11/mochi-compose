@@ -283,7 +283,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
                     origin = TransformOrigin(0.5f, 0f)
                     sx *= sc
                     sy *= sc
-                    ty += with(layer) { 6.dp.toPx() } * cover
+                    ty += with(layer) { 10.dp.toPx() } * cover
                     val r = with(layer) { 16.dp.toPx() } * cover
                     if (r > 0.5f) {
                         customOutline = NavPageOutline(full, r, r, r, r)
@@ -296,10 +296,14 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 -> Unit
 
                 MochiPageTransition.IosZoom -> {
-                    val sc = lerp(1f, 1.06f, cover)
+                    val sc = lerp(1f, 1.08f, cover)
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
+                    layerAlpha *= 1f - smoothstep(0.06f, 0.56f, cover)
+                    if (cover > 0.005f && cover < 0.995f) {
+                        blurDp = maxOf(blurDp, (5f * cover).dp)
+                    }
                 }
 
                 MochiPageTransition.MaterialSharedAxisX -> {
@@ -357,7 +361,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 }
 
                 MochiPageTransition.IosModal -> {
-                    val topGap = min(with(layer) { ModalTopRestGap.toPx() }, size.height * 0.06f)
+                    val topGap = min(with(layer) { ModalTopRestGap.toPx() }, size.height * 0.08f)
                     ty += lerp(size.height, topGap, p)
                     val topR = with(layer) { ModalTopCornerRadius.toPx() }
                     val c = activeCorners
@@ -377,8 +381,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
                     origin = TransformOrigin.Center
                     sx *= sc
                     sy *= sc
-                    layerAlpha *= smoothstep(0f, 0.72f, p)
-                    blurDp = selfTr.continuousPageBlurDp(p)
+                    layerAlpha *= smoothstep(0.18f, 0.86f, p)
+                    blurDp = maxOf(blurDp, selfTr.continuousPageBlurDp(p))
                 }
 
                 MochiPageTransition.MaterialSharedAxisX -> {
@@ -417,7 +421,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
                     sx *= sc
                     sy *= sc
                     ty += with(layer) { 28.dp.toPx() } * (1f - p)
-                    layerAlpha *= smoothstep(0f, 0.42f, p)
+                    layerAlpha *= smoothstep(0f, 0.22f, p)
                     val r0 = with(layer) { MaterialContainerFallbackCorner.toPx() }
                     val c = activeCorners
                     val tl = lerp(r0, c.topLeft, p)
@@ -583,7 +587,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 layer.transformOrigin = TransformOrigin(0.5f, 0f)
                 layer.scaleX = sc
                 layer.scaleY = sc
-                layer.translationY = with(layer) { 6.dp.toPx() } * cover
+                layer.translationY = with(layer) { 10.dp.toPx() } * cover
                 val r = with(layer) { 16.dp.toPx() } * cover
                 if (r > 0.5f) {
                     layer.shape = SlideOutlineShape(NavPageOutline(full, r, r, r, r))

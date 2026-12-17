@@ -9,14 +9,17 @@
 | 场景 | 接入方式 | 顶栏行为 |
 |---|---|---|
 | 卡片或图标展开为整页 | `mochiNavSource` + `push(route, from = key)` | 整页连同顶栏从来源容器展开，关闭时缩回来源 |
-| 列表进入详情或设置子页 | `push(route)`（不传 `from`） | 页面横向侧推；已登记 `navId` 的顶栏控件留在原位变形 |
+| 列表进入详情或设置子页 | `push(route)`（不传 `from`） | Android 默认横向侧推并共享顶栏控件；Desktop 默认自顶栏下沿纵向进入并保持全屏直角贴窗口 |
+| 按页面或单次跳转切换动效预设 | `MochiNavHost(..., pageTransition = ...)` 或 `push(route, transition)` | 从 11 套系统级公开预设（`MochiPageTransition`）中选择对应转场 |
 | 多页面板内部导航 | 独立 `MochiNavigator` 同时传给 `MochiSheet` 与内部 `MochiNavHost` | 面板内侧推共享顶栏，返回时先退子页再关面板 |
 
 | API | 说明 |
 |---|---|
 | `rememberMochiNavigator(root)` | 创建并通过 `rememberSaveable` 保存 `String` 路由栈，跨屏幕旋转与进程重建保留 |
 | `MochiNavigator.current` | 读取当前所在 `MochiNavHost` 的导航器；不在主机内时为 `null` |
-| `push(route, from = key)` / `push(route)` | 传 `from` 执行来源容器变形，省略 `from` 执行侧推转场 |
+| `push(route, from = key)` / `push(route)` | 传 `from` 执行来源容器变形，省略 `from` 执行当前主机默认转场 |
+| `push(route, transition, from)` | 为单次跳转显式指定 `MochiPageTransition` 预设（`IosZoom` 与 `MaterialContainerTransform` 可同时传入 `from` 来源键） |
+| `MochiPageTransition` | 公开页面转场预设枚举，含 `PlatformDefault`、桌面纵向、iOS 四种预设与 Material 3 六种预设 |
 | `pop()` / `popTo(index)` | 返回上一页，或返回 `backStack[index]`（根页 `index` 为 `0`） |
 | `MochiNavHost(...)` | 承载栈顶页面，统一驱动转场图层、系统预测性返回、全屏右滑返回与共享顶栏 |
 | `MochiBackButton(...)` | 44dp 顶栏圆形返回按钮，自动接入共享顶栏，可选长按弹出返回历史菜单 |
@@ -76,7 +79,28 @@ fun MapNavigation(
 | `corners` | `MochiScreenCorners?` | `null` | 转场页面圆角覆盖值；`null` 在面板内继承面板轮廓，其余位置使用物理屏幕圆角；传 `MochiScreenCorners.None` 显式关闭转场圆角 |
 | `predictiveBack` | `Boolean` | `LocalMochiPredictiveBack.current` | 是否启用系统手势的预测性返回预览；设为 `false` 时普通返回与应用内全屏右滑返回照常工作，内层主机和面板自动继承 |
 | `windowGlass` | `Boolean` | `true` | 是否在最外层主机录制整页作为浮层（菜单、警告框、面板）与共享顶栏玻璃的取样来源；页面包含 `WebView` 等原生视图时传 `false` |
+| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | 未单独指定转场时的主机默认预设（Android 默认为 `IosPush`，Desktop 默认为 `DesktopVertical`） |
+| `pageTransition` | `(route: String) -> MochiPageTransition` | `{ defaultTransition }` | 按目标路由映射页面转场预设；单次 `nav.push(route, transition)` 显式指定的预设优先级更高 |
+| `durationScale` | `Float` | `1f` | 转场弹簧时长缩放倍率（用于调试或慢放观察，例如 `3f` 放慢 3 倍，与 `navigator.durationScale` 叠乘） |
 | `content` | `@Composable (route: String) -> Unit` | 必填 | 根据路由渲染页面内容 |
+
+### 页面切换动画预设（`MochiPageTransition`）
+
+所有预设统一由 `MochiSprings` 与 `MochiMotionTokens` 弹簧驱动，支持进入、返回、中途任意时刻打断反向连续衔接，以及系统预测性返回、手势返回、桌面鼠标侧键与 `Alt+←`：
+
+| 预设 | 适用规范与运动特征 |
+|---|---|
+| `DesktopVertical` | 桌面端平台默认：全屏保持直角贴窗口、不附加额外圆角；与静止顶栏 `MochiDesktopTopBar` 配合，正文自顶栏下沿自上而下进入、返回时对称向上收起，底层窗口保持 `1.0x` 不缩放 |
+| `IosPush` | Android 端平台默认：新页自尾端全幅推入，底层页以 `30%` 视差退让并压暗，支持共享顶栏控件原位变形 |
+| `IosModal` | iOS 底部模态面板：顶部连续圆角面板自底边升起并保留顶部堆叠边，底层页退缩至 `0.94x` 并压暗，支持向下拖动收起 |
+| `IosCover` | iOS 全屏覆盖：不透明全屏页自底边垂直升起铺满窗口，底层页原位保持 `1.0x` 静止并压暗，支持向下拖动收起 |
+| `IosZoom` | iOS 18 `.zoom` 缩放转场：配合 `mochiNavSource` + `from = key` 时执行卡片到整页的 G2 连续变形；省略 `from` 时新页自 `0.88x` 伴随散焦对焦浮现、底层页放大至 `1.06x` 退让 |
+| `MaterialSharedAxisX` | Material 3 水平共享轴：旧页向首端位移 `30.dp` 先行淡出，新页自尾端 `+30.dp` 滑入并淡入 |
+| `MaterialSharedAxisY` | Material 3 垂直共享轴：旧页向上位移 `30.dp` 先行淡出，新页自下方 `+30.dp` 滑入并淡入 |
+| `MaterialSharedAxisZ` | Material 3 纵深共享轴：旧页放大至 `1.08x` 先行淡出，新页自 `0.88x` 放大至 `1.0x` 显出 |
+| `MaterialFadeThrough` | Material 3 淡入穿透：旧页前 `35%` 原位淡出让位，新页随后自 `0.92x` 舒展至 `1.0x` 并淡入 |
+| `MaterialContainerTransform` | Material 3 容器变换：配合 `mochiNavSource` + `from = key` 时以临界阻尼零回弹曲线展开来源卡片；省略 `from` 时自居中圆角容器展开至窗口轮廓 |
+| `MaterialFade` | Material 3 纯净淡入淡出：底层保持原位静止，顶层以短周期临界阻尼弹簧平滑淡入覆盖与淡出 |
 
 ### MochiNavSpec 与 MochiNavDefaults.spec()
 
@@ -99,7 +123,7 @@ fun MapNavigation(
 
 ### 屏幕圆角与窗口玻璃取样
 
-`rememberMochiScreenCorners()` 在 AndroidX API 31+ 上读取 `WindowInsets.getRoundedCorner` 的四个物理圆角半径（单位为 `px`），并在屏幕旋转后更新；Skiko、直角屏和 AndroidX API 30 及以下均返回 `MochiScreenCorners.None`（模拟器或直角屏在顶层侧推时回退使用 `28.dp` 圆角）。侧推与来源变形期间，主机沿用这些半径或外层面板轮廓生成 Kyant G2 连续曲率路径裁切，页面静止时自动撤除裁切。
+`rememberMochiScreenCorners()` 在 AndroidX API 31+ 上读取 `WindowInsets.getRoundedCorner` 的四个物理圆角半径（单位为 `px`），并在屏幕旋转后更新；Skiko、直角屏和 AndroidX API 30 及以下均返回 `MochiScreenCorners.None`（Android 模拟器或直角屏在顶层 `IosPush` 侧推时回退使用 `28.dp` 圆角，桌面端全屏转场保持直角贴窗口不附加额外圆角）。侧推与来源变形期间，主机沿用这些半径或外层面板轮廓生成 Kyant G2 连续曲率路径裁切，页面静止时自动撤除裁切。
 
 当主题开启液态玻璃且 `windowGlass = true` 时，最外层 `MochiNavHost` 会按需录制整页画面，供菜单、警告框、面板及转场中的共享顶栏玻璃控件取样。若页面内嵌 `WebView` 等无法绘制到离屏图层的原生视图（在部分 Vulkan 设备上被玻璃离屏取样会导致渲染线程崩溃），请设置 `windowGlass = false`：
 

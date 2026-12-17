@@ -168,7 +168,7 @@ public fun MochiNavHost(
     windowGlass: Boolean = true,
     content: @Composable (route: String) -> Unit,
 ) {
-    MochiNavHost(
+    MochiNavHostImpl(
         navigator = navigator,
         defaultTransition = MochiNavDefaults.defaultTransition(),
         modifier = modifier,
@@ -199,7 +199,7 @@ public fun MochiNavHost(
     durationScale: Float = 1f,
     content: @Composable (route: String) -> Unit,
 ) {
-    MochiNavHost(
+    MochiNavHostImpl(
         navigator = navigator,
         defaultTransition = defaultTransition,
         modifier = modifier,
@@ -218,6 +218,33 @@ public fun MochiNavHost(
  */
 @Composable
 public fun MochiNavHost(
+    navigator: MochiNavigator,
+    defaultTransition: MochiPageTransition,
+    modifier: Modifier = Modifier,
+    spec: MochiNavSpec = MochiNavDefaults.spec(),
+    corners: MochiScreenCorners? = null,
+    predictiveBack: Boolean = LocalMochiPredictiveBack.current,
+    windowGlass: Boolean = true,
+    durationScale: Float = 1f,
+    pageTransition: ((route: String) -> MochiPageTransition?)? = null,
+    content: @Composable (route: String) -> Unit,
+) {
+    MochiNavHostImpl(
+        navigator = navigator,
+        defaultTransition = defaultTransition,
+        modifier = modifier,
+        spec = spec,
+        corners = corners,
+        predictiveBack = predictiveBack,
+        windowGlass = windowGlass,
+        durationScale = durationScale,
+        pageTransition = pageTransition,
+        content = content,
+    )
+}
+
+@Composable
+private fun MochiNavHostImpl(
     navigator: MochiNavigator,
     defaultTransition: MochiPageTransition,
     modifier: Modifier = Modifier,
@@ -560,9 +587,12 @@ public fun MochiNavHost(
                 )
                 .onSizeChanged { geo.size = it.toSize() }
                 .drawBehind {
-                    if (!navigator.isTransitioning) return@drawBehind
-                    val opening = navigator.entries.any { it.source != null && it.inTransition }
-                    drawRect(if (opening) geo.spec.backdrop else pushBackdrop)
+                    val hasStackedSheet = navigator.entries.any {
+                        it.source == null && navigator.under(it) != null && !navigator.effectiveTransition(it).hidesUnderlyingAtRest
+                    }
+                    if (!navigator.isTransitioning && !hasStackedSheet) return@drawBehind
+                    val useRecessedBackdrop = hasStackedSheet || navigator.entries.any { it.source != null && it.inTransition }
+                    drawRect(if (useRecessedBackdrop) geo.spec.backdrop else pushBackdrop)
                 },
         ) {
             WindowBackdropHost(windowBackdrop, demand, navigator) {
@@ -1398,7 +1428,7 @@ private fun EntryLayer(
                         }
                     } else if (isModalSheetPage) {
                         Modifier.layout { measurable, constraints ->
-                            val gap = min(ModalTopRestGap.roundToPx(), (constraints.maxHeight * 0.06f).roundToInt())
+                            val gap = min(ModalTopRestGap.roundToPx(), (constraints.maxHeight * 0.08f).roundToInt())
                             val h = (constraints.maxHeight - gap).coerceAtLeast(0)
                             val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
                             layout(constraints.maxWidth, constraints.maxHeight) { p.place(0, 0) }
