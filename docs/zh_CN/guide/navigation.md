@@ -9,7 +9,7 @@
 | 场景 | 接入方式 | 顶栏行为 |
 |---|---|---|
 | 卡片或图标展开为整页 | `mochiNavSource` + `push(route, from = key)` | 整页连同顶栏从来源容器展开，关闭时缩回来源 |
-| 列表进入详情或设置子页 | `push(route)`（不传 `from`） | Android 默认横向侧推并共享顶栏控件；Desktop 默认自顶栏下沿纵向进入并保持全屏直角贴窗口 |
+| 列表进入详情或设置子页 | `push(route)`（不传 `from`） | Android 与 Desktop 默认均采用横向侧推并共享顶栏控件（Desktop 全屏默认不附加回退圆角） |
 | 按页面或单次跳转切换动效预设 | `MochiNavHost(..., pageTransition = ...)` 或 `push(route, transition)` | 从 11 套系统级公开预设（`MochiPageTransition`）中选择对应转场 |
 | 多页面板内部导航 | 独立 `MochiNavigator` 同时传给 `MochiSheet` 与内部 `MochiNavHost` | 面板内侧推共享顶栏，返回时先退子页再关面板 |
 
@@ -79,7 +79,7 @@ fun MapNavigation(
 | `corners` | `MochiScreenCorners?` | `null` | 转场页面圆角覆盖值；`null` 在面板内继承面板轮廓，其余位置使用物理屏幕圆角；传 `MochiScreenCorners.None` 显式关闭转场圆角 |
 | `predictiveBack` | `Boolean` | `LocalMochiPredictiveBack.current` | 是否启用系统手势的预测性返回预览；设为 `false` 时普通返回与应用内全屏右滑返回照常工作，内层主机和面板自动继承 |
 | `windowGlass` | `Boolean` | `true` | 是否在最外层主机录制整页作为浮层（菜单、警告框、面板）与共享顶栏玻璃的取样来源；页面包含 `WebView` 等原生视图时传 `false` |
-| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | 未单独指定转场时的主机默认预设（Android 默认为 `IosPush`，Desktop 默认为 `DesktopVertical`） |
+| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | 未单独指定转场时的主机默认预设（Android 与 Desktop 默认均为 `IosPush`） |
 | `pageTransition` | `(route: String) -> MochiPageTransition` | `{ defaultTransition }` | 按目标路由映射页面转场预设；单次 `nav.push(route, transition)` 显式指定的预设优先级更高 |
 | `durationScale` | `Float` | `1f` | 转场弹簧时长缩放倍率（用于调试或慢放观察，例如 `3f` 放慢 3 倍，与 `navigator.durationScale` 叠乘） |
 | `content` | `@Composable (route: String) -> Unit` | 必填 | 根据路由渲染页面内容 |
@@ -90,8 +90,8 @@ fun MapNavigation(
 
 | 预设 | 适用规范与运动特征 |
 |---|---|
-| `DesktopVertical` | 桌面端平台默认：纵向共享轴不重叠交替，旧页正文在前 `35%` 向下微移 `24.dp` 并淡出净空，随后新页正文自上方 `-24.dp` 下落并淡入（返回方向对称反向）；全屏保持 `0px` 直角、底层 `1.0x` 不缩放，顶栏保持原位静止（标题模糊过渡、共享顶栏按钮原位变形） |
-| `IosPush` | Android 端平台默认：新页自尾端全幅推入，底层页以 `30%` 视差退让并压暗，支持共享顶栏控件原位变形 |
+| `DesktopVertical` | 可选纵向共享轴预设：旧页正文在前 `35%` 向下微移 `24.dp` 并淡出净空，随后新页正文自上方 `-24.dp` 下落并淡入（返回方向对称反向）；全屏保持 `0px` 直角、底层 `1.0x` 不缩放，顶栏保持原位静止（标题模糊过渡、共享顶栏按钮原位变形） |
+| `IosPush` | Android 与桌面端平台默认：新页自尾端全幅推入，底层页以 `30%` 视差退让并压暗（桌面全屏不附加回退圆角），支持共享顶栏控件原位变形 |
 | `IosModal` | iOS 底部模态面板：顶部连续圆角面板自底边升起并保留顶部堆叠边，底层页退缩至 `0.94x` 并压暗，支持向下拖动收起 |
 | `IosCover` | iOS 全屏覆盖：不透明全屏页自底边垂直升起铺满窗口，底层页原位保持 `1.0x` 静止并压暗，支持向下拖动收起 |
 | `IosZoom` | iOS 18 `.zoom` 缩放转场：配合 `mochiNavSource` + `from = key` 时执行卡片到整页的 G2 连续变形（前 `30%` 源内容淡出后再淡入目标页，避免双标题叠影）；省略 `from` 时按纵深错峰缩放交替（旧页放大至 `1.06x` 先行淡出，新页随后自 `0.90x` 放大淡入） |

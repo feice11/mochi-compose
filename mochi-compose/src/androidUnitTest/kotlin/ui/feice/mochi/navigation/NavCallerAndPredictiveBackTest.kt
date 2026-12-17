@@ -300,7 +300,7 @@ class NavCallerAndPredictiveBackTest {
             assertEquals(1f, detail.move.value, 1e-3f)
         }
 
-        // 左边缘预测性返回拖动至 50% 屏宽：首帧快速响应，微弹簧收敛至渐进阻尼曲线 1f - dampedBackDrag(0.5f, true) ≈ 0.706f
+        // 左边缘预测性返回拖动至 50% 屏宽：按 v0.3.0 曲线直接 1:1 写入 back 通道（无 32ms 微弹簧与双曲阻尼滞后）
         rule.mainClock.autoAdvance = false
         rule.runOnIdle {
             dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 300f, 0f, BackEventCompat.EDGE_LEFT))
@@ -318,32 +318,23 @@ class NavCallerAndPredictiveBackTest {
         rule.mainClock.advanceTimeByFrame()
         rule.waitForIdle()
         rule.runOnIdle {
-            assertTrue("首帧必须立即响应跟手位移", detail.progress.value < 0.85f)
-        }
-        rule.mainClock.advanceTimeBy(80)
-        rule.waitForIdle()
-        val expectedAtHalf = 1f - dampedBackDrag(0.5f, sourceMorph = true) // ≈ 0.7059f
-        rule.runOnIdle {
-            assertEquals(expectedAtHalf, detail.progress.value, 0.005f)
-            assertEquals(expectedAtHalf, detail.move.value, 0.005f)
-            assertEquals(expectedAtHalf, effectiveClip(detail), 0.005f)
-            assertEquals(0f, detail.back.value, 1e-4f)
+            assertEquals(0.5f, detail.back.value, 1e-4f)
+            assertEquals(1f, detail.progress.value, 1e-4f)
+            assertEquals(1f, detail.move.value, 1e-4f)
             assertNull(detail.callerSideExit)
         }
 
-        // 往左滑回至 20% 屏宽：进度沿同一无状态阻尼曲线精确可逆回升至 ≈ 0.851f
+        // 往左滑回至 20% 屏宽：back 1:1 精确回退至 0.2f
         rule.runOnIdle {
             dispatcher.dispatchOnBackProgressed(BackEventCompat(hostWidthPx * 0.2f, 300f, 0.2f, BackEventCompat.EDGE_LEFT))
         }
-        rule.mainClock.advanceTimeBy(80)
+        rule.mainClock.advanceTimeByFrame()
         rule.waitForIdle()
-        val expectedAtTwenty = 1f - dampedBackDrag(0.2f, sourceMorph = true) // ≈ 0.8515f
         rule.runOnIdle {
-            assertEquals(expectedAtTwenty, detail.progress.value, 0.005f)
-            assertEquals(expectedAtTwenty, detail.move.value, 0.005f)
+            assertEquals(0.2f, detail.back.value, 1e-4f)
         }
 
-        // 取消返回手势：平滑恢复至 1.0f 整屏静止态
+        // 取消返回手势：沿 spec.cancel 平滑恢复至 back = 0f 整屏静止态
         rule.runOnIdle {
             dispatcher.dispatchOnBackCancelled()
         }
@@ -352,13 +343,14 @@ class NavCallerAndPredictiveBackTest {
         rule.runOnIdle {
             assertFalse(detail.backActive)
             assertEquals("detail", nav.current)
+            assertEquals(0f, detail.back.value, 1e-3f)
             assertEquals(1f, detail.progress.value, 1e-3f)
             assertEquals(1f, detail.move.value, 1e-3f)
         }
     }
 
     @Test
-    fun predictiveBackRightEdgeIgnoresPreviewAndPopsCleanlyOnCommit() {
+    fun predictiveBackRightEdgePreviewsAndPopsCleanlyOnCommit() {
         lateinit var nav: MochiNavigator
         lateinit var dispatcher: OnBackPressedDispatcher
         var hostWidthPx = 0f
@@ -394,7 +386,7 @@ class NavCallerAndPredictiveBackTest {
         rule.waitForIdle()
         val detail = nav.entries.last()
 
-        // 右边缘滑动全程不触发预测性返回预览：backActive == false 且 progress == 1.0f 完全静止
+        // 右边缘滑动同样按 v0.3.0 实时触发预测性返回预览（back = 0.6f, backEdge = EDGE_RIGHT）
         rule.mainClock.autoAdvance = false
         rule.runOnIdle {
             dispatcher.dispatchOnBackStarted(BackEventCompat(hostWidthPx, 300f, 0f, BackEventCompat.EDGE_RIGHT))
@@ -403,26 +395,27 @@ class NavCallerAndPredictiveBackTest {
         rule.mainClock.advanceTimeByFrame()
         rule.waitForIdle()
         rule.runOnIdle {
-            assertFalse(detail.backActive)
-            assertFalse(detail.inTransition)
-            assertEquals(1f, detail.progress.value, 1e-4f)
-            assertEquals(1f, detail.move.value, 1e-4f)
-            assertEquals(0f, detail.back.value, 1e-4f)
+            assertTrue(detail.backActive)
+            assertTrue(detail.inTransition)
+            assertEquals(BackEventCompat.EDGE_RIGHT, detail.backEdge)
+            assertEquals(0.6f, detail.back.value, 1e-4f)
         }
 
-        // 右边缘取消：保持在当前页无任何抖动
+        // 右边缘取消：弹回整屏静止态
         rule.runOnIdle {
             dispatcher.dispatchOnBackCancelled()
         }
-        rule.mainClock.advanceTimeByFrame()
+        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         rule.runOnIdle {
             assertEquals("detail", nav.current)
             assertFalse(detail.backActive)
+            assertEquals(0f, detail.back.value, 1e-3f)
             assertEquals(1f, detail.progress.value, 1e-4f)
         }
 
         // 右边缘再次滑动并松手确认返回：正常调用 navigator.pop() 执行退出动画返回上一页
+        rule.mainClock.autoAdvance = false
         rule.runOnIdle {
             dispatcher.dispatchOnBackStarted(BackEventCompat(hostWidthPx, 300f, 0f, BackEventCompat.EDGE_RIGHT))
             dispatcher.dispatchOnBackProgressed(BackEventCompat(hostWidthPx * 0.35f, 300f, 0.65f, BackEventCompat.EDGE_RIGHT))

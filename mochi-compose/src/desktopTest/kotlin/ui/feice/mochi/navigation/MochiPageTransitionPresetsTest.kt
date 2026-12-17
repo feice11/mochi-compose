@@ -298,13 +298,15 @@ class MochiPageTransitionPresetsTest {
                 backInput.start()
                 repeat(2) { stepFrame() }
                 backInput.progress(0.45f)
-                repeat(6) { stepFrame() }
+                repeat(4) { stepFrame() }
+                val effectiveVis = if (entry.source == null) slideProgress(entry) else 1f - entry.back.value
                 assertTrue(
-                    "${spec.rowTitle} 预测性返回应驱动进度回退（实测 ${entry.progress.value}）",
-                    entry.progress.value < 0.88f,
+                    "${spec.rowTitle} 预测性返回应驱动进度回退（实测 $effectiveVis）",
+                    effectiveVis < 0.88f,
                 )
                 backInput.cancel()
                 repeat(55) { stepFrame() }
+                assertEquals("${spec.rowTitle} 预测性返回取消后 back 应归零", 0f, entry.back.value, 1e-3f)
                 assertEquals("${spec.rowTitle} 预测性返回取消后应弹回 1f", 1f, entry.progress.value, 1e-3f)
 
                 // 2) 正常 pop 退出收敛回根页

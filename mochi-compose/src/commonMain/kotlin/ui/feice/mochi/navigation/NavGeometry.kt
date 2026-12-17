@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -42,45 +41,6 @@ import ui.feice.mochi.shape.addG2RoundRect
 import ui.feice.mochi.utils.BackEventCompat
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
-
-/**
- * 导航返回跟手双曲渐进阻尼：输入归一化正向拖动比 u = max(0, dx / span)，输出阻尼后的返回幅度 [0, m)。
- * C^∞ 光滑单调且 100% 无状态可逆（滑到哪跟到哪，往回滑沿原曲线精确退回）：
- * - 来源卡片变形返回 (sourceMorph = true)：k = 0.90f, m = 0.85f（初段紧贴手指，中后段渐进橡皮筋张力，整屏拖满保持 progress >= 0.563 页面不提前缩没）；
- * - 侧推返回 / CallerSideExit (sourceMorph = false)：k = 0.95f, m = 2.20f（初段近似 1:1 跟手，中后段温和阻尼韧性）。
- */
-internal fun dampedBackDrag(u: Float, sourceMorph: Boolean): Float {
-    val x = u.coerceAtLeast(0f)
-    if (x <= 0f) return 0f
-    val k = if (sourceMorph) 0.90f else 0.95f
-    val m = if (sourceMorph) 0.85f else 2.20f
-    return (k * x) / (1f + (k / m) * x)
-}
-
-/** 32ms 响应时间的一维临界阻尼微弹簧角频率 ω = 2π / 0.032 */
-private const val BackFollowSpringOmega = 196.34955f
-
-/**
- * 一维临界阻尼微弹簧解析步进（零过冲、任意帧率无条件稳定）：
- * 原地更新 `state[0]`（当前位置）与 `state[1]`（当前速度）。
- */
-internal fun stepBackFollowSpring(state: FloatArray, target: Float, dtSeconds: Float) {
-    if (dtSeconds <= 0f) return
-    val dt = dtSeconds.coerceAtMost(0.05f)
-    val y0 = state[0] - target
-    val v0 = state[1]
-    val c2 = v0 + BackFollowSpringOmega * y0
-    val decay = exp(-BackFollowSpringOmega * dt)
-    val nextPos = target + (y0 + c2 * dt) * decay
-    val nextVel = (v0 - BackFollowSpringOmega * c2 * dt) * decay
-    if (abs(target - nextPos) <= 1e-4f && abs(nextVel) <= 1e-3f) {
-        state[0] = target
-        state[1] = 0f
-    } else {
-        state[0] = nextPos
-        state[1] = nextVel
-    }
-}
 
 /** 一帧里来源变形页或前景页的几何状态 */
 internal class TopFrame(

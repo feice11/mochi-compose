@@ -98,7 +98,7 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     /**
      * 打开一页。
      * @param from 来源元素的 key（[mochiNavSource]）。给了就从那个元素「打开应用」式地长成整页，关闭时缩回去；
-     *   不给则采用当前宿主默认转场（Android 默认 [MochiPageTransition.IosPush]，Desktop 默认 [MochiPageTransition.DesktopVertical]）
+     *   不给则采用当前宿主默认转场（Android 与 Desktop 默认均为 [MochiPageTransition.IosPush]）
      */
     public fun push(route: String, from: String? = null) {
         pushInternal(route = route, from = from, explicitTransition = null)
@@ -159,7 +159,11 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         val open = entries.filter { !it.closing }
         if (open.size <= 1) return false
         val target = open.last()
-        finishReturnsTo(target)
+        if (target.source != null) {
+            finishReturnsTo(target)
+        } else {
+            finishSourceReturnsTo(target)
+        }
         target.closing = true
         return true
     }

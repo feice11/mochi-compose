@@ -220,7 +220,6 @@ class PageTransitionsPageTest {
                         desktopNav = rememberMochiNavigator("sharedbar")
                         MochiNavHost(
                             navigator = desktopNav,
-                            defaultTransition = MochiPageTransition.DesktopVertical,
                         ) { route ->
                             when {
                                 route == "sharedbar" -> SharedBarPage(sharedBarEntry)

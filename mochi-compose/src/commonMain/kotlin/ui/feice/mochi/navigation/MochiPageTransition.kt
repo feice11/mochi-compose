@@ -13,20 +13,20 @@ import ui.feice.mochi.anim.MochiSprings
  *
  * 所有预设统一基于 [MochiSprings] / [MochiMotionTokens] 弹簧令牌驱动，支持推入、返回、中途任意时刻反向打断连续衔接，
  * 以及系统预测性返回、应用内手势返回、桌面端鼠标侧键与 `Alt+←` 返回：
- * - 桌面端默认采用 [DesktopVertical]（纵向共享轴不重叠交替：旧页向下微移先行淡出、新页自上方下落淡入，全屏保持直角贴窗口、底层窗口不缩放，顶栏保持静止并支持标题模糊过渡与共享顶栏控件原位变形）；
- * - Android 端默认采用 [IosPush]（保持既有横向视差侧推与共享顶栏原位变形）。
+ * - Android 与桌面端默认均采用 [IosPush]（横向视差侧推、底层压暗与共享顶栏原位变形；桌面端全屏默认不附加回退圆角）；
+ * - [DesktopVertical] 作为可选纵向共享轴预设保留。
  */
 public enum class MochiPageTransition {
     /**
-     * 桌面纵向共享轴转场（桌面端平台默认）：
+     * 桌面纵向共享轴转场（可选预设）：
      * 旧页正文先行向下微移 `24.dp` 并淡出净空，随后新页正文自上方 `-24.dp` 下落并淡入，任意帧两页内容零重叠；
-     * 返回方向沿垂直轴对称反向（顶页向上微移淡出，底页自下方微升淡入）。顶栏保持原位静止（标题模糊过渡、共享顶栏按钮原位变形），全屏直角、不缩放底层。
+     * 返回方向沿垂直轴对称反向（顶页向下微移淡出，底页自上方下落淡入）。顶栏保持原位静止（标题模糊过渡、共享顶栏按钮原位变形），全屏直角、不缩放底层。
      */
     DesktopVertical,
 
     /**
-     * iOS 标准横向侧推（Android 端平台默认）：
-     * 新页自尾端向首端全幅推入，底层页以 `30%` 视差反向退让并压暗，支持共享顶栏控件原位变形。
+     * iOS 标准横向侧推（Android 与桌面端平台默认）：
+     * 新页自尾端向首端全幅推入，底层页以 `30%` 视差反向退让并压暗（桌面端全屏不附加回退圆角，面板内不压暗逻辑与 Android 一致），支持共享顶栏控件原位变形。
      */
     IosPush,
 
@@ -89,7 +89,7 @@ public enum class MochiPageTransition {
 
     public companion object {
         /**
-         * 当前运行平台的默认无源页面转场：Android 为 [IosPush]，Desktop 为 [DesktopVertical]。
+         * 当前运行平台的默认无源页面转场：Android 与 Desktop 均为 [IosPush]（桌面端默认不附加回退圆角）。
          */
         public val PlatformDefault: MochiPageTransition
             get() = platformDefaultPageTransition()

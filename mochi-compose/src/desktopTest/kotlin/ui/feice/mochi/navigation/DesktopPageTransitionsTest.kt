@@ -77,8 +77,8 @@ import ui.feice.mochi.window.rememberMochiWindowBackState
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class DesktopPageTransitionsTest {
     @Test
-    fun desktopDefaultUsesTopToBottomVerticalWithSquareCornersStationaryTopBarAndZeroUnderScale() {
-        assertEquals(MochiPageTransition.DesktopVertical, MochiPageTransition.PlatformDefault)
+    fun desktopDefaultIsIosPushWithoutFallbackCornersAndOptionalDesktopVerticalRemainsAvailable() {
+        assertEquals(MochiPageTransition.IosPush, MochiPageTransition.PlatformDefault)
         assertFalse(platformUsesSlideFallbackCorner)
 
         val sceneW = 540
@@ -103,6 +103,7 @@ class DesktopPageTransitionsTest {
                     nav = rememberMochiNavigator("overview")
                     DesktopVerticalStage(
                         navigator = nav,
+                        defaultTransition = MochiPageTransition.DesktopVertical,
                         rootPageBg = rootPageBg,
                         childPageBg = childPageBg,
                         childHeaderAccent = childHeaderAccent,
@@ -126,7 +127,7 @@ class DesktopPageTransitionsTest {
                 repeat(4) { stepFrame() }
                 stepFrame()
             }
-            assertEquals(MochiPageTransition.DesktopVertical, defaultTransitionFromTheme)
+            assertEquals(MochiPageTransition.IosPush, defaultTransitionFromTheme)
 
             // 使用 3× 慢放捕获足够稠密的真实弹簧中间帧，同时验证 durationScale
             nav.durationScale = 3f
@@ -316,30 +317,31 @@ class DesktopPageTransitionsTest {
 
             stepFrames(5)
 
-            // 1. 预测性返回手势进度实时驱动 DesktopVertical 纵向进度，取消后弹回 1f，再次拖动并提交后完成纵向退出
+            // 1. 预测性返回手势进度实时驱动桌面默认 IosPush 可见进度，取消后弹回 1f，再次拖动并提交后连续退出
             pushAndSettleChild()
             val entry1 = nav.entries.last()
+            assertEquals(MochiPageTransition.IosPush, nav.effectiveTransition(entry1))
             predictiveInput.start()
             stepFrames(2)
             predictiveInput.progress(0.42f)
-            stepFrames(6)
+            stepFrames(4)
             assertTrue(
-                "预测性返回手势应实时驱动 DesktopVertical 进度下降（实测 ${entry1.progress.value}）",
-                entry1.progress.value in 0.45f..0.82f,
+                "预测性返回手势应实时驱动侧推可见进度下降（实测 ${slideProgress(entry1)}）",
+                slideProgress(entry1) in 0.50f..0.70f,
             )
             predictiveInput.cancel()
             stepFrames(45)
-            assertEquals("取消预测性返回后应恢复到完全打开态", 1f, entry1.progress.value, 1e-3f)
+            assertEquals("取消预测性返回后应恢复到完全打开态", 1f, slideProgress(entry1), 1e-3f)
 
             predictiveInput.start()
             stepFrames(2)
             predictiveInput.progress(0.48f)
-            stepFrames(5)
-            val midBeforeCommit = entry1.progress.value
-            assertTrue(midBeforeCommit < 0.80f)
+            stepFrames(4)
+            val midBeforeCommit = slideProgress(entry1)
+            assertTrue(midBeforeCommit < 0.70f)
             predictiveInput.complete()
             stepFrames(2)
-            assertTrue("提交预测性返回后应从当前纵向进度连续向上收起，不得跳回 1f", entry1.progress.value <= midBeforeCommit + 0.02f)
+            assertTrue("提交预测性返回后应从当前侧推位置连续收起，不得跳回 1f", slideProgress(entry1) <= midBeforeCommit + 0.02f)
             stepFrames(45)
             assertEquals(listOf("overview"), nav.backStack)
 
@@ -421,6 +423,7 @@ private fun DesktopVerticalStage(
     childPageBg: Color,
     childHeaderAccent: Color,
     topBarHeightDp: Int,
+    defaultTransition: MochiPageTransition = MochiNavDefaults.defaultTransition(),
     onMeasureHostLeft: (Int) -> Unit = {},
 ) {
     val railItems = remember {
@@ -459,6 +462,7 @@ private fun DesktopVerticalStage(
     ) {
         MochiNavHost(
             navigator = navigator,
+            defaultTransition = defaultTransition,
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { coords ->
