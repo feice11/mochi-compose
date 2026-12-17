@@ -102,7 +102,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 修改种子色、取色算法（`PaletteStyle`）或明暗模式时，`MochiTheme` 通过 `animateMochiColorScheme` 在 `420ms` 内平滑插值整套色板，组件内部不对颜色重复加动画。切换整套外观风格使用原位模糊 `crossfade`；切换深浅色模式使用 `MochiThemeRevealHost` 从触点圆形揭开（明暗未实际改变时直接生效，揭开期间传入 `animate = !reveal.isRevealing` 保持新画面一步到位，避免与色板插值叠加）。
 
-玻璃标签栏在选中与未选中状态下都使用实心图标（`selectedIcon`，对应 SF Symbols `.fill`），依靠颜色与选中胶囊区分状态；纯色标签栏保持未选中描边、选中实心。头像使用同心带缝外框组件（可点击用 `MochiAvatarButton`，静态展示用 `MochiFramedAvatar`），不手绘外圈。
+玻璃标签栏在选中与未选中状态下都使用实心图标（`selectedIcon`，对应 SF Symbols `.fill`），依靠颜色与选中胶囊区分状态；纯色标签栏保持未选中描边、选中实心。常驻侧栏（`MochiNavigationRail`）遵循底栏同一规则：**选中指示块不加阴影与描边，配色与底栏同源（`MochiTabBarDefaults.colors()`），外框圆角由运行时实际间距推导保持同心**，且按压高光仅跟随并裁剪在被按的那一项内（不点亮整条侧栏容器）。头像使用同心带缝外框组件（可点击用 `MochiAvatarButton`，静态展示用 `MochiFramedAvatar`），不手绘外圈。
 
 ## 四、文字
 

@@ -383,9 +383,12 @@ private fun railTargetRowHeight(
     lineHeightSp: androidx.compose.ui.unit.TextUnit,
 ): Dp = when {
     isTile && hasAnyLabel -> with(density) { maxOf(64.dp, 48.dp + (if (lineHeightSp.isSp) lineHeightSp else 16.sp).toDp()) }
+
     isTile -> TileIconOnlyRowHeight
+
     // 胶囊样式严格恢复 d547dfb 原尺寸：带字行高 maxOf(60.dp, 42.dp + lineHeight)，仅图标行高 MinItemHeight (52.dp)
     hasAnyLabel -> with(density) { maxOf(60.dp, 42.dp + (if (lineHeightSp.isSp) lineHeightSp else 16.sp).toDp()) }
+
     else -> MochiNavigationRailDefaults.MinItemHeight
 }
 
