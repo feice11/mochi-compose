@@ -265,10 +265,10 @@ public object MochiScrollIndicatorDefaults {
     /** 按住可见滑块触发拖拽所需的静止时长（毫秒）。 */
     public const val LongPressMillis: Long = 250L
 
-    /** 旧版展宽时长，保留供兼容。内置滑块使用 Control 弹簧。 */
+    /** 抓住滑块时的粗细展宽时长（毫秒）。 */
     public const val ExpandMillis: Int = 200
 
-    /** 旧版收回时长，保留供兼容。内置滑块使用 Settle 弹簧。 */
+    /** 松开滑块时的粗细收回时长（毫秒）。 */
     public const val RetractMillis: Int = 300
 }
 

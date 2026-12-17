@@ -70,7 +70,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -265,7 +264,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
     var shown by remember { mutableStateOf<MochiToastData?>(null) }
     var closing by remember { mutableStateOf(false) }
     var settled by remember { mutableStateOf(false) }
-    val presence = remember { MochiSpringState(0f) }
+    val presence = remember { Animatable(0f) }
     val drag = remember { Animatable(0f) }
     val press = remember { Animatable(1f) }
     var held by remember { mutableStateOf(false) }

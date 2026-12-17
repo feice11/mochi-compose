@@ -45,7 +45,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.navigation.MochiScreenCorners
 import ui.feice.mochi.navigation.rememberMochiScreenCorners
@@ -168,12 +167,14 @@ public class MochiThemeRevealState internal constructor(private val scope: Corou
                 flush()
                 withFrameNanos { }
                 withFrameNanos { }
-                val spec = when {
-                    fade -> tween<Float>(FadeMillis, easing = FadeEasing)
-                    chained -> MochiMotionTokens.Settle
-                    else -> MochiMotionTokens.Page
+                val millis = if (fade) {
+                    FadeMillis
+                } else if (chained) {
+                    ChainMillis
+                } else {
+                    RevealMillis
                 }
-                progress.animateTo(1f, spec)
+                progress.animateTo(1f, tween(millis, easing = if (fade) FadeEasing else RevealEasing))
             } finally {
                 if (gen == generation) {
                     capturing = null
@@ -520,6 +521,7 @@ private class FallbackRevealPainter {
     }
 }
 
+private const val RevealMillis = 640
 private const val FadeMillis = 500
 private val FadeOutBlur = 18.dp
 private const val CrossfadeBlurInEnd = 0.35f
@@ -539,5 +541,9 @@ internal fun crossfadeBlurredAlpha(progress: Float): Float {
 
 // 模糊交叉淡化：和配色插值（420ms FastOutSlowIn）差不多的节奏
 private val FadeEasing = CubicBezierEasing(0.33f, 0f, 0.2f, 1f)
+private const val ChainMillis = 500
 private const val StartScale = 0.97f
 private const val ChainScale = 0.99f
+
+// 起步快、收尾很长：先冲出去，最后贴着屏幕轮廓慢慢收
+private val RevealEasing = CubicBezierEasing(0.3f, 0f, 0.12f, 1f)

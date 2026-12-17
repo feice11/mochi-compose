@@ -3,6 +3,9 @@
 
 package ui.feice.mochi.demo.pages.vibrancy
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,9 +26,10 @@ import java.util.LinkedHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiSpringState
-import ui.feice.mochi.anim.mochiReduceMotion
+
+/** 挤压平移的时长和曲线 */
+private const val SqueezeMillis = 750
+private val SqueezeEasing = CubicBezierEasing(0.25f, 0.1f, 0.1f, 1f)
 
 /** 旧页被挤走时只跟着走这么多（新页走满一整屏宽） */
 private const val SqueezeParallax = 0.3f
@@ -35,20 +39,14 @@ private const val SqueezeParallax = 0.3f
 internal fun <T> SqueezeSlide(target: T, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
     var current by remember { mutableStateOf(target) }
     var previous by remember { mutableStateOf<T?>(null) }
-    val p = remember { MochiSpringState(1f) }
-    val reduce = mochiReduceMotion()
-    LaunchedEffect(target, reduce) {
-        if (reduce) {
-            current = target
-            previous = null
-            p.snapTo(1f)
-            return@LaunchedEffect
-        }
+    val p = remember { Animatable(1f) }
+    LaunchedEffect(target) {
         if (target == current) return@LaunchedEffect
         previous = current
         current = target
         p.snapTo(0f)
-        p.animateTo(1f, MochiMotionTokens.Page)
+        // 用定长缓动：弹簧停在阈值前一点，收尾会把剩下的一截瞬间跳过去
+        p.animateTo(1f, tween(SqueezeMillis, easing = SqueezeEasing))
         previous = null
     }
     Box(modifier.clipToBounds()) {

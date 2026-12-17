@@ -3,6 +3,8 @@
 
 package ui.feice.mochi.effect.content
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import ui.feice.mochi.anim.MochiSpringState
+import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.utils.needsGlBlur
 
@@ -55,7 +57,7 @@ private class BounceNode(private var last: Any?, var depth: Float) :
     Modifier.Node(),
     CompositionLocalConsumerModifierNode,
     LayoutModifierNode {
-    private var scale = MochiSpringState(1f)
+    private val scale = Animatable(1f)
     private var active by mutableStateOf(false)
     private var job: Job? = null
 
@@ -66,15 +68,20 @@ private class BounceNode(private var last: Any?, var depth: Float) :
         job?.cancel()
         job = coroutineScope.launch {
             active = true
-            scale.pulse(restValue = 1f, amplitude = -depth)
-            active = false
+            try {
+                // 压下去很快，弹回来带一点过冲
+                scale.animateTo(1f - depth, tween(70))
+                scale.animateTo(1f, MochiMotionTokens.Bounce)
+            } finally {
+                scale.snapTo(1f)
+                active = false
+            }
         }
     }
 
     override fun onDetach() {
         job?.cancel()
         job = null
-        scale = MochiSpringState(1f)
         active = false
     }
 

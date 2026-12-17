@@ -21,7 +21,6 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 
 /**
  * 纵轴刻度：步长只取 1 / 2 / 5 × 10ⁿ，取和「数据跨度 ÷ (期望条数 - 1)」在对数上最接近的那个，
@@ -136,30 +135,13 @@ internal class ChartSnapshot(
     }
 }
 
-/** 环形图不使用直角坐标轴，避免为极大或极小的权重计算无用的纵轴刻度。 */
-internal fun sectorSnapshot(points: ImmutableList<MochiChartPoint>): ChartSnapshot = ChartSnapshot(
-    series = persistentListOf(MochiChartSeries(name = "", points = points)),
-    labels = Array(points.size) { points[it].label },
-    values = arrayOf(FloatArray(points.size) { i -> points[i].value.let { if (it.isFinite() && it > 0f) it else 0f } }),
-    stacked = false,
-    yMin = 0f,
-    yMax = 1f,
-    ticks = FloatArray(0),
-    tickLayouts = emptyArray(),
-    axisWidth = 0f,
-    tickHeight = 0f,
-    xLayouts = emptyArray(),
-    xLabelWidth = 0f,
-    xLabelHeight = 0f,
-)
-
 internal fun chartSnapshot(
     series: ImmutableList<MochiChartSeries>,
     stacked: Boolean,
     includeZero: Boolean,
     tickCount: Int,
     axisFormatter: (Float) -> String,
-    measurer: TextMeasurer,
+    measurer: TextMeasurer?,
     style: TextStyle,
 ): ChartSnapshot {
     val count = series.firstOrNull()?.points?.size ?: 0
@@ -194,9 +176,15 @@ internal fun chartSnapshot(
         hi = 1f
     }
     val scale = niceScale(lo, hi, includeZero || stacked, tickCount)
-    val ticks = if (count == 0) FloatArray(0) else scale.ticks
-    val tickLayouts = Array(ticks.size) { measurer.measure(axisFormatter(ticks[it]), style, maxLines = 1, softWrap = false) }
-    val xLayouts = Array(count) { measurer.measure(labels[it], style, maxLines = 1, softWrap = false) }
+    val ticks = if (count == 0 || measurer == null) FloatArray(0) else scale.ticks
+    val tickLayouts = Array(ticks.size) { measurer!!.measure(axisFormatter(ticks[it]), style, maxLines = 1, softWrap = false) }
+    val xLayouts = if (measurer ==
+        null
+    ) {
+        emptyArray()
+    } else {
+        Array(count) { measurer.measure(labels[it], style, maxLines = 1, softWrap = false) }
+    }
     var axisWidth = 0f
     var tickHeight = 0f
     for (l in tickLayouts) {
@@ -304,8 +292,6 @@ internal class ChartTransition(initial: ChartSnapshot, entering: Boolean, reduce
 
     fun value(s: Int, i: Int, g: Float): Float {
         // 手动判界：getOrNull 返回 Float? 会装箱，这里每帧每点都要调
-        // 大幅下降时 a + (b - a) 会丢掉较小的 b，落定后直接取目标值。
-        if (g == 1f) return target.values[s][i]
         val row = if (s < from.size) from[s] else null
         val a = if (row != null && i < row.size) row[i] else 0f
         val b = target.values[s][i]

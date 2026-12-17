@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
@@ -46,16 +45,16 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import ui.feice.mochi.anim.SpringAxis
-import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.effect.content.glContentEffect
 import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.GlassMergeMax
 import ui.feice.mochi.effect.glass.engine.LiquidPressSpec
+import ui.feice.mochi.effect.glass.engine.LiquidSpring
+import ui.feice.mochi.effect.glass.engine.LiquidTrack
 import ui.feice.mochi.effect.glass.engine.LiquidTracks
 import ui.feice.mochi.effect.glass.engine.at
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
@@ -114,14 +113,14 @@ public class MochiGlassItem internal constructor(
     internal var ty = 0f
     internal var w by mutableFloatStateOf(44f)
     internal var h by mutableFloatStateOf(44f)
-    internal val px = SpringAxis(positionSpring.omega, positionSpring.damping)
-    internal val py = SpringAxis(positionSpring.omega, positionSpring.damping)
-    internal val pw = SpringAxis(sizeSpring.omega, sizeSpring.damping)
-    internal val ph = SpringAxis(sizeSpring.omega, sizeSpring.damping)
-    internal val press = SpringAxis(LiquidPressSpec.DownOmega, LiquidPressSpec.DownZeta, 1f)
+    internal val px = LiquidSpring(positionSpring.omega, positionSpring.damping)
+    internal val py = LiquidSpring(positionSpring.omega, positionSpring.damping)
+    internal val pw = LiquidSpring(sizeSpring.omega, sizeSpring.damping)
+    internal val ph = LiquidSpring(sizeSpring.omega, sizeSpring.damping)
+    internal val press = LiquidSpring(LiquidPressSpec.DownOmega, LiquidPressSpec.DownZeta, 1f)
     internal var leaving = false
-    internal var bloomSession: Any? = null
-    internal var returningTo: MochiGlassItem? = null
+    internal var kf: Keyframes? = null
+    internal var skf: SourceKeyframes? = null
     internal var blurT = -1f
     internal var blurS = 1f
     internal var op = -1f
@@ -137,21 +136,22 @@ public class MochiGlassItem internal constructor(
 
     /** 这块现在的大小（px，含按压放大） */
     public val size: Size get() = Size(rw, rh)
+
+    internal class Keyframes(var t: Float, val track: LiquidTrack, val sx: Float, val sy: Float)
+
+    internal class SourceKeyframes(var t: Float, val track: LiquidTrack, val dx: Float, val dy: Float)
 }
 
 /**
  * 一组会融在一起的玻璃（SwiftUI 的 GlassEffectContainer）：所有可见的块画成一块玻璃的光滑并集，
- * 间距小于材质的 [MochiGlass.spacing] 时开始连起来。块的出现、消失共享位置与尺寸弹簧
- * （[bloom]：新块从来源中心以 20% 大小长出、收回时重新汇入来源），中途折返保留速度。
+ * 间距小于材质的 [MochiGlass.spacing] 时开始连起来。块的出现、消失用网页版逐帧录下的 SwiftUI glassEffectID 轨迹
+ * （[bloom]：新块从来源中心以 20% 大小长出、在来源里鼓起再脱离；收回时反过来），过程中内容按原生曲线模糊。
  */
 @Stable
 public class MochiGlassGroupState {
     internal val items = ArrayList<MochiGlassItem>()
-    internal var membership by mutableIntStateOf(0)
-        private set
     internal var tick by mutableIntStateOf(0)
     internal var wake by mutableIntStateOf(0)
-    internal var attached by mutableStateOf(false)
     internal var pressed: MochiGlassItem? = null
     internal var pressAt = Offset.Zero
     internal var onPress: ((Offset) -> Unit)? = null
@@ -166,7 +166,6 @@ public class MochiGlassGroupState {
     ): MochiGlassItem = MochiGlassItem(cornerRadius, visible, positionSpring, sizeSpring).also {
         it.owner = this
         items += it
-        membership++
         wake++
     }
 
@@ -180,7 +179,7 @@ public class MochiGlassGroupState {
         if (item.owner === this) {
             item.owner = null
         }
-        if (items.remove(item)) membership++
+        items -= item
         wake++
     }
 
@@ -192,8 +191,7 @@ public class MochiGlassGroupState {
         item.w = size.width
         item.h = size.height
         wake++
-        // 收回中仍记录最新布局供下次展开，避免布局回调把子项拽回原位。
-        if (item.returningTo != null) return
+        if (item.kf != null) return
         item.px.target = center.x
         item.py.target = center.y
         item.pw.target = size.width
@@ -239,73 +237,55 @@ public class MochiGlassGroupState {
         wake++
     }
 
-    /** 从来源中心长出或收回。挂起至本次运动落定、被新目标接管或容器离开组合。 */
+    /**
+     * 从 [source] 长出 [items]（[leaving] = false），或把它们收回 [source]（true）。按离来源远近排序，最近的走 near 轨迹、
+     * 其余的走 far 轨迹并依次晚 35ms；来源自己朝它们的方向被挤一下。挂起到全部走完
+     */
     public suspend fun bloom(source: MochiGlassItem, items: List<MochiGlassItem>, leaving: Boolean) {
-        val session = startBloom(source, items, leaving)
-        if (!attached || (currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f) {
-            for (item in items) {
-                if (item.bloomSession === session) finishBloom(item)
+        val sx = source.tx
+        val sy = source.ty
+        val ranked = items.sortedBy { hypot(it.tx - sx, it.ty - sy) }
+        var mx = 0f
+        var my = 0f
+        var dur = 0f
+        ranked.forEachIndexed { i, e ->
+            val tr = if (leaving) {
+                if (i == 0) LiquidTracks.InNear else LiquidTracks.InFar
+            } else {
+                if (i == 0) LiquidTracks.OutNear else LiquidTracks.OutFar
             }
-            if (attached) {
-                source.px.snap(source.tx)
-                source.py.snap(source.ty)
-            }
-            tick++
-            return
-        }
-        snapshotFlow {
-            tick
-            wake
-            !attached || items.none { it.owner === this && it.bloomSession === session }
-        }.first { it }
-    }
-
-    internal fun startBloom(source: MochiGlassItem, items: List<MochiGlassItem>, leaving: Boolean): Any {
-        val session = Any()
-        var dx = 0f
-        var dy = 0f
-        for (e in items) {
-            if (e === source || e.owner !== this || (leaving && !e.visible)) continue
-            // 只有首次长出时设定起点。再次展开或反向收回只改目标，沿用四个轴的速度。
-            if (!e.visible) {
-                e.px.snap(source.px.x)
-                e.py.snap(source.py.x)
-                e.pw.snap(e.w * 0.2f)
-                e.ph.snap(e.h * 0.2f)
+            if (!leaving) {
                 e.visible = true
+                e.px.x = sx
+                e.py.x = sy
+                e.px.v = 0f
+                e.py.v = 0f
+                e.pw.x = e.w * 0.2f
+                e.ph.x = e.h * 0.2f
+                e.pw.v = 0f
+                e.ph.v = 0f
                 syncItemVisual(e)
             }
-            e.bloomSession = session
-            e.returningTo = if (leaving) source else null
             e.leaving = leaving
-            e.px.target = if (leaving) source.tx else e.tx
-            e.py.target = if (leaving) source.ty else e.ty
-            e.pw.target = if (leaving) e.w * 0.2f else e.w
-            e.ph.target = if (leaving) e.h * 0.2f else e.h
-            dx += e.tx - source.tx
-            dy += e.ty - source.ty
+            val delay = max(0, i - 1) * 0.035f
+            e.kf = MochiGlassItem.Keyframes(-delay, tr, sx, sy)
+            e.blurT = 0f
+            e.blurS = 1.08f + 0.07f * min(i, 2)
+            mx += e.tx - sx
+            my += e.ty - sy
+            dur = max(dur, tr.duration + delay)
         }
-        val distance = hypot(dx, dy)
-        if (distance > 0f && attached) {
-            val speed = min(source.w, source.h) * (if (leaving) -2f else 2f)
-            source.px.v = dx / distance * speed
-            source.py.v = dy / distance * speed
-        }
-        tick++
+        val n = hypot(mx, my).takeIf { it > 0f } ?: 1f
+        source.skf = MochiGlassItem.SourceKeyframes(
+            0f,
+            if (leaving) LiquidTracks.SourceIn else LiquidTracks.SourceOut,
+            mx / n,
+            my / n,
+        )
+        source.blurT = 0f
+        source.blurS = 1f
         wake++
-        return session
-    }
-
-    private fun finishBloom(item: MochiGlassItem) {
-        item.bloomSession = null
-        item.returningTo = null
-        if (item.leaving) item.visible = false
-        item.leaving = false
-        item.px.snap(item.tx)
-        item.py.snap(item.ty)
-        item.pw.snap(item.w)
-        item.ph.snap(item.h)
-        syncItemVisual(item)
+        delay((dur * 1000f).roundToInt() + 30L)
     }
 
     /**
@@ -316,8 +296,8 @@ public class MochiGlassGroupState {
     public fun appear(item: MochiGlassItem, offset: Offset = Offset.Zero, scale: Float = 1f, from: Size? = null, contentBlur: Float = 0f) {
         item.visible = true
         item.leaving = false
-        item.bloomSession = null
-        item.returningTo = null
+        item.kf = null
+        item.skf = null
         item.px.snap(item.tx)
         item.py.snap(item.ty)
         item.pw.snap(item.w)
@@ -343,8 +323,6 @@ public class MochiGlassGroupState {
             onRelease?.invoke()
         }
         item.visible = false
-        item.bloomSession = null
-        item.returningTo = null
         item.leaving = false
         item.opacity = 0f
         tick++
@@ -353,10 +331,6 @@ public class MochiGlassGroupState {
 
     /** 不带轨迹地出现（从 55% 弹到原大小）/ 消失（连续缩没后隐藏） */
     public fun pop(item: MochiGlassItem, show: Boolean) {
-        item.bloomSession = null
-        item.returningTo = null
-        item.px.target = item.tx
-        item.py.target = item.ty
         if (show) {
             if (!item.visible) {
                 item.visible = true
@@ -367,7 +341,6 @@ public class MochiGlassGroupState {
                 syncItemVisual(item)
                 tick++
             } else {
-                // pop 可以缩到零。从接近零的尺寸重新显示时，避免惯性继续把可见块压没。
                 if (item.pw.v < 0f) item.pw.v = 0f
                 if (item.ph.v < 0f) item.ph.v = 0f
             }
@@ -383,24 +356,10 @@ public class MochiGlassGroupState {
     }
 
     /** 推进一帧；返回是否还在动 */
-    internal fun step(dt: Float, instant: Boolean = false): Boolean {
+    internal fun step(dt: Float): Boolean {
         var moving = false
-        val dimFraction = 1f - exp(-dt * 14f)
         for (idx in items.indices) {
             val e = items[idx]
-            e.returningTo?.let { source ->
-                e.px.target = source.tx
-                e.py.target = source.ty
-            }
-            if (instant) {
-                e.px.snap(e.px.target)
-                e.py.snap(e.py.target)
-                e.pw.snap(e.pw.target)
-                e.ph.snap(e.ph.target)
-                e.press.snap(1f)
-                e.blurT = -1f
-                e.op = e.dim
-            }
             e.px.step(dt)
             e.py.step(dt)
             e.pw.step(dt)
@@ -409,20 +368,50 @@ public class MochiGlassGroupState {
             if (!e.px.settled || !e.py.settled || !e.pw.settled || !e.ph.settled || !e.press.settled) {
                 moving = true
             }
-            if (e.bloomSession != null) {
-                if (e.px.settled && e.py.settled && e.pw.settled && e.ph.settled) finishBloom(e)
-            } else if (e.leaving && e.pw.x < min(1.5f, e.w * 0.04f).coerceAtLeast(1e-3f)) {
+            e.kf?.let { f ->
+                moving = true
+                f.t += dt
+                val t = max(0f, f.t)
+                val k = f.track.progress.at(t)
+                val s = f.track.scale.at(t)
+                e.px.x = f.sx + (e.tx - f.sx) * k
+                e.py.x = f.sy + (e.ty - f.sy) * k
+                e.pw.x = e.w * s
+                e.ph.x = e.h * s
+                e.px.v = 0f
+                e.py.v = 0f
+                e.pw.v = 0f
+                e.ph.v = 0f
+                if (t >= f.track.duration) {
+                    e.kf = null
+                    if (e.leaving) {
+                        e.leaving = false
+                        e.visible = false
+                    }
+                    place(e, Offset(e.tx, e.ty), Size(e.w, e.h), snap = true)
+                }
+            }
+            e.skf?.let { f ->
+                moving = true
+                f.t += dt
+                val d = f.track.progress.at(f.t) * min(e.w, e.h)
+                val s = f.track.scale.at(f.t)
+                e.px.x = e.tx + f.dx * d
+                e.py.x = e.ty + f.dy * d
+                e.pw.x = e.w * s
+                e.ph.x = e.h * s
+                if (f.t >= f.track.duration) {
+                    e.skf = null
+                    place(e, Offset(e.tx, e.ty), Size(e.w, e.h), snap = true)
+                }
+            }
+            if (e.leaving && e.kf == null && e.pw.x < min(1.5f, e.w * 0.04f).coerceAtLeast(1e-3f)) {
                 e.visible = false
                 e.leaving = false
                 e.pw.snap(0f)
                 e.ph.snap(0f)
             }
-            e.blur = if (e.bloomSession == null) {
-                0f
-            } else {
-                val speed = hypot(e.px.v, e.py.v) / min(e.w, e.h).coerceAtLeast(1f)
-                min(3.8f, speed * 0.25f)
-            }
+            e.blur = 0f
             if (e.blurT >= 0f) {
                 moving = true
                 e.blurT += dt
@@ -433,7 +422,7 @@ public class MochiGlassGroupState {
             e.rw = max(0f, e.pw.x * e.press.x)
             e.rh = max(0f, e.ph.x * e.press.x)
             val grow = if (e.w > 0f && e.h > 0f) min(e.pw.x / e.w, e.ph.x / e.h) else 0f
-            e.op = if (e.op < 0f) e.dim else e.op + (e.dim - e.op) * dimFraction
+            e.op = if (e.op < 0f) e.dim else e.op + (e.dim - e.op) * (1f - exp(-dt * 14f))
             if (abs(e.op - e.dim) > 1e-3f) moving = true
             e.opacity = if (e.visible) ((grow - 0.45f) / 0.45f).coerceIn(0f, 1f) * e.op else 0f
         }
@@ -451,24 +440,42 @@ public class MochiGlassGroupState {
 
     /** 零分配填充所有可见块到 [out]，无可见块时返回 false */
     internal fun fillMerge(density: Float, spacing: Float, out: GlassMergeBuffer): Boolean {
-        var hasMain = false
+        var main: MochiGlassItem? = null
+        var visibleCount = 0
         for (i in items.indices) {
             val item = items[i]
-            if (!item.visible || item.rw <= 0.5f || item.rh <= 0.5f) continue
-            val hw = item.rw * 0.5f
-            val hh = item.rh * 0.5f
-            val x = item.px.x
-            val y = item.py.x
-            val radius = itemRadiusPx(item, density)
-            if (!hasMain) {
-                out.setMain(x - hw, y - hh, x + hw, y + hh, radius)
-                hasMain = true
-            } else {
-                out.addPartner(x - hw, y - hh, x + hw, y + hh, radius, spacing)
+            if (item.visible && item.rw > 0.5f && item.rh > 0.5f) {
+                if (main == null) main = item
+                visibleCount++
+            }
+        }
+        val first = main ?: return false
+        val fhw = first.rw * 0.5f
+        val fhh = first.rh * 0.5f
+        out.setMain(first.px.x - fhw, first.py.x - fhh, first.px.x + fhw, first.py.x + fhh, itemRadiusPx(first, density))
+        if (visibleCount > 1) {
+            var seenFirst = false
+            for (i in items.indices) {
+                val item = items[i]
+                if (!item.visible || item.rw <= 0.5f || item.rh <= 0.5f) continue
+                if (!seenFirst) {
+                    seenFirst = true
+                    continue
+                }
+                val ihw = item.rw * 0.5f
+                val ihh = item.rh * 0.5f
+                out.addPartner(
+                    item.px.x - ihw,
+                    item.py.x - ihh,
+                    item.px.x + ihw,
+                    item.py.x + ihh,
+                    itemRadiusPx(item, density),
+                    spacing,
+                )
                 if (out.partnerCount >= GlassMergeMax) break
             }
         }
-        return hasMain
+        return true
     }
 
     /** 基于可见块目标尺寸（而非 bloom/pop 动画中 20% 起步的临时尺寸）计算稳定配方短边（px），杜绝逐帧重建金字塔 */
@@ -510,27 +517,20 @@ public fun MochiGlassGroup(
     DisposableEffect(state, glow) {
         val pressHandler: (Offset) -> Unit = { glow.press(it) }
         val releaseHandler: () -> Unit = { glow.release() }
-        state.attached = true
         state.onPress = pressHandler
         state.onRelease = releaseHandler
         onDispose {
-            if (state.onPress === pressHandler) {
-                state.attached = false
-                state.onPress = null
-            }
+            if (state.onPress === pressHandler) state.onPress = null
             if (state.onRelease === releaseHandler) state.onRelease = null
         }
     }
-    val reduce = mochiReduceMotion()
-    LaunchedEffect(state, reduce) {
-        val durationScale = currentCoroutineContext()[MotionDurationScale]
+    LaunchedEffect(state) {
         var last = -1L
         while (true) {
             val moving = withFrameNanos { now ->
                 val dt = if (last < 0) 0f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
                 last = now
-                val scale = durationScale?.scaleFactor ?: 1f
-                if (reduce || scale <= 0f) state.step(0f, instant = true) else state.step((dt / scale).coerceAtMost(1f))
+                state.step(dt)
             }
             if (!moving) {
                 val w = state.wake
@@ -570,8 +570,8 @@ public fun MochiGlassGroup(
                 content = content,
             )
         } else {
-            // 增删玻璃块才重组。拖拽、按压等也会唤醒弹簧，但只需更新图层。
-            state.membership
+            // 订阅 state.wake，确保动态 item() / remove() 增删玻璃块时降级分支及时重组
+            state.wake
             val color = material?.fallbackColor(MochiTheme.colorScheme.isDark) ?: MochiTheme.colorScheme.surfaceContainer
             Box(
                 Modifier

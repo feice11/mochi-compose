@@ -8,7 +8,6 @@ import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.unit.Velocity
 import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlinx.coroutines.CancellableContinuation
@@ -93,67 +92,6 @@ class MochiFlingBehaviorTest {
         assertEquals(0f, effect.visibleOffset.x, 0f)
         assertTrue(effect.visibleOffset.y < 0f)
     }
-
-    @Test
-    fun subpixelRoundingInsideTheListDoesNotCaptureSubsequentDragsOrFling() = runBlocking {
-        val effect = newEffect()
-        val drag = Offset(0f, -12.25f)
-        effect.applyToScroll(drag, NestedScrollSource.UserInput) { Offset(0f, -12f) }
-        var next = Offset.Zero
-        effect.applyToScroll(drag, NestedScrollSource.UserInput) {
-            next = it
-            it
-        }
-        assertEquals(drag, next)
-        assertEquals(Offset.Zero, effect.visibleOffset)
-        var speed = 0f
-        val clock = ManualFrameClock()
-        val job = launch(clock, start = CoroutineStart.UNDISPATCHED) {
-            effect.applyToFling(Velocity(0f, -2000f)) {
-                speed = it.y
-                it
-            }
-        }
-        clock.finish(job)
-        assertEquals(-2000f, speed, 0f)
-    }
-
-    @Test
-    fun inwardFlingPaysOnlyTheVisibleStretchAndKeepsScrollingOnBothAxes() = runBlocking {
-        for (horizontal in listOf(false, true)) {
-            for (sign in listOf(1f, -1f)) {
-                fun delta(x: Float) = if (horizontal) Offset(x, 0f) else Offset(0f, x)
-                fun Offset.scalar() = if (horizontal) x else y
-                val effect = newEffect()
-                effect.applyToScroll(delta(120f * sign), NestedScrollSource.UserInput) { Offset.Zero }
-                val stretch = effect.visibleOffset.scalar()
-                val speed = -600f * sign
-                var distance = 0f
-                val scroll = object : ScrollScope {
-                    override fun scrollBy(pixels: Float): Float = effect.applyToScroll(delta(pixels), NestedScrollSource.SideEffect) {
-                        distance += it.scalar()
-                        it
-                    }.scalar()
-                }
-                val clock = ManualFrameClock()
-                val job = launch(clock, start = CoroutineStart.UNDISPATCHED) {
-                    effect.applyToFling(Velocity(delta(speed).x, delta(speed).y)) { v ->
-                        val behavior = MochiFlingBehavior(MochiScrollDefaults.DecelerationDefault, 1f)
-                        with(behavior) { scroll.performFling(if (horizontal) v.x else v.y) }
-                        v
-                    }
-                }
-                clock.finish(job)
-                assertEquals(speed / 2.002f + stretch, distance, 1f)
-                assertEquals(Offset.Zero, effect.visibleOffset)
-            }
-        }
-    }
-
-    private fun newEffect() = OffsetOverscrollEffect(
-        animationSpec = { OffsetOverscrollEffect.DefaultAnimationSpec },
-        maxFraction = { 0.65f },
-    ).apply { viewport = Size(400f, 800f) }
 
     private fun consumingScroll(): ScrollScope = object : ScrollScope {
         override fun scrollBy(pixels: Float): Float = pixels

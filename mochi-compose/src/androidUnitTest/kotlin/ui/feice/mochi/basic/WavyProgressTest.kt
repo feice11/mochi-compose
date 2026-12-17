@@ -5,7 +5,6 @@ package ui.feice.mochi.basic
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.PathMeasure
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PixelMap
-import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -41,7 +39,6 @@ import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -107,40 +104,6 @@ class WavyProgressTest {
         rule.waitForIdle()
         val nanInfo = rule.onNodeWithTag("wavy-ring").fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
         assertEquals(0f, nanInfo.current, 0.001f)
-    }
-
-    @Test
-    fun emptySweepAndZeroProgressDoNotReserveAWave() {
-        assertFalse(resolveLinearIndeterminateWindow(0f).isVisible)
-        assertFalse(resolveLinearIndeterminateWindow(0.999f).isVisible)
-        assertTrue(resolveLinearIndeterminateWindow(0.5f).isVisible)
-        for (value in listOf(0f, -1f, Float.NaN, 0.001f)) {
-            assertEquals(0f, resolveTargetWaveFactor(active = true, reduceMotion = false, progress = value), 0f)
-        }
-    }
-
-    @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun pausedLowFrequencyRingFollowsTheCircleBetweenFormerVertices() {
-        val path = Path()
-        buildCircularWavyPath(
-            outPath = path,
-            centerX = 0f,
-            centerY = 0f,
-            baseRadius = 200f,
-            startAngleRad = 0f,
-            sweepAngleRad = PI.toFloat(),
-            amplitudePx = 0f,
-            waves = 1,
-            phaseRad = 0f,
-        )
-        val measure = PathMeasure(path.asAndroidPath(), false)
-        val position = FloatArray(2)
-        // 旧版半圆由 12 条直线拼接，弦中点比圆周向内偏移约 1.71 px。
-        for (i in 0 until 12) {
-            assertTrue(measure.getPosTan(measure.length * (i + 0.5f) / 12f, position, null))
-            assertEquals(200f, kotlin.math.hypot(position[0], position[1]), 0.25f)
-        }
     }
 
     @Test

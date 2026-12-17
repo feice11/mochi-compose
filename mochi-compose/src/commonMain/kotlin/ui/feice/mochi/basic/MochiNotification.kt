@@ -4,7 +4,9 @@
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -13,12 +15,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -74,7 +74,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
-import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -109,9 +108,12 @@ import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
 
 // MochiToastHost 与 MochiNotificationHost 共用的顶部进出场弹性轨迹参数：
-// 进场由欠阻尼弹簧（0.57s / 0.64）驱动横撑纵压落位，退场继承当前速度并以临界阻尼收回顶边。
+// 进场由欠阻尼弹簧（0.57s / 0.64）驱动横撑纵压落位，退场沿 280ms 对称 S 曲线原路收回顶边。
 internal val TopBannerEnterSpring = MochiMotions.responseSpring(0.57f, 0.64f)
-internal val TopBannerExitSpec = MochiMotionTokens.QuickSettle
+internal val TopBannerExitSpec = tween<Float>(
+    durationMillis = 280,
+    easing = CubicBezierEasing(0.40f, 0.0f, 0.60f, 1.0f),
+)
 internal val TopBannerDragResetSpring = spring<Float>(dampingRatio = 1f, stiffness = 520f, visibilityThreshold = 0.5f)
 internal val TopBannerPressDownSpring = MochiMotionTokens.PressDown
 internal val TopBannerPressReleaseSpring = MochiMotionTokens.PressRelease
@@ -322,7 +324,7 @@ private fun resolveNotificationColors(colors: MochiNotificationColors, glassActi
 
 @Stable
 private class TopNotificationController(
-    val presence: MochiSpringState,
+    val presence: Animatable<Float, *>,
     val drag: Animatable<Float, *>,
     val press: Animatable<Float, *>,
     val reduceMotion: Boolean,
@@ -368,7 +370,7 @@ private class TopNotificationController(
 @Composable
 private fun rememberTopNotificationController(state: MochiNotificationState, haptics: MochiHaptics): TopNotificationController {
     val reduceMotion = mochiReduceMotion()
-    val presence = remember { MochiSpringState(0f) }
+    val presence = remember { Animatable(0f) }
     val drag = remember { Animatable(0f) }
     val press = remember { Animatable(1f) }
     val controller = remember(reduceMotion) { TopNotificationController(presence, drag, press, reduceMotion) }

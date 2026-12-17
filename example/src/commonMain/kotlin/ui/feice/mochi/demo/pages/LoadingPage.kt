@@ -325,15 +325,15 @@ private fun LoadingButton(modifier: Modifier = Modifier) {
     }
 }
 
-private val WavyPresetValues = floatArrayOf(0f, 0.25f, 0.60f, 1.00f)
-private val WavyPresetLabels = persistentListOf("0%", "25%", "60%", "100%")
+private val WavyPresetValues = floatArrayOf(0.25f, 0.60f, 1.00f)
+private val WavyPresetLabels = persistentListOf("25%", "60%", "100%")
 
 @Composable
 private fun WavyProgressDemo() {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     var active by rememberSaveable { mutableStateOf(true) }
-    var presetIndex by rememberSaveable { mutableIntStateOf(2) }
+    var presetIndex by rememberSaveable { mutableIntStateOf(1) }
     val progress = WavyPresetValues[presetIndex.coerceIn(0, WavyPresetValues.lastIndex)]
     val percent = (progress * 100f).roundToInt().toLong()
 

@@ -57,8 +57,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.isReduceMotion
 import ui.feice.mochi.effect.overscroll.MochiOverscrollEffect
 import ui.feice.mochi.theme.LocalMochiColorScheme
@@ -360,7 +358,7 @@ internal class ScrollIndicatorNode(
     private var metrics: MochiScrollIndicatorMetrics? = createScrollIndicatorMetrics(state)
     private val dragState = ScrollIndicatorDragState()
     private val alphaAnim = Animatable(0f)
-    private val expansionAnim = MochiSpringState(0f)
+    private val expansionAnim = Animatable(0f)
     private val outlineCache = OutlineCache()
     private var alphaJob: Job? = null
     private var expandJob: Job? = null
@@ -463,7 +461,12 @@ internal class ScrollIndicatorNode(
                 if (isReduceMotion()) {
                     expansionAnim.snapTo(goal)
                 } else {
-                    expansionAnim.animateTo(goal, if (dragging) MochiMotionTokens.Control else MochiMotionTokens.Settle)
+                    val millis = if (dragging) {
+                        MochiScrollIndicatorDefaults.ExpandMillis
+                    } else {
+                        MochiScrollIndicatorDefaults.RetractMillis
+                    }
+                    expansionAnim.animateTo(goal, tween(millis, easing = IndicatorEasing))
                 }
             }
         }

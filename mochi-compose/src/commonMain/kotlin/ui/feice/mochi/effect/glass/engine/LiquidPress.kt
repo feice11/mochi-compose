@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
@@ -149,4 +150,32 @@ internal fun rememberGlassGlow(interactionSource: InteractionSource?): GlassGlow
         }
     }
     return state
+}
+
+/**
+ * 网页版的阻尼弹簧（显式欧拉，4ms 一小步）：位置、尺寸、按压缩放都用它。[omega] 角频率、[zeta] 阻尼比
+ */
+internal class LiquidSpring(var omega: Float, var zeta: Float, initial: Float = 0f) {
+    var x: Float = initial
+    var v: Float = 0f
+    var target: Float = initial
+
+    fun step(dt: Float) {
+        val k = omega * omega
+        val c = 2f * zeta * omega
+        val n = max(1, ceil(dt / 0.004f).toInt())
+        val h = dt / n
+        repeat(n) {
+            v += (-k * (x - target) - c * v) * h
+            x += v * h
+        }
+    }
+
+    fun snap(value: Float) {
+        x = value
+        target = value
+        v = 0f
+    }
+
+    val settled: Boolean get() = abs(x - target) < 1e-3f && abs(v) < 1e-3f
 }

@@ -3,6 +3,7 @@
 
 package ui.feice.mochi.demo.pages
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -43,9 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import ui.feice.mochi.anim.MochiMotionTokens
-import ui.feice.mochi.anim.MochiSpringState
-import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
@@ -147,11 +146,12 @@ private fun FocusSwitch() {
     val cs = MochiTheme.colorScheme
     val density = LocalDensity.current
     var on by rememberSaveable { mutableStateOf(false) }
-    val pos = remember { MochiSpringState(if (on) 1f else 0f) }
-    val reduce = mochiReduceMotion()
-    LaunchedEffect(on, reduce) {
+    val pos = remember { Animatable(if (on) 1f else 0f) }
+    LaunchedEffect(on) {
         val target = if (on) 1f else 0f
-        if (reduce) pos.snapTo(target) else pos.animateTo(target, MochiMotionTokens.Control)
+        if (pos.targetValue != target) {
+            pos.animateTo(target, MochiMotions.responseSpring(0.5f, 0.6f))
+        }
     }
     BoxWithConstraints(
         Modifier

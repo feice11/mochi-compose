@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
@@ -64,7 +66,7 @@ import ui.feice.mochi.utils.rememberMochiHaptics
  * 相邻扇区之间保留等宽平行细缝并对扇区四角做相切圆角平滑。默认开启保留选择（`keepSelection = true`）：
  * 轻点扇区即选中并沿角平分线轻微外移，其他扇区变淡，再次轻点已选扇区或空白中心取消；长按或横向起拖可沿圆环连续滑选。
  *
- * @param points 扇区数据列表；按正权重比例分配角度，负值与非有限值按 `0` 处理
+ * @param points 扇区数据列表；负值与 `NaN` 按 `0` 处理
  * @param modifier 修饰符；未指定固定尺寸时默认采用 `200×200.dp`（[MochiChartDefaults.Height]）
  * @param innerRadiusRatio 内半径占外半径的比例（`0f..0.92f`）；`0f` 为实心饼图
  * @param angularInset 扇区每侧向内平行缩进的半缝宽，相邻扇区实际间距为 `2 × angularInset`
@@ -88,7 +90,17 @@ public fun MochiSectorChart(
     onSelectionChange: ((Int?) -> Unit)? = null,
     centerContent: (@Composable BoxScope.(selectedIndex: Int?) -> Unit)? = null,
 ) {
-    val snapshot = remember(points) { sectorSnapshot(points) }
+    val snapshot = remember(points, valueFormatter) {
+        chartSnapshot(
+            series = persistentListOf(MochiChartSeries(name = "", points = points)),
+            stacked = false,
+            includeZero = true,
+            tickCount = 2,
+            axisFormatter = valueFormatter,
+            measurer = null,
+            style = TextStyle.Default,
+        )
+    }
     val reduce = mochiReduceMotion()
     val transition = remember { ChartTransition(snapshot, behavior.animate, reduce, growFromZero = false) }
     val period = rememberFramePeriodNanos()
@@ -98,10 +110,7 @@ public fun MochiSectorChart(
 
     LaunchedEffect(snapshot) {
         if (transition.target !== snapshot) {
-            val selected = selection.selected
-            if (!snapshot.sameShape(transition.target) || (selected >= 0 && snapshot.values[0][selected] == 0f)) {
-                selection.reset()
-            }
+            if (!snapshot.sameShape(transition.target)) selection.reset()
             transition.retarget(snapshot, reduce)
         } else if (!transition.pendingEnter) {
             return@LaunchedEffect
@@ -135,7 +144,10 @@ public fun MochiSectorChart(
     val layoutGeo = remember { SectorGeometry() }
     val hitTest = remember(layoutGeo) { ChartHitTest { layoutGeo.hitIndexAt(it) } }
     val descriptions = remember(snapshot, valueFormatter) {
-        val total = snapshot.values[0].sumOf { it.toDouble() }
+        var total = 0f
+        if (snapshot.values.isNotEmpty()) {
+            for (v in snapshot.values[0]) if (v > 0f) total += v
+        }
         Array(snapshot.count) { i -> describeSector(snapshot, total, i, valueFormatter) }
     }
     val activeSelection = selIndex.takeIf { it >= 0 }
@@ -201,7 +213,7 @@ public fun MochiSectorChart(
                 },
             )
             for (i in 0 until snapshot.count) {
-                val interactive = behavior.selectable && behavior.keepSelection && snapshot.values[0][i] > 0f
+                val interactive = behavior.selectable && behavior.keepSelection
                 Spacer(
                     Modifier.layoutId(i).semantics {
                         contentDescription = descriptions[i]
@@ -329,7 +341,7 @@ private class SectorPullState {
     }
 }
 
-internal class SectorGeometry {
+private class SectorGeometry {
     var cx: Float = 0f
     var cy: Float = 0f
     var innerR: Float = 0f
@@ -353,24 +365,24 @@ internal class SectorGeometry {
         outerR = (min(width, height) * 0.5f - marginPx).coerceAtLeast(1f)
         innerR = outerR * innerRatio
         count = n
-        // 复用结束角数组暂存本帧权重，避免重复插值。按比例而非绝对阈值处理小数。
-        var total = 0.0
+        var sum = 0f
+        var nonZero = 0
         for (i in 0 until n) {
-            val value = valueAt(i)
-            val weight = if (value.isFinite() && value > 0f) value else 0f
-            endAngles[i] = weight
-            total += weight
+            val v = max(0f, valueAt(i))
+            if (v > ValueEps) {
+                sum += v
+                nonZero++
+            }
         }
-        activeCount = 0
-        val anglePerUnit = if (total > 0.0) TwoPi / total else 0.0
-        var accumulated = 0.0
+        activeCount = nonZero
         var cursor = 0f
         for (i in 0 until n) {
             startAngles[i] = cursor
-            accumulated += endAngles[i]
-            cursor = (accumulated * anglePerUnit).toFloat()
+            if (sum > ValueEps) {
+                val v = max(0f, valueAt(i))
+                if (v > ValueEps) cursor = (cursor + v / sum * TwoPi).coerceAtMost(TwoPi)
+            }
             endAngles[i] = cursor
-            if (cursor - startAngles[i] > AngleEps) activeCount++
         }
     }
 
@@ -543,10 +555,10 @@ private fun sectorColor(snapshot: ChartSnapshot, i: Int, palette: ImmutableList<
     return if (palette.isEmpty()) Color.Gray else palette[i % palette.size]
 }
 
-internal fun describeSector(snapshot: ChartSnapshot, total: Double, i: Int, format: (Float) -> String): String {
+private fun describeSector(snapshot: ChartSnapshot, total: Float, i: Int, format: (Float) -> String): String {
     val label = snapshot.labels[i]
-    val v = snapshot.values[0][i]
-    val pct = if (total > 0.0) (v / total * 100.0).roundToInt() else 0
+    val v = if (snapshot.values.isEmpty()) 0f else max(0f, snapshot.values[0][i])
+    val pct = if (total > ValueEps) (v / total * 100f).roundToInt() else 0
     return "$label, ${format(v)}, $pct%"
 }
 
@@ -557,6 +569,7 @@ private const val HalfPi = PiFloat * 0.5f
 private const val TwoPi = PiFloat * 2f
 private const val RadToDeg = 180f / PiFloat
 private const val MaxInnerRatio = 0.92f
+private const val ValueEps = 1e-4f
 private const val AngleEps = 1e-4f
 
 private val OuterMargin = 8.dp
