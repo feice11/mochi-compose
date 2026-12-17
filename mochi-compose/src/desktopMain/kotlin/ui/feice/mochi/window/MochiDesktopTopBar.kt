@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -61,6 +62,7 @@ import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.elastic.mochiPressDeform
+import ui.feice.mochi.navigation.LocalMochiWindowHandlesBack
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.shape.MochiCapsule
@@ -829,7 +831,9 @@ public fun MochiDesktopTopBarScaffold(
                     .weight(1f)
                     .fillMaxHeight(),
             ) {
-                content()
+                CompositionLocalProvider(LocalMochiWindowHandlesBack provides true) {
+                    content()
+                }
             }
         }
     }

@@ -73,6 +73,7 @@ import ui.feice.mochi.effect.glass.WindowBackdropDemand
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.navigation.LocalMochiWindowHandlesBack
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiDefaults
@@ -616,6 +617,7 @@ internal fun MochiWindowScaffoldLayout(
     CompositionLocalProvider(
         LocalDesktopWindowGlassSource provides glassSource,
         LocalDesktopModalWindowControls provides modalControls,
+        LocalMochiWindowHandlesBack provides (backState != null),
     ) {
         MochiDesktopIconTooltipHost(
             window = window,

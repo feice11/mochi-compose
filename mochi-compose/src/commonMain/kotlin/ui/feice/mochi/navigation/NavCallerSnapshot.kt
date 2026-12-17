@@ -23,9 +23,10 @@ import androidx.compose.ui.unit.toSize
 import kotlin.math.abs
 import kotlin.math.atan2
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.smoothstep
 
-/** 目标页面内容在 moveProgress 0..0.3 区间内显影 */
-internal const val CallerRevealFraction = 0.3f
+/** 容器展开/收起的 M3 fadeMode=THROUGH 交接点：前 30% 源卡片内容先淡出，30% 之后目标页内容再淡入，任一帧两套文字零重叠 */
+internal const val CallerRevealSwitch = 0.30f
 
 /** 退场最后 25% 距离内激活 2D 仿射逆矩阵实时跟随 */
 internal const val CallerDefaultFollowDistance = 0.25f
@@ -310,4 +311,8 @@ internal fun navCallerWithinFollowDistance(frame: Rect, target: Rect, distance: 
     abs(frame.bottom - target.bottom),
 ) <= minOf(target.width, target.height) * distance
 
-internal fun navCallerPageAlpha(moveProgress: Float): Float = (moveProgress / CallerRevealFraction).coerceIn(0f, 1f)
+internal fun navCallerSourceAlpha(fadeProgress: Float): Float = 1f - smoothstep(0.04f, CallerRevealSwitch, fadeProgress.coerceIn(0f, 1f))
+
+internal fun navCallerPageAlpha(fadeProgress: Float): Float = smoothstep(CallerRevealSwitch, 0.54f, fadeProgress.coerceIn(0f, 1f))
+
+internal fun navCallerBgMix(fadeProgress: Float): Float = smoothstep(0.14f, 0.42f, fadeProgress.coerceIn(0f, 1f))

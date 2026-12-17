@@ -220,7 +220,14 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     e.turnClipVelocity = relVel
                 }
             } else {
-                val cancelVel = if (isTop) max(springVelP.coerceAtLeast(0f), (-primaryVel / span).coerceAtLeast(0f)).coerceAtMost(8f) else 0f
+                val cancelVel = if (isTop) {
+                    max(
+                        springVelP.coerceAtLeast(0f),
+                        (-primaryVel / span).coerceAtLeast(0f),
+                    ).coerceAtMost(8f)
+                } else {
+                    0f
+                }
                 if (isSlide) {
                     scope.launch {
                         e.beginAnimating()
@@ -249,7 +256,10 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         try {
                             val sideExit = e.callerSideExit
                             if (sideExit != null) {
-                                val sideCancelVel = -max((-springState[1]).coerceAtLeast(0f), (-primaryVel / span).coerceAtLeast(0f)).coerceAtMost(8f)
+                                val sideCancelVel = -max(
+                                    (-springState[1]).coerceAtLeast(0f),
+                                    (-primaryVel / span).coerceAtLeast(0f),
+                                ).coerceAtMost(8f)
                                 sideExit.progress.animateToSteady(
                                     target = 0f,
                                     spec = geo.spec.cancel,
@@ -282,7 +292,14 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                                     e.clip.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos, durationMultiplier = mult) { }
                                 }
                                 launch {
-                                    e.progress.animateToSteady(1f, geo.spec.cancel, cancelVel, framePeriodNanos, durationMultiplier = mult) { }
+                                    e.progress.animateToSteady(
+                                        1f,
+                                        geo.spec.cancel,
+                                        cancelVel,
+                                        framePeriodNanos,
+                                        durationMultiplier = mult,
+                                    ) {
+                                    }
                                 }
                             }
                             if (!e.closing && !e.backActive && e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
@@ -345,7 +362,9 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                             coroutineScope {
                                 launch { e.move.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { } }
                                 launch { e.clip.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { } }
-                                launch { e.progress.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { } }
+                                launch {
+                                    e.progress.animateToSteady(1f, geo.spec.cancel, 0f, framePeriodNanos, durationMultiplier = mult) { }
+                                }
                             }
                             if (!e.closing && !e.backActive && e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
                                 e.clipIndependent = false

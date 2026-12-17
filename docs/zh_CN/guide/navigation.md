@@ -94,7 +94,7 @@ fun MapNavigation(
 | `IosPush` | Android 端平台默认：新页自尾端全幅推入，底层页以 `30%` 视差退让并压暗，支持共享顶栏控件原位变形 |
 | `IosModal` | iOS 底部模态面板：顶部连续圆角面板自底边升起并保留顶部堆叠边，底层页退缩至 `0.94x` 并压暗，支持向下拖动收起 |
 | `IosCover` | iOS 全屏覆盖：不透明全屏页自底边垂直升起铺满窗口，底层页原位保持 `1.0x` 静止并压暗，支持向下拖动收起 |
-| `IosZoom` | iOS 18 `.zoom` 缩放转场：配合 `mochiNavSource` + `from = key` 时执行卡片到整页的 G2 连续变形；省略 `from` 时新页自 `0.88x` 伴随散焦对焦浮现、底层页放大至 `1.06x` 退让 |
+| `IosZoom` | iOS 18 `.zoom` 缩放转场：配合 `mochiNavSource` + `from = key` 时执行卡片到整页的 G2 连续变形（前 `30%` 源内容淡出后再淡入目标页，避免双标题叠影）；省略 `from` 时新页自 `0.88x` 不透明放大、底层页压暗退让且仅缩放层边缘柔和过渡 |
 | `MaterialSharedAxisX` | Material 3 水平共享轴：旧页向首端位移 `30.dp` 先行淡出，新页自尾端 `+30.dp` 滑入并淡入 |
 | `MaterialSharedAxisY` | Material 3 垂直共享轴：旧页向上位移 `30.dp` 先行淡出，新页自下方 `+30.dp` 滑入并淡入 |
 | `MaterialSharedAxisZ` | Material 3 纵深共享轴：旧页放大至 `1.08x` 先行淡出，新页自 `0.88x` 放大至 `1.0x` 显出 |

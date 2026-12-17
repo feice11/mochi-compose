@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.pointerInput
@@ -599,7 +600,9 @@ private fun MochiNavHostImpl(
                 val entries = navigator.entries
                 val n = entries.size
                 var first = (n - 2).coerceAtLeast(0)
-                while (first > 0 && (entries[first + 1].inTransition || !navigator.effectiveTransition(entries[first + 1]).hidesUnderlyingAtRest)) {
+                while (first > 0 &&
+                    (entries[first + 1].inTransition || !navigator.effectiveTransition(entries[first + 1]).hidesUnderlyingAtRest)
+                ) {
                     first--
                 }
                 for (i in 0 until n) {
@@ -675,7 +678,11 @@ private fun MochiNavHostImpl(
                             if (!e.closing) {
                                 if (e.progress.value == 0f && !e.started && !reduceMotion) awaitFrameSettle(framePeriod)
                                 if (e.closing) return@LaunchedEffect
-                                if (useSharedBar) e.beginBarMotion(returning = false) else if (slide) e.barMotion.snapTo(1f)
+                                if (useSharedBar) {
+                                    e.beginBarMotion(returning = false)
+                                } else if (slide) {
+                                    e.barMotion.snapTo(1f)
+                                }
                                 e.started = true
                                 if (!slide) geo.ensureCallerSnapshot(e)
                                 val mult = effectiveDurationScale
@@ -1303,13 +1310,30 @@ private fun EntryLayer(
                     val f = geo.frame(e)
                     val localBounds = Rect(Offset.Zero, f.rect.size)
                     if (localBounds.width <= 0f || localBounds.height <= 0f) return@drawWithContent
+                    val sourceAlpha = f.sourceAlpha.coerceIn(0f, 1f)
                     val pageAlpha = f.pageAlpha.coerceIn(0f, 1f)
                     clipRect(0f, 0f, localBounds.width, localBounds.height) {
-                        // Cirro 倒置叠放：仅在目标页尚未完全不透明时铺源卡片底色与 alpha=1 源卡片快照，顶层叠放 pageAlpha 目标页
-                        if (pageAlpha < 0.999f) {
-                            if (f.srcColor.alpha > 0f) {
-                                drawRect(f.srcColor, size = localBounds.size)
+                        // M3 fadeMode=THROUGH：底层始终铺实心过渡背景色（源卡片底色平滑过渡到目标页底色），
+                        // 前 30% 源卡片内容先行淡出至 0，30% 之后目标页内容再淡入，任意一帧两套文字零重叠、零双重曝光。
+                        val destFillColor: Color
+                        val destBaseAlpha: Float
+                        if (surface != null) {
+                            destFillColor = surface.color
+                            destBaseAlpha = if (surface.glass == null) 1f else surface.opaque()
+                        } else {
+                            destFillColor = e.pageBackground.takeOrElse {
+                                geo.spec.pushBackdrop.takeOrElse { defaultPageBackdrop }
                             }
+                            destBaseAlpha = 1f
+                        }
+                        val destSolid = destFillColor.copy(alpha = (destFillColor.alpha * destBaseAlpha).coerceIn(0f, 1f))
+                        val srcSolid = if (f.srcColor.alpha > 0f) f.srcColor else destSolid
+                        val containerBg = lerp(srcSolid, destSolid, f.bgMix.coerceIn(0f, 1f))
+                        if (containerBg.alpha > 0f) {
+                            drawRect(containerBg, size = localBounds.size)
+                        }
+
+                        if (sourceAlpha > 0.004f) {
                             val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
                             val srcLayer = snap?.activeLayer ?: e.source?.let { geo.nav.source(it)?.layer }
                             val srcSize = snap?.activeLayerSize ?: e.source?.let { geo.nav.source(it)?.size } ?: Size.Zero
@@ -1317,47 +1341,16 @@ private fun EntryLayer(
                                 geo.nav.overlayLayerVersion
                             } else if (srcSize.width > 0f && srcSize.height > 0f) {
                                 val kCard = localBounds.width / srcSize.width
-                                srcLayer.alpha = 1f
+                                srcLayer.alpha = sourceAlpha
                                 scale(kCard, kCard, pivot = Offset.Zero) {
                                     drawLayer(srcLayer)
                                 }
                             }
                         }
-                        // 宽屏窗口目标高宽比小于源卡片高宽比时，目标页按宽度等比缩放后的高度小于当前容器高度；
-                        // 对底部超出区按 pageAlpha 铺设目标页画布底色，避免漏出放大的源卡片底色与描边。
-                        if (pageAlpha > 0f && size.width > 0f) {
-                            val pageScaledHeight = localBounds.width * (size.height / size.width)
-                            if (localBounds.height > pageScaledHeight - 0.5f) {
-                                val fillColor: Color
-                                val fillBaseAlpha: Float
-                                if (surface != null) {
-                                    fillColor = surface.color
-                                    fillBaseAlpha = if (surface.glass == null) 1f else surface.opaque()
-                                } else {
-                                    fillColor = e.pageBackground.takeOrElse {
-                                        geo.spec.pushBackdrop.takeOrElse { defaultPageBackdrop }
-                                    }
-                                    fillBaseAlpha = 1f
-                                }
-                                val effectiveAlpha = (fillColor.alpha * fillBaseAlpha * pageAlpha).coerceIn(0f, 1f)
-                                if (effectiveAlpha > 0f) {
-                                    val fillTop = if (pageAlpha >= 0.999f) {
-                                        (pageScaledHeight - 1f).coerceAtLeast(0f)
-                                    } else {
-                                        pageScaledHeight.coerceAtLeast(0f)
-                                    }
-                                    if (localBounds.height > fillTop) {
-                                        drawRect(
-                                            color = fillColor.copy(alpha = 1f),
-                                            topLeft = Offset(0f, fillTop),
-                                            size = Size(localBounds.width, localBounds.height - fillTop),
-                                            alpha = effectiveAlpha,
-                                        )
-                                    }
-                                }
-                            }
+
+                        if (pageAlpha > 0.004f) {
+                            this@drawWithContent.drawContent()
                         }
-                        this@drawWithContent.drawContent()
                         if (!f.outline.isRectangular) {
                             drawG2CornerMasks(localBounds, f.tl, f.tr, f.br, f.bl)
                         }
@@ -1372,6 +1365,10 @@ private fun EntryLayer(
                             if (bg.alpha > 0f) drawRect(bg)
                         }
                         this@drawWithContent.drawContent()
+                        val maskOutline = geo.slideG2CornerOutline(e, this@drawWithContent)
+                        if (maskOutline != null) {
+                            drawG2CornerMasks(maskOutline.rect, maskOutline.tl, maskOutline.tr, maskOutline.br, maskOutline.bl)
+                        }
                     }
                 } else {
                     if (surface != null && showOverLayer) {
@@ -1382,6 +1379,10 @@ private fun EntryLayer(
                         if (bg.alpha > 0f) drawRect(bg)
                     }
                     drawContent()
+                    val maskOutline = geo.slideG2CornerOutline(e, this)
+                    if (maskOutline != null) {
+                        drawG2CornerMasks(maskOutline.rect, maskOutline.tl, maskOutline.tr, maskOutline.br, maskOutline.bl)
+                    }
                 }
             }
             .then(returnInputModifier),

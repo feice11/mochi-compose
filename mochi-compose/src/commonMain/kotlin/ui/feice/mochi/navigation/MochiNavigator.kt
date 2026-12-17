@@ -86,16 +86,14 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     internal var hostDefaultTransition: MochiPageTransition by mutableStateOf(MochiPageTransition.PlatformDefault)
     internal var hostPageTransition: ((String) -> MochiPageTransition?)? by mutableStateOf(null)
 
-    internal fun effectiveTransition(e: MochiNavEntry): MochiPageTransition =
-        e.explicitTransition
-            ?: if (e.source != null) {
-                MochiPageTransition.IosZoom
-            } else {
-                hostPageTransition?.invoke(e.route) ?: hostDefaultTransition
-            }
+    internal fun effectiveTransition(e: MochiNavEntry): MochiPageTransition = e.explicitTransition
+        ?: if (e.source != null) {
+            MochiPageTransition.IosZoom
+        } else {
+            hostPageTransition?.invoke(e.route) ?: hostDefaultTransition
+        }
 
-    internal fun usesSourceMorph(e: MochiNavEntry): Boolean =
-        e.source != null && effectiveTransition(e).supportsSourceMorph
+    internal fun usesSourceMorph(e: MochiNavEntry): Boolean = e.source != null && effectiveTransition(e).supportsSourceMorph
 
     /**
      * 打开一页。

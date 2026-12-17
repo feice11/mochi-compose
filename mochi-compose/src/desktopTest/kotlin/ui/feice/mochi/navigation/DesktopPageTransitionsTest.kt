@@ -107,7 +107,7 @@ class DesktopPageTransitionsTest {
                         childPageBg = childPageBg,
                         childHeaderAccent = childHeaderAccent,
                         topBarHeightDp = topBarH,
-                        onHostLeftMeasured = { hostLeftPx = it },
+                        onMeasureHostLeft = { hostLeftPx = it },
                     )
                 }
             }
@@ -420,7 +420,7 @@ private fun DesktopVerticalStage(
     childPageBg: Color,
     childHeaderAccent: Color,
     topBarHeightDp: Int,
-    onHostLeftMeasured: (Int) -> Unit = {},
+    onMeasureHostLeft: (Int) -> Unit = {},
 ) {
     val railItems = remember {
         persistentListOf(
@@ -462,7 +462,7 @@ private fun DesktopVerticalStage(
                 .fillMaxSize()
                 .onGloballyPositioned { coords ->
                     if (coords.isAttached) {
-                        onHostLeftMeasured(coords.positionInWindow().x.roundToInt())
+                        onMeasureHostLeft(coords.positionInWindow().x.roundToInt())
                     }
                 },
         ) { route ->

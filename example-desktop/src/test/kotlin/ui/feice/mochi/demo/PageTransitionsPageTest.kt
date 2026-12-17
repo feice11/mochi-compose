@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -31,7 +32,6 @@ import org.junit.BeforeClass
 import org.junit.Test
 import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.icons.MochiLucide
-import ui.feice.mochi.navigation.MochiPageTransition
 import ui.feice.mochi.window.MochiWindowScaffold
 
 class PageTransitionsPageTest {
@@ -46,12 +46,12 @@ class PageTransitionsPageTest {
 
     @OptIn(InternalComposeUiApi::class)
     @Test
-    fun pageTransitionsCatalogEntryRendersAllElevenPresetsTogglesSlowMotionNavigatesToSubpageAndBack() {
+    fun pageTransitionsCatalogEntryRendersCleanRowsWithoutDoubleBackButtonAndExportsDemoArtifact() {
         val entry = catalog.firstOrNull { it.id == "page-transitions" }
         assertNotNull("目录应注册 page-transitions 条目", entry)
         assertEquals("page-transitions", StartPageResolver.resolveStartRoute(arrayOf("--page=PageTransitions")))
 
-        val scene = ImageComposeScene(width = 1840, height = 1880, density = Density(2f)) {
+        val scene = ImageComposeScene(width = 1840, height = 1640, density = Density(2f)) {
             val appearance = rememberDemoAppearance()
             DemoTheme(appearance) {
                 MochiWindowScaffold(
@@ -102,6 +102,15 @@ class PageTransitionsPageTest {
             assertTrue(action.invoke())
         }
 
+        fun countBackButtons(): Int = allNodes().count { n ->
+            n.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
+                n.config.getOrNull(SemanticsProperties.ContentDescription)?.any {
+                    it.equals("返回", ignoreCase = true) || it.equals("Back", ignoreCase = true)
+                } == true &&
+                n.boundsInWindow.width > 4f &&
+                n.boundsInWindow.height > 4f
+        }
+
         var nowNs = 0L
         fun stepFrames(count: Int) {
             repeat(count) {
@@ -125,14 +134,26 @@ class PageTransitionsPageTest {
             val initialTexts = collectTexts()
             assertTrue("应渲染页面切换主标题: $initialTexts", initialTexts.any { it.contains("页面切换") })
             assertTrue("应渲染放慢 3 倍开关: $initialTexts", initialTexts.any { it.contains("放慢 3 倍") })
-            for (preset in MochiPageTransition.entries) {
-                assertTrue(
-                    "主列表应包含预设 ${preset.name}: $initialTexts",
-                    initialTexts.any { it.contains(preset.name) },
-                )
+            assertTrue("应渲染从卡片展开分组小标题: $initialTexts", initialTexts.any { it.contains("从卡片展开") })
+
+            val expectedRowTitles = listOf(
+                "纵向推入",
+                "卡片缩放（iOS Zoom）",
+                "容器变换（Material Container）",
+                "横向侧推",
+                "底部模态面板",
+                "全屏覆盖",
+                "水平共享轴",
+                "垂直共享轴",
+                "纵深共享轴",
+                "淡入穿透",
+                "淡入淡出",
+            )
+            for (title in expectedRowTitles) {
+                assertTrue("主列表应包含精简预设行 '$title': $initialTexts", initialTexts.any { it.contains(title) })
             }
 
-            // 1. 打开「放慢 3 倍」开关并校验状态
+            // 1. 打开「放慢 3 倍」开关
             clickNodeContaining("放慢 3 倍")
             stepFrames(24)
             val switchNode = allNodes().firstOrNull { n ->
@@ -142,13 +163,14 @@ class PageTransitionsPageTest {
             assertEquals(ToggleableState.On, checkNotNull(switchNode).config.getOrNull(SemanticsProperties.ToggleableState))
             val mainListImage = captureImage()
 
-            // 2. 点击「卡片缩放展开（IosZoom）」打开真实详情子页（3x 慢放，推进充足帧落定）
-            clickNodeContaining("IosZoom")
+            // 2. 点击「卡片缩放（iOS Zoom）」打开详情子页，校验桌面端仅窗口顶栏有唯一 1 个返回按钮（无页面内双返回键）
+            clickNodeContaining("卡片缩放（iOS Zoom）")
             stepFrames(140)
             val detailTexts = collectTexts()
             assertTrue("应打开真实子页空间音频校准: $detailTexts", detailTexts.any { it.contains("空间音频校准") })
             assertTrue("子页应展示真实声学指标: $detailTexts", detailTexts.any { it.contains("48 kHz / 24-bit") })
             assertTrue("子页应反映 3.0x 慢放倍率: $detailTexts", detailTexts.any { it.contains("3.0x 慢放") })
+            assertEquals("桌面窗口外壳内子页只应保留窗口顶栏唯一 1 个返回按钮，不得出现双返回键", 1, countBackButtons())
             val subpageImage = captureImage()
 
             // 3. 点击「返回上一页」回到主列表
@@ -157,7 +179,6 @@ class PageTransitionsPageTest {
             val returnedTexts = collectTexts()
             assertTrue("返回后应回到页面切换主列表: $returnedTexts", returnedTexts.any { it.contains("放慢 3 倍") })
 
-            // 导出 06-page-transitions-demo.jpg（左：页面切换主列表全貌，右：打开后的真实简洁子页面）
             val cwd = File(System.getProperty("user.dir") ?: ".")
             val repoRoot = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile
             val outDir = repoRoot?.let { File(it, "artifacts/trans18") }?.takeIf { it.isDirectory }

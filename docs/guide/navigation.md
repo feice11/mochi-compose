@@ -94,7 +94,7 @@ Every preset is driven by `MochiSprings` and `MochiMotionTokens`, supporting ent
 | `IosPush` | Android platform default: full-width horizontal push from trailing edge with `30%` parallax recession, dimming scrim, and in-place shared toolbar morphing |
 | `IosModal` | iOS page-sheet modal: rises from the bottom with continuous rounded top corners and a top stack gap while the underlying page recedes to `0.94x` with dimming; supports downward swipe-to-dismiss |
 | `IosCover` | iOS full-screen cover: opaque full-bleed page rises from the bottom while the underlying page stays at `1.0x` and dims; supports downward swipe-to-dismiss |
-| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour when `from = key` is passed, or performs a `0.88x -> 1.0x` lens zoom with continuous defocus-to-focus blur when `from` is omitted |
+| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or scales an opaque destination page from `0.88x` to `1.0x` over a dimmed receding parent with soft edge feathering when `from` is omitted |
 | `MaterialSharedAxisX` | Material 3 horizontal shared axis: outgoing page shifts `-30.dp` and fades out early while incoming page slides from `+30.dp` and fades in |
 | `MaterialSharedAxisY` | Material 3 vertical shared axis: outgoing page shifts `-30.dp` upward and fades out early while incoming page rises from `+30.dp` and fades in |
 | `MaterialSharedAxisZ` | Material 3 depth shared axis: outgoing page scales to `1.08x` and fades out early while incoming page scales from `0.88x` to `1.0x` |

@@ -163,8 +163,8 @@ class MochiPageTransitionPresetsTest {
                 PresetCaptureSpec(
                     preset = MochiPageTransition.IosZoom,
                     useSourceCard = false,
-                    rowTitle = "IosZoom（无源回退）— 镜头推进与散焦对焦",
-                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   新页自 0.88x 伴随连续高斯散焦收束清晰，底层页向近处放大至 1.06x 退让",
+                    rowTitle = "IosZoom（无源回退）— 不透明缩放与旧页压暗",
+                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   新页自 0.88x 清晰不透明放大，旧页压暗退让，仅缩放层外缘带柔和晕影",
                     accent = Color(0xFF4F46E5),
                     detailTitle = "着色器编译缓存",
                     detailMetricLabel = "命中管线数",
@@ -275,6 +275,22 @@ class MochiPageTransitionPresetsTest {
                 }
                 assertEquals("${spec.rowTitle} 推入应收敛到 1f", 1f, entry.progress.value, 1e-3f)
 
+                if (spec.preset == MochiPageTransition.IosModal) {
+                    // 像素级校验 IosModal 停稳在 100% 静止态后：顶部保持连续圆角（非直角），背后保留 0.94x 压暗父页与黑底衬
+                    val restImg = captured.last().image
+                    val topGapY = 24
+                    val cornerOutside = Color(restImg.getRGB(2, topGapY + 2))
+                    val bannerInside = Color(restImg.getRGB(40, topGapY + 14))
+                    assertTrue(
+                        "IosModal 100% 静止态顶部左上角外侧像素 (2, ${topGapY + 2}) 必须被连续圆角裁掉而非直角蓝条: $cornerOutside",
+                        abs(cornerOutside.blue - spec.accent.blue) > 0.25f,
+                    )
+                    assertTrue(
+                        "IosModal 100% 静止态顶栏内部像素应为标题栏蓝色: $bannerInside",
+                        abs(bannerInside.blue - spec.accent.blue) < 0.08f,
+                    )
+                }
+
                 // 恢复 1x 速度做预测性返回跟手、取消恢复与正常返回校验
                 nav.durationScale = 1f
 
@@ -383,7 +399,7 @@ class MochiPageTransitionPresetsTest {
 
         try {
             var clock = 0L
-            fun step(): Unit {
+            fun step() {
                 Snapshot.sendApplyNotifications()
                 clock += 16_000_000L
                 scene.render(clock).close()

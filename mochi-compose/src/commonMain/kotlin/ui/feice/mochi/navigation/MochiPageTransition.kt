@@ -4,9 +4,7 @@
 package ui.feice.mochi.navigation
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.pow
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSprings
 
@@ -46,7 +44,7 @@ public enum class MochiPageTransition {
     /**
      * iOS 18 缩放展开（Navigation Transition `.zoom`）：
      * 配合 [mochiNavSource] 与 `push(route, MochiPageTransition.IosZoom, from = key)` 时执行完整源卡片到整页的 G2 连续变形；
-     * 未指定来源卡片时执行镜头推进式缩放（新页自 `0.88×` 伴随散焦收束浮现，底层页向近处放大至 `1.06×` 退让）。
+     * 未指定来源卡片时新页自 `0.88×` 不透明放大展开，底层页向近处放大至 `1.05×` 并压暗退让，仅缩放层外缘带柔和过渡。
      */
     IosZoom,
 
@@ -116,10 +114,10 @@ internal val MochiPageTransition.usesUnderScrimOverlay: Boolean
         MochiPageTransition.IosPush,
         MochiPageTransition.IosModal,
         MochiPageTransition.IosCover,
+        MochiPageTransition.IosZoom,
         MochiPageTransition.MaterialContainerTransform,
         -> true
 
-        MochiPageTransition.IosZoom,
         MochiPageTransition.MaterialSharedAxisX,
         MochiPageTransition.MaterialSharedAxisY,
         MochiPageTransition.MaterialSharedAxisZ,
@@ -138,8 +136,11 @@ internal fun MochiPageTransition.enterSpring(spec: MochiNavSpec): AnimationSpec<
     -> spec.push
 
     MochiPageTransition.IosModal -> DesktopModalEnterSpring
+
     MochiPageTransition.IosCover -> CoverSpring
+
     MochiPageTransition.IosZoom -> ZoomNoSourceSpring
+
     MochiPageTransition.MaterialSharedAxisX,
     MochiPageTransition.MaterialSharedAxisY,
     MochiPageTransition.MaterialSharedAxisZ,
@@ -147,6 +148,7 @@ internal fun MochiPageTransition.enterSpring(spec: MochiNavSpec): AnimationSpec<
     -> MaterialSharedAxisSpring
 
     MochiPageTransition.MaterialContainerTransform -> MaterialContainerSpring
+
     MochiPageTransition.MaterialFade -> MaterialFadeSpring
 }
 
@@ -156,8 +158,11 @@ internal fun MochiPageTransition.exitSpring(spec: MochiNavSpec): AnimationSpec<F
     -> spec.push
 
     MochiPageTransition.IosModal -> DesktopModalExitSpring
+
     MochiPageTransition.IosCover -> CoverSpring
+
     MochiPageTransition.IosZoom -> ZoomNoSourceSpring
+
     MochiPageTransition.MaterialSharedAxisX,
     MochiPageTransition.MaterialSharedAxisY,
     MochiPageTransition.MaterialSharedAxisZ,
@@ -165,15 +170,8 @@ internal fun MochiPageTransition.exitSpring(spec: MochiNavSpec): AnimationSpec<F
     -> MaterialSharedAxisSpring
 
     MochiPageTransition.MaterialContainerTransform -> MaterialContainerSpring
-    MochiPageTransition.MaterialFade -> MaterialFadeSpring
-}
 
-/** 无源 [MochiPageTransition.IosZoom] 入场/退场期间遵循内容变换规范 `blur * (1 - p)^1.6` 的连续散焦半径。 */
-internal fun MochiPageTransition.continuousPageBlurDp(progress: Float): Dp {
-    if (this != MochiPageTransition.IosZoom) return 0.dp
-    val p = progress.coerceIn(0f, 1f)
-    if (p >= 0.999f) return 0.dp
-    return (6f * (1f - p).pow(1.6f)).dp
+    MochiPageTransition.MaterialFade -> MaterialFadeSpring
 }
 
 /** `MaterialContainerTransform` 带 `mochiNavSource` 时统一使用的无回弹临界阻尼容器弹簧。 */
