@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.skiaCanvas
+import androidx.compose.ui.graphics.skiaImageFilter
 import androidx.compose.ui.graphics.skiaShader
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -192,6 +193,9 @@ internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Fl
     }
     return effect
 }
+
+internal actual fun chainRenderEffect(outer: RenderEffect, inner: RenderEffect): RenderEffect =
+    ImageFilter.makeCompose(outer.skiaImageFilter, inner.skiaImageFilter).asComposeRenderEffect()
 
 internal actual val legacyFrostedGlass: Boolean = false
 internal actual val glFrostedBlur: Boolean = false

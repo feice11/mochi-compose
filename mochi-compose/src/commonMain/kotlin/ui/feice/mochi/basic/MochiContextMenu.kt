@@ -138,8 +138,8 @@ public fun MochiContextMenu(
         motion = menuMotion,
         dismissDelayMillis = behavior.dismissDelayMillis,
         anchorSize = { anchor.rect.size },
-        // 和下拉菜单同一套新开合（FlClash 曲线 + 融球），分离式：托盘从卡片边上长出来，卡片不缩成水滴
-        morph = true,
+        // 恢复 0.3.0 上下文菜单编排：纯色走 Ios26 物理弹簧与速度果冻拉伸，液态玻璃走 Ios27Menu + MenuLens 光学位移透镜
+        morph = false,
         allowSubmenuPanel = true,
     )
     val scope = rememberCoroutineScope()

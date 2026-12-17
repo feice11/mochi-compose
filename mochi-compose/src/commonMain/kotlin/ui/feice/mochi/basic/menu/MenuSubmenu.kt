@@ -73,8 +73,8 @@ import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
-import ui.feice.mochi.effect.mask.MochiFadeEdge
 import ui.feice.mochi.effect.mask.MochiFadeEdges
+import ui.feice.mochi.effect.mask.ScrollFadeAmount
 import ui.feice.mochi.effect.mask.mochiFadeMask
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
@@ -788,6 +788,19 @@ internal fun SubmenuSurface(
                     } else {
                         val itemH = px.itemHeight
                         val levelMaxScroll = max(0f, shownContentHeight - viewport)
+                        val currentMaxScroll by rememberUpdatedState(levelMaxScroll)
+                        val scrollFadeAmount = remember(controller) {
+                            ScrollFadeAmount(
+                                state = controller,
+                                extentDp = MenuFadeExtent.value,
+                                vertical = true,
+                                before = { if (currentMaxScroll <= 1f) 0f else controller.scroll },
+                                after = {
+                                    val maxS = currentMaxScroll
+                                    if (maxS <= 1f) 0f else maxS - controller.scroll
+                                },
+                            )
+                        }
                         MochiList(
                             items = shownItems,
                             selectedIndex = -1,
@@ -809,15 +822,7 @@ internal fun SubmenuSurface(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(style.panelPadding)
-                                .mochiFadeMask(MochiFadeEdges.vertical(MenuFadeExtent)) { edge ->
-                                    if (page.progress.value < 0.99f || levelMaxScroll <= 0f) return@mochiFadeMask 0f
-                                    val e = with(density) { MenuFadeExtent.toPx() }
-                                    when (edge) {
-                                        MochiFadeEdge.Top -> (controller.scroll / e).coerceIn(0f, 1f)
-                                        MochiFadeEdge.Bottom -> ((levelMaxScroll - controller.scroll) / e).coerceIn(0f, 1f)
-                                        else -> 0f
-                                    }
-                                },
+                                .mochiFadeMask(MochiFadeEdges.vertical(MenuFadeExtent), scrollFadeAmount),
                         ) {
                             if (levelMaxScroll > 1f) {
                                 MenuScrollbar(controller, { barAlpha.value }, shownContentHeight, px.panelPadding, style.onPanelColor)

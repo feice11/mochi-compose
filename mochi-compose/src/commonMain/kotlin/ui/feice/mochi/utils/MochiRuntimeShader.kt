@@ -55,6 +55,8 @@ internal class RuntimeBrush(private val program: MochiRuntimeShader) {
 
 internal expect fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Float): RenderEffect
 
+internal expect fun chainRenderEffect(outer: RenderEffect, inner: RenderEffect): RenderEffect
+
 internal expect val legacyFrostedGlass: Boolean
 internal expect val glFrostedBlur: Boolean
 internal expect val usesGlsl: Boolean

@@ -696,8 +696,8 @@ private class LiquidGlassNode(
             frostedBlurPx = Float.NaN
         }
 
-        // 1. 取样分辨率：大型冻结浮层（Sheet/Dropdown/Dialog/Popover，hMin > 96dp）统一锁定 MotionBackScale，
-        // 消灭停稳与起手拖动之间 0.25x <-> 0.5x 乒乓重建金字塔；严禁 1/8 跳采样 coarseShift
+        // 1. 取样分辨率：全宽可拖动面板（Sheet > 320dp）锁定 MotionBackScale 避免起手拖动乒乓重建；
+        // 菜单与警告框（Thick / <= 320dp）保持 0.3.0 行为：运动态 0.25x，停稳后恢复全分辨率 BackScale = 0.5x。
         val holdTargetRecipe = if (!f.hasHold) {
             null
         } else if (f.recipeThick >= 0.999f && holdHMin <= hMin) {
@@ -705,9 +705,12 @@ private class LiquidGlassNode(
         } else {
             obtainHoldTargetRecipe(f.style, darkAmount >= 0.5f, holdHMin)
         }
-        val stableFrozenLarge = isFrozen && holdHMin > 96f && !recipe.clear
+        val stableFrozenLarge = isFrozen && holdHMin > 320f && f.style != MochiGlassStyle.Thick && !recipe.clear
+        // 菜单与警告框（带 hold 的冻结 ROI 小浮层，Thick 或短边 <= 320dp）全程锁定全分辨率 BackScale = 0.5x：
+        // 背景金字塔在打开首帧烘焙一次后全程复用，避免停稳/收起切换 0.25x <-> 0.5x 在冻结源上重建空图层闪灰，同时恢复 0.3.0 清晰折射。
+        val fullResHeldMenu = f.hasHold && !stableFrozenLarge && (f.style == MochiGlassStyle.Thick || holdHMin <= 320f)
         // GLES 对已有模糊的材质复用四分之一采样档，透明玻璃保留细节。
-        val reduced = legacy || low || stableFrozenLarge || (usesGlsl && !recipe.clear)
+        val reduced = legacy || (low && !fullResHeldMenu) || stableFrozenLarge || (usesGlsl && !recipe.clear)
         val myBs = dens * (if (reduced) MotionBackScale else BackScale)
         val margin = if (holdTargetRecipe != null) {
             max(effectiveSampleReach(recipe), effectiveSampleReach(holdTargetRecipe))
@@ -802,10 +805,10 @@ private class LiquidGlassNode(
         registeredDirect?.unregisterDirectConsumer(sharedConsumer)
         registeredDirect = null
 
-        // 低分辨率面色档位：运动态 1.0f（11% 像素），大玻璃静态 1.5f（25% 像素），小玻璃静态 2.0f
+        // 低分辨率面色档位：非菜单运动态 1.0f，全宽大面板（> 320dp）静态 1.5f，菜单与常规控件保持 0.3.0 的 2.0f 锐利边光
         val faceRes = when {
-            low -> MotionFaceResolution
-            hMin > 120f -> LargeFaceResolution
+            low && !fullResHeldMenu -> MotionFaceResolution
+            hMin > 320f && f.style != MochiGlassStyle.Thick -> LargeFaceResolution
             else -> FaceResolution
         }
         val faceOriginX = x0 - FacePadPt

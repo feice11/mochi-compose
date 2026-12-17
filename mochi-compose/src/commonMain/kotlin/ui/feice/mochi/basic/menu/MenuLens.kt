@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.utils.MochiRuntimeShader
+import ui.feice.mochi.utils.chainRenderEffect
 import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
@@ -115,40 +116,38 @@ internal class MenuLens {
     }
 
     /**
-     * 内容图层的位移与 5 点模糊共用一次着色器绘制。
+     * 内容图层的 RenderEffect：先位移、再高斯模糊（恢复 0.3.0 的 chain 管线）。
      * [panel] 是图层坐标里的当前面板（已经按 [scale] 换算回放大前），[radius] 是它的圆角；
-     * 位移按 1 / [scale] 缩小，放大后屏幕上还是原生的量；lens <= 0.03f 时直接短路跳过位移 RenderEffect。
+     * 位移按 1 / [scale] 缩小，放大后屏幕上还是原生的量。
      */
     fun effect(density: Density, panel: Rect, radius: Float, scale: Float): RenderEffect? {
         val l = lens.value.coerceAtLeast(0f)
         val b = blur.value.coerceAtLeast(0f)
-        val sigmaPx = if (b <= 0.03f) 0f else with(density) { (BlurSigma * b).toPx() }
-        val blurPx = if (sigmaPx > 0.5f) (sigmaPx - 0.5f) / 0.57735f else 0f
-        if (l <= 0.03f) {
-            return if (blurPx <= 2f) null else blurCache.get(sigmaPx, minSigma = 0.5001f)
-        }
-        if (legacyFrostedGlass || !supportsShaders) {
-            return if (blurPx <= 2f) null else blurCache.get(sigmaPx, minSigma = 0.5001f)
-        }
+        val blurEffect = blurCache.get(with(density) { (BlurSigma * b).toPx() }, minSigma = 0.5001f)
+        if (l <= 0.03f || legacyFrostedGlass || !supportsShaders) return blurEffect
         val safeScale = scale.coerceAtLeast(1e-3f)
         val k = min(min(panel.width, panel.height) * safeScale / with(density) { 250.dp.toPx() }, 1f)
         val height = with(density) { 75.dp.toPx() } * l * k / safeScale
-        if (height < 0.5f) {
-            return if (blurPx <= 2f) null else blurCache.get(sigmaPx, minSigma = 0.5001f)
-        }
+        if (height < 0.5f) return blurEffect
         val clampedRadius = (radius / safeScale).coerceAtMost(min(panel.width, panel.height) / 2f)
-        val fusedBlur = if (blurPx <= 2f) 0f else (sigmaPx / safeScale * 0.85f).coerceIn(0.5f, 6f)
-        return displacement(panel, clampedRadius, height, fusedBlur)
+        val lensEffect = displacement(panel, clampedRadius, height)
+        if (blurEffect == null) return lensEffect
+        val prevChain = cachedChain
+        if (prevChain != null && blurEffect === lastBlurForChain && lensEffect === lastDispForChain) {
+            return prevChain
+        }
+        lastBlurForChain = blurEffect
+        lastDispForChain = lensEffect
+        return chainRenderEffect(blurEffect, lensEffect).also { cachedChain = it }
     }
 
-    private fun displacement(panel: Rect, radius: Float, height: Float, blurRadius: Float): RenderEffect {
+    private fun displacement(panel: Rect, radius: Float, height: Float): RenderEffect {
         val qL = panel.left.roundToInt().toFloat()
         val qT = panel.top.roundToInt().toFloat()
         val qR = panel.right.roundToInt().toFloat()
         val qB = panel.bottom.roundToInt().toFloat()
         val qRadius = (radius * 2f).roundToInt() * 0.5f
         val qHeight = (height * 2f).roundToInt() * 0.5f
-        val qBlur = (blurRadius * 2f).roundToInt() * 0.5f
         val existing = cachedDisp
         if (existing != null &&
             cachedGlsl == usesGlsl &&
@@ -157,8 +156,7 @@ internal class MenuLens {
             qR == lastDispR &&
             qB == lastDispB &&
             qRadius == lastDispRadius &&
-            qHeight == lastDispHeight &&
-            qBlur == lastDispBlur
+            qHeight == lastDispHeight
         ) {
             return existing
         }
@@ -166,7 +164,6 @@ internal class MenuLens {
         s.setFloatUniform("rect", qL, qT, qR, qB)
         s.setFloatUniform("radius", qRadius)
         s.setFloatUniform("height", qHeight)
-        s.setFloatUniform("blurRadius", qBlur)
         cachedGlsl = usesGlsl
         lastDispL = qL
         lastDispT = qT
@@ -174,7 +171,6 @@ internal class MenuLens {
         lastDispB = qB
         lastDispRadius = qRadius
         lastDispHeight = qHeight
-        lastDispBlur = qBlur
         return s.renderEffect("content").also { cachedDisp = it }
     }
 
@@ -186,8 +182,10 @@ internal class MenuLens {
     private var lastDispB: Float = Float.NaN
     private var lastDispRadius: Float = -1f
     private var lastDispHeight: Float = -1f
-    private var lastDispBlur: Float = -1f
     private var cachedDisp: RenderEffect? = null
+    private var lastBlurForChain: RenderEffect? = null
+    private var lastDispForChain: RenderEffect? = null
+    private var cachedChain: RenderEffect? = null
     private var cachedGlsl = false
 }
 
@@ -231,26 +229,12 @@ private val KickOff = LensSpring(0.35f, 0.8f)
 private val SmoothOn = LensSpring(0.1f, 1f)
 private val SmoothOff = LensSpring(0.6f, 1f)
 
-/**
- * 单 Pass 圆角矩形 SDF 解析位移 + 轻量 5-tap 模糊：
- * 离边 height 以内按解析梯度（零额外 SDF 差分）往里取样，边上偏移 height，按 1 - sqrt(t(2 - t)) 变小；
- * blurRadius > 0.5 时在位移坐标处执行 5-tap 模糊，省去 createChainEffect 第二次离屏 FBO。
- */
+/** 圆角矩形 SDF 解析位移：离边 height 以内按解析梯度往里取样，边上偏移 height，按 1 - sqrt(t(2 - t)) 变小 */
 internal const val DISPLACEMENT_AGSL = """
 uniform shader content;
 uniform float4 rect;
 uniform float radius;
 uniform float height;
-uniform float blurRadius;
-
-half4 evalSample(float2 uv) {
-    if (blurRadius <= 0.5) return content.eval(uv);
-    float2 d1 = float2(blurRadius, blurRadius);
-    float2 d2 = float2(blurRadius, -blurRadius);
-    return content.eval(uv) * 0.36
-        + (content.eval(uv + d1) + content.eval(uv - d1)
-        + content.eval(uv + d2) + content.eval(uv - d2)) * 0.16;
-}
 
 half4 main(float2 p) {
     float2 c = (rect.xy + rect.zw) * 0.5;
@@ -261,7 +245,7 @@ half4 main(float2 p) {
     float outside = length(m);
     float dist = outside + min(max(q.x, q.y), 0.0) - radius;
     float depth = -dist;
-    if (depth <= 0.0 || depth >= height) return evalSample(p);
+    if (depth <= 0.0 || depth >= height) return content.eval(p);
     float2 sgn = float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
     float2 g;
     if (outside > 1e-4) {
@@ -273,6 +257,6 @@ half4 main(float2 p) {
     }
     float t = depth / height;
     float off = height * (1.0 - sqrt(t * (2.0 - t)));
-    return evalSample(p - g * off);
+    return content.eval(p - g * off);
 }
 """

@@ -144,6 +144,13 @@ internal actual fun saturatedBlur(radiusX: Float, radiusY: Float, saturation: Fl
     return AndroidEffect.createChainEffect(filter, blur).asComposeRenderEffect()
 }
 
+internal actual fun chainRenderEffect(outer: RenderEffect, inner: RenderEffect): RenderEffect =
+    if (Build.VERSION.SDK_INT >= 31 && !needsGlBlur && !usesGlsl) {
+        AndroidEffect.createChainEffect(outer.asAndroidRenderEffect(), inner.asAndroidRenderEffect()).asComposeRenderEffect()
+    } else {
+        outer
+    }
+
 internal actual val bakesOffscreenSnapshots: Boolean = false
 
 internal actual class PlatformBackdropRaster actual constructor() {

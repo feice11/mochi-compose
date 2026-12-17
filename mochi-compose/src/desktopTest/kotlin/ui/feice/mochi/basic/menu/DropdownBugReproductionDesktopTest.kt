@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -22,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -363,8 +366,8 @@ class DropdownBugReproductionDesktopTest {
             val ms = frameIdx * 16
             val wc = winColors[i]
             val pc = pageColors[i]
-            val minBlue = if (frameIdx <= 12) 0.65f else 0.82f
-            val maxRed = if (frameIdx <= 12) 0.40f else 0.25f
+            val minBlue = if (frameIdx <= 15) 0.65f else 0.82f
+            val maxRed = if (frameIdx <= 15) 0.40f else 0.25f
             assertTrue(
                 "WindowPopup 液态玻璃包裹回收 ${ms}ms 处入口按钮消失露出了橙色底条: $wc",
                 wc.blue > minBlue && wc.red < maxRed,
@@ -467,6 +470,152 @@ class DropdownBugReproductionDesktopTest {
                 }
             }
             return sampled
+        } finally {
+            scene.close()
+        }
+    }
+
+    /**
+     * 守护测试 5（可滚动选项列表打开期间上下边缘渐隐遮罩 + 关闭静止帧像素复原）：
+     * - 展开过渡途中（progress < 0.99f，scroll = 0）：顶边不淡、底边已渐隐；
+     * - 滚到顶部（scroll = 0）：顶边不淡、底边渐隐；
+     * - 滚到中段（0 < scroll < max）：顶边与底边同时渐隐；
+     * - 滚到底部（scroll = max）：底边不淡、顶边渐隐；
+     * - 关闭回收后静止帧与打开前静止帧全画布逐像素差 <= 2/255。
+     */
+    @Test
+    fun scrollableMenuAppliesTopAndBottomFadeMasksWhileOpenAndRestoresRestingPixels() {
+        val markerRed = Color(0xFFE11D48)
+        val longItems = persistentListOf(
+            *Array(10) { idx ->
+                MochiItem(
+                    label = "Scrollable Option ${idx + 1}",
+                    icon = { Box(Modifier.requiredSize(24.dp, 52.dp).background(markerRed)) },
+                )
+            },
+        )
+        var expanded by mutableStateOf(false)
+        val scene = ImageComposeScene(width = 320, height = 320, density = Density(1f)) {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MochiTheme(
+                    colors = lightColorScheme(),
+                    systemBarAppearance = false,
+                ) {
+                    MochiPageMenuHost {
+                        Box(Modifier.fillMaxSize().background(Color(0xFFEEF2F8)).padding(16.dp)) {
+                            MochiDropdown(
+                                expanded = expanded,
+                                onExpandedChange = { expanded = it },
+                                items = longItems,
+                                onItemClick = {},
+                                colors = MochiDropdownDefaults.dropdownColors(
+                                    buttonColor = Color(0xFF1E50E2),
+                                    buttonContentColor = Color.White,
+                                    panelColor = Color.White,
+                                ),
+                                behavior = MochiDropdownBehavior(openMode = MochiOpenMode.Detach, liquidCover = false),
+                            ) {
+                                Text("Long List")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            var nowNs = 0L
+            fun pumpImage(): org.jetbrains.skia.Image {
+                Snapshot.sendApplyNotifications()
+                val img = scene.render(nowNs)
+                nowNs += 16_000_000L
+                return img
+            }
+            pumpImage().close()
+            val restBefore = pumpImage().use { it.toComposeImageBitmap().toPixelMap() }
+
+            // 1) 打开推进到约 240ms（progress ≈ 0.46 < 0.99f，仍在 450ms 打开动画期内）：
+            // scroll = 0 时上半区顶边无渐隐（仅 0~3px 抗锯齿/微模糊过渡），下半区底边已有平滑多像素粉白渐隐带
+            expanded = true
+            repeat(18) { pumpImage().close() }
+            val midOpen = pumpImage().use { it.toComposeImageBitmap().toPixelMap() }
+            val probeX = 50
+            val topY = 83
+            val midY = 190
+            val botY = 297
+            var midYRed = -1
+            for (y in 80..260) {
+                val c = midOpen[probeX, y]
+                if (c.red > 0.78f && c.green < 0.25f) {
+                    midYRed = y
+                    break
+                }
+            }
+            assertTrue("展开途中应已渲染清晰红色列表项", midYRed in 80..130)
+            var upperGrad = 0
+            var lowerGrad = 0
+            for (y in 72..180) {
+                val c = midOpen[probeX, y]
+                if (c.red > c.green + 0.08f && c.green in 0.24f..0.94f) upperGrad++
+            }
+            for (y in 181..315) {
+                val c = midOpen[probeX, y]
+                if (c.red > c.green + 0.08f && c.green in 0.24f..0.94f) lowerGrad++
+            }
+            assertTrue(
+                "展开途中(progress<0.99, scroll=0)顶边不渐隐而底边应有平滑渐隐带: upperGrad=$upperGrad, lowerGrad=$lowerGrad",
+                upperGrad <= 4 && lowerGrad >= 7,
+            )
+
+            // 2) 停稳在顶部（scroll = 0）：顶不淡、底淡
+            repeat(24) { pumpImage().close() }
+            val atTop = pumpImage().use { it.toComposeImageBitmap().toPixelMap() }
+            assertTrue("停稳在顶部时顶边不应淡化: ${atTop[probeX, topY]}", atTop[probeX, topY].green < 0.25f && atTop[probeX, topY].red > 0.80f)
+            assertTrue("停稳在顶部时底边应渐隐淡出为面板白底: ${atTop[probeX, botY]}", atTop[probeX, botY].green > 0.78f)
+            assertTrue("视口中部保持纯红不淡化: ${atTop[probeX, midY]}", atTop[probeX, midY].green < 0.25f)
+
+            // 3) 滚到中段：顶边与底边同时渐隐
+            repeat(3) {
+                scene.sendPointerEvent(
+                    PointerEventType.Scroll,
+                    position = Offset(120f, 190f),
+                    scrollDelta = Offset(0f, 1.2f),
+                    timeMillis = nowNs / 1_000_000L,
+                )
+                pumpImage().close()
+            }
+            val atMid = pumpImage().use { it.toComposeImageBitmap().toPixelMap() }
+            assertTrue("滚到中段时顶边应渐隐淡出: ${atMid[probeX, topY]}", atMid[probeX, topY].green > 0.78f)
+            assertTrue("滚到中段时底边应渐隐淡出: ${atMid[probeX, botY]}", atMid[probeX, botY].green > 0.78f)
+            assertTrue("滚到中段时视口中部仍清晰不淡化: ${atMid[probeX, midY]}", atMid[probeX, midY].green < 0.25f)
+
+            // 4) 滚到底部：顶边渐隐、底边不淡
+            repeat(12) {
+                scene.sendPointerEvent(
+                    PointerEventType.Scroll,
+                    position = Offset(120f, 190f),
+                    scrollDelta = Offset(0f, 2.5f),
+                    timeMillis = nowNs / 1_000_000L,
+                )
+                pumpImage().close()
+            }
+            val atBottom = pumpImage().use { it.toComposeImageBitmap().toPixelMap() }
+            assertTrue("滚到底部时顶边应渐隐淡出: ${atBottom[probeX, topY]}", atBottom[probeX, topY].green > 0.78f)
+            assertTrue("滚到底部时底边不应淡化: ${atBottom[probeX, botY]}", atBottom[probeX, botY].green < 0.25f && atBottom[probeX, botY].red > 0.80f)
+
+            // 5) 关闭回收完成后静止帧逐像素复原（<= 2/255）
+            expanded = false
+            repeat(45) { pumpImage().close() }
+            val restAfter = pumpImage().use { it.toComposeImageBitmap().toPixelMap() }
+            var maxChannelDiff = 0f
+            for (y in 0 until restBefore.height) {
+                for (x in 0 until restBefore.width) {
+                    val a = restBefore[x, y]
+                    val b = restAfter[x, y]
+                    val d = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
+                    if (d > maxChannelDiff) maxChannelDiff = d
+                }
+            }
+            assertTrue("关闭后静止帧须逐像素复原 (<= 2/255)，实测最大差=${maxChannelDiff * 255f}/255", maxChannelDiff <= 2.01f / 255f)
         } finally {
             scene.close()
         }

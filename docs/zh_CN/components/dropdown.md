@@ -143,7 +143,7 @@ MochiIconDropdown(
 | `hapticProfile` | `MochiHapticProfile` | `MochiHapticProfile.IosLike` | 触觉反馈档位：`IosLike`、`Rich` 或 `Off` |
 | `align` | `MochiAlign` | `MochiAlign.Start` | 面板相对触发按钮的水平对齐：`Start`、`Center` 或 `End` |
 | `dismissDelayMillis` | `Long` | `150` | 选中菜单项后延迟收起的毫秒数（留出选中指示块滑动到位的时间） |
-| `liquidCover` | `Boolean` | `false` | 液态玻璃菜单是否强制采用包裹定位：默认 `false` 时保留 `openMode`（`Detach` 下玻璃面板在按钮外侧 `8.dp` 展开、按钮保留原处，`Cover` 下包裹）；设为 `true` 时忽略 `openMode` 强制包裹 |
+| `liquidCover` | `Boolean` | `true` | 液态玻璃菜单是否强制采用包裹定位：默认 `true` 时忽略 `openMode` 覆盖按钮位置展开；设为 `false` 时保留 `openMode`（`Detach` 下玻璃面板在按钮外侧 `8.dp` 展开，入口控件保留在原处） |
 
 ### MochiDropdownPhysics
 
@@ -205,7 +205,7 @@ MochiIconDropdown(
 下拉菜单（含纯色与液态玻璃模式）统一采用水滴托盘双弹簧编排（参数拟合自 iOS 27 菜单渲染结果）：
 
 - **展开**。托盘从触发器短边的 `0.41×` 起步，保留胶囊的长边余量。托盘弹簧（刚度 400，阻尼比 0.754）先展开并轻微越过落点，伸展至 38% 后圆角弹簧（324，0.75）跟进。按压中的按钮从实时轮廓收成 `0.25×` 的水滴。融合半径上限为 `28.dp`。
-- **收起与打断**。收回弹簧（165，0.8）比展开更缓。内容用 `QuickSettle` 提前淡出，托盘下沉和水滴抬升分别由两次冲量驱动，峰值先后出现。途中重新打开保留各轴位置与主体速度。详见 [Mochi 弹簧系统](../guide/spring-system.md)。
+- **收起与打断**。收回弹簧（165，0.8）比展开更缓。内容用 `QuickSettle` 提前模糊淡出，托盘下沉和水滴抬升分别由两次冲量驱动，峰值先后出现；原位包裹模式下水滴与托盘外沿在入口边界止步，不越出原位顶边或底边。途中重新打开保留各轴位置与主体速度。详见 [Mochi 弹簧系统](../guide/spring-system.md)。
 - **中途重开衔接**：收起动画未结束时再次打开，引擎通过二分查找定位主展开弹簧与当前托盘成形度（`settled`）一致的时刻继续展开，避免形状跳变。
 
 ## 多级子菜单
@@ -219,7 +219,7 @@ MochiIconDropdown(
 
 ## 长列表与手势细节
 
-- **安全区限高与虚拟化滚动**。菜单和子菜单避开两侧系统栏、挖孔和强制手势区，在安全区内再留 `ScreenMargin`（`12.dp`）。键盘弹出时，菜单底边停在键盘上方。下方放不下且上方空间较多时，根菜单向上展开。选项超出可视高度时，列表启用垂直拖动与鼠标滚轮滚动、上下边缘 `20.dp` 渐变遮罩（`mochiFadeMask`）、两端越界回弹与惯性滑动；滚动期间右侧内边距内显示 `3.dp` 宽胶囊滚动条（越界时按比例压短，停止 `700ms` 后淡出），且仅组合视口窗口内的菜单项。
+- **安全区限高与虚拟化滚动**。菜单和子菜单避开两侧系统栏、挖孔和强制手势区，在安全区内再留 `ScreenMargin`（`12.dp`）。键盘弹出时，菜单底边停在键盘上方。下方放不下且上方空间较多时，根菜单向上展开。选项超出可视高度时，列表启用垂直拖动与鼠标滚轮滚动、两端越界回弹与惯性滑动，并在整个打开期间（含开合过渡）按滚动位置驱动上下边缘 `20.dp` 渐变遮罩（`mochiFadeMask`）：滚到顶部时顶边不渐隐、底边渐隐；滚到底部时底边不渐隐、顶边渐隐；位于中间时上下两端同时渐隐。滚动期间右侧内边距内显示 `3.dp` 宽胶囊滚动条（越界时按比例压短，停止 `700ms` 后淡出），且仅组合视口窗口内的菜单项。
 - **惯性拦截与贴边自动滚**：列表处于惯性滑动时按下仅接住列表停止滚动，不会误触选中；从按钮按住不放滑入面板后，手指贴近面板上下沿各一行高（`itemHeight`）区域时触发自动连续滚动（基准最高 `6` 行/秒，越靠近边缘越快）；菜单打开时若有 `selectedIndex >= 0`，自动将选中项定位于视口中央。
 - **轻点操作 + 长按开菜单**：同时传入 `onClick` 与 `behavior = MochiDropdownDefaults.behavior(trigger = MochiTrigger.LongPress)` 时，轻点按钮直接执行 `onClick`，长按展开菜单（带历史栈的 `MochiBackButton` 即采用这一模式）。
 - **全浮层动态裁剪**：菜单内容按最终面板尺寸测量一次，外层使用覆盖整个浮层的 `G2RectClipShape` 图层按当帧面板矩形与圆角实时裁剪，过冲与橡皮筋拉伸越过静止边界时不会裁切末行文字，也无需逐帧重新测量布局。
@@ -243,7 +243,7 @@ MochiIconDropdown(
 
 ### 玻璃表面合成与按钮交接
 
-- **单次布局着色器形变（`LiquidPanelGlass`）**：在 Skiko 和 AndroidX API 29+（API 29–32 需 GLSL 和 `MochiGraphics.legacyFullLiquidGlass = true`）上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。开合与子菜单动画运行期间通过 `GlassMotionWhile` 自动切换为半分辨率运动档采样，静止后立即以全分辨率重绘。
+- **单次布局着色器形变（`LiquidPanelGlass`）**：在 Skiko 和 AndroidX API 29+（API 29–32 需 GLSL 和 `MochiGraphics.legacyFullLiquidGlass = true`）上，`GlassSurface` 铺满浮层仅排版一次，每帧通过着色器 uniform 更新面板位置、实时圆角、随 `settled` 渐显的玻璃投影以及水滴光滑并集（通过 `LiquidMergeCache` 复用未变帧对象）。单调采样框冻结期间，菜单全程固定 `0.5×` 背景模糊金字塔与 `2.0×` 边缘高光分辨率，开合与静止帧之间不重建金字塔。
 - **单调步进采样框（`SweepStep`）**：背景采样区域初始取按钮与目标面板的并集并向外留出 `rubberMax + 10%` 长边余量；若弹簧过冲或橡皮筋拉出越界，采样框按 `32px` 步长向外取整单调扩大，回弹途中不反复重录背景。
 - **玻璃触发器与纯色触发器交接**：当触发器自身已是栏玻璃（`MochiBarIconDropdown`、带历史菜单的 `MochiBackButton` 或玻璃 `MochiBarGroup`）时，水滴与托盘全程合并为同一块液态玻璃，材质配方尺寸（`recipeSide`）与厚度（`recipeThick`）随 `settled` 从小型栏控件插值至厚实菜单面板；当触发器为纯色按钮时，按钮底色按 `1 - settled` 淡出，玻璃托盘在 `settled` 的 `0.12..0.55` 区间交叉淡入并在回收末段（`1 - absorbed`）淡出，消除交接帧双层叠影。
 - **顶栏按钮组融合（`MochiBarGroupDropdownItem`）**：在 `MochiBarGroup` 内展开菜单时，原位按钮组隐藏，浮层接管整条按钮组胶囊（保留当帧 `_UIFlexInteraction` 缩放与偏移）及录制的组内图标层作为水滴参与开合形变（玻璃与纯色按钮组行为一致）；按下触发格时该格图标不透明度降至 `0.23f`，按压形变与流光交由按钮组表面统一绘制。
@@ -283,7 +283,7 @@ MochiPageMenuHost {
 ```
 
 - `MochiPageMenuHost(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)` 将按下触发（`MochiTrigger.Press`）的选项菜单挂载在当前导航页（`LocalMochiNavEntry`）图层内，使收起中的菜单随来源页一同参与侧推转场，不悬停在新推入页面上方。
-- 液态玻璃依次查找触发器所在的顶栏背景源、页面背景源，缺省时按需启用 `MochiPageMenuHost` 自身的页面内容采样层（不包含菜单浮层自身）；菜单进入收起阶段后立即释放手势拦截，新触摸事件直接穿透至下层页面。
+- 液态玻璃依次查找页面背景源（`LocalMochiBackdrop` 或脚手架正文源）、顶栏背景源，缺省时按需启用 `MochiPageMenuHost` 自身的页面内容采样层（不包含菜单浮层自身）；菜单进入收起阶段后立即释放手势拦截，新触摸事件直接穿透至下层页面。
 
 ## 架构细节与系统要求
 

@@ -51,10 +51,10 @@ public data class MochiGlass(
 ) {
     /** 没有背景时的纯色 */
     public fun fallbackColor(dark: Boolean): Color = fallback ?: when {
-        style == MochiGlassStyle.Thick -> if (dark) Color(0xF02C2C2E) else Color(0xF2FAFAFC)
+        style == MochiGlassStyle.Thick -> if (dark) Color(0xF02C2C2E) else Color(0xF2F5F5F7)
         style == MochiGlassStyle.Frosted -> if (dark) Color(0xCC252528) else Color(0xD6FCFCFE)
         dark -> Color(0xE62C2C2E)
-        else -> Color(0xEBFAFAFC)
+        else -> Color(0xEBF5F5F7)
     }
 }
 

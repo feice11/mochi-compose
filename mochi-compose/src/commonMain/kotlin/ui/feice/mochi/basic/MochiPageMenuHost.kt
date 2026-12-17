@@ -21,7 +21,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import ui.feice.mochi.basic.platform.currentMenuHostKey
 import ui.feice.mochi.effect.glass.GlassMotion
 import ui.feice.mochi.effect.glass.GlassRole
@@ -36,6 +35,7 @@ import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.navigation.LocalMochiNavEntry
 import ui.feice.mochi.navigation.MochiNavEntry
 import ui.feice.mochi.overlay.InWindowOverlay
+import ui.feice.mochi.theme.MochiTheme
 
 private class PageMenuSlot(val hostKey: Any, val entry: MochiNavEntry?, val backdrop: GlassSource?) {
     val panels = mutableStateListOf<@Composable () -> Unit>()
@@ -61,7 +61,7 @@ private val LocalPageMenuSlot = staticCompositionLocalOf<PageMenuSlot?> { null }
 public fun MochiPageMenuHost(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val hostKey = currentMenuHostKey()
     val entry = LocalMochiNavEntry.current
-    val backdrop = if (glassOn(GlassRole.Menu)) rememberMochiBackdrop(Color.Transparent) else null
+    val backdrop = if (glassOn(GlassRole.Menu)) rememberMochiBackdrop(MochiTheme.colorScheme.background) else null
     val slot = remember(hostKey, entry, backdrop) { PageMenuSlot(hostKey, entry, backdrop?.source) }
     CompositionLocalProvider(LocalPageMenuSlot provides slot) {
         Box(modifier.fillMaxSize()) {
@@ -83,7 +83,7 @@ private fun pageMenuSlot(trigger: MochiTrigger): PageMenuSlot? {
 internal fun menuBackdropSource(trigger: MochiTrigger): GlassSource? {
     val slot = pageMenuSlot(trigger) ?: return overlayBackdropSource()
     val sources = LocalGlassSources.current
-    return sources.bar ?: LocalMochiBackdrop.current?.source ?: sources.page?.source ?: slot.backdrop
+    return LocalMochiBackdrop.current?.source ?: sources.page?.source ?: sources.bar ?: slot.backdrop
 }
 
 @Composable

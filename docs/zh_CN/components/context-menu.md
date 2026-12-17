@@ -175,7 +175,7 @@ MochiContextMenu(
 | `colors` | `MochiDropdownColors` | `MochiDropdownDefaults.dropdownColors()` | 菜单面板、滑动高亮、按压发光、危险项与阴影配色 |
 | `behavior` | `MochiDropdownBehavior` | `MochiDropdownDefaults.behavior()` | 控制选项排版（`itemLayout`）、触觉档位（`hapticProfile`）与选中收起延迟（`dismissDelayMillis`）；水平对齐按卡片在窗口内的左右半区自动决定 |
 | `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | G2 连续曲率平滑度与面板外橡皮筋拉出上限 |
-| `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | 控制菜单项错开显影（`stagger`）；液态玻璃模式下默认解析为 `MochiMotions.Ios27Menu` |
+| `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | 控制开合弹簧、透明度曲线与菜单项错开显影（`stagger`）；纯色默认 `MochiMotions.Ios26`，液态玻璃模式下默认切换为 `MochiMotions.Ios27Menu` |
 | `menuWidth` | `Dp` | `MochiDropdownDefaults.MenuWidth` | 菜单面板宽度（独立于卡片宽度；液态玻璃模式下默认宽度切换为 `250.dp`） |
 | `blurBackdrop` | `Boolean` | `true` | 是否在展开期间对窗口底层页面施加 `22.dp` 实时毛玻璃模糊（需 `MochiGraphics.blur` 在 Skiko 或 AndroidX API 29+ 上可用，其中 API 29–30 需启用 GLSL，且图形档位为 `MochiGraphicsLevel.High` 或更高） |
 | `previewCornerRadius` | `Dp` | `24.dp` | 传入 `preview` 时展开态富预览托盘的目标圆角半径 |
@@ -272,5 +272,5 @@ MochiContextMenu(
 ## 子菜单、自定义面板与共享引擎
 
 - **多级子菜单（`MochiItem.submenu`）与二级面板（`MochiItem.panel`）**：选中带 `submenu` 或 `panel` 的菜单项时菜单保持打开，在父菜单上方以水滴托盘动画展开一张叠加卡片，父菜单同时缩小 `6%`、压暗 `5%`；点击顶部返回行、外部区域或按返回键逐级收起。
-- **分离式水滴种子与液态玻璃**：两种预览方式下，菜单面板的水滴种子（`detachSeed`，最大 `36.dp`）都锚定在预览卡片朝向菜单一侧的边缘，展开时从该边缘长出，收起时原路缩回；主题启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时，菜单面板与 `MochiReactionBar` 同步采用液态玻璃实时折射并共享同一份窗口背景图层。
+- **分离式弹簧展开与液态玻璃**：两种预览方式下，操作菜单均围绕锚点角落缩放展开（纯色采用 `MochiMotions.Ios26` 弹簧与速度果冻拉伸，液态玻璃采用 `MochiMotions.Ios27Menu` 搭配高斯模糊与 `MenuLens` 光学位移透镜）；主题启用 `MochiTheme.materials.menuGlass`（`menu ?: bar`）时，菜单面板与 `MochiReactionBar` 同步采用液态玻璃实时折射并共享同一份窗口背景图层。
 - **`WebView` 渲染隔离与生命周期**：`MochiWebPreviewCard` 内部自动包裹 `MochiMaterialsScope(MochiMaterials())` 隔离玻璃采样，视口容器拦截触摸事件使轻点手势透传给外层 `onPreviewClick`，并在浮层卸载时停止加载、清空页面并销毁内核实例。

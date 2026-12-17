@@ -105,8 +105,8 @@ import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glow.MochiGlowState
-import ui.feice.mochi.effect.mask.MochiFadeEdge
 import ui.feice.mochi.effect.mask.MochiFadeEdges
+import ui.feice.mochi.effect.mask.ScrollFadeAmount
 import ui.feice.mochi.effect.mask.mochiFadeMask
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
@@ -248,11 +248,24 @@ internal fun MochiOverlay(
 
     val contextMorphTickState = remember(morph, reduceMotion) {
         derivedStateOf {
-            computeContextMenuMorphTick(
-                progressValue = progress.value,
-                closeFrom = morph?.invoke(),
-                reduceMotion = reduceMotion,
-            )
+            if (morph != null) {
+                computeContextMenuMorphTick(
+                    progressValue = progress.value,
+                    closeFrom = morph.invoke(),
+                    reduceMotion = reduceMotion,
+                )
+            } else {
+                val sp = progress.value
+                val set = sp.coerceIn(0f, 1f)
+                val rev = effects().coerceIn(0f, 1f)
+                ContextMenuMorphTick(
+                    openSeconds = set * MorphOpenSeconds,
+                    spatial = sp,
+                    settled = set,
+                    reveal = rev,
+                    closing = progress.targetValue <= 0f,
+                )
+            }
         }
     }
     val contextMorphTick = { contextMorphTickState.value }
@@ -304,7 +317,6 @@ internal fun MochiOverlay(
         // 纯色按钮组被当成玻璃，开合时组的纯色胶囊不画（只剩图标），也走不到纯色按钮的 grow
         val glassButton = liquidGlass && (if (group != null) group.color == null else LocalBarControlGlass.current != null)
         val anchor = mergeGroup?.rect?.translate(-o) ?: button
-        val start = anchor
         val maxPanelWidth = (containerSize.width - px.margin * 2f).coerceAtLeast(1f)
         val panelWidth = min(if (matchAnchorWidth) max(px.menuWidth, anchor.width) else px.menuWidth, maxPanelWidth)
         val measuredHeader = remember(header, content != null, headerStyle, panelWidth, px.panelPadding, density) {
@@ -389,6 +401,7 @@ internal fun MochiOverlay(
         } else {
             null
         }
+        val start = contextStagePlacement?.cardTarget ?: anchor
         val (target, upward) = if (contextStagePlacement != null) {
             contextStagePlacement.menuTarget to contextStagePlacement.menuUpward
         } else if (content != null) {
@@ -813,14 +826,14 @@ internal fun MochiOverlay(
                                 base.copy(a = base.a, b = panelCol.copy(alpha = panelCol.alpha * (1f - m.absorbed)))
                             }
                         } else if (liquidGlass) {
-                            // 玻璃面板由 LiquidPanelGlass 绘制，纯色按钮只淡出自身水滴（b 透明），
-                            // 命中 drawMochiMetaball 单形状直绘快路径，避免与液态玻璃同帧再开 saveLayer + AGSL
-                            val a = if (glassButton || grow) {
+                            // 恢复 0.3.0 原位包裹与按钮组液态玻璃交接融色：整块水滴+托盘融球按 (1 - settled) 染上按钮底色，
+                            // 关闭回收 160~240ms 期间玻璃水滴逐渐变蓝并与入口胶囊融为一体（SinglePassMetaballShader 单遍直绘，零 saveLayer）
+                            val c = if (glassButton || grow) {
                                 base.a.copy(alpha = 0f)
                             } else {
-                                base.a.copy(alpha = base.a.alpha * (1f - gAlpha))
+                                base.a.copy(alpha = base.a.alpha * (1f - m.settled))
                             }
-                            base.copy(a = a, b = Color.Transparent)
+                            base.copy(a = c, b = c)
                         } else if (glass != null) {
                             val c = androidx.compose.ui.graphics.lerp(base.a, base.b, m.settled)
                             val faded = c.copy(alpha = c.alpha * (1f - gAlpha))
@@ -888,7 +901,7 @@ internal fun MochiOverlay(
                 } else {
                     null
                 },
-                holdRecipeSide = if (morphOn) ({ min(target.width, target.height) }) else null,
+                holdRecipeSide = { min(target.width, target.height) },
                 recipeThick = if (morphOn && glassButton) ({ morphFrame()?.settled ?: 1f }) else null,
                 shadowScale = { morphFrame()?.settled ?: 1f },
                 freezeBackdrop = { backdropFrozen },
@@ -1319,6 +1332,19 @@ internal fun MochiOverlay(
                             }
                             val levelViewport = target.height - px.panelPadding * 2f - headerPx
                             val levelMaxScroll = max(0f, itemsContentHeight - levelViewport)
+                            val currentMaxScroll by rememberUpdatedState(levelMaxScroll)
+                            val scrollFadeAmount = remember(controller) {
+                                ScrollFadeAmount(
+                                    state = controller,
+                                    extentDp = MenuFadeExtent.value,
+                                    vertical = true,
+                                    before = { if (currentMaxScroll <= 1f) 0f else controller.scroll },
+                                    after = {
+                                        val maxS = currentMaxScroll
+                                        if (maxS <= 1f) 0f else maxS - controller.scroll
+                                    },
+                                )
+                            }
                             MochiList(
                                 items = items,
                                 selectedIndex = selectedIndex,
@@ -1367,16 +1393,8 @@ internal fun MochiOverlay(
                                             }
                                         },
                                     )
-                                    // 能滚的菜单：还能往哪边滚，那一边渐隐；形变动画途中（progress < 0.99f）关闭离屏遮罩，停稳后启用
-                                    .mochiFadeMask(MochiFadeEdges.vertical(MenuFadeExtent)) { edge ->
-                                        if (progress.value < 0.99f || levelMaxScroll <= 0f) return@mochiFadeMask 0f
-                                        val e = with(density) { MenuFadeExtent.toPx() }
-                                        when (edge) {
-                                            MochiFadeEdge.Top -> (controller.scroll / e).coerceIn(0f, 1f)
-                                            MochiFadeEdge.Bottom -> ((levelMaxScroll - controller.scroll) / e).coerceIn(0f, 1f)
-                                            else -> 0f
-                                        }
-                                    },
+                                    // 可滚动菜单在整个打开期间（含展开与收起过渡）保持上下边缘渐隐遮罩：滚到顶顶不淡、滚到底底不淡、中间两端都淡
+                                    .mochiFadeMask(MochiFadeEdges.vertical(MenuFadeExtent), scrollFadeAmount),
                             ) {
                                 // 滚动条：贴在右侧内边距里的细胶囊，越界时被压短（和 iOS 一样）
                                 if (levelMaxScroll > 1f) {
@@ -1518,10 +1536,13 @@ internal fun shouldSkipSolidMetaballUnderGlass(
     if (grow) return true
     if (!hasGlass) return false
     if (liquidGlass && (glassButton || separated)) return true
+    val noButtonGlow = hasGroup || glowIntensity <= 0.001f
+    if (morph != null && liquidGlass) {
+        return (morph.settled >= 0.999f || buttonColorAlpha <= 0.001f) && noButtonGlow
+    }
     if (glassAlpha < 0.999f) return false
     if (morph != null) return true
     val buttonCoveredOrTransparent = (cover && frameCover >= 1f) || buttonColorAlpha <= 0.001f
-    val noButtonGlow = hasGroup || glowIntensity <= 0.001f
     return buttonCoveredOrTransparent && noButtonGlow
 }
 
