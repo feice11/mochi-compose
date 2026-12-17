@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +46,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -190,7 +194,8 @@ public fun MochiNavigationRailItem(
     val hasAnyLabel = behavior.showLabels || behavior.selectedLabelOnly
     val onlySelectedLabel = behavior.selectedLabelOnly
     val spatialSpec = if (reduce) snap() else MochiMotionTokens.Control
-    val targetRowHeight = railTargetRowHeight(hasAnyLabel, density)
+    val isTile = indicator == MochiNavigationRailIndicator.Tile
+    val targetRowHeight = railTargetRowHeight(isTile = isTile, hasAnyLabel = hasAnyLabel, density = density)
     val rowHeightPx by animateFloatAsState(
         targetValue = with(density) { targetRowHeight.toPx() },
         animationSpec = spatialSpec,
@@ -205,7 +210,6 @@ public fun MochiNavigationRailItem(
         animationSpec = spatialSpec,
         label = "railFooterLabelVis",
     )
-    val isTile = indicator == MochiNavigationRailIndicator.Tile
     val targetGeometry =
         railTargetIndicatorGeometry(isTile = isTile, hasAnyLabel = hasAnyLabel, rowHeightPx = rowHeightPx, density = density)
     val indWidthPx by animateFloatAsState(targetGeometry.widthPx, spatialSpec, label = "railFooterIndW")
@@ -231,8 +235,13 @@ public fun MochiNavigationRailItem(
 
     val tint = lerp(contentColor, selectedContentColor, if (selected) 1f else 0f)
     val previewOnly = LocalMochiPreviewOnly.current
-    val focusShape = remember(isTile) {
-        if (isTile) MochiRoundedRectangle(MochiNavigationRailDefaults.TileCornerRadius) else MochiCapsule
+    val focusShape = remember {
+        RailIndicatorFocusShape(
+            indWidthPx = { indWidthPx },
+            indHeightPx = { indHeightPx },
+            indTopPx = { indTopPx },
+            indRadiusPx = { indRadiusPx },
+        )
     }
     val indPath = remember { G2PathCache() }
     val rowHeightDp = with(density) { rowHeightPx.toDp() }
@@ -242,7 +251,7 @@ public fun MochiNavigationRailItem(
             .fillMaxWidth()
             .height(rowHeightDp)
             .alpha(if (enabled) 1f else MochiDefaults.DisabledAlpha)
-            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(focusShape, inset = 2.dp))
+            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(focusShape, inset = 0.dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -267,6 +276,9 @@ public fun MochiNavigationRailItem(
         RailCellContent(
             item = item,
             active = selected,
+            isTile = isTile,
+            indTopPx = indTopPx,
+            indHeightPx = indHeightPx,
             tint = tint,
             colors = colors,
             composeLabel = hasAnyLabel || labelVis > 0.001f,
@@ -277,16 +289,69 @@ public fun MochiNavigationRailItem(
 
 private class IndicatorGeometry(val widthPx: Float, val heightPx: Float, val topPx: Float, val radiusPx: Float)
 
-private fun railTargetRowHeight(hasAnyLabel: Boolean, density: Density, lineHeightSp: androidx.compose.ui.unit.TextUnit): Dp =
-    if (hasAnyLabel) {
-        with(density) { maxOf(64.dp, 48.dp + (if (lineHeightSp.isSp) lineHeightSp else 16.sp).toDp()) }
-    } else {
-        IconOnlyRowHeight
+/**
+ * 由内层选中块圆角与运行时测得的实际水平/顶部最小间距推导悬浮外框同心圆角半径（px），
+ * 确保 `outerRadius = innerRadius + min(actualHorizGap, actualTopGap)`，不依赖写死常量。
+ */
+internal fun deriveConcentricOuterCornerPx(
+    innerCornerRadiusPx: Float,
+    containerWidthPx: Float,
+    indicatorWidthPx: Float,
+    topPadPx: Float,
+    indicatorTopOffsetPx: Float,
+): Float {
+    val actualHorizGap = ((containerWidthPx - indicatorWidthPx) * 0.5f).coerceAtLeast(0f)
+    val actualTopGap = (topPadPx + indicatorTopOffsetPx).coerceAtLeast(0f)
+    val minGap = min(actualHorizGap, actualTopGap)
+    return (innerCornerRadiusPx + minGap).coerceAtMost((containerWidthPx * 0.5f).coerceAtLeast(0f))
+}
+
+private class RailIndicatorFocusShape(
+    private val indWidthPx: () -> Float,
+    private val indHeightPx: () -> Float,
+    private val indTopPx: () -> Float,
+    private val indRadiusPx: () -> Float,
+) : Shape {
+    private val cache = G2PathCache()
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val outset = with(density) { 2.dp.toPx() }
+        val w = indWidthPx()
+        val h = indHeightPx()
+        val top = indTopPx()
+        val left = (size.width - w) * 0.5f
+        val maxHorizOutset = left.coerceAtLeast(0f)
+        val maxTopOutset = top.coerceAtLeast(0f)
+        val maxBottomOutset = (size.height - (top + h)).coerceAtLeast(0f)
+        val actualOutset = min(outset, min(maxHorizOutset, min(maxTopOutset, maxBottomOutset)))
+        val rect = Rect(
+            left = left - actualOutset,
+            top = top - actualOutset,
+            right = left + w + actualOutset,
+            bottom = top + h + actualOutset,
+        )
+        val maxR = min(rect.width, rect.height) * 0.5f
+        val concentricR = (indRadiusPx() + actualOutset).coerceIn(0f, maxR)
+        return Outline.Generic(cache.get(rect, concentricR, 1f))
     }
+}
+
+private fun railTargetRowHeight(
+    isTile: Boolean,
+    hasAnyLabel: Boolean,
+    density: Density,
+    lineHeightSp: androidx.compose.ui.unit.TextUnit,
+): Dp = when {
+    isTile && hasAnyLabel -> with(density) { maxOf(64.dp, 48.dp + (if (lineHeightSp.isSp) lineHeightSp else 16.sp).toDp()) }
+    isTile -> TileIconOnlyRowHeight
+    // 胶囊样式严格恢复 d547dfb 原尺寸：带字行高 maxOf(60.dp, 42.dp + lineHeight)，仅图标行高 MinItemHeight (52.dp)
+    hasAnyLabel -> with(density) { maxOf(60.dp, 42.dp + (if (lineHeightSp.isSp) lineHeightSp else 16.sp).toDp()) }
+    else -> MochiNavigationRailDefaults.MinItemHeight
+}
 
 @Composable
-private fun railTargetRowHeight(hasAnyLabel: Boolean, density: Density): Dp =
-    railTargetRowHeight(hasAnyLabel, density, MochiTheme.textStyles.labelMedium.lineHeight)
+private fun railTargetRowHeight(isTile: Boolean, hasAnyLabel: Boolean, density: Density): Dp =
+    railTargetRowHeight(isTile, hasAnyLabel, density, MochiTheme.textStyles.labelMedium.lineHeight)
 
 private fun railTargetIndicatorGeometry(isTile: Boolean, hasAnyLabel: Boolean, rowHeightPx: Float, density: Density): IndicatorGeometry =
     with(density) {
@@ -298,13 +363,14 @@ private fun railTargetIndicatorGeometry(isTile: Boolean, hasAnyLabel: Boolean, r
             val r = MochiNavigationRailDefaults.TileCornerRadius.toPx()
             IndicatorGeometry(w, h, top, r)
         } else {
+            // d547dfb 胶囊原尺寸：56.dp × 32.dp（带字，距行顶 4.dp） / 56.dp × 36.dp（仅图标，行内居中），圆角 = 半高全胶囊
             val w = MochiNavigationRailDefaults.IndicatorWidth.toPx()
             if (hasAnyLabel) {
                 val h = MochiNavigationRailDefaults.IndicatorHeight.toPx()
-                val top = PillLabeledTop.toPx()
+                val top = DockedIndicatorTop.toPx()
                 IndicatorGeometry(w, h, top, h * 0.5f)
             } else {
-                val h = PillIconOnlyHeight.toPx()
+                val h = DockedIconOnlyIndicatorHeight.toPx()
                 val top = (rowHeightPx - h) * 0.5f
                 IndicatorGeometry(w, h, top, h * 0.5f)
             }
@@ -362,7 +428,7 @@ internal fun NavigationRail(
         animationSpec = spatialSpec,
         label = "railAnyLabel",
     )
-    val targetRowHeight = railTargetRowHeight(hasAnyLabel, density)
+    val targetRowHeight = railTargetRowHeight(isTile = isTile, hasAnyLabel = hasAnyLabel, density = density)
     val step by animateFloatAsState(
         targetValue = with(density) { targetRowHeight.toPx() },
         animationSpec = spatialSpec,
@@ -370,35 +436,31 @@ internal fun NavigationRail(
     )
     val rowHeightDp = with(density) { step.toDp() }
 
-    val targetVerticalPad = when {
-        docked -> MochiNavigationRailDefaults.Padding
-        isTile -> FloatingTileVerticalPad
-        else -> FloatingPillVerticalPad
-    }
-    val padPx by animateFloatAsState(
-        targetValue = with(density) { targetVerticalPad.toPx() },
-        animationSpec = spatialSpec,
-        label = "railVerticalPad",
-    )
-    val verticalPadDp = with(density) { padPx.toDp() }
-
     val targetGeometry = railTargetIndicatorGeometry(isTile = isTile, hasAnyLabel = hasAnyLabel, rowHeightPx = step, density = density)
     val indicatorWidthPx by animateFloatAsState(targetGeometry.widthPx, spatialSpec, label = "railIndW")
     val indicatorHeightPx by animateFloatAsState(targetGeometry.heightPx, spatialSpec, label = "railIndH")
     val indicatorTopOffsetPx by animateFloatAsState(targetGeometry.topPx, spatialSpec, label = "railIndTop")
     val indicatorCornerRadiusPx by animateFloatAsState(targetGeometry.radiusPx, spatialSpec, label = "railIndR")
 
-    val targetFloatingCorner = if (isTile) {
-        MochiNavigationRailDefaults.TileCornerRadius + RailInset
-    } else {
-        MochiNavigationRailDefaults.IndicatorHeight * 0.5f + FloatingPillInset
+    val outerPadPx = with(density) { MochiNavigationRailDefaults.Padding.toPx() }
+    var measuredRailWidthPx by remember(density) {
+        mutableFloatStateOf(with(density) { MochiNavigationRailDefaults.Width.toPx() })
     }
-    val floatingCornerRadiusValue by animateFloatAsState(
-        targetValue = targetFloatingCorner.value,
-        animationSpec = spatialSpec,
-        label = "railFloatingCorner",
+    val floatingContainerWidthPx = (measuredRailWidthPx - outerPadPx * 2f).coerceAtLeast(0f)
+    val actualHorizGapPx = ((floatingContainerWidthPx - indicatorWidthPx) * 0.5f).coerceAtLeast(0f)
+    // 让悬浮外框顶部到首项选中块的实际垂直间距与左右水平间距相等，四边留白对齐后再由运行时最小间距推导外框同心圆角
+    val dockedPadPx = outerPadPx
+    val floatingPadPx = (actualHorizGapPx - indicatorTopOffsetPx).coerceAtLeast(0f)
+    val padPx = lerp(dockedPadPx, floatingPadPx, floatingProgress)
+    val verticalPadDp = with(density) { padPx.toDp() }
+    val floatingCornerRadiusPx = deriveConcentricOuterCornerPx(
+        innerCornerRadiusPx = indicatorCornerRadiusPx,
+        containerWidthPx = floatingContainerWidthPx,
+        indicatorWidthPx = indicatorWidthPx,
+        topPadPx = floatingPadPx,
+        indicatorTopOffsetPx = indicatorTopOffsetPx,
     )
-    val floatingCornerRadius = floatingCornerRadiusValue.dp
+    val floatingCornerRadius = with(density) { floatingCornerRadiusPx.toDp() }
 
     val animContainerColor by animateColorAsState(colors.container, colorSpec, label = "railContainerColor")
     val animIndicatorColor by animateColorAsState(colors.indicator, colorSpec, label = "railIndColor")
@@ -535,7 +597,6 @@ internal fun NavigationRail(
     val dividerColor = cs.outlineVariant
     val hairlineColor = dividerColor.copy(alpha = 0.45f)
     val floatingClipShape = remember(floatingCornerRadius) { MochiRoundedRectangle(floatingCornerRadius) }
-    val outerPadPx = with(density) { MochiNavigationRailDefaults.Padding.toPx() }
 
     var lastFooter by remember { mutableStateOf(footer) }
     if (footer != null) {
@@ -644,6 +705,10 @@ internal fun NavigationRail(
                                             hasAnyLabel = hasAnyLabel,
                                             composeLabel = hasAnyLabel || anyLabelProgress > 0.001f,
                                             isTile = isTile,
+                                            indWidthPx = { indicatorWidthPx },
+                                            indHeightPx = { indicatorHeightPx },
+                                            indTopPx = { indicatorTopOffsetPx },
+                                            indRadiusPx = { indicatorCornerRadiusPx },
                                             colors = cellColors,
                                             selectedness = ::selectedness,
                                             labelVisibility = {
@@ -679,6 +744,9 @@ internal fun NavigationRail(
         ) { measurables, constraints ->
             val maxW = constraints.maxWidth
             val maxH = constraints.maxHeight
+            if (measuredRailWidthPx != maxW.toFloat()) {
+                measuredRailWidthPx = maxW.toFloat()
+            }
             val fp = floatingProgress.coerceIn(0f, 1f)
             val horizInset = (outerPadPx * fp).roundToInt()
             val containerW = (maxW - horizInset * 2).coerceAtLeast(0)
@@ -711,15 +779,12 @@ internal fun NavigationRail(
 }
 
 internal val RailInset = 4.dp
-private val FloatingPillInset = 8.dp
 private val TileVerticalInset = 2.dp
-private val FloatingTileVerticalPad = 2.dp
-private val FloatingPillVerticalPad = 3.dp
-private val IconOnlyRowHeight = 60.dp
-private val PillLabeledTop = 5.dp
-private val PillIconOnlyHeight = 36.dp
-private val RailLabelGap = 5.dp
-private val RailLabelDrift = 5.dp
+private val TileIconOnlyRowHeight = 60.dp
+private val DockedIndicatorTop = 4.dp
+private val DockedLabelGap = 4.dp
+private val DockedIconOnlyIndicatorHeight = 36.dp
+private val RailLabelDrift = 4.dp
 private val RailDividerSlotHeight = 17.dp
 
 @Composable
@@ -730,6 +795,10 @@ private fun RailDestination(
     hasAnyLabel: Boolean,
     composeLabel: Boolean,
     isTile: Boolean,
+    indWidthPx: () -> Float,
+    indHeightPx: () -> Float,
+    indTopPx: () -> Float,
+    indRadiusPx: () -> Float,
     colors: MochiTabBarColors,
     selectedness: () -> Float,
     labelVisibility: () -> Float,
@@ -740,18 +809,26 @@ private fun RailDestination(
     val tint = lerp(colors.content, colors.selectedContent, fraction)
     val active = fraction >= 0.5f
     val previewOnly = LocalMochiPreviewOnly.current
-    val focusShape = remember(isTile) {
-        if (isTile) MochiRoundedRectangle(MochiNavigationRailDefaults.TileCornerRadius) else MochiCapsule
+    val focusShape = remember {
+        RailIndicatorFocusShape(
+            indWidthPx = indWidthPx,
+            indHeightPx = indHeightPx,
+            indTopPx = indTopPx,
+            indRadiusPx = indRadiusPx,
+        )
     }
     Box(
         modifier = modifier
-            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(focusShape, inset = 2.dp))
+            .then(if (previewOnly) Modifier else Modifier.mochiFocusRing(focusShape, inset = 0.dp))
             .selectable(selected, null, null, enabled && !previewOnly, Role.Tab, onClick)
             .semantics { if (!hasAnyLabel) contentDescription = item.label },
     ) {
         RailCellContent(
             item = item,
             active = active,
+            isTile = isTile,
+            indTopPx = indTopPx(),
+            indHeightPx = indHeightPx(),
             tint = tint,
             colors = colors,
             composeLabel = composeLabel,
@@ -764,6 +841,9 @@ private fun RailDestination(
 private fun RailCellContent(
     item: MochiTabItem,
     active: Boolean,
+    isTile: Boolean,
+    indTopPx: Float,
+    indHeightPx: Float,
     tint: Color,
     colors: MochiTabBarColors,
     composeLabel: Boolean,
@@ -809,12 +889,21 @@ private fun RailCellContent(
         val iconPlaceable = measurables[0].measure(loose)
         val labelMaxW = (maxW - 8.dp.roundToPx()).coerceAtLeast(0)
         val labelPlaceable = measurables.getOrNull(1)?.measure(loose.copy(maxWidth = labelMaxW))
-        val gapPx = RailLabelGap.toPx()
+        val gapPx = DockedLabelGap.toPx()
         val driftPx = RailLabelDrift.toPx()
         val liveVis = labelVisibility().coerceIn(0f, 1f)
         val labelH = labelPlaceable?.height ?: 16.dp.roundToPx()
-        val totalLabeledH = iconPlaceable.height + gapPx + labelH
-        val labeledIconTop = (maxH - totalLabeledH) * 0.5f - 1.dp.toPx()
+        val labeledIconTop: Float
+        val baseLabelTop: Float
+        if (isTile) {
+            val totalLabeledH = iconPlaceable.height + gapPx + labelH
+            labeledIconTop = indTopPx + (indHeightPx - totalLabeledH) * 0.5f - 0.5.dp.toPx()
+            baseLabelTop = labeledIconTop + iconPlaceable.height + gapPx
+        } else {
+            // 胶囊样式严格对齐 d547dfb：图标在 32.dp 胶囊正中，标签紧跟在胶囊底边下方 4.dp
+            labeledIconTop = indTopPx + (indHeightPx - iconPlaceable.height) * 0.5f
+            baseLabelTop = indTopPx + indHeightPx + gapPx
+        }
         val centeredIconTop = (maxH - iconPlaceable.height) * 0.5f
         val iconTop = lerp(centeredIconTop, labeledIconTop, liveVis).roundToInt()
         val iconX = (maxW - iconPlaceable.width) / 2
@@ -822,7 +911,6 @@ private fun RailCellContent(
             iconPlaceable.place(iconX, iconTop)
             if (labelPlaceable != null && liveVis > 0.001f) {
                 val labelX = (maxW - labelPlaceable.width) / 2
-                val baseLabelTop = labeledIconTop + iconPlaceable.height + gapPx
                 val labelTop = (baseLabelTop + (1f - liveVis) * driftPx).roundToInt()
                 if (liveVis >= 0.999f) {
                     labelPlaceable.place(labelX, labelTop)
