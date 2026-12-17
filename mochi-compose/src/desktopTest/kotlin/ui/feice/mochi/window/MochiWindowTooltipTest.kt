@@ -21,7 +21,6 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -44,6 +43,7 @@ import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiSurface
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberGlassFill
@@ -250,10 +250,10 @@ class MochiWindowTooltipTest {
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 MochiIconButton(onClick = {}) {
-                                    MochiDesktopTopBarIconButton(
+                                    MochiMorphIcon(
                                         icon = MochiDesktopTopBarDefaults.BackIcon,
-                                        contentDescription = "",
-                                        onClick = {},
+                                        tint = MochiTheme.colorScheme.onSurface,
+                                        size = 20.dp,
                                     )
                                 }
                                 Spacer(Modifier.height(6.dp))
@@ -263,10 +263,10 @@ class MochiWindowTooltipTest {
                                 MochiWindowTooltipBubbleSurface(text = "上方定位（触底自动上翻）")
                                 Spacer(Modifier.height(6.dp))
                                 MochiBarIconButton(onClick = {}) {
-                                    MochiDesktopTopBarIconButton(
+                                    MochiMorphIcon(
                                         icon = MochiDesktopTopBarDefaults.HomeIcon,
-                                        contentDescription = "",
-                                        onClick = {},
+                                        tint = MochiTheme.colorScheme.onSurface,
+                                        size = 20.dp,
                                     )
                                 }
                             }
@@ -274,7 +274,7 @@ class MochiWindowTooltipTest {
                     }
                 }
 
-                // 2. 深色实色主题 + 液态玻璃主题悬浮提示气泡对比
+                // 2. 深色实色主题与液态玻璃主题悬浮提示气泡对比
                 Row(
                     Modifier.fillMaxWidth().weight(1f),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -291,14 +291,14 @@ class MochiWindowTooltipTest {
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 MochiBarIconButton(onClick = {}) {
-                                    MochiDesktopTopBarIconButton(
+                                    MochiMorphIcon(
                                         icon = MochiDesktopTopBarDefaults.HomeIcon,
-                                        contentDescription = "",
-                                        onClick = {},
+                                        tint = MochiTheme.colorScheme.onSurface,
+                                        size = 20.dp,
                                     )
                                 }
                                 Spacer(Modifier.height(8.dp))
-                                MochiWindowTooltipBubbleSurface(text = "深色实色表面 · surfaceContainerHighest")
+                                MochiWindowTooltipBubbleSurface(text = "深色实色气泡")
                             }
                         }
                     }
@@ -319,28 +319,30 @@ class MochiWindowTooltipTest {
                                 Modifier
                                     .matchParentSize()
                                     .mochiBackdropSource(backdrop)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFF8FD3B6), Color(0xFF4B9CD3), Color(0xFFF3B37A)),
-                                        ),
-                                        MochiRoundedRectangle(18.dp),
-                                    ),
-                            )
+                                    .background(MochiTheme.colorScheme.secondaryContainer, MochiRoundedRectangle(18.dp)),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(160.dp, 96.dp)
+                                        .background(MochiTheme.colorScheme.tertiaryContainer, MochiRoundedRectangle(18.dp)),
+                                )
+                            }
                             Column(
                                 Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.Center,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 MochiBarIconButton(onClick = {}) {
-                                    MochiDesktopTopBarIconButton(
+                                    MochiMorphIcon(
                                         icon = MochiDesktopTopBarDefaults.HomeIcon,
-                                        contentDescription = "",
-                                        onClick = {},
+                                        tint = MochiTheme.colorScheme.onSurface,
+                                        size = 20.dp,
                                     )
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 MochiWindowTooltipBubbleSurface(
-                                    text = "液态玻璃主题 · 自动折射底层背景",
+                                    text = "液态玻璃折射气泡",
                                     glassFill = fill,
                                 )
                             }
@@ -349,5 +351,43 @@ class MochiWindowTooltipTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun desktopMainWindowSourceTreeObeysShadowAndBorderWhitelists() {
+        val desktopRoot = sequenceOf(
+            java.nio.file.Path.of("src/desktopMain/kotlin/ui/feice/mochi/window"),
+            java.nio.file.Path.of("mochi-compose/src/desktopMain/kotlin/ui/feice/mochi/window"),
+        ).first { java.nio.file.Files.isDirectory(it) }
+
+        val shadowAllowlist = setOf("MochiWindowTooltip.kt", "MochiWindowFrame.kt")
+        val shadowDrawCall = Regex("""\b(drawMochiShadow|drawRoundRectShadow)\s*\(""")
+        val modifierShadowCall = Regex("""\.\s*(shadow|dropShadow)\s*\(""")
+        val borderCall = Regex("""\.\s*(mochiBorder|border)\s*\(""")
+
+        val violations = mutableListOf<String>()
+        java.nio.file.Files.walk(desktopRoot).use { stream ->
+            val ktFiles = stream.iterator().asSequence().filter {
+                java.nio.file.Files.isRegularFile(it) && it.fileName.toString().endsWith(".kt")
+            }
+            for (file in ktFiles) {
+                val name = file.fileName.toString()
+                java.nio.file.Files.readAllLines(file).forEachIndexed { idx, raw ->
+                    val line = raw.trim()
+                    if (line.startsWith("//") || line.startsWith("*")) return@forEachIndexed
+                    val lineNo = idx + 1
+                    if (shadowDrawCall.containsMatchIn(line) && name !in shadowAllowlist) {
+                        violations += "$name:$lineNo unauthorized shadow draw call: $line"
+                    }
+                    if (modifierShadowCall.containsMatchIn(line)) {
+                        violations += "$name:$lineNo forbidden Modifier.shadow/dropShadow: $line"
+                    }
+                    if (borderCall.containsMatchIn(line)) {
+                        violations += "$name:$lineNo forbidden decorative border: $line"
+                    }
+                }
+            }
+        }
+        assertTrue("desktopMain window shadow/border violations:\n" + violations.joinToString("\n"), violations.isEmpty())
     }
 }

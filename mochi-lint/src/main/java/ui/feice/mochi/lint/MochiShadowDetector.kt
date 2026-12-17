@@ -309,12 +309,7 @@ class MochiShadowDetector :
         )
     }
 
-    private fun findBorderCall(
-        context: JavaContext,
-        element: UElement,
-        enclosingFunction: UMethod?,
-        depth: Int,
-    ): UCallExpression? {
+    private fun findBorderCall(context: JavaContext, element: UElement, enclosingFunction: UMethod?, depth: Int): UCallExpression? {
         if (depth > 3) return null
         var hit: UCallExpression? = null
         element.accept(
@@ -435,8 +430,9 @@ class MochiShadowDetector :
             // Actively lifted drag-reorder items (only while lift > 0)
             "MochiEditableGrid.kt",
             "MochiReorder.kt",
-            // Desktop floating window frame
+            // Desktop floating window frame and hover tooltip
             "MochiWindowFrame.kt",
+            "MochiWindowTooltip.kt",
         )
 
         /**

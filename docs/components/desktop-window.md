@@ -31,10 +31,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiNavigationRail
-import ui.feice.mochi.navigation.MochiTabItem
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.dynamicMochiColorScheme
 import ui.feice.mochi.window.MochiDesktopTopBar
@@ -167,7 +167,7 @@ When an app only needs a slim window chrome bar above self-contained page naviga
 `MochiWindowTooltip` provides a lightweight desktop hover tooltip that wraps any `MochiIconButton`, `MochiBarIconButton`, `MochiDesktopTopBarIconButton`, or custom control:
 
 - **Window-level warm-hover timing**: Opens after `420ms` on initial hover, switches across neighboring controls in `80ms` within a `600ms` warm window after pointer exit, and dismisses immediately on click.
-- **Theme material adaptation**: Renders as refractive liquid glass (`GlassRole.Menu`) automatically when menu glass is enabled in `MochiTheme.materials` and a window glass source is available; otherwise uses a solid high-contrast continuous-corner surface (`MochiRoundedRectangle(8.dp)`) with a subtle hairline border.
+- **Theme material adaptation**: Renders as refractive liquid glass (`GlassRole.Menu`) automatically when menu glass is enabled in `MochiTheme.materials` and a window glass source is available; otherwise uses a solid continuous-corner surface (`MochiRoundedRectangle(8.dp)`) with `MochiTheme.shadows.low` soft shadow and no border.
 - **Edge-aware placement**: Supports `MochiWindowTooltipPlacement.Auto` (defaults below the anchor and flips above when bottom clearance is tight), `Below`, and `Above`, clamping horizontally within an `8.dp` window margin.
 
 For cross-platform tooltips that also support Android long-press inspection, use `ui.feice.mochi.basic.MochiTooltip`; see [Tooltip](tooltip.md).

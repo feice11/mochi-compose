@@ -31,10 +31,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiNavigationRail
-import ui.feice.mochi.navigation.MochiTabItem
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.dynamicMochiColorScheme
 import ui.feice.mochi.window.MochiDesktopTopBar
@@ -167,7 +167,7 @@ fun main() = application {
 `MochiWindowTooltip` 是面向桌面鼠标悬停交互的通用轻量提示组件，可直接包裹任意 `MochiIconButton`、`MochiBarIconButton`、`MochiDesktopTopBarIconButton` 或自定义控件：
 
 - **窗口级热切换时序**：首次悬停延迟 `420ms` 弹出；移出后 `600ms` 内滑过相邻按钮时仅需 `80ms` 快速切换提示；点击控件后立即收起，不遮挡后续菜单或动画。
-- **材质自动跟随主题**：当当前 `MochiTheme.materials` 启用菜单液态玻璃且窗口存在玻璃背景源时，提示气泡自动采用折射液态玻璃材质渲染；实色模式下使用 `MochiRoundedRectangle(8.dp)` 连续圆角实色高对比卡片与细描边。
+- **材质自动跟随主题**：当当前 `MochiTheme.materials` 启用菜单液态玻璃且窗口存在玻璃背景源时，提示气泡自动采用折射液态玻璃材质渲染；实色模式下使用 `MochiRoundedRectangle(8.dp)` 连续圆角实色表面与 `MochiTheme.shadows.low` 柔和阴影，无装饰描边。
 - **智能边界避让**：支持 `MochiWindowTooltipPlacement.Auto`（默认优先置于下方，底部空间不足时自动翻转至上方）、`Below` 与 `Above`，距窗口四边至少保留 `8.dp` 安全边距。
 
 需要同时覆盖 Android 长按与桌面悬停的跨平台提示时，请使用 `ui.feice.mochi.basic.MochiTooltip`，详见[工具提示](tooltip.md)。

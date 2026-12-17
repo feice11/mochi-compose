@@ -43,7 +43,7 @@ class DesktopWindowPageTest {
         val entry = catalog.firstOrNull { it.id == "desktop-window" }
         assertNotNull("桌面目录应注册 desktop-window 条目", entry)
 
-        val scene = ImageComposeScene(width = 2160, height = 2240, density = Density(2f)) {
+        val scene = ImageComposeScene(width = 2160, height = 2360, density = Density(2f)) {
             val appearance = rememberDemoAppearance()
             DemoTheme(appearance) {
                 MochiWindowScaffold(

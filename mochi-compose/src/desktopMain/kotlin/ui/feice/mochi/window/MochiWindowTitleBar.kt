@@ -74,7 +74,6 @@ import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.shape.MochiCapsule
-import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
@@ -877,7 +876,6 @@ private fun TrafficLightDot(
     val pressed by interaction.collectIsPressedAsState()
     val baseFill = if (windowActive) activeColor else inactiveColor
     val fill = if (pressed) lerp(baseFill, Color.Black, 0.18f) else baseFill
-    val rim = lerp(fill, Color.Black, if (windowActive) 0.14f else 0.08f)
     val effectiveSymbol = if (activeColor.luminance() < 0.28f) Color.White.copy(alpha = 0.88f) else symbolColor
 
     MochiWindowControlTooltip(text = label, interactionSource = interaction) { src ->
@@ -905,8 +903,7 @@ private fun TrafficLightDot(
             Box(
                 Modifier
                     .size(MochiWindowTitleBarDefaults.TrafficLightSize)
-                    .background(fill, CircleShape)
-                    .mochiBorder(0.5.dp, rim, CircleShape),
+                    .background(fill, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (symbolAlpha > 0.01f) {

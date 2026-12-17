@@ -27,9 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -72,8 +73,8 @@ import ui.feice.mochi.effect.glass.MotionKeyedBackdrop
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.motionKey
 import ui.feice.mochi.effect.glass.rememberGlassFill
+import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.MochiRoundedRectangle
-import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 
@@ -418,17 +419,29 @@ internal fun MochiWindowTooltipBubbleSurface(
         }
     } else {
         val shape = remember(corner) { MochiRoundedRectangle(corner) }
-        val containerColor = if (cs.isDark) {
-            cs.surfaceContainerHighest.copy(alpha = 0.95f)
+        val dark = cs.isDark
+        val shadows = MochiTheme.shadows
+        val density = LocalDensity.current
+        val resolvedShadow = remember(shadows.low, density, dark) { shadows.low.resolve(density, dark) }
+        val shadowColor = cs.shadow
+        val containerColor = if (dark) {
+            cs.surfaceContainerHighest
         } else {
-            cs.surfaceContainerLowest.copy(alpha = 0.96f)
+            cs.surfaceContainerLowest
         }
-        val borderColor = cs.outlineVariant.copy(alpha = if (cs.isDark) 0.48f else 0.55f)
         Box(
             modifier
-                .shadow(elevation = 6.dp, shape = shape, clip = false)
+                .drawBehind {
+                    val r = minOf(corner.toPx(), size.minDimension * 0.5f)
+                    drawMochiShadow(
+                        rect = size.toRect(),
+                        cornerRadius = r,
+                        shadow = resolvedShadow,
+                        color = shadowColor,
+                        opaqueInterior = true,
+                    )
+                }
                 .background(containerColor, shape)
-                .mochiBorder(0.75.dp, borderColor, shape)
                 .widthIn(max = MochiWindowTooltipDefaults.MaxWidth)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         ) {

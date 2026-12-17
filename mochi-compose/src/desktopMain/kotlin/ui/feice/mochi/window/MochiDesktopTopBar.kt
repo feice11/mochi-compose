@@ -62,6 +62,7 @@ import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
@@ -592,11 +593,13 @@ public fun MochiDesktopTopBarIconButton(
     hitRegions: MochiWindowHitRegions? = null,
 ) {
     val cs = MochiTheme.colorScheme
+    val selectedIndicator = MochiDefaults.selectedIndicator()
+    val selectedContent = MochiDefaults.selectedContent()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
     val targetBg = when {
-        selected -> cs.primary.copy(alpha = if (cs.isDark) 0.22f else 0.14f)
+        selected -> selectedIndicator
         pressed -> cs.onSurface.copy(alpha = 0.14f)
         hovered -> cs.onSurface.copy(alpha = 0.08f)
         else -> Color.Transparent
@@ -605,7 +608,7 @@ public fun MochiDesktopTopBarIconButton(
     val tintColor by animateColorAsState(
         targetValue = when {
             !enabled -> cs.onSurface.copy(alpha = MochiDefaults.DisabledAlpha)
-            selected -> cs.primary
+            selected -> selectedContent
             else -> cs.onSurface.copy(alpha = 0.88f)
         },
         animationSpec = MochiMotionTokens.controlReset(),
@@ -745,32 +748,46 @@ private fun DesktopTopBarDestinationPill(
     hitRegions: MochiWindowHitRegions?,
 ) {
     val cs = MochiTheme.colorScheme
+    val selectedIndicator = MochiDefaults.selectedIndicator()
+    val selectedContent = MochiDefaults.selectedContent()
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val pressed by interaction.collectIsPressedAsState()
     val bgColor by animateColorAsState(
         targetValue = when {
-            selected -> if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
-            pressed -> cs.onSurface.copy(alpha = 0.13f)
-            hovered -> cs.onSurface.copy(alpha = 0.07f)
+            selected -> selectedIndicator
+            pressed -> cs.onSurface.copy(alpha = 0.12f)
+            hovered -> cs.onSurface.copy(alpha = 0.06f)
             else -> Color.Transparent
         },
         animationSpec = MochiMotionTokens.controlReset(),
         label = "topBarDestBg",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) cs.primary else cs.onSurfaceVariant,
+        targetValue = if (selected) selectedContent else cs.onSurfaceVariant,
         animationSpec = MochiMotionTokens.controlReset(),
         label = "topBarDestFg",
     )
+
+    // 同心圆角推导：由内层角标圆角（innerRadius）与实际上下/末端内边距（badgeInset）推导外层胶囊圆角 outer = inner + padding
+    val pillHeight = MochiDesktopTopBarDefaults.ActionButtonHeight
+    val badgeHeight = 18.dp
+    val badgeInset = ((pillHeight - badgeHeight) * 0.5f).coerceAtLeast(0.dp)
+    val innerBadgeCorner = badgeHeight * 0.5f
+    val outerPillCorner = innerBadgeCorner + badgeInset
+    val outerShape = remember(outerPillCorner) { MochiRoundedRectangle(outerPillCorner) }
+    val innerBadgeShape = remember(innerBadgeCorner) { MochiRoundedRectangle(innerBadgeCorner) }
+    val hasBadge = destination.badgeCount > 0
+    val startPad = if (destination.showLabel) 10.dp else 8.dp
+    val endPad = if (hasBadge) badgeInset else startPad
 
     MochiWindowControlTooltip(text = destination.label, interactionSource = interaction) { src ->
         Row(
             Modifier
                 .mochiWindowInteractiveRegion(hitRegions)
-                .height(MochiDesktopTopBarDefaults.ActionButtonHeight)
+                .height(pillHeight)
                 .mochiPressDeform()
-                .background(bgColor, MochiCapsule)
+                .background(bgColor, outerShape)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(
                     interactionSource = src,
@@ -778,7 +795,7 @@ private fun DesktopTopBarDestinationPill(
                     role = Role.Tab,
                     onClick = onClick,
                 )
-                .padding(horizontal = if (destination.showLabel) 10.dp else 8.dp)
+                .padding(start = startPad, end = endPad)
                 .semantics {
                     role = Role.Tab
                     contentDescription = destination.label
@@ -800,21 +817,22 @@ private fun DesktopTopBarDestinationPill(
                 Text(
                     text = destination.label,
                     style = pillTextStyle,
-                    color = if (selected) cs.onSurface else contentColor,
+                    color = contentColor,
                     maxLines = 1,
                 )
             }
-            if (destination.badgeCount > 0) {
+            if (hasBadge) {
                 Box(
                     Modifier
-                        .background(cs.primary.copy(alpha = 0.16f), MochiCapsule)
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                        .height(badgeHeight)
+                        .background(contentColor.copy(alpha = if (selected) 0.14f else 0.12f), innerBadgeShape)
+                        .padding(horizontal = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = destination.badgeCount.toString(),
                         style = MochiTheme.textStyles.labelSmall,
-                        color = cs.primary,
+                        color = contentColor,
                         maxLines = 1,
                     )
                 }

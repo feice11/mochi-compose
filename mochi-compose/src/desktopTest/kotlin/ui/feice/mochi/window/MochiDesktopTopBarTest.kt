@@ -48,8 +48,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ui.feice.mochi.basic.MochiSurface
+import ui.feice.mochi.basic.MochiTabBar
 import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.navigation.MochiNavigationRail
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
@@ -248,12 +250,12 @@ class MochiDesktopTopBarTest {
     @Test
     fun rendersDesktopTopBarStatesWhenArtifactDirExists() {
         val railItems = persistentListOf(
-            MochiTabItem("工作台") { tint -> Box(Modifier.size(18.dp).background(tint, CircleShape)) },
-            MochiTabItem("扩展库") { tint -> Box(Modifier.size(18.dp).background(tint, CircleShape)) },
-            MochiTabItem("日志") { tint -> Box(Modifier.size(18.dp).background(tint, CircleShape)) },
+            MochiTabItem("工作台") { tint -> MochiMorphIcon(MochiDesktopTopBarDefaults.HomeIcon, tint = tint, size = 20.dp) },
+            MochiTabItem("扩展库") { tint -> MochiMorphIcon(tasksVector, tint = tint, size = 20.dp) },
+            MochiTabItem("日志") { tint -> MochiMorphIcon(settingsVector, tint = tint, size = 20.dp) },
         )
         val topDestinations = persistentListOf(
-            MochiDesktopTopBarDestination("后台任务", tasksVector, showLabel = true, badgeCount = 3),
+            MochiDesktopTopBarDestination("任务", tasksVector, showLabel = true, badgeCount = 3),
             MochiDesktopTopBarDestination("全局设置", settingsVector, showLabel = true),
         )
         Win16ArtifactWriter.renderJpegIfConfigured(
@@ -274,7 +276,7 @@ class MochiDesktopTopBarTest {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    // 状态 A：根层级（无返回键，通栏横跨常驻侧栏与主内容）
+                    // 状态 A：根层级（无返回键，通栏横跨新常驻侧栏与正文）
                     MochiSurface(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         shape = MochiRoundedRectangle(18.dp),
@@ -284,7 +286,7 @@ class MochiDesktopTopBarTest {
                             topBar = {
                                 MochiDesktopTopBar(
                                     breadcrumbs = persistentListOf("工作台"),
-                                    subtitle = "桌面一体式通栏导航 · 根层级",
+                                    subtitle = "根层级页面",
                                     onMinimize = {},
                                     onToggleMaximize = {},
                                     onClose = {},
@@ -294,8 +296,12 @@ class MochiDesktopTopBarTest {
                                 )
                             },
                             navigationRail = {
-                                MochiNavigationRail(items = railItems, selectedIndex = 0, onSelect = {
-                                }, modifier = Modifier.fillMaxHeight())
+                                MochiNavigationRail(
+                                    items = railItems,
+                                    selectedIndex = 0,
+                                    onSelect = {},
+                                    modifier = Modifier.fillMaxHeight(),
+                                )
                             },
                         ) {
                             Box(
@@ -305,12 +311,12 @@ class MochiDesktopTopBarTest {
                                     .background(MochiDefaults.groupedContainer(), MochiRoundedRectangle(16.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("根层级：顶栏磨砂材质与下沿细线完整横跨左侧常驻侧栏与右侧内容画布")
+                                Text("根层级：顶栏材质与底边细线横跨常驻侧栏与内容区")
                             }
                         }
                     }
 
-                    // 状态 B：三级深入（返回键 + 回首页键平滑浮现，可点击层级面包屑 + 右侧快捷项 + 红绿灯合为一体）
+                    // 状态 B：三级深入（返回键 + 回首页键浮现，可点击层级面包屑 + 右侧同源选中块 + 红绿灯）
                     MochiSurface(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         shape = MochiRoundedRectangle(18.dp),
@@ -342,8 +348,12 @@ class MochiDesktopTopBarTest {
                                 )
                             },
                             navigationRail = {
-                                MochiNavigationRail(items = railItems, selectedIndex = 1, onSelect = {
-                                }, modifier = Modifier.fillMaxHeight())
+                                MochiNavigationRail(
+                                    items = railItems,
+                                    selectedIndex = 1,
+                                    onSelect = {},
+                                    modifier = Modifier.fillMaxHeight(),
+                                )
                             },
                         ) {
                             Box(
@@ -353,12 +363,151 @@ class MochiDesktopTopBarTest {
                                     .background(MochiDefaults.groupedContainer(), MochiRoundedRectangle(16.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("多级深入：左侧浮现单步返回与一键回首页按钮，面包屑与标题经 MochiBlurText 柔和过渡")
+                                Text("三级子页：左侧显示单步返回与回根页按钮，支持点击祖先面包屑回跳")
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun UnifiedSelectionComparisonStage(
+        dark: Boolean,
+        navItems: kotlinx.collections.immutable.ImmutableList<MochiTabItem>,
+        topDestinations: kotlinx.collections.immutable.ImmutableList<MochiDesktopTopBarDestination>,
+        onExpectedColor: (Color) -> Unit = {},
+    ) {
+        val scheme = dynamicMochiColorScheme(dark)
+        onExpectedColor(scheme.secondaryContainer)
+        MochiTheme(
+            colors = scheme,
+            materials = MochiMaterials(scrollEdge = MochiScrollEdge(style = MochiTopBarStyle.SolidFade)),
+            systemBarAppearance = false,
+        ) {
+            MochiDesktopTopBarScaffold(
+                topBar = {
+                    MochiDesktopTopBar(
+                        breadcrumbs = persistentListOf("工作台", "环境与运行时"),
+                        onMinimize = {},
+                        onToggleMaximize = {},
+                        onClose = {},
+                        canNavigateBack = true,
+                        onNavigateBack = {},
+                        destinations = topDestinations,
+                        selectedDestinationIndex = 0,
+                        onSelectDestination = {},
+                    )
+                },
+                navigationRail = {
+                    MochiNavigationRail(
+                        items = navItems,
+                        selectedIndex = 0,
+                        onSelect = {},
+                        modifier = Modifier.fillMaxHeight(),
+                    )
+                },
+            ) {
+                Box(Modifier.fillMaxSize().padding(16.dp)) {
+                    Column(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .background(MochiDefaults.groupedContainer(), MochiRoundedRectangle(18.dp))
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = if (dark) "深色外观选中块同源对照" else "浅色外观选中块同源对照",
+                            style = MochiTheme.textStyles.titleSmall,
+                            color = MochiTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "顶栏快捷项、左侧常驻侧栏与底部标签栏共用 secondaryContainer 选中底块与 onSecondaryContainer 前景。",
+                            style = MochiTheme.textStyles.footnote,
+                            color = MochiTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    MochiTabBar(
+                        selectedIndex = 0,
+                        onSelect = {},
+                        items = navItems,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            }
+        }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    @Test
+    fun topBarSelectedIndicatorMatchesTabBarAndNavigationRailInLightAndDark() {
+        val navItems = persistentListOf(
+            MochiTabItem("工作台") { tint -> MochiMorphIcon(MochiDesktopTopBarDefaults.HomeIcon, tint = tint, size = 20.dp) },
+            MochiTabItem("扩展库") { tint -> MochiMorphIcon(tasksVector, tint = tint, size = 20.dp) },
+            MochiTabItem("日志") { tint -> MochiMorphIcon(settingsVector, tint = tint, size = 20.dp) },
+        )
+        val topDestinations = persistentListOf(
+            MochiDesktopTopBarDestination("任务", tasksVector, showLabel = true, badgeCount = 2),
+            MochiDesktopTopBarDestination("全局设置", settingsVector, showLabel = true),
+        )
+
+        // 像素级校验浅色与深色模式下顶栏选中块色值等于 secondaryContainer（无描边、无白色硬编码底块）
+        for (dark in listOf(false, true)) {
+            var expected = Color.Unspecified
+            val scene = ImageComposeScene(width = 780, height = 520, density = Density(1f)) {
+                UnifiedSelectionComparisonStage(
+                    dark = dark,
+                    navItems = navItems,
+                    topDestinations = topDestinations,
+                    onExpectedColor = { expected = it },
+                )
+            }
+            try {
+                repeat(12) { idx ->
+                    scene.render((idx + 1) * 16_000_000L).close()
+                }
+                var pillNode: SemanticsNode? = null
+                for (owner in scene.semanticsOwners) {
+                    val queue = ArrayDeque<SemanticsNode>()
+                    queue.add(owner.unmergedRootSemanticsNode)
+                    while (queue.isNotEmpty()) {
+                        val n = queue.removeFirst()
+                        if (n.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("任务") == true &&
+                            n.config.getOrNull(SemanticsProperties.Selected) == true
+                        ) {
+                            pillNode = n
+                            break
+                        }
+                        queue.addAll(n.children)
+                    }
+                }
+                val bounds = checkNotNull(pillNode).boundsInWindow
+                val pixels = scene.render(300_000_000L).use { it.toComposeImageBitmap().toPixelMap() }
+                // 采样胶囊左上内侧背景像素（避开中间图标、文字与右侧角标）
+                val sampleX = (bounds.left + 4f).toInt().coerceIn(0, pixels.width - 1)
+                val sampleY = (bounds.top + 6f).toInt().coerceIn(0, pixels.height - 1)
+                val actual = pixels[sampleX, sampleY]
+                assertTrue(
+                    "dark=$dark 顶栏选中块应使用 secondaryContainer ($expected)，实测 ($actual)",
+                    abs(actual.red - expected.red) < 0.03f &&
+                        abs(actual.green - expected.green) < 0.03f &&
+                        abs(actual.blue - expected.blue) < 0.03f,
+                )
+            } finally {
+                scene.close()
+            }
+        }
+
+        Win16ArtifactWriter.renderSideBySideJpegIfConfigured(
+            fileName = "06-topbar-selected-light-dark.jpg",
+            paneWidthPx = 1040,
+            paneHeightPx = 960,
+            gapPx = 20,
+            density = 2f,
+            left = { UnifiedSelectionComparisonStage(dark = false, navItems = navItems, topDestinations = topDestinations) },
+            right = { UnifiedSelectionComparisonStage(dark = true, navItems = navItems, topDestinations = topDestinations) },
+        )
     }
 }
