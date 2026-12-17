@@ -81,7 +81,7 @@ fun PlaybackSettings() {
 
 | Category | Reference |
 |---|---|
-| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md) · [Toolbars](docs/components/toolbar.md) |
+| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [Desktop window](docs/components/desktop-window.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md) · [Toolbars](docs/components/toolbar.md) |
 | Lists | [Groups, editing and index](docs/components/list.md), [Editable grids](docs/components/editable-grid.md) · [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md) · [Scroll effects](docs/components/scroll-effects.md) |
 | Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
 | Values | [Horizontal and vertical sliders](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
@@ -151,7 +151,7 @@ From the repository root on Windows, use JDK 21 to run the catalog.
 
 The window opens at up to 420 × 840 dp and fits the desktop work area. Its minimum size is 320 × 400 dp. Drag the title bar to move the window or double-click to maximize and restore it. Use the mouse wheel to scroll the catalog or Tab to move between entries. Press Enter to open the focused entry.
 
-Desktop apps can reuse [`MochiWindowTitleBar`](mochi-compose/src/desktopMain/kotlin/ui/feice/mochi/window/MochiWindowTitleBar.kt). Inside `MochiTheme`, supply a title, an icon and a set of `MochiBarGroupItem` actions. Attach window gestures to `dragModifier`. The [demo window](example-desktop/src/main/kotlin/ui/feice/mochi/demo/WindowChrome.kt) keeps the title bar separate from the page so window controls remain available while a menu or sheet is open.
+Desktop apps can use [`MochiDesktopWindow`](docs/components/desktop-window.md) for native window animations, Aero Snap, theme-aware traffic lights, window-level back shortcuts, and synchronized modal dimming, paired with `MochiDesktopTopBar`, `MochiWindowTitleBar`, and `MochiWindowTooltip`. See the [desktop entry point](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt) and [DesktopWindowPage.kt](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt).
 
 Android and Windows share the catalog pages, WebP images and subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
 

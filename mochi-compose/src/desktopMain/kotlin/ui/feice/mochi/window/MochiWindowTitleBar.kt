@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -56,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.sqrt
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiBarGroup
@@ -71,7 +74,6 @@ import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.mochiWindowBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.shape.MochiCapsule
-import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.theme.LocalMochiControlPalette
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
@@ -245,6 +247,8 @@ internal val LocalDesktopModalWindowControls = staticCompositionLocalOf<(@Compos
  * 记录标题栏中可作为原生窗口拖拽区（`HTCAPTION`）与排除按钮区的窗口坐标（单位 px），供原生命中测试读取。
  */
 public class MochiWindowHitRegions {
+    private val extraInteractiveRegions = ConcurrentHashMap<Any, Rect>()
+
     @Volatile
     public var dragBarBoundsPx: Rect = Rect.Zero
         internal set
@@ -257,14 +261,67 @@ public class MochiWindowHitRegions {
     public var rightInteractiveBoundsPx: Rect = Rect.Zero
         internal set
 
+    public fun updateDragBarBounds(boundsPx: Rect) {
+        dragBarBoundsPx = boundsPx
+    }
+
+    public fun updateRightControlsBounds(boundsPx: Rect) {
+        rightInteractiveBoundsPx = boundsPx
+    }
+
+    public fun setInteractiveRegion(key: Any, boundsPx: Rect) {
+        if (boundsPx.isEmpty) {
+            extraInteractiveRegions.remove(key)
+        } else {
+            extraInteractiveRegions[key] = boundsPx
+        }
+    }
+
+    public fun removeInteractiveRegion(key: Any) {
+        extraInteractiveRegions.remove(key)
+    }
+
+    public fun isInteractiveArea(xPx: Float, yPx: Float): Boolean {
+        val left = leftInteractiveBoundsPx
+        if (!left.isEmpty && xPx >= left.left && xPx <= left.right && yPx >= left.top && yPx <= left.bottom) return true
+        val right = rightInteractiveBoundsPx
+        if (!right.isEmpty && xPx >= right.left && xPx <= right.right && yPx >= right.top && yPx <= right.bottom) return true
+        for (rect in extraInteractiveRegions.values) {
+            if (!rect.isEmpty && xPx >= rect.left && xPx <= rect.right && yPx >= rect.top && yPx <= rect.bottom) return true
+        }
+        return false
+    }
+
     public fun isCaptionArea(xPx: Float, yPx: Float): Boolean {
         val bar = dragBarBoundsPx
         if (bar.isEmpty || xPx < bar.left || xPx > bar.right || yPx < bar.top || yPx > bar.bottom) return false
-        val left = leftInteractiveBoundsPx
-        if (!left.isEmpty && xPx >= left.left && xPx <= left.right && yPx >= left.top && yPx <= left.bottom) return false
-        val right = rightInteractiveBoundsPx
-        if (!right.isEmpty && xPx >= right.left && xPx <= right.right && yPx >= right.top && yPx <= right.bottom) return false
-        return true
+        return !isInteractiveArea(xPx, yPx)
+    }
+}
+
+/**
+ * 将顶栏内的交互控件区域登记到 [hitRegions]，在 Windows 原生无边框模式下自动排除 `HTCAPTION` 拖拽与边缘缩放误触。
+ */
+@Composable
+public fun Modifier.mochiWindowInteractiveRegion(hitRegions: MochiWindowHitRegions?, enabled: Boolean = true): Modifier {
+    if (hitRegions == null) return this
+    val token = remember { Any() }
+    DisposableEffect(hitRegions, token, enabled) {
+        if (!enabled) {
+            hitRegions.removeInteractiveRegion(token)
+        }
+        onDispose {
+            hitRegions.removeInteractiveRegion(token)
+        }
+    }
+    if (!enabled) return this
+    return onGloballyPositioned { coords ->
+        if (coords.isAttached && coords.size.width > 0 && coords.size.height > 0) {
+            val p = coords.positionInWindow()
+            hitRegions.setInteractiveRegion(token, Rect(p.x, p.y, p.x + coords.size.width, p.y + coords.size.height))
+        } else {
+            hitRegions.removeInteractiveRegion(token)
+        }
     }
 }
 
@@ -446,6 +503,65 @@ public fun MochiWindowScaffold(
     icon: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    MochiWindowScaffoldLayout(
+        onMinimize = onMinimize,
+        onToggleMaximize = onToggleMaximize,
+        onClose = onClose,
+        modifier = modifier,
+        window = window,
+        maximized = maximized,
+        windowActive = windowActive,
+        controlsStyle = controlsStyle,
+        trafficLightOrder = trafficLightOrder,
+        trafficLightColors = trafficLightColors,
+        backState = backState,
+        labels = labels,
+        hitRegions = hitRegions,
+        topBar = {
+            MochiWindowTitleBar(
+                title = title,
+                onMinimize = onMinimize,
+                onToggleMaximize = onToggleMaximize,
+                onClose = onClose,
+                maximized = maximized,
+                windowActive = windowActive,
+                controlsStyle = controlsStyle,
+                trafficLightOrder = trafficLightOrder,
+                trafficLightColors = trafficLightColors,
+                canNavigateBack = backState?.canNavigateBack == true,
+                onNavigateBack = if (backState != null) {
+                    { backState.navigateBack() }
+                } else {
+                    null
+                },
+                labels = labels,
+                hitRegions = hitRegions,
+                dragModifier = dragModifier,
+                icon = icon,
+            )
+        },
+        content = content,
+    )
+}
+
+@Composable
+internal fun MochiWindowScaffoldLayout(
+    onMinimize: () -> Unit,
+    onToggleMaximize: () -> Unit,
+    onClose: () -> Unit,
+    topBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    window: ComposeWindow? = null,
+    maximized: Boolean = false,
+    windowActive: Boolean = true,
+    controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
+    trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
+    trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
+    backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
+    labels: MochiWindowControlLabels = MochiWindowControlLabels(),
+    hitRegions: MochiWindowHitRegions? = null,
+    content: @Composable () -> Unit,
+) {
     val background = MochiDefaults.groupedBackground()
     val windowBackdrop = if (MochiGraphics.shaders) rememberMochiBackdrop(background) else null
     val demand = remember(windowBackdrop) { WindowBackdropDemand() }
@@ -454,14 +570,22 @@ public fun MochiWindowScaffold(
     }
 
     val modalControls: @Composable () -> Unit = {
+        val density = LocalDensity.current
+        val recordedBar = hitRegions?.dragBarBoundsPx ?: Rect.Zero
+        val fallbackHeight = if (controlsStyle == MochiWindowControlsStyle.TrafficLights) MochiWindowTitleBarDefaults.Height else 48.dp
+        val barHeight = if (!recordedBar.isEmpty) with(density) { recordedBar.height.toDp() } else fallbackHeight
+        val endPad = if (hitRegions != null && !hitRegions.rightInteractiveBoundsPx.isEmpty && !recordedBar.isEmpty) {
+            with(density) { (recordedBar.right - hitRegions.rightInteractiveBoundsPx.right).coerceAtLeast(0f).toDp() }
+        } else {
+            12.dp
+        }
         // 模态遮罩已统一压暗底层标题栏；此处叠加透明命中层，悬停时浮现完整亮度与 × − + 符号并响应点击与提示气泡
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(end = 12.dp),
+                .padding(end = endPad),
             contentAlignment = Alignment.TopEnd,
         ) {
-            val barHeight = if (controlsStyle == MochiWindowControlsStyle.TrafficLights) MochiWindowTitleBarDefaults.Height else 48.dp
             Box(Modifier.height(barHeight), contentAlignment = Alignment.CenterEnd) {
                 when (controlsStyle) {
                     MochiWindowControlsStyle.TrafficLights -> MochiTrafficLightControls(
@@ -498,38 +622,96 @@ public fun MochiWindowScaffold(
             modifier = modifier
                 .fillMaxSize()
                 .background(background)
-                .then(if (backState != null) Modifier.mochiMouseBackButton(backState::navigateBack) else Modifier),
+                .then(
+                    if (backState != null) {
+                        Modifier
+                            .mochiMouseBackButton(backState::navigateBack)
+                            .mochiKeyboardBackShortcut(backState::navigateBack)
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             Column(
                 Modifier
                     .fillMaxSize()
                     .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders),
             ) {
-                MochiWindowTitleBar(
-                    title = title,
-                    onMinimize = onMinimize,
-                    onToggleMaximize = onToggleMaximize,
-                    onClose = onClose,
-                    maximized = maximized,
-                    windowActive = windowActive,
-                    controlsStyle = controlsStyle,
-                    trafficLightOrder = trafficLightOrder,
-                    trafficLightColors = trafficLightColors,
-                    canNavigateBack = backState?.canNavigateBack == true,
-                    onNavigateBack = if (backState != null) {
-                        { backState.navigateBack() }
-                    } else {
-                        null
-                    },
-                    labels = labels,
-                    hitRegions = hitRegions,
-                    dragModifier = dragModifier,
-                    icon = icon,
-                )
+                topBar()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     content()
                 }
             }
+        }
+    }
+}
+
+/**
+ * 独立可复用的桌面窗口红绿灯控制组（支持莫奈派生三色或标准红黄绿、贴右外侧关闭或 macOS 左序、整组悬停显符与气泡提示）。
+ */
+@Composable
+public fun MochiWindowTrafficLights(
+    onClose: () -> Unit,
+    onMinimize: () -> Unit,
+    onToggleMaximize: () -> Unit,
+    modifier: Modifier = Modifier,
+    maximized: Boolean = false,
+    windowActive: Boolean = true,
+    order: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
+    colors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
+    labels: MochiWindowControlLabels = MochiWindowControlLabels(),
+) {
+    MochiTrafficLightControls(
+        onClose = onClose,
+        onMinimize = onMinimize,
+        onToggleMaximize = onToggleMaximize,
+        maximized = maximized,
+        windowActive = windowActive,
+        order = order,
+        colors = colors,
+        labels = labels,
+        modifier = modifier,
+    )
+}
+
+/**
+ * 按 [style] 渲染桌面窗口控制按钮组（macOS 红绿灯或 Windows 胶囊按钮组）。
+ */
+@Composable
+public fun MochiWindowControls(
+    onClose: () -> Unit,
+    onMinimize: () -> Unit,
+    onToggleMaximize: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
+    maximized: Boolean = false,
+    windowActive: Boolean = true,
+    trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
+    trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
+    labels: MochiWindowControlLabels = MochiWindowControlLabels(),
+) {
+    val background = MochiDefaults.groupedBackground()
+    Box(modifier) {
+        when (style) {
+            MochiWindowControlsStyle.TrafficLights -> MochiTrafficLightControls(
+                onClose = onClose,
+                onMinimize = onMinimize,
+                onToggleMaximize = onToggleMaximize,
+                maximized = maximized,
+                windowActive = windowActive,
+                order = trafficLightOrder,
+                colors = trafficLightColors,
+                labels = labels,
+            )
+
+            MochiWindowControlsStyle.Windows -> WindowsCapsuleControls(
+                onMinimize = onMinimize,
+                onToggleMaximize = onToggleMaximize,
+                onClose = onClose,
+                maximized = maximized,
+                labels = labels,
+                background = background,
+            )
         }
     }
 }
@@ -694,7 +876,6 @@ private fun TrafficLightDot(
     val pressed by interaction.collectIsPressedAsState()
     val baseFill = if (windowActive) activeColor else inactiveColor
     val fill = if (pressed) lerp(baseFill, Color.Black, 0.18f) else baseFill
-    val rim = lerp(fill, Color.Black, if (windowActive) 0.14f else 0.08f)
     val effectiveSymbol = if (activeColor.luminance() < 0.28f) Color.White.copy(alpha = 0.88f) else symbolColor
 
     MochiWindowControlTooltip(text = label, interactionSource = interaction) { src ->
@@ -722,8 +903,7 @@ private fun TrafficLightDot(
             Box(
                 Modifier
                     .size(MochiWindowTitleBarDefaults.TrafficLightSize)
-                    .background(fill, CircleShape)
-                    .mochiBorder(0.5.dp, rim, CircleShape),
+                    .background(fill, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (symbolAlpha > 0.01f) {

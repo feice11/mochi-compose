@@ -5060,12 +5060,69 @@ public final class ui/feice/mochi/utils/MochiPrerenderedKt {
 	public static final fun MochiPrerendered (Ljava/lang/Object;Landroidx/compose/ui/Modifier;JLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/window/ComposableSingletons$MochiDesktopWindowKt {
+	public static final field INSTANCE Lui/feice/mochi/window/ComposableSingletons$MochiDesktopWindowKt;
+	public fun <init> ()V
+	public final fun getLambda$-1286454832$mochi_compose ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$2092749400$mochi_compose ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$820274346$mochi_compose ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class ui/feice/mochi/window/ComposableSingletons$MochiWindowTitleBarKt {
 	public static final field INSTANCE Lui/feice/mochi/window/ComposableSingletons$MochiWindowTitleBarKt;
 	public fun <init> ()V
 	public final fun getLambda$-1328671174$mochi_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-1980292273$mochi_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$1244647052$mochi_compose ()Lkotlin/jvm/functions/Function2;
+}
+
+public final class ui/feice/mochi/window/MochiDesktopTopBarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/window/MochiDesktopTopBarDefaults;
+	public final fun getActionButtonHeight-D9Ej5fM ()F
+	public final fun getBackIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getHeight-D9Ej5fM ()F
+	public final fun getHomeIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public final class ui/feice/mochi/window/MochiDesktopTopBarDestination {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZI)V
+	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBadgeCount ()I
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getShowLabel ()Z
+	public fun hashCode ()I
+}
+
+public final class ui/feice/mochi/window/MochiDesktopTopBarKt {
+	public static final fun MochiDesktopTopBar-0WBpiRI (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;JLkotlin/jvm/functions/Function0;FLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun MochiDesktopTopBar-4PoE_a0 (Lkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;JLkotlin/jvm/functions/Function0;FLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;IIIII)V
+	public static final fun MochiDesktopTopBar-6jyxSIs (Lui/feice/mochi/window/MochiDesktopWindowScope;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/graphics/vector/ImageVector;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlinx/collections/immutable/ImmutableList;ILkotlin/jvm/functions/Function1;JLkotlin/jvm/functions/Function0;FLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowControlLabels;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun MochiDesktopTopBarIconButton (Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZZLui/feice/mochi/window/MochiWindowHitRegions;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiDesktopTopBarScaffold-T042LqI (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;JLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/window/MochiDesktopWindowKt {
+	public static final fun MochiDesktopWindow (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/window/WindowState;ZLjava/lang/String;Landroidx/compose/ui/graphics/painter/Painter;Ljava/util/List;ZLjava/awt/Dimension;Lui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowControlLabels;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiDesktopWindowFrame (Landroidx/compose/ui/awt/ComposeWindow;Landroidx/compose/ui/window/WindowState;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/util/List;ZLjava/awt/Dimension;Lui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowControlLabels;ZLkotlin/jvm/functions/Function0;Lui/feice/mochi/window/MochiWindowBackState;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun isMochiNativeWindowsFrameSupported ()Z
+}
+
+public abstract interface class ui/feice/mochi/window/MochiDesktopWindowScope {
+	public abstract fun close ()V
+	public abstract fun getBackState ()Lui/feice/mochi/window/MochiWindowBackState;
+	public abstract fun getDragModifier ()Landroidx/compose/ui/Modifier;
+	public abstract fun getHitRegions ()Lui/feice/mochi/window/MochiWindowHitRegions;
+	public abstract fun getMaximized ()Z
+	public abstract fun getState ()Landroidx/compose/ui/window/WindowState;
+	public abstract fun getWindow ()Landroidx/compose/ui/awt/ComposeWindow;
+	public abstract fun getWindowActive ()Z
+	public abstract fun isNativeWindowsFrameActive ()Z
+	public abstract fun minimize ()V
+	public abstract fun toggleMaximize ()V
 }
 
 public final class ui/feice/mochi/window/MochiWindowBackState {
@@ -5076,6 +5133,7 @@ public final class ui/feice/mochi/window/MochiWindowBackState {
 }
 
 public final class ui/feice/mochi/window/MochiWindowBackStateKt {
+	public static final fun isMochiWindowBackShortcut-ZmokQxo (Ljava/lang/Object;)Z
 	public static final fun rememberMochiWindowBackState (ZLjava/awt/Window;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/window/MochiWindowBackState;
 }
 
@@ -5108,6 +5166,11 @@ public final class ui/feice/mochi/window/MochiWindowHitRegions {
 	public final fun getLeftInteractiveBoundsPx ()Landroidx/compose/ui/geometry/Rect;
 	public final fun getRightInteractiveBoundsPx ()Landroidx/compose/ui/geometry/Rect;
 	public final fun isCaptionArea (FF)Z
+	public final fun isInteractiveArea (FF)Z
+	public final fun removeInteractiveRegion (Ljava/lang/Object;)V
+	public final fun setInteractiveRegion (Ljava/lang/Object;Landroidx/compose/ui/geometry/Rect;)V
+	public final fun updateDragBarBounds (Landroidx/compose/ui/geometry/Rect;)V
+	public final fun updateRightControlsBounds (Landroidx/compose/ui/geometry/Rect;)V
 }
 
 public final class ui/feice/mochi/window/MochiWindowTitleBarDefaults {
@@ -5122,9 +5185,38 @@ public final class ui/feice/mochi/window/MochiWindowTitleBarDefaults {
 }
 
 public final class ui/feice/mochi/window/MochiWindowTitleBarKt {
+	public static final fun MochiWindowControls (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lui/feice/mochi/window/MochiWindowControlsStyle;ZZLui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowControlLabels;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiWindowScaffold (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/awt/ComposeWindow;ZZLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowBackState;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiWindowTitleBar (Ljava/lang/String;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiWindowTitleBar (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/window/MochiWindowControlsStyle;Lui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;ZLkotlin/jvm/functions/Function0;Lui/feice/mochi/window/MochiWindowControlLabels;Lui/feice/mochi/window/MochiWindowHitRegions;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiWindowTrafficLights (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZZLui/feice/mochi/window/MochiWindowTrafficLightOrder;Lui/feice/mochi/window/MochiWindowTrafficLightColors;Lui/feice/mochi/window/MochiWindowControlLabels;Landroidx/compose/runtime/Composer;II)V
+	public static final fun mochiWindowInteractiveRegion (Landroidx/compose/ui/Modifier;Lui/feice/mochi/window/MochiWindowHitRegions;ZLandroidx/compose/runtime/Composer;II)Landroidx/compose/ui/Modifier;
+}
+
+public final class ui/feice/mochi/window/MochiWindowTooltipDefaults {
+	public static final field $stable I
+	public static final field DelayMillis J
+	public static final field INSTANCE Lui/feice/mochi/window/MochiWindowTooltipDefaults;
+	public static final field WarmDelayMillis J
+	public static final field WarmSwitchWindowMillis J
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getGap-D9Ej5fM ()F
+	public final fun getMaxWidth-D9Ej5fM ()F
+	public final fun getWindowMargin-D9Ej5fM ()F
+}
+
+public final class ui/feice/mochi/window/MochiWindowTooltipKt {
+	public static final fun MochiWindowTooltip (Ljava/lang/String;Landroidx/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/ui/Modifier;ZJLui/feice/mochi/window/MochiWindowTooltipPlacement;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiWindowTooltip (Ljava/lang/String;Landroidx/compose/ui/Modifier;ZJLui/feice/mochi/window/MochiWindowTooltipPlacement;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/window/MochiWindowTooltipPlacement : java/lang/Enum {
+	public static final field Above Lui/feice/mochi/window/MochiWindowTooltipPlacement;
+	public static final field Auto Lui/feice/mochi/window/MochiWindowTooltipPlacement;
+	public static final field Below Lui/feice/mochi/window/MochiWindowTooltipPlacement;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/window/MochiWindowTooltipPlacement;
+	public static fun values ()[Lui/feice/mochi/window/MochiWindowTooltipPlacement;
 }
 
 public final class ui/feice/mochi/window/MochiWindowTrafficLightColors {

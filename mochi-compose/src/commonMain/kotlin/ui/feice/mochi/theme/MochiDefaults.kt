@@ -85,9 +85,8 @@ public object MochiDefaults {
      */
     @Composable
     @ReadOnlyComposable
-    public fun selectedContent(glass: Boolean = false): Color =
-        LocalMochiControlPalette.current?.tabSelected?.takeIf { it.isSpecified }
-            ?: MochiTheme.colorScheme.run { if (glass) primary else onSecondaryContainer }
+    public fun selectedContent(glass: Boolean = false): Color = LocalMochiControlPalette.current?.tabSelected?.takeIf { it.isSpecified }
+        ?: MochiTheme.colorScheme.run { if (glass) primary else onSecondaryContainer }
 
     /** 禁用状态的透明度（文字、图标、控件统一用它） */
     public const val DisabledAlpha: Float = 0.4f

@@ -6,6 +6,8 @@
 package ui.feice.mochi.window
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -24,12 +27,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.ModifierNodeElement
@@ -42,6 +48,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -50,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.kyant.backdrop.Backdrop
 import java.awt.Component
 import java.awt.Container
 import java.util.IdentityHashMap
@@ -58,27 +66,71 @@ import kotlinx.coroutines.delay
 import org.jetbrains.skiko.SkiaLayer
 import ui.feice.mochi.basic.MochiTooltipDefaults
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.effect.glass.GlassRole
+import ui.feice.mochi.effect.glass.GlassSource
+import ui.feice.mochi.effect.glass.GlassSurface
+import ui.feice.mochi.effect.glass.MotionKeyedBackdrop
+import ui.feice.mochi.effect.glass.glassOn
+import ui.feice.mochi.effect.glass.motionKey
+import ui.feice.mochi.effect.glass.rememberGlassFill
+import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.MochiRoundedRectangle
-import ui.feice.mochi.shape.mochiBorder
+import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 
-internal const val DesktopTooltipDelayMs = 420L
-private const val DesktopTooltipWarmWindowMs = 600L
-private const val DesktopTooltipWarmDelayMs = 80L
-private val DesktopTooltipCorner = 10.dp
-private val MaxAutoIconButtonSize = 84.dp
+/**
+ * 桌面悬浮提示气泡相对于锚点控件的弹出位置偏好。
+ */
+public enum class MochiWindowTooltipPlacement {
+    /** 默认优先在锚点下方居中弹出，触底空间不足时自动翻转至上方。 */
+    Auto,
+
+    /** 优先在锚点下方居中弹出，空间不足时翻转至上方。 */
+    Below,
+
+    /** 优先在锚点上方居中弹出，触顶空间不足时自动翻转至下方。 */
+    Above,
+}
+
+/**
+ * [MochiWindowTooltip] 的默认计时参数与几何尺寸。
+ */
+public object MochiWindowTooltipDefaults {
+    /** 首次悬停静止触发提示的延迟（毫秒）。 */
+    public const val DelayMillis: Long = 420L
+
+    /** 离开前一个提示后保持「热切换」的时间窗口（毫秒）。 */
+    public const val WarmSwitchWindowMillis: Long = 600L
+
+    /** 热切换窗口内移入相邻按钮时的快速响应延迟（毫秒）。 */
+    public const val WarmDelayMillis: Long = 80L
+
+    /** 提示气泡连续圆角半径。 */
+    public val CornerRadius: Dp = 10.dp
+
+    /** 提示气泡与锚点边缘的间距。 */
+    public val Gap: Dp = MochiTooltipDefaults.Gap
+
+    /** 提示气泡距离窗口四边的最小安全边距。 */
+    public val WindowMargin: Dp = MochiTooltipDefaults.WindowMargin
+
+    /** 提示气泡最大宽度。 */
+    public val MaxWidth: Dp = MochiTooltipDefaults.MaxWidth
+}
+
+internal const val DesktopTooltipDelayMs: Long = MochiWindowTooltipDefaults.DelayMillis
 
 @Stable
 internal class DesktopTooltipCoordinator {
     var lastShownExitTimeMs by mutableLongStateOf(0L)
     var explicitHoverCount by mutableIntStateOf(0)
 
-    fun nextDelayMs(): Long {
+    fun nextDelayMs(baseDelayMillis: Long = MochiWindowTooltipDefaults.DelayMillis): Long {
         val now = System.currentTimeMillis()
-        return if (now - lastShownExitTimeMs <= DesktopTooltipWarmWindowMs) {
-            DesktopTooltipWarmDelayMs
+        return if (now - lastShownExitTimeMs <= MochiWindowTooltipDefaults.WarmSwitchWindowMillis) {
+            minOf(baseDelayMillis, MochiWindowTooltipDefaults.WarmDelayMillis)
         } else {
-            DesktopTooltipDelayMs
+            baseDelayMillis
         }
     }
 }
@@ -87,9 +139,75 @@ internal val LocalDesktopTooltipCoordinator = androidx.compose.runtime.staticCom
     DesktopTooltipCoordinator()
 }
 
+private class TooltipPopupFace(private val source: Backdrop) :
+    Backdrop by source,
+    MotionKeyedBackdrop {
+    override fun motionKey(coordinates: LayoutCoordinates, out: MutableList<Any>): Boolean = source.motionKey(coordinates, out)
+}
+
 /**
- * 窗口控件的延时悬停提示气泡：采用非聚焦 Popup，不打断红绿灯整组悬停状态。
+ * 桌面通用悬浮提示组件：可包裹任意 [ui.feice.mochi.basic.MochiIconButton]、[ui.feice.mochi.basic.MochiBarIconButton]、
+ * 顶栏动作项或自定义控件。
+ * - 采用非聚焦 [Popup]，不抢夺按钮悬停态与键盘焦点；
+ * - 同一窗口内共享热切换协调器：首次静止等待 [delayMillis] 弹出，快速掠过相邻按钮时自动缩短至 80ms；
+ * - 当子控件被点击按下时立即收起提示，不遮挡操作反馈；
+ * - 材质自动跟随当前主题：启用液态玻璃主题且由 [MochiWindowScaffold] / [MochiDesktopWindow] 提供窗口背景源时采用玻璃气泡，
+ *   否则采用与主题明暗匹配的连续圆角实色表面。
  */
+@Composable
+public fun MochiWindowTooltip(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    delayMillis: Long = MochiWindowTooltipDefaults.DelayMillis,
+    placement: MochiWindowTooltipPlacement = MochiWindowTooltipPlacement.Auto,
+    content: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    var childPressedRevision by remember { mutableLongStateOf(0L) }
+    MochiWindowTooltipImpl(
+        text = text,
+        interactionSource = interactionSource,
+        modifier = modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                childPressedRevision++
+            }
+        },
+        enabled = enabled,
+        delayMillis = delayMillis,
+        placement = placement,
+        externalCancelKey = childPressedRevision,
+    ) {
+        content()
+    }
+}
+
+/**
+ * 与内部按钮共用同一个 [MutableInteractionSource] 的 [MochiWindowTooltip] 重载（适用于红绿灯及顶栏自定义按钮）。
+ */
+@Composable
+public fun MochiWindowTooltip(
+    text: String,
+    interactionSource: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    delayMillis: Long = MochiWindowTooltipDefaults.DelayMillis,
+    placement: MochiWindowTooltipPlacement = MochiWindowTooltipPlacement.Auto,
+    content: @Composable (MutableInteractionSource) -> Unit,
+) {
+    MochiWindowTooltipImpl(
+        text = text,
+        interactionSource = interactionSource,
+        modifier = modifier,
+        enabled = enabled,
+        delayMillis = delayMillis,
+        placement = placement,
+        externalCancelKey = 0L,
+        content = content,
+    )
+}
+
 @Composable
 internal fun MochiWindowControlTooltip(
     text: String,
@@ -98,18 +216,48 @@ internal fun MochiWindowControlTooltip(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable (MutableInteractionSource) -> Unit,
 ) {
+    MochiWindowTooltip(
+        text = text,
+        interactionSource = interactionSource,
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
+}
+
+@Composable
+private fun MochiWindowTooltipImpl(
+    text: String,
+    interactionSource: MutableInteractionSource,
+    enabled: Boolean,
+    delayMillis: Long,
+    placement: MochiWindowTooltipPlacement,
+    externalCancelKey: Long,
+    modifier: Modifier = Modifier,
+    content: @Composable (MutableInteractionSource) -> Unit,
+) {
     val coordinator = LocalDesktopTooltipCoordinator.current
     val hovered by interactionSource.collectIsHoveredAsState()
     val pressed by interactionSource.collectIsPressedAsState()
     var anchorRect by remember { mutableStateOf(IntRect.Zero) }
     var visible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(hovered, pressed, enabled, text) {
+    LaunchedEffect(externalCancelKey) {
+        if (externalCancelKey > 0L && visible) {
+            coordinator.lastShownExitTimeMs = System.currentTimeMillis()
+            visible = false
+        }
+    }
+
+    LaunchedEffect(hovered, pressed, enabled, text, delayMillis, externalCancelKey) {
         if (hovered && !pressed && enabled && text.isNotBlank()) {
+            val cancelAtStart = externalCancelKey
             coordinator.explicitHoverCount++
             try {
-                delay(coordinator.nextDelayMs())
-                visible = true
+                delay(coordinator.nextDelayMs(delayMillis.coerceAtLeast(0L)))
+                if (externalCancelKey == cancelAtStart) {
+                    visible = true
+                }
             } finally {
                 coordinator.explicitHoverCount = (coordinator.explicitHoverCount - 1).coerceAtLeast(0)
                 if (visible) {
@@ -138,14 +286,20 @@ internal fun MochiWindowControlTooltip(
     ) {
         content(interactionSource)
         if (visible && text.isNotBlank() && anchorRect.width > 0) {
-            DesktopTooltipBubblePopup(text = text, targetBounds = anchorRect)
+            DesktopTooltipBubblePopup(
+                text = text,
+                targetBounds = anchorRect,
+                placement = placement,
+            )
         }
     }
 }
 
+private val MaxAutoIconButtonSize = 84.dp
+
 /**
  * 桌面根级纯图标按钮悬停提示宿主：不拦截任何指针事件，指针静止满延时后自动查找当前悬停位置的纯图标按钮
- * （含无障碍 `contentDescription` 且不含可见 `Text` 的紧凑可点击节点），弹出 Mochi 材质提示小气泡。
+ * （含无障碍 `contentDescription` 且不含可见 `Text` 的紧凑可点击节点），弹出与 [MochiWindowTooltip] 一致的材质提示气泡。
  */
 @Composable
 internal fun MochiDesktopIconTooltipHost(window: ComposeWindow?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -162,7 +316,6 @@ internal fun MochiDesktopIconTooltipHost(window: ComposeWindow?, modifier: Modif
             return@LaunchedEffect
         }
         val pos = tracker.lastPosition
-        // 若指针仍在当前已展示按钮的矩形内，保持气泡不闪烁
         val current = activeTooltip
         if (current != null && current.second.contains(IntOffset(pos.x.roundToInt(), pos.y.roundToInt()))) {
             return@LaunchedEffect
@@ -185,28 +338,38 @@ internal fun MochiDesktopIconTooltipHost(window: ComposeWindow?, modifier: Modif
             content()
             val tip = activeTooltip
             if (tip != null && coordinator.explicitHoverCount == 0) {
-                DesktopTooltipBubblePopup(text = tip.first, targetBounds = tip.second)
+                DesktopTooltipBubblePopup(
+                    text = tip.first,
+                    targetBounds = tip.second,
+                    placement = MochiWindowTooltipPlacement.Auto,
+                )
             }
         }
     }
 }
 
 @Composable
-internal fun DesktopTooltipBubblePopup(text: String, targetBounds: IntRect) {
+internal fun DesktopTooltipBubblePopup(
+    text: String,
+    targetBounds: IntRect,
+    placement: MochiWindowTooltipPlacement = MochiWindowTooltipPlacement.Auto,
+) {
     val density = LocalDensity.current
-    val gapPx = with(density) { MochiTooltipDefaults.Gap.roundToPx() }
-    val marginPx = with(density) { MochiTooltipDefaults.WindowMargin.roundToPx() }
-    val provider = remember(targetBounds, gapPx, marginPx) {
-        FixedRectTooltipPositionProvider(targetBounds, gapPx, marginPx)
+    val gapPx = with(density) { MochiWindowTooltipDefaults.Gap.roundToPx() }
+    val marginPx = with(density) { MochiWindowTooltipDefaults.WindowMargin.roundToPx() }
+    val provider = remember(targetBounds, gapPx, marginPx, placement) {
+        FixedRectTooltipPositionProvider(targetBounds, gapPx, marginPx, placement)
     }
-    val cs = MochiTheme.colorScheme
-    val shape = remember { MochiRoundedRectangle(DesktopTooltipCorner) }
-    val containerColor = if (cs.isDark) {
-        cs.surfaceContainerHighest.copy(alpha = 0.95f)
-    } else {
-        cs.surfaceContainerLowest.copy(alpha = 0.96f)
+
+    val windowGlassSource = LocalDesktopWindowGlassSource.current
+    val useGlass = glassOn(GlassRole.Menu) && windowGlassSource != null
+    DisposableEffect(useGlass, windowGlassSource) {
+        val demand = if (useGlass) windowGlassSource.demand else null
+        demand?.acquire()
+        onDispose {
+            demand?.release()
+        }
     }
-    val borderColor = cs.outlineVariant.copy(alpha = if (cs.isDark) 0.48f else 0.55f)
 
     Popup(
         popupPositionProvider = provider,
@@ -218,12 +381,68 @@ internal fun DesktopTooltipBubblePopup(text: String, targetBounds: IntRect) {
             usePlatformInsets = false,
         ),
     ) {
+        val popupGlassSource = remember(useGlass, windowGlassSource) {
+            if (useGlass) {
+                GlassSource(windowGlassSource.layer, TooltipPopupFace(windowGlassSource.face), windowGlassSource.demand)
+            } else {
+                null
+            }
+        }
+        val glassFill = rememberGlassFill(GlassRole.Menu, popupGlassSource)
+        MochiWindowTooltipBubbleSurface(text = text, glassFill = glassFill)
+    }
+}
+
+@Composable
+internal fun MochiWindowTooltipBubbleSurface(
+    text: String,
+    modifier: Modifier = Modifier,
+    glassFill: ui.feice.mochi.effect.glass.GlassFill? = null,
+) {
+    val cs = MochiTheme.colorScheme
+    val corner = MochiWindowTooltipDefaults.CornerRadius
+    if (glassFill != null) {
+        GlassSurface(
+            fill = glassFill,
+            cornerRadius = corner,
+            glow = null,
+            modifier = modifier.widthIn(max = MochiWindowTooltipDefaults.MaxWidth),
+        ) {
+            Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
+                Text(
+                    text = text,
+                    color = LocalContentColor.current,
+                    style = MochiTheme.textStyles.footnote,
+                    maxLines = 2,
+                )
+            }
+        }
+    } else {
+        val shape = remember(corner) { MochiRoundedRectangle(corner) }
+        val dark = cs.isDark
+        val shadows = MochiTheme.shadows
+        val density = LocalDensity.current
+        val resolvedShadow = remember(shadows.low, density, dark) { shadows.low.resolve(density, dark) }
+        val shadowColor = cs.shadow
+        val containerColor = if (dark) {
+            cs.surfaceContainerHighest
+        } else {
+            cs.surfaceContainerLowest
+        }
         Box(
-            Modifier
-                .shadow(elevation = 6.dp, shape = shape, clip = false)
+            modifier
+                .drawBehind {
+                    val r = minOf(corner.toPx(), size.minDimension * 0.5f)
+                    drawMochiShadow(
+                        rect = size.toRect(),
+                        cornerRadius = r,
+                        shadow = resolvedShadow,
+                        color = shadowColor,
+                        opaqueInterior = true,
+                    )
+                }
                 .background(containerColor, shape)
-                .mochiBorder(0.75.dp, borderColor, shape)
-                .widthIn(max = MochiTooltipDefaults.MaxWidth)
+                .widthIn(max = MochiWindowTooltipDefaults.MaxWidth)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         ) {
             Text(
@@ -236,8 +455,12 @@ internal fun DesktopTooltipBubblePopup(text: String, targetBounds: IntRect) {
     }
 }
 
-private class FixedRectTooltipPositionProvider(private val target: IntRect, private val gap: Int, private val margin: Int) :
-    PopupPositionProvider {
+internal class FixedRectTooltipPositionProvider(
+    private val target: IntRect,
+    private val gap: Int,
+    private val margin: Int,
+    private val placement: MochiWindowTooltipPlacement = MochiWindowTooltipPlacement.Auto,
+) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -247,10 +470,12 @@ private class FixedRectTooltipPositionProvider(private val target: IntRect, priv
         val rawX = target.center.x - popupContentSize.width / 2
         val below = target.bottom + gap
         val above = target.top - gap - popupContentSize.height
-        val y = if (below + popupContentSize.height + margin <= windowSize.height || above < margin) {
-            below
-        } else {
-            above
+        val fitsBelow = below + popupContentSize.height + margin <= windowSize.height
+        val fitsAbove = above >= margin
+
+        val y = when (placement) {
+            MochiWindowTooltipPlacement.Above -> if (fitsAbove || !fitsBelow) above else below
+            MochiWindowTooltipPlacement.Below, MochiWindowTooltipPlacement.Auto -> if (fitsBelow || !fitsAbove) below else above
         }
         val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
         val maxY = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
@@ -359,7 +584,6 @@ private fun findHoveredIconButtonTooltip(window: ComposeWindow, pos: Offset, max
         }
     }
 
-    // 倒序遍历以优先命中顶层 Popup 浮层中的图标按钮
     for (owner in owners.asReversed()) {
         inspect(owner.unmergedRootSemanticsNode)
         if (bestMatch != null) break

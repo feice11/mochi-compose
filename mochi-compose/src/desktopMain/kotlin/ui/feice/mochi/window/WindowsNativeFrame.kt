@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.window
 
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.window.WindowPlacement
@@ -16,7 +16,6 @@ import com.sun.jna.win32.StdCallLibrary
 import com.sun.jna.win32.W32APIOptions
 import java.util.concurrent.ConcurrentHashMap
 import javax.swing.SwingUtilities
-import ui.feice.mochi.window.MochiWindowHitRegions
 
 /**
  * Windows 原生无边框自绘标题栏桥接：
@@ -24,7 +23,7 @@ import ui.feice.mochi.window.MochiWindowHitRegions
  *    从而完整恢复 DWM 打开、最小化、最大化、还原与关闭动画，同时保留 Aero Snap、`Win+方向键`、标题栏双击最大化与原生边缘缩放；
  * 2. 通过 `WM_NCCALCSIZE` 将整个窗口设为自绘客户区（最大化时精确对齐所在显示器的物理工作区 `rcWork`，不遮挡任务栏）；
  * 3. 通过主窗口与子 `SunAwtCanvas` 的 `WM_NCHITTEST` 协同，将边缘映射为原生缩放热区、标题栏空白区映射为 `HTCAPTION`、
- *    红绿灯/返回键与页面正文保留为 `HTCLIENT`；
+ *    红绿灯/返回键/顶栏操作按钮与页面正文保留为 `HTCLIENT`；
  * 4. 通过 `WM_MOVING` 与 `WM_WINDOWPOSCHANGING` 限制窗口模式下顶边不越过目标显示器工作区顶边（`y >= rcWork.top`），
  *    在多显示器与 100%/125%/150% 等任意缩放比例下均保证标题栏始终留在屏幕内可抓取。
  */
@@ -180,6 +179,7 @@ internal object WindowsNativeFrame {
         val window: ComposeWindow,
         val state: WindowState,
         val hitRegions: MochiWindowHitRegions,
+        var resizable: Boolean,
         val frameHwnd: Pointer,
         var prevFrameProc: Long = 0L,
         val children: ConcurrentHashMap<Long, ChildHook> = ConcurrentHashMap(),
@@ -219,7 +219,6 @@ internal object WindowsNativeFrame {
             val prev = user32.SetWindowLongPtrW(childHwnd, GWLP_WNDPROC, cb)
             if (prev != 0L) {
                 children[key] = ChildHook(childHwnd, prev, cb)
-                // 递归挂载更深层子句柄（例如 ComposePanel -> SkiaLayer -> SunAwtCanvas）
                 user32.EnumChildWindows(childHwnd, enumChildCallback, 0L)
             }
         }
@@ -245,7 +244,7 @@ internal object WindowsNativeFrame {
 
     private val sessions = ConcurrentHashMap<Long, FrameSession>()
 
-    fun install(window: ComposeWindow, state: WindowState, hitRegions: MochiWindowHitRegions) {
+    fun install(window: ComposeWindow, state: WindowState, hitRegions: MochiWindowHitRegions, resizable: Boolean = true) {
         if (!isSupported || !window.isDisplayable) return
         val hwnd = Native.getWindowPointer(window) ?: return
         val key = Pointer.nativeValue(hwnd)
@@ -253,20 +252,21 @@ internal object WindowsNativeFrame {
 
         val existing = sessions[key]
         if (existing != null) {
+            existing.resizable = resizable
             user32.EnumChildWindows(hwnd, existing.enumChildCallback, 0L)
             return
         }
 
-        val session = FrameSession(window, state, hitRegions, hwnd)
+        val session = FrameSession(window, state, hitRegions, resizable, hwnd)
         val prev = user32.SetWindowLongPtrW(hwnd, GWLP_WNDPROC, session.frameCallback)
         if (prev == 0L) return
         session.prevFrameProc = prev
         sessions[key] = session
 
-        // 切换为带完整系统过渡动画的 WS_OVERLAPPEDWINDOW 样式，移除无动画的 WS_POPUP
         val oldStyle = user32.GetWindowLongPtrW(hwnd, GWL_STYLE)
+        val resizeBits = if (resizable) WS_THICKFRAME or WS_MAXIMIZEBOX else 0L
         val desiredStyle = (oldStyle and WS_POPUP.inv()) or
-            WS_OVERLAPPED or WS_CAPTION or WS_SYSMENU or WS_THICKFRAME or WS_MINIMIZEBOX or WS_MAXIMIZEBOX
+            WS_OVERLAPPED or WS_CAPTION or WS_SYSMENU or WS_MINIMIZEBOX or resizeBits
         if (oldStyle != desiredStyle) {
             user32.SetWindowLongPtrW(hwnd, GWL_STYLE, desiredStyle)
         }
@@ -302,13 +302,13 @@ internal object WindowsNativeFrame {
         sessions.remove(Pointer.nativeValue(hwnd))?.dispose()
     }
 
-    fun minimize(window: ComposeWindow, state: WindowState): Boolean {
+    fun minimize(window: ComposeWindow): Boolean {
         if (!isSupported || !window.isDisplayable) return false
         val hwnd = Native.getWindowPointer(window) ?: return false
         return user32.PostMessageW(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0L)
     }
 
-    fun toggleMaximize(window: ComposeWindow, state: WindowState): Boolean {
+    fun toggleMaximize(window: ComposeWindow): Boolean {
         if (!isSupported || !window.isDisplayable) return false
         val hwnd = Native.getWindowPointer(window) ?: return false
         val cmd = if (user32.IsZoomed(hwnd)) SC_RESTORE else SC_MAXIMIZE
@@ -344,7 +344,6 @@ internal object WindowsNativeFrame {
             }
 
             WM_NCACTIVATE -> {
-                // lParam = -1L 阻止经典非客户区重绘白色标题条，同时让 DWM 正常切换激活/失焦阴影
                 return user32.DefWindowProcW(hwnd, uMsg, wParam, -1L)
             }
 
@@ -361,7 +360,6 @@ internal object WindowsNativeFrame {
                     val minSize = session.window.minimumSize
                     val minW = ((minSize.width * dpi + 48) / 96).coerceAtLeast(240)
                     val minH = ((minSize.height * dpi + 48) / 96).coerceAtLeast(300)
-                    // MINMAXINFO: ptReserved(0..7), ptMaxSize(8..15), ptMaxPosition(16..23), ptMinTrackSize(24..31)
                     Pointer(lParam).write(24L, intArrayOf(minW, minH), 0, 2)
                     return prev
                 }
@@ -398,7 +396,6 @@ internal object WindowsNativeFrame {
 
             WM_WINDOWPOSCHANGING -> {
                 if (lParam != 0L && !user32.IsZoomed(hwnd) && !user32.IsIconic(hwnd)) {
-                    // WINDOWPOS (x64): hwnd(0..7), hwndInsertAfter(8..15), x(16..19), y(20..23), cx(24..27), cy(28..31), flags(32..35)
                     val p = Pointer(lParam)
                     val flags = p.getInt(32L)
                     if ((flags and SWP_NOMOVE) == 0) {
@@ -477,17 +474,12 @@ internal object WindowsNativeFrame {
         val cx = pt.x.toFloat()
         val cy = pt.y.toFloat()
 
-        // 优先保护红绿灯与左上返回按钮的可交互客户区，避免右上角缩放区吞掉靠近边缘的按钮
-        val leftBtn = session.hitRegions.leftInteractiveBoundsPx
-        if (!leftBtn.isEmpty && cx >= leftBtn.left && cx <= leftBtn.right && cy >= leftBtn.top && cy <= leftBtn.bottom) {
-            return HTCLIENT
-        }
-        val rightBtn = session.hitRegions.rightInteractiveBoundsPx
-        if (!rightBtn.isEmpty && cx >= rightBtn.left && cx <= rightBtn.right && cy >= rightBtn.top && cy <= rightBtn.bottom) {
+        // 优先保护红绿灯、左上返回按钮与自定义顶栏交互区的客户区事件，避免边缘缩放或拖拽热区吞掉按钮点击
+        if (session.hitRegions.isInteractiveArea(cx, cy)) {
             return HTCLIENT
         }
 
-        if (!user32.IsZoomed(hwnd)) {
+        if (session.resizable && !user32.IsZoomed(hwnd)) {
             val dpi = runCatching { user32.GetDpiForWindow(hwnd) }.getOrDefault(96).coerceAtLeast(96)
             val border = ((6 * dpi + 48) / 96).coerceAtLeast(5)
             val corner = ((12 * dpi + 48) / 96).coerceAtLeast(10)

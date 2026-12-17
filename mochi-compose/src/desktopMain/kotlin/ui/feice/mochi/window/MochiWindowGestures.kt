@@ -1,7 +1,7 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
-package ui.feice.mochi.demo
+package ui.feice.mochi.window
 
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -30,7 +30,7 @@ import java.awt.Point
 import java.awt.Rectangle
 import java.awt.Toolkit
 
-private fun GraphicsConfiguration.workArea(): Rectangle {
+internal fun GraphicsConfiguration.workArea(): Rectangle {
     val insets = Toolkit.getDefaultToolkit().getScreenInsets(this)
     return bounds.apply {
         x += insets.left
@@ -104,7 +104,11 @@ internal fun resizeBounds(start: Rectangle, minimum: Dimension, dx: Int, dy: Int
     return Rectangle(x, y, w, h)
 }
 
-internal class WindowGestures(private val window: ComposeWindow, private val state: WindowState) {
+internal class MochiWindowGestures(
+    private val window: ComposeWindow,
+    private val state: WindowState,
+    private val resizable: Boolean = true,
+) {
     private var beforeDock: Rectangle? = null
     private var offset = Point()
 
@@ -113,13 +117,14 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
     }
 
     fun minimize() {
-        if (!WindowsNativeFrame.minimize(window, state)) {
+        if (!WindowsNativeFrame.minimize(window)) {
             state.isMinimized = true
         }
     }
 
-    fun toggle() {
-        if (WindowsNativeFrame.toggleMaximize(window, state)) return
+    fun toggleMaximize() {
+        if (!resizable) return
+        if (WindowsNativeFrame.toggleMaximize(window)) return
         if (state.placement == WindowPlacement.Maximized) {
             state.placement = WindowPlacement.Floating
             window.placement = WindowPlacement.Floating
@@ -145,6 +150,7 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
     }
 
     private fun end() {
+        if (!resizable) return
         val pointer = MouseInfo.getPointerInfo() ?: return
         val area = pointer.device.defaultConfiguration.workArea()
         val dock = area.dockAt(pointer.location)
@@ -152,12 +158,18 @@ internal class WindowGestures(private val window: ComposeWindow, private val sta
             beforeDock = window.bounds
             window.bounds = dock
         } else if (pointer.location.y <= area.y + 2) {
-            toggle()
+            toggleMaximize()
         }
     }
 
     fun dragModifier(): Modifier = Modifier
-        .pointerInput(this) { detectTapGestures(onDoubleTap = { toggle() }) }
+        .then(
+            if (resizable) {
+                Modifier.pointerInput(this) { detectTapGestures(onDoubleTap = { toggleMaximize() }) }
+            } else {
+                Modifier
+            },
+        )
         .pointerInput(this) {
             detectDragGestures(onDragStart = { start() }, onDragEnd = ::end) { change, _ ->
                 change.consume()
@@ -174,7 +186,7 @@ private val ResizeEdgeThickness = 5.dp
 private val ResizeCornerSize = 9.dp
 
 @Composable
-internal fun BoxScope.WindowResizeHandles(window: ComposeWindow, gestures: WindowGestures) {
+internal fun BoxScope.MochiWindowResizeHandles(window: ComposeWindow, gestures: MochiWindowGestures) {
     Box(Modifier.fillMaxWidth().height(ResizeEdgeThickness).resizeEdge(window, gestures, Cursor.N_RESIZE_CURSOR))
     Box(
         Modifier.align(Alignment.BottomStart)
@@ -190,7 +202,7 @@ internal fun BoxScope.WindowResizeHandles(window: ComposeWindow, gestures: Windo
     Box(Modifier.align(Alignment.BottomEnd).size(ResizeCornerSize).resizeEdge(window, gestures, Cursor.SE_RESIZE_CURSOR))
 }
 
-private fun Modifier.resizeEdge(window: ComposeWindow, gestures: WindowGestures, cursor: Int): Modifier =
+private fun Modifier.resizeEdge(window: ComposeWindow, gestures: MochiWindowGestures, cursor: Int): Modifier =
     pointerHoverIcon(PointerIcon(Cursor.getPredefinedCursor(cursor))).pointerInput(window, gestures, cursor) {
         var start = Rectangle()
         var origin: Point? = null
