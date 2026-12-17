@@ -6,13 +6,13 @@
 
 ## 1. 先核对目录与现有组件
 
-动手前先检查 `example/src/commonMain/kotlin/ui/feice/mochi/demo/catalog/Catalog.kt` 以及库内各包（`basic/`、`list/`、`navigation/`、`picker/`、`effect/`），确认需求无法通过现有组件或参数组合满足。
+动手前先检查 `example/src/commonMain/kotlin/ui/feice/mochi/demo/catalog/Catalog.kt` 以及库内各包（`basic/`、`list/`、`navigation/`、`picker/`、`chart/`、`effect/`），确认需求无法通过现有组件或参数组合满足。
 
 `Catalog.kt` 通过 `CatalogGroup`（`Components`、`Effects`、`Navigation`）与 `CatalogEntry(id, title, group, glyph, tone, page)` 组织演示条目；在组件实现完成后，连同可运行的 `page` 一起加入 `val catalog: List<CatalogEntry>`，并与同类条目相邻排列。
 
 ## 2. 文件布局与 API 约定
 
-共享组件放入 `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见[新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
+共享组件放入 `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` 或对应领域包（`list/`、`navigation/`、`picker/`、`chart/`），每个组件一组文件，单文件控制在 600 行以内。两个及以上组件共用的内部实现放入子包（如 `basic/menu/`、`basic/parts/`、`effect/glass/engine/`），详见[新文件放哪](../../../CONTRIBUTING.md#where-new-files-go--新文件放哪)。
 
 平台调用通过 `expect`/`actual` 或接口隔离，在 `androidMain` 和 `desktopMain` 的同名包中分别实现。`ComponentActivity.mochiEnableEdgeToEdge()` 等 Android 专用 API 放在 `androidMain`。文档要说明各端缺少的能力和空实现的行为。例如 desktop 不支持 WebView，调用 [`MochiBrowserSheet`](../components/browser-sheet.md) 不会显示面板。
 
@@ -47,7 +47,7 @@ API 签名约定（与 miuix 保持一致）：
 | `MochiMotionTokens.PressDown` / `PressRelease` | 按下 `0.22s / 0.62`；松开 `0.38s / 0.62` | 按压下沉或放大，松手带回弹恢复 |
 | `MochiMotionTokens.Fade` / `FadeOut` | 淡入 `150ms`；淡出 `120ms` | 透明度独立短时长过渡（不跟随空间弹簧拖尾，旧内容先让位、新内容先看清再落定） |
 
-同一次状态变化中若有多个子部件联动（如折叠行的卡片高度、旋转箭头与行内操作同时变化），父容器通过 `ProvideMochiTransition` 下发 `MochiTransition`（默认 `MochiTransition.Default` 使用 `Settle` + `Fade` / `FadeOut`），子部件读取 `MochiTransition.current` 以保证同时起步、同时停止。不归入上述档位的仅有四类：原生提取或拟合曲线（iOS 菜单变形、透镜、液态玻璃按压形变）、滚筒物理吸附、内容变换（`MochiSprings.snappy` `300ms`）以及主题内供消费方读取的 `MochiTheme.motionScheme`。
+同一次状态变化中若有多个子部件联动（如折叠行的卡片高度、旋转箭头与行内操作同时变化），父容器通过 `ProvideMochiTransition` 下发 `MochiTransition`（默认 `MochiTransition.Default` 使用 `Settle` + `Fade` / `FadeOut`），子部件读取 `MochiTransition.current` 以保证同时起步、同时停止。不归入上述档位的仅有四类：原生提取或拟合曲线（iOS 菜单变形、透镜、液态玻璃按压形变）、滚筒物理吸附、内容变换（`MochiBlurTransitions` 与 `MochiMorphIconDefaults`）以及主题内供消费方读取的 `MochiTheme.motionScheme`。
 
 视觉、手势与材质优先复用现有模块（详见 [通用效果](effects.md)）：
 
@@ -56,6 +56,7 @@ API 签名约定（与 miuix 保持一致）：
 | 按压缩小、跟手偏移与滚动容器防误触 | `Modifier.mochiPressDeform`（`ui.feice.mochi.effect.elastic`）；内部自定义指针手势共用 `awaitMochiPress`（`ui.feice.mochi.gesture`：非滚动容器内立即响应；滚动容器内延迟 `90ms`、滚动接管立即收回、快速轻点补足 `90ms` 按压回弹脉冲） |
 | 显式驱动的按压缩放回弹（如菜单锚点） | `Animatable` 配合 `MochiMotionTokens.PressDown` 与 `MochiMotionTokens.PressRelease` |
 | 按压处柔光扩散 | `rememberMochiGlowState` + `Modifier.mochiPressGlow`（或手动驱动 `MochiGlowState` + `Modifier.mochiGlow`） |
+| 键盘导航同心 G2 焦点环 | `Modifier.mochiFocusRing` + `MochiFocusRingDefaults`（`ui.feice.mochi.shape`）；库内非 `clickable` 自定义手势控件搭配 `mochiKeyboardActivation` |
 | 液态玻璃表面与融合组 | 公开层用 `MochiGlassSurface`、`MochiGlassCapsule`、`MochiGlassGroup`（`ui.feice.mochi.effect.glass`），从 `MochiTheme.materials` 读取 `MochiGlass` 并取样 `LocalMochiBackdrop`；库内需要逐帧缩放、动态圆角或融球合并的控件使用内部 `rememberGlassFill` + `GlassSurface`（无材质或无背景源时自动回退为纯色） |
 | 越界拖动阻尼 | `rememberMochiRubberBandState` + `Modifier.mochiRubberBand`（或 `rubberBand` 函数） |
 | 快速移动速度拉伸 | `Modifier.mochiJelly` |

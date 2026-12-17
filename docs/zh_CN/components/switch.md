@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/switch.md)
 
-位于 `ui.feice.mochi.basic` 包。开关 `MochiSwitch`、勾选圈 `MochiCheckbox` 和三态勾选圈 `MochiTriStateCheckbox` 使用实色绘制，可放在正文或列表行中。
+`MochiSwitch`、`MochiCheckbox` 与 `MochiTriStateCheckbox`（`ui.feice.mochi.basic` 包）用于在正文与列表行中切换布尔开关状态、多选勾选及父子全选/半选状态，均采用实色绘制。
 
 ## 基本用法
 
@@ -36,7 +36,7 @@ MochiListSection {
 
 - **几何尺寸**：外轨道为 `64×28dp`，内部胶囊旋钮为 `38×24dp`（四周内缩 `2dp`），轨道与旋钮均采用 G2 连续曲率胶囊路径，并通过 `mochiConcentricOutline()` 向外层列表卡片报告同心边界。
 - **点击切换**：点击时旋钮以弹簧初速度滑向对侧，高速运动段沿移动方向产生果冻拉伸、到位压扁回弹；轨道颜色随旋钮实时位置在关闭色与开启色之间连续插值。
-- **按压与拖拽**：按住时旋钮放大至溢出轨道（宽 `1.22×`、高 `1.34×`），投影加深并亮起跟手高光；横向拖动时旋钮紧跟手指，超出两端时受橡皮筋阻尼约束，松手后按是否越过中线决定开关状态。
+- **按压与拖拽**：按住时旋钮放大至溢出轨道（宽 `1.22×`、高 `1.34×`），`contactPressed` 投影微幅外扩柔化并亮起跟手高光；横向拖动时旋钮紧跟手指，超出两端时受橡皮筋阻尼约束，松手后按是否越过中线决定开关状态。
 - **触觉反馈**：状态改变时触发确认触感。`IosLike` 触感配置下点击切换还会触发一次轻刻度震动；若已通过拖拽越过中线触发过刻度震动，松手时不会重复触发。
 - **外观配色与禁用态**：`MochiSwitchDefaults.colors()` 默认通过 `MochiDefaults.switchTrack()`、`controlTrack()` 与 `controlThumb()` 读取当前主题或 `LocalMochiControlPalette` 的控件色板（默认外观下开启轨道为主题 `primary`、未选中轨道为 `MochiDefaults.fill()`、旋钮为纯白；`MochiIosTheme` 将开启轨道映射为系统绿），显式传入的 `colors` 参数优先级最高。禁用时组件通过离屏合成层整体降为 `0.4f` 透明度，避免轨道底色穿透旋钮。
 
@@ -65,6 +65,12 @@ MochiListSection {
 圆形勾选圈控件，适用于多选列表、「不再提示」复选项等场景，与列表编辑模式 `MochiSelectableRow` 共用同一套绘制实现。未选中时绘制 `1.5dp` 细线圆环；选中时主色实心圆从中心放大填满，同时对勾沿路径一笔画出并伴随确认触感。
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiCheckbox
+
 var dontAskAgain by remember { mutableStateOf(false) }
 
 MochiCheckbox(

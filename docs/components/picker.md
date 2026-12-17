@@ -2,11 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/picker.md)
 
-Wheel and date-time pickers live in `ui.feice.mochi.picker`; the menu-style form picker row `MochiListPickerRow` lives in `ui.feice.mochi.list`.
+`MochiWheelPicker`, `MochiTimePicker`, `MochiDatePicker`, and `MochiDurationPicker` (`ui.feice.mochi.picker`) select discrete options, times, calendar dates, or durations via 3D cylindrical wheels or compact form-row popovers (`MochiDateField`, `MochiTimeField`, and `ui.feice.mochi.list.MochiListPickerRow`).
 
-This family includes cylindrical wheel pickers (`MochiWheelPicker`, `MochiWheelPickerGroup`), time/date/duration wheels (`MochiTimePicker`, `MochiDatePicker`, `MochiDurationPicker`), compact trailing popover chips (`MochiDateField`, `MochiTimeField`), and dropdown list rows (`MochiListPickerRow`). The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`; their material (liquid glass or solid surface) follows `MochiTheme.materials.menu`.
+The popup panels of `MochiDateField`, `MochiTimeField`, and `MochiListPickerRow` are powered by `MochiPopoverButton` and `MochiDropdown`; their material (liquid glass or solid surface) follows `MochiTheme.materials.menu`.
 
-Because the library targets `minSdk = 23`, dates and times use the built-in immutable value types `MochiDate` and `MochiTime`. On API 26+, convert to and from `java.time` with `toLocalDate()` / `MochiDate.fromLocalDate()` and `toLocalTime()` / `MochiTime.fromLocalTime()`.
+To support Android API 23+ and shared multiplatform code without requiring API 26+ `java.time`, dates and times use the built-in immutable value types `MochiDate` and `MochiTime`. On Android API 26+ and desktop JVM, convert to and from `java.time` with `toLocalDate()` / `MochiDate.fromLocalDate()` and `toLocalTime()` / `MochiTime.fromLocalTime()`.
 
 ## Usage
 
@@ -67,13 +67,7 @@ MochiDatePicker(
     min = MochiDate(2020, 1, 1),
     max = MochiDate(2030, 12, 31),
 )
-MochiDurationPicker(
-    seconds = seconds,
-    onSecondsChange = { seconds = it },
-    hourLabel = "hr",
-    minuteLabel = "min",
-    secondLabel = "sec",
-)
+MochiDurationPicker(seconds = seconds, onSecondsChange = { seconds = it })
 ```
 
 ## In forms
@@ -158,7 +152,7 @@ Places multiple `MochiWheelPicker` columns side by side inside a `Row`, suppress
 | `time` | `MochiTime` | Required | Current time value. |
 | `onTimeChange` | `(MochiTime) -> Unit` | Required | Callback invoked when the time changes. |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the wheel group. |
-| `is24Hour` | `Boolean` | `DateFormat.is24HourFormat(LocalContext.current)` | Uses a `00..23` hour column when `true`, or `1..12` plus an AM/PM column when `false`. |
+| `is24Hour` | `Boolean` | System 12/24-hour setting | Uses a `00..23` hour column when `true`, or `1..12` plus an AM/PM column when `false` (resolved from platform clock/locale settings). |
 | `minuteInterval` | `Int` | `1` | Minute step size (coerced to `1..30`); snaps display to the nearest step if `time.minute` falls between steps. |
 | `colors` | `MochiWheelPickerColors` | `MochiWheelPickerDefaults.colors()` | Wheel colors. |
 
@@ -261,4 +255,4 @@ Passing each row boundary triggers a light `MochiHapticProfile.IosLike` tick, an
 
 ### Locale column order and boundary clamping
 
-Under Chinese, Japanese, and Korean locales (`zh`, `ja`, `ko`), `MochiTimePicker` places the AM/PM column before the hour and `MochiDatePicker` orders columns as Year–Month–Day; all other locales place AM/PM after the minute. For non-CJK locales, the date picker uses Android’s locale-specific `yMd` pattern to choose Day–Month–Year when the day precedes the month (for example, Spanish or British English), and Month–Day–Year otherwise (for example, US English). Both month and day columns in `MochiDatePicker` loop cyclically: entries exceeding the current month's length (such as February 30 or April 31) or falling outside `min..max` render in `disabledContent` and automatically roll back to the month end or valid boundary once the wheel settles.
+Under Chinese, Japanese, and Korean locales (`zh`, `ja`, `ko`), `MochiTimePicker` places the AM/PM column before the hour and `MochiDatePicker` orders columns as Year–Month–Day; all other locales place AM/PM after the minute. For non-CJK locales, the date picker inspects the platform's locale-specific `yMd` pattern to choose Day–Month–Year when the day precedes the month (for example, Spanish or British English), and Month–Day–Year otherwise (for example, US English). Both month and day columns in `MochiDatePicker` loop cyclically: entries exceeding the current month's length (such as February 30 or April 31) or falling outside `min..max` render in `disabledContent` and automatically roll back to the month end or valid boundary once the wheel settles.

@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/spotlight.md)
 
-In `ui.feice.mochi.basic`. Two inspection components that show a focused area against a blurred backdrop:
+`MochiLightbox` and `MochiFocusLens` (`ui.feice.mochi.basic`) isolate a media thumbnail or target widget against a blurred backdrop for full-screen zoom inspection or focused callouts:
 
 - **Lightbox (`MochiLightbox` & `Modifier.mochiLightboxSource`)**: Expands a registered thumbnail from its on-screen bounds and G2 corner radius into a centered media stage with continuous drag-to-dismiss, backdrop blur decay, and double-tap zoom/pan.
 - **Focus lens (`MochiFocusLens`)**: Renders a sharp magnified aperture over a cached blurred recording of its child canvas, supporting press-to-activate inspection or a pinned draggable loupe.

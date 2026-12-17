@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/chart.md)
 
-位于 `ui.feice.mochi.chart` 包。本页包含柱状图 `MochiBarChart`、折线与单调三次曲线图 `MochiLineChart` 以及环形图 / 饼图 `MochiSectorChart`。三者均属于正文与卡片内的数据展示组件，采用主题语义令牌纯色绘制，不使用液态玻璃材质。默认几何尺寸、按住选点延迟（`300ms`）与自动刻度密度参照 iOS 17 / 26 Swift Charts（`BarMark`、`LineMark`、`AreaMark`、`SectorMark`）的默认观感估算，属于近似值。
+`MochiBarChart`、`MochiLineChart` 与 `MochiSectorChart`（`ui.feice.mochi.chart` 包）用于在详情页或统计卡片内展示类别对比柱状图、折线与单调三次样条趋势图以及环形 / 饼图占比。三者均属于正文与卡片内的数据展示组件，采用主题语义令牌纯色绘制，不使用液态玻璃材质。默认几何尺寸、按住选点延迟（`300ms`）与自动刻度密度参照 iOS 17 / 26 Swift Charts（`BarMark`、`LineMark`、`AreaMark`、`SectorMark`）的默认观感估算，属于近似值。
 
 ## 基本用法
 
@@ -109,7 +109,7 @@ MochiBarChart(
 |---|---|---|---|
 | `points` / `series` | `ImmutableList<MochiChartPoint>` / `ImmutableList<MochiChartSeries>` | 必填 | 单系列数据点列表，或多系列列表（横轴标签取首个系列） |
 | `modifier` | `Modifier` | `Modifier` | 修饰符；未指定固定高度时默认高 `200.dp` |
-| `color` | `Color` | `Color.Unspecified` | 单系列重载的线条与点标记颜色；未指定时取 `colors.palette` 首色 |
+| `color` | `Color` | `Color.Unspecified` | 单系列重载的线条、面积填充与点标记颜色；未指定时取 `colors.palette` 首色 |
 | `smooth` | `Boolean` | `false` | 是否使用 Fritsch–Carlson 单调三次样条平滑连接 |
 | `showArea` | `Boolean` | `false` | 是否在折线与基线之间绘制纵向渐变面积填充 |
 | `showPoints` | `Boolean` | `false` | 是否在每个数据点处绘制带底色隔离圈的圆点标记 |
@@ -174,6 +174,7 @@ MochiBarChart(
 | `formatValue(value: Float)` | `String` | 按系统语言分组格式化有限数值：`abs(value) ≥ 100f` 取整，其余最多保留两位小数（非有限值返回 `"–"`） |
 | `axisLabelStyle()` | `TextStyle` | 坐标轴刻度标签默认字阶（基于 `labelSmall`，常规字重 `FontWeight.Normal`，字距 `0.sp`） |
 | `palette()` | `ImmutableList<Color>` | 由主题 `primary`、`tertiary`、`secondary` 派生的 6 色调色板 |
+| `behavior(selectable, keepSelection, dimAlpha, animate, annotationAboveChart, hapticProfile)` | `MochiChartBehavior` | 构建 `MochiChartBehavior` 的工厂函数（默认 `selectable = true`、`keepSelection = false`、`dimAlpha = 0.3f`、`animate = true`、`annotationAboveChart = false`、`hapticProfile = MochiHapticProfile.IosLike`） |
 
 ### `MochiChartColors`（`MochiChartDefaults.colors(...)`）
 

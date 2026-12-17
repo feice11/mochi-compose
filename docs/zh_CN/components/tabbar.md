@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/tabbar.md)
 
-独立标签栏 `MochiTabBar` 位于 `ui.feice.mochi.basic` 包，根页标签脚手架 `MochiTabScaffold` 位于 `ui.feice.mochi.navigation` 包。组件提供 iOS 26 风格的底部悬浮胶囊导航栏：默认按主题 `MochiTheme.materials.bar` 自动在纯色融球底栏与液态玻璃透镜底栏之间切换，支持速度驱动的指示块形变、按住滑选与逐格触感、随滚动收起为单图标胶囊、独立搜索圆钮及上方附件条。
+`MochiTabScaffold`（`ui.feice.mochi.navigation` 包）与 `MochiTabBar`（`ui.feice.mochi.basic` 包）用于在紧凑屏幕上通过底部悬浮胶囊导航栏切换应用一级页面（`MochiTabScaffold` 在可用宽度达到 `600dp` 时自动切换为常驻侧栏）。`MochiTabBar` 按主题 `MochiTheme.materials.bar` 自动在纯色融球底栏与液态玻璃透镜底栏之间切换，支持速度驱动的指示块形变、按住滑选与逐格触感、随滚动收起为单图标胶囊、独立搜索圆钮及上方附件条。
 
 用 `MochiTabScaffold` 跨项点选时，只有参与切换的页面分配文字宽度。按住拖动仍会逐项预览。预热期间保留旧页，随后按各页的可见比例叠放，连续改点也不会露出空白背景。
 
@@ -31,12 +31,12 @@ import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
 
 根页的 `MochiTabScaffold` 先扣除左右安全区。可用宽度小于 `600dp` 时显示底栏，达到 `600dp` 时改用起始侧的[常驻侧栏](navigation-rail.md)。分屏或调整窗口大小时，当前标签、各页滚动位置和重选回顶操作都保留。需要固定底栏时传 `MochiTabScaffold(items = tabs, adaptiveNavigation = false) { … }`。
 
-侧栏宽 `88dp`，显示图标和文字，高度不足时可纵向滚动。此时 `LocalMochiBottomBarInset` 为 `0.dp`。侧栏和底栏共用选中块的弹簧、拖动和栏材质。调整窗口宽度时，一边收起底栏，一边给侧栏留出位置。随滚动收起只作用于底栏。
+侧栏默认宽 `88dp`（`MochiNavigationRailDefaults.PillPreset`），默认仅选中项显示文字（`selectedLabelOnly = true`，可通过 `railBehavior` 配置），高度不足时可纵向滚动。此时 `LocalMochiBottomBarInset` 为 `0.dp`，且当前页 `MochiTitleBar` 的滚动边缘材质横跨贴边侧栏整宽延伸。侧栏和底栏共用选中块的弹簧、拖动和栏材质。调整窗口宽度时，一边收起底栏，一边给侧栏留出位置。随滚动收起只作用于底栏。
 
 - **状态保留与同级过渡**：访问过的标签页保留在组合树中，各自保存页面状态与滚动位置；切换时执行同层级景深交叉淡入淡出（缩放 `0.94`–`1.0`），新页首次渲染前先以 `1/255` 透明度预热帧率，并与标签栏共用同一套时钟同起同停；开启 `swipeBetweenTabs` 时支持左右滑动跟手切换，松手速度直接移交给页面与指示块弹簧。
 - **重选回顶**：点击当前已选中的标签会展开底栏并执行回顶动作。使用 Mochi 标题脚手架的页面已自动登记；自建 `LazyColumn` + `MochiTitleBar` 的页面调用 `MochiTabReselectHandler { listState.animateScrollToItem(0) }` 登记（每页仅最先登记的处理器生效，页内弹窗或面板的嵌套滚动区域不会覆盖主列表）。
 - **底部安全留白**：按标签栏容器的完整测量高度提供 `LocalMochiBottomBarInset`（收起或转场位移期间保持恒定，正文底部不跳动）。标题脚手架已自动读取该值，无需手写 `Spacer(112.dp)`；自建滚动列表通过 `MochiTabScaffoldDefaults.contentBottomPadding()` 获取底部内边距。
-- **滚动收起与背景采样**：内容向下滚动时底栏收起为仅显示当前图标的圆形胶囊，向上滚动时展开（纯色与玻璃材质行为一致）；页面内容自动录制为 `MochiBackdrop` 并通过 `LocalGlassSources` 提供给玻璃标签栏。
+- **滚动收起与背景采样**：内容向下滚动时底栏收起为仅显示当前图标的圆形胶囊，向上滚动时展开（纯色与玻璃材质行为一致）；自动录制底部条带为 `MochiBackdrop` 并直接传给 `MochiTabBar(backdrop = ...)`，不覆写子页面的 `LocalGlassSources`。
 - **侧推自动隐藏**：内置 `Modifier.mochiHideWhenCovered()`，作为 `MochiNavHost` 根页时侧推子页会自动收起标签栏。
 
 ```kotlin
@@ -190,6 +190,8 @@ Box(Modifier.fillMaxSize()) {
 | `badge` | `String?` | `null` | 右上角角标：`null` 不显示，`""` 显示 `10.dp` 小红点，非空字符串显示 `18.dp` 高胶囊文本 |
 | `icon` | `@Composable (tint: Color) -> Unit` | 必填 | 默认未选中态图标（通常为描边样式） |
 
+另提供 `ImageVector` 便捷构造器 `MochiTabItem(label: String, icon: ImageVector, selectedIcon: ImageVector = icon, badge: String? = null, size: Dp = 24.dp)`（在 `MochiNavigationRail` 中展示时自动驱动 `MochiMorphIcon` 形变）。
+
 ### 配色与手感默认值
 
 `MochiTabBarDefaults.colors()` 返回 `MochiTabBarColors`：
@@ -197,8 +199,8 @@ Box(Modifier.fillMaxSize()) {
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `container` | `Color` | 浅色 `surfaceContainerLowest`，深色 `surfaceContainerHigh` | 纯色胶囊底色 |
-| `indicator` | `Color` | `secondaryContainer` | 选中指示块底色 |
-| `selectedContent` | `Color` | `LocalMochiControlPalette.current?.tabSelected`，否则玻璃栏取 `primary`、纯色栏取 `onSecondaryContainer` | 选中项图标与文字颜色（Nothing 外观下为红色） |
+| `indicator` | `Color` | `MochiDefaults.selectedIndicator()`（`secondaryContainer`） | 选中指示块底色（与侧栏、下拉菜单、回应条同源） |
+| `selectedContent` | `Color` | `MochiDefaults.selectedContent(glass)`（优先取 `LocalMochiControlPalette.current?.tabSelected`，否则玻璃栏取 `primary`、纯色栏取 `onSecondaryContainer`） | 选中项图标与文字颜色（Nothing 外观下为红色） |
 | `content` | `Color` | 玻璃栏 `onSurface`，纯色栏 `onSurfaceVariant` | 未选中项图标与文字颜色 |
 | `shadow` | `Color` | `shadow` | 纯色胶囊柔和双层投影颜色 |
 | `badge` | `Color` | `error` | 角标胶囊底色 |
@@ -313,7 +315,7 @@ MochiTabBar(
 
 - **同心形变与按压发光**：按住纯色底栏任意位置时，指示块放大至 `pressScale` 并点亮指尖光晕，底栏同步点亮光晕并随手指在橡皮筋约束内平移（最大偏移横向 `6.dp`、纵向 `3.dp`，弹簧响应 `0.30s` / 阻尼比 `0.62`）；拖出首尾两端时指示块与底栏一同橡皮筋拉长。底栏四角始终包住指示块并保持 `4.dp` 等距内边距（底栏圆角 = 指示块圆角 + `4.dp`），任意拉伸下两者圆角保持同心。
 - **尾随水滴与融球颈几何**：水滴跟随弹簧默认响应 `0.24s`、阻尼比 `0.90`，按住拖拽期间收紧至 `0.16s`；可见中心间距经共享橡皮筋函数平滑收敛在 `0.5` 个标签宽度以内，水滴摆位、尺寸与融球颈共用该坐标，无需硬截断或清零弹簧速度。水滴高度实时跟随当前帧指示块高度，smooth-min 融合半径 `k` 封顶为两者高度差一半的 `95%`：由于 smooth-min 在距离差小于 `k` 处外扩 `(k - |a - b|)² / 4k`，限制 `k` 不超过半高差可确保快速连点时交界处不会鼓出指示块上下沿。仅在[融球着色器](../guide/effects.md)可用时绘制融球颈，否则分别绘制指示块与尾随水滴。
-- **柔和双层投影**：纯色底栏、独立搜索圆钮与附件条通过 `drawMochiShadow` 绘制与菜单同源的 `MochiMetaballShadow` 双层阴影（内收大模糊半径的淡环境影叠加贴边的软接触影，不使用 Material elevation 阴影）。底栏静止时采用 `MochiTheme.shadows.raised`，按住抬起时平滑插值至更深更软的 `MochiTheme.shadows.lifted`，深色模式下自动提高不透明度，阴影颜色取 `colors.shadow`。
+- **柔和双层投影**：纯色底栏、独立搜索圆钮与附件条通过 `drawMochiShadow` 绘制与菜单同源的 `MochiMetaballShadow` 双层阴影（内收大模糊半径的淡环境影叠加贴边的软接触影，不使用 Material elevation 阴影）。底栏静止时采用 `MochiTheme.shadows.raised`，按住抬起时平滑插值至扩散更宽、更柔和的 `MochiTheme.shadows.lifted`，深色模式下自动提高不透明度，阴影颜色取 `colors.shadow`。
 
 ### 滚动联动与编程收起
 

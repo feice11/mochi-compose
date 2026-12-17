@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/surface.md)
 
-In `ui.feice.mochi.basic`. `MochiSurface` clips its background and children to the same shape. Nested `Text` and icons inherit `LocalContentColor` by default. The surface adds no padding or shadow and stays solid when the theme enables glass. For a floating bar that samples its backdrop, see [Custom controls](../guide/custom-controls.md).
+`ui.feice.mochi.basic.MochiSurface` wraps custom cards or tiles in a shape-clipped solid container where nested `Text` and icons inherit `LocalContentColor` by default. The surface adds no padding or shadow and stays solid when the theme enables glass. For a floating bar that samples its backdrop, see [Custom controls](../guide/custom-controls.md).
 
 ## Usage
 
@@ -48,7 +48,7 @@ fun StorageSummary(title: String, used: String, free: String, openDetails: () ->
 | `shape` | `Shape` | `MochiSurfaceDefaults.shape()` | Clips the background, press feedback and children. |
 | `color` | `Color` | `MochiSurfaceDefaults.color()` | Background color. |
 | `contentColor` | `Color` | `MochiSurfaceDefaults.contentColor(color)` | Foreground provided to children. Pass a matching text color for a custom background. |
-| `onClick` | `(() -> Unit)?` | `null` | Adds button semantics and `mochiPressIndication` when provided. A null value leaves click handling to children. |
+| `onClick` | `(() -> Unit)?` | `null` | Enforces `44.dp` minimum touch bounds (`MochiSurfaceDefaults.MinSize`), button semantics, `mochiPressIndication`, and a concentric keyboard focus ring (`mochiFocusRing(shape)`) when provided. A `null` value leaves click handling to children. |
 | `content` | `@Composable BoxScope.() -> Unit` | Required | Use a `Column` or `Row` to arrange multiple children. |
 
 ## MochiHorizontalDivider / MochiVerticalDivider

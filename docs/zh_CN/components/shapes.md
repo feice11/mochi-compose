@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/shapes.md)
 
-归一化圆角多边形（`MochiPolygon`）、40 项预设形状目录（`MochiExpressiveShapes`）、连续轮廓变形（`MochiShapeMorph`）及动态形状状态函数位于核心库 `mochi-compose` 的 `ui.feice.mochi.shape` 包；基于多边形序列变形构建的加载指示器（`MochiMorphIndicator`、`MochiContainedMorphIndicator`）与可交互变形容器（`MochiMorphBox`）位于 `ui.feice.mochi.basic` 包。
+`MochiRoundedRectangle`、`MochiCapsule` 与 `MochiPolygon`（`ui.feice.mochi.shape` 包，含 40 项预设目录 `MochiExpressiveShapes` 与轮廓插值 `MochiShapeMorph`）用于绘制 G2 连续曲率圆角及可连续变形的圆角多边形，并驱动变形加载指示器（`MochiMorphIndicator`、`MochiContainedMorphIndicator`）与可交互变形容器（`ui.feice.mochi.basic.MochiMorphBox`）。
 
 多边形几何与特征对齐插值基于 `androidx.graphics:graphics-shapes` 实现，不引入 `androidx.compose.material3` 依赖；组件的颜色角色、空间/效果弹簧与连续圆角刻度从 `MochiTheme` 读取。
 
@@ -36,8 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiContainedMorphIndicator
 import ui.feice.mochi.basic.MochiMorphBox
@@ -54,7 +54,7 @@ import ui.feice.mochi.theme.MochiTheme
 
 // 1. 直接将预设形状作为 Compose Shape 用于裁剪与抗锯齿描边
 Image(
-    painter = painterResource(R.drawable.avatar),
+    bitmap = avatarBitmap,
     contentDescription = null,
     contentScale = ContentScale.Crop,
     modifier = Modifier
@@ -302,7 +302,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `bottomLeft` | `Dp` | 必填（四角重载） | 左下角目标圆角半径。 |
 | `spec` | `AnimationSpec<Dp>` | `MochiShapeMorphDefaults.CornerSpring` | 圆角半径变化的动画规格。 |
 
-### 描边、超椭圆与同心圆角辅助（`ui.feice.mochi.shape`）
+### 描边、焦点环、超椭圆与同心圆角辅助（`ui.feice.mochi.shape`）
 
 #### `Modifier.mochiBorder`
 
@@ -313,6 +313,17 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 | `width` | `Dp` | 必填 | 描边线宽；`<= 0.dp` 时不绘制。 |
 | `color` | `Color` | 必填 | 描边颜色；`alpha == 0f` 时不绘制。 |
 | `shape` | `Shape` | 必填 | 目标描边形状（`MochiRoundedRectangle`、`MochiCapsule`、`MochiPolygon` 等）。 |
+
+#### `Modifier.mochiFocusRing`
+
+仅在键盘导航（`Tab`、`Shift+Tab` 或方向键）聚焦时绘制 G2 同心连续圆角焦点环；鼠标与触摸点击获焦自动抑制描边，同一聚焦节点存在内外嵌套的 `mochiFocusRing` 时外层自动让位给内层轮廓：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `shape` | `Shape` | `MochiCapsule` | 用于按 `inset + width / 2` 同心换算四角半径的基准形状。 |
+| `width` | `Dp` | `MochiFocusRingDefaults.Width` | 焦点环描边线宽（`<= 0.dp` 时跳过绘制）。 |
+| `inset` | `Dp` | `0.dp` | 相对 `shape` 边界的有符号偏移量（正值向内缩进，负值向外扩展）。 |
+| `color` | `Color` | `Color.Unspecified` | 焦点环颜色；保持 `Color.Unspecified` 时解析 `MochiFocusRingDefaults.color()`。 |
 
 #### `MochiSuperellipse`
 
@@ -378,7 +389,7 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 #### `MochiMorphBox`
 
-可交互多边形表面，提供两个重载：单目标变形重载（`shape: MochiPolygon` 配可选 `pressedShape`）与三态交互重载（随 `selected: Boolean` 在 `restShape`、`pressedShape` 与 `selectedShape` 间变形并过渡容器/内容配色）。传入非空 `onClick` 时启用指尖按压柔光、跟手弹性形变、点击处理与触感反馈；`onClick = null` 时作为纯展示或状态驱动的变形表面。
+可交互多边形表面，提供两个重载：单目标变形重载（`shape: MochiPolygon` 配可选 `pressedShape`）与三态交互重载（随 `selected: Boolean` 在 `restShape`、`pressedShape` 与 `selectedShape` 间变形并过渡容器/内容配色）。传入非空 `onClick` 时启用指尖按压柔光、跟手弹性形变、点击处理、键盘同心焦点环（`mochiFocusRing(animatedShape)`）与触感反馈；`onClick = null` 时作为纯展示或状态驱动的变形表面。
 
 单目标变形重载（`MochiMorphBox(shape, ...)`）：
 
@@ -429,6 +440,8 @@ val nineSided = MochiExpressiveShapes.get("cookie-9-sided")
 
 | 名称 | 值 | 说明 |
 |---|---|---|
+| `MochiFocusRingDefaults.Width` | `2.dp` | `Modifier.mochiFocusRing` 的默认描边线宽。 |
+| `MochiFocusRingDefaults.color()` | `MochiTheme.colorScheme.primary` | 跟随当前主题的默认键盘焦点环颜色。 |
 | `MochiShapeMorphDefaults.Spring` | `MochiSprings.snappy(300)` | 离散目标多边形变形默认弹簧（`300ms` 干脆微回弹）。 |
 | `MochiShapeMorphDefaults.PressDownSpring` | `MochiMotionTokens.PressDown` | 按下切入 `pressedShape` 的变形弹簧。 |
 | `MochiShapeMorphDefaults.PressReleaseSpring` | `MochiMotionTokens.PressRelease` | 从 `pressedShape` 松开恢复的弹簧。 |

@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/pager.md)
 
-`MochiCarousel` 与 `MochiPageControl` 位于 `ui.feice.mochi.basic` 包。
+`MochiCarousel` 与 `MochiPageControl`（`ui.feice.mochi.basic` 包）用于横向轮播焦点卡片、媒体画廊或引导页，并指示与快速拖选当前页码。
 
 `MochiCarousel` 提供横向单页卡片轮播，左右露出相邻卡片边缘并随滑动距离连续缩放与淡化，可选在底部挂载 `MochiPageControl`；`MochiPageControl` 对应 iOS 的 `UIPageControl`，支持活动圆点胶囊连续形变、左右半区点按翻页、长按横向拖选（Scrubbing）以及多页滑动窗口裁剪。
 

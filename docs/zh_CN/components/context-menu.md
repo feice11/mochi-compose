@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/context-menu.md)
 
-位于 `ui.feice.mochi.basic` 包。`MochiContextMenu` 给卡片、列表行、缩略图、桌面图标和聊天气泡加上长按预览与分离式操作菜单（对应 iOS 26 `UIContextMenuInteraction`），与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎。同包还提供快捷表情回应条 `MochiReactionBar` 和网页预览卡片 `MochiWebPreviewCard`（仅 Android 支持实时网页预览）。
+`ui.feice.mochi.basic.MochiContextMenu` 用于为卡片、列表行、缩略图、桌面图标和聊天气泡提供长按（或鼠标右键）抬起预览与分离式操作菜单。它与[下拉菜单 `MochiDropdown`](dropdown.md)共用同一套菜单引擎，同包还提供快捷表情回应条 `MochiReactionBar` 和网页预览卡片 `MochiWebPreviewCard`（仅 Android 支持实时网页预览）。
 
 预览、附件和菜单共用两侧安全区，底部避让软键盘。长按大图时，若原尺寸放不下，抬起的预览按原比例缩小，为附件和菜单留出空间。
 
@@ -177,7 +177,7 @@ MochiContextMenu(
 | `physics` | `MochiDropdownPhysics` | `MochiDropdownDefaults.physics()` | G2 连续曲率平滑度与面板外橡皮筋拉出上限 |
 | `motion` | `MochiMotion` | `MochiTheme.motionScheme.menu` | 控制菜单项错开显影（`stagger`）；液态玻璃模式下默认解析为 `MochiMotions.Ios27Menu` |
 | `menuWidth` | `Dp` | `MochiDropdownDefaults.MenuWidth` | 菜单面板宽度（独立于卡片宽度；液态玻璃模式下默认宽度切换为 `250.dp`） |
-| `blurBackdrop` | `Boolean` | `true` | 是否在展开期间对窗口底层页面施加 `22.dp` 实时毛玻璃模糊（需 `MochiGraphics.blur` 可用且图形档位为 `MochiGraphicsLevel.High` 或更高生效） |
+| `blurBackdrop` | `Boolean` | `true` | 是否在展开期间对窗口底层页面施加 `22.dp` 实时毛玻璃模糊（需 `MochiGraphics.blur` 在 Skiko 或 AndroidX API 29+ 上可用，其中 API 29–30 需启用 GLSL，且图形档位为 `MochiGraphicsLevel.High` 或更高） |
 | `previewCornerRadius` | `Dp` | `24.dp` | 传入 `preview` 时展开态富预览托盘的目标圆角半径 |
 | `onPreviewClick` | `(() -> Unit)?` | `null` | 轻点已展开预览卡片时的提交回调（触发确认触感、收起菜单并执行回调） |
 | `preview` | `(@Composable () -> Unit)?` | `null` | 可选的展开态富预览视图（如 `MochiWebPreviewCard`、会话消息速览或宽幅大图） |
@@ -193,7 +193,7 @@ MochiContextMenu(
 | `modifier` | `Modifier` | `Modifier` | 外部修饰符（默认条高 `46.dp`，单项热区 `38.dp`，间距 `4.dp`，左右内边距 `6.dp`） |
 | `selectedIndex` | `Int` | `-1` | 当前已选中的回应项下标；`-1` 表示无选中项 |
 | `onMoreClick` | `(() -> Unit)?` | `null` | 可选的尾部圆形「`+`」更多表情按钮回调；为 `null` 时不显示 |
-| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | 纯色胶囊底色、细描边、浮动阴影与默认选中态配色 |
+| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | 纯色胶囊底色、抬升阴影（`MochiTheme.shadows.raised`）、可选描边与同源选中态配色 |
 
 ### `MochiReactionItem`
 

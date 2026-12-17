@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/task-progress-card.md)
 
-A single task in `ui.feice.mochi.basic`. On Android and desktop the card uses a solid grouped surface. [MochiMarqueeText](marquee-text.md) scrolls a long title once. The app runs the task, calculates the transfer rate and manages actions.
+`ui.feice.mochi.basic.MochiTaskProgressCard` displays the live status, transfer rate, progress bar, and trailing action for a single background export, upload, or download task. On Android and desktop the card uses a solid grouped surface, and [MochiMarqueeText](marquee-text.md) scrolls a long title once. The app runs the task, calculates the transfer rate and manages actions.
 
 An unknown total shows an indeterminate bar without a percentage. Pass `0f` for a determinate bar at `0%`. The percentage rounds down and only reaches `100%` on completion. See cancel and retry in the [transfer demo](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt).
 
@@ -39,4 +39,4 @@ fun ExportTask(name: String, progress: Float?, onCancel: () -> Unit) {
 | `Padding` | `16.dp` | Inset on all sides from `MochiDefaults.PageHorizontalPadding`. |
 | `Spacing` | `12.dp` | Gap between the main content, action and progress area. |
 | `DetailSpacing` | `4.dp` | Spacing between detail lines. |
-| `colors()` | `MochiTaskProgressCardColors` | Uses `groupedContainer()`, `onSurface`, `onSurfaceVariant` and `primary`. Track alpha is the progress alpha multiplied by `MochiProgressDefaults.TrackAlpha`. |
+| `colors(container, title, detail, progress, track)` | `MochiTaskProgressCardColors` | `container = MochiDefaults.groupedContainer()`, `title = onSurface`, `detail = onSurfaceVariant`, `progress = primary`, `track = progress.copy(alpha = progress.alpha * MochiProgressDefaults.TrackAlpha)`. |

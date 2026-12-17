@@ -67,14 +67,25 @@ fun PhotoActions(next: () -> Unit, favorite: () -> Unit) {
 
 ## 参数
 
+`MochiGuideHost` 参数：
+
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `step` | `MochiGuideStep?` | 必填 | 当前步骤。传入稳定的 `anchorKey`、标题 `title` 和可选的 `message` |
-| `onDismiss` | `() -> Unit` | 必填 | 用户请求取消 |
-| `modifier` | `Modifier` | `Modifier` | 宿主范围 |
-| `tipWidth` | `Dp` | `MochiGuideDefaults.TipWidth` | 提示首选宽度，须为有限正值，默认 300dp。 |
-| `scrim` | `Color` | `MochiGuideDefaults.scrim()` | 目标外的遮罩色，跟随主题 |
-| `content` | `@Composable BoxScope.() -> Unit` | 必填 | 需要标注的页面内容 |
+| `step` | `MochiGuideStep?` | 必填 | 当前引导步骤（传 `null` 收起引导）。 |
+| `onDismiss` | `() -> Unit` | 必填 | 用户请求取消。 |
+| `modifier` | `Modifier` | `Modifier` | 宿主范围。 |
+| `tipWidth` | `Dp` | `MochiGuideDefaults.TipWidth` | 提示首选宽度，须为有限正值，默认 `300.dp`。 |
+| `scrim` | `Color` | `MochiGuideDefaults.scrim()` | 目标外的遮罩色，跟随主题。 |
+| `content` | `@Composable BoxScope.() -> Unit` | 必填 | 需要标注的页面内容。 |
+
+`MochiGuideStep` 与 `Modifier.mochiGuideAnchor` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `MochiGuideStep.anchorKey` | `String` | 必填 | 对应目标 `mochiGuideAnchor(key)` 的非空白标识（空白时抛出 `IllegalArgumentException`）。 |
+| `MochiGuideStep.title` | `String` | 必填 | 非空白提示标题（空白时抛出 `IllegalArgumentException`）。 |
+| `MochiGuideStep.message` | `String?` | `null` | 标题下方的可选补充说明正文。 |
+| `mochiGuideAnchor(key)` | `String` | 必填 | 向最近外层 `MochiGuideHost` 登记目标边界的非空白键（空白时抛出 `IllegalArgumentException`）。 |
 
 ## MochiGuideDefaults
 

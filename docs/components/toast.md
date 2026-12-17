@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/toast.md)
 
-In `ui.feice.mochi.basic`, providing two top-anchored feedback overlays that share the same elastic entry/exit motion and adapt to `MochiTheme.materials`:
+`MochiToastHost` and `MochiNotificationHost` (`ui.feice.mochi.basic`) present non-blocking top-anchored feedback for brief status confirmations, undoable actions, or multi-line in-app notification banners, sharing elastic entry/exit motion and adapting to `MochiTheme.materials`:
 
 - **Notification banner (`MochiNotificationHost`)**: A wide top card (`MochiRoundedRectangle`, `24.dp` corner radius) with a vertically centered `38.dp` leading app icon, a bold primary title paired with a baseline-aligned trailing timestamp, an optional bold subtitle, and a regular body message.
 - **Capsule toast (`MochiToastHost`)**: A compact top capsule (`MochiCapsule`) for brief status updates and confirmations.
@@ -16,6 +16,7 @@ When Liquid Glass is enabled in `MochiTheme.materials`, both overlays render via
 ```kotlin
 import ui.feice.mochi.basic.MochiNotificationHost
 import ui.feice.mochi.basic.rememberMochiNotificationState
+import ui.feice.mochi.icons.MochiLucideIcon
 
 val notification = rememberMochiNotificationState()
 
@@ -26,7 +27,7 @@ notification.show(
     subtitle = "The Brian Tran Band Tour",
     message = "An update was detected on this page.",
     time = "now",
-    icon = { AppIcon() },
+    icon = { MochiLucideIcon("bell") },
     onClick = { openDetailPage() },
 )
 ```
@@ -116,19 +117,21 @@ scope.launch { toast.enqueue("Offline dictionary downloaded") }
 | `colors` | `MochiNotificationColors` | `MochiNotificationDefaults.colors()` | Solid-mode container, text, and press glow colors; adapts to `MochiGlassContent` tokens when Liquid Glass is active and default colors are used. |
 | `topMargin` | `Dp` | `MochiNotificationDefaults.TopMargin` | Steady-state top offset below the status bar inset. |
 
-`MochiNotificationState.show(...)` parameters:
+`MochiNotificationState` members (`show(...)`, `isVisible`, `dismiss()`):
 
-| Parameter | Type | Default | Description |
+| Member / Parameter | Type | Default | Description |
 |---|---|---|---|
-| `title` | `String` | Required | Primary bold heading on the top row (`subhead` Semibold, single line). |
-| `subtitle` | `String?` | `null` | Optional bold secondary heading on the second row (`subhead` Semibold, single line). |
-| `message` | `String?` | `null` | Optional regular body text on the bottom row (`subhead` Normal, up to two lines). |
-| `time` | `String?` | `null` | Optional trailing timestamp aligned to the first baseline of `title` (`footnote`, e.g. `"now"`). |
-| `icon` | `(@Composable () -> Unit)?` | `null` | Vertically centered `38.dp` leading app icon slot. |
-| `durationMillis` | `Long` | `2800` | Auto-dismiss duration in milliseconds; paused while pressed, keeping at least `800ms` after release. |
-| `onClick` | `(() -> Unit)?` | `null` | Invoked on tap before dismissing; `null` dismisses on tap without an extra action. |
+| `isVisible` | `Boolean` | Read-only property | Returns `true` while a notification banner is requested for display. |
+| `dismiss()` | `Unit` | Method | Dismisses the currently displayed notification banner. |
+| `title` | `String` | Required (`show`) | Primary bold heading on the top row (`subhead` Semibold, single line). |
+| `subtitle` | `String?` | `null` (`show`) | Optional bold secondary heading on the second row (`subhead` Semibold, single line). |
+| `message` | `String?` | `null` (`show`) | Optional regular body text on the bottom row (`subhead` Normal, up to two lines). |
+| `time` | `String?` | `null` (`show`) | Optional trailing timestamp aligned to the first baseline of `title` (`footnote`, e.g. `"now"`). |
+| `icon` | `(@Composable () -> Unit)?` | `null` (`show`) | Vertically centered `38.dp` leading app icon slot. |
+| `durationMillis` | `Long` | `2800L` (`show`) | Auto-dismiss duration in milliseconds; paused while pressed, keeping at least `800ms` after release. |
+| `onClick` | `(() -> Unit)?` | `null` (`show`) | Invoked on tap before dismissing; `null` dismisses on tap without an extra action. |
 
-`MochiNotificationDefaults` constants:
+`MochiNotificationDefaults` constants and `colors(...)`:
 
 | Name | Value | Description |
 |---|---|---|
@@ -137,6 +140,7 @@ scope.launch { toast.enqueue("Offline dictionary downloaded") }
 | `TopMargin` | `8.dp` | Steady-state top margin below the status bar. |
 | `CornerRadius` | `24.dp` | Continuous corner radius. |
 | `IconSize` | `38.dp` | Standard leading app icon size. |
+| `colors(container, title, message, time, glow)` | `MochiNotificationColors` | Solid-mode banner colors (`surfaceContainerLowest` in light mode / `surfaceContainerHigh` in dark mode, `onSurface`, `onSurface` at `88%` alpha, `onSurfaceVariant`, and press glow). |
 
 ### `MochiToastHost`
 
@@ -146,22 +150,25 @@ scope.launch { toast.enqueue("Offline dictionary downloaded") }
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer overlay container. |
 | `colors` | `MochiToastColors` | `MochiToastDefaults.colors()` | Solid-mode capsule container, text, and press glow colors; adapts to `MochiGlassContent` tokens when Liquid Glass is active and default colors are used. |
 
-`MochiToastState.show(...)` parameters:
+`MochiToastState` methods (`show(...)`, `enqueue(...)`, `showUndo(...)`, `dismiss()`):
 
-| Parameter | Type | Default | Description |
+| Method / Parameter | Type | Default | Description |
 |---|---|---|---|
-| `title` | `String` | Required | Single-line primary label (`labelLarge` Semibold). |
-| `subtitle` | `String?` | `null` | Single-line secondary label (`bodySmall`). |
-| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` | Concentric leading square icon slot, invoked with the resolved `tint` color. |
-| `durationMillis` | `Long` | `2200` | Auto-dismiss duration in milliseconds; paused while pressed, keeping at least `800ms` after release. |
-| `onClick` | `(() -> Unit)?` | `null` | Invoked when the capsule is tapped before dismissing; `null` dismisses on tap without an extra action. |
+| `dismiss()` | `Unit` | Method | Dismisses the current toast and advances to the next queued message. |
+| `title` | `String` | Required (`show` / `enqueue` / `showUndo`) | Single-line primary label (`labelLarge` Semibold). |
+| `subtitle` | `String?` | `null` (`show` / `enqueue`) | Single-line secondary label (`bodySmall`). |
+| `icon` | `(@Composable (tint: Color) -> Unit)?` | `null` (`show` / `enqueue`) | Concentric leading square icon slot, invoked with the resolved `tint` color. |
+| `actionLabel` | `String` | Required (`showUndo`) | Non-blank localized action label shown at the trailing end of the undo capsule. |
+| `durationMillis` | `Long` | `2200L` (`show` / `enqueue`), `5000L` (`showUndo`) | Auto-dismiss duration in milliseconds (must be positive for `showUndo`); paused while pressed, keeping at least `800ms` after release. |
+| `onClick` / `onUndo` | `(() -> Unit)?` / `() -> Unit` | `null` (`show` / `enqueue`), Required (`showUndo`) | Tap callback invoked before dismissing (`onUndo` runs only on capsule tap, not on timeout, swipe, or replacement). |
 
-`MochiToastDefaults` geometry constants:
+`MochiToastDefaults` geometry constants and `colors(...)`:
 
 | Name | Value | Description |
 |---|---|---|
 | `IslandWidth` | `120.dp` | Retained compact capsule reference width (expanded width is capped at `360.dp`). |
 | `IslandHeight` | `36.dp` | Retained compact capsule reference height. |
+| `colors(container, content, secondary, glow)` | `MochiToastColors` | Solid-mode capsule colors (`inverseSurface`, contrast-checked `inverseOnSurface` boosted to `>= 12:1`, `content` at `86%` alpha, and `Color.White` at `22%` alpha). |
 
 `MochiUndoToastDefaults` applies to `showUndo`. The action label must contain text and the duration must be positive.
 

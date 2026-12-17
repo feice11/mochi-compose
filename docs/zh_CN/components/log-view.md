@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/log-view.md)
 
-`ui.feice.mochi.basic` 中的只读日志区。Android 和桌面端都按需排版可见记录，默认使用等宽字体和实色背景。长行自动折行，可以在单条记录内选取文字。组件不读取文件，也不限制传入的记录数。
+`ui.feice.mochi.basic.MochiLogView` 用于在只读等宽滚动区域中展示实时流式输出或诊断日志，支持自动跟随最新末尾记录。Android 和桌面端都按需排版可见记录，默认使用实色背景；长行自动折行，可以在单条记录内选取文字。组件不读取文件，也不限制传入的记录数。
 
 ```kotlin
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,4 +41,4 @@ fun BuildOutput(entries: ImmutableList<String>, follow: Boolean) {
 | `MaxHeight` | `320.dp` | 未指定固定高度时的上限，适合嵌入纵向滚动页面。 |
 | `ContentPadding` | `PaddingValues(16.dp)` | 四边留白。 |
 | `textStyle()` | `MochiTheme.textStyles.bodySmall.copy(fontFamily = FontFamily.Monospace)` | 保留主题字号和行高。 |
-| `colors()` | `MochiDefaults.groupedContainer()`、`MochiTheme.colorScheme.onSurface` | 可分别通过 `container` 和 `content` 覆盖。 |
+| `colors(container, content)` | `MochiLogViewColors` | 默认 `container = MochiDefaults.groupedContainer()`、`content = MochiTheme.colorScheme.onSurface`。 |

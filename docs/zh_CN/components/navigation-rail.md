@@ -2,11 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/navigation-rail.md)
 
-`ui.feice.mochi.navigation`
+`ui.feice.mochi.navigation.MochiNavigationRail` 用于在平板、横屏手机与桌面窗口（可用宽度 `600dp` 及以上）提供起始侧常驻一级导航。
 
-[根页标签脚手架](tabbar.md)在可用宽度达到 `600dp` 时自动显示 `MochiNavigationRail`，并处理安全区、标签选择和重选回顶。`MochiNavigationRail` 与底部 `MochiTabBar` 共用同一套配色令牌（`MochiTabBarDefaults.colors()`）、`MochiTabBarBehavior`、`MochiTabItem`（含 `selectedIcon` 实心图标）以及弹簧形变动效引擎：
+[根页标签脚手架](tabbar.md)在可用宽度达到 `600dp` 时自动切换为 `MochiNavigationRail`，并处理安全区、标签选择和重选回顶。`MochiNavigationRail` 与底部 `MochiTabBar` 共用同一套配色令牌（`MochiTabBarDefaults.colors()`）、`MochiTabBarBehavior`、`MochiTabItem`（含 `selectedIcon` 实心图标）以及弹簧形变动效引擎：
 
-- **设计规范铁律**：**选中指示块不加阴影与描边，配色与底栏同源，外框圆角由间距推导保持同心**。`solidSelected = true` 时，选中指示块直接使用与底栏一致的 `secondaryContainer` 实色底（继承莫奈动态取色，在 Mochi / iOS / Nothing 三套外观下均与底栏选中态同色同质感），选中图标与文字取 `LocalMochiControlPalette.current?.tabSelected ?: onSecondaryContainer`（玻璃栏下同底栏取 `primary`）；`solidSelected = false` 时不画底块（`Color.Transparent`），图标与文字采用强调色。实心与非实心指示块均不绘制阴影或描边；`Floating` 悬浮外框仅保留与底栏同档的 `MochiTheme.shadows.raised` 柔和双层阴影，外框与键盘焦点环圆角均由运行时实际测量的内层半径加最小间距推导（`outerRadius = innerRadius + actualMinGap`），不写死常量。按压辉光仅跟随并裁剪在被按的单条目轮廓内，按下方空白区域不点亮整条侧栏。
+- **同心圆角与同源配色**：**选中指示块不加阴影与描边，配色与底栏同源，外框圆角由间距推导保持同心**。`solidSelected = true` 时，选中指示块直接使用与底栏一致的 `secondaryContainer` 实色底（继承莫奈动态取色，在 Mochi / iOS / Nothing 三套外观下均与底栏选中态同色同质感），选中图标与文字取 `LocalMochiControlPalette.current?.tabSelected ?: onSecondaryContainer`（玻璃栏下同底栏取 `primary`）；`solidSelected = false` 时不画底块（`Color.Transparent`），图标与文字采用强调色。实心与非实心指示块均不绘制阴影或描边；`Floating` 悬浮外框仅保留与底栏同档的 `MochiTheme.shadows.raised` 柔和双层阴影，外框与键盘焦点环圆角均由运行时实际测量的内层半径加最小间距推导（`outerRadius = innerRadius + actualMinGap`），不写死常量。按压辉光仅跟随并裁剪在被按的单条目轮廓内，按下方空白区域不点亮整条侧栏。
 - **默认外观与底栏派生预设（`MochiNavigationRailPreset`）**：默认采用 `MochiNavigationRailDefaults.DefaultPreset`（即 `PillPreset`：`Docked + Pill + 仅选中项显示文字 selectedLabelOnly = true + 实心`）——贴紧起始边通高排布，选中块为与原版一致的 `56dp × 32dp`（仅图标模式下 `56dp × 36dp`）连续圆角胶囊，仅当前选中项在胶囊下方显示标签，未选中项仅显示居中线框图标。`MochiNavigationRailDefaults` 同时提供 5 套由底栏规则派生的具名预设：`PillPreset`（默认底栏同款胶囊）、`TilePreset`（`64dp` 宽、`18dp` G2 圆角实心方块包裹图标与全部文字）、`FloatingPreset`（垂直居中悬浮同心包裹容器 + 底栏同款胶囊）、`IconOnlyPreset`（贴边纯图标胶囊）与 `AccentOnlyPreset`（强调色文字无底块）。
 - **可连续打断的平滑过渡**：跨多项切换时选中块沿用与底栏一致的弹簧平移与拉伸收回，点击当帧即有反馈，飞行中途可随时打断而不回抽；切换各套预设或单独调整 `Docked / Floating`、`Tile / Pill`、`solidSelected` 与文字档位时均平滑过渡，不瞬切。选中项或视口尺寸改变时，侧栏会将当前项滚入可见区域。抽屉见[侧边栏](sidebar.md)。
 
@@ -83,7 +83,7 @@ Row(Modifier.fillMaxSize()) {
 | `FloatingPreset` | `MochiNavigationRailPreset` | 悬浮包裹预设：垂直居中悬浮同心容器 + 底栏同款胶囊 + 仅选中项显示文字。 |
 | `IconOnlyPreset` | `MochiNavigationRailPreset` | 纯图标预设：贴边通高 + 居中胶囊 + 隐藏全部文字。 |
 | `AccentOnlyPreset` | `MochiNavigationRailPreset` | 强调色无底块预设：贴边通高 + 无选中底块 + 强调色图标与选中文字。 |
-| `behavior(showLabels, selectedLabelOnly)` | `MochiTabBarBehavior` | 默认返回 `selectedLabelOnly = true` 的底栏共用行为配置。 |
+| `behavior(showLabels = true, selectedLabelOnly = true)` | `MochiTabBarBehavior` | 默认返回 `selectedLabelOnly = true` 的底栏共用行为配置。 |
 | `Width` | `88dp` | 侧栏默认宽度。 |
 | `MinItemHeight` | `52dp` | 目的地最小高度。 |
 | `TileWidth` | `64dp` | `Tile` 选中方块宽度。 |
@@ -94,4 +94,4 @@ Row(Modifier.fillMaxSize()) {
 | `IndicatorHeight` | `32dp` | 带文字时 `Pill` 选中胶囊高度（仅图标时为 `36dp`）。 |
 | `DividerWidth` | `32dp` | 分组短分隔线宽度。 |
 | `Padding` | `8dp` | 内容外边距。 |
-| `colors(solidSelected, style, ...)` | `MochiTabBarColors` | 委托 `MochiTabBarDefaults.colors()` 生成与底栏一致的莫奈/外观配色。 |
+| `colors(solidSelected = SolidSelected, style = Style, container, indicator, selectedContent, content, shadow, badge, onBadge)` | `MochiTabBarColors` | 委托 `MochiTabBarDefaults.colors()`（`MochiDefaults.selectedIndicator()` 与 `selectedContent(glass)`）生成莫奈/外观配色；纯色 `Docked` 默认无阴影（`Color.Transparent`），`Floating` 使用 `MochiTheme.colorScheme.shadow`。 |

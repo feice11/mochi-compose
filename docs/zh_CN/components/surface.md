@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/surface.md)
 
-包名为 `ui.feice.mochi.basic`。`MochiSurface` 用一个形状裁切底色与内容，子树中的 `Text` 和图标默认继承 `LocalContentColor`。它不添加内边距或阴影，也不随主题玻璃开关变化。需要取样背景的浮动栏见[手写组件指南](../guide/custom-controls.md)。
+`ui.feice.mochi.basic.MochiSurface` 用于包裹自定义卡片或色块，以同一形状裁切底色与子内容并向子树下发 `LocalContentColor`。它不添加内边距或阴影，也不随主题玻璃开关变化。需要取样背景的浮动栏见[手写组件指南](../guide/custom-controls.md)。
 
 ## 用法
 
@@ -48,7 +48,7 @@ fun StorageSummary(title: String, used: String, free: String, openDetails: () ->
 | `shape` | `Shape` | `MochiSurfaceDefaults.shape()` | 裁切底色、按压反馈和内容。 |
 | `color` | `Color` | `MochiSurfaceDefaults.color()` | 容器底色。 |
 | `contentColor` | `Color` | `MochiSurfaceDefaults.contentColor(color)` | 向子树提供的前景色。自定义底色可显式指定配对文字色。 |
-| `onClick` | `(() -> Unit)?` | `null` | 传入后提供按钮语义和 `mochiPressIndication`。留空时不添加点击处理。 |
+| `onClick` | `(() -> Unit)?` | `null` | 传入后应用 `44.dp` 最小点击热区（`MochiSurfaceDefaults.MinSize`）、按钮语义、`mochiPressIndication` 与同心键盘焦点环（`mochiFocusRing(shape)`）。留空时不添加点击处理。 |
 | `content` | `@Composable BoxScope.() -> Unit` | 必填 | 用 `Column` 或 `Row` 排列多个子项。 |
 
 ## MochiHorizontalDivider / MochiVerticalDivider

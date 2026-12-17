@@ -101,14 +101,14 @@ fun appColors(existing: ColorScheme, dark: Boolean): MochiColorScheme =
 | `CircularProgressIndicator` | [`MochiProgressRing`](../components/refresh.md) | 传 `progress = fraction`，进度未知时传 `progress = null`，保留 `strokeWidth`。 |
 | `TooltipBox`, `PlainTooltip` | [`MochiTooltip`](../components/tooltip.md) | 提示文案传给 `text`，锚点放在尾随插槽。 |
 | `TabRow`, `Tab` | [`MochiTabRow`](../components/tab-row.md) | `tabs` 传标题列表，`selectedTabIndex` 改为 `selectedIndex`，点击回调改为 `onSelect`。 |
-| `NavigationBar`, `NavigationRail` | [`MochiTabBar`](../components/tabbar.md), [`MochiNavigationRail`](../components/navigation-rail.md) | `items` 传 `MochiTabItem` 列表，`selectedIndex` 和 `onSelect` 管理选中项。 |
+| `NavigationBar`, `NavigationRail` | [`MochiTabBar`](../components/tabbar.md), [`MochiNavigationRail`](../components/navigation-rail.md) | `items` 传 `MochiTabItem` 列表，`selectedIndex` 和 `onSelect` 管理选中项（`MochiNavigationRail` 默认采用 `PillPreset` 仅选中项显示文字，全部显示文字传 `preset = MochiNavigationRailDefaults.TilePreset`）。 |
 | `ModalNavigationDrawer` | [`MochiSidebarLayout`](../components/sidebar.md) | `drawerState` 改为 `rememberMochiSidebarState()` 创建的 `state`，`drawerContent` 改为 `sidebar`。 |
 | `Scaffold`, `TopAppBar` | [`MochiCompactTitleScaffold`, `MochiTitleBar`](../components/navbar.md) | 已有滚动容器时单用标题栏，`title` 传字符串，保留 `navigationIcon` 和 `actions`。 |
 | `ripple()` | [`mochiPressIndication()`](custom-controls.md) | 传给 Foundation 的 `indication`，沿用原有的 `interactionSource`。 |
 | `LoadingIndicator` | `MochiMorphIndicator` | 保留 `color`。已知进度时传 `progress = { fraction }`。 |
 | `LinearWavyProgressIndicator` | [`MochiWavyProgressBar`](../components/refresh.md) | `progress` 传 `Float` 或 `null`，轨道宽度用 `strokeWidth`。 |
 | `SecondaryTabRow`, `SecondaryScrollableTabRow` | [`MochiTabRow`](../components/tab-row.md) | 同上方标签页参数，横向滚动时传 `scrollable = true`。 |
-| `NavigationRailItem` | [`MochiTabItem`](../components/navigation-rail.md) | 标题和图标放入条目，侧栏统一处理选中与点击。 |
+| `NavigationRailItem` | [`MochiTabItem`, `MochiNavigationRailItem`](../components/navigation-rail.md) | 主目的地放入 `items: ImmutableList<MochiTabItem>`；侧栏 `footer` 底部固定操作使用 `MochiNavigationRailItem`。 |
 | `NavigationDrawerItem` | `MochiSidebarItem` | `label` 改为 `title`，`icon` 改为 `leading`，保留 `selected` 和 `onClick`。 |
 | `RichTooltip` | [`MochiTipPopover`](../components/popover.md) | 标题与正文传给 `title` 和 `message`，用 `visible` 和 `onVisibleChange` 控制显隐。 |
 | `SingleChoiceSegmentedButtonRow` | [`MochiSegmentedControl`](../components/segmented.md) | `items` 传标题列表，选择由 `selectedIndex` 和 `onSelect` 管理。 |

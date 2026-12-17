@@ -2,9 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/toolbar.md)
 
-位于 `ui.feice.mochi.basic` 包。本页涵盖 iOS 26 风格的底部工具栏族（`MochiToolbarScaffold`、`MochiBottomToolbar`、`MochiFloatingToolbar`、`MochiSelectionToolbar`、`MochiSearchToolbar`）、软键盘上方的辅助输入栏（`MochiKeyboardToolbar`）以及防误触危险操作按钮（`MochiHoldButton`）。当页面包裹在 `MochiToolbarScaffold` 中且主题开启 `MochiTheme.materials.controlGlass` 时，底部工具栏内的栏按钮与搜索框自动渲染为液态玻璃；关闭玻璃时渲染为纯色胶囊且不产生额外离屏录制开销。
+`MochiToolbarScaffold` 与底部工具栏族（`MochiBottomToolbar`、`MochiFloatingToolbar`、`MochiSelectionToolbar`、`MochiSearchToolbar`、`MochiKeyboardToolbar` 及长按防误触按钮 `MochiHoldButton`，位于 `ui.feice.mochi.basic` 包）用于在页面底部悬浮页面主操作、多选批处理栏、底部搜索框或软键盘上方辅助输入栏。当页面包裹在 `MochiToolbarScaffold` 中且主题开启 `MochiTheme.materials.controlGlass` 时，底部工具栏内的栏按钮与搜索框自动渲染为液态玻璃；关闭玻璃时渲染为纯色胶囊且不产生额外离屏录制开销。
 
-搜索占位文字、键盘工具栏的完成按钮以及上一项和下一项的无障碍标签会跟随应用的 Android 语言设置。Mochi 内置英语、西班牙语和简体中文，调用方仍可自定义搜索占位文字和完成按钮文案。
+搜索占位文字、键盘工具栏的完成按钮以及上一项和下一项的无障碍标签会跟随应用或系统语言设置。Mochi 内置英语、西班牙语和简体中文，调用方仍可自定义搜索占位文字和完成按钮文案。
 
 ## 引入
 
@@ -217,6 +217,7 @@ MochiToolbarScaffold(
 | `onSearch` | `(String) -> Unit` | `{}` | 软键盘触发 `ImeAction.Search` 时的回调 |
 | `onCancel` | `() -> Unit` | `{}` | 点击聚焦后滑入的圆形取消钮（`✕`）时的回调（内部已清空输入并收起焦点） |
 | `edgeColor` | `Color` | `MochiDefaults.groupedBackground()` | 滚动边缘渐隐底色；传 `Color.Transparent` 关闭 |
+| `windowInsets` | `WindowInsets` | `WindowInsets.navigationBars.union(WindowInsets.ime)` | 底部系统导航栏与软键盘安全区避让 |
 | `leading` | `(@Composable RowScope.() -> Unit)?` | `null` | 搜索框左侧栏按钮插槽 |
 | `trailing` | `(@Composable RowScope.() -> Unit)?` | `null` | 搜索框右侧栏按钮插槽 |
 

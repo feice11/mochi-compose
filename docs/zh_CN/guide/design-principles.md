@@ -13,7 +13,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 | 配色、字阶、动效令牌 | Material 3 Expressive | Tonal 色阶与系统壁纸动态取色，同时适配浅色与深色模式 |
 | 形状 | Kyant G2 连续圆角 | `Kyant0/Capsule` 默认 G2 连续曲率圆角，半径拉满时平滑过渡为胶囊 |
 | 交互与动态 | iOS 26 | 菜单自按钮长出、按住滑选、橡皮筋越界回弹、指尖按压高光、内容原位过渡 |
-| 材质 | 实色画布 + 可选浮层玻璃 | 页面背景与内容卡片使用实色分组表面（`groupedBackground` + `groupedContainer`）；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选 液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
+| 材质 | 实色画布 + 可选浮层玻璃 | 页面背景与内容卡片使用实色分组表面（`groupedBackground` + `groupedContainer`）；浮在内容上的栏、菜单、底部面板、弹窗及栏内控件支持通过 `MochiTheme(materials = …)` 开启可选液态玻璃（`MochiGlass`）与滚动边缘模糊（`MochiScrollEdge`，默认开启） |
 | 工程规范 | miuix | 统一参数顺序、`XxxDefaults` 默认值对象、显式 API 模式、中英文同步文档 |
 
 默认配色与字阶基于 Material 3 Expressive。可选的 [Nothing 外观](nothing-theme.md) 与 [iOS 外观](ios-theme.md) 通过同一套语义令牌替换配色、字体族、控件色板（`LocalMochiControlPalette`）或玻璃材质，几何尺寸、同心布局与交互规则保持一致。中文标题用无衬线或衬线字体，不用点阵字体。
@@ -39,15 +39,15 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 - 圆角矩形与胶囊统一使用 `MochiRoundedRectangle` / `MochiCapsule`（`MochiContinuity`），不使用 `RoundedCornerShape`。正圆可使用 `CircleShape`。
 - 圆角半径从 `MochiTheme.shapes` 读取。通用卡片与底部面板使用 `28dp`（`extraLarge`），演示介绍卡片使用 `32dp`（`extraLargeIncreased`），分组列表卡片使用 `26dp`（`MochiListDefaults.SectionCorner`）。
 - 应用图标类方块使用超椭圆 `MochiSuperellipse`（默认 `n = 5f`），整条边曲率连续过渡，无切线接缝。
-- 导航转场读取物理屏幕圆角半径并保持 G2 连续轮廓；来源卡片转场（`mochiNavSource`）默认保持底层页面静止，录制图层通过外部透明度蒙版裁出四角；底部面板后方页面（`mochiSheetBackdrop`）从物理屏幕圆角连续插值过渡至面板顶部圆角。
+- 导航转场读取物理屏幕圆角半径并保持 G2 连续轮廓；来源卡片转场（`mochiNavSource`）默认保持底层页面静止，录制图层通过外部透明度蒙版裁出四角；底部面板后方页面（`mochiSheetBackdrop(state, shrink = MochiSheetDefaults.ShrinkBackdrop)`，Android 默认开启、桌面端默认关闭）在 `shrink` 生效时从物理屏幕圆角连续插值过渡至面板顶部圆角。
 
 详见 [主题 → MochiShapes](theme.md#mochishapes)。
 
 ## 二、同心与光学平衡
 
-1. 同形同心：圆角容器内距离边缘 `padding` 放置的圆角元素，其内圆角等于 `(外圆角 - padding).coerceAtLeast(4.dp)`（`MochiConcentric.inner` / `MochiConcentricContainer`）。典型场景包括标签栏选中胶囊、面板头部 `44dp` 按钮（边距 `max(12dp, 顶部圆角 - 22dp)`）以及输入框内嵌发送按钮（`Height - 2 × TrailingInset`）。由内层指示块包出悬浮外框或键盘焦点环时，按运行时实测间距反向推导 `外圆角 = 内圆角 + 间距`，不把内外圆角分别写死为独立常量。靠边元素不得刺入外层圆角弧线，应向内缩进或采用同心圆角。
+1. 同形同心：圆角容器内距离边缘 `padding` 放置的圆角元素，其内圆角等于 `(外圆角 - padding).coerceAtLeast(4.dp)`（`MochiConcentric.inner` / `MochiConcentricContainer`）。典型场景包括标签栏选中胶囊、面板头部 `44dp` 按钮（边距 `max(12dp, 顶部圆角 - 22dp)`）以及输入框内嵌发送按钮（`Height - 2 × TrailingInset`）。由内层指示块包出悬浮外框或键盘焦点环（`Modifier.mochiFocusRing` / `MochiFocusRingDefaults`）时，按运行时实测间距反向推导 `外圆角 = 内圆角 + 间距`，不把内外圆角分别写死为独立常量。靠边元素不得刺入外层圆角弧线，应向内缩进或采用同心圆角。
 2. 四周等距：胶囊内的图标到外侧端点的距离等于到上下边缘的距离。
-3. 图标按墨迹居中：`›`、返回箭头、对勾、转圈加载与放大镜按字形实际墨迹中心对齐，不按包围盒居中。大写字母高度（cap-height，`H`）仅决定列表右箭头的字形尺寸（约 `0.6 × capHeight` 宽、`capHeight` 高、`1.8dp` 线宽），不决定其纵向位置。
+3. 图标按墨迹居中：`›`、返回箭头、对勾、转圈加载与放大镜按字形实际墨迹中心对齐，不按包围盒居中。大写字母高度（cap-height，`H`）仅决定列表右箭头的字形尺寸（约 `0.6 × capHeight` 宽、`capHeight` 高、`1.65dp` 线宽），不决定其纵向位置。
 4. 布局消化留白：列表与卡片留白完全通过布局内边距与自然换行计算，保持主题字号、图标尺寸与控件尺寸不变；不从卡片高度或行数反算整体缩放比例，也不缩小字号或按固定高度裁切正文。
 5. 统一文字起点：纯文字列表行、分组小标题（`MochiListSectionHeader`）与分组说明（`MochiListSectionFooter`）统一从 `16dp`（`MochiListDefaults.TextRowPadding`）起排。
 
@@ -82,7 +82,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 业务设置项使用 `MochiListSection` / `MochiListRow`（演示工程设置区使用封装它们的 `DemoSettingsSection`），不使用通用卡片包裹裸 `Row`。演示介绍卡片使用 `24dp` 内容内边距与主题 `32dp`（`extraLargeIncreased`）外圆角，图标底块与目录页入口共用 `MochiSuperellipse(5f)`，展示图标、标题与简介；演示首页各目录标签在展开大标题与折叠顶栏中共用「共 X 个」条目计数副标题，主题标签不显示副标题。
 
-详见 [主题 → 同心与光学平衡](theme.md#同心与光学平衡)、[列表](../components/list.md)。
+详见 [主题 → 同心圆角](theme.md#同心圆角)、[列表](../components/list.md)。
 
 ## 三、颜色和材质
 
@@ -112,7 +112,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 | 拖拽排序拾起项 | `MochiReorder`、`MochiEditableGrid`（仅 `lift > 0` 长按拖拽期间，落定后为 `0`） | `raised`（按 `lift` 插值显隐） |
 | 正文内表面与选中指示块 | `MochiListCard`、`MochiListRow`、`MochiCardStack`、`MochiSegmentedControl`、`MochiStepSlider` 外框、栏内选中块、正文 `MochiButton` | 默认无阴影 |
 
-纯色表面通过容器色阶（`groupedBackground`、`groupedContainer`、`fill`、`secondaryContainer`）区分层次，不给卡片、列表行、底栏/侧栏、分段选择器、输入底栏或纯色菜单添加 `0.5dp` / `1dp` 装饰描边；描边仅用于 `MochiButtonStyle.Outlined`、未选中单选/复选框外圈、头像同心裁切环、选色器色块对比细线与键盘焦点环（由 `MochiUnauthorizedBorder` 检查）。导航栏（`MochiTabBar`、`MochiNavigationRail`）、下拉菜单（`MochiDropdown`）与表情回应条（`MochiReactionBar`）的选中底块统一读取 `MochiDefaults.selectedIndicator()`（`secondaryContainer`），选中前景统一读取 `MochiDefaults.selectedContent(glass)`（优先采用 `LocalMochiControlPalette.current?.tabSelected`，否则玻璃态取 `primary`、纯色态取 `onSecondaryContainer`），不在组件内另写独立灰白底色或异色容器。
+纯色表面通过容器色阶（`groupedBackground`、`groupedContainer`、`fill`、`secondaryContainer`）区分层次，不给卡片、列表行、底栏/侧栏、分段选择器、输入底栏或纯色菜单添加 `0.5dp` / `1dp` 装饰描边；描边仅用于 `MochiButtonStyle.Outlined`、未选中单选/复选框外圈、头像同心裁切环、选色器色块对比细线与键盘焦点环（`Modifier.mochiFocusRing`，由 `MochiUnauthorizedBorder` 检查）。导航栏（`MochiTabBar`、`MochiNavigationRail`）、下拉菜单（`MochiDropdown`）与表情回应条（`MochiReactionBar`）的选中底块统一读取 `MochiDefaults.selectedIndicator()`（`secondaryContainer`），选中前景统一读取 `MochiDefaults.selectedContent(glass)`（优先采用 `LocalMochiControlPalette.current?.tabSelected`，否则玻璃态取 `primary`、纯色态取 `onSecondaryContainer`），不在组件内另写独立灰白底色或异色容器。
 
 ### 主题过渡、标签栏与头像
 
@@ -136,7 +136,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 参阅 [Mochi 弹簧系统](spring-system.md)。可打断的位移用 `MochiSpringState` 交接速度，图标反馈用 `pulse`。
 
-- 库内组件的位置与尺寸动画从 `MochiMotionTokens` 档位选取（见下文「编排」），应用自定义动效可使用 `MochiTheme.motionScheme`，内容原位变换使用 `MochiSprings.snappy(300)`，菜单开合使用 `MochiMotions`（纯色默认 `Ios26`，液态玻璃默认 `Ios27Menu`）。展开允许轻微欠阻尼回弹，收起采用临界阻尼避免反弹翻面。
+- 库内组件的位置与尺寸动画从 `MochiMotionTokens` 档位选取（见下文「编排」），应用自定义动效可使用 `MochiTheme.motionScheme`，内容原位变换使用 `MochiBlurTransitions`（`Replace` 默认入场 `MochiSprings.smooth(480)`、退场 `smooth(280)`，`Appear` 入场 `mochiSpring(460, bounce = 0.08)`，计数器 `mochiSpring(440, bounce = 0.14)`）与 `MochiMorphIconDefaults.Spring`（`mochiSpring(440, bounce = 0.10)`），菜单开合使用 `MochiMotions`（纯色默认 `Ios26`，液态玻璃默认 `Ios27Menu`）。展开允许轻微欠阻尼回弹，收起采用临界阻尼避免反弹翻面。
 - 菜单从触发按钮长出并原路缩回；页面从 `mochiNavSource` 卡片展开并原路缩回。动画中途被打断或反向时，从当前值与当前速度继续演进，不跳回起点。
 - 滚动与拖拽越界采用 iOS 橡皮筋阻尼公式（`ProvideMochiOverscroll`），避免生硬截停；系统动画倍率为零时停用弹性形变，内容变换立即完成。
 
@@ -169,7 +169,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 悬浮档位的 `MochiSheet` 在请求打开时立即隐藏系统导航手势条（`hideNavigationBar = true`）。面板顶部圆角取 `max(物理屏幕圆角, 32dp) - 悬浮边距`，固定上限为 `48dp`。`MochiSheetHeader` 内 `44dp` 顶栏按钮距上、左、右三边采用相等的同心内缩 `max(12dp, 顶部圆角 - 22dp)` 且不带下边距；正文使用 `MochiSheetContent`（或固定头部的 `MochiSheetScaffold`）包裹以对齐该水平内缩与顶部间距。
 
-展开至全屏动画停稳后开启底部补齐，向上越界拉动及弹簧回程期间保持补底，向下收起、关闭或启动预测性返回时撤回补底。系统安全区仅约束正文内容，面板表面铺满至屏幕底边；后方页面（`mochiSheetBackdrop`）保持完整不裁切下半屏，圆角与曲线控制点从半屏时的物理屏幕圆弧连续过渡至全屏时的面板顶部 G2 圆角，不叠加系统高度阴影。面板内选项卡片继续使用分组容器色。
+展开至全屏动画停稳后开启底部补齐，向上越界拉动及弹簧回程期间保持补底，向下收起、关闭或启动预测性返回时撤回补底。系统安全区仅约束正文内容，面板表面铺满至屏幕底边；开启 `shrink`（`MochiSheetDefaults.ShrinkBackdrop`，Android 默认 `true`、桌面端默认 `false`）时，后方页面（`mochiSheetBackdrop`）保持完整不裁切下半屏，圆角与曲线控制点从半屏时的物理屏幕圆弧连续过渡至全屏时的面板顶部 G2 圆角，不叠加系统高度阴影。面板内选项卡片继续使用分组容器色。
 
 多页面板需创建独立的 `MochiNavigator` 并同时传给 `MochiSheet` 与内部 `MochiNavHost`，顶栏按钮设置稳定 `navId` 参与共享顶栏转场。静止时由面板外壳统一裁切；内部侧推默认继承面板当前圆角（全屏档底部两角保持直角），侧推轮廓、压暗与阴影共用包含导航区在内的面板当前可见表面高度，不被正文的固定测量高度或安全区截短。系统返回优先弹出内部子页，最后一个子页退出动画期间重复按返回不会误关面板或穿透至后方页面。
 
@@ -213,7 +213,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 停止阈值按位移的单位取值。日历选中标记用 `Control`，阈值为 `0.003` 格。高度变化用 `Settle`，阈值为 `0.5px`。折叠行中途反向时，淡入时长按剩余透明度计算，淡出时长按当前透明度和卡片展开比例计算，最后取整到毫秒。
 
-不归入上述通用档位的特例仅限四类：原生提取或拟合曲线（iOS 菜单 `MochiMotions.Ios26` / `Ios27Menu`、透镜放大、液态玻璃按压形变）、物理惯性吸附（滚筒选择器）、内容原位变换（`MochiSprings.snappy(300)`）以及面向应用层开放的 `MochiMotionScheme`。新组件优先复用既有档位；确需扩充时统一补充到 `MochiMotionTokens` 并注明职责。
+不归入上述通用档位的特例仅限四类：原生提取或拟合曲线（iOS 菜单 `MochiMotions.Ios26` / `Ios27Menu`、透镜放大、液态玻璃按压形变）、物理惯性吸附（滚筒选择器）、内容原位变换（`MochiBlurTransitions` 与 `MochiMorphIconDefaults`）以及面向应用层开放的 `MochiMotionScheme`。新组件优先复用既有档位；确需扩充时统一补充到 `MochiMotionTokens` 并注明职责。
 
 ## 六、内容不瞬切
 
@@ -234,7 +234,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 ## 八、触感
 
-触感只在两种情况下触发：业务状态实际改变，或越过阈值改变了「此刻松手会执行什么」；普通轻点与松手默认不震。库内统一通过 `rememberMochiHaptics` 调用系统原生 `View.performHapticFeedback`，不使用固定时长的 `vibrate(ms)`。
+触感只在两种情况下触发：业务状态实际改变，或越过阈值改变了「此刻松手会执行什么」；普通轻点与松手默认不震。库内统一通过 `rememberMochiHaptics` 转发宿主触感（AndroidX 调用 `View.performHapticFeedback`，桌面端 Skiko 走 `LocalHapticFeedback`），不使用固定时长的 `vibrate(ms)`。
 
 ## 九、复用
 
@@ -278,4 +278,4 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 - [ ] 适用侧推页顶栏已使用库内顶栏控件并登记稳定的 `navId` 与图标 `contentKey`，按钮组子项无遗漏。
 - [ ] 来源卡片转场（`mochiNavSource`）与侧推转场选型准确；`mochiSharedElement` 已废弃且无实际效果，请使用 `mochiNavSource`。
-- [ ] 已按应用接入清单逐项标注「已接入 + 代码位置」或「不适用 + 原因」，并将编译检查、自动化测试与实机验收证据分开汇报。
+- [ ] 应用交付报告仅列出本次实际接入的 Mochi 机制与代码位置（无需罗列未用到的组件填写「不适用 + 原因」），并将编译检查、自动化测试与实机验收证据分开汇报。

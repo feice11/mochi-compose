@@ -6,13 +6,13 @@ Follow this checklist when adding a new component to Mochi so its API, motion, d
 
 ## 1. Check the catalog and existing components
 
-Before writing a new component, inspect `example/src/commonMain/kotlin/ui/feice/mochi/demo/catalog/Catalog.kt` and the existing library packages (`basic/`, `list/`, `navigation/`, `picker/`, `effect/`) to verify that the capability is not already covered by an existing component or configuration option.
+Before writing a new component, inspect `example/src/commonMain/kotlin/ui/feice/mochi/demo/catalog/Catalog.kt` and the existing library packages (`basic/`, `list/`, `navigation/`, `picker/`, `chart/`, `effect/`) to verify that the capability is not already covered by an existing component or configuration option.
 
 `Catalog.kt` organizes entries with `CatalogGroup` (`Components`, `Effects`, `Navigation`) and `CatalogEntry(id, title, group, glyph, tone, page)`. Register a `CatalogEntry` in `val catalog: List<CatalogEntry>` together with its working composable `page` once the component is implemented, grouped next to related entries.
 
 ## 2. File layout and API conventions
 
-Place shared components in `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`). Group files by component and keep each file under roughly 600 lines. Put internals shared by multiple components in a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`. See [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
+Place shared components in `mochi-compose/src/commonMain/kotlin/ui/feice/mochi/basic/` or the matching domain package (`list/`, `navigation/`, `picker/`, `chart/`). Group files by component and keep each file under roughly 600 lines. Put internals shared by multiple components in a subpackage such as `basic/menu/`, `basic/parts/`, or `effect/glass/engine/`. See [Where new files go](../../CONTRIBUTING.md#where-new-files-go--新文件放哪).
 
 Use `expect`/`actual` or an interface for platform calls. Implement both targets in the same package under `androidMain` and `desktopMain`. Keep Android-only APIs such as `ComponentActivity.mochiEnableEdgeToEdge()` in `androidMain`. Document any missing functionality and the behavior of stubs on each target. For example, desktop has no WebView, so [`MochiBrowserSheet`](../components/browser-sheet.md) displays nothing.
 
@@ -47,7 +47,7 @@ Select component transitions, translations, and opacity fades from `MochiMotionT
 | `MochiMotionTokens.PressDown` / `PressRelease` | Down `0.22s / 0.62`; release `0.38s / 0.62` | Press-in and rebound-release motion |
 | `MochiMotionTokens.Fade` / `FadeOut` | Fade-in `150ms`; fade-out `120ms` | Short opacity tweens decoupled from spatial springs so outgoing content clears early and incoming content becomes legible while settling |
 
-When multiple sub-elements move together during a single state change (such as a card's height, a disclosure chevron, and inline trailing controls), provide a `MochiTransition` via `ProvideMochiTransition` from the parent container (`MochiTransition.Default` pairs `Settle` with `Fade` / `FadeOut`) and read `MochiTransition.current` in child elements so every participant starts and stops together. Only four categories use dedicated specs outside `MochiMotionTokens`: native extracted or fitted curves (iOS menu morph, lens, liquid-glass press deformation), wheel picker snapping, content transitions (`MochiSprings.snappy` `300ms`), and consumer-facing MD3E theme tokens (`MochiTheme.motionScheme`).
+When multiple sub-elements move together during a single state change (such as a card's height, a disclosure chevron, and inline trailing controls), provide a `MochiTransition` via `ProvideMochiTransition` from the parent container (`MochiTransition.Default` pairs `Settle` with `Fade` / `FadeOut`) and read `MochiTransition.current` in child elements so every participant starts and stops together. Only four categories use dedicated specs outside `MochiMotionTokens`: native extracted or fitted curves (iOS menu morph, lens, liquid-glass press deformation), wheel picker snapping, content transitions (`MochiBlurTransitions` and `MochiMorphIconDefaults`), and consumer-facing MD3E theme tokens (`MochiTheme.motionScheme`).
 
 Reuse the shared effect, gesture, and glass primitives (see [Effects](effects.md)):
 
@@ -56,6 +56,7 @@ Reuse the shared effect, gesture, and glass primitives (see [Effects](effects.md
 | Press shrink, finger-following stretch, and scroll-safe touch rhythm | `Modifier.mochiPressDeform` (`ui.feice.mochi.effect.elastic`); custom internal pointer handlers share `awaitMochiPress` (`ui.feice.mochi.gesture`: immediate response outside scroll containers; inside scroll containers, waits `90ms`, cancels immediately if scrolling consumes movement, and guarantees a `90ms` press-and-rebound pulse on quick taps) |
 | Explicit press scale and rebound (such as menu anchors) | `Animatable` with `MochiMotionTokens.PressDown` and `MochiMotionTokens.PressRelease` |
 | Finger-centered press glow | `rememberMochiGlowState` + `Modifier.mochiPressGlow` (or manual `MochiGlowState` + `Modifier.mochiGlow`) |
+| Keyboard-only concentric G2 focus ring | `Modifier.mochiFocusRing` + `MochiFocusRingDefaults` (`ui.feice.mochi.shape`); internal non-`clickable` controls pair it with `mochiKeyboardActivation` |
 | Liquid glass surfaces and fusing groups | Public `MochiGlassSurface`, `MochiGlassCapsule`, and `MochiGlassGroup` (`ui.feice.mochi.effect.glass`), reading `MochiGlass` from `MochiTheme.materials` and sampling `LocalMochiBackdrop`; internal controls needing per-frame scale, animated corner radii, or metaball merging use internal `rememberGlassFill` + `GlassSurface` (automatically falling back to solid fills when glass or backdrop is `null`) |
 | Out-of-bounds drag resistance | `rememberMochiRubberBandState` + `Modifier.mochiRubberBand` (or the `rubberBand` function) |
 | Velocity-driven stretch | `Modifier.mochiJelly` |

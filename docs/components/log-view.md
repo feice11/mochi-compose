@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/log-view.md)
 
-A read-only log in `ui.feice.mochi.basic`. Android and desktop lay out entries lazily, using a monospace font and solid background by default. Long lines wrap. Text selection stays within one entry. The component reads no files and imposes no limit on the number of entries.
+`ui.feice.mochi.basic.MochiLogView` displays streaming or diagnostic plain-text entries in a read-only monospace scroll region with optional tail following. Android and desktop lay out entries lazily over a solid background by default. Long lines wrap, and text selection stays within one entry. The component reads no files and imposes no limit on the number of entries.
 
 ```kotlin
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,4 +41,4 @@ Turning on `followTail` scrolls to the end. Changes to the entry count or the la
 | `MaxHeight` | `320.dp` | Upper bound without a fixed height, including inside a vertically scrolling page. |
 | `ContentPadding` | `PaddingValues(16.dp)` | Inset on all sides. |
 | `textStyle()` | `MochiTheme.textStyles.bodySmall.copy(fontFamily = FontFamily.Monospace)` | Keeps the theme font size and line height. |
-| `colors()` | `MochiDefaults.groupedContainer()`, `MochiTheme.colorScheme.onSurface` | Override `container` and `content` separately. |
+| `colors(container, content)` | `MochiLogViewColors` | `container = MochiDefaults.groupedContainer()`, `content = MochiTheme.colorScheme.onSurface`. |

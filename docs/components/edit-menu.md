@@ -2,11 +2,11 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/edit-menu.md)
 
-In `ui.feice.mochi.basic`. Includes an iOS `UIEditMenuInteraction`-style horizontal capsule edit menu (`MochiEditMenu`, `Modifier.mochiEditMenu`, `MochiEditMenuBox`) and text selection toolbar bridges (`ProvideMochiTextToolbar`, `rememberMochiTextToolbar`, `MochiTextToolbar`). When menu glass (`MochiTheme.materials.menuGlass`) is enabled and a backdrop source exists, the capsule renders as liquid glass with foreground and separator colors adjusted for contrast; in solid mode it is a G2 continuous-curvature capsule with a dual-layer floating shadow (`MochiTheme.shadows.floating`).
+`MochiEditMenu` and `ProvideMochiTextToolbar` (`ui.feice.mochi.basic`) float a horizontal capsule bar of cut/copy/paste and custom inline commands above selected text or target elements. When menu glass (`MochiTheme.materials.menuGlass`) is enabled and a backdrop source exists, the capsule renders as liquid glass with foreground and separator colors adjusted for contrast; in solid mode it is a G2 continuous-curvature capsule with a dual-layer floating shadow (`MochiTheme.shadows.floating`).
 
 ## Text Selection Toolbar
 
-Wrap text fields or selectable text regions in `ProvideMochiTextToolbar` to replace the platform floating action mode (shown on double-tap word selection or handle drag) with Mochi's horizontal capsule edit menu:
+Wrap text fields or selectable text regions in `ProvideMochiTextToolbar` (Android target `androidMain` only; `MochiEditMenu`, `Modifier.mochiEditMenu`, and `MochiEditMenuBox` are multiplatform in `commonMain`) to replace the platform floating action mode (shown on double-tap word selection or handle drag) with Mochi's horizontal capsule edit menu:
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -69,10 +69,10 @@ Box(
 ### Interaction and Layout Behavior
 
 - **Placement, flipping, and safe-area clamping**: Mounted in `InWindowOverlay` and kept inside `WindowInsets.safeDrawing` (status bar, display cutout, navigation bar, and IME). The capsule sits above the anchor by default (`10.dp` gap) and flips below when there is not enough space above; when a tall multi-line selection reaches both vertical edges, it is clamped inside the top of the safe area so it stays visible. It centers horizontally on the anchor within `12.dp` screen margins and follows selection-handle movement with a `0.12s` critically damped spring.
-- **Droplet-to-capsule growth and inner lens**: Opens from a circular droplet seed (`min(30.dp, rowHeight * 0.68)`) at the end facing the anchor and grows to the capsule's actual width and height along a spatial spring (`stiffness = 400, dampingRatio = 0.76`); height leads width, with a `4.5.dp` `riseAndFall` impulse away from the anchor. On every frame `radius == min(width, height) * 0.5` and no non-uniform matrix scale is applied, so end caps and the `1.dp` specular rim stay circular. The outline, rim and shadow stay sharp. On Skiko and AndroidX API 29+ (API 29–32 requires GLSL and `MochiGraphics.legacyFullLiquidGlass = true`), `MochiGraphics.shaders` enables an inner lens for the clipped foreground. It combines inward refraction, five-tap blur (`4.5.dp -> 0.dp`) and a focus change (`1.16x -> 1.0x`). Without the lens, `MochiGraphics.blur` allows blur alone. The offscreen buffer is released when motion settles. Dismissal shrinks monotonically (`response = 0.26s, dampingRatio = 0.92`) back to a `0.85x` seed droplet while content refracts and fades out over `95ms`; reversing mid-flight keeps position and velocity continuous (C1). Once closing starts, `InWindowOverlay(leaving = ...)` passes new touches through immediately.
+- **Droplet-to-capsule growth and inner lens**: Opens from a circular droplet seed (`min(30.dp, rowHeight * 0.68)`) at the end facing the anchor and grows to the capsule's actual width and height along a spatial spring (`stiffness = 400, dampingRatio = 0.76`); height leads width, with a `4.5.dp` `riseAndFall` impulse away from the anchor. On every frame `radius == min(width, height) * 0.5` and no non-uniform matrix scale is applied, so end caps and any optional rim stay circular. The outline, rim and shadow stay sharp. On Skiko and AndroidX API 29+ (API 29–32 requires GLSL and `MochiGraphics.legacyFullLiquidGlass = true`), `MochiGraphics.shaders` enables an inner lens for the clipped foreground. It combines inward refraction, five-tap blur (`4.5.dp -> 0.dp`) and a focus change (`1.16x -> 1.0x`). Without the lens, `MochiGraphics.blur` allows blur alone. The offscreen buffer is released when motion settles. Dismissal shrinks monotonically (`response = 0.26s, dampingRatio = 0.92`) back to a `0.85x` seed droplet while content refracts and fades out over `95ms`; reversing mid-flight keeps position and velocity continuous (C1). Once closing starts, `InWindowOverlay(leaving = ...)` passes new touches through immediately.
 - **Pagination, width spring, and lens pulse**: When the items' combined width exceeds the available window width, they are pre-measured into pages without subcomposition, with compact `‹` / `›` chevrons at the ends. Turning a page springs the outer capsule width (`0.30s, ζ = 0.86`), slides the outgoing page out by `18.dp` and the incoming page in from `12.dp` with `6.dp` blur and a small per-item stagger, and drives a lens pulse peaking near `0.45` with `MochiSpringState.pulse`. Page turns can be interrupted mid-flight.
 - **Sliding highlight, divider fade, and rubber-band drag**: Tap a cell directly, or press and slide horizontally across cells on the current page and release to confirm. Pressing a cell draws a `4.dp`-inset concentric G2 highlight pill (semicircular caps near the outer capsule ends; in glass mode, a top-lit white fill at `38%` light / `20%` dark alpha with a sharp specular inner hairline). When sliding to a neighbor, the leading edge (`0.15s`) moves faster than the trailing edge (`0.25s`), stretching the pill, and nearby hairline dividers fade by distance. Crossing cells fires `tick` haptics; release fires `confirm`. Dragging a held finger past any capsule edge pulls the whole capsule via `rememberMochiRubberBandState` (`26.dp` max pull, `0.45x` resistance toward the anchor), and it springs back on release.
-- **Theme materials and filleted callout pointer**: With menu glass enabled, glass thickness, recipe short side, and drop shadow grow with `settled` (`0..1`) and respond to a localized finger glow; in solid mode, the live pixel `Rect` is drawn directly with cached G2 capsule/callout paths, a uniform `1.dp` specular rim (`border`), press glow, and a dual-layer floating shadow. `arrow = true` grows a rounded-shoulder callout pointer (`smoothstep(0.35, 0.90, settled)`) on the facing edge in both solid and liquid glass modes.
+- **Theme materials and filleted callout pointer**: With menu glass enabled, glass thickness, recipe short side, and drop shadow grow with `settled` (`0..1`) and respond to a localized finger glow; in solid mode, the live pixel `Rect` is drawn directly with cached G2 capsule/callout paths, an optional `1.dp` rim (`border`, `Color.Transparent` by default), press glow, and a dual-layer floating shadow. `arrow = true` grows a rounded-shoulder callout pointer (`smoothstep(0.35, 0.90, settled)`) on the facing edge in both solid and liquid glass modes.
 
 ## API Reference
 
@@ -82,7 +82,7 @@ Box(
 |---|---|---|---|
 | `visible` | `Boolean` | Required | Whether the edit menu is visible |
 | `onDismissRequest` | `() -> Unit` | Required | Callback invoked to close the menu (after action clicks, outside taps, or Back presses) |
-| `anchorBoundsInWindow` | `Rect` | Required | Anchor bounds in the current window (`DecorView`) coordinate space |
+| `anchorBoundsInWindow` | `Rect` | Required | Anchor bounds in the current window coordinate space (such as `LayoutCoordinates.boundsInWindow()`) |
 | `items` | `ImmutableList<MochiEditMenuItem>` | Required | Horizontal action items (construct with `persistentListOf(...)`) |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the capsule surface inside the overlay |
 | `arrow` | `Boolean` | `false` | Whether to draw a callout pointer arrow, joined to the capsule, toward the anchor center (supported in both solid and liquid glass modes) |
@@ -101,9 +101,9 @@ Box(
 | `arrow` | `Boolean` | `false` | Whether to draw a callout pointer arrow toward the anchor |
 | `colors` | `MochiEditMenuColors` | `MochiEditMenuDefaults.colors()` | Edit menu colors |
 
-### ProvideMochiTextToolbar and rememberMochiTextToolbar
+### ProvideMochiTextToolbar and rememberMochiTextToolbar (Android only)
 
-`@Composable fun rememberMochiTextToolbar(arrow: Boolean = false, colors: MochiEditMenuColors = MochiEditMenuDefaults.colors()): MochiTextToolbar` returns an `androidx.compose.ui.platform.TextToolbar` implementation and mounts its overlay at the current composition site. Prefer `ProvideMochiTextToolbar` to cover both legacy and Compose 1.10+ text context menu pipelines:
+`@Composable fun rememberMochiTextToolbar(arrow: Boolean = false, colors: MochiEditMenuColors = MochiEditMenuDefaults.colors()): MochiTextToolbar` (`androidMain`) returns an `androidx.compose.ui.platform.TextToolbar` implementation and mounts its overlay at the current composition site. Prefer `ProvideMochiTextToolbar` on Android to cover both legacy and Compose 1.10+ text context menu pipelines:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

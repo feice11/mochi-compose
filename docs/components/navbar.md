@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/navbar.md)
 
-Title scaffolds (`MochiLargeTitleScaffold`, `MochiCompactTitleScaffold`, `MochiLazyLargeTitleScaffold`, `MochiLazyCompactTitleScaffold`), `MochiTitleBar`, and `mochiScrollEdgeFade` are in `ui.feice.mochi.navigation`; `mochiScrollEdgeBlur` is in `ui.feice.mochi.effect.mask`; `MochiScrollEdge` and `MochiTopBarStyle` are in `ui.feice.mochi.theme`; `MochiSearchBar` is in `ui.feice.mochi.basic`. When `MochiTheme.materials.controlGlass` is enabled, top-bar action buttons and a `MochiSearchBar` placed inside a bar sample the recorded backdrop as liquid glass; scroll-edge blur and translucent fill follow `MochiTheme.materials.scrollEdge`.
+`MochiLargeTitleScaffold` and `MochiCompactTitleScaffold` (plus their lazy variants and `MochiTitleBar` in `ui.feice.mochi.navigation`) provide top navigation bars for root tabs and pushed detail screens, coordinating scroll-edge fades (`mochiScrollEdgeFade`, `ui.feice.mochi.effect.mask.mochiScrollEdgeBlur`, and `ui.feice.mochi.theme.MochiScrollEdge` / `MochiTopBarStyle`) and embedded search bars (`ui.feice.mochi.basic.MochiSearchBar`). When `MochiTheme.materials.controlGlass` is enabled, top-bar action buttons and a `MochiSearchBar` placed inside a bar sample the recorded backdrop as liquid glass; scroll-edge blur and translucent fill follow `MochiTheme.materials.scrollEdge`.
 
 ## Default title policy
 
@@ -42,7 +42,7 @@ fun InboxScreen(onRefresh: suspend () -> Unit) {
         subtitle = "Updated just now",
         navigationIcon = { MochiBackButton() },
         actions = { MochiBarButton("Edit", onClick = { }, navId = "app.primary") },
-        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }, placeholder = "Search", cancelText = "Cancel") },
+        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }) },
         onRefresh = onRefresh,
     ) {
         MochiListSection {
@@ -57,7 +57,7 @@ fun SettingsScreen() {
     MochiCompactTitleScaffold(
         title = "Settings",
         navigationIcon = { MochiBackButton() },
-        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }, placeholder = "Search", cancelText = "Cancel") },
+        searchBar = { MochiSearchBar(query = query, onQueryChange = { query = it }) },
     ) {
         MochiListSection(header = "Connections") {
             MochiListRow("Wi-Fi", value = "Connected", chevron = true, onClick = { })
@@ -297,7 +297,6 @@ fun BarSearchRow(query: String, onQueryChange: (String) -> Unit, onFilter: () ->
             onQueryChange = onQueryChange,
             modifier = Modifier.weight(1f),
             placeholder = "Search mail",
-            cancelText = "Cancel",
             height = MochiButtonDefaults.BarItemSize,
         )
         MochiBarIconButton(onClick = onFilter, navId = "app.filter", contentKey = "filter") {

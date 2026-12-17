@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/dropdown.md)
 
-位于 `ui.feice.mochi.basic` 包。从触发按钮连续形变展开的融球下拉菜单（`MochiDropdown`、`MochiIconDropdown`）：按下或长按打开后，手指无需抬起，直接滑到目标项松手选中；手指拖出面板边界时，面板受橡皮筋回弹牵引（向按钮一侧拉动按 `0.4×` 衰减）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`）且存在背景采样源时，自动切换为 iOS 27 液态玻璃菜单排版（`LiquidMenu`），折射效果取决于[图形档位](../guide/compatibility.md)；未开启玻璃时使用纯色面板，`MochiGraphics.shaders` 开启时绘制融球。
+`MochiDropdown` 与 `MochiIconDropdown`（`ui.feice.mochi.basic` 包）用于从触发按钮展开紧凑操作或单选菜单，支持按下后手指不抬起直接滑到目标项松手选中（拖出面板边界时受橡皮筋回弹牵引，朝按钮一侧拉动按 `0.4×` 衰减）。主题开启菜单玻璃（`MochiTheme.materials.menuGlass`）且存在背景采样源时，自动切换为 iOS 27 液态玻璃菜单排版（`LiquidMenu`），折射效果取决于[图形档位](../guide/compatibility.md)；未开启玻璃时使用纯色面板，`MochiGraphics.shaders` 开启时绘制融球。
 
 - `MochiDropdown`：胶囊或圆角矩形文字按钮，默认采用分离定位（`MochiOpenMode.Detach`，面板静止于按钮外侧 `8.dp` 处）与起始对齐（`MochiAlign.Start`）。
 - `MochiIconDropdown`：`48.dp` 圆形图标按钮（适用于「`⋯`」「`+`」等操作入口），默认采用包裹定位（`MochiOpenMode.Cover`，面板覆盖按钮所在位置展开）与末尾对齐（`MochiAlign.End`），按钮与面板共用同一底色。
@@ -195,7 +195,7 @@ MochiIconDropdown(
 | 名称 | 值 | 说明 |
 |---|---|---|
 | `dropdownColors(...)` | `MochiDropdownColors` | 生成标准下拉菜单配色，支持按参数逐项覆盖 |
-| `iconDropdownColors(...)` | `MochiDropdownColors` | 按钮与面板共用同一容器色（浅色 `Color.White`，深色 `surfaceContainerHighest`） |
+| `iconDropdownColors(buttonColor, buttonContentColor, panelColor)` | `MochiDropdownColors` | 按钮与面板默认共用同一容器色（浅色 `Color.White`，深色 `surfaceContainerHighest`），支持按参数覆盖 |
 | `behavior(...)` | `MochiDropdownBehavior` | 生成菜单交互配置（默认 `Detach`、`Press`、`Start`） |
 | `iconBehavior(...)` | `MochiDropdownBehavior` | 生成图标菜单交互配置（默认 `MochiOpenMode.Cover`、`MochiAlign.End`） |
 | `physics(...)` | `MochiDropdownPhysics` | 生成圆角连续曲率、橡皮筋及融球果冻参数 |
@@ -294,10 +294,10 @@ MochiPageMenuHost {
 | 双层高斯投影 | 纯色模式下由内缩下偏环境影叠加柔接触影，按高斯模糊覆盖率计算并加入 `±0.5/255` 抖动消除色带；液态玻璃模式下由玻璃配方绘制 erf 投影与环形边缘影，仅随菜单展开渐显 |
 | 距离场融色与按压光 | 融球着色器在纯色开合期间从按钮底色插值至面板底色；按压柔光自触点向外衰减，扩散半径随手指从按钮滑入面板动态放大 |
 | 双弹簧高亮与橡皮筋 | 滑动高亮块前后沿分别由快慢弹簧（响应 `0.19s` 与 `0.32s`）驱动，滑过时拉长并横向微缩，按住时缩至 `0.96×` 并朝触点偏移最多 `3.dp`；面板外拖动采用 iOS 橡皮筋公式逐帧弹簧积分 |
-| 同窗口浮层挂载 | 未挂载 `MochiPageMenuHost` 时，浮层直接挂在当前 Activity 的 `DecorView` 同一窗口内，可跨越系统导航栏绘制，且不会因 `PopupWindow` 抢夺焦点打断按住滑选手势 |
+| 同窗口浮层挂载 | 未挂载 `MochiPageMenuHost` 时，Android 上直接挂在当前 Activity 的 `DecorView` 同一窗口内（桌面端挂在当前 Compose 窗口浮层内），可跨越系统导航栏绘制，且不会因 `PopupWindow` 抢夺焦点打断按住滑选手势 |
 
 运行环境与无障碍行为：
 
 - 有背景源且开启 `MochiGraphics.shaders` 时，玻璃水滴与面板融合，形变无需重新布局。AndroidX 在 API 33+ 使用 AGSL，在 API 29–32 默认使用毛玻璃。开启 `MochiGraphics.legacyFullLiquidGlass` 且支持 OpenGL ES 3 时使用 GLSL 折射。无 GLSL 时，API 31–32 使用系统模糊，API 30 及以下绘制实色 G2 形状。手势和开合时长保持一致。
 - **减弱动态效果**：系统关闭动画（`mochiReduceMotion()` 为 `true`）时，水滴形变、橡皮筋拉伸与子菜单父级缩放压暗自动跳过，菜单直接瞬时开合。
-- **宿主 Activity**：窗口浮层通过 `BackHandler` 拦截系统返回键（优先逐级收起子菜单，再关闭根菜单），宿主需继承自 `ComponentActivity`。
+- **宿主窗口**：窗口浮层拦截返回 / Escape 键（优先逐级收起子菜单，再关闭根菜单）；Android 上宿主需继承自 `ComponentActivity`。

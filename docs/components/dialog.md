@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/dialog.md)
 
-In `ui.feice.mochi.basic`. An iOS 26-style centered alert (`MochiDialog`). When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
+`ui.feice.mochi.basic.MochiDialog` interrupts the current flow with a centered modal alert when an action requires explicit acknowledgement, destructive confirmation, or short text input. When alert glass is enabled in the theme (`MochiTheme.materials.alertGlass`, configured as thick liquid glass `MochiGlassDefaults.Thick` by default in `mochiGlassMaterials`) and a window backdrop source is available, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass; otherwise it renders an opaque continuous rounded card with a floating shadow (`MochiTheme.shadows.floating`). For action sheets that dismiss on outside tap or pop out of an anchor button, see `MochiConfirmationDialog` and `MochiConfirmationDialogBox` in [Popover, Confirmation, and Radial Menu](popover.md).
 
 The dialog centers within the area clear of system bars, cutouts and the keyboard, with `12.dp` above and below. The icon, title and body scroll together while actions stay at the bottom. If the available height cannot fit the actions plus one input row and its top padding, the whole card scrolls. Tap an action to select it. Slide selection pauses while the card can scroll.
 
@@ -35,6 +35,14 @@ MochiDialog(
 Pass `ui.feice.mochi.icons.MochiLucideIcon` to the `icon` slot to display a header symbol. As the card scales into place, the icon traces its strokes in sequence; the caller writes no animation code:
 
 ```kotlin
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiTheme
+
 MochiDialog(
     visible = show,
     onDismissRequest = { show = false },
@@ -120,6 +128,14 @@ Geometry constants:
 Wrap long changelogs, terms, or option lists inside `MochiDialogScrollContent` within the `content` slot:
 
 ```kotlin
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.theme.MochiTheme
+
 MochiDialog(
     visible = show,
     onDismissRequest = { show = false },
@@ -174,7 +190,7 @@ MochiDialog(
 
 ### Press and Slide Selection
 
-- **Cross-button slide selection**: Pressing any enabled non-hold button expands it slightly (`3.dp` max grow per side), shows a fingertip press glow, and emits a light haptic tick. Sliding across buttons without lifting (horizontally for two side-by-side buttons, vertically for stacked buttons; the `8.dp` gap is split evenly between neighbors) moves the highlight and ticks on each button entered. Lifting over a button fires a confirm haptic, runs `onClick`, and calls `onDismissRequest`; lifting outside the button area cancels without action. Buttons do not translate or form metaball necks, and the card stays stationary.
+- **Cross-button slide selection**: Pressing any enabled non-hold button expands it slightly (`3.dp` max grow per side) and shows a fingertip press glow. Sliding across buttons without lifting (horizontally for two side-by-side buttons, vertically for stacked buttons; the `8.dp` gap is split evenly between neighbors) moves the highlight and fires a light `tick` haptic on each enabled button entered. Lifting over a button runs `onClick` and calls `onDismissRequest` (press-down and release taps do not emit haptics); lifting outside the button area cancels without action. Buttons do not translate or form metaball necks, and the card stays stationary.
 - **Hold-to-confirm (`holdToConfirm`)**: Buttons with `holdToConfirm = true` handle their own press-and-hold gesture, sweeping a progress fill from start to end and firing `onClick` plus dismissal only once full (rolling back if released early). They do not participate in slide selection.
 
 ### Predictive Back and Dismissal
@@ -184,5 +200,5 @@ MochiDialog(
 
 ### Liquid Glass and Solid Fallback
 
-- When `MochiTheme.materials.alertGlass` is active, the card uses the [current graphics tier](../guide/compatibility.md) to draw glass (`GlassRole.Alert`, locking its tone to the theme with `adaptive = false`); during open and close animations it switches to the motion rendering tier (`GlassMotionWhile`) and re-renders at full resolution once settled.
+- When `MochiTheme.materials.alertGlass` is active, the card renders thick liquid glass (`GlassRole.Alert`, locking its tone to the theme with `adaptive = false`); during open and close animations it switches to the motion rendering tier (`GlassMotionWhile`) and re-renders at full resolution once settled.
 - When default `MochiDialogDefaults.colors()` are used on a glass card, `title`, `message`, and `Default`/`Cancel` button labels adapt to `MochiGlassContent.label` (`Destructive` keeps `error` red), non-primary buttons draw a single low-opacity fill (`8%` alpha in light mode, `14%` in dark mode) without stacking a second glass layer, and `Primary` buttons render tinted prominent control glass when control glass is enabled. Explicit custom `colors` passed by callers are preserved unchanged.

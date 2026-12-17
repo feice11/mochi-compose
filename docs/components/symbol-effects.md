@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/symbol-effects.md)
 
-In `ui.feice.mochi.effect.symbol`. Icon animations modeled after iOS 17 / 18 SF Symbols: discrete triggered effects (`Modifier.mochiSymbolEffect(..., trigger)`), indefinite state-driven effects (`Modifier.mochiSymbolEffect(..., isActive)`), a symbol container with appear/disappear and in-place replace transitions (`MochiSymbol`, `MochiSymbolVisibility`), and layered variable color (`MochiVariableColorSymbol`).
+`Modifier.mochiSymbolEffect`, `MochiSymbol`, `MochiSymbolVisibility`, and `MochiVariableColorSymbol` (`ui.feice.mochi.effect.symbol`) animate discrete triggers, continuous status loops, symbol replacement, and layered variable color on vector icons (modeled after iOS 17 / 18 SF Symbols).
 
 All timings, spring curves, and amplitudes are approximations set by eye against iOS 17 / 18 SF Symbols, not system constants extracted by reverse engineering. `mochiSymbolEffect` updates scale, translation, rotation, and alpha only inside `GraphicsLayerScope`; it attaches no graphics layer while idle and causes no recomposition or relayout during playback. Symbol composables are foreground in-content elements rendered without liquid glass and use the theme content color by default.
 
@@ -179,7 +179,7 @@ MochiVariableColorSymbol(
 
 ### `MochiSymbolDefaults` transition factories
 
-When building custom layouts directly with `MochiBlurVisibility` or `MochiBlurCrossfade`, use these factory helpers to obtain matching `MochiBlurTransition` specs:
+When building custom layouts directly with `MochiBlurVisibility` or `MochiBlurCrossfade`, call `MochiSymbolDefaults.visibilityTransition(appear = MochiSymbolScaleDirection.Up, disappear = MochiSymbolScaleDirection.Down, size = MochiSymbolDefaults.Size): MochiBlurTransition` or `MochiSymbolDefaults.replaceTransition(style = MochiSymbolReplaceStyle.DownUp, size = MochiSymbolDefaults.Size): MochiBlurTransition` to obtain matching transition specs:
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|

@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/textfield.md)
 
-In `ui.feice.mochi.basic`. Six text-entry and form components: standalone `MochiTextField`, in-place `MochiInlineTextField`, grouped card row `MochiListTextFieldRow`, grouped card picker row `MochiListFormRow`, alert input `MochiDialogTextField`, and verification code input `MochiCodeField`. The package also has the base `Text` composable and `LocalMochiFontCrossfade`. The six inputs are in-content controls with solid or translucent fills, not liquid glass.
+`MochiTextField` and its five companion inputs (`ui.feice.mochi.basic`) handle text entry across standalone forms (`MochiTextField`), in-place renames (`MochiInlineTextField`), grouped list cards (`MochiListTextFieldRow`, `MochiListFormRow`), modal alerts (`MochiDialogTextField`), and segmented verification codes (`MochiCodeField`), alongside the base `Text` composable and `LocalMochiFontCrossfade`. All six inputs are in-content controls rendered with solid or translucent fills rather than liquid glass.
 
 ## MochiTextField
 
@@ -64,7 +64,7 @@ MochiTextField(
 
 ### Validation, character limits, and focus
 
-- A non-null `error` changes the background to `colors.errorContainer`, switches the cursor to `colors.error`, and fades in the message below. The field skips the shake on first display. Changing `shakeTrigger` (defaults to `error`) to a new value other than `null` or `false` triggers haptic feedback and a horizontal shake. Pass an incrementing counter for repeated submissions with the same error. Reduced motion keeps the haptic feedback and skips the shake.
+- A non-null `error` changes the background to `colors.errorContainer`, switches the cursor to `colors.error`, and fades in the message below. `shakeTrigger` defaults to `error`: it skips shaking if already non-null on initial composition, and triggers rejection haptics plus a horizontal shake whenever updated to a new non-`null`, non-`false` value afterward. Pass an incrementing counter for repeated submissions with the same error. Reduced motion keeps the haptic feedback and skips the shake.
 - **Character limit and helper text**: Setting `maxLength` truncates excess characters and displays a rolling `current / maxLength` counter at the bottom end (tinted with `colors.error` at the limit); `supportingText` appears at the bottom start when `error` is `null`. Neither occupies vertical space when unset.
 - **Programmatic focus and selection**: Attach `Modifier.focusRequester(...)` to `modifier` to request focus from code. Set `selectAllOnFocus = true` to select all existing text automatically whenever the field gains focus.
 
@@ -130,6 +130,13 @@ Obtain an instance via `MochiTextFieldDefaults.colors(...)`:
 In-place rename control for titles, folders, or list names. Entering edit mode keeps the text size and layout position fixed while fading in a rounded highlight behind the text bounds, selecting the existing text, and opening the keyboard.
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import ui.feice.mochi.basic.MochiInlineTextField
+import ui.feice.mochi.theme.MochiTheme
+
 var title by remember { mutableStateOf("My Reminders") }
 var editing by remember { mutableStateOf(false) }
 
@@ -298,6 +305,8 @@ MochiDialog(
 Segmented numeric verification code input displaying one digit per cell.
 
 ```kotlin
+import ui.feice.mochi.basic.MochiCodeField
+
 MochiCodeField(
     value = code,
     onValueChange = {

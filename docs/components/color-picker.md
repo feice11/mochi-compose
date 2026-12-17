@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/color-picker.md)
 
-Color picking and dynamic theme seed palette components live in `ui.feice.mochi.picker`.
+`MochiColorWell` and `MochiColorPickerSheet` (`ui.feice.mochi.picker`) let users inspect and pick custom colors in a modal bottom sheet, while `MochiSeedPalette` and `MochiSeedSwatch` preview and switch Material You theme seed colors.
 
-There are two pairs: a color well and modal picker sheet (`MochiColorWell`, `MochiColorPickerSheet`) for arbitrary color selection, and a tri-tone swatch grid (`MochiSeedPalette`, `MochiSeedSwatch`) for previewing and picking Material You theme seeds. `MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`) and takes its surface from `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
+`MochiColorPickerSheet` builds on [Bottom Sheet](sheet.md) (`MochiSheet`) and takes its surface from `MochiTheme.materials.sheetGlass` (`sheet ?: bar`, liquid glass or solid surface).
 
 ## Presets and pasted colors
 
@@ -13,6 +13,16 @@ Pass a page-owned `MochiSheetState` to `MochiColorWell` and attach `Modifier.moc
 Pasting `0x800A84FF` or `#0A84FF80` yields the same translucent blue. Only eight-digit input prefixed with `0x` uses leading alpha. With transparency off, the picker keeps the RGB channels.
 
 ```kotlin
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.picker.MochiColorWell
+
+val sheet = rememberMochiSheetState()
+var accent by remember { mutableStateOf(Color(0xFF0A84FF)) }
 MochiColorWell(
     state = sheet,
     color = accent,
@@ -32,21 +42,24 @@ import androidx.compose.ui.graphics.Color
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.list.MochiListRow
+import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.picker.MochiColorPickerSheet
 import ui.feice.mochi.picker.MochiColorWell
 
 // Trailing color well in a list row (manages its own sheet and recents)
 var accent by remember { mutableStateOf(Color(0xFF0A84FF)) }
-MochiListRow(
-    title = "Accent Color",
-    trailing = {
-        MochiColorWell(
-            color = accent,
-            onColorChange = { accent = it },
-            title = "Accent Color",
-        )
-    },
-)
+MochiListSection {
+    MochiListRow(
+        title = "Accent Color",
+        trailing = {
+            MochiColorWell(
+                color = accent,
+                onColorChange = { accent = it },
+                title = "Accent Color",
+            )
+        },
+    )
+}
 
 // Standalone sheet controlled with an explicit MochiSheetState
 val sheetState = rememberMochiSheetState(

@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/task-progress-card.md)
 
-`ui.feice.mochi.basic` 中的单任务进度卡。Android 和桌面端使用实色分组背景，标题过长时用 [MochiMarqueeText](marquee-text.md) 往返一次。任务执行、速率计算和操作状态由应用负责。
+`ui.feice.mochi.basic.MochiTaskProgressCard` 用于展示单个后台导出、上传或下载任务的实时状态、速率、进度条与行尾控制按钮。Android 和桌面端使用实色分组背景，标题过长时用 [MochiMarqueeText](marquee-text.md) 往返一次。任务执行、速率计算和操作状态由应用负责。
 
 总量未知时只显示等待进度条。传入 `0f` 后显示确定进度和 `0%`。百分比向下取整，实际完成才显示 `100%`。[文件传输页](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/TransferPage.kt)演示取消和重新发送。
 
@@ -14,8 +14,8 @@ import ui.feice.mochi.basic.Text
 
 @Composable
 fun ExportTask(name: String, progress: Float?, onCancel: () -> Unit) {
-    MochiTaskProgressCard(name, progress, status = "Exporting audio") {
-        MochiButton(onClick = onCancel) { Text("Cancel") }
+    MochiTaskProgressCard(name, progress, status = "正在导出音频") {
+        MochiButton(onClick = onCancel) { Text("取消") }
     }
 }
 ```
@@ -39,4 +39,4 @@ fun ExportTask(name: String, progress: Float?, onCancel: () -> Unit) {
 | `Padding` | `16.dp` | 四周内边距，跟随 `MochiDefaults.PageHorizontalPadding`。 |
 | `Spacing` | `12.dp` | 主行、行尾操作和进度区之间的间距。 |
 | `DetailSpacing` | `4.dp` | 任务名下各行的间距。 |
-| `colors()` | `MochiTaskProgressCardColors` | 背景取 `groupedContainer()`，标题取 `onSurface`，说明取 `onSurfaceVariant`，进度取 `primary`，轨道透明度乘以 `MochiProgressDefaults.TrackAlpha`。 |
+| `colors(container, title, detail, progress, track)` | `MochiTaskProgressCardColors` | 默认 `container = MochiDefaults.groupedContainer()`、`title = onSurface`、`detail = onSurfaceVariant`、`progress = primary`、`track = progress.copy(alpha = progress.alpha * MochiProgressDefaults.TrackAlpha)`。 |

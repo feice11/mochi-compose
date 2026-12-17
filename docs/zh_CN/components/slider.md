@@ -2,13 +2,18 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/slider.md)
 
-位于 `ui.feice.mochi.basic` 包。本页包含连续/刻度滑块 `MochiSlider` 与离散分档滑条 `MochiStepSlider`。两者属于正文内控件，采用纯色连续曲率胶囊绘制，不使用液态玻璃材质；在分组列表卡片中放置滑块时可使用 `ui.feice.mochi.list.MochiListSliderRow`。
+`MochiSlider`、`MochiVerticalSlider` 与 `MochiStepSlider`（`ui.feice.mochi.basic` 包）用于在纯色 G2 连续曲率胶囊轨道上调节连续数值、竖向声道音量或离散分档设置（不使用液态玻璃材质）；在分组列表卡片中放置滑块时可使用 `ui.feice.mochi.list.MochiListSliderRow`。
 
 ## 竖向音量
 
 `MochiVerticalSlider` 向上拖动增大，向下减小。默认宽 44dp、高 180dp，可用 `Modifier.height` 改长度。起点、吸附、刻度和无障碍调节与横向滑块共用。多个声道并排时给每条标明名称。
 
 ```kotlin
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import ui.feice.mochi.basic.MochiVerticalSlider
+
 MochiVerticalSlider(
     value = volume,
     onValueChange = { volume = it },
@@ -44,7 +49,7 @@ MochiSlider(
 ## 交互与几何细节
 
 - **尺寸与轨道对齐**：组件布局与可点热区高度为 `44dp`，内部为 `6dp` 细轨道与 `38×24dp` 胶囊旋钮，轨道与旋钮都采用 G2 连续曲率胶囊。轨道铺满整个组件宽度，使左右端点与上下相邻文本对齐；旋钮在 `0%` 与 `100%` 处内切于轨道两端，不会伸出组件边界。
-- **按压与相对拖拽**：按住时旋钮放大（宽 `1.2×`、高 `1.25×`）、投影加深并亮起跟手高光，轨道同步加粗至 `1.35×`。拖拽采用相对位移，手指按在任意位置都不会令旋钮跳变；越过触摸阈值且横向位移不小于纵向位移时接管手势（斜向拖动同样可识别，纵向滑动仍交给外层滚动容器），接管后仅计算横向增量。
+- **按压与相对拖拽**：按住时旋钮放大（宽 `1.2×`、高 `1.25×`）、`contactPressed` 投影微幅外扩柔化并亮起跟手高光，轨道同步加粗至 `1.35×`。拖拽采用相对位移，手指按在任意位置都不会令旋钮跳变；越过触摸阈值且横向位移不小于纵向位移时接管手势（斜向拖动同样可识别，纵向滑动仍交给外层滚动容器），接管后仅计算横向增量。
 - **果冻形变与边界拉伸**：快速拖动时旋钮沿运动方向产生果冻拉伸；拖出两端时整条滑块朝该侧以橡皮筋阻尼拉长（上限 `MochiSliderDefaults.MaxStretch`，`10dp`），旋钮同步微幅压扁，抵达两端端点时触发轻刻度触感。
 - **外观配色**：`MochiSliderDefaults.colors()` 默认将激活轨道设为主题 `primary`，未选中轨道与旋钮分别通过 `MochiDefaults.controlTrack()` 与 `sliderThumb()` 读取当前主题或 `LocalMochiControlPalette`（默认外观下为 `MochiDefaults.fill()` 底槽与纯白旋钮），显式传入的 `colors` 参数优先级最高。
 
@@ -99,6 +104,8 @@ MochiSlider(
 `MochiSliderDefaults.colors(...)` 默认采用 `activeTrack = MochiTheme.colorScheme.primary`、`inactiveTrack = MochiDefaults.controlTrack()`、`thumb = MochiDefaults.sliderThumb()`、`thumbShadow = MochiTheme.colorScheme.shadow` 与 `tick = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)`。
 
 ## MochiVerticalSliderDefaults
+
+`MochiVerticalSlider(value, onValueChange, modifier, enabled, valueRange, steps, origin, detents, onValueChangeFinished, colors, gel, hapticProfile)` 的 12 个参数与默认值和 `MochiSlider` 完全一致（数值自下而上递增）：
 
 | 名称 | 值 | 说明 |
 |---|---|---|

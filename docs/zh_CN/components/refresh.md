@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/refresh.md)
 
-下拉刷新控件、空状态视图与加载进度指示器位于 `ui.feice.mochi.basic` 包。各组件按当前浅色或深色 `MochiTheme.colorScheme` 取色，不使用液态玻璃材质。
+`MochiPullToRefreshBox`、`MochiEmptyState` 与加载进度指示器族（`ui.feice.mochi.basic` 包）用于表达页面下拉刷新、空结果占位以及确定或不确定加载进度。各组件按当前浅色或深色 `MochiTheme.colorScheme` 取色，不使用液态玻璃材质。
 
 ## 下拉刷新
 
@@ -162,7 +162,7 @@ MochiActivityIndicator(size = 28.dp, color = MochiTheme.colorScheme.primary)
 
 ### 进度条与环形进度（MochiProgressBar、MochiProgressRing）
 
-- `MochiProgressBar` 默认高 `6.dp`，铺满父容器宽度。
+- **`MochiProgressBar`**：默认高 `6.dp`，铺满父容器宽度。
   - 传入 `progress`（`0f..1f`）时，G2 胶囊填充随数值变化，使用 `MochiMotionTokens.Page` 过渡。非零进度下填充宽度至少等于条高，上限为轨道宽度。
   - 总量未知时调用 `MochiProgressBar()`。圆头线段沿阅读方向扫过轨道，减弱动态效果时停在中间。无障碍服务读取到不确定进度。
 - **`MochiProgressRing`**：圆头描边（`StrokeCap.Round`）环形进度指示器（默认直径 `28.dp`、线宽 `3.dp`）：

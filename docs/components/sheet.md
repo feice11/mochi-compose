@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/sheet.md)
 
-In `ui.feice.mochi.basic`. iOS-style modal bottom sheet with `Medium` (floating half-screen) and `Large` (full-height) detents. When sheet glass is configured in the theme (`MochiTheme.materials.sheetGlass`), the sheet renders liquid glass at the medium detent and crossfades to an opaque surface as it expands to full height.
+`ui.feice.mochi.basic.MochiSheet` presents supplementary tasks, pickers, or multi-step sub-flows in a draggable modal bottom sheet with `Medium` (floating half-screen) and `Large` (full-height) detents. When sheet glass is configured in the theme (`MochiTheme.materials.sheetGlass`), the sheet renders liquid glass at the medium detent and crossfades to an opaque surface as it expands to full height.
 
 The sheet excludes system bars, cutouts and mandatory gesture areas on both sides. It uses all remaining width below `600.dp`. At `600.dp` or more, it centers the sheet with at least `16.dp` on each side and caps its width at `640.dp`. Both detents use this width. The scrim and outside-tap target still cover the entire window.
 
@@ -179,7 +179,7 @@ Use `rememberSaveableMochiSheetState(detents, initial)` to reopen a visible shee
 | `isVisible` | `Boolean` | Whether the sheet is currently requested to be visible (becomes `false` as soon as `hide()` starts closing). |
 | `show()` | `fun show()` | Opens the sheet, reversing in place if called mid-dismissal or mid-back gesture. |
 | `hide()` | `fun hide()` | Dismisses the sheet. |
-| `Modifier.mochiSheetBackdrop(state, shrink)` | `(MochiSheetState, Boolean) -> Modifier` | Applied to the root page behind the sheet. `shrink` defaults to `MochiSheetDefaults.ShrinkBackdrop` (`true` on Android, `false` on desktop); when enabled, scales, shifts, and rounds the page into a stacked card as the sheet approaches `Large`; when disabled, keeps the page unscaled without black outer borders. Pass `shrink` explicitly to override the platform default. |
+| `Modifier.mochiSheetBackdrop(state, shrink = MochiSheetDefaults.ShrinkBackdrop)` | `(MochiSheetState, Boolean) -> Modifier` | Applied to the root page behind the sheet. `shrink` defaults to `MochiSheetDefaults.ShrinkBackdrop` (`true` on Android, `false` on desktop); when enabled, scales, shifts, and rounds the page into a stacked card as the sheet approaches `Large`; when disabled, keeps the page unscaled without black outer borders. Pass `shrink` explicitly to override the platform default. |
 
 ### `MochiSheetHeader`
 
@@ -196,7 +196,7 @@ Use `rememberSaveableMochiSheetState(detents, initial)` to reopen a visible shee
 |---|---|---|---|
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the scrollable body column. |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | Vertical arrangement and spacing between child items. |
-| `content` | `@Composable ColumnScope.() -> Unit` | Required | Scrollable body content with dynamic four-sided concentric insets aligned to header controls. |
+| `content` | `@Composable ColumnScope.() -> Unit` | Required | Scrollable body content with stable concentric four-sided insets aligned to header controls. |
 
 ### `MochiSheetScaffold`
 
@@ -205,7 +205,7 @@ Use `rememberSaveableMochiSheetState(detents, initial)` to reopen a visible shee
 | `header` | `@Composable () -> Unit` | Required | Header pinned above the scrolling content (typically `MochiSheetHeader`). |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer scaffold container. |
 | `scrollState` | `ScrollState` | `rememberScrollState()` | Scroll state for the vertical body column. |
-| `contentPadding` | `PaddingValues?` | `null` | Custom start, end, and bottom padding override; `null` uses the dynamic concentric inset. |
+| `contentPadding` | `PaddingValues?` | `null` | Aligns with header controls by default; overrides start, end, and bottom padding (header height sets the top inset, and sheets supporting `Medium` add `8.dp` to each custom side inset). |
 | `verticalArrangement` | `Arrangement.Vertical` | `Arrangement.spacedBy(16.dp)` | Vertical arrangement and spacing between child items. |
 | `content` | `@Composable ColumnScope.() -> Unit` | Required | Body content that scrolls underneath the header. |
 
@@ -298,7 +298,7 @@ MochiSheet(sheet, navigator = nav) {
 ### Header and Content Concentric Insets
 
 - `MochiSheetHeader` positions `44.dp` (`MochiButtonDefaults.BarItemSize`) leading and trailing controls at equal top, start, and end insets of `max(12.dp, sheetTopRadius - 22.dp)` so circular buttons sit concentrically inside the sheet's top corners. Controls and the centered title share a horizontal centerline with zero bottom padding on the header itself. The grabber is drawn `6.dp` below the top edge independently of header layout.
-- `MochiSheetContent` applies the same `max(12.dp, sheetTopRadius - 22.dp)` concentric inset to its start, end, top (gap below header controls), and bottom, aligning body edges with the outer edge of header buttons and updating placement without recomposition as corner radii change.
+- `MochiSheetContent` locks its four-sided concentric inset (`max(12.dp, stableTopRadius - 22.dp)`, plus the `8.dp` floating guard when `Medium` is in `detents`) across the open/close gesture so body width never reflows or jitters mid-drag, while `MochiSheetHeader` shifts its leading and trailing controls during placement alone as live corner radii change.
 
 ### System Navigation Bar and Predictive Back
 
@@ -319,6 +319,6 @@ Dismissing the sheet while the keyboard is open clears focus first (`clearFocus(
 
 When sheet glass is active in the theme (`MochiTheme.materials.sheetGlass`, resolving `sheet ?: bar`), the sheet background follows iOS 26 UIKit `SheetLayoutInfo`:
 
-- **Floating glass to full-height opaque crossfade**: Below `Large`, the sheet renders regular liquid glass (`_UIViewGlass` `"sheet"`) sampling the undimmed window backdrop (`LocalGlassSources.current.overlay`), while the scrim dims only the area outside the sheet so glass whitening never turns pre-dimmed content gray. Sheet glass locks its tone to the active theme (`adaptive = false`), ignoring backdrop luminance. As the sheet approaches `Large`, the opaque `color` fades in linearly with `largeness` until fully opaque at full height (a continuous approximation of UIKit's discrete switch).
+- **Floating glass to full-height opaque crossfade**: Below `Large`, the sheet renders regular liquid glass (`_UIViewGlass` `"sheet"`) sampling the undimmed window backdrop (`LocalGlassSources.current.overlay`), while the scrim dims only the area outside the sheet so glass whitening never turns pre-dimmed content gray. Sheet glass locks its tone to the active theme (`adaptive = false`), ignoring backdrop luminance. As the sheet approaches `Large`, the opaque `color` ramps in along `(largeness * 1.85f).coerceIn(0f, 1f)`, reaching full opacity past roughly `54%` expansion (`largeness ≈ 0.54f`) and skipping full-screen glass shading over the upper half of the drag.
 - **Automatic background transparency inside sheets**: Reading `MochiDefaults.sheetBackground()` or `MochiDefaults.groupedBackground()` inside `MochiSheet { ... }` returns `Color.Transparent`, and `MochiDefaults.groupedContainer()` returns a translucent card fill (`55%` alpha in light mode, `45%` in dark mode) so grouped cards let the sheet's glass show through without per-page glass conditionals. Call these functions inside the `MochiSheet` content lambda; calling them outside returns their standard opaque colors.
 - **Inner navigation on glass**: At medium height inside a glass sheet, page backgrounds are transparent and the outgoing lower page fades out proportionally (`1 - cover * (1 - opaque)`) as an incoming pushed page covers it, so the two translucent pages do not show through each other; at `Large`, transitions behave the same as in an opaque sheet.

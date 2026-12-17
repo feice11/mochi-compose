@@ -2,9 +2,9 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/calendar.md)
 
-`MochiCalendar` lives in `ui.feice.mochi.picker`.
+`ui.feice.mochi.picker.MochiCalendar` renders an inline month grid for single-day (`MochiDateSelection.Single`) or date-range (`MochiDateSelection.Range`) selection when dates should stay directly visible on the page.
 
-It renders an inline month calendar (matching iOS `UIDatePicker` `.inline` / `.graphical`) supporting both single-day selection (`MochiDateSelection.Single`) and date-range selection (`MochiDateSelection.Range`), with horizontal month paging, in-place month/year wheel switching, and continuous range capsules. For a compact trailing pill inside a form row that opens a calendar popover on tap, use `MochiDateField` in [Wheels, Time, and Date](picker.md#in-forms).
+It supports horizontal month paging, in-place month/year wheel switching, and continuous range capsules (matching iOS `UIDatePicker` `.inline` / `.graphical`). For a compact trailing pill inside a form row that opens a calendar popover on tap, use `MochiDateField` in [Wheels, Time, and Date](picker.md#in-forms).
 
 ## Usage
 

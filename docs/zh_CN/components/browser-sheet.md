@@ -2,11 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/browser-sheet.md)
 
-位于 `ui.feice.mochi.basic` 包。Android 上，`MochiBrowserSheet` 在 `MochiSheet` 内承载 `android.webkit.WebView`。嵌入自定义容器时使用 `MochiBrowserView`。加载网络地址需要 `INTERNET` 权限。
+`ui.feice.mochi.basic.MochiBrowserSheet` 用于在 Android 应用内通过底部面板（`MochiSheet`）直接打开网页链接而无需跳转外部浏览器；嵌入自定义容器时使用 `MochiBrowserView`。加载网络地址需要 `INTERNET` 权限。
 
-**desktop 目标不支持 WebView。** `MochiBrowserSheet` 和 [`MochiWebPreviewCard`](context-menu.md) 不显示内容，也不发起网络请求。`MochiBrowserState.isVisible` 始终为 `false`，调用 `open(url)` 和 `dismiss()` 均无效果。`ProvideMochiBrowserUriHandler` 保留宿主的 `LocalUriHandler`，desktop 可通过它打开链接。
+**桌面端目标不支持 WebView。** `MochiBrowserSheet` 和 [`MochiWebPreviewCard`](context-menu.md) 不显示内容，也不发起网络请求。`MochiBrowserState.isVisible` 始终为 `false`，调用 `open(url)` 和 `dismiss()` 均无效果。`ProvideMochiBrowserUriHandler` 保留宿主的 `LocalUriHandler`，桌面端可通过它打开链接。
 
-以下功能和示例适用于 Android。`MochiBrowserView`、`openHtml(html)`、网页历史记录和 WebView 配置仅在 Android 提供。
+以下功能和示例适用于 Android（`androidMain`）。`commonMain` 未声明跨平台 `expect` 浏览器接口：desktop 目标仅提供 3 参数空实现 `MochiBrowserSheet(state, modifier, onDismiss)`、`rememberMochiBrowserState(detents, initialDetent)`（仅含 `sheetState`、`isVisible`、`open(url)`、`dismiss()`）及 `ProvideMochiBrowserUriHandler`；`colors`、`behavior`、`onExternalUri`、`MochiBrowserDefaults`、`MochiBrowserView` 与 `openHtml(html)` 仅在 Android 提供。
 
 - **卡片堆叠与停靠档位**：默认以 `MochiSheetDetent.Large` 全屏卡片档位展开，也可配置 `Medium` + `Large` 双档停靠；在下层根页面挂载 `Modifier.mochiSheetBackdrop(browser.sheetState)` 后，根页面随面板展开向后缩小至 `0.93×` 并插值连续圆角。
 - **页内多页跳转与单页路由同步**：HTTP 与 HTTPS 链接留在面板内部完成多页前进后退，捕获单页应用 `history.pushState` / `replaceState` 路由变化，同步更新地址显示与 `canGoBack` 状态；同源或常规 `target="_blank"`、`window.open()` 请求在当前面板内打开，不跳出宿主应用。

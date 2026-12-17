@@ -79,6 +79,7 @@ Pages rest on a solid canvas (`groupedBackground`). Hero visuals, large focal re
 
 - Read colors from `MochiTheme.colorScheme` and `MochiDefaults`, supporting both light and dark modes without hardcoded color literals inside components.
 - Keep material boundaries clear: `MochiMaterials` styles floating bars and overlays while lists and body cards remain solid; body buttons default to solid styles (`Filled`, `Tonal`) and render liquid glass when explicitly given a glass style (`MochiButtonStyle.ProminentGlass` / `Glass`) with control glass enabled in the theme.
+- Separate solid surfaces by container luminance (`groupedBackground`, `groupedContainer`, `MochiDefaults.selectedIndicator()`) without `0.5dp` / `1dp` decorative borders or body drop shadows; reserve `MochiTheme.shadows` (no heavier than `raised`) for floating bar outer frames, FABs, menus, overlays, control thumbs, and lifted drag items.
 - Reserve gradients for functional solid-to-transparent fades (scroll-edge effects, fade masks) built with S-curve `MochiSmoothGradient` rather than surface decoration.
 - Express press feedback through a soft fingertip glow and subtle follow deformation (`mochiPressGlow`, `mochiPressDeform`), without bright rim outlines or blown-out white spots.
 - Fire haptics only when discrete state commits or an action threshold is crossed.
@@ -183,6 +184,7 @@ Examples:
 | `RoundedCornerShape(n.dp)` | Geometry | `MochiTheme.shapes.*` / `MochiRoundedRectangle` |
 | Hardcoded `Color(0xFF…)` | Material restraint | `MochiTheme.colorScheme` / `MochiDefaults` |
 | Wall-to-wall cards, nested cards, or decorative gradients/glass on body cards | Grounded canvas & breathing room | Place hero and primary stages directly on `groupedBackground`; use at most one layer of solid `groupedContainer` cards |
+| Drop shadows or decorative hairlines on body cards, rows, buttons, or selection indicators | Material restraint | Separate layers via container luminance (`groupedBackground`, `groupedContainer`, `MochiDefaults.selectedIndicator()`); reserve `MochiTheme.shadows` for floating chrome and control thumbs |
 | Pairing icons with text on every button or forcing equal-weight twin pills | Grounded canvas & breathing room | Use `MochiIconButton` for universal glyphs (`56–72dp` circle for hero actions) and text-only `MochiButton` for labeled actions |
 | `clickable` with default Material ripple | Material restraint | `mochiPressDeform` + `mochiPressGlow` with `indication = null` |
 | Plain button + custom popup surface | Reuse | `MochiDropdown` / `MochiPopoverButton` |

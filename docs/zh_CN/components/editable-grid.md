@@ -2,13 +2,15 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/editable-grid.md)
 
-`ui.feice.mochi.list` 中的等高工具卡片网格。宽度决定列数，每张卡占一行中的一列或多列。剩余空间不够时整张卡换行。窄屏会暂时收窄卡片，原来的跨度仍由应用保存。
+`ui.feice.mochi.list.MochiEditableGrid` 用于将少量仪表盘或控制中心工具卡片排成等高多列网格，支持用户拖拽换位与按列调节宽度。可用宽度决定列数，每张卡占一行中的一列或多列；剩余空间不够时整张卡换行，窄屏会暂时收窄可见列宽并由应用保留原跨度。
 
 长按后拖到另一张卡的位置，沿途的卡片会让开。拖动底部末端的手柄可按列调宽，点按则逐列加宽，最宽时再点回到一列。松手才提交变化，取消手势、换列或关闭编辑都会丢弃预览。短按卡片仍由 `onItemClick` 处理。
 
 网格一次布局所有卡片，适合数量有限的工具。父布局需限制宽度。传入外层 `Column` 的 `ScrollState` 或 `LazyColumn` 的 `LazyListState`，拖到可见区域的上下边缘时会自动滚动。使用普通自上而下的列表。
 
 屏幕阅读器可向前、向后移动卡片或增减一列。处于边界时只提供可用的操作。[工具整理页](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/EditableGridPage.kt)展示如何保留顺序和跨度。
+
+## 基本用法
 
 ```kotlin
 import androidx.compose.foundation.layout.Column
@@ -27,8 +29,8 @@ import ui.feice.mochi.list.MochiEditableGrid
 @Composable
 fun ToolGrid() {
     val scroll = rememberScrollState()
-    var tools by rememberSaveable { mutableStateOf(arrayOf("Calendar", "Clock", "Files")) }
-    var widths by rememberSaveable { mutableStateOf(mapOf("Calendar" to 2)) }
+    var tools by rememberSaveable { mutableStateOf(arrayOf("日历", "时钟", "文件")) }
+    var widths by rememberSaveable { mutableStateOf(mapOf("日历" to 2)) }
     Column(Modifier.verticalScroll(scroll)) {
         MochiEditableGrid(
             items = tools.toList().toImmutableList(),
@@ -62,8 +64,8 @@ fun ToolGrid() {
 | `minColumnWidth` | `Dp` | `MochiEditableGridDefaults.MinColumnWidth` | 最小列宽，至少 44dp。空间更窄时仅显示一列。 |
 | `rowHeight` | `Dp` | `MochiEditableGridDefaults.RowHeight` | 行高，至少 44dp。 |
 | `spacing` | `Dp` | `MochiEditableGridDefaults.Spacing` | 非负行列间距。 |
-| `actionLabels` | `MochiGridActionLabels` | `MochiEditableGridDefaults.actionLabels()` | 依次为向前、向后、加宽和缩窄的辅助功能操作名。 |
-| `content` | `@Composable BoxScope.(T, Int) -> Unit` | 必填 | 接收卡片数据和实际列数。网格已绘制实色卡片背景。 |
+| `actionLabels` | `MochiGridActionLabels` | `MochiEditableGridDefaults.actionLabels()` | 辅助功能操作文案 `MochiGridActionLabels(earlier, later, wider, narrower)`，依次对应向前、向后、加宽和缩窄。 |
+| `content` | `@Composable BoxScope.(T, Int) -> Unit` | 必填 | 接收卡片数据和实际列数。网格已绘制 `groupedContainer()` 实色卡片背景（`26.dp` 圆角）。 |
 
 ## MochiEditableGridDefaults
 

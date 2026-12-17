@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/button.md)
 
-位于 `ui.feice.mochi.basic` 包（返回按钮 `MochiBackButton` 位于 `ui.feice.mochi.navigation` 包）。
+`MochiButton`、`MochiIconButton`、`MochiBarButton` 与 `MochiDownloadButton`（`ui.feice.mochi.basic` 包，返回按钮 `MochiBackButton` 位于 `ui.feice.mochi.navigation` 包）用于触发页面主次操作、图标指令、顶底栏操作及多阶段下载流程。
 
 按钮在按下时轻微放大，从触点亮起带阻尼跟手的径向高光，并朝手指方向偏移与微幅拉长；拖出取消阈值后再松手不触发点击，在有效区域内松手则带回弹恢复。放进 `MochiButtonGroup` 后，按下的按钮放大并与邻近的同类按钮拉出融球颈，邻近按钮也会朝按压侧微幅靠拢。
 

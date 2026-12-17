@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/chart.md)
 
-In `ui.feice.mochi.chart`. Covers the bar chart `MochiBarChart`, the polyline and monotone cubic curve chart `MochiLineChart`, and the donut / pie chart `MochiSectorChart`. All three are in-content data visualization components rendered with solid theme tokens without liquid glass. Default geometry metrics, the `300ms` hold-to-select delay, and automatic tick density are approximations estimated from the default appearance of Swift Charts on iOS 17 / 26 (`BarMark`, `LineMark`, `AreaMark`, `SectorMark`).
+`MochiBarChart`, `MochiLineChart`, and `MochiSectorChart` (`ui.feice.mochi.chart`) visualize categorical comparisons, continuous or spline trends, and part-to-whole proportions inside cards and detail pages. All three are in-content data visualization components rendered with solid theme tokens without liquid glass. Default geometry metrics, the `300ms` hold-to-select delay, and automatic tick density are approximations estimated from the default appearance of Swift Charts on iOS 17 / 26 (`BarMark`, `LineMark`, `AreaMark`, `SectorMark`).
 
 ## Usage
 
@@ -109,7 +109,7 @@ MochiBarChart(
 |---|---|---|---|
 | `points` / `series` | `ImmutableList<MochiChartPoint>` / `ImmutableList<MochiChartSeries>` | Required | Single-series point list, or multi-series list (X-axis labels read from the first series) |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the chart; defaults to `200.dp` tall when height is unbounded |
-| `color` | `Color` | `Color.Unspecified` | Line and marker color for the single-series overload; falls back to `colors.palette` |
+| `color` | `Color` | `Color.Unspecified` | Line, area fill, and marker color for the single-series overload; falls back to the first color in `colors.palette` |
 | `smooth` | `Boolean` | `false` | Connects points with a Fritsch–Carlson monotone cubic spline when `true` |
 | `showArea` | `Boolean` | `false` | Draws a vertical gradient area fill between the line and baseline |
 | `showPoints` | `Boolean` | `false` | Draws circular point markers with a card-colored cutout ring at each data point |
@@ -174,6 +174,7 @@ Only positive weights are selectable. When the selected weight becomes zero, the
 | `formatValue(value: Float)` | `String` | Formats finite values with locale grouping: integer when `abs(value) ≥ 100f`, up to two decimals otherwise (`"–"` for non-finite values) |
 | `axisLabelStyle()` | `TextStyle` | Default axis label typography (`labelSmall` with `FontWeight.Normal` and `0.sp` letter spacing) |
 | `palette()` | `ImmutableList<Color>` | 6-color series palette derived from theme `primary`, `tertiary`, and `secondary` |
+| `behavior(selectable, keepSelection, dimAlpha, animate, annotationAboveChart, hapticProfile)` | `MochiChartBehavior` | Factory creating `MochiChartBehavior` (`selectable = true`, `keepSelection = false`, `dimAlpha = 0.3f`, `animate = true`, `annotationAboveChart = false`, `hapticProfile = MochiHapticProfile.IosLike`) |
 
 ### `MochiChartColors` (`MochiChartDefaults.colors(...)`)
 

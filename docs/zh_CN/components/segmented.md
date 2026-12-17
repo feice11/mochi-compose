@@ -2,9 +2,9 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/segmented.md)
 
-位于 `ui.feice.mochi.basic` 包。
+`ui.feice.mochi.basic.MochiSegmentedControl` 用于在 2 至 5 个紧密关联的平级视图或筛选模式之间切换。
 
-`MochiSegmentedControl` 实现 iOS 26 风格的等宽胶囊分段选择器：不透明的中性灰胶囊轨道中承载一枚亮色选中滑块，滑块依靠轨道与自身的明度对比分层（默认无阴影、无描边），高光、跟手弹性与拖尾拉伸动画与[标签栏](tabbar.md)共用同一套引擎。作为正文区域控件，分段选择器始终绘制不透明纯色表面，不受主题液态玻璃开关影响。
+不透明的中性灰等宽胶囊轨道中承载一枚亮色选中滑块，滑块依靠轨道与自身的明度对比分层（默认无阴影、无描边），高光、跟手弹性与拖尾拉伸动画与[标签栏](tabbar.md)共用同一套引擎。作为正文区域控件，分段选择器始终绘制不透明纯色表面，不受主题液态玻璃开关影响。
 
 ## 基本用法
 
@@ -48,8 +48,8 @@ MochiSegmentedControl(
 | `onSelect` | `(Int) -> Unit` | 必填 | 选中项变更回调 |
 | `items` | `ImmutableList<String>` | 必填 | 各段单行文案列表 |
 | `modifier` | `Modifier` | `Modifier` | 修饰符 |
-| `enabled` | `Boolean` | `true` | 是否可用；为 `false` 时整体不透明度降至 `0.38f` 并关闭手势输入 |
-| `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | 轨道、滑块、选中文字、未选中文字与滑块投影配色 |
+| `enabled` | `Boolean` | `true` | 是否可用；为 `false` 时整体不透明度降至 `0.4f`（`MochiDefaults.DisabledAlpha`）并关闭手势输入 |
+| `colors` | `MochiSegmentedColors` | `MochiSegmentedDefaults.colors()` | 轨道、滑块、选中文字与未选中文字配色 |
 | `behavior` | `MochiSegmentedBehavior` | `MochiSegmentedDefaults.behavior()` | 高度、文字左右内边距、果冻拉伸、拖尾系数、按压放大与触感反馈配置 |
 
 ### MochiSegmentedBehavior
@@ -75,7 +75,7 @@ MochiSegmentedControl(
 | `thumb` | `Color` | 浅色 `surfaceContainerLowest` / 深色 `surfaceBright` | 抬升选中滑块的填充色 |
 | `selectedContent` | `Color` | `onSurface` | 选中段的文字颜色 |
 | `content` | `Color` | `onSurface` | 未选中段的文字颜色（与 iOS 26 一致，默认与选中段同色，靠字重区分） |
-| `shadow` | `Color` | `Color.Transparent` | 兼容保留字段（正文分段选中滑块默认不投射阴影） |
+| `shadow` | `Color` | `Color.Transparent` | 兼容保留字段（分段滑块不绘制投影，传入值不生效） |
 
 ## 默认值
 

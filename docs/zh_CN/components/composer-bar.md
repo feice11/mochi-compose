@@ -2,11 +2,11 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/composer-bar.md)
 
-位于 `ui.feice.mochi.basic` 包。参照 iOS 26 信息（Messages）与聊天应用的底部输入坞。支持多行同心增高、引用回复横幅、待发送附件预览行、可旋转的 `+` 附件面板按钮，以及发送键与次要动作之间的弹簧切换。
+`ui.feice.mochi.basic.MochiComposerBar` 用于在聊天、评论或对话助手页面底部固定多行增高输入框、`+` 附件展开按钮与发送动作。支持引用回复横幅、待发送附件预览行，以及发送键与次要动作之间的弹簧切换。
 
-- **同心增高胶囊与液态玻璃**：中心输入容器单行最小高度 `42.dp`，连续曲率圆角半径固定为 `21.dp`（单行时是 G2 胶囊；换行、出现引用回复横幅 `replyBanner` 或附件行 `attachmentsRow` 时经 `mochiAnimateHeight` 增高为同心连续圆角矩形）。主题启用控件或底栏液态玻璃且有可用的 `backdrop`（如放在 `MochiToolbarScaffold` 中）时，输入胶囊与左侧展开圆钮实时折射下方滚动的气泡，前景按背景调整对比度；纯色模式下为带细描边的实色底栏表面。
+- **同心增高胶囊与液态玻璃**：中心输入容器单行最小高度 `42.dp`，连续曲率圆角半径固定为 `21.dp`（单行时是 G2 胶囊；换行、出现引用回复横幅 `replyBanner` 或附件行 `attachmentsRow` 时经 `mochiAnimateHeight` 增高为同心连续圆角矩形）。主题启用控件或底栏液态玻璃且有可用的 `backdrop`（如放在 `MochiToolbarScaffold` 中）时，输入胶囊与左侧展开圆钮实时折射下方滚动的气泡，前景按背景调整对比度；纯色模式下为无描边的实色底栏表面。
 - **底部对齐与焦点互斥**：左、右 `38.dp` 圆形按钮与输入胶囊底部对齐，保留 `2.dp` 光学基线内缩；单行时与 `42.dp` 胶囊中心重合，多行时停在左下和右下角。点击左侧 `+` 圆钮时，图标按 `MochiMotionTokens.Control` 旋转 `45°` 变为 `×`，同时收起软键盘并展开底部 `attachmentTray`；输入框获焦或按系统返回键时收起已展开的附件面板。
-- **IME 组合态保护与发送按钮切换**：内部包了 `ProvideMochiTextToolbar`（横向胶囊选词菜单），并在中文拼音等 IME 组合态下保持选区正确。`canSend` 为 `true` 时，右侧槽位通过 `MochiBlurCrossfade` 与 `MochiMotionTokens.Pop` 弹簧切换为主色上箭头发送圆钮，点击或按软键盘「发送」时触发确认触感并执行 `onSend`；不可发送时切换为 `secondaryAction`（如语音按钮）或 `0.38f` 透明度的禁用发送圆钮。
+- **IME 组合态保护与发送按钮切换**：Android 上内部包了 `ProvideMochiTextToolbar`（横向胶囊选词菜单；桌面端保持宿主选词菜单），并在中文拼音等 IME 组合态下保持选区正确。`canSend` 为 `true` 时，右侧槽位通过 `MochiBlurCrossfade` 与 `MochiMotionTokens.Pop` 弹簧切换为主色上箭头发送圆钮，点击或按软键盘「发送」时触发确认触感并执行 `onSend`；不可发送时切换为 `secondaryAction`（如语音按钮）或 `0.38f` 透明度的禁用发送圆钮。
 - **引用回复横幅**：提供 `MochiComposerReplyBanner`，包含左侧 `3.dp` 主色竖条、发送者与摘要文案，以及右侧取消引用按钮。
 
 ## 基本用法
@@ -170,5 +170,5 @@ MochiToolbarScaffold(
 | `disabledSendContainer` | `MochiDefaults.fill()` | `secondaryAction` 为 `null` 且不可发送时的右侧发送圆钮底色。 |
 | `disabledSendContent` | `MochiTheme.colorScheme.onSurfaceVariant` | `secondaryAction` 为 `null` 且不可发送时的右侧发送圆钮箭头颜色。 |
 | `bannerContainer` | 浅色 `MochiDefaults.fill().copy(alpha = 0.10f)` / 深色 `0.22f` | 输入胶囊内部引用回复横幅的内嵌底色。 |
-| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | 输入胶囊内部引用横幅与附件区的细分隔线颜色。 |
+| `divider` | `MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)` | 输入胶囊内部引用横幅下方的 `0.5.dp` 细分隔线颜色。 |
 | `glow` | 浅色 `Color.White.copy(alpha = 0.28f)` / 深色 `0.18f` | 纯色圆形按钮按下时的指尖径向柔光颜色。 |

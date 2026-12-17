@@ -2,11 +2,13 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/suggestion-field.md)
 
-A suggestion field in `ui.feice.mochi.basic`. Focusing the field expands an inline list below it, moving the following content down. The app filters and ranks results. Empty results take no space. Lists taller than `maxHeight` scroll independently.
+`ui.feice.mochi.basic.MochiSuggestionField` expands an inline completion list below a focused text input for search queries, tags, or dynamic candidates, pushing the following content down. The app filters and ranks results. Empty results take no space. Lists taller than `maxHeight` scroll independently.
 
-Tap a row or use the up and down arrow keys and Enter to pick a suggestion. By default, picking a suggestion fills the field. Supplying `onSuggestionSelect` gives the caller control over selection. The IME search action sends the raw text to `onSearch`. Selecting, searching, losing focus or disabling the field closes the list.
+Tap a row or use the up and down arrow keys and Enter (`Enter` / `NumPadEnter`) to pick a suggestion, or press `Escape` to clear focus and dismiss the list. By default, picking a suggestion fills the field. Supplying `onSuggestionSelect` gives the caller control over selection. The IME search action (or pressing Enter with no highlighted item) sends the raw text to `onSearch`. Selecting, searching, pressing `Escape`, losing focus, or disabling the field clears focus and closes the list.
 
-The [quantity and search example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt) uses both fields to pick a drink, set the quantity and calculate the total.
+The [quantity and search example](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/pages/FieldEditingPage.kt) pairs [`MochiIntField`](int-field.md) with `MochiSuggestionField` to pick a drink, set the quantity and calculate the total.
+
+## Usage
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -44,12 +46,12 @@ fun CitySearch(cities: ImmutableList<String>, search: (String) -> Unit) {
 | `onSearch` | `(String) -> Unit` | `{}` | Handles the IME search action. |
 | `maxHeight` | `Dp` | `MochiSuggestionFieldDefaults.MaxHeight` | Maximum list height. Must be finite and positive. |
 | `colors` | `MochiTextFieldColors` | `MochiTextFieldDefaults.colors()` | Field colors. |
-| `leading` | `@Composable (() -> Unit)?` | `null` | Content before the input. |
-| `trailing` | `@Composable (() -> Unit)?` | `null` | Content after the input. |
+| `leading` | `(@Composable () -> Unit)?` | `null` | Content before the input. |
+| `trailing` | `(@Composable () -> Unit)?` | `null` | Content after the input. |
 
 ## MochiSuggestionFieldDefaults
 
 | Name | Value | Description |
 |---|---|---|
-| `MaxHeight` | `MochiListDefaults.RowMinHeight * 4` | Default height for four single-line results. |
-| `Gap` | `MochiListDefaults.FooterGap` | Space between the field and the list. |
+| `MaxHeight` | `MochiListDefaults.RowMinHeight * 4` (`208.dp`) | Default height for four single-line results. |
+| `Gap` | `MochiListDefaults.FooterGap` (`8.dp`) | Space between the field and the list. |

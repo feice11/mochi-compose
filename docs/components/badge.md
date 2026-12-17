@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/badge.md)
 
-Badges (`MochiBadgedBox`, `MochiBadge`), avatars (`MochiAvatar`, `MochiAvatarGroup`, `MochiAvatarButton`, `MochiFramedAvatar`), and gauges (`MochiGauge`, `MochiLinearGauge`) live in `ui.feice.mochi.basic`.
+`MochiBadgedBox` and `MochiBadge` display unread counts or status dots on icons, `MochiAvatar` (`MochiAvatarGroup`, `MochiAvatarButton`, `MochiFramedAvatar`) renders user initials or photos in rows and top bars, and `MochiGauge` (`MochiLinearGauge`) visualizes bounded capacity metrics (`ui.feice.mochi.basic`).
 
 The clickable `MochiAvatarButton` shares the bar-button foundation (`MochiButtonDefaults.barColors()`); inside navigation bars it follows `MochiTheme.materials` (liquid glass, scroll-edge blur translucent fill, or solid surface).
 
@@ -11,8 +11,8 @@ The clickable `MochiAvatarButton` shares the bar-button foundation (`MochiButton
 ```kotlin
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiAvatar
@@ -35,7 +35,7 @@ MochiBadge(text = "99+")
 MochiAvatar(initials = "AL")
 MochiAvatar {
     Image(
-        painter = painterResource(R.drawable.avatar),
+        bitmap = avatarBitmap,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = Modifier.matchParentSize(),
@@ -52,7 +52,7 @@ MochiAvatarButton(onClick = { openProfile() }) {
 }
 MochiFramedAvatar(size = 48.dp) {
     Image(
-        painter = painterResource(R.drawable.avatar),
+        bitmap = avatarBitmap,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = Modifier.matchParentSize(),

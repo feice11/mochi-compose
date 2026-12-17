@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/symbol-effects.md)
 
-位于 `ui.feice.mochi.effect.symbol` 包。对应 iOS 17 / 18 SF Symbols 的图标动效，包括离散触发效果（`Modifier.mochiSymbolEffect(..., trigger)`）、持续状态效果（`Modifier.mochiSymbolEffect(..., isActive)`）、带显隐与原位替换过渡的符号容器（`MochiSymbol`、`MochiSymbolVisibility`）以及分层可变颜色（`MochiVariableColorSymbol`）。
+`Modifier.mochiSymbolEffect`、`MochiSymbol`、`MochiSymbolVisibility` 与 `MochiVariableColorSymbol`（`ui.feice.mochi.effect.symbol` 包）用于在矢量图标上播放离散触发反馈、持续状态循环、原位显隐替换与分层可变颜色动效（对应 iOS 17 / 18 SF Symbols）。
 
 所有时序、弹簧曲线与变换幅度均按 iOS 17 / 18 SF Symbols 的视觉观感设定为近似值（非逆向提取的系统参数）。`mochiSymbolEffect` 仅在图形图层（`GraphicsLayerScope`）中读取动画状态修改缩放、位移、旋转与透明度，静止态不挂载硬件图层，播放期间不触发重组或重新测量。符号控件属于前景与行内元素，不使用液态玻璃材质，默认取主题前景色。
 
@@ -179,7 +179,7 @@ MochiVariableColorSymbol(
 
 ### `MochiSymbolDefaults` 过渡工厂函数
 
-需要直接配合 `MochiBlurVisibility` 或 `MochiBlurCrossfade` 自定义组合时，可调用以下工厂函数获取 `MochiBlurTransition`：
+需要直接配合 `MochiBlurVisibility` 或 `MochiBlurCrossfade` 自定义组合时，可调用 `MochiSymbolDefaults.visibilityTransition(appear = MochiSymbolScaleDirection.Up, disappear = MochiSymbolScaleDirection.Down, size = MochiSymbolDefaults.Size): MochiBlurTransition` 或 `MochiSymbolDefaults.replaceTransition(style = MochiSymbolReplaceStyle.DownUp, size = MochiSymbolDefaults.Size): MochiBlurTransition` 获取同款 `MochiBlurTransition`：
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|

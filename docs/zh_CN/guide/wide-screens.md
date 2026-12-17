@@ -27,7 +27,7 @@ BoxWithConstraints {
 
 ## 根页标签
 
-[MochiTabScaffold](../components/tabbar.md) 在可用宽度达到 `MochiDefaults.MediumWidth` 时改用[常驻侧栏](../components/navigation-rail.md)。从左向右排版时，侧栏位于左侧。切换布局后保留当前标签与各页的滚动位置。再次点击当前标签会回顶。自定义滚动容器用 `MochiTabReselectHandler` 登记回顶操作。
+[MochiTabScaffold](../components/tabbar.md) 在可用宽度达到 `MochiDefaults.MediumWidth`（`600dp`）时改用[常驻侧栏](../components/navigation-rail.md)（`MochiNavigationRail`）。默认采用 `MochiNavigationRailDefaults.DefaultPreset`（即 `PillPreset`）：`88dp` 宽贴紧起始边通高排布，以 `56×32dp` 的 `secondaryContainer` 实心胶囊包裹选中图标，默认仅选中项显示文字（`selectedLabelOnly = true`），且当前页 `MochiTitleBar` 的滚动边缘材质会横跨贴边侧栏整宽延伸、消除左右断缝。可通过 `MochiTabScaffold` 的 `rail*` 参数切换其余预设（`TilePreset`、`FloatingPreset`、`IconOnlyPreset`、`AccentOnlyPreset`）、分组短分隔线（`railDividersAfter`）或底部固定项（`railFooter` 配合 `MochiNavigationRailItem`）。切换布局后保留当前标签与各页滚动位置；再次点击当前标签会回顶，自定义滚动容器用 `MochiTabReselectHandler` 登记回顶操作。
 
 使用侧栏时，`LocalMochiBottomBarInset` 为零。自定义列表仍可用 `MochiTabScaffoldDefaults.contentBottomPadding()` 避开系统导航栏。希望始终显示底栏时，传 `adaptiveNavigation = false`。
 
@@ -53,6 +53,6 @@ CompositionLocalProvider(LocalMochiContentMaxWidth provides Dp.Infinity) {
 
 ## 浮层
 
-可用宽度达到 `600dp` 时，[底部面板](../components/sheet.md)居中，左右各留至少 `16dp`，最大宽度为 `640dp`。[对话框](../components/dialog.md)正文过长时可滚动，空间足够时按钮固定在底部。[菜单](../components/dropdown.md)和[弹出层](../components/popover.md)会避开左右安全区与软键盘。
+可用宽度达到 `600dp` 时，[底部面板](../components/sheet.md)居中，左右各留至少 `16dp`，最大宽度为 `640dp`；桌面窗口下 `MochiSheetDefaults.ShrinkBackdrop` 默认为 `false`，`Modifier.mochiSheetBackdrop(state)` 保持后方窗口原尺寸不缩退（传 `shrink = true` 可显式开启叠卡缩放）。[对话框](../components/dialog.md)正文过长时可滚动，空间足够时按钮固定在底部。[菜单](../components/dropdown.md)和[弹出层](../components/popover.md)会避开左右安全区与软键盘。内置交互控件在键盘 `Tab` 或方向键导航时绘制同心 G2 焦点环（`Modifier.mochiFocusRing`），鼠标与触摸点击不显示焦点框；桌面 JVM 窗口可搭配 `ui.feice.mochi.window.MochiWindowTitleBar(title, modifier, dragModifier, icon, actions)` 绘制自定义窗口标题栏。
 
 在示例应用打开「导航 → 横屏与宽屏」，调整窗口大小和正文上限，对照窗口宽度与正文实际宽度。

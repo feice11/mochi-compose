@@ -36,7 +36,6 @@ Apps can also use [spring presets](content-transitions.md) such as `MochiSprings
 
 ## Reverse in flight
 
-
 ```kotlin
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable

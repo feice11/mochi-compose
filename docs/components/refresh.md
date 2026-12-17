@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/refresh.md)
 
-Pull-to-refresh controls, empty-state views, and loading/progress indicators live in `ui.feice.mochi.basic`. All of them take their colors from the light or dark `MochiTheme.colorScheme` and draw solid shapes, not liquid glass.
+`MochiPullToRefreshBox`, `MochiEmptyState`, and the loading/progress indicators (`ui.feice.mochi.basic`) communicate content refreshing, empty results, and determinate or indeterminate task progress. All of them take their colors from the light or dark `MochiTheme.colorScheme` and draw solid shapes, not liquid glass.
 
 ## Pull to refresh
 
@@ -162,7 +162,7 @@ To show an inline loading spinner at the trailing edge of a single grouped list 
 
 ### Progress bar and progress ring (MochiProgressBar, MochiProgressRing)
 
-- `MochiProgressBar` fills the available width and defaults to `6.dp` tall.
+- **`MochiProgressBar`**: Fills the available width and defaults to `6.dp` tall.
   - Pass `progress` (`0f..1f`) to animate the G2 capsule fill with `MochiMotionTokens.Page`. At nonzero progress, the fill is at least as wide as the bar is tall, capped at the track width.
   - Call `MochiProgressBar()` when the total is unknown. A rounded segment sweeps in the reading direction and stays centered under reduced motion. Accessibility services receive an indeterminate progress value.
 - **`MochiProgressRing`**: Circular progress indicator with rounded stroke caps (`28.dp` diameter and `3.dp` stroke width by default):

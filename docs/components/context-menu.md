@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/context-menu.md)
 
-In `ui.feice.mochi.basic`. `MochiContextMenu` adds an iOS 26 `UIContextMenuInteraction`-style long-press preview and detached action menu to cards, list rows, photo thumbnails, home-screen icons, and chat bubbles. It uses the same menu engine as [`MochiDropdown`](dropdown.md). The package also provides `MochiReactionBar` (a Tapback strip) and `MochiWebPreviewCard` (live webpage previews on Android).
+`ui.feice.mochi.basic.MochiContextMenu` reveals a lifted preview and detached action menu on long-press (or right-click) for cards, list rows, photo thumbnails, home-screen icons, and chat bubbles. It shares the same menu engine as [`MochiDropdown`](dropdown.md), and the package also provides `MochiReactionBar` (a quick reaction strip) and `MochiWebPreviewCard` (live webpage previews on Android).
 
 The preview, accessory and menu share the same horizontal safe area and stay above the keyboard. A lifted image that would overflow scales down proportionally to leave room for the accessory and menu.
 
@@ -193,7 +193,7 @@ MochiContextMenu(
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the capsule (`46.dp` height, `38.dp` circular targets, `4.dp` spacing, `6.dp` horizontal padding) |
 | `selectedIndex` | `Int` | `-1` | Currently selected item index; `-1` indicates no active selection |
 | `onMoreClick` | `(() -> Unit)?` | `null` | Optional callback for a trailing circular `+` button; omitted when `null` |
-| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | Solid container fill, hairline border, floating shadow, and default selection colors |
+| `colors` | `MochiReactionBarColors` | `MochiReactionBarDefaults.colors()` | Solid container fill, raised shadow (`MochiTheme.shadows.raised`), optional border, and shared selection colors |
 
 ### `MochiReactionItem`
 
