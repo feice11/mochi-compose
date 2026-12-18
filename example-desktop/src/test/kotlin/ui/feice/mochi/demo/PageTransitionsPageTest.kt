@@ -138,8 +138,12 @@ class PageTransitionsPageTest {
 
             val expectedRowTitles = listOf(
                 "纵向推入",
+                "卡片抬升（Mochi Card Lift）",
                 "卡片缩放（iOS Zoom）",
                 "容器变换（Material Container）",
+                "景深侧推",
+                "底部上推",
+                "柔焦交叉",
                 "横向侧推",
                 "底部模态面板",
                 "全屏覆盖",

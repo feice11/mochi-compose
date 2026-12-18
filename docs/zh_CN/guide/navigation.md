@@ -10,7 +10,7 @@
 |---|---|---|
 | 卡片或图标展开为整页 | `mochiNavSource` + `push(route, from = key)` | 整页连同顶栏从来源容器展开，关闭时缩回来源 |
 | 列表进入详情或设置子页 | `push(route)`（不传 `from`） | Android 默认横向侧推并共享顶栏控件；Desktop 默认自顶栏下沿纵向进入并保持全屏直角贴窗口 |
-| 按页面或单次跳转切换动效预设 | `MochiNavHost(..., pageTransition = ...)` 或 `push(route, transition)` | 从 11 套系统级公开预设（`MochiPageTransition`）中选择对应转场 |
+| 按页面或单次跳转切换动效预设 | `MochiNavHost(..., pageTransition = ...)` 或 `push(route, transition)` | 从 15 套公开预设（`MochiPageTransition`）中选择对应转场 |
 | 多页面板内部导航 | 独立 `MochiNavigator` 同时传给 `MochiSheet` 与内部 `MochiNavHost` | 面板内侧推共享顶栏，返回时先退子页再关面板 |
 
 | API | 说明 |
@@ -18,8 +18,8 @@
 | `rememberMochiNavigator(root)` | 创建并通过 `rememberSaveable` 保存 `String` 路由栈，跨屏幕旋转与进程重建保留 |
 | `MochiNavigator.current` | 读取当前所在 `MochiNavHost` 的导航器；不在主机内时为 `null` |
 | `push(route, from = key)` / `push(route)` | 传 `from` 执行来源容器变形，省略 `from` 执行当前主机默认转场 |
-| `push(route, transition, from)` | 为单次跳转显式指定 `MochiPageTransition` 预设（`IosZoom` 与 `MaterialContainerTransform` 可同时传入 `from` 来源键） |
-| `MochiPageTransition` | 公开页面转场预设枚举，含 `PlatformDefault`、桌面纵向、iOS 四种预设与 Material 3 六种预设 |
+| `push(route, transition, from)` | 为单次跳转显式指定 `MochiPageTransition` 预设（`IosZoom`、`MochiCardLift` 与 `MaterialContainerTransform` 可同时传入 `from` 来源键） |
+| `MochiPageTransition` | 公开页面转场预设枚举，含 `PlatformDefault`、桌面纵向、iOS 四种预设、Mochi 四种预设与 Material 3 六种预设 |
 | `pop()` / `popTo(index)` | 返回上一页，或返回 `backStack[index]`（根页 `index` 为 `0`） |
 | `MochiNavHost(...)` | 承载栈顶页面，统一驱动转场图层、系统预测性返回、全屏右滑返回与共享顶栏 |
 | `MochiBackButton(...)` | 44dp 顶栏圆形返回按钮，自动接入共享顶栏，可选长按弹出返回历史菜单 |
@@ -95,12 +95,16 @@ fun MapNavigation(
 | `IosModal` | iOS 底部模态面板：顶部连续圆角面板自底边升起并保留顶部堆叠边，底层页退缩至 `0.94x` 并压暗，支持向下拖动收起 |
 | `IosCover` | iOS 全屏覆盖：不透明全屏页自底边垂直升起铺满窗口，底层页原位保持 `1.0x` 静止并压暗，支持向下拖动收起 |
 | `IosZoom` | iOS 18 `.zoom` 缩放转场：配合 `mochiNavSource` + `from = key` 时执行卡片到整页的 G2 连续变形（前 `30%` 源内容淡出后再淡入目标页，避免双标题叠影）；省略 `from` 时新页自 `0.88x` 不透明放大、底层页压暗退让且仅缩放层边缘柔和过渡 |
-| `MaterialSharedAxisX` | Material 3 水平共享轴：旧页向首端位移 `30.dp` 先行淡出，新页自尾端 `+30.dp` 滑入并淡入 |
-| `MaterialSharedAxisY` | Material 3 垂直共享轴：旧页向上位移 `30.dp` 先行淡出，新页自下方 `+30.dp` 滑入并淡入 |
-| `MaterialSharedAxisZ` | Material 3 纵深共享轴：旧页放大至 `1.08x` 先行淡出，新页自 `0.88x` 放大至 `1.0x` 显出 |
-| `MaterialFadeThrough` | Material 3 淡入穿透：旧页前 `35%` 原位淡出让位，新页随后自 `0.92x` 舒展至 `1.0x` 并淡入 |
-| `MaterialContainerTransform` | Material 3 容器变换：配合 `mochiNavSource` + `from = key` 时以临界阻尼零回弹曲线展开来源卡片；省略 `from` 时自居中圆角容器展开至窗口轮廓 |
-| `MaterialFade` | Material 3 纯净淡入淡出：底层保持原位静止，顶层以短周期临界阻尼弹簧平滑淡入覆盖与淡出 |
+| `MochiDepthPush` | Mochi 景深侧推：新页带 `26.dp` G2 运动圆角自尾端全幅推入，底层页缩小至 `0.93x`、向首端退让 `12%` 并渐显 G2 圆角与柔和压暗 |
+| `MochiCardLift` | Mochi 卡片抬升：配合 `mochiNavSource` + `from = key` 时以 `MochiMotionTokens.Present` 微弹性曲线将卡片抬升展开为整页、返回时按 `Page` 无回弹收拢；省略 `from` 时新页自 `+56.dp`、`0.92x` 带 `28.dp` G2 圆角抬升铺满窗口，底层页退缩至 `0.95x` 并压暗 |
+| `MochiBottomPush` | Mochi 底部上推：新页带顶部 `26.dp` G2 圆角自底边整幅上推，底层页向上视差位移 `22%` 并缩小至 `0.96x` 压暗，支持未消费向下拖动跟手返回 |
+| `MochiBlurFade` | Mochi 柔焦交叉：底层页保持 `1.0x` 不透明并做最高 `14.dp` 边缘钳位散焦模糊，顶层页带实色画布从柔焦与 `1.025x` 凝聚至清晰（不支持硬件模糊的设备自动降级为不透明缩放淡化） |
+| `MaterialSharedAxisX` | Material 3 水平共享轴（`smooth(460)`，约 `300ms`）：旧页向首端位移 `36.dp` 退让淡出，新页带实色背景自尾端 `+36.dp` 同步滑入覆盖 |
+| `MaterialSharedAxisY` | Material 3 垂直共享轴（`smooth(460)`，约 `300ms`）：旧页向上位移 `36.dp` 退让淡出，新页带实色背景自下方 `+36.dp` 同步升起覆盖 |
+| `MaterialSharedAxisZ` | Material 3 纵深共享轴（`smooth(460)`，约 `300ms`）：旧页放大至 `1.08x` 退让淡出，新页带实色背景自 `0.90x` 放大至 `1.0x` 覆盖 |
+| `MaterialFadeThrough` | Material 3 淡入穿透（`smooth(460)`，约 `300ms`）：在恒定页面背景画布上先出后入，旧页先行微敛淡出净空，新页随后自 `0.92x` 舒展至 `1.0x` 并淡入 |
+| `MaterialContainerTransform` | Material 3 容器变换（`smooth(480)`，约 `450–480ms`）：配合 `mochiNavSource` + `from = key` 时以临界阻尼零回弹曲线展开来源卡片并叠加轻量背景压暗；省略 `from` 时自居中 `28.dp` G2 圆角容器展开至窗口轮廓 |
+| `MaterialFade` | Material 3 纯净淡入淡出（`smooth(400)`）：底层页全程保持 `1.0x` 原位不透明托底，顶层页带实色背景原位淡入覆盖与淡出 |
 
 ### MochiNavSpec 与 MochiNavDefaults.spec()
 

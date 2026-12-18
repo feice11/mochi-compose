@@ -10,7 +10,7 @@
 |---|---|---|
 | Expand a card or icon into a full page | `mochiNavSource` + `push(route, from = key)` | The entire page, including its top bar, morphs out of and back into the source |
 | Push from a list into a detail or settings child page | `push(route)` (omit `from`) | Android slides horizontally with shared toolbar controls; Desktop transitions top-to-bottom below the stationary top bar with square window corners |
-| Select a transition preset per route or per navigation | `MochiNavHost(..., pageTransition = ...)` or `push(route, transition)` | Applies any of the 11 public `MochiPageTransition` presets |
+| Select a transition preset per route or per navigation | `MochiNavHost(..., pageTransition = ...)` or `push(route, transition)` | Applies any of the 15 public `MochiPageTransition` presets |
 | Multi-page sheet navigation | Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` | Inner pushes share the sheet toolbar; back pops child pages before dismissing the sheet |
 
 | API | Description |
@@ -18,8 +18,8 @@
 | `rememberMochiNavigator(root)` | Creates and saves a `String`-route stack via `rememberSaveable` across rotation and process recreation |
 | `MochiNavigator.current` | Returns the enclosing `MochiNavHost`'s navigator, or `null` outside a host |
 | `push(route, from = key)` / `push(route)` | Morphs from a registered source container when `from` is given; uses the host default transition when omitted |
-| `push(route, transition, from)` | Pushes a page with an explicit `MochiPageTransition` preset (`IosZoom` and `MaterialContainerTransform` also accept `from` for source-card morphing) |
-| `MochiPageTransition` | Public page-transition preset enum covering `PlatformDefault`, Desktop vertical, four iOS presets, and six Material 3 presets |
+| `push(route, transition, from)` | Pushes a page with an explicit `MochiPageTransition` preset (`IosZoom`, `MochiCardLift`, and `MaterialContainerTransform` also accept `from` for source-card morphing) |
+| `MochiPageTransition` | Public page-transition preset enum covering `PlatformDefault`, Desktop vertical, four iOS presets, four Mochi presets, and six Material 3 presets |
 | `pop()` / `popTo(index)` | Pops one page, or pops back to `backStack[index]` (`0` is the root page) |
 | `MochiNavHost(...)` | Displays the active stack, driving transition layers, system predictive back, full-screen swipe-back, and shared toolbars |
 | `MochiBackButton(...)` | 44dp circular top-bar back button with automatic shared-toolbar registration and optional long-press history menu |
@@ -95,12 +95,16 @@ Every preset is driven by `MochiSprings` and `MochiMotionTokens`, supporting ent
 | `IosModal` | iOS page-sheet modal: rises from the bottom with continuous rounded top corners and a top stack gap while the underlying page recedes to `0.94x` with dimming; supports downward swipe-to-dismiss |
 | `IosCover` | iOS full-screen cover: opaque full-bleed page rises from the bottom while the underlying page stays at `1.0x` and dims; supports downward swipe-to-dismiss |
 | `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or scales an opaque destination page from `0.88x` to `1.0x` over a dimmed receding parent with soft edge feathering when `from` is omitted |
-| `MaterialSharedAxisX` | Material 3 horizontal shared axis: outgoing page shifts `-30.dp` and fades out early while incoming page slides from `+30.dp` and fades in |
-| `MaterialSharedAxisY` | Material 3 vertical shared axis: outgoing page shifts `-30.dp` upward and fades out early while incoming page rises from `+30.dp` and fades in |
-| `MaterialSharedAxisZ` | Material 3 depth shared axis: outgoing page scales to `1.08x` and fades out early while incoming page scales from `0.88x` to `1.0x` |
-| `MaterialFadeThrough` | Material 3 fade through: outgoing page fades out in place during the first `35%`, then incoming page expands from `0.92x` to `1.0x` and fades in |
-| `MaterialContainerTransform` | Material 3 container transform: expands a registered `mochiNavSource` card with a critically damped zero-bounce spring when `from = key` is passed, or expands from a centered rounded container when omitted |
-| `MaterialFade` | Material 3 pure fade: underlying page stays stationary while the top page fades in and out smoothly |
+| `MochiDepthPush` | Mochi depth push: slides the incoming page across full width with `26.dp` moving G2 corners while the underlying page scales to `0.93x`, shifts `-12%`, and rounds its G2 corners under a dimming scrim |
+| `MochiCardLift` | Mochi card lift: expands a registered `mochiNavSource` card on `MochiMotionTokens.Present` and closes on `Page` without bounce when `from = key` is passed, or lifts a `28.dp` G2 rounded card from `+56.dp` and `0.92x` over a `0.95x` dimmed base when `from` is omitted |
+| `MochiBottomPush` | Mochi bottom push: pushes the incoming page up from the bottom edge with `26.dp` G2 top corners while shifting the underlying page `-22%` upward at `0.96x` with dimming; supports downward swipe-to-dismiss |
+| `MochiBlurFade` | Mochi blur crossfade: keeps the underlying page opaque at `1.0x` with up to `14.dp` edge-clamped defocus blur while the incoming solid-backed page condenses from soft focus and `1.025x` scale (falls back to an opaque scale-fade when hardware blur is unavailable) |
+| `MaterialSharedAxisX` | Material 3 horizontal shared axis (`smooth(460)`, ~`300ms`): outgoing page shifts `-36.dp` and fades out while the solid-backed incoming page slides from `+36.dp` and fades in |
+| `MaterialSharedAxisY` | Material 3 vertical shared axis (`smooth(460)`, ~`300ms`): outgoing page shifts `-36.dp` upward and fades out while the solid-backed incoming page rises from `+36.dp` and fades in |
+| `MaterialSharedAxisZ` | Material 3 depth shared axis (`smooth(460)`, ~`300ms`): outgoing page scales to `1.08x` and fades out while the solid-backed incoming page grows from `0.90x` to `1.0x` |
+| `MaterialFadeThrough` | Material 3 fade through (`smooth(460)`, ~`300ms`): outgoing page fades out first on the constant page canvas before the incoming page expands from `0.92x` to `1.0x` and fades in |
+| `MaterialContainerTransform` | Material 3 container transform (`smooth(480)`, ~`450–480ms`): expands a registered `mochiNavSource` card on a critically damped zero-bounce curve with a light background scrim when `from = key` is passed, or unfolds from a centered `28.dp` G2 rounded container when omitted |
+| `MaterialFade` | Material 3 pure fade (`smooth(400)`): underlying page remains stationary and opaque at `1.0x` while the solid-backed top page fades in and out in place |
 
 ### MochiNavSpec and MochiNavDefaults.spec()
 
