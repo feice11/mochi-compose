@@ -12,15 +12,13 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -36,14 +34,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
-import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.menu.AnchorTracker
 import ui.feice.mochi.basic.menu.Overlay
 import ui.feice.mochi.basic.menu.rememberMochiEngine
@@ -51,7 +46,6 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.LocalView
 import ui.feice.mochi.utils.MochiString
-import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.stringResource
 import ui.feice.mochi.utils.windowOriginOnScreen
 
@@ -106,16 +100,15 @@ public fun MochiContextMenu(
     accessory: (@Composable (close: () -> Unit) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    // 按 0.3.0 原样：blurBackdrop / previewCornerRadius / onPreviewClick / preview / accessory 仅为保持公开签名而保留，不参与绘制
+    val moreActions = stringResource(MochiString.MoreActions)
     val view = LocalView.current
     // 卡片位置平时不进可观察状态（转场里每帧都变），菜单打开期间才跟踪
     val anchor = remember { AnchorTracker() }
     var expanded by remember { mutableStateOf(false) }
-    // 仅在卡片真正跨越窗口中线时才翻转 alignEnd，避免列表滚动 / 页面转场期间逐帧触发整卡片重组
-    var alignEnd by remember { mutableStateOf(false) }
-    val canOpen = enabled && items.isNotEmpty()
-    LaunchedEffect(canOpen) {
-        if (!canOpen && expanded) expanded = false
-    }
+    var screenW by remember { mutableFloatStateOf(0f) }
+    // 卡片在屏幕右半边就让菜单靠右对齐
+    val alignEnd = screenW > 0f && anchor.observed().center.x > screenW / 2f
     val liquid = liquidMenu()
     val dark = MochiTheme.colorScheme.isDark
     val onSurface = MochiTheme.colorScheme.onSurface
@@ -132,33 +125,27 @@ public fun MochiContextMenu(
     val engine = rememberMochiEngine(
         expanded = expanded,
         onExpandedChange = { expanded = it },
-        items = items,
-        onItemClick = onItemClick,
+        // 0.3.0 之后新增的 MochiItem.onClick：选中时先执行条目自己的回调，再回调 onItemClick
+        onItemClick = { i ->
+            items.getOrNull(i)?.onClick?.invoke()
+            onItemClick(i)
+        },
+        itemCount = items.size,
         style = style,
         motion = menuMotion,
         dismissDelayMillis = behavior.dismissDelayMillis,
         anchorSize = { anchor.rect.size },
-        // 恢复 0.3.0 上下文菜单编排：纯色走 Ios26 物理弹簧与速度果冻拉伸，液态玻璃走 Ios27Menu + MenuLens 光学位移透镜
         morph = false,
-        allowSubmenuPanel = true,
     )
     val scope = rememberCoroutineScope()
     val hold = remember { Animatable(1f) }
-    val reduceMotion = mochiReduceMotion()
-    val haptics = rememberMochiHaptics(behavior.hapticProfile)
-    val currentHaptics by rememberUpdatedState(haptics)
-    val currentCanOpen by rememberUpdatedState(canOpen)
-    val moreActions = stringResource(MochiString.MoreActions)
+    val currentItems by rememberUpdatedState(items)
 
     Box(
         modifier
             .onGloballyPositioned {
-                val posInWin = it.positionInWindow()
-                val sz = it.size.toSize()
-                anchor.update(Rect(posInWin + view.windowOriginOnScreen(), sz))
-                val sw = view.rootView.width.toFloat()
-                val nextAlignEnd = sw > 0f && (posInWin.x + sz.width / 2f) > sw / 2f
-                if (nextAlignEnd != alignEnd) alignEnd = nextAlignEnd
+                anchor.update(Rect(it.positionInWindow() + view.windowOriginOnScreen(), it.size.toSize()))
+                screenW = view.rootView.width.toFloat()
             }
             .graphicsLayer {
                 // 菜单打开后卡片由浮层接手画（原地藏起来）；按住时慢慢缩小一点
@@ -167,90 +154,63 @@ public fun MochiContextMenu(
                 scaleY = hold.value
             }
             .semantics {
-                if (canOpen) {
-                    onLongClick(label = moreActions) {
-                        if (!currentCanOpen) return@onLongClick false
-                        engine.callbacks.open(true)
-                        true
-                    }
+                onLongClick(label = moreActions) {
+                    if (enabled && currentItems.isNotEmpty()) engine.callbacks.open(true)
+                    true
                 }
             }
             .then(
-                if (canOpen) {
-                    Modifier.pointerInput(reduceMotion) {
+                if (enabled && items.isNotEmpty()) {
+                    Modifier.pointerInput(items.size) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            if (engine.callbacks.isExpanded() || !currentCanOpen) return@awaitEachGesture
+                            if (engine.callbacks.isExpanded()) return@awaitEachGesture
                             val slop = viewConfiguration.touchSlop
-                            val longPressMs = viewConfiguration.longPressTimeoutMillis
-                            var shrink: Job? = null
-                            var openedMenu = false
-                            var moved = false
-                            var completed = false
-                            val controller = engine.controller
-                            try {
-                                shrink = scope.launch {
-                                    if (!reduceMotion) hold.animateTo(HoldScale, tween(longPressMs.toInt()))
-                                }
-                                // 按满时长才算长按；中途松手或滑动都算放弃（交给内容自己的点击 / 外面的滚动）
-                                val cancelled = withTimeoutOrNull(longPressMs) {
-                                    while (true) {
-                                        val e = awaitPointerEvent(PointerEventPass.Initial)
-                                        val c = e.changes.firstOrNull { it.id == down.id }
-                                        val gone = c == null || !c.pressed || c.isConsumed
-                                        if (gone || (c.position - down.position).getDistance() > slop) break
-                                    }
-                                }
-                                shrink.cancel()
-                                shrink = null
-                                if (cancelled != null) {
-                                    scope.launch {
-                                        if (reduceMotion) hold.snapTo(1f) else hold.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f))
-                                    }
-                                    completed = true
-                                    return@awaitEachGesture
-                                }
-                                // 打开：浮层里的卡片从按住时缩小的大小接着弹回（不跳）
-                                // 浮层要等首帧排好才接手（overlayReady），在那之前原位的卡片保持按住时的缩小，
-                                // 不能先弹回 1 再被浮层里 0.95 的卡片换掉——那样卡片会抽两下
-                                openedMenu = true
-                                engine.callbacks.open(true)
-                                scope.launch {
-                                    engine.press.snapTo(hold.value)
-                                    snapshotFlow { engine.overlayReady || !expanded }.first { it }
-                                    hold.snapTo(1f)
-                                    engine.press.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f))
-                                }
-                                val origin = anchor.rect.topLeft
-                                // 打开后这一下手势归菜单（和下拉菜单按住滑选同一套）：Initial 阶段就吃掉，内容收不到松手
+                            var shrink: Job? = scope.launch {
+                                hold.animateTo(HoldScale, tween(viewConfiguration.longPressTimeoutMillis.toInt()))
+                            }
+                            // 按满时长才算长按；中途松手或滑动都算放弃（交给内容自己的点击 / 外面的滚动）
+                            val cancelled = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                                 while (true) {
                                     val e = awaitPointerEvent(PointerEventPass.Initial)
-                                    val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                                    for (ch in e.changes) ch.consume()
-                                    val p = origin + c.position
-                                    controller.touchOnScreen = p
-                                    if (!moved && (c.position - down.position).getDistance() > slop) {
-                                        moved = true
-                                        controller.autoScroll = true
-                                    }
-                                    if (moved) controller.track(p)
-                                    if (!c.pressed) break
-                                }
-                                completed = true
-                            } finally {
-                                shrink?.cancel()
-                                controller.autoScroll = false
-                                controller.pointer = null
-                                if (!openedMenu && !completed) {
-                                    scope.launch {
-                                        if (reduceMotion) hold.snapTo(1f) else hold.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f))
-                                    }
-                                }
-                                if (!completed) {
-                                    controller.hover = -1
+                                    val c = e.changes.firstOrNull { it.id == down.id }
+                                    val gone = c == null || !c.pressed || c.isConsumed
+                                    if (gone || (c.position - down.position).getDistance() > slop) break
                                 }
                             }
+                            shrink?.cancel()
+                            shrink = null
+                            if (cancelled != null) {
+                                scope.launch { hold.animateTo(1f, MochiMotions.responseSpring(0.3f, 0.7f)) }
+                                return@awaitEachGesture
+                            }
+                            // 打开：浮层里的卡片从按住时缩小的大小接着弹回（不跳）
+                            scope.launch {
+                                engine.press.snapTo(hold.value)
+                                hold.snapTo(1f)
+                                engine.press.animateTo(1f, MochiMotionTokens.PressRelease)
+                            }
+                            engine.callbacks.open(true)
+                            val origin = anchor.rect.topLeft
+                            val controller = engine.controller
+                            var moved = false
+                            // 打开后这一下手势归菜单（和下拉菜单按住滑选同一套）：Initial 阶段就吃掉，内容收不到松手
+                            while (true) {
+                                val e = awaitPointerEvent(PointerEventPass.Initial)
+                                val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                                for (ch in e.changes) ch.consume()
+                                val p = origin + c.position
+                                controller.touchOnScreen = p
+                                if (!moved && (c.position - down.position).getDistance() > slop) {
+                                    moved = true
+                                    controller.autoScroll = true
+                                }
+                                if (moved) controller.track(p)
+                                if (!c.pressed) break
+                            }
                             val h = controller.hover
+                            controller.autoScroll = false
+                            controller.pointer = null
                             if (moved && h >= 0) engine.callbacks.select(h) else controller.hover = -1
                         }
                     }
@@ -260,10 +220,9 @@ public fun MochiContextMenu(
             ),
     ) { content() }
 
-    val trackAnchor = expanded || engine.overlayVisible
-    SideEffect { anchor.tracking = trackAnchor }
+    anchor.tracking = expanded || engine.overlayVisible
     engine.Overlay(
-        anchorOnScreen = { anchor.observed() },
+        anchorOnScreen = anchor.observed(),
         trigger = MochiTrigger.LongPress,
         items = items,
         selectedIndex = -1,
@@ -272,14 +231,6 @@ public fun MochiContextMenu(
         anchorPadding = PaddingValues(0.dp),
         scrim = MochiDefaults.scrim(),
         matchAnchorWidth = false,
-        allowSubmenuPanel = true,
-        detach = true,
-        blurBackdrop = blurBackdrop,
-        previewCornerRadius = previewCornerRadius,
-        onPreviewClick = onPreviewClick,
-        preview = preview,
-        accessory = accessory?.let { a -> { a { expanded = false } } },
-        contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 10.dp),
     ) { content() }
 }
 
@@ -324,6 +275,3 @@ public fun MochiContextMenu(
 
 /** 按住时内容缩到多少 */
 private const val HoldScale = 0.95f
-
-/** 长按蓄力震动起振延迟：高于常规轻点按压时长（100–160ms），确保普通点击从不触发长按蓄力 */
-private const val PressDelayMillis = 165L

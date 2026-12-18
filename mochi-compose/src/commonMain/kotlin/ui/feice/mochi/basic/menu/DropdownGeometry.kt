@@ -3,32 +3,140 @@
 
 package ui.feice.mochi.basic.menu
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCompositionContext
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import ui.feice.mochi.anim.MochiMotion
+import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.basic.MochiAlign
-import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiOpenMode
 import ui.feice.mochi.basic.MochiStyle
-import ui.feice.mochi.basic.popoverPlacement
+import ui.feice.mochi.effect.elastic.MochiRubberBandState
+import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
+import ui.feice.mochi.effect.elastic.rememberMochiRubberBandState
 import ui.feice.mochi.effect.elastic.rubberStretched
+import ui.feice.mochi.effect.glow.MochiGlowDefaults
+import ui.feice.mochi.effect.glow.MochiGlowSpec
+import ui.feice.mochi.effect.glow.MochiGlowState
+import ui.feice.mochi.effect.glow.mochiGlow
+import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.effect.metaball.MochiBlob
+import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
+import ui.feice.mochi.effect.metaball.MochiMetaballShadow
+import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
+import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
+import ui.feice.mochi.gesture.MochiCallbacks
+import ui.feice.mochi.gesture.MochiController
+import ui.feice.mochi.gesture.mochiButtonGesture
+import ui.feice.mochi.overlay.InWindowOverlay
+import ui.feice.mochi.shape.G2PathCache
+import ui.feice.mochi.shape.G2RectClipShape
+import ui.feice.mochi.shape.addG2RoundRect
+import ui.feice.mochi.shape.continuityFor
+import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.utils.MochiHapticProfile
+import ui.feice.mochi.utils.MochiHaptics
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.windowOriginOnScreen
 
 // ───────────────────────── 几何 ─────────────────────────
-
-/** 菜单分组分割线总槽高（上下各留 4dp 边距） */
-internal val MenuDividerSpace = 8.dp
 
 /** 预先换算好的像素值 */
 internal class MochiPx(s: MochiStyle, d: Density) {
@@ -37,8 +145,7 @@ internal class MochiPx(s: MochiStyle, d: Density) {
     val fuse = with(d) { s.fuseRadius.toPx() }
     val gap = with(d) { s.gap.toPx() }
     val menuWidth = with(d) { s.menuWidth.toPx() }
-    val itemHeight = with(d) { s.itemHeight.roundToPx().toFloat() }
-    val dividerSpace = with(d) { MenuDividerSpace.roundToPx().toFloat() }
+    val itemHeight = with(d) { s.itemHeight.toPx() }
     val panelPadding = with(d) { s.panelPadding.toPx() }
     val margin = with(d) { s.screenMargin.toPx() }
     val rubberMax = with(d) { s.rubberMax.toPx() }
@@ -47,53 +154,6 @@ internal class MochiPx(s: MochiStyle, d: Density) {
     val squash = s.squash
     val align = s.align
 }
-
-/** 第 [index] 项上方是否有分组分割线（首项忽略；返回头下一项同时传 divider = true 时只算一条） */
-internal fun List<MochiItem>.hasDividerBefore(index: Int): Boolean = index in 1 until size && (this[index].divider || this[index - 1].back)
-
-/** 第 [index] 项顶边上方累计的分割线数量（含第 [index] 项自身的上方分割线） */
-internal fun List<MochiItem>.dividersBefore(index: Int): Int {
-    if (size <= 1 || index <= 0) return 0
-    val last = min(index, size - 1)
-    var count = 0
-    for (i in 1..last) {
-        if (this[i].divider || this[i - 1].back) count++
-    }
-    return count
-}
-
-/** 菜单列表中的分割线总数 */
-internal fun List<MochiItem>.totalDividers(): Int = dividersBefore(size)
-
-/** 第 [index] 项在列表内容坐标系中的顶边纵坐标（px） */
-internal fun List<MochiItem>.itemTopPx(index: Int, itemHeightPx: Float, dividerSpacePx: Float): Float =
-    index * itemHeightPx + dividersBefore(index) * dividerSpacePx
-
-/** 第 [index] 项所属槽位的顶边纵坐标（px，若上方有分割线则含该分割线槽高，供虚拟化 Column 偏移对齐） */
-internal fun List<MochiItem>.itemSlotTopPx(index: Int, itemHeightPx: Float, dividerSpacePx: Float): Float =
-    itemTopPx(index, itemHeightPx, dividerSpacePx) - if (hasDividerBefore(index)) dividerSpacePx else 0f
-
-/** 槽从该项分割线之前开始，最后一项额外存列表底边。滚动时复用，避免每帧从头统计分割线。 */
-internal fun List<MochiItem>.menuSlotOffsets(itemHeightPx: Float, dividerSpacePx: Float): FloatArray {
-    val offsets = FloatArray(size + 1)
-    var dividers = 0
-    for (i in indices) {
-        if (hasDividerBefore(i)) dividers++
-        offsets[i + 1] = (i + 1) * itemHeightPx + dividers * dividerSpacePx
-    }
-    return offsets
-}
-
-/** 可见窗口从包含 [scroll] 的槽开始。上下越界时固定在首尾，空列表用 0 作空窗口起点。 */
-internal fun FloatArray.firstMenuSlot(scroll: Float): Int {
-    if (size <= 2 || scroll <= 0f) return 0
-    val index = binarySearch(scroll)
-    return (if (index >= 0) index else -index - 2).coerceIn(0, size - 2)
-}
-
-/** 菜单列表的内容总高度（px，不含面板内边距与标题） */
-internal fun List<MochiItem>.itemsContentHeightPx(itemHeightPx: Float, dividerSpacePx: Float): Float =
-    size * itemHeightPx + totalDividers() * dividerSpacePx
 
 internal fun squashScale(p: Float, squash: Float): Float {
     val c = p.coerceIn(0f, 1f)
@@ -145,24 +205,31 @@ internal fun computeTarget(
     safeTop: Float = 0f,
     safeBottom: Float = 0f,
     headerPx: Float = 0f,
-    dividerCount: Int = 0,
 ): Pair<Rect, Boolean> {
-    // 锚点是按钮时面板至少和按钮一样宽；锚点是大卡片（长按预览）时按菜单自己的宽度；窄屏或分屏下不超过容器可用宽度
-    val padding = px.panelPadding * 2f + headerPx
-    val placement = popoverPlacement(
-        anchor = button,
-        container = container,
-        width = if (matchAnchorWidth) max(px.menuWidth, button.width) else px.menuWidth,
-        contentHeight = itemCount * px.itemHeight + dividerCount * px.dividerSpace + padding,
-        gap = px.gap,
-        margin = px.margin,
-        safeTop = safeTop,
-        safeBottom = safeBottom,
-        cover = mode == MochiOpenMode.Cover,
-        align = px.align,
-        minHeight = px.itemHeight + padding,
-    )
-    return placement.rect to placement.upward
+    // 锚点是按钮时面板至少和按钮一样宽；锚点是大卡片（长按预览）时按菜单自己的宽度
+    val w = if (matchAnchorWidth) max(px.menuWidth, button.width) else px.menuWidth
+    val wanted = itemCount * px.itemHeight + px.panelPadding * 2f + headerPx
+    val cover = mode == MochiOpenMode.Cover
+    // 长列表最多伸到状态栏下面一点、导航栏上面一点（safeTop / safeBottom 是系统栏占的高度）
+    val floor = container.height - safeBottom - px.margin
+    val ceil = safeTop + px.margin
+    val below = if (cover) floor - button.top else floor - button.bottom - px.gap
+    val above = if (cover) button.bottom - ceil else button.top - px.gap - ceil
+    val upward = below < wanted && above > below
+    val h = min(wanted, max(if (upward) above else below, px.itemHeight + px.panelPadding * 2f + headerPx))
+    var left = when (px.align) {
+        MochiAlign.Start -> button.left
+        MochiAlign.Center -> button.center.x - w / 2f
+        MochiAlign.End -> button.right - w
+    }
+    left = left.coerceIn(px.margin, max(px.margin, container.width - px.margin - w))
+    val top = when {
+        cover && upward -> button.bottom - h
+        cover -> button.top
+        upward -> button.top - px.gap - h
+        else -> button.bottom + px.gap
+    }
+    return Rect(left, top, left + w, top + h) to upward
 }
 
 /**

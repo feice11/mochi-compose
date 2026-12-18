@@ -45,26 +45,6 @@ class DropdownMorphTest {
     }
 
     @Test
-    fun detachedTallMenuClosesToTheFacingEdgeInEitherDirection() {
-        for (panel in listOf(card, Rect(50f, 58f, 250f, 588f))) {
-            val seed = anchorEdgeSeed(button, panel, 1f)
-            assertEquals(if (panel.top > button.bottom) button.bottom else button.top + 36f, seed.bottom, 0f)
-            fun close(t: Float) = morphClose(t, null, seed, panel, 26f, 1f, detach = true)
-            for (ms in 0..500 step 10) {
-                val f = close(ms / 1000f)
-                assertEquals(1f, f.glyphAlpha, 0f)
-                assertEquals(0f, f.glyphBlur, 0f)
-                assertTrue(f.contentScale * panel.height <= f.platter.height + 0.001f)
-                assertTrue(f.contentScale * panel.width <= f.platter.width + 0.001f)
-            }
-            val end = close(MorphCloseSeconds)
-            assertEquals(seed.center, end.platter.center)
-            assertEquals(0.41f * seed.width * panel.width / panel.height, end.platter.width, 0.001f)
-            assertEquals(seed, end.droplet)
-        }
-    }
-
-    @Test
     fun interruptedOpeningClosesFromItsCurrentShapeAndReopensAtEquivalentProgress() {
         val t = 0.09f
         val start = morphOpen(t, button, card, 26f, 1f)
@@ -79,36 +59,5 @@ class DropdownMorphTest {
             val closing = morphClose(elapsed, t, button, card, 26f, 1f)
             assertEquals(start.settled * closing.settled, menuOpenSpring(reopened * MorphOpenSeconds), 0.0001f)
         }
-    }
-
-    @Test
-    fun coverCloseNeverOvershootsPastAnchorBounds() {
-        val coverDownCard = Rect(100f, 600f, 300f, 840f)
-        val coverUpCard = Rect(100f, 408f, 300f, 648f)
-        var prevDownSettled = 1f
-        for (ms in 0..500 step 5) {
-            val t = ms / 1000f
-            val baseDown = morphClose(t, null, button, coverDownCard, 26f, 1f, cover = false)
-            val down = morphClose(t, null, button, coverDownCard, 26f, 1f, cover = true)
-            assertTrue("向下包裹收起 settled 须单调递减不回弹 (ms=$ms)", down.settled <= prevDownSettled + 1e-4f)
-            prevDownSettled = down.settled
-            assertEquals("原位包裹收起 settled 节拍须与 0.3.0 一致 (ms=$ms)", baseDown.settled, down.settled, 1e-4f)
-            if (ms <= 320) {
-                assertEquals(baseDown.platter.width, down.platter.width, 1e-3f)
-                assertEquals(baseDown.platter.height, down.platter.height, 1e-3f)
-                assertEquals(baseDown.droplet.width, down.droplet.width, 1e-3f)
-                assertEquals(baseDown.droplet.height, down.droplet.height, 1e-3f)
-                assertEquals(baseDown.radius, down.radius, 1e-3f)
-            }
-            assertTrue("向下包裹收起水滴顶边不得越过按钮顶边向上过冲 (ms=$ms, top=${down.droplet.top})", down.droplet.top >= button.top - 0.01f)
-            assertTrue("向下包裹收起托盘顶边不得越过按钮顶边向上过冲 (ms=$ms, top=${down.platter.top})", down.platter.top >= button.top - 0.01f)
-
-            val up = morphClose(t, null, button, coverUpCard, 26f, 1f, cover = true)
-            assertTrue("向上包裹收起水滴底边不得越过按钮底边向下过冲 (ms=$ms, bottom=${up.droplet.bottom})", up.droplet.bottom <= button.bottom + 0.01f)
-            assertTrue("向上包裹收起托盘底边不得越过按钮底边向下过冲 (ms=$ms, bottom=${up.platter.bottom})", up.platter.bottom <= button.bottom + 0.01f)
-        }
-        val end = morphClose(MorphCloseSeconds, null, button, coverDownCard, 26f, 1f, cover = true)
-        assertEquals(button, end.droplet)
-        assertEquals(1f, end.absorbed, 0f)
     }
 }

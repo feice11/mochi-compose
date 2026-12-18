@@ -470,8 +470,6 @@ private fun PopoverOverlay(
                         target,
                         frame,
                         style.panelCornerRadius,
-                        sweep = { sweep },
-                        freezeBackdrop = AlwaysFreezeBackdrop,
                     ) {
                         smoothstep(0f, 0.6f, progress.value)
                     }

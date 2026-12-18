@@ -3,106 +3,24 @@
 
 package ui.feice.mochi.basic.menu
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.ScrollScope
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.effect.overscroll.FlingStopVelocity
 import ui.feice.mochi.effect.overscroll.MochiFlingBehavior
 import ui.feice.mochi.effect.overscroll.MochiOverscrollSpec
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.effect.overscroll.cresto.OffsetOverscrollEffect
 import ui.feice.mochi.gesture.MochiController
-import ui.feice.mochi.utils.SystemClock
-
-private const val ScrollbarHoldMs = 700L
-private val MenuWheelStep = 64.dp
-
-/** 根菜单与子菜单共用滚轮处理，仅消费菜单内实际可滚动的纵向增量。 */
-internal fun Modifier.menuWheelScroll(enabled: Boolean, controller: MochiController, scroller: DropdownScroller): Modifier = if (!enabled) {
-    this
-} else {
-    pointerInput(controller, scroller) {
-        val stepPx = MenuWheelStep.toPx()
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Main)
-                if (event.type != PointerEventType.Scroll) continue
-                if (controller.maxScroll <= 0f || event.changes.any { it.isConsumed }) continue
-                var deltaY = 0f
-                for (i in event.changes.indices) {
-                    deltaY += event.changes[i].scrollDelta.y
-                }
-                if (deltaY == 0f || !deltaY.isFinite()) continue
-                if (scroller.isMoving || scroller.isOverscrolled) {
-                    scroller.stop(hold = false)
-                }
-                val before = controller.scroll
-                scroller.scrollByClamped(deltaY * stepPx)
-                if (controller.scroll != before) {
-                    controller.pointer?.let(controller::track)
-                    for (i in event.changes.indices) {
-                        event.changes[i].consume()
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 根菜单与子菜单共用一个策略。连续滚动只更新截止时间，不逐帧重启协程或重复排队淡出。 */
-@Composable
-internal fun rememberMenuScrollbarAlpha(controller: MochiController, now: () -> Long = SystemClock::uptimeMillis): State<Float> {
-    val alpha = remember(controller) { Animatable(0f) }
-    LaunchedEffect(controller, now) {
-        var deadline = 0L
-        var timer: Job? = null
-        snapshotFlow { if (controller.maxScroll > 0f) controller.scroll else null }.collect { scroll ->
-            if (scroll == null) {
-                timer?.cancel()
-                timer = null
-                alpha.snapTo(0f)
-                return@collect
-            }
-            deadline = now() + ScrollbarHoldMs
-            if (timer != null) return@collect
-            // 即使淡出刚刚启动、透明度仍为 1，也要通过 snapTo 中断旧动画。
-            alpha.snapTo(1f)
-            timer = launch {
-                var remaining = ScrollbarHoldMs
-                while (remaining > 0L) {
-                    val scheduled = deadline
-                    delay(remaining)
-                    if (scheduled == deadline) break
-                    remaining = deadline - now()
-                }
-                timer = null
-                alpha.animateTo(0f, MochiMotionTokens.FadeOut)
-            }
-        }
-    }
-    return alpha.asState()
-}
 
 /** 自绘菜单把可滚动范围与视觉位移分开，越界物理与普通列表共同使用 Cresto 的实现。 */
 internal class DropdownScroller(private val controller: MochiController, private val scope: CoroutineScope, density: Density) {
@@ -132,8 +50,6 @@ internal class DropdownScroller(private val controller: MochiController, private
 
     val isMoving: Boolean get() = job?.isActive == true
 
-    val isOverscrolled: Boolean get() = effect.visibleOffset != Offset.Zero
-
     private fun publish() {
         controller.scroll = position - effect.visibleOffset.y
     }
@@ -146,59 +62,47 @@ internal class DropdownScroller(private val controller: MochiController, private
     }
 
     fun snapTo(value: Float) {
-        stop(hold = false)
+        stop()
         position = value.coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
         effect.reset()
         publish()
     }
 
     fun scrollByClamped(delta: Float) {
-        if (!delta.isFinite()) return
         position = (position + delta).coerceIn(0f, controller.maxScroll.coerceAtLeast(0f))
         effect.reset()
         publish()
     }
 
-    /** 新的按下接住明显运动或仍处于越界偏移；低速尾段结束后不拦截点击。 */
-    fun stop(hold: Boolean = true): Boolean {
-        val overscrolled = abs(effect.visibleOffset.y) > settleDistance
-        val moving = (isMoving && abs(speed) > tapStopVelocity) || overscrolled
+    /** 新的按下接住明显运动；低速尾段结束后不拦截点击。 */
+    fun stop(): Boolean {
+        val moving = isMoving && (abs(speed) > tapStopVelocity || abs(effect.visibleOffset.y) > settleDistance)
         owner++
-        if (hold) effect.beginPointerHold() else effect.endPointerHold()
         job?.cancel()
-        job = null
         speed = 0f
         return moving
     }
 
     fun settle() {
-        effect.endPointerHold()
         if (effect.visibleOffset != Offset.Zero) fling(0f)
     }
 
     fun dragBy(dy: Float) {
-        if (!dy.isFinite()) return
         effect.applyToScroll(Offset(0f, dy), NestedScrollSource.UserInput, ::consume)
     }
 
     /** v 是滚动速度（px/s，滚动位置增大为正）；Cresto 使用手指位移的符号。 */
     fun fling(v: Float) {
-        val safeV = if (v.isFinite()) v else 0f
-        effect.endPointerHold()
         val me = ++owner
         job?.cancel()
-        speed = safeV
+        speed = v
         job = scope.launch {
-            val flingBehavior = MochiFlingBehavior(
-                rate = MochiScrollDefaults.DecelerationDefault,
-                stopVelocity = stopVelocity,
-                ignoreWheelVelocity = false,
-            ) {
+            val flingBehavior = MochiFlingBehavior(MochiScrollDefaults.DecelerationDefault, stopVelocity) {
                 // 已取消的旧惯性不能覆盖新手势的速度，低速点击判断必须使用当前实际速度。
                 if (owner == me) speed = it
             }
             try {
-                effect.applyToFling(Velocity(0f, -safeV)) { available ->
+                effect.applyToFling(Velocity(0f, -v)) { available ->
                     val scrollScope = object : ScrollScope {
                         override fun scrollBy(pixels: Float): Float =
                             -effect.applyToScroll(Offset(0f, -pixels), NestedScrollSource.SideEffect, ::consume).y

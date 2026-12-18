@@ -41,8 +41,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import ui.feice.mochi.basic.menu.ContextMenuBackdropVeil
-import ui.feice.mochi.basic.menu.ContextMenuMorphTick
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.engine.liquidRecipe
 import ui.feice.mochi.effect.glass.mochiBackdropSource
@@ -50,7 +48,6 @@ import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.effect.mask.MochiSmoothGradient
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
-import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGlassDefaults
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiMaterials
@@ -217,46 +214,6 @@ class FrostedLuminanceTest {
             )
             assertTrue("TopBar Frosted ($label) center darker than bg: $center < $bgLuma", center >= bgLuma - 1.0)
             assertTrue("TopBar Frosted ($label) dark top edge: edge=$topEdge vs center=$center", topEdge >= center - 2.0)
-            bmp.recycle()
-        }
-
-        // 4. ContextMenuBackdropVeil 浅色毛玻璃遮罩
-        for ((label, bgColor, beforeEst) in listOf(
-            Triple("white", Color.White, 218.3),
-            Triple("grouped", Color(0xFFF2F2F7), 207.5),
-        )) {
-            val bmp = captureBitmap("context_menu_veil_$label") {
-                MochiTheme(
-                    colors = lightColorScheme(),
-                    materials = mochiGlassMaterials(MochiGlassDefaults.Regular),
-                ) {
-                    val backdrop = rememberMochiBackdrop(bgColor)
-                    CompositionLocalProvider(LocalMochiBackdrop provides backdrop) {
-                        Box(Modifier.fillMaxSize()) {
-                            Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop).background(bgColor))
-                            ContextMenuBackdropVeil(
-                                enabled = true,
-                                scrim = MochiDefaults.scrim(),
-                                tick = { ContextMenuMorphTick(0.3f, 1f, 1f, 1f, false) },
-                            )
-                        }
-                    }
-                }
-            }
-            val bgLuma = if (label == "white") 255.0 else 242.4
-            val center = meanLuma(bmp, bmp.width / 4, bmp.height / 4, bmp.width * 3 / 4, bmp.height * 3 / 4)
-            val edge = meanLuma(bmp, 4, bmp.height / 4, 16, bmp.height * 3 / 4)
-            reportLines += String.format(
-                Locale.US,
-                "ContextMenuBackdropVeil (%s) | bg=%.1f | before=%.1f | after_center=%.1f after_edge=%.1f",
-                label,
-                bgLuma,
-                beforeEst,
-                center,
-                edge,
-            )
-            assertTrue("ContextMenu veil ($label) darker than bg: $center < $bgLuma", center >= bgLuma - 1.0)
-            assertTrue("ContextMenu veil ($label) dark edge: edge=$edge vs center=$center", edge >= center - 2.0)
             bmp.recycle()
         }
 

@@ -6,22 +6,17 @@ package ui.feice.mochi.basic.menu
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RenderEffect
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
-import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.chainRenderEffect
-import ui.feice.mochi.utils.legacyFrostedGlass
 import ui.feice.mochi.utils.supportsBlur
 import ui.feice.mochi.utils.supportsShaders
-import ui.feice.mochi.utils.usesGlsl
 
 /**
  * iOS 玻璃菜单开合时的透镜（AnimationKit LiquidMorphAnimation，iOS 26.0 24A435 逆向）。
@@ -116,97 +111,30 @@ internal class MenuLens {
     }
 
     /**
-     * 内容图层的 RenderEffect：先位移、再高斯模糊（恢复 0.3.0 的 chain 管线）。
-     * [panel] 是图层坐标里的当前面板（已经按 [scale] 换算回放大前），[radius] 是它的圆角；
-     * 位移按 1 / [scale] 缩小，放大后屏幕上还是原生的量。
+     * 内容图层的 RenderEffect：先位移、再模糊。[panel] 是图层坐标里的当前面板（已经按 [scale] 换算回放大前），
+     * [radius] 是它的圆角；位移按 1 / [scale] 缩小，放大后屏幕上还是原生的量
      */
     fun effect(density: Density, panel: Rect, radius: Float, scale: Float): RenderEffect? {
         val l = lens.value.coerceAtLeast(0f)
         val b = blur.value.coerceAtLeast(0f)
-        val blurEffect = blurCache.get(with(density) { (BlurSigma * b).toPx() }, minSigma = 0.5001f)
-        if (l <= 0.03f || legacyFrostedGlass || !supportsShaders) return blurEffect
-        val safeScale = scale.coerceAtLeast(1e-3f)
-        val k = min(min(panel.width, panel.height) * safeScale / with(density) { 250.dp.toPx() }, 1f)
-        val height = with(density) { 75.dp.toPx() } * l * k / safeScale
+        val blurEffect = blurEffect(with(density) { (BlurSigma * b).toPx() })
+        if (!supportsShaders) return blurEffect
+        val k = min(min(panel.width, panel.height) * scale / with(density) { 250.dp.toPx() }, 1f)
+        val height = with(density) { 75.dp.toPx() } * l * k / scale
         if (height < 0.5f) return blurEffect
-        val clampedRadius = (radius / safeScale).coerceAtMost(min(panel.width, panel.height) / 2f)
-        val lensEffect = displacement(panel, clampedRadius, height)
-        if (blurEffect == null) return lensEffect
-        val prevChain = cachedChain
-        if (prevChain != null && blurEffect === lastBlurForChain && lensEffect === lastDispForChain) {
-            return prevChain
-        }
-        lastBlurForChain = blurEffect
-        lastDispForChain = lensEffect
-        return chainRenderEffect(blurEffect, lensEffect).also { cachedChain = it }
+        val lensEffect = displacement(panel, radius / scale, height)
+        return if (blurEffect == null) lensEffect else chain(blurEffect, lensEffect)
     }
 
     private fun displacement(panel: Rect, radius: Float, height: Float): RenderEffect {
-        val qL = panel.left.roundToInt().toFloat()
-        val qT = panel.top.roundToInt().toFloat()
-        val qR = panel.right.roundToInt().toFloat()
-        val qB = panel.bottom.roundToInt().toFloat()
-        val qRadius = (radius * 2f).roundToInt() * 0.5f
-        val qHeight = (height * 2f).roundToInt() * 0.5f
-        val existing = cachedDisp
-        if (existing != null &&
-            cachedGlsl == usesGlsl &&
-            qL == lastDispL &&
-            qT == lastDispT &&
-            qR == lastDispR &&
-            qB == lastDispB &&
-            qRadius == lastDispRadius &&
-            qHeight == lastDispHeight
-        ) {
-            return existing
-        }
         val s = shader ?: MochiRuntimeShader(DISPLACEMENT_AGSL).also { shader = it }
-        s.setFloatUniform("rect", qL, qT, qR, qB)
-        s.setFloatUniform("radius", qRadius)
-        s.setFloatUniform("height", qHeight)
-        cachedGlsl = usesGlsl
-        lastDispL = qL
-        lastDispT = qT
-        lastDispR = qR
-        lastDispB = qB
-        lastDispRadius = qRadius
-        lastDispHeight = qHeight
-        return s.renderEffect("content").also { cachedDisp = it }
+        s.setFloatUniform("rect", panel.left, panel.top, panel.right, panel.bottom)
+        s.setFloatUniform("radius", radius.coerceAtMost(min(panel.width, panel.height) / 2f))
+        s.setFloatUniform("height", height)
+        return s.renderEffect("content")
     }
 
     private var shader: MochiRuntimeShader? = null
-    private val blurCache = BlurEffectCache()
-    private var lastDispL: Float = Float.NaN
-    private var lastDispT: Float = Float.NaN
-    private var lastDispR: Float = Float.NaN
-    private var lastDispB: Float = Float.NaN
-    private var lastDispRadius: Float = -1f
-    private var lastDispHeight: Float = -1f
-    private var cachedDisp: RenderEffect? = null
-    private var lastBlurForChain: RenderEffect? = null
-    private var lastDispForChain: RenderEffect? = null
-    private var cachedChain: RenderEffect? = null
-    private var cachedGlsl = false
-}
-
-/**
- * 单槽高斯模糊 RenderEffect 缓存：
- * - [visibleAlpha] <= 0.001f（如水滴内容已完全透明）时返回 null，不在隐藏图层上挂离屏模糊；
- * - 模糊半径按 0.5px 量化复用上一帧缓存实例，避免开合尾段每帧新建 BlurEffect 与 chain。
- */
-internal class BlurEffectCache {
-    private var lastRadius = -1f
-    private var cached: RenderEffect? = null
-
-    fun get(sigma: Float, visibleAlpha: Float = 1f, minSigma: Float = 0.6f): RenderEffect? {
-        if (visibleAlpha <= 0.001f || sigma < minSigma || !supportsBlur) return null
-        val r = (((sigma - 0.5f) / 0.57735f) * 2f).roundToInt() * 0.5f
-        if (r < 0.5f) return null
-        val prev = cached
-        if (prev != null && r == lastRadius) return prev
-        lastRadius = r
-        return layerBlurEffect(r, r, TileMode.Decal).also { cached = it }
-    }
 }
 
 /** response / dampingRatio，按 speed 换算后才变成弹簧（见 [MenuLens.run]） */
@@ -229,34 +157,37 @@ private val KickOff = LensSpring(0.35f, 0.8f)
 private val SmoothOn = LensSpring(0.1f, 1f)
 private val SmoothOff = LensSpring(0.6f, 1f)
 
-/** 圆角矩形 SDF 解析位移：离边 height 以内按解析梯度往里取样，边上偏移 height，按 1 - sqrt(t(2 - t)) 变小 */
+/** sigma 换成 RenderEffect 的半径（Skia：sigma = 0.57735·r + 0.5），Android 12 以下不模糊 */
+private fun blurEffect(sigma: Float): RenderEffect? {
+    if (sigma <= 0.5f || !supportsBlur) return null
+    val r = (sigma - 0.5f) / 0.57735f
+    return ui.feice.mochi.effect.content.layerBlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+}
+
+private fun chain(outer: RenderEffect, inner: RenderEffect): RenderEffect = chainRenderEffect(outer, inner)
+
+/** 圆角矩形 SDF 的位移：离边 height 以内往里取样，边上偏移 height，按 1 - sqrt(t(2 - t)) 变小 */
 internal const val DISPLACEMENT_AGSL = """
 uniform shader content;
 uniform float4 rect;
 uniform float radius;
 uniform float height;
 
-half4 main(float2 p) {
+float sdf(float2 p) {
     float2 c = (rect.xy + rect.zw) * 0.5;
     float2 h = (rect.zw - rect.xy) * 0.5;
-    float2 d = p - c;
-    float2 q = abs(d) - h + radius;
-    float2 m = max(q, 0.0);
-    float outside = length(m);
-    float dist = outside + min(max(q.x, q.y), 0.0) - radius;
-    float depth = -dist;
+    float2 q = abs(p - c) - h + radius;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+half4 main(float2 p) {
+    float depth = -sdf(p);
     if (depth <= 0.0 || depth >= height) return content.eval(p);
-    float2 sgn = float2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
-    float2 g;
-    if (outside > 1e-4) {
-        g = sgn * (m / outside);
-    } else if (q.x > q.y) {
-        g = float2(sgn.x, 0.0);
-    } else {
-        g = float2(0.0, sgn.y);
-    }
+    float2 g = float2(sdf(p + float2(0.5, 0.0)) - sdf(p - float2(0.5, 0.0)), sdf(p + float2(0.0, 0.5)) - sdf(p - float2(0.0, 0.5)));
+    float n = length(g);
+    if (n < 1e-4) return content.eval(p);
     float t = depth / height;
     float off = height * (1.0 - sqrt(t * (2.0 - t)));
-    return content.eval(p - g * off);
+    return content.eval(p - g / n * off);
 }
 """

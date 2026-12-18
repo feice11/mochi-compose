@@ -314,12 +314,16 @@ internal fun DropdownCore(
     val view = LocalView.current
     // 锚点位置平时不进可观察状态（转场里每帧都变），浮层打开期间才跟踪
     val anchor = remember { AnchorTracker() }
-    // 开关动画、发光、触感、滑选、二级菜单栈与返回键都在引擎里：和长按预览、返回历史菜单是同一套
+    // 开关动画、发光、触感、滑选、返回键都在引擎里：和长按预览、返回历史菜单是同一套
     val engine = rememberMochiEngine(
         expanded = expanded,
         onExpandedChange = onExpandedChange,
-        items = items,
-        onItemClick = onItemClick,
+        // 0.3.0 之后新增的 MochiItem.onClick：选中时先执行条目自己的回调，再回调 onItemClick
+        onItemClick = { i ->
+            items.getOrNull(i)?.onClick?.invoke()
+            onItemClick(i)
+        },
+        itemCount = items.size,
         style = style,
         motion = menuMotion,
         dismissDelayMillis = behavior.dismissDelayMillis,
@@ -339,12 +343,6 @@ internal fun DropdownCore(
         if (!enabled && currentExpanded) currentOnExpandedChange(false)
     }
     if (group != null) {
-        DisposableEffect(engine, group) {
-            engine.activeGroup = group
-            onDispose {
-                if (engine.activeGroup === group) engine.activeGroup = null
-            }
-        }
         val capturingGroup = expanded || engine.overlayVisible
         if (capturingGroup) {
             DisposableEffect(group) {
@@ -371,7 +369,7 @@ internal fun DropdownCore(
     val barFlex = if (group == null) LocalBarFlex.current else null
     if (barFlex != null) {
         barFlex.visual = if (buttonGlass != null) flex else null
-        barFlex.extraScale = { if (engine.overlayOwnsAnchor) 1f else press.value }
+        barFlex.extraScale = { if (engine.overlayReady) 1f else press.value }
     }
     val flexScope = rememberCoroutineScope()
     val previewOnly = LocalMochiPreviewOnly.current
@@ -429,8 +427,8 @@ internal fun DropdownCore(
                 // 浮层接手画整个按钮组时，组自己不画，这一格照常录进组的内容里（浮层按组画它）
                 // 按钮组里的一格自己从不藏：组藏不藏由浮层管（group.hidden，整组一起），
                 // 不然浮层就绪、动画还没开始的那一帧这一格先没了，组里少一个图标
-                if (engine.overlayOwnsAnchor && group == null) {
-                    // 浮层已接管绘制：直接隐藏并返回，不再读 press.value / flex，避免隐藏中的原按钮逐帧标脏 WindowBackdrop
+                if (engine.overlayReady && group == null) {
+                    // 按 0.3.0：浮层就绪后按钮一律由浮层接手画，原位隐藏
                     alpha = 0f
                     return@graphicsLayer
                 }
@@ -443,8 +441,8 @@ internal fun DropdownCore(
                     1f
                 }
                 val s = if (group != null) 1f else press.value
-                // 菜单打开后若浮层接管了按钮，形变不再叠上去；玻璃非包裹模式下原按钮保持原地可见，继续响应按压回弹
-                val stretch = buttonGlass != null && !engine.overlayOwnsAnchor
+                // 菜单打开后按钮由浮层接手，形变不再叠上去
+                val stretch = buttonGlass != null && !engine.overlayReady
                 scaleX = s * (if (stretch) flex.flexX else 1f)
                 scaleY = s * (if (stretch) flex.flexY else 1f)
                 translationX = if (stretch) flex.shift.x else 0f
@@ -455,10 +453,10 @@ internal fun DropdownCore(
                 val outline = buttonShape.createOutline(size, layoutDirection, this)
                 onDrawBehind { if (buttonGlass == null) drawOutline(outline, style.buttonColor) }
             }
-            // 长按还没打开前，按钮自己画发光（打开后若浮层接管则由浮层的融球 shader 画）
+            // 长按还没打开前，按钮自己画发光（打开后由浮层的融球 shader 画）；玻璃按钮不画（近似：玻璃的按压光没接这条手势）
             .then(
                 Modifier.mochiGlow(glow, buttonShape, origin = { anchor.rect.topLeft })
-                    .takeIf { group == null && buttonGlass == null && !engine.overlayOwnsAnchor }
+                    .takeIf { group == null && buttonGlass == null }
                     ?: Modifier,
             )
             .sizeIn(minWidth = buttonMinWidth, minHeight = buttonMinHeight),
@@ -486,7 +484,7 @@ internal fun DropdownCore(
         val trackAnchor = expanded || engine.overlayVisible
         SideEffect { anchor.tracking = trackAnchor }
         engine.Overlay(
-            anchorOnScreen = { anchor.observed() },
+            anchorOnScreen = anchor.observed(),
             trigger = trigger,
             items = items,
             selectedIndex = selectedIndex,

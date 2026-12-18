@@ -33,9 +33,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import ui.feice.mochi.anim.LocalMochiReduceMotion
 import ui.feice.mochi.basic.menu.morphOpen
-import ui.feice.mochi.basic.menu.overlayPanelGlassAlpha
-import ui.feice.mochi.basic.menu.shouldSkipSolidMetaballUnderGlass
-import ui.feice.mochi.basic.menu.solidShadowVisibilityUnderGlass
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
 import ui.feice.mochi.gesture.mochiButtonGesture
@@ -152,114 +149,6 @@ class OverlayMotionBugFixTest {
         } finally {
             rule.mainClock.autoAdvance = true
         }
-    }
-
-    @Test
-    fun glassOverlaySkipsSolidMetaballAtFullNonLiquidGlassAndFadesShadowContinuously() {
-        val anchor = Rect(40f, 80f, 160f, 128f)
-        val card = Rect(40f, 140f, 340f, 380f)
-        val settledMorph = morphOpen(0.45f, anchor, card, 52f, 2f)
-        assertTrue(settledMorph.settled > 0.999f)
-
-        // 1) 非液态玻璃模式（如 MochiPopoverButton 开玻璃：hasGlass=true, liquidGlass=false）完全展开后跳过纯色融球与纯色阴影
-        val gAlphaPopover = overlayPanelGlassAlpha(
-            hasGlass = true,
-            liquidGlass = false,
-            glassButton = false,
-            grow = false,
-            morph = settledMorph,
-            progress = 1f,
-        )
-        assertEquals(1f, gAlphaPopover, 1e-3f)
-        assertTrue(
-            shouldSkipSolidMetaballUnderGlass(
-                hasGlass = true,
-                liquidGlass = false,
-                glassButton = false,
-                grow = false,
-                cover = false,
-                frameCover = 0f,
-                hasGroup = false,
-                glowIntensity = 0f,
-                buttonColorAlpha = 1f,
-                morph = settledMorph,
-                glassAlpha = gAlphaPopover,
-            ),
-        )
-        assertEquals(
-            0f,
-            solidShadowVisibilityUnderGlass(
-                hasGlass = true,
-                liquidGlass = false,
-                glassButton = false,
-                baseVisibility = 1f,
-                glassAlpha = gAlphaPopover,
-            ),
-            1e-3f,
-        )
-
-        // 2) 非 morph 模式跨越 p = 0.6f 边界：底层纯色阴影连续乘 (1 - glassAlpha) 平滑收敛到 0，绝无单帧阶跃硬切
-        var prevShadow = solidShadowVisibilityUnderGlass(
-            hasGlass = true,
-            liquidGlass = false,
-            glassButton = false,
-            baseVisibility = 0f,
-            glassAlpha = 0f,
-        )
-        for (step in 1..100) {
-            val p = step / 100f
-            val gAlpha = overlayPanelGlassAlpha(
-                hasGlass = true,
-                liquidGlass = false,
-                glassButton = false,
-                grow = false,
-                morph = null,
-                progress = p,
-            )
-            val baseVis = smoothstep(0f, 0.35f, p)
-            val curShadow = solidShadowVisibilityUnderGlass(
-                hasGlass = true,
-                liquidGlass = false,
-                glassButton = false,
-                baseVisibility = baseVis,
-                glassAlpha = gAlpha,
-            )
-            assertTrue(
-                "Shadow jump too large at p=$p: $prevShadow -> $curShadow",
-                abs(curShadow - prevShadow) < 0.06f,
-            )
-            prevShadow = curShadow
-        }
-        assertEquals(0f, prevShadow, eps)
-
-        // 3) 玻璃材质下的 MochiPopoverButton 完整展开与关闭无异常
-        var popOpen by mutableStateOf(false)
-        rule.setContent {
-            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
-                MochiTheme(
-                    colors = lightColorScheme(),
-                    systemBarAppearance = false,
-                    materials = mochiGlassMaterials(MochiGlassDefaults.Regular),
-                ) {
-                    MochiToolbarScaffold(toolbar = {}) {
-                        Box(Modifier.fillMaxSize()) {
-                            MochiPopoverButton(
-                                expanded = popOpen,
-                                onExpandedChange = { popOpen = it },
-                                popover = { Text("玻璃弹出内容") },
-                            ) {
-                                Text("打开弹出层")
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        rule.runOnIdle { popOpen = true }
-        rule.waitForIdle()
-        rule.onNodeWithText("玻璃弹出内容").assertExists()
-        rule.runOnIdle { popOpen = false }
-        rule.waitForIdle()
     }
 
     @Test
