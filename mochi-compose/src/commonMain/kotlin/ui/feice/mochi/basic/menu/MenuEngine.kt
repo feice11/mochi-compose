@@ -287,6 +287,8 @@ internal fun MochiEngine.Overlay(
     group: BarGroupHandle? = null,
     anchorContent: @Composable RowScope.() -> Unit,
 ) {
+    // 同一个读引擎状态的 lambda：交给按钮组判断藏不藏，重组时不换实例（不反复重挂）
+    val visible = remember(this) { { overlayVisible } }
     if (!overlayVisible) return
     InWindowOverlay(leaving = { !callbacks.isExpanded() }) {
         MochiOverlay(
@@ -309,6 +311,7 @@ internal fun MochiEngine.Overlay(
             matchAnchorWidth = matchAnchorWidth,
             morph = if (morph) ({ closeFrom }) else null,
             onReady = { overlayReady = true },
+            overlayVisible = visible,
             header = header,
             content = content,
             contentPadding = contentPadding,
