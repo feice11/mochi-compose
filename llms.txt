@@ -1,6 +1,6 @@
 # Mochi Compose
 
-> Compose UI components for AndroidX and Skiko. The core library provides grouped lists, navigation, continuous corners, spring motion and optional liquid glass without a `material3` dependency.
+> Android UI components for Jetpack Compose. The core library provides grouped lists, navigation, continuous corners, spring motion and optional liquid glass without a `material3` dependency.
 > Read before building apps with Mochi. Select only the patterns and components your product actually needs; never add widgets just to cover the catalog. Explicit user instructions take precedence.
 
 ## Targets
@@ -8,7 +8,7 @@
 - AndroidX Compose (`minSdk` 23, `compileSdk` 36) uses `setContent` on all supported versions. [Maven Central 0.5.0](README.md#installation) is Android-only and predates this branch’s GLSL renderer.
 - [Android support](docs/guide/compatibility.md) / [Android 版本支持](docs/zh_CN/guide/compatibility.md). API 33+ defaults to AGSL. On devices with OpenGL ES 3, API 29–32 defaults to frosted glass. Set `MochiGraphics.legacyFullLiquidGlass = true` (default `false`) for GLSL refraction and menu lenses. Metaballs, shadows and reveals keep GLSL. Blur uses GLSL on API 29–30 and system effects from API 31. On API 23–28, only effects without backdrop sampling such as metaballs, rounded shadows and the intensity field use GLSL.
 - `MochiGraphics.glslEnabled` defaults to `true`. Set it to `false` to keep only native effects. `MochiGraphics.forceGlsl` defaults to `false` and allows GLSL comparisons on API 33+ when GLSL is enabled. These flags leave AndroidX Compose and its accessibility semantics in place.
-- The desktop JVM target uses Skiko and SkSL. It is unreleased; build it from source.
+- Mochi targets Jetpack Compose (AndroidX) first. The desktop JVM target (Skiko and SkSL) is in Alpha and unreleased; build it from source and expect breaking changes.
 - On Skiko the host manages system bars and window color mode. Mochi uses built-in corner radii and a seed palette. WebView stubs display nothing. Open links through `LocalUriHandler`.
 
 ## Existing Material 3 apps

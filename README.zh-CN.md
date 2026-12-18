@@ -4,7 +4,7 @@
 
 <h1 align="center">Mochi Compose</h1>
 
-<p align="center">面向 AndroidX 和 Skiko 的 Compose 组件库</p>
+<p align="center">面向 Jetpack Compose 的 Android 组件库</p>
 
 <p align="center">
   <a href="README.md">English</a> &nbsp; <a href="#安装">安装</a> &nbsp; <a href="#组件">组件</a> &nbsp; <a href="#指南">指南</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">示例 APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
@@ -19,6 +19,8 @@
 </p>
 
 Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供 iOS 风格的分组列表、折叠大标题和从按钮展开的菜单。核心模块不依赖 `material3`。
+
+Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更，且不随 Maven Central 发布。
 
 **试用当前分支的示例应用**　可[在 Windows 上运行](#windows-示例)或构建 Android 应用。进入「主题 → 语言」切换简体中文、English 或 Español。搜索「毛玻璃」可试用材质预设，在「关于 → 应用接入指南」可复制 Compose 示例。
 
@@ -108,7 +110,7 @@ fun PlaybackSettings() {
 
 ## 兼容性
 
-本分支的 AndroidX 示例在所有支持的系统版本上都使用 AndroidX Compose。下表假设已提供背景源，档位为 `High` 或 `Extra`，使用 GLSL 时设备支持 OpenGL ES 3。回退规则见 [Android 版本支持](docs/zh_CN/guide/compatibility.md)。GLSL 功能尚未发布。desktop 目标使用 Skiko 和 SkSL。
+本分支的 AndroidX 示例在所有支持的系统版本上都使用 AndroidX Compose。下表假设已提供背景源，档位为 `High` 或 `Extra`，使用 GLSL 时设备支持 OpenGL ES 3。回退规则见 [Android 版本支持](docs/zh_CN/guide/compatibility.md)。GLSL 功能尚未发布。Alpha 阶段的 desktop 目标使用 Skiko 和 SkSL。
 
 | Android 版本（AndroidX） | 玻璃表面 | 配色与过渡 |
 |---|---|---|
@@ -143,7 +145,7 @@ API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGla
 
 ### Windows 示例
 
-在 Windows 上使用 JDK 21，从仓库根目录运行示例。
+desktop 目标处于 Alpha 阶段，主要用于预览组件和调试，不建议用于正式产品。在 Windows 上使用 JDK 21，从仓库根目录运行示例。
 
 ```powershell
 ./gradlew :example-desktop:run

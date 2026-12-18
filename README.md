@@ -4,7 +4,7 @@
 
 <h1 align="center">Mochi Compose</h1>
 
-<p align="center">Compose UI components for AndroidX and Skiko</p>
+<p align="center">Android UI components for Jetpack Compose</p>
 
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> &nbsp; <a href="#installation">Installation</a> &nbsp; <a href="#components">Components</a> &nbsp; <a href="#guides">Guides</a> &nbsp; <a href="https://github.com/feice11/mochi-compose/releases/latest">Demo APK</a> &nbsp; <a href="https://t.me/mochicompose">Telegram</a>
@@ -19,6 +19,8 @@
 </p>
 
 Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-style grouped lists, collapsing titles and menus that expand from their triggers. The core module works without a `material3` dependency.
+
+Mochi targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is in Alpha. Its API and behavior may change in any release, and it is not published to Maven Central.
 
 **Try the demo from this branch.** [Run it on Windows](#windows-demo) or build the Android app. Choose **Theme → Language** for English, Español or 简体中文. Search for “Frosted” to try a glass preset, or open **About → Integration Guide** to copy Compose snippets.
 
@@ -108,7 +110,7 @@ Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draf
 
 ## Compatibility
 
-This branch uses AndroidX Compose on every supported Android version. The table assumes a backdrop, `High` or `Extra`, and OpenGL ES 3 for GLSL. See [Android support](docs/guide/compatibility.md) for fallbacks. GLSL is unreleased. The desktop target uses Skiko and SkSL.
+This branch uses AndroidX Compose on every supported Android version. The table assumes a backdrop, `High` or `Extra`, and OpenGL ES 3 for GLSL. See [Android support](docs/guide/compatibility.md) for fallbacks. GLSL is unreleased. The Alpha desktop target uses Skiko and SkSL.
 
 | Android (AndroidX) | Glass surfaces | Color and motion |
 |---|---|---|
@@ -143,7 +145,7 @@ See [Contributing](CONTRIBUTING.md) for checks by change type and the public API
 
 ### Windows demo
 
-From the repository root on Windows, use JDK 21 to run the catalog.
+The desktop target is in Alpha. Use it to preview and debug components, not in production apps. From the repository root on Windows, use JDK 21 to run the catalog.
 
 ```powershell
 ./gradlew :example-desktop:run

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Mochi now targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is marked Alpha in the README and docs, and remains unpublished on Maven Central.
+  Mochi 以 Jetpack Compose（AndroidX）为主要目标。README 与文档将 Compose Multiplatform 的 desktop 目标标为 Alpha，该目标仍不随 Maven Central 发布。
 - Dark mode in Mochi and Nothing appearances now uses the Material 3 tonal surface hierarchy by default, while `MochiIosTheme` keeps native pure-black dark backgrounds by default. Added `pureBlackDark` across themes, color schemes and `ThemeController` (with a persisted switch on the demo Theme tab) to toggle between pure-black canvases and layered dark surfaces with a smooth transition.
   Mochi 与 Nothing 外观的深色模式默认改为 Material 3 表面色调分层，`MochiIosTheme` 深色默认保持原生纯黑背景。各主题、配色函数与 `ThemeController` 新增 `pureBlackDark` 开关（示例「主题」页同步提供持久化开关），可在纯黑画布与分层深灰表面之间平滑过渡切换。
 - Simplified shape descriptions and page hints across all three demo languages, and aligned the Android and desktop browser repository links.

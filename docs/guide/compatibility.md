@@ -2,7 +2,7 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/compatibility.md)
 
-`mochi-compose` has two rendering targets. The AndroidX target uses `minSdk = 23` and `compileSdk = 36`. The desktop JVM target uses Skiko. The Android API thresholds below do not apply to it.
+`mochi-compose` has two rendering targets. The AndroidX target uses `minSdk = 23` and `compileSdk = 36`. The desktop JVM target uses Skiko and is in Alpha, so its API and behavior may change in any release. The Android API thresholds below do not apply to it.
 
 ## Platform capability matrix
 

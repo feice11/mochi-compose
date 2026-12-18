@@ -2,7 +2,7 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/compatibility.md)
 
-`mochi-compose` 有两个渲染目标。AndroidX 目标使用 `minSdk = 23` 和 `compileSdk = 36`。desktop JVM 目标使用 Skiko。下表的 Android 版本限制不适用于 desktop 目标。
+`mochi-compose` 有两个渲染目标。AndroidX 目标使用 `minSdk = 23` 和 `compileSdk = 36`。desktop JVM 目标使用 Skiko，处于 Alpha 阶段，接口和行为可能在任何版本中变更。下表的 Android 版本限制不适用于 desktop 目标。
 
 ## 版本能力总览
 

@@ -2,6 +2,8 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/desktop-window.md)
 
+> desktop 目标处于 Alpha 阶段。本页接口可能在任何版本中变更，且不随 Maven Central 发布。Mochi 的主要目标是 Jetpack Compose（AndroidX）。
+
 桌面窗口宿主 `MochiDesktopWindow`、一体式顶栏导航 `MochiDesktopTopBar`、通栏骨架 `MochiDesktopTopBarScaffold`、紧凑窗口标题栏 `MochiWindowTitleBar`、红绿灯控制组 `MochiWindowTrafficLights`、窗口级返回状态 `MochiWindowBackState` 与通用桌面悬浮提示 `MochiWindowTooltip` 均位于 `desktopMain` 源集的 `ui.feice.mochi.window` 包中。
 
 ## 一行接入桌面窗口（MochiDesktopWindow）
