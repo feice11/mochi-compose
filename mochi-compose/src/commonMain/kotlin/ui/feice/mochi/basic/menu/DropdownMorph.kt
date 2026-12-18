@@ -119,10 +119,10 @@ private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, densi
     } else {
         rawProgress
     }
-    val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / card.width, 1f, progress)
+    val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / card.width.coerceAtLeast(1f), 1f, progress)
     val height = lerp(card.width, card.height, progress)
     val toCard = card.center.y - anchor.center.y
-    val distance = abs(toCard) / density
+    val distance = abs(toCard) / density.coerceAtLeast(1e-3f)
     val dipDistance = if (keepAnchor) min(distance, KeepAnchorMaxDipDistanceDp) else distance
     val dip = sign(toCard) * (min(1f, dipDistance / 30f) * 23f + 0.124f * dipDistance) * density * riseAndFall(t, 0.098f, 3.3f)
     val beyond = beyondRound(anchor)
@@ -232,7 +232,7 @@ internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, de
         settled = settled,
         reveal = settled,
         blur = blur,
-        contentScale = o.platter.width / card.width,
+        contentScale = o.platter.width / card.width.coerceAtLeast(1f),
         glyphAlpha = if (keepAnchor) 1f else 1f - under,
         glyphBlur = if (keepAnchor) 0f else OpenContentBlur * under,
         absorbed = 0f,
@@ -264,10 +264,10 @@ internal fun morphClose(
     val progress = 1f + (dropletSpring(t) - 1f) * ringing
     val toCard = from.center.y - anchor.center.y
     val away = sign(toCard)
-    val dist = abs(toCard) / density
+    val dist = abs(toCard) / density.coerceAtLeast(1e-3f)
     val dip = min(0.21f * dist, 22f) * density * riseAndFall(t, 0.072f, 2.4f)
     val lift = min(0.25f * dist, 19f) * density * riseAndFall(t, 0.176f, 4.9f)
-    val scale = lerp(1f, PlatterInControl * min(anchor.width, anchor.height) / max(from.width, from.height), progress)
+    val scale = lerp(1f, PlatterInControl * min(anchor.width, anchor.height) / max(from.width, from.height).coerceAtLeast(1f), progress)
     val beyond = beyondRound(anchor)
     val pc = progress.coerceIn(0f, 1f)
     val platterW = max(0f, from.width * scale + beyond.width * pc)
@@ -321,7 +321,7 @@ internal fun morphClose(
         settled = (1f - progress).coerceIn(0f, 1f),
         reveal = reveal,
         blur = MaxContentBlur * (1f - reveal),
-        contentScale = min(platter.width / card.width, platter.height / card.height),
+        contentScale = min(platter.width / card.width.coerceAtLeast(1f), platter.height / card.height.coerceAtLeast(1f)),
         glyphAlpha = if (keepAnchor) 1f else lerp(0.2f, 1f, GlyphCurve.transform((t / GlyphIn).coerceIn(0f, 1f))),
         glyphBlur = 0f,
         absorbed = absorbed,
@@ -389,7 +389,7 @@ internal fun growOpen(t: Float, anchor: Rect, anchorRadius: Float, card: Rect, c
         settled = pc,
         reveal = reveal,
         blur = OpenContentBlur * (1f - reveal),
-        contentScale = (rect.width / card.width).coerceIn(0f, 1.2f),
+        contentScale = (rect.width / card.width.coerceAtLeast(1f)).coerceIn(0f, 1.2f),
         glyphAlpha = glyph,
         glyphBlur = OpenContentBlur * (1f - glyph),
         absorbed = 0f,
@@ -415,7 +415,7 @@ internal fun growClose(t: Float, startT: Float?, anchor: Rect, anchorRadius: Flo
         settled = p,
         reveal = reveal,
         blur = MaxContentBlur * (1f - reveal),
-        contentScale = (rect.width / card.width).coerceIn(0f, 1.2f),
+        contentScale = (rect.width / card.width.coerceAtLeast(1f)).coerceIn(0f, 1.2f),
         glyphAlpha = glyph,
         glyphBlur = 0f,
         absorbed = 0f,
