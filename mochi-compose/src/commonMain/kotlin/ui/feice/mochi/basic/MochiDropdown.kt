@@ -298,17 +298,38 @@ internal fun DropdownCore(
     val liquid = content == null && glassOn(GlassRole.Menu) && menuBackdropSource(behavior.trigger) != null
     val dark = MochiTheme.colorScheme.isDark
     val onSurface = MochiTheme.colorScheme.onSurface
-    val style = remember(colors, behavior, physics, menuWidth, panelCornerRadius, liquid, dark, onSurface, buttonCornerRadius) {
-        mochiStyle(colors, behavior, physics, menuWidth).copy(buttonCornerRadius = buttonCornerRadius).let {
-            if (panelCornerRadius !=
-                null
-            ) {
-                it.copy(panelCornerRadius = panelCornerRadius)
+    val buttonGroup = LocalMochiButtonGroup.current
+    val groupRowHeight = LocalButtonGroupRowHeight.current
+    val ambientBarGroup = LocalBarGroup.current
+    // 按钮组或栏胶囊里直接放置的下拉项：入口按钮留在原位不隐藏，面板从入口位置分离长出并共用同一套水滴回弹开合
+    val keepAnchorInPlace = buttonGroup != null || (group == null && ambientBarGroup != null)
+    val style =
+        remember(colors, behavior, physics, menuWidth, panelCornerRadius, liquid, dark, onSurface, buttonCornerRadius, keepAnchorInPlace) {
+            val effectiveBehavior = if (keepAnchorInPlace) {
+                behavior.copy(openMode = MochiOpenMode.Detach, liquidCover = false)
             } else {
-                it
+                behavior
             }
-        }.let { if (liquid) it.liquid(cover = behavior.liquidCover || behavior.openMode == MochiOpenMode.Cover, dark, onSurface) else it }
-    }
+            mochiStyle(colors, effectiveBehavior, physics, menuWidth).copy(buttonCornerRadius = buttonCornerRadius).let {
+                if (panelCornerRadius !=
+                    null
+                ) {
+                    it.copy(panelCornerRadius = panelCornerRadius)
+                } else {
+                    it
+                }
+            }.let {
+                if (liquid) {
+                    it.liquid(
+                        cover = !keepAnchorInPlace && (effectiveBehavior.liquidCover || effectiveBehavior.openMode == MochiOpenMode.Cover),
+                        dark = dark,
+                        defaultContent = onSurface,
+                    )
+                } else {
+                    it
+                }
+            }
+        }
     val menuMotion = liquidMotion(liquid, motion)
     val trigger = behavior.trigger
     val view = LocalView.current
@@ -329,6 +350,7 @@ internal fun DropdownCore(
         dismissDelayMillis = behavior.dismissDelayMillis,
         anchorSize = { anchor.rect.size },
         onTap = onClick,
+        keepAnchorInPlace = keepAnchorInPlace,
     )
     val controller = engine.controller
     val callbacks = engine.callbacks
@@ -369,7 +391,7 @@ internal fun DropdownCore(
     val barFlex = if (group == null) LocalBarFlex.current else null
     if (barFlex != null) {
         barFlex.visual = if (buttonGlass != null) flex else null
-        barFlex.extraScale = { if (engine.overlayReady) 1f else press.value }
+        barFlex.extraScale = { if (engine.overlayReady && !keepAnchorInPlace) 1f else press.value }
     }
     val flexScope = rememberCoroutineScope()
     val previewOnly = LocalMochiPreviewOnly.current
@@ -427,8 +449,8 @@ internal fun DropdownCore(
                 // 浮层接手画整个按钮组时，组自己不画，这一格照常录进组的内容里（浮层按组画它）
                 // 按钮组里的一格自己从不藏：组藏不藏由浮层管（group.hidden，整组一起），
                 // 不然浮层就绪、动画还没开始的那一帧这一格先没了，组里少一个图标
-                if (engine.overlayReady && group == null) {
-                    // 按 0.3.0：浮层就绪后按钮一律由浮层接手画，原位隐藏
+                if (engine.overlayReady && group == null && !keepAnchorInPlace) {
+                    // 按 0.3.0：非留原位模式下浮层就绪后按钮由浮层接手画，原位隐藏
                     alpha = 0f
                     return@graphicsLayer
                 }
@@ -441,8 +463,8 @@ internal fun DropdownCore(
                     1f
                 }
                 val s = if (group != null) 1f else press.value
-                // 菜单打开后按钮由浮层接手，形变不再叠上去
-                val stretch = buttonGlass != null && !engine.overlayReady
+                // 菜单打开后按钮由浮层接手时形变不再叠上去；留原位模式下按钮始终由原位节点自己驱动形变
+                val stretch = buttonGlass != null && (!engine.overlayReady || keepAnchorInPlace)
                 scaleX = s * (if (stretch) flex.flexX else 1f)
                 scaleY = s * (if (stretch) flex.flexY else 1f)
                 translationX = if (stretch) flex.shift.x else 0f
@@ -459,7 +481,8 @@ internal fun DropdownCore(
                     .takeIf { group == null && buttonGlass == null }
                     ?: Modifier,
             )
-            .sizeIn(minWidth = buttonMinWidth, minHeight = buttonMinHeight),
+            .sizeIn(minWidth = buttonMinWidth, minHeight = buttonMinHeight)
+            .then(if (groupRowHeight != null) GroupMinHeightElement(groupRowHeight) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (buttonGlass != null) GlassSurface(buttonGlass, null, null, Modifier.matchParentSize())
@@ -471,6 +494,8 @@ internal fun DropdownCore(
         CompositionLocalProvider(
             LocalContentColor provides style.onButtonColor,
             LocalBarControlGlass provides null,
+            LocalMochiButtonGroup provides null,
+            LocalButtonGroupRowHeight provides null,
             LocalMochiSingleLineButtonText provides true,
         ) {
             MochiButtonContentRow(
@@ -483,20 +508,25 @@ internal fun DropdownCore(
         // Skiko 的 Popup 会插入一个零尺寸布局。放在按钮内，避免它参与外层 Row 的间距计算。
         val trackAnchor = expanded || engine.overlayVisible
         SideEffect { anchor.tracking = trackAnchor }
-        engine.Overlay(
-            anchorOnScreen = anchor.observed(),
-            trigger = trigger,
-            items = items,
-            selectedIndex = selectedIndex,
-            motion = menuMotion,
-            anchorShape = buttonShape,
-            anchorPadding = buttonPadding,
-            header = header,
-            content = content,
-            contentPadding = contentPadding,
-            group = group,
-            anchorContent = buttonContent,
-        )
+        CompositionLocalProvider(
+            LocalMochiButtonGroup provides null,
+            LocalButtonGroupRowHeight provides null,
+        ) {
+            engine.Overlay(
+                anchorOnScreen = anchor.observed(),
+                trigger = trigger,
+                items = items,
+                selectedIndex = selectedIndex,
+                motion = menuMotion,
+                anchorShape = buttonShape,
+                anchorPadding = buttonPadding,
+                header = header,
+                content = content,
+                contentPadding = contentPadding,
+                group = group,
+                anchorContent = buttonContent,
+            )
+        }
     }
 }
 

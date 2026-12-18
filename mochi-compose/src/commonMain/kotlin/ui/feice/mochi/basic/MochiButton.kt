@@ -279,9 +279,9 @@ public fun MochiButtonGroup(
     }
 }
 
-private val LocalButtonGroupRowHeight = staticCompositionLocalOf<GroupRowHeightHolder?> { null }
+internal val LocalButtonGroupRowHeight = staticCompositionLocalOf<GroupRowHeightHolder?> { null }
 
-private data class GroupMinHeightElement(val holder: GroupRowHeightHolder) : ModifierNodeElement<GroupMinHeightNode>() {
+internal data class GroupMinHeightElement(val holder: GroupRowHeightHolder) : ModifierNodeElement<GroupMinHeightNode>() {
     override fun create(): GroupMinHeightNode = GroupMinHeightNode(holder)
 
     override fun update(node: GroupMinHeightNode) {
@@ -293,7 +293,7 @@ private data class GroupMinHeightElement(val holder: GroupRowHeightHolder) : Mod
     }
 }
 
-private class GroupMinHeightNode(var holder: GroupRowHeightHolder) :
+internal class GroupMinHeightNode(var holder: GroupRowHeightHolder) :
     Modifier.Node(),
     LayoutModifierNode {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {

@@ -29,7 +29,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
@@ -71,8 +70,10 @@ internal class MochiEngine(
     val glow: MochiGlowState,
     val callbacks: MochiCallbacks,
     val elastic: Float,
-    /** 照 FlClash 从按钮长出来、收回按钮（见 DropdownMorph）；false = 长按预览菜单的旧编排 */
+    /** 面板开合统一复用 DropdownMorph 水滴托盘时钟与弹簧 */
     val morph: Boolean = true,
+    /** 非包裹且入口留在原位（不隐藏原入口、不另画收缩水滴，面板仍走同一套水滴托盘开合） */
+    val keepAnchorInPlace: Boolean = !morph,
 ) {
     /** 开始收起时的进度（morph：收起按它折算时间）；null = 在打开 */
     var closeFrom by mutableStateOf<Float?>(null)
@@ -103,6 +104,7 @@ internal fun rememberMochiEngine(
     anchorSize: () -> Size,
     onTap: (() -> Unit)? = null,
     morph: Boolean = true,
+    keepAnchorInPlace: Boolean = !morph,
 ): MochiEngine {
     val progress = remember { Animatable(0f) }
     val effects = remember { Animatable(0f) }
@@ -178,8 +180,19 @@ internal fun rememberMochiEngine(
             tap = if (onTap == null) null else ({ currentOnTap?.invoke() }),
         )
     }
-    val engine = remember(style, callbacks) {
-        MochiEngine(style, controller, progress, effects, press, glow, callbacks, if (reduceMotion) 0f else 1f, morph)
+    val engine = remember(style, callbacks, morph, keepAnchorInPlace) {
+        MochiEngine(
+            style = style,
+            controller = controller,
+            progress = progress,
+            effects = effects,
+            press = press,
+            glow = glow,
+            callbacks = callbacks,
+            elastic = if (reduceMotion) 0f else 1f,
+            morph = true,
+            keepAnchorInPlace = keepAnchorInPlace,
+        )
     }
 
     val framePeriod = rememberFramePeriodNanos()
@@ -187,7 +200,7 @@ internal fun rememberMochiEngine(
         if (expanded) {
             // 收起途中又打开：从和此刻形状一样的打开时刻接着走（见 morphReopenProgress）
             val closing = engine.closeFrom
-            if (engine.morph && closing != null && progress.value > 0f) progress.snapTo(morphReopenProgress(closing, progress.value))
+            if (closing != null && progress.value > 0f) progress.snapTo(morphReopenProgress(closing, progress.value))
             engine.closeFrom = null
             val fresh = !engine.overlayVisible
             if (fresh) {
@@ -197,46 +210,23 @@ internal fun rememberMochiEngine(
             engine.overlayVisible = true
             // 新打开的浮层先等它组合、排版、画完再动，开头几帧不被吞掉（收起途中又打开不等）
             if (fresh) awaitFrameSettle(framePeriod)
-            if (engine.morph) {
-                // FlClash 的时钟：进度线性走 450ms，形状、内容都按时间从 DropdownMorph 算
-                coroutineScope {
-                    launch {
-                        val ms = (MorphOpenSeconds * 1000f * (1f - progress.value)).toInt().coerceAtLeast(1)
-                        progress.animateTo(1f, tween(ms, easing = LinearEasing))
-                    }
-                    launch { effects.animateTo(1f, tween(300, easing = LinearEasing)) }
-                }
-                return@LaunchedEffect
-            }
+            // 包裹与非包裹入口留原位共用同一套时钟：进度线性走 450ms，形状与内容按时间从 DropdownMorph 算
             coroutineScope {
-                launch { progress.animateTo(1f, motion.openSpatial) }
                 launch {
-                    // 内容跟进度走：形状展开到 contentAt 才开始显影
-                    snapshotFlow { progress.value }.first { it >= motion.contentAt }
-                    effects.animateTo(1f, motion.openEffects)
+                    val ms = (MorphOpenSeconds * 1000f * (1f - progress.value)).toInt().coerceAtLeast(1)
+                    progress.animateTo(1f, tween(ms, easing = LinearEasing))
                 }
+                launch { effects.animateTo(1f, tween(300, easing = LinearEasing)) }
             }
         } else if (engine.overlayVisible) {
-            if (engine.morph) {
-                engine.closeFrom = progress.value.coerceAtLeast(1e-3f)
-                controller.hover = -1
-                controller.pointer = null
-                glow.markReleased()
-                coroutineScope {
-                    launch { effects.animateTo(0f, tween(100, easing = LinearEasing)) }
-                    launch { progress.animateTo(0f, tween((MorphCloseSeconds * 1000f).toInt(), easing = LinearEasing)) }
-                }
-                engine.overlayVisible = false
-                engine.overlayReady = false
-                return@LaunchedEffect
-            }
-            coroutineScope {
-                launch { effects.animateTo(0f, motion.closeEffects) }
-                launch { progress.animateTo(0f, motion.closeSpatial) }
-            }
+            engine.closeFrom = progress.value.coerceAtLeast(1e-3f)
             controller.hover = -1
             controller.pointer = null
             glow.markReleased()
+            coroutineScope {
+                launch { effects.animateTo(0f, tween(100, easing = LinearEasing)) }
+                launch { progress.animateTo(0f, tween((MorphCloseSeconds * 1000f).toInt(), easing = LinearEasing)) }
+            }
             engine.overlayVisible = false
             engine.overlayReady = false
         }
@@ -244,7 +234,7 @@ internal fun rememberMochiEngine(
 
     // 光的大小跟着手指「当前所在的元素」走，而不是跟着手势从哪开始：
     // 从按钮按下、不松手滑进面板（或者包裹模式下按钮已经长成面板）时，光要从按钮那么大过渡到面板那一大片
-    val cover = style.openMode == MochiOpenMode.Cover
+    val cover = !keepAnchorInPlace && style.openMode == MochiOpenMode.Cover
     LaunchedEffect(controller, cover) {
         snapshotFlow {
             val p = controller.pointer
@@ -309,7 +299,8 @@ internal fun MochiEngine.Overlay(
             buttonPadding = anchorPadding,
             scrim = scrim,
             matchAnchorWidth = matchAnchorWidth,
-            morph = if (morph) ({ closeFrom }) else null,
+            morph = { closeFrom },
+            keepAnchorInPlace = keepAnchorInPlace,
             onReady = { overlayReady = true },
             overlayVisible = visible,
             header = header,

@@ -57,6 +57,12 @@ internal const val MorphBlendDp = 28f
 /** 托盘边上留给高光的深度（dp）：水滴沉得比这还深才当成融进去了 */
 private const val RimDepthDp = 8f
 
+/** 非包裹且入口留在原位时，起点到目标中心距离大于原位包裹，过冲幅度略收敛使实际像素回弹与包裹一致 */
+private const val KeepAnchorOvershootScale = 0.65f
+
+/** 非包裹且入口留在原位时，初段下沉冲量的有效距离上限（dp），防止高锚点把面板甩得过远 */
+private const val KeepAnchorMaxDipDistanceDp = 120f
+
 /** 有阻尼的弹簧从 0 走到 1（初速 0），t 秒时的位置 */
 private fun spring(stiffness: Float, ratio: Float, t: Float): Float {
     if (t <= 0f) return 0f
@@ -106,17 +112,43 @@ internal class MorphFrame(
 /** 打开到 [t] 秒时托盘、水滴的样子（[card] 是展开后的面板） */
 private class Opening(val platter: Rect, val radius: Float, val droplet: Rect, val progress: Float)
 
-private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float): Opening {
-    val progress = openSpring(t)
+private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float, keepAnchor: Boolean = false): Opening {
+    val rawProgress = openSpring(t)
+    val progress = if (keepAnchor && rawProgress > 1f) {
+        1f + (rawProgress - 1f) * KeepAnchorOvershootScale
+    } else {
+        rawProgress
+    }
     val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / card.width, 1f, progress)
     val height = lerp(card.width, card.height, progress)
     val toCard = card.center.y - anchor.center.y
     val distance = abs(toCard) / density
-    val dip = sign(toCard) * (min(1f, distance / 30f) * 23f + 0.124f * distance) * density * riseAndFall(t, 0.098f, 3.3f)
+    val dipDistance = if (keepAnchor) min(distance, KeepAnchorMaxDipDistanceDp) else distance
+    val dip = sign(toCard) * (min(1f, dipDistance / 30f) * 23f + 0.124f * dipDistance) * density * riseAndFall(t, 0.098f, 3.3f)
     val beyond = beyondRound(anchor)
     val left = (1f - progress).coerceIn(0f, 1f)
-    val center = Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress) + dip)
-    val platter = rectAt(center, max(0f, card.width * scale + beyond.width * left), max(0f, height * scale + beyond.height * left))
+    val platterW = max(0f, card.width * scale + beyond.width * left)
+    val platterH = max(0f, height * scale + beyond.height * left)
+    val center = if (!keepAnchor) {
+        Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress) + dip)
+    } else {
+        val cx = lerp(anchor.center.x, card.center.x, progress)
+        val cy = when {
+            card.top >= anchor.bottom - 1f -> {
+                val top = max(anchor.bottom, lerp(anchor.bottom, card.top, progress) + dip * 0.15f)
+                top + platterH / 2f
+            }
+
+            card.bottom <= anchor.top + 1f -> {
+                val bottom = min(anchor.top, lerp(anchor.top, card.bottom, progress) + dip * 0.15f)
+                bottom - platterH / 2f
+            }
+
+            else -> lerp(anchor.center.y, card.center.y, progress) + dip
+        }
+        Offset(cx, cy)
+    }
+    val platter = rectAt(center, platterW, platterH)
     val corners = cardRadius + card.width * CornersReachPerWidth * cornersLeft(max(0f, t - CornersDelay))
     val extent = lerp(1f, DropletShare, progress)
     val blendPx = MorphBlendDp * density
@@ -177,27 +209,32 @@ private fun containedBlend(blend: Float, platter: Rect, radius: Float, droplet: 
 /**
  * 打开途中（[t] 秒）的一帧。
  * @param anchor 按钮（玻璃按钮就是它的玻璃，纯色按钮外扩一圈）
+ * @param keepAnchor 非包裹且入口留在原位：托盘复用同一套水滴弹簧从入口长出，不另画第二颗收缩水滴与入口并集
  */
-internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float): MorphFrame {
-    val o = opening(t, anchor, card, cardRadius, density)
+internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float, keepAnchor: Boolean = false): MorphFrame {
+    val o = opening(t, anchor, card, cardRadius, density, keepAnchor = keepAnchor)
     val settled = o.progress.coerceIn(0f, 1f)
     val blendPx = MorphBlendDp * density
     // 光滑并集的半径从 0 长起来：一开始就用满半径，两块重叠处会往外鼓出半径的 1/4，按钮在第一帧突然变大、圆角变形
     val ramp = EaseOut.transform((t / BlendRampSeconds).coerceIn(0f, 1f))
-    val blend = if (merged(o.platter, o.radius, o.droplet, blendPx)) 0f else containedBlend(blendPx * ramp, o.platter, o.radius, o.droplet)
+    val blend = if (keepAnchor || merged(o.platter, o.radius, o.droplet, blendPx)) {
+        0f
+    } else {
+        containedBlend(blendPx * ramp, o.platter, o.radius, o.droplet)
+    }
     val under = min(1f, settled / GlyphUnderAt)
     val blur = sqrt((OpenContentBlur * (1f - settled)).pow(2) + (OpenBlurBump * riseAndFall(t, 0.069f, 2.1f)).pow(2))
     return MorphFrame(
         platter = o.platter,
         radius = o.radius,
-        droplet = o.droplet,
+        droplet = if (keepAnchor) o.platter else o.droplet,
         blend = blend,
         settled = settled,
         reveal = settled,
         blur = blur,
         contentScale = o.platter.width / card.width,
-        glyphAlpha = 1f - under,
-        glyphBlur = OpenContentBlur * under,
+        glyphAlpha = if (keepAnchor) 1f else 1f - under,
+        glyphBlur = if (keepAnchor) 0f else OpenContentBlur * under,
         absorbed = 0f,
     )
 }
@@ -205,8 +242,16 @@ internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, de
 /**
  * 收起途中的一帧：从 [startT]（收起时还在打开就是那时的打开秒数，开完了是 null）开始收了 [t] 秒
  */
-internal fun morphClose(t: Float, startT: Float?, anchor: Rect, card: Rect, cardRadius: Float, density: Float): MorphFrame {
-    val o = startT?.let { opening(it, anchor, card, cardRadius, density) }
+internal fun morphClose(
+    t: Float,
+    startT: Float?,
+    anchor: Rect,
+    card: Rect,
+    cardRadius: Float,
+    density: Float,
+    keepAnchor: Boolean = false,
+): MorphFrame {
+    val o = startT?.let { opening(it, anchor, card, cardRadius, density, keepAnchor = keepAnchor) }
     val from = o?.platter ?: card
     val fromRadius = o?.radius ?: cardRadius
     val fromDroplet = o?.droplet ?: rectAt(
@@ -225,22 +270,47 @@ internal fun morphClose(t: Float, startT: Float?, anchor: Rect, card: Rect, card
     val scale = lerp(1f, PlatterInControl * min(anchor.width, anchor.height) / max(from.width, from.height), progress)
     val beyond = beyondRound(anchor)
     val pc = progress.coerceIn(0f, 1f)
-    val platter = rectAt(
-        Offset(lerp(from.center.x, anchor.center.x, progress), lerp(from.center.y, anchor.center.y, progress) + away * dip * ringing),
-        max(0f, from.width * scale + beyond.width * pc),
-        max(0f, lerp(from.height, from.width, progress) * scale + beyond.height * pc),
-    )
+    val platterW = max(0f, from.width * scale + beyond.width * pc)
+    val platterH = max(0f, lerp(from.height, from.width, progress) * scale + beyond.height * pc)
+    val platterCenter = if (!keepAnchor) {
+        Offset(lerp(from.center.x, anchor.center.x, progress), lerp(from.center.y, anchor.center.y, progress) + away * dip * ringing)
+    } else {
+        val cx = lerp(from.center.x, anchor.center.x, progress)
+        val cy = when {
+            card.top >= anchor.bottom - 1f -> {
+                val top = max(anchor.bottom, lerp(from.top, anchor.bottom, progress) + away * dip * ringing * 0.15f)
+                top + platterH / 2f
+            }
+
+            card.bottom <= anchor.top + 1f -> {
+                val bottom = min(anchor.top, lerp(from.bottom, anchor.top, progress) + away * dip * ringing * 0.15f)
+                bottom - platterH / 2f
+            }
+
+            else -> lerp(from.center.y, anchor.center.y, progress) + away * dip * ringing
+        }
+        Offset(cx, cy)
+    }
+    val platter = rectAt(platterCenter, platterW, platterH)
     val radius = max(0f, lerp(fromRadius, from.width / 2f, progress) * scale)
-    val droplet = rectAt(
-        Offset(
-            lerp(fromDroplet.center.x, anchor.center.x, progress),
-            lerp(fromDroplet.center.y, anchor.center.y, progress) - away * lift * ringing,
-        ),
-        lerp(fromDroplet.width, anchor.width, progress),
-        lerp(fromDroplet.height, anchor.height, progress),
-    )
+    val droplet = if (keepAnchor) {
+        platter
+    } else {
+        rectAt(
+            Offset(
+                lerp(fromDroplet.center.x, anchor.center.x, progress),
+                lerp(fromDroplet.center.y, anchor.center.y, progress) - away * lift * ringing,
+            ),
+            lerp(fromDroplet.width, anchor.width, progress),
+            lerp(fromDroplet.height, anchor.height, progress),
+        )
+    }
     val absorbed = EaseInOut.transform(((t / MorphCloseSeconds - 0.6f) / 0.3f).coerceIn(0f, 1f))
-    val blend = containedBlend(MorphBlendDp * density * min(1f, t / 0.05f) * (1f - absorbed), platter, radius, droplet)
+    val blend = if (keepAnchor) {
+        0f
+    } else {
+        containedBlend(MorphBlendDp * density * min(1f, t / 0.05f) * (1f - absorbed), platter, radius, droplet)
+    }
     val out = EaseOut.transform((t / ContentOut).coerceIn(0f, 1f))
     val reveal = (o?.progress?.coerceIn(0f, 1f) ?: 1f) * (1f - out)
     return MorphFrame(
@@ -252,7 +322,7 @@ internal fun morphClose(t: Float, startT: Float?, anchor: Rect, card: Rect, card
         reveal = reveal,
         blur = MaxContentBlur * (1f - reveal),
         contentScale = min(platter.width / card.width, platter.height / card.height),
-        glyphAlpha = lerp(0.2f, 1f, GlyphCurve.transform((t / GlyphIn).coerceIn(0f, 1f))),
+        glyphAlpha = if (keepAnchor) 1f else lerp(0.2f, 1f, GlyphCurve.transform((t / GlyphIn).coerceIn(0f, 1f))),
         glyphBlur = 0f,
         absorbed = absorbed,
     )
