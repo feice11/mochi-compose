@@ -119,6 +119,7 @@ internal fun DemoPage(
                 Modifier
                     .fillMaxSize()
                     .demoReadableWidth()
+                    .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
                     .padding(top = MochiTitleBarDefaults.Height),
                 content = overlay,
