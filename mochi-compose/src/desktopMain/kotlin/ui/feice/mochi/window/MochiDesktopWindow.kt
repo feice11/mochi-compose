@@ -33,7 +33,6 @@ import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
 import kotlinx.coroutines.delay
 import ui.feice.mochi.theme.MochiDefaults
-import ui.feice.mochi.theme.isMochiDesktopSubpixelTextDefault
 
 /**
  * [MochiDesktopWindow] 与 [MochiDesktopWindowFrame] 提供给自定义顶栏与页面正文的窗口控制上下文。
@@ -88,12 +87,6 @@ public val isMochiNativeWindowsFrameSupported: Boolean
     get() = WindowsNativeFrame.isSupported
 
 /**
- * 桌面窗口锐利文字（ClearType 次像素抗锯齿）的平台默认值：Windows 默认开启（`true`），其他操作系统默认关闭（`false`）。
- */
-public val isMochiSubpixelTextDefaultEnabled: Boolean
-    get() = isMochiDesktopSubpixelTextDefault
-
-/**
  * 一行接入的 Mochi 桌面窗口宿主：
  * - Windows 64 位下自动挂载 `WS_OVERLAPPEDWINDOW` + DWM 原生无边框桥接，完整保留系统打开/最小化/最大化/还原/关闭过渡动画、
  *   Aero Snap、`Win+方向键`、最大化精确对齐显示器工作区（不盖任务栏）以及拖拽顶边不越出显示器工作区顶边；
@@ -116,7 +109,6 @@ public fun MochiDesktopWindow(
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     backEnabled: Boolean = true,
     fallbackOnBack: (() -> Boolean)? = null,
-    subpixelText: Boolean = isMochiSubpixelTextDefaultEnabled,
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     titleBarIcon: @Composable () -> Unit = {},
@@ -157,7 +149,6 @@ public fun MochiDesktopWindow(
                 controlsStyle = controlsStyle,
                 trafficLightOrder = trafficLightOrder,
                 labels = labels,
-                subpixelText = subpixelText,
                 backEnabled = backEnabled,
                 fallbackOnBack = fallbackOnBack,
                 onBindBackDispatcher = { registeredBackDispatcher = it },
@@ -187,7 +178,6 @@ public fun MochiDesktopWindowFrame(
     trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
-    subpixelText: Boolean = isMochiSubpixelTextDefaultEnabled,
     backEnabled: Boolean = true,
     fallbackOnBack: (() -> Boolean)? = null,
     backState: MochiWindowBackState = rememberMochiWindowBackState(
@@ -213,7 +203,6 @@ public fun MochiDesktopWindowFrame(
         trafficLightOrder = trafficLightOrder,
         trafficLightColors = trafficLightColors,
         labels = labels,
-        subpixelText = subpixelText,
         backState = backState,
         hitRegions = hitRegions,
         onBindBackDispatcher = null,
@@ -240,7 +229,6 @@ internal fun MochiDesktopWindowFrameImpl(
     topBar: (@Composable MochiDesktopWindowScope.() -> Unit)?,
     modifier: Modifier = Modifier,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
-    subpixelText: Boolean = isMochiSubpixelTextDefaultEnabled,
     backEnabled: Boolean = true,
     fallbackOnBack: (() -> Boolean)? = null,
     backState: MochiWindowBackState = rememberMochiWindowBackState(
@@ -272,7 +260,6 @@ internal fun MochiDesktopWindowFrameImpl(
         resizable = resizable,
         minimumSize = minimumSize,
         awtIcons = awtIcons,
-        subpixelText = subpixelText,
     )
 
     DisposableEffect(backState, onBindBackDispatcher) {
@@ -308,7 +295,6 @@ internal fun MochiDesktopWindowFrameImpl(
             controlsStyle = controlsStyle,
             trafficLightOrder = trafficLightOrder,
             trafficLightColors = trafficLightColors,
-            subpixelText = subpixelText,
             backState = backState,
             labels = labels,
             hitRegions = hitRegions,
@@ -372,12 +358,10 @@ private fun InstallMochiSystemWindowChrome(
     resizable: Boolean,
     minimumSize: Dimension,
     awtIcons: List<AwtImage>,
-    subpixelText: Boolean,
 ) {
     val bgArgb = MochiDefaults.groupedBackground().toArgb()
-    val currentSubpixel by rememberUpdatedState(subpixelText)
     SideEffect {
-        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb, subpixelText)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
         if (WindowsNativeFrame.isSupported) {
             WindowsNativeFrame.updateBackground(window, bgArgb)
         }
@@ -391,10 +375,10 @@ private fun InstallMochiSystemWindowChrome(
         if (awtIcons.isNotEmpty()) {
             window.iconImages = awtIcons
         }
-        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb, currentSubpixel)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
         val display = HierarchyListener {
             if (it.changeFlags and HierarchyEvent.DISPLAYABILITY_CHANGED.toLong() != 0L && window.isDisplayable) {
-                DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb, currentSubpixel)
+                DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
                 WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             }
         }
@@ -411,13 +395,13 @@ private fun InstallMochiSystemWindowChrome(
         }
     }
     LaunchedEffect(window) {
-        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb, currentSubpixel)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
         if (WindowsNativeFrame.isSupported && window.isDisplayable) {
             WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             WindowsNativeFrame.refreshChildren(window)
         }
         delay(120)
-        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb, currentSubpixel)
+        DesktopSkiaLayerBridge.syncWindow(window, state, bgArgb)
         if (WindowsNativeFrame.isSupported && window.isDisplayable) {
             WindowsNativeFrame.install(window, state, hitRegions, resizable, bgArgb)
             WindowsNativeFrame.refreshChildren(window)

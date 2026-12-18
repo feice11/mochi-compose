@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removed the desktop ClearType subpixel text option (`subpixelText`, `isMochiSubpixelTextDefaultEnabled`, and `ProvideMochiDesktopTypography`) and the Theme tab toggle; desktop windows now use Compose's default grayscale anti-aliasing.
+  移除桌面端「锐利文字（ClearType）」选项（`subpixelText`、`isMochiSubpixelTextDefaultEnabled` 与 `ProvideMochiDesktopTypography`）及示例「主题」页开关，桌面窗口回到 Compose 默认灰度抗锯齿。
 - Full-screen sheets (`MochiSheet` and `MochiShareSheet`) now hand downward drags back to the sheet once inner content scrolls to the top, keep the expanded header below `MochiWindowTitleBar` on desktop, and settle to half height or dismiss by drag distance and release velocity. Fixed gray and black backdrop flashes and short durations in Material 3 page transitions (`MaterialSharedAxisX/Y/Z`, `MaterialFadeThrough`, `MaterialFade`, and `MaterialContainerTransform`), and added four Mochi presets to [`MochiPageTransition`](docs/guide/navigation.md): `MochiDepthPush`, `MochiCardLift`, `MochiBottomPush`, and `MochiBlurFade`.
   全屏状态下的底部面板（`MochiSheet` 与 `MochiShareSheet`）在内部列表滚回顶部后继续下拉可直接跟手下移，桌面端展开时避让 `MochiWindowTitleBar` 拖拽热区，松手按位移与速度退回半屏或关闭。修复 Material 3 页面转场（`MaterialSharedAxisX/Y/Z`、`MaterialFadeThrough`、`MaterialFade`、`MaterialContainerTransform`）进出闪灰闪黑与时长过短的问题，并在 [`MochiPageTransition`](docs/zh_CN/guide/navigation.md) 中新增 `MochiDepthPush`、`MochiCardLift`、`MochiBottomPush`、`MochiBlurFade` 四种转场预设。
 

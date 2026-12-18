@@ -31,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -80,11 +79,9 @@ import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import ui.feice.mochi.navigation.LocalMochiWindowHandlesBack
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.LocalMochiControlPalette
-import ui.feice.mochi.theme.LocalMochiDesktopSubpixelText
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.theme.ProvideMochiDesktopTypography
 import ui.feice.mochi.utils.LocalDesktopTitleBarInsetPx
 
 /**
@@ -505,7 +502,6 @@ public fun MochiWindowScaffold(
     controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
     trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
-    subpixelText: Boolean = LocalMochiDesktopSubpixelText.current,
     backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     hitRegions: MochiWindowHitRegions? = null,
@@ -523,7 +519,6 @@ public fun MochiWindowScaffold(
         controlsStyle = controlsStyle,
         trafficLightOrder = trafficLightOrder,
         trafficLightColors = trafficLightColors,
-        subpixelText = subpixelText,
         backState = backState,
         labels = labels,
         hitRegions = hitRegions,
@@ -567,7 +562,6 @@ internal fun MochiWindowScaffoldLayout(
     controlsStyle: MochiWindowControlsStyle = MochiWindowControlsStyle.TrafficLights,
     trafficLightOrder: MochiWindowTrafficLightOrder = MochiWindowTrafficLightOrder.RightAligned,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
-    subpixelText: Boolean = LocalMochiDesktopSubpixelText.current,
     backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     hitRegions: MochiWindowHitRegions? = null,
@@ -630,49 +624,41 @@ internal fun MochiWindowScaffoldLayout(
     var measuredTopBarPx by remember { mutableIntStateOf(0) }
     val effectiveTopBarInsetPx = if (measuredTopBarPx > 0) measuredTopBarPx else fallbackTopBarPx
 
-    val windowTransparent = DesktopSkiaLayerBridge.isWindowTransparent(window)
-    if (window != null) {
-        SideEffect {
-            DesktopSkiaLayerBridge.updateSubpixelText(window, subpixelText)
-        }
-    }
     CompositionLocalProvider(
         LocalDesktopWindowGlassSource provides glassSource,
         LocalDesktopModalWindowControls provides modalControls,
         LocalDesktopTitleBarInsetPx provides effectiveTopBarInsetPx,
         LocalMochiWindowHandlesBack provides (backState != null),
     ) {
-        ProvideMochiDesktopTypography(subpixelText = subpixelText, windowTransparent = windowTransparent) {
-            MochiDesktopIconTooltipHost(
-                window = window,
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(background)
-                    .then(
-                        if (backState != null) {
-                            Modifier
-                                .mochiMouseBackButton(backState::navigateBack)
-                                .mochiKeyboardBackShortcut(backState::navigateBack)
-                        } else {
-                            Modifier
-                        },
-                    ),
-            ) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders),
-                ) {
-                    Box(
+        MochiDesktopIconTooltipHost(
+            window = window,
+            modifier = modifier
+                .fillMaxSize()
+                .background(background)
+                .then(
+                    if (backState != null) {
                         Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { measuredTopBarPx = it.height },
-                    ) {
-                        topBar()
-                    }
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        content()
-                    }
+                            .mochiMouseBackButton(backState::navigateBack)
+                            .mochiKeyboardBackShortcut(backState::navigateBack)
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { measuredTopBarPx = it.height },
+                ) {
+                    topBar()
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    content()
                 }
             }
         }

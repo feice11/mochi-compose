@@ -15,7 +15,6 @@
 - **窗口级返回路由**：内置 `MochiWindowBackState` 与 `NavigationEventDispatcher` 宿主，统一接管页内 `BackHandler`、鼠标侧键（`PointerButton.Back` / `XButton1`）以及 `Alt + ←` 键盘返回快捷键。
 - **模态遮罩同步压暗**：配合 `MochiDesktopTopBar`、`MochiWindowTitleBar` 或 `MochiWindowScaffold` 使用时，页内弹出对话框、底部面板或菜单期间顶栏背景会随遮罩同步压暗，同时保持最外侧窗口控制按钮在遮罩层之上可点击、可关闭窗口。
 - **滚轮与精确触控板分流**：默认关闭 Compose Desktop 内置的 100ms 匀速滚轮动画。离散鼠标滚轮由帧同步指数衰减平滑器（`tau = 34ms`）驱动，拨动当帧即刻响应、连续拨轮叠加提速、到边界即停且不拉出橡皮筋；Windows 精确触控板连续 `WM_MOUSEWHEEL` 流零延迟 1:1 直通，保留系统驱动原生惯性与边界弹性。
-- **ClearType 次像素文字光栅化**：提供 `subpixelText` 开关（默认值 `isMochiSubpixelTextDefaultEnabled`：Windows 为 `true`，macOS 与 Linux 为 `false`），也可在自定义窗口中直接调用 `ProvideMochiDesktopTypography(subpixelText = ...)`。开启且宿主为开启 ClearType 的不透明窗口时，底层 `SkiaLayer` 像素几何对齐系统 `RGB_H` / `BGR_H`，并为 `MochiTheme.textStyles` 注入 `FontSmoothing.SubpixelAntiAlias` 与对应字阶的 `FontHinting`；设为 `false` 时回到 Compose 默认灰度抗锯齿并将 `SkiaLayer` 像素几何重置为 `UNKNOWN`，运行时切换即时生效。液态玻璃、磨砂栏及过渡模糊动效进行中的离屏图层按半透明合成规则保持灰度抗锯齿。
 - **缩放防黑边与运行时 DPI / 分辨率同步**：Direct3D 渲染与原生 `WM_ERASEBKGND` 同步填充当前主题实色背景，并在 `SkiaLayer.reshape` 首帧绘制前同步触发布局更新；接管 `WM_DPICHANGED`、`WM_DISPLAYCHANGE` 与 `WM_SETTINGCHANGE`，运行中更改系统缩放比例或屏幕分辨率时自动重对齐显示器工作区、子画布尺寸、`LocalDensity` 与顶栏命中坐标。
 
 ```kotlin
@@ -116,7 +115,6 @@ fun main() = application {
 | `labels` | `MochiWindowControlLabels` | `MochiWindowControlLabels()` | 返回与窗口控制按钮的无障碍及提示文案 |
 | `backEnabled` | `Boolean` | `true` | 是否启用鼠标侧键与 `Alt + ←` 窗口级返回 |
 | `fallbackOnBack` | `(() -> Boolean)?` | `null` | 页内无活跃 `BackHandler` 时的兜底返回处理 |
-| `subpixelText` | `Boolean` | `isMochiSubpixelTextDefaultEnabled` | 是否启用 ClearType 次像素文字光栅化（Windows 默认 `true`，其他系统默认 `false`；关闭时回到 Compose 默认灰度抗锯齿，运行时切换即时生效） |
 | `onPreviewKeyEvent` | `(KeyEvent) -> Boolean` | `{ false }` | 先于窗口快捷键执行的按键预览回调 |
 | `onKeyEvent` | `(KeyEvent) -> Boolean` | `{ false }` | 常规按键回调（优先于 `Alt + ←`） |
 | `titleBarIcon` | `@Composable () -> Unit` | `{}` | 默认 `MochiWindowTitleBar` 左侧的品牌小图标 |
