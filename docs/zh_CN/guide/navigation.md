@@ -104,7 +104,7 @@ fun MapNavigation(
 | `MaterialSharedAxisZ` | Material 3 纵深共享轴（`smooth(460)`，约 `300ms`）：旧页放大至 `1.08x` 退让淡出，新页带实色背景自 `0.90x` 放大至 `1.0x` 覆盖 |
 | `MaterialFadeThrough` | Material 3 淡入穿透（`smooth(460)`，约 `300ms`）：在恒定页面背景画布上先出后入，旧页先行微敛淡出净空，新页随后自 `0.92x` 舒展至 `1.0x` 并淡入 |
 | `MaterialContainerTransform` | Material 3 容器变换（`smooth(480)`，约 `450–480ms`）：配合 `mochiNavSource` + `from = key` 时以临界阻尼零回弹曲线展开来源卡片并叠加轻量背景压暗；省略 `from` 时自居中 `28.dp` G2 圆角容器展开至窗口轮廓 |
-| `MaterialFade` | Material 3 纯净淡入淡出（`smooth(400)`）：底层页全程保持 `1.0x` 原位不透明托底，顶层页带实色背景原位淡入覆盖与淡出 |
+| `MaterialFade` | Material 3 淡入淡出（进入约 `150ms` 线性显影、退出约 `75–80ms`）：底层页保持原位不透明托底，顶层页实色背景先行不透明遮蔽旧页，随后内容自 `0.80x` 放大至 `1.0x` 快速显影，避免两页文字叠影 |
 
 ### MochiNavSpec 与 MochiNavDefaults.spec()
 

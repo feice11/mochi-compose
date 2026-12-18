@@ -104,7 +104,7 @@ Every preset is driven by `MochiSprings` and `MochiMotionTokens`, supporting ent
 | `MaterialSharedAxisZ` | Material 3 depth shared axis (`smooth(460)`, ~`300ms`): outgoing page scales to `1.08x` and fades out while the solid-backed incoming page grows from `0.90x` to `1.0x` |
 | `MaterialFadeThrough` | Material 3 fade through (`smooth(460)`, ~`300ms`): outgoing page fades out first on the constant page canvas before the incoming page expands from `0.92x` to `1.0x` and fades in |
 | `MaterialContainerTransform` | Material 3 container transform (`smooth(480)`, ~`450–480ms`): expands a registered `mochiNavSource` card on a critically damped zero-bounce curve with a light background scrim when `from = key` is passed, or unfolds from a centered `28.dp` G2 rounded container when omitted |
-| `MaterialFade` | Material 3 pure fade (`smooth(400)`): underlying page remains stationary and opaque at `1.0x` while the solid-backed top page fades in and out in place |
+| `MaterialFade` | Material 3 fade (~`150ms` linear fade-in, ~`75–80ms` exit): underlying page stays stationary and opaque while the top page's solid background turns opaque ahead of its `0.80x` to `1.0x` scaling content, preventing double-text overlap |
 
 ### MochiNavSpec and MochiNavDefaults.spec()
 

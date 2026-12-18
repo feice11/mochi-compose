@@ -582,9 +582,9 @@ private fun presetDemoSpec(preset: MochiPageTransition): PresetDemoSpec = when (
         preset = preset,
         rowTitle = tr("淡入淡出", "Fade", "Fundido"),
         rowSubtitle = tr(
-            "旧页保持原位不透明托底，新页带实色背景在原位淡入覆盖",
-            "Keeps the base page opaque while the incoming page fades in over it",
-            "Mantiene la base opaca mientras la nueva página aparece encima",
+            "实色背景先遮蔽旧页，新页内容自 0.80x 放大并在约 150ms 线性显影，退出约 75ms",
+            "Opaque backdrop covers first while content scales from 0.80x in 150ms and exits in 75ms",
+            "El fondo opaco cubre primero mientras el contenido escala desde 0.80x en 150ms y sale en 75ms",
         ),
         detailPageTitle = tr("键盘快捷键方案", "Keyboard shortcut map", "Mapa de atajos"),
         recordSectionHeader = tr("导航键位", "Navigation bindings", "Atajos de navegación"),
@@ -593,8 +593,8 @@ private fun presetDemoSpec(preset: MochiPageTransition): PresetDemoSpec = when (
             tr("全局目录搜索", "Global search", "Búsqueda global") to "Ctrl + K",
             tr("关闭当前弹层", "Dismiss overlay", "Cerrar superposición") to "Esc",
         ),
-        geometryParameter = tr("底层 1.0x 不透明，顶层原位淡化", "1.0x opaque base, top fade", "Base opaca 1.0x, fundido superior"),
-        springParameter = "MochiSprings.smooth(400)",
+        geometryParameter = tr("实色遮底，顶层 0.80x 放大显影", "Opaque cover, 0.80x scale-in", "Fondo opaco, escala 0.80x"),
+        springParameter = "tween(150ms linear / 80ms exit)",
     )
 
     MochiPageTransition.MaterialContainerTransform -> PresetDemoSpec(
