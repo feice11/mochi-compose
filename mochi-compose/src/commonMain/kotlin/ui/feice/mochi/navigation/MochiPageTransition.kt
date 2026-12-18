@@ -4,6 +4,8 @@
 package ui.feice.mochi.navigation
 
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -122,8 +124,8 @@ public enum class MochiPageTransition {
     MaterialContainerTransform,
 
     /**
-     * Material 3 纯净淡入淡出（Fade）：
-     * 底层页全程保持原位不透明静止托底，顶层页带实色画布平滑淡入覆盖，返回时原位淡出。
+     * Material 3 淡入淡出（Fade）：
+     * 底层页保持原位不透明托底，顶层页实色背景先行遮蔽旧页后，内容自 `0.80×` 放大至 `1.0×` 并在前约 `150ms` 线性显影至不透明，退出约 `75–80ms` 快速收起。
      */
     MaterialFade,
     ;
@@ -211,7 +213,7 @@ internal fun MochiPageTransition.enterSpring(spec: MochiNavSpec): AnimationSpec<
 
     MochiPageTransition.MaterialContainerTransform -> MaterialContainerSpring
 
-    MochiPageTransition.MaterialFade -> MaterialFadeSpring
+    MochiPageTransition.MaterialFade -> MaterialFadeEnterSpec
 }
 
 internal fun MochiPageTransition.exitSpring(spec: MochiNavSpec): AnimationSpec<Float> = when (this) {
@@ -237,7 +239,7 @@ internal fun MochiPageTransition.exitSpring(spec: MochiNavSpec): AnimationSpec<F
 
     MochiPageTransition.MaterialContainerTransform -> MaterialContainerSpring
 
-    MochiPageTransition.MaterialFade -> MaterialFadeSpring
+    MochiPageTransition.MaterialFade -> MaterialFadeExitSpec
 }
 
 /** `MaterialContainerTransform` 带 `mochiNavSource` 时统一使用的无回弹临界阻尼容器弹簧（约 450–480ms）。 */
@@ -256,8 +258,10 @@ private val MaterialSharedAxisSpring: AnimationSpec<Float> =
     MochiSprings.smooth(460, visibilityThreshold = 0.0005f)
 private val MaterialContainerSpring: AnimationSpec<Float> =
     MochiSprings.smooth(480, visibilityThreshold = 0.0005f)
-private val MaterialFadeSpring: AnimationSpec<Float> =
-    MochiSprings.smooth(400, visibilityThreshold = 0.0005f)
+private val MaterialFadeEnterSpec: AnimationSpec<Float> =
+    tween(durationMillis = 200, easing = LinearEasing)
+private val MaterialFadeExitSpec: AnimationSpec<Float> =
+    tween(durationMillis = 80, easing = LinearEasing)
 
 internal val ModalTopRestGap = 24.dp
 internal val ModalTopCornerRadius = 22.dp
@@ -280,6 +284,8 @@ internal class NavSlideTransformBuf {
     var scale: Float = 1f
     var origin: TransformOrigin = TransformOrigin.Center
     var alpha: Float = 1f
+    var contentAlpha: Float = 1f
+    var contentScale: Float = 1f
     var blurPx: Float = 0f
     var clipRect: Rect = Rect.Zero
     var hasCustomClipRect: Boolean = false
@@ -294,6 +300,8 @@ internal class NavSlideTransformBuf {
         scale = 1f
         origin = TransformOrigin.Center
         alpha = 1f
+        contentAlpha = 1f
+        contentScale = 1f
         blurPx = 0f
         clipRect = Rect(Offset.Zero, fullSize)
         hasCustomClipRect = false
@@ -547,7 +555,12 @@ internal fun computeOverSlideTransform(
         }
 
         MochiPageTransition.MaterialFade -> {
-            out.alpha = smoothstep(0.02f, 0.96f, p)
+            // M3 Fade：顶层全幅实色背景先快速不透明遮蔽旧页，内容随后自 0.80x 放大并在前约 150ms（p <= 0.75）线性到 1，彻底消除两页文字重影
+            out.alpha = (p / 0.34f).coerceIn(0f, 1f)
+            out.contentAlpha = ((p - 0.32f) / 0.43f).coerceIn(0f, 1f)
+            val scalePhase = ((p - 0.24f) / 0.76f).coerceIn(0f, 1f)
+            val easedScale = 1f - (1f - scalePhase) * (1f - scalePhase)
+            out.contentScale = lerp(0.80f, 1f, easedScale)
         }
     }
 }

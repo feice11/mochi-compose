@@ -1173,14 +1173,27 @@ private fun resolveNavCanvasColor(
     hasStackedSheet: Boolean,
 ): Color {
     val entries = navigator.entries
+    val topEntry = entries.lastOrNull()
+    val topTr = topEntry?.let { navigator.effectiveTransition(it) }
     val useBlackRecess = hasStackedSheet ||
-        (geo.spec.underScale < 0.999f && entries.any { it.source != null && it.inTransition })
+        (
+            entries.any { it.source != null && it.inTransition } &&
+                (geo.spec.underScale < 0.999f || topTr == MochiPageTransition.IosZoom)
+            )
     if (useBlackRecess) return geo.spec.backdrop
-    val topEntry = entries.lastOrNull() ?: return pushBackdrop
+    if (topEntry == null || topTr == null) return pushBackdrop
+    if (topEntry.source == null && (
+            topTr == MochiPageTransition.IosPush ||
+                topTr == MochiPageTransition.DesktopVertical ||
+                topTr == MochiPageTransition.IosCover ||
+                topTr == MochiPageTransition.IosZoom
+            )
+    ) {
+        return pushBackdrop
+    }
     val underEntry = navigator.under(topEntry)
     val underBg = underEntry?.pageBackground?.takeOrElse { pushBackdrop } ?: pushBackdrop
     val topBg = topEntry.pageBackground.takeOrElse { pushBackdrop }
-    val topTr = navigator.effectiveTransition(topEntry)
     if (topEntry.source == null && underEntry != null && topTr.recessesUnderlyingInDepth) {
         return lerp(underBg, Color.Black, if (isDarkTheme) 0.42f else 0.14f)
     }
@@ -1215,18 +1228,23 @@ private fun WindowBackdropHost(
             .fillMaxSize()
             .mochiWindowBackdropSource(backdrop, capture, captureMaxHeightPx)
             .drawBehind {
-                if (!capture) return@drawBehind
-                val hasStackedSheet = navigator.entries.any {
-                    it.source == null && navigator.under(it) != null && !navigator.effectiveTransition(it).hidesUnderlyingAtRest
-                }
-                if (!navigator.isTransitioning && !hasStackedSheet) return@drawBehind
+                if (!capture || !navigator.isTransitioning) return@drawBehind
+                val topEntry = navigator.entries.lastOrNull() ?: return@drawBehind
+                val topTr = navigator.effectiveTransition(topEntry)
+                val needsCanvasInBackdrop = topEntry.source == null && (
+                    topTr == MochiPageTransition.MaterialFadeThrough ||
+                        topTr == MochiPageTransition.MaterialSharedAxisX ||
+                        topTr == MochiPageTransition.MaterialSharedAxisY ||
+                        topTr == MochiPageTransition.MaterialSharedAxisZ
+                    )
+                if (!needsCanvasInBackdrop) return@drawBehind
                 drawRect(
                     resolveNavCanvasColor(
                         navigator = navigator,
                         geo = geo,
                         pushBackdrop = pushBackdrop,
                         isDarkTheme = isDarkTheme,
-                        hasStackedSheet = hasStackedSheet,
+                        hasStackedSheet = false,
                     ),
                 )
             },
@@ -1478,16 +1496,21 @@ private fun EntryLayer(
                         scaleX = k
                         scaleY = k
                     } else {
-                        scaleX = 1f
-                        scaleY = 1f
+                        val cs = geo.slideContentScale(e)
+                        if (cs != 1f) transformOrigin = TransformOrigin.Center
+                        scaleX = cs
+                        scaleY = cs
                     }
                 }
                 .graphicsLayer {
                     val morphing = geo.isSourceMorphing(e)
                     val above = geo.nav.above(e)
-                    val needOffscreen = morphing || (above != null && above.source != null && above.inTransition)
+                    val slideContentAlpha = if (morphing) 1f else geo.slideContentAlpha(e)
+                    val needOffscreen = morphing ||
+                        slideContentAlpha < 0.999f ||
+                        (above != null && above.source != null && above.inTransition)
                     compositingStrategy = if (needOffscreen) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                    alpha = if (morphing) geo.frame(e).pageAlpha else 1f
+                    alpha = if (morphing) geo.frame(e).pageAlpha else slideContentAlpha
                 }
                 .drawWithContent {
                     if (surface != null && geo.isSourceMorphing(e)) {

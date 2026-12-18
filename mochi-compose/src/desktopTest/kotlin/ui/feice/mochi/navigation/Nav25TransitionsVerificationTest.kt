@@ -142,12 +142,12 @@ class Nav25TransitionsVerificationTest {
         TransitionCase(
             preset = MochiPageTransition.MaterialFade,
             useSourceCard = false,
-            label = "MaterialFade（底层 1.0x 不透明静止托底，顶层原位淡化，smooth 400ms）",
+            label = "MaterialFade（M3 规范：实色背景先行遮底，内容 0.80x→1.0x 前 150ms 线性到 1，退出 80ms）",
             accent = Color(0xFF4338CA),
             detailTitle = "键盘快捷键方案",
             metricLabel = "返回上一页",
             metricValue = "Alt + Left",
-            minActiveFrames1x = 14,
+            minActiveFrames1x = 10,
         ),
         TransitionCase(
             preset = MochiPageTransition.MaterialContainerTransform,
@@ -598,9 +598,10 @@ class Nav25TransitionsVerificationTest {
                 val cornerRgb = img.getRGB(2, 2) and 0xFFFFFF
                 assertTrue("$label 第 $idx 帧左上角出现纯黑底色像素", cornerRgb != 0x000000)
             } else {
-                // 纯黑深色模式下：恒定实色托底或容器变形的转场（MaterialFade、MaterialContainerTransform 与 4 种新 Mochi 预设）
-                // 绝不允许整屏卡片与顶栏同时消失跌成接近 0 的全黑空帧；FadeThrough 与 SharedAxis 在分组纯黑画布上执行先出后入交接。
+                // 纯黑深色模式下：容器变形与缩退/柔焦转场（MaterialContainerTransform 与 4 种新 Mochi 预设）
+                // 绝不允许整屏卡片与顶栏同时消失跌成接近 0 的全黑空帧；FadeThrough、SharedAxis 与实色先行遮底的 MaterialFade 在纯黑页面画布上执行无重影交接。
                 val usesCanvasOutThenIn = preset == MochiPageTransition.MaterialFadeThrough ||
+                    preset == MochiPageTransition.MaterialFade ||
                     preset == MochiPageTransition.MaterialSharedAxisX ||
                     preset == MochiPageTransition.MaterialSharedAxisY ||
                     preset == MochiPageTransition.MaterialSharedAxisZ

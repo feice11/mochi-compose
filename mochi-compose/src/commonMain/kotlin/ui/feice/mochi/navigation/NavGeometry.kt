@@ -247,6 +247,24 @@ internal class NavGeometry(val nav: MochiNavigator) {
         return r.height * size.width / r.width.coerceAtLeast(1e-3f)
     }
 
+    /** 仅 [MochiPageTransition.MaterialFade] 分离实色背景层与内容缩放层（`0.80x -> 1.0x`），其余预设恒为 `1f`。 */
+    fun slideContentScale(e: MochiNavEntry): Float {
+        if (e.source != null || nav.under(e) == null) return 1f
+        if (nav.effectiveTransition(e) != MochiPageTransition.MaterialFade) return 1f
+        val p = slideProgress(e).coerceIn(0f, 1f)
+        val scalePhase = ((p - 0.24f) / 0.76f).coerceIn(0f, 1f)
+        val easedScale = 1f - (1f - scalePhase) * (1f - scalePhase)
+        return lerp(0.80f, 1f, easedScale)
+    }
+
+    /** 仅 [MochiPageTransition.MaterialFade] 让顶层实色背景先于内容不透明以消除文字重影，其余预设恒为 `1f`。 */
+    fun slideContentAlpha(e: MochiNavEntry): Float {
+        if (e.source != null || nav.under(e) == null) return 1f
+        if (nav.effectiveTransition(e) != MochiPageTransition.MaterialFade) return 1f
+        val p = slideProgress(e).coerceIn(0f, 1f)
+        return ((p - 0.32f) / 0.43f).coerceIn(0f, 1f)
+    }
+
     private fun applySlide(e: MochiNavEntry, layer: androidx.compose.ui.graphics.GraphicsLayerScope) {
         val above = nav.above(e)?.takeIf { it.source == null }
         val selfMoving = nav.under(e) != null && e.source == null
