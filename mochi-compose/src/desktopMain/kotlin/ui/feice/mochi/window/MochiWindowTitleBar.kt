@@ -33,7 +33,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -82,6 +85,7 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.ProvideMochiDesktopTypography
+import ui.feice.mochi.utils.LocalDesktopTitleBarInsetPx
 
 /**
  * 桌面窗口右上角系统控制按钮的视觉样式。
@@ -620,6 +624,12 @@ internal fun MochiWindowScaffoldLayout(
         }
     }
 
+    val density = LocalDensity.current
+    val defaultTopBarHeight = if (controlsStyle == MochiWindowControlsStyle.TrafficLights) MochiWindowTitleBarDefaults.Height else 48.dp
+    val fallbackTopBarPx = with(density) { defaultTopBarHeight.roundToPx() }
+    var measuredTopBarPx by remember { mutableIntStateOf(0) }
+    val effectiveTopBarInsetPx = if (measuredTopBarPx > 0) measuredTopBarPx else fallbackTopBarPx
+
     val windowTransparent = DesktopSkiaLayerBridge.isWindowTransparent(window)
     if (window != null) {
         SideEffect {
@@ -629,6 +639,7 @@ internal fun MochiWindowScaffoldLayout(
     CompositionLocalProvider(
         LocalDesktopWindowGlassSource provides glassSource,
         LocalDesktopModalWindowControls provides modalControls,
+        LocalDesktopTitleBarInsetPx provides effectiveTopBarInsetPx,
         LocalMochiWindowHandlesBack provides (backState != null),
     ) {
         ProvideMochiDesktopTypography(subpixelText = subpixelText, windowTransparent = windowTransparent) {
@@ -652,7 +663,13 @@ internal fun MochiWindowScaffoldLayout(
                         .fillMaxSize()
                         .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders),
                 ) {
-                    topBar()
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { measuredTopBarPx = it.height },
+                    ) {
+                        topBar()
+                    }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         content()
                     }

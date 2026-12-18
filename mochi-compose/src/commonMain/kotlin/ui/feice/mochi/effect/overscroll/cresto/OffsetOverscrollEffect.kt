@@ -60,6 +60,7 @@ internal class OffsetOverscrollEffect(
     private val animationSpec: () -> AnimationSpec<Float>,
     private val maxFraction: () -> Float,
     private val animationScope: (() -> CoroutineScope)? = null,
+    private val allowPositiveVertical: () -> Boolean = { true },
     private val onOffsetChanged: (Offset) -> Unit = {},
 ) : OverscrollEffect {
 
@@ -151,6 +152,11 @@ internal class OffsetOverscrollEffect(
         var unconsumed = delta + flingToScrollOffset
         flingToScrollOffset = Offset.Zero
 
+        val blockPositiveVertical = axis == Axis.Vertical && !allowPositiveVertical()
+        if (blockPositiveVertical && offset.y > 0f) {
+            updateOffset(offset.copy(y = 0f))
+        }
+
         if (offset != Offset.Zero) {
             unconsumed -= if (isUserInput) consumeOffsetByHand(unconsumed) else consumeOffset(unconsumed)
             if (unconsumed == Offset.Zero) return delta
@@ -159,7 +165,7 @@ internal class OffsetOverscrollEffect(
         unconsumed -= performScroll(unconsumed)
         if (unconsumed == Offset.Zero) return delta
 
-        if (isUserInput) {
+        if (isUserInput && !(blockPositiveVertical && unconsumed.y > 0f)) {
             unconsumed -= consumeOffset(unconsumed)
         }
         if (continuousWheel && offset != Offset.Zero) {
@@ -254,7 +260,8 @@ internal class OffsetOverscrollEffect(
             if (userInputActive) return
 
             val remVel = unconsumed.toFloat().let { if (it.isFinite()) it else 0f }
-            if (remVel != 0f) {
+            val blockPositiveVerticalBounce = axis == Axis.Vertical && !allowPositiveVertical() && remVel > 0f
+            if (remVel != 0f && !blockPositiveVerticalBounce) {
                 val frameTimeNanos = currentFrameNanos()
                 val bounceJob = CoroutineScope(currentCoroutineContext()).launch {
                     if (offset.toFloat() == 0f) {

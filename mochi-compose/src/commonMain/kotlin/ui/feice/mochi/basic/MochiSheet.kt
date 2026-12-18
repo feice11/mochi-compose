@@ -121,6 +121,7 @@ import ui.feice.mochi.effect.glass.rememberGlassFill
 import ui.feice.mochi.effect.glass.resolveSharedBackdrop
 import ui.feice.mochi.effect.glass.resolved
 import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
+import ui.feice.mochi.effect.overscroll.ProvideMochiSheetBodyOverscroll
 import ui.feice.mochi.effect.overscroll.WheelScrollTracker
 import ui.feice.mochi.effect.overscroll.trackWheelScrollInput
 import ui.feice.mochi.list.LocalMochiListItemSpacing
@@ -567,8 +568,41 @@ public fun MochiSheet(
         fun settleDrag(start: Float, shown: Float, velocity: Float) {
             state.dragging = false
             if (!state.requested) return
+            val from = state.detents.minBy { abs(state.topOf(it) - start) }
+            val fromTop = state.topOf(from)
             val projected = shown + velocity * 0.22f
-            val target = state.detents.minBy { abs(state.topOf(it) - projected) }
+            val pullDown = shown - fromTop
+            val minDirectionalPull = with(density) { 24.dp.toPx() }
+            val cancelUpVelocity = with(density) { 120.dp.toPx() }
+            val downwardFlingVelocity = with(density) { 280.dp.toPx() }
+            val singleLargeDismissVelocity = with(density) { 460.dp.toPx() }
+
+            var target = state.detents.minBy { abs(state.topOf(it) - projected) }
+            val lowerDetent = state.detents
+                .filter { state.topOf(it) > fromTop + 1f }
+                .minByOrNull { state.topOf(it) }
+
+            if (pullDown >= minDirectionalPull && velocity >= -cancelUpVelocity) {
+                if (lowerDetent != null) {
+                    val lowerTop = state.topOf(lowerDetent)
+                    val stepSpan = (lowerTop - fromTop).coerceAtLeast(1f)
+                    if (state.topOf(target) <= fromTop + 0.5f &&
+                        (projected >= fromTop + stepSpan * 0.28f || velocity >= downwardFlingVelocity)
+                    ) {
+                        target = lowerDetent
+                    }
+                } else if (from == MochiSheetDetent.Large && state.detents.size == 1) {
+                    val dismissSpan = (state.height - fromTop).coerceAtLeast(1f)
+                    if (projected >= fromTop + dismissSpan * 0.26f || velocity >= singleLargeDismissVelocity) {
+                        state.hasReleaseVelocity = true
+                        state.releaseVelocity = velocity
+                        state.pendingCloseTop = shown
+                        state.hide()
+                        return
+                    }
+                }
+            }
+
             if (abs(state.height - projected) < abs(state.topOf(target) - projected)) {
                 state.hasReleaseVelocity = true
                 state.releaseVelocity = velocity
@@ -576,8 +610,7 @@ public fun MochiSheet(
                 state.hide()
                 return
             }
-            val from = state.detents.minBy { abs(state.topOf(it) - start) }
-            if (state.topOf(target) != state.topOf(from)) currentHaptics.tick()
+            if (state.topOf(target) != fromTop) currentHaptics.tick()
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 state.top.snapToSteady(shown)
                 if (!state.requested || state.dragging) return@launch
@@ -623,7 +656,11 @@ public fun MochiSheet(
                     val used = next - raw
                     raw = next
                     if (raw > state.largeTop + 0.5f) state.bottomFilled = false
-                    snapTop.trySend(raw)
+                    val snapValue = raw
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        if (state.dragging) state.top.snapToSteady(snapValue)
+                    }
+                    snapTop.trySend(snapValue)
                     return used
                 }
 
@@ -680,7 +717,27 @@ public fun MochiSheet(
                 }
 
                 override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                    val wasMoving = moving
                     resetDrag()
+                    if (!wasMoving &&
+                        state.requested &&
+                        !WheelScrollTracker.wheelActive &&
+                        state.top.value.isFinite()
+                    ) {
+                        val highest = highestTop()
+                        val takeoverThreshold = with(density) { 1400.dp.toPx() }
+                        if (abs(state.top.value - highest) <= 2f && available.y >= takeoverThreshold) {
+                            val lowerDetent = state.detents
+                                .filter { state.topOf(it) > highest + 1f }
+                                .minByOrNull { state.topOf(it) }
+                            if (lowerDetent != null) {
+                                currentHaptics.tick()
+                                state.currentVelocity = (available.y - takeoverThreshold * 0.5f).coerceAtLeast(0f)
+                                state.animateTo(lowerDetent)
+                                return available
+                            }
+                        }
+                    }
                     return Velocity.Zero
                 }
             }
@@ -1185,7 +1242,11 @@ public fun MochiSheet(
                                 LocalMochiNavSurface provides navSurface,
                                 LocalMochiElevated provides true,
                                 LocalMochiSheetGlass provides (glass != null),
-                            ) { this@Column.content() }
+                            ) {
+                                ProvideMochiSheetBodyOverscroll {
+                                    this@Column.content()
+                                }
+                            }
                         }
                     }
                 },

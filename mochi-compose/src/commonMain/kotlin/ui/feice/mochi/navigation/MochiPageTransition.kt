@@ -4,9 +4,26 @@
 package ui.feice.mochi.navigation
 
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.ln
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiSprings
+import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.needsGlBlur
+import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.supportsBlur
 
 /**
  * [MochiNavHost] 与 [MochiNavigator.push] 支持的页面切换动画预设。
@@ -49,39 +66,64 @@ public enum class MochiPageTransition {
     IosZoom,
 
     /**
+     * Mochi 景深侧推（Depth Push）：
+     * 新页带 G2 连续曲率圆角轮廓自尾端全幅推入，底层页作为实体卡片向纵深缩小至 `0.93×`、向首端视差退让 `12%` 并渐显 G2 圆角与柔和压暗；返回时对称恢复。
+     */
+    MochiDepthPush,
+
+    /**
+     * Mochi 卡片抬升（Card Lift）：
+     * 配合 [mochiNavSource] 与 `from = key` 时以微弹性实体曲线将来源卡片连续展开为整页；
+     * 未指定来源时新页作为 `28.dp` G2 连续圆角实体卡片自下方 `+56.dp`、`0.92×` 轻盈抬升铺满窗口，底层页退缩至 `0.95×` 并压暗，返回时临界阻尼平滑收拢。
+     */
+    MochiCardLift,
+
+    /**
+     * Mochi 底部上推（Bottom Push）：
+     * 新页带顶部 `26.dp` G2 连续圆角自底边整幅向上推入铺满窗口，底层页同步向上视差推走 `22%` 并微缩至 `0.96×` 压暗；支持未消费向下拖动跟手返回。
+     */
+    MochiBottomPush,
+
+    /**
+     * Mochi 柔焦交叉（Blur Crossfade）：
+     * 底层页保持不透明托底并随覆盖进度柔和散焦模糊、微缩至 `0.97×`，顶层页自带实色画布从柔焦与 `1.03×` 微放大中凝聚清晰（不支持硬件模糊的设备自动降级为缩放淡化）。
+     */
+    MochiBlurFade,
+
+    /**
      * Material 3 共享轴 X（Shared Axis X）：
-     * 旧页向首端位移 `30.dp` 先行淡出，新页自尾端 `+30.dp` 滑入并淡入；返回时沿水平轴对称反向。
+     * 新页带实色画布自尾端 `+36.dp` 滑入并淡入覆盖，旧页同步向首端位移 `-36.dp` 退让；返回时沿水平轴对称反向。
      */
     MaterialSharedAxisX,
 
     /**
      * Material 3 共享轴 Y（Shared Axis Y）：
-     * 旧页向上位移 `30.dp` 先行淡出，新页自下方 `+30.dp` 滑入并淡入；返回时沿垂直轴对称反向。
+     * 新页带实色画布自下方 `+36.dp` 升起并淡入覆盖，旧页同步向上位移 `-36.dp` 退让；返回时沿垂直轴对称反向。
      */
     MaterialSharedAxisY,
 
     /**
      * Material 3 共享轴 Z（Shared Axis Z）：
-     * 旧页沿纵深轴放大至 `1.08×` 先行淡出，新页自 `0.88×` 放大至 `1.0×` 清晰显出；返回时顶页缩回 `0.88×` 淡出、底页自 `1.08×` 收拢。
+     * 新页带实色画布自 `0.88×` 放大至 `1.0×` 淡入覆盖，旧页同步沿纵深放大至 `1.08×` 退让；返回时顶页缩回 `0.88×` 淡出。
      */
     MaterialSharedAxisZ,
 
     /**
      * Material 3 淡入穿透（Fade Through）：
-     * 旧页原位先行淡出让位（前 `35%` 进度），新页随后自 `0.92×` 舒展至 `1.0×` 并淡入，避免双页半透明混叠发灰。
+     * 在恒定主题分组背景画布上先出后入：旧页先行原位微敛淡出净空，新页随后自 `0.92×` 舒展至 `1.0×` 并淡入，避免两页文字重叠。
      */
     MaterialFadeThrough,
 
     /**
      * Material 3 容器变换（Container Transform）：
-     * 配合 [mochiNavSource] 与 `from = key` 时以临界阻尼无回弹曲线将来源容器连续展开为目标页；
-     * 未指定来源时自居中卡片视窗平滑展开至全窗口轮廓，返回时收拢回容器。
+     * 配合 [mochiNavSource] 与 `from = key` 时以临界阻尼无回弹曲线（约 `450–480ms`）将来源容器连续展开为目标页；
+     * 未指定来源时自居中 `28.dp` G2 圆角卡片容器平稳舒展至全窗口轮廓，返回时收拢回容器。
      */
     MaterialContainerTransform,
 
     /**
      * Material 3 纯净淡入淡出（Fade）：
-     * 底层页保持原位静止，顶层页以短周期临界阻尼弹簧平滑淡入覆盖，返回时原位淡出。
+     * 底层页全程保持原位不透明静止托底，顶层页带实色画布平滑淡入覆盖，返回时原位淡出。
      */
     MaterialFade,
     ;
@@ -97,9 +139,11 @@ public enum class MochiPageTransition {
 
 /** 该转场在提供 `from = sourceKey` 时是否启用 `mochiNavSource` 连续容器变形管线。 */
 internal val MochiPageTransition.supportsSourceMorph: Boolean
-    get() = this == MochiPageTransition.IosZoom || this == MochiPageTransition.MaterialContainerTransform
+    get() = this == MochiPageTransition.IosZoom ||
+        this == MochiPageTransition.MaterialContainerTransform ||
+        this == MochiPageTransition.MochiCardLift
 
-/** 该转场是否启用 `IosPush` 横向共享顶栏控件分裂/汇合变形（纵向、模态与 Material 轴向切换不混入横向飞栏）。 */
+/** 该转场是否启用 `IosPush` 横向共享顶栏控件分裂/汇合变形（纵向、模态、Mochi 卡片与 Material 轴向切换不混入横向飞栏）。 */
 internal val MochiPageTransition.usesHorizontalSharedBar: Boolean
     get() = this == MochiPageTransition.IosPush
 
@@ -115,25 +159,43 @@ internal val MochiPageTransition.usesUnderScrimOverlay: Boolean
         MochiPageTransition.IosModal,
         MochiPageTransition.IosCover,
         MochiPageTransition.IosZoom,
-        MochiPageTransition.MaterialContainerTransform,
+        MochiPageTransition.MochiDepthPush,
+        MochiPageTransition.MochiCardLift,
+        MochiPageTransition.MochiBottomPush,
         -> true
 
+        MochiPageTransition.MochiBlurFade,
         MochiPageTransition.MaterialSharedAxisX,
         MochiPageTransition.MaterialSharedAxisY,
         MochiPageTransition.MaterialSharedAxisZ,
         MochiPageTransition.MaterialFadeThrough,
+        MochiPageTransition.MaterialContainerTransform,
         MochiPageTransition.MaterialFade,
         -> false
     }
 
-/** 该转场是否支持在页面未消费的纵向向下拖动中直接跟手收起（用于自底部升起的模态与全屏覆盖）。 */
+/** 该转场在无源模式下是否将底层页面向纵深缩小退让（宿主需在缩退卡片四周铺设柔和纵深衬底，避免亮色闪纯黑或暗色闪亮边）。 */
+internal val MochiPageTransition.recessesUnderlyingInDepth: Boolean
+    get() = this == MochiPageTransition.IosModal ||
+        this == MochiPageTransition.MochiDepthPush ||
+        this == MochiPageTransition.MochiCardLift ||
+        this == MochiPageTransition.MochiBottomPush
+
+/** 该转场是否支持在页面未消费的纵向向下拖动中直接跟手收起（用于自底部升起的模态、全屏覆盖与底部上推页）。 */
 internal val MochiPageTransition.supportsDownwardSwipeDismiss: Boolean
-    get() = this == MochiPageTransition.IosModal || this == MochiPageTransition.IosCover
+    get() = this == MochiPageTransition.IosModal ||
+        this == MochiPageTransition.IosCover ||
+        this == MochiPageTransition.MochiBottomPush
 
 internal fun MochiPageTransition.enterSpring(spec: MochiNavSpec): AnimationSpec<Float> = when (this) {
     MochiPageTransition.IosPush,
     MochiPageTransition.DesktopVertical,
+    MochiPageTransition.MochiDepthPush,
+    MochiPageTransition.MochiBottomPush,
+    MochiPageTransition.MochiBlurFade,
     -> spec.push
+
+    MochiPageTransition.MochiCardLift -> MochiMotionTokens.Present
 
     MochiPageTransition.IosModal -> DesktopModalEnterSpring
 
@@ -155,6 +217,10 @@ internal fun MochiPageTransition.enterSpring(spec: MochiNavSpec): AnimationSpec<
 internal fun MochiPageTransition.exitSpring(spec: MochiNavSpec): AnimationSpec<Float> = when (this) {
     MochiPageTransition.IosPush,
     MochiPageTransition.DesktopVertical,
+    MochiPageTransition.MochiDepthPush,
+    MochiPageTransition.MochiCardLift,
+    MochiPageTransition.MochiBottomPush,
+    MochiPageTransition.MochiBlurFade,
     -> spec.push
 
     MochiPageTransition.IosModal -> DesktopModalExitSpring
@@ -174,9 +240,9 @@ internal fun MochiPageTransition.exitSpring(spec: MochiNavSpec): AnimationSpec<F
     MochiPageTransition.MaterialFade -> MaterialFadeSpring
 }
 
-/** `MaterialContainerTransform` 带 `mochiNavSource` 时统一使用的无回弹临界阻尼容器弹簧。 */
+/** `MaterialContainerTransform` 带 `mochiNavSource` 时统一使用的无回弹临界阻尼容器弹簧（约 450–480ms）。 */
 internal val MaterialContainerMorphSpring: AnimationSpec<Float> =
-    MochiSprings.smooth(400, visibilityThreshold = 0.0002f)
+    MochiSprings.smooth(480, visibilityThreshold = 0.0002f)
 
 private val DesktopModalEnterSpring: AnimationSpec<Float> =
     MochiSprings.smooth(420, visibilityThreshold = 0.0005f)
@@ -187,15 +253,318 @@ private val CoverSpring: AnimationSpec<Float> =
 private val ZoomNoSourceSpring: AnimationSpec<Float> =
     MochiSprings.smooth(400, visibilityThreshold = 0.0005f)
 private val MaterialSharedAxisSpring: AnimationSpec<Float> =
-    MochiSprings.smooth(380, visibilityThreshold = 0.0005f)
+    MochiSprings.smooth(460, visibilityThreshold = 0.0005f)
 private val MaterialContainerSpring: AnimationSpec<Float> =
-    MochiSprings.smooth(400, visibilityThreshold = 0.0005f)
+    MochiSprings.smooth(480, visibilityThreshold = 0.0005f)
 private val MaterialFadeSpring: AnimationSpec<Float> =
-    MochiMotionTokens.Settle
+    MochiSprings.smooth(400, visibilityThreshold = 0.0005f)
 
 internal val ModalTopRestGap = 24.dp
 internal val ModalTopCornerRadius = 22.dp
-internal val MaterialSharedAxisDistance = 30.dp
-internal val MaterialContainerFallbackCorner = 24.dp
+internal val MaterialSharedAxisDistance = 36.dp
+internal val MaterialContainerFallbackCorner = 28.dp
+internal val MochiCardLiftCorner = 28.dp
+internal val MochiCardLiftOffset = 56.dp
+internal val MochiPushMovingCorner = 26.dp
 internal const val DesktopVerticalOverShift = 0.22f
 internal const val DesktopVerticalUnderShift = 0.22f
+internal const val MochiDepthUnderShift = 0.12f
+internal const val MochiBottomUnderShift = 0.22f
+
+/**
+ * 零分配页面图层变换缓冲：由被覆盖底层页、前景活动页、G2 圆角遮罩与独立压暗层共用同一套几何计算，消除多处重复公式。
+ */
+internal class NavSlideTransformBuf {
+    var tx: Float = 0f
+    var ty: Float = 0f
+    var scale: Float = 1f
+    var origin: TransformOrigin = TransformOrigin.Center
+    var alpha: Float = 1f
+    var blurPx: Float = 0f
+    var clipRect: Rect = Rect.Zero
+    var hasCustomClipRect: Boolean = false
+    var tl: Float = 0f
+    var tr: Float = 0f
+    var br: Float = 0f
+    var bl: Float = 0f
+
+    fun reset(fullSize: Size) {
+        tx = 0f
+        ty = 0f
+        scale = 1f
+        origin = TransformOrigin.Center
+        alpha = 1f
+        blurPx = 0f
+        clipRect = Rect(Offset.Zero, fullSize)
+        hasCustomClipRect = false
+        tl = 0f
+        tr = 0f
+        br = 0f
+        bl = 0f
+    }
+
+    val hasRoundedCorners: Boolean
+        get() = maxOf(tl, tr, br, bl) > 0.5f
+
+    fun setUniformCorners(radius: Float) {
+        tl = radius
+        tr = radius
+        br = radius
+        bl = radius
+    }
+
+    fun setCorners(topLeft: Float, topRight: Float, bottomRight: Float, bottomLeft: Float) {
+        tl = topLeft
+        tr = topRight
+        br = bottomRight
+        bl = bottomLeft
+    }
+}
+
+/** 计算被上层无源页面 [aboveTr] 覆盖时（覆盖进度 [rawCover] ∈ 0..1），底层页面的几何变换、透明度、模糊与圆角。 */
+internal fun computeUnderSlideTransform(
+    aboveTr: MochiPageTransition,
+    rawCover: Float,
+    size: Size,
+    isRtl: Boolean,
+    density: Density,
+    out: NavSlideTransformBuf,
+) {
+    out.reset(size)
+    val cover = rawCover.coerceIn(0f, 1f)
+    if (cover <= 0f) return
+    val dir = if (isRtl) 1f else -1f
+
+    when (aboveTr) {
+        MochiPageTransition.DesktopVertical -> {
+            out.ty = DesktopVerticalUnderShift * size.height * cover
+        }
+
+        MochiPageTransition.IosPush -> {
+            out.tx = -SlideUnderShift * size.width * cover
+        }
+
+        MochiPageTransition.IosModal -> {
+            out.scale = lerp(1f, 0.94f, cover)
+            out.origin = TransformOrigin(0.5f, 0f)
+            out.ty = with(density) { 10.dp.toPx() } * cover
+            out.setUniformCorners(with(density) { 16.dp.toPx() } * cover)
+        }
+
+        MochiPageTransition.IosCover,
+        MochiPageTransition.MaterialContainerTransform,
+        MochiPageTransition.MaterialFade,
+        -> Unit
+
+        MochiPageTransition.IosZoom -> {
+            out.scale = lerp(1f, 1.05f, cover)
+        }
+
+        MochiPageTransition.MochiDepthPush -> {
+            out.tx = dir * MochiDepthUnderShift * size.width * cover
+            out.scale = lerp(1f, 0.93f, cover)
+            out.setUniformCorners(with(density) { 22.dp.toPx() } * smoothstep(0f, 0.35f, cover))
+        }
+
+        MochiPageTransition.MochiCardLift -> {
+            out.scale = lerp(1f, 0.95f, cover)
+            out.ty = with(density) { 8.dp.toPx() } * cover
+            out.setUniformCorners(with(density) { 18.dp.toPx() } * smoothstep(0f, 0.35f, cover))
+        }
+
+        MochiPageTransition.MochiBottomPush -> {
+            out.ty = -MochiBottomUnderShift * size.height * cover
+            out.scale = lerp(1f, 0.96f, cover)
+            out.setUniformCorners(with(density) { 18.dp.toPx() } * smoothstep(0f, 0.35f, cover))
+        }
+
+        MochiPageTransition.MochiBlurFade -> {
+            // 底层全程保持 1.0x 满幅不透明托底并做边缘钳位光学散焦模糊，杜绝缩放露边与闪灰闪黑
+            out.blurPx = with(density) { 14.dp.toPx() } * smoothstep(0f, 0.78f, cover)
+        }
+
+        MochiPageTransition.MaterialSharedAxisX -> {
+            val dist = with(density) { MaterialSharedAxisDistance.toPx() }
+            out.tx = dir * dist * smoothstep(0f, 0.56f, cover)
+            // 在恒定页面背景画布上旧页前段先行退让淡出，避免两页清晰文字在中段重叠产生重影
+            out.alpha = 1f - smoothstep(0.05f, 0.48f, cover)
+        }
+
+        MochiPageTransition.MaterialSharedAxisY -> {
+            val dist = with(density) { MaterialSharedAxisDistance.toPx() }
+            out.ty = -dist * smoothstep(0f, 0.56f, cover)
+            out.alpha = 1f - smoothstep(0.05f, 0.48f, cover)
+        }
+
+        MochiPageTransition.MaterialSharedAxisZ -> {
+            out.scale = lerp(1f, 1.08f, smoothstep(0f, 0.56f, cover))
+            out.alpha = 1f - smoothstep(0.05f, 0.48f, cover)
+        }
+
+        MochiPageTransition.MaterialFadeThrough -> {
+            // 先出后入：前段在恒定主题分组背景画布上先行微敛淡出净空，与后段上层舒展淡入平滑交接
+            out.scale = lerp(1f, 0.96f, smoothstep(0.04f, 0.48f, cover))
+            out.alpha = 1f - smoothstep(0.04f, 0.48f, cover)
+        }
+    }
+}
+
+/** 计算前景无源页面自身按预设 [selfTr] 在进度 [rawProgress]（允许微回弹如 1.01f）下的几何变换、透明度、模糊与圆角。 */
+internal fun computeOverSlideTransform(
+    selfTr: MochiPageTransition,
+    rawProgress: Float,
+    size: Size,
+    activeCorners: MochiScreenCorners,
+    fallbackCornerPx: Float,
+    isRtl: Boolean,
+    density: Density,
+    out: NavSlideTransformBuf,
+) {
+    out.reset(size)
+    val p = rawProgress.coerceIn(0f, 1f)
+    val dir = if (isRtl) -1f else 1f
+    val c = activeCorners
+
+    fun lerpToScreenCorners(startRadius: Float, frac: Float) {
+        if (frac >= 0.999f) {
+            out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
+        } else {
+            out.setCorners(
+                lerp(startRadius, c.topLeft, frac),
+                lerp(startRadius, c.topRight, frac),
+                lerp(startRadius, c.bottomRight, frac),
+                lerp(startRadius, c.bottomLeft, frac),
+            )
+        }
+    }
+
+    when (selfTr) {
+        MochiPageTransition.DesktopVertical -> {
+            val shift = DesktopVerticalOverShift * size.height * (1f - p)
+            out.ty = -shift
+            if (p < 0.999f) {
+                val localTop = shift.coerceIn(0f, size.height)
+                val localBottom = (shift + p * size.height).coerceIn(localTop, size.height)
+                out.clipRect = Rect(0f, localTop, size.width, localBottom)
+                out.hasCustomClipRect = true
+                out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
+            } else if (c != MochiScreenCorners.None) {
+                out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
+            }
+        }
+
+        MochiPageTransition.IosPush -> {
+            out.tx = size.width * (1f - p)
+            fun resolve(raw: Float): Float = if (raw > 0.5f) raw else fallbackCornerPx
+            if (p < 0.999f) {
+                out.setCorners(resolve(c.topLeft), resolve(c.topRight), resolve(c.bottomRight), resolve(c.bottomLeft))
+            } else if (c != MochiScreenCorners.None) {
+                out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
+            }
+        }
+
+        MochiPageTransition.IosModal -> {
+            val topGap = min(with(density) { ModalTopRestGap.toPx() }, size.height * 0.08f)
+            out.ty = lerp(size.height, topGap, p)
+            val topR = with(density) { ModalTopCornerRadius.toPx() }
+            out.setCorners(topR, topR, c.bottomRight, c.bottomLeft)
+        }
+
+        MochiPageTransition.IosCover -> {
+            out.ty = size.height * (1f - p)
+            if (c != MochiScreenCorners.None) {
+                out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
+            }
+        }
+
+        MochiPageTransition.IosZoom -> {
+            out.scale = lerp(0.88f, 1f, p)
+            out.alpha = smoothstep(0f, 0.10f, p)
+            lerpToScreenCorners(with(density) { 20.dp.toPx() }, p)
+        }
+
+        MochiPageTransition.MochiDepthPush -> {
+            out.tx = dir * size.width * (1f - p)
+            val r0 = with(density) { MochiPushMovingCorner.toPx() }
+            lerpToScreenCorners(r0, smoothstep(0.72f, 1f, p))
+        }
+
+        MochiPageTransition.MochiCardLift -> {
+            out.scale = lerp(0.92f, 1f, p)
+            out.ty = with(density) { MochiCardLiftOffset.toPx() } * (1f - p)
+            out.alpha = smoothstep(0f, 0.12f, p)
+            lerpToScreenCorners(with(density) { MochiCardLiftCorner.toPx() }, smoothstep(0.45f, 1f, p))
+        }
+
+        MochiPageTransition.MochiBottomPush -> {
+            out.ty = size.height * (1f - p)
+            val topR0 = with(density) { MochiPushMovingCorner.toPx() }
+            val settle = smoothstep(0.76f, 1f, p)
+            out.setCorners(
+                lerp(topR0, c.topLeft, settle),
+                lerp(topR0, c.topRight, settle),
+                c.bottomRight,
+                c.bottomLeft,
+            )
+        }
+
+        MochiPageTransition.MochiBlurFade -> {
+            out.scale = lerp(1.025f, 1f, p)
+            out.alpha = smoothstep(0.06f, 0.88f, p)
+            out.blurPx = if (p >= 0.995f) 0f else with(density) { 12.dp.toPx() } * (1f - smoothstep(0.14f, 0.92f, p))
+            if (c != MochiScreenCorners.None) {
+                out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
+            }
+        }
+
+        MochiPageTransition.MaterialSharedAxisX -> {
+            val dist = with(density) { MaterialSharedAxisDistance.toPx() }
+            out.tx = dir * dist * (1f - smoothstep(0.32f, 1f, p))
+            out.alpha = smoothstep(0.38f, 0.95f, p)
+        }
+
+        MochiPageTransition.MaterialSharedAxisY -> {
+            val dist = with(density) { MaterialSharedAxisDistance.toPx() }
+            out.ty = dist * (1f - smoothstep(0.32f, 1f, p))
+            out.alpha = smoothstep(0.38f, 0.95f, p)
+        }
+
+        MochiPageTransition.MaterialSharedAxisZ -> {
+            out.scale = lerp(0.90f, 1f, smoothstep(0.32f, 1f, p))
+            out.alpha = smoothstep(0.38f, 0.95f, p)
+        }
+
+        MochiPageTransition.MaterialFadeThrough -> {
+            out.scale = lerp(0.92f, 1f, smoothstep(0.38f, 1f, p))
+            out.alpha = smoothstep(0.40f, 0.96f, p)
+        }
+
+        MochiPageTransition.MaterialContainerTransform -> {
+            out.scale = lerp(0.86f, 1f, p)
+            out.ty = with(density) { 24.dp.toPx() } * (1f - p)
+            out.alpha = smoothstep(0f, 0.14f, p)
+            lerpToScreenCorners(with(density) { MaterialContainerFallbackCorner.toPx() }, smoothstep(0.30f, 1f, p))
+        }
+
+        MochiPageTransition.MaterialFade -> {
+            out.alpha = smoothstep(0.02f, 0.96f, p)
+        }
+    }
+}
+
+private const val ClampBlurStepRatio = 1.4f
+private val LnClampBlurStep = ln(ClampBlurStepRatio)
+private const val MaxClampBlurLevel = 11
+private val PageClampBlurCache = arrayOfNulls<RenderEffect>(MaxClampBlurLevel + 1)
+
+/** 页面级边缘钳位（[TileMode.Clamp]）分档模糊缓存：防止全屏模糊在窗口四边产生半透明黑框，且同档零重复分配。 */
+internal fun mochiPageClampBlur(blurPx: Float): RenderEffect? {
+    if (blurPx <= 0.6f || needsGlBlur || !MochiGraphics.blur || !supportsBlur) return null
+    val scaled = blurPx * MochiGraphics.blurScale
+    if (!scaled.isFinite() || scaled < 0.75f) return null
+    val level = (ln(scaled) / LnClampBlurStep).roundToInt().coerceIn(0, MaxClampBlurLevel)
+    return PageClampBlurCache[level] ?: run {
+        val radius = ClampBlurStepRatio.pow(level)
+        BlurEffect(radius, radius, TileMode.Clamp).also { PageClampBlurCache[level] = it }
+    }
+}

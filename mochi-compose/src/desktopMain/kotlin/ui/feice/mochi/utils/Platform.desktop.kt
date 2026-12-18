@@ -1,20 +1,23 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist") // 桌面窗口脚手架向同模块浮层传递一体式标题栏顶部安全高度
+
 package ui.feice.mochi.utils
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+
+internal val LocalDesktopTitleBarInsetPx = staticCompositionLocalOf { 0 }
 
 internal actual val supportsShaders: Boolean = true
 internal actual val supportsBlur: Boolean = true
@@ -39,7 +42,10 @@ internal actual fun currentHostView(): HostView {
 internal actual fun HostView.windowOriginOnScreen(): Offset = Offset.Zero
 
 @Composable
-internal actual fun rememberSafeStatusBarTopPx(): Int = WindowInsets.safeDrawing.getTop(LocalDensity.current)
+internal actual fun rememberSafeStatusBarTopPx(): Int = maxOf(
+    WindowInsets.safeDrawing.getTop(LocalDensity.current),
+    LocalDesktopTitleBarInsetPx.current,
+)
 
 @Composable
 internal actual fun rememberSafeNavigationBarBottomPx(): Int = WindowInsets.safeDrawing.getBottom(LocalDensity.current)

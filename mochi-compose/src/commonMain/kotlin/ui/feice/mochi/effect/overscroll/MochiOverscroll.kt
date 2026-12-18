@@ -48,9 +48,13 @@ public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSp
     /** 控制越界拉伸上限和回弹弹簧，可在滚动容器存续期间更新。 */
     public var spec: MochiOverscrollSpec by mutableStateOf(spec)
 
+    internal var sheetTopHandOff: Boolean = false
+    internal var contained: Boolean = false
+
     private val delegate = OffsetOverscrollEffect(
         animationSpec = { spring(this.spec.dampingRatio, this.spec.stiffness, 0.5f) },
         maxFraction = { this.spec.rubberBand },
+        allowPositiveVertical = { !sheetTopHandOff || contained },
     )
 
     /** 图层实际显示的越界位移（px），供大标题和下拉刷新联动。 */
@@ -123,7 +127,41 @@ public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSp
  * LazyColumn(Modifier.mochiContainedScroll(overscroll), overscrollEffect = overscroll) { … }
  * ```
  */
-public fun Modifier.mochiContainedScroll(effect: MochiOverscrollEffect): Modifier = nestedScroll(effect.containment)
+public fun Modifier.mochiContainedScroll(effect: MochiOverscrollEffect): Modifier {
+    effect.contained = true
+    return nestedScroll(effect.containment)
+}
+
+@Immutable
+private class SheetBodyOverscrollFactory(val spec: MochiOverscrollSpec) : OverscrollFactory {
+    override fun createOverscrollEffect(): OverscrollEffect = MochiOverscrollEffect(spec).apply {
+        sheetTopHandOff = true
+    }
+
+    override fun equals(other: Any?): Boolean = other is SheetBodyOverscrollFactory && other.spec == spec
+    override fun hashCode(): Int = spec.hashCode() * 31 + 1
+}
+
+/**
+ * 底部面板内部主滚动容器越界工厂：在列表顶部向下拉动或惯性回顶时不累积列表自身的顶部正向橡皮筋偏移，
+ * 将顶部下拉余量直接交还给外层 `MochiSheet` 跟手下移，避免长时越界回弹吞噬后续面板下拉手势；
+ * 底部上拉越界、横向滚动条带与显式挂载 [mochiContainedScroll] 的局部滚动容器保留完整橡皮筋回弹。
+ */
+@Composable
+internal fun ProvideMochiSheetBodyOverscroll(content: @Composable () -> Unit) {
+    val current = LocalOverscrollFactory.current
+    val spec = when (current) {
+        is MochiOverscrollFactory -> current.spec
+        is SheetBodyOverscrollFactory -> current.spec
+        else -> null
+    }
+    if (spec == null) {
+        content()
+    } else {
+        val factory = remember(spec) { SheetBodyOverscrollFactory(spec) }
+        CompositionLocalProvider(LocalOverscrollFactory provides factory, content = content)
+    }
+}
 
 /** 为子树中的滚动容器创建 Cresto 回弹效果。 */
 @Immutable

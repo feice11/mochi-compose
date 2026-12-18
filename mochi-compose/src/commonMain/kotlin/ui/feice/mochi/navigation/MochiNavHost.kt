@@ -276,6 +276,7 @@ private fun MochiNavHostImpl(
     )
     val framePeriod = rememberFramePeriodNanos()
     val reduceMotion by rememberUpdatedState(mochiReduceMotion())
+    val isDarkTheme = MochiTheme.colorScheme.isDark
     val pushBackdrop = spec.pushBackdrop.takeOrElse { MochiDefaults.groupedBackground() }
     val density = LocalDensity.current
     val contentBlurPx = with(density) { ContentBlur.toPx() }
@@ -592,11 +593,25 @@ private fun MochiNavHostImpl(
                         it.source == null && navigator.under(it) != null && !navigator.effectiveTransition(it).hidesUnderlyingAtRest
                     }
                     if (!navigator.isTransitioning && !hasStackedSheet) return@drawBehind
-                    val useRecessedBackdrop = hasStackedSheet || navigator.entries.any { it.source != null && it.inTransition }
-                    drawRect(if (useRecessedBackdrop) geo.spec.backdrop else pushBackdrop)
+                    drawRect(
+                        resolveNavCanvasColor(
+                            navigator = navigator,
+                            geo = geo,
+                            pushBackdrop = pushBackdrop,
+                            isDarkTheme = isDarkTheme,
+                            hasStackedSheet = hasStackedSheet,
+                        ),
+                    )
                 },
         ) {
-            WindowBackdropHost(windowBackdrop, demand, navigator) {
+            WindowBackdropHost(
+                backdrop = windowBackdrop,
+                demand = demand,
+                navigator = navigator,
+                geo = geo,
+                pushBackdrop = pushBackdrop,
+                isDarkTheme = isDarkTheme,
+            ) {
                 val entries = navigator.entries
                 val n = entries.size
                 var first = (n - 2).coerceAtLeast(0)
@@ -650,29 +665,44 @@ private fun MochiNavHostImpl(
                             val tr = navigator.effectiveTransition(e)
                             val useSharedBar = slide && tr.usesHorizontalSharedBar
                             val isMaterialMorph = !slide && tr == MochiPageTransition.MaterialContainerTransform
-                            val openScaleSpec = if (isMaterialMorph) MaterialContainerMorphSpring else geo.spec.open
-                            val closeScaleSpec = if (isMaterialMorph) MaterialContainerMorphSpring else geo.spec.close
-                            val openMoveSpec = if (isMaterialMorph) MaterialContainerMorphSpring else geo.spec.openMove
-                            val closeMoveSpec = if (isMaterialMorph) MaterialContainerMorphSpring else geo.spec.closeMove
+                            val isCardLiftMorph = !slide && tr == MochiPageTransition.MochiCardLift
+                            val openScaleSpec = when {
+                                isMaterialMorph -> MaterialContainerMorphSpring
+                                isCardLiftMorph -> MochiMotionTokens.Present
+                                else -> geo.spec.open
+                            }
+                            val closeScaleSpec = when {
+                                isMaterialMorph -> MaterialContainerMorphSpring
+                                isCardLiftMorph -> MochiMotionTokens.Page
+                                else -> geo.spec.close
+                            }
+                            val openMoveSpec = when {
+                                isMaterialMorph -> MaterialContainerMorphSpring
+                                isCardLiftMorph -> MochiMotionTokens.Present
+                                else -> geo.spec.openMove
+                            }
+                            val closeMoveSpec = when {
+                                isMaterialMorph -> MaterialContainerMorphSpring
+                                isCardLiftMorph -> MochiMotionTokens.Page
+                                else -> geo.spec.closeMove
+                            }
                             val turnV = if (e.turnVelocity != 0f) e.turnVelocity else steadyVel[0]
                             val turnMoveV = if (e.turnMoveVelocity != 0f) e.turnMoveVelocity else steadyVel[1]
                             val turnClipV = if (e.turnClipVelocity != 0f) e.turnClipVelocity else steadyVel[2]
                             e.turnVelocity = 0f
                             e.turnMoveVelocity = 0f
                             e.turnClipVelocity = 0f
-                            val openClipSpec = if (isMaterialMorph) {
-                                MaterialContainerMorphSpring
-                            } else if (geo.spec.open is SpringSpec<*>) {
-                                DefaultClipSpring
-                            } else {
-                                geo.spec.open
+                            val openClipSpec = when {
+                                isMaterialMorph -> MaterialContainerMorphSpring
+                                isCardLiftMorph -> MochiMotionTokens.Page
+                                geo.spec.open is SpringSpec<*> -> DefaultClipSpring
+                                else -> geo.spec.open
                             }
-                            val closeClipSpec = if (isMaterialMorph) {
-                                MaterialContainerMorphSpring
-                            } else if (geo.spec.close is SpringSpec<*>) {
-                                DefaultClipSpring
-                            } else {
-                                geo.spec.close
+                            val closeClipSpec = when {
+                                isMaterialMorph -> MaterialContainerMorphSpring
+                                isCardLiftMorph -> MochiMotionTokens.Page
+                                geo.spec.close is SpringSpec<*> -> DefaultClipSpring
+                                else -> geo.spec.close
                             }
 
                             if (!e.closing) {
@@ -1135,11 +1165,37 @@ private fun NavSharedBarGlassHost(barFrame: () -> SharedBarFrame?, barGlass: Gla
     if (glassOn(GlassRole.Control)) SharedBarGlass(barFrame, barGlass)
 }
 
+private fun resolveNavCanvasColor(
+    navigator: MochiNavigator,
+    geo: NavGeometry,
+    pushBackdrop: Color,
+    isDarkTheme: Boolean,
+    hasStackedSheet: Boolean,
+): Color {
+    val entries = navigator.entries
+    val useBlackRecess = hasStackedSheet ||
+        (geo.spec.underScale < 0.999f && entries.any { it.source != null && it.inTransition })
+    if (useBlackRecess) return geo.spec.backdrop
+    val topEntry = entries.lastOrNull() ?: return pushBackdrop
+    val underEntry = navigator.under(topEntry)
+    val underBg = underEntry?.pageBackground?.takeOrElse { pushBackdrop } ?: pushBackdrop
+    val topBg = topEntry.pageBackground.takeOrElse { pushBackdrop }
+    val topTr = navigator.effectiveTransition(topEntry)
+    if (topEntry.source == null && underEntry != null && topTr.recessesUnderlyingInDepth) {
+        return lerp(underBg, Color.Black, if (isDarkTheme) 0.42f else 0.14f)
+    }
+    val cover = if (underEntry != null) slideProgress(topEntry).coerceIn(0f, 1f) else 1f
+    return lerp(underBg, topBg, cover)
+}
+
 @Composable
 private fun WindowBackdropHost(
     backdrop: MochiBackdrop?,
     demand: WindowBackdropDemand,
     navigator: MochiNavigator,
+    geo: NavGeometry,
+    pushBackdrop: Color,
+    isDarkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
     val capture = backdrop != null && (
@@ -1154,7 +1210,27 @@ private fun WindowBackdropHost(
             if (demand.hasReaders) Int.MAX_VALUE else statusBars.getTop(density) + extraBarStripPx
         }
     }
-    Box(Modifier.fillMaxSize().mochiWindowBackdropSource(backdrop, capture, captureMaxHeightPx)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .mochiWindowBackdropSource(backdrop, capture, captureMaxHeightPx)
+            .drawBehind {
+                if (!capture) return@drawBehind
+                val hasStackedSheet = navigator.entries.any {
+                    it.source == null && navigator.under(it) != null && !navigator.effectiveTransition(it).hidesUnderlyingAtRest
+                }
+                if (!navigator.isTransitioning && !hasStackedSheet) return@drawBehind
+                drawRect(
+                    resolveNavCanvasColor(
+                        navigator = navigator,
+                        geo = geo,
+                        pushBackdrop = pushBackdrop,
+                        isDarkTheme = isDarkTheme,
+                        hasStackedSheet = hasStackedSheet,
+                    ),
+                )
+            },
+    ) {
         content()
     }
 }

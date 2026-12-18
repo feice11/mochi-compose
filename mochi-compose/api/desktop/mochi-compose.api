@@ -3853,6 +3853,10 @@ public final class ui/feice/mochi/navigation/MochiPageTransition : java/lang/Enu
 	public static final field MaterialSharedAxisX Lui/feice/mochi/navigation/MochiPageTransition;
 	public static final field MaterialSharedAxisY Lui/feice/mochi/navigation/MochiPageTransition;
 	public static final field MaterialSharedAxisZ Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MochiBlurFade Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MochiBottomPush Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MochiCardLift Lui/feice/mochi/navigation/MochiPageTransition;
+	public static final field MochiDepthPush Lui/feice/mochi/navigation/MochiPageTransition;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/navigation/MochiPageTransition;
 	public static fun values ()[Lui/feice/mochi/navigation/MochiPageTransition;
