@@ -2962,6 +2962,48 @@ public final class ui/feice/mochi/effect/overscroll/MochiScrollDefaults {
 	public final fun flingBehavior (FLandroidx/compose/runtime/Composer;II)Landroidx/compose/foundation/gestures/FlingBehavior;
 }
 
+public final class ui/feice/mochi/effect/privacy/MochiPrivacyDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/privacy/MochiPrivacyDefaults;
+	public static final field MaxFallbackParticles I
+	public static final field MaxParticleCount I
+	public static final field MaxSampleGrid I
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getMinSampleCellSize-D9Ej5fM ()F
+	public final fun getRevealFeather-D9Ej5fM ()F
+	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
+	public final fun redactedColor-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
+}
+
+public final class ui/feice/mochi/effect/privacy/MochiPrivacyKt {
+	public static final fun MochiPrivacyBox (ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;Landroidx/compose/ui/graphics/Shape;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZLandroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiPrivacyScreen (Landroidx/compose/ui/Modifier;ZLui/feice/mochi/effect/privacy/MochiPrivacyStyle;Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun mochiPrivacy-7ibZrQg (Landroidx/compose/ui/Modifier;ZLui/feice/mochi/effect/privacy/MochiPrivacyStyle;Landroidx/compose/ui/graphics/Shape;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZJ)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiPrivacy-7ibZrQg$default (Landroidx/compose/ui/Modifier;ZLui/feice/mochi/effect/privacy/MochiPrivacyStyle;Landroidx/compose/ui/graphics/Shape;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZJILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+	public static final fun mochiPrivacyOnBackground (Landroidx/compose/ui/Modifier;ZLui/feice/mochi/effect/privacy/MochiPrivacyStyle;Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;Landroidx/compose/ui/graphics/Shape;Lkotlin/jvm/functions/Function1;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiPrivacyOnBackground$default (Landroidx/compose/ui/Modifier;ZLui/feice/mochi/effect/privacy/MochiPrivacyStyle;Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;Landroidx/compose/ui/graphics/Shape;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
+public final class ui/feice/mochi/effect/privacy/MochiPrivacyStyle : java/lang/Enum {
+	public static final field Frosted Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
+	public static final field Mosaic Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
+	public static final field Particles Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
+	public static final field Redacted Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
+	public static fun values ()[Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
+}
+
+public final class ui/feice/mochi/effect/privacy/MochiRecentsPolicy : java/lang/Enum {
+	public static final field Auto Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;
+	public static final field None Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;
+	public static final field RecentsOnly Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;
+	public static final field SecureWindow Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;
+	public static fun values ()[Lui/feice/mochi/effect/privacy/MochiRecentsPolicy;
+}
+
 public final class ui/feice/mochi/effect/scroll/MochiScrollIndicatorDefaults {
 	public static final field $stable I
 	public static final field Alpha F

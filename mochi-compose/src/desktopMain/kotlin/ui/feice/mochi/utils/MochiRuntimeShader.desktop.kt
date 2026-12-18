@@ -99,7 +99,7 @@ internal actual class MochiRuntimeShader actual constructor(source: String) {
 
     actual fun glShader(scope: DrawScope, left: Float, top: Float, right: Float, bottom: Float): Shader? = shader
 
-    fun setInputShader(name: String, input: Shader) {
+    actual fun setInputShader(name: String, input: Shader) {
         builder.child(name, input.skiaShader)
         snapshot = null
     }

@@ -37,6 +37,7 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
     private val floats = mutableMapOf<String, FloatArray>()
     private val ints = mutableMapOf<String, Int>()
     private val colors = mutableMapOf<String, Int>()
+    private val inputs = mutableMapOf<String, Shader>()
     private var native: Shader? = null
     internal var shot: Bitmap? = null
 
@@ -46,6 +47,7 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
             floats.forEach { (name, values) -> program.setFloatUniform(name, values) }
             ints.forEach { (name, value) -> program.setIntUniform(name, value) }
             colors.forEach { (name, value) -> program.setColorUniform(name, value) }
+            inputs.forEach { (name, value) -> program.setInputShader(name, value) }
             native = program
         }
 
@@ -92,6 +94,11 @@ internal actual class MochiRuntimeShader actual constructor(private val source: 
     actual fun setColorUniform(name: String, color: Int) {
         colors[name] = color
         if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setColorUniform(name, color)
+    }
+
+    actual fun setInputShader(name: String, input: Shader) {
+        inputs[name] = input
+        if (Build.VERSION.SDK_INT >= 33) (native as? RuntimeShader)?.setInputShader(name, input)
     }
 
     private fun glFloats(): Map<String, FloatArray> {

@@ -27,6 +27,9 @@ internal expect class MochiRuntimeShader(source: String) {
     fun setFloatUniform(name: String, vararg values: Float)
     fun setIntUniform(name: String, value: Int)
     fun setColorUniform(name: String, color: Int)
+
+    /** 绑定 `uniform shader` 子着色器（如低分辨率调色板），只在 [shader] 路径生效，GL 降级路径不支持。 */
+    fun setInputShader(name: String, input: Shader)
     fun renderEffect(child: String): RenderEffect
 }
 
