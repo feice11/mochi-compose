@@ -25,8 +25,26 @@ import kotlin.math.atan2
 import ui.feice.mochi.utils.lerp
 import ui.feice.mochi.utils.smoothstep
 
-/** 容器展开/收起的 M3 fadeMode=THROUGH 交接点：前 30% 源卡片内容先淡出，30% 之后目标页内容再淡入，任一帧两套文字零重叠 */
-internal const val CallerRevealSwitch = 0.30f
+/** 窄来源卡片展开时源卡片退出终点与目标页进入起点：对齐 0.3.0 的早期进入时间窗，且任一帧两套内容零重叠 */
+internal const val CallerRevealSwitch = 0.24f
+
+/** 来源宽度超过屏幕宽度该比例时算宽卡片（对齐 0.3.0 WideSourceFrom = 0.6f） */
+internal const val WideSourceFrom = 0.6f
+
+/** 宽卡片仅在容器高度接近原卡片高度的 14% 区间内显出卡片画面（对齐 0.3.0 WideCardShowWithin = 0.14f） */
+internal const val WideCardShowWithin = 0.14f
+
+/** 宽卡片展开时目标页淡入进度区间（对齐 0.3.0 WidePageFadeFrom..WidePageFadeTo = 0.15f..0.60f，与 0..0.14 源卡严格零重叠） */
+internal const val WidePageFadeFrom = 0.15f
+internal const val WidePageFadeTo = 0.60f
+
+/** 窄卡片展开时源卡片淡出起点与目标页淡入终点（对齐 0.3.0 CardFadeFrom = 0.04f、PageFadeTo = 0.50f） */
+internal const val NarrowCardFadeFrom = 0.04f
+internal const val NarrowPageFadeTo = 0.50f
+
+/** 关闭时 150ms 淡化时钟前半程目标页完全退场（对齐 0.3.0 CloseCoverTo = 0.50f），后半程窄卡片淡入，全程零重叠 */
+internal const val ClosePageOutTo = 0.50f
+internal const val CloseCardInFrom = 0.50f
 
 /** 退场最后 25% 距离内激活 2D 仿射逆矩阵实时跟随 */
 internal const val CallerDefaultFollowDistance = 0.25f
@@ -311,8 +329,16 @@ internal fun navCallerWithinFollowDistance(frame: Rect, target: Rect, distance: 
     abs(frame.bottom - target.bottom),
 ) <= minOf(target.width, target.height) * distance
 
-internal fun navCallerSourceAlpha(fadeProgress: Float): Float = 1f - smoothstep(0.04f, CallerRevealSwitch, fadeProgress.coerceIn(0f, 1f))
+internal fun navCallerSourceAlpha(fadeProgress: Float, wide: Boolean = false, heightRatio: Float = fadeProgress): Float = if (wide) {
+    1f - smoothstep(0f, WideCardShowWithin, heightRatio.coerceIn(0f, 1f))
+} else {
+    1f - smoothstep(NarrowCardFadeFrom, CallerRevealSwitch, fadeProgress.coerceIn(0f, 1f))
+}
 
-internal fun navCallerPageAlpha(fadeProgress: Float): Float = smoothstep(CallerRevealSwitch, 0.54f, fadeProgress.coerceIn(0f, 1f))
+internal fun navCallerPageAlpha(fadeProgress: Float, wide: Boolean = false): Float = if (wide) {
+    smoothstep(WidePageFadeFrom, WidePageFadeTo, fadeProgress.coerceIn(0f, 1f))
+} else {
+    smoothstep(CallerRevealSwitch, NarrowPageFadeTo, fadeProgress.coerceIn(0f, 1f))
+}
 
-internal fun navCallerBgMix(fadeProgress: Float): Float = smoothstep(0.14f, 0.42f, fadeProgress.coerceIn(0f, 1f))
+internal fun navCallerBgMix(pageAlpha: Float): Float = pageAlpha.coerceIn(0f, 1f)

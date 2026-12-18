@@ -3,7 +3,9 @@
 
 package ui.feice.mochi.navigation
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -36,9 +38,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -58,27 +62,20 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSprings
-import ui.feice.mochi.anim.animateToSteady
-import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
-import ui.feice.mochi.anim.stopSteady
 import ui.feice.mochi.effect.glass.GlassFill
 import ui.feice.mochi.effect.glass.GlassMotionWhile
 import ui.feice.mochi.effect.glass.GlassRole
@@ -96,22 +93,22 @@ import ui.feice.mochi.utils.BackEventCompat
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.PredictiveBackHandler
 
-private val DefaultClipSpring: AnimationSpec<Float> = MochiSprings.smooth(350, visibilityThreshold = 0.0002f)
+private val DefaultClipSpring: AnimationSpec<Float> = MochiSprings.smooth(300, visibilityThreshold = 0.0005f)
 
 /**
  * 页面转场的手感。
  * @param open 打开（来源 → 整屏）的缩放弹簧
- * @param close 关闭（整屏 / 松手时的画面 → 来源）的缩放弹簧（默认带 0.1 微回弹）
+ * @param close 关闭（整屏 / 松手时的画面 → 来源）的缩放弹簧
  * @param cancel 预测性返回取消后弹回整屏的临界阻尼弹簧
  * @param push 侧推（没有来源的 push / pop）的弹簧：临界阻尼，不回弹
  * @param underScale 来源转场的背景比例，默认 1 保持原位；显式小于 1 可启用旧的景深缩放
- * @param backScale 外部测试直接改 back 时的预演缩放比
+ * @param backScale 预测性返回拖到底时页面缩到多少
  * @param scrim 侧推时下层页面被压住盖上的暗色
  * @param sourceScrim 一镜到底（从来源打开）时下层页面盖上的暗色
  * @param backdrop 从来源打开的转场最底下的底色
  * @param pushBackdrop 侧推转场最底下的底色
- * @param openMove 打开（来源 → 整屏）的位移与显影弹簧
- * @param closeMove 关闭（整屏 → 来源）的位移弹簧（默认带 0.1 微回弹）
+ * @param openMove 打开（来源 → 整屏）的位移弹簧（默认 snappy 300ms）
+ * @param closeMove 关闭（整屏 → 来源）的位移弹簧（默认 snappy 300ms）
  */
 @Immutable
 public data class MochiNavSpec(
@@ -124,8 +121,8 @@ public data class MochiNavSpec(
     val backdrop: Color = Color.Black,
     val push: AnimationSpec<Float> = MochiMotionTokens.Page,
     val pushBackdrop: Color = Color.Unspecified,
-    val openMove: AnimationSpec<Float> = MochiSprings.smooth(375, visibilityThreshold = 0.0002f),
-    val closeMove: AnimationSpec<Float> = MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f),
+    val openMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
+    val closeMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
     val sourceScrim: Color = Color.Black.copy(alpha = 0.36f),
 )
 
@@ -134,8 +131,8 @@ public object MochiNavDefaults {
     /** 配置页面进出、取消返回的动画和前后页的缩放比例。 */
     @Composable
     public fun spec(
-        open: AnimationSpec<Float> = MochiSprings.smooth(350, visibilityThreshold = 0.0002f),
-        close: AnimationSpec<Float> = MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f),
+        open: AnimationSpec<Float> = MochiSprings.smooth(300, visibilityThreshold = 0.0005f),
+        close: AnimationSpec<Float> = MochiSprings.smooth(300, visibilityThreshold = 0.0005f),
         cancel: AnimationSpec<Float> = MochiMotions.responseSpring(0.35f, 1f),
         underScale: Float = 1f,
         backScale: Float = 0.86f,
@@ -143,8 +140,8 @@ public object MochiNavDefaults {
         backdrop: Color = Color.Black,
         push: AnimationSpec<Float> = MochiMotionTokens.Page,
         pushBackdrop: Color = MochiDefaults.groupedBackground(),
-        openMove: AnimationSpec<Float> = MochiSprings.smooth(375, visibilityThreshold = 0.0002f),
-        closeMove: AnimationSpec<Float> = MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f),
+        openMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
+        closeMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
         sourceScrim: Color = Color.Black.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.6f else 0.36f),
     ): MochiNavSpec = remember(
         open, close, cancel, underScale, backScale, scrim, backdrop, push, pushBackdrop, openMove, closeMove, sourceScrim,
@@ -152,7 +149,7 @@ public object MochiNavDefaults {
         MochiNavSpec(open, close, cancel, underScale, backScale, scrim, backdrop, push, pushBackdrop, openMove, closeMove, sourceScrim)
     }
 
-    /** 当前运行平台的默认页面转场预设（Android 为 [MochiPageTransition.IosPush]，Desktop 为 [MochiPageTransition.DesktopVertical]）。 */
+    /** 当前运行平台的默认页面转场预设（Android 与 Desktop 均为 [MochiPageTransition.IosPush]）。 */
     public fun defaultTransition(): MochiPageTransition = MochiPageTransition.PlatformDefault
 }
 
@@ -297,7 +294,6 @@ private fun MochiNavHostImpl(
         }
     }
 
-    val predictiveBackEntry = remember { arrayOfNulls<MochiNavEntry>(1) }
     NavOrphanStateCleaner(navigator, holder)
     BackHandler(enabled = !predictiveBack && navigator.canPop) { navigator.pop() }
     PredictiveBackHandler(enabled = predictiveBack && navigator.canPop) { events ->
@@ -306,225 +302,92 @@ private fun MochiNavHostImpl(
             events.collect { }
             return@PredictiveBackHandler
         }
+        val leaving = navigator.entries.lastOrNull()?.takeIf { it.closing }
+        val queued = leaving != null && (leaving.source != null || e.source != null)
         val hasSource = e.source != null
+        val sharedBarSlide = !hasSource && !queued && navigator.effectiveTransition(e).usesSharedTopBar
         var initialized = false
-        var ignorePreview = false
-        var useSideExit = false
-        var touchXMoved = false
-        var startX = 0f
-        var startY = 0f
-        var startP = 1f
-        var startM = 1f
-        var startC = 1f
-        var startSide = 0f
-        var targetDrag = 0f
-        var prevU = 0f
-        var rawVelU = 0f
-        var lastEventNanos = 0L
-        val springState = FloatArray(2) // [0] = curDrag, [1] = velDrag
-        val dragSignal = Channel<Unit>(Channel.CONFLATED)
-        var driverJob: Job? = null
-
+        var startY = Float.NaN
+        var lastP = 0f
+        var lastT = 0L
+        var vel = 0f
+        e.backActive = true
         try {
-            coroutineScope {
-                events.collect { ev ->
-                    if (!initialized) {
-                        initialized = true
-                        if (ev.swipeEdge == BackEventCompat.EDGE_RIGHT) {
-                            // 右边缘滑动完全不触发预测性返回预览：页面保持静止、零离屏开销，仅在完成手势后执行标准 pop()
-                            ignorePreview = true
-                            return@collect
-                        }
-                        startX = ev.touchX
-                        startY = ev.touchY
-                        startP = e.progress.value.coerceIn(0f, 1f)
-                        startM = e.move.value.coerceAtLeast(0f)
-                        startC = effectiveClip(e).coerceIn(0f, 1f)
-                        e.beginBarMotion(returning = true)
-                        e.backEdge = ev.swipeEdge
-                        e.started = true
-                        e.backActive = true
-                        e.steadyVel.fill(0f)
-                        predictiveBackEntry[0] = e
-
-                        if (hasSource) {
-                            val snap = e.callerSnapshot ?: geo.ensureCallerSnapshot(e)
-                            if (snap != null && snap.hasVisibleCaller(geo.size)) {
-                                snap.beginReturn(startM, geo.currentVisualTopLeft(e))
-                                e.callerReturnStarted = true
-                                e.clipIndependent = true
-                            } else {
-                                useSideExit = true
-                                snap?.resumeOpen(startM)
-                                e.clipIndependent = true
-                                val sideExit = e.callerSideExit ?: CallerSideExit(startM, startP, startC).also {
-                                    e.callerSideExit = it
-                                }
-                                startSide = sideExit.progress.value.coerceIn(0f, 1f)
-                            }
-                        }
-
-                        val sideMode = useSideExit
-                        val clampedStartM = startM.coerceIn(0f, 1f)
-                        val sharedBarSlide = !hasSource && navigator.effectiveTransition(e).usesHorizontalSharedBar
-                        driverJob = launch(start = CoroutineStart.UNDISPATCHED) {
-                            if (!hasSource) {
-                                e.progress.stopSteady()
-                                if (sharedBarSlide) e.barMotion.takeOver(startP)
-                            } else {
-                                e.progress.stopSteady()
-                                e.move.stopSteady()
-                                e.clip.stopSteady()
-                                if (sideMode) e.callerSideExit?.progress?.stopSteady()
-                            }
-                            val defaultDt = framePeriod.coerceIn(4_000_000L, 16_666_667L) / 1e9f
-                            var lastFrameNanos = 0L
-                            while (true) {
-                                if (abs(targetDrag - springState[0]) <= 1e-4f && abs(springState[1]) <= 1e-3f) {
-                                    springState[0] = targetDrag
-                                    springState[1] = 0f
-                                    lastFrameNanos = 0L
-                                    dragSignal.receive()
-                                }
-                                val instant = reduceMotion ||
-                                    (currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f
-                                val frameNanos = withFrameNanos { it }
-                                if (instant) {
-                                    springState[0] = targetDrag
-                                    springState[1] = 0f
-                                    lastFrameNanos = frameNanos
-                                } else {
-                                    val dt = if (lastFrameNanos == 0L) {
-                                        defaultDt
-                                    } else {
-                                        ((frameNanos - lastFrameNanos) / 1e9f).coerceIn(1e-4f, 0.05f)
-                                    }
-                                    lastFrameNanos = frameNanos
-                                    stepBackFollowSpring(springState, targetDrag, dt)
-                                }
-                                val cur = springState[0]
-                                if (!hasSource) {
-                                    val nextP = (startP - cur).coerceIn(0f, 1f)
-                                    e.progress.snapTo(nextP)
-                                    if (sharedBarSlide) e.barMotion.dragTo(nextP)
-                                } else if (sideMode) {
-                                    e.callerSideExit?.progress?.snapTo((startSide + cur).coerceIn(0f, 1f))
-                                } else {
-                                    e.progress.snapTo((startP - cur).coerceIn(0f, 1f))
-                                    e.move.snapTo((clampedStartM - cur).coerceIn(0f, 1f))
-                                    e.clip.snapTo((startC - cur).coerceIn(0f, 1f))
-                                }
-                            }
+            events.collect { ev ->
+                if (!initialized) {
+                    initialized = true
+                    startY = ev.touchY
+                    if (!queued) {
+                        if (sharedBarSlide) {
+                            e.beginBarMotion(returning = true)
+                            e.barMotion.takeOver(slideProgress(e))
+                        } else if (!hasSource) {
+                            e.beginSlideMotion(returning = true)
                         }
                     }
-                    if (ignorePreview) return@collect
-
-                    val w = geo.size.width.coerceAtLeast(1f)
-                    val rawDx = ev.touchX - startX
-                    if (abs(rawDx) > 0.5f) touchXMoved = true
-                    e.backEdge = ev.swipeEdge
-                    if (e.back.value != 0f) e.backDy = ev.touchY - startY
-
-                    val sourceMorph = hasSource && !useSideExit
-                    val span = if (sourceMorph) (w - startX).coerceAtLeast(1f) else w
-                    val u = if (touchXMoved) {
-                        rawDx.coerceAtLeast(0f) / span
-                    } else {
-                        ev.progress.coerceAtLeast(0f)
-                    }
-
-                    val now = System.nanoTime()
-                    if (lastEventNanos != 0L) {
-                        val dt = (now - lastEventNanos) / 1e9f
-                        if (dt in 1e-3f..0.2f) {
-                            val instVel = ((u - prevU) / dt).coerceIn(-12f, 12f)
-                            rawVelU = rawVelU * 0.5f + instVel * 0.5f
-                        } else if (dt > 0.2f) {
-                            rawVelU = 0f
-                        }
-                    }
-                    lastEventNanos = now
-                    prevU = u
-
-                    targetDrag = dampedBackDrag(u, sourceMorph = sourceMorph)
-                    dragSignal.trySend(Unit)
                 }
-                driverJob?.cancel()
-                driverJob = null
-                dragSignal.close()
+                e.backEdge = ev.swipeEdge
+                e.backDy = ev.touchY - startY
+                val p = ev.progress.coerceIn(0f, 1f)
+                val t = System.nanoTime()
+                if (lastT != 0L) {
+                    val dt = (t - lastT) / 1e9f
+                    if (dt > 0f && dt <= 0.2f) {
+                        vel = ui.feice.mochi.utils.lerp(vel, (p - lastP) / dt, 0.5f)
+                    } else if (dt > 0.2f) {
+                        vel = 0f
+                    }
+                }
+                lastP = p
+                lastT = t
+                if (!queued) {
+                    e.back.snapTo(p)
+                    if (sharedBarSlide) {
+                        e.barMotion.dragTo(slideProgress(e))
+                    }
+                }
             }
-
             if (e in navigator.entries && !e.closing) {
-                val isTop = navigator.entries.lastOrNull { !it.closing } === e
-                if (ignorePreview) {
-                    if (isTop) navigator.pop()
-                } else if (isTop) {
-                    val springVelP = -springState[1]
-                    val activeRawVelU = if (lastEventNanos != 0L && (System.nanoTime() - lastEventNanos) <= 80_000_000L) {
-                        rawVelU.coerceAtLeast(0f)
+                if (!hasSource && !queued) {
+                    val pv = slideProgress(e)
+                    e.progress.snapTo(pv)
+                    e.back.snapTo(0f)
+                    val activeVel = if (lastT != 0L && (System.nanoTime() - lastT) <= 120_000_000L) {
+                        vel.coerceAtLeast(0f)
                     } else {
                         0f
                     }
-                    val releaseVelP = min(springVelP, -activeRawVelU * 0.75f).coerceIn(-8f, 0f)
-                    if (!hasSource) {
-                        e.releaseVelocity = releaseVelP
-                        navigator.pop()
-                    } else if (useSideExit) {
-                        navigator.pop()
-                        e.sideExitVelocity = max(springState[1], activeRawVelU * 0.75f).coerceIn(0f, 8f)
-                    } else {
-                        navigator.pop()
-                        e.turnVelocity = releaseVelP
-                        e.turnMoveVelocity = releaseVelP
-                        e.turnClipVelocity = releaseVelP
-                    }
-                } else {
-                    restoreCancelledBack(
-                        scope = scope,
-                        e = e,
-                        geo = geo,
-                        useSideExit = useSideExit,
-                        velP = 0f,
-                        velM = 0f,
-                        velC = 0f,
-                        velSide = 0f,
-                        framePeriod = framePeriod,
-                        durationScale = effectiveDurationScale,
-                    )
+                    e.releaseVelocity = -SlideBackFollow * activeVel
                 }
+                navigator.pop()
             }
         } catch (c: CancellationException) {
-            driverJob?.cancel()
-            driverJob = null
-            dragSignal.close()
-            if (predictiveBackEntry[0] === e) predictiveBackEntry[0] = null
-            if (initialized && !ignorePreview) {
-                e.backActive = false
-                if (e in navigator.entries && !e.closing) {
-                    val cancelVelP = (-springState[1]).coerceAtLeast(0f)
-                    val cancelVelSide = springState[1].coerceAtMost(0f)
-                    restoreCancelledBack(
-                        scope = scope,
-                        e = e,
-                        geo = geo,
-                        useSideExit = useSideExit,
-                        velP = cancelVelP,
-                        velM = cancelVelP,
-                        velC = cancelVelP,
-                        velSide = cancelVelSide,
-                        framePeriod = framePeriod,
-                        durationScale = effectiveDurationScale,
-                    )
+            if (!queued && e in navigator.entries && !e.closing) {
+                val mult = effectiveDurationScale
+                val instant = reduceMotion || mult <= 0f
+                scope.launch {
+                    e.beginAnimating()
+                    try {
+                        coroutineScope {
+                            if (sharedBarSlide) {
+                                launch {
+                                    e.barMotion.animateTo(1f, framePeriod, durationMultiplier = mult)
+                                }
+                            }
+                            if (instant) {
+                                e.back.snapTo(0f)
+                            } else {
+                                e.back.animateWallClock(0f, geo.spec.cancel, durationMultiplier = mult)
+                            }
+                        }
+                    } finally {
+                        e.endAnimating()
+                    }
                 }
             }
             throw c
         } finally {
-            driverJob?.cancel()
-            dragSignal.close()
-            if (predictiveBackEntry[0] === e) predictiveBackEntry[0] = null
-            if (initialized && !ignorePreview) {
-                e.backActive = false
-            }
+            e.backActive = false
         }
     }
 
@@ -663,7 +526,7 @@ private fun MochiNavHostImpl(
                         LaunchedEffect(e, e.closing, e.callerTargetLost) {
                             val slide = e.source == null
                             val tr = navigator.effectiveTransition(e)
-                            val useSharedBar = slide && tr.usesHorizontalSharedBar
+                            val useSharedBar = slide && tr.usesSharedTopBar
                             val isMaterialMorph = !slide && tr == MochiPageTransition.MaterialContainerTransform
                             val isCardLiftMorph = !slide && tr == MochiPageTransition.MochiCardLift
                             val openScaleSpec = when {
@@ -706,11 +569,12 @@ private fun MochiNavHostImpl(
                             }
 
                             if (!e.closing) {
-                                if (e.progress.value == 0f && !e.started && !reduceMotion) awaitFrameSettle(framePeriod)
+                                if (e.progress.value == 0f && !e.started && !reduceMotion) awaitNavFrameSettle(framePeriod)
                                 if (e.closing) return@LaunchedEffect
                                 if (useSharedBar) {
                                     e.beginBarMotion(returning = false)
                                 } else if (slide) {
+                                    e.beginSlideMotion(returning = false)
                                     e.barMotion.snapTo(1f)
                                 }
                                 e.started = true
@@ -731,33 +595,17 @@ private fun MochiNavHostImpl(
                                         val enterSpec = tr.enterSpring(geo.spec)
                                         if (e.progress.value != 1f || (useSharedBar && !e.barMotion.atRest(1f)) || turnV != 0f) {
                                             coroutineScope {
-                                                val barJob = if (useSharedBar) {
+                                                if (useSharedBar) {
                                                     launch {
                                                         e.barMotion.animateTo(1f, framePeriod, durationMultiplier = mult)
                                                     }
-                                                } else {
-                                                    null
                                                 }
-                                                val animJob = launch {
-                                                    e.progress.animateToSteady(
-                                                        target = 1f,
-                                                        spec = enterSpec,
-                                                        initialVelocity = turnV,
-                                                        framePeriodNanos = framePeriod,
-                                                        durationMultiplier = mult,
-                                                    ) {
-                                                        steadyVel[0] = it
-                                                    }
-                                                }
-                                                val watchJob = launch {
-                                                    snapshotFlow { e.backActive }.first { it }
-                                                    steadyVel.fill(0f)
-                                                    barJob?.cancel()
-                                                    animJob.cancel()
-                                                }
-                                                animJob.join()
-                                                barJob?.join()
-                                                watchJob.cancel()
+                                                e.progress.animateWallClock(
+                                                    targetValue = 1f,
+                                                    animationSpec = enterSpec,
+                                                    initialVelocity = turnV,
+                                                    durationMultiplier = mult,
+                                                )
                                             }
                                         }
                                         if (!e.closing && !e.backActive && e.progress.value == 1f &&
@@ -770,57 +618,49 @@ private fun MochiNavHostImpl(
                                             e.clip.snapTo(effectiveClip(e))
                                             e.clipIndependent = true
                                         }
+                                        val reversingFade = e.fadeClosing
+                                        if (reversingFade) {
+                                            geo.turnFade(e, closing = false)
+                                            e.fade.snapTo(0f)
+                                        }
                                         coroutineScope {
-                                            val animJob = launch {
-                                                coroutineScope {
-                                                    if (e.move.value != 1f || turnMoveV != 0f) {
-                                                        launch {
-                                                            e.move.animateToSteady(
-                                                                target = 1f,
-                                                                spec = openMoveSpec,
-                                                                initialVelocity = turnMoveV,
-                                                                framePeriodNanos = framePeriod,
-                                                                durationMultiplier = mult,
-                                                            ) {
-                                                                steadyVel[1] = it
-                                                            }
-                                                        }
-                                                    }
-                                                    if (e.clip.value != 1f || turnClipV != 0f) {
-                                                        launch {
-                                                            e.clip.animateToSteady(
-                                                                target = 1f,
-                                                                spec = openClipSpec,
-                                                                initialVelocity = turnClipV,
-                                                                framePeriodNanos = framePeriod,
-                                                                durationMultiplier = mult,
-                                                            ) {
-                                                                steadyVel[2] = it
-                                                            }
-                                                        }
-                                                    }
-                                                    if (e.progress.value != 1f || turnV != 0f) {
-                                                        launch {
-                                                            e.progress.animateToSteady(
-                                                                target = 1f,
-                                                                spec = openScaleSpec,
-                                                                initialVelocity = turnV,
-                                                                framePeriodNanos = framePeriod,
-                                                                durationMultiplier = mult,
-                                                            ) {
-                                                                steadyVel[0] = it
-                                                            }
-                                                        }
-                                                    }
+                                            if (reversingFade) {
+                                                launch {
+                                                    e.fade.animateWallClock(
+                                                        targetValue = 1f,
+                                                        animationSpec = MochiMotionTokens.Fade,
+                                                        durationMultiplier = mult,
+                                                    )
                                                 }
                                             }
-                                            val watchJob = launch {
-                                                snapshotFlow { e.backActive }.first { it }
-                                                steadyVel.fill(0f)
-                                                animJob.cancel()
+                                            if (e.move.value != 1f || turnMoveV != 0f) {
+                                                launch {
+                                                    e.move.animateWallClock(
+                                                        targetValue = 1f,
+                                                        animationSpec = openMoveSpec,
+                                                        initialVelocity = turnMoveV,
+                                                        durationMultiplier = mult,
+                                                    )
+                                                }
                                             }
-                                            animJob.join()
-                                            watchJob.cancel()
+                                            if (e.clip.value != 1f || turnClipV != 0f) {
+                                                launch {
+                                                    e.clip.animateWallClock(
+                                                        targetValue = 1f,
+                                                        animationSpec = openClipSpec,
+                                                        initialVelocity = turnClipV,
+                                                        durationMultiplier = mult,
+                                                    )
+                                                }
+                                            }
+                                            if (e.progress.value != 1f || turnV != 0f) {
+                                                e.progress.animateWallClock(
+                                                    targetValue = 1f,
+                                                    animationSpec = openScaleSpec,
+                                                    initialVelocity = turnV,
+                                                    durationMultiplier = mult,
+                                                )
+                                            }
                                         }
                                         if (!e.closing && !e.backActive &&
                                             e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f
@@ -865,13 +705,7 @@ private fun MochiNavHostImpl(
                                         } else {
                                             e.barMotion.snapTo(0f)
                                         }
-                                        e.progress.animateToSteady(
-                                            target = 0f,
-                                            spec = exitSpec,
-                                            initialVelocity = initV,
-                                            framePeriodNanos = framePeriod,
-                                            durationMultiplier = mult,
-                                        ) { steadyVel[0] = it }
+                                        e.progress.animateWallClock(0f, exitSpec, initialVelocity = initV, durationMultiplier = mult)
                                     }
                                 } finally {
                                     e.endAnimating()
@@ -926,53 +760,44 @@ private fun MochiNavHostImpl(
                                 if (side != null) {
                                     val sv = e.sideExitVelocity
                                     e.sideExitVelocity = 0f
-                                    side.progress.animateToSteady(
-                                        target = 1f,
-                                        spec = geo.spec.push,
-                                        initialVelocity = sv,
-                                        framePeriodNanos = framePeriod,
-                                        durationMultiplier = mult,
-                                    ) { }
+                                    side.progress.animateWallClock(1f, geo.spec.push, initialVelocity = sv, durationMultiplier = mult)
                                 } else {
                                     if (!e.clipIndependent) {
                                         e.clip.snapTo(effectiveClip(e))
                                         e.clipIndependent = true
                                     }
+                                    geo.turnFade(e, closing = true)
+                                    e.fade.snapTo(0f)
                                     coroutineScope {
-                                        if (e.back.value != 0f) launch { e.back.animateTo(0f, closeScaleSpec) }
                                         launch {
-                                            e.move.animateToSteady(
-                                                target = 0f,
-                                                spec = closeMoveSpec,
+                                            e.fade.animateWallClock(
+                                                targetValue = 1f,
+                                                animationSpec = MochiMotionTokens.Fade,
+                                                durationMultiplier = mult,
+                                            )
+                                        }
+                                        if (e.back.value != 0f) {
+                                            launch {
+                                                e.back.animateWallClock(0f, closeScaleSpec, durationMultiplier = mult)
+                                            }
+                                        }
+                                        launch {
+                                            e.move.animateWallClock(
+                                                targetValue = 0f,
+                                                animationSpec = closeMoveSpec,
                                                 initialVelocity = turnMoveV,
-                                                framePeriodNanos = framePeriod,
                                                 durationMultiplier = mult,
-                                            ) {
-                                                steadyVel[1] = it
-                                            }
+                                            )
                                         }
                                         launch {
-                                            e.clip.animateToSteady(
-                                                target = 0f,
-                                                spec = closeClipSpec,
+                                            e.clip.animateWallClock(
+                                                targetValue = 0f,
+                                                animationSpec = closeClipSpec,
                                                 initialVelocity = turnClipV,
-                                                framePeriodNanos = framePeriod,
                                                 durationMultiplier = mult,
-                                            ) {
-                                                steadyVel[2] = it
-                                            }
+                                            )
                                         }
-                                        launch {
-                                            e.progress.animateToSteady(
-                                                target = 0f,
-                                                spec = closeScaleSpec,
-                                                initialVelocity = turnV,
-                                                framePeriodNanos = framePeriod,
-                                                durationMultiplier = mult,
-                                            ) {
-                                                steadyVel[0] = it
-                                            }
-                                        }
+                                        e.progress.animateWallClock(0f, closeScaleSpec, initialVelocity = turnV, durationMultiplier = mult)
                                     }
                                 }
                             } finally {
@@ -1004,143 +829,49 @@ private fun MochiNavHostImpl(
     }
 }
 
-private fun restoreCancelledBack(
-    scope: CoroutineScope,
-    e: MochiNavEntry,
-    geo: NavGeometry,
-    useSideExit: Boolean,
-    velP: Float,
-    velM: Float,
-    velC: Float,
-    velSide: Float,
-    framePeriod: Long,
-    durationScale: Float = 1f,
+/** 按墙钟时间推进原生 [Animatable.animateTo]（不限单帧步长，掉帧不变慢），同时支持 [durationMultiplier] 慢放倍率。 */
+internal suspend fun Animatable<Float, AnimationVector1D>.animateWallClock(
+    targetValue: Float,
+    animationSpec: AnimationSpec<Float>,
+    initialVelocity: Float = 0f,
+    durationMultiplier: Float = 1f,
 ) {
-    val steadyVel = e.steadyVel
-    steadyVel.fill(0f)
-    val tr = geo.nav.effectiveTransition(e)
-    val useSharedBar = e.source == null && tr.usesHorizontalSharedBar
-    if (e.source == null) {
-        scope.launch {
-            e.beginAnimating()
-            try {
-                coroutineScope {
-                    val barJob = if (useSharedBar) {
-                        launch {
-                            e.barMotion.animateTo(1f, framePeriod, velP, durationMultiplier = durationScale)
-                        }
-                    } else {
-                        null
-                    }
-                    val restoreJob = launch {
-                        e.progress.animateToSteady(
-                            target = 1f,
-                            spec = tr.enterSpring(geo.spec),
-                            initialVelocity = velP,
-                            framePeriodNanos = framePeriod,
-                            durationMultiplier = durationScale,
-                        ) { steadyVel[0] = it }
-                    }
-                    val watchJob = launch {
-                        snapshotFlow { e.backActive || e.closing }.first { it }
-                        if (e.backActive) steadyVel.fill(0f)
-                        barJob?.cancel()
-                        restoreJob.cancel()
-                    }
-                    restoreJob.join()
-                    barJob?.join()
-                    watchJob.cancel()
-                }
-                if (!e.closing && !e.backActive && e.progress.value == 1f && (!useSharedBar || e.barMotion.atRest(1f))) {
-                    steadyVel.fill(0f)
-                }
-            } finally {
-                if (e.backActive) steadyVel.fill(0f)
-                e.endAnimating()
-            }
-        }
-    } else if (useSideExit) {
-        scope.launch {
-            e.beginAnimating()
-            try {
-                val sideExit = e.callerSideExit
-                if (sideExit != null) {
-                    sideExit.progress.animateToSteady(
-                        target = 0f,
-                        spec = geo.spec.cancel,
-                        initialVelocity = velSide,
-                        framePeriodNanos = framePeriod,
-                        durationMultiplier = durationScale,
-                    ) { }
-                    if (!e.closing && !e.backActive && e.callerSideExit === sideExit) {
-                        e.callerSideExit = null
-                        steadyVel.fill(0f)
-                        if (e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
-                            e.clipIndependent = false
-                        }
-                    }
-                }
-            } finally {
-                e.endAnimating()
-            }
-        }
+    val safeVel = if (initialVelocity.isFinite()) initialVelocity else 0f
+    val mult = if (durationMultiplier.isFinite()) durationMultiplier.coerceAtLeast(0f) else 1f
+    val baseScale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
+    val effectiveScale = baseScale * mult
+    if (effectiveScale <= 0f) {
+        snapTo(targetValue)
+        return
+    }
+    if (mult == 1f) {
+        animateTo(targetValue, animationSpec, initialVelocity = safeVel)
     } else {
-        e.callerSnapshot?.resumeOpen(e.move.value)
-        e.callerReturnStarted = false
-        scope.launch {
-            e.beginAnimating()
-            try {
-                coroutineScope {
-                    val restoreJob = launch {
-                        coroutineScope {
-                            launch {
-                                e.move.animateToSteady(
-                                    target = 1f,
-                                    spec = geo.spec.cancel,
-                                    initialVelocity = velM,
-                                    framePeriodNanos = framePeriod,
-                                    durationMultiplier = durationScale,
-                                ) { steadyVel[1] = it }
-                            }
-                            launch {
-                                e.clip.animateToSteady(
-                                    target = 1f,
-                                    spec = geo.spec.cancel,
-                                    initialVelocity = velC,
-                                    framePeriodNanos = framePeriod,
-                                    durationMultiplier = durationScale,
-                                ) { steadyVel[2] = it }
-                            }
-                            launch {
-                                e.progress.animateToSteady(
-                                    target = 1f,
-                                    spec = geo.spec.cancel,
-                                    initialVelocity = velP,
-                                    framePeriodNanos = framePeriod,
-                                    durationMultiplier = durationScale,
-                                ) { steadyVel[0] = it }
-                            }
-                        }
-                    }
-                    val watchJob = launch {
-                        snapshotFlow { e.backActive || e.closing }.first { it }
-                        if (e.backActive) steadyVel.fill(0f)
-                        restoreJob.cancel()
-                    }
-                    restoreJob.join()
-                    watchJob.cancel()
-                }
-                if (!e.closing && !e.backActive && e.progress.value == 1f && e.move.value == 1f && e.clip.value == 1f) {
-                    steadyVel.fill(0f)
-                    e.clipIndependent = false
-                }
-            } finally {
-                if (e.backActive) steadyVel.fill(0f)
-                e.endAnimating()
-            }
+        withContext(NavWallClockDurationScale(effectiveScale)) {
+            animateTo(targetValue, animationSpec, initialVelocity = safeVel)
         }
     }
 }
+
+private class NavWallClockDurationScale(override val scaleFactor: Float) : MotionDurationScale
+
+private suspend fun awaitNavFrameSettle(framePeriodNanos: Long) {
+    if ((currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) <= 0f) return
+    val steady = framePeriodNanos * 3 / 2
+    val start = withFrameNanos { it }
+    var last = start
+    var frames = 0
+    while (true) {
+        val t = withFrameNanos { it }
+        frames++
+        val dt = t - last
+        last = t
+        if (frames >= NavSettleMinFrames && (dt <= steady || t - start >= NavSettleMaxNanos)) return
+    }
+}
+
+private const val NavSettleMinFrames = 2
+private const val NavSettleMaxNanos = 160_000_000L
 
 @Composable
 private fun NavOrphanStateCleaner(navigator: MochiNavigator, holder: SaveableStateHolder) {
@@ -1406,9 +1137,8 @@ private fun EntryLayer(
                     if (localBounds.width <= 0f || localBounds.height <= 0f) return@drawWithContent
                     val sourceAlpha = f.sourceAlpha.coerceIn(0f, 1f)
                     val pageAlpha = f.pageAlpha.coerceIn(0f, 1f)
+                    val opaqueCover = f.srcColor.alpha >= 0.999f || surface?.glass == null
                     clipRect(0f, 0f, localBounds.width, localBounds.height) {
-                        // M3 fadeMode=THROUGH：底层始终铺实心过渡背景色（源卡片底色平滑过渡到目标页底色），
-                        // 前 30% 源卡片内容先行淡出至 0，30% 之后目标页内容再淡入，任意一帧两套文字零重叠、零双重曝光。
                         val destFillColor: Color
                         val destBaseAlpha: Float
                         if (surface != null) {
@@ -1422,9 +1152,24 @@ private fun EntryLayer(
                         }
                         val destSolid = destFillColor.copy(alpha = (destFillColor.alpha * destBaseAlpha).coerceIn(0f, 1f))
                         val srcSolid = if (f.srcColor.alpha > 0f) f.srcColor else destSolid
-                        val containerBg = lerp(srcSolid, destSolid, f.bgMix.coerceIn(0f, 1f))
-                        if (containerBg.alpha > 0f) {
-                            drawRect(containerBg, size = localBounds.size)
+
+                        if (opaqueCover) {
+                            if (destSolid.alpha > 0f) {
+                                drawRect(destSolid, size = localBounds.size)
+                            }
+                            if (pageAlpha > 0.001f) {
+                                this@drawWithContent.drawContent()
+                            }
+                            val cover = (1f - pageAlpha).coerceIn(0f, 1f)
+                            if (cover > 0.001f) {
+                                drawRect(srcSolid.copy(alpha = (srcSolid.alpha * cover).coerceIn(0f, 1f)), size = localBounds.size)
+                            }
+                        } else {
+                            val containerBg = lerp(srcSolid, destSolid, f.bgMix.coerceIn(0f, 1f))
+                            if (containerBg.alpha > 0f) {
+                                drawRect(containerBg, size = localBounds.size)
+                            }
+                            this@drawWithContent.drawContent()
                         }
 
                         if (sourceAlpha > 0.004f) {
@@ -1435,16 +1180,32 @@ private fun EntryLayer(
                                 geo.nav.overlayLayerVersion
                             } else if (srcSize.width > 0f && srcSize.height > 0f) {
                                 val kCard = localBounds.width / srcSize.width
-                                srcLayer.alpha = sourceAlpha
-                                scale(kCard, kCard, pivot = Offset.Zero) {
-                                    drawLayer(srcLayer)
+                                srcLayer.alpha = 1f
+                                if (sourceAlpha >= 0.999f) {
+                                    scale(kCard, kCard, pivot = Offset.Zero) {
+                                        drawLayer(srcLayer)
+                                    }
+                                } else {
+                                    val cardBounds = Rect(
+                                        0f,
+                                        0f,
+                                        localBounds.width,
+                                        (srcSize.height * kCard).coerceAtMost(localBounds.height),
+                                    )
+                                    drawIntoCanvas { canvas ->
+                                        canvas.saveLayer(cardBounds, Paint().apply { alpha = sourceAlpha })
+                                        try {
+                                            scale(kCard, kCard, pivot = Offset.Zero) {
+                                                drawLayer(srcLayer)
+                                            }
+                                        } finally {
+                                            canvas.restore()
+                                        }
+                                    }
                                 }
                             }
                         }
 
-                        if (pageAlpha > 0.004f) {
-                            this@drawWithContent.drawContent()
-                        }
                         if (!f.outline.isRectangular) {
                             drawG2CornerMasks(localBounds, f.tl, f.tr, f.br, f.bl)
                         }
@@ -1495,22 +1256,30 @@ private fun EntryLayer(
                         transformOrigin = TransformOrigin(0f, 0f)
                         scaleX = k
                         scaleY = k
+                        translationY = 0f
                     } else {
                         val cs = geo.slideContentScale(e)
                         if (cs != 1f) transformOrigin = TransformOrigin.Center
                         scaleX = cs
                         scaleY = cs
+                        translationY = desktopVerticalContentShiftY(geo.nav, e, DesktopVerticalShift.toPx())
                     }
                 }
                 .graphicsLayer {
                     val morphing = geo.isSourceMorphing(e)
                     val above = geo.nav.above(e)
+                    val f = if (morphing) geo.frame(e) else null
+                    val translucentMorph = f != null && f.srcColor.alpha < 0.999f && surface?.glass != null
                     val slideContentAlpha = if (morphing) 1f else geo.slideContentAlpha(e)
-                    val needOffscreen = morphing ||
+                    val needOffscreen = translucentMorph ||
                         slideContentAlpha < 0.999f ||
                         (above != null && above.source != null && above.inTransition)
                     compositingStrategy = if (needOffscreen) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-                    alpha = if (morphing) geo.frame(e).pageAlpha else slideContentAlpha
+                    alpha = when {
+                        translucentMorph -> checkNotNull(f).pageAlpha
+                        morphing -> 1f
+                        else -> slideContentAlpha
+                    }
                 }
                 .drawWithContent {
                     if (surface != null && geo.isSourceMorphing(e)) {

@@ -9,7 +9,7 @@
 | Scenario | Setup | Toolbar behavior |
 |---|---|---|
 | Expand a card or icon into a full page | `mochiNavSource` + `push(route, from = key)` | The entire page, including its top bar, morphs out of and back into the source |
-| Push from a list into a detail or settings child page | `push(route)` (omit `from`) | Android slides horizontally with shared toolbar controls; Desktop transitions top-to-bottom below the stationary top bar with square window corners |
+| Push from a list into a detail or settings child page | `push(route)` (omit `from`) | Both Android and Desktop slide horizontally with shared toolbar controls (Desktop full-bleed omits fallback corner rounding) |
 | Select a transition preset per route or per navigation | `MochiNavHost(..., pageTransition = ...)` or `push(route, transition)` | Applies any of the 15 public `MochiPageTransition` presets |
 | Multi-page sheet navigation | Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` | Inner pushes share the sheet toolbar; back pops child pages before dismissing the sheet |
 
@@ -79,7 +79,7 @@ When opening a card, the `key` in `push("map/$id", from = key)` must match `moch
 | `corners` | `MochiScreenCorners?` | `null` | Corner-radius override; `null` inherits the sheet outline inside a sheet and uses physical screen corners elsewhere; pass `MochiScreenCorners.None` to disable inner transition rounding |
 | `predictiveBack` | `Boolean` | `LocalMochiPredictiveBack.current` | Shows system predictive-back gesture previews; when `false`, regular back presses and in-app full-screen swipe-back remain active, and nested hosts/sheets inherit the setting |
 | `windowGlass` | `Boolean` | `true` | Records the outermost host's page as a window backdrop for overlays (menus, alerts, sheets) and shared-bar glass controls; pass `false` on pages containing a `WebView` or other native views |
-| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | Host default preset when no explicit preset is provided (`IosPush` on Android, `DesktopVertical` on Desktop) |
+| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | Host default preset when no explicit preset is provided (`IosPush` on both Android and Desktop) |
 | `pageTransition` | `(route: String) -> MochiPageTransition` | `{ defaultTransition }` | Maps destination routes to a `MochiPageTransition`; overridden when `nav.push(route, transition)` specifies one explicitly |
 | `durationScale` | `Float` | `1f` | Multiplier applied to transition spring timing (for example `3f` for 3x slow-motion inspection, multiplied with `navigator.durationScale`) |
 | `content` | `@Composable (route: String) -> Unit` | Required | Renders page content for each route |
@@ -90,11 +90,11 @@ Every preset is driven by `MochiSprings` and `MochiMotionTokens`, supporting ent
 
 | Preset | Motion characteristics |
 |---|---|
-| `DesktopVertical` | Desktop platform default: keeps square `0px` window corners without artificial rounding; enters top-to-bottom below stationary `MochiDesktopTopBar` and exits symmetrically bottom-to-top without scaling the underlying window |
-| `IosPush` | Android platform default: full-width horizontal push from trailing edge with `30%` parallax recession, dimming scrim, and in-place shared toolbar morphing |
+| `DesktopVertical` | Optional vertical shared-axis preset: outgoing body shifts `24.dp` downward and fades out during the first `35%`, then incoming body drops from `-24.dp` and fades in (symmetrically reversed on pop); keeps `0px` square window corners, `1.0x` base scale, a stationary top bar with title blur transition, and in-place shared toolbar morphing |
+| `IosPush` | Android and Desktop platform default: full-width horizontal push from trailing edge with `30%` parallax recession, dimming scrim (Desktop full-bleed omits fallback corner rounding), and in-place shared toolbar morphing |
 | `IosModal` | iOS page-sheet modal: rises from the bottom with continuous rounded top corners and a top stack gap while the underlying page recedes to `0.94x` with dimming; supports downward swipe-to-dismiss |
 | `IosCover` | iOS full-screen cover: opaque full-bleed page rises from the bottom while the underlying page stays at `1.0x` and dims; supports downward swipe-to-dismiss |
-| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or scales an opaque destination page from `0.88x` to `1.0x` over a dimmed receding parent with soft edge feathering when `from` is omitted |
+| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or performs a staggered non-overlapping depth zoom (`1.0x -> 1.06x` fade-out followed by `0.90x -> 1.0x` fade-in) when `from` is omitted |
 | `MochiDepthPush` | Mochi depth push: slides the incoming page across full width with `26.dp` moving G2 corners while the underlying page scales to `0.93x`, shifts `-12%`, and rounds its G2 corners under a dimming scrim |
 | `MochiCardLift` | Mochi card lift: expands a registered `mochiNavSource` card on `MochiMotionTokens.Present` and closes on `Page` without bounce when `from = key` is passed, or lifts a `28.dp` G2 rounded card from `+56.dp` and `0.92x` over a `0.95x` dimmed base when `from` is omitted |
 | `MochiBottomPush` | Mochi bottom push: pushes the incoming page up from the bottom edge with `26.dp` G2 top corners while shifting the underlying page `-22%` upward at `0.96x` with dimming; supports downward swipe-to-dismiss |

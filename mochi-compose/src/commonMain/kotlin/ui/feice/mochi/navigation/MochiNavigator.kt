@@ -98,7 +98,7 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     /**
      * 打开一页。
      * @param from 来源元素的 key（[mochiNavSource]）。给了就从那个元素「打开应用」式地长成整页，关闭时缩回去；
-     *   不给则采用当前宿主默认转场（Android 默认 [MochiPageTransition.IosPush]，Desktop 默认 [MochiPageTransition.DesktopVertical]）
+     *   不给则采用当前宿主默认转场（Android 与 Desktop 默认均为 [MochiPageTransition.IosPush]）
      */
     public fun push(route: String, from: String? = null) {
         pushInternal(route = route, from = from, explicitTransition = null)
@@ -159,7 +159,11 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         val open = entries.filter { !it.closing }
         if (open.size <= 1) return false
         val target = open.last()
-        finishReturnsTo(target)
+        if (target.source != null) {
+            finishReturnsTo(target)
+        } else {
+            finishSourceReturnsTo(target)
+        }
         target.closing = true
         return true
     }
@@ -531,13 +535,13 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
 
     internal val hasSlideTransition: Boolean
         get() = entries.size >= 2 && entries.last().let {
-            !usesSourceMorph(it) && effectiveTransition(it).usesHorizontalSharedBar && it.inTransition
+            !usesSourceMorph(it) && effectiveTransition(it).usesSharedTopBar && it.inTransition
         }
 
     internal fun slideChainStartIndex(): Int {
         val n = entries.size
         if (n < 2) return -1
-        fun sliding(e: MochiNavEntry) = !usesSourceMorph(e) && effectiveTransition(e).usesHorizontalSharedBar && e.inTransition
+        fun sliding(e: MochiNavEntry) = !usesSourceMorph(e) && effectiveTransition(e).usesSharedTopBar && e.inTransition
         if (!sliding(entries[n - 1])) return -1
         var i = n - 1
         while (i >= 1 && sliding(entries[i])) i--
@@ -697,9 +701,24 @@ internal class MochiNavEntry(
     var morphReverse by mutableStateOf(false)
         private set
 
+    /** 页面自身的无源转场折返方向标记：仅在 0 或 1 端点翻转，保证半途打断返回/重开时纵向与共享轴轨迹零跳变 */
+    var slideReverse by mutableStateOf(false)
+        private set
+
+    fun beginSlideMotion(returning: Boolean) {
+        if (source != null) return
+        val pageP = slideProgress(this)
+        if (returning && pageP >= 1f - MorphEpsilon) {
+            slideReverse = true
+        } else if (!returning && pageP <= MorphEpsilon) {
+            slideReverse = false
+        }
+    }
+
     // 页面位置到达端点时，按钮可能还在回弹。等顶栏也落定才能换轨。
     fun beginBarMotion(returning: Boolean) {
         if (source != null) return
+        beginSlideMotion(returning)
         val p = slideBarProgress(this)
         if (barMotion.pose != null && !barMotion.atRest(if (returning) 1f else 0f)) return
         if (returning && p >= 1f - MorphEpsilon) {
@@ -738,6 +757,13 @@ internal class MochiNavEntry(
     var turnMoveVelocity = 0f
     var turnClipVelocity = 0f
 
+    /** 从来源打开的页：交叉淡化时钟（0 → 1，按 MochiMotionTokens.Fade 150ms 走），对齐 0.3.0 的收起/掉头显隐时序 */
+    val fade = Animatable(1f)
+    var fadeClosing by mutableStateOf(false)
+    var fadeFromSource = 0f
+    var fadeFromPage = 1f
+    var fadeFromOccluder = 0f
+
     /** 各通道实时稳态弹簧速度缓存：[0] = progress, [1] = move, [2] = clip；手势打断或转场收敛时即时清零 */
     val steadyVel = FloatArray(3)
 
@@ -754,7 +780,7 @@ internal class MochiNavEntry(
             progress.isRunning || progress.value != 1f || back.value != 0f ||
             (
                 source != null && (
-                    move.isRunning || move.value != 1f ||
+                    move.isRunning || move.value != 1f || fade.isRunning ||
                         (clipIndependent && (clip.isRunning || clip.value != 1f))
                     )
                 )

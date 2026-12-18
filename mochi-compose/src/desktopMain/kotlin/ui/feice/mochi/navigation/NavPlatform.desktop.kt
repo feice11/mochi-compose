@@ -34,7 +34,7 @@ internal actual fun rememberImeVisibility(): () -> Boolean {
 @Composable
 internal actual fun rememberPlatformScreenCorners(): MochiScreenCorners = MochiScreenCorners.None
 
-internal actual fun platformDefaultPageTransition(): MochiPageTransition = MochiPageTransition.DesktopVertical
+internal actual fun platformDefaultPageTransition(): MochiPageTransition = MochiPageTransition.IosPush
 
 internal actual val platformUsesSlideFallbackCorner: Boolean = false
 

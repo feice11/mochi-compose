@@ -329,11 +329,11 @@ private class PresetDemoSpec(
 private fun presetDemoSpec(preset: MochiPageTransition): PresetDemoSpec = when (preset) {
     MochiPageTransition.DesktopVertical -> PresetDemoSpec(
         preset = preset,
-        rowTitle = tr("纵向推入", "Vertical push", "Empuje vertical"),
+        rowTitle = tr("纵向共享轴", "Vertical shared axis", "Eje compartido vertical"),
         rowSubtitle = tr(
-            "新页从顶栏下方顺滑降下，全屏保持直角且不缩放底层窗口",
-            "Slides down below the top bar with square corners",
-            "Baja desde la barra superior manteniendo esquinas rectas",
+            "旧页先向下微移淡出净空，新页随后从上方下落显出，顶栏保持静止",
+            "Outgoing page clears downward before the new page drops in below a stationary bar",
+            "La vista actual baja al salir y la nueva cae en su lugar con barra fija",
         ),
         detailPageTitle = tr("桌面构建产物", "Desktop build artifact", "Artefacto de escritorio"),
         recordSectionHeader = tr("安装包校验", "Package verification", "Verificación del paquete"),
@@ -342,7 +342,7 @@ private fun presetDemoSpec(preset: MochiPageTransition): PresetDemoSpec = when (
             tr("镜像体积", "Bundle size", "Tamaño") to "42.8 MB",
             tr("签名状态", "Signature", "Firma") to tr("SHA-256 已验证", "SHA-256 verified", "SHA-256 verificado"),
         ),
-        geometryParameter = tr("22% 纵向视差，0px 直角", "22% parallax, 0px corners", "Paralaje 22%, 0px"),
+        geometryParameter = tr("纵向 ±24dp 错峰交替，0px 直角", "Vertical ±24dp staggered, 0px corners", "Vertical ±24dp, 0px"),
         springParameter = "MochiMotionTokens.Page",
     )
 
@@ -419,7 +419,7 @@ private fun presetDemoSpec(preset: MochiPageTransition): PresetDemoSpec = when (
             tr("追踪时延", "Tracking latency", "Latencia") to "4.2 ms",
         ),
         geometryParameter = tr("G2 源卡变形（30% 交接）", "G2 morph (30% switch)", "Morfismo G2 (30%)"),
-        springParameter = "smooth(350) / smooth(375)",
+        springParameter = "smooth(300) / snappy(300)",
     )
 
     MochiPageTransition.MochiDepthPush -> PresetDemoSpec(

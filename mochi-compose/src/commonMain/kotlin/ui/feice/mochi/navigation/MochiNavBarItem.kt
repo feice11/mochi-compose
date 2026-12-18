@@ -1,6 +1,8 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist") // 顶栏静止反向位移补偿信号仅在 navigation 包内共享
+
 package ui.feice.mochi.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -10,6 +12,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -92,6 +95,11 @@ internal fun Modifier.navBarShape(id: String, color: Color, cornerRadius: Float 
 /** [MochiBackButton] 用的共享 id */
 internal const val BackBarItemId = "mochi.back"
 
+private val ZeroCounterShift: () -> Float = { 0f }
+
+/** 桌面纵向转场中 [MochiTitleBar] 为保持顶栏原位静止施加的局部反向纵向位移（px），读取静止矩形时需对称抵消。 */
+internal val LocalTitleBarCounterShiftY = staticCompositionLocalOf<() -> Float> { ZeroCounterShift }
+
 /** 登记信息的公共部分：所在的页、位置、录下来的画面 */
 internal sealed class BarHandle(var id: String) {
     var entry: MochiNavEntry? = null
@@ -100,6 +108,7 @@ internal sealed class BarHandle(var id: String) {
     var layer: GraphicsLayer? = null
     var size: Size = Size.Zero
     var recorded: Boolean = false
+    var counterShiftY: () -> Float = ZeroCounterShift
 
     /** 所在栏按钮此刻的按压形变（[BarFlex]）；不在栏按钮里是 null */
     var flex: BarFlex? = null
@@ -116,7 +125,8 @@ internal sealed class BarHandle(var id: String) {
         } else {
             val box = page.localBoundingBoxOf(c, clipBounds = false)
             val s = r.size
-            Rect(box.center - Offset(s.width / 2f, s.height / 2f), s)
+            val dy = counterShiftY()
+            Rect(box.center - Offset(s.width / 2f, s.height / 2f + dy), s)
         }
     }
 
@@ -131,7 +141,8 @@ internal sealed class BarHandle(var id: String) {
         }
         val s = c.size.toSize().let { if (it.width >= 1f && it.height >= 1f) it else size }
         if (s.width < 1f || s.height < 1f) return null
-        return Rect(page.localPositionOf(c, Offset.Zero), s)
+        val dy = counterShiftY()
+        return Rect(page.localPositionOf(c, Offset.Zero) - Offset(0f, dy), s)
     }
 }
 
@@ -240,6 +251,7 @@ private class NavBarNode(val handle: BarHandle) :
         handle.entry = currentValueOf(LocalMochiNavEntry)
         handle.shown = currentValueOf(LocalMochiTabPageShown)
         handle.flex = currentValueOf(LocalBarFlex)
+        handle.counterShiftY = currentValueOf(LocalTitleBarCounterShiftY)
         if (handle is BarShapeHandle) {
             handle.shadow = currentValueOf(LocalMochiGlassShadow)
             handle.darkAmount = readBarDarkAmount
@@ -259,6 +271,7 @@ private class NavBarNode(val handle: BarHandle) :
         handle.layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
         handle.layer = null
         handle.coords = null
+        handle.counterShiftY = ZeroCounterShift
         resetRecording()
         lastPlacedSize = IntSize.Zero
         lastPlacedPos = Offset.Unspecified

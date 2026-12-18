@@ -163,8 +163,8 @@ class MochiPageTransitionPresetsTest {
                 PresetCaptureSpec(
                     preset = MochiPageTransition.IosZoom,
                     useSourceCard = false,
-                    rowTitle = "IosZoom（无源回退）— 不透明缩放与旧页压暗",
-                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   新页自 0.88x 清晰不透明放大，旧页压暗退让，仅缩放层外缘带柔和晕影",
+                    rowTitle = "IosZoom（无源回退）— 纵深错峰缩放交替",
+                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   旧页向近处放大至 1.06x 先行淡出净空，新页随后自 0.90x 放大淡入，零双页重叠",
                     accent = Color(0xFF4F46E5),
                     detailTitle = "着色器编译缓存",
                     detailMetricLabel = "命中管线数",
@@ -229,8 +229,8 @@ class MochiPageTransitionPresetsTest {
                 PresetCaptureSpec(
                     preset = MochiPageTransition.MaterialContainerTransform,
                     useSourceCard = false,
-                    rowTitle = "MaterialContainerTransform（无源回退）— 居中卡片展开",
-                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   未指定来源时自 0.82x 圆角容器上移展开为直角窗口",
+                    rowTitle = "MaterialContainerTransform（无源回退）— 错峰居中容器展开",
+                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   旧页先行淡出让位，新页随后自 0.86x 圆角容器上移展开为直角窗口，零双页重叠",
                     accent = Color(0xFF1D4ED8),
                     detailTitle = "依赖校验摘要",
                     detailMetricLabel = "签名制品",
@@ -239,8 +239,8 @@ class MochiPageTransitionPresetsTest {
                 PresetCaptureSpec(
                     preset = MochiPageTransition.MaterialFade,
                     useSourceCard = false,
-                    rowTitle = "MaterialFade — 纯净淡入淡出",
-                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   底层保持原位静止，顶层以短周期临界阻尼弹簧平滑淡入与淡出",
+                    rowTitle = "MaterialFade — 错峰纯净淡入淡出",
+                    rowSubtitle = "0% / 25% / 50% / 75% / 100%   旧页原位 1.0x 先行淡出净空，随后新页原位平滑淡入，避免双页文字混叠",
                     accent = Color(0xFF4338CA),
                     detailTitle = "快捷键映射表",
                     detailMetricLabel = "当前方案",
@@ -298,13 +298,15 @@ class MochiPageTransitionPresetsTest {
                 backInput.start()
                 repeat(2) { stepFrame() }
                 backInput.progress(0.45f)
-                repeat(6) { stepFrame() }
+                repeat(4) { stepFrame() }
+                val effectiveVis = if (entry.source == null) slideProgress(entry) else 1f - entry.back.value
                 assertTrue(
-                    "${spec.rowTitle} 预测性返回应驱动进度回退（实测 ${entry.progress.value}）",
-                    entry.progress.value < 0.88f,
+                    "${spec.rowTitle} 预测性返回应驱动进度回退（实测 $effectiveVis）",
+                    effectiveVis < 0.88f,
                 )
                 backInput.cancel()
                 repeat(55) { stepFrame() }
+                assertEquals("${spec.rowTitle} 预测性返回取消后 back 应归零", 0f, entry.back.value, 1e-3f)
                 assertEquals("${spec.rowTitle} 预测性返回取消后应弹回 1f", 1f, entry.progress.value, 1e-3f)
 
                 // 2) 正常 pop 退出收敛回根页
@@ -345,23 +347,26 @@ class MochiPageTransitionPresetsTest {
 
             val iosRows = iosSpecs.map(::verifyAndCaptureRow)
             Trans18FilmstripWriter.writeFilmstripSheetIfConfigured(
-                fileName = "03-ios-presets-frames.jpg",
-                sheetTitle = "BRIEF18 iOS 页面切换动画预设五帧分镜（0% / 25% / 50% / 75% / 100%）",
+                fileName = "06-ios-presets-audit-frames.jpg",
+                sheetTitle = "BRIEF20 iOS 页面切换动画预设不重叠排查五帧分镜（0% / 25% / 50% / 75% / 100%）",
                 rows = iosRows,
+                subdir = "artifacts/nav20",
             )
 
             val sharedAxisRows = materialSharedAxisSpecs.map(::verifyAndCaptureRow)
             Trans18FilmstripWriter.writeFilmstripSheetIfConfigured(
-                fileName = "04-material-shared-axis-frames.jpg",
-                sheetTitle = "BRIEF18 Material 3 共享轴页面转场五帧分镜（Shared Axis X / Y / Z）",
+                fileName = "07-material-shared-axis-audit-frames.jpg",
+                sheetTitle = "BRIEF20 Material 3 共享轴对称不重叠五帧分镜（Shared Axis X / Y / Z）",
                 rows = sharedAxisRows,
+                subdir = "artifacts/nav20",
             )
 
             val fadeAndContainerRows = materialFadeAndContainerSpecs.map(::verifyAndCaptureRow)
             Trans18FilmstripWriter.writeFilmstripSheetIfConfigured(
-                fileName = "05-material-fade-container-frames.jpg",
-                sheetTitle = "BRIEF18 Material 3 淡入穿透、容器变换与淡入淡出五帧分镜",
+                fileName = "08-material-fade-container-audit-frames.jpg",
+                sheetTitle = "BRIEF20 Material 3 淡入穿透、容器变换与淡入淡出不重叠五帧分镜",
                 rows = fadeAndContainerRows,
+                subdir = "artifacts/nav20",
             )
         } finally {
             dispatcher.removeInput(backInput)
