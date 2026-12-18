@@ -40,4 +40,5 @@ internal val spanishStringsAdditions = mapOf(
     "目录网格视图" to "Vista de cuadrícula del catálogo",
     "桌面窗口" to "Ventana de escritorio",
     "页面切换" to "Transiciones de página",
+    "隐私保护" to "Protección de privacidad",
 )

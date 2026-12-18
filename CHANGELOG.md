@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [privacy masking](docs/components/privacy.md) (`Modifier.mochiPrivacy`, `MochiPrivacyBox`, `Modifier.mochiPrivacyOnBackground`, and `MochiPrivacyScreen` in `ui.feice.mochi.effect.privacy`) with colorful particle clouds, frosted blur, mosaic, and solid redaction synthesized from low-resolution harmonized color cells, radial touch-origin reveal waves, cleared accessibility semantics, and page-scoped background masking (`setRecentsScreenshotEnabled(false)` on Android 13+ with `FLAG_SECURE` fallback on API 23–32).
+  新增[隐私遮罩](docs/zh_CN/components/privacy.md)（`ui.feice.mochi.effect.privacy` 包中的 `Modifier.mochiPrivacy`、`MochiPrivacyBox`、`Modifier.mochiPrivacyOnBackground` 与 `MochiPrivacyScreen`），由最高 `8×8` 的低清调和色块合成多彩点云、毛玻璃模糊、马赛克与实色涂抹块，支持触点波纹揭开、隐藏态无障碍语义清除以及按页面作用域生效的后台自动打码（Android 13+ 调用 `setRecentsScreenshotEnabled(false)`，API 23–32 默认回退 `FLAG_SECURE`）。
 - Mochi now targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is marked Alpha in the README and docs, and remains unpublished on Maven Central.
   Mochi 以 Jetpack Compose（AndroidX）为主要目标。README 与文档将 Compose Multiplatform 的 desktop 目标标为 Alpha，该目标仍不随 Maven Central 发布。
 - Dark mode in Mochi and Nothing appearances now uses the Material 3 tonal surface hierarchy by default, while `MochiIosTheme` keeps native pure-black dark backgrounds by default. Added `pureBlackDark` across themes, color schemes and `ThemeController` (with a persisted switch on the demo Theme tab) to toggle between pure-black canvases and layered dark surfaces with a smooth transition.

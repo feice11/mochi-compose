@@ -93,7 +93,7 @@ fun PlaybackSettings() {
 | 面板 | [底部面板与懒加载列表](docs/zh_CN/components/sheet.md)、[分享](docs/zh_CN/components/share-sheet.md)、[浏览器](docs/zh_CN/components/browser-sheet.md) |
 | 选择器 | [滚筒与日期时间](docs/zh_CN/components/picker.md)、[日历](docs/zh_CN/components/calendar.md)、[颜色](docs/zh_CN/components/color-picker.md)、[选择卡片](docs/zh_CN/components/select-frame.md) |
 | 展示 | [轮播](docs/zh_CN/components/pager.md)、[灯箱与焦点镜头](docs/zh_CN/components/spotlight.md)、[徽标、头像与仪表](docs/zh_CN/components/badge.md)、[日志](docs/zh_CN/components/log-view.md)、[图表](docs/zh_CN/components/chart.md) |
-| 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[形状与变形](docs/zh_CN/components/shapes.md)、[实色容器与分隔线](docs/zh_CN/components/surface.md) |
+| 图形 | [图标](docs/zh_CN/components/icons.md)、[符号效果](docs/zh_CN/components/symbol-effects.md)、[隐私遮罩](docs/zh_CN/components/privacy.md)、[形状与变形](docs/zh_CN/components/shapes.md)、[实色容器与分隔线](docs/zh_CN/components/surface.md) |
 
 ## 指南
 

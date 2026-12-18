@@ -46,6 +46,8 @@ import ui.feice.mochi.demo.pages.NavigationRailPage
 import ui.feice.mochi.demo.pages.OverscrollPage
 import ui.feice.mochi.demo.pages.PickerPage
 import ui.feice.mochi.demo.pages.PopoverPage
+import ui.feice.mochi.demo.pages.PrivacyCatalogIcon
+import ui.feice.mochi.demo.pages.PrivacyPage
 import ui.feice.mochi.demo.pages.PushPage
 import ui.feice.mochi.demo.pages.RadioButtonPage
 import ui.feice.mochi.demo.pages.RefreshPage
@@ -584,6 +586,14 @@ val catalog: List<CatalogEntry> = listOf(
         glyph = DemoIcons.BLUR_FX,
         tone = Tone.Tertiary,
         page = { BlurFxPage(it) },
+    ),
+    CatalogEntry(
+        id = "privacy",
+        title = "隐私保护",
+        group = CatalogGroup.Effects,
+        glyph = PrivacyCatalogIcon,
+        tone = Tone.Tertiary,
+        page = { PrivacyPage(it) },
     ),
     CatalogEntry(
         id = "vibrancy",

@@ -93,7 +93,7 @@ fun PlaybackSettings() {
 | Sheets | [Bottom sheets and lazy lists](docs/components/sheet.md) · [Sharing](docs/components/share-sheet.md) · [Browser](docs/components/browser-sheet.md) |
 | Pickers | [Wheels, date and time](docs/components/picker.md) · [Calendar](docs/components/calendar.md) · [Color](docs/components/color-picker.md) · [Selection cards](docs/components/select-frame.md) |
 | Display | [Carousel](docs/components/pager.md) · [Lightbox and lens](docs/components/spotlight.md) · [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md) · [Charts](docs/components/chart.md) |
-| Graphics | [Icons](docs/components/icons.md) · [Symbol effects](docs/components/symbol-effects.md) · [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
+| Graphics | [Icons](docs/components/icons.md) · [Symbol effects](docs/components/symbol-effects.md) · [Privacy masking](docs/components/privacy.md) · [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
 
 ## Guides
 

@@ -393,6 +393,7 @@ private val sectionKeys = mapOf(
     "mask" to listOf("滚动区域", "横向滚动", "任意容器", "渐进模糊"),
     "corners" to listOf("曲率梳", "并排看", "超椭圆图标", "同心", "三层嵌套"),
     "blur-fx" to listOf("运动模糊", "模糊转场", "看图", "文字渐显", "图片渐显", "放大镜"),
+    "privacy" to listOf("隐私保护", "后台自动打码"),
     "vibrancy" to listOf("对照"),
     "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
     "Appearance" to listOf("Mochi", "Nothing", "iOS", "衬线体标题", "预测性返回"),
@@ -451,6 +452,8 @@ private val synonyms = mapOf(
     "mask" to "gradient mask progressive blur edge fade degradado máscara desenfoque bordes 遮罩 渐变 模糊",
     "corners" to "radius continuous corner superellipse rounding radio curvatura esquinas redondeadas 连续圆角 曲率 超椭圆",
     "blur-fx" to "motion blur lightbox lens portal reveal progressive image desenfoque movimiento visor lupa 运动模糊 看图 放大镜 渐显",
+    "privacy" to
+        "privacy spoiler particles mosaic redacted mask background recents privacidad partículas mosaico ocultar 点云 打码 剧透 马赛克 模糊 涂抹 后台 隐私",
     "vibrancy" to "vibrancy vibrant text contrast blend texto vibrancia contraste mezcla 混合字 对比度",
     "Language" to "language settings English Spanish Chinese español inglés chino idioma lenguajes idiomas 中文 英语 西班牙语 语言",
     "Appearance" to
