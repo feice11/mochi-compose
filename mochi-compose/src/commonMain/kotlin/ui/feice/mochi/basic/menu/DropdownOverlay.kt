@@ -491,10 +491,11 @@ internal fun MochiOverlay(
         }
         var backdropFrozen by remember { mutableStateOf(false) }
         val currentOnReady by rememberUpdatedState(onReady)
-        // 非包裹选择列表 / 按钮弹出层：入口控件固定留在原地不缩进水滴，面板从入口边缘平滑长出与收回
-        val separated = !cover && mergeGroup == null && !detach
-        // 玻璃面板的非包裹模式下原按钮直接保留在页面层（实时响应箭头旋转与按压），纯色融球或包裹模式才由浮层接管绘制
-        val ownsAnchor = !detach && mergeGroup == null && (cover || glass == null)
+        // 按 0.3.0：非包裹选择列表 / 按钮弹出层同样由入口胶囊本身缩成水滴、融进面板（纯色与液态玻璃一致），
+        // 不再保留入口原位、另从边上长出面板的分离写法
+        val separated = false
+        // 按 0.3.0：浮层就绪后一律接管绘制入口（按钮组由组自己藏，分离式预览卡片不接管）
+        val ownsAnchor = !detach && mergeGroup == null
         val stageReady = (content == null || contentMeasured) &&
             ((!detach) || ((preview == null || previewMeasured) && (accessory == null || accessoryMeasured)))
         SideEffect {
@@ -572,7 +573,8 @@ internal fun MochiOverlay(
                 val seedCard = contextStagePlacement?.cardTarget ?: liveAnchor
                 val seedFrom = if (detach) detachSeed(seedCard, target, dens) else liveAnchor
                 val keepGlyph = detach || separated
-                val minPlatterTop = safeTop + px.margin
+                // 托盘顶边钳制只给分离式预览用；按钮开合保持 0.3.0 原轨迹
+                val minPlatterTop = if (detach) safeTop + px.margin else Float.NEGATIVE_INFINITY
                 if (from == null) {
                     morphOpen(
                         v.coerceIn(0f, 1f) * MorphOpenSeconds,
