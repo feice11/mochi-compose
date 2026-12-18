@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.5 — 2026-12-18
+
 - Restored menu features that were removed when the menu engine went back to 0.3.0: submenus (content swaps in place with a height spring, no horizontal slide), custom `panel` content, the `MochiContextMenu` long-press rich preview with backdrop blur, the menu scrollbar (shown while the user scrolls), the reaction bar, and checked, disabled and divider items on `MochiItem`. Open and close animations, the picker pill morph and the in-place button-group droplet are unchanged frame for frame. Disabled or empty context menus no longer announce a long-press action, and menus stay inside the safe area when the keyboard leaves less than one row.
   恢复菜单引擎回退到 0.3.0 时移除的功能：二级菜单（原地换内容加高度弹簧，不横滑）、自定义 `panel` 面板、`MochiContextMenu` 长按富预览与背景模糊、菜单滚动条（用户滚动时显示）、表情回应条，以及 `MochiItem` 的勾选、禁用与分割线。开合动画、选择列表胶囊变形与按钮组原位水滴逐帧不变。不可用或没有菜单项的上下文菜单不再宣告长按动作；键盘挡得只剩不到一行时菜单仍收在安全区内。
 - Removed the desktop ClearType subpixel text option (`subpixelText`, `isMochiSubpixelTextDefaultEnabled`, and `ProvideMochiDesktopTypography`) and the Theme tab toggle; desktop windows now use Compose's default grayscale anti-aliasing.
