@@ -20,6 +20,8 @@ import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -82,19 +84,27 @@ internal actual class PlatformPaletteSampler actual constructor() {
 
 internal actual class PlatformPaletteTexture actual constructor() {
     private var bitmap: Bitmap? = null
+    private var cachedImageBitmap: ImageBitmap? = null
+    private var cachedGeneration: Int = -1
 
-    actual fun bind(shader: MochiRuntimeShaderCompat, pixels: IntArray, width: Int, height: Int): Boolean =
-        bindInternal(shader, pixels, width, height)
-
-    private fun bindInternal(shader: ui.feice.mochi.utils.MochiRuntimeShader, pixels: IntArray, width: Int, height: Int): Boolean {
-        if (width <= 0 || height <= 0) return false
+    private fun ensureBitmap(pixels: IntArray, width: Int, height: Int): Bitmap? {
+        if (width <= 0 || height <= 0) return null
         var bmp = bitmap?.takeIf { !it.isRecycled && it.width == width && it.height == height }
         if (bmp == null) {
             bitmap?.recycle()
             bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             bitmap = bmp
+            cachedImageBitmap = null
         }
         bmp.setPixels(pixels, 0, width, 0, 0, width, height)
+        return bmp
+    }
+
+    actual fun bind(shader: MochiRuntimeShaderCompat, pixels: IntArray, width: Int, height: Int): Boolean =
+        bindInternal(shader, pixels, width, height)
+
+    private fun bindInternal(shader: ui.feice.mochi.utils.MochiRuntimeShader, pixels: IntArray, width: Int, height: Int): Boolean {
+        val bmp = ensureBitmap(pixels, width, height) ?: return false
         // 同时绑定 GLSL 回退输入位图与 API 33+ AGSL 子着色器，支持运行时动态切换 MochiGraphics.forceGlsl
         shader.shot = bmp
         if (Build.VERSION.SDK_INT >= 33) {
@@ -103,7 +113,18 @@ internal actual class PlatformPaletteTexture actual constructor() {
         return true
     }
 
+    actual fun obtainImageBitmap(pixels: IntArray, width: Int, height: Int, generation: Int): ImageBitmap? {
+        if (cachedGeneration == generation && cachedImageBitmap != null) return cachedImageBitmap
+        val bmp = ensureBitmap(pixels, width, height) ?: return null
+        return bmp.asImageBitmap().also {
+            cachedImageBitmap = it
+            cachedGeneration = generation
+        }
+    }
+
     actual fun release() {
+        cachedImageBitmap = null
+        cachedGeneration = -1
         bitmap?.recycle()
         bitmap = null
     }

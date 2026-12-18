@@ -2969,7 +2969,9 @@ public final class ui/feice/mochi/effect/privacy/MochiPrivacyDefaults {
 	public static final field MaxParticleCount I
 	public static final field MaxSampleGrid I
 	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getFrostedBlurRadius-D9Ej5fM ()F
 	public final fun getMinSampleCellSize-D9Ej5fM ()F
+	public final fun getRedactedWipeFeather-D9Ej5fM ()F
 	public final fun getRevealFeather-D9Ej5fM ()F
 	public final fun getShape ()Landroidx/compose/ui/graphics/Shape;
 	public final fun redactedColor-WaAFU9c (Landroidx/compose/runtime/Composer;I)J
@@ -2986,7 +2988,6 @@ public final class ui/feice/mochi/effect/privacy/MochiPrivacyKt {
 
 public final class ui/feice/mochi/effect/privacy/MochiPrivacyStyle : java/lang/Enum {
 	public static final field Frosted Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
-	public static final field Mosaic Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
 	public static final field Particles Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
 	public static final field Redacted Lui/feice/mochi/effect/privacy/MochiPrivacyStyle;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

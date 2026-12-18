@@ -24,9 +24,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
@@ -51,35 +54,47 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.isReduceMotion
+import ui.feice.mochi.effect.content.layerBlurEffect
+import ui.feice.mochi.effect.content.scaledBlurRadius
 import ui.feice.mochi.theme.LocalMochiColorScheme
+import ui.feice.mochi.theme.MochiGraphics
 import ui.feice.mochi.utils.SystemClock
+import ui.feice.mochi.utils.drawFilteredLayer
+import ui.feice.mochi.utils.smoothstep
+import ui.feice.mochi.utils.supportsBlur
 
 /**
  * 为任意界面元素（文字、图片、列表行、卡片或完整视图）添加防还原隐私遮罩。
  *
- * - **防还原绘制**：`hidden = true` 落定后绝不向屏幕绘制原内容像素，仅从最高 `8×8`（单格不小于
- *   [MochiPrivacyDefaults.MinSampleCellSize]）的低清离屏采样聚合平均色并与当前主题调和；截图、拉高对比度或反卷积均无法还原原文。
+ * - **防还原绘制**：`hidden = true` 落定后绝不向屏幕绘制原内容像素，仅从单格不小于
+ *   [MochiPrivacyDefaults.MinSampleCellSize] 的低清离屏采样经多遍高斯预平滑提取同色系墨迹与色云；截图、拉高对比度或反卷积均无法还原原文。
  * - **无障碍防泄露**：隐藏期间自动清除子树全部无障碍语义（不暴露文本、编辑框或复制动作）。若需要一并阻断外层
  *   `SelectionContainer` 的跨节点文本选词，可搭配 [MochiPrivacyBox] 使用。
- * - **波纹过渡**：自动记录节点内的最近触点位置，切换 [hidden] 时以弹簧驱动波纹从触点扩散揭开或收拢遮盖。
+ * - **样式专属可打断弹簧过渡**：
+ *   - [MochiPrivacyStyle.Particles]：颗粒从点按处向外推散消失，遮回时反向聚拢；
+ *   - [MochiPrivacyStyle.Frosted]：光学高斯模糊半径随弹簧平滑收回至清晰，遮回时反向失焦；
+ *   - [MochiPrivacyStyle.Redacted]：实色涂抹块像擦除一样从起始侧平滑抹开，遮回时反向覆盖。
  * - **按需帧循环**：点云粒子动画仅在样式为 [MochiPrivacyStyle.Particles]、处于隐藏或过渡态、位于可见视口内、
  *   宿主处于前台且未开启减弱动态效果时运行；离屏或静止样式零帧循环开销。
  *
  * @param hidden 是否处于隐私隐藏状态
- * @param style 隐私遮罩视觉样式，默认为多彩漂移闪烁点云 [MochiPrivacyStyle.Particles]
+ * @param style 隐私遮罩视觉样式，默认为 Telegram 剧透风格点云 [MochiPrivacyStyle.Particles]
  * @param shape 遮罩裁剪形状，默认为 `8.dp` 连续圆角矩形 [MochiPrivacyDefaults.Shape]
- * @param onClick 可选点击回调；非空时在遮罩层拦截轻点（保留外层列表滚动）并从按下位置触发波纹过渡
+ * @param onClick 可选点击回调；非空时在遮罩层拦截轻点（保留外层列表滚动）并触发过渡
  * @param hiddenContentDescription 隐藏态向读屏服务暴露的替代说明；为 `null` 且无 [onClick] 时对无障碍隐藏该区域
  * @param blockTouchesWhenHidden `hidden = true` 且 `onClick == null` 时是否拦截投向子树内部控件的点击与长按手势
- * @param revealOrigin 显式指定的波纹起点（局部像素坐标）；为 [Offset.Unspecified] 时优先取最近触点，否则取区域中心
+ * @param revealOrigin [MochiPrivacyStyle.Particles] 显式指定的散逸起点（局部像素坐标）；为 [Offset.Unspecified] 时优先取最近触点，否则取区域中心
  */
 public fun Modifier.mochiPrivacy(
     hidden: Boolean,
@@ -107,7 +122,7 @@ public fun Modifier.mochiPrivacy(
  * @param modifier 外层修饰符
  * @param style 隐私遮罩视觉样式，默认为 [MochiPrivacyStyle.Particles]
  * @param shape 遮罩裁剪形状，默认为 [MochiPrivacyDefaults.Shape]
- * @param onClick 可选点击回调；非空时轻点直接切换或触发回调，并从触点扩散波纹
+ * @param onClick 可选点击回调；非空时轻点直接切换或触发回调
  * @param hiddenContentDescription 隐藏态替代子树暴露给无障碍服务的文本说明
  * @param blockTouchesWhenHidden `hidden = true` 且 `onClick == null` 时是否拦截内部子控件的触摸事件
  * @param contentAlignment 容器内对齐方式
@@ -150,13 +165,13 @@ public fun MochiPrivacyBox(
 
 /**
  * 在应用退入后台（Android 生命周期 `ON_PAUSE` / `ON_STOP`）或桌面窗口失焦时，自动对修饰区域覆盖隐私遮罩，
- * 回到前台（`ON_RESUME` 或重获窗口焦点）时平滑揭开。
+ * 回到前台（`ON_RESUME` 或重获窗口焦点）时按所选样式弹簧过渡揭开。
  *
  * Android 上同步按 [recentsPolicy] 管理宿主窗口的最近任务缩略图保护（API 33+ 默认调用
  * `Activity.setRecentsScreenshotEnabled(false)`，API 23–32 默认设置 `FLAG_SECURE`），节点卸载或 [enabled] 关闭时自动恢复。
  *
  * @param enabled 是否启用后台自动打码与最近任务缩略图保护
- * @param style 后台遮罩样式，默认为多彩点云 [MochiPrivacyStyle.Particles]
+ * @param style 后台遮罩样式，默认为点云 [MochiPrivacyStyle.Particles]
  * @param recentsPolicy 系统最近任务缩略图保护策略，默认为 [MochiRecentsPolicy.Auto]
  * @param shape 遮罩轮廓形状，页面级默认使用 [RectangleShape]
  * @param onBackgroundPrivacyChange 后台遮盖状态改变时的可选通知回调
@@ -176,7 +191,7 @@ public fun Modifier.mochiPrivacyOnBackground(
 )
 
 /**
- * 页面级隐私保护宿主：当应用退入后台或进入最近任务概览时自动对整页点云打码，并在回前台时扩散揭开。
+ * 页面级隐私保护宿主：当应用退入后台或进入最近任务概览时自动对整页打码，并在回前台时平滑揭开。
  *
  * 仅在挂载且 [enabled] 为 `true` 期间对宿主页面生效，离开该路由后立即恢复宿主原有的最近任务缩略图与截屏配置。
  *
@@ -368,7 +383,7 @@ internal class BackgroundPrivacyNode(
     private fun applyBackgroundState(masked: Boolean) {
         if (inBackground == masked) return
         inBackground = masked
-        // 退入后台瞬间同步一步到位遮盖（不等弹簧），确保暂停帧立即完成打码；回到前台时走波纹弹簧平滑揭开
+        // 退入后台瞬间同步一步到位遮盖（不等弹簧），确保暂停帧立即完成打码；回到前台时按样式走弹簧平滑揭开
         privacyDelegate.update(
             newHidden = masked,
             newStyle = style,
@@ -406,7 +421,7 @@ internal class PrivacyNode(
     CompositionLocalConsumerModifierNode,
     ObserverModifierNode {
 
-    // 0f = 完全遮盖（不绘制原文），1f = 完全揭开；immediateOverride 保证 ON_PAUSE / 减弱动画时同栈零延迟生效
+    // 0f = 完全遮盖（零原文像素上屏），1f = 完全揭开；immediateOverride 保证 ON_PAUSE / 减弱动画时同栈零延迟生效
     private val revealAnim = Animatable(if (hidden) 0f else 1f)
     private var immediateOverride: Float = Float.NaN
     private var transitionJob: Job? = null
@@ -427,6 +442,7 @@ internal class PrivacyNode(
     private val sampler = PlatformPaletteSampler()
     private val sampleScratch = IntArray(PrivacyPalette.SampleMaxDim * PrivacyPalette.SampleMaxDim)
     private var sampleLayer: GraphicsLayer? = null
+    private var transitionLayer: GraphicsLayer? = null
     private var paletteDirty: Boolean = true
     private var sampledSize: IntSize = IntSize.Zero
 
@@ -458,7 +474,7 @@ internal class PrivacyNode(
                 val clickHandler = onClick
                 val intercept = clickHandler != null || (effectivelyHidden && blockTouchesWhenHidden)
                 if (!intercept) {
-                    // 仅记录触点坐标供外层行或按钮切换 hidden 时作为波纹圆心，不消费任何事件
+                    // 仅记录触点坐标供外层行或按钮切换 hidden 时作为点云散逸起点，不消费任何事件
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.type == PointerEventType.Press) {
@@ -588,7 +604,11 @@ internal class PrivacyNode(
             if (newHidden) {
                 paletteDirty = true
             }
-            activeWaveOrigin = resolveWaveOrigin()
+            // 若过渡中途被打断折返，点云散逸圆心优先更新为本次新触点（无新触点则沿用当前圆心保持连续）
+            val freshOrigin = resolveWaveOrigin()
+            if (freshOrigin != Offset.Unspecified || activeWaveOrigin == Offset.Unspecified) {
+                activeWaveOrigin = freshOrigin
+            }
             val target = if (newHidden) 0f else 1f
             transitionJob?.cancel()
             transitionJob = null
@@ -612,10 +632,11 @@ internal class PrivacyNode(
                 val spec = if (newHidden) MochiMotionTokens.Settle else MochiMotionTokens.Page
                 transitionJob = coroutineScope.launch {
                     try {
-                        if (kotlin.math.abs(revealAnim.value - startFrom) > 0.001f) {
+                        if (abs(revealAnim.value - startFrom) > 0.001f) {
                             revealAnim.snapTo(startFrom)
                         }
                         syncParticleLoop()
+                        // Animatable.animateTo 自动继承中途折返时的当前进度与弹簧速度，实现零跳变可打断过渡
                         revealAnim.animateTo(target, spec) {
                             invalidateDraw()
                         }
@@ -698,9 +719,12 @@ internal class PrivacyNode(
 
         val reveal = currentReveal
         if (!hidden && reveal >= 0.999f) {
-            releaseOffscreenLayer()
+            releaseOffscreenLayers()
             drawContent()
             return
+        }
+        if (reveal <= 0.001f) {
+            releaseTransitionLayer()
         }
 
         val theme = currentTheme ?: PrivacyThemeColors.from(currentValueOf(LocalMochiColorScheme)).also {
@@ -713,8 +737,28 @@ internal class PrivacyNode(
 
         val outline = obtainOutline()
         val dpPx = density.coerceAtLeast(0.5f)
-        val feather = MochiPrivacyDefaults.RevealFeather.toPx()
+        val effectiveTime = if (reduceMotion) 0f else particleTimeSec
 
+        when (style) {
+            MochiPrivacyStyle.Particles -> drawParticlesStyle(w, h, reveal, outline, theme, dpPx, effectiveTime)
+            MochiPrivacyStyle.Frosted -> drawFrostedStyle(reveal, outline, theme, dpPx, effectiveTime)
+            MochiPrivacyStyle.Redacted -> drawRedactedStyle(w, reveal, outline, theme)
+        }
+    }
+
+    /**
+     * 样式一（[MochiPrivacyStyle.Particles]）：Telegram 剧透风格稀疏点云，切换显隐时颗粒从点按处向外推开散逸并淡出（遮回反向）。
+     */
+    private fun ContentDrawScope.drawParticlesStyle(
+        w: Float,
+        h: Float,
+        reveal: Float,
+        outline: Outline,
+        theme: PrivacyThemeColors,
+        dpPx: Float,
+        effectiveTime: Float,
+    ) {
+        val feather = MochiPrivacyDefaults.RevealFeather.toPx()
         val waveCenter: Offset
         val waveRadius: Float
         if (reveal <= 0.001f) {
@@ -722,7 +766,6 @@ internal class PrivacyNode(
             waveCenter = Offset.Zero
             waveRadius = -1f
         } else {
-            // 波纹过渡态：仅在波纹圆内部绘制经羽化裁剪的原内容，未揭开区域保持 0 原文像素
             val origin = if (activeWaveOrigin != Offset.Unspecified) {
                 Offset(activeWaveOrigin.x.coerceIn(0f, w), activeWaveOrigin.y.coerceIn(0f, h))
             } else {
@@ -733,28 +776,43 @@ internal class PrivacyNode(
                 max(hypot(w - origin.x, h - origin.y), hypot(origin.x, h - origin.y)),
             )
             waveCenter = origin
-            waveRadius = (far + feather) * reveal
-            val fb = fallbackPainter ?: PrivacyFallbackPainter().also { fallbackPainter = it }
-            fb.drawRevealedContentPortion(this, waveCenter, waveRadius, feather) {
-                this@draw.drawContent()
+            waveRadius = (far + feather * 1.15f) * reveal - feather * 0.25f
+            val fb = obtainFallbackPainter()
+            fb.drawRadialRevealedContent(this, outline, waveCenter, waveRadius, feather) {
+                this@drawParticlesStyle.drawContent()
             }
         }
 
+        // 随面积亚线性放宽粒子间距：短文本与段落呈现细腻均匀的 TG 单色微粒带，大尺寸照片与整页遮罩保持通透不密集
         val areaDp2 = (w / dpPx) * (h / dpPx)
-        val estimatedParticles = areaDp2 * 0.074f
-        val cellScale = if (estimatedParticles > MochiPrivacyDefaults.MaxParticleCount) {
-            sqrt(estimatedParticles / MochiPrivacyDefaults.MaxParticleCount).coerceIn(1f, 2.2f)
+        val areaRelax = (areaDp2 / 2600f).coerceAtLeast(1f).pow(0.11f) * (1f + 0.24f * palette.mediaRatio)
+        val estimatedParticles = (areaDp2 * 0.032f) / (areaRelax * areaRelax)
+        val capRelax = if (estimatedParticles > MochiPrivacyDefaults.MaxParticleCount) {
+            sqrt(estimatedParticles / MochiPrivacyDefaults.MaxParticleCount)
         } else {
             1f
         }
-        val effectiveTime = if (reduceMotion) 0f else particleTimeSec
+        val cellScale = (areaRelax * capRelax).coerceIn(1f, 2.8f)
 
-        if (style != MochiPrivacyStyle.Redacted) {
-            val sr = shaderRenderer ?: PrivacyShaderRenderer().also { shaderRenderer = it }
-            val drawnByShader = sr.draw(
+        val sr = obtainShaderRenderer()
+        val drawn = sr.draw(
+            scope = this,
+            outline = outline,
+            style = MochiPrivacyStyle.Particles,
+            palette = palette,
+            theme = theme,
+            timeSeconds = effectiveTime,
+            dpPx = dpPx,
+            cellScale = cellScale,
+            waveCenter = waveCenter,
+            waveRadius = waveRadius,
+            waveFeather = feather,
+        )
+        if (!drawn) {
+            obtainFallbackPainter().drawFallbackMask(
                 scope = this,
                 outline = outline,
-                style = style,
+                style = MochiPrivacyStyle.Particles,
                 palette = palette,
                 theme = theme,
                 timeSeconds = effectiveTime,
@@ -763,29 +821,135 @@ internal class PrivacyNode(
                 waveCenter = waveCenter,
                 waveRadius = waveRadius,
                 waveFeather = feather,
+                sharedBitmap = sr.obtainPaletteBitmap(palette),
             )
-            if (drawnByShader) return
+        }
+    }
+
+    /**
+     * 样式二（[MochiPrivacyStyle.Frosted]）：高品质平滑毛玻璃，切换显隐时整体模糊半径随弹簧平滑收回对焦（遮回时反向失焦）。
+     */
+    private fun ContentDrawScope.drawFrostedStyle(
+        reveal: Float,
+        outline: Outline,
+        theme: PrivacyThemeColors,
+        dpPx: Float,
+        effectiveTime: Float,
+    ) {
+        if (reveal <= 0.001f) {
+            drawFrostedMaskOverlay(outline, theme, dpPx, effectiveTime, opacity = 1f)
+            return
         }
 
-        val fb = fallbackPainter ?: PrivacyFallbackPainter().also { fallbackPainter = it }
-        fb.drawFallbackMask(
+        val maxBlurPx = MochiPrivacyDefaults.FrostedBlurRadius.toPx()
+        val rawBlurPx = maxBlurPx * (1f - reveal).pow(1.55f)
+        val liveBlurPx = scaledBlurRadius(rawBlurPx)
+        val canHardwareBlur = MochiGraphics.blur && supportsBlur
+        val fb = obtainFallbackPainter()
+
+        val frostedVeilAlpha: Float
+        if (canHardwareBlur) {
+            val contentAlpha = if (palette.mediaRatio >= 0.5f) {
+                1f
+            } else {
+                smoothstep(0.02f, 0.36f, reveal)
+            }
+            frostedVeilAlpha = 1f - smoothstep(0.04f, if (palette.mediaRatio >= 0.5f) 0.54f else 0.64f, reveal)
+            if (liveBlurPx >= 0.75f) {
+                val tLayer = transitionLayer ?: requireGraphicsContext().createGraphicsLayer().also { transitionLayer = it }
+                tLayer.record {
+                    this@drawFrostedStyle.drawContent()
+                }
+                val effect = layerBlurEffect(liveBlurPx, liveBlurPx, TileMode.Clamp)
+                fb.drawClippedWithAlpha(this, outline, contentAlpha) {
+                    drawFilteredLayer(tLayer, effect)
+                }
+            } else {
+                releaseTransitionLayer()
+                fb.drawClippedWithAlpha(this, outline, contentAlpha) {
+                    this@drawFrostedStyle.drawContent()
+                }
+            }
+        } else {
+            val contentAlpha = smoothstep(0.10f, 0.92f, reveal)
+            frostedVeilAlpha = 1f - smoothstep(0.06f, 0.86f, reveal)
+            fb.drawClippedWithAlpha(this, outline, contentAlpha) {
+                this@drawFrostedStyle.drawContent()
+            }
+        }
+
+        if (frostedVeilAlpha > 0.003f) {
+            drawFrostedMaskOverlay(outline, theme, dpPx, effectiveTime, opacity = frostedVeilAlpha)
+        }
+    }
+
+    private fun ContentDrawScope.drawFrostedMaskOverlay(
+        outline: Outline,
+        theme: PrivacyThemeColors,
+        dpPx: Float,
+        effectiveTime: Float,
+        opacity: Float,
+    ) {
+        val sr = obtainShaderRenderer()
+        val drawn = sr.draw(
             scope = this,
             outline = outline,
-            style = style,
+            style = MochiPrivacyStyle.Frosted,
             palette = palette,
             theme = theme,
             timeSeconds = effectiveTime,
             dpPx = dpPx,
-            waveCenter = waveCenter,
-            waveRadius = waveRadius,
-            waveFeather = feather,
+            cellScale = 1f,
+            waveCenter = Offset.Zero,
+            waveRadius = -1f,
+            waveFeather = 1f,
+            frostedOpacity = opacity,
         )
+        if (!drawn) {
+            obtainFallbackPainter().drawFallbackMask(
+                scope = this,
+                outline = outline,
+                style = MochiPrivacyStyle.Frosted,
+                palette = palette,
+                theme = theme,
+                timeSeconds = effectiveTime,
+                dpPx = dpPx,
+                cellScale = 1f,
+                waveCenter = Offset.Zero,
+                waveRadius = -1f,
+                waveFeather = 1f,
+                frostedOpacity = opacity,
+                sharedBitmap = sr.obtainPaletteBitmap(palette),
+            )
+        }
+    }
+
+    /**
+     * 样式三（[MochiPrivacyStyle.Redacted]）：实色连续圆角涂抹块，切换显隐时像擦除一样从一侧平滑抹开（遮回时反向覆盖）。
+     */
+    private fun ContentDrawScope.drawRedactedStyle(w: Float, reveal: Float, outline: Outline, theme: PrivacyThemeColors) {
+        if (reveal <= 0.001f) {
+            drawOutline(outline, color = theme.redacted)
+            return
+        }
+        val wipeFeather = min(MochiPrivacyDefaults.RedactedWipeFeather.toPx(), w * 0.24f).coerceAtLeast(2f)
+        val isRtl = layoutDirection == LayoutDirection.Rtl
+        obtainFallbackPainter().drawRedactedSideWipe(
+            scope = this,
+            outline = outline,
+            color = theme.redacted,
+            reveal = reveal,
+            wipeFeather = wipeFeather,
+            isRtl = isRtl,
+        ) {
+            this@drawRedactedStyle.drawContent()
+        }
     }
 
     private fun ContentDrawScope.captureLowResPalette(w: Float, h: Float, intSize: IntSize, theme: PrivacyThemeColors) {
         val (cols, rows) = palette.computeGridSize(w, h, MochiPrivacyDefaults.MinSampleCellSize.toPx())
-        val sampleW = (cols * 4).coerceIn(4, PrivacyPalette.SampleMaxDim)
-        val sampleH = (rows * 4).coerceIn(4, PrivacyPalette.SampleMaxDim)
+        val sampleW = (cols * 3).coerceIn(6, PrivacyPalette.SampleMaxDim)
+        val sampleH = (rows * 3).coerceIn(6, PrivacyPalette.SampleMaxDim)
         val layer = sampleLayer ?: requireGraphicsContext().createGraphicsLayer().also { sampleLayer = it }
         layer.record(IntSize(sampleW, sampleH)) {
             scale(sampleW / w, sampleH / h, Offset.Zero) {
@@ -817,6 +981,10 @@ internal class PrivacyNode(
         }
     }
 
+    private fun obtainShaderRenderer(): PrivacyShaderRenderer = shaderRenderer ?: PrivacyShaderRenderer().also { shaderRenderer = it }
+
+    private fun obtainFallbackPainter(): PrivacyFallbackPainter = fallbackPainter ?: PrivacyFallbackPainter().also { fallbackPainter = it }
+
     private fun ContentDrawScope.obtainOutline(): Outline {
         val existing = cachedOutline
         if (existing != null &&
@@ -836,9 +1004,18 @@ internal class PrivacyNode(
         }
     }
 
-    private fun releaseOffscreenLayer() {
+    private fun releaseTransitionLayer() {
+        val layer = transitionLayer ?: return
+        if (isAttached) {
+            requireGraphicsContext().releaseGraphicsLayer(layer)
+        }
+        transitionLayer = null
+    }
+
+    private fun releaseOffscreenLayers() {
         asyncSampleJob?.cancel()
         asyncSampleJob = null
+        releaseTransitionLayer()
         val layer = sampleLayer ?: return
         if (isAttached) {
             requireGraphicsContext().releaseGraphicsLayer(layer)
@@ -851,10 +1028,12 @@ internal class PrivacyNode(
         transitionJob = null
         particleLoopJob?.cancel()
         particleLoopJob = null
-        releaseOffscreenLayer()
+        releaseOffscreenLayers()
         sampler.release()
         shaderRenderer?.release()
         shaderRenderer = null
+        fallbackPainter?.release()
+        fallbackPainter = null
         cachedOutline = null
     }
 }

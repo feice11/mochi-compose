@@ -20,23 +20,21 @@ import ui.feice.mochi.theme.MochiTheme
  */
 public enum class MochiPrivacyStyle {
     /**
-     * 多彩漂移闪烁点云（默认）：从被遮内容的低分辨率宏观色块取色并与当前主题色板调和，
-     * 细小粒子随密度与面积自适应分布并缓慢漂移闪烁。
+     * Telegram 剧透风格点云（默认）：稀疏微粒各自独立执行缓慢随机游走与淡入淡出生命周期循环；
+     * 文字与行内控件上采用与内容同色系的单色颗粒，图片与高覆盖率媒体上铺设极度模糊的平滑底色并叠加微光颗粒；
+     * 切换显隐时颗粒从点按处向外推散消失或反向聚拢。
      */
     Particles,
 
     /**
-     * 毛玻璃模糊：仅对低分辨率宏观调和色块做连续平滑插值与表面柔化，不保留任何高频字形或图像细节。
+     * 高品质平滑毛玻璃模糊：仅基于抹除字形细节的低清离屏采样经多遍高斯预平滑、双三次连续插值、鲜艳度提亮与防色带微抖动合成细腻毛玻璃；
+     * 切换显隐时模糊半径随弹簧平滑收回或恢复。
      */
     Frosted,
 
     /**
-     * 马赛克像素化：按宏观色块网格绘制调和马赛克方格，消除文字笔画与图像轮廓。
-     */
-    Mosaic,
-
-    /**
-     * 实色圆角涂抹块：使用与主题表面调和的连续圆角实色块遮盖，不取样原内容颜色。
+     * 实色圆角涂抹块：使用与主题表面调和的连续圆角实色块遮盖，不取样原内容颜色；
+     * 切换显隐时涂抹块像擦除一样从一侧抹开或反向遮回。
      */
     Redacted,
 }
@@ -54,7 +52,7 @@ public enum class MochiRecentsPolicy {
 
     /**
      * 仅调用系统最近任务缩略图开关：Android 13+ 禁用最近任务缩略图；
-     * Android 12L 及以下不添加 `FLAG_SECURE`，保留前台截屏能力，后台仅依赖 `ON_PAUSE` 同步点云重绘。
+     * Android 12L 及以下不添加 `FLAG_SECURE`，保留前台截屏能力，后台仅依赖 `ON_PAUSE` 同步打码重绘。
      */
     RecentsOnly,
 
@@ -64,7 +62,7 @@ public enum class MochiRecentsPolicy {
     SecureWindow,
 
     /**
-     * 不修改宿主 `Activity` 或 `Window` 标志，仅在生命周期暂停或桌面窗口失焦时执行界面级点云遮盖。
+     * 不修改宿主 `Activity` 或 `Window` 标志，仅在生命周期暂停或桌面窗口失焦时执行界面级遮盖。
      */
     None,
 }
@@ -81,21 +79,27 @@ public object MochiPrivacyDefaults {
 
     /**
      * 低分辨率颜色采样的最小单格跨度。
-     * 单格尺寸大于常规字号尺度，确保单个字符或笔画特征不会落入独立色格。
+     * 单格尺寸大于常规字号尺度，结合多遍高斯预平滑确保单个字符或笔画特征不会落入独立色格。
      */
-    public val MinSampleCellSize: Dp = 18.dp
+    public val MinSampleCellSize: Dp = 14.dp
 
-    /** 低分辨率调色板单边最大采样格数（最高 `8×8`）。 */
-    public const val MaxSampleGrid: Int = 8
+    /** 低分辨率宏观平滑网格单边最大格数（最高 `16×16`）。 */
+    public const val MaxSampleGrid: Int = 16
 
-    /** 大面积或整页遮罩的着色器逻辑粒子数量上限，超出后自动放宽粒子晶格间距，保持疏密均衡。 */
-    public const val MaxParticleCount: Int = 4800
+    /** 大面积或整页遮罩的着色器逻辑粒子数量上限，超出后自动放宽粒子间距，保持稀疏透气。 */
+    public const val MaxParticleCount: Int = 1800
 
     /** 无着色器回退路径（Canvas 批量点绘制）的单节点粒子数量上限。 */
-    public const val MaxFallbackParticles: Int = 400
+    public const val MaxFallbackParticles: Int = 220
 
-    /** 触点揭示与重新遮盖过渡波纹的边缘羽化宽度。 */
-    public val RevealFeather: Dp = 28.dp
+    /** 点云从触点扩散揭开与重新遮盖过渡边缘的柔化羽化宽度。 */
+    public val RevealFeather: Dp = 32.dp
+
+    /** [MochiPrivacyStyle.Frosted] 显隐过渡时的峰值光学高斯模糊半径。 */
+    public val FrostedBlurRadius: Dp = 24.dp
+
+    /** [MochiPrivacyStyle.Redacted] 单侧擦除与遮回过渡边缘的羽化宽度。 */
+    public val RedactedWipeFeather: Dp = 14.dp
 
     /**
      * [MochiPrivacyStyle.Redacted] 实色涂抹块的默认填充色，随主题深浅色模式自适应。

@@ -4,6 +4,7 @@
 package ui.feice.mochi.effect.privacy
 
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -11,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.skiaCanvas
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -81,6 +83,9 @@ internal actual class PlatformPaletteSampler actual constructor() {
 }
 
 internal actual class PlatformPaletteTexture actual constructor() {
+    private var cachedImageBitmap: ImageBitmap? = null
+    private var cachedGeneration: Int = -1
+
     actual fun bind(shader: MochiRuntimeShader, pixels: IntArray, width: Int, height: Int): Boolean {
         if (width <= 0 || height <= 0) return false
         val bytes = ByteBuffer.allocate(width * height * 4).order(ByteOrder.LITTLE_ENDIAN)
@@ -100,7 +105,30 @@ internal actual class PlatformPaletteTexture actual constructor() {
         return true
     }
 
-    actual fun release() = Unit
+    actual fun obtainImageBitmap(pixels: IntArray, width: Int, height: Int, generation: Int): ImageBitmap? {
+        if (width <= 0 || height <= 0) return null
+        if (cachedGeneration == generation && cachedImageBitmap != null) return cachedImageBitmap
+        val bytes = ByteBuffer.allocate(width * height * 4).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until width * height) {
+            bytes.putInt(pixels[i])
+        }
+        val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL, ColorSpace.sRGB)
+        return SkiaBitmap().use { bmp ->
+            if (!bmp.installPixels(info, bytes.array(), width * 4)) return@use null
+            bmp.setImmutable()
+            SkiaImage.makeFromBitmap(bmp).use { image ->
+                image.toComposeImageBitmap()
+            }
+        }?.also {
+            cachedImageBitmap = it
+            cachedGeneration = generation
+        }
+    }
+
+    actual fun release() {
+        cachedImageBitmap = null
+        cachedGeneration = -1
+    }
 }
 
 private val batchCirclePaint = object : ThreadLocal<SkiaPaint>() {

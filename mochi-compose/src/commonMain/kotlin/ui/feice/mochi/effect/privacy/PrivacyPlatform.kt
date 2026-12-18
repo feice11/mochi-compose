@@ -3,13 +3,14 @@
 
 package ui.feice.mochi.effect.privacy
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import ui.feice.mochi.utils.MochiRuntimeShader
 
 /**
- * 将低分辨率 `GraphicsLayer`（`<= 32×32`）同步光栅化为非预乘 ARGB 像素数组。
+ * 将低分辨率 `GraphicsLayer`（`<= 48×48`）同步光栅化为非预乘 ARGB 像素数组。
  * Android 上遇到硬件位图无法在软件画布回放时返回 `false`，由调用方异步调用 `GraphicsLayer.toImageBitmap()` 回填。
  */
 internal expect class PlatformPaletteSampler() {
@@ -19,10 +20,12 @@ internal expect class PlatformPaletteSampler() {
 }
 
 /**
- * 将 `<= 8×8` 不透明调色板数组绑定到 [MochiRuntimeShader] 的 `uPalette` 子着色器（以及 Android GLSL 的输入位图）。
+ * 将 `<= 16×16` 不透明高斯预平滑调色板数组绑定到 [MochiRuntimeShader] 的 `uPalette` 子着色器，
+ * 或生成供无着色器回退路径高质量插值放大使用的 [ImageBitmap]。
  */
 internal expect class PlatformPaletteTexture() {
     fun bind(shader: MochiRuntimeShader, pixels: IntArray, width: Int, height: Int): Boolean
+    fun obtainImageBitmap(pixels: IntArray, width: Int, height: Int, generation: Int): ImageBitmap?
     fun release()
 }
 

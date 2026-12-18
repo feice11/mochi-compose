@@ -41,12 +41,19 @@ class MochiPrivacyTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun glslTranslatorConvertsPrivacyShaderCleanly() {
+    fun glslTranslatorConvertsPrivacyShaderCleanlyAndMosaicIsRemoved() {
+        assertEquals(
+            listOf(MochiPrivacyStyle.Particles, MochiPrivacyStyle.Frosted, MochiPrivacyStyle.Redacted),
+            MochiPrivacyStyle.entries,
+        )
         val glsl = glslFragment(PRIVACY_MASK_AGSL)
         assertTrue(glsl.contains("#version 300 es"))
         assertTrue(glsl.contains("uniform highp sampler2D mochiInput;"))
         assertTrue(glsl.contains("mochiSample("))
+        assertTrue(glsl.contains("samplePaletteBicubic("))
+        assertTrue(glsl.contains("evalTgParticleLayer("))
         assertFalse(glsl.contains("uPalette.eval"))
+        assertFalse(glsl.contains("uStyle == 2"))
     }
 
     @Test

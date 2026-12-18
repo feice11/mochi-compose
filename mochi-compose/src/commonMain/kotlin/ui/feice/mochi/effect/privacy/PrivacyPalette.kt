@@ -6,51 +6,36 @@ package ui.feice.mochi.effect.privacy
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.toArgb
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import ui.feice.mochi.theme.MochiColorScheme
 
 /**
- * 从 [MochiColorScheme] 提取的隐私调色快照，用于调和低清采样色块并在主题切换时触发重算。
+ * 从 [MochiColorScheme] 提取的隐私遮罩配色快照，在主题切换时自动触发重采样与平滑缓冲重建。
  */
 @Immutable
 internal data class PrivacyThemeColors(
     val isDark: Boolean,
     val surface: Color,
+    val frostedBase: Color,
     val onSurface: Color,
-    val primary: Color,
-    val secondary: Color,
-    val tertiary: Color,
-    val harmonicAccent: Color,
     val redacted: Color,
 ) {
     companion object {
         fun from(cs: MochiColorScheme): PrivacyThemeColors {
             val redactedTint = cs.secondaryContainer.copy(alpha = if (cs.isDark) 0.42f else 0.55f)
-            // 由 primary 与 tertiary 旋转色相通道派生第三谐波强调色，使单色文字在任意主题下都能呈现柔和协调的多彩点云
-            val rotated = Color(
-                red = (cs.primary.blue * 0.58f + cs.tertiary.red * 0.42f).coerceIn(0f, 1f),
-                green = (cs.primary.red * 0.52f + cs.tertiary.green * 0.48f).coerceIn(0f, 1f),
-                blue = (cs.primary.green * 0.58f + cs.tertiary.blue * 0.42f).coerceIn(0f, 1f),
-                alpha = 1f,
-            )
-            val targetBase = if (cs.isDark) Color(0xFFE8DEF8) else Color(0xFF5B5F97)
-            val harmonic = Color(
-                red = rotated.red * 0.55f + targetBase.red * 0.45f,
-                green = rotated.green * 0.55f + targetBase.green * 0.45f,
-                blue = rotated.blue * 0.55f + targetBase.blue * 0.45f,
-                alpha = 1f,
-            )
+            // 对齐库内 CoreMaterial 毛玻璃面色：浅色通透亮雾白，深色细腻磨砂炭灰并与主题容器色融合
+            val frostedCore = if (cs.isDark) {
+                Color(0xFF28292E).copy(alpha = 0.52f).compositeOver(cs.surfaceContainerHighest)
+            } else {
+                Color(0xFFFCFCFE).copy(alpha = 0.64f).compositeOver(cs.surfaceContainerHigh)
+            }
             return PrivacyThemeColors(
                 isDark = cs.isDark,
                 surface = cs.surfaceContainerHighest,
+                frostedBase = frostedCore,
                 onSurface = cs.onSurface,
-                primary = cs.primary,
-                secondary = cs.secondary,
-                tertiary = cs.tertiary,
-                harmonicAccent = harmonic,
                 redacted = redactedTint.compositeOver(cs.surfaceContainerHighest),
             )
         }
@@ -58,10 +43,11 @@ internal data class PrivacyThemeColors(
 }
 
 /**
- * 最高 `8×8` 的防还原调和调色板。
+ * 防还原隐私调色与平滑毛玻璃缓冲（最高 `16×16` 宏观格 + 三遍分离式对称盒式高斯平滑）。
  *
- * 采样管线将离屏缩略图聚合为不小于 `MinSampleCellSize` 的宏观网格，分离整体不透明覆盖率与前景墨迹均色，
- * 再做一次跨格邻域平滑并与主题强调色调和，彻底抹除字形轮廓、行长空隙与高频边缘。
+ * - 为 [MochiPrivacyStyle.Particles] 提取与原文本/前景色同色系的单色墨迹 [particleInkColor]，避免混入杂乱彩点；
+ * - 为 [MochiPrivacyStyle.Frosted] 与媒体点云底色生成彻底抹除字形高频分量的平滑色云网格 [cells]，
+ *   配合着色器四抽头 B 样条双三次连续插值消除一切网格块状伪影与色带。
  */
 internal class PrivacyPalette {
     var cols: Int = 1
@@ -69,15 +55,16 @@ internal class PrivacyPalette {
     var rows: Int = 1
         private set
 
-    /** 0 = 透明底文字/行内控件，1 = 照片或铺满底色的媒体块（由整块平均覆盖率平滑映射，不暴露逐格字长）。 */
+    /** 0 = 透明底文本/行内控件，1 = 照片或铺满底色的媒体块（由整块平均覆盖率平滑映射，不暴露逐格字长）。 */
     var mediaRatio: Float = 0f
         private set
 
-    /** 长度至少为 `cols * rows` 的不透明 ARGB 调和色块（alpha 固定 0xFF 以便着色器双线性插值）。 */
-    val cells: IntArray = IntArray(MochiPrivacyDefaults.MaxSampleGrid * MochiPrivacyDefaults.MaxSampleGrid)
+    /** 文本与行内控件点云使用的同色系单色颗粒颜色（对齐 Telegram 文本剧透原版单色调）。 */
+    var particleInkColor: Color = Color.Gray
+        private set
 
-    /** 供 Canvas 批量回退路径直接读取的 6 档代表色（不透明 ARGB）。 */
-    val bucketColors: IntArray = IntArray(BucketCount)
+    /** 长度至少为 `cols * rows` 的不透明 ARGB 高斯预平滑色块（alpha 固定 0xFF 供纹理插值）。 */
+    val cells: IntArray = IntArray(MaxCells)
 
     var generation: Int = 0
         private set
@@ -86,9 +73,12 @@ internal class PrivacyPalette {
     private val rawG = FloatArray(MaxCells)
     private val rawB = FloatArray(MaxCells)
     private val rawCov = FloatArray(MaxCells)
-    private val smoothR = FloatArray(MaxCells)
-    private val smoothG = FloatArray(MaxCells)
-    private val smoothB = FloatArray(MaxCells)
+    private val bufAR = FloatArray(MaxCells)
+    private val bufAG = FloatArray(MaxCells)
+    private val bufAB = FloatArray(MaxCells)
+    private val bufBR = FloatArray(MaxCells)
+    private val bufBG = FloatArray(MaxCells)
+    private val bufBB = FloatArray(MaxCells)
 
     fun computeGridSize(widthPx: Float, heightPx: Float, minCellPx: Float): Pair<Int, Int> {
         val safeCell = minCellPx.coerceAtLeast(8f)
@@ -97,29 +87,22 @@ internal class PrivacyPalette {
         return c to r
     }
 
-    /** 无离屏像素可读时（例如首帧硬件位图异步回读前），用主题色构建和谐的多彩调色板。 */
+    /** 无离屏像素可读时（如首帧硬件位图异步回读前），使用当前主题表面与前景色构建干净的默认缓冲。 */
     fun buildThemeFallback(targetCols: Int, targetRows: Int, theme: PrivacyThemeColors) {
         cols = targetCols.coerceIn(1, MochiPrivacyDefaults.MaxSampleGrid)
         rows = targetRows.coerceIn(1, MochiPrivacyDefaults.MaxSampleGrid)
         mediaRatio = 0f
-        val count = cols * rows
-        for (y in 0 until rows) {
-            val yf = if (rows > 1) y.toFloat() / (rows - 1) else 0.5f
-            for (x in 0 until cols) {
-                val xf = if (cols > 1) x.toFloat() / (cols - 1) else 0.5f
-                val idx = y * cols + x
-                val baseR = theme.onSurface.red
-                val baseG = theme.onSurface.green
-                val baseB = theme.onSurface.blue
-                cells[idx] = harmonizeCell(baseR, baseG, baseB, xf, yf, 0f, theme)
-            }
+        particleInkColor = normalizeInkColor(theme.onSurface.red, theme.onSurface.green, theme.onSurface.blue, theme)
+        val baseColor = lerpColor(theme.frostedBase, particleInkColor, if (theme.isDark) 0.16f else 0.12f)
+        val packed = packQuantizedOpaque(baseColor.red, baseColor.green, baseColor.blue)
+        for (i in 0 until cols * rows) {
+            cells[i] = packed
         }
-        if (count > 0) rebuildBuckets(count)
         generation++
     }
 
     /**
-     * 从 `sampleW × sampleH`（`<= 32×32`）离屏缩略图像素聚合出 `targetCols × targetRows`（`<= 8×8`）调和色块。
+     * 从 `sampleW × sampleH`（`<= 48×48`）离屏缩略图聚合出 `targetCols × targetRows`（`<= 16×16`）平滑缓冲。
      */
     fun updateFromSample(pixels: IntArray, sampleW: Int, sampleH: Int, targetCols: Int, targetRows: Int, theme: PrivacyThemeColors) {
         if (sampleW <= 0 || sampleH <= 0) {
@@ -156,7 +139,6 @@ internal class PrivacyPalette {
                         val pr = ((argb ushr 16) and 0xFF) / 255f
                         val pg = ((argb ushr 8) and 0xFF) / 255f
                         val pb = (argb and 0xFF) / 255f
-                        // readPixels / getPixels 返回非预乘 ARGB，按 alpha 加权提取真实前景墨迹色
                         sumA += a
                         sumR += pr * a
                         sumG += pg * a
@@ -167,7 +149,7 @@ internal class PrivacyPalette {
                 val idx = gy * c + gx
                 val cov = if (cellPixels > 0) (sumA / cellPixels).coerceIn(0f, 1f) else 0f
                 rawCov[idx] = cov
-                if (sumA > 0.02f) {
+                if (sumA > 0.015f) {
                     rawR[idx] = (sumR / sumA).coerceIn(0f, 1f)
                     rawG[idx] = (sumG / sumA).coerceIn(0f, 1f)
                     rawB[idx] = (sumB / sumA).coerceIn(0f, 1f)
@@ -182,169 +164,271 @@ internal class PrivacyPalette {
         }
 
         val meanCov = (totalAlphaSum / totalSamplePixels).coerceIn(0f, 1f)
-        // 整块高覆盖率（如照片、海报）平滑切换为媒体底色洗染模式；普通文本与行内控件保持轻盈无重底框
-        mediaRatio = smoothstep01((meanCov - 0.44f) / 0.28f)
+        mediaRatio = smoothstep01((meanCov - 0.46f) / 0.26f)
 
-        val fallbackR = if (totalAlphaSum > 0.05f) (totalWeightR / totalAlphaSum).coerceIn(0f, 1f) else theme.onSurface.red
-        val fallbackG = if (totalAlphaSum > 0.05f) (totalWeightG / totalAlphaSum).coerceIn(0f, 1f) else theme.onSurface.green
-        val fallbackB = if (totalAlphaSum > 0.05f) (totalWeightB / totalAlphaSum).coerceIn(0f, 1f) else theme.onSurface.blue
+        val avgInkR = if (totalAlphaSum > 0.04f) (totalWeightR / totalAlphaSum).coerceIn(0f, 1f) else theme.onSurface.red
+        val avgInkG = if (totalAlphaSum > 0.04f) (totalWeightG / totalAlphaSum).coerceIn(0f, 1f) else theme.onSurface.green
+        val avgInkB = if (totalAlphaSum > 0.04f) (totalWeightB / totalAlphaSum).coerceIn(0f, 1f) else theme.onSurface.blue
+        particleInkColor = normalizeInkColor(avgInkR, avgInkG, avgInkB, theme)
 
+        val baseR = theme.frostedBase.red
+        val baseG = theme.frostedBase.green
+        val baseB = theme.frostedBase.blue
+
+        // 构建毛玻璃与媒体底色初始网格：透明底文本按平滑均衡后的覆盖率融入毛玻璃底色（抹平短词尾端空白，不泄露字长）
+        val minTextCov = (meanCov * 0.78f).coerceAtLeast(0.14f)
         for (i in 0 until c * r) {
-            if (rawR[i] < 0f) {
-                // 空白格（如短文本尾端空白）填充整块平均前景色，避免粒子颜色断层暴露字长
-                rawR[i] = fallbackR
-                rawG[i] = fallbackG
-                rawB[i] = fallbackB
+            val fgR = if (rawR[i] >= 0f) rawR[i] else avgInkR
+            val fgG = if (rawR[i] >= 0f) rawG[i] else avgInkG
+            val fgB = if (rawR[i] >= 0f) rawB[i] else avgInkB
+            val textInfluence = (max(rawCov[i], minTextCov) * 0.72f).coerceIn(0.11f, 0.44f)
+            val blend = lerpF(textInfluence, rawCov[i].coerceIn(0.65f, 1f), mediaRatio)
+            bufAR[i] = lerpF(baseR, fgR, blend)
+            bufAG[i] = lerpF(baseG, fgG, blend)
+            bufAB[i] = lerpF(baseB, fgB, blend)
+        }
+
+        // 先对原始宏观格做 64 级色阶量化切断微弱差分残余，再执行分离式对称高斯近似卷积：
+        // 文本采用宽核三遍平滑彻底抹平词间空隙；照片与媒体采用两遍紧凑高斯核衔接着色器三次 B 样条，既消除高频细节又保留画面自然色彩分区
+        for (i in 0 until c * r) {
+            bufAR[i] = (bufAR[i].coerceIn(0f, 1f) * 63f).roundToInt() / 63f
+            bufAG[i] = (bufAG[i].coerceIn(0f, 1f) * 63f).roundToInt() / 63f
+            bufAB[i] = (bufAB[i].coerceIn(0f, 1f) * 63f).roundToInt() / 63f
+        }
+
+        if (mediaRatio > 0.45f) {
+            repeat(2) {
+                blurHorizontalBinomial(bufAR, bufAG, bufAB, bufBR, bufBG, bufBB, c, r)
+                blurVerticalBinomial(bufBR, bufBG, bufBB, bufAR, bufAG, bufAB, c, r)
+            }
+        } else {
+            val radiusX = if (c >= 6) 2 else 1
+            val radiusY = if (r >= 6) 2 else 1
+            repeat(3) {
+                blurHorizontal(bufAR, bufAG, bufAB, bufBR, bufBG, bufBB, c, r, radiusX)
+                blurVertical(bufBR, bufBG, bufBB, bufAR, bufAG, bufAB, c, r, radiusY)
             }
         }
 
-        // 3×3 邻域平滑消除单格跳变，使跨区过渡柔和自然
-        for (gy in 0 until r) {
-            for (gx in 0 until c) {
-                var sr = 0f
-                var sg = 0f
-                var sb = 0f
-                var sw = 0f
-                for (dy in -1..1) {
-                    val ny = (gy + dy).coerceIn(0, r - 1)
-                    for (dx in -1..1) {
-                        val nx = (gx + dx).coerceIn(0, c - 1)
-                        val w = if (dx == 0 && dy == 0) {
-                            4f
-                        } else if (dx == 0 || dy == 0) {
-                            2f
-                        } else {
-                            1f
-                        }
-                        val nIdx = ny * c + nx
-                        sr += rawR[nIdx] * w
-                        sg += rawG[nIdx] * w
-                        sb += rawB[nIdx] * w
-                        sw += w
-                    }
-                }
-                val idx = gy * c + gx
-                smoothR[idx] = sr / sw
-                smoothG[idx] = sg / sw
-                smoothB[idx] = sb / sw
-            }
+        // 参照 CoreMaterial 毛玻璃配方做鲜艳度提亮与通透面色融合，保留照片冷暖色云层次而不发灰发暗
+        val satBoost = lerpF(1.06f, 1.32f, mediaRatio)
+        val veilMix = if (theme.isDark) {
+            lerpF(0.18f, 0.08f, mediaRatio)
+        } else {
+            lerpF(0.20f, 0.07f, mediaRatio)
         }
-
-        for (gy in 0 until r) {
-            val yf = if (r > 1) gy.toFloat() / (r - 1) else 0.5f
-            for (gx in 0 until c) {
-                val xf = if (c > 1) gx.toFloat() / (c - 1) else 0.5f
-                val idx = gy * c + gx
-                cells[idx] = harmonizeCell(smoothR[idx], smoothG[idx], smoothB[idx], xf, yf, mediaRatio, theme)
-            }
+        for (i in 0 until c * r) {
+            var cr = bufAR[i]
+            var cg = bufAG[i]
+            var cb = bufAB[i]
+            val luma = 0.2126f * cr + 0.7152f * cg + 0.0722f * cb
+            cr = (luma + (cr - luma) * satBoost).coerceIn(0f, 1f)
+            cg = (luma + (cg - luma) * satBoost).coerceIn(0f, 1f)
+            cb = (luma + (cb - luma) * satBoost).coerceIn(0f, 1f)
+            cr = lerpF(cr, baseR, veilMix)
+            cg = lerpF(cg, baseG, veilMix)
+            cb = lerpF(cb, baseB, veilMix)
+            cells[i] = packOpaque8(cr, cg, cb)
         }
-        rebuildBuckets(c * r)
         generation++
     }
 
-    private fun harmonizeCell(rIn: Float, gIn: Float, bIn: Float, xf: Float, yf: Float, media: Float, theme: PrivacyThemeColors): Int {
-        var r = rIn
-        var g = gIn
-        var b = bIn
-
-        // 按空间位置平滑混入主题主/次/第三色：纯黑白文字自动获得和谐多彩的微色调，高饱和图片则保留自身主色相
-        val maxC = max(r, max(g, b))
-        val minC = min(r, min(g, b))
-        val sat = (maxC - minC).coerceIn(0f, 1f)
-
-        val wPrimary = (1f - xf) * 0.72f + (1f - yf) * 0.28f
-        val wTertiary = xf * 0.72f + (1f - yf) * 0.28f
-        val wHarmonic = 0.25f + yf * 0.55f
-        val wSum = wPrimary + wTertiary + wHarmonic
-        val accentR = (theme.primary.red * wPrimary + theme.tertiary.red * wTertiary + theme.harmonicAccent.red * wHarmonic) / wSum
-        val accentG = (theme.primary.green * wPrimary + theme.tertiary.green * wTertiary + theme.harmonicAccent.green * wHarmonic) / wSum
-        val accentB = (theme.primary.blue * wPrimary + theme.tertiary.blue * wTertiary + theme.harmonicAccent.blue * wHarmonic) / wSum
-
-        // 低饱和度内容（普通深灰/白字）注入约 52% 主题多色调和，高饱和度照片仅轻混 12% 保留原图丰富色彩
-        val themeBlend = lerpF(0.52f, 0.12f, smoothstep01(sat / 0.42f)) * lerpF(1f, 0.65f, media)
-        r = lerpF(r, accentR, themeBlend)
-        g = lerpF(g, accentG, themeBlend)
-        b = lerpF(b, accentB, themeBlend)
-
-        // 控制深浅色模式下的亮度区间，保证浅色底清晰不发黑、深色底通透不过曝
+    /**
+     * 规范化文本点云的单色墨迹色：完整保留原文字自身的色相与单色纯净度（黑灰字即单色灰黑颗粒，主题强调色字即同色系单色颗粒），
+     * 仅约束极端过暗或过亮时的可读对比度。
+     */
+    private fun normalizeInkColor(rIn: Float, gIn: Float, bIn: Float, theme: PrivacyThemeColors): Color {
+        var r = rIn.coerceIn(0f, 1f)
+        var g = gIn.coerceIn(0f, 1f)
+        var b = bIn.coerceIn(0f, 1f)
         val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b
-        val minLuma: Float
-        val maxLuma: Float
         if (theme.isDark) {
-            minLuma = lerpF(0.50f, 0.20f, media)
-            maxLuma = lerpF(0.82f, 0.84f, media)
+            if (luma < 0.42f) {
+                val lift = ((0.48f - luma) / (1f - luma).coerceAtLeast(0.05f)).coerceIn(0f, 0.75f)
+                r = lerpF(r, theme.onSurface.red, lift)
+                g = lerpF(g, theme.onSurface.green, lift)
+                b = lerpF(b, theme.onSurface.blue, lift)
+            }
         } else {
-            minLuma = lerpF(0.34f, 0.18f, media)
-            maxLuma = lerpF(0.66f, 0.84f, media)
+            if (luma > 0.72f) {
+                val darken = ((luma - 0.62f) / luma.coerceAtLeast(0.05f)).coerceIn(0f, 0.75f)
+                r = lerpF(r, theme.onSurface.red, darken)
+                g = lerpF(g, theme.onSurface.green, darken)
+                b = lerpF(b, theme.onSurface.blue, darken)
+            }
         }
-        if (luma < minLuma) {
-            val lift = ((minLuma - luma) / (1f - luma).coerceAtLeast(0.05f)).coerceIn(0f, 0.78f)
-            val targetR = lerpF(accentR, 1f, if (theme.isDark) 0.45f else 0.25f)
-            val targetG = lerpF(accentG, 1f, if (theme.isDark) 0.45f else 0.25f)
-            val targetB = lerpF(accentB, 1f, if (theme.isDark) 0.45f else 0.25f)
-            r = lerpF(r, targetR, lift)
-            g = lerpF(g, targetG, lift)
-            b = lerpF(b, targetB, lift)
-        } else if (luma > maxLuma) {
-            val scale = (maxLuma / luma.coerceAtLeast(0.01f)).coerceIn(0.35f, 1f)
-            r *= scale
-            g *= scale
-            b *= scale
-        }
+        val qr = ((r.coerceIn(0f, 1f) * 31f).roundToInt()) / 31f
+        val qg = ((g.coerceIn(0f, 1f) * 31f).roundToInt()) / 31f
+        val qb = ((b.coerceIn(0f, 1f) * 31f).roundToInt()) / 31f
+        return Color(qr, qg, qb, 1f)
+    }
 
-        // 颜色量化到 32 级色阶进一步切断微弱像素差分信道
-        val qr = ((r.coerceIn(0f, 1f) * 31f).roundToInt() * 255) / 31
-        val qg = ((g.coerceIn(0f, 1f) * 31f).roundToInt() * 255) / 31
-        val qb = ((b.coerceIn(0f, 1f) * 31f).roundToInt() * 255) / 31
+    private fun blurHorizontalBinomial(
+        srcR: FloatArray,
+        srcG: FloatArray,
+        srcB: FloatArray,
+        dstR: FloatArray,
+        dstG: FloatArray,
+        dstB: FloatArray,
+        w: Int,
+        h: Int,
+    ) {
+        if (w <= 1) {
+            val n = w * h
+            srcR.copyInto(dstR, 0, 0, n)
+            srcG.copyInto(dstG, 0, 0, n)
+            srcB.copyInto(dstB, 0, 0, n)
+            return
+        }
+        for (y in 0 until h) {
+            val row = y * w
+            for (x in 0 until w) {
+                val i0 = row + (x - 1).coerceAtLeast(0)
+                val i1 = row + x
+                val i2 = row + (x + 1).coerceAtMost(w - 1)
+                dstR[i1] = (srcR[i0] + srcR[i1] * 2f + srcR[i2]) * 0.25f
+                dstG[i1] = (srcG[i0] + srcG[i1] * 2f + srcG[i2]) * 0.25f
+                dstB[i1] = (srcB[i0] + srcB[i1] * 2f + srcB[i2]) * 0.25f
+            }
+        }
+    }
+
+    private fun blurVerticalBinomial(
+        srcR: FloatArray,
+        srcG: FloatArray,
+        srcB: FloatArray,
+        dstR: FloatArray,
+        dstG: FloatArray,
+        dstB: FloatArray,
+        w: Int,
+        h: Int,
+    ) {
+        if (h <= 1) {
+            val n = w * h
+            srcR.copyInto(dstR, 0, 0, n)
+            srcG.copyInto(dstG, 0, 0, n)
+            srcB.copyInto(dstB, 0, 0, n)
+            return
+        }
+        for (x in 0 until w) {
+            for (y in 0 until h) {
+                val i0 = (y - 1).coerceAtLeast(0) * w + x
+                val i1 = y * w + x
+                val i2 = (y + 1).coerceAtMost(h - 1) * w + x
+                dstR[i1] = (srcR[i0] + srcR[i1] * 2f + srcR[i2]) * 0.25f
+                dstG[i1] = (srcG[i0] + srcG[i1] * 2f + srcG[i2]) * 0.25f
+                dstB[i1] = (srcB[i0] + srcB[i1] * 2f + srcB[i2]) * 0.25f
+            }
+        }
+    }
+
+    private fun blurHorizontal(
+        srcR: FloatArray,
+        srcG: FloatArray,
+        srcB: FloatArray,
+        dstR: FloatArray,
+        dstG: FloatArray,
+        dstB: FloatArray,
+        w: Int,
+        h: Int,
+        radius: Int,
+    ) {
+        if (w <= 1 || radius <= 0) {
+            val n = w * h
+            srcR.copyInto(dstR, 0, 0, n)
+            srcG.copyInto(dstG, 0, 0, n)
+            srcB.copyInto(dstB, 0, 0, n)
+            return
+        }
+        val inv = 1f / (2 * radius + 1)
+        for (y in 0 until h) {
+            val row = y * w
+            for (x in 0 until w) {
+                var sr = 0f
+                var sg = 0f
+                var sb = 0f
+                for (k in -radius..radius) {
+                    val sx = (x + k).coerceIn(0, w - 1)
+                    val idx = row + sx
+                    sr += srcR[idx]
+                    sg += srcG[idx]
+                    sb += srcB[idx]
+                }
+                val out = row + x
+                dstR[out] = sr * inv
+                dstG[out] = sg * inv
+                dstB[out] = sb * inv
+            }
+        }
+    }
+
+    private fun blurVertical(
+        srcR: FloatArray,
+        srcG: FloatArray,
+        srcB: FloatArray,
+        dstR: FloatArray,
+        dstG: FloatArray,
+        dstB: FloatArray,
+        w: Int,
+        h: Int,
+        radius: Int,
+    ) {
+        if (h <= 1 || radius <= 0) {
+            val n = w * h
+            srcR.copyInto(dstR, 0, 0, n)
+            srcG.copyInto(dstG, 0, 0, n)
+            srcB.copyInto(dstB, 0, 0, n)
+            return
+        }
+        val inv = 1f / (2 * radius + 1)
+        for (x in 0 until w) {
+            for (y in 0 until h) {
+                var sr = 0f
+                var sg = 0f
+                var sb = 0f
+                for (k in -radius..radius) {
+                    val sy = (y + k).coerceIn(0, h - 1)
+                    val idx = sy * w + x
+                    sr += srcR[idx]
+                    sg += srcG[idx]
+                    sb += srcB[idx]
+                }
+                val out = y * w + x
+                dstR[out] = sr * inv
+                dstG[out] = sg * inv
+                dstB[out] = sb * inv
+            }
+        }
+    }
+
+    private fun packQuantizedOpaque(r: Float, g: Float, b: Float): Int {
+        val qr = ((r.coerceIn(0f, 1f) * 63f).roundToInt() * 255) / 63
+        val qg = ((g.coerceIn(0f, 1f) * 63f).roundToInt() * 255) / 63
+        val qb = ((b.coerceIn(0f, 1f) * 63f).roundToInt() * 255) / 63
         return (0xFF shl 24) or (qr shl 16) or (qg shl 8) or qb
     }
 
-    private fun rebuildBuckets(cellCount: Int) {
-        if (cellCount <= 0) return
-        for (b in 0 until BucketCount) {
-            val cellIdx = ((b * cellCount) / BucketCount).coerceIn(0, cellCount - 1)
-            bucketColors[b] = cells[cellIdx]
-        }
+    private fun packOpaque8(r: Float, g: Float, b: Float): Int {
+        val ir = (r.coerceIn(0f, 1f) * 255f).roundToInt()
+        val ig = (g.coerceIn(0f, 1f) * 255f).roundToInt()
+        val ib = (b.coerceIn(0f, 1f) * 255f).roundToInt()
+        return (0xFF shl 24) or (ir shl 16) or (ig shl 8) or ib
     }
-
-    fun sampleBilinearColor(u: Float, v: Float): Color {
-        val c = cols
-        val r = rows
-        val gx = (u.coerceIn(0f, 1f) * c - 0.5f).coerceIn(0f, (c - 1).toFloat())
-        val gy = (v.coerceIn(0f, 1f) * r - 0.5f).coerceIn(0f, (r - 1).toFloat())
-        val x0 = gx.toInt().coerceIn(0, c - 1)
-        val y0 = gy.toInt().coerceIn(0, r - 1)
-        val x1 = (x0 + 1).coerceAtMost(c - 1)
-        val y1 = (y0 + 1).coerceAtMost(r - 1)
-        val tx = gx - x0
-        val ty = gy - y0
-
-        val c00 = cells[y0 * c + x0]
-        val c10 = cells[y0 * c + x1]
-        val c01 = cells[y1 * c + x0]
-        val c11 = cells[y1 * c + x1]
-
-        val topR = lerpF(((c00 ushr 16) and 0xFF) / 255f, ((c10 ushr 16) and 0xFF) / 255f, tx)
-        val topG = lerpF(((c00 ushr 8) and 0xFF) / 255f, ((c10 ushr 8) and 0xFF) / 255f, tx)
-        val topB = lerpF((c00 and 0xFF) / 255f, (c10 and 0xFF) / 255f, tx)
-
-        val botR = lerpF(((c01 ushr 16) and 0xFF) / 255f, ((c11 ushr 16) and 0xFF) / 255f, tx)
-        val botG = lerpF(((c01 ushr 8) and 0xFF) / 255f, ((c11 ushr 8) and 0xFF) / 255f, tx)
-        val botB = lerpF((c01 and 0xFF) / 255f, (c11 and 0xFF) / 255f, tx)
-
-        return Color(lerpF(topR, botR, ty), lerpF(topG, botG, ty), lerpF(topB, botB, ty), 1f)
-    }
-
-    fun redactedArgb(theme: PrivacyThemeColors): Int = theme.redacted.toArgb()
 
     companion object {
-        const val SampleMaxDim: Int = 32
-        const val BucketCount: Int = 6
+        const val SampleMaxDim: Int = 48
         private const val MaxCells: Int = MochiPrivacyDefaults.MaxSampleGrid * MochiPrivacyDefaults.MaxSampleGrid
     }
 }
 
 private fun lerpF(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+private fun lerpColor(a: Color, b: Color, t: Float): Color = Color(
+    red = lerpF(a.red, b.red, t),
+    green = lerpF(a.green, b.green, t),
+    blue = lerpF(a.blue, b.blue, t),
+    alpha = 1f,
+)
 
 private fun smoothstep01(x: Float): Float {
     val t = x.coerceIn(0f, 1f)

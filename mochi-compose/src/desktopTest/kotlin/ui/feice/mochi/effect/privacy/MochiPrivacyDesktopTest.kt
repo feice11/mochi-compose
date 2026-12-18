@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontMgr
@@ -75,7 +77,7 @@ class MochiPrivacyDesktopTest {
 
     private fun repoRoot(): File = if (File(".handoff").isDirectory) File(".") else File("..")
 
-    private fun artifactsDir(): File = File(repoRoot(), "artifacts/privacy").apply { mkdirs() }
+    private fun artifactsDir(): File = File(repoRoot(), "artifacts/privacy2").apply { mkdirs() }
 
     private fun loadDemoLorikeetPhoto(): ImageBitmap? {
         val candidate = File(repoRoot(), "example/src/commonMain/composeResources/files/drawable-nodpi/photo_lorikeet.webp")
@@ -86,14 +88,18 @@ class MochiPrivacyDesktopTest {
     }
 
     @Test
-    fun privacyShaderCompilesOnSkia() {
+    fun privacyShaderCompilesOnSkiaAndMosaicIsRemoved() {
+        assertEquals(
+            listOf(MochiPrivacyStyle.Particles, MochiPrivacyStyle.Frosted, MochiPrivacyStyle.Redacted),
+            MochiPrivacyStyle.entries,
+        )
         val shader = MochiRuntimeShader(PRIVACY_MASK_AGSL)
         shader.setFloatUniform("uSize", 200f, 80f)
-        shader.setFloatUniform("uGrid", 4f, 2f)
+        shader.setFloatUniform("uGrid", 8f, 4f)
     }
 
     @Test
-    fun hiddenStateNeverLeaksSharpOriginalPixelsAcrossShaderAndFallback() {
+    fun hiddenStateNeverLeaksSharpPixelsAndRespectsTgMonochromeAndSmoothFrosted() {
         val previousLevel = MochiGraphics.level
         try {
             for (level in listOf(MochiGraphicsLevel.High, MochiGraphicsLevel.Mid)) {
@@ -150,15 +156,92 @@ class MochiPrivacyDesktopTest {
             MochiGraphics.level = previousLevel
         }
 
+        // TG 文本点云在单色深灰文字上必须保持同色系单色，不注入杂乱彩点
+        val monoScene = ImageComposeScene(width = 300, height = 90, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
+            CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "门禁密码 2408# 接入密钥 K9m4",
+                            color = Color(0xFF202024),
+                            modifier = Modifier.mochiPrivacy(hidden = true, style = MochiPrivacyStyle.Particles),
+                        )
+                    }
+                }
+            }
+        }
+        try {
+            monoScene.render(0L).close()
+            monoScene.render(120_000_000L).use { img ->
+                val pm = img.toComposeImageBitmap().toPixelMap()
+                var maxChroma = 0f
+                var nonWhiteCount = 0
+                for (y in 10 until pm.height - 10) {
+                    for (x in 10 until pm.width - 10) {
+                        val c = pm[x, y]
+                        val hi = max(c.red, max(c.green, c.blue))
+                        val lo = min(c.red, min(c.green, c.blue))
+                        maxChroma = max(maxChroma, hi - lo)
+                        if (hi < 0.97f) nonWhiteCount++
+                    }
+                }
+                assertTrue("TG 文本点云应渲染可见单色颗粒", nonWhiteCount > 20)
+                assertTrue("TG 文本点云在单色灰黑文本上不应出现彩色杂点 (maxChroma=$maxChroma)", maxChroma < 0.045f)
+            }
+        } finally {
+            monoScene.close()
+        }
+
+        // Frosted 毛玻璃在左红右蓝强对比原图上必须连续平滑过渡，内部相邻像素无马赛克阶跃
+        val frostedScene = ImageComposeScene(width = 320, height = 160, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
+            CompositionLocalProvider(LocalMochiReduceMotion provides true) {
+                MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                    Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .size(140.dp, 64.dp)
+                                .mochiPrivacy(hidden = true, style = MochiPrivacyStyle.Frosted, shape = MochiRoundedRectangle(12.dp)),
+                        ) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                drawRect(Color(0xFFE53935), topLeft = Offset.Zero, size = Size(size.width * 0.5f, size.height))
+                                drawRect(
+                                    Color(0xFF1E88E5),
+                                    topLeft = Offset(size.width * 0.5f, 0f),
+                                    size = Size(size.width * 0.5f, size.height),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            frostedScene.render(0L).close()
+            frostedScene.render(16_000_000L).use { img ->
+                val pm = img.toComposeImageBitmap().toPixelMap()
+                var maxStep = 0f
+                val midY = pm.height / 2
+                for (x in 50 until pm.width - 51) {
+                    val a = pm[x, midY]
+                    val b = pm[x + 1, midY]
+                    val step = max(abs(a.red - b.red), max(abs(a.green - b.green), abs(a.blue - b.blue)))
+                    maxStep = max(maxStep, step)
+                }
+                assertTrue("Frosted 毛玻璃内部应无块状阶跃伪影 (maxStep=$maxStep)", maxStep < 0.035f)
+            }
+        } finally {
+            frostedScene.close()
+        }
+
         // Redacted 实色涂抹样式对完全不同的机密内容输出完全一致的像素（零颜色侧信道）
         val pixelsA = renderSingleSecret("000000", MochiPrivacyStyle.Redacted, Color(0xFFD32F2F))
         val pixelsB = renderSingleSecret("999999", MochiPrivacyStyle.Redacted, Color(0xFF1976D2))
         assertTrue("Redacted 样式应对不同原文输出完全相同的像素", pixelsA.contentEquals(pixelsB))
 
-        // 开启减弱动态效果时，点云保持静止不漂移；未开启时帧间正常漂移闪烁
+        // 开启减弱动态效果时，点云保持静止；未开启时粒子按各自生命周期游走淡入淡出
         val movingDiff = measureParticleFrameDelta(reduceMotion = false)
         val reducedDiff = measureParticleFrameDelta(reduceMotion = true)
-        assertTrue("正常模式下点云粒子应随帧时间漂移闪烁 (diff=$movingDiff)", movingDiff > 50)
+        assertTrue("正常模式下点云粒子应随生命周期游走与淡入淡出 (diff=$movingDiff)", movingDiff > 25)
         assertEquals("减弱动态效果开启时点云粒子应保持静止", 0, reducedDiff)
     }
 
@@ -188,13 +271,11 @@ class MochiPrivacyDesktopTest {
             scene.render(16_000_000L).close()
             assertFalse("窗口聚焦时不应触发后台打码", callbackMasked)
 
-            // 模拟窗口失焦切到后台：下一帧应同步立即遮盖（不等弹簧）
             windowState.focused = false
             Snapshot.sendApplyNotifications()
             val bgImg = scene.render(32_000_000L)
             assertTrue("窗口失焦后应立即进入后台打码态", callbackMasked)
 
-            // 模拟重新切回前台：触发波纹揭开过渡
             windowState.focused = true
             Snapshot.sendApplyNotifications()
             scene.render(48_000_000L).close()
@@ -204,11 +285,11 @@ class MochiPrivacyDesktopTest {
             val outDir = artifactsDir()
             writeLabeledRowPng(
                 file = File(outDir, "background-screen-masked.png"),
-                title = "MochiPrivacyScreen: Foreground -> Window Unfocused (Instant Mask) -> Returning Wave",
+                title = "MochiPrivacyScreen: Foreground -> Window Unfocused (TG Particles) -> Returning Scatter",
                 cells = listOf(
                     "Foreground" to fgImg,
                     "Background (Masked)" to bgImg,
-                    "Resume Wave (128ms)" to revealingImg,
+                    "Resume Scatter (128ms)" to revealingImg,
                 ),
                 dark = false,
             )
@@ -221,16 +302,16 @@ class MochiPrivacyDesktopTest {
     }
 
     @Test
-    fun exportPrivacyVisualArtifacts() {
+    fun exportPrivacy2VisualArtifacts() {
         val outDir = artifactsDir()
         val photo = loadDemoLorikeetPhoto()
 
-        // 1. 点云浅色与深色完整页面场景截图（820x1380 px @ 2x = 410x690 dp，完整呈现照片、备忘卡片与三条列表行及底部留白）
+        // 1. TG 风格点云完整场景截图（浅色与深色：包含媒体照片点云、多行文本单色点云，以及底部三种独立样式列表行）
         for (dark in listOf(false, true)) {
-            val scene = ImageComposeScene(width = 820, height = 1380, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
+            val scene = ImageComposeScene(width = 820, height = 1560, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
                 CompositionLocalProvider(LocalMochiReduceMotion provides false) {
                     MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                        PrivacyShowcaseScene(photo = photo, style = MochiPrivacyStyle.Particles, allHidden = true)
+                        PrivacyIndependentShowcaseScene(photo = photo, stageStyle = MochiPrivacyStyle.Particles, allHidden = true)
                     }
                 }
             }
@@ -238,96 +319,76 @@ class MochiPrivacyDesktopTest {
                 scene.render(0L).close()
                 scene.render(180_000_000L).use { img ->
                     val mode = if (dark) "dark" else "light"
-                    savePng(img, File(outDir, "particles-$mode.png"))
+                    savePng(img, File(outDir, "tg-particles-$mode.png"))
                 }
             } finally {
                 scene.close()
             }
         }
 
-        // 2. 四种样式（点云 / 毛玻璃模糊 / 马赛克 / 涂抹）浅色与深色同屏并排对照
-        for (dark in listOf(false, true)) {
-            val shots = MochiPrivacyStyle.entries.map { style ->
-                val scene = ImageComposeScene(width = 520, height = 380, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
-                    CompositionLocalProvider(LocalMochiReduceMotion provides false) {
-                        MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                            StyleComparisonTile(photo = photo, style = style)
-                        }
-                    }
-                }
-                try {
-                    scene.render(0L).close()
-                    style.name to scene.render(160_000_000L)
-                } finally {
-                    scene.close()
-                }
-            }
-            val mode = if (dark) "dark" else "light"
-            writeGridPng(
-                file = File(outDir, "styles-comparison-$mode.png"),
-                title = "MochiPrivacyStyle Comparison ($mode): Particles / Frosted / Mosaic / Redacted",
-                cells = shots,
-                columns = 2,
-                dark = dark,
-            )
-            shots.forEach { it.second.close() }
-        }
-
-        // 3. 实拍彩色照片被打码专项对照（原图 vs 浅色点云 vs 深色点云 vs 毛玻璃 vs 马赛克 vs 涂抹）
-        val imageCells = ArrayList<Pair<String, SkiaImage>>()
+        // 2. 照片与文字在三种样式（TG 点云浅/深色、高质量毛玻璃浅/深色、实色涂抹浅色）与原图的细节对照图
+        val styleCells = ArrayList<Pair<String, SkiaImage>>()
         for ((label, dark, pair) in listOf(
-            Triple("Original Photo", false, false to MochiPrivacyStyle.Particles),
-            Triple("Particles (Light)", false, true to MochiPrivacyStyle.Particles),
-            Triple("Particles (Dark)", true, true to MochiPrivacyStyle.Particles),
-            Triple("Frosted", false, true to MochiPrivacyStyle.Frosted),
-            Triple("Mosaic", false, true to MochiPrivacyStyle.Mosaic),
-            Triple("Redacted", false, true to MochiPrivacyStyle.Redacted),
+            Triple("Original (Unmasked)", false, false to MochiPrivacyStyle.Particles),
+            Triple("Particles - TG Light", false, true to MochiPrivacyStyle.Particles),
+            Triple("Particles - TG Dark", true, true to MochiPrivacyStyle.Particles),
+            Triple("Frosted Blur - Light", false, true to MochiPrivacyStyle.Frosted),
+            Triple("Frosted Blur - Dark", true, true to MochiPrivacyStyle.Frosted),
+            Triple("Redacted Solid - Light", false, true to MochiPrivacyStyle.Redacted),
         )) {
             val (isHidden, maskStyle) = pair
-            val scene = ImageComposeScene(width = 520, height = 340, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
+            val scene = ImageComposeScene(width = 560, height = 500, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
                 CompositionLocalProvider(LocalMochiReduceMotion provides false) {
                     MochiTheme(colors = if (dark) darkColorScheme() else lightColorScheme(), systemBarAppearance = false) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .background(MochiDefaults.groupedBackground())
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val shape = MochiRoundedRectangle(24.dp)
-                            MochiPrivacyBox(
-                                hidden = isHidden,
-                                style = maskStyle,
-                                shape = shape,
-                                modifier = Modifier.fillMaxSize().clip(shape),
-                            ) {
-                                DemoPhotoOrArtwork(photo, Modifier.fillMaxSize())
-                            }
-                        }
+                        StyleDetailComparisonTile(photo = photo, style = maskStyle, hidden = isHidden)
                     }
                 }
             }
             try {
                 scene.render(0L).close()
-                imageCells += label to scene.render(220_000_000L)
+                styleCells += label to scene.render(220_000_000L)
             } finally {
                 scene.close()
             }
         }
         writeGridPng(
-            file = File(outDir, "image-masked-comparison.png"),
-            title = "Photo Redaction: Original vs Colorful Point Cloud (Light/Dark), Frosted, Mosaic & Redacted",
-            cells = imageCells,
+            file = File(outDir, "styles-photo-and-text.png"),
+            title = "Privacy Styles (Photo + Note + Inline Code): TG Particles, High-Quality Frosted Blur & Redacted",
+            cells = styleCells,
             columns = 3,
             dark = false,
         )
-        imageCells.forEach { it.second.close() }
+        styleCells.forEach { it.second.close() }
 
-        // 4. 触点揭示波纹过渡中间帧序列（680x360 px @ 2x = 340x180 dp，无换行裁切）
+        // 3. 三种样式各自的专属弹簧揭开过渡中间帧（点云触点推散 / 毛玻璃模糊半径收回 / 涂抹块从一侧擦除抹开）
+        exportTransitionStrip(
+            photo = photo,
+            style = MochiPrivacyStyle.Particles,
+            revealOrigin = Offset(128f, 184f),
+            file = File(outDir, "transition-particles-scatter.png"),
+            title = "Particles Transition: Outward Scatter & Fade from Tap Point (MochiMotionTokens.Page)",
+        )
+        exportTransitionStrip(
+            photo = photo,
+            style = MochiPrivacyStyle.Frosted,
+            revealOrigin = Offset.Unspecified,
+            file = File(outDir, "transition-frosted-retract.png"),
+            title = "Frosted Transition: Smooth Optical Blur Radius Retract 24dp -> 0dp (MochiMotionTokens.Page)",
+        )
+        exportTransitionStrip(
+            photo = photo,
+            style = MochiPrivacyStyle.Redacted,
+            revealOrigin = Offset.Unspecified,
+            file = File(outDir, "transition-redacted-wipe.png"),
+            title = "Redacted Transition: Side-Wipe Erase from Leading Edge (MochiMotionTokens.Page)",
+        )
+    }
+
+    private fun exportTransitionStrip(photo: ImageBitmap?, style: MochiPrivacyStyle, revealOrigin: Offset, file: File, title: String) {
         var hidden by mutableStateOf(true)
-        val waveTimesMs = listOf(0, 64, 128, 208, 304, 464)
-        val waveFrames = ArrayList<Pair<String, SkiaImage>>()
-        val waveScene = ImageComposeScene(width = 680, height = 360, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
+        val timesMs = listOf(0, 64, 128, 208, 304, 464)
+        val frames = ArrayList<Pair<String, SkiaImage>>()
+        val scene = ImageComposeScene(width = 680, height = 360, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
             CompositionLocalProvider(LocalMochiReduceMotion provides false) {
                 MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
                     Box(
@@ -336,17 +397,17 @@ class MochiPrivacyDesktopTest {
                             .background(MochiDefaults.groupedBackground())
                             .padding(16.dp),
                     ) {
-                        val shape = MochiRoundedRectangle(24.dp)
+                        val cardShape = MochiRoundedRectangle(24.dp)
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .background(MochiDefaults.groupedContainer(), shape)
+                                .background(MochiDefaults.groupedContainer(), cardShape)
                                 .padding(16.dp)
                                 .mochiPrivacy(
                                     hidden = hidden,
-                                    style = MochiPrivacyStyle.Particles,
-                                    shape = MochiRoundedRectangle(12.dp),
-                                    revealOrigin = Offset(132f, 196f),
+                                    style = style,
+                                    shape = MochiRoundedRectangle(14.dp),
+                                    revealOrigin = revealOrigin,
                                 ),
                         ) {
                             Row(
@@ -357,7 +418,7 @@ class MochiPrivacyDesktopTest {
                                 DemoPhotoOrArtwork(
                                     photo,
                                     Modifier
-                                        .size(104.dp)
+                                        .size(108.dp)
                                         .clip(MochiRoundedRectangle(16.dp)),
                                 )
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -387,34 +448,34 @@ class MochiPrivacyDesktopTest {
             }
         }
         try {
-            waveScene.render(0L).close()
+            scene.render(0L).close()
             val baseNs = 64_000_000L
-            waveFrames += "0ms (Hidden)" to waveScene.render(baseNs)
+            frames += "0ms (Hidden)" to scene.render(baseNs)
             hidden = false
             Snapshot.sendApplyNotifications()
             val startNs = baseNs + 16_000_000L
-            waveScene.render(startNs).close()
+            scene.render(startNs).close()
             var elapsed = 16
-            val wanted = waveTimesMs.drop(1).toHashSet()
-            while (elapsed <= waveTimesMs.last()) {
-                val frame = waveScene.render(startNs + elapsed * 1_000_000L)
+            val wanted = timesMs.drop(1).toHashSet()
+            while (elapsed <= timesMs.last()) {
+                val frame = scene.render(startNs + elapsed * 1_000_000L)
                 if (elapsed in wanted) {
-                    waveFrames += "${elapsed}ms" to frame
+                    frames += "${elapsed}ms" to frame
                 } else {
                     frame.close()
                 }
                 elapsed += 16
             }
             writeGridPng(
-                file = File(outDir, "reveal-transition-strip.png"),
-                title = "Radial Reveal Wave Intermediate Frames (Origin = Touch Point)",
-                cells = waveFrames,
+                file = file,
+                title = title,
+                cells = frames,
                 columns = 3,
                 dark = false,
             )
         } finally {
-            waveFrames.forEach { it.second.close() }
-            waveScene.close()
+            frames.forEach { it.second.close() }
+            scene.close()
         }
     }
 
@@ -446,7 +507,7 @@ class MochiPrivacyDesktopTest {
     }
 
     private fun measureParticleFrameDelta(reduceMotion: Boolean): Int {
-        val scene = ImageComposeScene(width = 200, height = 80, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
+        val scene = ImageComposeScene(width = 220, height = 84, density = Density(2f), layoutDirection = LayoutDirection.Ltr) {
             CompositionLocalProvider(LocalMochiReduceMotion provides reduceMotion) {
                 MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
                     Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
@@ -462,7 +523,7 @@ class MochiPrivacyDesktopTest {
         try {
             scene.render(0L).close()
             val f1 = scene.render(32_000_000L)
-            val f2 = scene.render(240_000_000L)
+            val f2 = scene.render(360_000_000L)
             try {
                 val p1 = f1.toComposeImageBitmap().toPixelMap()
                 val p2 = f2.toComposeImageBitmap().toPixelMap()
@@ -530,7 +591,7 @@ private fun PrivacySampleCardContent(photo: ImageBitmap?) {
 }
 
 @Composable
-private fun PrivacyShowcaseScene(photo: ImageBitmap?, style: MochiPrivacyStyle, allHidden: Boolean) {
+private fun PrivacyIndependentShowcaseScene(photo: ImageBitmap?, stageStyle: MochiPrivacyStyle, allHidden: Boolean) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val photoShape = MochiRoundedRectangle(26.dp)
@@ -541,7 +602,7 @@ private fun PrivacyShowcaseScene(photo: ImageBitmap?, style: MochiPrivacyStyle, 
             .fillMaxSize()
             .background(MochiDefaults.groupedBackground())
             .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text(
             "隐私保护",
@@ -551,11 +612,11 @@ private fun PrivacyShowcaseScene(photo: ImageBitmap?, style: MochiPrivacyStyle, 
 
         MochiPrivacyBox(
             hidden = allHidden,
-            style = style,
+            style = stageStyle,
             shape = photoShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(190.dp)
+                .height(196.dp)
                 .clip(photoShape),
         ) {
             DemoPhotoOrArtwork(photo, Modifier.fillMaxSize())
@@ -574,7 +635,7 @@ private fun PrivacyShowcaseScene(photo: ImageBitmap?, style: MochiPrivacyStyle, 
             }
             MochiPrivacyBox(
                 hidden = allHidden,
-                style = style,
+                style = stageStyle,
                 shape = MochiRoundedRectangle(10.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -587,42 +648,45 @@ private fun PrivacyShowcaseScene(photo: ImageBitmap?, style: MochiPrivacyStyle, 
             }
         }
 
-        MochiListSection(header = "账户与联系人") {
-            MochiListRow(
-                title = "可用余额",
-                trailing = {
-                    Text(
-                        "¥ 128,450.00",
-                        style = ts.body.copy(fontFeatureSettings = "tnum"),
-                        color = cs.onSurface,
-                        modifier = Modifier
-                            .mochiPrivacy(hidden = allHidden, style = style, shape = MochiRoundedRectangle(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                },
-            )
+        MochiListSection(header = "三种样式与专属过渡") {
             MochiListRow(
                 title = "动态验证码",
+                subtitle = "点云，从点按处推散",
                 trailing = {
                     Text(
                         "492 817",
                         style = ts.body.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
                         color = cs.primary,
                         modifier = Modifier
-                            .mochiPrivacy(hidden = allHidden, style = style, shape = MochiRoundedRectangle(6.dp))
+                            .mochiPrivacy(hidden = allHidden, style = MochiPrivacyStyle.Particles, shape = MochiRoundedRectangle(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                },
+            )
+            MochiListRow(
+                title = "可用余额",
+                subtitle = "毛玻璃，模糊半径收回",
+                trailing = {
+                    Text(
+                        "¥ 128,450.00",
+                        style = ts.body.copy(fontFeatureSettings = "tnum"),
+                        color = cs.onSurface,
+                        modifier = Modifier
+                            .mochiPrivacy(hidden = allHidden, style = MochiPrivacyStyle.Frosted, shape = MochiRoundedRectangle(6.dp))
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 },
             )
             MochiListRow(
                 title = "紧急联系人",
+                subtitle = "实色涂抹，从一侧抹开",
                 trailing = {
                     Text(
                         "林知夏  138 0013 8420",
                         style = ts.subhead.copy(fontFeatureSettings = "tnum"),
                         color = cs.onSurfaceVariant,
                         modifier = Modifier
-                            .mochiPrivacy(hidden = allHidden, style = style, shape = MochiRoundedRectangle(6.dp))
+                            .mochiPrivacy(hidden = allHidden, style = MochiPrivacyStyle.Redacted, shape = MochiRoundedRectangle(6.dp))
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 },
@@ -632,44 +696,62 @@ private fun PrivacyShowcaseScene(photo: ImageBitmap?, style: MochiPrivacyStyle, 
 }
 
 @Composable
-private fun StyleComparisonTile(photo: ImageBitmap?, style: MochiPrivacyStyle) {
+private fun StyleDetailComparisonTile(photo: ImageBitmap?, style: MochiPrivacyStyle, hidden: Boolean) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     Column(
         Modifier
             .fillMaxSize()
             .background(MochiDefaults.groupedBackground())
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         MochiPrivacyBox(
-            hidden = true,
+            hidden = hidden,
             style = style,
             shape = MochiRoundedRectangle(18.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp)
+                .height(108.dp)
                 .clip(MochiRoundedRectangle(18.dp)),
         ) {
             DemoPhotoOrArtwork(photo, Modifier.fillMaxSize())
         }
-        Row(
+        Column(
             Modifier
                 .fillMaxWidth()
                 .background(MochiDefaults.groupedContainer(), MochiRoundedRectangle(16.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("动态验证码", style = ts.body, color = cs.onSurface)
-            Text(
-                "492 817",
-                style = ts.body.copy(fontWeight = FontWeight.Bold),
-                color = cs.primary,
-                modifier = Modifier
-                    .mochiPrivacy(hidden = true, style = style, shape = MochiRoundedRectangle(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            )
+            MochiPrivacyBox(
+                hidden = hidden,
+                style = style,
+                shape = MochiRoundedRectangle(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    "门禁密码 2408#，接入密钥 K9m4-Qp72",
+                    style = ts.subhead,
+                    color = cs.onSurface,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("动态验证码", style = ts.footnote, color = cs.onSurfaceVariant)
+                Text(
+                    "492 817",
+                    style = ts.subhead.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                    color = cs.primary,
+                    modifier = Modifier
+                        .mochiPrivacy(hidden = hidden, style = style, shape = MochiRoundedRectangle(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
         }
     }
 }
