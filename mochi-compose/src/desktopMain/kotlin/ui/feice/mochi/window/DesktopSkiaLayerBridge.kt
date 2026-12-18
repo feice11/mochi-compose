@@ -221,7 +221,6 @@ internal object DesktopSkiaLayerBridge {
             val layer = skiaLayer ?: return
             if (!layer.isShowing) return
 
-
             layer.checkContentScale()
             val gcTransform = layer.graphicsConfiguration?.defaultTransform
             val scaleX = (gcTransform?.scaleX ?: layer.contentScale.toDouble()).coerceAtLeast(0.5)

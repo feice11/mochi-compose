@@ -400,10 +400,9 @@ class DesktopPageTransitionsTest {
         }
     }
 
-    private fun isCloseColor(a: Color, b: Color, tolerance: Float): Boolean =
-        abs(a.red - b.red) <= tolerance &&
-            abs(a.green - b.green) <= tolerance &&
-            abs(a.blue - b.blue) <= tolerance
+    private fun isCloseColor(a: Color, b: Color, tolerance: Float): Boolean = abs(a.red - b.red) <= tolerance &&
+        abs(a.green - b.green) <= tolerance &&
+        abs(a.blue - b.blue) <= tolerance
 
     private fun assertColorApprox(message: String, expected: Color, actual: Color, tolerance: Float) {
         assertTrue(
