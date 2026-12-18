@@ -41,6 +41,8 @@ import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.demo.tr
+import ui.feice.mochi.effect.content.MochiBlurCrossfade
+import ui.feice.mochi.effect.content.MochiBlurTransition
 import ui.feice.mochi.effect.content.MochiMorphIcon
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.privacy.MochiPrivacyBox
@@ -60,26 +62,32 @@ internal val PrivacyCatalogIcon: DemoIcon = DemoIcon("eye-off")
 
 private val PrivacyPhotoIds = listOf(R.drawable.photo_lorikeet)
 
+private val StageStyleBlurTransition = MochiBlurTransition(
+    blur = 8.dp,
+    scale = 0.97f,
+)
+
 /**
- * 点云打码与隐私保护演示页：
- * 展示照片、私密文本与账户敏感列表行在四种隐私遮罩样式下的防还原打码与触点扩散波纹，
- * 并通过外层 [MochiPrivacyScreen] 演示仅作用于本页的退后台自动整页点云遮盖。
+ * 隐私保护演示页：
+ * - 顶部预览区展示图片与多行备忘，切换预览区样式时使用 [MochiBlurCrossfade] 平滑模糊替换；
+ * - 账户列表区将点云、毛玻璃与实色涂抹三种样式独立分项展示，分别呈现触点颗粒散逸、模糊半径收回与单侧擦除过渡；
+ * - 页面外层通过 [MochiPrivacyScreen] 演示仅作用于本页的退后台自动整页打码。
  */
 @Composable
 fun PrivacyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val photos = rememberPreloadedPhotos(PrivacyPhotoIds)
     val photo = photos[R.drawable.photo_lorikeet]
 
-    var style by rememberSaveable { mutableStateOf(MochiPrivacyStyle.Particles) }
+    var stageStyle by rememberSaveable { mutableStateOf(MochiPrivacyStyle.Particles) }
     var maskOnBackground by rememberSaveable { mutableStateOf(true) }
 
     var photoHidden by rememberSaveable { mutableStateOf(true) }
     var noteHidden by rememberSaveable { mutableStateOf(true) }
-    var balanceHidden by rememberSaveable { mutableStateOf(true) }
     var codeHidden by rememberSaveable { mutableStateOf(true) }
+    var balanceHidden by rememberSaveable { mutableStateOf(true) }
     var contactHidden by rememberSaveable { mutableStateOf(true) }
 
-    val anyHidden = photoHidden || noteHidden || balanceHidden || codeHidden || contactHidden
+    val anyHidden = photoHidden || noteHidden || codeHidden || balanceHidden || contactHidden
     val cs = MochiTheme.colorScheme
 
     MochiPrivacyScreen(
@@ -101,8 +109,8 @@ fun PrivacyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         val next = !anyHidden
                         photoHidden = next
                         noteHidden = next
-                        balanceHidden = next
                         codeHidden = next
+                        balanceHidden = next
                         contactHidden = next
                     },
                     modifier = Modifier
@@ -120,28 +128,27 @@ fun PrivacyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             demoItem(key = "privacy-stage") {
                 PrivacyMediaAndNoteSection(
                     photo = photo,
-                    style = style,
+                    stageStyle = stageStyle,
                     photoHidden = photoHidden,
                     onTogglePhoto = { photoHidden = !photoHidden },
                     noteHidden = noteHidden,
                     onToggleNote = { noteHidden = !noteHidden },
                 )
             }
-            demoItem(key = "privacy-list") {
-                PrivacyAccountSection(
-                    style = style,
-                    balanceHidden = balanceHidden,
-                    onToggleBalance = { balanceHidden = !balanceHidden },
+            demoItem(key = "privacy-independent-styles") {
+                PrivacyIndependentStylesSection(
                     codeHidden = codeHidden,
                     onToggleCode = { codeHidden = !codeHidden },
+                    balanceHidden = balanceHidden,
+                    onToggleBalance = { balanceHidden = !balanceHidden },
                     contactHidden = contactHidden,
                     onToggleContact = { contactHidden = !contactHidden },
                 )
             }
             demoItem(key = "privacy-settings") {
                 PrivacyControlsSection(
-                    style = style,
-                    onStyleChange = { style = it },
+                    stageStyle = stageStyle,
+                    onStageStyleChange = { stageStyle = it },
                     maskOnBackground = maskOnBackground,
                     onMaskOnBackgroundChange = { maskOnBackground = it },
                 )
@@ -153,7 +160,7 @@ fun PrivacyPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 @Composable
 private fun PrivacyMediaAndNoteSection(
     photo: ImageBitmap?,
-    style: MochiPrivacyStyle,
+    stageStyle: MochiPrivacyStyle,
     photoHidden: Boolean,
     onTogglePhoto: () -> Unit,
     noteHidden: Boolean,
@@ -167,102 +174,112 @@ private fun PrivacyMediaAndNoteSection(
         title = tr("照片与私密备忘", "Photo and Private Note", "Foto y nota privada"),
         container = false,
         footer = tr(
-            "点按任意被遮区域从触点扩散揭开，再次点按重新打码。",
-            "Tap any masked region to reveal it from your touch point; tap again to cover it.",
-            "Toca cualquier área oculta para descubrirla desde ese punto; vuelve a tocar para cubrirla.",
+            "点按被遮区域切换显隐，不同样式按各自过渡展开与遮回。",
+            "Tap any masked region to reveal or re-mask using that style's own spring transition.",
+            "Toca cualquier área oculta para mostrarla u ocultarla con la transición propia de su estilo.",
         ),
     ) {
-        MochiPrivacyBox(
-            hidden = photoHidden,
-            style = style,
-            shape = photoShape,
-            onClick = onTogglePhoto,
-            hiddenContentDescription = tr(
-                "已打码照片，点按显示",
-                "Masked photo, tap to reveal",
-                "Foto oculta, toca para mostrar",
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.6f)
-                .mochiPressDeform()
-                .clip(photoShape)
-                .background(cs.surfaceContainerHigh, photoShape)
-                .catalogTarget(photoShape),
-        ) {
-            if (photo != null) {
-                Image(
-                    bitmap = photo,
-                    contentDescription = tr("彩虹吸蜜鹦鹉", "Rainbow lorikeet", "Lori arcoíris"),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(cs.tertiaryContainer),
-                )
-            }
-        }
-
-        DemoCard {
-            val innerCorner = MochiConcentric.current ?: 12.dp
-            val noteMaskShape = remember(innerCorner) { MochiRoundedRectangle(innerCorner) }
-            Row(
+        MochiBlurCrossfade(
+            targetState = stageStyle,
+            transition = StageStyleBlurTransition,
+            modifier = Modifier.fillMaxWidth(),
+        ) { activeStyle ->
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = tr("入户与网络备忘", "Access and Wi-Fi Note", "Nota de acceso y Wi-Fi"),
-                    style = remember(ts.subhead) { ts.subhead.emphasized() },
-                    color = cs.onSurface,
-                )
-                Text(
-                    text = tr("仅自己可见", "Private", "Privado"),
-                    style = ts.footnote,
-                    color = cs.onSurfaceVariant,
-                )
-            }
-            MochiPrivacyBox(
-                hidden = noteHidden,
-                style = style,
-                shape = noteMaskShape,
-                onClick = onToggleNote,
-                hiddenContentDescription = tr(
-                    "已打码备忘文本，点按显示",
-                    "Masked note text, tap to reveal",
-                    "Texto de nota oculto, toca para mostrar",
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .catalogTarget(noteMaskShape),
-            ) {
-                Text(
-                    text = tr(
-                        "门禁密码 2408#，备用钥匙放在入户玄关第二格抽屉；无线网络 Mochi-5G 的接入密钥为 K9m4-Qp72-Vx81。",
-                        "Gate code 2408#, spare key in the second hallway drawer. Wi-Fi Mochi-5G passphrase is K9m4-Qp72-Vx81.",
-                        "Código de acceso 2408#, llave de repuesto en el segundo cajón de la entrada. La clave de Wi-Fi Mochi-5G es K9m4-Qp72-Vx81.",
+                MochiPrivacyBox(
+                    hidden = photoHidden,
+                    style = activeStyle,
+                    shape = photoShape,
+                    onClick = onTogglePhoto,
+                    hiddenContentDescription = tr(
+                        "已打码照片，点按显示",
+                        "Masked photo, tap to reveal",
+                        "Foto oculta, toca para mostrar",
                     ),
-                    style = ts.body,
-                    color = cs.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                )
+                        .aspectRatio(1.6f)
+                        .mochiPressDeform()
+                        .clip(photoShape)
+                        .background(cs.surfaceContainerHigh, photoShape)
+                        .catalogTarget(photoShape),
+                ) {
+                    if (photo != null) {
+                        Image(
+                            bitmap = photo,
+                            contentDescription = tr("彩虹吸蜜鹦鹉", "Rainbow lorikeet", "Lori arcoíris"),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(cs.tertiaryContainer),
+                        )
+                    }
+                }
+
+                DemoCard {
+                    val innerCorner = MochiConcentric.current ?: 12.dp
+                    val noteMaskShape = remember(innerCorner) { MochiRoundedRectangle(innerCorner) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = tr("入户与网络备忘", "Access and Wi-Fi Note", "Nota de acceso y Wi-Fi"),
+                            style = remember(ts.subhead) { ts.subhead.emphasized() },
+                            color = cs.onSurface,
+                        )
+                        Text(
+                            text = tr("仅自己可见", "Private", "Privado"),
+                            style = ts.footnote,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                    MochiPrivacyBox(
+                        hidden = noteHidden,
+                        style = activeStyle,
+                        shape = noteMaskShape,
+                        onClick = onToggleNote,
+                        hiddenContentDescription = tr(
+                            "已打码备忘文本，点按显示",
+                            "Masked note text, tap to reveal",
+                            "Texto de nota oculto, toca para mostrar",
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .catalogTarget(noteMaskShape),
+                    ) {
+                        Text(
+                            text = tr(
+                                "门禁密码 2408#，备用钥匙放在入户玄关第二格抽屉；无线网络 Mochi-5G 的接入密钥为 K9m4-Qp72-Vx81。",
+                                "Gate code 2408#, spare key in the second hallway drawer. Wi-Fi Mochi-5G passphrase is K9m4-Qp72-Vx81.",
+                                "Código de acceso 2408#, llave de repuesto en el segundo cajón de la entrada. La clave de Wi-Fi Mochi-5G es K9m4-Qp72-Vx81.",
+                            ),
+                            style = ts.body,
+                            color = cs.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PrivacyAccountSection(
-    style: MochiPrivacyStyle,
-    balanceHidden: Boolean,
-    onToggleBalance: () -> Unit,
+private fun PrivacyIndependentStylesSection(
     codeHidden: Boolean,
     onToggleCode: () -> Unit,
+    balanceHidden: Boolean,
+    onToggleBalance: () -> Unit,
     contactHidden: Boolean,
     onToggleContact: () -> Unit,
 ) {
@@ -273,25 +290,12 @@ private fun PrivacyAccountSection(
     val tabularSubhead = remember(ts.subhead) { ts.subhead.copy(fontFeatureSettings = "tnum") }
     val inlineShape = remember { MochiRoundedRectangle(6.dp) }
 
-    MochiListSection(header = tr("账户与联系人", "Account and Contacts", "Cuenta y contactos")) {
-        MochiListRow(
-            title = tr("可用余额", "Available Balance", "Saldo disponible"),
-            modifier = Modifier.catalogTarget(onActivate = onToggleBalance),
-            onClick = onToggleBalance,
-            leading = { MochiLucideIcon("wallet", tint = cs.onSurfaceVariant) },
-            trailing = {
-                Text(
-                    text = "¥ 128,450.00",
-                    style = tabularBody,
-                    color = cs.onSurface,
-                    modifier = Modifier
-                        .mochiPrivacy(hidden = balanceHidden, style = style, shape = inlineShape)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            },
-        )
+    MochiListSection(
+        header = tr("三种样式与专属过渡", "Styles and Transitions", "Estilos y transiciones"),
+    ) {
         MochiListRow(
             title = tr("动态验证码", "Verification Code", "Código de verificación"),
+            subtitle = tr("点云，从点按处推散", "Particles, scatter from tap", "Partículas, se dispersan al tocar"),
             modifier = Modifier.catalogTarget(onActivate = onToggleCode),
             onClick = onToggleCode,
             leading = { MochiLucideIcon("key-round", tint = cs.onSurfaceVariant) },
@@ -301,13 +305,31 @@ private fun PrivacyAccountSection(
                     style = tabularCode,
                     color = cs.primary,
                     modifier = Modifier
-                        .mochiPrivacy(hidden = codeHidden, style = style, shape = inlineShape)
+                        .mochiPrivacy(hidden = codeHidden, style = MochiPrivacyStyle.Particles, shape = inlineShape)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            },
+        )
+        MochiListRow(
+            title = tr("可用余额", "Available Balance", "Saldo disponible"),
+            subtitle = tr("毛玻璃，模糊半径收回", "Frosted blur, radius retracts", "Desenfoque, el radio se retrae"),
+            modifier = Modifier.catalogTarget(onActivate = onToggleBalance),
+            onClick = onToggleBalance,
+            leading = { MochiLucideIcon("wallet", tint = cs.onSurfaceVariant) },
+            trailing = {
+                Text(
+                    text = "¥ 128,450.00",
+                    style = tabularBody,
+                    color = cs.onSurface,
+                    modifier = Modifier
+                        .mochiPrivacy(hidden = balanceHidden, style = MochiPrivacyStyle.Frosted, shape = inlineShape)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             },
         )
         MochiListRow(
             title = tr("紧急联系人", "Emergency Contact", "Contacto de emergencia"),
+            subtitle = tr("实色涂抹，从一侧抹开", "Solid block, wipes from one side", "Bloque sólido, se descubre de un lado"),
             modifier = Modifier.catalogTarget(onActivate = onToggleContact),
             onClick = onToggleContact,
             leading = { MochiLucideIcon("phone", tint = cs.onSurfaceVariant) },
@@ -315,7 +337,7 @@ private fun PrivacyAccountSection(
                 Column(
                     horizontalAlignment = Alignment.End,
                     modifier = Modifier
-                        .mochiPrivacy(hidden = contactHidden, style = style, shape = inlineShape)
+                        .mochiPrivacy(hidden = contactHidden, style = MochiPrivacyStyle.Redacted, shape = inlineShape)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(
@@ -336,31 +358,30 @@ private fun PrivacyAccountSection(
 
 @Composable
 private fun PrivacyControlsSection(
-    style: MochiPrivacyStyle,
-    onStyleChange: (MochiPrivacyStyle) -> Unit,
+    stageStyle: MochiPrivacyStyle,
+    onStageStyleChange: (MochiPrivacyStyle) -> Unit,
     maskOnBackground: Boolean,
     onMaskOnBackgroundChange: (Boolean) -> Unit,
 ) {
     val styleOptions = listOf(
         tr("点云", "Particles", "Partículas") to MochiPrivacyStyle.Particles,
         tr("模糊", "Blur", "Desenfoque") to MochiPrivacyStyle.Frosted,
-        tr("马赛克", "Mosaic", "Mosaico") to MochiPrivacyStyle.Mosaic,
         tr("涂抹", "Solid", "Bloque") to MochiPrivacyStyle.Redacted,
     )
 
     DemoSettingsSection(
-        title = tr("遮罩与后台保护", "Masking and Background Protection", "Máscara y protección en segundo plano"),
+        title = tr("预览与后台保护", "Preview and Background Protection", "Vista previa y segundo plano"),
         footer = tr(
-            "隐藏态不绘制原内容像素，仅由低分辨率调和色块合成遮罩。开启后台自动打码后，应用切入后台或进入最近任务时本页自动整页点云遮盖。",
-            "Hidden items never draw original pixels; masks are synthesized from low-resolution harmonized color cells. When background masking is on, leaving the app or opening Recents covers this page in particles.",
-            "Los elementos ocultos no dibujan los píxeles originales; la máscara se genera con celdas de color de baja resolución armonizadas con el tema. Al activar la protección en segundo plano, toda esta página se cubre con partículas al salir de la app.",
+            "隐藏态落定后不绘制原内容像素。开启后台自动打码后，应用切入后台或进入最近任务时本页自动整页点云遮盖。",
+            "Settled hidden items never draw original pixels. When background masking is on, leaving the app or opening Recents covers this page in particles.",
+            "Los elementos ocultos no dibujan los píxeles originales. Al activar la protección en segundo plano, toda esta página se cubre con partículas al salir de la app.",
         ),
     ) {
         Toggles(
-            label = tr("遮罩样式", "Mask Style", "Estilo de máscara"),
+            label = tr("预览区样式", "Stage Style", "Estilo superior"),
             options = styleOptions,
-            value = style,
-            onChange = onStyleChange,
+            value = stageStyle,
+            onChange = onStageStyleChange,
         )
         MochiListRow(
             title = tr("后台自动打码", "Mask in Background", "Ocultar en segundo plano"),
