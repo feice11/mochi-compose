@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotion
@@ -52,9 +54,10 @@ import ui.feice.mochi.utils.windowOriginOnScreen
 /**
  * 长按预览与操作菜单（对应 iOS `UIContextMenuInteraction`），与 [MochiDropdown] 共用同一套菜单引擎（[rememberMochiEngine]）：
  * - 按住蓄力时目标平滑微缩至 `0.95×`，中途抬手或外层列表滚动立即弹簧复位；
- * - 达到长按时长后触发触觉反馈，默认将整屏页面背景熔化为 `22.dp` 实时毛玻璃（[blurBackdrop]），并按双模式展示预览主体：
- *   - `preview == null`：卡片原位抬起，若贴近屏幕顶/底导致附件或菜单越界则自动纵向避让，收起时 1:1 落回原位；
- *   - `preview != null`：容器从来源轮廓（[cornerRadius]）平滑形变展开为富预览托盘（[previewCornerRadius]），并从内容交叉淡换到 [preview]；
+ * - 达到长按时长后触发触觉反馈，默认将整屏页面背景熔化为 `22.dp` 实时毛玻璃（[blurBackdrop]），并按三种方式展示：
+ *   - 无 [preview]、无 [accessory]：菜单以水滴形变从卡片原位长出，收起时缩回卡片；
+ *   - 只传 [accessory]：卡片原位抬起，若贴近屏幕顶/底导致附件或菜单越界则自动纵向避让，收起时 1:1 落回原位；
+ *   - 传入 [preview]：容器从来源轮廓（[cornerRadius]）平滑形变展开为富预览托盘（[previewCornerRadius]），并从内容交叉淡换到 [preview]；
  * - 支持不松手直接滑选菜单项、多级 [MochiItem.submenu] / [MochiItem.panel]、气泡侧 [accessory]（如 [MochiReactionBar]），
  *   以及轻点已展开预览卡片触发 [onPreviewClick] 提交跳转。
  *
@@ -100,7 +103,6 @@ public fun MochiContextMenu(
     accessory: (@Composable (close: () -> Unit) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    // 按 0.3.0 原样：blurBackdrop / previewCornerRadius / onPreviewClick / preview / accessory 仅为保持公开签名而保留，不参与绘制
     val moreActions = stringResource(MochiString.MoreActions)
     val view = LocalView.current
     // 卡片位置平时不进可观察状态（转场里每帧都变），菜单打开期间才跟踪
@@ -122,24 +124,26 @@ public fun MochiContextMenu(
         ).copy(buttonCornerRadius = cornerRadius).let { if (liquid) it.liquid(cover = false, dark, onSurface) else it }
     }
     val menuMotion = liquidMotion(liquid, motion)
+    // 带富预览或回应条时走分离式预览舞台（卡片抬起、菜单贴着它展开）；否则菜单以水滴从卡片原位长出
+    val stage = preview != null || accessory != null
     val engine = rememberMochiEngine(
         expanded = expanded,
         onExpandedChange = { expanded = it },
-        // 0.3.0 之后新增的 MochiItem.onClick：选中时先执行条目自己的回调，再回调 onItemClick
-        onItemClick = { i ->
-            items.getOrNull(i)?.onClick?.invoke()
-            onItemClick(i)
-        },
-        itemCount = items.size,
+        items = items,
+        onItemClick = onItemClick,
         style = style,
         motion = menuMotion,
         dismissDelayMillis = behavior.dismissDelayMillis,
         anchorSize = { anchor.rect.size },
-        morph = false,
+        morph = !stage,
+        // 0.3.0 长按菜单：卡片留在原位（随按压缩放），面板走留原位水滴托盘从卡片边长出
+        keepAnchorInPlace = !stage,
+        allowSubmenuPanel = true,
     )
     val scope = rememberCoroutineScope()
     val hold = remember { Animatable(1f) }
     val currentItems by rememberUpdatedState(items)
+    val currentStage by rememberUpdatedState(stage)
 
     Box(
         modifier
@@ -154,9 +158,12 @@ public fun MochiContextMenu(
                 scaleY = hold.value
             }
             .semantics {
-                onLongClick(label = moreActions) {
-                    if (enabled && currentItems.isNotEmpty()) engine.callbacks.open(true)
-                    true
+                // 不可用或没有菜单项时不对外宣告长按动作
+                if (enabled && items.isNotEmpty()) {
+                    onLongClick(label = moreActions) {
+                        if (enabled && currentItems.isNotEmpty()) engine.callbacks.open(true)
+                        true
+                    }
                 }
             }
             .then(
@@ -187,6 +194,8 @@ public fun MochiContextMenu(
                             // 打开：浮层里的卡片从按住时缩小的大小接着弹回（不跳）
                             scope.launch {
                                 engine.press.snapTo(hold.value)
+                                // 预览舞台要等浮层首帧排好才接手，在那之前原位卡片保持按住时的缩小，不先弹回再被换掉
+                                if (currentStage) snapshotFlow { engine.overlayReady || !expanded }.first { it }
                                 hold.snapTo(1f)
                                 engine.press.animateTo(1f, MochiMotionTokens.PressRelease)
                             }
@@ -222,7 +231,7 @@ public fun MochiContextMenu(
 
     anchor.tracking = expanded || engine.overlayVisible
     engine.Overlay(
-        anchorOnScreen = anchor.observed(),
+        anchorOnScreen = { anchor.observed() },
         trigger = MochiTrigger.LongPress,
         items = items,
         selectedIndex = -1,
@@ -231,6 +240,14 @@ public fun MochiContextMenu(
         anchorPadding = PaddingValues(0.dp),
         scrim = MochiDefaults.scrim(),
         matchAnchorWidth = false,
+        allowSubmenuPanel = true,
+        detach = stage,
+        blurBackdrop = blurBackdrop,
+        previewCornerRadius = previewCornerRadius,
+        onPreviewClick = onPreviewClick,
+        preview = preview,
+        accessory = accessory?.let { a -> { a { expanded = false } } },
+        contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 10.dp),
     ) { content() }
 }
 

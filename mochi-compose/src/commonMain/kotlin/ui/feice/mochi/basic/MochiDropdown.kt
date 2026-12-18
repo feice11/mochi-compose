@@ -339,12 +339,8 @@ internal fun DropdownCore(
     val engine = rememberMochiEngine(
         expanded = expanded,
         onExpandedChange = onExpandedChange,
-        // 0.3.0 之后新增的 MochiItem.onClick：选中时先执行条目自己的回调，再回调 onItemClick
-        onItemClick = { i ->
-            items.getOrNull(i)?.onClick?.invoke()
-            onItemClick(i)
-        },
-        itemCount = items.size,
+        items = items,
+        onItemClick = onItemClick,
         style = style,
         motion = menuMotion,
         dismissDelayMillis = behavior.dismissDelayMillis,
@@ -513,7 +509,7 @@ internal fun DropdownCore(
             LocalButtonGroupRowHeight provides null,
         ) {
             engine.Overlay(
-                anchorOnScreen = anchor.observed(),
+                anchorOnScreen = { anchor.observed() },
                 trigger = trigger,
                 items = items,
                 selectedIndex = selectedIndex,
