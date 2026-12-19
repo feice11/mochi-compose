@@ -12,7 +12,7 @@ import kotlinx.atomicfu.locks.reentrantLock
 
 // 公共源码里少量默认导入的 JVM 接口，在原生版按相同语义提供。
 
-internal object Math {
+public object Math {
     fun toRadians(degrees: Double): Double = degrees * PI / 180.0
     fun toDegrees(radians: Double): Double = radians * 180.0 / PI
 
@@ -20,16 +20,24 @@ internal object Math {
     fun ulp(value: Float): Float = Float.fromBits(value.toRawBits() + 1) - value
 }
 
-internal object System {
+public object System {
     fun nanoTime(): Long = monotonicNanos()
+    fun currentTimeMillis(): Long = nanoTime() / 1_000_000L
+    fun getenv(name: String): String? = environmentVariable(name)
+
+    /** 原生版没有 JVM 系统属性，由同名环境变量或默认值代替。 */
+    fun getProperty(@Suppress("UNUSED_PARAMETER") name: String, default: String? = null): String? = default
+    fun arraycopy(source: ByteArray, from: Int, target: ByteArray, to: Int, length: Int) {
+        source.copyInto(target, to, from, from + length)
+    }
     fun identityHashCode(value: Any?): Int = value?.let(::identityOf) ?: 0
 }
 
-internal val globalLock = reentrantLock()
+public val globalLock = reentrantLock()
 
 /** 只保护几张小缓存表，共用一把可重入锁即可。 */
 @OptIn(ExperimentalContracts::class)
-internal inline fun <R> synchronized(@Suppress("UNUSED_PARAMETER") lock: Any, block: () -> R): R {
+public inline fun <R> synchronized(@Suppress("UNUSED_PARAMETER") lock: Any, block: () -> R): R {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     globalLock.lock()
     try {
@@ -39,24 +47,27 @@ internal inline fun <R> synchronized(@Suppress("UNUSED_PARAMETER") lock: Any, bl
     }
 }
 
-/** 原生版只有一个界面线程，绘制与取样都在上面，所以一份值就够。 */
-internal open class ThreadLocal<T> {
-    private var value: T? = null
-    private var ready = false
+@kotlin.native.concurrent.ThreadLocal
+private val threadValues = HashMap<ThreadLocalKey, Any?>()
+
+private class ThreadLocalKey
+
+/** 图标解析、照片解码会在后台线程用到，每个线程各存一份。 */
+public open class ThreadLocal<T> {
+    private val key = ThreadLocalKey()
 
     protected open fun initialValue(): T? = null
 
+    @Suppress("UNCHECKED_CAST")
     open fun get(): T? {
-        if (!ready) {
-            value = initialValue()
-            ready = true
-        }
-        return value
+        val values = threadValues
+        val value = values[key]
+        if (value != null || values.containsKey(key)) return value as T?
+        return initialValue().also { values[key] = it }
     }
 
     fun set(value: T) {
-        this.value = value
-        ready = true
+        threadValues[key] = value
     }
 
     companion object {
@@ -64,12 +75,12 @@ internal open class ThreadLocal<T> {
     }
 }
 
-internal class InitializedThreadLocal<T : Any>(private val create: () -> T) : ThreadLocal<T>() {
+public class InitializedThreadLocal<T : Any>(private val create: () -> T) : ThreadLocal<T>() {
     override fun initialValue(): T = create()
     override fun get(): T = checkNotNull(super.get())
 }
 
-internal fun FloatArray.binarySearch(element: Float): Int {
+public fun FloatArray.binarySearch(element: Float): Int {
     var low = 0
     var high = size - 1
     while (low <= high) {
@@ -85,7 +96,7 @@ internal fun FloatArray.binarySearch(element: Float): Int {
 }
 
 /** 支持按访问顺序排列与淘汰最旧项的 LinkedHashMap。 */
-internal open class LinkedHashMap<K, V>(
+public open class LinkedHashMap<K, V>(
     @Suppress("UNUSED_PARAMETER") initialCapacity: Int = 16,
     @Suppress("UNUSED_PARAMETER") loadFactor: Float = 0.75f,
     private val accessOrder: Boolean = false,
@@ -119,7 +130,7 @@ internal open class LinkedHashMap<K, V>(
     protected open fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean = false
 }
 
-internal object Character {
+public object Character {
     const val NON_SPACING_MARK: Byte = 6
     const val ENCLOSING_MARK: Byte = 7
     const val COMBINING_SPACING_MARK: Byte = 8
@@ -138,7 +149,7 @@ internal object Character {
     fun charCount(codePoint: Int): Int = if (codePoint > 0xFFFF) 2 else 1
 }
 
-internal fun String.codePointAt(index: Int): Int {
+public fun String.codePointAt(index: Int): Int {
     val high = this[index]
     if (high.isHighSurrogate() && index + 1 < length) {
         val low = this[index + 1]
@@ -147,31 +158,42 @@ internal fun String.codePointAt(index: Int): Int {
     return high.code
 }
 
-internal fun String.uppercase(@Suppress("UNUSED_PARAMETER") locale: Locale): String = uppercase()
+public fun String.uppercase(@Suppress("UNUSED_PARAMETER") locale: Locale): String = uppercase()
 
-internal fun String.format(vararg args: Any?): String = formatPattern(this, args)
+public fun String.format(vararg args: Any?): String = formatPattern(this, args)
 
-internal fun String.format(@Suppress("UNUSED_PARAMETER") locale: Locale, vararg args: Any?): String = formatPattern(this, args)
+public fun String.format(@Suppress("UNUSED_PARAMETER") locale: Locale, vararg args: Any?): String = formatPattern(this, args)
 
-internal fun String.Companion.format(@Suppress("UNUSED_PARAMETER") locale: Locale, pattern: String, vararg args: Any?): String =
+public fun String.Companion.format(@Suppress("UNUSED_PARAMETER") locale: Locale, pattern: String, vararg args: Any?): String =
     formatPattern(pattern, args)
 
-private val FormatToken = Regex("""%(?:(\d+)\$)?(0?)(\d*)([dsxX%])""")
+private val FormatToken = Regex("""%(?:(\d+)\$)?([0+]*)(\d*)(?:\.(\d+))?([dsxXf%])""")
 
-/** 库内只用到 `%d %s %x %X` 及其补零宽度与参数序号。 */
+/** 库与示例用到的 `%d %s %x %X %f`，支持正号、补零、宽度、精度与参数序号。 */
 private fun formatPattern(pattern: String, args: Array<out Any?>): String {
     var next = 0
     return FormatToken.replace(pattern) { match ->
-        val (index, zero, width, kind) = match.destructured
+        val (index, flags, width, precision, kind) = match.destructured
         if (kind == "%") return@replace "%"
         val value = args[if (index.isEmpty()) next++ else index.toInt() - 1]
-        val text = when (kind) {
+        val body = when (kind) {
             "x" -> hex(value)
             "X" -> hex(value).uppercase()
+            "f" -> fixed((value as Number).toDouble(), precision.ifEmpty { "6" }.toInt())
             else -> value.toString()
         }
-        if (width.isEmpty()) text else text.padStart(width.toInt(), if (zero.isEmpty()) ' ' else '0')
+        val text = if ('+' in flags && !body.startsWith('-')) "+$body" else body
+        if (width.isEmpty()) text else text.padStart(width.toInt(), if ('0' in flags) '0' else ' ')
     }
+}
+
+private fun fixed(value: Double, digits: Int): String {
+    var scale = 1L
+    repeat(digits) { scale *= 10 }
+    val scaled = (kotlin.math.abs(value) * scale + 0.5).toLong()
+    val whole = (scaled / scale).toString()
+    val sign = if (value < 0 && scaled != 0L) "-" else ""
+    return if (digits == 0) "$sign$whole" else "$sign$whole." + (scaled % scale).toString().padStart(digits, '0')
 }
 
 private fun hex(value: Any?): String = when (value) {
@@ -181,7 +203,7 @@ private fun hex(value: Any?): String = when (value) {
 }
 
 /** 原生版没有按名字查类的能力，一律当作查不到，调用方都有兜底。 */
-internal class Class private constructor() {
+public class Class private constructor() {
     fun getField(@Suppress("UNUSED_PARAMETER") name: String): Field = Field()
 
     class Field {
@@ -192,3 +214,14 @@ internal class Class private constructor() {
         fun forName(name: String): Class = error("class lookup is unavailable: $name")
     }
 }
+
+public class Charset internal constructor(internal val utf8: Boolean)
+
+public object Charsets {
+    public val UTF_8: Charset = Charset(utf8 = true)
+    public val ISO_8859_1: Charset = Charset(utf8 = false)
+}
+
+@Suppress("FunctionName") // 与 JVM 的 String(bytes, charset) 同形
+public fun String(bytes: ByteArray, charset: Charset): String =
+    if (charset.utf8) bytes.decodeToString() else CharArray(bytes.size) { (bytes[it].toInt() and 0xFF).toChar() }.concatToString()

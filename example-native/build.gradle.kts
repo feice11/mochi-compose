@@ -2,19 +2,89 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.Exec
+import org.gradle.api.tasks.Sync
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
 }
 
+/**
+ * 示例源码只有一份：公共页面取自 `:example` 的 commonMain，桌面端页面与外壳取自 `:example-desktop`，
+ * 这里只提供依赖 AWT、JVM 文件接口或 Compose 资源插件的几个文件的 Win32 实现。
+ */
+val repository = rootProject.layout.projectDirectory
+val exampleResources = repository.dir("example/src/commonMain/composeResources")
+val desktopSources = repository.dir("example-desktop/src/main")
+val nativeImports =
+    "; import ui.feice.mochi.nativecompat.*; import kotlin.jvm.*; import kotlin.concurrent.Volatile; import kotlinx.coroutines.IO"
+
+val syncExampleSources by tasks.registering(Sync::class) {
+    from(repository.dir("example/src/commonMain/kotlin"))
+    from(desktopSources.dir("kotlin")) {
+        exclude(
+            "ui/feice/mochi/demo/Main.kt",
+            "ui/feice/mochi/demo/DemoActions.desktop.kt",
+            "ui/feice/mochi/demo/DemoSettings.desktop.kt",
+            "ui/feice/mochi/demo/catalog/FocusOriginListener.kt",
+        )
+    }
+    include("**/*.kt")
+    into(layout.buildDirectory.dir("shared/kotlin"))
+    filteringCharset = "UTF-8"
+    val imports = nativeImports
+    inputs.property("nativeImports", imports)
+    filter { line: String ->
+        when {
+            line.startsWith("package ") -> line + imports
+
+            // 原生版的 String 不实现 java.io.Serializable，泛型上界放宽。
+            "fun <T" in line -> line.replace("T : Serializable", "T : Any").replace("S : Serializable", "S : Any")
+
+            else -> line
+        }
+    }
+}
+
+val demoVersion = "0.1." + (System.getenv("GOO_VERSION_CODE") ?: property("EXAMPLE_VERSION_CODE"))
+val generateVersion by tasks.registering {
+    val version = demoVersion
+    val target = layout.buildDirectory.file("shared/version/DemoVersion.kt")
+    inputs.property("version", version)
+    outputs.file(target)
+    doLast {
+        target.get().asFile.apply { parentFile.mkdirs() }
+            .writeText("package ui.feice.mochi.demo\n\ninternal const val DemoVersionName = \"$version\"\n")
+    }
+}
+
+// 把应用图标编进 exe，资源编号 1 同时作为窗口图标。
+val compileIcon by tasks.registering(Exec::class) {
+    val icon = repository.file("example-desktop/mochi.ico")
+    val output = layout.buildDirectory.file("icon/mochi.res.o")
+    val script = layout.buildDirectory.file("icon/mochi.rc")
+    val toolchain = File(System.getProperty("user.home"), ".konan/dependencies/msys2-mingw-w64-x86_64-2/bin")
+    inputs.file(icon)
+    outputs.file(output)
+    doFirst {
+        script.get().asFile.apply { parentFile.mkdirs() }.writeText("1 ICON \"${icon.asFile.invariantSeparatorsPath}\"\n")
+    }
+    environment("PATH", toolchain.path + File.pathSeparator + System.getenv("PATH"))
+    commandLine(File(toolchain, "windres.exe").path, script.get().asFile.path, "-O", "coff", "-o", output.get().asFile.path)
+}
+
 kotlin {
     mingwX64 {
+        compilations.named("main") {
+            compileTaskProvider.configure { dependsOn(syncExampleSources, generateVersion) }
+        }
         binaries {
             executable {
                 baseName = "MochiNative"
                 entryPoint = "ui.feice.mochi.demo.nativewin.main"
-                linkerOpts("-Wl,--subsystem,windows")
+                linkerOpts("-Wl,--subsystem,windows", layout.buildDirectory.file("icon/mochi.res.o").get().asFile.path)
+                linkTaskProvider.configure { dependsOn(compileIcon) }
             }
         }
     }
@@ -23,14 +93,23 @@ kotlin {
         all {
             languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
             languageSettings.optIn("androidx.compose.ui.ExperimentalComposeUiApi")
+            languageSettings.optIn("androidx.compose.ui.InternalComposeUiApi")
+            languageSettings.optIn("androidx.compose.foundation.ExperimentalFoundationApi")
         }
         val mingwX64Main by getting {
+            kotlin.srcDir(layout.buildDirectory.dir("shared/kotlin"))
+            kotlin.srcDir(layout.buildDirectory.dir("shared/version"))
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
                 implementation("org.jetbrains.compose.runtime:runtime:1.12.2")
                 implementation(project(":native-win:compose-ui"))
                 implementation(project(":native-win:compose-foundation"))
+                implementation(project(":native-win:compose-animation"))
+                implementation(project(":native-win:compose-ui-backhandler"))
+                implementation(project(":native-win:compose-ui-util"))
+                implementation(project(":native-win:skiko"))
                 implementation(project(":native-win:mochi-compose"))
+                implementation("androidx.navigationevent:navigationevent-compose:1.1.0")
             }
         }
     }
@@ -47,6 +126,13 @@ listOf("Debug", "Release").forEach { buildVariant ->
             include("skiko-windows-x64.dll", "icudtl.dat")
         }
         into(layout.buildDirectory.dir("bin/mingwX64/${lower}Executable"))
+        into("resources") {
+            from(exampleResources)
+            from(desktopSources.dir("resources"))
+            from(repository.dir("mochi-icons/src/androidMain/assets"))
+            from(repository.dir("mochi-nothing/src/androidMain/assets"))
+            from(repository.dir("mochi-nothing/src/androidMain/res")) { include("font/**") }
+        }
     }
     tasks.matching { it.name == "link${buildVariant}ExecutableMingwX64" }.configureEach {
         finalizedBy(copyTask)

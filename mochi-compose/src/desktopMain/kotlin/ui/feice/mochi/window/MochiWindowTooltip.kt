@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Dp
@@ -58,12 +57,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.kyant.backdrop.Backdrop
-import java.awt.Component
-import java.awt.Container
-import java.util.IdentityHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import org.jetbrains.skiko.SkiaLayer
 import ui.feice.mochi.basic.MochiTooltipDefaults
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.glass.GlassRole
@@ -539,7 +534,7 @@ private class AutoTooltipPointerNode(var tracker: AutoTooltipPointerTracker) :
 }
 
 private fun findHoveredIconButtonTooltip(window: ComposeWindow, pos: Offset, maxButtonExtentPx: Float): Pair<String, IntRect>? {
-    val owners = collectWindowSemanticsOwners(window.contentPane)
+    val owners = windowSemanticsOwners(window)
     var bestMatch: Pair<String, Rect>? = null
     var bestArea = Float.POSITIVE_INFINITY
 
@@ -591,56 +586,4 @@ private fun findHoveredIconButtonTooltip(window: ComposeWindow, pos: Offset, max
     return bestMatch?.let { (label, r) ->
         label to IntRect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
     }
-}
-
-internal fun collectWindowSemanticsOwners(root: Component): List<SemanticsOwner> {
-    val found = LinkedHashSet<SemanticsOwner>()
-    val visited = IdentityHashMap<Any, Boolean>()
-
-    fun skiaLayers(c: Component, out: MutableList<SkiaLayer> = mutableListOf()): List<SkiaLayer> {
-        if (c is SkiaLayer) out += c
-        if (c is Container) c.components.forEach { skiaLayers(it, out) }
-        return out
-    }
-
-    fun walk(obj: Any?, depth: Int) {
-        if (obj == null || depth > 10) return
-        val clsName = obj.javaClass.name
-        if (clsName.startsWith("java.lang.") || clsName.startsWith("sun.") || clsName.startsWith("javax.swing.plaf")) return
-        if (visited.put(obj, true) != null) return
-        if (obj is SemanticsOwner) {
-            found += obj
-            return
-        }
-        val getter = obj.javaClass.methods.firstOrNull { it.name == "getSemanticsOwners" && it.parameterCount == 0 }
-        if (getter != null) {
-            runCatching {
-                getter.isAccessible = true
-                (getter.invoke(obj) as? Iterable<*>)?.filterIsInstance<SemanticsOwner>()?.let { found.addAll(it) }
-            }
-        }
-        if (obj is Container) obj.components.forEach { walk(it, depth + 1) }
-        if (obj is Iterable<*>) {
-            obj.forEach { walk(it, depth + 1) }
-            return
-        }
-        if (!clsName.startsWith("androidx.compose.") && !clsName.startsWith("org.jetbrains.skiko.")) return
-        var cls: Class<*>? = obj.javaClass
-        while (cls != null && cls != Any::class.java) {
-            for (f in cls.declaredFields) {
-                if (java.lang.reflect.Modifier.isStatic(f.modifiers)) continue
-                runCatching {
-                    f.isAccessible = true
-                    walk(f.get(obj), depth + 1)
-                }
-            }
-            cls = cls.superclass
-        }
-    }
-
-    skiaLayers(root).forEach {
-        walk(it, 0)
-        walk(it.parent, 0)
-    }
-    return found.toList()
 }

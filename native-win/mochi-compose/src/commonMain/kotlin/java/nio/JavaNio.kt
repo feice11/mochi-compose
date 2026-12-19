@@ -5,13 +5,13 @@ package java.nio
 
 // 像素搬运用到的 java.nio 子集，只支持小端。
 
-internal class ByteOrder private constructor() {
+public class ByteOrder private constructor() {
     companion object {
         val LITTLE_ENDIAN: ByteOrder = ByteOrder()
     }
 }
 
-internal class ByteBuffer private constructor(private val data: ByteArray) {
+public class ByteBuffer private constructor(private val data: ByteArray) {
     private var position = 0
 
     fun order(@Suppress("UNUSED_PARAMETER") order: ByteOrder): ByteBuffer = this
@@ -41,7 +41,7 @@ internal class ByteBuffer private constructor(private val data: ByteArray) {
     }
 }
 
-internal class IntBuffer(private val data: ByteArray) {
+public class IntBuffer(private val data: ByteArray) {
     fun put(source: IntArray) {
         var p = 0
         for (value in source) for (shift in 0..24 step 8) data[p++] = (value shr shift).toByte()

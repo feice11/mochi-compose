@@ -8,10 +8,17 @@ package ui.feice.mochi.nativewin
 import kotlinx.cinterop.CFunction
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.IntVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.invoke
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.set
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.toCPointer
+import kotlinx.cinterop.value
 import platform.windows.GetDC
 import platform.windows.GetDeviceCaps
 import platform.windows.GetModuleHandleW
@@ -29,11 +36,15 @@ internal const val WM_DPICHANGED_MSG: UInt = 0x02E0u
 internal const val WM_MOUSEHWHEEL_MSG: UInt = 0x020Eu
 internal const val WM_MOUSELEAVE_MSG: UInt = 0x02A3u
 internal const val DWMWA_EXTENDED_FRAME_BOUNDS = 9u
+private const val DWMWA_WINDOW_CORNER_PREFERENCE = 33u
+private const val DWMWCP_ROUND = 2
 
 private typealias SetDpiCtxFn = CPointer<CFunction<(COpaquePointer?) -> Int>>
 private typealias GetDpiForWindowFn = CPointer<CFunction<(HWND?) -> UInt>>
 private typealias AdjustForDpiFn = CPointer<CFunction<(CPointer<RECT>?, UInt, Int, UInt, UInt) -> Int>>
 private typealias DwmGetAttrFn = CPointer<CFunction<(HWND?, UInt, COpaquePointer?, UInt) -> Int>>
+
+private typealias DwmExtendFn = CPointer<CFunction<(HWND?, COpaquePointer?) -> Int>>
 
 /**
  * 运行时按需解析的 DPI / DWM 接口。
@@ -53,6 +64,13 @@ internal object Win32Dpi {
         user32?.let { GetProcAddress(it, "AdjustWindowRectExForDpi") }?.reinterpret()
     private val dwmGetWindowAttribute: DwmGetAttrFn? by lazy {
         LoadLibraryW("dwmapi.dll")?.let { GetProcAddress(it, "DwmGetWindowAttribute") }?.reinterpret()
+    }
+
+    private val dwmSetWindowAttribute: DwmGetAttrFn? by lazy {
+        LoadLibraryW("dwmapi.dll")?.let { GetProcAddress(it, "DwmSetWindowAttribute") }?.reinterpret()
+    }
+    private val dwmExtendFrame: DwmExtendFn? by lazy {
+        LoadLibraryW("dwmapi.dll")?.let { GetProcAddress(it, "DwmExtendFrameIntoClientArea") }?.reinterpret()
     }
 
     /** 当前进程实际生效的 DPI 感知模式，写进验证报告。 */
@@ -98,6 +116,17 @@ internal object Win32Dpi {
         val fn = adjustWindowRectExForDpi
         if (fn != null) return fn(rect, style, 0, exStyle, dpi.toUInt()) != 0
         return platform.windows.AdjustWindowRectEx(rect, style, 0, exStyle) != 0
+    }
+
+    /** 没有系统标题栏时保留窗口阴影与 Win11 圆角。 */
+    fun keepNativeShadowAndCorners(hwnd: HWND) {
+        memScoped {
+            val round = alloc<IntVar>().apply { value = DWMWCP_ROUND }
+            dwmSetWindowAttribute?.invoke(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, round.ptr, sizeOf<IntVar>().toUInt())
+            val margins = allocArray<IntVar>(4)
+            margins[3] = 1
+            dwmExtendFrame?.invoke(hwnd, margins)
+        }
     }
 
     /**

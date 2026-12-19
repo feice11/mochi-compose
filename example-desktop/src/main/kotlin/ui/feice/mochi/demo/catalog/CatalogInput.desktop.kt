@@ -49,11 +49,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import java.awt.AWTEvent
-import java.awt.Toolkit
-import java.awt.event.AWTEventListener
-import java.awt.event.KeyEvent as AwtKeyEvent
-import java.awt.event.MouseEvent as AwtMouseEvent
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiConcentric
@@ -70,34 +65,14 @@ internal object DesktopFocusOrigin {
 
     private var installed = false
 
-    private val awtListener = AWTEventListener { event ->
-        when (event) {
-            is AwtMouseEvent -> {
-                if (
-                    event.id == AwtMouseEvent.MOUSE_PRESSED ||
-                    event.id == AwtMouseEvent.MOUSE_WHEEL
-                ) {
-                    keyboardNavigation = false
-                }
-            }
-
-            is AwtKeyEvent -> {
-                if (event.id == AwtKeyEvent.KEY_PRESSED && isAwtNavigationKey(event)) {
-                    keyboardNavigation = true
-                }
-            }
-        }
-    }
-
     fun ensureInstalled() {
         if (installed) return
         installed = true
-        runCatching {
-            Toolkit.getDefaultToolkit().addAWTEventListener(
-                awtListener,
-                AWTEvent.MOUSE_EVENT_MASK or AWTEvent.MOUSE_WHEEL_EVENT_MASK or AWTEvent.KEY_EVENT_MASK,
-            )
-        }
+        installFocusOriginListener()
+    }
+
+    fun onNavigationKey() {
+        keyboardNavigation = true
     }
 
     fun onKeyPreview(event: KeyEvent) {
@@ -112,24 +87,6 @@ internal object DesktopFocusOrigin {
 
     internal fun resetForTest(keyboard: Boolean = false) {
         keyboardNavigation = keyboard
-    }
-
-    private fun isAwtNavigationKey(event: AwtKeyEvent): Boolean {
-        if (event.isControlDown || event.isMetaDown || event.isAltDown) return false
-        return when (event.keyCode) {
-            AwtKeyEvent.VK_TAB,
-            AwtKeyEvent.VK_UP,
-            AwtKeyEvent.VK_DOWN,
-            AwtKeyEvent.VK_LEFT,
-            AwtKeyEvent.VK_RIGHT,
-            AwtKeyEvent.VK_PAGE_UP,
-            AwtKeyEvent.VK_PAGE_DOWN,
-            AwtKeyEvent.VK_HOME,
-            AwtKeyEvent.VK_END,
-            -> true
-
-            else -> false
-        }
     }
 
     private fun isComposeNavigationKey(event: KeyEvent): Boolean {

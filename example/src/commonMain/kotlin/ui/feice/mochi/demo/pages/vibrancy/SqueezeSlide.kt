@@ -75,7 +75,7 @@ internal fun <T> SqueezeSlide(target: T, modifier: Modifier = Modifier, content:
 }
 
 private val PreloadedPhotoCache = object : LinkedHashMap<Int, ImageBitmap>(4, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ImageBitmap>): Boolean = size > 4
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, ImageBitmap>?): Boolean = size > 4
 }
 
 /** 轮播照片在后台解码并缓存，避免切换时在主线程读图。 */

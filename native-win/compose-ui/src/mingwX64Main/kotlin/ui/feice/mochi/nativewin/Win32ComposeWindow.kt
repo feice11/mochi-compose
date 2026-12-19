@@ -11,6 +11,9 @@
 package ui.feice.mochi.nativewin
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.input.key.KeyEvent
@@ -26,6 +29,7 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.WindowInfoImpl
 import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
+import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
@@ -96,6 +100,7 @@ import platform.windows.KillTimer
 import platform.windows.LPARAM
 import platform.windows.LRESULT
 import platform.windows.LoadCursorW
+import platform.windows.LoadIconW
 import platform.windows.MINMAXINFO
 import platform.windows.MONITORINFO
 import platform.windows.MONITOR_DEFAULTTONEAREST
@@ -114,6 +119,9 @@ import platform.windows.RECT
 import platform.windows.RegisterClassExW
 import platform.windows.ReleaseCapture
 import platform.windows.ReleaseDC
+import platform.windows.SC_MAXIMIZE
+import platform.windows.SC_MINIMIZE
+import platform.windows.SC_RESTORE
 import platform.windows.SWP_NOACTIVATE
 import platform.windows.SWP_NOZORDER
 import platform.windows.SW_SHOWNORMAL
@@ -157,6 +165,7 @@ import platform.windows.WM_RBUTTONUP
 import platform.windows.WM_SETCURSOR
 import platform.windows.WM_SETFOCUS
 import platform.windows.WM_SIZE
+import platform.windows.WM_SYSCOMMAND
 import platform.windows.WM_SYSKEYDOWN
 import platform.windows.WM_SYSKEYUP
 import platform.windows.WM_TIMER
@@ -170,6 +179,7 @@ import platform.windows.WS_OVERLAPPEDWINDOW
  * Scope exposed inside [win32ComposeApplication] / [Win32ComposeWindow] content.
  */
 interface Win32WindowScope {
+    val window: Win32ComposeWindow
     val hwnd: HWND?
     val density: Density
     val dpi: Int
@@ -191,6 +201,7 @@ private var windowClassRegistered = false
 private const val WINDOW_CLASS_NAME = "MochiComposeNativeWin32Class"
 private const val LIVE_RESIZE_TIMER_ID: ULong = 0x4D4FuL
 private const val SIZE_MINIMIZED = 1
+private const val SIZE_MAXIMIZED = 2
 private const val WHEEL_DELTA = 120f
 private const val XBUTTON1 = 0x0001
 
@@ -258,9 +269,11 @@ class Win32ComposeWindow(
     private val initialSize: DpSize = DpSize(520.dp, 420.dp),
     private val minimumSize: DpSize = DpSize(320.dp, 240.dp),
     private val preferredRenderer: Win32RendererKind = Win32RendererKind.OpenGL,
+    private val integratedTitleBar: Boolean = false,
     private val onAfterFrame: ((frameIndex: Int, scope: Win32WindowScope) -> Unit)? = null,
     private val content: @Composable Win32WindowScope.() -> Unit,
 ) : Win32WindowScope {
+    override val window: Win32ComposeWindow get() = this
     private var _hwnd: HWND? = null
     override val hwnd: HWND? get() = _hwnd
 
@@ -277,6 +290,31 @@ class Win32ComposeWindow(
     override val rendererKind: Win32RendererKind get() = backend?.kind ?: Win32RendererKind.Software
     override val rendererDescription: String get() = backend?.description ?: "uninitialized"
     override val dpiAwareness: String get() = Win32Dpi.awarenessMode
+
+    /** 一体式标题栏的命中判定，坐标为客户区像素；边缘缩放由窗口自己处理。 */
+    var hitTester: ((x: Float, y: Float) -> Win32HitArea)? = null
+
+    /** 窗口级按键回调：先于焦点节点，与在没有节点消费之后。 */
+    var onPreviewKeyEvent: ((KeyEvent) -> Boolean)? = null
+    var onKeyEvent: ((KeyEvent) -> Boolean)? = null
+
+    var isMaximized: Boolean by mutableStateOf(false)
+        private set
+    val isActive: Boolean get() = windowInfo.isWindowFocused
+
+    private val frame = Win32WindowFrame({ hitTester }, { minimumSize })
+    private val semanticsOwnerList = mutableListOf<SemanticsOwner>()
+
+    /** 当前全部语义树，主场景在前，浮层在后。 */
+    val semanticsOwners: List<SemanticsOwner> get() = semanticsOwnerList.toList()
+
+    fun minimize() = postSystemCommand(SC_MINIMIZE)
+
+    fun toggleMaximize() = postSystemCommand(if (isMaximized) SC_RESTORE else SC_MAXIMIZE)
+
+    private fun postSystemCommand(command: Int) {
+        _hwnd?.let { PostMessageW(it, WM_SYSCOMMAND.toUInt(), command.toULong(), 0L) }
+    }
 
     private var currentCursorResource = IDC_ARROW
     private var renderDirty = true
@@ -308,6 +346,19 @@ class Win32ComposeWindow(
     private val platformContext: PlatformContext = object : PlatformContext by PlatformContext.Empty() {
         override val windowInfo get() = this@Win32ComposeWindow.windowInfo
         override val architectureComponentsOwner get() = archOwner
+        override val semanticsOwnerListener = object : PlatformContext.SemanticsOwnerListener {
+            override fun onSemanticsOwnerAppended(semanticsOwner: SemanticsOwner) {
+                semanticsOwnerList += semanticsOwner
+            }
+
+            override fun onSemanticsOwnerRemoved(semanticsOwner: SemanticsOwner) {
+                semanticsOwnerList -= semanticsOwner
+            }
+
+            override fun onSemanticsChange(semanticsOwner: SemanticsOwner) = Unit
+
+            override fun onLayoutChange(semanticsOwner: SemanticsOwner, semanticsNodeId: Int) = Unit
+        }
         override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing = textInput.run(request)
         override fun setPointerIcon(pointerIcon: PointerIcon) {
             val iconId = (pointerIcon as? Win32CursorIcon)?.resourceId ?: IDC_ARROW
@@ -345,7 +396,9 @@ class Win32ComposeWindow(
     /** 直接向场景注入键盘事件（测试与宿主扩展用）。 */
     fun sendKeyEvent(event: KeyEvent): Boolean {
         if (isClosed) return false
-        val consumed = scene.sendKeyEvent(event)
+        val consumed = onPreviewKeyEvent?.invoke(event) == true ||
+            scene.sendKeyEvent(event) ||
+            onKeyEvent?.invoke(event) == true
         markDirty()
         return consumed
     }
@@ -475,15 +528,17 @@ class Win32ComposeWindow(
                 right = clientW
                 bottom = clientH
             }
-            Win32Dpi.adjustWindowRect(rect.ptr, style(), 0u, windowDpi)
-            val winW = rect.right - rect.left
-            val winH = rect.bottom - rect.top
+            if (!integratedTitleBar) Win32Dpi.adjustWindowRect(rect.ptr, style(), 0u, windowDpi)
+            var winW = rect.right - rect.left
+            var winH = rect.bottom - rect.top
             var x = 0
             var y = 0
             val monitor = MonitorFromWindow(handle, MONITOR_DEFAULTTONEAREST.toUInt())
             val info = alloc<MONITORINFO>().apply { cbSize = sizeOf<MONITORINFO>().toUInt() }
             if (monitor != null && GetMonitorInfoW(monitor, info.ptr) != 0) {
                 val area = info.rcWork
+                winW = winW.coerceAtMost(area.right - area.left)
+                winH = winH.coerceAtMost(area.bottom - area.top)
                 x = area.left + ((area.right - area.left - winW) / 2).coerceAtLeast(0)
                 y = area.top + ((area.bottom - area.top - winH) / 2).coerceAtLeast(0)
             }
@@ -517,6 +572,7 @@ class Win32ComposeWindow(
             selfRef.dispose()
         } ?: error("CreateWindowExW failed for Win32ComposeWindow")
 
+        if (integratedTitleBar) frame.install(createdHwnd)
         placeInitialWindow(createdHwnd)
         textInput.setImeEnabled(false)
         createBackend(createdHwnd)
@@ -571,6 +627,9 @@ class Win32ComposeWindow(
     }
 
     internal fun handleMessage(hwnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT? {
+        if (integratedTitleBar) {
+            frame.handleMessage(hwnd, msg, wParam, lParam)?.let { return it }
+        }
         when (msg) {
             WM_APP_DISPATCH -> {
                 dispatcher.drainPending()
@@ -716,6 +775,7 @@ class Win32ComposeWindow(
             WM_SIZE -> {
                 isMinimized = wParam.toInt() == SIZE_MINIMIZED
                 if (!isMinimized) {
+                    isMaximized = wParam.toInt() == SIZE_MAXIMIZED
                     updateClientSizeFromHwnd(hwnd)
                     renderDirty = true
                     // 同步出帧：新尺寸的内容在 DWM 合成前就已经画好，放大窗口时不会露出黑边。
@@ -942,6 +1002,8 @@ class Win32ComposeWindow(
             wc.hInstance = GetModuleHandleW(null)
             wc.hCursor = LoadCursorW(null, IDC_ARROW)
             wc.hbrBackground = null
+            // 程序自带图标资源时取第一个，没有则为空，沿用系统默认图标。
+            wc.hIcon = LoadIconW(GetModuleHandleW(null), interpretCPointer(NativePtr.NULL + 1L))
             wc.lpszClassName = WINDOW_CLASS_NAME.wcstr.ptr
             RegisterClassExW(wc.ptr)
             windowClassRegistered = true
@@ -969,6 +1031,7 @@ fun win32ComposeApplication(
     size: DpSize = DpSize(520.dp, 420.dp),
     minimumSize: DpSize = DpSize(320.dp, 240.dp),
     renderer: Win32RendererKind = Win32RendererKind.OpenGL,
+    integratedTitleBar: Boolean = false,
     onAfterFrame: ((frameIndex: Int, scope: Win32WindowScope) -> Unit)? = null,
     content: @Composable Win32WindowScope.() -> Unit,
 ) {
@@ -982,6 +1045,7 @@ fun win32ComposeApplication(
             initialSize = size,
             minimumSize = minimumSize,
             preferredRenderer = renderer,
+            integratedTitleBar = integratedTitleBar,
             onAfterFrame = onAfterFrame,
             content = content,
         ).run()

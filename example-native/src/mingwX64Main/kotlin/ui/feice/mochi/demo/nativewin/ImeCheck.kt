@@ -44,7 +44,7 @@ private const val NI_COMPOSITIONSTR = 0x15u
 private const val CPS_COMPLETE = 0x1u
 
 /** 阶段 4 自检：字符、代理对、退格，以及经系统输入法上下文写入的组字与上屏。 */
-internal fun runStage4Check(outDir: String) {
+internal fun runImeCheck(outDir: String) {
     var text by mutableStateOf("")
     var field = Offset.Zero
     val failures = mutableListOf<String>()

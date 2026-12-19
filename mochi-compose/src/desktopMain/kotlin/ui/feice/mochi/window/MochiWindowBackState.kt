@@ -34,12 +34,7 @@ import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import java.awt.AWTEvent
-import java.awt.Toolkit
 import java.awt.Window
-import java.awt.event.AWTEventListener
-import java.awt.event.MouseEvent
-import javax.swing.SwingUtilities
 
 /**
  * 桌面窗口级返回状态：与当前窗口的 [NavigationEventDispatcher] 联动，
@@ -100,27 +95,7 @@ public fun rememberMochiWindowBackState(
         }
     }
 
-    // 监听窗口内的鼠标侧键（XButton1 / BUTTON4）按下事件，无论焦点在正文还是浮层均支持侧键后退
-    DisposableEffect(window, state) {
-        if (window == null) return@DisposableEffect onDispose {}
-        val listener = AWTEventListener { event ->
-            val mouse = event as? MouseEvent ?: return@AWTEventListener
-            if (mouse.id == MouseEvent.MOUSE_PRESSED && mouse.button == 4) {
-                val eventWindow = SwingUtilities.getWindowAncestor(mouse.component) ?: (mouse.component as? Window)
-                if (eventWindow === window && state.navigateBack()) {
-                    mouse.consume()
-                }
-            }
-        }
-        runCatching {
-            Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK)
-        }
-        onDispose {
-            runCatching {
-                Toolkit.getDefaultToolkit().removeAWTEventListener(listener)
-            }
-        }
-    }
+    WindowSideButtonBackEffect(window, state)
 
     return state
 }

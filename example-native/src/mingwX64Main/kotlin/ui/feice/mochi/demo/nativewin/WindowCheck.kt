@@ -58,7 +58,7 @@ import ui.feice.mochi.nativewin.win32ComposeApplication
 private const val WM_DPICHANGED = 0x02E0u
 
 /** 阶段 2 自检：真实 Win32 消息驱动滚轮、按键、缩放与 DPI 变化，每项都有断言并截图。 */
-internal fun runStage2Check(outDir: String) {
+internal fun runWindowCheck(outDir: String) {
     val list = LazyListState()
     val keys = mutableListOf<Key>()
     val failures = mutableListOf<String>()

@@ -10,18 +10,29 @@ plugins {
  * mochi-compose 的 Windows 原生版：直接引用 `:mochi-compose` 的 commonMain 与桌面端里只依赖 Skia 的平台实现，
  * 只在这里补 Win32 部分。原模块的构建与发布产物不受影响。
  */
-val librarySources = rootProject.layout.projectDirectory.dir("mochi-compose/src")
-val nativeImports = "; import ui.feice.mochi.nativecompat.*; import kotlin.jvm.*; import kotlin.concurrent.Volatile"
+val repository = rootProject.layout.projectDirectory
+val nativeImports =
+    "; import ui.feice.mochi.nativecompat.*; import kotlin.jvm.*; import kotlin.concurrent.Volatile; import kotlinx.coroutines.IO"
 
 // 依赖 AWT / JNA / java.awt 的桌面实现不进原生版，由 src/mingwX64Main 提供。
 val jvmOnlyDesktopSources = listOf(
-    "ui/feice/mochi/window/**",
+    "ui/feice/mochi/window/DesktopSkiaLayerBridge.kt",
+    "ui/feice/mochi/window/DesktopWheelSmoother.kt",
+    "ui/feice/mochi/window/MochiDesktopWindow.kt",
+    "ui/feice/mochi/window/MochiWindowGestures.kt",
+    "ui/feice/mochi/window/WindowSemanticsOwners.kt",
+    "ui/feice/mochi/window/WindowSideButtonBack.kt",
+    "ui/feice/mochi/window/WindowsNativeFrame.kt",
+    "ui/feice/mochi/icons/IconPlatform.desktop.kt",
+    "ui/feice/mochi/nothing/**",
     "ui/feice/mochi/effect/overscroll/WheelScrollInput.desktop.kt",
     "ui/feice/mochi/shape/FocusModality.desktop.kt",
 )
 
-fun Sync.mirror(from: String, target: String) {
-    from(librarySources.dir(from))
+val libraryModules = listOf("mochi-compose", "mochi-icons", "mochi-nothing", "mochi-ios")
+
+fun Sync.mirror(sourceSet: String, target: String) {
+    libraryModules.forEach { from(repository.dir("$it/src/$sourceSet/kotlin")) }
     include("**/*.kt")
     into(layout.buildDirectory.dir("library/$target"))
     filteringCharset = "UTF-8"
@@ -30,9 +41,9 @@ fun Sync.mirror(from: String, target: String) {
     inputs.property("nativeImports", nativeImports)
 }
 
-val syncLibraryCommon by tasks.registering(Sync::class) { mirror("commonMain/kotlin", "common") }
+val syncLibraryCommon by tasks.registering(Sync::class) { mirror("commonMain", "common") }
 val syncLibrarySkia by tasks.registering(Sync::class) {
-    mirror("desktopMain/kotlin", "skia")
+    mirror("desktopMain", "skia")
     exclude(jvmOnlyDesktopSources)
 }
 

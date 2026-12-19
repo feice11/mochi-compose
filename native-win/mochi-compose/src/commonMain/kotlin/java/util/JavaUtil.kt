@@ -8,24 +8,32 @@ import ui.feice.mochi.nativecompat.WeakRef
 import ui.feice.mochi.nativecompat.identityOf
 import ui.feice.mochi.nativecompat.localDateTime
 import ui.feice.mochi.nativecompat.localeInfo
+import ui.feice.mochi.nativecompat.synchronized
 import ui.feice.mochi.nativecompat.userLocaleTag
 
 // 公共源码用到的 java.util 子集。
 
-internal data class Locale(val tag: String) {
+public data class Locale(val tag: String) {
     val language: String get() = tag.substringBefore('-')
     fun toLanguageTag(): String = tag
 
     companion object {
         val ROOT: Locale = Locale("")
-        fun getDefault(): Locale = Locale(userLocaleTag())
+        val US: Locale = Locale("en-US")
+        private var selected: Locale? = null
+
+        fun getDefault(): Locale = selected ?: Locale(userLocaleTag()).also { selected = it }
+        fun setDefault(locale: Locale) {
+            selected = locale
+        }
+        fun forLanguageTag(tag: String): Locale = Locale(tag)
     }
 }
 
 /** 不带时区的本地日期时间，只用来格式化。 */
-internal class Date(val year: Int, val month: Int, val day: Int, val hour: Int, val minute: Int, val second: Int)
+public class Date(val year: Int, val month: Int, val day: Int, val hour: Int, val minute: Int, val second: Int)
 
-internal class Calendar private constructor(private val locale: Locale) {
+public class Calendar private constructor(private val locale: Locale) {
     private val fields = IntArray(FieldCount)
 
     val time: Date
@@ -80,13 +88,15 @@ internal class Calendar private constructor(private val locale: Locale) {
     }
 }
 
+public typealias LinkedHashMap<K, V> = ui.feice.mochi.nativecompat.LinkedHashMap<K, V>
+
 /** 键按对象身份比较。 */
 private class IdentityKey(val value: Any) {
     override fun hashCode(): Int = identityOf(value)
     override fun equals(other: Any?): Boolean = other is IdentityKey && other.value === value
 }
 
-internal class IdentityHashMap<K : Any, V> {
+public class IdentityHashMap<K : Any, V> {
     private val inner = HashMap<IdentityKey, V>()
 
     operator fun get(key: K): V? = inner[IdentityKey(key)]
@@ -103,7 +113,7 @@ internal class IdentityHashMap<K : Any, V> {
 }
 
 /** 弱键表：键被回收后，对应项在表长到上次清理后的两倍时一并清掉。 */
-internal class WeakHashMap<K : Any, V> {
+public class WeakHashMap<K : Any, V> {
     private class Entry<K : Any, V>(val key: WeakRef<K>, var value: V)
 
     private val buckets = HashMap<Int, MutableList<Entry<K, V>>>()
@@ -147,18 +157,33 @@ internal class WeakHashMap<K : Any, V> {
     }
 }
 
-internal class WeakSet<T : Any>(private val map: WeakHashMap<T, Boolean>) {
+public class WeakSet<T : Any>(private val map: WeakHashMap<T, Boolean>) {
     fun add(value: T) {
         map[value] = true
     }
     fun contains(value: T): Boolean = map.containsKey(value)
 }
 
-internal object Arrays {
+public object Arrays {
     fun sort(array: LongArray, from: Int, to: Int) = array.sort(from, to)
 }
 
-internal object Collections {
+public object Collections {
     fun <T : Any> newSetFromMap(map: WeakHashMap<T, Boolean>): WeakSet<T> = WeakSet(map)
     fun <T : Any> synchronizedSet(set: WeakSet<T>): WeakSet<T> = set
+    fun <K, V> synchronizedMap(map: MutableMap<K, V>): MutableMap<K, V> = SynchronizedMap(map)
+}
+
+private class SynchronizedMap<K, V>(private val inner: MutableMap<K, V>) : MutableMap<K, V> by inner {
+    override fun get(key: K): V? = synchronized(inner) { inner[key] }
+    override fun put(key: K, value: V): V? = synchronized(inner) { inner.put(key, value) }
+    override fun remove(key: K): V? = synchronized(inner) { inner.remove(key) }
+    override fun containsKey(key: K): Boolean = synchronized(inner) { inner.containsKey(key) }
+    override fun clear() = synchronized(inner) { inner.clear() }
+}
+
+public class Currency private constructor(public val currencyCode: String) {
+    public companion object {
+        public fun getInstance(code: String): Currency = Currency(code)
+    }
 }

@@ -3,6 +3,7 @@
 
 package java.text
 
+import java.util.Currency
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
@@ -11,10 +12,11 @@ import kotlin.math.roundToLong
 import ui.feice.mochi.nativecompat.LocaleInfo
 import ui.feice.mochi.nativecompat.codePointAt
 import ui.feice.mochi.nativecompat.localeInfo
+import ui.feice.mochi.nativecompat.normalizeText
 
 // 公共源码用到的 java.text 子集，文案与格式来自系统区域设置。
 
-internal class DateFormatSymbols private constructor(locale: Locale) {
+public class DateFormatSymbols private constructor(locale: Locale) {
     val months: Array<String> = Array(13) { if (it < 12) localeInfo(locale.tag, LocaleInfo.January + it) else "" }
 
     /** 下标 1 为周日。 */
@@ -31,7 +33,7 @@ internal class DateFormatSymbols private constructor(locale: Locale) {
     }
 }
 
-internal abstract class DateFormat {
+public abstract class DateFormat {
     abstract fun format(date: Date): String
 
     companion object {
@@ -59,7 +61,7 @@ internal abstract class DateFormat {
     }
 }
 
-internal class SimpleDateFormat(private val pattern: String, private val locale: Locale) : DateFormat() {
+public class SimpleDateFormat(private val pattern: String, private val locale: Locale) : DateFormat() {
     private val symbols by lazy { DateFormatSymbols.getInstance(locale) }
 
     fun toPattern(): String = pattern
@@ -110,13 +112,25 @@ internal class SimpleDateFormat(private val pattern: String, private val locale:
     }
 }
 
-internal class NumberFormat private constructor(locale: Locale) {
-    var minimumFractionDigits: Int = 0
-    var maximumFractionDigits: Int = 3
+public class NumberFormat private constructor(private val locale: Locale, private val showCurrency: Boolean) {
+    public var minimumFractionDigits: Int = 0
+    public var maximumFractionDigits: Int = 3
+    public var currency: Currency? = null
     private val decimal = localeInfo(locale.tag, LocaleInfo.Decimal).ifEmpty { "." }
     private val thousand = localeInfo(locale.tag, LocaleInfo.Thousand)
 
-    fun format(value: Double): String {
+    public fun format(value: Number): String {
+        val text = formatNumber(value.toDouble())
+        if (!showCurrency) return text
+        val code = currency?.currencyCode.orEmpty()
+        return when (locale.language) {
+            "zh" -> (if (code == "CNY") "¥" else code) + text
+            "en" -> (if (code == "CNY") "CN¥" else code) + text
+            else -> "$text\u00A0$code"
+        }
+    }
+
+    private fun formatNumber(value: Double): String {
         if (value.isNaN() || value.isInfinite()) return value.toString()
         val scale = 10.0.pow(maximumFractionDigits)
         val scaled = (abs(value) * scale).roundToLong()
@@ -133,13 +147,21 @@ internal class NumberFormat private constructor(locale: Locale) {
         }
     }
 
-    companion object {
-        fun getNumberInstance(): NumberFormat = NumberFormat(Locale.getDefault())
+    public companion object {
+        public fun getNumberInstance(): NumberFormat = NumberFormat(Locale.getDefault(), showCurrency = false)
+        public fun getIntegerInstance(): NumberFormat = getNumberInstance().apply { maximumFractionDigits = 0 }
+        public fun getCurrencyInstance(locale: Locale): NumberFormat = NumberFormat(locale, showCurrency = true)
     }
 }
 
+public object Normalizer {
+    public enum class Form(internal val id: Int) { NFC(1), NFD(2), NFKC(5), NFKD(6) }
+
+    public fun normalize(text: String, form: Form): String = normalizeText(text, form.id)
+}
+
 /** 按码点切分；组合符号、连接符与旗帜由调用方再合并。 */
-internal class BreakIterator private constructor() {
+public class BreakIterator private constructor() {
     private var text = ""
     private var position = 0
 

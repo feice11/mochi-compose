@@ -3,6 +3,6 @@
 
 package java.lang
 
-internal object Math {
+public object Math {
     const val PI: Double = kotlin.math.PI
 }

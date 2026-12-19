@@ -6,7 +6,7 @@ package ui.feice.mochi.nativecompat
 import org.jetbrains.skia.impl.Managed
 
 /** 原生版的 Skia 对象没有实现 AutoCloseable。 */
-internal inline fun <T : Managed?, R> T.use(block: (T) -> R): R = try {
+public inline fun <T : Managed?, R> T.use(block: (T) -> R): R = try {
     block(this)
 } finally {
     this?.close()

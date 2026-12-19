@@ -4,22 +4,12 @@
 package ui.feice.mochi.demo
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPosition
@@ -33,10 +23,6 @@ import kotlin.system.exitProcess
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.demo.catalog.DesktopWindowShortcuts
 import ui.feice.mochi.demo.catalog.catalog
-import ui.feice.mochi.demo.onboarding.OnboardingLayer
-import ui.feice.mochi.effect.content.MochiThemeRevealHost
-import ui.feice.mochi.effect.content.rememberMochiThemeRevealState
-import ui.feice.mochi.icons.MochiLucide
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.window.MochiDesktopTopBar
 import ui.feice.mochi.window.MochiDesktopWindow
@@ -128,28 +114,8 @@ fun main(args: Array<String>) {
             width = minOf(requestedSize?.first ?: 420, available.width).dp,
             height = minOf(requestedSize?.second ?: 840, available.height).dp,
         )
-        val appearance = rememberDemoAppearance()
-        if (startRoute != null && appearance.onboarding) {
-            appearance.onboarding = false
-            appearance.hideNotice = true
-        }
-        val reveal = rememberMochiThemeRevealState()
-        appearance.reveal = reveal
-
-        var dismissed by rememberSaveable { mutableStateOf(false) }
-        val showNotice = !dismissed && !appearance.hideNotice && !appearance.onboarding
-        val covered = startRoute == null && (appearance.onboarding || showNotice)
+        val shell = rememberDemoShellState(startRoute)
         val iconBitmap = remember { demoWindowAwtIcons.last().toComposeImageBitmap() }
-
-        val labels = key(DemoLanguage.locale) {
-            MochiWindowControlLabels(
-                back = tr("返回"),
-                close = tr("关闭", "Close", "Cerrar"),
-                minimize = tr("最小化", "Minimize", "Minimizar"),
-                maximize = tr("最大化", "Maximize", "Maximizar"),
-                restore = tr("还原", "Restore", "Restaurar"),
-            )
-        }
 
         MochiDesktopWindow(
             onCloseRequest = ::exitApplication,
@@ -157,45 +123,15 @@ fun main(args: Array<String>) {
             title = "Mochi",
             awtIcons = demoWindowAwtIcons,
             minimumSize = Dimension(320, 400),
-            labels = labels,
-            backEnabled = !covered,
+            labels = demoWindowLabels(),
+            backEnabled = !shell.covered,
             fallbackOnBack = DesktopWindowShortcuts::invokeRegisteredBack,
             onPreviewKeyEvent = DesktopWindowShortcuts::onPreviewKeyEvent,
             onKeyEvent = DesktopWindowShortcuts::onKeyEvent,
             titleBarIcon = { Image(iconBitmap, contentDescription = null, modifier = Modifier.fillMaxSize()) },
-            decorator = { windowContent ->
-                // 揭开转场包在主题与一体式窗口外壳最外层，换主题时整窗（含标题栏、红绿灯与引导层）同步揭开无分层
-                MochiThemeRevealHost(reveal, Modifier.fillMaxSize()) {
-                    DemoTheme(appearance) {
-                        windowContent()
-                    }
-                }
-            },
+            decorator = { windowContent -> DemoShellDecorator(shell, windowContent) },
         ) {
-            LaunchedEffect(window) {
-                MochiLucide.preload()
-            }
-            SideEffect {
-                DesktopWindowShortcuts.bindWindowBack(backState::navigateBack)
-            }
-            Box(Modifier.fillMaxSize()) {
-                key(DemoLanguage.locale) {
-                    DemoApp(
-                        controller = appearance.controller,
-                        modifier = if (covered) {
-                            Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
-                        } else {
-                            Modifier
-                        },
-                        initialRoute = startRoute ?: "home",
-                        shortcutsEnabled = !covered,
-                    )
-                    if (startRoute == null) {
-                        OnboardingLayer(appearance)
-                        DemoNotice(appearance, showNotice) { dismissed = true }
-                    }
-                }
-            }
+            DemoShellContent(shell, backState::navigateBack)
         }
     }
 }
