@@ -51,6 +51,8 @@ internal fun glInventory(): String = memScoped {
             bufferBytes += value.value
         }
     }
-    "textures=${textures.values.sum()} ${textureBytes shr 20}MB ${textures.entries.sortedByDescending { it.value }.take(24).joinToString { "${it.key}*${it.value}" }} " +
+    "textures=${textures.values.sum()} ${textureBytes shr 20}MB ${textures.entries.sortedByDescending {
+        it.value
+    }.take(24).joinToString { "${it.key}*${it.value}" }} " +
         "buffers=$buffers ${bufferBytes shr 20}MB"
 }
