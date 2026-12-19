@@ -6,7 +6,8 @@ package ui.feice.mochi.navigation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -93,7 +94,14 @@ import ui.feice.mochi.utils.BackEventCompat
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.PredictiveBackHandler
 
-private val DefaultClipSpring: AnimationSpec<Float> = MochiSprings.smooth(300, visibilityThreshold = 0.0005f)
+/** 来源变形展开：大小、位置、圆角同一条无回弹曲线。 */
+private val SourceOpenSpring: AnimationSpec<Float> = MochiSprings.smooth(440, visibilityThreshold = 0.0005f)
+
+/** 来源变形收回：比展开略快。 */
+private val SourceCloseSpring: AnimationSpec<Float> = MochiSprings.smooth(390, visibilityThreshold = 0.0005f)
+
+/** 收回时页面与来源画面的交叉淡化，和 [SourceCloseSpring] 的时长成比例。 */
+private val SourceCloseFade: AnimationSpec<Float> = tween(210, easing = FastOutSlowInEasing)
 
 /**
  * 页面转场的手感。
@@ -107,8 +115,8 @@ private val DefaultClipSpring: AnimationSpec<Float> = MochiSprings.smooth(300, v
  * @param sourceScrim 一镜到底（从来源打开）时下层页面盖上的暗色
  * @param backdrop 从来源打开的转场最底下的底色
  * @param pushBackdrop 侧推转场最底下的底色
- * @param openMove 打开（来源 → 整屏）的位移弹簧（默认 snappy 300ms）
- * @param closeMove 关闭（整屏 → 来源）的位移弹簧（默认 snappy 300ms）
+ * @param openMove 打开（来源 → 整屏）的位移弹簧（默认与 [open] 同曲线）
+ * @param closeMove 关闭（整屏 → 来源）的位移弹簧（默认与 [close] 同曲线）
  */
 @Immutable
 public data class MochiNavSpec(
@@ -121,8 +129,8 @@ public data class MochiNavSpec(
     val backdrop: Color = Color.Black,
     val push: AnimationSpec<Float> = MochiMotionTokens.Page,
     val pushBackdrop: Color = Color.Unspecified,
-    val openMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
-    val closeMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
+    val openMove: AnimationSpec<Float> = SourceOpenSpring,
+    val closeMove: AnimationSpec<Float> = SourceCloseSpring,
     val sourceScrim: Color = Color.Black.copy(alpha = 0.36f),
 )
 
@@ -131,8 +139,8 @@ public object MochiNavDefaults {
     /** 配置页面进出、取消返回的动画和前后页的缩放比例。 */
     @Composable
     public fun spec(
-        open: AnimationSpec<Float> = MochiSprings.smooth(300, visibilityThreshold = 0.0005f),
-        close: AnimationSpec<Float> = MochiSprings.smooth(300, visibilityThreshold = 0.0005f),
+        open: AnimationSpec<Float> = SourceOpenSpring,
+        close: AnimationSpec<Float> = SourceCloseSpring,
         cancel: AnimationSpec<Float> = MochiMotions.responseSpring(0.35f, 1f),
         underScale: Float = 1f,
         backScale: Float = 0.86f,
@@ -140,8 +148,8 @@ public object MochiNavDefaults {
         backdrop: Color = Color.Black,
         push: AnimationSpec<Float> = MochiMotionTokens.Page,
         pushBackdrop: Color = MochiDefaults.groupedBackground(),
-        openMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
-        closeMove: AnimationSpec<Float> = MochiSprings.snappy(300, visibilityThreshold = 0.0005f),
+        openMove: AnimationSpec<Float> = SourceOpenSpring,
+        closeMove: AnimationSpec<Float> = SourceCloseSpring,
         sourceScrim: Color = Color.Black.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.6f else 0.36f),
     ): MochiNavSpec = remember(
         open, close, cancel, underScale, backScale, scrim, backdrop, push, pushBackdrop, openMove, closeMove, sourceScrim,
@@ -558,13 +566,11 @@ private fun MochiNavHostImpl(
                             val openClipSpec = when {
                                 isMaterialMorph -> MaterialContainerMorphSpring
                                 isCardLiftMorph -> MochiMotionTokens.Page
-                                geo.spec.open is SpringSpec<*> -> DefaultClipSpring
                                 else -> geo.spec.open
                             }
                             val closeClipSpec = when {
                                 isMaterialMorph -> MaterialContainerMorphSpring
                                 isCardLiftMorph -> MochiMotionTokens.Page
-                                geo.spec.close is SpringSpec<*> -> DefaultClipSpring
                                 else -> geo.spec.close
                             }
 
@@ -772,7 +778,7 @@ private fun MochiNavHostImpl(
                                         launch {
                                             e.fade.animateWallClock(
                                                 targetValue = 1f,
-                                                animationSpec = MochiMotionTokens.Fade,
+                                                animationSpec = SourceCloseFade,
                                                 durationMultiplier = mult,
                                             )
                                         }

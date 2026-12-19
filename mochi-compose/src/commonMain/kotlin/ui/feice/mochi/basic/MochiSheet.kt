@@ -98,6 +98,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -131,6 +132,7 @@ import ui.feice.mochi.navigation.MochiNavSurface
 import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
+import ui.feice.mochi.navigation.rememberImeVisibility
 import ui.feice.mochi.navigation.rememberMochiScreenCorners
 import ui.feice.mochi.navigation.sidebarNavigationBars
 import ui.feice.mochi.overlay.InWindowOverlay
@@ -438,15 +440,16 @@ public fun MochiSheet(
         //    输入框（rememberFieldBringer）就能滚到键盘上方；面板表面照旧铺到底边，被键盘盖住的部分看不见。
         // 无键盘时提前短路返回 0，绝不读取 state.top.value，保住面板开合与拖拽期间正文的固定测量缓存（0 次重测）。
         val ime = WindowInsets.ime
-        val keyboardLift = remember(state, ime, density) {
+        val imeBottomPx = rememberLiveImeBottom(ime)
+        val keyboardLift = remember(state, imeBottomPx) {
             {
-                val imeBottom = ime.getBottom(density)
+                val imeBottom = imeBottomPx()
                 if (imeBottom <= 0) 0 else sheetKeyboardLift(state.top.value, state.largeTop, imeBottom)
             }
         }
-        val keyboardPadding = remember(state, ime, density, keyboardLift, fixedContentHeight) {
+        val keyboardPadding = remember(state, imeBottomPx, keyboardLift, fixedContentHeight) {
             {
-                val imeBottom = ime.getBottom(density)
+                val imeBottom = imeBottomPx()
                 if (imeBottom <= 0) {
                     0
                 } else {
@@ -1273,6 +1276,31 @@ public fun MochiSheet(
         }
     }
 }
+
+/**
+ * 键盘此刻真正占用的高度。键盘动画被系统掐断时 [ime] 会停在收起前的高度，面板底部就空出一整个键盘：
+ * 数值不再变化而系统报告键盘不可见时按 0 算；键盘正常收起的过程中数值逐帧在变，不受影响。
+ */
+@Composable
+internal fun rememberLiveImeBottom(ime: WindowInsets): () -> Int {
+    val density = LocalDensity.current
+    val visible = rememberImeVisibility()
+    val stale = remember(ime, density, visible) { mutableStateOf(!visible()) }
+    LaunchedEffect(ime, density, visible) {
+        var first = true
+        snapshotFlow { ime.getBottom(density) }.collectLatest { bottom ->
+            if (!first) stale.value = false
+            first = false
+            while (bottom > 0 && !stale.value) {
+                delay(ImeStaleCheckMillis)
+                if (!visible()) stale.value = true
+            }
+        }
+    }
+    return remember(ime, density, stale) { { if (stale.value) 0 else ime.getBottom(density) } }
+}
+
+private const val ImeStaleCheckMillis = 250L
 
 @Composable
 private fun SheetStatusBarEffect(state: MochiSheetState) {

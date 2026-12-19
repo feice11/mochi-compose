@@ -178,7 +178,7 @@ class KeepInPlaceDropdownMotionDesktopTest {
     }
 
     @Test
-    fun listPickerRowPreservesV030ChipMorphBehavior() {
+    fun listPickerRowKeepsEntryInPlaceWhenPanelOpensApart() {
         for (glass in listOf(false, true)) {
             val mats = if (glass) mochiGlassMaterials() else MochiMaterials()
             val scene = ImageComposeScene(width = 420, height = 360, density = Density(1.5f), layoutDirection = LayoutDirection.Ltr) {
@@ -228,9 +228,9 @@ class KeepInPlaceDropdownMotionDesktopTest {
                 )
                 repeat(12) { pump() }
                 val midOpen = pump()
-                // 0.3.0 选择列表：原位胶囊隐藏并缩成水滴融进下方列表，因此原胶囊中心区域在打开中段相对静止态必然发生变化
-                val chipDiff = maxChannelDiff(midOpen, rest, 280..365, 42..74)
-                assertTrue("MochiListPickerRow (glass=$glass) 应保持 0.3.0 胶囊参与水滴变形行为：chipDiff=$chipDiff", chipDiff > 12)
+                // 面板开在入口旁边、不盖住它：入口文字全程留在原位
+                val chipDiff = maxChannelDiff(midOpen, rest, 300..350, 50..66)
+                assertTrue("MochiListPickerRow (glass=$glass) 打开途中入口应留在原位：chipDiff=$chipDiff", chipDiff <= 24)
                 repeat(28) { pump() }
                 // 点击外部空白关闭
                 scene.sendPointerEvent(

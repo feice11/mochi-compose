@@ -99,6 +99,9 @@ internal const val ContextMenuCommitPressScale = 0.985f
 /** 毛玻璃激活时的背景压暗衰减比例 */
 private const val FrostedScrimFactor = 0.48f
 
+/** 菜单与附件刚从卡片边上长出来时的大小 */
+private const val StageSatelliteScale = 0.36f
+
 private val StageCloseEaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
 private val StageCloseEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
@@ -399,11 +402,12 @@ internal fun interpolateContextMenuStage(
     val clampedAnchorR = anchorRadiusPx.coerceIn(0f, min(startRect.width, startRect.height) * 0.5f)
     val clampedTargetR = previewRadiusPx.coerceIn(0f, min(placement.cardTarget.width, placement.cardTarget.height) * 0.5f)
     val radius = lerp(clampedAnchorR, clampedTargetR, pc).coerceIn(0f, maxR)
-    val btnAlpha = 1f - smoothstep(0f, 0.24f, pc)
-    val prevAlpha = smoothstep(0.05f, 0.36f, pc)
+    // 预览垫在下面先到位，入口画面再从上面淡出：两层不同时半透明，中途不发暗
+    val btnAlpha = 1f - smoothstep(0.08f, 0.36f, pc)
+    val prevAlpha = smoothstep(0f, 0.08f, pc)
     val scaleW = cardRect.width / placement.cardTarget.width.coerceAtLeast(1f)
-    val scaleH = cardRect.height / placement.cardTarget.height.coerceAtLeast(1f)
-    val prevScale = max(scaleW, min(scaleW * 1.35f, scaleH)).coerceAtLeast(1e-3f)
+    // 始终按宽度等比缩放：预览自己的左右边距全程可见，高出的部分由托盘底色补上
+    val prevScale = scaleW.coerceAtLeast(1e-3f)
     return ContextMenuStageFrame(
         cardRect = cardRect,
         cardRadiusPx = radius,
@@ -413,6 +417,31 @@ internal fun interpolateContextMenuStage(
         previewScale = prevScale,
         shadowVisibility = shadowVis,
     )
+}
+
+/** 操作菜单相对最终大小的缩放：从卡片边上的小面板等比长开。 */
+internal fun contextStageMenuScale(spatial: Float): Float = lerp(StageSatelliteScale, 1f, spatial).coerceAtLeast(0.01f)
+
+/** 菜单与附件共用的显隐：开合同一条曲线，中途反向时不跳。 */
+internal fun contextStageSatelliteAlpha(settled: Float): Float = smoothstep(0.08f, 0.5f, settled)
+
+/** 操作菜单单帧位置：贴着 [card] 此刻的边缘等比长开，和卡片一起走，两块之间不连颈。 */
+internal fun contextStageMenuRect(card: Rect, placement: ContextMenuStagePlacement, spatial: Float): Rect {
+    val target = placement.menuTarget
+    val cardTarget = placement.cardTarget
+    val s = contextStageMenuScale(spatial)
+    val pivotX = (max(target.left, cardTarget.left) + min(target.right, cardTarget.right)) * 0.5f
+    val onMenu = (pivotX - target.left) / target.width.coerceAtLeast(1f)
+    val onCard = (pivotX - cardTarget.left) / cardTarget.width.coerceAtLeast(1f)
+    val w = target.width * s
+    val h = target.height * s
+    val left = card.left + card.width * onCard - w * onMenu
+    val top = if (placement.menuUpward) {
+        card.top - (cardTarget.top - target.bottom) * s - h
+    } else {
+        card.bottom + (target.top - cardTarget.bottom) * s
+    }
+    return Rect(left, top, left + w, top + h)
 }
 
 private fun placeHorizontalAligned(
@@ -533,6 +562,8 @@ internal fun ContextMenuAccessoryStage(
     accessoryGapPx: Float,
     align: MochiAlign,
     tick: () -> ContextMenuMorphTick,
+    stageFrame: () -> ContextMenuStageFrame,
+    stageAlpha: () -> Float,
     onMeasure: (Size) -> Unit,
 ) {
     val currentOnMeasure by rememberUpdatedState(onMeasure)
@@ -553,12 +584,21 @@ internal fun ContextMenuAccessoryStage(
                 .graphicsLayer {
                     val t = tick()
                     val sp = t.spatial
-                    val s = lerp(0.36f, 1f, sp).coerceAtLeast(0.01f)
+                    val s = contextStageMenuScale(sp)
                     val stage = placement()
                     val below = stage.accessoryBelow
                     val travel = accessoryGapPx + stage.accessoryTarget.height * 0.42f
-                    val dy = (1f - sp) * (if (below) -travel else travel)
-                    val a = if (!t.closing) smoothstep(0f, 0.22f, t.settled) else t.reveal
+                    val card = stageFrame().cardRect
+                    val cardTarget = stage.cardTarget
+                    // 跟着卡片此刻的位置走，不在终点自己长
+                    val dy = (1f - sp) * (if (below) -travel else travel) +
+                        (if (below) card.bottom - cardTarget.bottom else card.top - cardTarget.top)
+                    val dx = when (align) {
+                        MochiAlign.End -> card.right - cardTarget.right
+                        MochiAlign.Center -> card.center.x - cardTarget.center.x
+                        MochiAlign.Start -> card.left - cardTarget.left
+                    }
+                    val a = contextStageSatelliteAlpha(t.settled) * stageAlpha()
                     compositingStrategy = if (a < 0.999f) {
                         CompositingStrategy.Offscreen
                     } else {
@@ -566,6 +606,7 @@ internal fun ContextMenuAccessoryStage(
                     }
                     scaleX = s
                     scaleY = s
+                    translationX = dx
                     translationY = dy
                     alpha = a
                     val pivotX = when (align) {
@@ -585,7 +626,12 @@ internal fun ContextMenuAccessoryStage(
  * 预览卡片柔和外圈阴影：固定 `opaqueInterior = true` 镂空内部，且收敛模糊半径避免侵入相邻菜单或表情胶囊间隙。
  */
 @Composable
-internal fun ContextMenuPreviewShadow(stageFrame: () -> ContextMenuStageFrame, style: MochiStyle, hasRichPreview: Boolean) {
+internal fun ContextMenuPreviewShadow(
+    stageFrame: () -> ContextMenuStageFrame,
+    style: MochiStyle,
+    hasRichPreview: Boolean,
+    stageAlpha: () -> Float,
+) {
     val dark = style.panelColor.luminance() < 0.5f
     val raisedShadow = MochiTheme.shadows.raised
     Spacer(
@@ -593,7 +639,7 @@ internal fun ContextMenuPreviewShadow(stageFrame: () -> ContextMenuStageFrame, s
             .fillMaxSize()
             .drawBehind {
                 val sf = stageFrame()
-                val vis = sf.shadowVisibility
+                val vis = sf.shadowVisibility * stageAlpha()
                 if (vis <= 0.001f) return@drawBehind
                 val rect = if (!hasRichPreview) sf.cardRect.scaledAroundCenter(sf.liftScale) else sf.cardRect
                 if (rect.width <= 2f || rect.height <= 2f) return@drawBehind
@@ -629,6 +675,8 @@ internal fun ContextMenuPreviewStage(
     rootActive: Boolean,
     preview: (@Composable () -> Unit)?,
     onPreviewClick: (() -> Unit)?,
+    stageAlpha: () -> Float,
+    onCommit: () -> Unit,
     onMeasurePreview: (Size) -> Unit,
     buttonContent: @Composable RowScope.() -> Unit,
 ) {
@@ -638,6 +686,7 @@ internal fun ContextMenuPreviewStage(
     val fillPathCache = remember { G2PathCache() }
     val currentOnPreviewClick by rememberUpdatedState(onPreviewClick)
     val currentConfirmHaptic by rememberUpdatedState(confirmHaptic)
+    val currentOnCommit by rememberUpdatedState(onCommit)
     val currentOnMeasurePreview by rememberUpdatedState(onMeasurePreview)
     val currentTarget by rememberUpdatedState(placement.cardTarget)
 
@@ -701,6 +750,7 @@ internal fun ContextMenuPreviewStage(
                                         val commit = currentOnPreviewClick
                                         if (commit != null) {
                                             currentConfirmHaptic()
+                                            currentOnCommit()
                                             callbacks.close()
                                             commit()
                                         } else {
@@ -719,6 +769,7 @@ internal fun ContextMenuPreviewStage(
                                             val commit = currentOnPreviewClick
                                             if (commit != null) {
                                                 currentConfirmHaptic()
+                                                currentOnCommit()
                                                 callbacks.close()
                                                 commit()
                                             }
@@ -743,6 +794,7 @@ internal fun ContextMenuPreviewStage(
                                 .graphicsLayer {
                                     val sf = stageFrame()
                                     val localRect = sf.cardRect.translate(-targetRect.topLeft)
+                                    alpha = stageAlpha()
                                     clip = true
                                     shape = clipShapeCache.get(localRect, sf.cardRadiusPx, style.g2Smoothing, fast = isMoving())
                                 }
@@ -753,7 +805,7 @@ internal fun ContextMenuPreviewStage(
                                     drawPath(path, containerColor)
                                 }
                         } else {
-                            Modifier
+                            Modifier.graphicsLayer { alpha = stageAlpha() }
                         },
                     ),
                 content = {

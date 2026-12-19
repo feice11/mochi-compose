@@ -153,7 +153,7 @@ public fun MochiContextMenu(
             }
             .graphicsLayer {
                 // 菜单打开后卡片由浮层接手画（原地藏起来）；按住时慢慢缩小一点
-                alpha = if (engine.overlayReady) 0f else 1f
+                alpha = if (engine.overlayReady && engine.commitTick == null) 0f else 1f
                 scaleX = hold.value
                 scaleY = hold.value
             }

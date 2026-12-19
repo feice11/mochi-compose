@@ -120,9 +120,24 @@ internal class MochiEngine(
     var closing: Boolean = false
         internal set
 
+    /**
+     * 浮层按面板最终几何判定：这次打开面板不盖住入口，入口留在原位（[keepAnchorInPlace] 之外的另一条来源）。
+     * 浮层每次挂上时判定一次并锁定到这次会话结束，入口隐藏与否、按压形变跟着它走
+     */
+    var anchorKept by mutableStateOf(false)
+        internal set
+
+    /** 轻点富预览提交的瞬间锁住的画面；非 null 时预览原地淡出、入口立刻复位 */
+    internal var commitTick by mutableStateOf<ContextMenuMorphTick?>(null)
+
+    /** 入口此刻是否留在原位：调用方指定的留原位，或浮层按最终几何判定的不覆盖 */
+    val anchorStays: Boolean get() = keepAnchorInPlace || anchorKept
+
     internal fun hideOverlay() {
         overlayVisible = false
         overlayReady = false
+        anchorKept = false
+        commitTick = null
     }
 }
 
@@ -291,6 +306,7 @@ internal fun rememberMochiEngine(
         if (expanded) {
             engine.openSession++
             engine.closingScheduled = false
+            engine.commitTick = null
             val closing = engine.closeFrom
             val fresh = !engine.overlayVisible
             val fromClosing = engine.closing || closing != null
@@ -437,6 +453,8 @@ internal fun MochiEngine.Overlay(
     onPreviewClick: (() -> Unit)? = null,
     preview: (@Composable () -> Unit)? = null,
     accessory: (@Composable () -> Unit)? = null,
+    /** 面板最终几何不盖住入口时入口留在原位（选择列表入口用；包裹仍走胶囊变形） */
+    keepAnchorWhenApart: Boolean = false,
     anchorContent: @Composable RowScope.() -> Unit,
 ) {
     // 同一个读引擎状态的 lambda：交给按钮组判断藏不藏，重组时不换实例（不反复重挂）
@@ -468,8 +486,13 @@ internal fun MochiEngine.Overlay(
             matchAnchorWidth = matchAnchorWidth,
             morph = if (morph) ({ closeFrom }) else null,
             keepAnchorInPlace = keepAnchorInPlace,
+            keepAnchorWhenApart = keepAnchorWhenApart,
+            onAnchorKeep = { anchorKept = it },
             onReady = { overlayReady = true },
-            onDisposeOverlay = { overlayReady = false },
+            onDisposeOverlay = {
+                overlayReady = false
+                anchorKept = false
+            },
             overlayVisible = visible,
             header = header,
             content = content,
@@ -482,6 +505,8 @@ internal fun MochiEngine.Overlay(
             onPreviewClick = onPreviewClick,
             preview = preview,
             accessory = accessory,
+            commitTick = { commitTick },
+            onCommitPreview = { commitTick = it },
             interactive = true,
             buttonContent = anchorContent,
         )
