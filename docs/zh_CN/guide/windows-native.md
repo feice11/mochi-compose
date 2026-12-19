@@ -6,7 +6,7 @@ Windows 原生版用 Kotlin/Native 把 Mochi 和示例目录编译成 `.exe`，�
 
 ## 运行示例
 
-从附有 Windows 包的 [GitHub Release](https://github.com/feice11/mochi-compose/releases) 下载，解压后打开 `MochiNative.exe`。其余文件要和它留在同一个文件夹。
+从[最新的 GitHub Release](https://github.com/feice11/mochi-compose/releases/latest) 下载 `mochi-native-windows-x64-<版本>.zip`，解压后打开 `MochiNative.exe`。其余文件要和它留在同一个文件夹。
 
 需要 64 位 Windows 10 或 11。窗口由 OpenGL 绘制，OpenGL 不可用时改用 CPU 绘制。
 

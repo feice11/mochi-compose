@@ -6,7 +6,7 @@ The Windows native build compiles Mochi and the catalog to an `.exe` with Kotlin
 
 ## Run the catalog
 
-Download the Windows package from a [GitHub release](https://github.com/feice11/mochi-compose/releases) that includes one. Unzip it and open `MochiNative.exe`. Keep the other files in the same folder.
+Download `mochi-native-windows-x64-<version>.zip` from the [latest GitHub release](https://github.com/feice11/mochi-compose/releases/latest). Unzip it and open `MochiNative.exe`. Keep the other files in the same folder.
 
 It needs 64-bit Windows 10 or 11. OpenGL draws the window. If OpenGL is unavailable, the app draws on the CPU.
 

@@ -1,6 +1,6 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.6.0 — 2026-12-19
 
 - Added a native Windows build of the catalog that needs no Java runtime. It shares pages and components with the other targets. The native modules are not published to Maven Central. See [Windows native build](docs/guide/windows-native.md).
   新增 Windows 原生版示例，不需要 Java 运行时，页面与组件和其他端共用同一份源码。原生模块不发布到 Maven Central。见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
@@ -8,6 +8,8 @@
   `MochiDesktopWindow`、`MochiDesktopWindowFrame` 与 `MochiWindowScaffold` 新增 `contentBehindTitleBar`。正文铺到窗口标题栏后面，标题栏高度按状态栏边距下发，应用顶栏的模糊一直铺到窗口顶边。
 - A docked navigation rail in glass themes shares one surface with the page and top bar. It was a separate glass panel that started below the bar.
   玻璃主题下，贴边侧栏与页面、顶栏共用同一块底面；此前是从顶栏下方单独起的一块玻璃板。
+- Clicks land where the pointer is after a desktop window has been resized continuously. The canvas could stay at an earlier size and shift the hit position.
+  连续缩放桌面窗口后，点击位置与指针一致；此前画布可能停在旧尺寸，点击位置会偏移。
 - Rail items no longer jump up or down when a page replaces its top bar or is recreated during a transition.
   页面更换顶栏或在转场中重建时，侧栏导航项不再上下跳动。
 
