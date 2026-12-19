@@ -26,7 +26,7 @@ fun spotlessSources(extension: String) = files(
     spotlessRoots.map { dir ->
         fileTree(dir) {
             include("**/*.$extension")
-            exclude("**/build/**")
+            exclude("**/build/**", "**/.cache/**")
         }
     },
     rootDir.listFiles { f -> f.isFile && f.name.endsWith(".$extension") }.orEmpty().toList(),
@@ -107,8 +107,19 @@ subprojects {
 // 各库的 api 目录保存公开签名，KMP 按目标分目录。apiCheck 与编译产物比对，
 // 改了公开 API 会失败。确认是有意的改动就跑 ./gradlew apiDump，把 .api 的 diff 和代码一起提交
 apiValidation {
-    // 独立应用与本地私有模块存在时加入忽略列表（插件对不存在的项目名会报错）
+    // 独立应用、Windows 原生试验子模块与本地私有模块存在时加入忽略列表（插件对不存在的项目名会报错）
     ignoredProjects +=
-        listOf("example", "example-desktop", "mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal")
-            .filter { rootProject.findProject(":$it") != null }
+        listOf(
+            "example",
+            "example-desktop",
+            "example-native",
+            "mochi-keyboard",
+            "mochi-ime",
+            "mochi-scan",
+            "mochi-vocal",
+        ).filter { rootProject.findProject(":$it") != null }
+    ignoredProjects +=
+        rootProject.subprojects
+            .filter { it.path.startsWith(":native-win") }
+            .map { it.name }
 }
