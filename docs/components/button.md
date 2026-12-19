@@ -256,7 +256,7 @@ Create an instance with `MochiButtonDefaults.groupBehavior(...)`:
 | `BarHorizontalPadding` | `16.dp` | Horizontal bar inset aligning outer button edges with list cards below |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | Horizontal padding for `MochiBarButton` |
 | `colors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | Default body button colors for a `MochiButtonStyle` |
-| `barColors()` | `MochiButtonColors` | Top-bar button colors (`surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode; `75%` alpha when scroll-edge blur is active without `controlGlass`) |
+| `barColors()` | `MochiButtonColors` | Top-bar button colors (`surfaceContainerLowest` in light mode, `surfaceContainerHigh` in dark mode), opaque on every top-bar style, including frosted, gradient blur and translucent fade |
 | `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | Factory functions for standard and large hero button press physics |
 | `groupBehavior(fuseRadius = 20.dp, reach = 20.dp, attraction = 3.dp, fuseAcrossKinds = false)` | `MochiButtonGroupBehavior` | Factory function for button-group metaball fusion, reach, and neighbor attraction |
 

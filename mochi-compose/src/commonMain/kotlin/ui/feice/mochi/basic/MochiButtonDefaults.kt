@@ -118,13 +118,10 @@ public object MochiButtonDefaults {
     @Composable
     public fun barColors(): MochiButtonColors {
         val cs = MochiTheme.colorScheme
-        val m = MochiTheme.materials
-        // 开了背景模糊、没开玻璃：顶栏按钮 75% 不透明，透出一点身后的模糊
-        val blurBar = m.scrollEdge?.style?.let { it != ui.feice.mochi.theme.MochiTopBarStyle.SolidFade } == true && m.controlGlass == null
-        return remember(cs, blurBar) {
+        return remember(cs) {
             // 和分组样式的卡片同色（浅色下是白的）：浮在灰底上看得清，像 iOS 26 顶栏的圆按钮
-            val solid = if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
-            val container = if (blurBar) solid.copy(alpha = BlurBarContainerAlpha) else solid
+            // 毛玻璃、渐变模糊、半透明渐隐顶栏上也是不透明的实色，不透出身后的内容
+            val container = if (cs.isDark) cs.surfaceContainerHigh else cs.surfaceContainerLowest
             MochiButtonColors(
                 container = container,
                 content = cs.onSurface,
@@ -254,9 +251,6 @@ public object MochiButtonDefaults {
 
 /** 玻璃面板里色调按钮、卡片底色的不透明度 */
 internal const val SheetGlassContainerAlpha: Float = 0.5f
-
-/** 背景模糊（无玻璃）时顶栏按钮底色的不透明度 */
-internal const val BlurBarContainerAlpha: Float = 0.75f
 
 /** 文字按钮默认水平内边距、窄容器对称让步下限与垂直内边距 */
 internal val ButtonHorizontalPadding: Dp = 24.dp

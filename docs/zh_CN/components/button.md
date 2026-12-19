@@ -256,7 +256,7 @@ MochiButtonGroup {
 | `BarHorizontalPadding` | `16.dp` | 顶栏左右外边距，使按钮外缘与下方列表卡片外缘对齐 |
 | `BarContentPadding` | `PaddingValues(horizontal = 16.dp)` | `MochiBarButton` 文字左右内边距 |
 | `colors(style: MochiButtonStyle = MochiButtonStyle.Filled)` | `MochiButtonColors` | 按 `MochiButtonStyle` 生成正文按钮配色 |
-| `barColors()` | `MochiButtonColors` | 顶栏按钮配色（浅色 `surfaceContainerLowest`，深色 `surfaceContainerHigh`；开启滚动边缘模糊且无玻璃时取 `75%` 不透明度） |
+| `barColors()` | `MochiButtonColors` | 顶栏按钮配色（浅色 `surfaceContainerLowest`，深色 `surfaceContainerHigh`），毛玻璃、渐变模糊、半透明渐隐顶栏上都不透明 |
 | `behavior(...)` / `heroBehavior(...)` | `MochiButtonBehavior` | 常规按钮与大圆主操作按钮的手感工厂方法 |
 | `groupBehavior(fuseRadius = 20.dp, reach = 20.dp, attraction = 3.dp, fuseAcrossKinds = false)` | `MochiButtonGroupBehavior` | 按钮组融球颈半径、连接距离、邻近吸引与跨类融合工厂方法 |
 

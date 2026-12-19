@@ -12,29 +12,22 @@ import java.awt.Color as AwtColor
 import java.awt.Component
 import java.awt.Container
 import java.beans.PropertyChangeListener
-import java.lang.reflect.Field
 import java.util.WeakHashMap
-import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.math.ceil
 import org.jetbrains.skia.Canvas
-import org.jetbrains.skia.PixelGeometry
 import org.jetbrains.skiko.SkiaLayer
 import org.jetbrains.skiko.SkikoRenderDelegate
-import ui.feice.mochi.theme.DesktopClearTypeConfig
-import ui.feice.mochi.theme.isMochiDesktopSubpixelTextDefault
 
 /**
  * 连接 [ComposeWindow] 内部 [SkiaLayer] 的桌面宿主桥接器：
- * 1. 将宿主显示器的 ClearType [PixelGeometry]（`RGB_H` / `BGR_H`）注入不透明窗口的 [SkiaLayer]，
- *    修复 `SurfaceSkiaLayerComponent` 默认传入 `PixelGeometry.UNKNOWN` 导致 Skia 禁用次像素抗锯齿的问题；
- * 2. 拦截 [SkikoRenderDelegate.onRender]：
+ * 1. 拦截 [SkikoRenderDelegate.onRender]：
  *    - 在每帧渲染前调用 [SkiaLayer.checkContentScale]，解决 Direct3D 模式下 `HardwareLayer.paint` 为空导致
  *      运行时系统缩放（DPI）切换后 `LocalDensity` 漏更新的问题；
  *    - 在 `SkiaLayer.reshape -> renderImmediately()` 期间提前执行 `skiaLayer.doLayout()`，使 `ComposeScene`
  *      在当前帧即按最新窗口宽高同步测量与排版，消除拖拽拉大窗口时右侧/下侧 1~2 帧滞后条带；
  *    - 用当前主题不透明背景色覆盖 Skiko `ContextHandler.draw` 硬编码的 `canvas.clear(0)` 黑底，彻底消除黑边；
- * 3. 在 `window.contentPane`（即 `ComposeSceneMediator.subscribeToInputEvents` 实际注册 `MouseWheelListener` 的 `ComposeWindowPanel`）
+ * 2. 在 `window.contentPane`（即 `ComposeSceneMediator.subscribeToInputEvents` 实际注册 `MouseWheelListener` 的 `ComposeWindowPanel`）
  *    上挂载 [DesktopWheelSmoother]，提供零起手延迟的指数衰减平滑滚轮与精确触控板直通。
  */
 internal object DesktopSkiaLayerBridge {
@@ -52,18 +45,7 @@ internal object DesktopSkiaLayerBridge {
         return null
     }
 
-    fun isWindowTransparent(window: ComposeWindow?): Boolean {
-        if (window == null) return false
-        val layer = sessions[window]?.skiaLayer ?: findSkiaLayer(window.contentPane)
-        return layer?.transparency == true
-    }
-
-    fun syncWindow(
-        window: ComposeWindow,
-        state: WindowState?,
-        backgroundArgb: Int,
-        subpixelText: Boolean = isMochiDesktopSubpixelTextDefault,
-    ) {
+    fun syncWindow(window: ComposeWindow, state: WindowState?, backgroundArgb: Int) {
         val opaqueArgb = backgroundArgb or (0xFF shl 24)
         val awtBg = AwtColor(opaqueArgb, false)
         if (!window.isUndecorated || findSkiaLayer(window.contentPane)?.transparency != true) {
@@ -85,14 +67,8 @@ internal object DesktopSkiaLayerBridge {
             sessions.getOrPut(window) { BridgeSession(window) }
         }
         session.state = state
-        session.updateSubpixelText(subpixelText)
         session.updateBackground(opaqueArgb, awtBg)
         session.tryBindSkiaLayer()
-    }
-
-    fun updateSubpixelText(window: ComposeWindow, subpixelText: Boolean) {
-        val session = synchronized(sessions) { sessions[window] } ?: return
-        session.updateSubpixelText(subpixelText)
     }
 
     fun onDisplayOrDpiChanged(window: ComposeWindow) {
@@ -119,8 +95,6 @@ internal object DesktopSkiaLayerBridge {
         var opaqueBackgroundArgb: Int = 0xFFF5F5F7.toInt()
         private var awtBackground: AwtColor = AwtColor(opaqueBackgroundArgb, false)
         private var renderWrapper: MochiSkikoRenderDelegate? = null
-        private var subpixelTextEnabled: Boolean = isMochiDesktopSubpixelTextDefault
-        private var appliedPixelGeometry: PixelGeometry? = null
 
         private val graphicsConfigListener = PropertyChangeListener {
             handleDisplayOrDpiChanged()
@@ -140,20 +114,12 @@ internal object DesktopSkiaLayerBridge {
             }
         }
 
-        fun updateSubpixelText(enabled: Boolean) {
-            if (subpixelTextEnabled != enabled) {
-                subpixelTextEnabled = enabled
-                skiaLayer?.let(::syncLayerPixelGeometryIfNeeded)
-            }
-        }
-
         fun tryBindSkiaLayer() {
             val layer = skiaLayer?.takeIf { it.isDisplayable || it.parent != null }
                 ?: findSkiaLayer(window.contentPane)
                 ?: return
             if (skiaLayer !== layer) {
                 skiaLayer = layer
-                appliedPixelGeometry = null
             }
             DesktopWheelSmootherHost.syncWindow(window)
 
@@ -161,7 +127,6 @@ internal object DesktopSkiaLayerBridge {
                 if (layer.background != awtBackground) layer.background = awtBackground
                 if (layer.canvas.background != awtBackground) layer.canvas.background = awtBackground
             }
-            syncLayerPixelGeometryIfNeeded(layer)
 
             val currentDelegate = layer.renderDelegate
             if (currentDelegate != null && currentDelegate !is MochiSkikoRenderDelegate) {
@@ -265,58 +230,10 @@ internal object DesktopSkiaLayerBridge {
             layer.needRender()
         }
 
-        private fun findFieldInHierarchy(startClass: Class<*>, fieldName: String): Field? {
-            var current: Class<*>? = startClass
-            while (current != null && current != Any::class.java) {
-                val found = current.declaredFields.firstOrNull { it.name == fieldName }
-                if (found != null) {
-                    found.isAccessible = true
-                    return found
-                }
-                current = current.superclass
-            }
-            return null
-        }
-
         private fun findComposeContainerHost(start: Component): Component? = generateSequence(start.parent) { it.parent }
             .firstOrNull { candidate ->
                 candidate.javaClass.declaredFields.any { it.name == "_composeContainer" }
             }
-
-        private fun syncLayerPixelGeometryIfNeeded(layer: SkiaLayer) {
-            val desired = if (subpixelTextEnabled && !layer.transparency) {
-                DesktopClearTypeConfig.systemPixelGeometry
-            } else {
-                PixelGeometry.UNKNOWN
-            }
-            if (appliedPixelGeometry == desired && layer.pixelGeometry == desired) return
-            appliedPixelGeometry = desired
-            runCatching {
-                val field = SkiaLayer::class.java.getDeclaredField("pixelGeometry")
-                field.isAccessible = true
-                val current = field.get(layer) as? PixelGeometry
-                if (current != desired) {
-                    field.set(layer, desired)
-                    // 将 Direct3DContextHandler.currentWidth 置 0，使下一帧立即按新的 SurfaceProps(pixelGeometry) 重建 DXGI Surface
-                    val redrawer = SkiaLayer::class.java.methods
-                        .firstOrNull { it.name.startsWith("getRedrawer") && it.parameterCount == 0 }
-                        ?.invoke(layer)
-                    if (redrawer != null) {
-                        val ctxField = redrawer.javaClass.declaredFields.firstOrNull { it.name == "contextHandler" }
-                        if (ctxField != null) {
-                            ctxField.isAccessible = true
-                            val ctxHandler = ctxField.get(redrawer)
-                            if (ctxHandler != null) {
-                                val widthField = ctxHandler.javaClass.declaredFields.firstOrNull { it.name == "currentWidth" }
-                                widthField?.isAccessible = true
-                                widthField?.setInt(ctxHandler, 0)
-                            }
-                        }
-                    }
-                    layer.needRender()
-                }
-            }
-        }
 
         fun dispose() {
             window.removePropertyChangeListener("graphicsConfiguration", graphicsConfigListener)

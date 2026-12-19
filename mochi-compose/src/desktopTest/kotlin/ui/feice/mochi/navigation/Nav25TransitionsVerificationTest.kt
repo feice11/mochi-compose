@@ -399,17 +399,19 @@ class Nav25TransitionsVerificationTest {
                     endLum = endLum,
                 )
 
-                // 2) 1x 常速预测性返回跟手与取消恢复
+                // 2) 1x 常速预测性返回跟手与取消恢复（对齐 v0.3.0：手势驱动 entry.back / slideProgress，取消后 back 归零）
                 backInput.start()
                 repeat(2) { stepFrame() }
                 backInput.progress(0.45f)
                 repeat(6) { stepFrame() }
+                val effectiveBackProgress = slideProgress(entry1x)
                 assertTrue(
-                    "${tc.label} 预测性返回应驱动进度回退（实测 ${entry1x.progress.value}）",
-                    entry1x.progress.value < 0.88f,
+                    "${tc.label} 预测性返回应驱动跟手进度回退（实测 effective=$effectiveBackProgress, back=${entry1x.back.value}）",
+                    effectiveBackProgress < 0.88f,
                 )
                 backInput.cancel()
                 repeat(55) { stepFrame() }
+                assertEquals("${tc.label} 预测性返回取消后 back 应归零", 0f, entry1x.back.value, 1e-3f)
                 assertEquals("${tc.label} 预测性返回取消后应恢复 1f", 1f, entry1x.progress.value, 1e-3f)
 
                 // 3) 1x 常速退出：校验无闪底

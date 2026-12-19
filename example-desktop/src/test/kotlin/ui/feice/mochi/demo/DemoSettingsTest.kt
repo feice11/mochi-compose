@@ -23,7 +23,6 @@ class DemoSettingsTest {
         val first = DemoAppearance(settings("appearance"))
         assertTrue(first.glass)
         first.serif = true
-        first.subpixelText = !first.subpixelText
         first.controller.colorSchemeMode = ColorSchemeMode.Dark
         first.controller.contrastLevel = 0.25
         first.finishOnboarding()

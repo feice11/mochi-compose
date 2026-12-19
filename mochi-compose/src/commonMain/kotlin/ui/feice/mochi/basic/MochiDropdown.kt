@@ -339,12 +339,8 @@ internal fun DropdownCore(
     val engine = rememberMochiEngine(
         expanded = expanded,
         onExpandedChange = onExpandedChange,
-        // 0.3.0 之后新增的 MochiItem.onClick：选中时先执行条目自己的回调，再回调 onItemClick
-        onItemClick = { i ->
-            items.getOrNull(i)?.onClick?.invoke()
-            onItemClick(i)
-        },
-        itemCount = items.size,
+        items = items,
+        onItemClick = onItemClick,
         style = style,
         motion = menuMotion,
         dismissDelayMillis = behavior.dismissDelayMillis,
@@ -391,7 +387,7 @@ internal fun DropdownCore(
     val barFlex = if (group == null) LocalBarFlex.current else null
     if (barFlex != null) {
         barFlex.visual = if (buttonGlass != null) flex else null
-        barFlex.extraScale = { if (engine.overlayReady && !keepAnchorInPlace) 1f else press.value }
+        barFlex.extraScale = { if (engine.overlayReady && !engine.anchorShown) 1f else press.value }
     }
     val flexScope = rememberCoroutineScope()
     val previewOnly = LocalMochiPreviewOnly.current
@@ -449,8 +445,9 @@ internal fun DropdownCore(
                 // 浮层接手画整个按钮组时，组自己不画，这一格照常录进组的内容里（浮层按组画它）
                 // 按钮组里的一格自己从不藏：组藏不藏由浮层管（group.hidden，整组一起），
                 // 不然浮层就绪、动画还没开始的那一帧这一格先没了，组里少一个图标
-                if (engine.overlayReady && group == null && !keepAnchorInPlace) {
-                    // 按 0.3.0：非留原位模式下浮层就绪后按钮由浮层接手画，原位隐藏
+                if (engine.overlayReady && group == null && !engine.anchorShown) {
+                    // 按 0.3.0：面板盖住入口（包裹）时浮层就绪后按钮由浮层接手画，原位隐藏；
+                    // 面板不盖住入口时（留原位，含浮层按最终几何判定的情况）入口始终自己画
                     alpha = 0f
                     return@graphicsLayer
                 }
@@ -464,7 +461,7 @@ internal fun DropdownCore(
                 }
                 val s = if (group != null) 1f else press.value
                 // 菜单打开后按钮由浮层接手时形变不再叠上去；留原位模式下按钮始终由原位节点自己驱动形变
-                val stretch = buttonGlass != null && (!engine.overlayReady || keepAnchorInPlace)
+                val stretch = buttonGlass != null && (!engine.overlayReady || engine.anchorShown)
                 scaleX = s * (if (stretch) flex.flexX else 1f)
                 scaleY = s * (if (stretch) flex.flexY else 1f)
                 translationX = if (stretch) flex.shift.x else 0f
@@ -513,7 +510,7 @@ internal fun DropdownCore(
             LocalButtonGroupRowHeight provides null,
         ) {
             engine.Overlay(
-                anchorOnScreen = anchor.observed(),
+                anchorOnScreen = { anchor.observed() },
                 trigger = trigger,
                 items = items,
                 selectedIndex = selectedIndex,
@@ -524,6 +521,8 @@ internal fun DropdownCore(
                 content = content,
                 contentPadding = contentPadding,
                 group = group,
+                // 选择列表（选项菜单，含操作确认）：面板最终不盖住入口时入口留原位；弹出层与提示气泡保持原编排
+                keepAnchorWhenApart = content == null && group == null,
                 anchorContent = buttonContent,
             )
         }

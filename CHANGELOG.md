@@ -1,7 +1,24 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.5.10 — 2026-12-19
 
+- Source morphs (card to page) use the springs and frame-paced clock from 0.4.0 again: 350 ms size and corners, 375 ms position, and a slight bounce on close. A slow first frame no longer makes the page jump ahead. Regular pushes and the back gesture are unchanged.
+  从来源卡片变形打开整页恢复 0.4.0 的弹簧与按帧推进的时钟：大小与圆角 350ms，位置 375ms，收回带轻微回弹。新页面首帧较慢时不再直接跳到半路。普通侧推与返回手势不变。
+- A dropdown, list picker, button-group or long-press entry now stays in place when the opened panel does not cover it. The panel uses the detached animation from 0.4.0: it grows from the edge of the entry on interruptible springs, a short metaball neck joins solid panels to the entry, and it merges back on close. Panels that cover the entry keep the pill morph.
+  下拉菜单、选择列表、按钮组与长按菜单的面板不盖住入口时，入口留在原位。面板使用 0.4.0 的分离动画，由可打断的弹簧从入口边缘长出，纯色面板与入口之间有一小段融球颈，收起时融回入口。盖住入口时仍是胶囊变形。
+- Solid top-bar buttons are opaque on every top-bar style. They were 75% opaque over frosted, gradient-blur and translucent-fade bars.
+  纯色顶栏按钮在所有顶栏样式上都不透明；此前在毛玻璃、渐变模糊与半透明渐隐顶栏上为 75% 不透明度。
+- `MochiContextMenu` previews no longer stretch a neck or cast a slanted shadow between the card and the menu. The menu and accessory follow the moving card edge, the preview keeps its own margins, and tapping the preview fades it out in place instead of shrinking it back.
+  修复 `MochiContextMenu` 预览开合时卡片与菜单之间拉出颈部和斜向阴影的问题。菜单与附件跟着卡片边缘一起移动，预览内容保留自身边距；轻点预览时原地淡出，不再缩回入口。
+- `MochiSheet` ignores a leftover keyboard height once the system reports the keyboard as hidden, which could leave an empty strip below sheet and browser content.
+  系统报告键盘已收起后，`MochiSheet` 不再计入残留的键盘高度，避免面板与浏览器内容下方空出一截。
+
+## 0.5.5 — 2026-12-18
+
+- Restored menu features that were removed when the menu engine went back to 0.3.0: submenus (content swaps in place with a height spring, no horizontal slide), custom `panel` content, the `MochiContextMenu` long-press rich preview with backdrop blur, the menu scrollbar (shown while the user scrolls), the reaction bar, and checked, disabled and divider items on `MochiItem`. Open and close animations, the picker pill morph and the in-place button-group droplet are unchanged frame for frame. Disabled or empty context menus no longer announce a long-press action, and menus stay inside the safe area when the keyboard leaves less than one row.
+  恢复菜单引擎回退到 0.3.0 时移除的功能：二级菜单（原地换内容加高度弹簧，不横滑）、自定义 `panel` 面板、`MochiContextMenu` 长按富预览与背景模糊、菜单滚动条（用户滚动时显示）、表情回应条，以及 `MochiItem` 的勾选、禁用与分割线。开合动画、选择列表胶囊变形与按钮组原位水滴逐帧不变。不可用或没有菜单项的上下文菜单不再宣告长按动作；键盘挡得只剩不到一行时菜单仍收在安全区内。
+- Removed the desktop ClearType subpixel text option (`subpixelText`, `isMochiSubpixelTextDefaultEnabled`, and `ProvideMochiDesktopTypography`) and the Theme tab toggle; desktop windows now use Compose's default grayscale anti-aliasing.
+  移除桌面端「锐利文字（ClearType）」选项（`subpixelText`、`isMochiSubpixelTextDefaultEnabled` 与 `ProvideMochiDesktopTypography`）及示例「主题」页开关，桌面窗口回到 Compose 默认灰度抗锯齿。
 - Full-screen sheets (`MochiSheet` and `MochiShareSheet`) now hand downward drags back to the sheet once inner content scrolls to the top, keep the expanded header below `MochiWindowTitleBar` on desktop, and settle to half height or dismiss by drag distance and release velocity. Fixed gray and black backdrop flashes and short durations in Material 3 page transitions (`MaterialSharedAxisX/Y/Z`, `MaterialFadeThrough`, `MaterialFade`, and `MaterialContainerTransform`), and added four Mochi presets to [`MochiPageTransition`](docs/guide/navigation.md): `MochiDepthPush`, `MochiCardLift`, `MochiBottomPush`, and `MochiBlurFade`.
   全屏状态下的底部面板（`MochiSheet` 与 `MochiShareSheet`）在内部列表滚回顶部后继续下拉可直接跟手下移，桌面端展开时避让 `MochiWindowTitleBar` 拖拽热区，松手按位移与速度退回半屏或关闭。修复 Material 3 页面转场（`MaterialSharedAxisX/Y/Z`、`MaterialFadeThrough`、`MaterialFade`、`MaterialContainerTransform`）进出闪灰闪黑与时长过短的问题，并在 [`MochiPageTransition`](docs/zh_CN/guide/navigation.md) 中新增 `MochiDepthPush`、`MochiCardLift`、`MochiBottomPush`、`MochiBlurFade` 四种转场预设。
 

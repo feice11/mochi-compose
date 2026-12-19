@@ -9,7 +9,7 @@
 | Scenario | Setup | Toolbar behavior |
 |---|---|---|
 | Expand a card or icon into a full page | `mochiNavSource` + `push(route, from = key)` | The entire page, including its top bar, morphs out of and back into the source |
-| Push from a list into a detail or settings child page | `push(route)` (omit `from`) | Android slides horizontally with shared toolbar controls; Desktop transitions top-to-bottom below the stationary top bar with square window corners |
+| Push from a list into a detail or settings child page | `push(route)` (omit `from`) | Both Android and Desktop slide horizontally with shared toolbar controls (Desktop full-bleed omits fallback corner rounding) |
 | Select a transition preset per route or per navigation | `MochiNavHost(..., pageTransition = ...)` or `push(route, transition)` | Applies any of the 15 public `MochiPageTransition` presets |
 | Multi-page sheet navigation | Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` | Inner pushes share the sheet toolbar; back pops child pages before dismissing the sheet |
 
@@ -79,7 +79,7 @@ When opening a card, the `key` in `push("map/$id", from = key)` must match `moch
 | `corners` | `MochiScreenCorners?` | `null` | Corner-radius override; `null` inherits the sheet outline inside a sheet and uses physical screen corners elsewhere; pass `MochiScreenCorners.None` to disable inner transition rounding |
 | `predictiveBack` | `Boolean` | `LocalMochiPredictiveBack.current` | Shows system predictive-back gesture previews; when `false`, regular back presses and in-app full-screen swipe-back remain active, and nested hosts/sheets inherit the setting |
 | `windowGlass` | `Boolean` | `true` | Records the outermost host's page as a window backdrop for overlays (menus, alerts, sheets) and shared-bar glass controls; pass `false` on pages containing a `WebView` or other native views |
-| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | Host default preset when no explicit preset is provided (`IosPush` on Android, `DesktopVertical` on Desktop) |
+| `defaultTransition` | `MochiPageTransition` | `MochiNavDefaults.defaultTransition()` | Host default preset when no explicit preset is provided (`IosPush` on both Android and Desktop) |
 | `pageTransition` | `(route: String) -> MochiPageTransition` | `{ defaultTransition }` | Maps destination routes to a `MochiPageTransition`; overridden when `nav.push(route, transition)` specifies one explicitly |
 | `durationScale` | `Float` | `1f` | Multiplier applied to transition spring timing (for example `3f` for 3x slow-motion inspection, multiplied with `navigator.durationScale`) |
 | `content` | `@Composable (route: String) -> Unit` | Required | Renders page content for each route |
@@ -90,11 +90,11 @@ Every preset is driven by `MochiSprings` and `MochiMotionTokens`, supporting ent
 
 | Preset | Motion characteristics |
 |---|---|
-| `DesktopVertical` | Desktop platform default: keeps square `0px` window corners without artificial rounding; enters top-to-bottom below stationary `MochiDesktopTopBar` and exits symmetrically bottom-to-top without scaling the underlying window |
-| `IosPush` | Android platform default: full-width horizontal push from trailing edge with `30%` parallax recession, dimming scrim, and in-place shared toolbar morphing |
+| `DesktopVertical` | Optional vertical shared-axis preset: outgoing body shifts `24.dp` downward and fades out during the first `35%`, then incoming body drops from `-24.dp` and fades in (symmetrically reversed on pop); keeps `0px` square window corners, `1.0x` base scale, a stationary top bar with title blur transition, and in-place shared toolbar morphing |
+| `IosPush` | Android and Desktop platform default: full-width horizontal push from trailing edge with `30%` parallax recession, dimming scrim (Desktop full-bleed omits fallback corner rounding), and in-place shared toolbar morphing |
 | `IosModal` | iOS page-sheet modal: rises from the bottom with continuous rounded top corners and a top stack gap while the underlying page recedes to `0.94x` with dimming; supports downward swipe-to-dismiss |
 | `IosCover` | iOS full-screen cover: opaque full-bleed page rises from the bottom while the underlying page stays at `1.0x` and dims; supports downward swipe-to-dismiss |
-| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or scales an opaque destination page from `0.88x` to `1.0x` over a dimmed receding parent with soft edge feathering when `from` is omitted |
+| `IosZoom` | iOS 18 `.zoom`: morphs from a registered `mochiNavSource` card along a G2 continuous contour with non-overlapping 30% fade-through when `from = key` is passed, or performs a staggered non-overlapping depth zoom (`1.0x -> 1.06x` fade-out followed by `0.90x -> 1.0x` fade-in) when `from` is omitted |
 | `MochiDepthPush` | Mochi depth push: slides the incoming page across full width with `26.dp` moving G2 corners while the underlying page scales to `0.93x`, shifts `-12%`, and rounds its G2 corners under a dimming scrim |
 | `MochiCardLift` | Mochi card lift: expands a registered `mochiNavSource` card on `MochiMotionTokens.Present` and closes on `Page` without bounce when `from = key` is passed, or lifts a `28.dp` G2 rounded card from `+56.dp` and `0.92x` over a `0.95x` dimmed base when `from` is omitted |
 | `MochiBottomPush` | Mochi bottom push: pushes the incoming page up from the bottom edge with `26.dp` G2 top corners while shifting the underlying page `-22%` upward at `0.96x` with dimming; supports downward swipe-to-dismiss |
@@ -112,10 +112,10 @@ Override individual motion or color tokens through `MochiNavDefaults.spec(...)`:
 
 | Parameter | Type | Default (`MochiNavDefaults.spec()`) | Description |
 |---|---|---|---|
-| `open` | `AnimationSpec<Float>` | `MochiSprings.smooth(300, visibilityThreshold = 0.0005f)` | Size, corner-radius, and open cross-fade spring for source morphs (settles smoothly with zero bounce) |
-| `close` | `AnimationSpec<Float>` | `MochiSprings.smooth(300, visibilityThreshold = 0.0005f)` | Size and corner-radius spring when shrinking back into a source |
-| `openMove` | `AnimationSpec<Float>` | `MochiSprings.snappy(300, visibilityThreshold = 0.0005f)` | Center-position spring when opening from a source (`0.15` slight overshoot) |
-| `closeMove` | `AnimationSpec<Float>` | `MochiSprings.snappy(300, visibilityThreshold = 0.0005f)` | Center-position spring when closing back into a source |
+| `open` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, visibilityThreshold = 0.0002f)` | Size, corner-radius, and open cross-fade spring for source morphs (settles smoothly with zero bounce) |
+| `close` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | Size and corner-radius spring when shrinking back into a source |
+| `openMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(375, visibilityThreshold = 0.0002f)` | Center-position spring when opening from a source (no overshoot) |
+| `closeMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | Center-position spring when closing back into a source |
 | `cancel` | `AnimationSpec<Float>` | `MochiMotions.responseSpring(0.35f, 1f)` | Spring restoring full screen when predictive back or swipe-back cancels |
 | `push` | `AnimationSpec<Float>` | `MochiMotionTokens.Page` | Critically damped spring shared by push open and close, preserving velocity on mid-flight reversal |
 | `underScale` | `Float` | `1f` | Scale of the covered page during source morphs; `1f` keeps it stationary, values below `1f` scale around center |
@@ -178,7 +178,7 @@ fun NavigationBasics() {
 ### Container morphing and mid-flight interruption
 
 - **Full-card recording and layer scaling**: Attach `Modifier.mochiNavSource(key, cornerRadius, color)` to the outer card or icon container. While the destination entry is open or transitioning, the original element hides in place and `MochiNavHost` draws both the recorded card layer and the full-screen-measured destination page inside the morphing container via `graphicsLayer` transforms and a G2 path clip, without re-laying out the page each frame.
-- **Dual springs and staged cross-fading**: Container size and corner radii follow `open` / `close` (`smooth 300ms`), while center position follows `openMove` / `closeMove` (`snappy 300ms`). On open, the card recording fades out early along progress while page content overlaps with a fade-in; on close, opacity runs on a separate short fade clock (`MochiMotionTokens.Fade`, ~`150ms`) that covers the page with `color` before revealing the card recording, avoiding three translucent layers overlapping in the spring tail. Wide source cards (wider than `60%` of the host) tie card visibility directly to the container's height ratio. If the source card has scrolled off screen or detached, the transition falls back to a centered `0.84f..1f` scale and fade.
+- **Dual springs and staged cross-fading**: Container size and corner radii follow `open` / `close` (`smooth 350ms`, with a slight bounce on close), while center position follows `openMove` / `closeMove` (`smooth 375ms` / `350ms`). On open, the card recording fades out early along progress while page content overlaps with a fade-in; on close, opacity runs on a separate short fade clock (~`210ms`) that covers the page with `color` before revealing the card recording, avoiding three translucent layers overlapping in the spring tail. Wide source cards (wider than `60%` of the host) tie card visibility directly to the container's height ratio. If the source card has scrolled off screen or detached, the transition falls back to a centered `0.84f..1f` scale and fade.
 - **Interruption and reopening**: Users can swipe back while a page is still opening without waiting for it to settle, and tapping the visible area of a shrinking page reopens it immediately from its current bounds, velocity, and layer opacities.
 - **Underlying page and occluders (`mochiNavOccluder`)**: By default the covered page stays at full scale (`underScale = 1f`), preserving composition, scroll state, and source coordinates while dimming with `sourceScrim`, and skips drawing once fully covered. `MochiTitleBar`, `mochiScrollEdgeFade`, `MochiTabBar`, and `MochiBottomToolbar` include `mochiNavOccluder()` automatically (attach it to the outer box of custom floating bars): when a card sits partially under a top or bottom bar, the host draws an occluder copy clipped inside the morphing G2 container outline and fades it out over `0..0.5` progress so the container starts beneath the bar without double-painting shadows, while glass bars on the covered page sample the morphing container through an internal cover backdrop.
 

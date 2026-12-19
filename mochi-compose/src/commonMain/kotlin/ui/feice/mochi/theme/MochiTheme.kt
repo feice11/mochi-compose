@@ -184,10 +184,15 @@ public fun MochiHostTheme(
     content: @Composable () -> Unit,
 ) {
     MochiRendererEffect()
-    val defaultIndication = mochiPressIndication(
-        shape = shapes.small,
-        overlay = colors.onSurface.copy(alpha = if (colors.isDark) 0.10f else 0.07f),
-    )
+    // 宿主接管控件时沿用宿主自己的按压反馈，只有 Mochi 控件才换成 Mochi 的。
+    val defaultIndication = if (controls == null) {
+        mochiPressIndication(
+            shape = shapes.small,
+            overlay = colors.onSurface.copy(alpha = if (colors.isDark) 0.10f else 0.07f),
+        )
+    } else {
+        LocalIndication.current
+    }
     CompositionLocalProvider(
         LocalMochiHostControls provides controls,
         LocalMochiColorScheme provides colors,

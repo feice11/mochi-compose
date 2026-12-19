@@ -10,13 +10,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.util.Properties
-import ui.feice.mochi.window.isMochiSubpixelTextDefaultEnabled
 
 internal val supportsWallpaperColors = false
 internal val supportsLegacyLiquidGlass = false
 internal val supportsForceGlsl = false
-internal val supportsDesktopSubpixelText = true
-internal val defaultDesktopSubpixelText = isMochiSubpixelTextDefaultEnabled
 
 @Composable
 internal fun rememberDemoSettings(name: String): DemoSettings = remember(name) { DemoSettings(name) }

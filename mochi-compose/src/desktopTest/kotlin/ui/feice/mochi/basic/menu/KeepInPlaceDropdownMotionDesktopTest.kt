@@ -73,6 +73,9 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lightColorScheme
 import ui.feice.mochi.theme.mochiGlassMaterials
 
+/** 收起尾段入口先由浮层画、再交还页面：两边只有一像素边缘的抗锯齿不同 */
+private const val EdgeAaDiff = 26
+
 /**
  * 验证「非包裹且入口按钮留在原位」的下拉菜单复用包裹模式的同一套水滴托盘开合动画：
  * 1) 导出纯色与液态玻璃下「包裹模式 vs 非包裹留原位」开/合各 10 帧对照拼图到 artifacts/menu27/；
@@ -170,7 +173,7 @@ class KeepInPlaceDropdownMotionDesktopTest {
             val firstNear = vsRest.indexOfFirst { it <= 6 }
             assertTrue("收起后应回到静止状态", firstNear >= 0)
             for (i in firstNear until vsRest.size) {
-                assertTrue("收起尾段第 $i 帧不应闪烁跳变：diff=${vsRest[i]}", vsRest[i] <= 10)
+                assertTrue("收起尾段第 $i 帧不应闪烁跳变：diff=${vsRest[i]}", vsRest[i] <= EdgeAaDiff)
             }
         } finally {
             scene.close()
@@ -178,7 +181,7 @@ class KeepInPlaceDropdownMotionDesktopTest {
     }
 
     @Test
-    fun listPickerRowPreservesV030ChipMorphBehavior() {
+    fun listPickerRowKeepsEntryInPlaceWhenPanelOpensApart() {
         for (glass in listOf(false, true)) {
             val mats = if (glass) mochiGlassMaterials() else MochiMaterials()
             val scene = ImageComposeScene(width = 420, height = 360, density = Density(1.5f), layoutDirection = LayoutDirection.Ltr) {
@@ -228,9 +231,9 @@ class KeepInPlaceDropdownMotionDesktopTest {
                 )
                 repeat(12) { pump() }
                 val midOpen = pump()
-                // 0.3.0 选择列表：原位胶囊隐藏并缩成水滴融进下方列表，因此原胶囊中心区域在打开中段相对静止态必然发生变化
-                val chipDiff = maxChannelDiff(midOpen, rest, 280..365, 42..74)
-                assertTrue("MochiListPickerRow (glass=$glass) 应保持 0.3.0 胶囊参与水滴变形行为：chipDiff=$chipDiff", chipDiff > 12)
+                // 面板开在入口旁边、不盖住它：入口文字全程留在原位
+                val chipDiff = maxChannelDiff(midOpen, rest, 300..350, 50..66)
+                assertTrue("MochiListPickerRow (glass=$glass) 打开途中入口应留在原位：chipDiff=$chipDiff", chipDiff <= 24)
                 repeat(28) { pump() }
                 // 点击外部空白关闭
                 scene.sendPointerEvent(
@@ -243,7 +246,7 @@ class KeepInPlaceDropdownMotionDesktopTest {
                     position = androidx.compose.ui.geometry.Offset(30f, 320f),
                     timeMillis = nowNs / 1_000_000L + 8L,
                 )
-                repeat(40) { pump() }
+                repeat(60) { pump() }
                 val settled = pump()
                 val restDiff = maxChannelDiff(settled, rest, 0 until rest.width, 0 until rest.height)
                 assertTrue("MochiListPickerRow (glass=$glass) 收起后应完整复原：diff=$restDiff", restDiff <= 4)
@@ -413,8 +416,9 @@ class KeepInPlaceDropdownMotionDesktopTest {
                 peakBottom >= settledBottom + 1,
             )
 
-            // 校验留原位入口全程可见、无双层文字重影（取入口上半部内部区域，避开下方分离面板的顶部环境阴影）
-            val entryUpperXs = (keepEntryRect.left.roundToInt() + 8)..(keepEntryRect.right.roundToInt() - 8)
+            // 校验留原位入口全程可见、无双层文字重影（取入口上半部内部区域，两端圆角外面会有融球颈经过，不算）
+            val entryInset = (keepEntryRect.height * 0.3f).roundToInt()
+            val entryUpperXs = (keepEntryRect.left.roundToInt() + entryInset)..(keepEntryRect.right.roundToInt() - entryInset)
             val entryUpperYs = (keepEntryRect.top.roundToInt() + 6)..(keepEntryRect.top + keepEntryRect.height * 0.62f).roundToInt()
             for (idx in keepOpenMaps.indices) {
                 val entryDiff = maxChannelDiff(keepOpenMaps[idx], keepRest, entryUpperXs, entryUpperYs)
@@ -475,7 +479,7 @@ class KeepInPlaceDropdownMotionDesktopTest {
             for (i in keepFirstNear until keepVsRest.size) {
                 assertTrue(
                     "$tag 非包裹留原位收起尾段第 $i 帧不应出现交接闪烁（首次接近帧 $keepFirstNear，diff=${keepVsRest[i]}）",
-                    keepVsRest[i] <= 10,
+                    keepVsRest[i] <= EdgeAaDiff,
                 )
             }
         } finally {

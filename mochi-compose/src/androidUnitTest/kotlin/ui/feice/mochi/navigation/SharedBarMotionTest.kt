@@ -261,7 +261,7 @@ class SharedBarMotionTest {
             assertTrue(page.backActive && page.morphReverse)
             val held = checkNotNull(page.barMotion.pose)
             assertTrue(held.outer in 0.1f..0.9f)
-            assertEquals(page.progress.value, held.outer, 0.001f)
+            assertEquals(slideProgress(page), held.outer, 0.001f)
             dispatcher.dispatchOnBackCancelled()
         }
         var bounced = false

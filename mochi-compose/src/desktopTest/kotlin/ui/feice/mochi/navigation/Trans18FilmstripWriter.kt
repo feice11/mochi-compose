@@ -31,10 +31,10 @@ internal data class FilmstripRow(
 internal data class CapturedAnimFrame(val progress: Float, val image: BufferedImage)
 
 internal object Trans18FilmstripWriter {
-    fun resolveOutDir(): File? {
+    fun resolveOutDir(subdir: String = "artifacts/trans18"): File? {
         val cwd = File(System.getProperty("user.dir") ?: return null)
         val repoRoot = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile ?: return null
-        return File(repoRoot, "artifacts/trans18").takeIf { it.isDirectory }
+        return File(repoRoot, subdir).takeIf { it.isDirectory }
     }
 
     fun captureBufferedImage(scene: ImageComposeScene, timeNanos: Long): BufferedImage {
@@ -62,8 +62,13 @@ internal object Trans18FilmstripWriter {
         }
     }
 
-    fun writeFilmstripSheetIfConfigured(fileName: String, sheetTitle: String, rows: List<FilmstripRow>) {
-        val outDir = resolveOutDir() ?: return
+    fun writeFilmstripSheetIfConfigured(
+        fileName: String,
+        sheetTitle: String,
+        rows: List<FilmstripRow>,
+        subdir: String = "artifacts/trans18",
+    ) {
+        val outDir = resolveOutDir(subdir) ?: return
         if (rows.isEmpty()) return
         val firstFrame = rows.first().frames.first()
         val frameW = firstFrame.width

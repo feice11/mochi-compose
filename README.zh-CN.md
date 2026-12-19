@@ -20,19 +20,19 @@
 
 Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供 iOS 风格的分组列表、折叠大标题和从按钮展开的菜单。核心模块不依赖 `material3`。
 
-Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更，且不随 Maven Central 发布。
+Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更。Maven Central 产物包含 desktop 变体。
 
 **试用当前分支的示例应用**　可[在 Windows 上运行](#windows-示例)或构建 Android 应用。进入「主题 → 语言」切换简体中文、English 或 Español。搜索「毛玻璃」可试用材质预设，在「关于 → 应用接入指南」可复制 Compose 示例。
 
 ## 安装
 
-从 Material 3 逐页迁移时，可用 [`mochi-material3`](docs/zh_CN/guide/material3.md) 沿用现有主题。迁完后移除桥接模块。新接口见 [Unreleased](CHANGELOG.md#unreleased)。
+从 Material 3 逐页迁移时，可用 [`mochi-material3`](docs/zh_CN/guide/material3.md) 沿用现有主题。迁完后移除桥接模块。新接口见 [更新日志](CHANGELOG.md)。
 
-Maven Central 上的 Mochi `0.5.0` 仅适用于 AndroidX Compose（`minSdk` 23）。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
+Maven Central 上的 Mochi `0.5.10` 适用于 AndroidX Compose（`minSdk` 23），并包含 Alpha 阶段的 desktop 变体。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.5.0")
+    implementation("io.github.feice11:mochi-compose:0.5.10")
 }
 ```
 
@@ -40,13 +40,13 @@ dependencies {
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-icons:0.5.0")
-    implementation("io.github.feice11:mochi-ios:0.5.0")
-    implementation("io.github.feice11:mochi-nothing:0.5.0")
+    implementation("io.github.feice11:mochi-icons:0.5.10")
+    implementation("io.github.feice11:mochi-ios:0.5.10")
+    implementation("io.github.feice11:mochi-nothing:0.5.10")
 }
 ```
 
-**按版本选择骨架。** [0.5.0 应用骨架](https://github.com/feice11/mochi-compose/blob/v0.5.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide，请与上面的依赖配套。仍使用 Ionicons 的项目可参考 [0.3.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。旧版 `0.1.x` 仍使用 JitPack（`com.github.feice11:mochi-compose`）。
+**按版本选择骨架。** [0.5.10 应用骨架](https://github.com/feice11/mochi-compose/blob/v0.5.10/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide，请与上面的依赖配套。仍使用 Ionicons 的项目可参考 [0.3.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。旧版 `0.1.x` 仍使用 JitPack（`com.github.feice11:mochi-compose`）。
 
 ## 用法
 

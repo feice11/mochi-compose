@@ -536,9 +536,10 @@ class EffectsAndCoreBugFixTest {
 
             rule.runOnIdle { showDigit = false }
 
-            // presence 因行程极短先归零（wheelWidth == 0），此时 shift 仍在行内可见区反向减速下沉，onRetire 绝不能提前触发闪灭
+            // presence 先归零（wheelWidth == 0），此时 shift 仍在行内可见区反向减速下沉，onRetire 绝不能提前触发闪灭；
+            // 宽度过渡是 380ms 临界阻尼，窗口要覆盖到它收住
             var sawZeroSlotBeforeRetire = false
-            for (step in 0 until 12) {
+            for (step in 0 until 40) {
                 rule.mainClock.advanceTimeBy(16L)
                 rule.waitForIdle()
                 if (wheelWidth == 0 && retireCalls == 0) {

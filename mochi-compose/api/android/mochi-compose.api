@@ -2364,7 +2364,7 @@ public final class ui/feice/mochi/basic/TextKt {
 public final class ui/feice/mochi/basic/menu/ComposableSingletons$MenuListKt {
 	public static final field INSTANCE Lui/feice/mochi/basic/menu/ComposableSingletons$MenuListKt;
 	public fun <init> ()V
-	public final fun getLambda$1308383844$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1812617968$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/chart/MochiBarArrangement : java/lang/Enum {

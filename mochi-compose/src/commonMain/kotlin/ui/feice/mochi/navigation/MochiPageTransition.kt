@@ -32,19 +32,20 @@ import ui.feice.mochi.utils.supportsBlur
  *
  * 所有预设统一基于 [MochiSprings] / [MochiMotionTokens] 弹簧令牌驱动，支持推入、返回、中途任意时刻反向打断连续衔接，
  * 以及系统预测性返回、应用内手势返回、桌面端鼠标侧键与 `Alt+←` 返回：
- * - 桌面端默认采用 [DesktopVertical]（全屏保持直角贴窗口、不附加额外圆角；顶栏静止或做标题 `MochiBlurText` 过渡，正文区自上而下进入、返回时向上收起，底层窗口不缩放）；
- * - Android 端默认采用 [IosPush]（保持既有横向视差侧推与共享顶栏原位变形）。
+ * - Android 与桌面端默认均采用 [IosPush]（横向视差侧推、底层压暗与共享顶栏原位变形；桌面端全屏默认不附加回退圆角）；
+ * - [DesktopVertical] 作为可选纵向共享轴预设保留。
  */
 public enum class MochiPageTransition {
     /**
-     * 桌面纵向转场（桌面端平台默认）：
-     * 新页正文自顶栏下方自上而下平推进入，返回时对称向上收起；底层页面仅做轻量纵向视差与柔和压暗、不缩放窗口、不附加圆角。
+     * 桌面纵向共享轴转场（可选预设）：
+     * 旧页正文先行向下微移 `24.dp` 并淡出净空，随后新页正文自上方 `-24.dp` 下落并淡入，任意帧两页内容零重叠；
+     * 返回方向沿垂直轴对称反向（顶页向下微移淡出，底页自上方下落淡入）。顶栏保持原位静止（标题模糊过渡、共享顶栏按钮原位变形），全屏直角、不缩放底层。
      */
     DesktopVertical,
 
     /**
-     * iOS 标准横向侧推（Android 端平台默认）：
-     * 新页自尾端向首端全幅推入，底层页以 `30%` 视差反向退让并压暗，支持共享顶栏控件原位变形。
+     * iOS 标准横向侧推（Android 与桌面端平台默认）：
+     * 新页自尾端向首端全幅推入，底层页以 `30%` 视差反向退让并压暗（桌面端全屏不附加回退圆角，面板内不压暗逻辑与 Android 一致），支持共享顶栏控件原位变形。
      */
     IosPush,
 
@@ -63,7 +64,7 @@ public enum class MochiPageTransition {
     /**
      * iOS 18 缩放展开（Navigation Transition `.zoom`）：
      * 配合 [mochiNavSource] 与 `push(route, MochiPageTransition.IosZoom, from = key)` 时执行完整源卡片到整页的 G2 连续变形；
-     * 未指定来源卡片时新页自 `0.88×` 不透明放大展开，底层页向近处放大至 `1.05×` 并压暗退让，仅缩放层外缘带柔和过渡。
+     * 未指定来源卡片时按纵深缩放交替：旧页向近处放大至 `1.06×` 先行淡出，新页随后自 `0.90×` 放大淡入，避免双页内容重叠。
      */
     IosZoom,
 
@@ -132,7 +133,7 @@ public enum class MochiPageTransition {
 
     public companion object {
         /**
-         * 当前运行平台的默认无源页面转场：Android 为 [IosPush]，Desktop 为 [DesktopVertical]。
+         * 当前运行平台的默认无源页面转场：Android 与 Desktop 均为 [IosPush]（桌面端默认不附加回退圆角）。
          */
         public val PlatformDefault: MochiPageTransition
             get() = platformDefaultPageTransition()
@@ -145,9 +146,9 @@ internal val MochiPageTransition.supportsSourceMorph: Boolean
         this == MochiPageTransition.MaterialContainerTransform ||
         this == MochiPageTransition.MochiCardLift
 
-/** 该转场是否启用 `IosPush` 横向共享顶栏控件分裂/汇合变形（纵向、模态、Mochi 卡片与 Material 轴向切换不混入横向飞栏）。 */
-internal val MochiPageTransition.usesHorizontalSharedBar: Boolean
-    get() = this == MochiPageTransition.IosPush
+/** 该转场是否启用共享顶栏控件原位分裂/汇合变形（适用于全幅整页切换的 [IosPush] 与 [DesktopVertical]；底部升起模态不接管父页顶栏）。 */
+internal val MochiPageTransition.usesSharedTopBar: Boolean
+    get() = this == MochiPageTransition.IosPush || this == MochiPageTransition.DesktopVertical
 
 /** 该转场在完全打开静止（`progress == 1f`）后是否完全遮挡底层页面（[MochiPageTransition.IosModal] 顶部留出堆叠边，不隐藏底层）。 */
 internal val MochiPageTransition.hidesUnderlyingAtRest: Boolean
@@ -156,16 +157,16 @@ internal val MochiPageTransition.hidesUnderlyingAtRest: Boolean
 /** 该转场在转场进行中是否需要在底层页面上方绘制独立压暗遮罩层。 */
 internal val MochiPageTransition.usesUnderScrimOverlay: Boolean
     get() = when (this) {
-        MochiPageTransition.DesktopVertical,
         MochiPageTransition.IosPush,
         MochiPageTransition.IosModal,
         MochiPageTransition.IosCover,
-        MochiPageTransition.IosZoom,
         MochiPageTransition.MochiDepthPush,
         MochiPageTransition.MochiCardLift,
         MochiPageTransition.MochiBottomPush,
         -> true
 
+        MochiPageTransition.DesktopVertical,
+        MochiPageTransition.IosZoom,
         MochiPageTransition.MochiBlurFade,
         MochiPageTransition.MaterialSharedAxisX,
         MochiPageTransition.MaterialSharedAxisY,
@@ -270,8 +271,7 @@ internal val MaterialContainerFallbackCorner = 28.dp
 internal val MochiCardLiftCorner = 28.dp
 internal val MochiCardLiftOffset = 56.dp
 internal val MochiPushMovingCorner = 26.dp
-internal const val DesktopVerticalOverShift = 0.22f
-internal const val DesktopVerticalUnderShift = 0.22f
+internal val DesktopVerticalShift = 24.dp
 internal const val MochiDepthUnderShift = 0.12f
 internal const val MochiBottomUnderShift = 0.22f
 
@@ -333,6 +333,7 @@ internal class NavSlideTransformBuf {
 internal fun computeUnderSlideTransform(
     aboveTr: MochiPageTransition,
     rawCover: Float,
+    aboveReverse: Boolean = false,
     size: Size,
     isRtl: Boolean,
     density: Density,
@@ -345,7 +346,8 @@ internal fun computeUnderSlideTransform(
 
     when (aboveTr) {
         MochiPageTransition.DesktopVertical -> {
-            out.ty = DesktopVerticalUnderShift * size.height * cover
+            // 桌面纵向共享轴：外层保持 0,0 直角整窗与 1.0x 尺寸，旧页在前 ~35% 先行淡出（正文微移由内层承接，顶栏保持原位静止）
+            out.alpha = underSequentialAlpha(cover, aboveReverse)
         }
 
         MochiPageTransition.IosPush -> {
@@ -365,7 +367,8 @@ internal fun computeUnderSlideTransform(
         -> Unit
 
         MochiPageTransition.IosZoom -> {
-            out.scale = lerp(1f, 1.05f, cover)
+            out.scale = lerp(1f, 1.06f, underSequentialShift(cover, aboveReverse))
+            out.alpha = underSequentialAlpha(cover, aboveReverse)
         }
 
         MochiPageTransition.MochiDepthPush -> {
@@ -421,6 +424,7 @@ internal fun computeUnderSlideTransform(
 internal fun computeOverSlideTransform(
     selfTr: MochiPageTransition,
     rawProgress: Float,
+    selfReverse: Boolean = false,
     size: Size,
     activeCorners: MochiScreenCorners,
     fallbackCornerPx: Float,
@@ -448,15 +452,8 @@ internal fun computeOverSlideTransform(
 
     when (selfTr) {
         MochiPageTransition.DesktopVertical -> {
-            val shift = DesktopVerticalOverShift * size.height * (1f - p)
-            out.ty = -shift
-            if (p < 0.999f) {
-                val localTop = shift.coerceIn(0f, size.height)
-                val localBottom = (shift + p * size.height).coerceIn(localTop, size.height)
-                out.clipRect = Rect(0f, localTop, size.width, localBottom)
-                out.hasCustomClipRect = true
-                out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
-            } else if (c != MochiScreenCorners.None) {
+            out.alpha = topSequentialAlpha(p, selfReverse)
+            if (c != MochiScreenCorners.None) {
                 out.setCorners(c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
             }
         }
@@ -486,9 +483,16 @@ internal fun computeOverSlideTransform(
         }
 
         MochiPageTransition.IosZoom -> {
-            out.scale = lerp(0.88f, 1f, p)
-            out.alpha = smoothstep(0f, 0.10f, p)
-            lerpToScreenCorners(with(density) { 20.dp.toPx() }, p)
+            val rem = topSequentialShift(p, selfReverse)
+            out.scale = lerp(1f, 0.90f, rem)
+            out.alpha = topSequentialAlpha(p, selfReverse)
+            val r0 = with(density) { 20.dp.toPx() }
+            out.setCorners(
+                lerp(c.topLeft, r0, rem),
+                lerp(c.topRight, r0, rem),
+                lerp(c.bottomRight, r0, rem),
+                lerp(c.bottomLeft, r0, rem),
+            )
         }
 
         MochiPageTransition.MochiDepthPush -> {

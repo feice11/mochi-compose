@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/desktop-window.md)
 
-> The desktop target is in Alpha. The APIs on this page may change in any release and are not published to Maven Central. Mochi targets Jetpack Compose (AndroidX) first.
+> The desktop target is in Alpha. The APIs on this page may change in any release. Mochi targets Jetpack Compose (AndroidX) first.
 
 The desktop window host `MochiDesktopWindow`, integrated navigation top bar `MochiDesktopTopBar`, full-width scaffold `MochiDesktopTopBarScaffold`, compact window title bar `MochiWindowTitleBar`, traffic-light control cluster `MochiWindowTrafficLights`, window-level back state `MochiWindowBackState`, and desktop hover tooltip `MochiWindowTooltip` live in `ui.feice.mochi.window` (`desktopMain`).
 
@@ -15,7 +15,6 @@ The desktop window host `MochiDesktopWindow`, integrated navigation top bar `Moc
 - **Window-level back routing**: Provides a built-in `MochiWindowBackState` and `NavigationEventDispatcher` host that unifies in-page `BackHandler` callbacks, the mouse back side button (`PointerButton.Back` / `XButton1`), and the `Alt + Left` keyboard shortcut.
 - **Synchronized modal dimming**: When paired with `MochiDesktopTopBar`, `MochiWindowTitleBar`, or `MochiWindowScaffold`, opening an in-window dialog, sheet, or menu dims the top bar in sync with the modal scrim while keeping the outermost window controls interactive above the overlay.
 - **Mouse wheel and Precision Touchpad routing**: Disables Compose Desktop's default 100ms linear wheel tween. Discrete mouse wheel ticks run through a frame-paced exponential decay smoother (`tau = 34ms`) that responds on the initial event frame, accumulates consecutive notches, and stops cleanly at scroll bounds without rubber-banding. Windows Precision Touchpad `WM_MOUSEWHEEL` streams pass through 1:1 with zero buffering, preserving native OS inertia and boundary elasticity.
-- **ClearType subpixel text rasterization**: Controlled by `subpixelText` (defaults to `isMochiSubpixelTextDefaultEnabled`: `true` on Windows, `false` on macOS and Linux) or standalone `ProvideMochiDesktopTypography(subpixelText = ...)`. When enabled on an opaque window with OS ClearType active, aligns `SkiaLayer` pixel geometry to the display's `RGB_H` or `BGR_H` layout and applies `FontSmoothing.SubpixelAntiAlias` with scale-matched `FontHinting` across `MochiTheme.textStyles`. Setting `subpixelText = false` restores Compose's default grayscale anti-aliasing and resets `SkiaLayer` pixel geometry to `UNKNOWN`, taking effect immediately at runtime. Offscreen translucent layers such as liquid-glass bars, frosted surfaces, and active blur transitions keep grayscale anti-aliasing during compositing.
 - **Flicker-free resize and live DPI / resolution sync**: Fills newly exposed areas with the active theme background across both Direct3D `SkiaLayer` passes and native `WM_ERASEBKGND`, and forces synchronous layout before immediate resize presents. Handles `WM_DPICHANGED`, `WM_DISPLAYCHANGE`, and `WM_SETTINGCHANGE` so runtime OS scale or resolution changes realign monitor work-area bounds, child canvas dimensions, `LocalDensity`, and top-bar hit regions.
 
 ```kotlin
@@ -116,7 +115,6 @@ If your application already manages its own undecorated `Window`, call `MochiDes
 | `labels` | `MochiWindowControlLabels` | `MochiWindowControlLabels()` | Accessibility and tooltip labels for back and window control buttons |
 | `backEnabled` | `Boolean` | `true` | Enables mouse side-button and `Alt + Left` window-level back routing |
 | `fallbackOnBack` | `(() -> Boolean)?` | `null` | Fallback handler invoked when no active in-page `BackHandler` consumes back |
-| `subpixelText` | `Boolean` | `isMochiSubpixelTextDefaultEnabled` | Enables ClearType subpixel text rasterization (`true` by default on Windows, `false` on other OSes; reverts to Compose's default grayscale anti-aliasing when `false` and updates immediately at runtime) |
 | `onPreviewKeyEvent` | `(KeyEvent) -> Boolean` | `{ false }` | Preview key listener evaluated before window shortcuts |
 | `onKeyEvent` | `(KeyEvent) -> Boolean` | `{ false }` | Standard window key listener (evaluated before `Alt + Left`) |
 | `titleBarIcon` | `@Composable () -> Unit` | `{}` | Brand icon slot for the default `MochiWindowTitleBar` |
