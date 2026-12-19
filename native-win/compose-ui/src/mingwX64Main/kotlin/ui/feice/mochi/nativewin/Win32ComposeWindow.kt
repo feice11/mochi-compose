@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.Win32CursorIcon
 import androidx.compose.ui.platform.DefaultArchitectureComponentsOwner
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.WindowInfoImpl
 import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
@@ -58,6 +59,9 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.paragraph.FontCollection
+import org.jetbrains.skia.paragraph.ParagraphBuilder
+import org.jetbrains.skia.paragraph.ParagraphStyle
 import platform.posix.fclose
 import platform.posix.fopen
 import platform.posix.fwrite
@@ -127,6 +131,7 @@ import platform.windows.TranslateMessage
 import platform.windows.UINT
 import platform.windows.UpdateWindow
 import platform.windows.WM_ACTIVATE
+import platform.windows.WM_CHAR
 import platform.windows.WM_CLOSE
 import platform.windows.WM_DESTROY
 import platform.windows.WM_ENTERSIZEMOVE
@@ -221,6 +226,13 @@ private fun win32WndProc(hwnd: HWND?, msg: UINT, wParam: WPARAM, lParam: LPARAM)
     return DefWindowProcW(hwnd, msg, wParam, lParam)
 }
 
+private const val VK_PROCESSKEY = 0xE5
+private const val WM_IME_STARTCOMPOSITION_MSG = 0x010Du
+private const val WM_IME_ENDCOMPOSITION_MSG = 0x010Eu
+private const val WM_IME_COMPOSITION_MSG = 0x010Fu
+private const val WM_IME_SETCONTEXT_MSG = 0x0281u
+private const val ISC_SHOWUICOMPOSITIONWINDOW = 0x80000000L
+
 /** 任意原生窗口里按下鼠标时的回调，供组件库区分键盘与指针操作。 */
 object Win32PointerPressHooks {
     private val listeners = mutableListOf<() -> Unit>()
@@ -290,9 +302,13 @@ class Win32ComposeWindow(
         markDirty()
     }
 
+    private val textInput = Win32TextInput { _hwnd }
+    private var suppressChar = false
+
     private val platformContext: PlatformContext = object : PlatformContext by PlatformContext.Empty() {
         override val windowInfo get() = this@Win32ComposeWindow.windowInfo
         override val architectureComponentsOwner get() = archOwner
+        override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing = textInput.run(request)
         override fun setPointerIcon(pointerIcon: PointerIcon) {
             val iconId = (pointerIcon as? Win32CursorIcon)?.resourceId ?: IDC_ARROW
             currentCursorResource = iconId
@@ -502,6 +518,7 @@ class Win32ComposeWindow(
         } ?: error("CreateWindowExW failed for Win32ComposeWindow")
 
         placeInitialWindow(createdHwnd)
+        textInput.setImeEnabled(false)
         createBackend(createdHwnd)
         updateClientSizeFromHwnd(createdHwnd)
         scene.density = _density
@@ -584,6 +601,27 @@ class Win32ComposeWindow(
             WM_MOUSEHWHEEL_MSG -> {
                 val delta = signedHighWord(wParam.toLong()) / WHEEL_DELTA
                 sendScroll(hwnd, lParam, wParam, Offset(delta, 0f))
+                return 0L
+            }
+
+            WM_IME_SETCONTEXT_MSG ->
+                // 组字内容由输入框自己画，不要系统再弹一个组字窗。
+                return DefWindowProcW(hwnd, msg, wParam, lParam and ISC_SHOWUICOMPOSITIONWINDOW.inv())
+
+            WM_IME_STARTCOMPOSITION_MSG -> {
+                textInput.onStartComposition()
+                return 0L
+            }
+
+            WM_IME_COMPOSITION_MSG -> {
+                textInput.onComposition(lParam)
+                markDirty()
+                return 0L
+            }
+
+            WM_IME_ENDCOMPOSITION_MSG -> {
+                textInput.onEndComposition()
+                markDirty()
                 return 0L
             }
 
@@ -748,9 +786,22 @@ class Win32ComposeWindow(
             }
 
             WM_KEYDOWN, WM_SYSKEYDOWN -> {
-                val consumed = sendKeyEvent(translateKeyMessage(wParam, lParam, down = true))
+                // 输入法正在处理的按键，结果会从组字消息送来。
+                if ((wParam.toInt() and 0xFF) == VK_PROCESSKEY) return null
+                // 输入框按重组后的文字计算删除长度与光标；同一帧挤进两次按键时，先把上一次编辑刷进界面。
+                if (textInput.isActive && renderDirty) renderAndPresent()
+                val consumed = sendKeyEvent(translateKeyMessage(wParam, lParam, down = true, typedByChar = textInput.isActive))
+                suppressChar = consumed
                 // 未被消费的系统键（Alt+F4、Alt+空格等）交还 DefWindowProc。
                 if (consumed || msg.toInt() == WM_KEYDOWN) 0L else null
+            }
+
+            WM_CHAR -> {
+                if (!suppressChar) {
+                    textInput.onChar(wParam.toInt().toChar())
+                    markDirty()
+                }
+                0L
             }
 
             WM_KEYUP, WM_SYSKEYUP -> {
@@ -899,6 +950,18 @@ class Win32ComposeWindow(
 }
 
 /**
+ * Skia 只在构造段落时加载 `icudtl.dat`，而断字、光标移动直接调 ICU。
+ * 先建一个空段落，保证界面首次排版之前也能用。
+ */
+private fun loadUnicodeData() {
+    val fonts = FontCollection()
+    val style = ParagraphStyle()
+    ParagraphBuilder(style, fonts).close()
+    style.close()
+    fonts.close()
+}
+
+/**
  * Entry point to run a single-window native Win32 Compose Desktop application on `mingwX64`.
  */
 fun win32ComposeApplication(
@@ -911,6 +974,7 @@ fun win32ComposeApplication(
 ) {
     // 必须在创建任何窗口之前声明 DPI 感知。
     Win32Dpi.enablePerMonitorV2()
+    loadUnicodeData()
     withWin32MainDispatcher { dispatcher ->
         Win32ComposeWindow(
             dispatcher = dispatcher,

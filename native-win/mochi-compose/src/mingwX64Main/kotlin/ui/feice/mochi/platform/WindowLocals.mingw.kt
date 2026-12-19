@@ -1,6 +1,8 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist") // 与桌面端同名的窗口参数，浮层按同一入口读取
+
 package ui.feice.mochi.window
 
 import androidx.compose.runtime.Composable

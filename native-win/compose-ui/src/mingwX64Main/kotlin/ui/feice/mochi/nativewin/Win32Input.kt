@@ -91,7 +91,7 @@ internal fun anyButtonDown(wParam: WPARAM): Boolean =
  * - 扩展位上的回车映射为小键盘回车；
  * - `utf16CodePoint` 用 `ToUnicode`（flag 0x4 不改动死键状态）求出，供快捷键与可打印字符判断。
  */
-internal fun translateKeyMessage(wParam: WPARAM, lParam: LPARAM, down: Boolean): KeyEvent {
+internal fun translateKeyMessage(wParam: WPARAM, lParam: LPARAM, down: Boolean, typedByChar: Boolean = false): KeyEvent {
     val vk = wParam.toInt() and 0xFF
     val scanCode = ((lParam.toLong() ushr 16) and 0xFF).toUInt()
     val extended = ((lParam.toLong() ushr 24) and 0x1L) != 0L
@@ -102,8 +102,10 @@ internal fun translateKeyMessage(wParam: WPARAM, lParam: LPARAM, down: Boolean):
         VK_RETURN -> if (extended) 0x1000DL else VK_RETURN.toLong()
         else -> vk.toLong()
     }
-    val codePoint = if (down) unicodeForKey(vk.toUInt(), scanCode) else 0
     val mods = currentKeyboardModifiers()
+    val unicode = if (down) unicodeForKey(vk.toUInt(), scanCode) else 0
+    // 输入框有焦点时字符由 WM_CHAR 提交，这里不再带字符，否则会输入两次。
+    val codePoint = if (typedByChar && unicode >= 0x20) 0 else unicode
     return KeyEvent(
         key = Key(code),
         type = if (down) KeyEventType.KeyDown else KeyEventType.KeyUp,

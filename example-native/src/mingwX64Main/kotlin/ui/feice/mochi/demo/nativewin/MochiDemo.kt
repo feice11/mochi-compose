@@ -213,7 +213,7 @@ internal fun runStage3Check(outDir: String) {
 
 private fun lParam(p: Offset): Long = ((p.x.roundToInt() and 0xFFFF) or ((p.y.roundToInt() and 0xFFFF) shl 16)).toLong()
 
-private fun click(hwnd: HWND, at: Offset) = drag(hwnd, at, at)
+internal fun click(hwnd: HWND, at: Offset) = drag(hwnd, at, at)
 
 private fun drag(hwnd: HWND, from: Offset, to: Offset) {
     PostMessageW(hwnd, WM_MOUSEMOVE.toUInt(), 0u, lParam(from))

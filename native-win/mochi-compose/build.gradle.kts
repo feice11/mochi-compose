@@ -52,14 +52,17 @@ val syncThirdParty by tasks.registering(Sync::class) {
     filter { line: String ->
         when {
             line == "import dev.drewhamilton.poko.Poko" -> ""
+
             line == "@Poko" -> {
                 poko = true
                 ""
             }
+
             poko && line.startsWith("public class ") -> {
                 poko = false
                 line.replaceFirst("public class ", "@ConsistentCopyVisibility public data class ")
             }
+
             else -> line
         }
     }

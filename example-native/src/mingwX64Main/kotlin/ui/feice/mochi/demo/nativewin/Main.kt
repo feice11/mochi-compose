@@ -82,6 +82,10 @@ fun main(args: Array<String>) {
         runStage3Check(it.substringAfter("=").trim('"'))
         return
     }
+    args.firstOrNull { it.startsWith("--verify-stage4=") }?.let {
+        runStage4Check(it.substringAfter("=").trim('"'))
+        return
+    }
     if (args.isEmpty()) {
         runMochiDemo()
         return
