@@ -104,7 +104,7 @@ fun PlaybackSettings() {
 | Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
-| 扩展 | [新增组件](docs/zh_CN/guide/adding-components.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md) |
+| 扩展 | [新增组件](docs/zh_CN/guide/adding-components.md)、[Android 版本支持](docs/zh_CN/guide/compatibility.md)、[Windows 原生版](docs/zh_CN/guide/windows-native.md) |
 
 使用编程助手时，可提供项目索引 [llms.txt](llms.txt)。说「草稿模式」可先用线框稿确认页面重心、跳转与取舍，再开始实现。
 
@@ -164,6 +164,8 @@ Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Seri
 ```
 
 分发时完整复制 `example-desktop/build/compose/binaries/main/app/Mochi/` 目录，保留其中的运行时。双击目录里的 `Mochi.exe` 即可启动。
+
+示例目录也可以编译成不需要 Java 运行时的 Windows 原生程序，见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
 
 ## 社区
 

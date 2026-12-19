@@ -23,4 +23,3 @@ hs_err_pid*.log
 /docs/zh_CN/components/keyboard.md
 *.zip
 /native-win/.cache/
-/.handoff/gradle.lock

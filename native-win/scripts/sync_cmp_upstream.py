@@ -10,12 +10,15 @@ native-win/<module>/src/mingwX64Main/kotlin.
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import tarfile
 import urllib.request
 from pathlib import Path
 
 CMP_CORE_TAG = "v1.12.2"
+# After bumping the tag, update the checksum from the new archive.
+CMP_CORE_SHA256 = "dc5e99a96869cc1561e72543aa1877593cc96c74ab196f10d64d910691fdc215"
 MIN_FREE_GB = 3.0
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -81,13 +84,18 @@ def check_disk_space(stage: str) -> None:
         )
 
 
-def download_file(url: str, dest: Path) -> None:
+def download_file(url: str, dest: Path, sha256: str) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
     print(f"[download] {url} -> {dest.name}")
     req = urllib.request.Request(url, headers={"User-Agent": "mochi-native-win-sync/1.0"})
     with urllib.request.urlopen(req, timeout=240) as resp, open(tmp, "wb") as out:
         shutil.copyfileobj(resp, out, length=1024 * 1024)
+    with open(tmp, "rb") as downloaded:
+        actual = hashlib.file_digest(downloaded, "sha256").hexdigest()
+    if actual != sha256:
+        tmp.unlink()
+        raise RuntimeError(f"Checksum mismatch for {url}: expected {sha256}, got {actual}")
     tmp.replace(dest)
 
 
@@ -101,7 +109,7 @@ def ensure_upstream_cache() -> Path:
     tar_path = CACHE_DIR / f"cmp-core-{CMP_CORE_TAG}.tar.gz"
     url = f"https://github.com/JetBrains/compose-multiplatform-core/archive/refs/tags/{CMP_CORE_TAG}.tar.gz"
     if not tar_path.is_file():
-        download_file(url, tar_path)
+        download_file(url, tar_path, CMP_CORE_SHA256)
 
     wanted_prefixes: list[str] = []
     for upstream_mod, source_sets in MODULES.values():

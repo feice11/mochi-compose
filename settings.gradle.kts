@@ -25,23 +25,26 @@ include(":mochi-ios")
 include(":mochi-material3")
 include(":mochi-icons")
 include(":mochi-lint")
-include(
-    ":native-win",
-    ":native-win:skiko",
-    ":native-win:compose-ui-geometry",
-    ":native-win:compose-ui-unit",
-    ":native-win:compose-ui-util",
-    ":native-win:compose-ui-graphics",
-    ":native-win:compose-ui-text",
-    ":native-win:compose-animation-core",
-    ":native-win:compose-animation",
-    ":native-win:compose-ui",
-    ":native-win:compose-ui-backhandler",
-    ":native-win:compose-foundation-layout",
-    ":native-win:compose-foundation",
-    ":native-win:mochi-compose",
-    ":example-native",
-)
+// Windows 原生版只能在 Windows 上构建（要用 clang-cl 编 Skia 桥接、用 windres 编图标），其他系统不加载
+if (System.getProperty("os.name").startsWith("Windows")) {
+    include(
+        ":native-win",
+        ":native-win:skiko",
+        ":native-win:compose-ui-geometry",
+        ":native-win:compose-ui-unit",
+        ":native-win:compose-ui-util",
+        ":native-win:compose-ui-graphics",
+        ":native-win:compose-ui-text",
+        ":native-win:compose-animation-core",
+        ":native-win:compose-animation",
+        ":native-win:compose-ui",
+        ":native-win:compose-ui-backhandler",
+        ":native-win:compose-foundation-layout",
+        ":native-win:compose-foundation",
+        ":native-win:mochi-compose",
+        ":example-native",
+    )
+}
 // 键盘、独立输入法、扫描应用和人声分离转换器：按目录是否存在动态加入，公开仓库和 CI 无对应目录时不编译
 listOf("mochi-keyboard", "mochi-ime", "mochi-scan", "mochi-vocal").filter {
     file("$it/build.gradle.kts").exists()

@@ -1,0 +1,60 @@
+# Windows native build
+
+[Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/windows-native.md)
+
+The Windows native build compiles Mochi and the catalog to an `.exe` with Kotlin/Native. It does not need a Java runtime. The native modules are not published to Maven Central, and their API may change at any time. Apps that depend on Mochi should use the [JVM desktop target](../components/desktop-window.md).
+
+## Run the catalog
+
+Download the Windows package from a [GitHub release](https://github.com/feice11/mochi-compose/releases) that includes one. Unzip it and open `MochiNative.exe`. Keep the other files in the same folder.
+
+It needs 64-bit Windows 10 or 11. OpenGL draws the window. If OpenGL is unavailable, the app draws on the CPU.
+
+## Build from source
+
+The build only runs on Windows. Other systems skip the native modules when Gradle loads the project.
+
+1. Install JDK 21, Python 3.11 or later, and an Android NDK. Set `ANDROID_HOME` if the SDK is not in its default folder.
+2. Keep at least 10 GB of free disk space.
+3. Run the package task from the repository root.
+
+```powershell
+./gradlew :example-native:packageNativeZip
+```
+
+The package is written to `example-native/build/distributions/`.
+
+The first build downloads Skia, Skiko and Compose Multiplatform sources, plus the Microsoft C runtime and Windows SDK. Running the build accepts the Microsoft license terms for those files. Versions and SHA-256 checksums are fixed in `native-win/scripts/`.
+
+The optimized link takes about 16 minutes on a 12-thread laptop. Add `-Pmochi.native.fast` while developing to reduce it to about 7 minutes. That build is slower at run time, so do not ship it.
+
+## Source layout
+
+| Path | Contents |
+| --- | --- |
+| `native-win/skiko` | Builds the Skia bridge DLL and its Kotlin bindings |
+| `native-win/compose-*` | Compose modules: upstream sources synced at build time plus Windows implementations |
+| `native-win/compose-ui/.../nativewin` | Window, input, IME, rendering and memory management |
+| `native-win/mochi-compose` | Compiles the shared Mochi sources with Windows implementations |
+| `example-native` | Entry point and self-checks; pages come from `example` and `example-desktop` |
+
+Edit shared pages and components in their original modules. Files under `build/` are generated again on each sync.
+
+## Self-checks
+
+Pass one of these arguments to `MochiNative.exe`. Each opens a window, prints the result and exits.
+
+| Argument | Checks |
+| --- | --- |
+| `--verify-window=<folder>` | Keyboard, resize and DPI changes |
+| `--verify-frame=<folder>` | Title bar buttons, maximize and restore |
+| `--verify-ime=<folder>` | Input method composition and commit |
+| `--verify-pointer` | Click position after resizing; leave the mouse alone while it runs |
+| `--verify-scroll=<folder>` | Frame times and missed frames |
+| `--verify-pages=<folder>` | Opens every page and saves a screenshot |
+
+## Known limits
+
+- Screen readers cannot read the window yet.
+- `mochi-material3` is not included.
+- The first scroll on a page can stall for 40 to 140 ms while the graphics driver compiles shaders.

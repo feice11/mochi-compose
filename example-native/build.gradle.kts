@@ -4,6 +4,7 @@
 import org.gradle.api.tasks.Copy
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.Sync
+import org.gradle.api.tasks.bundling.Zip
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -65,6 +66,8 @@ val compileIcon by tasks.registering(Exec::class) {
     val output = layout.buildDirectory.file("icon/mochi.res.o")
     val script = layout.buildDirectory.file("icon/mochi.rc")
     val toolchain = File(System.getProperty("user.home"), ".konan/dependencies/msys2-mingw-w64-x86_64-2/bin")
+    // windres 随 Kotlin/Native 工具链下载，第一次编译 Kotlin 之后才有
+    dependsOn("compileKotlinMingwX64")
     inputs.file(icon)
     outputs.file(output)
     doFirst {
@@ -161,4 +164,16 @@ listOf("Debug", "Release").forEach { buildVariant ->
     tasks.matching { it.name == "run${buildVariant}ExecutableMingwX64" }.configureEach {
         dependsOn(copyTask)
     }
+}
+
+// 免安装包：解压后运行 MochiNative/MochiNative.exe
+tasks.register<Zip>("packageNativeZip") {
+    group = "distribution"
+    description = "打包 Windows 原生示例"
+    dependsOn("linkReleaseExecutableMingwX64", "copySkikoRuntimeReleaseMingwX64")
+    from(layout.buildDirectory.dir("bin/mingwX64/releaseExecutable"))
+    from(repository.file("LICENSE"), repository.file("THIRD_PARTY_NOTICES.md"))
+    into("MochiNative")
+    archiveFileName.set("mochi-native-windows-x64.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a native Windows build of the catalog that needs no Java runtime. It shares pages and components with the other targets. The native modules are not published to Maven Central. See [Windows native build](docs/guide/windows-native.md).
+  新增 Windows 原生版示例，不需要 Java 运行时，页面与组件和其他端共用同一份源码。原生模块不发布到 Maven Central。见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
 - Added `contentBehindTitleBar` to `MochiDesktopWindow`, `MochiDesktopWindowFrame` and `MochiWindowScaffold`. Content extends behind the window title bar, whose height arrives as the status bar inset, so the blur of an app top bar reaches the top edge of the window.
   `MochiDesktopWindow`、`MochiDesktopWindowFrame` 与 `MochiWindowScaffold` 新增 `contentBehindTitleBar`。正文铺到窗口标题栏后面，标题栏高度按状态栏边距下发，应用顶栏的模糊一直铺到窗口顶边。
 - A docked navigation rail in glass themes shares one surface with the page and top bar. It was a separate glass panel that started below the bar.

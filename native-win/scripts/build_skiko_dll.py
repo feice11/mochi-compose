@@ -18,6 +18,7 @@ Outputs under native-win/skiko/build/:
 from __future__ import annotations
 
 import concurrent.futures
+import hashlib
 import os
 import re
 import shutil
@@ -31,6 +32,13 @@ from pathlib import Path
 SKIKO_TAG = "v0.150.2"
 SKIA_TAG = "m150-a3f509bf52"
 XWIN_VERSION = "0.10.0"
+
+# Pinned downloads. After bumping a version above, update the checksum from the new file.
+SHA256 = {
+    "xwin": "96e83665ef5c1406aabd0be603a8d08e67e604f36fda630b6807ee948a614e26",
+    "skia": "b7891ecc225d7d7e890e42e92b9c7f959529db469f6a052fa95def5d92e2d5b6",
+    "skiko": "71ea91b6957d61ac812c9c1322439ffb13b7d367db303c756511a3c6eb31cdba",
+}
 MIN_FREE_GB = 3.0
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -52,13 +60,18 @@ def check_disk_space(stage: str) -> None:
         )
 
 
-def download_file(url: str, dest: Path) -> None:
+def download_file(url: str, dest: Path, sha256: str) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
     print(f"[download] {url} -> {dest.name}")
     req = urllib.request.Request(url, headers={"User-Agent": "mochi-native-win-builder/1.0"})
     with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as out:
         shutil.copyfileobj(resp, out, length=1024 * 1024)
+    with open(tmp, "rb") as downloaded:
+        actual = hashlib.file_digest(downloaded, "sha256").hexdigest()
+    if actual != sha256:
+        tmp.unlink()
+        raise RuntimeError(f"Checksum mismatch for {url}: expected {sha256}, got {actual}")
     tmp.replace(dest)
 
 
@@ -102,7 +115,7 @@ def ensure_xwin_sdk() -> Path:
             f"https://github.com/Jake-Shadle/xwin/releases/download/{XWIN_VERSION}/"
             f"xwin-{XWIN_VERSION}-x86_64-pc-windows-msvc.tar.gz"
         )
-        download_file(url, archive)
+        download_file(url, archive, SHA256["xwin"])
         xwin_dir.mkdir(parents=True, exist_ok=True)
         with tarfile.open(archive, "r:gz") as tf:
             tf.extractall(xwin_dir)
@@ -144,7 +157,7 @@ def ensure_skia() -> Path:
     zip_path = CACHE_DIR / zip_name
     url = f"https://github.com/JetBrains/skia/releases/download/{SKIA_TAG}/{zip_name}"
     if not zip_path.is_file():
-        download_file(url, zip_path)
+        download_file(url, zip_path, SHA256["skia"])
 
     if skia_dir.exists():
         shutil.rmtree(skia_dir)
@@ -172,7 +185,7 @@ def ensure_skiko_sources() -> Path:
 
     tar_path = CACHE_DIR / f"skiko-{SKIKO_TAG}.tar.gz"
     url = f"https://github.com/JetBrains/skiko/archive/refs/tags/{SKIKO_TAG}.tar.gz"
-    download_file(url, tar_path)
+    download_file(url, tar_path, SHA256["skiko"])
 
     if src_root.exists():
         shutil.rmtree(src_root)

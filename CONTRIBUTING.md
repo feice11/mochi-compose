@@ -57,6 +57,8 @@ example/              Android catalog and shared demo sources / Android 示例�
     demo/             MainActivity, WebView page and Android adapters / Android 入口、WebView 页与平台实现
     starter/          MochiAppStarter, self-contained copyable app skeleton / 独立可复制的应用骨架
 example-desktop/      Windows catalog, window and desktop adapters / Windows 示例入口、窗口与平台实现
+native-win/           Windows Kotlin/Native port: Skia bridge, Compose modules, window host (not published, Windows only) / Windows 原生移植：Skia 桥接、Compose 模块与窗口宿主（不发布，仅 Windows 可构建）
+example-native/       native Windows entry point and self-checks; pages are shared / Windows 原生示例入口与自检，页面与其他端共用
 docs/                 English documentation; docs/zh_CN/ holds 1:1 Chinese counterparts / 英文文档，中文对应版本位于 docs/zh_CN/ 同名文件
 llms.txt              compact reference index for coding assistants / 面向编程助手的精简接入索引
 spotless/             Apache-2.0 license header templates / Apache-2.0 版权头模板

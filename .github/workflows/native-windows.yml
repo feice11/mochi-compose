@@ -1,0 +1,97 @@
+name: Windows native
+
+# 链接一次要十几到几十分钟，只在相关目录变动时跑；推 tag 时出正式包并附到 Release
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths:
+      - ".github/workflows/native-windows.yml"
+      - "native-win/**"
+      - "example-native/**"
+      - "example-desktop/src/main/**"
+      - "example/src/commonMain/**"
+      - "mochi-*/src/commonMain/**"
+      - "mochi-*/src/desktopMain/**"
+      - "gradle/**"
+      - "settings.gradle.kts"
+  pull_request:
+    paths:
+      - ".github/workflows/native-windows.yml"
+      - "native-win/**"
+      - "example-native/**"
+  workflow_dispatch:
+
+concurrency:
+  group: native-windows-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Skia, Windows SDK and upstream sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            native-win/.cache
+            native-win/skiko/build/native-dist
+          key: native-win-${{ hashFiles('native-win/scripts/*.py') }}
+
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-windows-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      # 日常提交用轻量优化链接，正式包用完整优化
+      - name: Build package
+        shell: bash
+        run: |
+          fast="-Pmochi.native.fast"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then fast=""; fi
+          ./gradlew --no-daemon :example-native:packageNativeZip $fast
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mochi-native-windows-x64
+          path: example-native/build/distributions/*.zip
+
+  # Release 由 publish.yml 在最后一步创建，等它出现再上传
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mochi-native-windows-x64
+
+      - name: Attach to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          until gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; do sleep 30; done
+          cp mochi-native-windows-x64.zip "mochi-native-windows-x64-${GITHUB_REF_NAME#v}.zip"
+          gh release upload "$GITHUB_REF_NAME" "mochi-native-windows-x64-${GITHUB_REF_NAME#v}.zip" --clobber

@@ -81,6 +81,51 @@ Dictionary source tables are fetched locally into `rust/target/dict-src/` by `ru
   - `rtransformation/rime-opencc_emoji_symbols` — MIT License
   - `aoguai/rime_kaomoji_dict` — MIT License
 
+## Windows native build / Windows 原生版
+
+These components are used only by `native-win` and `example-native`. They are not part of the Maven artifacts.
+
+以下组件只用于 `native-win` 与 `example-native`，不进入 Maven 产物。
+
+- [Compose Multiplatform Core](https://github.com/JetBrains/compose-multiplatform-core) 1.12.2, Copyright The Android Open Source Project and JetBrains s.r.o., [Apache License 2.0](LICENSE). Sources are downloaded and compiled at build time.
+- [Skiko](https://github.com/JetBrains/skiko) 0.150.2, Copyright JetBrains s.r.o., [Apache License 2.0](LICENSE). `native-win/scripts/build_skiko_dll.py` changes its export macro and one file-size comparison for Windows.
+- [bitsycore/skiko](https://github.com/bitsycore/skiko) (Apache License 2.0) and [bitsycore/compose-desktop-native](https://github.com/bitsycore/compose-desktop-native) (MIT): the approach of isolating Skia in a C ABI DLL with a GNU import library.
+- [Skia](https://skia.org/) m150, built by JetBrains, BSD 3-Clause License, reproduced below. The DLL also links libraries bundled with Skia, including HarfBuzz, ICU, libpng, libjpeg-turbo, libwebp, zlib and Expat, under their own permissive licenses.
+- The executable links the Kotlin/Native runtime ([Apache License 2.0](LICENSE)), winpthreads (MIT) and the GCC runtime libraries (GPL 3.0 with the GCC Runtime Library Exception).
+- The build downloads the Microsoft C runtime and Windows SDK through [xwin](https://github.com/Jake-Shadle/xwin). Microsoft license terms apply to them.
+
+```text
+Copyright (c) 2011 Google Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in
+    the documentation and/or other materials provided with the
+    distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived
+    from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ## Example fonts / 示例字体
 
 The example embeds subsets of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) (400, 500, 600, 700) and [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) (400, 700). The static fonts were extracted from the variable fonts with fontTools. The SIL Open Font License 1.1 and copyright notices are included in the Android and desktop resources for [Sans](example/src/commonMain/composeResources/files/raw/noto_sans_sc_license.txt) and [Serif](example/src/commonMain/composeResources/files/raw/noto_serif_sc_license.txt).

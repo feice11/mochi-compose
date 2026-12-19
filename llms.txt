@@ -40,6 +40,7 @@
 
 - When Mochi owns the AndroidX app root, call `mochiEnableEdgeToEdge()` in `ComponentActivity.onCreate` before `super.onCreate`. The outermost `MochiTheme` manages system-bar icon contrast and wide-gamut windows on AndroidX.
 - For a Mochi app root on either host, mount `MochiTheme` + `ProvideMochiOverscroll` + `rememberMochiNavigator` / `MochiNavHost` once. Skip this setup for a local `MochiMaterialTheme`.
+- [Windows native build](docs/guide/windows-native.md) / [Windows 原生版](docs/zh_CN/guide/windows-native.md). Builds the catalog without a JVM. Its modules are unpublished, so apps should not depend on them.
 - [Wide screens and landscape](docs/guide/wide-screens.md) / [宽屏与横屏](docs/zh_CN/guide/wide-screens.md). Use `MochiDefaults.widthClass()` for the safe window and `widthClass(maxWidth)` for a nested container. [List and detail](docs/components/list-detail.md) uses both panes from `840dp` of usable width.
 - Host root tabs in `MochiTabScaffold` (per-tab state and scroll preservation, reselect-to-top via `MochiTabReselectHandler`,
   automatic bottom clearance). From `600dp` the scaffold switches to `MochiNavigationRail` (`DefaultPreset = PillPreset`: edge-docked `56×32dp` pill, `selectedLabelOnly = true`, solid `secondaryContainer`, top-bar scroll-edge extension across the docked rail; presets: `PillPreset`, `TilePreset`, `FloatingPreset`, `IconOnlyPreset`, `AccentOnlyPreset`; footer items via `MochiNavigationRailItem`) unless `adaptiveNavigation = false`. Switch tabs with `rememberMochiTabScaffoldState().select(i)`. Use standalone

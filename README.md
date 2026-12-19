@@ -104,7 +104,7 @@ fun PlaybackSettings() {
 | Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
 | Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
 | Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions and streaming text](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
-| Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) |
+| Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) · [Windows native build](docs/guide/windows-native.md) |
 
 Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draft mode` to agree on the focal point, navigation and omissions in a wireframe before implementation.
 
@@ -164,6 +164,8 @@ To build a portable copy, run the following command.
 ```
 
 Copy the entire `example-desktop/build/compose/binaries/main/app/Mochi/` directory, including its bundled runtime. Launch `Mochi.exe` inside that directory.
+
+The catalog also builds as a native Windows app that needs no Java runtime. See [Windows native build](docs/guide/windows-native.md).
 
 ## Community
 
