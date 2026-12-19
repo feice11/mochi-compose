@@ -46,18 +46,14 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -93,6 +89,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.dropWhile
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.BarGroupHandle
 import ui.feice.mochi.basic.LocalBarControlGlass
@@ -113,17 +110,15 @@ import ui.feice.mochi.effect.glow.MochiGlowState
 import ui.feice.mochi.effect.mask.MochiFadeEdge
 import ui.feice.mochi.effect.mask.MochiFadeEdges
 import ui.feice.mochi.effect.mask.mochiFadeMask
-import ui.feice.mochi.effect.metaball.MochiBlob
 import ui.feice.mochi.effect.metaball.MochiMetaballColors
 import ui.feice.mochi.effect.metaball.MochiMetaballFrame
-import ui.feice.mochi.effect.metaball.MochiMetaballRenderer
 import ui.feice.mochi.effect.metaball.MochiMetaballShadow
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
+import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
 import ui.feice.mochi.gesture.mochiButtonGesture
-import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.G2RectClipShape
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
@@ -143,7 +138,8 @@ private fun Modifier.menuPointerInput(interactive: Boolean, vararg keys: Any?, b
 @Composable
 internal fun MochiOverlay(
     anchorOnScreen: () -> Rect,
-    progress: Animatable<Float, *>,
+    progress: MochiSpringState,
+    response: MenuMorphResponse,
     effects: () -> Float,
     press: () -> Float,
     glow: MochiGlowState,
@@ -178,7 +174,7 @@ internal fun MochiOverlay(
      */
     keepAnchorWhenApart: Boolean = false,
     /** 每次浮层挂上后报告按几何判定的留原位结果，调用方据此决定原位入口藏不藏 */
-    onAnchorKeep: (Boolean) -> Unit = {},
+    onAnchorKeep: (keep: Boolean, overlayDrawsAnchor: Boolean) -> Unit = { _, _ -> },
     header: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -473,25 +469,11 @@ internal fun MochiOverlay(
             keepAnchorWhenApart && !forcedKeep && !detach && mergeGroup == null && !cover && !rectsOverlap(target, button)
             ).also { keptLatch[0] = it }
         val keepInPlace = forcedKeep || apartKeep
-        // 留原位的入口本体：有底色或玻璃就让面板从它里面胀出来、用融球颈连着；没有底的文字入口为 null，面板贴边长出
-        val keptBody = when {
-            !keepInPlace || reduceMotion || morph == null -> null
-
-            group != null -> group.rect.translate(-o)
-
-            // 长按菜单（浮层自己画卡片克隆，有压暗层）：卡片自己带底，按它的轮廓连
-            glassButton || scrim.alpha > 0f || style.buttonColor.alpha >= 0.5f -> anchor
-
-            else -> null
-        }
-        val keptBodyRect = { keptBody?.let { if (group != null) it else it.scaledAround(press()) } }
-        val keptBodyRadius = keptBody?.let { b ->
-            min(if (group != null) Float.MAX_VALUE else px.buttonRadius, min(b.width, b.height) / 2f)
-        } ?: 0f
-        // 浮层画在入口上面：把入口本体挖掉，面板和颈看着就是从入口后面流出来的，入口自己的像素全程不动
-        val outsideEntry = if (keptBody == null) Modifier else Modifier.outsideEntry(keptBodyRect, keptBodyRadius, style.g2Smoothing)
         val currentOnAnchorKeep by rememberUpdatedState(onAnchorKeep)
-        SideEffect { currentOnAnchorKeep(apartKeep) }
+        // 按钮、选择列表这类入口：纯色时和面板同一层画（融球颈要两块一起算），玻璃时入口仍由页面自己画
+        val separated = keepInPlace && scrim.alpha <= 0f
+        val ownsAnchor = separated && glass == null && group == null
+        SideEffect { currentOnAnchorKeep(keepInPlace, ownsAnchor) }
         val pivot = TransformOrigin(
             pivotFractionX = when (style.align) {
                 MochiAlign.End -> 1f
@@ -569,7 +551,8 @@ internal fun MochiOverlay(
             anchorRadius,
             mergeGroup,
             keepInPlace,
-            keptBody,
+            separated,
+            safeTop,
             reduceMotion,
         ) {
             derivedStateOf {
@@ -592,51 +575,32 @@ internal fun MochiOverlay(
                     )
                 }
                 val from = clock()
-                val seedAnchor = if (!keepInPlace) {
-                    if (mergeGroup == null) anchor.scaledAround(press()) else mergeGroup.visual(anchor)
-                } else {
-                    val live = anchor.scaledAround(if (group != null) 1f else press())
-                    if (live.height <= px.itemHeight * 1.5f && (matchAnchorWidth || live.width <= target.width)) {
-                        live
-                    } else {
-                        val w = min(live.width, target.width)
-                        val h = min(live.height, px.itemHeight)
-                        val l = target.left.coerceIn(live.left, max(live.left, live.right - w))
-                        val topEdge = if (upward) live.top else live.bottom - h
-                        Rect(l, topEdge, l + w, topEdge + h)
-                    }
+                val liveAnchor = if (mergeGroup == null) anchor.scaledAround(press()) else mergeGroup.visual(anchor)
+                if (keepInPlace) {
+                    // 长按的卡片由浮层画克隆，种子骑在卡片边上；其他入口的种子藏在入口边缘里面
+                    val seed = if (separated) anchorEdgeSeed(liveAnchor, target, dens) else detachSeed(liveAnchor, target, dens)
+                    val minTop = safeTop + px.margin
+                    return@derivedStateOf detachedMorphFrame(v, response, effects(), seed, target, px.panelRadius, dens, minTop)
                 }
                 if (grow) {
                     return@derivedStateOf if (from == null) {
-                        growOpen(v.coerceIn(0f, 1f) * MorphOpenSeconds, seedAnchor, anchorRadius, target, px.panelRadius)
+                        growOpen(v.coerceIn(0f, 1f) * MorphOpenSeconds, liveAnchor, anchorRadius, target, px.panelRadius)
                     } else {
                         val t = (1f - v / from).coerceIn(0f, 1f) * MorphCloseSeconds
-                        growClose(t, if (from >= 1f) null else from * MorphOpenSeconds, seedAnchor, anchorRadius, target, px.panelRadius)
+                        growClose(t, if (from >= 1f) null else from * MorphOpenSeconds, liveAnchor, anchorRadius, target, px.panelRadius)
                     }
                 }
                 if (from == null) {
-                    morphOpen(
-                        v.coerceIn(0f, 1f) * MorphOpenSeconds,
-                        seedAnchor,
-                        target,
-                        px.panelRadius,
-                        dens,
-                        keepAnchor = keepInPlace,
-                        body = keptBodyRect(),
-                        bodyRadius = keptBodyRadius,
-                    )
+                    morphOpen(v.coerceIn(0f, 1f) * MorphOpenSeconds, liveAnchor, target, px.panelRadius, dens)
                 } else {
                     val t = (1f - v / from).coerceIn(0f, 1f) * MorphCloseSeconds
                     morphClose(
                         t,
                         if (from >= 1f) null else from * MorphOpenSeconds,
-                        seedAnchor,
+                        liveAnchor,
                         target,
                         px.panelRadius,
                         dens,
-                        keepAnchor = keepInPlace,
-                        body = keptBodyRect(),
-                        bodyRadius = keptBodyRadius,
                     )
                 }
             }
@@ -675,7 +639,6 @@ internal fun MochiOverlay(
             morph,
             submenus,
             keepInPlace,
-            keptBody,
             reduceMotion,
             contextStagePlacement,
             contextStageFrameState,
@@ -706,27 +669,38 @@ internal fun MochiOverlay(
                     val k = m.settled * elastic
                     val stretched = m.platter.rubberStretched(Offset(rubber.pull.x * k, rubber.pull.y * k))
                     val (panel, radius) = applyRetreat(stretched, m.radius)
-                    if (keptBody != null) {
-                        val root = m.droplet
+                    if (separated) {
+                        val currentPress = press()
+                        val liveAnchor = anchor.scaledAround(if (group != null) 1f else currentPress)
+                        val neck = if (glass == null) {
+                            // 玻璃主题退回纯色时样式里没有融球半径，用托盘融合的那一份
+                            val fuse = if (style.liquid) MorphBlendDp * dens else px.fuse
+                            val openingNeck = smoothstep(0.02f, 0.18f, m.settled) *
+                                (1f - smoothstep(0.52f, 0.88f, m.settled)) *
+                                (1f - m.absorbed)
+                            val nearNeck = proximityFuse(liveAnchor, panel, px.gap) *
+                                smoothstep(0.82f, 1f, m.settled) *
+                                (1f - m.absorbed)
+                            containedBlend(fuse * max(openingNeck, nearNeck) * elastic, panel, radius, liveAnchor)
+                        } else {
+                            0f
+                        }
                         return@derivedStateOf DropdownFrame(
-                            root,
-                            min(keptBodyRadius, min(root.width, root.height) / 2f),
+                            liveAnchor,
+                            anchorRadius * currentPress,
                             panel,
                             radius,
-                            m.blend,
-                            1f,
-                            press(),
+                            neck,
+                            m.settled,
+                            currentPress,
                             0f,
                         )
-                    }
-                    if (keepInPlace) {
-                        return@derivedStateOf DropdownFrame(panel, radius, panel, radius, 0f, 1f, press(), 0f)
                     }
                     val pill = min(m.droplet.width, m.droplet.height) / 2f
                     val shrink = m.droplet.width / anchor.width.coerceAtLeast(1f)
                     val corner = if (grow) {
                         anchorRadius
-                    } else if (mergeGroup != null) {
+                    } else if (mergeGroup != null || keepInPlace) {
                         pill
                     } else {
                         min(pill, px.buttonRadius * shrink)
@@ -798,8 +772,6 @@ internal fun MochiOverlay(
             val m = morphFrame()
             if (stageOn) {
                 if (glass != null) stageMenuAlpha() else 0f
-            } else if (keepInPlace && keptBody == null && m != null) {
-                if (glass != null) keepInPlaceSurfaceAlpha(m) else 0f
             } else {
                 overlayPanelGlassAlpha(
                     hasGlass = glass != null,
@@ -808,6 +780,7 @@ internal fun MochiOverlay(
                     grow = grow,
                     morph = m,
                     progress = progress.value,
+                    separated = separated,
                 )
             }
         }
@@ -816,7 +789,6 @@ internal fun MochiOverlay(
         Spacer(
             Modifier
                 .fillMaxSize()
-                .then(outsideEntry)
                 .graphicsLayer()
                 .drawBehind {
                     if (grow) return@drawBehind
@@ -825,30 +797,8 @@ internal fun MochiOverlay(
                     val cl = progress.value.coerceIn(0f, 1f)
                     val dark = style.panelColor.luminance() < 0.5f
                     val base = mergeGroup?.color?.let { metaballColors.copy(a = it) } ?: metaballColors
-                    if (keptBody != null && m != null) {
-                        drawKeptEntryBlob(
-                            renderer = renderer,
-                            frame = f,
-                            morph = m,
-                            // 玻璃入口、长按的卡片没有纯色可融，颈直接用面板色
-                            entryColor = base.a.takeIf { group == null && !glassButton && it.alpha >= 0.5f },
-                            colors = base,
-                            glassAlpha = panelGlassAlpha(),
-                            liquidGlass = liquidGlass,
-                            glassButton = glassButton,
-                            shadow = { vis -> lerp(shadows.rest, shadows.floating, cl).resolve(this, dark, vis) },
-                            smoothing = style.g2Smoothing,
-                            glow = if (group == null) glow else null,
-                            glowOrigin = o,
-                        )
-                        return@drawBehind
-                    }
-                    if (keepInPlace || stageOn) {
-                        val surfAlpha = when {
-                            stageOn -> stageMenuAlpha()
-                            m != null -> keepInPlaceSurfaceAlpha(m)
-                            else -> 1f
-                        }
+                    if (stageOn) {
+                        val surfAlpha = stageMenuAlpha()
                         if (liquidGlass) {
                             if (group != null || glow.intensity <= 0.001f || surfAlpha <= 0.5f) return@drawBehind
                             val transparent = base.copy(a = Color.Transparent, b = Color.Transparent)
@@ -865,7 +815,7 @@ internal fun MochiOverlay(
                         }
                         if (surfAlpha <= 0.001f) return@drawBehind
                         val shadow = lerp(shadows.rest, shadows.floating, cl).resolve(this, dark, surfAlpha)
-                        val solid = if (stageOn && glass != null) 0f else surfAlpha
+                        val solid = if (glass != null) 0f else surfAlpha
                         val c = base.b.copy(alpha = base.b.alpha * solid)
                         drawMochiMetaball(
                             renderer,
@@ -892,11 +842,13 @@ internal fun MochiOverlay(
                             buttonColorAlpha = base.a.alpha,
                             morph = m,
                             glassAlpha = gAlpha,
+                            separated = separated,
                         )
                     ) {
                         return@drawBehind
                     }
-                    val baseVis = m?.settled ?: smoothstep(0f, 0.35f, progress.value)
+                    val baseVis =
+                        m?.let { if (keepInPlace) it.settled * (1f - it.absorbed) else it.settled } ?: smoothstep(0f, 0.35f, progress.value)
                     val shadowVis = solidShadowVisibilityUnderGlass(
                         hasGlass = glass != null,
                         liquidGlass = liquidGlass,
@@ -906,7 +858,21 @@ internal fun MochiOverlay(
                     )
                     val shadow = lerp(shadows.rest, shadows.floating, cl).resolve(this, dark, shadowVis)
                     val colors = if (m != null) {
-                        if (liquidGlass) {
+                        if (separated && glass != null) {
+                            // 入口在页面层，这里只垫一层玻璃淡入前的底
+                            val fade = ((1f - gAlpha) * smoothstep(0f, 0.25f, m.settled) * (1f - m.absorbed)).coerceIn(0f, 1f)
+                            val faded = base.b.copy(alpha = base.b.alpha * fade)
+                            base.copy(a = faded, b = faded)
+                        } else if (keepInPlace && glass == null && base.a.alpha <= 0.001f) {
+                            // 入口自己没有底色（玻璃栏按钮组、长按的卡片）：面板用自己的颜色显出来，不从透明黑渐变，免得中途发灰
+                            val shown = smoothstep(0f, 0.25f, m.settled) * (1f - m.absorbed)
+                            val faded = base.b.copy(alpha = base.b.alpha * shown)
+                            base.copy(a = if (separated) faded.copy(alpha = 0f) else faded, b = faded)
+                        } else if (separated) {
+                            // 入口始终是自己的颜色，面板从入口色融到面板色，收起末尾在入口里淡掉
+                            val c = androidx.compose.ui.graphics.lerp(base.a, base.b, m.settled)
+                            base.copy(b = c.copy(alpha = c.alpha * (1f - m.absorbed)))
+                        } else if (liquidGlass) {
                             val c = if (glassButton ||
                                 grow
                             ) {
@@ -929,9 +895,14 @@ internal fun MochiOverlay(
                     } else {
                         base
                     }
+                    val blobs = if (m != null && separated && glass != null) {
+                        MochiMetaballFrame(f.metaball.b, f.metaball.b, fuse = 0f, blend = 1f)
+                    } else {
+                        f.metaball
+                    }
                     drawMochiMetaball(
                         renderer,
-                        f.metaball,
+                        blobs,
                         colors,
                         shadow,
                         style.g2Smoothing,
@@ -947,58 +918,40 @@ internal fun MochiOverlay(
             sweepStart.unionWith(target).inflate(m)
         }
         if (liquidGlass) {
-            Box(Modifier.fillMaxSize().then(outsideEntry)) {
-                LiquidPanelGlass(
-                    glass,
-                    frame,
-                    style.panelCornerRadius,
-                    when {
-                        keptBody != null -> ({ frame().let { f -> if (f.fuse > KeptNeckMinPx) f.button else null } })
-                        morphOn && glassButton && !keepInPlace -> ({ frame().button })
-                        else -> null
-                    },
-                    { frame().fuse },
-                    { sweep },
-                    recipeSide = when {
-                        stageOn -> ({ min(target.width, target.height) })
+            LiquidPanelGlass(
+                glass,
+                frame,
+                style.panelCornerRadius,
+                if (morphOn && glassButton && !keepInPlace) ({ frame().button }) else null,
+                { frame().fuse },
+                { sweep },
+                recipeSide = when {
+                    stageOn -> ({ min(target.width, target.height) })
 
-                        !morphOn -> null
+                    !morphOn -> null
 
-                        keepInPlace && !(glassButton && keptBody != null) -> ({ min(target.width, target.height) })
+                    keepInPlace -> ({ min(target.width, target.height) })
 
-                        glassButton -> (
-                            {
-                                val s = morphFrame()?.settled ?: 1f
-                                lerp(min(anchor.width, anchor.height), min(target.width, target.height), s)
-                            }
-                            )
-
-                        else -> ({ min(target.width, target.height) })
-                    },
-                    holdRecipeSide = if (morphOn || stageOn) ({ min(target.width, target.height) }) else null,
-                    recipeThick = if (morphOn && glassButton &&
-                        (!keepInPlace || keptBody != null)
-                    ) {
-                        ({ morphFrame()?.settled ?: 1f })
-                    } else {
-                        null
-                    },
-                    shadowScale = {
-                        val m = morphFrame()
-                        when {
-                            stageOn -> stageMenuAlpha()
-
-                            // 颈还连着时阴影先收着，免得入口外面也跟着一圈
-                            keptBody != null && m != null -> m.settled * (1f - (m.blend / (MorphBlendDp * dens)).coerceIn(0f, 1f))
-
-                            keepInPlace && m != null -> keepInPlaceSurfaceAlpha(m)
-
-                            else -> m?.settled ?: 1f
+                    glassButton -> (
+                        {
+                            val s = morphFrame()?.settled ?: 1f
+                            lerp(min(anchor.width, anchor.height), min(target.width, target.height), s)
                         }
-                    },
-                    alpha = panelGlassAlpha,
-                )
-            }
+                        )
+
+                    else -> ({ min(target.width, target.height) })
+                },
+                holdRecipeSide = if (morphOn || stageOn) ({ min(target.width, target.height) }) else null,
+                recipeThick = if (morphOn && glassButton && !keepInPlace) ({ morphFrame()?.settled ?: 1f }) else null,
+                shadowScale = {
+                    val m = morphFrame()
+                    when {
+                        stageOn -> stageMenuAlpha()
+                        else -> m?.settled ?: 1f
+                    }
+                },
+                alpha = panelGlassAlpha,
+            )
         }
         if (grow) {
             val solid = mergeGroup?.color ?: style.buttonColor
@@ -1118,7 +1071,7 @@ internal fun MochiOverlay(
                         )
                         .graphicsLayer {
                             if (keepInPlace) {
-                                if (scrim.alpha > 0f) {
+                                if (scrim.alpha > 0f || ownsAnchor) {
                                     scaleX = press()
                                     scaleY = press()
                                     alpha = 1f
@@ -1164,7 +1117,7 @@ internal fun MochiOverlay(
 
         if (glass != null && !liquidGlass) {
             with(density) {
-                Box(Modifier.then(outsideEntry).absoluteOffset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
+                Box(Modifier.absoluteOffset { target.topLeft.round() }.size(target.width.toDp(), target.height.toDp())) {
                     PanelGlass(
                         glass,
                         target,
@@ -1181,7 +1134,6 @@ internal fun MochiOverlay(
         Box(
             Modifier
                 .fillMaxSize()
-                .then(outsideEntry)
                 .graphicsLayer {
                     val f = frame()
                     clip = true
@@ -1303,12 +1255,22 @@ internal fun MochiOverlay(
                                     val p = frame().panel
                                     val retreatScale = if (reduceMotion) 1f else 1f - SubmenuParentShrink * firstChildRetreat()
                                     val s = m.contentScale * retreatScale
-                                    alpha = if (keepInPlace && keptBody == null) m.reveal * keepInPlaceSurfaceAlpha(m) else m.reveal
+                                    alpha = m.reveal
                                     scaleX = s
                                     scaleY = s
                                     translationX = p.center.x - target.center.x
                                     translationY = p.center.y - target.center.y
-                                    renderEffect = morphBlur(m.blur * dens)
+                                    if (keepInPlace) {
+                                        // 弹簧越过 1 时也一直离屏合成，免得文字来回切纹理发抖
+                                        val moving = progress.isRunning || progress.value < 0.999f || submenus.anyRunning
+                                        compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
+                                            CompositingStrategy.Offscreen
+                                        } else {
+                                            CompositingStrategy.Auto
+                                        }
+                                    } else {
+                                        renderEffect = morphBlur(m.blur * dens)
+                                    }
                                 }
                             } else if (stageOn) {
                                 Modifier.graphicsLayer {
@@ -1535,7 +1497,7 @@ internal fun MochiOverlay(
 }
 
 @Composable
-private fun MenuGlassMotion(progress: Animatable<Float, *>, submenus: SubmenuStack) {
+private fun MenuGlassMotion(progress: MochiSpringState, submenus: SubmenuStack) {
     val active by remember(progress, submenus) {
         derivedStateOf { progress.value < 0.995f || progress.isRunning || submenus.anyRunning }
     }
@@ -1549,17 +1511,20 @@ internal fun overlayPanelGlassAlpha(
     grow: Boolean,
     morph: MorphFrame?,
     progress: Float,
+    separated: Boolean = false,
 ): Float {
     if (!hasGlass) return 0f
     return if (liquidGlass) {
         when {
+            separated && morph != null -> (smoothstep(0.04f, 0.42f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
             glassButton || grow -> 1f
             morph == null -> glassAlpha(progress)
             else -> (smoothstep(0.12f, 0.55f, morph.settled) * (1f - morph.absorbed)).coerceIn(0f, 1f)
         }
     } else {
         if (morph != null) {
-            (morph.settled * (1f - morph.absorbed)).coerceIn(0f, 1f)
+            val base = if (separated) smoothstep(0.04f, 0.42f, morph.settled) else morph.settled
+            (base * (1f - morph.absorbed)).coerceIn(0f, 1f)
         } else {
             smoothstep(0f, 0.6f, progress)
         }
@@ -1578,10 +1543,11 @@ internal fun shouldSkipSolidMetaballUnderGlass(
     buttonColorAlpha: Float,
     morph: MorphFrame?,
     glassAlpha: Float,
+    separated: Boolean = false,
 ): Boolean {
     if (grow) return true
     if (!hasGlass) return false
-    if (liquidGlass && glassButton) return true
+    if (liquidGlass && (glassButton || separated)) return true
     val noButtonGlow = hasGroup || glowIntensity <= 0.001f
     if (morph != null && liquidGlass) {
         return (morph.settled >= 0.999f || buttonColorAlpha <= 0.001f) && noButtonGlow
@@ -1611,67 +1577,6 @@ internal fun morphBlur(sigma: Float): androidx.compose.ui.graphics.RenderEffect?
     return ui.feice.mochi.effect.content.layerBlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
 }
 
-/** 入口留在原位时托盘与阴影的显隐：起步从入口近边平滑显出，收起贴回入口近边时淡清，避免静止残影与卸载闪烁 */
-private fun keepInPlaceSurfaceAlpha(m: MorphFrame): Float = smoothstep(0.01f, 0.18f, m.settled) * (1f - m.absorbed)
-
-/** 颈的融合半径小于这个值就当断开，只画面板 */
-private const val KeptNeckMinPx = 0.5f
-
-/** 挖洞往里收的量：浮层多压住入口边缘一线，接缝处不透出背景 */
-private const val EntryHoleInsetPx = 1f
-
-/** 只画入口 [entry]（圆角 [radius]）外面的部分 */
-private fun Modifier.outsideEntry(entry: () -> Rect?, radius: Float, smoothing: Float): Modifier = drawWithCache {
-    val cache = G2PathCache()
-    onDrawWithContent {
-        val r = entry()?.deflate(EntryHoleInsetPx)
-        if (r == null || r.width <= 0f || r.height <= 0f) {
-            drawContent()
-        } else {
-            clipPath(cache.get(r, (radius - EntryHoleInsetPx).coerceAtLeast(0f), smoothing), ClipOp.Difference) {
-                this@onDrawWithContent.drawContent()
-            }
-        }
-    }
-}
-
-/**
- * 入口留在原位时的面板本体：面板从入口色渐变到面板色，颈连着时和颈根（[DropdownFrame.button]）融成一块。
- * 阴影只跟面板走，不按两块的并集投，入口外面不会多一圈影子
- */
-private fun DrawScope.drawKeptEntryBlob(
-    renderer: MochiMetaballRenderer,
-    frame: DropdownFrame,
-    morph: MorphFrame,
-    entryColor: Color?,
-    colors: MochiMetaballColors,
-    glassAlpha: Float,
-    liquidGlass: Boolean,
-    glassButton: Boolean,
-    shadow: (Float) -> MochiMetaballShadow,
-    smoothing: Float,
-    glow: MochiGlowState?,
-    glowOrigin: Offset,
-) {
-    val solid = when {
-        liquidGlass -> if (glassButton) 0f else 1f - morph.settled
-        else -> 1f - glassAlpha
-    }
-    val a = entryColor ?: colors.b
-    val b = androidx.compose.ui.graphics.lerp(a, colors.b, morph.settled)
-    val ca = a.copy(alpha = a.alpha * solid)
-    val cb = b.copy(alpha = b.alpha * solid)
-    val fused = frame.fuse > KeptNeckMinPx
-    val panel = MochiMetaballFrame(MochiBlob(frame.panel, frame.panelRadius), MochiBlob(frame.panel, frame.panelRadius), 0f)
-    // 半透明时两层叠画会变深：连着颈的那几帧这一层只投影
-    val under = if (fused && cb.alpha < 1f) cb.copy(alpha = 0f) else cb
-    val cast = shadow(if (liquidGlass) 0f else morph.settled * (1f - glassAlpha))
-    drawMochiMetaball(renderer, panel, colors.copy(a = under, b = under), cast, smoothing, glow, glowOrigin)
-    if (fused && solid > 0.001f) {
-        drawMochiMetaball(renderer, frame.metaball, colors.copy(a = ca, b = cb), MochiMetaballShadow.None, smoothing, null, glowOrigin)
-    }
-}
-
 /** 两块矩形是否实际交叠（交叠宽高都超过半个像素，贴边不算） */
 internal fun rectsOverlap(a: Rect, b: Rect): Boolean =
     min(a.right, b.right) - max(a.left, b.left) > 0.5f && min(a.bottom, b.bottom) - max(a.top, b.top) > 0.5f
@@ -1696,7 +1601,7 @@ private fun AccessoryLayer(
     margin: Float,
     gap: Float,
     align: MochiAlign,
-    progress: Animatable<Float, *>,
+    progress: MochiSpringState,
 ) {
     val below = remember { BooleanArray(1) }
     Box(

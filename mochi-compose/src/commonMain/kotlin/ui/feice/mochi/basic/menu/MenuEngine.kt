@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotion
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -65,8 +67,8 @@ import ui.feice.mochi.utils.rememberMochiHaptics
 internal class MochiEngine(
     style: MochiStyle,
     val controller: MochiController,
-    val progress: Animatable<Float, *>,
-    val effects: Animatable<Float, *>,
+    val progress: MochiSpringState,
+    val effects: MochiSpringState,
     val press: Animatable<Float, *>,
     val glow: MochiGlowState,
     val callbacks: MochiCallbacks,
@@ -80,6 +82,9 @@ internal class MochiEngine(
     /** 非包裹且入口留在原位（按钮组或直接位于栏胶囊内的下拉：不隐藏原入口、不另画收缩水滴，面板仍走同一套水滴托盘开合） */
     keepAnchorInPlace: Boolean = false,
 ) {
+    /** 面板不盖住入口时的几根弹簧（见 DetachedMorph）；包裹走线性时钟，不用它 */
+    val response = MenuMorphResponse()
+
     var style by mutableStateOf(style)
         internal set
 
@@ -127,16 +132,28 @@ internal class MochiEngine(
     var anchorKept by mutableStateOf(false)
         internal set
 
+    /** 浮层这次打开已经按几何判定过入口留不留原位：判定前包裹的时钟先走着 */
+    internal var anchorDecided = false
+
+    /** 留在原位的纯色入口由浮层接着画（和面板融在一起），原位的这时藏起来 */
+    var overlayOwnsAnchor by mutableStateOf(false)
+        internal set
+
     /** 轻点富预览提交的瞬间锁住的画面；非 null 时预览原地淡出、入口立刻复位 */
     internal var commitTick by mutableStateOf<ContextMenuMorphTick?>(null)
 
     /** 入口此刻是否留在原位：调用方指定的留原位，或浮层按最终几何判定的不覆盖 */
     val anchorStays: Boolean get() = keepAnchorInPlace || anchorKept
 
+    /** 原位的入口此刻要不要自己画 */
+    val anchorShown: Boolean get() = anchorStays && !overlayOwnsAnchor
+
     internal fun hideOverlay() {
         overlayVisible = false
         overlayReady = false
         anchorKept = false
+        overlayOwnsAnchor = false
+        anchorDecided = false
         commitTick = null
     }
 }
@@ -160,8 +177,8 @@ internal fun rememberMochiEngine(
     keepAnchorInPlace: Boolean = false,
     allowSubmenuPanel: Boolean = false,
 ): MochiEngine {
-    val progress = remember { Animatable(0f) }
-    val effects = remember { Animatable(0f) }
+    val progress = remember { MochiSpringState(0f) }
+    val effects = remember { MochiSpringState(0f) }
     val press = remember { Animatable(1f) }
     val controller = remember { MochiController() }
     val submenus = remember { SubmenuStack() }
@@ -318,6 +335,7 @@ internal fun rememberMochiEngine(
             if (reduceMotion) {
                 engine.closeFrom = null
                 engine.overlayVisible = true
+                engine.response.reset(1f)
                 progress.snapTo(1f)
                 effects.snapTo(1f)
                 return@LaunchedEffect
@@ -338,13 +356,27 @@ internal fun rememberMochiEngine(
                     settleFrames++
                 }
             }
+            if (engine.morph && engine.anchorStays) {
+                engine.response.animate(progress, effects, expanded = true, reduceMotion = false)
+                return@LaunchedEffect
+            }
             if (engine.morph) {
                 coroutineScope {
-                    launch {
+                    val clock = launch {
                         val ms = (MorphOpenSeconds * 1000f * (1f - progress.value)).toInt().coerceAtLeast(1)
                         progress.animateTo(1f, tween(ms, easing = LinearEasing))
                     }
-                    launch { effects.animateTo(1f, tween(300, easing = LinearEasing)) }
+                    val reveal = launch { effects.animateTo(1f, tween(300, easing = LinearEasing)) }
+                    // 包裹立刻走时钟；浮层首帧才判定得出入口留在原位，那时还没画过形变，从头改走弹簧
+                    var waited = 0
+                    while (!engine.anchorDecided && waited++ < 4) withFrameNanos {}
+                    if (engine.anchorStays) {
+                        clock.cancelAndJoin()
+                        reveal.cancelAndJoin()
+                        progress.snapTo(0f)
+                        effects.snapTo(0f)
+                        engine.response.animate(progress, effects, expanded = true, reduceMotion = false)
+                    }
                 }
                 return@LaunchedEffect
             }
@@ -365,7 +397,18 @@ internal fun rememberMochiEngine(
                 controller.pointer = null
                 glow.markReleased()
                 effects.snapTo(0f)
+                engine.response.reset(0f)
                 progress.snapTo(0f)
+                engine.hideOverlay()
+                engine.submenus.clear()
+                return@LaunchedEffect
+            }
+            if (engine.morph && engine.anchorStays) {
+                controller.hover = -1
+                controller.pointer = null
+                glow.markReleased()
+                engine.response.animate(progress, effects, expanded = false, reduceMotion = false)
+                engine.closing = false
                 engine.hideOverlay()
                 engine.submenus.clear()
                 return@LaunchedEffect
@@ -487,11 +530,17 @@ internal fun MochiEngine.Overlay(
             morph = if (morph) ({ closeFrom }) else null,
             keepAnchorInPlace = keepAnchorInPlace,
             keepAnchorWhenApart = keepAnchorWhenApart,
-            onAnchorKeep = { anchorKept = it },
+            onAnchorKeep = { keep, owns ->
+                anchorKept = keep
+                anchorDecided = true
+                overlayOwnsAnchor = owns
+            },
+            response = response,
             onReady = { overlayReady = true },
             onDisposeOverlay = {
                 overlayReady = false
                 anchorKept = false
+                overlayOwnsAnchor = false
             },
             overlayVisible = visible,
             header = header,

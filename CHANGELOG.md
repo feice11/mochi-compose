@@ -4,8 +4,8 @@
 
 - Source morphs (card to page) now take about 440 ms to open and 390 ms to close, with size, position and corners on one curve without overshoot. Regular pushes and the back gesture are unchanged.
   从来源卡片变形打开整页放慢到约 440ms，收回约 390ms，大小、位置与圆角走同一条无回弹曲线。普通侧推与返回手势不变。
-- A dropdown, list picker, button-group or long-press entry now stays in place when the opened panel does not cover it. The panel swells out of the entry like a droplet, stays joined by a metaball neck until it pulls free, and fuses back on close. Panels that cover the entry keep the pill morph.
-  下拉菜单、选择列表、按钮组与长按菜单的面板不盖住入口时，入口留在原位：面板像水滴一样从入口里胀出来，中间由融球颈连着，拉开才断，收起时先接回再融进入口。盖住入口时仍是胶囊变形。
+- A dropdown, list picker, button-group or long-press entry now stays in place when the opened panel does not cover it. The panel uses the detached animation from 0.4.0: it grows from the edge of the entry on interruptible springs, a short metaball neck joins solid panels to the entry, and it merges back on close. Panels that cover the entry keep the pill morph.
+  下拉菜单、选择列表、按钮组与长按菜单的面板不盖住入口时，入口留在原位。面板使用 0.4.0 的分离动画，由可打断的弹簧从入口边缘长出，纯色面板与入口之间有一小段融球颈，收起时融回入口。盖住入口时仍是胶囊变形。
 - Solid top-bar buttons are opaque on every top-bar style. They were 75% opaque over frosted, gradient-blur and translucent-fade bars.
   纯色顶栏按钮在所有顶栏样式上都不透明；此前在毛玻璃、渐变模糊与半透明渐隐顶栏上为 75% 不透明度。
 - `MochiContextMenu` previews no longer stretch a neck or cast a slanted shadow between the card and the menu. The menu and accessory follow the moving card edge, the preview keeps its own margins, and tapping the preview fades it out in place instead of shrinking it back.
