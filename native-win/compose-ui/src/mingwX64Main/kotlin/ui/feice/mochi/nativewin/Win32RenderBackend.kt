@@ -1,0 +1,357 @@
+// Copyright 2026, mochi-compose contributors
+// SPDX-License-Identifier: Apache-2.0
+
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package ui.feice.mochi.nativewin
+
+import kotlin.native.internal.NativePtr
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CFunction
+import kotlinx.cinterop.COpaquePointerVar
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.interpretCPointer
+import kotlinx.cinterop.invoke
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.sizeOf
+import kotlinx.cinterop.toKString
+import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
+import org.jetbrains.skia.BackendRenderTarget
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorSpace
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.DirectContext
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.PixelGeometry
+import org.jetbrains.skia.Surface
+import org.jetbrains.skia.SurfaceColorFormat
+import org.jetbrains.skia.SurfaceOrigin
+import org.jetbrains.skia.SurfaceProps
+import platform.opengl32.GL_RENDERER
+import platform.opengl32.GL_VERSION
+import platform.opengl32.glGetString
+import platform.windows.BITMAPINFO
+import platform.windows.BITMAPINFOHEADER
+import platform.windows.BI_RGB
+import platform.windows.BitBlt
+import platform.windows.ChoosePixelFormat
+import platform.windows.CreateCompatibleDC
+import platform.windows.CreateDIBSection
+import platform.windows.DIB_RGB_COLORS
+import platform.windows.DeleteDC
+import platform.windows.DeleteObject
+import platform.windows.GetDC
+import platform.windows.HBITMAP
+import platform.windows.HDC
+import platform.windows.HGDIOBJ
+import platform.windows.HGLRC
+import platform.windows.HWND
+import platform.windows.PFD_DOUBLEBUFFER
+import platform.windows.PFD_DRAW_TO_WINDOW
+import platform.windows.PFD_MAIN_PLANE
+import platform.windows.PFD_SUPPORT_OPENGL
+import platform.windows.PFD_TYPE_RGBA
+import platform.windows.PIXELFORMATDESCRIPTOR
+import platform.windows.ReleaseDC
+import platform.windows.SRCCOPY
+import platform.windows.SelectObject
+import platform.windows.SetPixelFormat
+import platform.windows.SwapBuffers
+
+/** 原生宿主可用的渲染后端；GPU 优先，失败时自动退回 CPU 光栅。 */
+enum class Win32RendererKind { OpenGL, Software }
+
+/** 一帧的像素快照（BGRA 预乘，自上而下）。 */
+class Win32PixelSnapshot(val width: Int, val height: Int, val bgra: ByteArray)
+
+internal interface Win32RenderBackend {
+    val kind: Win32RendererKind
+    val description: String
+
+    /** 绘制并呈现一帧；返回 false 表示后端失效，需要回退。 */
+    fun renderFrame(width: Int, height: Int, draw: (Canvas) -> Unit): Boolean
+
+    /** 只把已有内容重新呈现到窗口（WM_PAINT 用）。 */
+    fun present(hdc: HDC?)
+
+    fun snapshot(): Win32PixelSnapshot?
+
+    fun dispose()
+}
+
+private const val CLEAR_COLOR = 0xFFFFFFFF.toInt()
+
+/**
+ * CPU 光栅后端：Skia 直接画进 Win32 DIB section（零拷贝），再 `BitBlt` 到窗口。
+ * 作为 OpenGL 驱动缺失（远程桌面、虚拟机 GDI Generic）时的兜底。
+ */
+internal class SoftwareDibBackend(private val hwnd: HWND) : Win32RenderBackend {
+    override val kind = Win32RendererKind.Software
+    override val description = "Skia CPU raster → GDI DIB section"
+
+    private var memDc: HDC? = null
+    private var dibBitmap: HBITMAP? = null
+    private var oldBitmap: HGDIOBJ? = null
+    private var bitsPtr: NativePtr = NativePtr.NULL
+    private var surfaceWidth = 0
+    private var surfaceHeight = 0
+    private var surface: Surface? = null
+
+    private fun ensureSurface(width: Int, height: Int): Surface? {
+        if (surface != null && width == surfaceWidth && height == surfaceHeight) return surface
+        release()
+        val windowDc = GetDC(hwnd) ?: return null
+        try {
+            val createdDc = CreateCompatibleDC(windowDc) ?: return null
+            memScoped {
+                val bmi = alloc<BITMAPINFO>()
+                bmi.bmiHeader.biSize = sizeOf<BITMAPINFOHEADER>().toUInt()
+                bmi.bmiHeader.biWidth = width
+                bmi.bmiHeader.biHeight = -height // 自上而下，行序与 Skia 一致
+                bmi.bmiHeader.biPlanes = 1u
+                bmi.bmiHeader.biBitCount = 32u
+                bmi.bmiHeader.biCompression = BI_RGB.toUInt()
+                val bitsOut = alloc<COpaquePointerVar>()
+                val hBmp = CreateDIBSection(createdDc, bmi.ptr, DIB_RGB_COLORS.toUInt(), bitsOut.ptr, null, 0u)
+                val bits = bitsOut.value
+                if (hBmp == null || bits == null) {
+                    DeleteDC(createdDc)
+                    return null
+                }
+                oldBitmap = SelectObject(createdDc, hBmp)
+                memDc = createdDc
+                dibBitmap = hBmp
+                bitsPtr = bits.rawValue
+                surfaceWidth = width
+                surfaceHeight = height
+                surface = Surface.makeRasterDirect(
+                    imageInfo = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL),
+                    pixelsPtr = bits.rawValue,
+                    rowBytes = width * 4,
+                    surfaceProps = SurfaceProps(pixelGeometry = PixelGeometry.RGB_H),
+                )
+                return surface
+            }
+        } finally {
+            ReleaseDC(hwnd, windowDc)
+        }
+    }
+
+    override fun renderFrame(width: Int, height: Int, draw: (Canvas) -> Unit): Boolean {
+        val target = ensureSurface(width, height) ?: return true
+        target.canvas.clear(CLEAR_COLOR)
+        draw(target.canvas)
+        target.flushAndSubmit()
+        present(null)
+        return true
+    }
+
+    override fun present(hdc: HDC?) {
+        val src = memDc ?: return
+        if (hdc != null) {
+            BitBlt(hdc, 0, 0, surfaceWidth, surfaceHeight, src, 0, 0, SRCCOPY.toUInt())
+            return
+        }
+        val dc = GetDC(hwnd) ?: return
+        try {
+            BitBlt(dc, 0, 0, surfaceWidth, surfaceHeight, src, 0, 0, SRCCOPY.toUInt())
+        } finally {
+            ReleaseDC(hwnd, dc)
+        }
+    }
+
+    override fun snapshot(): Win32PixelSnapshot? {
+        val w = surfaceWidth
+        val h = surfaceHeight
+        if (w <= 0 || h <= 0 || bitsPtr == NativePtr.NULL) return null
+        val bytes = ByteArray(w * h * 4)
+        bytes.usePinned { pinned ->
+            platform.posix.memcpy(pinned.addressOf(0), interpretCPointer<ByteVar>(bitsPtr), bytes.size.toULong())
+        }
+        return Win32PixelSnapshot(w, h, bytes)
+    }
+
+    private fun release() {
+        surface?.close()
+        surface = null
+        memDc?.let { dc ->
+            oldBitmap?.let { SelectObject(dc, it) }
+            dibBitmap?.let { DeleteObject(it) }
+            DeleteDC(dc)
+        }
+        memDc = null
+        dibBitmap = null
+        oldBitmap = null
+        bitsPtr = NativePtr.NULL
+        surfaceWidth = 0
+        surfaceHeight = 0
+    }
+
+    override fun dispose() = release()
+}
+
+private const val GR_GL_RGBA8 = 0x8058
+
+private typealias SwapIntervalFn = CPointer<CFunction<(Int) -> Int>>
+
+/**
+ * GPU 后端：WGL 创建桌面 OpenGL 上下文，Skia Ganesh GL 直接画进默认帧缓冲，`SwapBuffers` 呈现。
+ *
+ * 取舍：D3D12 需要在 Kotlin 侧手写 DXGI/D3D12 COM vtable 与交换链同步，ANGLE 需要额外分发
+ * libEGL/libGLESv2；WGL + opengl32 是系统自带、K/N 平台库直接可用的最短路径，
+ * Skia 的 GL 后端也已编进自建 DLL。D3D12 留作后续优化。
+ */
+internal class WglOpenGlBackend private constructor(
+    private val hwnd: HWND,
+    private val hdc: HDC,
+    private val glrc: HGLRC,
+    private val context: DirectContext,
+    override val description: String,
+) : Win32RenderBackend {
+    override val kind = Win32RendererKind.OpenGL
+
+    private var renderTarget: BackendRenderTarget? = null
+    private var surface: Surface? = null
+    private var surfaceWidth = 0
+    private var surfaceHeight = 0
+
+    private fun ensureSurface(width: Int, height: Int): Surface? {
+        if (surface != null && width == surfaceWidth && height == surfaceHeight) return surface
+        releaseSurface()
+        val rt = BackendRenderTarget.makeGL(width, height, 0, 8, 0, GR_GL_RGBA8)
+        val created = Surface.makeFromBackendRenderTarget(
+            context,
+            rt,
+            SurfaceOrigin.BOTTOM_LEFT,
+            SurfaceColorFormat.RGBA_8888,
+            ColorSpace.sRGB,
+            SurfaceProps(pixelGeometry = PixelGeometry.RGB_H),
+        ) ?: run {
+            rt.close()
+            return null
+        }
+        renderTarget = rt
+        surface = created
+        surfaceWidth = width
+        surfaceHeight = height
+        return created
+    }
+
+    override fun renderFrame(width: Int, height: Int, draw: (Canvas) -> Unit): Boolean {
+        if (wglMakeCurrent(hdc, glrc) == 0) return false
+        val target = ensureSurface(width, height) ?: return false
+        target.canvas.clear(CLEAR_COLOR)
+        draw(target.canvas)
+        context.flushAndSubmit(target)
+        SwapBuffers(hdc)
+        return true
+    }
+
+    override fun present(hdc: HDC?) {
+        // 双缓冲 GL 没有可重放的前缓冲；由调用方重新 renderFrame。
+    }
+
+    override fun snapshot(): Win32PixelSnapshot? {
+        val target = surface ?: return null
+        val w = surfaceWidth
+        val h = surfaceHeight
+        val bitmap = Bitmap()
+        return try {
+            if (!bitmap.allocPixels(ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.PREMUL))) return null
+            if (!target.readPixels(bitmap, 0, 0)) return null
+            val bytes = bitmap.readPixels(bitmap.imageInfo, w * 4, 0, 0) ?: return null
+            Win32PixelSnapshot(w, h, bytes)
+        } finally {
+            bitmap.close()
+        }
+    }
+
+    private fun releaseSurface() {
+        surface?.close()
+        surface = null
+        renderTarget?.close()
+        renderTarget = null
+        surfaceWidth = 0
+        surfaceHeight = 0
+    }
+
+    override fun dispose() {
+        wglMakeCurrent(hdc, glrc)
+        releaseSurface()
+        runCatching { context.abandon() }
+        runCatching { context.close() }
+        wglMakeCurrent(null, null)
+        wglDeleteContext(glrc)
+        ReleaseDC(hwnd, hdc)
+    }
+
+    companion object {
+        /** 尝试在窗口上建立 WGL 上下文与 Skia GL DirectContext；任一步失败返回 null。 */
+        fun tryCreate(hwnd: HWND): WglOpenGlBackend? {
+            val hdc = GetDC(hwnd) ?: return null
+            var glrc: HGLRC? = null
+            try {
+                val ok = memScoped {
+                    val pfd = alloc<PIXELFORMATDESCRIPTOR>()
+                    pfd.nSize = sizeOf<PIXELFORMATDESCRIPTOR>().toUShort()
+                    pfd.nVersion = 1u
+                    pfd.dwFlags = (PFD_DRAW_TO_WINDOW or PFD_SUPPORT_OPENGL or PFD_DOUBLEBUFFER).toUInt()
+                    pfd.iPixelType = PFD_TYPE_RGBA.toUByte()
+                    pfd.cColorBits = 32u
+                    pfd.cAlphaBits = 8u
+                    pfd.cDepthBits = 0u
+                    pfd.cStencilBits = 8u
+                    pfd.iLayerType = PFD_MAIN_PLANE.toUByte()
+                    val format = ChoosePixelFormat(hdc, pfd.ptr)
+                    format != 0 && SetPixelFormat(hdc, format, pfd.ptr) != 0
+                }
+                if (!ok) {
+                    ReleaseDC(hwnd, hdc)
+                    return null
+                }
+                glrc = wglCreateContext(hdc)
+                if (glrc == null || wglMakeCurrent(hdc, glrc) == 0) {
+                    glrc?.let { wglDeleteContext(it) }
+                    ReleaseDC(hwnd, hdc)
+                    return null
+                }
+                val renderer = glGetString(GL_RENDERER.toUInt())?.reinterpret<ByteVar>()?.toKString() ?: "unknown"
+                val version = glGetString(GL_VERSION.toUInt())?.reinterpret<ByteVar>()?.toKString() ?: "unknown"
+                // GDI Generic 是 GL 1.1 软件实现，Skia 不支持，直接放弃走 CPU 光栅。
+                if (renderer.contains("GDI Generic", ignoreCase = true)) {
+                    wglMakeCurrent(null, null)
+                    wglDeleteContext(glrc)
+                    ReleaseDC(hwnd, hdc)
+                    return null
+                }
+                // 开垂直同步：SwapBuffers 阻塞到下一个 vblank，动画由显示器刷新率节流。
+                wglGetProcAddress("wglSwapIntervalEXT")?.reinterpret<CFunction<(Int) -> Int>>()?.let { fn ->
+                    val swap: SwapIntervalFn = fn
+                    swap(1)
+                }
+                val context = runCatching { DirectContext.makeGL() }.getOrNull()
+                if (context == null) {
+                    wglMakeCurrent(null, null)
+                    wglDeleteContext(glrc)
+                    ReleaseDC(hwnd, hdc)
+                    return null
+                }
+                return WglOpenGlBackend(hwnd, hdc, glrc, context, "Skia Ganesh OpenGL (WGL) · $renderer · GL $version")
+            } catch (t: Throwable) {
+                glrc?.let {
+                    wglMakeCurrent(null, null)
+                    wglDeleteContext(it)
+                }
+                ReleaseDC(hwnd, hdc)
+                return null
+            }
+        }
+    }
+}

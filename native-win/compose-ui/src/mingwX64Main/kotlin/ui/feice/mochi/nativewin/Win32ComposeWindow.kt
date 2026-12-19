@@ -13,6 +13,7 @@ package ui.feice.mochi.nativewin
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -36,7 +37,6 @@ import kotlin.math.roundToInt
 import kotlin.native.internal.NativePtr
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointerVar
-import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.StableRef
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -48,6 +48,7 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.staticCFunction
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.toLong
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
@@ -57,20 +58,17 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
-import org.jetbrains.skia.PixelGeometry
-import org.jetbrains.skia.Surface
-import org.jetbrains.skia.SurfaceProps
 import platform.posix.fclose
 import platform.posix.fopen
 import platform.posix.fwrite
-import platform.windows.AdjustWindowRectEx
+import platform.posix.getenv
 import platform.windows.BITMAPINFO
 import platform.windows.BITMAPINFOHEADER
 import platform.windows.BI_RGB
 import platform.windows.BeginPaint
-import platform.windows.BitBlt
 import platform.windows.CREATESTRUCTW
 import platform.windows.CS_HREDRAW
+import platform.windows.CS_OWNDC
 import platform.windows.CS_VREDRAW
 import platform.windows.CW_USEDEFAULT
 import platform.windows.CreateCompatibleDC
@@ -86,21 +84,25 @@ import platform.windows.EndPaint
 import platform.windows.GetClientRect
 import platform.windows.GetDC
 import platform.windows.GetModuleHandleW
+import platform.windows.GetMonitorInfoW
 import platform.windows.GetWindowRect
-import platform.windows.HBITMAP
-import platform.windows.HDC
-import platform.windows.HGDIOBJ
 import platform.windows.HWND
 import platform.windows.IDC_ARROW
-import platform.windows.InvalidateRect
+import platform.windows.KillTimer
 import platform.windows.LPARAM
 import platform.windows.LRESULT
 import platform.windows.LoadCursorW
+import platform.windows.MINMAXINFO
+import platform.windows.MONITORINFO
+import platform.windows.MONITOR_DEFAULTTONEAREST
 import platform.windows.MSG
+import platform.windows.MonitorFromWindow
 import platform.windows.MsgWaitForMultipleObjects
 import platform.windows.PAINTSTRUCT
 import platform.windows.PM_REMOVE
+import platform.windows.POINT
 import platform.windows.PeekMessageW
+import platform.windows.PostMessageW
 import platform.windows.PostQuitMessage
 import platform.windows.PrintWindow
 import platform.windows.QS_ALLINPUT
@@ -108,30 +110,53 @@ import platform.windows.RECT
 import platform.windows.RegisterClassExW
 import platform.windows.ReleaseCapture
 import platform.windows.ReleaseDC
-import platform.windows.SPI_GETWORKAREA
-import platform.windows.SRCCOPY
+import platform.windows.SWP_NOACTIVATE
+import platform.windows.SWP_NOZORDER
 import platform.windows.SW_SHOWNORMAL
+import platform.windows.ScreenToClient
 import platform.windows.SelectObject
 import platform.windows.SetCapture
 import platform.windows.SetCursor
+import platform.windows.SetTimer
+import platform.windows.SetWindowPos
 import platform.windows.ShowWindow
-import platform.windows.SystemParametersInfoW
+import platform.windows.TME_LEAVE
+import platform.windows.TRACKMOUSEEVENT
+import platform.windows.TrackMouseEvent
 import platform.windows.TranslateMessage
 import platform.windows.UINT
 import platform.windows.UpdateWindow
 import platform.windows.WM_ACTIVATE
 import platform.windows.WM_CLOSE
 import platform.windows.WM_DESTROY
+import platform.windows.WM_ENTERSIZEMOVE
 import platform.windows.WM_ERASEBKGND
+import platform.windows.WM_EXITSIZEMOVE
+import platform.windows.WM_GETMINMAXINFO
+import platform.windows.WM_KEYDOWN
+import platform.windows.WM_KEYUP
+import platform.windows.WM_KILLFOCUS
 import platform.windows.WM_LBUTTONDOWN
 import platform.windows.WM_LBUTTONUP
+import platform.windows.WM_MBUTTONDOWN
+import platform.windows.WM_MBUTTONUP
 import platform.windows.WM_MOUSEMOVE
+import platform.windows.WM_MOUSEWHEEL
 import platform.windows.WM_NCCREATE
 import platform.windows.WM_NCDESTROY
+import platform.windows.WM_NULL
 import platform.windows.WM_PAINT
 import platform.windows.WM_QUIT
+import platform.windows.WM_RBUTTONDOWN
+import platform.windows.WM_RBUTTONUP
 import platform.windows.WM_SETCURSOR
+import platform.windows.WM_SETFOCUS
 import platform.windows.WM_SIZE
+import platform.windows.WM_SYSKEYDOWN
+import platform.windows.WM_SYSKEYUP
+import platform.windows.WM_TIMER
+import platform.windows.WM_XBUTTONDOWN
+import platform.windows.WM_XBUTTONUP
 import platform.windows.WNDCLASSEXW
 import platform.windows.WPARAM
 import platform.windows.WS_OVERLAPPEDWINDOW
@@ -142,27 +167,39 @@ import platform.windows.WS_OVERLAPPEDWINDOW
 interface Win32WindowScope {
     val hwnd: HWND?
     val density: Density
+    val dpi: Int
     val clientSizePx: IntSize
+    val rendererKind: Win32RendererKind
+    val rendererDescription: String
+    val dpiAwareness: String
     fun requestClose()
+
+    /** 截取客户区（渲染后端的真实帧缓冲）。 */
     fun captureClientPng(outputPath: String): Boolean
+
+    /** 截取带标题栏的窗口，按 DWM 可见外框裁掉不可见的拖拽边框。 */
     fun captureWindowPng(outputPath: String): Boolean
 }
 
 private val activeWindows = HashMap<Long, Win32ComposeWindow>()
 private var windowClassRegistered = false
 private const val WINDOW_CLASS_NAME = "MochiComposeNativeWin32Class"
+private const val LIVE_RESIZE_TIMER_ID: ULong = 0x4D4FuL
+private const val SIZE_MINIMIZED = 1
+private const val WHEEL_DELTA = 120f
+private const val XBUTTON1 = 0x0001
 
-private fun signedLowWord(lParam: LPARAM): Int = (lParam.toInt() and 0xFFFF).toShort().toInt()
+private fun signedLowWord(value: Long): Int = (value.toInt() and 0xFFFF).toShort().toInt()
 
-private fun signedHighWord(lParam: LPARAM): Int = ((lParam.toInt() ushr 16) and 0xFFFF).toShort().toInt()
+private fun signedHighWord(value: Long): Int = ((value.toInt() ushr 16) and 0xFFFF).toShort().toInt()
 
 private fun win32WndProc(hwnd: HWND?, msg: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT {
     if (hwnd == null) return DefWindowProcW(null, msg, wParam, lParam)
     val key = hwnd.toLong()
 
     if (msg == WM_NCCREATE.toUInt()) {
-        val cs = lParam.toLong().let { ptrVal ->
-            if (ptrVal == 0L) null else kotlinx.cinterop.interpretCPointer<CREATESTRUCTW>(NativePtr.NULL + ptrVal)
+        val cs = lParam.let { ptrVal ->
+            if (ptrVal == 0L) null else interpretCPointer<CREATESTRUCTW>(NativePtr.NULL + ptrVal)
         }
         val lpCreateParams = cs?.pointed?.lpCreateParams
         if (lpCreateParams != null) {
@@ -186,17 +223,26 @@ private fun win32WndProc(hwnd: HWND?, msg: UINT, wParam: WPARAM, lParam: LPARAM)
 
 /**
  * Self-developed Win32 Compose window host backed by `CanvasLayersComposeScene`,
- * [Win32MainDispatcher], and a zero-copy Skia DIB raster surface.
+ * [Win32MainDispatcher] and a GPU-first render backend (WGL OpenGL, CPU raster fallback).
+ *
+ * - Per-Monitor V2 DPI：density 跟随所在显示器，跨屏拖动时按 `WM_DPICHANGED` 建议矩形重排；
+ * - 输入：五个鼠标键、悬停进出、纵横滚轮、键盘（左右修饰键区分）、焦点；
+ * - 缩放：`WM_SIZE` 内同步出帧，模态拖拽循环里用计时器继续驱动动画与调度器，避免黑边与卡帧。
  */
 class Win32ComposeWindow(
     private val dispatcher: Win32MainDispatcher,
     private val title: String = "Mochi Compose Native (mingwX64)",
     private val initialSize: DpSize = DpSize(520.dp, 420.dp),
+    private val minimumSize: DpSize = DpSize(320.dp, 240.dp),
+    private val preferredRenderer: Win32RendererKind = Win32RendererKind.OpenGL,
     private val onAfterFrame: ((frameIndex: Int, scope: Win32WindowScope) -> Unit)? = null,
     private val content: @Composable Win32WindowScope.() -> Unit,
 ) : Win32WindowScope {
     private var _hwnd: HWND? = null
     override val hwnd: HWND? get() = _hwnd
+
+    private var _dpi: Int = USER_DEFAULT_SCREEN_DPI
+    override val dpi: Int get() = _dpi
 
     private var _density: Density = Density(1f)
     override val density: Density get() = _density
@@ -204,20 +250,22 @@ class Win32ComposeWindow(
     private var _clientSizePx: IntSize = IntSize(1, 1)
     override val clientSizePx: IntSize get() = _clientSizePx
 
-    private var currentCursorResource = IDC_ARROW
-    private var primaryButtonDown = false
-    private var renderDirty = true
-    private var isClosed = false
-    private var frameCount = 0
+    private var backend: Win32RenderBackend? = null
+    override val rendererKind: Win32RendererKind get() = backend?.kind ?: Win32RendererKind.Software
+    override val rendererDescription: String get() = backend?.description ?: "uninitialized"
+    override val dpiAwareness: String get() = Win32Dpi.awarenessMode
 
-    // Reusable zero-copy Win32 DIB section + Skia Surface
-    private var memDc: HDC? = null
-    private var dibBitmap: HBITMAP? = null
-    private var oldBitmap: HGDIOBJ? = null
-    private var dibBitsPtr: NativePtr = NativePtr.NULL
-    private var dibWidth: Int = 0
-    private var dibHeight: Int = 0
-    private var skiaSurface: Surface? = null
+    private var currentCursorResource = IDC_ARROW
+    private var renderDirty = true
+    private var isRendering = false
+    private var isClosed = false
+    private var isMinimized = false
+    private var inSizeMove = false
+    private var trackingMouseLeave = false
+    private var pointerInside = false
+    private var lastPointerPosition = Offset.Zero
+    private var frameCount = 0
+    private var resourcesDisposed = false
 
     private val windowInfo = WindowInfoImpl().apply {
         isWindowFocused = true
@@ -237,7 +285,7 @@ class Win32ComposeWindow(
         override fun setPointerIcon(pointerIcon: PointerIcon) {
             val iconId = (pointerIcon as? Win32CursorIcon)?.resourceId ?: IDC_ARROW
             currentCursorResource = iconId
-            SetCursor(LoadCursorW(null, iconId))
+            if (pointerInside) SetCursor(LoadCursorW(null, iconId))
         }
     }
 
@@ -256,38 +304,28 @@ class Win32ComposeWindow(
     private fun markDirty() {
         if (!renderDirty) {
             renderDirty = true
-            _hwnd?.let { InvalidateRect(it, null, 0) }
+            // 只唤醒主循环，由它统一出帧。若在这里 InvalidateRect，持续动画会在每次 WM_PAINT 里再次
+            // 触发 WM_PAINT，PeekMessage 循环永远取不完，调度器与输入都会饿死。
+            _hwnd?.let { PostMessageW(it, WM_NULL.toUInt(), 0u, 0L) }
         }
     }
 
     override fun requestClose() {
-        _hwnd?.let { DestroyWindow(it) }
+        // 投递而不是当场销毁：可能正处在点击回调或绘制里，此时不能拆场景。
+        _hwnd?.let { PostMessageW(it, WM_CLOSE.toUInt(), 0u, 0L) }
     }
 
-    fun injectClick(xPx: Float, yPx: Float) {
-        sendMouse(PointerEventType.Move, xPx, yPx, button = null, pressed = false)
-        sendMouse(PointerEventType.Press, xPx, yPx, button = PointerButton.Primary, pressed = true)
-        sendMouse(PointerEventType.Release, xPx, yPx, button = PointerButton.Primary, pressed = false)
+    /** 直接向场景注入键盘事件（测试与宿主扩展用）。 */
+    fun sendKeyEvent(event: KeyEvent): Boolean {
+        if (isClosed) return false
+        val consumed = scene.sendKeyEvent(event)
+        markDirty()
+        return consumed
     }
 
     override fun captureClientPng(outputPath: String): Boolean {
-        val w = dibWidth
-        val h = dibHeight
-        if (w <= 0 || h <= 0 || dibBitsPtr == NativePtr.NULL) return false
-        return runCatching {
-            val info = ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
-            val rowBytes = w * 4
-            val byteCount = rowBytes * h
-            val rawBytes = ByteArray(byteCount)
-            rawBytes.usePinned { pinned ->
-                platform.posix.memcpy(
-                    pinned.addressOf(0),
-                    kotlinx.cinterop.interpretCPointer<ByteVar>(dibBitsPtr),
-                    byteCount.toULong(),
-                )
-            }
-            return writeBgraPng(outputPath, w, h, rawBytes)
-        }.getOrDefault(false)
+        val snap = backend?.snapshot() ?: return false
+        return writeBgraPng(outputPath, snap.width, snap.height, snap.bgra)
     }
 
     override fun captureWindowPng(outputPath: String): Boolean {
@@ -298,6 +336,14 @@ class Win32ComposeWindow(
                 if (GetWindowRect(handle, rc.ptr) == 0) return captureClientPng(outputPath)
                 val w = (rc.right - rc.left).coerceAtLeast(1)
                 val h = (rc.bottom - rc.top).coerceAtLeast(1)
+                // DWM 可见外框；Win10/11 的窗口矩形左右下各含约 7px 不可见拖拽边框，PrintWindow 会画成黑色。
+                val frame = alloc<RECT>()
+                val hasFrame = Win32Dpi.extendedFrameBounds(handle, frame.ptr)
+                val cropLeft = if (hasFrame) (frame.left - rc.left).coerceIn(0, w - 1) else 0
+                val cropTop = if (hasFrame) (frame.top - rc.top).coerceIn(0, h - 1) else 0
+                val cropRight = if (hasFrame) (frame.right - rc.left).coerceIn(cropLeft + 1, w) else w
+                val cropBottom = if (hasFrame) (frame.bottom - rc.top).coerceIn(cropTop + 1, h) else h
+
                 val screenDc = GetDC(null) ?: return captureClientPng(outputPath)
                 try {
                     val captureDc = CreateCompatibleDC(screenDc) ?: return captureClientPng(outputPath)
@@ -317,22 +363,28 @@ class Win32ComposeWindow(
                         try {
                             val ok = PrintWindow(handle, captureDc, 2u) // PW_RENDERFULLCONTENT
                             if (ok == 0) return captureClientPng(outputPath)
-                            val byteCount = w * 4 * h
-                            val rawBytes = ByteArray(byteCount)
-                            rawBytes.usePinned { pinned ->
-                                platform.posix.memcpy(
-                                    pinned.addressOf(0),
-                                    bits.reinterpret<ByteVar>(),
-                                    byteCount.toULong(),
+                            val full = ByteArray(w * 4 * h)
+                            full.usePinned { pinned ->
+                                platform.posix.memcpy(pinned.addressOf(0), bits.reinterpret<ByteVar>(), full.size.toULong())
+                            }
+                            val cw = cropRight - cropLeft
+                            val ch = cropBottom - cropTop
+                            val cropped = ByteArray(cw * ch * 4)
+                            for (row in 0 until ch) {
+                                full.copyInto(
+                                    cropped,
+                                    destinationOffset = row * cw * 4,
+                                    startIndex = ((row + cropTop) * w + cropLeft) * 4,
+                                    endIndex = ((row + cropTop) * w + cropLeft + cw) * 4,
                                 )
                             }
-                            // Force opaque alpha on non-client frame bytes written by GDI/DWM
+                            // GDI 写出的非客户区 alpha 为 0，统一置为不透明。
                             var idx = 3
-                            while (idx < rawBytes.size) {
-                                rawBytes[idx] = 0xFF.toByte()
+                            while (idx < cropped.size) {
+                                cropped[idx] = 0xFF.toByte()
                                 idx += 4
                             }
-                            writeBgraPng(outputPath, w, h, rawBytes)
+                            writeBgraPng(outputPath, cw, ch, cropped)
                         } finally {
                             SelectObject(captureDc, old)
                             DeleteObject(bmp)
@@ -363,39 +415,58 @@ class Win32ComposeWindow(
         return true
     }
 
-    fun run() {
-        ensureWindowClassRegistered()
+    private fun applyDpi(newDpi: Int) {
+        _dpi = newDpi
+        _density = Density(dpiToDensity(newDpi))
+        scene.density = _density
+        windowInfo.containerDpSize = _clientSizePx.toSize().toDpSize(_density)
+    }
 
-        val style = WS_OVERLAPPEDWINDOW.toUInt()
-        val targetClientW = (initialSize.width.value * _density.density).roundToInt().coerceAtLeast(240)
-        val targetClientH = (initialSize.height.value * _density.density).roundToInt().coerceAtLeast(180)
+    private fun createBackend(handle: HWND) {
+        val forced = getenv("MOCHI_NATIVE_RENDERER")?.let { it.toKString() }?.lowercase()
+        val wantGl = when (forced) {
+            "software", "cpu", "raster" -> false
+            "gl", "opengl" -> true
+            else -> preferredRenderer == Win32RendererKind.OpenGL
+        }
+        backend = (if (wantGl) WglOpenGlBackend.tryCreate(handle) else null) ?: SoftwareDibBackend(handle)
+    }
 
-        var winW = targetClientW
-        var winH = targetClientH
-        var posX = CW_USEDEFAULT
-        var posY = CW_USEDEFAULT
+    private fun style(): UInt = WS_OVERLAPPEDWINDOW.toUInt()
 
+    /** 按窗口所在显示器的 DPI 设定初始客户区大小并居中到该显示器工作区。 */
+    private fun placeInitialWindow(handle: HWND) {
+        val windowDpi = Win32Dpi.dpiForWindow(handle)
+        applyDpi(windowDpi)
+        val scale = dpiToDensity(windowDpi)
+        val clientW = (initialSize.width.value * scale).roundToInt().coerceAtLeast(1)
+        val clientH = (initialSize.height.value * scale).roundToInt().coerceAtLeast(1)
         memScoped {
             val rect = alloc<RECT>().apply {
                 left = 0
                 top = 0
-                right = targetClientW
-                bottom = targetClientH
+                right = clientW
+                bottom = clientH
             }
-            if (AdjustWindowRectEx(rect.ptr, style, 0, 0u) != 0) {
-                winW = rect.right - rect.left
-                winH = rect.bottom - rect.top
+            Win32Dpi.adjustWindowRect(rect.ptr, style(), 0u, windowDpi)
+            val winW = rect.right - rect.left
+            val winH = rect.bottom - rect.top
+            var x = 0
+            var y = 0
+            val monitor = MonitorFromWindow(handle, MONITOR_DEFAULTTONEAREST.toUInt())
+            val info = alloc<MONITORINFO>().apply { cbSize = sizeOf<MONITORINFO>().toUInt() }
+            if (monitor != null && GetMonitorInfoW(monitor, info.ptr) != 0) {
+                val area = info.rcWork
+                x = area.left + ((area.right - area.left - winW) / 2).coerceAtLeast(0)
+                y = area.top + ((area.bottom - area.top - winH) / 2).coerceAtLeast(0)
             }
-            val workArea = alloc<RECT>()
-            if (SystemParametersInfoW(SPI_GETWORKAREA.toUInt(), 0u, workArea.ptr, 0u) != 0) {
-                val areaW = workArea.right - workArea.left
-                val areaH = workArea.bottom - workArea.top
-                posX = workArea.left + ((areaW - winW) / 2).coerceAtLeast(0)
-                posY = workArea.top + ((areaH - winH) / 2).coerceAtLeast(0)
-            }
+            SetWindowPos(handle, null, x, y, winW, winH, (SWP_NOZORDER or SWP_NOACTIVATE).toUInt())
         }
+    }
 
-        // Lifecycle ordering: enableSavedStateHandles & initial setContent at CREATED, then RESUMED
+    fun run() {
+        ensureWindowClassRegistered()
+
         archOwner.enableSavedStateHandles()
         archOwner.lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
 
@@ -405,11 +476,11 @@ class Win32ComposeWindow(
                 dwExStyle = 0u,
                 lpClassName = WINDOW_CLASS_NAME,
                 lpWindowName = title,
-                dwStyle = style,
-                X = posX,
-                Y = posY,
-                nWidth = winW,
-                nHeight = winH,
+                dwStyle = style(),
+                X = CW_USEDEFAULT,
+                Y = CW_USEDEFAULT,
+                nWidth = 640,
+                nHeight = 480,
                 hWndParent = null,
                 hMenu = null,
                 hInstance = GetModuleHandleW(null),
@@ -419,6 +490,8 @@ class Win32ComposeWindow(
             selfRef.dispose()
         } ?: error("CreateWindowExW failed for Win32ComposeWindow")
 
+        placeInitialWindow(createdHwnd)
+        createBackend(createdHwnd)
         updateClientSizeFromHwnd(createdHwnd)
         scene.density = _density
         scene.setContent {
@@ -429,7 +502,7 @@ class Win32ComposeWindow(
 
         ShowWindow(createdHwnd, SW_SHOWNORMAL)
         UpdateWindow(createdHwnd)
-        renderAndPresent(createdHwnd)
+        renderAndPresent()
 
         memScoped {
             val msg = alloc<MSG>()
@@ -445,19 +518,16 @@ class Win32ComposeWindow(
                 if (isClosed) break
 
                 val nextTimerMs = dispatcher.drainPending()
-                val handle = _hwnd
-                if (renderDirty && handle != null && !isClosed) {
-                    renderAndPresent(handle)
+                if (renderDirty && !isClosed && !isMinimized) {
+                    renderAndPresent()
                 }
                 if (isClosed) break
 
+                val vsynced = backend?.kind == Win32RendererKind.OpenGL
                 val waitMs: UInt = when {
-                    renderDirty -> 8u
-
-                    // ~120 Hz frame pacing while animating/dirty
-                    nextTimerMs == Long.MAX_VALUE -> 0xFFFFFFFFu
-
-                    // INFINITE sleep (0% CPU)
+                    // GL 后端开了垂直同步，SwapBuffers 已经按刷新率节流；CPU 后端按约 120Hz 节流。
+                    renderDirty && !isMinimized -> if (vsynced) 0u else 8u
+                    nextTimerMs == Long.MAX_VALUE -> 0xFFFFFFFFu // INFINITE：空闲 0% CPU
                     else -> nextTimerMs.coerceIn(0L, 60_000L).toUInt()
                 }
                 if (waitMs > 0u) {
@@ -469,104 +539,264 @@ class Win32ComposeWindow(
         disposeResources()
     }
 
-    internal fun handleMessage(hwnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT? = when (msg.toInt()) {
-        WM_APP_DISPATCH.toInt() -> {
-            dispatcher.drainPending()
-            0L
-        }
-
-        WM_ERASEBKGND -> 1L
-
-        WM_SETCURSOR -> {
-            if ((lParam.toInt() and 0xFFFF) == 1) { // HTCLIENT == 1
-                SetCursor(LoadCursorW(null, currentCursorResource))
-                1L
-            } else {
-                null
+    internal fun handleMessage(hwnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT? {
+        when (msg) {
+            WM_APP_DISPATCH -> {
+                dispatcher.drainPending()
+                return 0L
             }
-        }
 
-        WM_ACTIVATE -> {
-            val active = (wParam.toInt() and 0xFFFF) != 0
-            windowInfo.isWindowFocused = active
-            if (!isClosed && archOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                archOwner.lifecycle.handleLifecycleEvent(
-                    if (active) Lifecycle.Event.ON_RESUME else Lifecycle.Event.ON_PAUSE,
-                )
-            }
-            markDirty()
-            0L
-        }
-
-        WM_SIZE -> {
-            updateClientSizeFromHwnd(hwnd)
-            renderDirty = true
-            renderAndPresent(hwnd)
-            0L
-        }
-
-        WM_PAINT -> {
-            memScoped {
-                val ps = alloc<PAINTSTRUCT>()
-                val hdc = BeginPaint(hwnd, ps.ptr)
-                if (hdc != null) {
-                    if (renderDirty || dibBitmap == null) {
-                        renderSceneToDib(hwnd)
-                    }
-                    blitDibToDc(hdc)
+            WM_DPICHANGED_MSG -> {
+                val newDpi = (wParam.toInt() and 0xFFFF).takeIf { it > 0 } ?: USER_DEFAULT_SCREEN_DPI
+                applyDpi(newDpi)
+                if (lParam != 0L) {
+                    val suggested = interpretCPointer<RECT>(NativePtr.NULL + lParam)!!.pointed
+                    SetWindowPos(
+                        hwnd,
+                        null,
+                        suggested.left,
+                        suggested.top,
+                        suggested.right - suggested.left,
+                        suggested.bottom - suggested.top,
+                        (SWP_NOZORDER or SWP_NOACTIVATE).toUInt(),
+                    )
                 }
-                EndPaint(hwnd, ps.ptr)
+                updateClientSizeFromHwnd(hwnd)
+                renderDirty = true
+                renderAndPresent()
+                return 0L
             }
-            0L
+
+            WM_MOUSEHWHEEL_MSG -> {
+                val delta = signedHighWord(wParam.toLong()) / WHEEL_DELTA
+                sendScroll(hwnd, lParam, wParam, Offset(delta, 0f))
+                return 0L
+            }
+
+            WM_MOUSELEAVE_MSG -> {
+                trackingMouseLeave = false
+                if (pointerInside) {
+                    pointerInside = false
+                    sendPointer(PointerEventType.Exit, lastPointerPosition, PointerButtons(), null)
+                }
+                return 0L
+            }
         }
 
-        WM_MOUSEMOVE -> {
-            val x = signedLowWord(lParam).toFloat()
-            val y = signedHighWord(lParam).toFloat()
-            sendMouse(PointerEventType.Move, x, y, button = null, pressed = primaryButtonDown)
-            0L
-        }
+        return when (msg.toInt()) {
+            WM_ERASEBKGND -> 1L
 
-        WM_LBUTTONDOWN -> {
-            val x = signedLowWord(lParam).toFloat()
-            val y = signedHighWord(lParam).toFloat()
-            primaryButtonDown = true
-            SetCapture(hwnd)
-            sendMouse(PointerEventType.Press, x, y, button = PointerButton.Primary, pressed = true)
-            0L
-        }
+            WM_SETCURSOR -> {
+                if ((lParam.toInt() and 0xFFFF) == 1) { // HTCLIENT
+                    SetCursor(LoadCursorW(null, currentCursorResource))
+                    1L
+                } else {
+                    null
+                }
+            }
 
-        WM_LBUTTONUP -> {
-            val x = signedLowWord(lParam).toFloat()
-            val y = signedHighWord(lParam).toFloat()
-            primaryButtonDown = false
-            ReleaseCapture()
-            sendMouse(PointerEventType.Release, x, y, button = PointerButton.Primary, pressed = false)
-            0L
-        }
+            WM_ACTIVATE -> {
+                val active = (wParam.toInt() and 0xFFFF) != 0
+                windowInfo.isWindowFocused = active
+                if (!isClosed && archOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    archOwner.lifecycle.handleLifecycleEvent(
+                        if (active) Lifecycle.Event.ON_RESUME else Lifecycle.Event.ON_PAUSE,
+                    )
+                }
+                markDirty()
+                0L
+            }
 
-        WM_CLOSE -> {
-            DestroyWindow(hwnd)
-            0L
-        }
+            WM_SETFOCUS -> {
+                windowInfo.isWindowFocused = true
+                markDirty()
+                0L
+            }
 
-        WM_DESTROY -> {
-            isClosed = true
-            PostQuitMessage(0)
-            0L
-        }
+            WM_KILLFOCUS -> {
+                windowInfo.isWindowFocused = false
+                markDirty()
+                0L
+            }
 
-        else -> null
+            WM_GETMINMAXINFO -> {
+                if (lParam != 0L) {
+                    val info = interpretCPointer<MINMAXINFO>(NativePtr.NULL + lParam)!!.pointed
+                    val scale = dpiToDensity(_dpi)
+                    memScoped {
+                        val rect = alloc<RECT>().apply {
+                            left = 0
+                            top = 0
+                            right = (minimumSize.width.value * scale).roundToInt()
+                            bottom = (minimumSize.height.value * scale).roundToInt()
+                        }
+                        Win32Dpi.adjustWindowRect(rect.ptr, style(), 0u, _dpi)
+                        info.ptMinTrackSize.x = rect.right - rect.left
+                        info.ptMinTrackSize.y = rect.bottom - rect.top
+                    }
+                }
+                0L
+            }
+
+            WM_ENTERSIZEMOVE -> {
+                // 拖动/缩放时 DefWindowProc 进入模态循环，外层消息泵停转；用计时器继续驱动调度器与动画。
+                inSizeMove = true
+                SetTimer(hwnd, LIVE_RESIZE_TIMER_ID, 8u, null)
+                0L
+            }
+
+            WM_EXITSIZEMOVE -> {
+                inSizeMove = false
+                KillTimer(hwnd, LIVE_RESIZE_TIMER_ID)
+                0L
+            }
+
+            WM_TIMER -> {
+                if (wParam == LIVE_RESIZE_TIMER_ID) {
+                    dispatcher.drainPending()
+                    if (renderDirty && !isMinimized) renderAndPresent()
+                    0L
+                } else {
+                    null
+                }
+            }
+
+            WM_SIZE -> {
+                isMinimized = wParam.toInt() == SIZE_MINIMIZED
+                if (!isMinimized) {
+                    updateClientSizeFromHwnd(hwnd)
+                    renderDirty = true
+                    // 同步出帧：新尺寸的内容在 DWM 合成前就已经画好，放大窗口时不会露出黑边。
+                    renderAndPresent()
+                }
+                0L
+            }
+
+            WM_PAINT -> {
+                memScoped {
+                    val ps = alloc<PAINTSTRUCT>()
+                    val hdc = BeginPaint(hwnd, ps.ptr)
+                    val active = backend
+                    if (active != null && !isMinimized) {
+                        if (renderDirty || active.kind == Win32RendererKind.OpenGL) {
+                            renderSceneFrame()
+                        } else {
+                            active.present(hdc)
+                        }
+                    }
+                    EndPaint(hwnd, ps.ptr)
+                }
+                0L
+            }
+
+            WM_MOUSEMOVE -> {
+                val pos = Offset(signedLowWord(lParam).toFloat(), signedHighWord(lParam).toFloat())
+                if (!trackingMouseLeave) {
+                    memScoped {
+                        val tme = alloc<TRACKMOUSEEVENT>().apply {
+                            cbSize = sizeOf<TRACKMOUSEEVENT>().toUInt()
+                            dwFlags = TME_LEAVE.toUInt()
+                            hwndTrack = hwnd
+                        }
+                        trackingMouseLeave = TrackMouseEvent(tme.ptr) != 0
+                    }
+                }
+                if (!pointerInside) {
+                    pointerInside = true
+                    sendPointer(PointerEventType.Enter, pos, pointerButtonsFromWParam(wParam), null)
+                }
+                sendPointer(PointerEventType.Move, pos, pointerButtonsFromWParam(wParam), null)
+                0L
+            }
+
+            WM_LBUTTONDOWN, WM_RBUTTONDOWN, WM_MBUTTONDOWN, WM_XBUTTONDOWN -> {
+                val button = buttonForMessage(msg.toInt(), wParam)
+                val pos = Offset(signedLowWord(lParam).toFloat(), signedHighWord(lParam).toFloat())
+                SetCapture(hwnd)
+                sendPointer(PointerEventType.Press, pos, pointerButtonsFromWParam(wParam), button)
+                if (msg.toInt() == WM_XBUTTONDOWN) 1L else 0L
+            }
+
+            WM_LBUTTONUP, WM_RBUTTONUP, WM_MBUTTONUP, WM_XBUTTONUP -> {
+                val button = buttonForMessage(msg.toInt(), wParam)
+                val pos = Offset(signedLowWord(lParam).toFloat(), signedHighWord(lParam).toFloat())
+                if (!anyButtonDown(wParam)) ReleaseCapture()
+                sendPointer(PointerEventType.Release, pos, pointerButtonsFromWParam(wParam), button)
+                if (msg.toInt() == WM_XBUTTONUP) 1L else 0L
+            }
+
+            WM_MOUSEWHEEL -> {
+                // 滚轮向用户方向转动（向下滚）时 delta 为负；Compose 约定 scrollDelta.y > 0 表示向下。
+                val delta = -signedHighWord(wParam.toLong()) / WHEEL_DELTA
+                sendScroll(hwnd, lParam, wParam, Offset(0f, delta))
+                0L
+            }
+
+            WM_KEYDOWN, WM_SYSKEYDOWN -> {
+                val consumed = sendKeyEvent(translateKeyMessage(wParam, lParam, down = true))
+                // 未被消费的系统键（Alt+F4、Alt+空格等）交还 DefWindowProc。
+                if (consumed || msg.toInt() == WM_KEYDOWN) 0L else null
+            }
+
+            WM_KEYUP, WM_SYSKEYUP -> {
+                val consumed = sendKeyEvent(translateKeyMessage(wParam, lParam, down = false))
+                if (consumed || msg.toInt() == WM_KEYUP) 0L else null
+            }
+
+            WM_CLOSE -> {
+                DestroyWindow(hwnd)
+                0L
+            }
+
+            WM_DESTROY -> {
+                isClosed = true
+                // 窗口与 HDC 还有效时先放掉 GPU 资源；再晚 wglMakeCurrent 会失败，纹理无法归还。
+                disposeResources()
+                PostQuitMessage(0)
+                0L
+            }
+
+            else -> null
+        }
     }
 
-    private fun sendMouse(type: PointerEventType, x: Float, y: Float, button: PointerButton?, pressed: Boolean) {
+    private fun buttonForMessage(msg: Int, wParam: WPARAM): PointerButton = when (msg) {
+        WM_LBUTTONDOWN, WM_LBUTTONUP -> PointerButton.Primary
+        WM_RBUTTONDOWN, WM_RBUTTONUP -> PointerButton.Secondary
+        WM_MBUTTONDOWN, WM_MBUTTONUP -> PointerButton.Tertiary
+        else -> if ((signedHighWord(wParam.toLong()) and XBUTTON1) != 0) PointerButton.Back else PointerButton.Forward
+    }
+
+    private fun sendScroll(hwnd: HWND, lParam: LPARAM, wParam: WPARAM, delta: Offset) {
+        // 滚轮消息的坐标是屏幕坐标。
+        val pos = memScoped {
+            val pt = alloc<POINT>().apply {
+                x = signedLowWord(lParam)
+                y = signedHighWord(lParam)
+            }
+            ScreenToClient(hwnd, pt.ptr)
+            Offset(pt.x.toFloat(), pt.y.toFloat())
+        }
+        sendPointer(PointerEventType.Scroll, pos, pointerButtonsFromWParam(wParam), null, delta)
+    }
+
+    private fun sendPointer(
+        type: PointerEventType,
+        position: Offset,
+        buttons: PointerButtons,
+        button: PointerButton?,
+        scrollDelta: Offset = Offset.Zero,
+    ) {
         if (isClosed) return
+        lastPointerPosition = position
         scene.sendPointerEvent(
             eventType = type,
-            position = Offset(x, y),
+            position = position,
+            scrollDelta = scrollDelta,
             timeMillis = Win32MonotonicClock.uptimeMillis(),
+            buttons = buttons,
+            keyboardModifiers = currentKeyboardModifiers(),
             button = button,
-            buttons = PointerButtons(isPrimaryPressed = pressed),
         )
         markDirty()
     }
@@ -586,117 +816,42 @@ class Win32ComposeWindow(
         }
     }
 
-    private fun ensureDibSurface(hwnd: HWND, width: Int, height: Int): Surface? {
-        if (width <= 0 || height <= 0) return null
-        if (skiaSurface != null && width == dibWidth && height == dibHeight) {
-            return skiaSurface
-        }
-        releaseDibSurface()
-
-        val windowDc = GetDC(hwnd) ?: return null
+    private fun renderSceneFrame() {
+        val active = backend ?: return
+        if (isRendering || isClosed) return
+        isRendering = true
         try {
-            val createdDc = CreateCompatibleDC(windowDc) ?: return null
-            memScoped {
-                val bmi = alloc<BITMAPINFO>()
-                bmi.bmiHeader.biSize = sizeOf<BITMAPINFOHEADER>().toUInt()
-                bmi.bmiHeader.biWidth = width
-                bmi.bmiHeader.biHeight = -height // Top-down DIB so Skia row order matches GDI directly
-                bmi.bmiHeader.biPlanes = 1u
-                bmi.bmiHeader.biBitCount = 32u
-                bmi.bmiHeader.biCompression = BI_RGB.toUInt()
-
-                val bitsOut = alloc<COpaquePointerVar>()
-                val hBmp = CreateDIBSection(
-                    createdDc,
-                    bmi.ptr,
-                    DIB_RGB_COLORS.toUInt(),
-                    bitsOut.ptr,
-                    null,
-                    0u,
-                )
-                val bits = bitsOut.value
-                if (hBmp == null || bits == null) {
-                    DeleteDC(createdDc)
-                    return null
+            renderDirty = false
+            val size = _clientSizePx
+            scene.size = size
+            scene.density = _density
+            val nanoTime = Win32MonotonicClock.nanoTime()
+            val ok = active.renderFrame(size.width, size.height) { canvas ->
+                with(sceneRenderingScope) {
+                    scene.render(frameRecomposer, canvas.asComposeCanvas(), nanoTime)
                 }
-
-                val prevObj = SelectObject(createdDc, hBmp)
-                val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
-                val surface = Surface.makeRasterDirect(
-                    imageInfo = info,
-                    pixelsPtr = bits.rawValue,
-                    rowBytes = width * 4,
-                    surfaceProps = SurfaceProps(pixelGeometry = PixelGeometry.RGB_H),
-                )
-
-                memDc = createdDc
-                dibBitmap = hBmp
-                oldBitmap = prevObj
-                dibBitsPtr = bits.rawValue
-                dibWidth = width
-                dibHeight = height
-                skiaSurface = surface
-                return surface
+            }
+            if (!ok && active.kind == Win32RendererKind.OpenGL) {
+                // GPU 设备丢失或驱动异常：退回 CPU 光栅，保证窗口仍然可用。
+                active.dispose()
+                backend = _hwnd?.let { SoftwareDibBackend(it) }
+                renderDirty = true
             }
         } finally {
-            ReleaseDC(hwnd, windowDc)
+            isRendering = false
         }
     }
 
-    private fun renderSceneToDib(hwnd: HWND) {
-        val w = _clientSizePx.width
-        val h = _clientSizePx.height
-        val surface = ensureDibSurface(hwnd, w, h) ?: return
-        renderDirty = false
-
-        val nanoTime = Win32MonotonicClock.nanoTime()
-        scene.size = _clientSizePx
-        scene.density = _density
-        with(sceneRenderingScope) {
-            scene.render(frameRecomposer, surface.canvas.asComposeCanvas(), nanoTime)
-        }
-        surface.flushAndSubmit()
-    }
-
-    private fun blitDibToDc(targetDc: HDC) {
-        val srcDc = memDc ?: return
-        if (dibWidth <= 0 || dibHeight <= 0) return
-        BitBlt(targetDc, 0, 0, dibWidth, dibHeight, srcDc, 0, 0, SRCCOPY.toUInt())
-    }
-
-    private fun renderAndPresent(hwnd: HWND) {
-        if (isClosed) return
-        renderSceneToDib(hwnd)
-        val dc = GetDC(hwnd)
-        if (dc != null) {
-            try {
-                blitDibToDc(dc)
-            } finally {
-                ReleaseDC(hwnd, dc)
-            }
-        }
+    private fun renderAndPresent() {
+        if (isClosed || isMinimized) return
+        renderSceneFrame()
         frameCount++
         onAfterFrame?.invoke(frameCount, this)
     }
 
-    private fun releaseDibSurface() {
-        skiaSurface?.close()
-        skiaSurface = null
-        val dc = memDc
-        if (dc != null) {
-            oldBitmap?.let { SelectObject(dc, it) }
-            dibBitmap?.let { DeleteObject(it) }
-            DeleteDC(dc)
-        }
-        memDc = null
-        dibBitmap = null
-        oldBitmap = null
-        dibBitsPtr = NativePtr.NULL
-        dibWidth = 0
-        dibHeight = 0
-    }
-
     private fun disposeResources() {
+        if (resourcesDisposed) return
+        resourcesDisposed = true
         dispatcher.attachWindow(null)
         runCatching {
             if (archOwner.lifecycle.currentState != Lifecycle.State.DESTROYED) {
@@ -706,7 +861,8 @@ class Win32ComposeWindow(
         }
         runCatching { scene.close() }
         runCatching { frameRecomposer.close() }
-        releaseDibSurface()
+        backend?.dispose()
+        backend = null
     }
 
     private fun ensureWindowClassRegistered() {
@@ -714,7 +870,8 @@ class Win32ComposeWindow(
         memScoped {
             val wc = alloc<WNDCLASSEXW>()
             wc.cbSize = sizeOf<WNDCLASSEXW>().toUInt()
-            wc.style = (CS_HREDRAW or CS_VREDRAW).toUInt()
+            // CS_OWNDC：WGL 上下文绑定的 HDC 在窗口生命周期内保持不变。
+            wc.style = (CS_HREDRAW or CS_VREDRAW or CS_OWNDC).toUInt()
             wc.lpfnWndProc = staticCFunction(::win32WndProc)
             wc.hInstance = GetModuleHandleW(null)
             wc.hCursor = LoadCursorW(null, IDC_ARROW)
@@ -732,14 +889,20 @@ class Win32ComposeWindow(
 fun win32ComposeApplication(
     title: String = "Mochi Compose Native (mingwX64)",
     size: DpSize = DpSize(520.dp, 420.dp),
+    minimumSize: DpSize = DpSize(320.dp, 240.dp),
+    renderer: Win32RendererKind = Win32RendererKind.OpenGL,
     onAfterFrame: ((frameIndex: Int, scope: Win32WindowScope) -> Unit)? = null,
     content: @Composable Win32WindowScope.() -> Unit,
 ) {
+    // 必须在创建任何窗口之前声明 DPI 感知。
+    Win32Dpi.enablePerMonitorV2()
     withWin32MainDispatcher { dispatcher ->
         Win32ComposeWindow(
             dispatcher = dispatcher,
             title = title,
             initialSize = size,
+            minimumSize = minimumSize,
+            preferredRenderer = renderer,
             onAfterFrame = onAfterFrame,
             content = content,
         ).run()

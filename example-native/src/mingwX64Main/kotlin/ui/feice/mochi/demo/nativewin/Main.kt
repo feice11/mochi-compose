@@ -74,6 +74,10 @@ private fun packLParam(x: Int, y: Int): Long {
 }
 
 fun main(args: Array<String>) {
+    args.firstOrNull { it.startsWith("--verify-stage2=") }?.let {
+        runStage2Check(it.substringAfter("=").trim('"'))
+        return
+    }
     val verifyDir = args.firstOrNull { it.startsWith("--verify-stage1=") }
         ?.substringAfter("--verify-stage1=")
         ?.trim('"')
