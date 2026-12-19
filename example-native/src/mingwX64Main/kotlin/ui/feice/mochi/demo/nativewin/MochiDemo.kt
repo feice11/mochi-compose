@@ -41,6 +41,7 @@ import ui.feice.mochi.basic.MochiDropdown
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSlider
 import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -60,6 +61,7 @@ internal class MochiDemoState {
     var wifi by mutableStateOf(false)
     var volume by mutableFloatStateOf(0.4f)
     var quality by mutableIntStateOf(0)
+    var note by mutableStateOf("")
     var menuOpen by mutableStateOf(false)
     var dark by mutableStateOf(false)
     var navigator: MochiNavigator? = null
@@ -122,6 +124,12 @@ private fun HomePage(state: MochiDemoState, nav: MochiNavigator) {
             ) { Text("音质：${Qualities[state.quality]}") }
             MochiButton({ state.volume = 0.4f }, style = MochiButtonStyle.Tonal) { Text("还原音量") }
         }
+        MochiTextField(
+            state.note,
+            { state.note = it },
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            placeholder = "备注",
+        )
     }
 }
 
