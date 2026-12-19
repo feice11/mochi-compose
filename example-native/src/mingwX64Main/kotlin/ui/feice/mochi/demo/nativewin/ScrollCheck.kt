@@ -17,7 +17,9 @@ import kotlin.native.runtime.GC
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.toKString
 import kotlinx.coroutines.delay
+import platform.posix.getenv
 import platform.windows.ClientToScreen
 import platform.windows.HWND
 import platform.windows.POINT
@@ -46,6 +48,12 @@ private fun List<Long>.millis(part: Double): String {
     return "${value / 100}.${(value % 100).toString().padStart(2, '0')}"
 }
 
+/** `MOCHI_NATIVE_CHECK_SIZE=420x680` 换一个窗口大小量。 */
+private fun checkSize(): DpSize {
+    val size = getenv("MOCHI_NATIVE_CHECK_SIZE")?.toKString()?.split('x')?.mapNotNull { it.toIntOrNull() }.orEmpty()
+    return if (size.size == 2) DpSize(size[0].dp, size[1].dp) else DpSize(1000.dp, 760.dp)
+}
+
 /** 自检：连续滚动几张代表页，打印每帧耗时分布。 */
 internal fun runScrollCheck(outputDirectory: String) {
     DemoLanguage.initialize("zh-CN")
@@ -54,7 +62,7 @@ internal fun runScrollCheck(outputDirectory: String) {
     var recording = false
     win32ComposeApplication(
         title = "Mochi",
-        size = DpSize(1000.dp, 760.dp),
+        size = checkSize(),
         integratedTitleBar = true,
         onAfterFrame = { _, scope -> if (recording) frames += scope.window.lastFrameTimings },
     ) {
@@ -70,21 +78,29 @@ internal fun runScrollCheck(outputDirectory: String) {
                 val collections = GC.lastGCInfo?.epoch ?: 0L
                 recording = true
                 val started = Win32MonotonicClock.nanoTime()
+                var downFrames = 0
                 for (direction in listOf(-1, 1)) {
                     repeat(16) {
                         wheel(hwnd, at, direction)
                         delay(60)
                     }
+                    if (direction < 0) downFrames = frames.size
                     if (direction < 0) window.captureClientPng("$outputDirectory/scroll-${page.replace('/', '-')}.png")
                 }
                 recording = false
                 val seconds = (Win32MonotonicClock.nanoTime() - started) / 1_000_000_000.0
                 val info = GC.lastGCInfo
                 val pause = info?.let { (it.firstPauseEndTimeNs - it.firstPauseRequestTimeNs) / 1000 } ?: 0L
+                // 连续出帧时两帧上屏的间隔；停顿后重新开始的那一段不算。
+                val gaps = frames.zipWithNext { a, b -> b.endNanos - a.endNanos }.filter { it < 50_000_000 }
+                val missed = gaps.count { it > 10_400_000 }
+                val missedDown = gaps.take(downFrames).count { it > 10_400_000 }
                 println(
                     "[scroll] $page fps=${(frames.size / seconds).toInt()} " +
                         "draw=${frames.map { it.drawNanos }.millis(0.5)}/${frames.map { it.drawNanos }.millis(0.95)} " +
                         "submit=${frames.map { it.submitNanos }.millis(0.5)}/${frames.map { it.submitNanos }.millis(0.95)} " +
+                        "present=${frames.map { it.presentNanos }.millis(0.5)}/${frames.map { it.presentNanos }.millis(0.95)} " +
+                        "gap=${gaps.millis(0.5)}/${gaps.millis(0.95)}/${gaps.millis(0.99)} missed=$missed(down $missedDown)/${gaps.size} " +
                         "work max=${frames.map {
                             it.workNanos
                         }.millis(1.0)} over8ms=${frames.count { it.workNanos > 8_000_000 }}/${frames.size} " +

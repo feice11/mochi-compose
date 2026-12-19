@@ -85,6 +85,15 @@ kotlin {
                 entryPoint = "ui.feice.mochi.demo.nativewin.main"
                 linkerOpts("-Wl,--subsystem,windows", layout.buildDirectory.file("icon/mochi.res.o").get().asFile.path)
                 linkTaskProvider.configure { dependsOn(compileIcon) }
+                // 性能取样用的符号表。
+                if (providers.gradleProperty("mochi.native.map").isPresent) {
+                    linkerOpts("-Wl,-Map=${layout.buildDirectory.file("MochiNative.map").get().asFile.invariantSeparatorsPath}")
+                }
+                // 标记阶段与界面线程并行，回收时不再停一整帧。
+                freeCompilerArgs += "-Xbinary=gc=${providers.gradleProperty("mochi.native.gc").getOrElse("cms")}"
+                // 工具链默认用软件模拟的线程局部变量，运行时每次进出函数都要查一遍，占界面线程一成以上；改用系统原生的。
+                freeCompilerArgs += "-Xoverride-konan-properties=clangFlags.mingw_x64=" +
+                    "-cc1 -emit-obj -disable-llvm-passes -x ir -ffunction-sections -fdata-sections"
                 // 这一遍只删少量重复的静态初始化检查，却要近两分钟，不划算。
                 freeCompilerArgs += "-Xdisable-phases=RemoveRedundantCallsToStaticInitializersPhase"
                 // 日常验证用：只跑一遍轻量优化，产物略大、略慢，正式包不要带。

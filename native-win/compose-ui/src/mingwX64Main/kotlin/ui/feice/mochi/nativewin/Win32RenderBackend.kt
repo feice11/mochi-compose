@@ -34,8 +34,11 @@ import org.jetbrains.skia.Surface
 import org.jetbrains.skia.SurfaceColorFormat
 import org.jetbrains.skia.SurfaceOrigin
 import org.jetbrains.skia.SurfaceProps
+import platform.opengl32.GL_COLOR_BUFFER_BIT
 import platform.opengl32.GL_RENDERER
 import platform.opengl32.GL_VERSION
+import platform.opengl32.glClear
+import platform.opengl32.glFinish
 import platform.opengl32.glGetString
 import platform.windows.BITMAPINFO
 import platform.windows.BITMAPINFOHEADER
@@ -44,9 +47,11 @@ import platform.windows.BitBlt
 import platform.windows.ChoosePixelFormat
 import platform.windows.CreateCompatibleDC
 import platform.windows.CreateDIBSection
+import platform.windows.CreateWindowExW
 import platform.windows.DIB_RGB_COLORS
 import platform.windows.DeleteDC
 import platform.windows.DeleteObject
+import platform.windows.DestroyWindow
 import platform.windows.GetDC
 import platform.windows.HBITMAP
 import platform.windows.HDC
@@ -64,6 +69,7 @@ import platform.windows.SRCCOPY
 import platform.windows.SelectObject
 import platform.windows.SetPixelFormat
 import platform.windows.SwapBuffers
+import platform.windows.WS_POPUP
 
 /** 原生宿主可用的渲染后端；GPU 优先，失败时自动退回 CPU 光栅。 */
 enum class Win32RendererKind { OpenGL, Software }
@@ -89,6 +95,9 @@ internal interface Win32RenderBackend {
 
     /** 空闲时归还暂存的显存。 */
     fun trimMemory() = Unit
+
+    /** 推显卡驱动交还它扣住的已删除纹理，间隔约一秒反复调用才有效。 */
+    fun drainDriver() = Unit
 
     /** 与窗口同一显卡上下文的离屏画布；软件后端没有。 */
     fun makeOffscreenSurface(width: Int, height: Int): Surface? = null
@@ -273,18 +282,38 @@ internal class WglOpenGlBackend private constructor(
         return true
     }
 
+    // 计入缓存预算：每帧换下来的纹理留给下一帧复用，不再反复向驱动申请与删除。
     override fun makeOffscreenSurface(width: Int, height: Int): Surface? = Surface.makeRenderTarget(
         context,
-        false,
+        true,
         ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL, ColorSpace.sRGB),
     )
 
     override fun trimMemory() {
         if (wglMakeCurrent(hdc, glrc) == 0) return
-        // 调低上限会立刻清掉没有被引用的纹理，再调回来供下次动画复用。
+        // 先处理清理线程归还的纹理，再调低上限清掉没有被引用的，最后调回来供下次动画复用。
+        if (traceMemory) println("[memory] before ${glInventory()}")
+        context.resetGLAll()
+        context.flush()
+        context.submit(false)
         context.resourceCacheLimit = IdleCacheBytes
         context.resourceCacheLimit = ActiveCacheBytes
-        context.flush()
+        // 驱动要等命令真正执行完才释放已删除的纹理，停下来后没有后续帧推动它。
+        glFinish()
+        if (traceMemory) {
+            println("[memory] after ${glInventory()}")
+            context.resetGLAll()
+        }
+    }
+
+    private var drain: DrainContext? = null
+    private var drainFailed = false
+
+    override fun drainDriver() {
+        if (drainFailed) return
+        val helper = drain ?: DrainContext.tryCreate().also { drain = it }
+        if (helper == null) drainFailed = true else helper.swap()
+        wglMakeCurrent(hdc, glrc)
     }
 
     override fun present(hdc: HDC?) {
@@ -321,11 +350,51 @@ internal class WglOpenGlBackend private constructor(
         runCatching { context.abandon() }
         runCatching { context.close() }
         wglMakeCurrent(null, null)
+        drain?.dispose()
+        drain = null
         wglDeleteContext(glrc)
         ReleaseDC(hwnd, hdc)
     }
 
+    /**
+     * 从不显示的 16×16 窗口与它自己的上下文。
+     *
+     * 驱动把已删除的纹理留作复用，只有一个上下文时要半分钟以上才陆续交还，占用看起来只涨不降；
+     * 另一个上下文出一帧会触发它清点，几秒内就能放完（Intel 显卡实测，其他驱动上只是多交换一次缓冲）。
+     */
+    private class DrainContext(private val hwnd: HWND, private val hdc: HDC, private val glrc: HGLRC) {
+        fun swap() {
+            if (wglMakeCurrent(hdc, glrc) == 0) return
+            glClear(GL_COLOR_BUFFER_BIT.toUInt())
+            SwapBuffers(hdc)
+        }
+
+        fun dispose() {
+            wglDeleteContext(glrc)
+            ReleaseDC(hwnd, hdc)
+            DestroyWindow(hwnd)
+        }
+
+        companion object {
+            fun tryCreate(): DrainContext? {
+                val hwnd = CreateWindowExW(0u, "STATIC", null, WS_POPUP.toUInt(), 0, 0, 16, 16, null, null, null, null) ?: return null
+                val hdc = GetDC(hwnd)
+                val glrc = if (hdc != null && setGlPixelFormat(hdc)) wglCreateContext(hdc) else null
+                if (hdc == null || glrc == null || wglMakeCurrent(hdc, glrc) == 0) {
+                    glrc?.let { wglDeleteContext(it) }
+                    ReleaseDC(hwnd, hdc)
+                    DestroyWindow(hwnd)
+                    return null
+                }
+                setSwapInterval(0)
+                return DrainContext(hwnd, hdc, glrc)
+            }
+        }
+    }
+
     companion object {
+        /** `MOCHI_NATIVE_TRACE=memory`：每次归还显存前后打印还活着的纹理。 */
+        private val traceMemory = platform.posix.getenv("MOCHI_NATIVE_TRACE")?.toKString() == "memory"
         private const val ActiveCacheBytes = 96L * 1024 * 1024
         private const val IdleCacheBytes = 8L * 1024 * 1024
 
@@ -334,21 +403,7 @@ internal class WglOpenGlBackend private constructor(
             val hdc = GetDC(hwnd) ?: return null
             var glrc: HGLRC? = null
             try {
-                val ok = memScoped {
-                    val pfd = alloc<PIXELFORMATDESCRIPTOR>()
-                    pfd.nSize = sizeOf<PIXELFORMATDESCRIPTOR>().toUShort()
-                    pfd.nVersion = 1u
-                    pfd.dwFlags = (PFD_DRAW_TO_WINDOW or PFD_SUPPORT_OPENGL or PFD_DOUBLEBUFFER).toUInt()
-                    pfd.iPixelType = PFD_TYPE_RGBA.toUByte()
-                    pfd.cColorBits = 32u
-                    pfd.cAlphaBits = 8u
-                    pfd.cDepthBits = 0u
-                    pfd.cStencilBits = 8u
-                    pfd.iLayerType = PFD_MAIN_PLANE.toUByte()
-                    val format = ChoosePixelFormat(hdc, pfd.ptr)
-                    format != 0 && SetPixelFormat(hdc, format, pfd.ptr) != 0
-                }
-                if (!ok) {
+                if (!setGlPixelFormat(hdc)) {
                     ReleaseDC(hwnd, hdc)
                     return null
                 }
@@ -368,10 +423,7 @@ internal class WglOpenGlBackend private constructor(
                     return null
                 }
                 // 开垂直同步：SwapBuffers 阻塞到下一个 vblank，动画由显示器刷新率节流。
-                wglGetProcAddress("wglSwapIntervalEXT")?.reinterpret<CFunction<(Int) -> Int>>()?.let { fn ->
-                    val swap: SwapIntervalFn = fn
-                    swap(1)
-                }
+                setSwapInterval(1)
                 val context = runCatching { DirectContext.makeGL() }.getOrNull()
                 if (context == null) {
                     wglMakeCurrent(null, null)
@@ -391,4 +443,24 @@ internal class WglOpenGlBackend private constructor(
             }
         }
     }
+}
+
+private fun setGlPixelFormat(hdc: HDC): Boolean = memScoped {
+    val pfd = alloc<PIXELFORMATDESCRIPTOR>()
+    pfd.nSize = sizeOf<PIXELFORMATDESCRIPTOR>().toUShort()
+    pfd.nVersion = 1u
+    pfd.dwFlags = (PFD_DRAW_TO_WINDOW or PFD_SUPPORT_OPENGL or PFD_DOUBLEBUFFER).toUInt()
+    pfd.iPixelType = PFD_TYPE_RGBA.toUByte()
+    pfd.cColorBits = 32u
+    pfd.cAlphaBits = 8u
+    pfd.cDepthBits = 0u
+    pfd.cStencilBits = 8u
+    pfd.iLayerType = PFD_MAIN_PLANE.toUByte()
+    val format = ChoosePixelFormat(hdc, pfd.ptr)
+    format != 0 && SetPixelFormat(hdc, format, pfd.ptr) != 0
+}
+
+/** 作用于当前上下文。 */
+private fun setSwapInterval(interval: Int) {
+    wglGetProcAddress("wglSwapIntervalEXT")?.reinterpret<CFunction<(Int) -> Int>>()?.let { swap: SwapIntervalFn -> swap(interval) }
 }

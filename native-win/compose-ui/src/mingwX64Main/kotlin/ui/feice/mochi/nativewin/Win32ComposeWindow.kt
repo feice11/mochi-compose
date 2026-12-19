@@ -43,7 +43,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.enableSavedStateHandles
 import kotlin.math.roundToInt
 import kotlin.native.internal.NativePtr
-import kotlin.native.runtime.GC
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointerVar
 import kotlinx.cinterop.StableRef
@@ -96,6 +95,7 @@ import platform.windows.DispatchMessageW
 import platform.windows.EndPaint
 import platform.windows.GetClientRect
 import platform.windows.GetDC
+import platform.windows.GetDeviceCaps
 import platform.windows.GetModuleHandleW
 import platform.windows.GetMonitorInfoW
 import platform.windows.GetWindowRect
@@ -143,7 +143,7 @@ import platform.windows.TrackMouseEvent
 import platform.windows.TranslateMessage
 import platform.windows.UINT
 import platform.windows.UpdateWindow
-import platform.windows.WAIT_TIMEOUT
+import platform.windows.VREFRESH
 import platform.windows.WM_ACTIVATE
 import platform.windows.WM_CHAR
 import platform.windows.WM_CLOSE
@@ -211,7 +211,6 @@ private const val SIZE_MINIMIZED = 1
 private const val SIZE_MAXIMIZED = 2
 private const val WHEEL_DELTA = 120f
 private const val WheelResetDistancePx = 36f
-private const val IdleTrimMillis = 3_000u
 private const val XBUTTON1 = 0x0001
 
 private fun signedLowWord(value: Long): Int = (value.toInt() and 0xFFFF).toShort().toInt()
@@ -265,7 +264,7 @@ object Win32PointerPressHooks {
 }
 
 /** 一帧各阶段耗时，单位纳秒。 */
-data class Win32FrameTimings(val drawNanos: Long, val submitNanos: Long, val presentNanos: Long) {
+data class Win32FrameTimings(val drawNanos: Long, val submitNanos: Long, val presentNanos: Long, val endNanos: Long = 0L) {
     val workNanos: Long get() = drawNanos + submitNanos
 }
 
@@ -347,7 +346,13 @@ class Win32ComposeWindow(
     private var wheelPosition = Offset.Zero
     private var wheelButtons = PointerButtons()
     private var wheelNanos = 0L
-    private var idleTrimmed = true
+    private var lastFrameNanos = 0L
+    private val prefetch = Win32PrefetchScheduler()
+
+    /** 最近几帧自己要花的时间，预取只用剩下的空档。 */
+    private var expectedWorkNanos = 0L
+    private var frameStartNanos = 0L
+    private val memory = Win32MemoryKeeper({ backend?.trimMemory() }, { backend?.drainDriver() })
 
     /** 最近一帧的耗时：组合布局绘制、提交 GPU、等待上屏。 */
     var lastFrameTimings = Win32FrameTimings(0L, 0L, 0L)
@@ -371,6 +376,7 @@ class Win32ComposeWindow(
     private val platformContext: PlatformContext = object : PlatformContext by PlatformContext.Empty() {
         override val windowInfo get() = this@Win32ComposeWindow.windowInfo
         override val architectureComponentsOwner get() = archOwner
+        override val prefetchScheduler get() = prefetch
         override val semanticsOwnerListener = object : PlatformContext.SemanticsOwnerListener {
             override fun onSemanticsOwnerAppended(semanticsOwner: SemanticsOwner) {
                 semanticsOwnerList += semanticsOwner
@@ -635,6 +641,9 @@ class Win32ComposeWindow(
                 val nextTimerMs = dispatcher.drainPending()
                 if (renderDirty && !isClosed && !isMinimized) {
                     renderAndPresent()
+                    prefetch.runUntil(lastFrameNanos + refreshPeriodNanos() - expectedWorkNanos)
+                } else if (prefetch.hasWork && !isClosed && !isMinimized) {
+                    prefetch.runIdle()
                 }
                 if (isClosed) break
 
@@ -643,15 +652,17 @@ class Win32ComposeWindow(
                     // GL 后端开了垂直同步，SwapBuffers 已经按刷新率节流；CPU 后端按约 120Hz 节流。
                     renderDirty && !isMinimized -> if (vsynced) 0u else 8u
 
+                    prefetch.hasWork && !isMinimized -> 0u
+
                     nextTimerMs == Long.MAX_VALUE -> 0xFFFFFFFFu
 
                     // INFINITE：空闲 0% CPU
                     else -> nextTimerMs.coerceIn(0L, 60_000L).toUInt()
                 }
                 if (waitMs > 0u) {
-                    val idleWait = if (idleTrimmed) waitMs else minOf(waitMs, IdleTrimMillis)
-                    val result = MsgWaitForMultipleObjects(0u, null, 0, idleWait, QS_ALLINPUT.toUInt())
-                    if (!idleTrimmed && idleWait == IdleTrimMillis && result == WAIT_TIMEOUT.toUInt()) trimIdleMemory()
+                    // 界面里常驻的小定时器会让等待提前返回，所以空闲按上一帧的时间算，不看这次等待有没有超时。
+                    val untilTrim = memory.onIdle(Win32MonotonicClock.nanoTime())
+                    MsgWaitForMultipleObjects(0u, null, 0, minOf(waitMs, untilTrim), QS_ALLINPUT.toUInt())
                 }
             }
         }
@@ -664,13 +675,6 @@ class Win32ComposeWindow(
 
     /** 排查驱动问题用：`MOCHI_NATIVE_OFFSCREEN=cpu` 强制走内存画布。 */
     private val offscreenOnCpu = getenv("MOCHI_NATIVE_OFFSCREEN")?.toKString() == "cpu"
-
-    /** 停下来几秒后，回收界面不再引用的图形对象，并归还暂存显存。 */
-    private fun trimIdleMemory() {
-        idleTrimmed = true
-        GC.collect()
-        backend?.trimMemory()
-    }
 
     internal fun handleMessage(hwnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT? {
         if (integratedTitleBar) {
@@ -1039,8 +1043,9 @@ class Win32ComposeWindow(
                 }
                 drawn = Win32MonotonicClock.nanoTime()
             }
-            lastFrameTimings = Win32FrameTimings(drawn - nanoTime, active.lastSubmitNanos, active.lastPresentNanos)
-            idleTrimmed = false
+            lastFrameNanos = Win32MonotonicClock.nanoTime()
+            lastFrameTimings = Win32FrameTimings(drawn - nanoTime, active.lastSubmitNanos, active.lastPresentNanos, lastFrameNanos)
+            memory.onFrame(lastFrameNanos)
             if (!ok && active.kind == Win32RendererKind.OpenGL) {
                 // GPU 设备丢失或驱动异常：退回 CPU 光栅，保证窗口仍然可用。
                 active.dispose()
@@ -1054,12 +1059,32 @@ class Win32ComposeWindow(
 
     private fun renderAndPresent() {
         if (isClosed || isMinimized) return
+        frameStartNanos = Win32MonotonicClock.nanoTime()
         if (!isRendering) advanceWheel()
         if (isClosed) return
         renderSceneFrame()
+        // 涨得快、降得慢：宁可少预取一点，也不把下一帧挤掉。
+        // 偶发的长帧按一个刷新间隔算，免得之后十几帧都不敢预取。
+        val work = minOf(lastFrameNanos - frameStartNanos - lastFrameTimings.presentNanos, refreshPeriodNanos())
+        expectedWorkNanos = if (work > expectedWorkNanos) work else expectedWorkNanos - (expectedWorkNanos - work) / 8
         if (wheel.isActive) markDirty()
         frameCount++
         onAfterFrame?.invoke(frameCount, this)
+    }
+
+    private var refreshNanos = 0L
+    private var refreshCheckedNanos = 0L
+
+    /** 当前显示器的刷新间隔；窗口可能被拖到另一块屏幕，隔一会儿重读。 */
+    private fun refreshPeriodNanos(): Long {
+        if (refreshNanos == 0L || lastFrameNanos - refreshCheckedNanos > 1_000_000_000L) {
+            refreshCheckedNanos = lastFrameNanos
+            val dc = GetDC(_hwnd)
+            val rate = GetDeviceCaps(dc, VREFRESH)
+            ReleaseDC(_hwnd, dc)
+            refreshNanos = 1_000_000_000L / (if (rate > 1) rate else 60)
+        }
+        return refreshNanos
     }
 
     private fun disposeResources() {
