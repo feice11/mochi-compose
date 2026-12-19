@@ -78,6 +78,14 @@ fun main(args: Array<String>) {
         runStage2Check(it.substringAfter("=").trim('"'))
         return
     }
+    args.firstOrNull { it.startsWith("--verify-stage3=") }?.let {
+        runStage3Check(it.substringAfter("=").trim('"'))
+        return
+    }
+    if (args.isEmpty()) {
+        runMochiDemo()
+        return
+    }
     val verifyDir = args.firstOrNull { it.startsWith("--verify-stage1=") }
         ?.substringAfter("--verify-stage1=")
         ?.trim('"')

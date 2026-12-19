@@ -30,6 +30,7 @@ kotlin {
                 implementation("org.jetbrains.compose.runtime:runtime:1.12.2")
                 implementation(project(":native-win:compose-ui"))
                 implementation(project(":native-win:compose-foundation"))
+                implementation(project(":native-win:mochi-compose"))
             }
         }
     }

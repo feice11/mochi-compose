@@ -221,6 +221,17 @@ private fun win32WndProc(hwnd: HWND?, msg: UINT, wParam: WPARAM, lParam: LPARAM)
     return DefWindowProcW(hwnd, msg, wParam, lParam)
 }
 
+/** 任意原生窗口里按下鼠标时的回调，供组件库区分键盘与指针操作。 */
+object Win32PointerPressHooks {
+    private val listeners = mutableListOf<() -> Unit>()
+
+    fun add(listener: () -> Unit) {
+        listeners += listener
+    }
+
+    internal fun notifyPress() = listeners.forEach { it() }
+}
+
 /**
  * Self-developed Win32 Compose window host backed by `CanvasLayersComposeScene`,
  * [Win32MainDispatcher] and a GPU-first render backend (WGL OpenGL, CPU raster fallback).
@@ -527,7 +538,10 @@ class Win32ComposeWindow(
                 val waitMs: UInt = when {
                     // GL 后端开了垂直同步，SwapBuffers 已经按刷新率节流；CPU 后端按约 120Hz 节流。
                     renderDirty && !isMinimized -> if (vsynced) 0u else 8u
-                    nextTimerMs == Long.MAX_VALUE -> 0xFFFFFFFFu // INFINITE：空闲 0% CPU
+
+                    nextTimerMs == Long.MAX_VALUE -> 0xFFFFFFFFu
+
+                    // INFINITE：空闲 0% CPU
                     else -> nextTimerMs.coerceIn(0L, 60_000L).toUInt()
                 }
                 if (waitMs > 0u) {
@@ -713,6 +727,7 @@ class Win32ComposeWindow(
                 val button = buttonForMessage(msg.toInt(), wParam)
                 val pos = Offset(signedLowWord(lParam).toFloat(), signedHighWord(lParam).toFloat())
                 SetCapture(hwnd)
+                Win32PointerPressHooks.notifyPress()
                 sendPointer(PointerEventType.Press, pos, pointerButtonsFromWParam(wParam), button)
                 if (msg.toInt() == WM_XBUTTONDOWN) 1L else 0L
             }

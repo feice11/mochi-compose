@@ -39,6 +39,7 @@ include(
     ":native-win:compose-ui-backhandler",
     ":native-win:compose-foundation-layout",
     ":native-win:compose-foundation",
+    ":native-win:mochi-compose",
     ":example-native",
 )
 // 键盘、独立输入法、扫描应用和人声分离转换器：按目录是否存在动态加入，公开仓库和 CI 无对应目录时不编译
