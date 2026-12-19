@@ -62,7 +62,7 @@ class Nav30CardMorphTimingDesktopTest {
     )
 
     @Test
-    fun cardMorphOpensInAbout450msAndClosesInAbout400msWithOneRhythm() {
+    fun cardMorphFollowsSourceSprings() {
         val w = 390
         val h = 844
         lateinit var nav: MochiNavigator
@@ -177,20 +177,49 @@ class Nav30CardMorphTimingDesktopTest {
             writeStrip(File(out, "nav-morph-open-12.png"), "卡片展开 12 帧（默认 spec，深色）", pick12(open))
             writeStrip(File(out, "nav-morph-close-12.png"), "卡片收起 12 帧（默认 spec，深色）", pick12(close))
 
-            // 打开约 450ms、收起约 400ms 到位（99%），且前段不抢跑：50% 不早于 99% 时刻的 20%
+            // 打开 350ms、收起 350ms 的弹簧：99% 到位的时刻，且前段不抢跑
             val open99 = firstMs(open) { it.progress >= 0.99f } - openStartMs
             val open50 = firstMs(open) { it.progress >= 0.5f } - openStartMs
-            assertTrue("打开 99% 应在 400..500ms（实测 $open99）", open99 in 400..500)
+            assertTrue("打开 99% 应在 300..420ms（实测 $open99）", open99 in 300..420)
             assertTrue("打开 50% 不应抢跑（实测 $open50 / $open99）", open50 >= open99 * 0.2f)
             val close99 = firstMs(close) { it.progress <= 0.01f }
-            val close50 = firstMs(close) { it.progress <= 0.5f }
-            assertTrue("收起 99% 应在 350..450ms（实测 $close99）", close99 in 350..450)
-            assertTrue("收起 50% 不应抢跑（实测 $close50 / $close99）", close50 >= close99 * 0.2f)
-            // 位置 / 尺寸 / 圆角同一节奏
-            for (s in open + close) {
-                assertEquals("位移与尺寸同一曲线 @${s.ms}ms", s.progress, s.move, 0.02f)
-                assertEquals("圆角与尺寸同一曲线 @${s.ms}ms", s.progress, s.clip, 0.02f)
+            assertTrue("收起 99% 应在 220..420ms（实测 $close99）", close99 in 220..420)
+        } finally {
+            scene.close()
+        }
+    }
+
+    /** 打开途中卡住 160ms：动画最多前进两个刷新周期，不能按墙上时间一下跳到半路。 */
+    @Test
+    fun cardMorphDoesNotSkipAheadWhenOneFrameIsSlow() {
+        lateinit var nav: MochiNavigator
+        val scene = ImageComposeScene(width = 390, height = 844, density = Density(1f)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMochiReduceMotion provides false) {
+                MochiTheme(colors = darkColorScheme(), systemBarAppearance = false) {
+                    nav = rememberMochiNavigator("catalog")
+                    MochiNavHost(navigator = nav, modifier = Modifier.fillMaxSize()) { route ->
+                        if (route == "catalog") CatalogStage() else DetailStage()
+                    }
+                }
             }
+        }
+        var clock = 0L
+        fun render(ms: Long = 16L) {
+            Snapshot.sendApplyNotifications()
+            clock += ms * 1_000_000L
+            scene.render(clock).close()
+        }
+        try {
+            repeat(6) { render() }
+            nav.push("detail", from = SourceKey)
+            Snapshot.sendApplyNotifications()
+            val entry = nav.entries.last()
+            var guard = 0
+            while (entry.progress.value < 0.05f && guard++ < 40) render()
+            val before = entry.progress.value
+            render(160L)
+            val after = entry.progress.value
+            assertTrue("卡 160ms 的一帧从 $before 跳到了 $after", after - before < 0.3f)
         } finally {
             scene.close()
         }

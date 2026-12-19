@@ -1,9 +1,9 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.5.10 — 2026-12-19
 
-- Source morphs (card to page) now take about 440 ms to open and 390 ms to close, with size, position and corners on one curve without overshoot. Regular pushes and the back gesture are unchanged.
-  从来源卡片变形打开整页放慢到约 440ms，收回约 390ms，大小、位置与圆角走同一条无回弹曲线。普通侧推与返回手势不变。
+- Source morphs (card to page) use the springs and frame-paced clock from 0.4.0 again: 350 ms size and corners, 375 ms position, and a slight bounce on close. A slow first frame no longer makes the page jump ahead. Regular pushes and the back gesture are unchanged.
+  从来源卡片变形打开整页恢复 0.4.0 的弹簧与按帧推进的时钟：大小与圆角 350ms，位置 375ms，收回带轻微回弹。新页面首帧较慢时不再直接跳到半路。普通侧推与返回手势不变。
 - A dropdown, list picker, button-group or long-press entry now stays in place when the opened panel does not cover it. The panel uses the detached animation from 0.4.0: it grows from the edge of the entry on interruptible springs, a short metaball neck joins solid panels to the entry, and it merges back on close. Panels that cover the entry keep the pill morph.
   下拉菜单、选择列表、按钮组与长按菜单的面板不盖住入口时，入口留在原位。面板使用 0.4.0 的分离动画，由可打断的弹簧从入口边缘长出，纯色面板与入口之间有一小段融球颈，收起时融回入口。盖住入口时仍是胶囊变形。
 - Solid top-bar buttons are opaque on every top-bar style. They were 75% opaque over frosted, gradient-blur and translucent-fade bars.

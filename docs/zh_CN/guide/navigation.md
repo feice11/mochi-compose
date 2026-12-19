@@ -112,10 +112,10 @@ fun MapNavigation(
 
 | 参数 | 类型 | 默认值（`MochiNavDefaults.spec()`） | 说明 |
 |---|---|---|---|
-| `open` | `AnimationSpec<Float>` | `MochiSprings.smooth(440, visibilityThreshold = 0.0005f)` | 来源变形打开时的尺寸、圆角与展开淡化进度弹簧（平滑停稳、无回弹） |
-| `close` | `AnimationSpec<Float>` | `MochiSprings.smooth(390, visibilityThreshold = 0.0005f)` | 来源变形关闭时的尺寸与圆角弹簧 |
-| `openMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(440, visibilityThreshold = 0.0005f)` | 来源变形打开时容器中心位移弹簧（无回弹） |
-| `closeMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(390, visibilityThreshold = 0.0005f)` | 来源变形关闭时容器中心位移弹簧 |
+| `open` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, visibilityThreshold = 0.0002f)` | 来源变形打开时的尺寸、圆角与展开淡化进度弹簧（平滑停稳、无回弹） |
+| `close` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | 来源变形关闭时的尺寸与圆角弹簧 |
+| `openMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(375, visibilityThreshold = 0.0002f)` | 来源变形打开时容器中心位移弹簧（无回弹） |
+| `closeMove` | `AnimationSpec<Float>` | `MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)` | 来源变形关闭时容器中心位移弹簧 |
 | `cancel` | `AnimationSpec<Float>` | `MochiMotions.responseSpring(0.35f, 1f)` | 预测性返回或右滑返回取消后弹回整屏的弹簧 |
 | `push` | `AnimationSpec<Float>` | `MochiMotionTokens.Page` | 侧推打开与关闭共用的临界阻尼弹簧，中途转向时保持速度连续 |
 | `underScale` | `Float` | `1f` | 来源变形期间下层页面的缩放比例；`1f` 保持原位，小于 `1f` 时绕屏幕中心缩小 |
@@ -178,7 +178,7 @@ fun NavigationBasics() {
 ### 容器变形与中途打断
 
 - **整卡录制与图层缩放**：将 `Modifier.mochiNavSource(key, cornerRadius, color)` 挂在整张卡片或图标容器外层。目标页面在栈中或转场期间，原位置的卡片隐藏，由 `MochiNavHost` 在变形容器内同时绘制卡片录制图层与按整屏排版的页面图层，仅通过 `graphicsLayer` 位移、缩放与 G2 路径裁切驱动动画，不触发每帧重新测量。
-- **双弹簧与分层淡化**：容器尺寸与圆角由 `open` / `close`（`smooth 440ms` / `390ms`）控制，中心位置由 `openMove` / `closeMove`（同一组曲线，无回弹）控制。打开时卡片画面沿进度早期淡出、页面内容交叠淡入；关闭时透明度由独立的短时长淡化时钟（约 `210ms`）驱动，先用来源 `color` 盖住页面再显出卡片画面，避免弹簧尾段出现多层半透明叠影。宽度超过主机宽度 `60%` 的宽卡片则按容器高度比例直接控制卡片画面显隐。若来源卡片已滚出视口或卸载，转场自动回退为中心 `0.84f..1f` 缩放与淡入淡出。
+- **双弹簧与分层淡化**：容器尺寸与圆角由 `open` / `close`（`smooth 350ms`，收回带轻微回弹）控制，中心位置由 `openMove` / `closeMove`（`smooth 375ms` / `350ms`）控制。打开时卡片画面沿进度早期淡出、页面内容交叠淡入；关闭时透明度由独立的短时长淡化时钟（约 `210ms`）驱动，先用来源 `color` 盖住页面再显出卡片画面，避免弹簧尾段出现多层半透明叠影。宽度超过主机宽度 `60%` 的宽卡片则按容器高度比例直接控制卡片画面显隐。若来源卡片已滚出视口或卸载，转场自动回退为中心 `0.84f..1f` 缩放与淡入淡出。
 - **任意时刻打断与重开**：页面打开途中无需等待停稳即可直接右滑返回；页面正在缩回来源时，点击可见区域会从当前位置、速度与各层透明度立即反向重新展开。
 - **下层背景与遮挡栏（`mochiNavOccluder`）**：下层页面默认保持原始尺寸（`underScale = 1f`），保留组合状态、滚动位置与来源坐标，叠加 `sourceScrim` 压暗，并在完全被覆盖时跳过绘制。`MochiTitleBar`、`mochiScrollEdgeFade`、`MochiTabBar`、`MochiBottomToolbar` 已内置 `mochiNavOccluder()`（自定义浮动栏可挂在最外层）：当卡片局部压在顶栏或底栏下方时，主机在变形容器轮廓内单独绘制一份栏副本并随打开进度（`0..0.5`）淡出，避免容器起飞首帧突然盖住栏或叠出双倍阴影；期间下层玻璃栏通过覆盖层背景实时取样变形容器本身。
 

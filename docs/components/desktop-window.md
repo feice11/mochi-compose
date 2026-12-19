@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/desktop-window.md)
 
-> The desktop target is in Alpha. The APIs on this page may change in any release and are not published to Maven Central. Mochi targets Jetpack Compose (AndroidX) first.
+> The desktop target is in Alpha. The APIs on this page may change in any release. Mochi targets Jetpack Compose (AndroidX) first.
 
 The desktop window host `MochiDesktopWindow`, integrated navigation top bar `MochiDesktopTopBar`, full-width scaffold `MochiDesktopTopBarScaffold`, compact window title bar `MochiWindowTitleBar`, traffic-light control cluster `MochiWindowTrafficLights`, window-level back state `MochiWindowBackState`, and desktop hover tooltip `MochiWindowTooltip` live in `ui.feice.mochi.window` (`desktopMain`).
 

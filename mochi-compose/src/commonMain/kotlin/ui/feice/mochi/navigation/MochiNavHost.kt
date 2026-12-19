@@ -6,8 +6,7 @@ package ui.feice.mochi.navigation
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -75,6 +74,8 @@ import kotlinx.coroutines.withContext
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.MochiSprings
+import ui.feice.mochi.anim.animateToSteady
+import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.effect.glass.GlassFill
@@ -94,14 +95,13 @@ import ui.feice.mochi.utils.BackEventCompat
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.PredictiveBackHandler
 
-/** 来源变形展开：大小、位置、圆角同一条无回弹曲线。 */
-private val SourceOpenSpring: AnimationSpec<Float> = MochiSprings.smooth(440, visibilityThreshold = 0.0005f)
+// 来源变形（卡片打开整页）的四条弹簧，数值与 0.4.0 相同。收回带一点点回弹。
+private val SourceOpenSpring: AnimationSpec<Float> = MochiSprings.smooth(350, visibilityThreshold = 0.0002f)
+private val SourceOpenMoveSpring: AnimationSpec<Float> = MochiSprings.smooth(375, visibilityThreshold = 0.0002f)
+private val SourceCloseSpring: AnimationSpec<Float> = MochiSprings.smooth(350, extraBounce = 0.1, visibilityThreshold = 0.00002f)
 
-/** 来源变形收回：比展开略快。 */
-private val SourceCloseSpring: AnimationSpec<Float> = MochiSprings.smooth(390, visibilityThreshold = 0.0005f)
-
-/** 收回时页面与来源画面的交叉淡化，和 [SourceCloseSpring] 的时长成比例。 */
-private val SourceCloseFade: AnimationSpec<Float> = tween(210, easing = FastOutSlowInEasing)
+/** 圆角单独走的弹簧：不回弹。 */
+private val DefaultClipSpring: AnimationSpec<Float> = MochiSprings.smooth(350, visibilityThreshold = 0.0002f)
 
 /**
  * 页面转场的手感。
@@ -115,8 +115,8 @@ private val SourceCloseFade: AnimationSpec<Float> = tween(210, easing = FastOutS
  * @param sourceScrim 一镜到底（从来源打开）时下层页面盖上的暗色
  * @param backdrop 从来源打开的转场最底下的底色
  * @param pushBackdrop 侧推转场最底下的底色
- * @param openMove 打开（来源 → 整屏）的位移弹簧（默认与 [open] 同曲线）
- * @param closeMove 关闭（整屏 → 来源）的位移弹簧（默认与 [close] 同曲线）
+ * @param openMove 打开（来源 → 整屏）的位移弹簧（默认 smooth 375ms）
+ * @param closeMove 关闭（整屏 → 来源）的位移弹簧（默认 smooth 350ms，带 0.1 回弹）
  */
 @Immutable
 public data class MochiNavSpec(
@@ -129,7 +129,7 @@ public data class MochiNavSpec(
     val backdrop: Color = Color.Black,
     val push: AnimationSpec<Float> = MochiMotionTokens.Page,
     val pushBackdrop: Color = Color.Unspecified,
-    val openMove: AnimationSpec<Float> = SourceOpenSpring,
+    val openMove: AnimationSpec<Float> = SourceOpenMoveSpring,
     val closeMove: AnimationSpec<Float> = SourceCloseSpring,
     val sourceScrim: Color = Color.Black.copy(alpha = 0.36f),
 )
@@ -148,7 +148,7 @@ public object MochiNavDefaults {
         backdrop: Color = Color.Black,
         push: AnimationSpec<Float> = MochiMotionTokens.Page,
         pushBackdrop: Color = MochiDefaults.groupedBackground(),
-        openMove: AnimationSpec<Float> = SourceOpenSpring,
+        openMove: AnimationSpec<Float> = SourceOpenMoveSpring,
         closeMove: AnimationSpec<Float> = SourceCloseSpring,
         sourceScrim: Color = Color.Black.copy(alpha = if (MochiTheme.colorScheme.isDark) 0.6f else 0.36f),
     ): MochiNavSpec = remember(
@@ -566,16 +566,21 @@ private fun MochiNavHostImpl(
                             val openClipSpec = when {
                                 isMaterialMorph -> MaterialContainerMorphSpring
                                 isCardLiftMorph -> MochiMotionTokens.Page
+                                geo.spec.open is SpringSpec<*> -> DefaultClipSpring
                                 else -> geo.spec.open
                             }
                             val closeClipSpec = when {
                                 isMaterialMorph -> MaterialContainerMorphSpring
                                 isCardLiftMorph -> MochiMotionTokens.Page
+                                geo.spec.close is SpringSpec<*> -> DefaultClipSpring
                                 else -> geo.spec.close
                             }
 
                             if (!e.closing) {
-                                if (e.progress.value == 0f && !e.started && !reduceMotion) awaitNavFrameSettle(framePeriod)
+                                if (e.progress.value == 0f && !e.started && !reduceMotion) {
+                                    // 来源变形的时钟自己不跳帧，等一帧回稳即可；侧推按墙上时间走，要多等一会儿
+                                    if (slide) awaitNavFrameSettle(framePeriod) else awaitFrameSettle(framePeriod)
+                                }
                                 if (e.closing) return@LaunchedEffect
                                 if (useSharedBar) {
                                     e.beginBarMotion(returning = false)
@@ -641,31 +646,40 @@ private fun MochiNavHostImpl(
                                             }
                                             if (e.move.value != 1f || turnMoveV != 0f) {
                                                 launch {
-                                                    e.move.animateWallClock(
-                                                        targetValue = 1f,
-                                                        animationSpec = openMoveSpec,
-                                                        initialVelocity = turnMoveV,
+                                                    e.move.animateToSteady(
+                                                        1f,
+                                                        openMoveSpec,
+                                                        turnMoveV,
+                                                        framePeriod,
                                                         durationMultiplier = mult,
-                                                    )
+                                                    ) {
+                                                        steadyVel[1] = it
+                                                    }
                                                 }
                                             }
                                             if (e.clip.value != 1f || turnClipV != 0f) {
                                                 launch {
-                                                    e.clip.animateWallClock(
-                                                        targetValue = 1f,
-                                                        animationSpec = openClipSpec,
-                                                        initialVelocity = turnClipV,
+                                                    e.clip.animateToSteady(
+                                                        1f,
+                                                        openClipSpec,
+                                                        turnClipV,
+                                                        framePeriod,
                                                         durationMultiplier = mult,
-                                                    )
+                                                    ) {
+                                                        steadyVel[2] = it
+                                                    }
                                                 }
                                             }
                                             if (e.progress.value != 1f || turnV != 0f) {
-                                                e.progress.animateWallClock(
-                                                    targetValue = 1f,
-                                                    animationSpec = openScaleSpec,
-                                                    initialVelocity = turnV,
+                                                e.progress.animateToSteady(
+                                                    1f,
+                                                    openScaleSpec,
+                                                    turnV,
+                                                    framePeriod,
                                                     durationMultiplier = mult,
-                                                )
+                                                ) {
+                                                    steadyVel[0] = it
+                                                }
                                             }
                                         }
                                         if (!e.closing && !e.backActive &&
@@ -778,7 +792,7 @@ private fun MochiNavHostImpl(
                                         launch {
                                             e.fade.animateWallClock(
                                                 targetValue = 1f,
-                                                animationSpec = SourceCloseFade,
+                                                animationSpec = MochiMotionTokens.Fade,
                                                 durationMultiplier = mult,
                                             )
                                         }
@@ -788,22 +802,18 @@ private fun MochiNavHostImpl(
                                             }
                                         }
                                         launch {
-                                            e.move.animateWallClock(
-                                                targetValue = 0f,
-                                                animationSpec = closeMoveSpec,
-                                                initialVelocity = turnMoveV,
-                                                durationMultiplier = mult,
-                                            )
+                                            e.move.animateToSteady(0f, closeMoveSpec, turnMoveV, framePeriod, durationMultiplier = mult) {
+                                                steadyVel[1] = it
+                                            }
                                         }
                                         launch {
-                                            e.clip.animateWallClock(
-                                                targetValue = 0f,
-                                                animationSpec = closeClipSpec,
-                                                initialVelocity = turnClipV,
-                                                durationMultiplier = mult,
-                                            )
+                                            e.clip.animateToSteady(0f, closeClipSpec, turnClipV, framePeriod, durationMultiplier = mult) {
+                                                steadyVel[2] = it
+                                            }
                                         }
-                                        e.progress.animateWallClock(0f, closeScaleSpec, initialVelocity = turnV, durationMultiplier = mult)
+                                        e.progress.animateToSteady(0f, closeScaleSpec, turnV, framePeriod, durationMultiplier = mult) {
+                                            steadyVel[0] = it
+                                        }
                                     }
                                 }
                             } finally {
