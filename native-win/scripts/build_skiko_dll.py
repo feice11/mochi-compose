@@ -99,11 +99,9 @@ def find_llvm_bin() -> Path:
 
 
 def ensure_xwin_sdk() -> Path:
-    sdk_dir = CACHE_DIR / "xwin-sdk"
-    crt_inc = sdk_dir / "crt" / "include"
-    um_lib_x64 = sdk_dir / "sdk" / "lib" / "um" / "x64"
-    um_lib_x86_64 = sdk_dir / "sdk" / "lib" / "um" / "x86_64"
-    if crt_inc.is_dir() and (um_lib_x64.is_dir() or um_lib_x86_64.is_dir()):
+    # Only a finished SDK gets this name, so an interrupted run is never mistaken for a usable one.
+    sdk_dir = CACHE_DIR / "windows-sdk"
+    if sdk_dir.is_dir():
         return sdk_dir
 
     check_disk_space("before xwin")
@@ -118,30 +116,35 @@ def ensure_xwin_sdk() -> Path:
         download_file(url, archive, SHA256["xwin"])
         xwin_dir.mkdir(parents=True, exist_ok=True)
         with tarfile.open(archive, "r:gz") as tf:
-            tf.extractall(xwin_dir)
+            tf.extractall(xwin_dir, filter="data")
         archive.unlink(missing_ok=True)
 
     xwin_cache = CACHE_DIR / "xwin-tmp"
-    if sdk_dir.exists():
-        shutil.rmtree(sdk_dir)
+    partial_dir = CACHE_DIR / "windows-sdk.partial"
+    shutil.rmtree(partial_dir, ignore_errors=True)
     cmd = [
         str(xwin_exe),
         "--accept-license",
+        "--http-retry",
+        "3",
         "--cache-dir",
         str(xwin_cache),
         "--arch",
         "x86_64",
         "splat",
+        # The default layout needs a symlink, which Windows refuses without admin rights or developer mode.
+        "--use-winsysroot-style",
         "--preserve-ms-arch-notation",
         "--disable-symlinks",
         "--output",
-        str(sdk_dir),
+        str(partial_dir),
     ]
     print("[xwin] Downloading minimal MSVC CRT + Windows SDK headers & import libs...")
     try:
         subprocess.run(cmd, check=True)
     finally:
         shutil.rmtree(xwin_cache, ignore_errors=True)
+    partial_dir.replace(sdk_dir)
     check_disk_space("after xwin")
     return sdk_dir
 
@@ -271,6 +274,14 @@ def prepare_patched_skiko_tree(raw_src: Path) -> None:
     )
 
 
+def single_child(parent: Path) -> Path:
+    """The one version directory inside an SDK folder."""
+    children = [child for child in parent.iterdir() if child.is_dir()]
+    if len(children) != 1:
+        raise RuntimeError(f"Expected one version in {parent}, found {[child.name for child in children]}")
+    return children[0]
+
+
 def build_dll_and_import_lib(ndk_bin: Path, xwin_sdk: Path, skia_dir: Path) -> None:
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     dll_path = DIST_DIR / "skiko-windows-x64.dll"
@@ -312,12 +323,12 @@ def build_dll_and_import_lib(ndk_bin: Path, xwin_sdk: Path, skia_dir: Path) -> N
         skia_dir / "third_party" / "icu",
         skia_dir / "third_party" / "externals" / "icu" / "source" / "common",
     ]
+    crt = single_child(xwin_sdk / "VC" / "Tools" / "MSVC")
+    kit_include = single_child(xwin_sdk / "Windows Kits" / "10" / "Include")
+    kit_lib = single_child(xwin_sdk / "Windows Kits" / "10" / "Lib")
     sys_include_dirs = [
-        xwin_sdk / "crt" / "include",
-        xwin_sdk / "sdk" / "include" / "ucrt",
-        xwin_sdk / "sdk" / "include" / "shared",
-        xwin_sdk / "sdk" / "include" / "um",
-        xwin_sdk / "sdk" / "include" / "winrt",
+        crt / "include",
+        *(kit_include / name for name in ("ucrt", "shared", "um", "winrt")),
     ]
 
     defines = [
@@ -429,13 +440,9 @@ def build_dll_and_import_lib(ndk_bin: Path, xwin_sdk: Path, skia_dir: Path) -> N
             skia_libs.append(str(p))
 
     lib_paths = [
-        xwin_sdk / "crt" / "lib" / "x64",
-        xwin_sdk / "sdk" / "lib" / "ucrt" / "x64",
-        xwin_sdk / "sdk" / "lib" / "um" / "x64",
-        # Fallback if xwin didn't preserve ms arch notation:
-        xwin_sdk / "crt" / "lib" / "x86_64",
-        xwin_sdk / "sdk" / "lib" / "ucrt" / "x86_64",
-        xwin_sdk / "sdk" / "lib" / "um" / "x86_64",
+        crt / "lib" / "x64",
+        kit_lib / "ucrt" / "x64",
+        kit_lib / "um" / "x64",
     ]
     sys_libs = [
         "Advapi32.lib",

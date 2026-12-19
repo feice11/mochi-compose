@@ -24,7 +24,7 @@ Windows 原生版用 Kotlin/Native 把 Mochi 和示例目录编译成 `.exe`，�
 
 安装包生成在 `example-native/build/distributions/`。
 
-首次构建会下载 Skia、Skiko 和 Compose Multiplatform 的源码，以及微软 C 运行库和 Windows SDK。运行构建即表示接受微软对这些文件的许可条款。版本和 SHA-256 校验值固定在 `native-win/scripts/`。
+首次构建会下载 Skia、Skiko 和 Compose Multiplatform 的源码，以及微软 C 运行库和 Windows SDK。运行构建即表示接受微软对这些文件的许可条款。开源部分的版本和 SHA-256 校验值固定在 `native-win/scripts/`，微软的文件取自当前的 Visual Studio 正式版。
 
 完整优化的链接在 12 线程笔记本上约需 16 分钟。开发时加 `-Pmochi.native.fast` 可缩短到约 7 分钟，但产物运行较慢，不要用于分发。
 

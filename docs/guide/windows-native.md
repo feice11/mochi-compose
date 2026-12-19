@@ -24,7 +24,7 @@ The build only runs on Windows. Other systems skip the native modules when Gradl
 
 The package is written to `example-native/build/distributions/`.
 
-The first build downloads Skia, Skiko and Compose Multiplatform sources, plus the Microsoft C runtime and Windows SDK. Running the build accepts the Microsoft license terms for those files. Versions and SHA-256 checksums are fixed in `native-win/scripts/`.
+The first build downloads Skia, Skiko and Compose Multiplatform sources, plus the Microsoft C runtime and Windows SDK. Running the build accepts the Microsoft license terms for those files. Versions and SHA-256 checksums of the open-source downloads are fixed in `native-win/scripts/`. The Microsoft files come from the current Visual Studio release.
 
 The optimized link takes about 16 minutes on a 12-thread laptop. Add `-Pmochi.native.fast` while developing to reduce it to about 7 minutes. That build is slower at run time, so do not ship it.
 
