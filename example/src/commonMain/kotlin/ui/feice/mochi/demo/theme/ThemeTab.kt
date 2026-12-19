@@ -136,171 +136,180 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     MochiTabReselectHandler { list.animateScrollToItem(0) }
     val barBackdrop = rememberMochiBarBackdrop()
-    MochiPageMenuHost(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()).demoReadableWidth()) {
+    MochiPageMenuHost(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground())) {
         val edgeProgress = MochiScrollEdgeDefaults.progress(list)
-        LazyColumn(
+        // 顶栏模糊铺满整宽，只有列表限宽
+        Box(
             Modifier
                 .fillMaxSize()
                 .mochiBackdropSource(barBackdrop)
                 .mochiScrollEdgeBlur(top + MochiTitleBarDefaults.Height, edgeProgress),
-            state = list,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = top + MochiTitleBarDefaults.Height + 12.dp,
-                bottom = MochiTabScaffoldDefaults.contentBottomPadding(),
-            ),
-            verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SectionSpacing),
-            flingBehavior = MochiScrollDefaults.flingBehavior(),
         ) {
-            items(sections, key = { it }, contentType = { it }) { section ->
-                Box(Modifier.fillMaxWidth().animateItem()) {
-                    when (section) {
-                        ThemeSection.Language -> DemoSettingsSection(section.title) {
-                            Toggles(tr("选择界面语言"), LanguageOptions, DemoLanguage.locale, stackWhenNarrow = true) { language ->
-                                if (language != DemoLanguage.locale) {
-                                    selectLanguage(language)
+            LazyColumn(
+                Modifier.fillMaxSize().demoReadableWidth(),
+                state = list,
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = top + MochiTitleBarDefaults.Height + 12.dp,
+                    bottom = MochiTabScaffoldDefaults.contentBottomPadding(),
+                ),
+                verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SectionSpacing),
+                flingBehavior = MochiScrollDefaults.flingBehavior(),
+            ) {
+                items(sections, key = { it }, contentType = { it }) { section ->
+                    Box(Modifier.fillMaxWidth().animateItem()) {
+                        when (section) {
+                            ThemeSection.Language -> DemoSettingsSection(section.title) {
+                                Toggles(tr("选择界面语言"), LanguageOptions, DemoLanguage.locale, stackWhenNarrow = true) { language ->
+                                    if (language != DemoLanguage.locale) {
+                                        selectLanguage(language)
+                                    }
                                 }
                             }
-                        }
 
-                        ThemeSection.Appearance -> appearance?.let { settings ->
-                            DemoSettingsSection(section.title) {
-                                Toggles(tr("主题"), StyleOptions, settings.style) {
-                                    reveal.crossfadeOrChange { settings.style = it }
-                                }
-                                if (settings.style == DemoStyle.Mochi) {
+                            ThemeSection.Appearance -> appearance?.let { settings ->
+                                DemoSettingsSection(section.title) {
+                                    Toggles(tr("主题"), StyleOptions, settings.style) {
+                                        reveal.crossfadeOrChange { settings.style = it }
+                                    }
+                                    if (settings.style == DemoStyle.Mochi) {
+                                        MochiListRow(
+                                            tr("Nothing 配色", "Nothing palette", "Paleta Nothing"),
+                                            trailing = {
+                                                MochiSwitch(settings.nothingPalette, { on ->
+                                                    reveal.crossfadeOrChange { settings.nothingPalette = on }
+                                                })
+                                            },
+                                        )
+                                    }
                                     MochiListRow(
-                                        tr("Nothing 配色", "Nothing palette", "Paleta Nothing"),
+                                        tr("预测性返回"),
+                                        subtitle = tr("返回手势跟手预览上一页"),
+                                        trailing = { MochiSwitch(settings.predictiveBack, { settings.predictiveBack = it }) },
+                                    )
+                                    MochiListRow(
+                                        tr("衬线体标题"),
+                                        subtitle = tr("仅标题使用衬线体"),
                                         trailing = {
-                                            MochiSwitch(settings.nothingPalette, { on ->
-                                                reveal.crossfadeOrChange { settings.nothingPalette = on }
-                                            })
+                                            MochiSwitch(settings.serif, { on -> reveal.crossfadeOrChange { settings.serif = on } })
                                         },
                                     )
                                 }
-                                MochiListRow(
-                                    tr("预测性返回"),
-                                    subtitle = tr("返回手势跟手预览上一页"),
-                                    trailing = { MochiSwitch(settings.predictiveBack, { settings.predictiveBack = it }) },
-                                )
-                                MochiListRow(
-                                    tr("衬线体标题"),
-                                    subtitle = tr("仅标题使用衬线体"),
-                                    trailing = { MochiSwitch(settings.serif, { on -> reveal.crossfadeOrChange { settings.serif = on } }) },
-                                )
                             }
-                        }
 
-                        ThemeSection.Materials -> appearance?.let { settings ->
-                            DemoSettingsSection(section.title) {
+                            ThemeSection.Materials -> appearance?.let { settings ->
+                                DemoSettingsSection(section.title) {
+                                    MochiListRow(
+                                        GlassLabel,
+                                        trailing = {
+                                            MochiSwitch(settings.glass, { on -> reveal.crossfadeOrChange { settings.glass = on } })
+                                        },
+                                    )
+                                    if (supportsLegacyLiquidGlass) {
+                                        MochiListRow(
+                                            tr(
+                                                "低版本完整液态玻璃",
+                                                "Full liquid glass on older Android",
+                                                "Vidrio líquido completo en Android anterior",
+                                            ),
+                                            trailing = {
+                                                MochiSwitch(MochiGraphics.legacyFullLiquidGlass, {
+                                                    MochiGraphics.legacyFullLiquidGlass = it
+                                                })
+                                            },
+                                        )
+                                    }
+                                    if (supportsForceGlsl) {
+                                        MochiListRow(
+                                            tr("强制使用 GLSL", "Force GLSL", "Forzar GLSL"),
+                                            trailing = { MochiSwitch(MochiGraphics.forceGlsl, { MochiGraphics.forceGlsl = it }) },
+                                        )
+                                    }
+                                    if (settings.glass) {
+                                        Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
+                                    }
+                                    val openGlassPreset: () -> Unit = { nav?.push(GlassPresetRoute) }
+                                    MochiListRow(
+                                        tr("玻璃样式"),
+                                        modifier = Modifier.catalogTarget(onActivate = openGlassPreset),
+                                        chevron = true,
+                                        onClick = openGlassPreset,
+                                    )
+                                    CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
+                                        TopBarStyleRow(settings.topBarStyle) { style ->
+                                            reveal.crossfadeOrChange { settings.topBarStyle = style }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ThemeSection.Colors -> DemoSettingsSection(section.title) {
+                                if (appearance != null && appearance.style != DemoStyle.Mochi) {
+                                    Toggles(tr("模式"), NothingModeOptions, appearance.nothingMode) {
+                                        reveal.revealIfShadeChanges(nowDark, it.isDark(systemDark)) { appearance.nothingMode = it }
+                                    }
+                                } else {
+                                    Toggles(tr("模式"), ColorModeOptions, controller.colorSchemeMode) {
+                                        reveal.revealIfShadeChanges(nowDark, it.isDark(systemDark)) { controller.colorSchemeMode = it }
+                                    }
+                                    Toggles(tr("取色算法"), PaletteStyleOptions, controller.paletteStyle) {
+                                        controller.paletteStyle = it
+                                    }
+                                }
                                 MochiListRow(
-                                    GlassLabel,
+                                    tr("纯黑背景", "Pure black background", "Fondo negro puro"),
+                                    subtitle = tr(
+                                        "深色模式下将页面背景设为纯黑",
+                                        "Use pure black page backgrounds in dark mode",
+                                        "Usar fondos de página en negro puro en modo oscuro",
+                                    ),
                                     trailing = {
-                                        MochiSwitch(settings.glass, { on -> reveal.crossfadeOrChange { settings.glass = on } })
+                                        if (appearance != null) {
+                                            MochiSwitch(appearance.pureBlackDark, { appearance.setPureBlackDark(it) })
+                                        } else {
+                                            MochiSwitch(controller.pureBlackDark, { controller.pureBlackDark = it })
+                                        }
                                     },
                                 )
-                                if (supportsLegacyLiquidGlass) {
+                            }
+
+                            ThemeSection.Seed -> DemoSection(
+                                section.title,
+                                footer = if (supportsWallpaperColors) tr("选了色块后，「系统取色」换成同样明暗的静态配色。") else null,
+                            ) {
+                                val mode = controller.colorSchemeMode
+                                val monet = mode == ColorSchemeMode.MonetSystem ||
+                                    mode == ColorSchemeMode.MonetLight ||
+                                    mode == ColorSchemeMode.MonetDark
+                                MochiSeedPalette(
+                                    selected = if (monet) null else controller.keyColor,
+                                    onSelect = { seed ->
+                                        controller.keyColor = seed
+                                        controller.colorSchemeMode = controller.colorSchemeMode.withoutWallpaper()
+                                    },
+                                    style = controller.paletteStyle,
+                                )
+                            }
+
+                            ThemeSection.Palette -> ThemeColorPalette(section.title)
+
+                            ThemeSection.Surfaces -> ThemeSurfaceLevels(section.title)
+
+                            ThemeSection.Onboarding -> appearance?.let { settings ->
+                                DemoSettingsSection(section.title) {
+                                    val replayOnboarding = { settings.onboarding = true }
                                     MochiListRow(
-                                        tr(
-                                            "低版本完整液态玻璃",
-                                            "Full liquid glass on older Android",
-                                            "Vidrio líquido completo en Android anterior",
-                                        ),
-                                        trailing = {
-                                            MochiSwitch(MochiGraphics.legacyFullLiquidGlass, { MochiGraphics.legacyFullLiquidGlass = it })
-                                        },
+                                        tr("重新打开引导"),
+                                        modifier = Modifier.catalogTarget(onActivate = replayOnboarding),
+                                        chevron = true,
+                                        onClick = replayOnboarding,
+                                    )
+                                    MochiListRow(
+                                        tr("下次启动演示软件后重新播放引导"),
+                                        trailing = { MochiSwitch(!settings.onboarded, { on -> settings.onboarded = !on }) },
                                     )
                                 }
-                                if (supportsForceGlsl) {
-                                    MochiListRow(
-                                        tr("强制使用 GLSL", "Force GLSL", "Forzar GLSL"),
-                                        trailing = { MochiSwitch(MochiGraphics.forceGlsl, { MochiGraphics.forceGlsl = it }) },
-                                    )
-                                }
-                                if (settings.glass) {
-                                    Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
-                                }
-                                val openGlassPreset: () -> Unit = { nav?.push(GlassPresetRoute) }
-                                MochiListRow(
-                                    tr("玻璃样式"),
-                                    modifier = Modifier.catalogTarget(onActivate = openGlassPreset),
-                                    chevron = true,
-                                    onClick = openGlassPreset,
-                                )
-                                CompositionLocalProvider(LocalMochiBackdrop provides barBackdrop) {
-                                    TopBarStyleRow(settings.topBarStyle) { style ->
-                                        reveal.crossfadeOrChange { settings.topBarStyle = style }
-                                    }
-                                }
-                            }
-                        }
-
-                        ThemeSection.Colors -> DemoSettingsSection(section.title) {
-                            if (appearance != null && appearance.style != DemoStyle.Mochi) {
-                                Toggles(tr("模式"), NothingModeOptions, appearance.nothingMode) {
-                                    reveal.revealIfShadeChanges(nowDark, it.isDark(systemDark)) { appearance.nothingMode = it }
-                                }
-                            } else {
-                                Toggles(tr("模式"), ColorModeOptions, controller.colorSchemeMode) {
-                                    reveal.revealIfShadeChanges(nowDark, it.isDark(systemDark)) { controller.colorSchemeMode = it }
-                                }
-                                Toggles(tr("取色算法"), PaletteStyleOptions, controller.paletteStyle) {
-                                    controller.paletteStyle = it
-                                }
-                            }
-                            MochiListRow(
-                                tr("纯黑背景", "Pure black background", "Fondo negro puro"),
-                                subtitle = tr(
-                                    "深色模式下将页面背景设为纯黑",
-                                    "Use pure black page backgrounds in dark mode",
-                                    "Usar fondos de página en negro puro en modo oscuro",
-                                ),
-                                trailing = {
-                                    if (appearance != null) {
-                                        MochiSwitch(appearance.pureBlackDark, { appearance.setPureBlackDark(it) })
-                                    } else {
-                                        MochiSwitch(controller.pureBlackDark, { controller.pureBlackDark = it })
-                                    }
-                                },
-                            )
-                        }
-
-                        ThemeSection.Seed -> DemoSection(
-                            section.title,
-                            footer = if (supportsWallpaperColors) tr("选了色块后，「系统取色」换成同样明暗的静态配色。") else null,
-                        ) {
-                            val mode = controller.colorSchemeMode
-                            val monet = mode == ColorSchemeMode.MonetSystem ||
-                                mode == ColorSchemeMode.MonetLight ||
-                                mode == ColorSchemeMode.MonetDark
-                            MochiSeedPalette(
-                                selected = if (monet) null else controller.keyColor,
-                                onSelect = { seed ->
-                                    controller.keyColor = seed
-                                    controller.colorSchemeMode = controller.colorSchemeMode.withoutWallpaper()
-                                },
-                                style = controller.paletteStyle,
-                            )
-                        }
-
-                        ThemeSection.Palette -> ThemeColorPalette(section.title)
-
-                        ThemeSection.Surfaces -> ThemeSurfaceLevels(section.title)
-
-                        ThemeSection.Onboarding -> appearance?.let { settings ->
-                            DemoSettingsSection(section.title) {
-                                val replayOnboarding = { settings.onboarding = true }
-                                MochiListRow(
-                                    tr("重新打开引导"),
-                                    modifier = Modifier.catalogTarget(onActivate = replayOnboarding),
-                                    chevron = true,
-                                    onClick = replayOnboarding,
-                                )
-                                MochiListRow(
-                                    tr("下次启动演示软件后重新播放引导"),
-                                    trailing = { MochiSwitch(!settings.onboarded, { on -> settings.onboarded = !on }) },
-                                )
                             }
                         }
                     }

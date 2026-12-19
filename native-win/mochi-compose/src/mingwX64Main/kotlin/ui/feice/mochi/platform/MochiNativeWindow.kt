@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEvent
 import ui.feice.mochi.nativewin.Win32ComposeWindow
 import ui.feice.mochi.nativewin.Win32HitArea
+import ui.feice.mochi.utils.OffscreenSurfaces
 
 /** 原生版始终由系统处理拖拽、贴边与边缘缩放。 */
 public val isMochiNativeWindowsFrameSupported: Boolean get() = true
@@ -65,12 +66,17 @@ public fun MochiNativeWindowFrame(
     onPreviewKeyEvent: (KeyEvent) -> Boolean = { false },
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     titleBarIcon: @Composable () -> Unit = {},
+    contentBehindTitleBar: Boolean = false,
     content: @Composable MochiDesktopWindowScope.() -> Unit,
 ) {
     val hitRegions = remember { MochiWindowHitRegions() }
     val backState = rememberMochiWindowBackState(enabled = backEnabled, window = window, fallbackOnBack = fallbackOnBack)
     val currentPreview by rememberUpdatedState(onPreviewKeyEvent)
     val currentKey by rememberUpdatedState(onKeyEvent)
+    DisposableEffect(window) {
+        OffscreenSurfaces.gpu = window::makeOffscreenSurface
+        onDispose { OffscreenSurfaces.gpu = null }
+    }
     DisposableEffect(window, hitRegions, backState) {
         window.hitTester = { x, y ->
             when {
@@ -105,6 +111,7 @@ public fun MochiNativeWindowFrame(
         labels = labels,
         hitRegions = hitRegions,
         icon = titleBarIcon,
+        contentBehindTitleBar = contentBehindTitleBar,
     ) {
         scope.content()
     }

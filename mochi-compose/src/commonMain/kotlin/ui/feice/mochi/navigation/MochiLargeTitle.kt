@@ -615,19 +615,24 @@ private fun MochiTitleScaffold(
         }
     }
     val contentMaxWidth = LocalMochiContentMaxWidth.current
+    val activeBarBackdrop = if (hasBarContent) barBackdrop else null
+    val edgeBlurSource = remember(activeBarBackdrop, barBottom, scrollEdgeProgress) {
+        // 融合「滚动边缘模糊 + 玻璃背景来源」为单次全屏录制与单次顶带 Offscreen 烘焙；无顶栏按钮时零全屏录制。
+        // 挂在整宽容器上：正文限宽时模糊能在两侧自然散开，不在正文边缘齐齐切断
+        Modifier.mochiScrollEdgeBlurSource(barBottom, scrollEdgeProgress, backdrop = activeBarBackdrop)
+    }
     Box(
         modifier
             .fillMaxSize()
             .background(background)
             .imePadding(),
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(horizontalSafeInsets())
-                .wrapContentWidth()
-                .widthIn(max = contentMaxWidth),
-        ) {
+        val readable = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(horizontalSafeInsets())
+            .wrapContentWidth()
+            .widthIn(max = contentMaxWidth)
+        Box(Modifier.fillMaxSize().then(edgeBlurSource).then(readable)) {
             // 保留第 0 项，避免旋转恢复滚动位置时正文错一项。空项的间距从顶部留白扣除。
             val collapsedItem = requestLargeTitle && !largeTitle && searchBar == null && scroll.list != null
             val hasHeader = largeTitle || searchBar != null || collapsedItem
@@ -659,13 +664,6 @@ private fun MochiTitleScaffold(
                     }
                 }
             }
-            val activeBarBackdrop = if (hasBarContent) barBackdrop else null
-            val bodyModifier = remember(activeBarBackdrop, barBottom, scrollEdgeProgress) {
-                Modifier
-                    .fillMaxSize()
-                    // 融合「滚动边缘模糊 + 玻璃背景来源」为单次全屏录制与单次顶带 Offscreen 烘焙；无顶栏按钮时零全屏录制
-                    .mochiScrollEdgeBlurSource(barBottom, scrollEdgeProgress, backdrop = activeBarBackdrop)
-            }
             val bodyHold = remember(largeTitle, refresh) {
                 // 紧凑页没有标题占位；刷新留白由整个正文一次性承担。
                 if (largeTitle) Modifier else Modifier.mochiRefreshHold(refresh)
@@ -675,9 +673,9 @@ private fun MochiTitleScaffold(
                 collapsedItem -> 12.dp - contentSpacing
                 else -> 12.dp
             }
-            val bodyParams = remember(bodyModifier, overscroll, fling, bodyHold, barHeight, bodyTop, contentSpacing, header) {
+            val bodyParams = remember(overscroll, fling, bodyHold, barHeight, bodyTop, contentSpacing, header) {
                 TitleBodyParams(
-                    modifier = bodyModifier,
+                    modifier = Modifier.fillMaxSize(),
                     overscroll = overscroll,
                     fling = fling,
                     hold = bodyHold,

@@ -85,6 +85,18 @@ kotlin {
                 entryPoint = "ui.feice.mochi.demo.nativewin.main"
                 linkerOpts("-Wl,--subsystem,windows", layout.buildDirectory.file("icon/mochi.res.o").get().asFile.path)
                 linkTaskProvider.configure { dependsOn(compileIcon) }
+                // 这一遍只删少量重复的静态初始化检查，却要近两分钟，不划算。
+                freeCompilerArgs += "-Xdisable-phases=RemoveRedundantCallsToStaticInitializersPhase"
+                // 日常验证用：只跑一遍轻量优化，产物略大、略慢，正式包不要带。
+                if (providers.gradleProperty("mochi.native.fast").isPresent) {
+                    freeCompilerArgs += listOf(
+                        "-Xdisable-phases=RemoveRedundantCallsToStaticInitializersPhase,EscapeAnalysis",
+                        "-Xllvm-module-passes=always-inline,function(sroa,early-cse,simplifycfg)",
+                        "-Xllvm-lto-passes=internalize,globaldce",
+                        "-Xoverride-konan-properties=clangOptFlags.mingw_x64=-O1",
+                    )
+                }
+                if (providers.gradleProperty("mochi.native.profile").isPresent) freeCompilerArgs += "-Xprofile-phases"
             }
         }
     }

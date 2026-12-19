@@ -122,4 +122,6 @@ apiValidation {
         rootProject.subprojects
             .filter { it.path.startsWith(":native-win") }
             .map { it.name }
+            // 插件只认项目名。与根目录下的库同名的（mochi-compose）不能写进来，否则主库的签名检查也被跳过
+            .filter { rootProject.findProject(":$it") == null }
 }

@@ -17,6 +17,7 @@ import com.sun.jna.win32.W32APIOptions
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.SwingUtilities
+import javax.swing.Timer
 
 /**
  * Windows 原生无边框自绘标题栏桥接：
@@ -50,6 +51,7 @@ internal object WindowsNativeFrame {
     private const val WM_GETMINMAXINFO = 0x0024
     internal const val WM_WINDOWPOSCHANGING = 0x0046
     internal const val WM_DISPLAYCHANGE = 0x007E
+    private const val ResizeSettleMillis = 120
     private const val WM_NCCALCSIZE = 0x0083
     internal const val WM_NCHITTEST = 0x0084
     private const val WM_NCACTIVATE = 0x0086
@@ -226,7 +228,11 @@ internal object WindowsNativeFrame {
         val children: ConcurrentHashMap<Long, ChildHook> = ConcurrentHashMap(),
     ) {
         private val brushLock = Any()
-        val syncingNativeResize = AtomicBoolean(false)
+        val resizeQueued = AtomicBoolean(false)
+
+        /** 只在 EDT 读写。 */
+        var applyingClientSize = false
+        val settleTimer = Timer(ResizeSettleMillis) { applyClientSize(this) }.apply { isRepeats = false }
 
         @Volatile
         private var currentColorRef: Int = -1
@@ -311,6 +317,7 @@ internal object WindowsNativeFrame {
         }
 
         fun dispose() {
+            settleTimer.stop()
             for (key in children.keys.toList()) {
                 children.remove(key)?.let { hook ->
                     runCatching { user32.SetWindowLongPtrW(hook.childHwnd, GWLP_WNDPROC, hook.prevWndProc) }
@@ -691,22 +698,42 @@ internal object WindowsNativeFrame {
         if (SwingUtilities.isEventDispatchThread()) task() else SwingUtilities.invokeLater(task)
     }
 
+    /**
+     * 连续缩放时只在 EDT 上按**当时**的客户区同步一次，中途的旧尺寸直接跳过。
+     * 同步期间 AWT 仍可能用排队中的旧尺寸事件把画布改回去：画布比窗口小，上屏时被拉伸，看到的位置和点到的位置就错开，
+     * 所以停下后再核对一次。
+     */
     private fun syncNativeResizeAndPresent(session: FrameSession, physW: Int, physH: Int) {
-        if (!session.syncingNativeResize.compareAndSet(false, true)) return
-        try {
-            if (SwingUtilities.isEventDispatchThread()) {
-                edtThread = Thread.currentThread()
-                DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
-                alignChildCanvasesToClient(session, physW, physH)
-                return
-            }
+        if (SwingUtilities.isEventDispatchThread()) {
+            edtThread = Thread.currentThread()
+            applyClientSize(session)
+        } else {
             // 不阻塞窗口消息线程等待 EDT 同步上屏：那样会与 Direct3D 取缓冲互等，造成整窗卡死
             alignChildCanvasesToClient(session, physW, physH)
-            SwingUtilities.invokeLater {
-                DesktopSkiaLayerBridge.onNativeResize(session.window, physW, physH)
+            if (session.resizeQueued.compareAndSet(false, true)) {
+                SwingUtilities.invokeLater {
+                    session.resizeQueued.set(false)
+                    applyClientSize(session)
+                }
             }
+        }
+        SwingUtilities.invokeLater { session.settleTimer.restart() }
+    }
+
+    /** 让 AWT 布局、子画布与当前客户区一致，尺寸已经一致时什么都不做。 */
+    private fun applyClientSize(session: FrameSession) {
+        if (session.applyingClientSize || !session.window.isDisplayable) return
+        val client = RECT()
+        if (user32.IsIconic(session.frameHwnd) || !user32.GetClientRect(session.frameHwnd, client)) return
+        val width = client.right - client.left
+        val height = client.bottom - client.top
+        if (width <= 0 || height <= 0) return
+        session.applyingClientSize = true
+        try {
+            DesktopSkiaLayerBridge.onNativeResize(session.window, width, height)
+            alignChildCanvasesToClient(session, width, height)
         } finally {
-            session.syncingNativeResize.set(false)
+            session.applyingClientSize = false
         }
     }
 

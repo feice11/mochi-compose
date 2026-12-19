@@ -236,7 +236,7 @@ internal actual class PlatformBackdropRaster actual constructor() {
         var target = surface
         if (target == null || surfaceWidth < width || surfaceHeight < height || surfaceWidth > allocW + 64 || surfaceHeight > allocH + 64) {
             target?.close()
-            target = Surface.makeRasterN32Premul(allocW, allocH)
+            target = OffscreenSurfaces.make(allocW, allocH)
             surface = target
             surfaceWidth = allocW
             surfaceHeight = allocH
@@ -313,7 +313,7 @@ internal actual class PlatformPyramidBaker actual constructor() {
         var atlas = atlasSurface
         if (atlas == null || atlasSurfaceW != atlasW || atlasSurfaceH != atlasH) {
             atlas?.close()
-            atlas = Surface.makeRasterN32Premul(atlasW, atlasH)
+            atlas = OffscreenSurfaces.make(atlasW, atlasH)
             atlasSurface = atlas
             atlasSurfaceW = atlasW
             atlasSurfaceH = atlasH
@@ -335,7 +335,7 @@ internal actual class PlatformPyramidBaker actual constructor() {
             var half = halfSurface
             if (half == null || halfSurfaceW < reqHalfW || halfSurfaceH < reqHalfH) {
                 half?.close()
-                half = Surface.makeRasterN32Premul(reqHalfW, reqHalfH)
+                half = OffscreenSurfaces.make(reqHalfW, reqHalfH)
                 halfSurface = half
                 halfSurfaceW = reqHalfW
                 halfSurfaceH = reqHalfH

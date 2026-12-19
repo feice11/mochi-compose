@@ -120,6 +120,7 @@ fun main() = application {
 | `titleBarIcon` | `@Composable () -> Unit` | `{}` | 默认 `MochiWindowTitleBar` 左侧的品牌小图标 |
 | `decorator` | `@Composable (@Composable () -> Unit) -> Unit` | `{ it() }` | 包裹整窗骨架的外层主题修饰器（推荐在此挂载根 `MochiTheme`） |
 | `topBar` | `(@Composable MochiDesktopWindowScope.() -> Unit)?` | `null` | 自定义顶栏插槽（如传入 `MochiDesktopTopBar`）；为 `null` 时自动渲染紧凑 `MochiWindowTitleBar` |
+| `contentBehindTitleBar` | `Boolean` | `false` | 正文铺到标题栏后面，标题栏不画底色，高度按 `WindowInsets.statusBars` 交给正文。应用自带 Mochi 顶栏时设为 `true`，顶栏模糊会一直铺到窗口顶边；没有处理状态栏边距的页面保持 `false` |
 | `content` | `@Composable MochiDesktopWindowScope.() -> Unit` | 必填 | 窗口正文，作用域内提供 `dragModifier`、`hitRegions`、`backState`、`windowActive`、`maximized`、`isNativeWindowsFrameActive` 以及 `minimize()` / `toggleMaximize()` / `close()` |
 
 ## 桌面一体式顶栏导航（MochiDesktopTopBar）

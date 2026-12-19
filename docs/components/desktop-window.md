@@ -120,6 +120,7 @@ If your application already manages its own undecorated `Window`, call `MochiDes
 | `titleBarIcon` | `@Composable () -> Unit` | `{}` | Brand icon slot for the default `MochiWindowTitleBar` |
 | `decorator` | `@Composable (@Composable () -> Unit) -> Unit` | `{ it() }` | Outer wrapper around the window frame (recommended place for the root `MochiTheme`) |
 | `topBar` | `(@Composable MochiDesktopWindowScope.() -> Unit)?` | `null` | Custom top bar slot (for example `MochiDesktopTopBar`); renders `MochiWindowTitleBar` when `null` |
+| `contentBehindTitleBar` | `Boolean` | `false` | Draws content behind a title bar without its own fill and passes the bar height through `WindowInsets.statusBars`. Set it to `true` when the app has its own Mochi top bar, so the bar blur reaches the top edge of the window. Keep `false` for pages that ignore the status bar inset |
 | `content` | `@Composable MochiDesktopWindowScope.() -> Unit` | Required | Window body receiving `dragModifier`, `hitRegions`, `backState`, `windowActive`, `maximized`, `isNativeWindowsFrameActive`, and `minimize()` / `toggleMaximize()` / `close()` |
 
 ## Integrated desktop top bar (`MochiDesktopTopBar`)

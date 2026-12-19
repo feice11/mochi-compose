@@ -54,6 +54,7 @@ internal fun Win32WindowScope.DemoWindow(startRoute: String?) {
             fallbackOnBack = DesktopWindowShortcuts::invokeRegisteredBack,
             onPreviewKeyEvent = DesktopWindowShortcuts::onPreviewKeyEvent,
             onKeyEvent = DesktopWindowShortcuts::onKeyEvent,
+            contentBehindTitleBar = true,
             titleBarIcon = { Image(icon, contentDescription = null, modifier = Modifier.fillMaxSize()) },
         ) {
             DemoShellContent(shell, backState::navigateBack)

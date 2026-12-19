@@ -1,5 +1,14 @@
 # Changelog / 更新日志
 
+## Unreleased
+
+- Added `contentBehindTitleBar` to `MochiDesktopWindow`, `MochiDesktopWindowFrame` and `MochiWindowScaffold`. Content extends behind the window title bar, whose height arrives as the status bar inset, so the blur of an app top bar reaches the top edge of the window.
+  `MochiDesktopWindow`、`MochiDesktopWindowFrame` 与 `MochiWindowScaffold` 新增 `contentBehindTitleBar`。正文铺到窗口标题栏后面，标题栏高度按状态栏边距下发，应用顶栏的模糊一直铺到窗口顶边。
+- A docked navigation rail in glass themes shares one surface with the page and top bar. It was a separate glass panel that started below the bar.
+  玻璃主题下，贴边侧栏与页面、顶栏共用同一块底面；此前是从顶栏下方单独起的一块玻璃板。
+- Rail items no longer jump up or down when a page replaces its top bar or is recreated during a transition.
+  页面更换顶栏或在转场中重建时，侧栏导航项不再上下跳动。
+
 ## 0.5.10 — 2026-12-19
 
 - Source morphs (card to page) use the springs and frame-paced clock from 0.4.0 again: 350 ms size and corners, 375 ms position, and a slight bounce on close. A slow first frame no longer makes the page jump ahead. Regular pushes and the back gesture are unchanged.

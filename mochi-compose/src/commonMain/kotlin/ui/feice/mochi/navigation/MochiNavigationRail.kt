@@ -315,7 +315,7 @@ public fun MochiNavigationRailItem(
     ) {
         RailCellContent(
             item = item,
-            active = selected,
+            useFilled = selected,
             isTile = isTile,
             indTopPx = indTopPx,
             indHeightPx = indHeightPx,
@@ -549,7 +549,9 @@ internal fun NavigationRail(
 
     val haptics = rememberMochiHaptics(behavior.hapticProfile)
     val scope = rememberCoroutineScope()
-    val fill = if (glassOn(GlassRole.Bar)) {
+    // 贴边时背后没有可折射的内容：与页面、横跨的顶栏共用一块底面，选中块也用实色；浮起来才是玻璃。
+    val glass = glassOn(GlassRole.Bar) && (!docked || floatingProgress > 0.001f)
+    val fill = if (glass) {
         val base = MochiDefaults.groupedBackground()
         rememberGlassFill(GlassRole.Bar, barGlassSource() ?: rememberSolidBackdrop { base }.source)
     } else {
@@ -765,6 +767,7 @@ internal fun NavigationRail(
                                             indTopPx = { indicatorTopOffsetPx },
                                             indRadiusPx = { indicatorCornerRadiusPx },
                                             colors = cellColors,
+                                            filledIcons = glass,
                                             selectedness = ::selectedness,
                                             labelVisibility = {
                                                 (anyLabelProgress * max(allLabelsProgress, selectedness())).coerceIn(0f, 1f)
@@ -855,6 +858,7 @@ private fun RailDestination(
     indTopPx: () -> Float,
     indRadiusPx: () -> Float,
     colors: MochiTabBarColors,
+    filledIcons: Boolean,
     selectedness: () -> Float,
     labelVisibility: () -> Float,
     onClick: () -> Unit,
@@ -880,7 +884,7 @@ private fun RailDestination(
     ) {
         RailCellContent(
             item = item,
-            active = active,
+            useFilled = active || filledIcons,
             isTile = isTile,
             indTopPx = indTopPx(),
             indHeightPx = indHeightPx(),
@@ -895,7 +899,7 @@ private fun RailDestination(
 @Composable
 private fun RailCellContent(
     item: MochiTabItem,
-    active: Boolean,
+    useFilled: Boolean,
     isTile: Boolean,
     indTopPx: Float,
     indHeightPx: Float,
@@ -913,7 +917,7 @@ private fun RailCellContent(
             Box(contentAlignment = Alignment.Center) {
                 RailIconContent(
                     item = item,
-                    active = active,
+                    useFilled = useFilled,
                     tint = tint,
                     colors = colors,
                 )
@@ -981,8 +985,7 @@ private fun RailCellContent(
 }
 
 @Composable
-private fun RailIconContent(item: MochiTabItem, active: Boolean, tint: Color, colors: MochiTabBarColors) {
-    val useFilled = active || glassOn(GlassRole.Bar)
+private fun RailIconContent(item: MochiTabItem, useFilled: Boolean, tint: Color, colors: MochiTabBarColors) {
     MochiBadgedBox(item.badge, color = colors.badge, contentColor = colors.onBadge) {
         val vectors = item.vectors
         when {

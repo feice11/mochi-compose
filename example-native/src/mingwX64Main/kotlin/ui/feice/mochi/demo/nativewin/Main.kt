@@ -13,6 +13,8 @@ fun main(args: Array<String>) {
         "--verify-window" -> runWindowCheck(output)
         "--verify-ime" -> runImeCheck(output)
         "--verify-frame" -> runFrameCheck(output)
+        "--verify-scroll" -> runScrollCheck(output)
+        "--verify-pointer" -> runPointerCheck(output)
         "--verify-pages" -> runPageSweep(output)
         else -> runDemo(args)
     }

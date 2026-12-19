@@ -31,6 +31,9 @@ internal actual fun CompositionLocalConsumerModifierNode.platformScrollConfig():
 private object Win32ScrollConfig : ScrollConfig {
     private val lineStep = 21.dp
 
+    // 窗口已按帧平滑滚轮，这里逐帧直接应用，不再叠一层 100ms 线性动画。
+    override val isSmoothScrollingEnabled: Boolean get() = false
+
     private fun queryWheelLines(uiAction: UInt, fallback: Int): Int = memScoped {
         val out = alloc<UIntVar>()
         val ok = SystemParametersInfoW(uiAction, 0u, out.ptr, 0u)

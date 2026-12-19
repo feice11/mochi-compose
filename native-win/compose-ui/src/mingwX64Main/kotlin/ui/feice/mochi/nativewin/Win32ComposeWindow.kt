@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 @file:OptIn(
+    kotlin.native.runtime.NativeRuntimeApi::class,
     androidx.compose.ui.ExperimentalComposeUiApi::class,
     androidx.compose.ui.InternalComposeUiApi::class,
     kotlinx.cinterop.ExperimentalForeignApi::class,
@@ -22,6 +23,8 @@ import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.Win32CursorIcon
+import androidx.compose.ui.input.pointer.isAltPressed
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.platform.DefaultArchitectureComponentsOwner
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
@@ -40,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.enableSavedStateHandles
 import kotlin.math.roundToInt
 import kotlin.native.internal.NativePtr
+import kotlin.native.runtime.GC
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointerVar
 import kotlinx.cinterop.StableRef
@@ -63,6 +67,7 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Surface
 import org.jetbrains.skia.paragraph.FontCollection
 import org.jetbrains.skia.paragraph.ParagraphBuilder
 import org.jetbrains.skia.paragraph.ParagraphStyle
@@ -138,6 +143,7 @@ import platform.windows.TrackMouseEvent
 import platform.windows.TranslateMessage
 import platform.windows.UINT
 import platform.windows.UpdateWindow
+import platform.windows.WAIT_TIMEOUT
 import platform.windows.WM_ACTIVATE
 import platform.windows.WM_CHAR
 import platform.windows.WM_CLOSE
@@ -174,6 +180,7 @@ import platform.windows.WM_XBUTTONUP
 import platform.windows.WNDCLASSEXW
 import platform.windows.WPARAM
 import platform.windows.WS_OVERLAPPEDWINDOW
+import ui.feice.mochi.window.WheelSmoothingAccumulator
 
 /**
  * Scope exposed inside [win32ComposeApplication] / [Win32ComposeWindow] content.
@@ -203,6 +210,8 @@ private const val LIVE_RESIZE_TIMER_ID: ULong = 0x4D4FuL
 private const val SIZE_MINIMIZED = 1
 private const val SIZE_MAXIMIZED = 2
 private const val WHEEL_DELTA = 120f
+private const val WheelResetDistancePx = 36f
+private const val IdleTrimMillis = 3_000u
 private const val XBUTTON1 = 0x0001
 
 private fun signedLowWord(value: Long): Int = (value.toInt() and 0xFFFF).toShort().toInt()
@@ -253,6 +262,11 @@ object Win32PointerPressHooks {
     }
 
     internal fun notifyPress() = listeners.forEach { it() }
+}
+
+/** 一帧各阶段耗时，单位纳秒。 */
+data class Win32FrameTimings(val drawNanos: Long, val submitNanos: Long, val presentNanos: Long) {
+    val workNanos: Long get() = drawNanos + submitNanos
 }
 
 /**
@@ -327,6 +341,17 @@ class Win32ComposeWindow(
     private var lastPointerPosition = Offset.Zero
     private var frameCount = 0
     private var resourcesDisposed = false
+
+    private val wheel = WheelSmoothingAccumulator()
+    private var wheelHorizontal = false
+    private var wheelPosition = Offset.Zero
+    private var wheelButtons = PointerButtons()
+    private var wheelNanos = 0L
+    private var idleTrimmed = true
+
+    /** 最近一帧的耗时：组合布局绘制、提交 GPU、等待上屏。 */
+    var lastFrameTimings = Win32FrameTimings(0L, 0L, 0L)
+        private set
 
     private val windowInfo = WindowInfoImpl().apply {
         isWindowFocused = true
@@ -409,11 +434,17 @@ class Win32ComposeWindow(
     }
 
     override fun captureWindowPng(outputPath: String): Boolean {
-        val handle = _hwnd ?: return false
+        val shot = captureWindowPixels() ?: return captureClientPng(outputPath)
+        return writeBgraPng(outputPath, shot.width, shot.height, shot.bgra)
+    }
+
+    /** 经 DWM 合成后、用户实际看到的窗口画面。 */
+    fun captureWindowPixels(): Win32PixelSnapshot? {
+        val handle = _hwnd ?: return null
         return runCatching {
             memScoped {
                 val rc = alloc<RECT>()
-                if (GetWindowRect(handle, rc.ptr) == 0) return captureClientPng(outputPath)
+                if (GetWindowRect(handle, rc.ptr) == 0) return null
                 val w = (rc.right - rc.left).coerceAtLeast(1)
                 val h = (rc.bottom - rc.top).coerceAtLeast(1)
                 // DWM 可见外框；Win10/11 的窗口矩形左右下各含约 7px 不可见拖拽边框，PrintWindow 会画成黑色。
@@ -424,9 +455,9 @@ class Win32ComposeWindow(
                 val cropRight = if (hasFrame) (frame.right - rc.left).coerceIn(cropLeft + 1, w) else w
                 val cropBottom = if (hasFrame) (frame.bottom - rc.top).coerceIn(cropTop + 1, h) else h
 
-                val screenDc = GetDC(null) ?: return captureClientPng(outputPath)
+                val screenDc = GetDC(null) ?: return null
                 try {
-                    val captureDc = CreateCompatibleDC(screenDc) ?: return captureClientPng(outputPath)
+                    val captureDc = CreateCompatibleDC(screenDc) ?: return null
                     try {
                         val bmi = alloc<BITMAPINFO>()
                         bmi.bmiHeader.biSize = sizeOf<BITMAPINFOHEADER>().toUInt()
@@ -438,11 +469,11 @@ class Win32ComposeWindow(
                         val bitsOut = alloc<COpaquePointerVar>()
                         val bmp = CreateDIBSection(captureDc, bmi.ptr, DIB_RGB_COLORS.toUInt(), bitsOut.ptr, null, 0u)
                         val bits = bitsOut.value
-                        if (bmp == null || bits == null) return captureClientPng(outputPath)
+                        if (bmp == null || bits == null) return null
                         val old = SelectObject(captureDc, bmp)
                         try {
                             val ok = PrintWindow(handle, captureDc, 2u) // PW_RENDERFULLCONTENT
-                            if (ok == 0) return captureClientPng(outputPath)
+                            if (ok == 0) return null
                             val full = ByteArray(w * 4 * h)
                             full.usePinned { pinned ->
                                 platform.posix.memcpy(pinned.addressOf(0), bits.reinterpret<ByteVar>(), full.size.toULong())
@@ -464,7 +495,7 @@ class Win32ComposeWindow(
                                 cropped[idx] = 0xFF.toByte()
                                 idx += 4
                             }
-                            writeBgraPng(outputPath, cw, ch, cropped)
+                            Win32PixelSnapshot(cw, ch, cropped)
                         } finally {
                             SelectObject(captureDc, old)
                             DeleteObject(bmp)
@@ -476,7 +507,7 @@ class Win32ComposeWindow(
                     ReleaseDC(null, screenDc)
                 }
             }
-        }.getOrElse { captureClientPng(outputPath) }
+        }.getOrNull()
     }
 
     private fun writeBgraPng(outputPath: String, w: Int, h: Int, rawBytes: ByteArray): Boolean {
@@ -618,12 +649,27 @@ class Win32ComposeWindow(
                     else -> nextTimerMs.coerceIn(0L, 60_000L).toUInt()
                 }
                 if (waitMs > 0u) {
-                    MsgWaitForMultipleObjects(0u, null, 0, waitMs, QS_ALLINPUT.toUInt())
+                    val idleWait = if (idleTrimmed) waitMs else minOf(waitMs, IdleTrimMillis)
+                    val result = MsgWaitForMultipleObjects(0u, null, 0, idleWait, QS_ALLINPUT.toUInt())
+                    if (!idleTrimmed && idleWait == IdleTrimMillis && result == WAIT_TIMEOUT.toUInt()) trimIdleMemory()
                 }
             }
         }
 
         disposeResources()
+    }
+
+    /** 与窗口同一显卡上下文的离屏画布，只能在界面线程使用；软件渲染时返回 null。 */
+    fun makeOffscreenSurface(width: Int, height: Int): Surface? = if (offscreenOnCpu) null else backend?.makeOffscreenSurface(width, height)
+
+    /** 排查驱动问题用：`MOCHI_NATIVE_OFFSCREEN=cpu` 强制走内存画布。 */
+    private val offscreenOnCpu = getenv("MOCHI_NATIVE_OFFSCREEN")?.toKString() == "cpu"
+
+    /** 停下来几秒后，回收界面不再引用的图形对象，并归还暂存显存。 */
+    private fun trimIdleMemory() {
+        idleTrimmed = true
+        GC.collect()
+        backend?.trimMemory()
     }
 
     internal fun handleMessage(hwnd: HWND, msg: UINT, wParam: WPARAM, lParam: LPARAM): LRESULT? {
@@ -658,8 +704,7 @@ class Win32ComposeWindow(
             }
 
             WM_MOUSEHWHEEL_MSG -> {
-                val delta = signedHighWord(wParam.toLong()) / WHEEL_DELTA
-                sendScroll(hwnd, lParam, wParam, Offset(delta, 0f))
+                onWheel(hwnd, lParam, wParam, signedHighWord(wParam.toLong()) / WHEEL_DELTA, horizontal = true)
                 return 0L
             }
 
@@ -840,8 +885,7 @@ class Win32ComposeWindow(
 
             WM_MOUSEWHEEL -> {
                 // 滚轮向用户方向转动（向下滚）时 delta 为负；Compose 约定 scrollDelta.y > 0 表示向下。
-                val delta = -signedHighWord(wParam.toLong()) / WHEEL_DELTA
-                sendScroll(hwnd, lParam, wParam, Offset(0f, delta))
+                onWheel(hwnd, lParam, wParam, -signedHighWord(wParam.toLong()) / WHEEL_DELTA, horizontal = false)
                 0L
             }
 
@@ -893,9 +937,12 @@ class Win32ComposeWindow(
         else -> if ((signedHighWord(wParam.toLong()) and XBUTTON1) != 0) PointerButton.Back else PointerButton.Forward
     }
 
-    private fun sendScroll(hwnd: HWND, lParam: LPARAM, wParam: WPARAM, delta: Offset) {
+    /**
+     * 整格滚轮按帧做指数衰减，曲线与桌面端同一份；触控板与高精度滚轮本身就是连续位移，直接应用。
+     */
+    private fun onWheel(hwnd: HWND, lParam: LPARAM, wParam: WPARAM, notches: Float, horizontal: Boolean) {
         // 滚轮消息的坐标是屏幕坐标。
-        val pos = memScoped {
+        val position = memScoped {
             val pt = alloc<POINT>().apply {
                 x = signedLowWord(lParam)
                 y = signedHighWord(lParam)
@@ -903,7 +950,40 @@ class Win32ComposeWindow(
             ScreenToClient(hwnd, pt.ptr)
             Offset(pt.x.toFloat(), pt.y.toFloat())
         }
-        sendPointer(PointerEventType.Scroll, pos, pointerButtonsFromWParam(wParam), null, delta)
+        if (wheel.isActive &&
+            (wheelHorizontal != horizontal || (position - wheelPosition).getDistance() > WheelResetDistancePx)
+        ) {
+            wheel.reset()
+        }
+        wheelHorizontal = horizontal
+        wheelPosition = position
+        wheelButtons = pointerButtonsFromWParam(wParam)
+        val modifiers = currentKeyboardModifiers()
+        if (notches != notches.roundToInt().toFloat() || modifiers.isCtrlPressed || modifiers.isAltPressed) {
+            wheel.reset()
+            dispatchWheel(notches)
+            return
+        }
+        val first = wheel.onImpulse(notches.toDouble(), 0.0)
+        if (first != 0.0) {
+            wheelNanos = Win32MonotonicClock.nanoTime()
+            dispatchWheel(first.toFloat())
+        }
+    }
+
+    private fun advanceWheel() {
+        if (!wheel.isActive) return
+        val now = Win32MonotonicClock.nanoTime()
+        val step = wheel.onFrame((now - wheelNanos) / 1_000_000.0)
+        wheelNanos = now
+        if (step != 0.0) dispatchWheel(step.toFloat())
+        // 滚动量经协程送到列表，出帧前取完，位移落在当帧。
+        dispatcher.drainPending()
+    }
+
+    private fun dispatchWheel(notches: Float) {
+        val delta = if (wheelHorizontal) Offset(notches, 0f) else Offset(0f, notches)
+        sendPointer(PointerEventType.Scroll, wheelPosition, wheelButtons, null, delta)
     }
 
     private fun sendPointer(
@@ -952,11 +1032,15 @@ class Win32ComposeWindow(
             scene.size = size
             scene.density = _density
             val nanoTime = Win32MonotonicClock.nanoTime()
+            var drawn = nanoTime
             val ok = active.renderFrame(size.width, size.height) { canvas ->
                 with(sceneRenderingScope) {
                     scene.render(frameRecomposer, canvas.asComposeCanvas(), nanoTime)
                 }
+                drawn = Win32MonotonicClock.nanoTime()
             }
+            lastFrameTimings = Win32FrameTimings(drawn - nanoTime, active.lastSubmitNanos, active.lastPresentNanos)
+            idleTrimmed = false
             if (!ok && active.kind == Win32RendererKind.OpenGL) {
                 // GPU 设备丢失或驱动异常：退回 CPU 光栅，保证窗口仍然可用。
                 active.dispose()
@@ -970,7 +1054,10 @@ class Win32ComposeWindow(
 
     private fun renderAndPresent() {
         if (isClosed || isMinimized) return
+        if (!isRendering) advanceWheel()
+        if (isClosed) return
         renderSceneFrame()
+        if (wheel.isActive) markDirty()
         frameCount++
         onAfterFrame?.invoke(frameCount, this)
     }

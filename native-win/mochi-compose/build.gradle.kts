@@ -23,6 +23,8 @@ val jvmOnlyDesktopSources = listOf(
     "ui/feice/mochi/window/WindowSemanticsOwners.kt",
     "ui/feice/mochi/window/WindowSideButtonBack.kt",
     "ui/feice/mochi/window/WindowsNativeFrame.kt",
+    // 由 :native-win:compose-ui 的窗口直接使用。
+    "ui/feice/mochi/window/WheelSmoothingAccumulator.kt",
     "ui/feice/mochi/icons/IconPlatform.desktop.kt",
     "ui/feice/mochi/nothing/**",
     "ui/feice/mochi/effect/overscroll/WheelScrollInput.desktop.kt",

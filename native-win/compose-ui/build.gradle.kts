@@ -8,10 +8,17 @@ plugins {
 
 val upstream = layout.buildDirectory.dir("upstream")
 
+// 滚轮平滑曲线与桌面端共用同一份源码。
+val syncWheelSmoothing by tasks.registering(Sync::class) {
+    from(rootProject.layout.projectDirectory.dir("mochi-compose/src/desktopMain/kotlin"))
+    include("ui/feice/mochi/window/WheelSmoothingAccumulator.kt")
+    into(layout.buildDirectory.dir("shared"))
+}
+
 kotlin {
     mingwX64 {
         compilations.named("main") {
-            compileTaskProvider.configure { dependsOn(":native-win:syncCmpUpstream") }
+            compileTaskProvider.configure { dependsOn(":native-win:syncCmpUpstream", syncWheelSmoothing) }
         }
     }
     sourceSets {
@@ -63,6 +70,7 @@ kotlin {
         }
         val mingwX64Main by getting {
             dependsOn(nativeMain)
+            kotlin.srcDir(layout.buildDirectory.dir("shared"))
         }
     }
 }

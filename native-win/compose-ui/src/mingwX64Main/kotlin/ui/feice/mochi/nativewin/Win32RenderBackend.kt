@@ -83,6 +83,16 @@ internal interface Win32RenderBackend {
 
     fun snapshot(): Win32PixelSnapshot?
 
+    /** 最近一帧提交给 GPU 与等待上屏的耗时，供性能自检读取。 */
+    val lastSubmitNanos: Long get() = 0L
+    val lastPresentNanos: Long get() = 0L
+
+    /** 空闲时归还暂存的显存。 */
+    fun trimMemory() = Unit
+
+    /** 与窗口同一显卡上下文的离屏画布；软件后端没有。 */
+    fun makeOffscreenSurface(width: Int, height: Int): Surface? = null
+
     fun dispose()
 }
 
@@ -217,6 +227,11 @@ internal class WglOpenGlBackend private constructor(
 ) : Win32RenderBackend {
     override val kind = Win32RendererKind.OpenGL
 
+    override var lastSubmitNanos = 0L
+        private set
+    override var lastPresentNanos = 0L
+        private set
+
     private var renderTarget: BackendRenderTarget? = null
     private var surface: Surface? = null
     private var surfaceWidth = 0
@@ -249,9 +264,27 @@ internal class WglOpenGlBackend private constructor(
         val target = ensureSurface(width, height) ?: return false
         target.canvas.clear(CLEAR_COLOR)
         draw(target.canvas)
+        val drawn = Win32MonotonicClock.nanoTime()
         context.flushAndSubmit(target)
+        val submitted = Win32MonotonicClock.nanoTime()
         SwapBuffers(hdc)
+        lastSubmitNanos = submitted - drawn
+        lastPresentNanos = Win32MonotonicClock.nanoTime() - submitted
         return true
+    }
+
+    override fun makeOffscreenSurface(width: Int, height: Int): Surface? = Surface.makeRenderTarget(
+        context,
+        false,
+        ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL, ColorSpace.sRGB),
+    )
+
+    override fun trimMemory() {
+        if (wglMakeCurrent(hdc, glrc) == 0) return
+        // 调低上限会立刻清掉没有被引用的纹理，再调回来供下次动画复用。
+        context.resourceCacheLimit = IdleCacheBytes
+        context.resourceCacheLimit = ActiveCacheBytes
+        context.flush()
     }
 
     override fun present(hdc: HDC?) {
@@ -293,6 +326,9 @@ internal class WglOpenGlBackend private constructor(
     }
 
     companion object {
+        private const val ActiveCacheBytes = 96L * 1024 * 1024
+        private const val IdleCacheBytes = 8L * 1024 * 1024
+
         /** 尝试在窗口上建立 WGL 上下文与 Skia GL DirectContext；任一步失败返回 null。 */
         fun tryCreate(hwnd: HWND): WglOpenGlBackend? {
             val hdc = GetDC(hwnd) ?: return null
@@ -343,6 +379,7 @@ internal class WglOpenGlBackend private constructor(
                     ReleaseDC(hwnd, hdc)
                     return null
                 }
+                context.resourceCacheLimit = ActiveCacheBytes
                 return WglOpenGlBackend(hwnd, hdc, glrc, context, "Skia Ganesh OpenGL (WGL) · $renderer · GL $version")
             } catch (t: Throwable) {
                 glrc?.let {

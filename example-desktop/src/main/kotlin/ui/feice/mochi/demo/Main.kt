@@ -129,6 +129,7 @@ fun main(args: Array<String>) {
             onPreviewKeyEvent = DesktopWindowShortcuts::onPreviewKeyEvent,
             onKeyEvent = DesktopWindowShortcuts::onKeyEvent,
             titleBarIcon = { Image(iconBitmap, contentDescription = null, modifier = Modifier.fillMaxSize()) },
+            contentBehindTitleBar = true,
             decorator = { windowContent -> DemoShellDecorator(shell, windowContent) },
         ) {
             DemoShellContent(shell, backState::navigateBack)

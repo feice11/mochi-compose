@@ -92,7 +92,8 @@ public val isMochiNativeWindowsFrameSupported: Boolean
  *   Aero Snap、`Win+方向键`、最大化精确对齐显示器工作区（不盖任务栏）以及拖拽顶边不越出显示器工作区顶边；
  * - macOS / Linux 等非 Windows 平台优雅降级为 Compose 拖拽移动、双击缩放、贴边半屏/四分屏停靠、顶边防越界与边缘缩放手柄；
  * - 默认集成 [MochiWindowTitleBar]（或通过 [topBar] 传入 [MochiDesktopTopBar] 等自定义顶栏）、红绿灯/胶囊控制组、
- *   模态遮罩整窗同步压暗（保持右上角红绿灯可悬停与点击）、鼠标侧键与 `Alt+←` 返回联动及纯图标按钮悬浮提示宿主。
+ *   模态遮罩整窗同步压暗（保持右上角红绿灯可悬停与点击）、鼠标侧键与 `Alt+←` 返回联动及纯图标按钮悬浮提示宿主；
+ * - [contentBehindTitleBar] 让正文铺到标题栏后面，标题栏高度按状态栏边距下发，应用顶栏的模糊一直铺到窗口顶边。
  */
 @Composable
 public fun MochiDesktopWindow(
@@ -114,6 +115,7 @@ public fun MochiDesktopWindow(
     titleBarIcon: @Composable () -> Unit = {},
     decorator: @Composable (@Composable () -> Unit) -> Unit = { it() },
     topBar: (@Composable MochiDesktopWindowScope.() -> Unit)? = null,
+    contentBehindTitleBar: Boolean = false,
     content: @Composable MochiDesktopWindowScope.() -> Unit,
 ) {
     ensureComposeBuiltinWheelSmoothingDisabled()
@@ -154,6 +156,7 @@ public fun MochiDesktopWindow(
                 onBindBackDispatcher = { registeredBackDispatcher = it },
                 titleBarIcon = titleBarIcon,
                 topBar = topBar,
+                contentBehindTitleBar = contentBehindTitleBar,
                 content = content,
             )
         }
@@ -188,6 +191,7 @@ public fun MochiDesktopWindowFrame(
     hitRegions: MochiWindowHitRegions = remember { MochiWindowHitRegions() },
     titleBarIcon: @Composable () -> Unit = {},
     topBar: (@Composable MochiDesktopWindowScope.() -> Unit)? = null,
+    contentBehindTitleBar: Boolean = false,
     content: @Composable MochiDesktopWindowScope.() -> Unit,
 ) {
     MochiDesktopWindowFrameImpl(
@@ -208,6 +212,7 @@ public fun MochiDesktopWindowFrame(
         onBindBackDispatcher = null,
         titleBarIcon = titleBarIcon,
         topBar = topBar,
+        contentBehindTitleBar = contentBehindTitleBar,
         content = content,
     )
 }
@@ -227,6 +232,7 @@ internal fun MochiDesktopWindowFrameImpl(
     onBindBackDispatcher: (((() -> Boolean)?) -> Unit)?,
     titleBarIcon: @Composable () -> Unit,
     topBar: (@Composable MochiDesktopWindowScope.() -> Unit)?,
+    contentBehindTitleBar: Boolean,
     modifier: Modifier = Modifier,
     trafficLightColors: MochiWindowTrafficLightColors = MochiWindowTitleBarDefaults.trafficLightColors(),
     backEnabled: Boolean = true,
@@ -298,6 +304,7 @@ internal fun MochiDesktopWindowFrameImpl(
             backState = backState,
             labels = labels,
             hitRegions = hitRegions,
+            contentBehindTitleBar = contentBehindTitleBar,
             topBar = {
                 if (topBar != null) {
                     scope.topBar()

@@ -15,7 +15,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -31,12 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.draw.alpha
@@ -50,15 +51,23 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
+import androidx.compose.ui.platform.PlatformWindowInsetsProviderNode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.ConcurrentHashMap
@@ -396,7 +405,7 @@ public fun MochiWindowTitleBar(
         modifier
             .fillMaxWidth()
             .height(barHeight)
-            .background(background)
+            .then(if (LocalTitleBarOverContent.current) Modifier else Modifier.background(background))
             .onGloballyPositioned { coords ->
                 if (hitRegions != null && coords.isAttached) {
                     val p = coords.positionInWindow()
@@ -487,6 +496,9 @@ public fun MochiWindowTitleBar(
 /**
  * 一体式桌面窗口脚手架：将 [MochiWindowTitleBar] 与正文置于同一渲染场景，使背景材质浑然一体；
  * 弹出模态遮罩时标题栏与正文由同一遮罩层同步压暗，同时保持右上角窗口控制按钮在模态期间可悬停与点击。
+ *
+ * @param contentBehindTitleBar 正文铺到标题栏后面，标题栏不再自带底色；标题栏高度按状态栏边距下发，
+ *   已处理 `WindowInsets.statusBars` 的顶栏（Mochi 的标题与标签骨架都处理了）会把模糊一直铺到窗口顶边。
  */
 @Composable
 public fun MochiWindowScaffold(
@@ -506,6 +518,7 @@ public fun MochiWindowScaffold(
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     hitRegions: MochiWindowHitRegions? = null,
     icon: @Composable () -> Unit = {},
+    contentBehindTitleBar: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MochiWindowScaffoldLayout(
@@ -545,6 +558,7 @@ public fun MochiWindowScaffold(
                 icon = icon,
             )
         },
+        contentBehindTitleBar = contentBehindTitleBar,
         content = content,
     )
 }
@@ -565,6 +579,7 @@ internal fun MochiWindowScaffoldLayout(
     backState: MochiWindowBackState? = rememberMochiWindowBackState(window = window),
     labels: MochiWindowControlLabels = MochiWindowControlLabels(),
     hitRegions: MochiWindowHitRegions? = null,
+    contentBehindTitleBar: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val background = MochiDefaults.groupedBackground()
@@ -645,25 +660,92 @@ internal fun MochiWindowScaffoldLayout(
                     },
                 ),
         ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { measuredTopBarPx = it.height },
-                ) {
-                    topBar()
-                }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    content()
+            val surface = Modifier
+                .fillMaxSize()
+                .mochiWindowBackdropSource(windowBackdrop, capture = windowBackdrop != null && demand.hasReaders)
+            val measuredTopBar = Modifier.fillMaxWidth().onSizeChanged { measuredTopBarPx = it.height }
+            Layout(
+                modifier = surface,
+                content = {
+                    Box(propagateMinConstraints = true) {
+                        ProvideTitleBarInset(if (contentBehindTitleBar) effectiveTopBarInsetPx else 0, content)
+                    }
+                    CompositionLocalProvider(LocalTitleBarOverContent provides contentBehindTitleBar) {
+                        Box(measuredTopBar) { topBar() }
+                    }
+                },
+            ) { measurables, constraints ->
+                val bar = measurables[1].measure(constraints.copy(minHeight = 0))
+                val top = if (contentBehindTitleBar) 0 else bar.height
+                val height = (constraints.maxHeight - top).coerceAtLeast(0)
+                val body = measurables[0].measure(Constraints.fixed(constraints.maxWidth, height))
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    body.place(0, top)
+                    bar.place(0, 0)
                 }
             }
         }
     }
 }
+
+/** 标题栏正叠在正文上：不铺自己的底色。 */
+private val LocalTitleBarOverContent = compositionLocalOf { false }
+
+/**
+ * 把标题栏高度当作状态栏边距交给正文。`WindowInsets.statusBars` 读组合局部变量，
+ * `Modifier.statusBarsPadding()` 读布局树上最近的边距节点，两条路都要接上，否则顶栏背景让开了、标题没让开。
+ */
+@OptIn(InternalComposeUiApi::class)
+@Composable
+private fun ProvideTitleBarInset(topPx: Int, content: @Composable () -> Unit) {
+    val base = LocalPlatformWindowInsets.current
+    val insets = remember(base, topPx) { TitleBarWindowInsets(base, topPx) }
+    CompositionLocalProvider(LocalPlatformWindowInsets provides insets) {
+        Box(Modifier.fillMaxSize().then(TitleBarInsetElement(topPx)), propagateMinConstraints = true) { content() }
+    }
+}
+
+@OptIn(InternalComposeUiApi::class)
+private class TitleBarWindowInsets(private val base: PlatformWindowInsets, private val topPx: Int) : PlatformWindowInsets by base {
+    override val statusBars = withTop(base.statusBars, topPx)
+    override val systemBars = withTop(base.systemBars, topPx)
+
+    override fun excluding(safeInsets: Boolean, ime: Boolean): PlatformWindowInsets {
+        val rest = base.excluding(safeInsets, ime)
+        return if (safeInsets) rest else TitleBarWindowInsets(rest, topPx)
+    }
+}
+
+private data class TitleBarInsetElement(private val topPx: Int) : ModifierNodeElement<TitleBarInsetNode>() {
+    override fun create(): TitleBarInsetNode = TitleBarInsetNode(topPx)
+
+    override fun update(node: TitleBarInsetNode) = node.update(topPx)
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "titleBarInset"
+        properties["topPx"] = topPx
+    }
+}
+
+@OptIn(InternalComposeUiApi::class)
+private class TitleBarInsetNode(private var topPx: Int) : PlatformWindowInsetsProviderNode() {
+    override fun calculatePlatformInsets(ancestorWindowInsets: PlatformWindowInsets): PlatformWindowInsets =
+        TitleBarWindowInsets(ancestorWindowInsets, topPx)
+
+    fun update(topPx: Int) {
+        if (this.topPx == topPx) return
+        this.topPx = topPx
+        windowInsetsInvalidated()
+    }
+}
+
+@OptIn(InternalComposeUiApi::class)
+private fun withTop(base: PlatformInsets, topPx: Int): PlatformInsets = PlatformInsets(
+    getLeft = { base.left },
+    getTop = { maxOf(base.top, topPx) },
+    getRight = { base.right },
+    getBottom = { base.bottom },
+)
 
 /**
  * 独立可复用的桌面窗口红绿灯控制组（支持莫奈派生三色或标准红黄绿、贴右外侧关闭或 macOS 左序、整组悬停显符与气泡提示）。

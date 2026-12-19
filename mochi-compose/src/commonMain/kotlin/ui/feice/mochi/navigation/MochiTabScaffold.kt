@@ -34,6 +34,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -370,9 +371,14 @@ public fun MochiTabScaffold(
                 }
                 if (showRail) {
                     val activeSlot = state.pages[selected]
-                    val extendTopBar = railStyle == MochiNavigationRailStyle.Docked &&
-                        state.pages.values.any { it.hasTopBar }
-                    val topBarHeight = activeSlot?.takeIf { it.hasTopBar }?.topBarHeight ?: MochiTitleBarDefaults.Height
+                    // 页面转场、重建期间顶栏会短暂注销；见过一次顶栏就一直留出这段高度，导航项不上下跳。
+                    val hasTopBar = state.pages.values.any { it.hasTopBar }
+                    var reserveTopBar by remember(state) { mutableStateOf(hasTopBar) }
+                    if (hasTopBar && !reserveTopBar) reserveTopBar = true
+                    val extendTopBar = railStyle == MochiNavigationRailStyle.Docked && reserveTopBar
+                    var lastTopBarHeight by remember(state) { mutableStateOf(MochiTitleBarDefaults.Height) }
+                    val topBarHeight = activeSlot?.takeIf { it.hasTopBar }?.topBarHeight ?: lastTopBarHeight
+                    SideEffect { lastTopBarHeight = topBarHeight }
                     val topBarColor = activeSlot?.takeIf { it.hasTopBar && it.topBarBackground != Color.Unspecified }
                         ?.topBarBackground ?: background
                     val railTopBarAlpha: () -> Float = remember(state, link) {
@@ -563,7 +569,8 @@ internal class TabPageSlot {
     var owner: Any? = null
     var action: (suspend () -> Unit)? = null
 
-    var topBarOwner: Any? = null
+    /** 可观察：占着登记的旧栏注销后，同页新栏会重组并接手，留白不会消失。 */
+    var topBarOwner: Any? by mutableStateOf(null)
     var hasTopBar: Boolean by mutableStateOf(false)
     var topBarBackground: Color by mutableStateOf(Color.Unspecified)
     var topBarHeight: Dp by mutableStateOf(MochiTitleBarDefaults.Height)
