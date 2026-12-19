@@ -4,8 +4,10 @@
 
 - Source morphs (card to page) now take about 440 ms to open and 390 ms to close, with size, position and corners on one curve without overshoot. Regular pushes and the back gesture are unchanged.
   从来源卡片变形打开整页放慢到约 440ms，收回约 390ms，大小、位置与圆角走同一条无回弹曲线。普通侧推与返回手势不变。
-- A dropdown or list picker entry now stays in place when the opened panel does not cover it. Panels that cover the entry keep the pill morph.
-  下拉菜单与选择列表的面板不盖住入口时，入口留在原位；盖住入口时仍是胶囊变形。
+- A dropdown, list picker, button-group or long-press entry now stays in place when the opened panel does not cover it. The panel swells out of the entry like a droplet, stays joined by a metaball neck until it pulls free, and fuses back on close. Panels that cover the entry keep the pill morph.
+  下拉菜单、选择列表、按钮组与长按菜单的面板不盖住入口时，入口留在原位：面板像水滴一样从入口里胀出来，中间由融球颈连着，拉开才断，收起时先接回再融进入口。盖住入口时仍是胶囊变形。
+- Solid top-bar buttons are opaque on every top-bar style. They were 75% opaque over frosted, gradient-blur and translucent-fade bars.
+  纯色顶栏按钮在所有顶栏样式上都不透明；此前在毛玻璃、渐变模糊与半透明渐隐顶栏上为 75% 不透明度。
 - `MochiContextMenu` previews no longer stretch a neck or cast a slanted shadow between the card and the menu. The menu and accessory follow the moving card edge, the preview keeps its own margins, and tapping the preview fades it out in place instead of shrinking it back.
   修复 `MochiContextMenu` 预览开合时卡片与菜单之间拉出颈部和斜向阴影的问题。菜单与附件跟着卡片边缘一起移动，预览内容保留自身边距；轻点预览时原地淡出，不再缩回入口。
 - `MochiSheet` ignores a leftover keyboard height once the system reports the keyboard as hidden, which could leave an empty strip below sheet and browser content.

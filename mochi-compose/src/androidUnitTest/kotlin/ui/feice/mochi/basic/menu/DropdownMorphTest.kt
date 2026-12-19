@@ -102,4 +102,40 @@ class DropdownMorphTest {
         assertEquals(openSnap.platter, closeSnap.platter)
         assertEquals(openSnap.radius, closeSnap.radius, 0.001f)
     }
+
+    @Test
+    fun keptEntryBodyGrowsFusedPanelThatSnapsFreeAndMergesBack() {
+        val radius = button.height / 2f
+        val below = card.translate(0f, (button.bottom + 8f - card.top).coerceAtLeast(0f))
+        fun open(t: Float) = morphOpen(t, button, below, 26f, 1f, keepAnchor = true, body = button, bodyRadius = radius)
+        fun close(t: Float, from: Float? = null) =
+            morphClose(t, from, button, below, 26f, 1f, keepAnchor = true, body = button, bodyRadius = radius)
+
+        // 起点缩在入口里，途中有颈，落位后断开
+        assertTrue(open(0f).platter.width <= button.width && open(0f).platter.height <= button.height)
+        assertEquals(0f, open(0f).blend, 0f)
+        assertTrue(open(0.1f).blend > 0f)
+        assertEquals(0f, open(MorphOpenSeconds).blend, 0f)
+
+        // 颈根一直在入口里面，不会从入口旁边冒出来
+        for (i in 0..45) {
+            val root = open(i / 100f).droplet
+            assertTrue(root.left >= button.left - 0.01f && root.right <= button.right + 0.01f)
+            assertTrue(root.top >= button.top - 0.01f && root.bottom <= button.bottom + 0.01f)
+        }
+
+        // 收起先接上颈，最后整块缩回入口
+        assertEquals(0f, close(0f).blend, 0f)
+        assertTrue(close(0.1f).blend > 0f)
+        val end = close(MorphCloseSeconds)
+        assertEquals(0f, end.blend, 0f)
+        assertTrue(end.platter.top >= button.top && end.platter.bottom <= button.bottom)
+
+        // 半途打断：形状和颈都接着走
+        val before = open(0.09f)
+        val after = close(0f, 0.09f)
+        assertEquals(before.platter, after.platter)
+        assertEquals(before.droplet, after.droplet)
+        assertEquals(before.blend, after.blend, 0.5f)
+    }
 }

@@ -413,8 +413,9 @@ class KeepInPlaceDropdownMotionDesktopTest {
                 peakBottom >= settledBottom + 1,
             )
 
-            // 校验留原位入口全程可见、无双层文字重影（取入口上半部内部区域，避开下方分离面板的顶部环境阴影）
-            val entryUpperXs = (keepEntryRect.left.roundToInt() + 8)..(keepEntryRect.right.roundToInt() - 8)
+            // 校验留原位入口全程可见、无双层文字重影（取入口上半部内部区域，两端圆角外面会有融球颈经过，不算）
+            val entryInset = (keepEntryRect.height * 0.3f).roundToInt()
+            val entryUpperXs = (keepEntryRect.left.roundToInt() + entryInset)..(keepEntryRect.right.roundToInt() - entryInset)
             val entryUpperYs = (keepEntryRect.top.roundToInt() + 6)..(keepEntryRect.top + keepEntryRect.height * 0.62f).roundToInt()
             for (idx in keepOpenMaps.indices) {
                 val entryDiff = maxChannelDiff(keepOpenMaps[idx], keepRest, entryUpperXs, entryUpperYs)

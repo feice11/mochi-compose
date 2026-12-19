@@ -152,11 +152,12 @@ class PickerKeepAnchorDesktopTest {
     }
 
     private val openSteps = listOf(0, 2, 4, 6, 8, 11, 14, 20, 28)
-    private val closeSteps = listOf(0, 2, 4, 6, 9, 12, 16, 22, 34)
+    private val closeSteps = listOf(0, 3, 5, 7, 9, 11, 13, 16, 20)
 
-    /** 入口区域（内缩几像素，避开面板阴影外缘） */
+    /** 入口里放文字、图标的区域：两端圆角外面会有融球颈经过，不算 */
     private fun entryRegion(r: Rect, upward: Boolean = false): Pair<IntRange, IntRange> {
-        val xs = (r.left.roundToInt() + 6)..(r.right.roundToInt() - 6)
+        val inset = (r.height * 0.3f).roundToInt()
+        val xs = (r.left.roundToInt() + inset)..(r.right.roundToInt() - inset)
         val ys = if (upward) {
             (r.top + r.height * 0.38f).roundToInt()..(r.bottom.roundToInt() - 5)
         } else {

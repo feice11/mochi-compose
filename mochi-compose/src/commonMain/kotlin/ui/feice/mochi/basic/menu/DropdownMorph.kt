@@ -46,6 +46,30 @@ private const val GlyphIn = 0.47f
 
 /** 打开时融合半径从 0 长到满用的时间（秒） */
 private const val BlendRampSeconds = 0.12f
+
+/** 入口留在原位时，融球颈从连着到拉断的时间段（打开，秒）和从探出到接上的时间段（收起，秒） */
+private const val NeckSnapFrom = 0.16f
+private const val NeckSnapTo = 0.34f
+private const val NeckJoinFrom = 0f
+private const val NeckJoinTo = 0.08f
+
+/** 颈根最窄时占入口短边的比例 */
+private const val NeckRootShare = 0.8f
+
+/** 宽入口的颈根至少留入口宽度的这么多，颈和面板的比例才协调 */
+private const val NeckRootWidthShare = 0.42f
+
+/** 颈根最宽（dp）：从大卡片长出来时也只拉一条颈，不是整边糊上去 */
+private const val NeckRootMaxDp = 72f
+
+/** 颈拉长时黏度跟着加大，最多到这么多（dp） */
+private const val NeckMaxBlendDp = 90f
+
+/** 黏度和颈长的比：两块相距 g 时，黏度过 2g 才连得上 */
+private const val NeckReach = 3f
+
+/** 从留在原位的入口里长出来时，初段下沉收着点，别一下冲太远把颈扯没 */
+private const val FusedDipScale = 0.5f
 private val GlyphCurve = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 private val EaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
 private val EaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
@@ -112,7 +136,15 @@ internal class MorphFrame(
 /** 打开到 [t] 秒时托盘、水滴的样子（[card] 是展开后的面板） */
 private class Opening(val platter: Rect, val radius: Float, val droplet: Rect, val progress: Float)
 
-private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float, keepAnchor: Boolean = false): Opening {
+private fun opening(
+    t: Float,
+    anchor: Rect,
+    card: Rect,
+    cardRadius: Float,
+    density: Float,
+    keepAnchor: Boolean = false,
+    fused: Boolean = false,
+): Opening {
     val rawProgress = openSpring(t)
     val progress = if (keepAnchor && rawProgress > 1f) {
         1f + (rawProgress - 1f) * KeepAnchorOvershootScale
@@ -124,12 +156,13 @@ private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, densi
     val toCard = card.center.y - anchor.center.y
     val distance = abs(toCard) / density.coerceAtLeast(1e-3f)
     val dipDistance = if (keepAnchor) min(distance, KeepAnchorMaxDipDistanceDp) else distance
-    val dip = sign(toCard) * (min(1f, dipDistance / 30f) * 23f + 0.124f * dipDistance) * density * riseAndFall(t, 0.098f, 3.3f)
+    val dip = sign(toCard) * (min(1f, dipDistance / 30f) * 23f + 0.124f * dipDistance) * density * riseAndFall(t, 0.098f, 3.3f) *
+        (if (fused) FusedDipScale else 1f)
     val beyond = beyondRound(anchor)
     val left = (1f - progress).coerceIn(0f, 1f)
     val platterW = max(0f, card.width * scale + beyond.width * left)
     val platterH = max(0f, height * scale + beyond.height * left)
-    val center = if (!keepAnchor) {
+    val center = if (!keepAnchor || fused) {
         Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress) + dip)
     } else {
         val cx = lerp(anchor.center.x, card.center.x, progress)
@@ -206,18 +239,79 @@ private fun containedBlend(blend: Float, platter: Rect, radius: Float, droplet: 
     return min(blend, abs(c))
 }
 
+/** 打开 [t] 秒时融球颈的黏度（0..1）：先长出来，面板落位时拉断 */
+private fun neckOpen(t: Float): Float =
+    EaseOut.transform((t / BlendRampSeconds).coerceIn(0f, 1f)) * (1f - smooth01(NeckSnapFrom, NeckSnapTo, t))
+
+/**
+ * 颈根：入口 [body] 里朝着面板的一小块。面板刚冒出来时就是整个入口，越拉越小、靠向面板那边，颈就像水滴被拉细再断开；
+ * 它始终在入口轮廓里面，入口自己盖着它，只有融出来的颈露在外面
+ */
+private fun neckRoot(body: Rect, bodyRadius: Float, platter: Rect, settled: Float, density: Float): Rect {
+    val short = min(body.width, body.height)
+    val k = smooth01(0.1f, 0.9f, settled)
+    val most = NeckRootMaxDp * density
+    val w = lerp(body.width, min(most, max(short * NeckRootShare, body.width * NeckRootWidthShare)), k)
+    val h = lerp(body.height, min(most, short * NeckRootShare), k)
+    val m = min(w, h)
+    val corner = max(bodyRadius, m / 2f)
+    // 中心能走的范围：入口去掉圆角的芯，再往外伸到圆角和颈根半径之差
+    val hx = max(0f, body.width / 2f - corner - (w - m) / 2f)
+    val hy = max(0f, body.height / 2f - corner - (h - m) / 2f)
+    val core = Offset(
+        platter.center.x.coerceIn(body.center.x - hx, body.center.x + hx),
+        platter.center.y.coerceIn(body.center.y - hy, body.center.y + hy),
+    )
+    val to = platter.center - core
+    val len = to.getDistance()
+    val reach = min(len, corner - m / 2f)
+    return rectAt(if (len > 0f) core + to * (reach / len) else core, w, h)
+}
+
+/**
+ * 颈的黏度（px）：面板离入口越远越黏，好让颈一直连着；[strength] 归零时拉断。
+ * 面板还缩在入口里、只露出一点边时跟着露出的量走，不然入口的圆角会被撑方
+ */
+private fun neckBlend(body: Rect, root: Rect, platter: Rect, platterRadius: Float, strength: Float, density: Float): Float {
+    if (strength <= 0f) return 0f
+    val out = maxOf(body.left - platter.left, platter.right - body.right, body.top - platter.top, platter.bottom - body.bottom)
+    if (out <= 0f) return 0f
+    // 两块圆角矩形各自去掉圆角的芯之间的距离，再减两边圆角
+    val rr = min(root.width, root.height) / 2f
+    val pr = min(platterRadius, min(platter.width, platter.height) / 2f)
+    val gx = max(0f, abs(platter.center.x - root.center.x) - (platter.width / 2f - pr) - (root.width / 2f - rr))
+    val gy = max(0f, abs(platter.center.y - root.center.y) - (platter.height / 2f - pr) - (root.height / 2f - rr))
+    val gap = max(0f, sqrt(gx * gx + gy * gy) - rr - pr)
+    val sticky = (gap * NeckReach).coerceIn(MorphBlendDp * density, NeckMaxBlendDp * density)
+    return min(sticky * strength, out)
+}
+
 /**
  * 打开途中（[t] 秒）的一帧。
  * @param anchor 按钮（玻璃按钮就是它的玻璃，纯色按钮外扩一圈）
- * @param keepAnchor 非包裹且入口留在原位：托盘复用同一套水滴弹簧从入口长出，不另画第二颗收缩水滴与入口并集
+ * @param keepAnchor 非包裹且入口留在原位：托盘复用同一套水滴弹簧从入口长出
+ * @param body 留在原位的入口本体（有底色或玻璃）：托盘从它里面胀出来，[MorphFrame.droplet] 是颈根，用融球颈连着，拉开才断；
+ *   null = 入口没有底（纯文字），托盘贴着入口的边长出，没有颈
  */
-internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float, keepAnchor: Boolean = false): MorphFrame {
-    val o = opening(t, anchor, card, cardRadius, density, keepAnchor = keepAnchor)
+internal fun morphOpen(
+    t: Float,
+    anchor: Rect,
+    card: Rect,
+    cardRadius: Float,
+    density: Float,
+    keepAnchor: Boolean = false,
+    body: Rect? = null,
+    bodyRadius: Float = 0f,
+): MorphFrame {
+    val o = opening(t, anchor, card, cardRadius, density, keepAnchor = keepAnchor, fused = body != null)
     val settled = o.progress.coerceIn(0f, 1f)
     val blendPx = MorphBlendDp * density
     // 光滑并集的半径从 0 长起来：一开始就用满半径，两块重叠处会往外鼓出半径的 1/4，按钮在第一帧突然变大、圆角变形
     val ramp = EaseOut.transform((t / BlendRampSeconds).coerceIn(0f, 1f))
-    val blend = if (keepAnchor || merged(o.platter, o.radius, o.droplet, blendPx)) {
+    val root = body?.let { neckRoot(it, bodyRadius, o.platter, settled, density) }
+    val blend = if (body != null && root != null) {
+        neckBlend(body, root, o.platter, o.radius, neckOpen(t), density)
+    } else if (keepAnchor || merged(o.platter, o.radius, o.droplet, blendPx)) {
         0f
     } else {
         containedBlend(blendPx * ramp, o.platter, o.radius, o.droplet)
@@ -227,7 +321,11 @@ internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, de
     return MorphFrame(
         platter = o.platter,
         radius = o.radius,
-        droplet = if (keepAnchor) o.platter else o.droplet,
+        droplet = when {
+            root != null -> root
+            keepAnchor -> o.platter
+            else -> o.droplet
+        },
         blend = blend,
         settled = settled,
         reveal = settled,
@@ -250,8 +348,10 @@ internal fun morphClose(
     cardRadius: Float,
     density: Float,
     keepAnchor: Boolean = false,
+    body: Rect? = null,
+    bodyRadius: Float = 0f,
 ): MorphFrame {
-    val o = startT?.let { opening(it, anchor, card, cardRadius, density, keepAnchor = keepAnchor) }
+    val o = startT?.let { opening(it, anchor, card, cardRadius, density, keepAnchor = keepAnchor, fused = body != null) }
     val from = o?.platter ?: card
     val fromRadius = o?.radius ?: cardRadius
     val fromDroplet = o?.droplet ?: rectAt(
@@ -272,7 +372,7 @@ internal fun morphClose(
     val pc = progress.coerceIn(0f, 1f)
     val platterW = max(0f, from.width * scale + beyond.width * pc)
     val platterH = max(0f, lerp(from.height, from.width, progress) * scale + beyond.height * pc)
-    val platterCenter = if (!keepAnchor) {
+    val platterCenter = if (!keepAnchor || body != null) {
         Offset(lerp(from.center.x, anchor.center.x, progress), lerp(from.center.y, anchor.center.y, progress) + away * dip * ringing)
     } else {
         val cx = lerp(from.center.x, anchor.center.x, progress)
@@ -293,7 +393,10 @@ internal fun morphClose(
     }
     val platter = rectAt(platterCenter, platterW, platterH)
     val radius = max(0f, lerp(fromRadius, from.width / 2f, progress) * scale)
-    val droplet = if (keepAnchor) {
+    val settled = (1f - progress).coerceIn(0f, 1f) * if (body != null) o?.progress?.coerceIn(0f, 1f) ?: 1f else 1f
+    val droplet = if (body != null) {
+        neckRoot(body, bodyRadius, platter, settled, density)
+    } else if (keepAnchor) {
         platter
     } else {
         rectAt(
@@ -306,7 +409,11 @@ internal fun morphClose(
         )
     }
     val absorbed = EaseInOut.transform(((t / MorphCloseSeconds - 0.6f) / 0.3f).coerceIn(0f, 1f))
-    val blend = if (keepAnchor) {
+    val blend = if (body != null) {
+        // 从打断那一刻的颈接着长，不先断开再连
+        val joined = lerp(startT?.let { neckOpen(it) } ?: 0f, 1f, smooth01(NeckJoinFrom, NeckJoinTo, t))
+        neckBlend(body, droplet, platter, radius, joined * (1f - absorbed), density)
+    } else if (keepAnchor) {
         0f
     } else {
         containedBlend(MorphBlendDp * density * min(1f, t / 0.05f) * (1f - absorbed), platter, radius, droplet)
@@ -318,7 +425,7 @@ internal fun morphClose(
         radius = radius,
         droplet = droplet,
         blend = blend,
-        settled = (1f - progress).coerceIn(0f, 1f),
+        settled = settled,
         reveal = reveal,
         blur = MaxContentBlur * (1f - reveal),
         contentScale = min(platter.width / card.width.coerceAtLeast(1f), platter.height / card.height.coerceAtLeast(1f)),
