@@ -14,3 +14,9 @@
 -keep class com.apprichtap.haptic.** { *; }
 -dontwarn miui.view.**
 -dontwarn miui.util.**
+
+# AGP 9.0.1 的 R8 9.0.32 优化此方法后，ART 会因 if-eqz/if-nez 读取 Long 寄存器而拒绝加载菜单类。
+# 仅保留该方法的实现和参数，仍允许移除未使用的代码和混淆名称。通配符匹配 Kotlin 值类生成的后缀。
+-keepclassmembers,allowshrinking,allowobfuscation class ui.feice.mochi.basic.menu.DropdownOverlayKt {
+    public static void MochiOverlay*(...);
+}
