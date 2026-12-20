@@ -102,5 +102,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          awk -v v="## $VERSION" 'index($0, v) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          awk -v v="## $VERSION" 'index($0, v) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md |
+            sed "s#](docs/#](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/docs/#g" > "$RUNNER_TEMP/notes.md"
           gh release create "v$VERSION" "$RUNNER_TEMP/mochi-compose-example-$VERSION.apk" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

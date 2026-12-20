@@ -37,7 +37,7 @@ Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform �
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.6.0")
+    implementation("io.github.feice11:mochi-compose:0.6.6")
 }
 ```
 
@@ -83,7 +83,7 @@ fun PlaybackScreen() {
 }
 ```
 
-页面跳转、对话框、提示条和换颜色，见[快速开始](docs/zh_CN/guide/getting-started.md)。新项目也可以直接复制[应用骨架](https://github.com/feice11/mochi-compose/blob/v0.6.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
+页面跳转、对话框、提示条和换颜色，见[快速开始](docs/zh_CN/guide/getting-started.md)。新项目也可以直接复制[应用骨架](https://github.com/feice11/mochi-compose/blob/v0.6.6/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
 
 ## 组件
 

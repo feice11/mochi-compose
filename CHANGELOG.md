@@ -1,6 +1,6 @@
 # Changelog / 更新日志
 
-## Unreleased
+## 0.6.6 — 2026-12-20
 
 No public API changes. / 公开接口无变化。
 

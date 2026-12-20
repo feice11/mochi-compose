@@ -37,7 +37,7 @@ Add `mavenCentral()` to `repositories` in `settings.gradle.kts`. Then add Mochi 
 
 ```kotlin
 dependencies {
-    implementation("io.github.feice11:mochi-compose:0.6.0")
+    implementation("io.github.feice11:mochi-compose:0.6.6")
 }
 ```
 
@@ -83,7 +83,7 @@ fun PlaybackScreen() {
 }
 ```
 
-For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.6.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
+For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.6.6/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
 
 ## Components
 
