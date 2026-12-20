@@ -31,13 +31,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
@@ -104,6 +103,9 @@ public enum class MochiSidebarStyle {
 
     /** iPadOS 26 的浮动侧边栏：离屏幕边 8dp 的同心圆角面板从左边滑进来盖在主页面上，主页面不动只压暗 */
     Floating,
+
+    /** iPadOS 与大屏的常驻并排侧边栏：在左侧独立占一栏并实时收缩右侧主内容宽度，不压暗、不拦截右侧触摸，右边缘带分隔细线 */
+    Docked,
 }
 
 /**
@@ -164,10 +166,10 @@ public class MochiSidebarState internal constructor(initiallyOpen: Boolean) {
 public fun rememberMochiSidebarState(initiallyOpen: Boolean = false): MochiSidebarState =
     rememberSaveable(saver = MochiSidebarState.Saver) { MochiSidebarState(initiallyOpen) }
 
-/** 推开式和悬浮式侧边栏的表面、遮罩与行配色。 */
+/** 推开式、悬浮式和常驻并排侧边栏的表面、遮罩与行配色。 */
 @Immutable
 public data class MochiSidebarColors(
-    /** 推开样式里侧边栏（底层）的底色：默认用卡片色，和通常是分组底色的主页面拉开一层（深色下也分得清） */
+    /** 推开与常驻并排样式里侧边栏的底色：默认用卡片色，和通常是分组底色的主页面拉开一层（深色下也分得清） */
     val background: Color,
     /** 浮动样式里面板的底色 */
     val panel: Color,
@@ -185,11 +187,17 @@ public data class MochiSidebarColors(
 
 /** 侧边栏的宽度限制、布局尺寸与配色。 */
 public object MochiSidebarDefaults {
-    /** 侧边栏最宽多少；实际宽度 = min(屏宽 × [WidthFraction], 它) */
+    /** 抽屉侧边栏最宽多少；实际宽度 = min(屏宽 × [WidthFraction], 它) */
     public val MaxWidth: Dp = 360.dp
 
-    /** 侧边栏占屏宽的比例：主页面推开后右边还露出一条，点它关闭 */
+    /** 常驻并排侧边栏（[MochiSidebarStyle.Docked]）的默认最大宽度（对齐 iPadOS Split View 320pt 主栏） */
+    public val DockedMaxWidth: Dp = 320.dp
+
+    /** 抽屉侧边栏占屏宽的比例：主页面推开后右边还露出一条，点它关闭 */
     public const val WidthFraction: Float = 0.82f
+
+    /** 常驻并排侧边栏占容器宽度的上限比例（竖屏平板 744dp 下约 298dp，横屏 1133dp 下封顶 320dp） */
+    public const val DockedWidthFraction: Float = 0.40f
 
     /** 浮动面板离屏幕上、下、左三边的距离 */
     public val FloatingInset: Dp = 8.dp
@@ -214,7 +222,7 @@ public object MochiSidebarDefaults {
         return entry == null || nav == null || nav.under(entry) == null
     }
 
-    /** 设置侧边栏配色。两种布局可分别指定背后页面的压暗程度。 */
+    /** 设置侧边栏配色。各布局样式可分别指定背后页面压暗。 */
     @Composable
     public fun colors(
         background: Color = MochiDefaults.groupedContainer(),
@@ -251,16 +259,19 @@ internal fun sidebarSettle(progress: Float, velocity: Float, fling: Float): Bool
  * - [MochiSidebarStyle.Floating]：浮动面板在状态栏下方，离状态栏、屏幕底边和左边 8dp；顶角和搜索框同心（28dp），底角和屏幕底角同心；
  *   带柔和阴影，从左边滑进来，主页面不动只压暗。打开时默认藏起手势小白条（[hideNavigationBar]），
  *   底部的行和面板底角同心
+ * - [MochiSidebarStyle.Docked]：侧栏与正文并排，正文按剩余宽度布局。通过 [MochiSidebarState] 控制开合，
+ *   不拦截正文的触摸和返回操作。
  *
- * 手势：
+ * 推开与浮动抽屉的手势：
  * - [swipeToOpen] 时，在主页面任意位置往右划打开，1:1 跟手；松手过半或甩得够快就打开，否则收回
  * - 只接子元素没消费的拖动：横向滚动、滑块、左滑行照常；包着内部 [MochiNavHost] 时，它的子页先接到右划（返回），
  *   退到根页右划才打开侧边栏
  * - 打开时：点主页面关闭（主页面不接别的触摸）；任意位置往左拖跟手收起；系统返回键跟手收起
  *
- * 只改 graphicsLayer，主页面始终按整屏排版。侧边栏内容自带状态栏 / 导航栏安全区。
+ * 推开与浮动抽屉只改 graphicsLayer，主页面始终按整屏排版。侧边栏内容自带状态栏 / 导航栏安全区。
  * @param sidebar 侧边栏内容（[MochiSidebarHeader]、放 [MochiSidebarItem] 的 LazyColumn、[MochiSidebarProfileRow]……）
- * @param swipeToOpen 整页右划是否打开；默认 [MochiSidebarDefaults.swipeToOpen]
+ * @param swipeToOpen 整页右划是否打开抽屉。[MochiSidebarStyle.Docked] 忽略此参数。
+ * @param maxWidth 侧栏宽度上限。并排布局时，默认值会替换为 [MochiSidebarDefaults.DockedMaxWidth]。
  * @param hideNavigationBar 浮动样式打开时藏起系统导航栏（手势小白条），关闭后恢复；藏起来时从底边上滑还能临时叫出来
  */
 @Composable
@@ -286,10 +297,17 @@ public fun MochiSidebarLayout(
     val fallback = with(density) { SlideFallbackCorner.toPx() }
     val bl = if (screen.bottomLeft > 0.5f) screen.bottomLeft else fallback
     val showing by remember(state) { derivedStateOf { state.isOpen || state.anim.value > 0.0005f } }
-    val insetPx = with(density) { MochiSidebarDefaults.FloatingInset.toPx() }
-    val maxWidthPx = with(density) { maxWidth.toPx() }
-    val flingPx = with(density) { SidebarFlingVelocity.toPx() }
+    val docked = style == MochiSidebarStyle.Docked
     val floating = style == MochiSidebarStyle.Floating
+    val resolvedMaxWidth = if (docked && maxWidth == MochiSidebarDefaults.MaxWidth) {
+        MochiSidebarDefaults.DockedMaxWidth
+    } else {
+        maxWidth
+    }
+    val widthFraction = if (docked) MochiSidebarDefaults.DockedWidthFraction else MochiSidebarDefaults.WidthFraction
+    val insetPx = with(density) { MochiSidebarDefaults.FloatingInset.toPx() }
+    val maxWidthPx = with(density) { resolvedMaxWidth.toPx() }
+    val flingPx = with(density) { SidebarFlingVelocity.toPx() }
     val statusTopPx = if (floating) WindowInsets.statusBars.getTop(density) else 0
     val metrics = remember { SidebarMetrics() }
 
@@ -298,32 +316,60 @@ public fun MochiSidebarLayout(
     Layout(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx) {
-                sidebarGestures(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx, scope)
-            },
+            .then(
+                if (docked) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx) {
+                        sidebarGestures(state, floating, swipeToOpen, maxWidthPx, insetPx, flingPx, scope)
+                    }
+                },
+            ),
         content = {
             Box(Modifier.fillMaxSize()) { content() }
             if (showing) {
-                Spacer(
-                    Modifier
-                        .fillMaxSize()
-                        .drawBehind {
-                            val p = state.anim.value.coerceIn(0f, 1f)
-                            if (p <= 0f) return@drawBehind
-                            if (floating) {
-                                drawRect(colors.scrim, alpha = p)
-                            } else {
-                                val left = metrics.panelPx * p
-                                drawRect(
-                                    colors.pushScrim,
-                                    Offset(left, 0f),
-                                    Size((size.width - left).coerceAtLeast(0f), size.height),
-                                    alpha = p,
+                if (!docked) {
+                    Spacer(
+                        Modifier
+                            .fillMaxSize()
+                            .drawBehind {
+                                val p = state.anim.value.coerceIn(0f, 1f)
+                                if (p <= 0f) return@drawBehind
+                                if (floating) {
+                                    drawRect(colors.scrim, alpha = p)
+                                } else {
+                                    val left = metrics.panelPx * p
+                                    drawRect(
+                                        colors.pushScrim,
+                                        Offset(left, 0f),
+                                        Size((size.width - left).coerceAtLeast(0f), size.height),
+                                        alpha = p,
+                                    )
+                                }
+                            },
+                    )
+                }
+                if (docked) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .background(colors.background)
+                            .drawWithContent {
+                                drawContent()
+                                val stroke = 1.dp.toPx().coerceAtMost(2f)
+                                val x = size.width - stroke * 0.5f
+                                drawLine(
+                                    colors.secondaryContent.copy(alpha = 0.2f),
+                                    Offset(x, 0f),
+                                    Offset(x, size.height),
+                                    strokeWidth = stroke,
                                 )
                             }
-                        },
-                )
-                if (!floating) {
+                            .statusBarsPadding()
+                            .navigationBarsPadding(),
+                        content = sidebar,
+                    )
+                } else if (!floating) {
                     // 侧边栏在主页面上面，右边缘贴着主页面的左边缘一起走，主页面只压暗；完全收起时不挂载组合与语义节点
                     Column(
                         Modifier
@@ -385,48 +431,65 @@ public fun MochiSidebarLayout(
     ) { measurables, constraints ->
         val w = constraints.maxWidth
         val h = constraints.maxHeight
-        val panelPx = sidebarWidth(w.toFloat(), maxWidthPx)
+        val panelPx = sidebarWidth(w.toFloat(), maxWidthPx, widthFraction)
         metrics.panelPx = panelPx
         metrics.travel = if (floating) panelPx + insetPx else panelPx
-        val mainPlaceable = measurables[0].measure(constraints)
-        val scrimPlaceable = if (measurables.size > 1) measurables[1].measure(constraints) else null
-        val sidebarPlaceable = if (measurables.size > 2) {
+        if (docked) {
+            val p = state.anim.value.coerceIn(0f, 1f)
             val panelW = panelPx.roundToInt().coerceAtLeast(0)
-            if (floating) {
-                val insetInt = insetPx.roundToInt()
-                val fw = panelW.coerceAtMost((w - insetInt).coerceAtLeast(0))
-                val fh = (h - statusTopPx - insetInt * 2).coerceAtLeast(0)
-                measurables[2].measure(Constraints.fixed(fw, fh))
+            val occupiedW = (panelPx * p).roundToInt().coerceIn(0, w)
+            val mainW = (w - occupiedW).coerceAtLeast(0)
+            val mainPlaceable = measurables[0].measure(Constraints.fixed(mainW, h))
+            val sidebarPlaceable = if (measurables.size > 1) {
+                measurables[1].measure(Constraints.fixed(panelW, h))
             } else {
-                measurables[2].measure(Constraints.fixed(panelW, h))
+                null
+            }
+            layout(w, h) {
+                mainPlaceable.place(occupiedW, 0)
+                sidebarPlaceable?.place(occupiedW - panelW, 0)
             }
         } else {
-            null
-        }
-        layout(w, h) {
-            // 侧边栏关闭时不给主页面挂载整屏 graphicsLayer
-            if (showing && !floating) {
-                mainPlaceable.placeWithLayer(0, 0) {
-                    translationX = metrics.panelPx * state.anim.value.coerceIn(0f, 1f)
-                }
-            } else {
-                mainPlaceable.place(0, 0)
-            }
-            scrimPlaceable?.place(0, 0)
-            if (sidebarPlaceable != null) {
+            val mainPlaceable = measurables[0].measure(constraints)
+            val scrimPlaceable = if (measurables.size > 1) measurables[1].measure(constraints) else null
+            val sidebarPlaceable = if (measurables.size > 2) {
+                val panelW = panelPx.roundToInt().coerceAtLeast(0)
                 if (floating) {
                     val insetInt = insetPx.roundToInt()
-                    sidebarPlaceable.place(insetInt, statusTopPx + insetInt)
+                    val fw = panelW.coerceAtMost((w - insetInt).coerceAtLeast(0))
+                    val fh = (h - statusTopPx - insetInt * 2).coerceAtLeast(0)
+                    measurables[2].measure(Constraints.fixed(fw, fh))
                 } else {
-                    sidebarPlaceable.place(0, 0)
+                    measurables[2].measure(Constraints.fixed(panelW, h))
+                }
+            } else {
+                null
+            }
+            layout(w, h) {
+                // 侧边栏关闭时不给主页面挂载整屏 graphicsLayer
+                if (showing && !floating) {
+                    mainPlaceable.placeWithLayer(0, 0) {
+                        translationX = metrics.panelPx * state.anim.value.coerceIn(0f, 1f)
+                    }
+                } else {
+                    mainPlaceable.place(0, 0)
+                }
+                scrimPlaceable?.place(0, 0)
+                if (sidebarPlaceable != null) {
+                    if (floating) {
+                        val insetInt = insetPx.roundToInt()
+                        sidebarPlaceable.place(insetInt, statusTopPx + insetInt)
+                    } else {
+                        sidebarPlaceable.place(0, 0)
+                    }
                 }
             }
         }
     }
-    // 放在内容后面登记：比页面里（包括内部导航）的返回处理更晚注册，打开时优先收起侧边栏
+    // 放在内容后面登记：模态抽屉打开时优先收起侧边栏；常驻并排（Docked）不拦截返回键，把返回留给右侧内容导航
     val predictiveBack = LocalMochiPredictiveBack.current
-    BackHandler(enabled = !predictiveBack && state.isOpen) { state.settle(false) }
-    PredictiveBackHandler(enabled = predictiveBack && state.isOpen) { events ->
+    BackHandler(enabled = !docked && !predictiveBack && state.isOpen) { state.settle(false) }
+    PredictiveBackHandler(enabled = !docked && predictiveBack && state.isOpen) { events ->
         var first = true
         var ignorePreview = false
         var touchMoved = false

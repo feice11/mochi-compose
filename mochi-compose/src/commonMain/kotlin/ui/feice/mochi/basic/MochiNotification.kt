@@ -4,12 +4,8 @@
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -74,6 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -108,12 +104,9 @@ import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
 import ui.feice.mochi.utils.smoothstep
 
 // MochiToastHost 与 MochiNotificationHost 共用的顶部进出场弹性轨迹参数：
-// 进场由欠阻尼弹簧（0.57s / 0.64）驱动横撑纵压落位，退场沿 280ms 对称 S 曲线原路收回顶边。
+// 上滑收起和展开共用欠阻尼弹簧，点击和超时收起使用临界阻尼。
 internal val TopBannerEnterSpring = MochiMotions.responseSpring(0.57f, 0.64f)
-internal val TopBannerExitSpec = tween<Float>(
-    durationMillis = 280,
-    easing = CubicBezierEasing(0.40f, 0.0f, 0.60f, 1.0f),
-)
+internal val TopBannerExitSpec = MochiMotionTokens.QuickSettle
 internal val TopBannerDragResetSpring = spring<Float>(dampingRatio = 1f, stiffness = 520f, visibilityThreshold = 0.5f)
 internal val TopBannerPressDownSpring = MochiMotionTokens.PressDown
 internal val TopBannerPressReleaseSpring = MochiMotionTokens.PressRelease
@@ -201,7 +194,7 @@ internal suspend fun AwaitPointerEventScope.dragTopBanner(
  * 窗口级顶部横幅通知宿主，使用 [MochiNotificationState.show] 弹出或原地替换。
  *
  * 材质跟随主题 [MochiTheme.materials]，关闭液态玻璃时回退为实色圆角卡片。
- * 按住暂停自动收起；向上拖动或轻甩收起，向下拖动受橡皮筋阻尼约束。
+ * 按住暂停自动收起；识别到上滑即按展开弹簧收起，不跟随手指上移。下拉保留橡皮筋阻尼。
  */
 @Composable
 public fun MochiNotificationHost(
@@ -323,16 +316,12 @@ private fun resolveNotificationColors(colors: MochiNotificationColors, glassActi
 }
 
 @Stable
-private class TopNotificationController(
-    val presence: Animatable<Float, *>,
-    val drag: Animatable<Float, *>,
-    val press: Animatable<Float, *>,
-    val reduceMotion: Boolean,
-) {
+private class TopNotificationController(val presence: MochiSpringState, val gesture: TopBannerGesture, val reduceMotion: Boolean) {
     var shown by mutableStateOf<MochiNotificationData?>(null)
     var closing by mutableStateOf(false)
     var settled by mutableStateOf(false)
-    var held by mutableStateOf(false)
+    val drag = gesture.drag
+    val press = gesture.press
     var cardWidthPx by mutableFloatStateOf(0f)
     var cardHeightPx by mutableFloatStateOf(0f)
 
@@ -370,10 +359,10 @@ private class TopNotificationController(
 @Composable
 private fun rememberTopNotificationController(state: MochiNotificationState, haptics: MochiHaptics): TopNotificationController {
     val reduceMotion = mochiReduceMotion()
-    val presence = remember { Animatable(0f) }
-    val drag = remember { Animatable(0f) }
-    val press = remember { Animatable(1f) }
-    val controller = remember(reduceMotion) { TopNotificationController(presence, drag, press, reduceMotion) }
+    val presence = remember { MochiSpringState(0f) }
+    val gesture = remember(state) { TopBannerGesture() }
+    val drag = gesture.drag
+    val controller = remember(gesture, reduceMotion) { TopNotificationController(presence, gesture, reduceMotion) }
     val framePeriod = rememberFramePeriodNanos()
 
     LaunchedEffect(state.current, reduceMotion) {
@@ -403,13 +392,13 @@ private fun rememberTopNotificationController(state: MochiNotificationState, hap
             var left = target.durationMillis
             var done = false
             while (!done && left > 0L) {
-                if (controller.held) {
-                    snapshotFlow { controller.held }.first { !it }
+                if (gesture.held) {
+                    snapshotFlow { gesture.held }.first { !it }
                     left = left.coerceAtLeast(800L)
                 }
                 val startMs = SystemClock.uptimeMillis()
                 val interrupted = withTimeoutOrNull(left) {
-                    snapshotFlow { controller.held }.first { it }
+                    snapshotFlow { gesture.held }.first { it }
                 }
                 if (interrupted == null) {
                     done = true
@@ -427,7 +416,7 @@ private fun rememberTopNotificationController(state: MochiNotificationState, hap
             if (reduceMotion) {
                 presence.snapTo(0f)
             } else {
-                presence.animateTo(0f, TopBannerExitSpec)
+                gesture.retract(checkNotNull(controller.shown).id, presence)
             }
             controller.shown = null
             controller.closing = false
@@ -447,7 +436,6 @@ private fun NotificationBannerSurface(
     colors: MochiNotificationColors,
     modifier: Modifier = Modifier,
 ) {
-    DisposableEffect(data.id) { onDispose { controller.held = false } }
     val density = LocalDensity.current
     val dark = MochiTheme.colorScheme.isDark
     val corner = MochiNotificationDefaults.CornerRadius
@@ -486,38 +474,19 @@ private fun NotificationBannerSurface(
                     }
                 }
             }
-            .pointerInput(data.id, controller.reduceMotion, glass != null) {
-                val dismissPx = 28.dp.toPx()
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    controller.held = true
-                    val ty0 = controller.translationY(topInsetPx)
-                    if (glass != null) {
-                        glassGlow.press(down.position + Offset(0f, ty0))
-                    }
-                    if (!controller.reduceMotion) {
-                        scope.launch { controller.press.animateTo(TopBannerPressScale, TopBannerPressDownSpring) }
-                    }
-                    val release = try {
-                        dragTopBanner(
-                            down,
-                            scope,
-                            controller.drag,
-                            controller.reduceMotion,
-                            dismissPx,
-                            16.dp,
-                            1.2f,
-                        ) { position ->
-                            if (glass != null) glassGlow.drag(position + Offset(0f, controller.translationY(topInsetPx)))
-                        }
-                    } finally {
-                        controller.held = false
-                        glassGlow.release()
-                        scope.launch { controller.press.animateTo(1f, TopBannerPressReleaseSpring) }
-                    }
-                    if (release == TopBannerRelease.Tap) currentData.onClick?.invoke()
-                    if (release != TopBannerRelease.Return) state.dismiss()
-                }
+            .pointerInput(state, data.id, controller.reduceMotion, glass != null) {
+                controller.gesture.detect(
+                    input = this,
+                    scope = scope,
+                    id = data.id,
+                    reduceMotion = controller.reduceMotion,
+                    glow = if (glass != null) glassGlow else null,
+                    pressScale = TopBannerPressScale,
+                    pullLimit = 16.dp,
+                    translationY = { controller.translationY(topInsetPx) },
+                    onTap = { if (state.current?.id == data.id) currentData.onClick?.invoke() },
+                    onDismiss = { if (state.current?.id == data.id) state.dismiss() },
+                )
             },
     ) {
         if (glass != null) {

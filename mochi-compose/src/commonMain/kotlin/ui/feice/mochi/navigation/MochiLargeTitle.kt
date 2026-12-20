@@ -4,6 +4,8 @@
 package ui.feice.mochi.navigation
 
 import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.exponentialDecay
@@ -15,6 +17,7 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -35,6 +39,12 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,11 +64,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -72,9 +84,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiRefreshIndicator
 import ui.feice.mochi.basic.MochiRefreshState
+import ui.feice.mochi.basic.MochiSheetDefaults
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.isCenteredSheet
 import ui.feice.mochi.basic.mochiRefreshHold
 import ui.feice.mochi.basic.rememberMochiRefreshState
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -98,6 +113,7 @@ import ui.feice.mochi.list.LocalMochiListItemSpacing
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.withMochiItemAnimation
 import ui.feice.mochi.theme.LocalMochiContentMaxWidth
+import ui.feice.mochi.theme.LocalMochiReflowSpec
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.horizontalSafeInsets
@@ -238,6 +254,70 @@ public fun MochiLazyLargeTitleScaffold(
     )
 }
 
+/**
+ * 大标题和内容共用一个竖向网格。标题横跨所有列，正文可用稳定的 key 和 animateItem 在换列时直接移动。
+ * 保留同一个 [gridState]，切换 [columns] 时无需重建滚动容器。
+ */
+@Composable
+public fun MochiLazyGridLargeTitleScaffold(
+    title: String,
+    columns: GridCells,
+    modifier: Modifier = Modifier,
+    gridState: LazyGridState = rememberLazyGridState(),
+    navigationIcon: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    content: LazyGridScope.() -> Unit,
+) {
+    val currentContent by rememberUpdatedState(content)
+    val scroll = remember(gridState) {
+        TitleScroll(
+            key = gridState,
+            interactionSource = gridState.interactionSource,
+            list = null,
+            grid = gridState,
+            value = {
+                if (gridState.firstVisibleItemIndex == 0) {
+                    gridState.firstVisibleItemScrollOffset.toFloat()
+                } else {
+                    Float.MAX_VALUE / 4f
+                }
+            },
+            scrolling = { gridState.isScrollInProgress },
+            canScrollForward = { gridState.canScrollForward },
+            maxScroll = {
+                if (gridState.firstVisibleItemIndex > 0) {
+                    Float.MAX_VALUE / 4f
+                } else {
+                    val info = gridState.layoutInfo
+                    val last = info.visibleItemsInfo.lastOrNull()
+                    if (last == null || last.index < info.totalItemsCount - 1) {
+                        Float.MAX_VALUE / 4f
+                    } else {
+                        val end = last.offset.y + last.size.height + info.afterContentPadding
+                        gridState.firstVisibleItemScrollOffset.toFloat() + (end - info.viewportEndOffset).coerceAtLeast(0)
+                    }
+                }
+            },
+            snap = { gridState.animateScrollToItem(0, it) },
+        )
+    }
+    MochiTitleScaffold(
+        requestLargeTitle = true,
+        title = title,
+        modifier = modifier,
+        subtitle = null,
+        scroll = scroll,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        searchBar = null,
+        background = MochiDefaults.groupedBackground(),
+        barHeight = MochiTitleBarDefaults.Height,
+        contentSpacing = MochiDefaults.SectionSpacing,
+        onRefresh = null,
+        body = { b -> GridBody(gridState, columns, b, currentContent) },
+    )
+}
+
 /** [MochiCompactTitleScaffold] 的懒加载版本，用法同 [MochiLazyLargeTitleScaffold] */
 @Composable
 public fun MochiLazyCompactTitleScaffold(
@@ -283,6 +363,7 @@ private class TitleScroll(
     val canScrollForward: () -> Boolean,
     val maxScroll: () -> Float,
     val snap: suspend (Int) -> Unit,
+    val grid: LazyGridState? = null,
 )
 
 @Composable
@@ -383,7 +464,7 @@ private fun ColumnBody(state: ScrollState, b: TitleBodyParams, content: @Composa
                 val p = m.measure(c.copy(minHeight = min.coerceAtMost(c.maxHeight)))
                 layout(p.width, p.height) { p.place(0, 0) }
             }
-            .statusBarsPadding()
+            .then(if (titleIgnoresStatusBars(isCenteredSheet())) Modifier else Modifier.statusBarsPadding())
             .padding(top = b.barHeight)
             .padding(start = 16.dp, top = b.top, end = 16.dp, bottom = MochiTabScaffoldDefaults.contentBottomPadding())
             .then(b.hold),
@@ -396,7 +477,7 @@ private fun ColumnBody(state: ScrollState, b: TitleBodyParams, content: @Composa
 
 @Composable
 private fun LazyBody(state: LazyListState, b: TitleBodyParams, content: LazyListScope.() -> Unit) {
-    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val status = if (titleIgnoresStatusBars(isCenteredSheet())) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = MochiTabScaffoldDefaults.contentBottomPadding()
     // mochiListSection 的各行要跨过项间距连成一张卡片
     val spacingPx = with(LocalDensity.current) { b.spacing.roundToPx() }
@@ -457,6 +538,91 @@ private fun LazyBody(state: LazyListState, b: TitleBodyParams, content: LazyList
     }
 }
 
+@Composable
+private fun GridBody(state: LazyGridState, columns: GridCells, b: TitleBodyParams, content: LazyGridScope.() -> Unit) {
+    val reflow = LocalMochiReflowSpec.current as? SpringSpec<Float>
+    val tablet = LocalMochiTitleBarReservation.current != null && !isCenteredSheet()
+    if (!tablet || reflow == null || mochiReduceMotion()) {
+        TitleGrid(state, columns, b, 0.dp, b.modifier.then(b.hold), content)
+        return
+    }
+
+    val viewport = LocalWindowInfo.current.containerSize.width
+    BoxWithConstraints(b.modifier.then(b.hold)) {
+        // 宿主带着页面中心移动。标题和所有面板共用网格的左边缘，换列只改变格子在列表里的位置。
+        // 右侧留出原来的绘制空间，让右列可以从原位移入单栏，列宽仍一次按最终可用空间计算。
+        val width = maxOf(viewport, constraints.maxWidth)
+        val extra = width - constraints.maxWidth
+        val left = animateFloatAsState(extra * 0.5f, reflow, label = "gridStart")
+        val density = LocalDensity.current
+        val grid = Modifier
+            .requiredWidth(with(density) { width.toDp() })
+            .fillMaxSize()
+            .graphicsLayer { translationX = left.value }
+        // 双栏变单栏时，上一帧可见的面板可能排到屏幕下方。让网格保留它们直到移出视口。
+        LookaheadScope {
+            TitleGrid(state, columns, b, with(density) { extra.toDp() }, grid, content)
+        }
+    }
+}
+
+@Composable
+private fun TitleGrid(
+    state: LazyGridState,
+    columns: GridCells,
+    b: TitleBodyParams,
+    extraWidth: Dp,
+    modifier: Modifier = Modifier,
+    content: LazyGridScope.() -> Unit,
+) {
+    val status = if (titleIgnoresStatusBars(isCenteredSheet())) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottom = MochiTabScaffoldDefaults.contentBottomPadding()
+    val spacing = with(LocalDensity.current) { b.spacing.roundToPx() }
+    val fill by remember(state, spacing) {
+        derivedStateOf {
+            if (state.firstVisibleItemIndex != 0) return@derivedStateOf 0
+            val info = state.layoutInfo
+            val items = info.visibleItemsInfo
+            val first = items.firstOrNull() ?: return@derivedStateOf 0
+            if (first.index != 0 || items.last().index < info.totalItemsCount - 2) return@derivedStateOf 0
+            // 同一行可能有不等高的面板，取实际最远的下边缘。
+            val end = items.maxOf { if (it.key == BounceFillKey) 0 else it.offset.y + it.size.height }
+            val room = info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding
+            (room - (end - first.offset.y) - spacing + 1).coerceAtLeast(0)
+        }
+    }
+    CompositionLocalProvider(LocalMochiListItemSpacing provides b.spacing) {
+        LazyVerticalGrid(
+            columns = columns,
+            state = state,
+            modifier = modifier,
+            contentPadding = PaddingValues.Absolute(
+                left = MochiDefaults.PageHorizontalPadding,
+                right = MochiDefaults.PageHorizontalPadding + extraWidth,
+                top = (status + b.barHeight + b.top).coerceAtLeast(0.dp),
+                bottom = (bottom - b.spacing).coerceAtLeast(0.dp),
+            ),
+            verticalArrangement = Arrangement.spacedBy(b.spacing),
+            horizontalArrangement = Arrangement.spacedBy(b.spacing),
+            flingBehavior = b.fling,
+            overscrollEffect = b.overscroll,
+        ) {
+            b.header?.let { header ->
+                item(key = TitleHeaderKey, span = { GridItemSpan(maxLineSpan) }) { header() }
+            }
+            content()
+            item(key = BounceFillKey, span = { GridItemSpan(maxLineSpan) }, contentType = BounceFillKey) {
+                Spacer(
+                    Modifier.fillMaxWidth().layout { m, c ->
+                        val p = m.measure(c.copy(minHeight = 0, maxHeight = fill))
+                        layout(p.width, fill) { p.place(0, 0) }
+                    },
+                )
+            }
+        }
+    }
+}
+
 private const val TitleHeaderKey = "mochi-title-header"
 private const val BounceFillKey = "mochi-bounce-fill"
 
@@ -491,7 +657,10 @@ private fun MochiTitleScaffold(
     }
     val refresh = rememberMochiRefreshState(overscroll, scroll.list, onRefresh = onRefresh)
     // 顶栏下沿离屏幕顶多远：正文在这一段自己均匀模糊（主题有滚动边缘效果时）
-    val barBottom = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + barHeight
+    val centered = isCenteredSheet()
+    val effectiveBarHeight = if (centered) MochiSheetDefaults.CenteredCornerRadius * 2 else barHeight
+    val statusTop = if (titleIgnoresStatusBars(centered)) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val barBottom = statusTop + effectiveBarHeight
     val edgeFade = with(density) { 8.dp.toPx() }
     val pastEdge = remember(scroll, edgeFade) { derivedStateOf { edgeFade > 0f && scroll.value() >= edgeFade } }
     val scrollEdgeProgress: () -> Float = remember(scroll, edgeFade, pastEdge) {
@@ -501,6 +670,9 @@ private fun MochiTitleScaffold(
                 if (scroll.list != null) {
                     scroll.list.firstVisibleItemIndex
                     scroll.list.firstVisibleItemScrollOffset
+                } else if (scroll.grid != null) {
+                    scroll.grid.firstVisibleItemIndex
+                    scroll.grid.firstVisibleItemScrollOffset
                 } else {
                     scroll.value()
                 }
@@ -634,7 +806,7 @@ private fun MochiTitleScaffold(
             .widthIn(max = contentMaxWidth)
         Box(Modifier.fillMaxSize().then(edgeBlurSource).then(readable)) {
             // 保留第 0 项，避免旋转恢复滚动位置时正文错一项。空项的间距从顶部留白扣除。
-            val collapsedItem = requestLargeTitle && !largeTitle && searchBar == null && scroll.list != null
+            val collapsedItem = requestLargeTitle && !largeTitle && searchBar == null && (scroll.list != null || scroll.grid != null)
             val hasHeader = largeTitle || searchBar != null || collapsedItem
             val header: (@Composable () -> Unit)? = remember(
                 hasHeader,
@@ -673,13 +845,13 @@ private fun MochiTitleScaffold(
                 collapsedItem -> 12.dp - contentSpacing
                 else -> 12.dp
             }
-            val bodyParams = remember(overscroll, fling, bodyHold, barHeight, bodyTop, contentSpacing, header) {
+            val bodyParams = remember(overscroll, fling, bodyHold, effectiveBarHeight, bodyTop, contentSpacing, header) {
                 TitleBodyParams(
                     modifier = Modifier.fillMaxSize(),
                     overscroll = overscroll,
                     fling = fling,
                     hold = bodyHold,
-                    barHeight = barHeight,
+                    barHeight = effectiveBarHeight,
                     top = bodyTop,
                     spacing = contentSpacing,
                     header = header,
@@ -696,8 +868,8 @@ private fun MochiTitleScaffold(
                     refresh,
                     Modifier
                         .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = barHeight),
+                        .then(if (titleIgnoresStatusBars(isCenteredSheet())) Modifier else Modifier.statusBarsPadding())
+                        .padding(top = effectiveBarHeight),
                 )
             }
         }
@@ -711,7 +883,7 @@ private fun MochiTitleScaffold(
                 navigationIcon = navigationIcon,
                 actions = actions,
                 background = background,
-                barHeight = barHeight,
+                barHeight = effectiveBarHeight,
                 titleProgress = titleProgress,
                 // 大标题、紧凑两种都跟着滚动：停在顶部时栏下面没有内容，渐隐不出现，不会盖住第一行
                 backgroundProgress = scrollEdgeProgress,

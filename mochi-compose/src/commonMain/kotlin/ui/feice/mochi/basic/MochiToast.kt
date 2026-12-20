@@ -3,10 +3,7 @@
 
 package ui.feice.mochi.basic
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -37,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
@@ -70,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import ui.feice.mochi.anim.MochiSpringState
 import ui.feice.mochi.anim.awaitFrameSettle
 import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
@@ -257,17 +253,17 @@ public object MochiToastDefaults {
  * 窗口级顶部胶囊提示宿主，使用 [MochiToastState.show] 弹出或原地替换。
  *
  * 材质跟随主题 [MochiTheme.materials]，未启用液态玻璃时回退为高对比纯色胶囊。
- * 按住暂停自动收起；向上拖动或轻甩收起，向下拖动受橡皮筋阻尼约束。
+ * 按住暂停自动收起；识别到上滑即按展开弹簧收起，不跟随手指上移。下拉保留橡皮筋阻尼。
  */
 @Composable
 public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier, colors: MochiToastColors = MochiToastDefaults.colors()) {
     var shown by remember { mutableStateOf<MochiToastData?>(null) }
     var closing by remember { mutableStateOf(false) }
     var settled by remember { mutableStateOf(false) }
-    val presence = remember { Animatable(0f) }
-    val drag = remember { Animatable(0f) }
-    val press = remember { Animatable(1f) }
-    var held by remember { mutableStateOf(false) }
+    val presence = remember { MochiSpringState(0f) }
+    val gesture = remember(state) { TopBannerGesture() }
+    val drag = gesture.drag
+    val press = gesture.press
     var boxWidthPx by remember { mutableFloatStateOf(0f) }
     var boxHeightPx by remember { mutableFloatStateOf(0f) }
     val haptics = rememberMochiHaptics()
@@ -293,9 +289,11 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                 }
                 coroutineScope {
                     launch { drag.animateTo(0f, TopBannerDragResetSpring) }
-                    launch { presence.animateTo(1f, TopBannerEnterSpring) }
+                    launch {
+                        presence.animateTo(1f, TopBannerEnterSpring)
+                        settled = true
+                    }
                 }
-                settled = true
             }
         } else if (shown != null) {
             closing = true
@@ -303,7 +301,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
             if (reduceMotion) {
                 presence.snapTo(0f)
             } else {
-                presence.animateTo(0f, TopBannerExitSpec)
+                gesture.retract(checkNotNull(shown).id, presence)
             }
             shown = null
             closing = false
@@ -315,7 +313,7 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
     LaunchedEffect(state, requested) {
         val toast = requested ?: return@LaunchedEffect
         snapshotFlow { shown === toast && settled }.first { it }
-        ToastTimeout(toast.durationMillis).await({ held }, toast.onProgress)
+        ToastTimeout(toast.durationMillis).await({ gesture.held }, toast.onProgress)
         state.finish(toast)
     }
 
@@ -323,7 +321,6 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
     val toast = shown ?: return
     val needsBackdrop = glassOn(GlassRole.Sheet)
     InWindowBanner(leaving = { closing || state.current !== toast }, needsBackdrop = needsBackdrop) { inputTarget ->
-        DisposableEffect(state, toast.id) { onDispose { held = false } }
         val density = LocalDensity.current
         val dark = MochiTheme.colorScheme.isDark
         val topMargin = 8.dp
@@ -405,38 +402,18 @@ public fun MochiToastHost(state: MochiToastState, modifier: Modifier = Modifier,
                         }
                     }
                     .pointerInput(state, toast.id, reduceMotion, glass != null) {
-                        val dismissPx = 24.dp.toPx()
-                        awaitEachGesture {
-                            val down = awaitFirstDown()
-                            held = true
-                            val ty0 = translationY()
-                            if (glass != null) {
-                                glassGlow.press(down.position + Offset(0f, ty0))
-                            }
-                            if (!reduceMotion) {
-                                scope.launch { press.animateTo(1.04f, TopBannerPressDownSpring) }
-                            }
-                            val release = try {
-                                dragTopBanner(
-                                    down,
-                                    scope,
-                                    drag,
-                                    reduceMotion,
-                                    dismissPx,
-                                    14.dp,
-                                    1.5f,
-                                ) { position ->
-                                    if (glass != null) glassGlow.drag(position + Offset(0f, translationY()))
-                                }
-                            } finally {
-                                held = false
-                                glassGlow.release()
-                                scope.launch { press.animateTo(1f, TopBannerPressReleaseSpring) }
-                            }
-                            if (release != TopBannerRelease.Return) {
-                                state.finish(toast, clicked = release == TopBannerRelease.Tap)
-                            }
-                        }
+                        gesture.detect(
+                            input = this,
+                            scope = scope,
+                            id = toast.id,
+                            reduceMotion = reduceMotion,
+                            glow = if (glass != null) glassGlow else null,
+                            pressScale = 1.04f,
+                            pullLimit = 14.dp,
+                            translationY = { translationY() },
+                            onTap = { state.finish(toast, clicked = true) },
+                            onDismiss = { state.finish(toast) },
+                        )
                     },
             ) {
                 if (glass != null) {

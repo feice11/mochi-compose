@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -37,6 +36,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -76,6 +76,7 @@ import ui.feice.mochi.effect.glass.GlassRole
 import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glass.mochiBottomBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
+import ui.feice.mochi.theme.LocalMochiReflowSpec
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiWidthClass
 import ui.feice.mochi.utils.bakesOffscreenSnapshots
@@ -316,20 +317,27 @@ public fun MochiTabScaffold(
         val target = if (useRail) 1f else 0f
         // Activity 重建时沿用离开前的布局位置。连续调窗则由同一条弹簧接着走。
         val placement = rememberSaveable(saver = NavigationPlacementSaver) { Animatable(target) }
-        LaunchedEffect(useRail, reduce) {
-            if (reduce) placement.snapTo(target) else placement.animateTo(target, MochiMotionTokens.Page)
+        val reflow = LocalMochiReflowSpec.current
+        val placementSpec = reflow ?: MochiMotionTokens.Page
+        LaunchedEffect(useRail, reduce, placementSpec) {
+            if (reduce) placement.snapTo(target) else placement.animateTo(target, placementSpec)
         }
-        val fraction = if (reduce) target else placement.value.coerceIn(0f, 1f)
+        val fraction = { if (reduce) target else placement.value.coerceIn(0f, 1f) }
         val opacity = rememberSaveable(saver = NavigationPlacementSaver) { Animatable(target) }
         LaunchedEffect(useRail, reduce) {
             if (reduce) opacity.snapTo(target) else opacity.animateTo(target, MochiMotionTokens.Fade)
         }
-        val railOpacity = if (reduce) target else opacity.value
-        val showBottom = !useRail || fraction < 1f
+        val railOpacity = { if (reduce) target else opacity.value }
+        val showBottom by remember(useRail, reduce, placement) {
+            derivedStateOf { !useRail || (!reduce && placement.value < 1f) }
+        }
         val backdrop = if (showBottom && glassOn(GlassRole.Bar)) rememberMochiBackdrop(background) else null
-        val bottomInset = with(density) { barPx.toDp() * (1f - fraction) }
+        val insetFraction = if (reflow == null) fraction() else target
+        val bottomInset = with(density) { barPx.toDp() * (1f - insetFraction) }
         // 只替换导航控件，页面始终在同一组合位置，调整窗口大小时保留列表和输入状态。
-        val showRail = useRail || fraction > 0f
+        val showRail by remember(useRail, reduce, placement) {
+            derivedStateOf { useRail || (!reduce && placement.value > 0f) }
+        }
         // 先组合页面再组合侧栏：页面始终固定在第 0 组合槽位（调窗时不重建），且首帧即可同步向侧栏提供顶栏高度与材质状态。
         Layout(
             modifier = Modifier.fillMaxSize(),
@@ -412,7 +420,7 @@ public fun MochiTabScaffold(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .then(if (useRail) Modifier else Modifier.clearAndSetSemantics {})
-                                .graphicsLayer { alpha = railOpacity },
+                                .graphicsLayer { alpha = railOpacity() },
                         ) {
                             if (extendTopBar) {
                                 Box(
@@ -462,12 +470,14 @@ public fun MochiTabScaffold(
             val railPlaceable = railMeasurable?.measure(
                 constraints.copy(minWidth = railWidth, maxWidth = railWidth),
             )
-            val visibleRailWidth = (railWidth * fraction).roundToInt()
-            val pageWidth = (constraints.maxWidth - visibleRailWidth).coerceAtLeast(0)
+            // 开启网格换列动画时，正文按终点宽度测量；只有摆放阶段跟随侧栏位移。
+            val reserved = (railWidth * insetFraction).roundToInt()
+            val pageWidth = (constraints.maxWidth - reserved).coerceAtLeast(0)
             val pagePlaceable = measurables[0].measure(
                 constraints.copy(minWidth = pageWidth, maxWidth = pageWidth),
             )
             layout(constraints.maxWidth, constraints.maxHeight) {
+                val visibleRailWidth = (railWidth * fraction()).roundToInt()
                 railPlaceable?.placeRelative(visibleRailWidth - railWidth, 0)
                 pagePlaceable.placeRelative(visibleRailWidth, 0)
             }
@@ -486,8 +496,8 @@ public fun MochiTabScaffold(
                     .align(Alignment.BottomCenter)
                     .then(if (useRail) Modifier.clearAndSetSemantics {} else Modifier)
                     .graphicsLayer {
-                        alpha = 1f - railOpacity
-                        translationY = size.height * fraction
+                        alpha = 1f - railOpacity()
+                        translationY = size.height * fraction()
                     }
                     // 量的是含留白的整块高度；收起、推入新页时的位移不影响它，正文底部不跟着跳
                     .onSizeChanged { barPx = it.height }

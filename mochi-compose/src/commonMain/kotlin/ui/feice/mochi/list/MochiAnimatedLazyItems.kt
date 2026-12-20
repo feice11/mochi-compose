@@ -5,6 +5,7 @@ package ui.feice.mochi.list
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -12,8 +13,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import ui.feice.mochi.anim.mochiReduceMotion
+import ui.feice.mochi.theme.LocalMochiReflowSpec
 
 /**
  * 懒加载列表的条目动画（Mochi 的懒加载标题骨架默认套上）：
@@ -60,10 +64,17 @@ private class AnimatedLazyListScope(private val delegate: LazyListScope) : LazyL
 
 @Composable
 private inline fun LazyItemScope.Animated(fade: Boolean = true, content: @Composable () -> Unit) {
+    // 标题骨架已经包裹了列表项，直接为外层指定位置弹簧，避免重复绑定 animateItem。
+    val reflow = LocalMochiReflowSpec.current as? SpringSpec<Float>
+    val placement = when {
+        reflow == null -> MochiLazyItemDefaults.Placement
+        mochiReduceMotion() -> null
+        else -> remember(reflow) { spring(reflow.dampingRatio, reflow.stiffness, IntOffset(1, 1)) }
+    }
     Box(
         Modifier.animateItem(
             fadeInSpec = if (fade) MochiLazyItemDefaults.FadeIn else null,
-            placementSpec = MochiLazyItemDefaults.Placement,
+            placementSpec = placement,
             fadeOutSpec = MochiLazyItemDefaults.FadeOut,
         ),
     ) { content() }

@@ -8,24 +8,40 @@ package ui.feice.mochi.effect.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.min
+import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.effect.glass.engine.DefaultGlassUnit
 import ui.feice.mochi.effect.glass.engine.GlassBody
@@ -35,6 +51,9 @@ import ui.feice.mochi.effect.glass.engine.GlassMergeBuffer
 import ui.feice.mochi.effect.glass.engine.glassAccentArgb
 import ui.feice.mochi.effect.glass.engine.outlineReach
 import ui.feice.mochi.effect.glass.engine.rememberGlassGlow
+import ui.feice.mochi.effect.glass.engine.rememberGlassGlowState
+import ui.feice.mochi.effect.shadow.drawMochiShadow
+import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiGlass
@@ -131,6 +150,244 @@ public fun MochiGlassSurface(
     }
     val glow = rememberGlassGlow(interactionSource)
     GlassSurface(fill, cornerRadius, glow, modifier, contentAlignment = contentAlignment, content = content)
+}
+
+/**
+ * 动态几何变形的液态玻璃容器（用于顶部胶囊标签栏与浮动液态玻璃侧边栏之间的连续容器变形）：
+ * 玻璃宿主节点在窗口坐标保持静止，通过 [bounds] 与 [cornerRadiusPx] 逐帧驱动超圆距离场轮廓，
+ * 并由 [hold] 与 [holdRecipeSidePx] 锁定模糊金字塔采样范围，使变形全程与停稳后的浮动侧边栏均保持零闪烁的真实液态玻璃与按压光晕。
+ *
+ * @param bounds 当前帧主容器（托盘）在宿主局部坐标中的像素矩形
+ * @param cornerRadiusPx 当前帧主容器四角连续曲率圆角半径（px）
+ * @param modifier 铺满扫掠区域的外层修饰符
+ * @param partnerBounds 可选的融球伴侣（如缩成水滴沉入/浮出托盘的源胶囊按钮）像素矩形；非空时与 [bounds] 在同一距离场内光滑融合
+ * @param partnerCornerRadiusPx 融球伴侣的圆角半径（px）；默认取伴侣短边的一半（胶囊）
+ * @param smoothBlendPx 主容器与伴侣之间的液态融球颈光滑并集半径（px）；为 `0f` 时在距离场中退化为硬并集，避免起止帧伴侣闪烁
+ * @param hold 扫掠全过程的最大包围盒（px），用于复用同一份模糊金字塔
+ * @param recipeSidePx 当前帧计算折射与模糊配方所用的参考短边（px）
+ * @param holdRecipeSidePx 金字塔预留采样边距所用的目标短边（px）
+ * @param recipeThick 可选的玻璃厚度插值（`0f..1f`）
+ * @param shadowScale 玻璃外投影缩放系数
+ * @param inMotion 变形动画是否正在运动；为 `true` 时启用液态玻璃高频运动档以保证满帧流畅
+ * @param interactiveGlow 是否在 [bounds] 范围内响应手指按压与拖动光晕
+ * @param material 玻璃材质，默认使用栏玻璃 [MochiTheme.materials.bar]
+ * @param backdrop 背后页面录制来源
+ * @param alpha 整体透明度回调
+ * @param partnerContent 不受主容器 [bounds] 裁切的伴侣水滴前景层（如跟随水滴缩放淡入淡出的源胶囊标签）
+ * @param content 裁切并放置在当前 [bounds] 内的前景内容
+ */
+@Composable
+public fun MochiMorphGlassSurface(
+    bounds: () -> Rect,
+    cornerRadiusPx: () -> Float,
+    modifier: Modifier = Modifier,
+    partnerBounds: (() -> Rect?)? = null,
+    partnerCornerRadiusPx: (() -> Float)? = null,
+    smoothBlendPx: (() -> Float)? = null,
+    hold: (() -> Rect?)? = null,
+    recipeSidePx: (() -> Float?)? = null,
+    holdRecipeSidePx: (() -> Float?)? = null,
+    recipeThick: (() -> Float)? = null,
+    shadowScale: () -> Float = DefaultGlassUnit,
+    inMotion: Boolean = false,
+    interactiveGlow: Boolean = true,
+    material: MochiGlass? = MochiTheme.materials.bar,
+    backdrop: MochiBackdrop? = LocalMochiBackdrop.current,
+    alpha: () -> Float = DefaultGlassUnit,
+    partnerContent: (@Composable BoxScope.() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    val engine = material.resolved()
+    val fill = rememberGlassFill(engine, backdrop?.source)
+    val clipPair = remember { MorphClipShapePair() }
+    val glow = if (fill != null && interactiveGlow) rememberGlassGlowState() else null
+    if (fill != null) {
+        GlassMotionWhile(inMotion)
+    }
+
+    @Composable
+    fun ForegroundClipBox() {
+        Box(
+            Modifier
+                .offset {
+                    val b = bounds()
+                    IntOffset(b.left.roundToInt(), b.top.roundToInt())
+                }
+                .layout { measurable, _ ->
+                    val b = bounds()
+                    val w = b.width.roundToInt().coerceAtLeast(0)
+                    val h = b.height.roundToInt().coerceAtLeast(0)
+                    val p = measurable.measure(Constraints.fixed(w, h))
+                    layout(w, h) { p.place(0, 0) }
+                }
+                .graphicsLayer {
+                    val r = cornerRadiusPx().coerceAtLeast(0f)
+                    shape = clipPair.shapeFor(size, r)
+                    clip = true
+                }
+                // 仅在前景实际 bounds 矩形内挂载按压光晕与空白区防穿透手势，不给外层 fillMaxSize 挂任何 PointerInputModifierNode，
+                // 确保横屏分栏时右侧主内容区的点击与滚动 100% 正常命中下层兄弟节点。
+                .then(if (glow != null) Modifier.glassGlowLocalInput(glow, bounds) else Modifier)
+                .pointerInput(Unit) {
+                    detectTapGestures { }
+                },
+            contentAlignment = Alignment.TopStart,
+            content = content,
+        )
+    }
+
+    if (fill == null) {
+        val isDark = MochiTheme.colorScheme.isDark
+        val fallbackColor = material?.fallbackColor(isDark) ?: MochiButtonDefaults.barColors().container
+        val floatingShadow = MochiTheme.shadows.floating
+        val pathCache = remember { G2PathCache() }
+        val partnerPathCache = remember { G2PathCache() }
+        Box(
+            modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val a = alpha()
+                    this.alpha = if (a >= 0.999f) 1f else a.coerceIn(0f, 1f)
+                }
+                .drawBehind {
+                    val b = bounds()
+                    if (b.width > 0.5f && b.height > 0.5f) {
+                        val r = cornerRadiusPx().coerceIn(0f, min(b.width, b.height) * 0.5f)
+                        val sScale = shadowScale().coerceIn(0f, 1f)
+                        if (sScale > 0.001f) {
+                            drawMochiShadow(
+                                b,
+                                r,
+                                floatingShadow.resolve(this, isDark),
+                                Color.Black.copy(alpha = sScale),
+                                opaqueInterior = fallbackColor.alpha >= 1f,
+                            )
+                        }
+                        drawPath(pathCache.get(b, r, 1f), fallbackColor)
+                    }
+                    val p = partnerBounds?.invoke()
+                    if (p != null && p.width > 0.5f && p.height > 0.5f) {
+                        val maxPr = min(p.width, p.height) * 0.5f
+                        val pr = (partnerCornerRadiusPx?.invoke() ?: maxPr).coerceIn(0f, maxPr)
+                        drawPath(partnerPathCache.get(p, pr, 1f), fallbackColor)
+                    }
+                },
+            contentAlignment = Alignment.TopStart,
+        ) {
+            ForegroundClipBox()
+            partnerContent?.invoke(this)
+        }
+    } else {
+        GlassSurface(
+            fill = fill,
+            cornerRadius = null,
+            glow = glow,
+            modifier = modifier.fillMaxSize(),
+            alpha = alpha,
+            hold = hold,
+            recipeSide = recipeSidePx,
+            holdRecipeSide = holdRecipeSidePx,
+            recipeThick = recipeThick,
+            shadowScale = shadowScale,
+            fillMerge = { buf ->
+                val b = bounds()
+                val p = partnerBounds?.invoke()
+                val hasMain = b.width > 0.5f && b.height > 0.5f
+                val hasPartner = p != null && p.width > 0.5f && p.height > 0.5f
+                when {
+                    !hasMain && !hasPartner -> false
+
+                    hasMain -> {
+                        val r = cornerRadiusPx().coerceIn(0f, min(b.width, b.height) * 0.5f)
+                        buf.setMain(b.left, b.top, b.right, b.bottom, r)
+                        if (hasPartner && p != null) {
+                            val maxPr = min(p.width, p.height) * 0.5f
+                            val pr = (partnerCornerRadiusPx?.invoke() ?: maxPr).coerceIn(0f, maxPr)
+                            val sm = (smoothBlendPx?.invoke() ?: 0f).coerceAtLeast(0f)
+                            buf.addPartner(p.left, p.top, p.right, p.bottom, pr, sm)
+                        }
+                        true
+                    }
+
+                    else -> {
+                        val pb = p!!
+                        val maxPr = min(pb.width, pb.height) * 0.5f
+                        val pr = (partnerCornerRadiusPx?.invoke() ?: maxPr).coerceIn(0f, maxPr)
+                        buf.setMain(pb.left, pb.top, pb.right, pb.bottom, pr)
+                        true
+                    }
+                }
+            },
+            contentAlignment = Alignment.TopStart,
+        ) {
+            ForegroundClipBox()
+            partnerContent?.invoke(this)
+        }
+    }
+}
+
+private class MutableG2ClipShape : Shape {
+    var cachedSize: Size = Size.Unspecified
+    var cachedRadius: Float = Float.NaN
+    private val pathCache = G2PathCache()
+    private var cachedOutline: Outline = Outline.Rectangle(Rect.Zero)
+
+    fun update(size: Size, radiusPx: Float) {
+        if (cachedSize == size && cachedRadius == radiusPx) return
+        cachedSize = size
+        cachedRadius = radiusPx
+        val r = radiusPx.coerceIn(0f, min(size.width, size.height) * 0.5f)
+        cachedOutline = if (r <= 0.5f) {
+            Outline.Rectangle(Rect(0f, 0f, size.width, size.height))
+        } else {
+            Outline.Generic(pathCache.get(Rect(0f, 0f, size.width, size.height), r, 1f))
+        }
+    }
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = cachedOutline
+}
+
+private class MorphClipShapePair {
+    private val first = MutableG2ClipShape()
+    private val second = MutableG2ClipShape()
+    private var useSecond = false
+
+    fun shapeFor(size: Size, radiusPx: Float): Shape {
+        val current = if (useSecond) second else first
+        if (current.cachedSize == size && current.cachedRadius == radiusPx) return current
+        useSecond = !useSecond
+        val next = if (useSecond) second else first
+        next.update(size, radiusPx)
+        return next
+    }
+}
+
+private fun Modifier.glassGlowLocalInput(glow: GlassGlowState, bounds: () -> Rect): Modifier = pointerInput(glow) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        glow.press(bounds().topLeft + down.position)
+        val slop = viewConfiguration.touchSlop
+        var moved = false
+        try {
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val changes = e.changes
+                var c: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                for (i in changes.indices) {
+                    val item = changes[i]
+                    if (item.id == down.id) {
+                        c = item
+                        break
+                    }
+                }
+                if (c == null || !c.pressed) break
+                if (!moved && (c.position - down.position).getDistance() > slop) moved = true
+                if (moved) glow.drag(bounds().topLeft + c.position)
+            }
+        } finally {
+            glow.release()
+        }
+    }
 }
 
 /** 一处玻璃要的东西：材质和取样的背景；任何一个没有就画纯色 */

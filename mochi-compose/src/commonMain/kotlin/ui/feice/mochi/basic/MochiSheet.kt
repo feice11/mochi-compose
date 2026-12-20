@@ -37,6 +37,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,6 +87,7 @@ import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -130,6 +132,7 @@ import ui.feice.mochi.navigation.LocalMochiNavSurface
 import ui.feice.mochi.navigation.LocalMochiPredictiveBack
 import ui.feice.mochi.navigation.MochiNavSurface
 import ui.feice.mochi.navigation.MochiNavigator
+import ui.feice.mochi.navigation.MochiScreenCorners
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
 import ui.feice.mochi.navigation.mochiScrollEdgeFade
 import ui.feice.mochi.navigation.rememberImeVisibility
@@ -146,11 +149,19 @@ import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.horizontalSafeInsets
 import ui.feice.mochi.utils.BackEventCompat
 import ui.feice.mochi.utils.BackHandler
+import ui.feice.mochi.utils.LocalMochiViewportBounds
 import ui.feice.mochi.utils.PredictiveBackHandler
 import ui.feice.mochi.utils.lerp
+import ui.feice.mochi.utils.mochiOverlayViewport
 import ui.feice.mochi.utils.rememberMochiHaptics
 import ui.feice.mochi.utils.rememberSafeNavigationBarBottomPx
 import ui.feice.mochi.utils.rememberSafeStatusBarTopPx
+
+/**
+ * 统一当前子树的面板形态，包括分享、选色和内置浏览器。非空值优先于单个面板的 presentation。
+ * 默认 null，保留各组件原本的显示方式。
+ */
+public val LocalMochiSheetPresentation: ProvidableCompositionLocal<MochiSheetPresentation?> = staticCompositionLocalOf { null }
 
 /** 首次组合时保存 [detents]。空列表使用全屏档，[initial] 不在列表中时使用首档。 */
 @Composable
@@ -186,6 +197,21 @@ public object MochiSheetDefaults {
      * Android 默认开启（`true`），桌面窗口默认关闭（`false`，仅保留遮罩压暗）。
      */
     public val ShrinkBackdrop: Boolean = defaultSheetBackdropShrink
+
+    /** [MochiSheetPresentation.Adaptive] 切换为居中模态面板的窗口宽度阈值。 */
+    public val CenteredBreakpoint: Dp = 600.dp
+
+    /** 平板居中模态面板的默认最大宽度。 */
+    public val CenteredMaxWidth: Dp = 624.dp
+
+    /** 平板居中模态面板的默认最大高度。 */
+    public val CenteredMaxHeight: Dp = 680.dp
+
+    /** 平板居中模态面板距窗口四边的最小安全边距。 */
+    public val CenteredMargin: Dp = 32.dp
+
+    /** 平板居中模态面板的四角 G2 连续圆角半径（与头部 10dp 内缩的 44dp 按钮同心）。 */
+    public val CenteredCornerRadius: Dp = 32.dp
 }
 
 /**
@@ -354,11 +380,105 @@ public fun MochiSheet(
     navigator: MochiNavigator? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    MochiSheet(
+        state, MochiSheetPresentation.Bottom, modifier, onDismiss, color,
+        grabber, hideNavigationBar, navigator, content = content,
+    )
+}
+
+/**
+ * 指定面板的呈现方式。传入 [MochiSheetPresentation.Adaptive] 时，窄屏使用底部抽屉，宽屏使用居中面板。
+ * 居中面板不区分半屏与全屏档位，背后页面保持原尺寸，只加遮罩。
+ * - 半屏时悬浮：左右和底部留 8dp，底部圆角与屏幕同心；顶部两角上限为 48dp，小圆角不额外缩减
+ * - 拖动和展开/收起时保持原来的单层连续圆角轮廓，后面的页面（[mochiSheetBackdrop]）随展开缩小退后
+ * - 全屏停稳后开启补底，上拉及回弹继续铺满；向下收起或返回时撤回，导航安全区只约束内容
+ * - 内部导航默认继承面板转场圆角；全屏补底时侧推只保留顶部两角，底部两角为直角
+ * - 内页转场轮廓、压暗和阴影使用面板可见高度（含导航区）；正文单独保留固定测量高度和安全区
+ * - 居中面板在正文顶部继续下拉时跟手移动，松手按位移和速度决定回位或关闭。
+ * - 底部面板整块都能拖：跟手，往上拉过最高一档被橡皮筋拉住；松手按速度投影吸附到最近的一档（换档时轻震），拉得够低就关闭
+ * - 点面板外面、按返回键关闭；预测性返回时面板跟手缩小，松手关闭，滑回去取消
+ * - [hideNavigationBar]：底部半屏悬浮时把系统导航栏（手势小白条）藏起来，面板下面那条边干干净净；
+ *   拉到全屏、居中模态或面板关掉时恢复。藏起来时从屏幕底边上滑还能临时叫出来
+ * - 面板显示期间系统导航栏底色和分隔线透明，关闭系统对比度遮罩；最后一个面板关闭后恢复原设置
+ *
+ * 内容放在 [MochiSheetContent] 里：放不下时能竖着滚，滚到顶再往下拖、往上推还没到最高一档时拖的是面板（和 iOS 一样）。
+ * 不要再自己套一层竖着滚动的容器。
+ * [modifier] 作用在面板本身上（面板挂在窗口的浮层里，没有别的根布局）。
+ * @param navigator 面板内 [ui.feice.mochi.navigation.MochiNavHost] 的同一个导航器；有子页时优先退页，退回根页后才关闭面板
+ * @param presentation 面板呈现形态。宿主提供非空 [LocalMochiSheetPresentation] 时以宿主的值为准。
+ * @param centeredMaxWidth 居中模态面板的最大宽度
+ * @param centeredMaxHeight 居中模态面板的最大高度
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Suppress("ktlint:compose:modifier-not-used-at-root")
+@Composable
+public fun MochiSheet(
+    state: MochiSheetState,
+    presentation: MochiSheetPresentation,
+    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit = {},
+    color: Color = MochiDefaults.sheetBackground(),
+    grabber: Boolean = true,
+    hideNavigationBar: Boolean = true,
+    navigator: MochiNavigator? = null,
+    centeredMaxWidth: Dp = MochiSheetDefaults.CenteredMaxWidth,
+    centeredMaxHeight: Dp = MochiSheetDefaults.CenteredMaxHeight,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    MochiSheet(
+        state = state,
+        liftCenteredOnIme = true,
+        modifier = modifier,
+        onDismiss = onDismiss,
+        color = color,
+        grabber = grabber,
+        hideNavigationBar = hideNavigationBar,
+        navigator = navigator,
+        presentation = presentation,
+        centeredMaxWidth = centeredMaxWidth,
+        centeredMaxHeight = centeredMaxHeight,
+        content = content,
+    )
+}
+
+/**
+ * 可选择键盘弹出时是否上移居中面板。底部抽屉的键盘行为保持不变。
+ * @param liftCenteredOnIme 设为 false 时面板留在原位，仅从正文底部扣除键盘实际遮挡的高度。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Suppress("ktlint:compose:modifier-not-used-at-root")
+@Composable
+public fun MochiSheet(
+    state: MochiSheetState,
+    liftCenteredOnIme: Boolean,
+    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit = {},
+    color: Color = MochiDefaults.sheetBackground(),
+    grabber: Boolean = true,
+    hideNavigationBar: Boolean = true,
+    navigator: MochiNavigator? = null,
+    presentation: MochiSheetPresentation = MochiSheetPresentation.Adaptive,
+    centeredMaxWidth: Dp = MochiSheetDefaults.CenteredMaxWidth,
+    centeredMaxHeight: Dp = MochiSheetDefaults.CenteredMaxHeight,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     LaunchedEffect(state) {
         snapshotFlow { state.requested }.collect { if (it) state.composed = true }
     }
     if (!state.composed) return
+    val hostDensity = LocalDensity.current
+    val hostWindowSize = LocalWindowInfo.current.containerSize
+    val breakpointPx = with(hostDensity) { MochiSheetDefaults.CenteredBreakpoint.roundToPx() }
+    val initialWinW = if (state.width > 0) state.width else hostWindowSize.width
+    // 在创建浮层前解析一次，确保背景、首帧和浮层布局使用同一种面板形态。
+    val resolvedPresentation = LocalMochiSheetPresentation.current ?: presentation
+    val preCentered = when (resolvedPresentation) {
+        MochiSheetPresentation.Centered -> true
+        MochiSheetPresentation.Bottom -> false
+        MochiSheetPresentation.Adaptive -> initialWinW >= breakpointPx
+    }
+    state.centered = preCentered
     // 同步宿主侧异常离开组合兜底：即使外层在动画/拖拽中途直接卸载 MochiSheet，也不依赖 OverlayHost 下一帧才复位状态
     DisposableEffect(state) {
         onDispose {
@@ -378,7 +498,7 @@ public fun MochiSheet(
     }
     SheetStatusBarEffect(state)
 
-    val needsBackdrop = glassOn(GlassRole.Sheet)
+    val needsBackdrop = !preCentered && glassOn(GlassRole.Sheet)
     InWindowOverlay(
         leaving = { !state.requested },
         needsBackdrop = needsBackdrop,
@@ -400,37 +520,90 @@ public fun MochiSheet(
         // Insets 可能晚于首次测量到达；不能只在窗口尺寸变化时更新顶部停靠点。
         state.statusTop = statusTop.toFloat()
         state.largeTop = statusTop + with(density) { 12.dp.toPx() }
+        val overlayWindowSize = LocalWindowInfo.current.containerSize
+        val effectiveWinW = if (state.width > 0) state.width else overlayWindowSize.width
+        val effectiveWinH = if (state.height > 0f) state.height.roundToInt() else overlayWindowSize.height
+        val centeredBreakpointPx = with(density) { MochiSheetDefaults.CenteredBreakpoint.roundToPx() }
+        val isCentered = when (resolvedPresentation) {
+            MochiSheetPresentation.Centered -> true
+            MochiSheetPresentation.Bottom -> false
+            MochiSheetPresentation.Adaptive -> effectiveWinW >= centeredBreakpointPx
+        }
+        state.centered = isCentered
+        val centeredMarginPx = with(density) { MochiSheetDefaults.CenteredMargin.roundToPx() }
+        val centeredMaxWPx = with(density) { centeredMaxWidth.roundToPx() }
+        val centeredMaxHPx = with(density) { centeredMaxHeight.roundToPx() }
+        val centeredCornerPx = with(density) { MochiSheetDefaults.CenteredCornerRadius.toPx() }
+        val centeredTopSafePx = maxOf(centeredMarginPx, statusTop)
+        val centeredRect = centeredSheetFrame(
+            windowWidth = effectiveWinW,
+            windowHeight = effectiveWinH,
+            maxWidth = centeredMaxWPx,
+            maxHeight = centeredMaxHPx,
+            margin = centeredMarginPx,
+            statusTop = statusTop,
+            navigationBottom = navigationBottom,
+        )
+        state.centeredTop = centeredRect.y.toFloat()
         val highestTop = remember(state) {
             {
-                var minTop = Float.POSITIVE_INFINITY
-                for (i in state.detents.indices) {
-                    val t = state.topOf(state.detents[i])
-                    if (t < minTop) minTop = t
+                if (state.centered) {
+                    if (state.height > 0f) state.centeredTop.coerceAtMost(state.height) else state.centeredTop
+                } else {
+                    var minTop = Float.POSITIVE_INFINITY
+                    for (i in state.detents.indices) {
+                        val t = state.topOf(state.detents[i])
+                        if (t < minTop) minTop = t
+                    }
+                    if (state.height > 0f) minTop.coerceAtMost(state.height) else minTop
                 }
-                if (state.height > 0f) minTop.coerceAtMost(state.height) else minTop
             }
         }
         // 与实际排版共用取整后的边距，避免拖动时轮廓与表面相差一个像素。
-        val currentGap = remember(state, inset) {
-            { (inset * (1f - state.largeness.coerceIn(0f, 1f))).roundToInt().toFloat() }
+        val currentGap = remember(state, inset, isCentered) {
+            {
+                if (isCentered) {
+                    0f
+                } else {
+                    (inset * (1f - state.largeness.coerceIn(0f, 1f))).roundToInt().toFloat()
+                }
+            }
         }
-        val radii = remember(corners, topMaximum, fallback, currentGap) {
-            { sheetCornerRadii(corners, currentGap(), topMaximum, fallback) }
+        val radii = remember(corners, topMaximum, fallback, currentGap, isCentered, centeredCornerPx) {
+            {
+                if (isCentered) {
+                    MochiScreenCorners(centeredCornerPx, centeredCornerPx, centeredCornerPx, centeredCornerPx)
+                } else {
+                    sheetCornerRadii(corners, currentGap(), topMaximum, fallback)
+                }
+            }
         }
         val corner = remember(radii) { { radii().let { maxOf(it.topLeft, it.topRight) } } }
-        val fullTopCorner = remember(corners, topMaximum, fallback) {
-            sheetCornerRadii(corners, 0f, topMaximum, fallback).let { maxOf(it.topLeft, it.topRight) }
+        val fullTopCorner = if (isCentered) {
+            centeredCornerPx
+        } else {
+            remember(corners, topMaximum, fallback) {
+                sheetCornerRadii(corners, 0f, topMaximum, fallback).let { maxOf(it.topLeft, it.topRight) }
+            }
         }
-        val floatingTopCorner = remember(corners, inset, topMaximum, fallback) {
-            sheetCornerRadii(corners, inset, topMaximum, fallback).let { maxOf(it.topLeft, it.topRight) }
+        val floatingTopCorner = if (isCentered) {
+            centeredCornerPx
+        } else {
+            remember(corners, inset, topMaximum, fallback) {
+                sheetCornerRadii(corners, inset, topMaximum, fallback).let { maxOf(it.topLeft, it.topRight) }
+            }
         }
-        val hasFloatingDetent = MochiSheetDetent.Medium in state.detents
-        // 正文的固定测量高度：按最高一档算，铺满至窗口物理底边，换档、拖动都不变（半屏时下面一截被面板裁掉）
-        val fixedContentHeight = remember(state, inset, highestTop) {
+        val hasFloatingDetent = !isCentered && MochiSheetDetent.Medium in state.detents
+        // 正文的固定测量高度：底部抽屉按最高一档算并铺满至窗口底边；平板居中面板使用静止面板高度。
+        val fixedContentHeight = remember(state, inset, highestTop, isCentered, centeredRect.height) {
             {
-                val highest = highestTop()
-                val bottomGap = if (MochiSheetDetent.Large in state.detents) 0f else inset
-                (state.height - highest - bottomGap).coerceAtLeast(0f).roundToInt()
+                if (isCentered) {
+                    centeredRect.height.coerceAtLeast(0)
+                } else {
+                    val highest = highestTop()
+                    val bottomGap = if (MochiSheetDetent.Large in state.detents) 0f else inset
+                    (state.height - highest - bottomGap).coerceAtLeast(0f).roundToInt()
+                }
             }
         }
         // 键盘：浮层挂在 edge-to-edge 的窗口上，窗口不会因键盘缩短，要自己让位。分两段、逐帧读键盘当前高度（跟着键盘动画走）：
@@ -441,17 +614,50 @@ public fun MochiSheet(
         // 无键盘时提前短路返回 0，绝不读取 state.top.value，保住面板开合与拖拽期间正文的固定测量缓存（0 次重测）。
         val ime = WindowInsets.ime
         val imeBottomPx = rememberLiveImeBottom(ime)
-        val keyboardLift = remember(state, imeBottomPx) {
+        val viewportBounds = LocalMochiViewportBounds.current
+        val overlayHeight = remember { mutableIntStateOf(0) }
+        // 键盘从物理窗口底部量起。需先扣掉模拟视口下方的黑边，再计算与居中面板的交集。
+        val keyboardInset = remember(imeBottomPx, viewportBounds, isCentered) {
             {
-                val imeBottom = imeBottomPx()
-                if (imeBottom <= 0) 0 else sheetKeyboardLift(state.top.value, state.largeTop, imeBottom)
+                val bottom = imeBottomPx()
+                if (bottom > 0 && isCentered && viewportBounds != null) {
+                    viewportImeInset(bottom, overlayHeight.intValue, viewportBounds.bottom)
+                } else {
+                    bottom
+                }
             }
         }
-        val keyboardPadding = remember(state, imeBottomPx, keyboardLift, fixedContentHeight) {
+        val keyboardLift = remember(state, keyboardInset, isCentered, centeredRect.height, centeredTopSafePx, liftCenteredOnIme) {
             {
-                val imeBottom = imeBottomPx()
+                val imeBottom = keyboardInset()
+                if (imeBottom <= 0 || (isCentered && !liftCenteredOnIme)) {
+                    0
+                } else if (isCentered) {
+                    centeredSheetKeyboardLift(
+                        state.top.value,
+                        centeredRect.height,
+                        centeredTopSafePx,
+                        state.height.roundToInt(),
+                        imeBottom,
+                    )
+                } else {
+                    sheetKeyboardLift(state.top.value, state.largeTop, imeBottom)
+                }
+            }
+        }
+        val keyboardPadding = remember(state, keyboardInset, keyboardLift, fixedContentHeight, isCentered, centeredRect.height) {
+            {
+                val imeBottom = keyboardInset()
                 if (imeBottom <= 0) {
                     0
+                } else if (isCentered) {
+                    centeredSheetKeyboardPadding(
+                        state.top.value,
+                        keyboardLift(),
+                        centeredRect.height,
+                        state.height.roundToInt(),
+                        imeBottom,
+                    )
                 } else {
                     sheetKeyboardPadding(
                         state.height.roundToInt(),
@@ -463,9 +669,9 @@ public fun MochiSheet(
                 }
             }
         }
-        val navBottomInsetPx = remember(state, navigationBottom, keyboardPadding) {
+        val navBottomInsetPx = remember(state, navigationBottom, keyboardPadding, isCentered) {
             {
-                if (MochiSheetDetent.Large in state.detents) {
+                if (!isCentered && MochiSheetDetent.Large in state.detents) {
                     (navigationBottom - keyboardPadding()).coerceAtLeast(0)
                 } else {
                     0
@@ -477,6 +683,7 @@ public fun MochiSheet(
             floatingTopCorner,
             hasFloatingDetent,
             inset,
+            isCentered,
             corner,
             currentGap,
             navBottomInsetPx,
@@ -486,16 +693,16 @@ public fun MochiSheet(
                 floatingTopCorner = floatingTopCorner,
                 hasFloatingDetent = hasFloatingDetent,
                 floatInsetPx = inset,
+                centered = isCentered,
                 currentCorner = corner,
                 currentGap = currentGap,
                 navBottomInsetPx = navBottomInsetPx,
             )
         }
         // 玻璃（iOS 26 UIKitCore SheetLayoutInfo：非全屏档默认 `_UIViewGlass` regular、subvariant "sheet"；
-        // 全屏档默认 systemBackgroundColor）。玻璃取样面板底下没压暗的内容，压暗只盖在玻璃外面：
-        // 取压暗后的页面再过配方偏白的面色矩阵会发灰。原生是二选一，这里按往全屏走的进度把底色淡上来（近似）
+        // 全屏档与 iPad 居中模态面板默认使用不透明实色表面）。
         val under = LocalGlassSources.current.overlay
-        val sheetMaterial = MochiTheme.materials.glassFor(GlassRole.Sheet).resolved()
+        val sheetMaterial = if (isCentered) null else MochiTheme.materials.glassFor(GlassRole.Sheet).resolved()
         val glass = rememberGlassFill(sheetMaterial, under)
         // 在 largeness 达到 0.55f 前平滑淡至完全不透明，后半段全屏拉升彻底跳过全屏面积玻璃着色器
         val opaque = remember(state, glass) { { if (glass == null) 1f else (state.largeness * 1.85f).coerceIn(0f, 1f) } }
@@ -509,6 +716,8 @@ public fun MochiSheet(
             fixedContentHeight,
             keyboardPadding,
             highestTop,
+            isCentered,
+            centeredRect.height,
         ) {
             MochiNavSurface(
                 color = color,
@@ -519,19 +728,23 @@ public fun MochiSheet(
                     if (state.fillsBottom) r.copy(bottomRight = 0f, bottomLeft = 0f) else r
                 },
                 height = {
-                    val frame = sheetFrame(state.width, state.height.roundToInt(), state.top.value, state.largeness, inset)
-                    val fixedHeight = (state.height - highestTop()).coerceAtLeast(0f).roundToInt()
-                    sheetSurfaceHeight(frame, fixedHeight, state.fillsBottom)
+                    if (isCentered) {
+                        centeredRect.height.coerceAtLeast(0)
+                    } else {
+                        val frame = sheetFrame(state.width, state.height.roundToInt(), state.top.value, state.largeness, inset)
+                        val fixedHeight = (state.height - highestTop()).coerceAtLeast(0f).roundToInt()
+                        sheetSurfaceHeight(frame, fixedHeight, state.fillsBottom)
+                    }
                 },
                 contentHeight = {
-                    // 正文容器铺满至窗口物理底边，仅扣减键盘遮挡高度；导航栏安全区由各滚动容器内边距承接
+                    // 正文容器铺满至窗口物理底边（或居中面板高度），仅扣减键盘遮挡高度
                     (fixedContentHeight() - keyboardPadding()).coerceAtLeast(0)
                 },
             )
         }
         val framePeriod = rememberFramePeriodNanos()
         val grabberColor = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-        val grabberPath = if (grabber) remember { G2PathCache() } else null
+        val grabberPath = if (grabber && !isCentered) remember { G2PathCache() } else null
         val surfaceClipCache = remember { SheetSurfaceClipCache() }
         val glassClipCache = remember { SheetSurfaceClipCache() }
         val holdRect = remember(state) {
@@ -559,7 +772,10 @@ public fun MochiSheet(
         // 半屏展开且存在全屏档时使用临界阻尼弹簧（无过冲），防止越过 mediumTop 闪烁全屏样式
         val detentSpring: (Float) -> AnimationSpec<Float> = remember(state, spring) {
             { target ->
-                if (MochiSheetDetent.Large in state.detents && MochiSheetDetent.Medium in state.detents && target == state.mediumTop) {
+                if (
+                    !state.centered && target == state.mediumTop &&
+                    MochiSheetDetent.Large in state.detents && MochiSheetDetent.Medium in state.detents
+                ) {
                     MochiMotionTokens.Page
                 } else {
                     spring
@@ -585,7 +801,7 @@ public fun MochiSheet(
                 .filter { state.topOf(it) > fromTop + 1f }
                 .minByOrNull { state.topOf(it) }
 
-            if (pullDown >= minDirectionalPull && velocity >= -cancelUpVelocity) {
+            if (!state.centered && pullDown >= minDirectionalPull && velocity >= -cancelUpVelocity) {
                 if (lowerDetent != null) {
                     val lowerTop = state.topOf(lowerDetent)
                     val stepSpan = (lowerTop - fromTop).coerceAtLeast(1f)
@@ -606,7 +822,12 @@ public fun MochiSheet(
                 }
             }
 
-            if (abs(state.height - projected) < abs(state.topOf(target) - projected)) {
+            val dismiss = if (state.centered) {
+                centeredReleaseTarget(shown, velocity, state.centeredTop, state.height) == state.height
+            } else {
+                abs(state.height - projected) < abs(state.topOf(target) - projected)
+            }
+            if (dismiss) {
                 state.hasReleaseVelocity = true
                 state.releaseVelocity = velocity
                 state.pendingCloseTop = shown
@@ -833,7 +1054,7 @@ public fun MochiSheet(
                     if (hasRelease) {
                         state.currentVelocity = v.coerceAtLeast(0f)
                     } else if (
-                        state.currentVelocity < 0f &&
+                        !state.centered && state.currentVelocity < 0f &&
                         MochiSheetDetent.Medium in state.detents &&
                         MochiSheetDetent.Large in state.detents &&
                         state.top.value >= state.mediumTop - 2f &&
@@ -914,22 +1135,24 @@ public fun MochiSheet(
             }
         }
         TransparentSheetNavigationBar()
-        if (hideNavigationBar) HideNavBarWhileFloating(state)
+        if (hideNavigationBar && !isCentered) HideNavBarWhileFloating(state)
 
         val scrim = MochiDefaults.scrim()
         // 遮罩和点按关闭覆盖整个窗口。隐藏导航栏时仍保留侧边三键栏的宽度，换档时正文不跳。
         val sideInsets = horizontalSafeInsets().union(sidebarNavigationBars().only(WindowInsetsSides.Horizontal))
         Box(
             Modifier
+                .onSizeChanged { overlayHeight.intValue = it.height }
+                .mochiOverlayViewport(viewportBounds)
                 .fillMaxSize()
                 .drawBehind {
-                    val a = 0.7f * state.presence + 0.3f * state.largeness
+                    val a = if (isCentered) state.presence else 0.7f * state.presence + 0.3f * state.largeness
                     if (a > 0f) drawRect(scrim, alpha = a.coerceAtMost(1f))
                 }
                 .pointerInput(state) { detectTapGestures { state.hide() } }
                 .windowInsetsPadding(sideInsets)
                 .layout { measurable, constraints ->
-                    val width = sheetWidth(constraints.maxWidth)
+                    val width = if (isCentered) constraints.maxWidth else sheetWidth(constraints.maxWidth)
                     val sheet = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
                     layout(constraints.maxWidth, sheet.height) { sheet.place((constraints.maxWidth - width) / 2, 0) }
                 }
@@ -1048,61 +1271,67 @@ public fun MochiSheet(
                     Box(
                         modifier
                             .onPlaced { sheetCoords[0] = it }
-                            .graphicsLayer {
-                                // 可见裁切高度：半屏开合期间 largeness 恒为 0f，不读取 state.top.value，触发 0 次图层失效。
-                                val l = state.largeness.coerceIn(0f, 1f)
-                                val backVal = state.back.value
-                                val b = 1f - BackShrink * backVal
-                                val w = if (state.width > 0) state.width else size.width.roundToInt()
-                                val gapInt = (inset * (1f - l)).roundToInt().coerceIn(0, (w / 2).coerceAtLeast(0))
-                                val gapF = gapInt.toFloat()
-                                val fill = state.fillsBottom
-                                val clipH = if (l <= 0f && MochiSheetDetent.Medium in state.detents) {
-                                    if (state.height > 0f) {
-                                        (state.height - gapInt - state.mediumTop).coerceIn(1f, size.height.coerceAtLeast(1f))
-                                    } else {
-                                        size.height
-                                    }
+                            .then(
+                                if (isCentered) {
+                                    Modifier.centeredSheetSurface(state, color, centeredCornerPx)
                                 } else {
-                                    val t = state.top.value
-                                    if (!t.isNaN() && t < state.height) {
-                                        val frame = sheetFrame(state.width, state.height.roundToInt(), t, l, inset)
-                                        val movingH = (state.height - highestTop()).coerceAtLeast(0f).roundToInt()
-                                        val visH = sheetSurfaceHeight(frame, movingH, fill).toFloat()
-                                        visH.coerceIn(0f, size.height)
-                                    } else {
-                                        size.height
+                                    Modifier.graphicsLayer {
+                                        // 可见裁切高度：半屏开合期间 largeness 恒为 0f，不读取 state.top.value，触发 0 次图层失效。
+                                        val l = state.largeness.coerceIn(0f, 1f)
+                                        val backVal = state.back.value
+                                        val b = 1f - BackShrink * backVal
+                                        val w = if (state.width > 0) state.width else size.width.roundToInt()
+                                        val gapInt = (inset * (1f - l)).roundToInt().coerceIn(0, (w / 2).coerceAtLeast(0))
+                                        val gapF = gapInt.toFloat()
+                                        val fill = state.fillsBottom
+                                        val clipH = if (l <= 0f && MochiSheetDetent.Medium in state.detents) {
+                                            if (state.height > 0f) {
+                                                (state.height - gapInt - state.mediumTop).coerceIn(1f, size.height.coerceAtLeast(1f))
+                                            } else {
+                                                size.height
+                                            }
+                                        } else {
+                                            val t = state.top.value
+                                            if (!t.isNaN() && t < state.height) {
+                                                val frame = sheetFrame(state.width, state.height.roundToInt(), t, l, inset)
+                                                val movingH = (state.height - highestTop()).coerceAtLeast(0f).roundToInt()
+                                                val visH = sheetSurfaceHeight(frame, movingH, fill).toFloat()
+                                                visH.coerceIn(0f, size.height)
+                                            } else {
+                                                size.height
+                                            }
+                                        }
+                                        // 预测性返回往可见底边中间缩小；正常开合和换档保持 1:1 清晰排版
+                                        scaleX = b
+                                        scaleY = b
+                                        transformOrigin = TransformOrigin(
+                                            0.5f,
+                                            if (backVal > 0f) (clipH / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f) else 0f,
+                                        )
+                                        // 首次停稳后保留直达底边的同一表面，上拉回弹不重新裁出圆角和空隙；
+                                        // 左右外缝由硬件裁切按 [gap, w - gap] 逐帧连续平滑收窄/外扩，外壳宽度恒定全屏零重测；
+                                        // 动画期间仅量化尺寸以复用裁剪路径，始终保持 G2 连续圆角。
+                                        val rTl = (maxOf(corners.topLeft, fallback) - gapInt).coerceIn(0f, topMaximum)
+                                        val rTr = (maxOf(corners.topRight, fallback) - gapInt).coerceIn(0f, topMaximum)
+                                        val rBr = if (fill) 0f else (maxOf(corners.bottomRight, fallback) - gapInt).coerceAtLeast(0f)
+                                        val rBl = if (fill) 0f else (maxOf(corners.bottomLeft, fallback) - gapInt).coerceAtLeast(0f)
+                                        shape = surfaceClipCache.get(
+                                            gapF,
+                                            0f,
+                                            (size.width - gapF).coerceAtLeast(gapF),
+                                            clipH,
+                                            rTl,
+                                            rTr,
+                                            rBr,
+                                            rBl,
+                                            fast = state.inTransition,
+                                        )
+                                        clip = true
+                                        // 不加系统高度投影，避免轮廓后面出现另一道偏灰的圆角硬边。
+                                        shadowElevation = 0f
                                     }
-                                }
-                                // 预测性返回往可见底边中间缩小；正常开合和换档保持 1:1 清晰排版
-                                scaleX = b
-                                scaleY = b
-                                transformOrigin = TransformOrigin(
-                                    0.5f,
-                                    if (backVal > 0f) (clipH / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f) else 0f,
-                                )
-                                // 首次停稳后保留直达底边的同一表面，上拉回弹不重新裁出圆角和空隙；
-                                // 左右外缝由硬件裁切按 [gap, w - gap] 逐帧连续平滑收窄/外扩，外壳宽度恒定全屏零重测；
-                                // 动画期间仅量化尺寸以复用裁剪路径，始终保持 G2 连续圆角。
-                                val rTl = (maxOf(corners.topLeft, fallback) - gapInt).coerceIn(0f, topMaximum)
-                                val rTr = (maxOf(corners.topRight, fallback) - gapInt).coerceIn(0f, topMaximum)
-                                val rBr = if (fill) 0f else (maxOf(corners.bottomRight, fallback) - gapInt).coerceAtLeast(0f)
-                                val rBl = if (fill) 0f else (maxOf(corners.bottomLeft, fallback) - gapInt).coerceAtLeast(0f)
-                                shape = surfaceClipCache.get(
-                                    gapF,
-                                    0f,
-                                    (size.width - gapF).coerceAtLeast(gapF),
-                                    clipH,
-                                    rTl,
-                                    rTr,
-                                    rBr,
-                                    rBl,
-                                    fast = state.inTransition,
-                                )
-                                clip = true
-                                // 不加系统高度投影，避免轮廓后面出现另一道偏灰的圆角硬边。
-                                shadowElevation = 0f
-                            }
+                                },
+                            )
                             .then(
                                 if (glass == null) {
                                     Modifier.drawBehind {
@@ -1196,7 +1425,7 @@ public fun MochiSheet(
                             .pointerInput(Unit) { detectTapGestures { } }
                             .trackWheelScrollInput()
                             .nestedScroll(sheetScroll)
-                            // 小横条浮在顶部中间，不占位置：头部按钮才能贴着圆角放（和圆角同心）
+                            // 小横条浮在顶部中间（平板居中模态不显示抓手横条），不占位置：头部按钮才能贴着圆角放（和圆角同心）
                             .drawWithContent {
                                 drawContent()
                                 if (grabberPath != null) {
@@ -1254,23 +1483,41 @@ public fun MochiSheet(
                     }
                 },
             ) { ms, c ->
-                // 外壳按当前面板宽度测量，拖动期间不重排文字。
-                // 左右外缝由外壳 graphicsLayer 硬件裁切 + 玻璃 fillMerge + 纯色绘制逐帧连续平滑过渡。
-                val effHeight = if (state.height > 0f) state.height else c.maxHeight.toFloat()
-                val effMediumTop = maxOf(effHeight * 0.5f, state.largeTop)
-                val hasLarge = MochiSheetDetent.Large in state.detents
-                val effHighestTop = if (hasLarge) state.largeTop else effMediumTop
-                val movingHeight = (effHeight - effHighestTop).coerceAtLeast(1f).roundToInt()
-                // 含全屏档位的面板外壳预留上拉与弹簧过冲余量直达物理底边之下，彻底消除快速上冲越过 largeTop 时底部缺失一截，
-                // 同时避免停稳后 bottomFilled 翻转触发整棵子树二次测量；内层 Column 仍固定按 fixedContentHeight 测量。
-                val overpullHeadroom = if (hasLarge) (effHeight * 0.15f).roundToInt().coerceAtLeast(1) else 0
-                val sheetH = if (hasLarge || state.fillsBottom) (c.maxHeight + overpullHeadroom).coerceAtLeast(1) else movingHeight
-                val p = ms.single().measure(Constraints.fixed(c.maxWidth, sheetH))
-                // 垂直位置与键盘抬起都在摆放阶段读取（逐帧跟着动画与键盘走，不重新测量面板）
-                layout(c.maxWidth, c.maxHeight) {
-                    val t = state.top.value
-                    val y = if (t.isNaN()) c.maxHeight else t.roundToInt().coerceAtMost(c.maxHeight)
-                    p.place(0, y - keyboardLift())
+                if (isCentered) {
+                    val frame = centeredSheetFrame(
+                        windowWidth = c.maxWidth,
+                        windowHeight = c.maxHeight,
+                        maxWidth = centeredMaxWPx,
+                        maxHeight = centeredMaxHPx,
+                        margin = centeredMarginPx,
+                        statusTop = statusTop,
+                        navigationBottom = navigationBottom,
+                    )
+                    val p = ms.single().measure(Constraints.fixed(frame.width, frame.height))
+                    layout(c.maxWidth, c.maxHeight) {
+                        val t = state.top.value
+                        val y = if (t.isNaN()) c.maxHeight else t.roundToInt().coerceAtMost(c.maxHeight)
+                        p.place(frame.x, y - keyboardLift())
+                    }
+                } else {
+                    // 外壳恒定全屏宽度测量（零 Constraints 宽度抖动，彻底消灭形变期间整树重测与 HarfBuzz 文本重排）；
+                    // 左右外缝由外壳 graphicsLayer 硬件裁切 + 玻璃 fillMerge + 纯色绘制逐帧连续平滑过渡。
+                    val effHeight = if (state.height > 0f) state.height else c.maxHeight.toFloat()
+                    val effMediumTop = maxOf(effHeight * 0.5f, state.largeTop)
+                    val hasLarge = MochiSheetDetent.Large in state.detents
+                    val effHighestTop = if (hasLarge) state.largeTop else effMediumTop
+                    val movingHeight = (effHeight - effHighestTop).coerceAtLeast(1f).roundToInt()
+                    // 含全屏档位的面板外壳预留上拉与弹簧过冲余量直达物理底边之下，彻底消除快速上冲越过 largeTop 时底部缺失一截，
+                    // 同时避免停稳后 bottomFilled 翻转触发整棵子树二次测量；内层 Column 仍固定按 fixedContentHeight 测量。
+                    val overpullHeadroom = if (hasLarge) (effHeight * 0.15f).roundToInt().coerceAtLeast(1) else 0
+                    val sheetH = if (hasLarge || state.fillsBottom) (c.maxHeight + overpullHeadroom).coerceAtLeast(1) else movingHeight
+                    val p = ms.single().measure(Constraints.fixed(c.maxWidth, sheetH))
+                    // 垂直位置与键盘抬起都在摆放阶段读取（逐帧跟着动画与键盘走，不重新测量面板）
+                    layout(c.maxWidth, c.maxHeight) {
+                        val t = state.top.value
+                        val y = if (t.isNaN()) c.maxHeight else t.roundToInt().coerceAtMost(c.maxHeight)
+                        p.place(0, y - keyboardLift())
+                    }
                 }
             }
         }
@@ -1317,6 +1564,7 @@ private fun SheetGlassMotion(state: MochiSheetState) {
 }
 
 /** 预测性返回拖到底时面板缩小的比例 */
+
 private const val BackShrink = 0.1f
 
 /** 半屏时面板离屏幕边的距离 */
@@ -1324,6 +1572,9 @@ private val FloatInset: Dp = 8.dp
 
 /** 固定上限取自参考真机的 58dp - 10dp，不能按每台设备再减一次。 */
 private val SheetTopCornerMaximum: Dp = 48.dp
+
+@Composable
+internal fun isCenteredSheet(): Boolean = (LocalMochiSheetCorner.current as? SheetLayoutMetrics)?.centered == true
 
 /** 面板此刻的圆角（px），给 [MochiSheetHeader] 算同心位置 */
 internal val LocalMochiSheetCorner = staticCompositionLocalOf<(() -> Float)?> { null }
@@ -1334,25 +1585,30 @@ private class SheetLayoutMetrics(
     val floatingTopCorner: Float,
     val hasFloatingDetent: Boolean,
     val floatInsetPx: Float,
+    val centered: Boolean,
     val currentCorner: () -> Float,
     val currentGap: () -> Float,
     val navBottomInsetPx: () -> Int,
 ) : () -> Float {
+    val minConcentricInset: Dp get() = if (centered) 10.dp else 12.dp
+
     override fun invoke(): Float = currentCorner()
 }
 
-/** 面板头部按钮离面板边的距离：面板圆角 − 半个按钮（同心），最少 12dp（px） */
-private fun Density.sheetHeaderInset(corner: (() -> Float)?): Int {
+/** 面板头部按钮离面板边的距离：面板圆角 − 半个按钮（同心），底部面板最少 12dp、平板居中面板最少 10dp（px） */
+private fun Density.sheetHeaderInset(metrics: SheetLayoutMetrics?, corner: (() -> Float)?): Int {
     val item = MochiButtonDefaults.BarItemSize.roundToPx()
-    val r = corner?.invoke() ?: 32.dp.toPx()
-    return (r - item / 2f).roundToInt().coerceAtLeast(12.dp.roundToPx())
+    val r = (metrics?.currentCorner ?: corner)?.invoke() ?: 32.dp.toPx()
+    val minInset = (metrics?.minConcentricInset ?: 12.dp).roundToPx()
+    return (r - item / 2f).roundToInt().coerceAtLeast(minInset)
 }
 
 /** 按恒定全屏顶部圆角计算的稳定同心内缩（px），不读取动态 largeness，用于锁定 Header 高度与垂直间距。 */
 private fun Density.sheetStableTopInset(metrics: SheetLayoutMetrics?, corner: (() -> Float)?): Int {
     val item = MochiButtonDefaults.BarItemSize.roundToPx()
     val r = metrics?.stableTopCorner ?: corner?.invoke() ?: 32.dp.toPx()
-    return (r - item / 2f).roundToInt().coerceAtLeast(12.dp.roundToPx())
+    val minInset = (metrics?.minConcentricInset ?: 12.dp).roundToPx()
+    return (r - item / 2f).roundToInt().coerceAtLeast(minInset)
 }
 
 /**
@@ -1380,7 +1636,7 @@ private fun Density.sheetHeaderTitleSideGuard(metrics: SheetLayoutMetrics?, corn
 
 /**
  * 面板正文（放在 [MochiSheetHeader] 下面）：左右边和头部按钮的外沿对齐，和头部之间也留同样的距离——
- * 都是头部按钮的同心内缩（面板圆角 − 22dp，最少 12dp），圆角变化时跟着变（只重新摆放）。
+ * 都是头部按钮的同心内缩（面板圆角 − 22dp，居中面板最少 10dp，底部面板最少 12dp），圆角变化时跟着变（只重新摆放）。
  * 头部本身不带下边距，正文不用它就会贴着关闭按钮、左右也和按钮对不齐。
  */
 @Composable
@@ -1529,7 +1785,7 @@ private val HeaderBandExtra: Dp = 8.dp
 
 /**
  * 面板头部（iOS 26 面板顶上那一排）：左右是 44dp 的顶栏按钮（[MochiBarIconButton] / [MochiBarButton]），中间是标题。
- * 按钮离面板左、右、上三条边的距离都是「面板圆角 − 22dp」（最少 12dp），所以按钮的圆和面板的圆角同心；
+ * 按钮离面板左、右、上三条边的距离都是「面板圆角 − 22dp」（居中面板最少 10dp，底部面板最少 12dp），所以按钮的圆和面板的圆角同心；
  * 屏幕圆角大的机型上按钮自动往里收。拖到全屏、圆角变化时位置跟着变（只重新摆放，不重组）。
  */
 @Composable
@@ -1569,7 +1825,7 @@ public fun MochiSheetHeader(
         // 左右按钮与标题的同心微移完全下沉到摆放阶段（纯摆放，0 次重测）。
         layout(c.maxWidth, lockedTop + rowH) {
             val gap = metrics?.currentGap?.invoke()?.roundToInt() ?: 0
-            val curInset = sheetHeaderInset(metrics?.currentCorner ?: corner)
+            val curInset = sheetHeaderInset(metrics, corner)
             val sideX = gap + curInset
             val topY = curInset.coerceAtMost(lockedTop)
             nav.place(sideX, topY + (rowH - nav.height) / 2)

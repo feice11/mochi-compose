@@ -54,6 +54,7 @@ internal fun GlassCells(
     items: ImmutableList<MochiTabItem>,
     tint: () -> Color,
     behavior: MochiTabBarBehavior,
+    textOnly: Boolean,
     inline: Boolean,
     extras: FloatArray,
     colors: MochiTabBarColors,
@@ -70,6 +71,7 @@ internal fun GlassCells(
                     item,
                     tint,
                     behavior,
+                    textOnly,
                     inline,
                     extras[i],
                     { width(i) },
@@ -101,6 +103,7 @@ private fun GlassTabCell(
     item: MochiTabItem,
     tint: () -> Color,
     behavior: MochiTabBarBehavior,
+    textOnly: Boolean,
     inline: Boolean,
     extra: Float,
     width: () -> Float,
@@ -108,66 +111,9 @@ private fun GlassTabCell(
     colors: MochiTabBarColors,
     modifier: Modifier = Modifier,
 ) {
-    val labelStyle = rememberTabLabelStyle(inline)
-    val icon = @Composable {
-        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-            // iOS 26 玻璃底栏的图标选中、未选中都是实心的（SF Symbols 的 .fill），只靠颜色和选中块区分
-            (item.selectedIcon ?: item.icon)(tint())
-            MochiBadge(item.badge, badgeAnchor(item.badge), colors.badge, colors.onBadge)
-        }
-    }
-    if (inline) {
-        // 图标 + 右边的标签，整体在格子里居中；没选中时标签宽度是 0、图标居中
+    val labelStyle = rememberTabLabelStyle(inline, textOnly = textOnly)
+    if (textOnly) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            InlineTabCell(width = width, selectedness = selectedness, extra = extra, icon = icon) {
-                BasicText(
-                    item.label,
-                    style = labelStyle,
-                    color = tint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    softWrap = false,
-                )
-            }
-        }
-        return
-    }
-    // 只在选中时显示标签：没选中的图标在整格里居中，选中时往上让出标签的位置、标签模糊淡入（同纯色标签栏）
-    val shift = if (behavior.showLabels && behavior.selectedLabelOnly) LabelShift else 0.dp
-    val currentSelectedness by rememberUpdatedState(selectedness)
-    val settledVisible by remember(shift) {
-        derivedStateOf { shift <= 0.dp || currentSelectedness() >= 0.999f }
-    }
-    val settledHidden by remember(shift) {
-        derivedStateOf { shift > 0.dp && currentSelectedness() <= 0.001f }
-    }
-    Column(
-        modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (shift <= 0.dp || settledVisible) {
-            icon()
-        } else if (settledHidden) {
-            Box(Modifier.offset(y = shift)) { icon() }
-        } else {
-            Box(Modifier.graphicsLayer { translationY = shift.toPx() * (1f - currentSelectedness()) }) { icon() }
-        }
-        if (behavior.showLabels) {
-            val labelModifier = when {
-                shift <= 0.dp || settledVisible -> Modifier
-
-                settledHidden -> Modifier.drawWithContent {}
-
-                else ->
-                    Modifier
-                        .graphicsLayer {
-                            val s = currentSelectedness()
-                            mochiBlurAlpha(labelAlpha(s), labelBlur(s))
-                            translationY = shift.toPx() * (1f - s)
-                        }
-                        .mochiBlur { labelBlur(currentSelectedness()) }
-            }
             BasicText(
                 item.label,
                 style = labelStyle,
@@ -175,8 +121,79 @@ private fun GlassTabCell(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
-                modifier = labelModifier,
             )
+            MochiBadge(item.badge, badgeAnchor(item.badge), colors.badge, colors.onBadge)
+        }
+    } else {
+        val icon = @Composable {
+            Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+                // iOS 26 玻璃底栏的图标选中、未选中都是实心的（SF Symbols 的 .fill），只靠颜色和选中块区分
+                (item.selectedIcon ?: item.icon)(tint())
+                MochiBadge(item.badge, badgeAnchor(item.badge), colors.badge, colors.onBadge)
+            }
+        }
+        if (inline) {
+            // 图标 + 右边的标签，整体在格子里居中；没选中时标签宽度是 0、图标居中
+            Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                InlineTabCell(width = width, selectedness = selectedness, extra = extra, icon = icon) {
+                    BasicText(
+                        item.label,
+                        style = labelStyle,
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
+                    )
+                }
+            }
+        } else {
+            // 只在选中时显示标签：没选中的图标在整格里居中，选中时往上让出标签的位置、标签模糊淡入（同纯色标签栏）
+            val shift = if (behavior.showLabels && behavior.selectedLabelOnly) LabelShift else 0.dp
+            val currentSelectedness by rememberUpdatedState(selectedness)
+            val settledVisible by remember(shift) {
+                derivedStateOf { shift <= 0.dp || currentSelectedness() >= 0.999f }
+            }
+            val settledHidden by remember(shift) {
+                derivedStateOf { shift > 0.dp && currentSelectedness() <= 0.001f }
+            }
+            Column(
+                modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (shift <= 0.dp || settledVisible) {
+                    icon()
+                } else if (settledHidden) {
+                    Box(Modifier.offset(y = shift)) { icon() }
+                } else {
+                    Box(Modifier.graphicsLayer { translationY = shift.toPx() * (1f - currentSelectedness()) }) { icon() }
+                }
+                if (behavior.showLabels) {
+                    val labelModifier = when {
+                        shift <= 0.dp || settledVisible -> Modifier
+
+                        settledHidden -> Modifier.drawWithContent {}
+
+                        else ->
+                            Modifier
+                                .graphicsLayer {
+                                    val s = currentSelectedness()
+                                    mochiBlurAlpha(labelAlpha(s), labelBlur(s))
+                                    translationY = shift.toPx() * (1f - s)
+                                }
+                                .mochiBlur { labelBlur(currentSelectedness()) }
+                    }
+                    BasicText(
+                        item.label,
+                        style = labelStyle,
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        softWrap = false,
+                        modifier = labelModifier,
+                    )
+                }
+            }
         }
     }
 }

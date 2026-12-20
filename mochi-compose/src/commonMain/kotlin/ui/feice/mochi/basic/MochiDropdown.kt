@@ -291,6 +291,7 @@ internal fun DropdownCore(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     panelCornerRadius: Dp? = null,
     group: BarGroupHandle? = null,
+    onDismissComplete: (() -> Unit)? = null,
     buttonCornerRadius: Dp = MochiDropdownDefaults.ButtonCornerRadius,
     buttonContent: @Composable RowScope.() -> Unit,
 ) {
@@ -348,6 +349,7 @@ internal fun DropdownCore(
         onTap = onClick,
         keepAnchorInPlace = keepAnchorInPlace,
     )
+    SideEffect { engine.onDismissComplete = onDismissComplete }
     val controller = engine.controller
     val callbacks = engine.callbacks
     val glow = engine.glow

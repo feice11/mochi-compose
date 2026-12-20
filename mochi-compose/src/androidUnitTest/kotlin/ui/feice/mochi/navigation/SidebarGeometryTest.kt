@@ -29,4 +29,12 @@ class SidebarGeometryTest {
         // 慢慢拖（没超过阈值）仍按位置
         assertTrue(sidebarSettle(0.7f, -0.5f, 1f))
     }
+
+    @Test
+    fun dockedWidthMatchesIpadMiniPortraitAndLandscapeProportions() {
+        // 横屏 1133dp：1133 * 0.40 = 453.2dp -> 封顶 320dp
+        assertEquals(320f, sidebarWidth(1133f, 320f, MochiSidebarDefaults.DockedWidthFraction), 0.001f)
+        // 竖屏 744dp：744 * 0.40 = 297.6dp（与实测 296pt 对齐）
+        assertEquals(297.6f, sidebarWidth(744f, 320f, MochiSidebarDefaults.DockedWidthFraction), 0.01f)
+    }
 }

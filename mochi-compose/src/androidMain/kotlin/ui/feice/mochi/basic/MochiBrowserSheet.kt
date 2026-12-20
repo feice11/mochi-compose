@@ -107,6 +107,9 @@ public fun MochiBrowserSheet(
         color = solidSurface,
         grabber = behavior.grabber,
         hideNavigationBar = behavior.hideNavigationBar,
+        presentation = MochiSheetPresentation.Adaptive,
+        centeredMaxWidth = 936.dp,
+        centeredMaxHeight = 770.dp,
     ) {
         MochiBrowserView(
             state = state,

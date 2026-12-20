@@ -35,6 +35,7 @@ internal fun View.windowOriginOnScreen(): Offset {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal actual fun rememberSafeStatusBarTopPx(): Int {
+    if (LocalMochiIgnoreStatusBarInsets.current) return 0
     val density = LocalDensity.current
     val view = LocalView.current
     val rootTop = ViewCompat.getRootWindowInsets(view)

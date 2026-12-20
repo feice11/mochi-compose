@@ -148,6 +148,8 @@ internal class MochiEngine(
     /** 原位的入口此刻要不要自己画 */
     val anchorShown: Boolean get() = anchorStays && !overlayOwnsAnchor
 
+    internal var onDismissComplete: (() -> Unit)? = null
+
     internal fun hideOverlay() {
         overlayVisible = false
         overlayReady = false
@@ -155,6 +157,7 @@ internal class MochiEngine(
         overlayOwnsAnchor = false
         anchorDecided = false
         commitTick = null
+        onDismissComplete?.invoke()
     }
 }
 

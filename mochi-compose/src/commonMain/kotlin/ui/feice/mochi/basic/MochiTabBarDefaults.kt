@@ -121,6 +121,19 @@ public data class MochiTabBarBehavior(
 )
 
 /**
+ * 标签栏主胶囊左右两端内嵌的附加操作按钮（如 iPadOS 26 顶部标签栏左侧的侧边栏开关与右侧的搜索按钮）。
+ * @param onClick 点击回调
+ * @param contentDescription 无障碍读屏描述
+ * @param icon 按钮图标内容，参数为随当前玻璃或底栏明暗自适应的前景色
+ */
+@Immutable
+public class MochiTabBarAction(
+    public val onClick: () -> Unit,
+    public val contentDescription: String? = null,
+    public val icon: @Composable (tint: Color) -> Unit,
+)
+
+/**
  * 标签栏右边独立的搜索圆钮（iOS 26 的搜索标签）。
  * 点它 [onActiveChange] (true)：标签栏收成只显示当前标签的小圆，圆钮展开成搜索框并聚焦；
  * 点左边的小圆或按返回 [onActiveChange] (false) 原路缩回。
