@@ -2,6 +2,27 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/navbar.md)
 
+A title scaffold is a complete scrolling page with a top bar, a title and a place for the back button. The large title collapses into the bar as you scroll.
+
+## Quick example
+
+<!-- snippet: large-title -->
+```kotlin
+@Composable
+fun AboutScreen(version: String) {
+    MochiLargeTitleScaffold(
+        title = "About",
+        navigationIcon = { MochiBackButton() },
+    ) {
+        MochiListSection {
+            MochiListRow(title = "Version", value = version)
+        }
+    }
+}
+```
+
+## Overview
+
 `MochiLargeTitleScaffold` and `MochiCompactTitleScaffold` (plus their lazy variants and `MochiTitleBar` in `ui.feice.mochi.navigation`) provide top navigation bars for root tabs and pushed detail screens, coordinating scroll-edge fades (`mochiScrollEdgeFade`, `ui.feice.mochi.effect.mask.mochiScrollEdgeBlur`, and `ui.feice.mochi.theme.MochiScrollEdge` / `MochiTopBarStyle`) and embedded search bars (`ui.feice.mochi.basic.MochiSearchBar`). When `MochiTheme.materials.controlGlass` is enabled, top-bar action buttons and a `MochiSearchBar` placed inside a bar sample the recorded backdrop as liquid glass; scroll-edge blur and translucent fill follow `MochiTheme.materials.scrollEdge`.
 
 ## Default title policy

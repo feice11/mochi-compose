@@ -1,5 +1,14 @@
 # Changelog / 更新日志
 
+## Unreleased
+
+No public API changes. / 公开接口无变化。
+
+- Added a [Getting started](docs/guide/getting-started.md) tutorial and short examples at the top of the button, list, sheet, title and tab bar pages. The README and integration guide are easier to scan.
+  新增[快速开始](docs/zh_CN/guide/getting-started.md)教程，按钮、列表、底部面板、标题和标签栏文档开头补充最小用法。README 与应用接入规范更容易查阅。
+- Public APIs are now checked against the latest release in CI. See [API stability](docs/guide/api-stability.md).
+  CI 会将公开接口与最近的发布版本比较。见 [API 稳定性](docs/zh_CN/guide/api-stability.md)。
+
 ## 0.6.0 — 2026-12-19
 
 - Added a native Windows build of the catalog that needs no Java runtime. It shares pages and components with the other targets. The native modules are not published to Maven Central. See [Windows native build](docs/guide/windows-native.md).

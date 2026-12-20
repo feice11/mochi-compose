@@ -1,0 +1,2 @@
+# Public API breaks approved by the maintainer for the next release, one line per entry.
+# Copy lines from .github/scripts/check_api_compat.py. Clear this file after the release.

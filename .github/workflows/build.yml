@@ -11,9 +11,15 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Check bilingual documentation and local links
+      - name: Check bilingual documentation and code examples
         run: python3 .github/scripts/check_docs.py
+
+      # 与最近的发布版本比较，公开接口被移除或改动就失败
+      - name: Check API compatibility with the latest release
+        run: python3 .github/scripts/check_api_compat.py
 
       - uses: actions/setup-java@v4
         with:

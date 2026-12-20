@@ -22,13 +22,18 @@ Mochi 支持 Android 壁纸动态取色和 Material 3 Expressive 形状，提供
 
 Mochi 以 Jetpack Compose（AndroidX）为主要目标。Compose Multiplatform 的 desktop 目标处于 Alpha 阶段，接口和行为可能在任何版本中变更。Maven Central 产物包含 desktop 变体。
 
-**试用当前分支的示例应用**　可[在 Windows 上运行](#windows-示例)或构建 Android 应用。进入「主题 → 语言」切换简体中文、English 或 Español。搜索「毛玻璃」可试用材质预设，在「关于 → 应用接入指南」可复制 Compose 示例。
+**先看看效果。** 下载[示例 APK](https://github.com/feice11/mochi-compose/releases/latest) 装到手机上，里面有每个组件的演示。Windows 版也在同一个页面下载。
+
+| 你想做什么 | 从这里开始 |
+|---|---|
+| 第一次使用 | [快速开始](docs/zh_CN/guide/getting-started.md)，照着做一个小应用 |
+| 找某个组件怎么用 | [组件目录](#组件) |
+| 在 Material 3 项目里逐页替换 | [Material 3 接入](docs/zh_CN/guide/material3.md) |
+| 升级前确认影响 | [API 稳定性](docs/zh_CN/guide/api-stability.md)与[更新日志](CHANGELOG.md) |
 
 ## 安装
 
-从 Material 3 逐页迁移时，可用 [`mochi-material3`](docs/zh_CN/guide/material3.md) 沿用现有主题。迁完后移除桥接模块。新接口见 [更新日志](CHANGELOG.md)。
-
-Maven Central 上的 Mochi `0.6.0` 适用于 AndroidX Compose（`minSdk` 23），并包含 Alpha 阶段的 desktop 变体。本项目使用 `compileSdk` 36 和 Kotlin 2.3。在 `settings.gradle.kts` 中启用 `mavenCentral()`，再将核心依赖添加到应用模块的 `build.gradle.kts`。
+在 `settings.gradle.kts` 的 `repositories` 里启用 `mavenCentral()`，然后在应用模块的 `build.gradle.kts` 里添加：
 
 ```kotlin
 dependencies {
@@ -36,48 +41,49 @@ dependencies {
 }
 ```
 
-图标和外观模块按需添加，各模块使用相同版本。
+需要 `minSdk` 23 或更高、`compileSdk` 36、Kotlin 2.3。下面的模块按需添加，版本号与核心保持一致。
 
-```kotlin
-dependencies {
-    implementation("io.github.feice11:mochi-icons:0.6.0")
-    implementation("io.github.feice11:mochi-ios:0.6.0")
-    implementation("io.github.feice11:mochi-nothing:0.6.0")
-}
-```
-
-**按版本选择骨架。** [0.6.0 应用骨架](https://github.com/feice11/mochi-compose/blob/v0.6.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) 使用 Lucide，请与上面的依赖配套。仍使用 Ionicons 的项目可参考 [0.3.0 骨架](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。旧版 `0.1.x` 仍使用 JitPack（`com.github.feice11:mochi-compose`）。
+| 模块 | 用途 |
+|---|---|
+| `io.github.feice11:mochi-icons` | Lucide 图标 |
+| `io.github.feice11:mochi-ios` | iOS 外观 |
+| `io.github.feice11:mochi-nothing` | Nothing 外观 |
+| `io.github.feice11:mochi-material3` | 沿用现有 Material 3 主题，逐页迁移 |
 
 ## 用法
 
-**先试一个设置项。** 下面的组件只需 `mochi-compose`。已有主题时，在 `MochiTheme` 中调用 `PlaybackSettings()`。单独试用时，可在 Activity 中写 `setContent { MochiTheme { PlaybackSettings() } }`。切换开关后旋转屏幕，观察选中状态是否保留。
+把组件放进 `MochiTheme` 就能显示。下面是一个带开关的设置项：
 
 ```kotlin
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import ui.feice.mochi.basic.MochiSwitch
-import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSection
-import ui.feice.mochi.theme.MochiTheme
-
-@Composable
-fun PlaybackSettings() {
-    var autoplay by rememberSaveable { mutableStateOf(false) }
-    MochiListSection(modifier = Modifier.safeDrawingPadding(), header = "播放") {
-        MochiListRow(
-            title = "自动播放下一集",
-            trailing = { MochiSwitch(checked = autoplay, onCheckedChange = { autoplay = it }) },
-        )
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        mochiEnableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            MochiTheme { PlaybackScreen() }
+        }
     }
 }
 ```
 
-**接入完整页面。** 按[应用接入规范](docs/zh_CN/guide/application-integration.md)、[手写组件指南](docs/zh_CN/guide/custom-controls.md)配置边到边布局、越界回弹、导航与共享顶栏。要启用液态玻璃，在根部 `MochiTheme` 设置 `materials = mochiGlassMaterials()`。要让玻璃栏折射下方滚动的内容，还需提供[背景采样源](docs/zh_CN/guide/effects.md)。
+<!-- snippet: playback -->
+```kotlin
+@Composable
+fun PlaybackScreen() {
+    var autoplay by rememberSaveable { mutableStateOf(false) }
+
+    MochiLargeTitleScaffold(title = "播放") {
+        MochiListSection {
+            MochiListRow(
+                title = "自动播放下一集",
+                trailing = { MochiSwitch(checked = autoplay, onCheckedChange = { autoplay = it }) },
+            )
+        }
+    }
+}
+```
+
+页面跳转、对话框、提示条和换颜色，见[快速开始](docs/zh_CN/guide/getting-started.md)。新项目也可以直接复制[应用骨架](https://github.com/feice11/mochi-compose/blob/v0.6.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
 
 ## 组件
 
@@ -99,8 +105,9 @@ fun PlaybackSettings() {
 
 | 分类 | 文档 |
 |---|---|
-| 构图 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
-| 接入 | [应用接入](docs/zh_CN/guide/application-integration.md)、[转场与预测性返回](docs/zh_CN/guide/navigation.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
+| 入门 | [快速开始](docs/zh_CN/guide/getting-started.md)、[应用接入规范](docs/zh_CN/guide/application-integration.md)、[API 稳定性](docs/zh_CN/guide/api-stability.md) |
+| 设计 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
+| 进阶 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
 | Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
@@ -110,7 +117,7 @@ fun PlaybackSettings() {
 
 ## 兼容性
 
-本分支的 AndroidX 示例在所有支持的系统版本上都使用 AndroidX Compose。下表假设已提供背景源，档位为 `High` 或 `Extra`，使用 GLSL 时设备支持 OpenGL ES 3。回退规则见 [Android 版本支持](docs/zh_CN/guide/compatibility.md)。GLSL 功能尚未发布。Alpha 阶段的 desktop 目标使用 Skiko 和 SkSL。
+所有组件在 Android 6 及以上都能正常使用。系统越新，玻璃和模糊效果越完整，旧系统会自动换成更简单的外观，不用写判断。完整规则见 [Android 版本支持](docs/zh_CN/guide/compatibility.md)。
 
 | Android 版本（AndroidX） | 玻璃表面 | 配色与过渡 |
 |---|---|---|
@@ -121,7 +128,7 @@ fun PlaybackSettings() {
 
 API 29–32 需要折射与融合时，设置 `MochiGraphics.legacyFullLiquidGlass = true`（默认 `false`）。设置 `MochiGraphics.glslEnabled = false` 可关闭 GLSL。在 Android 13 及以上设置 `MochiGraphics.forceGlsl = true` 可与 AGSL 对照。这些开关都保留原有的 Compose 宿主与无障碍语义树。
 
-使用 `LocalMochiReduceMotion` 可在局部控制减弱动画。液态玻璃仍处于 Beta 阶段。升级次版本前，请在[更新日志](CHANGELOG.md)中查看不兼容改动与迁移步骤。
+使用 `LocalMochiReduceMotion` 可在局部控制减弱动画。液态玻璃仍处于 Beta 阶段。公开接口的改动规则见 [API 稳定性](docs/zh_CN/guide/api-stability.md)。
 
 ## 构建
 
@@ -151,6 +158,9 @@ desktop 目标处于 Alpha 阶段，主要用于预览组件和调试，不建�
 ./gradlew :example-desktop:run
 ```
 
+<details>
+<summary>窗口操作、打包与桌面接入</summary>
+
 窗口默认 420 × 840 dp，不超过桌面工作区，最小可缩至 320 × 400 dp。拖动标题栏移动窗口，双击可最大化或还原。目录支持鼠标滚轮滚动，也可以按 Tab 切换条目，按 Enter 打开。
 
 桌面应用可通过 [`MochiDesktopWindow`](docs/zh_CN/components/desktop-window.md) 一行接入原生窗口动画、分屏贴靠、红绿灯控制组、窗口级返回与模态遮罩联动，并可搭配 `MochiDesktopTopBar`、`MochiWindowTitleBar` 与 `MochiWindowTooltip` 构建一体式桌面顶栏导航。详见[示例入口](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt)与[桌面窗口示例页](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt)。
@@ -164,6 +174,8 @@ Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Seri
 ```
 
 分发时完整复制 `example-desktop/build/compose/binaries/main/app/Mochi/` 目录，保留其中的运行时。双击目录里的 `Mochi.exe` 即可启动。
+
+</details>
 
 示例目录也可以编译成不需要 Java 运行时的 Windows 原生程序，见 [Windows 原生版](docs/zh_CN/guide/windows-native.md)。
 

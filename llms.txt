@@ -3,6 +3,11 @@
 > Android UI components for Jetpack Compose. The core library provides grouped lists, navigation, continuous corners, spring motion and optional liquid glass without a `material3` dependency.
 > Read before building apps with Mochi. Select only the patterns and components your product actually needs; never add widgets just to cover the catalog. Explicit user instructions take precedence.
 
+## Start here
+
+- [Getting started](docs/guide/getting-started.md) / [快速开始](docs/zh_CN/guide/getting-started.md): a tutorial with complete, compiled code.
+- [API stability](docs/guide/api-stability.md) / [API 稳定性](docs/zh_CN/guide/api-stability.md): existing public APIs do not change in patch or minor releases.
+
 ## Targets
 
 - AndroidX Compose (`minSdk` 23, `compileSdk` 36) uses `setContent` on all supported versions. [Maven Central 0.6.0](README.md#installation) covers Android and the Alpha desktop variant.

@@ -2,6 +2,25 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/list.md)
 
+分组列表把设置项、键值和入口放进圆角卡片。`MochiListSection` 是卡片，`MochiListRow` 是其中一行。
+
+## 最小用法
+
+<!-- snippet: list-section -->
+```kotlin
+var bluetooth by remember { mutableStateOf(true) }
+
+MochiListSection(header = "网络") {
+    MochiListRow(title = "无线局域网", value = "已连接", chevron = true, onClick = { openWifi() })
+    MochiListRow(
+        title = "蓝牙",
+        trailing = { MochiSwitch(checked = bluetooth, onCheckedChange = { bluetooth = it }) },
+    )
+}
+```
+
+## 说明
+
 `MochiListSection` 与 `MochiListRow`（`ui.feice.mochi.list` 包）用于将设置项、导航入口与表单控件组织为内缩圆角分组卡片（尺寸与排版参照 iOS 26「设置」分组列表）。
 
 - **`MochiListSection`**：带可选上方小标题（`header`）与下方说明（`footer`）的圆角分组卡片（连续曲率圆角 `26dp`）。卡片默认使用 `MochiDefaults.groupedContainer()` 底色，置于 `MochiDefaults.groupedBackground()` 页面背景之上。行间绘制 `0.5dp` 细分隔线，左端对齐当前行的文字起点，右端延伸至卡片边缘；按住某一行时，其上下相邻的分隔线随按下高亮同步淡出与恢复。

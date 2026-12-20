@@ -22,13 +22,18 @@ Mochi pairs Android wallpaper colors and Material 3 Expressive shapes with iOS-s
 
 Mochi targets Jetpack Compose (AndroidX) first. The Compose Multiplatform desktop target is in Alpha. Its API and behavior may change in any release. The Maven Central artifacts include the desktop variant.
 
-**Try the demo from this branch.** [Run it on Windows](#windows-demo) or build the Android app. Choose **Theme → Language** for English, Español or 简体中文. Search for “Frosted” to try a glass preset, or open **About → Integration Guide** to copy Compose snippets.
+**See it first.** Install the [demo APK](https://github.com/feice11/mochi-compose/releases/latest), which shows every component. The Windows version is on the same page.
+
+| I want to… | Start here |
+|---|---|
+| Use Mochi for the first time | [Getting started](docs/guide/getting-started.md), a tutorial that builds a small app |
+| Look up a component | [Component list](#components) |
+| Move a Material 3 app over screen by screen | [Material 3](docs/guide/material3.md) |
+| Check what an upgrade affects | [API stability](docs/guide/api-stability.md) and the [changelog](CHANGELOG.md) |
 
 ## Installation
 
-During migration, [`mochi-material3`](docs/guide/material3.md) lets individual screens use the existing theme. Remove the bridge after migration. See the [changelog](CHANGELOG.md) for new APIs.
-
-Mochi `0.6.0` on Maven Central targets AndroidX Compose (`minSdk` 23) and includes the Alpha desktop variant. The project uses `compileSdk` 36 and Kotlin 2.3. Enable `mavenCentral()` in `settings.gradle.kts`, then add the core dependency to your app’s `build.gradle.kts`.
+Add `mavenCentral()` to `repositories` in `settings.gradle.kts`. Then add Mochi to your app module’s `build.gradle.kts`:
 
 ```kotlin
 dependencies {
@@ -36,81 +41,83 @@ dependencies {
 }
 ```
 
-Add icons or appearances as needed. Keep all modules on the same version.
+You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules below if you need them, and keep every module on the same version.
 
-```kotlin
-dependencies {
-    implementation("io.github.feice11:mochi-icons:0.6.0")
-    implementation("io.github.feice11:mochi-ios:0.6.0")
-    implementation("io.github.feice11:mochi-nothing:0.6.0")
-}
-```
-
-**Match the starter to your version.** Use the [0.6.0 starter](https://github.com/feice11/mochi-compose/blob/v0.6.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) with Lucide and the dependencies above. Projects on Ionicons can refer to the [0.3.0 starter](https://github.com/feice11/mochi-compose/blob/v0.3.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt). Legacy `0.1.x` builds use JitPack (`com.github.feice11:mochi-compose`).
+| Module | Use it for |
+|---|---|
+| `io.github.feice11:mochi-icons` | Lucide icons |
+| `io.github.feice11:mochi-ios` | iOS appearance |
+| `io.github.feice11:mochi-nothing` | Nothing appearance |
+| `io.github.feice11:mochi-material3` | Keeping an existing Material 3 theme while you migrate |
 
 ## Usage
 
-**Try one setting.** This composable only needs `mochi-compose`. Call `PlaybackSettings()` inside your existing `MochiTheme`, or use `setContent { MochiTheme { PlaybackSettings() } }` to try it on its own. Toggle the switch and rotate the device to check that the selection survives recreation.
+Put components inside `MochiTheme`. This example shows one setting with a switch:
 
 ```kotlin
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import ui.feice.mochi.basic.MochiSwitch
-import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.list.MochiListSection
-import ui.feice.mochi.theme.MochiTheme
-
-@Composable
-fun PlaybackSettings() {
-    var autoplay by rememberSaveable { mutableStateOf(false) }
-    MochiListSection(modifier = Modifier.safeDrawingPadding(), header = "Playback") {
-        MochiListRow(
-            title = "Play next episode automatically",
-            trailing = { MochiSwitch(checked = autoplay, onCheckedChange = { autoplay = it }) },
-        )
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        mochiEnableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            MochiTheme { PlaybackScreen() }
+        }
     }
 }
 ```
 
-**Build a screen.** The [application guide](docs/guide/application-integration.md), [Custom controls](docs/guide/custom-controls.md) covers edge-to-edge layout, overscroll, navigation and shared toolbars. To enable liquid glass, set `materials = mochiGlassMaterials()` on the root `MochiTheme`. A glass bar needs a [backdrop](docs/guide/effects.md) to sample as content scrolls behind it.
+<!-- snippet: playback -->
+```kotlin
+@Composable
+fun PlaybackScreen() {
+    var autoplay by rememberSaveable { mutableStateOf(false) }
+
+    MochiLargeTitleScaffold(title = "Playback") {
+        MochiListSection {
+            MochiListRow(
+                title = "Play next episode automatically",
+                trailing = { MochiSwitch(checked = autoplay, onCheckedChange = { autoplay = it }) },
+            )
+        }
+    }
+}
+```
+
+For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/getting-started.md). For a new project you can also copy the [app starter](https://github.com/feice11/mochi-compose/blob/v0.6.0/example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt).
 
 ## Components
 
 | Category | Reference |
 |---|---|
-| Navigation | [Titles and search](docs/components/navbar.md) · [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md) · [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [Desktop window](docs/components/desktop-window.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md) · [Toolbars](docs/components/toolbar.md) |
-| Lists | [Groups, editing and index](docs/components/list.md), [Editable grids](docs/components/editable-grid.md) · [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md) · [Scroll effects](docs/components/scroll-effects.md) |
-| Actions | [Buttons and groups](docs/components/button.md) · [Chips](docs/components/chip.md) · [Segmented control](docs/components/segmented.md) · [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
-| Values | [Horizontal and vertical sliders](docs/components/slider.md) · [Intensity slider](docs/components/intensity-slider.md) · [Stepper](docs/components/stepper.md) |
-| Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md) · [Composer and attachments](docs/components/composer-bar.md) · [Edit menu](docs/components/edit-menu.md) |
-| Menus | [Dropdown](docs/components/dropdown.md) · [Context menu and preview](docs/components/context-menu.md) · [Popovers and radial menus](docs/components/popover.md) |
-| Feedback | [Dialogs](docs/components/dialog.md) · [Toast queues, undo and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md) · [Notification stack](docs/components/card-stack.md) |
-| Sheets | [Bottom sheets and lazy lists](docs/components/sheet.md) · [Sharing](docs/components/share-sheet.md) · [Browser](docs/components/browser-sheet.md) |
-| Pickers | [Wheels, date and time](docs/components/picker.md) · [Calendar](docs/components/calendar.md) · [Color](docs/components/color-picker.md) · [Selection cards](docs/components/select-frame.md) |
-| Display | [Carousel](docs/components/pager.md) · [Lightbox and lens](docs/components/spotlight.md) · [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md) · [Charts](docs/components/chart.md) |
-| Graphics | [Icons](docs/components/icons.md) · [Symbol effects](docs/components/symbol-effects.md) · [Privacy masking](docs/components/privacy.md) · [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
+| Navigation | [Titles and search](docs/components/navbar.md), [Tab bar](docs/components/tabbar.md), [Page tabs](docs/components/tab-row.md), [Sidebar](docs/components/sidebar.md), [Navigation rail](docs/components/navigation-rail.md), [Desktop window](docs/components/desktop-window.md), [List and detail](docs/components/list-detail.md), [Guided actions](docs/components/guide-host.md), [Toolbars](docs/components/toolbar.md) |
+| Lists | [Groups, editing and index](docs/components/list.md), [Editable grids](docs/components/editable-grid.md), [Refresh and progress](docs/components/refresh.md), [Task progress](docs/components/task-progress-card.md), [Marquee text](docs/components/marquee-text.md), [Scroll effects](docs/components/scroll-effects.md) |
+| Actions | [Buttons and groups](docs/components/button.md), [Chips](docs/components/chip.md), [Segmented control](docs/components/segmented.md), [Switches and tri-state checkboxes](docs/components/switch.md), [Radio button](docs/components/radio-button.md) |
+| Values | [Horizontal and vertical sliders](docs/components/slider.md), [Intensity slider](docs/components/intensity-slider.md), [Stepper](docs/components/stepper.md) |
+| Input | [Text field](docs/components/textfield.md), [Integer field](docs/components/int-field.md), [Suggestion field](docs/components/suggestion-field.md), [Composer and attachments](docs/components/composer-bar.md), [Edit menu](docs/components/edit-menu.md) |
+| Menus | [Dropdown](docs/components/dropdown.md), [Context menu and preview](docs/components/context-menu.md), [Popovers and radial menus](docs/components/popover.md) |
+| Feedback | [Dialogs](docs/components/dialog.md), [Toast queues, undo and banners](docs/components/toast.md), [Tooltip](docs/components/tooltip.md), [Notification stack](docs/components/card-stack.md) |
+| Sheets | [Bottom sheets and lazy lists](docs/components/sheet.md), [Sharing](docs/components/share-sheet.md), [Browser](docs/components/browser-sheet.md) |
+| Pickers | [Wheels, date and time](docs/components/picker.md), [Calendar](docs/components/calendar.md), [Color](docs/components/color-picker.md), [Selection cards](docs/components/select-frame.md) |
+| Display | [Carousel](docs/components/pager.md), [Lightbox and lens](docs/components/spotlight.md), [Badges, avatars and gauges](docs/components/badge.md), [Log view](docs/components/log-view.md), [Charts](docs/components/chart.md) |
+| Graphics | [Icons](docs/components/icons.md), [Symbol effects](docs/components/symbol-effects.md), [Privacy masking](docs/components/privacy.md), [Shapes and morphing](docs/components/shapes.md), [Surface and dividers](docs/components/surface.md) |
 
 ## Guides
 
 | Category | Reference |
 |---|---|
-| Plan | [Design philosophy](docs/guide/philosophy.md) · [Design principles](docs/guide/design-principles.md) · [Layout from content](docs/guide/layout-patterns.md), [Wide screens and landscape](docs/guide/wide-screens.md) · [Draft mode](docs/guide/draft-mode.md) |
-| Integrate | [Application integration](docs/guide/application-integration.md) · [Transitions and predictive back](docs/guide/navigation.md) · [Lint checks](docs/guide/lint.md) |
+| Start | [Getting started](docs/guide/getting-started.md), [Integration guide](docs/guide/application-integration.md), [API stability](docs/guide/api-stability.md) |
+| Design | [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md), [Layout from content](docs/guide/layout-patterns.md), [Wide screens and landscape](docs/guide/wide-screens.md), [Draft mode](docs/guide/draft-mode.md) |
+| Go further | [Transitions and predictive back](docs/guide/navigation.md), [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |
 | Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
-| Style | [Theme and materials](docs/guide/theme.md) · [iOS](docs/guide/ios-theme.md) · [Nothing](docs/guide/nothing-theme.md) |
-| Animate | [Spring system](docs/guide/spring-system.md) · [Effects](docs/guide/effects.md) · [Content transitions and streaming text](docs/guide/content-transitions.md) · [Overscroll](docs/guide/overscroll.md) |
-| Extend | [Adding a component](docs/guide/adding-components.md) · [Android support](docs/guide/compatibility.md) · [Windows native build](docs/guide/windows-native.md) |
+| Style | [Theme and materials](docs/guide/theme.md), [iOS](docs/guide/ios-theme.md), [Nothing](docs/guide/nothing-theme.md) |
+| Animate | [Spring system](docs/guide/spring-system.md), [Effects](docs/guide/effects.md), [Content transitions and streaming text](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md) |
+| Extend | [Adding a component](docs/guide/adding-components.md), [Android support](docs/guide/compatibility.md), [Windows native build](docs/guide/windows-native.md) |
 
 Give your coding assistant [llms.txt](llms.txt) for the project index. Say `draft mode` to agree on the focal point, navigation and omissions in a wireframe before implementation.
 
 ## Compatibility
 
-This branch uses AndroidX Compose on every supported Android version. The table assumes a backdrop, `High` or `Extra`, and OpenGL ES 3 for GLSL. See [Android support](docs/guide/compatibility.md) for fallbacks. GLSL is unreleased. The Alpha desktop target uses Skiko and SkSL.
+Every component works on Android 6 and later. Newer versions show fuller glass and blur effects. Older ones switch to a simpler look automatically, so you don’t need version checks. See [Android support](docs/guide/compatibility.md) for the full rules.
 
 | Android (AndroidX) | Glass surfaces | Color and motion |
 |---|---|---|
@@ -121,7 +128,7 @@ This branch uses AndroidX Compose on every supported Android version. The table 
 
 For refraction and fusion on API 29–32, set `MochiGraphics.legacyFullLiquidGlass = true` (default `false`). Set `MochiGraphics.glslEnabled = false` to disable GLSL. On Android 13+, set `MochiGraphics.forceGlsl = true` to compare it with AGSL. These settings leave the Compose host and accessibility tree in place.
 
-Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid glass is in beta. Before upgrading between minor versions, check the [changelog](CHANGELOG.md) for source changes and migration steps.
+Use `LocalMochiReduceMotion` to override reduced motion within a subtree. Liquid glass is in beta. See [API stability](docs/guide/api-stability.md) for how public APIs change.
 
 ## Building
 
@@ -151,6 +158,9 @@ The desktop target is in Alpha. Use it to preview and debug components, not in p
 ./gradlew :example-desktop:run
 ```
 
+<details>
+<summary>Window controls, packaging and desktop apps</summary>
+
 The window opens at up to 420 × 840 dp and fits the desktop work area. Its minimum size is 320 × 400 dp. Drag the title bar to move the window or double-click to maximize and restore it. Use the mouse wheel to scroll the catalog or Tab to move between entries. Press Enter to open the focused entry.
 
 Desktop apps can use [`MochiDesktopWindow`](docs/components/desktop-window.md) for native window animations, Aero Snap, theme-aware traffic lights, window-level back shortcuts, and synchronized modal dimming, paired with `MochiDesktopTopBar`, `MochiWindowTitleBar`, and `MochiWindowTooltip`. See the [desktop entry point](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt) and [DesktopWindowPage.kt](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt).
@@ -164,6 +174,8 @@ To build a portable copy, run the following command.
 ```
 
 Copy the entire `example-desktop/build/compose/binaries/main/app/Mochi/` directory, including its bundled runtime. Launch `Mochi.exe` inside that directory.
+
+</details>
 
 The catalog also builds as a native Windows app that needs no Java runtime. See [Windows native build](docs/guide/windows-native.md).
 

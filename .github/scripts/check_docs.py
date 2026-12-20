@@ -1,7 +1,7 @@
 # Copyright 2026, mochi-compose contributors
 # SPDX-License-Identifier: Apache-2.0
 
-"""Check local Markdown links, bilingual page pairs and README coverage from the repo root."""
+"""Check local Markdown links, bilingual page pairs, README coverage and code snippets from the repo root."""
 
 import posixpath
 import re
@@ -66,6 +66,33 @@ for page in sorted(pages):
         errors.append(f"{page}: missing translation or link to {other}")
     if page not in links[index] or index not in links[page]:
         errors.append(f"{page}: check both links between this page and {index}")
+
+
+# Code after "<!-- snippet: name -->" must match the compiled source. Text and comments may be translated.
+def normalize(code):
+    return re.sub(r"\s*//.*", "", re.sub(r'"[^"]*"', '""', code)).strip()
+
+
+def dedent(match):
+    return re.sub(f"^{match[1]}", "", match[3], flags=re.M)
+
+
+SNIPPETS = "example/src/main/java/ui/feice/mochi/starter"
+snippets = {}
+for name in sorted(f for f in files if f.startswith(SNIPPETS) and f.endswith(".kt")):
+    source = Path(name).read_text(encoding="utf-8")
+    for match in re.finditer(r"^( *)// snippet: (\S+)\n(.*?)^ *// end snippet", source, re.M | re.S):
+        snippets[match[2]] = normalize(dedent(match))
+used = set()
+for name in sorted(sources):
+    source = Path(name).read_text(encoding="utf-8")
+    for match in re.finditer(r"<!-- snippet: (\S+) -->\n```kotlin\n(.*?)\n```", source, re.S):
+        used.add((match[1], name.startswith("docs/zh_CN/") or name.endswith(".zh-CN.md")))
+        if snippets.get(match[1]) != normalize(match[2]):
+            errors.append(f"{name}: snippet {match[1]} differs from the source in {SNIPPETS}")
+for name in snippets:
+    if not {(name, True), (name, False)} <= used:
+        errors.append(f"snippet {name}: use it in both languages or remove it")
 
 if errors:
     raise SystemExit("\n".join(errors))

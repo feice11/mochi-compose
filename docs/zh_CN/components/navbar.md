@@ -2,6 +2,27 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/navbar.md)
 
+标题骨架是一个完整的可滚动页面，包含顶栏、标题和返回按钮的位置。大标题在上滑时收进顶栏。
+
+## 最小用法
+
+<!-- snippet: large-title -->
+```kotlin
+@Composable
+fun AboutScreen(version: String) {
+    MochiLargeTitleScaffold(
+        title = "关于",
+        navigationIcon = { MochiBackButton() },
+    ) {
+        MochiListSection {
+            MochiListRow(title = "版本", value = version)
+        }
+    }
+}
+```
+
+## 说明
+
 `MochiLargeTitleScaffold` 与 `MochiCompactTitleScaffold`（及懒加载变体与紧凑顶栏 `MochiTitleBar`，位于 `ui.feice.mochi.navigation` 包）用于构建一级标签页与二级详情页的顶部导航栏，统筹滚动边缘渐隐与模糊（`mochiScrollEdgeFade`、`ui.feice.mochi.effect.mask.mochiScrollEdgeBlur` 及 `ui.feice.mochi.theme.MochiScrollEdge` / `MochiTopBarStyle`）以及栏内搜索框（`ui.feice.mochi.basic.MochiSearchBar`）。当 `MochiTheme.materials.controlGlass` 开启时，顶栏操作按钮与栏内搜索框自动取样背景渲染为液态玻璃；顶栏的边缘模糊与半透明底色随 `MochiTheme.materials.scrollEdge` 切换。
 
 ## 默认标题规则

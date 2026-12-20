@@ -2,44 +2,189 @@
 
 [指南](../../../README.zh-CN.md#指南)  /  [English](../../guide/application-integration.md)
 
+> 第一次使用 Mochi？先看[快速开始](getting-started.md)。本页用来查阅和在发布前核对，不需要从头读到尾。
+
+- 遇到具体场景，查[第 1 节](#1-应用基线与场景对照)。
+- 要让顶栏在页面切换时连续变形，看[第 2 节](#2-侧推页面的共享顶栏接入)。
+- 发布前，逐项核对[第 6 节](#6-上线检查清单)。
+
 本规范适用于用 Mochi 开发的 Android 应用。按实际需求选用组件，产品需求与平台规范优先。写界面前请结合[设计规范](design-principles.md)和[按内容排版](layout-patterns.md)阅读。修改组件库时请参考[新增组件](adding-components.md)。新建应用、新增页面或改版时，如果用户未提供设计，首次回复提醒一次可选的[草稿模式](draft-mode.md)。用户开启后再出线框草稿。
 
 ## 依赖与版本
 
 核心控件只用 Compose Foundation 和 UI，不需要 Compose Material 或 Material 3。应用可以完全不用 Material 3，也可以在迁移期间让两套组件共存。已有主题见[迁移对照表](material3.md)，自己画控件见[手写组件指南](custom-controls.md)。
 
-Mochi 遵循语义化版本。补丁版本修复问题，次版本增加兼容能力，不兼容变更要升级主版本。公开 API 先标 `@Deprecated` 并提供 `ReplaceWith`，至少再保留一个完整次版本。公开签名不暴露 alpha 依赖或实验 API 的类型。
+补丁版本和次版本不移除也不改动公开接口，见 [API 稳定性](api-stability.md)。
 
 ## 1. 应用基线与场景对照
 
-| 场景 | 接入方式与核心 API | 常见误区 |
-|---|---|---|
-| 应用根部 | 在根部统一接入 `MochiTheme`（集中配置配色、`LocalMochiControlPalette` 与 `MochiMaterials`，见下方「主题接入」；最外层 `MochiTheme` 自动同步状态栏与导航栏图标深浅，并在 Android 8.0+ 广色域屏幕上请求广色域窗口）；用 `ProvideMochiOverscroll` 包裹滚动内容；用 `rememberMochiNavigator` + `MochiNavHost` 管理页面栈 | 仅局部替换单个按钮，其余界面保留默认 Material 外观；将导航宿主放在 `MochiTheme` 之外 |
-| 大标题、搜索、下拉刷新 | 使用 `MochiLargeTitleScaffold`（或懒加载版 `MochiLazyLargeTitleScaffold`）与 `MochiSearchBar`；按需传入挂起函数 `onRefresh` | 手写顶栏遗漏大标题折叠、滚动边缘效果或下拉刷新；在外层额外嵌套竖向滚动容器 |
-| 正文含卡片外分组小标题 | 正文出现「配色」「主题色板」等卡片外分组小标题时，使用 `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold`（已有滚动容器时配合 `MochiTitleBar`），保留分组小标题，不放置独立正文大标题或空白占位；仅独立 `MochiTitleBar` 需要正文预留状态栏加顶栏高度；介绍卡片内部的标题不受影响 | 以是否存在说明文字或卡片作为判断条件；误删分组小标题；重复叠加顶部安全区内边距 |
-| 长页面（超出一屏） | 使用 `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold` 或 `LazyColumn` + `MochiTitleBar`；每个分组作为一项，行数较多的分组使用 `mochiListSection(key, header, footer)`（每行作为独立懒加载项组合，外观仍是一张完整圆角卡片）；列表项内的可编辑状态使用 `rememberSaveable`；页内嵌套滚动区域挂载 `mochiContainedScroll` | 长页面使用 `Column` + `verticalScroll` 导致主线程掉帧；把整页内容放进单个 `item`；每行各套一张 `MochiListCard`；项内状态只用 `remember` 导致滑出屏幕后丢失 |
-| 无卡片外分组小标题的目录首页 | 窗口高度达到 `480dp` 时初始展开大标题，上滑折叠进顶栏。窗口更矮时用紧凑标题。各标签独立保存滚动位置 | 为收起的大标题额外插入占位 |
-| 列表到详情的侧推 | 调用 `nav.push(route)`，前后两页都使用库内顶栏控件并配置稳定的语义 `navId` | 顶栏按钮外观正确但未登记 `navId`，转场时随旧页面一起滑出屏幕 |
-| 从卡片展开整页 | 在整张来源卡片上挂载 `mochiNavSource(key, cornerRadius, color)`，并以相同 `key` 调用 `nav.push(route, from = key)`；`color` 取卡片容器色（如 `MochiDefaults.groupedContainer()`）以衔接目标页背景，卡片配合 `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)` | 所有路由一律传 `from`；传入高饱和度封面色在转场中闪出整屏色块；使用裸 `clickable` 出现灰色水波纹；调用已废弃的 `mochiSharedElement` |
-| 返回导航 | 使用 `MochiBackButton`：在 `MochiNavHost` 内有返回栈时执行 `pop()`，位于根页或不在导航宿主内时自动转发给系统返回（关闭底部面板或结束 `Activity`）；需要长按历史菜单时传入 `history` 路由标题映射函数 | 在页面内重复注册冲突的返回拦截器；把返回按钮手写成普通点击图标 |
-| 顶栏操作组 | 同一侧相邻的两个及以上操作统一放入 `MochiBarGroup`：普通按钮用 `MochiBarGroupItem`，弹出菜单的项用 `MochiBarGroupDropdownItem`（菜单从整个胶囊长出）；仅单个操作时才单独使用 `MochiBarIconButton` 或 `MochiBarIconDropdown`；同时为外层组和组内子项配置 `navId` | 并排摆放多个独立圆形按钮；只给 `MochiBarGroup` 设 `navId` 漏掉子项；在 `navId` 前拼接路由名导致跨页无法配对 |
-| 正文并排按钮 | 同一行调节同一对象的成对操作（如加、减）放入 `MochiButtonGroup` 并统一使用玻璃或纯色样式；主次操作可搭配 `ProminentGlass` 与 `Glass`；通过 `MochiButtonDefaults.behavior(fuseGroup = ...)` 区分语义分组，为删除、清空等独立操作指定不同的 `fuseGroup` | 仅凭间距把语义无关的操作融球连接，或在同一对按钮里混用玻璃与纯色样式 |
-| 含 `WebView` 的页面 | 栏玻璃不取样 `WebView`：将 `WebView` 放在 `mochiBackdropSource` 之外（若顶栏需玻璃可向背景源提供静态网页截图）；外层设 `MochiNavHost(windowGlass = false)`，若菜单和底部面板仍需玻璃，在其外层通过 `LocalMochiBackdrop` 单独提供该静态背景源 | 把 `WebView` 放进玻璃取样源，在 Vulkan 渲染设备上触发渲染线程崩溃（毛玻璃、液态玻璃与玻璃菜单都会受影响） |
-| 正文玻璃按钮与纯色按钮 | 需要玻璃质感时指定 `style = MochiButtonStyle.ProminentGlass` 或 `Glass`（主题未启用控件玻璃时自动回退为 `Filled` / `Tonal`）；需要纯色时使用 `Filled` / `Tonal` / `Outlined` / `Text`（即使开启液态玻璃也保持纯色） | 期望 `Filled` 随主题自动变成玻璃；为了放一个纯色按钮去关闭全局玻璃开关或手绘背景 |
-| 局部子树关闭玻璃 | 使用 `MochiMaterialsScope(MochiMaterials()) { ... }` 仅覆盖该子树的材质，保留外层配色、字阶与控件配色 | 在局部子树外再套一层 `MochiTheme` 重置整套主题；在业务页面里按玻璃开关写条件分支 |
-| 栏内单个菜单按钮（「⋯」） | 使用 `MochiBarIconDropdown`（`44dp` 圆形，与 `MochiBarIconButton` 共用材质）；同一排的自定义搜索框使用 `MochiGlassSurface`，无玻璃时两者自动保持同一纯色底 | 用只含一项的 `MochiBarGroup`（呈椭圆胶囊）；同排搜索框与按钮各自手写高度和底色 |
-| 根页标签 | `MochiTabScaffold` 保留各标签状态与滚动位置，再次点击当前标签回顶。可用宽度达到 `600dp` 时从底栏切换为[侧栏](wide-screens.md)（`MochiNavigationRail`，默认 `PillPreset` 仅选中项显示文字，顶栏滚动边缘横跨贴边侧栏）。`LocalMochiBottomBarInset` 返回底栏高度，使用侧栏时为零。代码切页调用 `rememberMochiTabScaffoldState().select(index)`。仅特殊自定义布局才直接使用 `MochiTabBar` + `mochiHideWhenCovered()` | 手写 `when (tab)` 切换页面导致丢失滚动位置；在列表末尾硬编码 `Spacer(112.dp)`；只在部分标签页接入回顶 |
-| 多页底部面板 | 创建独立的 `MochiNavigator` 同时传给 `MochiSheet` 与面板内的 `MochiNavHost`（返回键先退面板子页再关面板）；内部 `MochiNavHost` 省略 `corners` 参数以自动继承面板转场圆角（全屏高度时顶部圆角、底部直角），顶栏配合 `MochiSheetHeader` | 按返回直接关掉整个面板；传 `MochiScreenCorners.None` 导致面板内侧推失去圆角；面板内侧推页漏接共享顶栏 |
-| 分组列表内容 | 页面背景用 `MochiDefaults.groupedBackground()`，卡片用 `MochiListSection` / `mochiListSection` / `MochiListCard`，设置项与键值行用 `MochiListRow`（数值取自 iOS 26.0（24A435）UIKit：最小行高 `52dp`、左右边距 `16dp`、卡片圆角 `26dp`；整行点击与单选/复选统一走 `MochiListRow` 的 `onClick`、`selected`、`toggleableState`、`role` 或 `MochiSelectableRow`） | 手写灰白底色；在带内边距的通用卡片里套裸 `Row`；在 `MochiListRow` 外层手挂带 `indication` 的 `clickable`、`selectable` 或 `toggleable` |
-| 行内状态标记 | 未读圆点放入 `MochiListRow` 的 `titleTrailing` 插槽；「置顶」「示例」等具名状态使用右下角 `status` 插槽中的 `MochiListStatusChip` | 把所有状态标签都塞在标题右侧，或挤占右侧日期与数值的基线位置 |
-| 操作与弹出菜单 | 复用 `MochiButton`、`MochiIconButton`、`MochiDropdown`、`MochiIconDropdown`、`MochiContextMenu` | 用 `.background(...)` 加 `.clickable(...)` 自拼控件，遗漏按压形变、拖出取消、按住滑选或二级子菜单返回栈 |
-| 提示条与确认框 | 在跨路由存活的层级持有 `rememberMochiToastState()` 与 `MochiToastHost`；破坏性或需确认的操作使用 `MochiDialog`（或 `MochiConfirmationDialog`） | 每次触发提示时重新创建 Host；把只读状态标签当成可点击按钮 |
-| 内容变换 | 文字替换用 `MochiBlurText`，图标切换用 `MochiMorphIcon` 或 `MochiBlurCrossfade`，显隐切换用 `MochiBlurVisibility`，离散计数变化用 `MochiCounterText` | 状态变化直接硬切；对滑块拖动等连续实时读数套用计数器追赶动画 |
-| 卡片高度变化 | `MochiListCard` 与 `MochiListSection` 默认内置 `Modifier.mochiAnimateHeight`；仅在手势或 `MochiBlurVisibility` 等已有逐帧高度动画驱动时传 `animateHeight = false` | 叠加两层高度弹簧导致外框滞后于内层尺寸；通过整层缩放来改变高度导致文字变形 |
-| 自定义滚动容器 | 继承外层 `ProvideMochiOverscroll`，并显式传入 `flingBehavior = MochiScrollDefaults.flingBehavior()`（标题骨架已自动配置） | 自写回弹物理或混用默认快速急停惯性，导致不同页面滚动手感割裂 |
-| 系统栏与屏幕圆角 | 在 `Activity.onCreate` 的 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`；系统栏图标对比度交由 `MochiTheme` 管理；使用骨架自带的安全区内边距与 `rememberMochiScreenCorners()` | 在每个页面手写 `isAppearanceLightStatusBars`；在骨架外重复叠加状态栏或导航栏内边距；把单一测试机型的屏幕圆角硬编码到所有容器 |
-| 大字号、禁用态与触感 | 使用 `MochiTheme.textStyles`、保持至少 `44dp` 点击热区、为纯图标控件补充 `contentDescription` 语义、传入真实的 `enabled = false`；复用组件内置触感与按压释放清理 | 仅把颜色调灰而未禁用点击；手势滑出边界或取消后卡在按下状态；在组件外叠加重复震动 |
-| 减弱动画与平台回退 | 遵循减弱动画设置，保持各项操作可用。Skiko 的玻璃使用 SkSL。AndroidX 在 API 33+ 使用 AGSL，在 API 29–32 默认使用毛玻璃。开启 `MochiGraphics.legacyFullLiquidGlass` 且支持 OpenGL ES 3 时使用 GLSL 折射。详见[回退规则](compatibility.md)。 | 绕过减弱动画设置强制播放循环动效，或因玻璃回退为纯色而禁用功能 |
+### 根部与系统
+
+#### 应用根部
+
+- 在根部统一接入 `MochiTheme`（集中配置配色、`LocalMochiControlPalette` 与 `MochiMaterials`，见下方「主题接入」；最外层 `MochiTheme` 自动同步状态栏与导航栏图标深浅，并在 Android 8.0+ 广色域屏幕上请求广色域窗口）。
+- 用 `ProvideMochiOverscroll` 包裹滚动内容。
+- 用 `rememberMochiNavigator` + `MochiNavHost` 管理页面栈。
+- **避免：**仅局部替换单个按钮，其余界面保留默认 Material 外观；将导航宿主放在 `MochiTheme` 之外。
+
+#### 系统栏与屏幕圆角
+
+- 在 `Activity.onCreate` 的 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`。
+- 系统栏图标对比度交由 `MochiTheme` 管理。
+- 使用骨架自带的安全区内边距与 `rememberMochiScreenCorners()`。
+- **避免：**在每个页面手写 `isAppearanceLightStatusBars`；在骨架外重复叠加状态栏或导航栏内边距；把单一测试机型的屏幕圆角硬编码到所有容器。
+
+#### 自定义滚动容器
+
+- 继承外层 `ProvideMochiOverscroll`，并显式传入 `flingBehavior = MochiScrollDefaults.flingBehavior()`（标题骨架已自动配置）。
+- **避免：**自写回弹物理或混用默认快速急停惯性，导致不同页面滚动手感割裂。
+
+#### 大字号、禁用态与触感
+
+- 使用 `MochiTheme.textStyles`、保持至少 `44dp` 点击热区、为纯图标控件补充 `contentDescription` 语义、传入真实的 `enabled = false`。
+- 复用组件内置触感与按压释放清理。
+- **避免：**仅把颜色调灰而未禁用点击；手势滑出边界或取消后卡在按下状态；在组件外叠加重复震动。
+
+#### 减弱动画与平台回退
+
+- 遵循减弱动画设置，保持各项操作可用。Skiko 的玻璃使用 SkSL。AndroidX 在 API 33+ 使用 AGSL，在 API 29–32 默认使用毛玻璃。开启 `MochiGraphics.legacyFullLiquidGlass` 且支持 OpenGL ES 3 时使用 GLSL 折射。详见[回退规则](compatibility.md)。
+- **避免：**绕过减弱动画设置强制播放循环动效，或因玻璃回退为纯色而禁用功能。
+
+### 页面标题与长列表
+
+#### 无卡片外分组小标题的目录首页
+
+- 窗口高度达到 `480dp` 时初始展开大标题，上滑折叠进顶栏。窗口更矮时用紧凑标题。各标签独立保存滚动位置。
+- **避免：**为收起的大标题额外插入占位。
+
+#### 大标题、搜索、下拉刷新
+
+- 使用 `MochiLargeTitleScaffold`（或懒加载版 `MochiLazyLargeTitleScaffold`）与 `MochiSearchBar`。
+- 按需传入挂起函数 `onRefresh`。
+- **避免：**手写顶栏遗漏大标题折叠、滚动边缘效果或下拉刷新；在外层额外嵌套竖向滚动容器。
+
+#### 正文含卡片外分组小标题
+
+- 正文出现「配色」「主题色板」等卡片外分组小标题时，使用 `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold`（已有滚动容器时配合 `MochiTitleBar`），保留分组小标题，不放置独立正文大标题或空白占位。
+- 仅独立 `MochiTitleBar` 需要正文预留状态栏加顶栏高度。
+- 介绍卡片内部的标题不受影响。
+- **避免：**以是否存在说明文字或卡片作为判断条件；误删分组小标题；重复叠加顶部安全区内边距。
+
+#### 长页面（超出一屏）
+
+- 使用 `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold` 或 `LazyColumn` + `MochiTitleBar`。
+- 每个分组作为一项，行数较多的分组使用 `mochiListSection(key, header, footer)`（每行作为独立懒加载项组合，外观仍是一张完整圆角卡片）。
+- 列表项内的可编辑状态使用 `rememberSaveable`。
+- 页内嵌套滚动区域挂载 `mochiContainedScroll`。
+- **避免：**长页面使用 `Column` + `verticalScroll` 导致主线程掉帧；把整页内容放进单个 `item`；每行各套一张 `MochiListCard`；项内状态只用 `remember` 导致滑出屏幕后丢失。
+
+### 打开页面与返回
+
+#### 列表到详情的侧推
+
+- 调用 `nav.push(route)`，前后两页都使用库内顶栏控件并配置稳定的语义 `navId`。
+- **避免：**顶栏按钮外观正确但未登记 `navId`，转场时随旧页面一起滑出屏幕。
+
+#### 从卡片展开整页
+
+- 在整张来源卡片上挂载 `mochiNavSource(key, cornerRadius, color)`，并以相同 `key` 调用 `nav.push(route, from = key)`。
+- `color` 取卡片容器色（如 `MochiDefaults.groupedContainer()`）以衔接目标页背景，卡片配合 `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)`。
+- **避免：**所有路由一律传 `from`；传入高饱和度封面色在转场中闪出整屏色块；使用裸 `clickable` 出现灰色水波纹；调用已废弃的 `mochiSharedElement`。
+
+#### 返回导航
+
+- 使用 `MochiBackButton`：在 `MochiNavHost` 内有返回栈时执行 `pop()`，位于根页或不在导航宿主内时自动转发给系统返回（关闭底部面板或结束 `Activity`）。
+- 需要长按历史菜单时传入 `history` 路由标题映射函数。
+- **避免：**在页面内重复注册冲突的返回拦截器；把返回按钮手写成普通点击图标。
+
+#### 根页标签
+
+- `MochiTabScaffold` 保留各标签状态与滚动位置，再次点击当前标签回顶。可用宽度达到 `600dp` 时从底栏切换为[侧栏](wide-screens.md)（`MochiNavigationRail`，默认 `PillPreset` 仅选中项显示文字，顶栏滚动边缘横跨贴边侧栏）。`LocalMochiBottomBarInset` 返回底栏高度，使用侧栏时为零。代码切页调用 `rememberMochiTabScaffoldState().select(index)`。仅特殊自定义布局才直接使用 `MochiTabBar` + `mochiHideWhenCovered()`。
+- **避免：**手写 `when (tab)` 切换页面导致丢失滚动位置；在列表末尾硬编码 `Spacer(112.dp)`；只在部分标签页接入回顶。
+
+#### 多页底部面板
+
+- 创建独立的 `MochiNavigator` 同时传给 `MochiSheet` 与面板内的 `MochiNavHost`（返回键先退面板子页再关面板）。
+- 内部 `MochiNavHost` 省略 `corners` 参数以自动继承面板转场圆角（全屏高度时顶部圆角、底部直角），顶栏配合 `MochiSheetHeader`。
+- **避免：**按返回直接关掉整个面板；传 `MochiScreenCorners.None` 导致面板内侧推失去圆角；面板内侧推页漏接共享顶栏。
+
+### 顶栏与按钮
+
+#### 顶栏操作组
+
+- 同一侧相邻的两个及以上操作统一放入 `MochiBarGroup`：普通按钮用 `MochiBarGroupItem`，弹出菜单的项用 `MochiBarGroupDropdownItem`（菜单从整个胶囊长出）。
+- 仅单个操作时才单独使用 `MochiBarIconButton` 或 `MochiBarIconDropdown`。
+- 同时为外层组和组内子项配置 `navId`。
+- **避免：**并排摆放多个独立圆形按钮；只给 `MochiBarGroup` 设 `navId` 漏掉子项；在 `navId` 前拼接路由名导致跨页无法配对。
+
+#### 栏内单个菜单按钮（「⋯」）
+
+- 使用 `MochiBarIconDropdown`（`44dp` 圆形，与 `MochiBarIconButton` 共用材质）。
+- 同一排的自定义搜索框使用 `MochiGlassSurface`，无玻璃时两者自动保持同一纯色底。
+- **避免：**用只含一项的 `MochiBarGroup`（呈椭圆胶囊）；同排搜索框与按钮各自手写高度和底色。
+
+#### 正文并排按钮
+
+- 同一行调节同一对象的成对操作（如加、减）放入 `MochiButtonGroup` 并统一使用玻璃或纯色样式。
+- 主次操作可搭配 `ProminentGlass` 与 `Glass`。
+- 通过 `MochiButtonDefaults.behavior(fuseGroup = ...)` 区分语义分组，为删除、清空等独立操作指定不同的 `fuseGroup`。
+- **避免：**仅凭间距把语义无关的操作融球连接，或在同一对按钮里混用玻璃与纯色样式。
+
+#### 正文玻璃按钮与纯色按钮
+
+- 需要玻璃质感时指定 `style = MochiButtonStyle.ProminentGlass` 或 `Glass`（主题未启用控件玻璃时自动回退为 `Filled` / `Tonal`）。
+- 需要纯色时使用 `Filled` / `Tonal` / `Outlined` / `Text`（即使开启液态玻璃也保持纯色）。
+- **避免：**期望 `Filled` 随主题自动变成玻璃；为了放一个纯色按钮去关闭全局玻璃开关或手绘背景。
+
+#### 局部子树关闭玻璃
+
+- 使用 `MochiMaterialsScope(MochiMaterials()) { ... }` 仅覆盖该子树的材质，保留外层配色、字阶与控件配色。
+- **避免：**在局部子树外再套一层 `MochiTheme` 重置整套主题；在业务页面里按玻璃开关写条件分支。
+
+### 列表与卡片
+
+#### 分组列表内容
+
+- 页面背景用 `MochiDefaults.groupedBackground()`，卡片用 `MochiListSection` / `mochiListSection` / `MochiListCard`，设置项与键值行用 `MochiListRow`（数值取自 iOS 26.0（24A435）UIKit：最小行高 `52dp`、左右边距 `16dp`、卡片圆角 `26dp`；整行点击与单选/复选统一走 `MochiListRow` 的 `onClick`、`selected`、`toggleableState`、`role` 或 `MochiSelectableRow`）。
+- **避免：**手写灰白底色；在带内边距的通用卡片里套裸 `Row`；在 `MochiListRow` 外层手挂带 `indication` 的 `clickable`、`selectable` 或 `toggleable`。
+
+#### 行内状态标记
+
+- 未读圆点放入 `MochiListRow` 的 `titleTrailing` 插槽。
+- 「置顶」「示例」等具名状态使用右下角 `status` 插槽中的 `MochiListStatusChip`。
+- **避免：**把所有状态标签都塞在标题右侧，或挤占右侧日期与数值的基线位置。
+
+#### 卡片高度变化
+
+- `MochiListCard` 与 `MochiListSection` 默认内置 `Modifier.mochiAnimateHeight`。
+- 仅在手势或 `MochiBlurVisibility` 等已有逐帧高度动画驱动时传 `animateHeight = false`。
+- **避免：**叠加两层高度弹簧导致外框滞后于内层尺寸；通过整层缩放来改变高度导致文字变形。
+
+### 菜单、提示与文字变化
+
+#### 操作与弹出菜单
+
+- 复用 `MochiButton`、`MochiIconButton`、`MochiDropdown`、`MochiIconDropdown`、`MochiContextMenu`。
+- **避免：**用 `.background(...)` 加 `.clickable(...)` 自拼控件，遗漏按压形变、拖出取消、按住滑选或二级子菜单返回栈。
+
+#### 提示条与确认框
+
+- 在跨路由存活的层级持有 `rememberMochiToastState()` 与 `MochiToastHost`。
+- 破坏性或需确认的操作使用 `MochiDialog`（或 `MochiConfirmationDialog`）。
+- **避免：**每次触发提示时重新创建 Host；把只读状态标签当成可点击按钮。
+
+#### 内容变换
+
+- 文字替换用 `MochiBlurText`，图标切换用 `MochiMorphIcon` 或 `MochiBlurCrossfade`，显隐切换用 `MochiBlurVisibility`，离散计数变化用 `MochiCounterText`。
+- **避免：**状态变化直接硬切；对滑块拖动等连续实时读数套用计数器追赶动画。
+
+### 网页
+
+#### 含 `WebView` 的页面
+
+- 栏玻璃不取样 `WebView`：将 `WebView` 放在 `mochiBackdropSource` 之外（若顶栏需玻璃可向背景源提供静态网页截图）。
+- 外层设 `MochiNavHost(windowGlass = false)`，若菜单和底部面板仍需玻璃，在其外层通过 `LocalMochiBackdrop` 单独提供该静态背景源。
+- **避免：**把 `WebView` 放进玻璃取样源，在 Vulkan 渲染设备上触发渲染线程崩溃（毛玻璃、液态玻璃与玻璃菜单都会受影响）。
 
 ### 主题接入：在根部接一次，页面里不写主题分支
 

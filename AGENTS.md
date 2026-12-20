@@ -40,6 +40,10 @@
 
 先读 [CONTRIBUTING](CONTRIBUTING.md)、设计规范和 [新增组件](docs/zh_CN/guide/adding-components.md)。新文件的位置按 CONTRIBUTING 的「工程结构」和「新文件放哪」。公开行为变更同步中英文文档与示例，保留既有用户改动。纯文档或未改变启动演示的接入骨架不需要递增演示版本。
 
+**公开 API 默认不改**：按 [API 稳定性](docs/zh_CN/guide/api-stability.md) 执行，能不动签名就不动，确需新增时只加不改并保留旧签名。移除、改名、改参数或改返回类型，以及改变已有接口的行为之前，必须先向用户说明改哪个接口、原因、影响和迁移办法，得到同意后再动手。每次交付都要列出新增、废弃和改动的公开接口，没有就写「公开接口无变化」。改完运行 `python .github/scripts/check_api_compat.py`。
+
+**文档写给人看**：按 [CONTRIBUTING](CONTRIBUTING.md) 的「文档和示例」，每页先用大白话说明用途，再给粘贴即用的短例子。
+
 验证范围服从当前用户要求。迭代时按 [CONTRIBUTING](CONTRIBUTING.md) 的「迭代时的快速验证」表只跑改动能影响到的检查（桌面界面调试可用 `:example-desktop:hotRunDesktop -Pmochi.startPage=<页名>`，多 worktree 共用构建锁时用 `hotRunDesktopAsync -Pmochi.hotAutoReload=false` 配 `:example-desktop:reload`），本地用 debug 构建，完整检查交给推送后的 CI；给子代理派活时也写明这一档。分别报告格式/编译、自动化测试和实机验收，不把编译成功写成视觉或交互验证通过。不因清单的通用建议擅自操作设备。
 
 本文件只作用于读取它的工作区；消费项目应在自己的开发说明里引用应用接入规范，不假设依赖中的 AGENTS 自动生效。

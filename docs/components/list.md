@@ -2,6 +2,25 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/list.md)
 
+A grouped list puts settings, values and links in a rounded card. `MochiListSection` is the card and `MochiListRow` is a row inside it.
+
+## Quick example
+
+<!-- snippet: list-section -->
+```kotlin
+var bluetooth by remember { mutableStateOf(true) }
+
+MochiListSection(header = "Network") {
+    MochiListRow(title = "Wi-Fi", value = "Connected", chevron = true, onClick = { openWifi() })
+    MochiListRow(
+        title = "Bluetooth",
+        trailing = { MochiSwitch(checked = bluetooth, onCheckedChange = { bluetooth = it }) },
+    )
+}
+```
+
+## Overview
+
 `MochiListSection` and `MochiListRow` (`ui.feice.mochi.list`) group settings, navigation entries, and form controls into inset rounded cards modeled on iOS 26 Settings and grouped tables.
 
 - **`MochiListSection`**: A rounded card (`26dp` continuous corner radius) with an optional `header` above and `footer` below. Cards default to `MochiDefaults.groupedContainer()` over a `MochiDefaults.groupedBackground()` page background. `0.5dp` hairline dividers between rows start at the row's text start inset and extend to the trailing card edge; pressing a row fades out both adjacent dividers in sync with the press highlight and fades them back in on release.

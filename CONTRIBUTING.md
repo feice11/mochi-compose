@@ -105,6 +105,10 @@ Keep Compose Material and Material 3 out of `mochi-compose`, `mochi-ios`, `mochi
 
 `mochi-compose`、`mochi-ios`、`mochi-nothing`、`mochi-icons` 在两端都不引入 Compose Material 或 Material 3。控件基于 Compose Foundation。已有 Material 主题的迁移代码放在可选的 `mochi-material3`。评审时核对依赖变更。
 
+**Existing public APIs do not change.** Add beside them and keep old signatures. Removing or changing one needs the maintainer’s approval first. List every API addition, deprecation or change in the pull request. `python .github/scripts/check_api_compat.py` compares the API with the latest release, and CI runs it. See [API stability](docs/guide/api-stability.md).
+
+**已有的公开 API 不改。** 只在旁边新增，并保留旧签名。移除或改动之前必须先得到维护者同意。新增、废弃或改动的接口都要在 Pull Request 里逐项列出。`python .github/scripts/check_api_compat.py` 会与最近的发布版本比较，CI 也会运行。见 [API 稳定性](docs/zh_CN/guide/api-stability.md)。
+
 Use semantic versioning. Patches fix bugs, minor releases add compatible APIs, and breaking changes require a major release. Mark a public API with `@Deprecated` and a usable `ReplaceWith` before removal. Keep it callable throughout at least the next minor series. For example, an API deprecated in 0.6 must remain available throughout 0.7. Keep types from alpha dependencies and experimental APIs out of public signatures, including generic arguments, receivers and callbacks. Check both source and each target's `.api` snapshot.
 
 遵循语义化版本。补丁版本修复问题，次版本增加兼容能力，不兼容变更要升级主版本。移除公开 API 前先标 `@Deprecated`，提供可用的 `ReplaceWith`，至少再保留一个完整次版本。比如 0.6 废弃的接口在整个 0.7 系列仍须可调用。公开签名不暴露 alpha 依赖或实验 API 的类型，泛型实参、接收者和回调也要检查。评审时对照源码和两端的 `.api` 快照。
@@ -133,6 +137,15 @@ Use semantic versioning. Patches fix bugs, minor releases add compatible APIs, a
   在 `mochi-compose` 或 `example` 中新增或重命名类后，运行 `./gradlew updateBaselineProfiles` 重新生成 `baseline-prof.txt`（打包工具不展开按包通配符，未覆盖的类在首次执行转场时可能退回解释执行而掉帧）。
 
 ## Docs and demo / 文档和示例
+
+Write for a developer who is new to Mochi. / 文档写给第一次接触 Mochi 的开发者。
+
+- Open each page with what the component does, in plain words, and a short example that works when pasted. Details, parameters and edge cases come later.
+  每页先用大白话说明组件做什么，再给一个粘贴就能用的短例子。细节、参数和边界情况放在后面。
+- Mark opening examples with `<!-- snippet: name -->` and keep their source in `example/src/main/java/ui/feice/mochi/starter/`. `check_docs.py` compares the two, so examples always compile.
+  开头的例子用 `<!-- snippet: 名称 -->` 标记，源码放在 `example/src/main/java/ui/feice/mochi/starter/`。`check_docs.py` 会核对两边一致，保证例子能编译。
+- Keep one idea per paragraph. Use a list when a table cell needs more than one sentence.
+  一段只讲一件事。表格单元格超过一句话时改用列表。
 
 When changing a component's public API, defaults, or visible behavior, update all of the following together:
 调整组件的公开 API、默认值或可见行为时，请同步更新以下内容：
@@ -189,13 +202,13 @@ Check only what the change can affect; every push runs the full suite in CI (`.g
 
 | Change / 改动 | Run locally / 本地运行 |
 |---|---|
-| Docs only / 只改文档 | Run `python .github/scripts/check_docs.py` for local links, translations and README coverage. / 无需构建，运行左侧命令检查本地链接、双语配对和 README 收录情况。 |
+| Docs only / 只改文档 | Run `python .github/scripts/check_docs.py` for local links, translations and README coverage. / 无需构建，运行左侧命令检查本地链接、双语配对、README 收录和例子代码。 |
 | Component code / 组件代码 | `./gradlew spotlessCheck :mochi-compose:compileDebugKotlinAndroid :mochi-compose:compileKotlinDesktop`, plus related tests / 再加相关测试：`./gradlew :mochi-compose:testDebugUnitTest --tests "*Xxx*"` |
 | Visible appearance / 外观 | `./gradlew :mochi-compose:testDebugUnitTest -Proborazzi.test.verify=true --tests "*ScreenshotTestClass*"` |
 | Shared demo page / 共享演示页 | `./gradlew :example:compileDebugKotlin :example-desktop:compileKotlin` |
 | Android demo or starter / Android 演示或骨架 | `./gradlew :example:compileDebugKotlin` (use `:example:assembleDebug` for installation / 要安装时才运行 `:example:assembleDebug`) |
 | Desktop demo / 桌面演示 | `./gradlew :example-desktop:compileKotlin` (`:example-desktop:hotRunDesktop -Pmochi.startPage=<Page>` for live UI checks / 界面联调用热重载直达页) |
-| Public API / 公开 API | Add `./gradlew apiCheck` (or `apiDump` for intentional changes) / 加 `apiCheck`，有意修改时 `apiDump` |
+| Public API / 公开 API | Add `./gradlew apiCheck` (`apiDump` after adding APIs) and `python .github/scripts/check_api_compat.py` / 加 `apiCheck`（新增接口后先 `apiDump`）与 `check_api_compat.py` |
 | Lint rules / Lint 规则 | `./gradlew :mochi-lint:test` |
 | Release builds, all screenshots, baseline profiles / 发布构建、全量截图、基线配置 | Leave to CI, or run before tagging a release / 交给 CI，或在打发布标签前运行 |
 

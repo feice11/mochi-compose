@@ -2,6 +2,26 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/tabbar.md)
 
+A tab bar switches between the main pages of your app. On wide screens it becomes a side rail.
+
+## Quick example
+
+<!-- snippet: tabs -->
+```kotlin
+val tabs = remember {
+    persistentListOf(
+        MochiTabItem("Home") { tint -> MochiLucideIcon("house", tint = tint) },
+        MochiTabItem("Settings") { tint -> MochiLucideIcon("settings", tint = tint) },
+    )
+}
+
+MochiTabScaffold(items = tabs) { index ->
+    if (index == 0) home() else settings()
+}
+```
+
+## Overview
+
 `MochiTabScaffold` (`ui.feice.mochi.navigation`) and `MochiTabBar` (`ui.feice.mochi.basic`) switch top-level app destinations along a floating bottom capsule bar on compact screens (automatically switching to a side rail at `600dp` or wider in `MochiTabScaffold`). `MochiTabBar` switches automatically between a solid metaball capsule and a liquid glass lens bar based on `MochiTheme.materials.bar`, supporting velocity-driven indicator deformation, press-and-slide scrubbing with haptic ticks, scroll-driven collapse into a single-icon pill, a detached search button, and a top accessory bar.
 
 In `MochiTabScaffold`, tapping across tabs expands labels only for the pages involved. Dragging still previews each tab. The old page stays visible during warm-up. Pages then share coverage so that switching again mid-transition does not expose the background.

@@ -2,44 +2,188 @@
 
 [Guides](../../README.md#guides)  /  [简体中文](../zh_CN/guide/application-integration.md)
 
+> New to Mochi? Start with [Getting started](getting-started.md). Use this page to look things up and to check your app before release. You don’t need to read it from start to finish.
+
+- For a specific situation, see [section 1](#1-application-baseline-and-scenario-map).
+- To make the top bar morph between pages, see section 2.
+- Before release, go through the checklist in section 6.
+
 This guide covers Android apps built with Mochi. Choose components for features your app needs. Product and platform requirements take precedence. Read [Design principles](design-principles.md) and [Layout from content](layout-patterns.md) before building screens. For changes to the library, see [Adding a component](adding-components.md). For a new app, screen or redesign without a supplied design, offer [draft mode](draft-mode.md) once in the first reply. Create a wireframe only if requested.
 
 ## Dependencies and versions
 
 Core controls use Compose Foundation and UI without Compose Material or Material 3. Apps can omit Material 3 entirely or run both sets of controls during migration. See the [migration table](material3.md) and [custom controls guide](custom-controls.md).
 
-Mochi follows semantic versioning. Patches fix bugs, minor releases add compatible APIs, and breaking changes require a major release. A public API marked `@Deprecated` includes a `ReplaceWith` and remains callable throughout at least the next minor series. Public signatures exclude types from alpha dependencies and experimental APIs.
+Patch and minor releases don’t remove or change public APIs. See [API stability](api-stability.md).
 
 ## 1. Application baseline and scenario map
 
-| Scenario | Integration approach and core APIs | Common mistakes |
-|---|---|---|
-| App root | Configure `MochiTheme` once at the root (centralizing colors, `LocalMochiControlPalette`, and `MochiMaterials`; see Theme integration below. The outermost `MochiTheme` synchronizes status and navigation bar icon contrast and requests a wide-color-gamut window on Android 8.0+ wide-gamut displays); wrap scrollable content in `ProvideMochiOverscroll`; manage page navigation with `rememberMochiNavigator` + `MochiNavHost` | Replacing isolated buttons while leaving the rest of the app in default Material styling; placing the navigation host outside `MochiTheme` |
-| Large title, search, pull-to-refresh | Use `MochiLargeTitleScaffold` (or `MochiLazyLargeTitleScaffold`) and `MochiSearchBar`; pass a suspend `onRefresh` callback where needed | Hand-building top bars that miss collapsing titles, scroll-edge effects, or pull-to-refresh; nesting an extra vertical scroll container |
-| Body organized by outside-card section headings | When body content has outside-card section headings (such as "Appearance" or "Color palette"), use `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold` (or `MochiTitleBar` with an existing scroll container), keep the section headings, and omit a separate body large title or blank placeholder; only standalone `MochiTitleBar` requires content to reserve status bar + bar height; headings inside an introduction card are unaffected | Using body copy or card presence as the criterion; deleting section headings; applying duplicate top safe-area insets |
-| Long page (exceeds one screen) | Use `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold`, or `LazyColumn` + `MochiTitleBar`; emit one section per list item, and use `mochiListSection(key, header, footer)` for sections with many rows (each row composes as its own lazy item while rendering inside one continuous rounded card); store editable item state with `rememberSaveable`; attach `mochiContainedScroll` to nested scroll areas | Using `Column` + `verticalScroll` on long screens and dropping frames on the main thread; putting an entire screen inside a single `item`; wrapping each row in its own `MochiListCard`; storing item state in plain `remember` so it resets when scrolled off-screen |
-| Catalog home without outside-card section headings | At window heights of `480dp` or more, start expanded and collapse on upward scroll. Shorter windows use the compact title. Keep per-tab scroll state | Adding a spacer for a hidden title |
-| List-to-detail push | Call `nav.push(route)` and use library toolbar controls with stable semantic `navId` values on both pages | Toolbar buttons look styled like Mochi but lack `navId`, sliding off-screen with the outgoing page |
-| Source-card transition | Attach `mochiNavSource(key, cornerRadius, color)` to the whole source card and call `nav.push(route, from = key)` with the same `key`; set `color` to the card's container fill (such as `MochiDefaults.groupedContainer()`) so it bridges cleanly into the destination background, and pair the card with `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)` | Passing `from` on every route; passing a saturated hero fill that flashes across a light or dark detail screen; using bare `clickable` with gray Material ripples; calling deprecated `mochiSharedElement` |
-| Back navigation | Use `MochiBackButton`: inside `MochiNavHost` with entries to pop it calls `pop()`, and at the root entry or outside a host it forwards to system back (dismissing a bottom sheet or finishing the `Activity`); pass a `history` route-to-title mapper when back-history long-press is needed | Registering competing back handlers inside screens; rebuilding the back button as a plain clickable icon |
-| Toolbar action groups | Place two or more adjacent actions on the same toolbar side inside `MochiBarGroup`: use `MochiBarGroupItem` for standard actions and `MochiBarGroupDropdownItem` for menu actions (the menu morphs out of the group capsule); use standalone `MochiBarIconButton` or `MochiBarIconDropdown` only for a single action; assign `navId` to both the outer group and each participating item | Placing multiple standalone circle buttons side by side; setting `navId` on `MochiBarGroup` while omitting item IDs; prefixing `navId` with route names so cross-page items never pair |
-| Adjacent buttons in page content | Place related controls operating on the same target (such as increment and decrement) inside `MochiButtonGroup` with matching glass or solid styles; pair `ProminentGlass` and `Glass` for primary and secondary roles; set distinct `MochiButtonDefaults.behavior(fuseGroup = ...)` keys on unrelated actions (such as delete or clear) | Fusing semantically unrelated actions by proximity alone, or mixing glass and solid styles within a paired control |
-| Pages containing a `WebView` | Never sample a `WebView` into bar glass: keep the `WebView` outside `mochiBackdropSource` (supplying a static page snapshot if bar glass is needed), set `MochiNavHost(windowGlass = false)`, and provide that snapshot source via `LocalMochiBackdrop` around menus and bottom sheets if they should remain glass | Placing a `WebView` inside a glass backdrop source, which crashes the render thread on Vulkan devices (affecting frosted bars, liquid glass, and glass menus alike) |
-| Glass vs. solid buttons in page content | Set `style = MochiButtonStyle.ProminentGlass` or `Glass` for glass buttons (which automatically fall back to `Filled` / `Tonal` when `MochiTheme.materials.controlGlass` is `null`); set `Filled`, `Tonal`, `Outlined`, or `Text` for solid buttons (which stay solid even when liquid glass is enabled) | Expecting `Filled` to turn into glass with the theme; disabling global glass or drawing custom backgrounds just to get a solid button |
-| Disabling glass for a subtree | Wrap the region in `MochiMaterialsScope(MochiMaterials()) { ... }` to override materials locally while keeping colors, typography, and control palettes intact | Nesting another `MochiTheme` that resets the entire theme; branching on glass switches inside page code |
-| Single menu button in a bar ("⋯") | Use `MochiBarIconDropdown` (`44dp` circle sharing the same material as `MochiBarIconButton`); wrap a same-row custom search bar in `MochiGlassSurface` so both share the same solid fallback fill when glass is off | Putting a single item inside `MochiBarGroup` (rendering an oval); maintaining separate heights and background colors for a search bar and adjacent bar buttons |
-| Root tabs | Use `MochiTabScaffold` for per-tab state, scroll position and reselect-to-top. It switches from bottom tabs to a [rail](wide-screens.md) (`MochiNavigationRail`, defaulting to `PillPreset` with `selectedLabelOnly = true` and top-bar scroll-edge extension across the docked rail) at `600dp` of usable width. `LocalMochiBottomBarInset` reports the bottom bar height or zero for a rail. Switch tabs in code with `rememberMochiTabScaffoldState().select(index)`. Use `MochiTabBar` + `mochiHideWhenCovered()` directly only for custom layouts | Swapping pages with `when (tab)` and losing scroll positions; hardcoding `Spacer(112.dp)` at the bottom of lists; wiring reselect-to-top on only some tabs |
-| Multi-page bottom sheet | Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` (back pops child routes before dismissing the sheet); omit `corners` on the inner `MochiNavHost` so it inherits sheet transition rounding (rounded top corners, square bottom corners at full height), and use `MochiSheetHeader` | Dismissing the entire sheet before popping child pages; passing `MochiScreenCorners.None` and losing push-transition corner rounding; omitting shared-toolbar registration inside the sheet |
-| Grouped list content | Use `MochiDefaults.groupedBackground()` for screen backgrounds, `MochiListSection` / `mochiListSection` / `MochiListCard` for grouped cards, and `MochiListRow` for settings and key-value rows (metrics read from iOS 26.0 (24A435) UIKit: `52dp` min row height, `16dp` horizontal padding, `26dp` card corner radius; wire whole-row taps and radio/checkbox toggles via `MochiListRow`'s `onClick`, `selected`, `toggleableState`, and `role`, or `MochiSelectableRow`) | Painting custom gray backgrounds; nesting bare `Row` composables inside a padded generic card; attaching external `clickable`, `selectable`, or `toggleable` modifiers with `indication` to `MochiListRow` |
-| Row status indicators | Put unread dots in `MochiListRow`'s `titleTrailing` slot; put named state chips (`MochiListStatusChip`) in the bottom-end `status` slot | Crowding all status badges next to the title, or pushing trailing dates and values off their baseline |
-| Actions and menus | Use `MochiButton`, `MochiIconButton`, `MochiDropdown`, `MochiIconDropdown`, and `MochiContextMenu` | Combining `.background(...)` with `.clickable(...)` manually and losing press deformation, drag-out cancellation, press-and-slide selection, or submenu back stacks |
-| Toasts and confirmation dialogs | Hoist `rememberMochiToastState()` and `MochiToastHost` above individual routes so messages survive navigation; confirm destructive actions with `MochiDialog` (or `MochiConfirmationDialog`) | Recreating the toast host per screen or per message; using a read-only status chip as an action button |
-| Content transitions | Use `MochiBlurText` for text changes, `MochiMorphIcon` or `MochiBlurCrossfade` for icon swaps, `MochiBlurVisibility` for show/hide, and `MochiCounterText` for discrete numeric counters | Swapping content abruptly; wrapping continuous drag readouts in counter chase animations |
-| Card height changes | `MochiListCard` and `MochiListSection` apply `Modifier.mochiAnimateHeight` by default; pass `animateHeight = false` only when a gesture or frame-by-frame animation (such as `MochiBlurVisibility`) already drives height | Stacking two height springs so outer bounds lag inner measurements; scaling a container vertically and distorting text |
-| Custom scroll containers | Inherit `ProvideMochiOverscroll` and pass `flingBehavior = MochiScrollDefaults.flingBehavior()` explicitly (title scaffolds configure both automatically) | Reimplementing overscroll physics or mixing fast-stop fling behaviors across screens |
-| System bars and screen corners | Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate`; let `MochiTheme` own system bar icon contrast; rely on scaffold insets and `rememberMochiScreenCorners()` | Setting `isAppearanceLightStatusBars` per screen; adding duplicate safe-area padding outside scaffolds; hardcoding one test device's corner radius into every container |
-| Large type, disabled states, and haptics | Use `MochiTheme.textStyles`, maintain at least `44dp` touch targets, set `contentDescription` semantics on icon-only controls, and pass `enabled = false` to disable input; rely on built-in component haptics and press cleanup | Dimming colors while leaving clicks active; leaving press deformation stuck after gesture cancellation; triggering duplicate custom vibrations |
-| Reduced motion and platform fallbacks | Respect reduced motion and keep actions available. Glass uses SkSL on Skiko. AndroidX uses AGSL on API 33+ and frosted glass by default on API 29–32. GLSL refraction on API 29–32 requires OpenGL ES 3 and `MochiGraphics.legacyFullLiquidGlass`. See [fallbacks](compatibility.md). | Forcing continuous animations with reduced motion enabled or disabling a feature when glass falls back to a solid fill |
+### App root and system
+
+#### App root
+
+- Configure `MochiTheme` once at the root (centralizing colors, `LocalMochiControlPalette`, and `MochiMaterials`; see Theme integration below. The outermost `MochiTheme` synchronizes status and navigation bar icon contrast and requests a wide-color-gamut window on Android 8.0+ wide-gamut displays).
+- Wrap scrollable content in `ProvideMochiOverscroll`.
+- Manage page navigation with `rememberMochiNavigator` + `MochiNavHost`.
+- **Avoid:** Replacing isolated buttons while leaving the rest of the app in default Material styling; placing the navigation host outside `MochiTheme`.
+
+#### System bars and screen corners
+
+- Call `mochiEnableEdgeToEdge()` in `Activity.onCreate` before `super.onCreate`.
+- Let `MochiTheme` own system bar icon contrast.
+- Rely on scaffold insets and `rememberMochiScreenCorners()`.
+- **Avoid:** Setting `isAppearanceLightStatusBars` per screen; adding duplicate safe-area padding outside scaffolds; hardcoding one test device's corner radius into every container.
+
+#### Custom scroll containers
+
+- Inherit `ProvideMochiOverscroll` and pass `flingBehavior = MochiScrollDefaults.flingBehavior()` explicitly (title scaffolds configure both automatically).
+- **Avoid:** Reimplementing overscroll physics or mixing fast-stop fling behaviors across screens.
+
+#### Large type, disabled states, and haptics
+
+- Use `MochiTheme.textStyles`, maintain at least `44dp` touch targets, set `contentDescription` semantics on icon-only controls, and pass `enabled = false` to disable input.
+- Rely on built-in component haptics and press cleanup.
+- **Avoid:** Dimming colors while leaving clicks active; leaving press deformation stuck after gesture cancellation; triggering duplicate custom vibrations.
+
+#### Reduced motion and platform fallbacks
+
+- Respect reduced motion and keep actions available. Glass uses SkSL on Skiko. AndroidX uses AGSL on API 33+ and frosted glass by default on API 29–32. GLSL refraction on API 29–32 requires OpenGL ES 3 and `MochiGraphics.legacyFullLiquidGlass`. See [fallbacks](compatibility.md).
+- **Avoid:** Forcing continuous animations with reduced motion enabled or disabling a feature when glass falls back to a solid fill.
+
+### Titles and long lists
+
+#### Catalog home without outside-card section headings
+
+- At window heights of `480dp` or more, start expanded and collapse on upward scroll. Shorter windows use the compact title. Keep per-tab scroll state.
+- **Avoid:** Adding a spacer for a hidden title.
+
+#### Large title, search, pull-to-refresh
+
+- Use `MochiLargeTitleScaffold` (or `MochiLazyLargeTitleScaffold`) and `MochiSearchBar`.
+- Pass a suspend `onRefresh` callback where needed.
+- **Avoid:** Hand-building top bars that miss collapsing titles, scroll-edge effects, or pull-to-refresh; nesting an extra vertical scroll container.
+
+#### Body organized by outside-card section headings
+
+- When body content has outside-card section headings (such as "Appearance" or "Color palette"), use `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold` (or `MochiTitleBar` with an existing scroll container), keep the section headings, and omit a separate body large title or blank placeholder.
+- Only standalone `MochiTitleBar` requires content to reserve status bar + bar height.
+- Headings inside an introduction card are unaffected.
+- **Avoid:** Using body copy or card presence as the criterion; deleting section headings; applying duplicate top safe-area insets.
+
+#### Long page (exceeds one screen)
+
+- Use `MochiLazyLargeTitleScaffold` / `MochiLazyCompactTitleScaffold`, or `LazyColumn` + `MochiTitleBar`.
+- Emit one section per list item, and use `mochiListSection(key, header, footer)` for sections with many rows (each row composes as its own lazy item while rendering inside one continuous rounded card).
+- Store editable item state with `rememberSaveable`.
+- Attach `mochiContainedScroll` to nested scroll areas.
+- **Avoid:** Using `Column` + `verticalScroll` on long screens and dropping frames on the main thread; putting an entire screen inside a single `item`; wrapping each row in its own `MochiListCard`; storing item state in plain `remember` so it resets when scrolled off-screen.
+
+### Opening pages and going back
+
+#### List-to-detail push
+
+- Call `nav.push(route)` and use library toolbar controls with stable semantic `navId` values on both pages.
+- **Avoid:** Toolbar buttons look styled like Mochi but lack `navId`, sliding off-screen with the outgoing page.
+
+#### Source-card transition
+
+- Attach `mochiNavSource(key, cornerRadius, color)` to the whole source card and call `nav.push(route, from = key)` with the same `key`.
+- Set `color` to the card's container fill (such as `MochiDefaults.groupedContainer()`) so it bridges cleanly into the destination background, and pair the card with `mochiPressDeform()` + `mochiPressGlow()` + `clickable(..., indication = null)`.
+- **Avoid:** Passing `from` on every route; passing a saturated hero fill that flashes across a light or dark detail screen; using bare `clickable` with gray Material ripples; calling deprecated `mochiSharedElement`.
+
+#### Back navigation
+
+- Use `MochiBackButton`: inside `MochiNavHost` with entries to pop it calls `pop()`, and at the root entry or outside a host it forwards to system back (dismissing a bottom sheet or finishing the `Activity`).
+- Pass a `history` route-to-title mapper when back-history long-press is needed.
+- **Avoid:** Registering competing back handlers inside screens; rebuilding the back button as a plain clickable icon.
+
+#### Root tabs
+
+- Use `MochiTabScaffold` for per-tab state, scroll position and reselect-to-top. It switches from bottom tabs to a [rail](wide-screens.md) (`MochiNavigationRail`, defaulting to `PillPreset` with `selectedLabelOnly = true` and top-bar scroll-edge extension across the docked rail) at `600dp` of usable width. `LocalMochiBottomBarInset` reports the bottom bar height or zero for a rail. Switch tabs in code with `rememberMochiTabScaffoldState().select(index)`. Use `MochiTabBar` + `mochiHideWhenCovered()` directly only for custom layouts.
+- **Avoid:** Swapping pages with `when (tab)` and losing scroll positions; hardcoding `Spacer(112.dp)` at the bottom of lists; wiring reselect-to-top on only some tabs.
+
+#### Multi-page bottom sheet
+
+- Pass a dedicated `MochiNavigator` to both `MochiSheet` and its inner `MochiNavHost` (back pops child routes before dismissing the sheet).
+- Omit `corners` on the inner `MochiNavHost` so it inherits sheet transition rounding (rounded top corners, square bottom corners at full height), and use `MochiSheetHeader`.
+- **Avoid:** Dismissing the entire sheet before popping child pages; passing `MochiScreenCorners.None` and losing push-transition corner rounding; omitting shared-toolbar registration inside the sheet.
+
+### Top bars and buttons
+
+#### Toolbar action groups
+
+- Place two or more adjacent actions on the same toolbar side inside `MochiBarGroup`: use `MochiBarGroupItem` for standard actions and `MochiBarGroupDropdownItem` for menu actions (the menu morphs out of the group capsule).
+- Use standalone `MochiBarIconButton` or `MochiBarIconDropdown` only for a single action.
+- Assign `navId` to both the outer group and each participating item.
+- **Avoid:** Placing multiple standalone circle buttons side by side; setting `navId` on `MochiBarGroup` while omitting item IDs; prefixing `navId` with route names so cross-page items never pair.
+
+#### Single menu button in a bar ("⋯")
+
+- Use `MochiBarIconDropdown` (`44dp` circle sharing the same material as `MochiBarIconButton`).
+- Wrap a same-row custom search bar in `MochiGlassSurface` so both share the same solid fallback fill when glass is off.
+- **Avoid:** Putting a single item inside `MochiBarGroup` (rendering an oval); maintaining separate heights and background colors for a search bar and adjacent bar buttons.
+
+#### Adjacent buttons in page content
+
+- Place related controls operating on the same target (such as increment and decrement) inside `MochiButtonGroup` with matching glass or solid styles.
+- Pair `ProminentGlass` and `Glass` for primary and secondary roles.
+- Set distinct `MochiButtonDefaults.behavior(fuseGroup = ...)` keys on unrelated actions (such as delete or clear).
+- **Avoid:** Fusing semantically unrelated actions by proximity alone, or mixing glass and solid styles within a paired control.
+
+#### Glass vs. solid buttons in page content
+
+- Set `style = MochiButtonStyle.ProminentGlass` or `Glass` for glass buttons (which automatically fall back to `Filled` / `Tonal` when `MochiTheme.materials.controlGlass` is `null`).
+- Set `Filled`, `Tonal`, `Outlined`, or `Text` for solid buttons (which stay solid even when liquid glass is enabled).
+- **Avoid:** Expecting `Filled` to turn into glass with the theme; disabling global glass or drawing custom backgrounds just to get a solid button.
+
+#### Disabling glass for a subtree
+
+- Wrap the region in `MochiMaterialsScope(MochiMaterials()) { ... }` to override materials locally while keeping colors, typography, and control palettes intact.
+- **Avoid:** Nesting another `MochiTheme` that resets the entire theme; branching on glass switches inside page code.
+
+### Lists and cards
+
+#### Grouped list content
+
+- Use `MochiDefaults.groupedBackground()` for screen backgrounds, `MochiListSection` / `mochiListSection` / `MochiListCard` for grouped cards, and `MochiListRow` for settings and key-value rows (metrics read from iOS 26.0 (24A435) UIKit: `52dp` min row height, `16dp` horizontal padding, `26dp` card corner radius; wire whole-row taps and radio/checkbox toggles via `MochiListRow`'s `onClick`, `selected`, `toggleableState`, and `role`, or `MochiSelectableRow`).
+- **Avoid:** Painting custom gray backgrounds; nesting bare `Row` composables inside a padded generic card; attaching external `clickable`, `selectable`, or `toggleable` modifiers with `indication` to `MochiListRow`.
+
+#### Row status indicators
+
+- Put unread dots in `MochiListRow`'s `titleTrailing` slot.
+- Put named state chips (`MochiListStatusChip`) in the bottom-end `status` slot.
+- **Avoid:** Crowding all status badges next to the title, or pushing trailing dates and values off their baseline.
+
+#### Card height changes
+
+- `MochiListCard` and `MochiListSection` apply `Modifier.mochiAnimateHeight` by default.
+- Pass `animateHeight = false` only when a gesture or frame-by-frame animation (such as `MochiBlurVisibility`) already drives height.
+- **Avoid:** Stacking two height springs so outer bounds lag inner measurements; scaling a container vertically and distorting text.
+
+### Menus, messages and changing content
+
+#### Actions and menus
+
+- Use `MochiButton`, `MochiIconButton`, `MochiDropdown`, `MochiIconDropdown`, and `MochiContextMenu`.
+- **Avoid:** Combining `.background(...)` with `.clickable(...)` manually and losing press deformation, drag-out cancellation, press-and-slide selection, or submenu back stacks.
+
+#### Toasts and confirmation dialogs
+
+- Hoist `rememberMochiToastState()` and `MochiToastHost` above individual routes so messages survive navigation.
+- Confirm destructive actions with `MochiDialog` (or `MochiConfirmationDialog`).
+- **Avoid:** Recreating the toast host per screen or per message; using a read-only status chip as an action button.
+
+#### Content transitions
+
+- Use `MochiBlurText` for text changes, `MochiMorphIcon` or `MochiBlurCrossfade` for icon swaps, `MochiBlurVisibility` for show/hide, and `MochiCounterText` for discrete numeric counters.
+- **Avoid:** Swapping content abruptly; wrapping continuous drag readouts in counter chase animations.
+
+### Web pages
+
+#### Pages containing a `WebView`
+
+- Never sample a `WebView` into bar glass: keep the `WebView` outside `mochiBackdropSource` (supplying a static page snapshot if bar glass is needed), set `MochiNavHost(windowGlass = false)`, and provide that snapshot source via `LocalMochiBackdrop` around menus and bottom sheets if they should remain glass.
+- **Avoid:** Placing a `WebView` inside a glass backdrop source, which crashes the render thread on Vulkan devices (affecting frosted bars, liquid glass, and glass menus alike).
 
 ### Theme integration: once at the root, no theme branches in pages
 
