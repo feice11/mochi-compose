@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarGroup
 import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
@@ -58,8 +59,9 @@ import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoPreviewHeight
 import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.demoStatusBarTop
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
-import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBarBackdrop
@@ -79,8 +81,6 @@ import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
-import ui.feice.mochi.navigation.MochiBackButton
-import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiTitleBar
 import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -94,7 +94,7 @@ internal val StretchyHeaderTitle: String get() = tr("水母馆")
 /** 滚动效果 */
 @Composable
 fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    val nav = MochiNavigator.current
+    val nav = rememberDemoNavigation()
     val photos = rememberPreloadedPhotos(PostcardPhotoIds)
     var preset by rememberSaveable { mutableStateOf(TransitionPreset.Carousel) }
 
@@ -205,7 +205,7 @@ fun ScrollEffectsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             corner = MochiListDefaults.LeadingCorner,
                         )
                     },
-                    onClick = { nav?.push(StretchyHeaderRoute) },
+                    onClick = { nav.open(StretchyHeaderRoute) },
                 )
             }
         }
@@ -246,18 +246,19 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
         else -> MochiStretchyHeaderDefaults.ParallaxRatio
     }
 
-    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusTop = demoStatusBarTop()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val barBottom = statusTop + MochiTitleBarDefaults.Height
     val barAlpha = MochiStretchyHeaderDefaults.barProgress(headerState, barBottom)
     val backdrop = rememberMochiBarBackdrop(bg)
 
-    Box(
+    BoxWithConstraints(
         modifier
             .fillMaxSize()
             .background(bg)
             .demoReadableWidth(),
     ) {
+        val inset = MochiTitleBarDefaults.readableHorizontalPadding(maxWidth)
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -292,7 +293,7 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
                                         endY = 420f,
                                     ),
                                 )
-                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                                .padding(horizontal = inset.coerceAtLeast(20.dp), vertical = 20.dp),
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
@@ -330,7 +331,7 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
                 DemoSettingsSection(
                     title = tr("设置"),
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = inset)
                         .padding(top = 20.dp),
                 ) {
                     Toggles(
@@ -347,7 +348,7 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
                     header = tr("曲目"),
                     footer = tr("在列表顶部往下拉可放大封面。"),
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = inset)
                         .padding(top = MochiListDefaults.SectionSpacing),
                 ) {
                     AlbumTracks.forEach { track ->
@@ -365,7 +366,7 @@ fun StretchyHeaderDemoPage(modifier: Modifier = Modifier) {
 
         MochiTitleBar(
             title = StretchyHeaderTitle,
-            navigationIcon = { MochiBackButton(history = ::routeTitle) },
+            navigationIcon = { DemoNavigationButtons() },
             actions = {
                 val tint = cs.onSurface
                 MochiBarGroup(navId = "stretchy.trailing") {

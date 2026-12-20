@@ -4,6 +4,8 @@
 package ui.feice.mochi.demo.theme
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,24 +18,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.common.rememberReflowPlacement
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.theme.MochiColorScheme
@@ -124,108 +122,57 @@ private fun swatchContentColor(cs: MochiColorScheme, index: Int): Color = when (
     else -> cs.onTertiaryContainer
 }
 
-private class CachedCell(val x: Float, val y: Float, val outline: Outline)
-
 @Composable
 private fun PaletteGrid() {
+    val threshold = 300.dp * LocalDensity.current.fontScale
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
-    val density = LocalDensity.current
-    val gutter = 2.dp
     val shape = MochiTheme.shapes.extraLarge
-    val twoColPx = with(density) { (300.dp * density.fontScale).roundToPx() }
-    val csState = rememberUpdatedState(cs)
-    val containerColorState = rememberUpdatedState(MochiDefaults.groupedContainer())
     val labelStyle = remember(ts.labelLarge) { ts.labelLarge.emphasized().copy(textAlign = TextAlign.Center) }
     val tokenStyle = remember(ts.footnote) { ts.footnote.copy(textAlign = TextAlign.Center) }
-    // 缓存色块轮廓，换配色时只在绘制阶段换颜色
-    val drawModifier = remember(shape, twoColPx, csState, containerColorState) {
-        Modifier.drawWithCache {
-            val gap = gutter.roundToPx()
-            val count = PaletteSpecs.size
-            val width = size.width.roundToInt()
-            val columns = if (width >= twoColPx) 2 else 1
-            val rows = (count + columns - 1) / columns
-            val available = (width - gap * (columns - 1)).coerceAtLeast(0)
-            val rowHeight = (size.height.roundToInt() - gap * (rows - 1)) / rows
-            val cardOutline = shape.createOutline(size, layoutDirection, this)
-            val cells = Array(count) { i ->
-                val column = i % columns
-                val row = i / columns
-                val left = available * column / columns + gap * column
-                val right = available * (column + 1) / columns + gap * column
-                val x = if (layoutDirection == LayoutDirection.Rtl) width - right else left
-                val top = row == 0
-                val bottom = row == rows - 1
-                val start = column == 0
-                val end = column == columns - 1
-                val cellShape = shape.corners(
-                    topStart = top && start,
-                    topEnd = top && end,
-                    bottomEnd = bottom && end,
-                    bottomStart = bottom && start,
-                )
-                val outline = cellShape.createOutline(
-                    Size((right - left).toFloat().coerceAtLeast(0f), rowHeight.toFloat().coerceAtLeast(0f)),
-                    layoutDirection,
-                    this,
-                )
-                CachedCell(x.toFloat(), (row * (rowHeight + gap)).toFloat(), outline)
-            }
-            onDrawBehind {
-                drawOutline(cardOutline, containerColorState.value)
-                val currentCs = csState.value
-                for (i in cells.indices) {
-                    val c = cells[i]
-                    translate(c.x, c.y) {
-                        drawOutline(c.outline, swatchColor(currentCs, i))
+    val motion = rememberReflowPlacement()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= threshold) 2 else 1
+        val lastRow = PaletteSpecs.lastIndex / columns
+        Layout(
+            modifier = Modifier.fillMaxWidth().cachedShapeBackground(shape, MochiDefaults.groupedContainer()),
+            content = {
+                PaletteSpecs.forEachIndexed { index, spec ->
+                    val start = index % columns == 0
+                    val end = index % columns == columns - 1
+                    val top = index < columns
+                    val bottom = index / columns == lastRow
+                    val cellShape = remember(shape, columns, index) {
+                        shape.corners(top && start, top && end, bottom && end, bottom && start)
+                    }
+                    val color = swatchContentColor(cs, index)
+                    // 色块和文字位于同一图层，移动时不会脱节，也无需逐帧重建轮廓。
+                    Box(Modifier.cachedShapeBackground(cellShape, swatchColor(cs, index)), contentAlignment = Alignment.Center) {
+                        Column(
+                            Modifier.padding(MochiListDefaults.TextRowPadding),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(spec.name, color = color, style = labelStyle)
+                            Text(spec.token, color = color, style = tokenStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
-            }
-        }
-    }
-    Layout(
-        modifier = Modifier
-            .fillMaxWidth()
-            // 贴着卡片角的色块自己按卡片圆角画，不把整块裁进卡片形状（见 DemoCard 的 clip）
-            .then(drawModifier),
-        content = {
-            PaletteSpecs.forEachIndexed { index, spec ->
-                val contentColor = swatchContentColor(cs, index)
-                Column(
-                    Modifier.padding(MochiListDefaults.TextRowPadding),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(spec.name, color = contentColor, style = labelStyle)
-                    Text(
-                        spec.token,
-                        color = contentColor,
-                        style = tokenStyle,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            },
+        ) { measurables, constraints ->
+            val gap = 2.dp.roundToPx()
+            val available = (constraints.maxWidth - gap * (columns - 1)).coerceAtLeast(0)
+            fun left(i: Int) = available * i / columns
+            val widths = IntArray(columns) { left(it + 1) - left(it) }
+            val rowHeight =
+                maxOf(112.dp.roundToPx(), measurables.indices.maxOf { measurables[it].minIntrinsicHeight(widths[it % columns]) })
+            val cells = measurables.mapIndexed { i, child -> child.measure(Constraints.fixed(widths[i % columns], rowHeight)) }
+            val height = (lastRow + 1) * rowHeight + lastRow * gap
+            layout(constraints.maxWidth, constraints.constrainHeight(height)) {
+                cells.forEachIndexed { i, cell ->
+                    val column = i % columns
+                    motion.place(this, cell, i, left(column) + gap * column, (i / columns) * (rowHeight + gap))
                 }
-            }
-        },
-    ) { measurables, constraints ->
-        val columns = if (constraints.maxWidth >= twoColPx) 2 else 1
-        val gap = gutter.roundToPx()
-        val available = (constraints.maxWidth - gap * (columns - 1)).coerceAtLeast(0)
-        val placeables = measurables.mapIndexed { i, measurable ->
-            val column = i % columns
-            val width = available * (column + 1) / columns - available * column / columns
-            measurable.measure(Constraints.fixedWidth(width))
-        }
-        val rowHeight = maxOf(112.dp.roundToPx(), placeables.maxOf { it.height })
-        val rows = (placeables.size + columns - 1) / columns
-        layout(constraints.maxWidth, constraints.constrainHeight(rows * rowHeight + gap * (rows - 1))) {
-            placeables.forEachIndexed { i, p ->
-                val column = i % columns
-                p.placeRelative(
-                    available * column / columns + gap * column,
-                    (i / columns) * (rowHeight + gap) + (rowHeight - p.height) / 2,
-                )
             }
         }
     }

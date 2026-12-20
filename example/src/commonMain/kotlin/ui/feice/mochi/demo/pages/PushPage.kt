@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +37,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPreviewHeight
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
@@ -125,7 +125,7 @@ fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .aspectRatio(1.6f)
+                            .demoPreviewHeight(1.6f, 300.dp)
                             .mochiNavSharedElement(card.coverKey, shape = SourceCardShape)
                             .background(tile.container, SourceCardShape),
                         contentAlignment = Alignment.Center,

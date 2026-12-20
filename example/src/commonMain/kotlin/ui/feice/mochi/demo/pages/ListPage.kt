@@ -37,6 +37,7 @@ import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoFooterSlot
@@ -47,6 +48,7 @@ import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
+import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.list.MochiListButton
@@ -67,14 +69,44 @@ import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.mochiReorderable
 import ui.feice.mochi.list.rememberMochiReorderState
 import ui.feice.mochi.list.rows
+import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.emphasized
+import ui.feice.mochi.utils.rememberMochiHaptics
+
+internal const val HapticPreviewRoute = "haptics"
+
+@Composable
+internal fun HapticPreview() {
+    val haptics = rememberMochiHaptics()
+    MochiLazyCompactTitleScaffold(
+        title = tr("触感反馈"),
+        navigationIcon = { DemoNavigationButtons() },
+    ) {
+        item {
+            MochiListSection(
+                footer = tr(
+                    "点按一项体验振动。实际反馈取决于设备和系统设置。",
+                    "Tap a row to try it. Feedback depends on your device and system settings.",
+                    "Toca una opción para probarla. La vibración depende del dispositivo y de los ajustes del sistema.",
+                ),
+            ) {
+                MochiListButton(tr("滑过选项或刻度"), onClick = haptics::tick)
+                MochiListButton(tr("长按呼出"), onClick = haptics::longPress)
+                MochiListButton(tr("越过阈值"), onClick = haptics::threshold)
+                MochiListButton(tr("确认"), onClick = haptics::confirm)
+                MochiListButton(tr("操作被拒绝", "Action rejected", "Acción rechazada"), onClick = haptics::reject)
+            }
+        }
+    }
+}
 
 /** 每组独立演示一种列表布局或手势。分组按需加载，保留各组的分隔线和边界。 */
 @Suppress("MochiTooManyCards")
 @Composable
 fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
+    val nav = rememberDemoNavigation()
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     var notify by rememberSaveable { mutableIntStateOf(1) }
@@ -298,6 +330,16 @@ fun ListPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
                 MochiListSectionFooter(tr("长按一行后上下拖。"))
+            }
+        }
+        demoItem {
+            MochiListSection(header = tr("触感")) {
+                MochiListRow(
+                    tr("触感反馈"),
+                    subtitle = tr("试听各类操作震动"),
+                    chevron = true,
+                    onClick = { nav.open(HapticPreviewRoute) },
+                )
             }
         }
         mochiListSection(

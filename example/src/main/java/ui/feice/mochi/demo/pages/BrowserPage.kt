@@ -15,12 +15,14 @@ import ui.feice.mochi.basic.MochiBrowserDismissStyle
 import ui.feice.mochi.basic.MochiBrowserExternalPolicy
 import ui.feice.mochi.basic.MochiBrowserSheet
 import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetPresentation
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSettingsSection
+import ui.feice.mochi.demo.demoSheetPresentation
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -66,7 +68,9 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         detents = MediumAndLargeDetents,
         initialDetent = MochiSheetDetent.Medium,
     )
-    val activeBrowser = if (halfFirst) mediumBrowser else largeBrowser
+    val centered = demoSheetPresentation() == MochiSheetPresentation.Centered
+    val openAtHalfHeight = !centered && halfFirst
+    val activeBrowser = if (openAtHalfHeight) mediumBrowser else largeBrowser
     val isDark = MochiTheme.colorScheme.isDark
     val behavior = MochiBrowserDefaults.behavior(
         dismissStyle = dismissStyle,
@@ -137,10 +141,10 @@ fun BrowserPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel("settings") {
             DemoSettingsSection(
                 tr("设置"),
-                footer = browserConfigFooter(externalPolicy, halfFirst),
+                footer = browserConfigFooter(externalPolicy, openAtHalfHeight),
             ) {
                 Toggles(tr("关闭按钮"), DismissStyleOptions, dismissStyle) { dismissStyle = it }
-                Toggles(tr("默认高度"), DetentModeOptions, halfFirst) { halfFirst = it }
+                if (!centered) Toggles(tr("默认高度"), DetentModeOptions, halfFirst) { halfFirst = it }
                 Toggles(tr("外部应用"), ExternalPolicyOptions, externalPolicy) { externalPolicy = it }
                 MochiListRow(
                     tr("阅读时自动收起底栏"),

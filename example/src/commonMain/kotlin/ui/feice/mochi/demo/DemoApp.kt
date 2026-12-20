@@ -4,24 +4,22 @@
 package ui.feice.mochi.demo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.demo.about.AboutPage
-import ui.feice.mochi.demo.catalog.CatalogGrid
 import ui.feice.mochi.demo.catalog.CatalogGroup
 import ui.feice.mochi.demo.catalog.CatalogSearchPage
 import ui.feice.mochi.demo.catalog.CatalogSearchRoute
 import ui.feice.mochi.demo.catalog.catalog
 import ui.feice.mochi.demo.catalog.catalogSearchTitle
-import ui.feice.mochi.demo.catalog.catalogShortcuts
-import ui.feice.mochi.demo.common.DemoIcons
-import ui.feice.mochi.demo.common.tab
+import ui.feice.mochi.demo.common.DemoReflowSpring
+import ui.feice.mochi.demo.pages.HapticPreview
+import ui.feice.mochi.demo.pages.HapticPreviewRoute
 import ui.feice.mochi.demo.pages.PageTransitionDetailPage
 import ui.feice.mochi.demo.pages.PageTransitionsRoutePrefix
 import ui.feice.mochi.demo.pages.PushStepPage
@@ -37,11 +35,7 @@ import ui.feice.mochi.demo.theme.GlassPresetRoute
 import ui.feice.mochi.demo.theme.ThemeSection
 import ui.feice.mochi.demo.theme.ThemeTab
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
-import ui.feice.mochi.navigation.MochiNavHost
-import ui.feice.mochi.navigation.MochiTabScaffold
-import ui.feice.mochi.navigation.MochiTabScaffoldState
-import ui.feice.mochi.navigation.rememberMochiNavigator
-import ui.feice.mochi.navigation.rememberMochiTabScaffoldState
+import ui.feice.mochi.theme.LocalMochiReflowSpec
 import ui.feice.mochi.theme.ThemeController
 
 /** 演示 app。路由：目录条目的 id；侧推演示是 "push/页码"，共享顶栏演示是 "bar/序号" 或 "bar/folder/深度"。 */
@@ -61,53 +55,64 @@ fun DemoApp(
             prefs.edit().putBoolean("list_view", list).apply()
         }
     }
-    val homeTabs = rememberMochiTabScaffoldState()
-    val nav = rememberMochiNavigator(initialRoute)
-    ProvideMochiOverscroll {
-        MochiNavHost(
-            nav,
-            modifier.catalogShortcuts(
-                enabled = shortcutsEnabled,
-                onSearch = { if (nav.current != CatalogSearchRoute) nav.push(CatalogSearchRoute) },
-                onBack = { nav.pop() },
-            ),
-            predictiveBack = LocalDemoAppearance.current?.predictiveBack ?: true,
-        ) { route ->
+    val appearance = LocalDemoAppearance.current
+    val layout = appearance?.layoutOverride ?: detectedLayout(appearance?.widthOverride ?: systemSmallestWidth())
+    CompositionLocalProvider(LocalMochiReflowSpec provides DemoReflowSpring) {
+        ProvideMochiOverscroll {
+            when (layout) {
+                DemoLayout.Phone -> PhoneDemoApp(
+                    controller,
+                    initialRoute,
+                    initialBlurSection,
+                    listMode,
+                    changeView,
+                    modifier,
+                    shortcutsEnabled,
+                )
+
+                DemoLayout.Tablet, DemoLayout.Simulated ->
+                    TabletDemoApp(controller, initialRoute, initialBlurSection, listMode, changeView, modifier, shortcutsEnabled)
+            }
+        }
+    }
+}
+
+/** 两端共用示例正文。如何打开、关闭及返回目录由各自的宿主决定。 */
+@Composable
+internal fun DemoDestination(
+    route: String,
+    controller: ThemeController,
+    initialBlurSection: Int,
+    onCatalogView: (Boolean) -> Unit,
+    fallback: @Composable () -> Unit,
+) {
+    when {
+        route == "about" -> AboutPage()
+
+        route == HapticPreviewRoute -> HapticPreview()
+
+        route == CatalogSearchRoute -> CatalogSearchPage(onCatalogView)
+
+        route.startsWith("theme/") -> ThemeTab(controller, initialSection = themeSectionForRoute(route))
+
+        route == GlassPresetRoute -> GlassPresetPage()
+
+        route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
+
+        route.startsWith(PageTransitionsRoutePrefix) -> PageTransitionDetailPage(route.removePrefix(PageTransitionsRoutePrefix))
+
+        route.startsWith("bar/") -> SharedBarRoutePage(route.removePrefix("bar/"))
+
+        route == StretchyHeaderRoute -> StretchyHeaderDemoPage()
+
+        else -> {
+            // 兼容旧版本保存的路由（一镜到底说明页已删），进侧推页。
+            val id = if (route == "peer" || route.startsWith("app/")) "push" else route
+            val entry = catalog.firstOrNull { it.id == id }
             when {
-                route == "home" -> HomeScreen(controller, homeTabs, listMode, changeView)
-
-                route == "about" -> AboutPage()
-
-                route == CatalogSearchRoute -> CatalogSearchPage { list ->
-                    changeView(list)
-                    if (homeTabs.selectedIndex == 3) homeTabs.select(0)
-                    nav.popTo(0)
-                }
-
-                route.startsWith("theme/") -> ThemeTab(controller, initialSection = themeSectionForRoute(route))
-
-                route == GlassPresetRoute -> GlassPresetPage()
-
-                // 兼容旧版本保存的路由（一镜到底说明页已删），进侧推页
-                route == "peer" || route.startsWith("app/") ->
-                    catalog.firstOrNull { it.id == "push" }?.let { it.page(it) } ?: HomeScreen(controller, homeTabs, listMode, changeView)
-
-                route.startsWith("push/") -> PushStepPage(route.removePrefix("push/").toIntOrNull() ?: 1)
-
-                route.startsWith(PageTransitionsRoutePrefix) -> PageTransitionDetailPage(route.removePrefix(PageTransitionsRoutePrefix))
-
-                route.startsWith("bar/") -> SharedBarRoutePage(route.removePrefix("bar/"))
-
-                route == StretchyHeaderRoute -> StretchyHeaderDemoPage()
-
-                else -> {
-                    val entry = catalog.firstOrNull { it.id == route }
-                    when {
-                        entry == null -> HomeScreen(controller, homeTabs, listMode, changeView)
-                        route == "blur-fx" && initialBlurSection >= 0 -> BlurFxPage(entry, initialSection = initialBlurSection)
-                        else -> entry.page(entry)
-                    }
-                }
+                entry == null -> fallback()
+                route == "blur-fx" && initialBlurSection >= 0 -> BlurFxPage(entry, initialSection = initialBlurSection)
+                else -> entry.page(entry)
             }
         }
     }
@@ -116,7 +121,12 @@ fun DemoApp(
 /** 路由在返回历史菜单里显示的标题 */
 internal fun routeTitle(route: String): String = when {
     route == "home" -> tr("首页")
+    route == catalogRoute(0) -> tr("组件")
+    route == catalogRoute(1) -> tr("效果")
+    route == catalogRoute(2) -> tr("导航")
+    route == catalogRoute(3) -> tr("主题")
     route == "about" -> tr("关于")
+    route == HapticPreviewRoute -> tr("触感反馈")
     route == CatalogSearchRoute -> catalogSearchTitle()
     route.startsWith("theme/") -> themeSectionForRoute(route).title
     route == GlassPresetRoute -> tr("玻璃样式")
@@ -131,36 +141,6 @@ internal fun routeTitle(route: String): String = when {
 private fun themeSectionForRoute(route: String): ThemeSection =
     ThemeSection.entries.firstOrNull { it.name == route.substringAfter('/') } ?: ThemeSection.Appearance
 
-@Composable
-private fun HomeScreen(
-    controller: ThemeController,
-    homeTabs: MochiTabScaffoldState,
-    listMode: Boolean,
-    changeView: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val tabs = persistentListOf(
-        DemoIcons.GRID.tab(tr("组件")),
-        DemoIcons.EFFECTS.tab(tr("效果")),
-        DemoIcons.NAVIGATION.tab(tr("导航")),
-        DemoIcons.PALETTE.tab(tr("主题")),
-    )
-    MochiTabScaffold(
-        items = tabs,
-        state = homeTabs,
-        collapseOnScroll = false,
-        modifier = modifier,
-        behavior = MochiTabBarDefaults.iconOnlyBehavior(selectedLabelOnly = true),
-    ) { page ->
-        when (page) {
-            0 -> CatalogGrid(tr("组件"), ComponentEntries, listMode, changeView)
-            1 -> CatalogGrid(tr("效果"), EffectEntries, listMode, changeView)
-            2 -> CatalogGrid(tr("导航"), NavigationEntries, listMode, changeView)
-            else -> ThemeTab(controller)
-        }
-    }
-}
-
-private val ComponentEntries = catalog.filter { it.group == CatalogGroup.Components }.toImmutableList()
-private val EffectEntries = catalog.filter { it.group == CatalogGroup.Effects }.toImmutableList()
-private val NavigationEntries = catalog.filter { it.group == CatalogGroup.Navigation }.toImmutableList()
+internal val ComponentEntries = catalog.filter { it.group == CatalogGroup.Components }.toImmutableList()
+internal val EffectEntries = catalog.filter { it.group == CatalogGroup.Effects }.toImmutableList()
+internal val NavigationEntries = catalog.filter { it.group == CatalogGroup.Navigation }.toImmutableList()

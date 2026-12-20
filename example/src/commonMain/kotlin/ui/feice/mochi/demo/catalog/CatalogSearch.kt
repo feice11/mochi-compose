@@ -26,6 +26,7 @@ import ui.feice.mochi.basic.MochiChipGroup
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
 import ui.feice.mochi.demo.common.AppIcon
@@ -35,7 +36,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.tile
-import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.searchAliases
 import ui.feice.mochi.demo.supportsWallpaperColors
 import ui.feice.mochi.demo.theme.GlassPresetRoute
@@ -45,9 +46,9 @@ import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.rows
-import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
-import ui.feice.mochi.navigation.MochiNavigator
+import ui.feice.mochi.theme.MochiMaterials
+import ui.feice.mochi.theme.MochiMaterialsScope
 import ui.feice.mochi.theme.MochiTheme
 
 internal const val CatalogSearchRoute = "catalog-search"
@@ -55,9 +56,9 @@ internal fun catalogSearchTitle(): String = tr("搜索演示应用", "Search the
 
 @Composable
 internal fun CatalogSearchButton() {
-    val nav = MochiNavigator.current
+    val nav = rememberDemoNavigation()
     MochiBarIconButton(
-        onClick = { nav?.push(CatalogSearchRoute) },
+        onClick = { nav.open(CatalogSearchRoute) },
         modifier = Modifier.catalogTarget().semantics { contentDescription = catalogSearchTitle() },
         navId = CatalogSearchRoute,
         contentKey = DemoIcons.SEARCH,
@@ -218,7 +219,7 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
 
 @Composable
 internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
-    val nav = MochiNavigator.current
+    val nav = rememberDemoNavigation()
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
@@ -244,14 +245,17 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
     MochiLazyCompactTitleScaffold(
         title = catalogSearchTitle(),
         listState = list,
-        navigationIcon = { MochiBackButton(history = ::routeTitle) },
+        navigationIcon = { DemoNavigationButtons() },
         searchBar = {
-            MochiSearchBar(
-                query,
-                ::changeQuery,
-                modifier = Modifier.catalogSearchFocus(),
-                placeholder = tr("搜索组件、效果、导航和设置", "Search demos and settings", "Buscar demos y ajustes"),
-            )
+            // 输入框位于面板正文，使用主题胶囊底色，避免采样嵌套的面板和顶栏。
+            MochiMaterialsScope(MochiMaterials()) {
+                MochiSearchBar(
+                    query,
+                    ::changeQuery,
+                    modifier = Modifier.catalogSearchFocus(),
+                    placeholder = tr("搜索组件、效果、导航和设置", "Search demos and settings", "Buscar demos y ajustes"),
+                )
+            }
         },
     ) {
         if (query.isBlank()) {
@@ -294,7 +298,7 @@ internal fun CatalogSearchPage(onCatalogView: (Boolean) -> Unit) {
                             when (item.route) {
                                 "catalog-list" -> onCatalogView(true)
                                 "catalog-grid" -> onCatalogView(false)
-                                else -> nav?.push(item.routeFor(result.section))
+                                else -> nav.open(item.routeFor(result.section))
                             }
                         }
                         MochiListRow(
@@ -395,6 +399,7 @@ private val sectionKeys = mapOf(
     "blur-fx" to listOf("运动模糊", "模糊转场", "看图", "文字渐显", "图片渐显", "放大镜"),
     "privacy" to listOf("隐私保护", "后台自动打码"),
     "vibrancy" to listOf("对照"),
+    "Display" to listOf("自动识别", "手机", "平板", "模拟平板", "全屏", "最小宽度", "iPad mini"),
     "Language" to listOf("选择界面语言", "English", "Español", "简体中文"),
     "Appearance" to listOf("Mochi", "Nothing", "iOS", "衬线体标题", "预测性返回"),
     "Materials" to listOf("液态玻璃", "玻璃样式", "玻璃光学", "折射", "毛玻璃", "顶栏样式", "渐变模糊", "实色渐隐", "半透明渐隐"),
@@ -443,6 +448,8 @@ private val synonyms = mapOf(
     "push" to "navigation transition push back stack gesture volver atrás transición apilar navegación 转场 侧推 返回",
     "tabbar" to "tab bar tabs search mini player accessory bottom pestañas buscar reproductor barra inferior 标签栏 搜索 播放条",
     "sheet" to "bottom sheet modal half full detents panel inferior modal media pantalla hoja 底部 面板 半屏 全屏",
+    "wide-screen" to "landscape split view two panes adaptive width tablet 横屏 宽屏 平板 分屏 双栏 正文宽度 pantalla dividida tableta",
+    "navigation-rail" to "navigation rail sidebar tablet 导航轨 侧栏 常驻侧边栏 barra lateral",
     "sidebar" to "drawer side menu sidebar menú lateral cajón panel lateral 抽屉 侧栏",
     "glow" to "press highlight light glow brillo reflejo al pulsar 高光 按压 发光",
     "elastic" to "deformation spring rubber bounce rebote elástico 拉伸 回弹",
@@ -455,6 +462,8 @@ private val synonyms = mapOf(
     "privacy" to
         "privacy spoiler particles mosaic redacted mask background recents privacidad partículas mosaico ocultar 点云 打码 剧透 马赛克 模糊 涂抹 后台 隐私",
     "vibrancy" to "vibrancy vibrant text contrast blend texto vibrancia contraste mezcla 混合字 对比度",
+    "Display" to
+        "auto detect display mode phone tablet simulated fullscreen smallest width ancho mínimo teléfono tableta simular pantalla 设备 布局",
     "Language" to "language settings English Spanish Chinese español inglés chino idioma lenguajes idiomas 中文 英语 西班牙语 语言",
     "Appearance" to
         "theme settings system iOS Nothing font typography serif predictive back apariencia fuente tipografía ajustes 主题 字体 返回",

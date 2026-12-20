@@ -46,10 +46,18 @@ class BackHistoryRegression {
         clickText("下一页")
         awaitText("第 2 页")
         openHistory()
-        clickText("首页")
-        awaitText("共 ${catalog.count { it.group == CatalogGroup.Navigation }} 个")
+        clickText("侧推")
         awaitAbsentText("第 2 页")
-        assertTrue(automation.rootInActiveWindow.packageName == "ui.feice.mochi.demo")
+        awaitText("推入下一页")
+        // 侧推示例内部的返回栈独立于平板浏览历史。
+        clickHistoryButton("后退")
+        awaitText("共 ${catalog.count { it.group == CatalogGroup.Navigation }} 个")
+        clickHistoryButton("前进")
+        awaitText("推入下一页")
+        assertTrue(
+            automation.rootInActiveWindow.packageName ==
+                InstrumentationRegistry.getInstrumentation().targetContext.packageName,
+        )
     }
 
     private fun openHistory() {
@@ -57,7 +65,14 @@ class BackHistoryRegression {
             find(root) { it.contentDescription?.toString() == "返回" && it.isLongClickable }
         }
         assertTrue(button.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK))
-        awaitText("首页")
+        awaitText("侧推")
+    }
+
+    private fun clickHistoryButton(label: String) {
+        val button = awaitNode { root ->
+            find(root) { it.contentDescription?.toString() == label && it.isEnabled && it.isClickable }
+        }
+        assertTrue(button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
     }
 
     private fun clickText(text: String) {

@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,9 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
@@ -37,6 +36,7 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberReflowPlacement
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -51,7 +51,6 @@ private val AlbumPhotos = listOf(R.drawable.photo_kingfisher, R.drawable.photo_l
 private const val NextPhoto = "album.next"
 private const val FavoritePhoto = "album.favorite"
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuideHostPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val bitmaps = rememberPreloadedPhotos(AlbumPhotos)
@@ -74,29 +73,43 @@ fun GuideHostPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         DemoPage(entry) {
             demoItem {
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    val gap = MochiDefaults.SectionSpacing
-                    val photoWidth = if (maxWidth >= 520.dp) (maxWidth - gap) * 0.6f else maxWidth
-                    FlowRow(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(gap),
-                    ) {
-                        AlbumPhoto(index, bitmaps, Modifier.width(photoWidth).align(Alignment.CenterVertically))
-                        AlbumControls(
-                            index, favorite, next, toggle,
-                            previous = { index = (index + AlbumPhotos.lastIndex) % AlbumPhotos.size },
-                            advance = {
-                                index = (index + 1) % AlbumPhotos.size
-                                if (stage == 1) stage = 2
-                            },
-                            toggleFavorite = {
-                                favorites = favorites xor (1 shl index)
-                                if (stage == 2) stage = 0
-                            },
-                            guide = { stage = if (stage == 0) 1 else 0 },
-                            guiding = stage != 0,
-                            modifier = Modifier.align(Alignment.CenterVertically),
-                        )
+                    val expanded = maxWidth >= 520.dp
+                    val motion = rememberReflowPlacement()
+                    Layout(
+                        modifier = Modifier.fillMaxWidth(),
+                        content = {
+                            AlbumPhoto(index, bitmaps, Modifier.fillMaxWidth())
+                            AlbumControls(
+                                index, favorite, next, toggle,
+                                previous = { index = (index + AlbumPhotos.lastIndex) % AlbumPhotos.size },
+                                advance = {
+                                    index = (index + 1) % AlbumPhotos.size
+                                    if (stage == 1) stage = 2
+                                },
+                                toggleFavorite = {
+                                    favorites = favorites xor (1 shl index)
+                                    if (stage == 2) stage = 0
+                                },
+                                guide = { stage = if (stage == 0) 1 else 0 },
+                                guiding = stage != 0,
+                            )
+                        },
+                    ) { children, constraints ->
+                        val width = constraints.maxWidth
+                        val gap = MochiDefaults.SectionSpacing.roundToPx()
+                        val loose = constraints.copy(minWidth = 0)
+                        val controls = children[1].measure(loose)
+                        val side = minOf(((width - gap) * 0.6f).roundToInt(), width - gap - controls.width)
+                        val split = expanded && side > 0
+                        val photo = children[0].measure(loose.copy(maxWidth = if (split) side else width))
+                        val inset = if (split) (width - side - gap - controls.width) / 2 else 0
+                        val height = if (split) maxOf(photo.height, controls.height) else photo.height + gap + controls.height
+                        layout(width, height) {
+                            motion.place(this, photo, 0, inset, if (split) (height - photo.height) / 2 else 0)
+                            val x = if (split) inset + side + gap else (width - controls.width) / 2
+                            val y = if (split) (height - controls.height) / 2 else photo.height + gap
+                            motion.place(this, controls, 1, x, y)
+                        }
                     }
                 }
             }

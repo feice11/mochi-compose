@@ -7,12 +7,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.mandatorySystemGestures
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,10 +78,13 @@ import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.common.GalleryReflow
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.rememberGalleryListState
+import ui.feice.mochi.demo.common.rememberGalleryReflow
 import ui.feice.mochi.demo.copyFeedback
+import ui.feice.mochi.demo.demoSheetPresentation
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -98,6 +111,15 @@ import ui.feice.mochi.theme.MochiTheme
 /** 内置图标：mochi-icons 的全套 Lucide 图标，可搜索、按分类筛选、按字母跳转。 */
 @Composable
 fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
+    val safe = WindowInsets.safeDrawing.union(WindowInsets.mandatorySystemGestures).only(WindowInsetsSides.Horizontal)
+    BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(safe)) {
+        val width = minOf(maxWidth, LocalMochiContentMaxWidth.current)
+        IconsContent(entry, width - MochiDefaults.PageHorizontalPadding * 2)
+    }
+}
+
+@Composable
+private fun IconsContent(entry: CatalogEntry, bodyWidth: Dp) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val actions = rememberDemoActions()
@@ -127,8 +149,9 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             results.groupBy { it.name.first().uppercase() }.toList()
         }
     }
-    val windowWidth = minOf(MochiDefaults.availableWidth(), LocalMochiContentMaxWidth.current).value.toInt()
-    val columns = ((windowWidth - 32 - 20) / 68).coerceIn(2, 8)
+    val indexWidth = if (query.isBlank()) MochiIndexBarDefaults.Width else 0.dp
+    val columns = ((bodyWidth - indexWidth) / 68.dp).toInt().coerceIn(4, 10)
+    val movement = rememberGalleryReflow(columns)
     val sectionRows = remember(sections, columns) {
         sections.map { (title, icons) -> Triple(title, icons.size, icons.chunked(columns)) }
     }
@@ -155,7 +178,7 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(
         entry,
-        modifier.mochiSheetBackdrop(sheet),
+        Modifier.mochiSheetBackdrop(sheet),
         list = list,
         overlay = {
             MochiBlurVisibility(showIndex && letters.size > 1, Modifier.align(Alignment.CenterEnd)) {
@@ -187,12 +210,15 @@ fun IconsPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
-        sectionRows.forEach { (title, count, rows) ->
+        sectionRows.forEachIndexed { index, (title, count, rows) ->
             item(key = "h-$title", contentType = "header") {
                 val header = if (title == tr("结果")) tr("$count 个结果", "Results ($count)", "Resultados ($count)") else title
                 MochiListSectionHeader(header, Modifier.keepBelow(0.dp))
             }
-            iconRows(title, rows, columns, StyleValues[gridStyle], cellLabelStyle, reserveIndexBar = query.isBlank(), onPick = onPickIcon)
+            iconRows(
+                title, rows, columns, movement, list, headerIndex[index] + 1,
+                StyleValues[gridStyle], cellLabelStyle, reserveIndexBar = query.isBlank(), onPick = onPickIcon,
+            )
         }
         demoItem(key = "usage") {
             DemoSection(tr("用法")) {
@@ -292,6 +318,9 @@ private fun LazyListScope.iconRows(
     section: String,
     rows: List<List<MochiIconInfo>>,
     columns: Int,
+    movement: GalleryReflow,
+    list: LazyListState,
+    firstRowIndex: Int,
     style: MochiIconStyle,
     labelStyle: TextStyle,
     reserveIndexBar: Boolean,
@@ -311,9 +340,11 @@ private fun LazyListScope.iconRows(
                 val tile = TileSize.roundToPx()
                 val cell = total / columns
                 val placeables = measurables.map { it.measure(Constraints(minWidth = cell, maxWidth = cell)) }
-                val step = (total - tile) / (columns - 1f).coerceAtLeast(1f)
-                layout(total, placeables.maxOfOrNull { it.height } ?: 0) {
-                    placeables.forEachIndexed { i, p -> p.place((tile / 2f + step * i - cell / 2f).roundToInt(), 0) }
+                val height = placeables.maxOfOrNull { it.height } ?: 0
+                val stride = height + 8.dp.roundToPx()
+                layout(total, height) {
+                    val first = if (movement.progress.value < 1f) list.firstVisibleItemIndex - firstRowIndex else 0
+                    movement.place(this, placeables, r, first, total, tile, stride)
                 }
             }
         }
@@ -373,7 +404,7 @@ private fun IconCell(name: String, style: MochiIconStyle, labelStyle: TextStyle,
 @Composable
 private fun IconSheet(state: MochiSheetState, name: String, info: MochiIconInfo?, onCopy: (String) -> Unit) {
     var style by rememberSaveable { mutableIntStateOf(0) }
-    MochiSheet(state) {
+    MochiSheet(state, presentation = demoSheetPresentation()) {
         val cs = MochiTheme.colorScheme
         val ts = MochiTheme.textStyles
         val actions = rememberDemoActions()

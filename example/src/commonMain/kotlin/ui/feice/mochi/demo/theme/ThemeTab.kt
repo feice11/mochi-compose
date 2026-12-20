@@ -8,28 +8,42 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiDialogTextField
 import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.demo.DemoAppearance
 import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.DemoLayout
 import ui.feice.mochi.demo.DemoLocale
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.DemoStyle
 import ui.feice.mochi.demo.LocalDemoAppearance
+import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.NothingMode
+import ui.feice.mochi.demo.SmallestWidthRange
 import ui.feice.mochi.demo.TopBarStyleRow
 import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.catalog.CatalogSearchButton
@@ -37,12 +51,16 @@ import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoReadableWidth
+import ui.feice.mochi.demo.demoStatusBarTop
+import ui.feice.mochi.demo.detectedLayout
 import ui.feice.mochi.demo.isDark
+import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.rememberLanguageSelection
-import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.supportsForceGlsl
 import ui.feice.mochi.demo.supportsLegacyLiquidGlass
+import ui.feice.mochi.demo.supportsTabletPreview
 import ui.feice.mochi.demo.supportsWallpaperColors
+import ui.feice.mochi.demo.systemSmallestWidth
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.demo.withoutWallpaper
 import ui.feice.mochi.effect.content.crossfadeOrChange
@@ -54,8 +72,6 @@ import ui.feice.mochi.effect.mask.mochiScrollEdgeBlur
 import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
-import ui.feice.mochi.navigation.MochiBackButton
-import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
 import ui.feice.mochi.navigation.MochiTabReselectHandler
 import ui.feice.mochi.navigation.MochiTabScaffoldDefaults
@@ -95,6 +111,7 @@ internal enum class ThemeSection(val originalTitle: String) {
     Appearance("外观"),
     Materials("材质"),
     Colors("配色"),
+    Display("显示模式"),
     Seed("主题色"),
     Palette("主题色板"),
     Surfaces("表面层级"),
@@ -106,6 +123,8 @@ internal enum class ThemeSection(val originalTitle: String) {
     companion object {
         fun visible(hasAppearance: Boolean, style: DemoStyle?, nothingPalette: Boolean = false) = entries.filter {
             when (it) {
+                Display -> hasAppearance && supportsTabletPreview
+
                 Appearance, Materials, Onboarding -> hasAppearance
 
                 // iOS 和 Nothing 配色用自己的固定色板，不接受种子色
@@ -118,22 +137,98 @@ internal enum class ThemeSection(val originalTitle: String) {
 }
 
 @Composable
+private fun DisplayModes(settings: DemoAppearance) {
+    val selected = settings.layoutOverride
+    val current = selected ?: detectedLayout(settings.widthOverride ?: systemSmallestWidth())
+    val automatic = selected == null
+    fun auto(enabled: Boolean) {
+        settings.selectLayout(if (enabled) null else current)
+    }
+    DemoSettingsSection(ThemeSection.Display.title) {
+        MochiListRow(
+            tr("自动识别", "Auto-detect", "Detectar automáticamente"),
+            onClick = { auto(!automatic) },
+            trailing = { MochiSwitch(automatic, ::auto) },
+        )
+        if (current != DemoLayout.Simulated) SmallestWidthRow(settings)
+        DemoLayout.entries.forEach { mode ->
+            MochiListRow(
+                mode.title,
+                checked = current == mode,
+                onClick = { settings.selectLayout(mode) },
+                subtitle = if (mode == DemoLayout.Simulated) {
+                    tr("iPad mini 比例，保留黑边", "iPad mini aspect ratio with black bars", "Proporciones de iPad mini con bandas negras")
+                } else {
+                    null
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmallestWidthRow(settings: DemoAppearance) {
+    val width = settings.widthOverride
+    val title = tr("最小宽度", "Smallest width", "Ancho mínimo")
+    val follow = tr("跟随系统", "System", "Sistema")
+    val current = systemSmallestWidth()
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    MochiListRow(
+        title,
+        value = if (width == null) "$follow ($current dp)" else "$width dp",
+        onClick = {
+            draft = (width ?: current).toString()
+            editing = true
+        },
+    )
+    val parsed = draft.toIntOrNull()?.takeIf { it in SmallestWidthRange }
+    val range = "${SmallestWidthRange.first}–${SmallestWidthRange.last} dp"
+    MochiDialog(
+        visible = editing,
+        onDismissRequest = { editing = false },
+        title = title,
+        message = tr(
+            "仅对 Mochi 生效。数值越大，界面越小。范围 $range。",
+            "Only affects Mochi. Higher values make the UI smaller. Range $range.",
+            "Solo afecta a Mochi. Un valor mayor reduce la interfaz. Rango $range.",
+        ),
+        actions = persistentListOf(
+            MochiDialogAction(tr("取消"), MochiDialogActionRole.Cancel),
+            MochiDialogAction(follow) { settings.selectWidth(null) },
+            MochiDialogAction(tr("应用", "Apply", "Aplicar"), MochiDialogActionRole.Primary, enabled = parsed != null) {
+                if (parsed != null) settings.selectWidth(parsed)
+            },
+        ),
+    ) {
+        MochiDialogTextField(
+            draft,
+            { value -> if (value.length <= 4 && value.all { it in '0'..'9' }) draft = value },
+            placeholder = range,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        )
+    }
+}
+
+@Composable
 internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null, initialSection: ThemeSection? = null) {
     val selectLanguage = rememberLanguageSelection()
     val appearance = LocalDemoAppearance.current
     val reveal = appearance?.reveal
     val systemDark = isSystemInDarkTheme()
     val nowDark = MochiTheme.colorScheme.isDark
-    val nav = MochiNavigator.current
+    val nav = rememberDemoNavigation()
     val hasAppearance = appearance != null
     val currentStyle = appearance?.style
     val nothingPalette = appearance?.nothingPalette == true
     val sections = remember(hasAppearance, currentStyle, nothingPalette) {
         ThemeSection.visible(hasAppearance, currentStyle, nothingPalette)
     }
-    val list =
-        scroll ?: rememberLazyListState(initialFirstVisibleItemIndex = initialSection?.let { sections.indexOf(it).coerceAtLeast(0) } ?: 0)
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val startSection = initialSection ?: ThemeSection.Display.takeIf { appearance?.layoutChanged == true }
+    val startIndex = startSection?.let { sections.indexOf(it).coerceAtLeast(0) } ?: 0
+    val list = scroll ?: rememberLazyListState(initialFirstVisibleItemIndex = startIndex)
+    val top = demoStatusBarTop()
+    val tablet = LocalTabletSidebarController.current
     MochiTabReselectHandler { list.animateScrollToItem(0) }
     val barBackdrop = rememberMochiBarBackdrop()
     MochiPageMenuHost(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground())) {
@@ -160,6 +255,8 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                 items(sections, key = { it }, contentType = { it }) { section ->
                     Box(Modifier.fillMaxWidth().animateItem()) {
                         when (section) {
+                            ThemeSection.Display -> appearance?.let { DisplayModes(it) }
+
                             ThemeSection.Language -> DemoSettingsSection(section.title) {
                                 Toggles(tr("选择界面语言"), LanguageOptions, DemoLanguage.locale, stackWhenNarrow = true) { language ->
                                     if (language != DemoLanguage.locale) {
@@ -229,7 +326,7 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
                                     if (settings.glass) {
                                         Toggles(tr("玻璃光学"), GlassOpticsOptions, settings.frosted) { settings.frosted = it }
                                     }
-                                    val openGlassPreset: () -> Unit = { nav?.push(GlassPresetRoute) }
+                                    val openGlassPreset: () -> Unit = { nav.open(GlassPresetRoute) }
                                     MochiListRow(
                                         tr("玻璃样式"),
                                         modifier = Modifier.catalogTarget(onActivate = openGlassPreset),
@@ -318,7 +415,13 @@ internal fun ThemeTab(controller: ThemeController, scroll: LazyListState? = null
         }
         MochiTitleBar(
             tr("主题"),
-            navigationIcon = { if (initialSection == null) CatalogSearchButton() else MochiBackButton(history = ::routeTitle) },
+            navigationIcon = {
+                if (initialSection != null) {
+                    DemoNavigationButtons()
+                } else if (tablet == null) {
+                    CatalogSearchButton()
+                }
+            },
             actions = { AboutButton() },
             backgroundProgress = edgeProgress,
             backdrop = barBackdrop,

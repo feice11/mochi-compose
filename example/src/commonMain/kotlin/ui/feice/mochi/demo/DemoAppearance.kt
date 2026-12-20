@@ -48,6 +48,22 @@ import ui.feice.mochi.theme.mochiGlassMaterials
 
 internal enum class DemoStyle { Mochi, Ios }
 
+internal val SmallestWidthRange = 320..1920
+
+internal enum class DemoLayout {
+    Phone,
+    Tablet,
+    Simulated,
+    ;
+
+    val title: String
+        get() = when (this) {
+            Phone -> tr("手机", "Phone", "Teléfono")
+            Tablet -> tr("平板", "Tablet", "Tableta")
+            Simulated -> tr("模拟平板", "Simulated tablet", "Simular tableta")
+        }
+}
+
 private val topBarOptions
     get() = listOf(
         tr("毛玻璃") to MochiTopBarStyle.Frosted,
@@ -79,6 +95,30 @@ internal fun NothingMode.isDark(systemDark: Boolean): Boolean = when (this) {
 
 @Stable
 internal class DemoAppearance(private val prefs: DemoSettings) {
+    // null 表示跟随实际窗口，首次启动和旧版升级均自动识别。
+    var layoutOverride by mutableStateOf(DemoLayout.entries.firstOrNull { it.name == prefs.getString("layoutOverride", null) })
+        private set
+
+    var widthOverride by mutableStateOf(prefs.getInt("smallestWidthDp", 0).takeIf { it in SmallestWidthRange })
+        private set
+
+    fun selectWidth(width: Int?) {
+        if (width == widthOverride || (width != null && width !in SmallestWidthRange)) return
+        layoutChanged = true
+        widthOverride = width
+        prefs.edit().putInt("smallestWidthDp", width ?: 0).apply()
+    }
+
+    var layoutChanged = false
+        private set
+
+    fun selectLayout(layout: DemoLayout?) {
+        if (layoutOverride == layout) return
+        layoutChanged = true
+        layoutOverride = layout
+        prefs.edit().putString("layoutOverride", layout?.name.orEmpty()).apply()
+    }
+
     var style by mutableStateOf(enumValue(prefs.getString("style", null), DemoStyle.Mochi))
     var nothingPalette by mutableStateOf(prefs.getBoolean("nothingPalette", false))
     var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
@@ -310,6 +350,7 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
             colors = colors,
             textStyles = textStyles,
             materials = materials,
+            systemBarAppearance = appearance.layoutOverride != DemoLayout.Simulated,
             content = content,
         )
     }
@@ -319,7 +360,11 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
 internal fun demoMaterials(appearance: DemoAppearance): MochiMaterials {
     val edge = MochiScrollEdge.of(appearance.topBarStyle)
     if (!appearance.glass) return MochiMaterials(scrollEdge = edge)
-    return mochiGlassMaterials(appearance.glassMaterial, scrollEdge = edge)
+    // 顶部没有可供底栏算法采样的上方内容，尤其模拟视口的上方是黑边。
+    // 让栏和按钮沿用应用明暗，保留原有玻璃折射、模糊和按压效果。
+    val glass = appearance.glassMaterial
+    val controls = glass.copy(adaptive = false)
+    return mochiGlassMaterials(glass, scrollEdge = edge).copy(bar = controls, control = controls)
 }
 
 internal fun ColorSchemeMode.withoutWallpaper() = when (this) {

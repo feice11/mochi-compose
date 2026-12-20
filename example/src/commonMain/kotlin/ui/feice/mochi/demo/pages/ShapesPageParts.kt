@@ -53,6 +53,7 @@ import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.demoSheetPresentation
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.mochiBounce
@@ -367,7 +368,7 @@ internal fun ShapeDetailSheet(state: MochiSheetState, info: MochiShapeInfo, onCo
     var codeTab by rememberSaveable { mutableIntStateOf(0) }
     var previewPhase by rememberSaveable(info.id) { mutableIntStateOf(0) }
 
-    MochiSheet(state) {
+    MochiSheet(state, presentation = demoSheetPresentation()) {
         val cs = MochiTheme.colorScheme
         val ts = MochiTheme.textStyles
         val propName = remember(info.id, info.kebabName) { info.kotlinPropertyName() }

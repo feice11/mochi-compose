@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -26,7 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiHorizontalDivider
@@ -37,6 +36,7 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberReflowPlacement
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.mochiPressIndication
@@ -62,22 +62,38 @@ private fun FileTypeSelection(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SectionSpacing)) {
         MochiSurface(shape = shape) {
             BoxWithConstraints {
-                if (maxWidth >= 600.dp) {
-                    Row(Modifier.height(IntrinsicSize.Min)) {
-                        val cell = Modifier.weight(1f).fillMaxHeight()
-                        FileTypeRow(tr("照片"), photos, { photos = it }, cell)
-                        MochiVerticalDivider()
-                        FileTypeRow(tr("视频"), videos, { videos = it }, cell)
-                        MochiVerticalDivider()
-                        FileTypeRow(tr("文档"), documents, { documents = it }, cell)
-                    }
-                } else {
-                    Column {
+                val wide = maxWidth >= 600.dp
+                val motion = rememberReflowPlacement()
+                Layout(
+                    modifier = Modifier.fillMaxWidth(),
+                    content = {
                         FileTypeRow(tr("照片"), photos, { photos = it })
-                        MochiHorizontalDivider()
                         FileTypeRow(tr("视频"), videos, { videos = it })
-                        MochiHorizontalDivider()
                         FileTypeRow(tr("文档"), documents, { documents = it })
+                        repeat(2) {
+                            if (wide) MochiVerticalDivider() else MochiHorizontalDivider()
+                        }
+                    },
+                ) { children, constraints ->
+                    val width = constraints.maxWidth
+                    val columns = (width - 2).coerceAtLeast(0)
+                    val left = IntArray(3) { if (wide) columns * it / 3 + it else 0 }
+                    val widths = IntArray(3) { if (wide) columns * (it + 1) / 3 - columns * it / 3 else width }
+                    val h = (0..2).maxOf { children[it].minIntrinsicHeight(widths[it]) }
+                    val cells = List(3) { children[it].measure(Constraints.fixed(widths[it], h)) }
+                    val dividers = List(2) {
+                        children[3 + it].measure(if (wide) Constraints.fixed(1, h) else Constraints.fixed(widths[it], 1))
+                    }
+                    val step = if (wide) 0 else h + 1
+                    layout(width, h + 2 * step) {
+                        cells.forEachIndexed { index, cell -> motion.place(this, cell, index, left[index], index * step) }
+                        dividers.forEachIndexed { index, divider ->
+                            if (wide) {
+                                divider.placeRelative(left[index + 1] - 1, (index + 1) * step)
+                            } else {
+                                divider.placeRelative(left[index], index * step + h)
+                            }
+                        }
                     }
                 }
             }

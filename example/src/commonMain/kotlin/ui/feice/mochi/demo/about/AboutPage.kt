@@ -50,6 +50,7 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
@@ -60,14 +61,12 @@ import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.rememberDemoActions
-import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListDisclosure
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
-import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiDefaults
@@ -130,7 +129,7 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                 MochiLazyCompactTitleScaffold(
                     title = tr("关于"),
                     modifier = Modifier.ribbonEggEffect(egg),
-                    navigationIcon = { MochiBackButton(history = ::routeTitle) },
+                    navigationIcon = { DemoNavigationButtons() },
                 ) {
                     demoItem {
                         Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {

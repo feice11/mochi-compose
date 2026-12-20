@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.basic.LocalMochiSheetPresentation
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
@@ -31,6 +33,7 @@ import ui.feice.mochi.basic.MochiLazySheetScaffold
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.MochiSheetPresentation
 import ui.feice.mochi.basic.MochiSheetScaffold
 import ui.feice.mochi.basic.MochiSheetState
 import ui.feice.mochi.basic.MochiSwitch
@@ -41,8 +44,10 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.demoSheetPresentation
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListCard
 import ui.feice.mochi.list.MochiListRow
@@ -62,37 +67,80 @@ fun SheetPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var largeOnly by rememberSaveable { mutableStateOf(false) }
     val active = if (largeOnly) large else both
     var last by rememberSaveable { mutableStateOf<String?>(null) }
+    var presentation by rememberSaveable { mutableStateOf(MochiSheetPresentation.Adaptive) }
+    val resolved = if (presentation == MochiSheetPresentation.Adaptive) demoSheetPresentation() else presentation
+    val usesCentered = resolved == MochiSheetPresentation.Centered
 
     // 始终挂在根上，切换面板只换 state，避免重组根修饰符链
     DemoPage(entry, modifier.mochiSheetBackdrop(active)) {
         demoItem {
-            DemoSection(tr("试一试"), container = false, footer = last ?: tr("往上拉到全屏，往下甩关闭。")) {
-                MochiButtonGroup {
+            DemoSection(
+                tr("试一试"),
+                container = false,
+                footer = last ?: if (usesCentered) {
+                    tr(
+                        "在正文顶部向下甩动，或轻点面板外侧关闭。",
+                        "Fling down at the top of the content or tap outside to dismiss.",
+                        "Desliza hacia abajo al principio del contenido o toca fuera para cerrar.",
+                    )
+                } else {
+                    tr("往上拉到全屏，往下甩关闭。")
+                },
+            ) {
+                if (usesCentered) {
                     MochiButton(
                         onClick = {
                             largeOnly = false
                             both.show()
                         },
                         style = MochiButtonStyle.ProminentGlass,
-                    ) { Text(tr("半屏 / 全屏")) }
-                    MochiButton(
-                        onClick = {
-                            largeOnly = true
-                            large.show()
-                        },
-                        style = MochiButtonStyle.Glass,
-                    ) { Text(tr("只有全屏")) }
+                    ) { Text(tr("打开居中面板", "Open centered sheet", "Abrir panel centrado")) }
+                } else {
+                    MochiButtonGroup {
+                        MochiButton(
+                            onClick = {
+                                largeOnly = false
+                                both.show()
+                            },
+                            style = MochiButtonStyle.ProminentGlass,
+                        ) { Text(tr("半屏 / 全屏")) }
+                        MochiButton(
+                            onClick = {
+                                largeOnly = true
+                                large.show()
+                            },
+                            style = MochiButtonStyle.Glass,
+                        ) { Text(tr("只有全屏")) }
+                    }
+                }
+            }
+            DemoSettingsSection(tr("呈现形态", "Presentation", "Presentación")) {
+                Toggles(
+                    tr("面板样式", "Sheet style", "Estilo de panel"),
+                    listOf(
+                        tr("自适应", "Adaptive", "Adaptable") to MochiSheetPresentation.Adaptive,
+                        tr("居中面板", "Centered", "Centrado") to MochiSheetPresentation.Centered,
+                        tr("底部抽屉", "Bottom", "Inferior") to MochiSheetPresentation.Bottom,
+                    ),
+                    presentation,
+                    stackWhenNarrow = true,
+                ) {
+                    presentation = it
+                    last = null
                 }
             }
         }
     }
 
-    NetworkSheet(both) { last = it }
-    NetworkSheet(large) { last = it }
+    // 仅预览面板允许覆盖宿主的统一形态。搜索、分享和其他页面仍沿用平板设置。
+    CompositionLocalProvider(LocalMochiSheetPresentation provides null) {
+        NetworkSheet(both, resolved) { last = it }
+        NetworkSheet(large, resolved) { last = it }
+    }
 }
 
 @Composable
-private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
+private fun NetworkSheet(state: MochiSheetState, presentation: MochiSheetPresentation, onDismiss: (String) -> Unit) {
     var session by rememberSaveable { mutableIntStateOf(0) }
     var result by rememberSaveable { mutableStateOf(tr("面板关了")) }
     var network by rememberSaveable { mutableStateOf(NearbyNetworks.first()) }
@@ -103,7 +151,7 @@ private fun NetworkSheet(state: MochiSheetState, onDismiss: (String) -> Unit) {
     // 每次关闭重置页栈，重新打开不停在上次的子页
     key(session) {
         val nav = rememberMochiNavigator("network")
-        MochiSheet(state, navigator = nav, onDismiss = {
+        MochiSheet(state, navigator = nav, presentation = presentation, onDismiss = {
             onDismiss(result)
             result = tr("面板关了")
             session++
