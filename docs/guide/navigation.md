@@ -21,6 +21,7 @@
 | `push(route, transition, from)` | Pushes a page with an explicit `MochiPageTransition` preset (`IosZoom`, `MochiCardLift`, and `MaterialContainerTransform` also accept `from` for source-card morphing) |
 | `MochiPageTransition` | Public page-transition preset enum covering `PlatformDefault`, Desktop vertical, four iOS presets, four Mochi presets, and six Material 3 presets |
 | `pop()` / `popTo(index)` | Pops one page, or pops back to `backStack[index]` (`0` is the root page) |
+| `popToRootImmediately()` | Removes all child pages, including returning cards, when a sidebar replaces the root content. Keeps the root and returns `false` if there were no children. |
 | `MochiNavHost(...)` | Displays the active stack, driving transition layers, system predictive back, full-screen swipe-back, and shared toolbars |
 | `MochiBackButton(...)` | 44dp circular top-bar back button with automatic shared-toolbar registration and optional long-press history menu |
 | `Modifier.mochiNavSource(key, cornerRadius, color)` | Registers a card or icon container that morphs into a destination page |

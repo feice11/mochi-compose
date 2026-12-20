@@ -1,5 +1,21 @@
 # Changelog / 更新日志
 
+## Unreleased / 未发布
+
+- Android now supports tablet navigation, a simulated tablet viewport and a configurable minimum width. The landscape demo reports the space available beside a docked sidebar.
+  Android 示例加入平板导航、模拟平板视口和最小宽度设置。「横屏与宽屏」会显示常驻侧栏旁的可用宽度。
+- An upward swipe now dismisses a top toast or notification as soon as the gesture crosses the system touch threshold.
+  顶部提示和通知在上滑超过系统触摸阈值时开始收起。
+- Added public APIs for tablet layouts. Existing signatures are retained.
+  新增以下平板布局接口，保留原有签名。
+  - Adaptive layouts / 自适应布局 — `LocalMochiReflowSpec`, `mochiReflowProgress`, `MochiLazyGridLargeTitleScaffold`.
+  - Navigation / 导航 — `MochiNavigationHistory`, `rememberMochiNavigationHistory`, `MochiHistoryNavHost`, `MochiNavigator.popToRootImmediately`, `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`.
+    - If a Kotlin `when` expression exhaustively matches `MochiSidebarStyle`, add a `Docked` branch.
+      若 Kotlin `when` 已穷举 `MochiSidebarStyle`，升级时请补上 `Docked` 分支。
+  - Bars / 栏 — `MochiTabBarAction`, `MochiTabBar` and `MochiBarGroupDropdownItem` overloads, `MochiTitleBarReservation`, `LocalMochiTitleBarReservation`, `MochiTitleBarDefaults.MaxContentWidth`, `MochiTitleBarDefaults.readableHorizontalPadding`.
+  - Sheets / 面板 — `LocalMochiSheetPresentation`, `MochiSheetPresentation`, `MochiSheet` overloads and the `MochiSheetDefaults` properties `CenteredBreakpoint`, `CenteredCornerRadius`, `CenteredMargin`, `CenteredMaxWidth`, `CenteredMaxHeight`.
+  - Overlays / 浮层 — `LocalMochiViewportBounds`, `LocalMochiIgnoreStatusBarInsets`, `MochiMorphGlassSurface`.
+
 ## 0.6.6 — 2026-12-20
 
 No public API changes. / 公开接口无变化。

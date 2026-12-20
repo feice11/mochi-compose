@@ -100,7 +100,7 @@ MochiSheet(
 }
 ```
 
-- **嵌套滚动联动**：`MochiSheetContent` 内置竖向滚动，无需在外层或内层再套滚动容器。内容超出一屏时，向上推会先把面板拉至最高档位再滚动正文；正文滚回顶部后继续向下拖则直接拖动面板，松手按速度投影吸附或关闭。
+- **嵌套滚动联动**：`MochiSheetContent` 内置竖向滚动，无需在外层或内层再套滚动容器。底部面板的内容超出一屏时，向上推会先把面板拉至最高档位再滚动正文；正文滚回顶部后继续向下拖则直接拖动面板，松手按速度投影吸附或关闭。
 - **直接排布与分组卡片按需选择**：`MochiSheetContent` 并不局限于包裹 `MochiListSection`；对于配对连接、单项授权、快捷确认或状态焦点面板，可直接在 `MochiSheetContent` 内居中排放图标、标题、简短说明与主按钮，用间距分隔，不套卡片。面板内确有多项设置或选项需要装入分组卡片时，面板内部已自动提供 `LocalMochiElevated = true`，直接用默认的 `MochiListDefaults.colors()`（浅色模式为白底，深色模式为浮起层级的分组容器色，比面板底色高一档），无需手动覆盖为 `surfaceContainerHigh`，也不在卡片内再套子卡片。
 - **仅全屏档位**：传入 `rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))`。
 
@@ -318,8 +318,9 @@ MochiSheet(sheet, navigator = nav) {
 
 ### 头部与正文同心内缩
 
-- `MochiSheetHeader` 将两侧 `44.dp`（`MochiButtonDefaults.BarItemSize`）控件放置在距上、左、右边缘各 `max(12.dp, sheetTopRadius - 22.dp)` 的位置，使圆形按钮与面板顶部圆角同心；按钮与居中标题共用水平中心线，头部自身不附带下边距。拖动指示条独立绘制在顶边下方 `6.dp` 处，不参与头部排版。
-- `MochiSheetContent` 在开合全程锁定四侧稳定同心内缩（`max(12.dp, stableTopRadius - 22.dp)`，含 `Medium` 停靠点时固定叠加 `8.dp` 悬浮退让），保证拖动途中正文宽度恒定不重排抖动；仅 `MochiSheetHeader` 在摆放阶段随实时圆角微调两侧按钮位置。
+- 居中面板的 `MochiSheetHeader` 和 `MochiTitleBar` 将 `44.dp` 圆形按钮从顶边和侧边各内缩 `10.dp`，按钮圆心与 `32.dp` 面板圆角的圆心重合。标准标题栏高度为 `64.dp`。居中面板外框已避开系统栏，内部紧凑标题页的正文从面板顶边下方 `76.dp` 开始（标题栏加 `12.dp` 间距），不重复计入窗口状态栏高度。
+- 底部面板的 `MochiSheetHeader` 将两侧 `44.dp`（`MochiButtonDefaults.BarItemSize`）控件放置在距上、左、右边缘各 `max(12.dp, sheetTopRadius - 22.dp)` 的位置，使圆形按钮与面板顶部圆角同心；按钮与居中标题共用水平中心线，头部自身不附带下边距。拖动指示条独立绘制在顶边下方 `6.dp` 处，不参与头部排版。
+- `MochiSheetContent` 的正文内缩按稳定圆角计算。居中面板最少留 `10.dp`，底部面板最少留 `12.dp`。有 `Medium` 档位时，正文水平内缩至少为 `20.dp`，拖动过程中保持正文宽度不变。
 
 ### 系统导航栏与预测性返回
 
@@ -327,9 +328,23 @@ MochiSheet(sheet, navigator = nav) {
 - **悬浮自动隐藏导航栏**：`hideNavigationBar = true` 时，包含 `Medium` 档位的面板在停稳于 `Large` 以下时自动隐藏系统导航栏（手势小白条），从屏幕底边上滑仍可临时呼出；到达 `Large` 或关闭时恢复显示，仅支持 `Large` 的面板则全程保留显示。`MochiSheetContent`、`MochiSheetScaffold` 与 `MochiLazySheetScaffold` 在可滚动内容内部预留 `WindowInsets.navigationBarsIgnoringVisibility`，内容滚动时通透穿过导航区，导航栏显隐切换也不会引起跳动。
 - **预测性返回**：在根页执行系统返回手势时，面板以可见底边中心为原点跟手缩小（最大缩至 `90%`），松手提交关闭，滑回则按弹簧恢复原尺寸。
 
+### 平板居中面板
+
+传入 `presentation = MochiSheetPresentation.Centered` 可让面板四边留白，适合搜索或关于页。`Adaptive` 在宽度达到 600 dp 时居中，较窄时从底部打开。原有的 `MochiSheet(state)` 调用保留底部面板行为。可用 `centeredMaxWidth` 和 `centeredMaxHeight` 限制面板尺寸，默认上限为 624 × 680 dp。
+
+要让整个平板界面的所有面板居中，在宿主提供 `LocalMochiSheetPresentation`。这个值优先于单个面板的设置，也会作用于分享、选色和内置浏览器。默认值为 `null`，各组件沿用自己的设置。
+
+```kotlin
+CompositionLocalProvider(LocalMochiSheetPresentation provides MochiSheetPresentation.Centered) {
+    TabletContent()
+}
+```
+
+居中面板默认随键盘上移。搜索框位于顶部时，可传入 `liftCenteredOnIme = false` 固定面板位置。只有键盘实际遮挡的部分会缩短正文滚动区域。使用自定义视口时，视口下方的留白不计入遮挡高度。
+
 ### 键盘联动
 
-面板内输入框唤起软键盘时，面板按逐帧读取的 `WindowInsets.ime` 分两段让位：
+底部抽屉会逐帧读取 `WindowInsets.ime`，依次调整面板位置和正文高度。
 
 1. **整体抬升**：面板尚未到达 `Large` 顶边时，整块面板随键盘逐帧向上平移（最高抬至 `largeTop`），仅改变摆放偏移而不修改 `state.top`、停靠档位换算或背景页缩放。
 2. **正文视口缩减**：抬至 `largeTop` 后仍被键盘遮挡的高度从直达窗口底边的 `MochiSheet` 与内部 `MochiNavHost` 页面容器底部同步扣减，同时 `MochiSheetContent`、`MochiSheetScaffold` 与 `MochiLazySheetScaffold` 内部的导航栏底部留白随键盘升起等量收拢至 `0`（避免双重叠加），使聚焦输入框与键盘同步起步滚至键盘上方，而面板外层表面依旧铺至窗口底边。

@@ -184,6 +184,8 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 
 Standalone compact top bar, also rendered internally by all four title scaffolds. Use `MochiTitleBar` directly when a page manages its own `LazyColumn`, `LazyVerticalGrid`, or pager. It applies `statusBarsPadding()` plus `barHeight` internally and lifts its row content upward by `MochiTitleBarDefaults.ContentLift` (`3.dp`) visually, placing button and title centers `22.dp` below the status bar (`44.dp` bar buttons sit flush against the status-bar bottom) without changing layout height. Do not add status-bar padding to `MochiTitleBar` a second time; reserve the status-bar inset plus `MochiTitleBarDefaults.Height` in the scrolling content's top padding. See [DemoApp.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/DemoApp.kt) for complete catalog and Theme setups.
 
+For persistent tablet controls, provide `LocalMochiTitleBarReservation` with a `MochiTitleBarReservation(leadingWidth, centerWidth, centerOffset)` around the page host. Measure from the content pane, excluding the sidebar. The leading width includes the outer margin and history buttons. The center width includes the whole tab bar, including search. A positive offset moves the tabs toward the end. The collapsed title appears between history and tabs only when the entire title fits. Actions use the remaining space at the end. Sheets ignore this reservation.
+
 ```kotlin
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues

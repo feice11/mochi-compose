@@ -184,6 +184,8 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 
 独立紧凑顶栏组件，也是四个标题骨架内部复用的顶栏实现。页面使用自定义 `LazyColumn`、`LazyVerticalGrid` 或分页器时直接调用 `MochiTitleBar`。组件内部已包含状态栏安全区（`statusBarsPadding()`）与 `barHeight`，并将按钮与标题的绘制位置向上微调 `MochiTitleBarDefaults.ContentLift`（`3.dp`），使内容中心落在状态栏下方 `22.dp` 处（`44.dp` 栏按钮顶边紧贴状态栏底边）而不改变占位高度；不要在外层重复添加状态栏内边距，只需为下方滚动内容预留状态栏高度加 `MochiTitleBarDefaults.Height`。完整目录与主题页接法见 [DemoApp.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/DemoApp.kt)。
 
+平板页面共用常驻顶栏时，在页面宿主外通过 `LocalMochiTitleBarReservation` 提供 `MochiTitleBarReservation(leadingWidth, centerWidth, centerOffset)`。尺寸以扣除侧栏后的内容区为准。起始宽度包含外边距和历史按钮，中央宽度包含整条标签栏及搜索按钮，正偏移量使标签栏向末端移动。折叠标题位于历史按钮与标签栏之间。空间不足以显示完整标题时自动隐藏标题，页面操作使用末端剩余空间。面板内部自动忽略该占位。
+
 ```kotlin
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues

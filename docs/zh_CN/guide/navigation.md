@@ -21,6 +21,7 @@
 | `push(route, transition, from)` | 为单次跳转显式指定 `MochiPageTransition` 预设（`IosZoom`、`MochiCardLift` 与 `MaterialContainerTransform` 可同时传入 `from` 来源键） |
 | `MochiPageTransition` | 公开页面转场预设枚举，含 `PlatformDefault`、桌面纵向、iOS 四种预设、Mochi 四种预设与 Material 3 六种预设 |
 | `pop()` / `popTo(index)` | 返回上一页，或返回 `backStack[index]`（根页 `index` 为 `0`） |
+| `popToRootImmediately()` | 当侧栏切换根页内容时立即移除所有子页及正在缩回的卡片，保留根页。没有子页时返回 `false`。 |
 | `MochiNavHost(...)` | 承载栈顶页面，统一驱动转场图层、系统预测性返回、全屏右滑返回与共享顶栏 |
 | `MochiBackButton(...)` | 44dp 顶栏圆形返回按钮，自动接入共享顶栏，可选长按弹出返回历史菜单 |
 | `Modifier.mochiNavSource(key, cornerRadius, color)` | 将卡片或图标登记为可展开成整页的来源容器 |

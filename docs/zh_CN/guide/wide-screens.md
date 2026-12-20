@@ -25,6 +25,35 @@ BoxWithConstraints {
 }
 ```
 
+## 分栏动画
+
+在应用根部提供 `LocalMochiReflowSpec`，让标签栏、常驻侧栏和列表详情页使用同一条动画曲线。示例应用沿用目录网格的 0.35 秒响应时间和临界阻尼。默认值为 `null`，此时标签栏保留原有动画，列表和详情直接切换。
+
+```kotlin
+val motion = spring<Float>(dampingRatio = 1f, stiffness = MochiMotions.stiffnessFor(0.35f))
+CompositionLocalProvider(LocalMochiReflowSpec provides motion) {
+    AppContent()
+}
+```
+
+多组预览和设置可放进 `MochiLazyGridLargeTitleScaffold`。每个面板使用独立的键，换列时按目标列宽排版，允许不同面板在移动途中交叠。连续调整窗口时保留同一个网格状态。
+
+```kotlin
+MochiLazyGridLargeTitleScaffold(
+    title = "外观",
+    columns = GridCells.Fixed(if (expanded) 2 else 1),
+) {
+    item(key = "preview") { Box(Modifier.animateItem()) { Preview() } }
+    item(key = "settings") { Box(Modifier.animateItem()) { Settings() } }
+}
+```
+
+自定义页面可读取 `mochiReflowProgress(expanded)`，进度从单栏的 0 过渡到双栏的 1。首次显示或启用减弱动态效果时直接到位。复杂页面建议只对位置做动画，避免逐帧改变正文宽度。
+
+## 在窗口内模拟平板
+
+在 Android 上做固定比例预览时，把内容在宿主窗口中的像素矩形（`IntRect`）传给 `LocalMochiViewportBounds`。这样面板和菜单会跟随预览区，遮罩也不会盖住两侧留白。外层已经让出状态栏时，再提供 `LocalMochiIgnoreStatusBarInsets = true`，避免重复留白。两个值默认分别为 `null` 和 `false`。
+
 ## 根页标签
 
 [MochiTabScaffold](../components/tabbar.md) 在可用宽度达到 `MochiDefaults.MediumWidth`（`600dp`）时改用[常驻侧栏](../components/navigation-rail.md)（`MochiNavigationRail`）。默认采用 `MochiNavigationRailDefaults.DefaultPreset`（即 `PillPreset`）：`88dp` 宽贴紧起始边通高排布，以 `56×32dp` 的 `secondaryContainer` 实心胶囊包裹选中图标，默认仅选中项显示文字（`selectedLabelOnly = true`），且当前页 `MochiTitleBar` 的滚动边缘材质会横跨贴边侧栏整宽延伸、消除左右断缝。可通过 `MochiTabScaffold` 的 `rail*` 参数切换其余预设（`TilePreset`、`FloatingPreset`、`IconOnlyPreset`、`AccentOnlyPreset`）、分组短分隔线（`railDividersAfter`）或底部固定项（`railFooter` 配合 `MochiNavigationRailItem`）。切换布局后保留当前标签与各页滚动位置；再次点击当前标签会回顶，自定义滚动容器用 `MochiTabReselectHandler` 登记回顶操作。

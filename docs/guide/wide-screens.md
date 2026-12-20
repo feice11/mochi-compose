@@ -25,6 +25,35 @@ BoxWithConstraints {
 }
 ```
 
+## Animating layout changes
+
+Provide `LocalMochiReflowSpec` at the app root to share one motion curve across root tabs, the navigation rail and list-detail panes. The catalog uses the same critically damped spring as the home grid, with a 0.35 second response. The default value is `null`. In that case the tab bar keeps its original animation and list-detail panes switch immediately.
+
+```kotlin
+val motion = spring<Float>(dampingRatio = 1f, stiffness = MochiMotions.stiffnessFor(0.35f))
+CompositionLocalProvider(LocalMochiReflowSpec provides motion) {
+    AppContent()
+}
+```
+
+Use `MochiLazyGridLargeTitleScaffold` for a page with multiple previews and settings. Give each panel its own key and keep the same grid state. Each panel takes its final column width and can cross other panels while moving.
+
+```kotlin
+MochiLazyGridLargeTitleScaffold(
+    title = "Appearance",
+    columns = GridCells.Fixed(if (expanded) 2 else 1),
+) {
+    item(key = "preview") { Box(Modifier.animateItem()) { Preview() } }
+    item(key = "settings") { Box(Modifier.animateItem()) { Settings() } }
+}
+```
+
+For custom layouts, `mochiReflowProgress(expanded)` goes from 0 for stacked content to 1 for two columns. The first composition and reduced motion go straight to the target. Animate positions to avoid measuring text at a new width every frame.
+
+## Previewing a tablet inside a window
+
+For a fixed-aspect preview on Android, pass the content bounds in host-window pixels as an `IntRect` to `LocalMochiViewportBounds`. Sheets, menus and scrims then stay inside the preview. If the outer container already accounts for the status bar, provide `true` for `LocalMochiIgnoreStatusBarInsets` to avoid adding the inset twice. The defaults are `null` and `false`, respectively.
+
 ## Root tabs
 
 [MochiTabScaffold](../components/tabbar.md) switches to a [navigation rail](../components/navigation-rail.md) (`MochiNavigationRail`) at `MochiDefaults.MediumWidth` (`600dp`). By default (`MochiNavigationRailDefaults.DefaultPreset = PillPreset`), the `88dp` edge-docked rail sits on the start side, renders a `56×32dp` `secondaryContainer` pill around the selected icon, shows the label only on the selected item (`selectedLabelOnly = true`), and lets the active page's `MochiTitleBar` scroll-edge material extend across the docked rail without a vertical seam. Configure alternative presets (`TilePreset`, `FloatingPreset`, `IconOnlyPreset`, `AccentOnlyPreset`), section dividers (`railDividersAfter`), or bottom pinned controls (`railFooter` with `MochiNavigationRailItem`) through `MochiTabScaffold`'s `rail*` parameters. The selected tab and each tab's scroll position survive the switch; reselecting the current tab scrolls to the top, and custom scrollers register `MochiTabReselectHandler`.

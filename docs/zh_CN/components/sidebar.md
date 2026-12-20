@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/sidebar.md)
 
-`ui.feice.mochi.navigation.MochiSidebarLayout` 用于在主界面起始侧抽屉中承载次级导航目的地、账号切换或多文件夹层级，提供紧凑型推开抽屉（`MochiSidebarStyle.Push`）和 iPadOS 26 风格的同心圆角浮动面板（`MochiSidebarStyle.Floating`）两种形态。支持全屏 `1:1` 跟手右滑打开和系统预测性返回收起，并配有搜索头部、分组小标题、胶囊高亮列表项和底部个人资料行组件。
+用 `MochiSidebarLayout` 在内容左侧显示导航、会话列表或文件夹。手机可用推开式或浮动式抽屉，平板可让侧栏与正文并排显示。组件位于 `ui.feice.mochi.navigation`。
 
 ## 基本用法
 
@@ -82,14 +82,15 @@ fun ChatWorkspace(conversations: List<String>, selectedIndex: Int, onSelect: (In
 
 ## 布局样式（MochiSidebarStyle）
 
-iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在手机端紧凑布局中，侧边导航抽屉通常将主页面向右推开。`MochiSidebarStyle` 在同一套状态与手势模型下提供这两种几何形态：
+三种样式共用 `MochiSidebarState`。需要同时操作侧栏和正文时，选 `Docked`。
 
 - **`MochiSidebarStyle.Push`（默认）**：侧边栏宽度取 `min(容器宽度 × 0.82f, maxWidth)`（`maxWidth` 默认 `360.dp`）。打开时侧边栏从左侧滑入，主页面同步向右平移 `panelWidth * progress`，右侧保留一窄条可见区域并叠加轻量压暗遮罩 `colors.pushScrim`（浅色 `5%` 黑、深色 `24%` 黑），不添加额外投影或卡片圆角。侧边栏背景默认取 `MochiDefaults.groupedContainer()`，与常规 `groupedBackground()` 主页面拉开一层明暗对比，并自动包含状态栏与导航栏安全区内边距。
 - **`MochiSidebarStyle.Floating`**：对齐 iPadOS 26 浮动侧边栏几何。面板位于状态栏下方，距状态栏底边、屏幕底边与左侧边缘各 `8.dp`（`FloatingInset`），附带 `MochiTheme.shadows.floating` 阴影（完全收起时额外外移 `32.dp`，使阴影完全移出屏幕），主页面保持原位仅叠加 `colors.scrim` 压暗：
   - **同心面板圆角**：浮动面板外框采用 `ContinuousRoundedRectangle` 配合 `MochiContinuity` 裁剪（内部列表行高亮采用 G2 `MochiRoundedRectangle`）。面板顶部两角固定为 `28.dp`（搜索框圆头半径 `18.dp` + 水平内距 `10.dp`），与距面板上、左、右各 `10.dp` 的头部搜索胶囊同心；底部两角取 `(屏幕左下物理圆角 - 8.dp).coerceAtLeast(28.dp)`，不设上限，与大曲率圆角屏幕保持同心，且面板底部留白使最底部的胶囊高亮行与面板底角同心。
   - **临时隐藏系统导航栏**：`hideNavigationBar` 默认为 `true`，面板打开期间以 `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` 隐藏底部手势横条（从屏幕底边上滑可临时呼出），关闭后自动恢复原窗口设置。主页面内贴底摆放的输入栏等组件建议使用 `WindowInsets.navigationBarsIgnoringVisibility` 读取底部安全区，避免手势横条显隐时主页面跳动。
+- **`MochiSidebarStyle.Docked`** 让侧栏单独占一列，正文按剩余宽度布局。侧栏默认宽度为容器宽度的 40%，最多 `320.dp`。用 `state.open()`、`close()` 或 `toggle()` 控制开合。正文不变暗，触摸和返回操作仍交给正文。
 
-两种样式都只修改 `graphicsLayer` 变换属性，主页面始终按完整容器尺寸排版，开合过程中不触发重新测量。
+`Push` 和 `Floating` 开合时只变换图层，正文始终按容器全宽测量。升级时，若用 `when` 穷举了 `MochiSidebarStyle`，请补上 `Docked` 分支。
 
 ## 参数与状态
 
@@ -100,9 +101,9 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 | `state` | `MochiSidebarState` | 必填 | 由 `rememberMochiSidebarState()` 创建并跨配置重建保存的开合状态 |
 | `sidebar` | `@Composable ColumnScope.() -> Unit` | 必填 | 侧边栏面板内容 |
 | `modifier` | `Modifier` | `Modifier` | 外层根容器修饰符 |
-| `style` | `MochiSidebarStyle` | `MochiSidebarStyle.Push` | 侧边栏展示样式（`Push` 或 `Floating`） |
-| `swipeToOpen` | `Boolean` | `MochiSidebarDefaults.swipeToOpen()` | 是否允许在主页面任意位置右滑打开侧边栏 |
-| `maxWidth` | `Dp` | `MochiSidebarDefaults.MaxWidth`（`360.dp`） | 面板最大宽度；实际宽度为 `min(容器宽度 × 0.82f, maxWidth)` |
+| `style` | `MochiSidebarStyle` | `MochiSidebarStyle.Push` | `Push`、`Floating` 或 `Docked` |
+| `swipeToOpen` | `Boolean` | `MochiSidebarDefaults.swipeToOpen()` | 允许右滑打开抽屉。`Docked` 忽略此设置。 |
+| `maxWidth` | `Dp` | `MochiSidebarDefaults.MaxWidth` | 抽屉默认上限为 `360.dp`。在 `Docked` 下，传入默认值时上限为 `320.dp`。 |
 | `colors` | `MochiSidebarColors` | `MochiSidebarDefaults.colors()` | 背景、遮罩、选中/按下高亮与文字配色 |
 | `hideNavigationBar` | `Boolean` | `true` | `Floating` 样式打开期间是否隐藏系统导航栏手势横条 |
 | `content` | `@Composable () -> Unit` | 必填 | 主页面内容 |
@@ -122,10 +123,55 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 
 ## 手势与导航协同
 
+本节手势仅适用于 `Push` 和 `Floating`。
+
 - **全屏跟手右滑**：当 `swipeToOpen = true` 时，在主页面任意位置向右拖动 `1:1` 跟手展开；松手时打开进度超过 `0.5f` 或水平甩动速度超过 `500.dp/s` 即展开，否则继承末速度收回。
 - **子组件手势优先**：收起状态下仅在 `Main` 事件阶段接管未被子组件消费的横向拖动（`dx > touchSlop && dx > abs(dy) * 1.2f`），横向滚动列表、滑块、开关与 `MochiSwipeRow` 照常响应自身手势；在侧边栏行上按下后再拖动不会误触发点击。
 - **与 `MochiNavHost` 的返回优先级**：`MochiSidebarDefaults.swipeToOpen()` 在外层 `MochiNavHost` 的非根子页内自动返回 `false`（将右滑让给页面返回），在根页或独立容器内返回 `true`。当 `MochiSidebarLayout` 包裹应用自己的 `MochiNavHost` 时，内部子页的全屏右滑返回优先认领并消费触摸，逐级退回根页后再次右滑才会拉开侧边栏。
 - **点按关闭与预测性返回**：侧边栏处于打开状态（`isOpen == true`）时，在 `Initial` 阶段拦截主页面露出的区域：轻点直接关闭侧边栏且不会误触主页面控件，横向拖动跟手开合；一旦开始收起（`isOpen` 变为 `false`），主页面点击立即恢复穿透响应。系统返回与预测性返回手势在 `content` 之后注册，打开时优先收起侧边栏，左边缘预测性返回按渐进有理阻尼 `damped = (0.95f * u) / (1f + (0.95f / 2.20f) * u)` 与 `open = (startOpen - damped).coerceIn(0f, 1f)` 跟手预览（右边缘 `EDGE_RIGHT` 跳过实时跟手预览，松手提交后收起）。
+
+## 平板浏览历史
+
+侧栏、目录和详情可以共用一个 `rememberMochiNavigationHistory(initialRoute, capacity = 32)`。将 `MochiHistoryNavHost` 放在主内容区，切换时沿用标签页的缩放和淡入淡出，侧栏留在原位。路由和当前位置在重建后恢复。Android 与桌面端使用同一份实现。
+
+```kotlin
+val history = rememberMochiNavigationHistory("documents")
+val sidebar = rememberMochiSidebarState(initiallyOpen = true)
+MochiSidebarLayout(
+    state = sidebar,
+    style = MochiSidebarStyle.Docked,
+    sidebar = {
+        MochiSidebarItem(
+            title = "Documents",
+            selected = history.current == "documents",
+            onClick = { history.navigate("documents") },
+        )
+        MochiSidebarItem(
+            title = "Recent",
+            selected = history.current == "recent",
+            onClick = { history.navigate("recent") },
+        )
+    },
+) {
+    MochiHistoryNavHost(history, Modifier.fillMaxSize()) { route ->
+        MochiLazyCompactTitleScaffold(
+            title = if (route == "recent") "Recent" else "Documents",
+            navigationIcon = {
+                MochiBarGroup {
+                    MochiBarGroupItem(enabled = history.canGoBack, onClick = { history.goBack() }) { Text("‹") }
+                    MochiBarGroupItem(enabled = history.canGoForward, onClick = { history.goForward() }) { Text("›") }
+                }
+            },
+        ) { item { Text(route) } }
+    }
+}
+```
+
+- `navigate(route)` 访问新页面并截断前进分支。重复访问当前路由返回 `false` 并保留前进记录。重选目录时可在协程中调用 `reselectCurrent()` 触发 `MochiTabReselectHandler`。
+- `goBack()`、`goForward()` 在边界返回 `false`。`handleBack = true` 时，宿主在有上一页时处理系统返回。每个历史对象只交给一个宿主。
+- `entries` 按访问顺序提供历史快照，`currentIndex` 为当前下标。`goTo(index)` 跳到对应访问并保留前进记录。`clear()` 仅保留当前页。平板示例中长按后退或前进可查看对应方向的记录，最近访问排在最前。菜单底部的“清除所有页面”清空两个方向的记录。
+- 容量至少为 1，包含当前页。同一路由共用一份 `rememberSaveable` 状态。该路由的最后一条记录被移除且退场完成后，宿主释放这份状态。
+- 示例中的搜索、关于、玻璃样式和触感反馈使用独立的 [居中面板](sheet.md)，关闭面板不新增历史。选择搜索结果后再访问对应路由。需要演示层级侧推时，可在详情中放独立的 `MochiNavHost`。
 
 ## 侧边栏行组件
 
@@ -191,7 +237,7 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 
 | 参数 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `background` | `Color` | `MochiDefaults.groupedContainer()` | `Push` 样式侧边栏底色 |
+| `background` | `Color` | `MochiDefaults.groupedContainer()` | `Push` 和 `Docked` 的侧栏底色 |
 | `panel` | `Color` | `MochiDefaults.groupedContainer()` | `Floating` 样式浮动面板底色 |
 | `scrim` | `Color` | 浅色 `Black 18%` / 深色 `Black 40%` | `Floating` 样式完全打开时主页面的压暗色 |
 | `pushScrim` | `Color` | 浅色 `Black 5%` / 深色 `Black 24%` | `Push` 样式完全打开时主页面的轻量压暗色 |
@@ -204,8 +250,10 @@ iPadOS 与 macOS 26 定义了离边内缩的圆角浮动侧边栏面板，而在
 
 | 名称 | 值 | 说明 |
 |---|---|---|
-| `MaxWidth` | `360.dp` | 侧边栏面板最大宽度 |
-| `WidthFraction` | `0.82f` | 侧边栏占容器宽度的比例上限 |
+| `MaxWidth` | `360.dp` | 抽屉默认最大宽度 |
+| `WidthFraction` | `0.82f` | 抽屉占容器宽度的最大比例 |
+| `DockedMaxWidth` | `320.dp` | 并排侧栏默认最大宽度 |
+| `DockedWidthFraction` | `0.40f` | 并排侧栏占容器宽度的最大比例 |
 | `FloatingInset` | `8.dp` | `Floating` 面板距状态栏底边、屏幕左边与底边的内缩距离 |
 | `ItemHeight` | `44.dp` | `MochiSidebarItem` 最小行高 |
 | `ItemInset` | `10.dp` | 行高亮胶囊与头部距侧边栏左右边的距离 |

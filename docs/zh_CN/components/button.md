@@ -401,6 +401,10 @@ MochiBarIconDropdown(
 
 ### MochiBarGroupDropdownItem
 
+提供 `onClick` 时，轻点执行该操作，长按打开菜单。省略或传入 `null` 时，按下即打开菜单。
+
+需要在收起后更新菜单内容时，可使用带 `onDismissComplete` 的重载。它在浮层收起并交还按钮组后调用。收起中途重新打开时，不会触发上一次的回调。
+
 声明为 `RowScope.MochiBarGroupDropdownItem`，在 `MochiBarGroup` 的行插槽内调用：
 
 | 参数 | 类型 | 默认值 | 说明 |

@@ -239,6 +239,10 @@ A convenience `ImageVector` constructor `MochiTabItem(label: String, icon: Image
 | `showLabels` | `Boolean` | `true` / `false` | Shows labels permanently (`false` in `iconOnlyBehavior`) |
 | `selectedLabelOnly` | `Boolean` | `false` | Shows the label on the selected tab only (stacked below the icon, or inline to the right in icon-only mode) |
 
+### Tablet top tabs
+
+Pass `textOnly = true` to the standalone `MochiTabBar` to display labels alone. Supply a `MochiTabBarAction` with an accessible description for each of `leadingAction` and `trailingAction`. The tablet example uses these for the sidebar and search. In Navigation → Landscape and wide screens, select Navigation and toggle the sidebar. The demo reports the available width after the sidebar and padding. At 840 dp it switches to two panes.
+
 ## Layout Variants
 
 Icon-only mode, selected-label-only mode, the detached search button, and the top accessory bar are all options of the same `MochiTabBar` and can be combined.

@@ -264,6 +264,7 @@ Box(
 | `rememberMochiBackdrop` / `Modifier.mochiBackdropSource` | Captures background content for glass sampling; expose via `LocalMochiBackdrop` to floating bars and glass controls |
 | `rememberMochiBarBackdrop` | Allocates a backdrop only when `MochiTheme.materials.controlGlass` is active, returning `null` in solid mode |
 | `MochiGlassSurface` / `MochiGlassCapsule` | Standalone rounded-rectangle or capsule glass surface; falls back to `MochiGlass.fallbackColor` when material or backdrop is `null` |
+| `MochiMorphGlassSurface` | Glass for a changing shape such as a sidebar. Supply its current bounds and corner radius in pixels through `bounds` and `cornerRadiusPx`. Use `partnerBounds` to blend in a second shape during a transition. |
 | `MochiGlassGroup` / `rememberMochiGlassGroupState` / `MochiGlassItem` | Positions `MochiGlassItem` handles (`state.item(...)`, `cornerRadius`, `visible`, `dim`) with springs and supports `bloom`, `appear`, and `pop` (`Modifier.mochiGlassItem`). `MochiGraphics.shaders` enables glass fusion; when disabled, items draw without connecting necks. |
 | `MochiGlassBlobs` | Morphs multiple `MochiBlob` rectangles. With `MochiGraphics.shaders` enabled, nearby shapes join in both glass and solid modes. Otherwise, each shape draws separately. |
 | `MochiVibrant` | iOS `UIVibrancyEffect`-style vibrancy layer using child content as an alpha mask over blurred, `4×5` color-matrix-filtered backdrop content |
