@@ -155,7 +155,12 @@ listOf("Debug", "Release").forEach { buildVariant ->
             from(desktopSources.dir("resources"))
             from(repository.dir("mochi-icons/src/androidMain/assets"))
             from(repository.dir("mochi-nothing/src/androidMain/assets"))
-            from(repository.dir("mochi-nothing/src/androidMain/res")) { include("font/**") }
+            // Inter 换成只含拉丁字符的子集（tools/subset_nothing_inter.py 生成），其余字体照搬。
+            from(repository.dir("mochi-nothing/src/androidMain/res")) {
+                include("font/**")
+                exclude("font/nothing_inter.ttf")
+            }
+            from(layout.projectDirectory.dir("resources"))
         }
     }
     tasks.matching { it.name == "link${buildVariant}ExecutableMingwX64" }.configureEach {
@@ -166,12 +171,32 @@ listOf("Debug", "Release").forEach { buildVariant ->
     }
 }
 
+// 发布包里的程序去掉约 14 MB 的符号表。用 Kotlin/Native 自带 MinGW 工具链里的 strip，
+// 另存一份，编出来的原程序保留符号，方便本地取样和排查。
+val strippedExeDir = layout.buildDirectory.dir("stripped")
+val stripReleaseExecutable by tasks.registering(Exec::class) {
+    dependsOn("linkReleaseExecutableMingwX64", "copySkikoRuntimeReleaseMingwX64")
+    val konanHome = File(System.getenv("KONAN_DATA_DIR") ?: "${System.getProperty("user.home")}/.konan", "dependencies")
+    val strip = konanHome.listFiles { file -> file.name.startsWith("msys2-mingw-w64-x86_64") }
+        ?.map { File(it, "bin/strip.exe") }
+        ?.firstOrNull { it.isFile }
+        ?: error("找不到 Kotlin/Native 的 MinGW strip.exe，先编一次 mingwX64")
+    val input = layout.buildDirectory.file("bin/mingwX64/releaseExecutable/MochiNative.exe")
+    val output = strippedExeDir.map { it.file("MochiNative.exe") }
+    inputs.file(input)
+    outputs.file(output)
+    executable = strip.path
+    argumentProviders.add { listOf("--strip-all", "-o", output.get().asFile.path, input.get().asFile.path) }
+    doFirst { output.get().asFile.parentFile.mkdirs() }
+}
+
 // 免安装包：解压后运行 MochiNative/MochiNative.exe
 tasks.register<Zip>("packageNativeZip") {
     group = "distribution"
     description = "打包 Windows 原生示例"
-    dependsOn("linkReleaseExecutableMingwX64", "copySkikoRuntimeReleaseMingwX64")
-    from(layout.buildDirectory.dir("bin/mingwX64/releaseExecutable"))
+    dependsOn("linkReleaseExecutableMingwX64", "copySkikoRuntimeReleaseMingwX64", stripReleaseExecutable)
+    from(layout.buildDirectory.dir("bin/mingwX64/releaseExecutable")) { exclude("MochiNative.exe") }
+    from(strippedExeDir)
     from(repository.file("LICENSE"), repository.file("THIRD_PARTY_NOTICES.md"))
     into("MochiNative")
     archiveFileName.set("mochi-native-windows-x64.zip")

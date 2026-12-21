@@ -61,14 +61,12 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(exist_ok=True, parents=True)
     codes = characters()
-    for name, source, weights in (
-        ("sans", args.sans, (400, 500, 600, 700)),
-        ("serif", args.serif, (400, 700)),
-    ):
+    # One variable font per family instead of a file per weight: the four sans weights
+    # take about 0.9 MB together instead of 2.1 MB. The app picks weights with FontVariation.
+    for name, source in (("sans", args.sans), ("serif", args.serif)):
         font = subset_font(source, codes)
-        for weight in weights:
-            face = instantiateVariableFont(font, {"wght": weight}, updateFontNames=True)
-            save(face, args.output / f"noto_{name}_{weight}.ttf")
+        face = instantiateVariableFont(font, {"wght": (400, 700)}, updateFontNames=True)
+        save(face, args.output / f"noto_{name}.ttf")
     save(subset_font(args.mono, codes), args.output / "noto_mono.otf")
 
 

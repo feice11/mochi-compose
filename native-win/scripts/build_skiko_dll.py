@@ -282,6 +282,61 @@ def single_child(parent: Path) -> Path:
     return children[0]
 
 
+# Skia only uses ICU for line, word and grapheme breaking, bidi and normalization.
+# Keep the break iterators (with their dictionaries), normalization data and the bundles
+# that resource lookup needs; drop collation, time zones, display names, units and
+# charset converters. This cuts icudtl.dat from about 10.5 MB to about 3.5 MB.
+ICU_KEEP_TOP = {
+    "root.res", "pool.res", "res_index.res", "supplementalData.res", "langInfo.res",
+    "metadata.res", "keyTypeData.res", "icuver.res", "icustd.res",
+}
+
+
+def keep_icu_item(name: str) -> bool:
+    if name.startswith("brkitr/"):
+        return True
+    if "/" in name:
+        return False
+    return name in ICU_KEEP_TOP or name.endswith((".nrm", ".icu"))
+
+
+def trim_icu_data(source: Path, target: Path) -> None:
+    """Rewrites an ICU common data file (header + sorted TOC + 16-byte aligned items) with fewer items."""
+    import struct
+
+    data = source.read_bytes()
+    header_size = struct.unpack_from("<H", data, 0)[0]
+    count = struct.unpack_from("<I", data, header_size)[0]
+    entries = [struct.unpack_from("<II", data, header_size + 4 + 8 * i) for i in range(count)]
+    names = [data[header_size + n: data.index(b"\0", header_size + n)] for n, _ in entries]
+    starts = [header_size + d for _, d in entries] + [len(data)]
+    kept = [
+        (names[i], data[starts[i]:starts[i + 1]])
+        for i in range(count)
+        if keep_icu_item(names[i].decode("ascii").split("/", 1)[1])
+    ]
+
+    def align(n: int) -> int:
+        return (n + 15) & ~15
+
+    toc_names = 4 + 8 * len(kept)
+    name_table = b"".join(name + b"\0" for name, _ in kept)
+    first_item = align(header_size + toc_names + len(name_table)) - header_size
+    out = bytearray(data[:header_size])
+    out += struct.pack("<I", len(kept))
+    name_offset, item_offset = toc_names, first_item
+    for name, item in kept:
+        out += struct.pack("<II", name_offset, item_offset)
+        name_offset += len(name) + 1
+        item_offset += align(len(item))
+    out += name_table
+    out += bytes(header_size + first_item - len(out))
+    for _, item in kept:
+        out += item + bytes(align(len(item)) - len(item))
+    target.write_bytes(bytes(out))
+    print(f"[skiko] icudtl.dat trimmed: {len(data) / 1e6:.1f} MB -> {len(out) / 1e6:.1f} MB ({len(kept)}/{count} items)")
+
+
 def build_dll_and_import_lib(ndk_bin: Path, xwin_sdk: Path, skia_dir: Path) -> None:
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     dll_path = DIST_DIR / "skiko-windows-x64.dll"
@@ -289,7 +344,7 @@ def build_dll_and_import_lib(ndk_bin: Path, xwin_sdk: Path, skia_dir: Path) -> N
     icu_path = DIST_DIR / "icudtl.dat"
 
     skia_lib_dir = skia_dir / "out" / "Release-windows-x64"
-    shutil.copy2(skia_lib_dir / "icudtl.dat", icu_path)
+    trim_icu_data(skia_lib_dir / "icudtl.dat", icu_path)
 
     if dll_path.is_file() and imp_path.is_file() and dll_path.stat().st_size > 1_000_000:
         print(f"[skiko] Reusing existing {dll_path.name} ({dll_path.stat().st_size / (1024*1024):.2f} MB)")
