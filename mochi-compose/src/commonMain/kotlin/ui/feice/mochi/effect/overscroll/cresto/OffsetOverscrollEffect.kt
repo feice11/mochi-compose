@@ -12,11 +12,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -41,8 +43,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.effect.overscroll.WheelScrollTracker
-import ui.feice.mochi.effect.overscroll.isDiscreteWheelScroll
-import ui.feice.mochi.effect.overscroll.isPanGestureEvent
 
 internal expect fun CompositionLocalConsumerModifierNode.overscrollRefreshRate(): Float?
 
@@ -61,28 +61,79 @@ internal class OffsetOverscrollEffect(
     private val maxFraction: () -> Float,
     private val animationScope: (() -> CoroutineScope)? = null,
     private val allowPositiveVertical: () -> Boolean = { true },
-    private val onOffsetChanged: (Offset) -> Unit = {},
+    private val onOffsetChanged: ((Offset) -> Unit)? = null,
 ) : OverscrollEffect {
 
-    private var offset by mutableStateOf(Offset.Zero)
-    var viewport by mutableStateOf(Size.Zero)
+    // 原始 Long 快照状态打包 Offset / Size，消除越界拖动与弹簧回弹每帧泛型装箱
+    private var offsetPacked by mutableLongStateOf(Offset.Zero.packedValue)
+    private var viewportPacked by mutableLongStateOf(Size.Zero.packedValue)
+
+    private var offset: Offset
+        get() = Offset(offsetPacked)
+        set(value) {
+            offsetPacked = value.packedValue
+        }
+
+    var viewport: Size
+        get() = Size(viewportPacked)
+        set(value) {
+            viewportPacked = value.packedValue
+        }
+
+    private var cachedAxis = Axis.None
+    private var cachedDistanceBits = -1
+    private var cachedRawBits = 0
+    private var cachedFractionBits = -1
+    private var cachedVisiblePacked = Offset.Zero.packedValue
 
     /** 与图层完全相同的显示位移，供大标题、刷新和自绘菜单联动。 */
     val visibleOffset: Offset
         get() {
-            val distance = when (axis) {
-                Axis.Horizontal -> viewport.width
-                Axis.Vertical -> viewport.height
+            val currentAxis = axis
+            val vp = viewport
+            val rawOffset = offset
+            val distance = when (currentAxis) {
+                Axis.Horizontal -> vp.width
+                Axis.Vertical -> vp.height
                 Axis.None -> 0f
             }
             if (distance <= 0f || !distance.isFinite()) return Offset.Zero
-            val v = computeOffset(offset.toFloat(), distance)
-            return (if (abs(v) < 0.05f) 0f else v).toOffset()
+            val raw = when (currentAxis) {
+                Axis.Vertical -> rawOffset.y
+                Axis.Horizontal -> rawOffset.x
+                Axis.None -> 0f
+            }
+            if (raw == 0f) return Offset.Zero
+            val fraction = maxFraction()
+            val dBits = distance.toRawBits()
+            val rBits = raw.toRawBits()
+            val fBits = fraction.toRawBits()
+            if (currentAxis == cachedAxis &&
+                dBits == cachedDistanceBits &&
+                rBits == cachedRawBits &&
+                fBits == cachedFractionBits
+            ) {
+                return Offset(cachedVisiblePacked)
+            }
+            val progress = (1f - exp(-abs(raw / distance * fraction))) * raw.sign
+            val v = progress * distance
+            val clamped = if (abs(v) < 0.05f) 0f else v
+            val out = when (currentAxis) {
+                Axis.Vertical -> Offset(0f, clamped)
+                Axis.Horizontal -> Offset(clamped, 0f)
+                Axis.None -> Offset.Zero
+            }
+            cachedAxis = currentAxis
+            cachedDistanceBits = dBits
+            cachedRawBits = rBits
+            cachedFractionBits = fBits
+            cachedVisiblePacked = out.packedValue
+            return out
         }
 
     private fun updateOffset(value: Offset) {
         offset = value
-        onOffsetChanged(visibleOffset)
+        onOffsetChanged?.invoke(visibleOffset)
     }
 
     fun reset() {
@@ -128,7 +179,14 @@ internal class OffsetOverscrollEffect(
         get() = node.isAttached && (localDiscreteWheel || WheelScrollTracker.discreteWheelActive)
 
     /** 仅在越界位移非零时才挂载硬件图层，静止与正常滚动时零 RenderNode 开销 */
-    private val hasVisibleOffset by derivedStateOf { visibleOffset != Offset.Zero }
+    internal val hasVisibleOffset by derivedStateOf { visibleOffset != Offset.Zero }
+
+    private val layerBlock: GraphicsLayerScope.() -> Unit = {
+        shape = RectangleShape
+        val translated = visibleOffset
+        translationX = translated.x
+        translationY = translated.y
+    }
 
     override val isInProgress: Boolean = false
 
@@ -332,23 +390,15 @@ internal class OffsetOverscrollEffect(
 
         override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
             if (pass != PointerEventPass.Initial) return
-            WheelScrollTracker.onPointerEvent(pointerEvent)
-            when {
-                pointerEvent.type == PointerEventType.Scroll -> {
-                    localWheelActive = true
-                    localDiscreteWheel = isDiscreteWheelScroll(pointerEvent)
-                }
-
-                isPanGestureEvent(pointerEvent) ||
-                    (
-                        (pointerEvent.type == PointerEventType.Press || pointerEvent.type == PointerEventType.Move) &&
-                            pointerEvent.changes.any { it.pressed }
-                        ) -> {
-                    localWheelActive = false
-                    localDiscreteWheel = false
-                    wheelSettleJob?.cancel()
-                    wheelSettleJob = null
-                }
+            val clearedWheel = WheelScrollTracker.onPointerEvent(pointerEvent)
+            if (pointerEvent.type == PointerEventType.Scroll) {
+                localWheelActive = true
+                localDiscreteWheel = WheelScrollTracker.discreteWheelActive
+            } else if (clearedWheel) {
+                localWheelActive = false
+                localDiscreteWheel = false
+                wheelSettleJob?.cancel()
+                wheelSettleJob = null
             }
         }
 
@@ -362,12 +412,7 @@ internal class OffsetOverscrollEffect(
                 if (!hasVisibleOffset) {
                     placeable.place(0, 0)
                 } else {
-                    placeable.placeWithLayer(0, 0) {
-                        shape = RectangleShape
-                        val translated = visibleOffset
-                        translationX = translated.x
-                        translationY = translated.y
-                    }
+                    placeable.placeWithLayer(0, 0, layerBlock = layerBlock)
                 }
             }
         }

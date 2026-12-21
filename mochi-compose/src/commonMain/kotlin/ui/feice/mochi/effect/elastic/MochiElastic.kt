@@ -241,11 +241,17 @@ public fun rememberMochiRubberBandState(
     val state = remember(scope) { MochiRubberBandState(max, pointer, bounds, adjust, scope) }
     state.maxPull = max
     state.reduceMotion = reduce
+    RubberBandActivationWatcher(state)
+    return state
+}
+
+/** 独立无返回值叶子作用域监听越界唤醒，避免 `active` 切换时导致调用方的父级整棵组件树重组。 */
+@Composable
+private fun RubberBandActivationWatcher(state: MochiRubberBandState) {
     val active by remember(state) { derivedStateOf { state.target != Offset.Zero || state.pull != Offset.Zero } }
     if (active) {
         SideEffect { state.ensureRunning() }
     }
-    return state
 }
 
 /** 把元素按 [MochiRubberBandState.pull] 拉过去并拉长（见 [Rect.rubberStretched]） */

@@ -66,9 +66,10 @@ internal fun morphStepCore(
     aBuf: IntArray,
     bBuf: IntArray,
     dyingBuf: IntArray,
+    arena: SharedBarArena? = null,
 ): MorphStep {
-    fromOld.fill(-1)
-    fromNew.fill(-1)
+    for (i in 0 until cur.size) fromOld[i] = -1
+    for (i in 0 until target.size) fromNew[i] = -1
     val m = pose.visibility.coerceIn(0f, 1f)
     val phase = if (reverse) 1f - m else m
     val outer = if (reverse) 1f - pose.outer else pose.outer
@@ -97,7 +98,15 @@ internal fun morphStepCore(
                 }
             }
         }
-        return MorphStep(cur, fromOld, fromNew)
+        return if (arena != null) {
+            arena.step.apply {
+                this.shapes = cur
+                this.fromOld = fromOld
+                this.fromNew = fromNew
+            }
+        } else {
+            MorphStep(cur, fromOld, fromNew)
+        }
     }
 
     val carryFade = 1f - pose.outer.coerceIn(0f, 1f)
@@ -177,23 +186,44 @@ internal fun morphStepCore(
             val combinedNeckReach = if (from.neckRadiusDp > 0.05f) lerp(from.neckReachDp, stepNeckReach, 1f - carryFade) else stepNeckReach
             fromOld[ai] = out.size
             fromNew[bi] = out.size
-            out += MorphShape(
-                baseRect = base,
-                rect = base,
-                corner = corner,
-                color = lerp(from.color, to.color, m),
-                alpha = lerp(from.alpha, 1f, m),
-                leading = leading,
-                glass = glass,
-                shadow = lerp(from.shadow, to.shadow, m),
-                swell = swell,
-                cohesionShiftX = combinedShiftX,
-                neckRadiusDp = combinedNeckRad,
-                neckReachDp = combinedNeckReach,
-                coalesceProgress = if (parent && !splitting) phase else 0f,
-                splitting = parent && splitting && phase < 0.999f,
-                darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
-            )
+            val pairedShape = if (arena != null) {
+                arena.acquireShape(
+                    baseRect = base,
+                    rect = base,
+                    corner = corner,
+                    color = lerp(from.color, to.color, m),
+                    alpha = lerp(from.alpha, 1f, m),
+                    leading = leading,
+                    glass = glass,
+                    shadow = lerp(from.shadow, to.shadow, m),
+                    swell = swell,
+                    cohesionShiftX = combinedShiftX,
+                    neckRadiusDp = combinedNeckRad,
+                    neckReachDp = combinedNeckReach,
+                    coalesceProgress = if (parent && !splitting) phase else 0f,
+                    splitting = parent && splitting && phase < 0.999f,
+                    darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
+                )
+            } else {
+                MorphShape(
+                    baseRect = base,
+                    rect = base,
+                    corner = corner,
+                    color = lerp(from.color, to.color, m),
+                    alpha = lerp(from.alpha, 1f, m),
+                    leading = leading,
+                    glass = glass,
+                    shadow = lerp(from.shadow, to.shadow, m),
+                    swell = swell,
+                    cohesionShiftX = combinedShiftX,
+                    neckRadiusDp = combinedNeckRad,
+                    neckReachDp = combinedNeckReach,
+                    coalesceProgress = if (parent && !splitting) phase else 0f,
+                    splitting = parent && splitting && phase < 0.999f,
+                    darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
+                )
+            }
+            out += pairedShape
         }
 
         // 多出的按钮来自哪一页只影响源矩形和索引。两种方向沿同一条轨迹走，避免回退时尺寸或位置不对称。
@@ -202,9 +232,9 @@ internal fun morphStepCore(
             val map = if (extraOnTarget) fromNew else fromOld
             if (n == 0) {
                 val unpaired = if (extraOnTarget) {
-                    appearShape(target[idx], phase, stretch, entering = !reverse, leading = leading)
+                    appearShape(target[idx], phase, stretch, entering = !reverse, leading = leading, arena = arena)
                 } else {
-                    vanishShape(cur[idx], m, phase, stretch, entering = reverse)
+                    vanishShape(cur[idx], m, phase, stretch, entering = reverse, arena = arena)
                 }
                 if (unpaired != null) {
                     map[idx] = out.size
@@ -244,34 +274,71 @@ internal fun morphStepCore(
                 lerp(from.baseRadius, to.radiusFor(to.rect), t) * scale
             }
             map[idx] = out.size
-            out += MorphShape(
-                baseRect = base,
-                rect = base,
-                corner = corner,
-                color = if (extraOnTarget && splitting) to.color else lerp(from.color, to.color, m),
-                alpha = if (extraOnTarget) lerp(from.alpha, 1f, m) else from.alpha,
-                leading = leading,
-                glass = if (extraOnTarget && (!splitting || m >= 0.5f)) to.glass ?: from.glass else from.glass ?: to.glass,
-                shadow = lerp(from.shadow, to.shadow, m),
-                swell = blendSwell(from.swell * (1f - m), swell),
-                cohesionShiftX = from.cohesionShiftX * (1f - m) + shift,
-                contentScale = scale,
-                neckRadiusDp = if (extraOnTarget) neckRadius else maxOf(from.neckRadiusDp * carryFade, neckRadius),
-                neckReachDp = if (!extraOnTarget && from.neckRadiusDp > 0.05f) lerp(neckReach, from.neckReachDp, carryFade) else neckReach,
-                absorbProgress = if (splitting) 0f else flight.coerceIn(0f, 1f),
-                coalesceProgress = if (splitting) 0f else phase,
-                splitting = splitting && phase < 0.999f,
-                absorbing = !splitting,
-                absorbInto = parentIdx,
-                darkAmount = lerpDarkAmount(from.darkAmount, to.darkAmount, m),
-            )
+            val satColor = if (extraOnTarget && splitting) to.color else lerp(from.color, to.color, m)
+            val satAlpha = if (extraOnTarget) lerp(from.alpha, 1f, m) else from.alpha
+            val satGlass = if (extraOnTarget && (!splitting || m >= 0.5f)) to.glass ?: from.glass else from.glass ?: to.glass
+            val satShadow = lerp(from.shadow, to.shadow, m)
+            val satSwell = blendSwell(from.swell * (1f - m), swell)
+            val satShift = from.cohesionShiftX * (1f - m) + shift
+            val satNeckRad = if (extraOnTarget) neckRadius else maxOf(from.neckRadiusDp * carryFade, neckRadius)
+            val satNeckReach = if (!extraOnTarget && from.neckRadiusDp > 0.05f) lerp(neckReach, from.neckReachDp, carryFade) else neckReach
+            val satAbsorb = if (splitting) 0f else flight.coerceIn(0f, 1f)
+            val satCoalesce = if (splitting) 0f else phase
+            val satSplitting = splitting && phase < 0.999f
+            val satDark = lerpDarkAmount(from.darkAmount, to.darkAmount, m)
+            val satShape = if (arena != null) {
+                arena.acquireShape(
+                    baseRect = base,
+                    rect = base,
+                    corner = corner,
+                    color = satColor,
+                    alpha = satAlpha,
+                    leading = leading,
+                    glass = satGlass,
+                    shadow = satShadow,
+                    swell = satSwell,
+                    cohesionShiftX = satShift,
+                    contentScale = scale,
+                    neckRadiusDp = satNeckRad,
+                    neckReachDp = satNeckReach,
+                    absorbProgress = satAbsorb,
+                    coalesceProgress = satCoalesce,
+                    splitting = satSplitting,
+                    absorbing = !splitting,
+                    absorbInto = parentIdx,
+                    darkAmount = satDark,
+                )
+            } else {
+                MorphShape(
+                    baseRect = base,
+                    rect = base,
+                    corner = corner,
+                    color = satColor,
+                    alpha = satAlpha,
+                    leading = leading,
+                    glass = satGlass,
+                    shadow = satShadow,
+                    swell = satSwell,
+                    cohesionShiftX = satShift,
+                    contentScale = scale,
+                    neckRadiusDp = satNeckRad,
+                    neckReachDp = satNeckReach,
+                    absorbProgress = satAbsorb,
+                    coalesceProgress = satCoalesce,
+                    splitting = satSplitting,
+                    absorbing = !splitting,
+                    absorbInto = parentIdx,
+                    darkAmount = satDark,
+                )
+            }
+            out += satShape
         }
 
         // 前序步骤遗留的吸纳中水滴：在后续快速连推步中迅速向宿主圆心收拢，绝不与新萌芽水滴反向对穿粘连
         for (di in 0 until dyingCount) {
             val oldIdx = dyingBuf[di]
             val from = cur[oldIdx]
-            val mappedParent = from.absorbInto.takeIf { it in fromOld.indices }?.let { fromOld[it] } ?: -1
+            val mappedParent = from.absorbInto.takeIf { it in 0 until cur.size }?.let { fromOld[it] } ?: -1
             if (mappedParent in out.indices) {
                 if (m >= AbsorbCut) {
                     fromOld[oldIdx] = mappedParent
@@ -286,29 +353,54 @@ internal fun morphStepCore(
                     val h = from.baseRect.height * shrink
                     val base = Rect(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f)
                     fromOld[oldIdx] = out.size
-                    out += MorphShape(
-                        baseRect = base,
-                        rect = base,
-                        corner = if (from.corner < 0f && parent.corner < 0f) -1f else lerp(from.baseRadius, parent.baseRadius, pSat),
-                        color = lerp(from.color, parent.color, m),
-                        alpha = from.alpha,
-                        leading = leading,
-                        glass = from.glass ?: parent.glass,
-                        shadow = lerp(from.shadow, parent.shadow, m),
-                        swell = from.swell * (1f - m),
-                        cohesionShiftX = lerp(from.cohesionShiftX, parent.cohesionShiftX, pSat),
-                        contentScale = sSat,
-                        neckRadiusDp = from.neckRadiusDp * carryFade,
-                        neckReachDp = from.neckReachDp,
-                        absorbProgress = maxOf(from.absorbProgress, pSat),
-                        coalesceProgress = maxOf(from.coalesceProgress, m),
-                        absorbing = true,
-                        absorbInto = mappedParent,
-                        darkAmount = lerpDarkAmount(from.darkAmount, parent.darkAmount, m),
-                    )
+                    val dyingCorner = if (from.corner < 0f && parent.corner < 0f) -1f else lerp(from.baseRadius, parent.baseRadius, pSat)
+                    val dyingShape = if (arena != null) {
+                        arena.acquireShape(
+                            baseRect = base,
+                            rect = base,
+                            corner = dyingCorner,
+                            color = lerp(from.color, parent.color, m),
+                            alpha = from.alpha,
+                            leading = leading,
+                            glass = from.glass ?: parent.glass,
+                            shadow = lerp(from.shadow, parent.shadow, m),
+                            swell = from.swell * (1f - m),
+                            cohesionShiftX = lerp(from.cohesionShiftX, parent.cohesionShiftX, pSat),
+                            contentScale = sSat,
+                            neckRadiusDp = from.neckRadiusDp * carryFade,
+                            neckReachDp = from.neckReachDp,
+                            absorbProgress = maxOf(from.absorbProgress, pSat),
+                            coalesceProgress = maxOf(from.coalesceProgress, m),
+                            absorbing = true,
+                            absorbInto = mappedParent,
+                            darkAmount = lerpDarkAmount(from.darkAmount, parent.darkAmount, m),
+                        )
+                    } else {
+                        MorphShape(
+                            baseRect = base,
+                            rect = base,
+                            corner = dyingCorner,
+                            color = lerp(from.color, parent.color, m),
+                            alpha = from.alpha,
+                            leading = leading,
+                            glass = from.glass ?: parent.glass,
+                            shadow = lerp(from.shadow, parent.shadow, m),
+                            swell = from.swell * (1f - m),
+                            cohesionShiftX = lerp(from.cohesionShiftX, parent.cohesionShiftX, pSat),
+                            contentScale = sSat,
+                            neckRadiusDp = from.neckRadiusDp * carryFade,
+                            neckReachDp = from.neckReachDp,
+                            absorbProgress = maxOf(from.absorbProgress, pSat),
+                            coalesceProgress = maxOf(from.coalesceProgress, m),
+                            absorbing = true,
+                            absorbInto = mappedParent,
+                            darkAmount = lerpDarkAmount(from.darkAmount, parent.darkAmount, m),
+                        )
+                    }
+                    out += dyingShape
                 }
             } else {
-                val vanished = vanishShape(from, m)
+                val vanished = vanishShape(from, m, arena = arena)
                 if (vanished != null) {
                     fromOld[oldIdx] = out.size
                     out += vanished
@@ -316,7 +408,15 @@ internal fun morphStepCore(
             }
         }
     }
-    return MorphStep(out, fromOld, fromNew)
+    return if (arena != null) {
+        arena.step.apply {
+            this.shapes = out
+            this.fromOld = fromOld
+            this.fromNew = fromNew
+        }
+    } else {
+        MorphStep(out, fromOld, fromNew)
+    }
 }
 
 internal fun SharedBarPose.atStart(): Boolean = visibility == 0f && outer == 0f && inner == 0f && pull == 0f
@@ -343,45 +443,93 @@ private fun lerpDarkAmount(a: Float, b: Float, t: Float): Float = when {
 internal fun sideVisibility(phase: Float, entering: Boolean): Float =
     if (entering) smoothstep(0f, 0.85f, phase) else 1f - smoothstep(0f, 0.77f, phase)
 
-private fun appearShape(to: MorphTarget, phase: Float, stretch: Float, entering: Boolean, leading: Boolean): MorphShape? {
+private fun appearShape(
+    to: MorphTarget,
+    phase: Float,
+    stretch: Float,
+    entering: Boolean,
+    leading: Boolean,
+    arena: SharedBarArena? = null,
+): MorphShape? {
     val e = sideVisibility(phase, entering)
     if (e <= ShapeAlphaCut) return null
     val rr = to.rect
-    return MorphShape(
-        baseRect = rr,
-        rect = rr,
-        corner = to.cornerRadius,
-        unpaired = true,
-        swell = stretch * 0.48f,
-        color = to.color,
-        alpha = e,
-        leading = leading,
-        glass = to.glass,
-        shadow = to.shadow,
-        darkAmount = to.darkAmount,
-    )
+    return if (arena != null) {
+        arena.acquireShape(
+            baseRect = rr,
+            rect = rr,
+            corner = to.cornerRadius,
+            unpaired = true,
+            swell = stretch * 0.48f,
+            color = to.color,
+            alpha = e,
+            leading = leading,
+            glass = to.glass,
+            shadow = to.shadow,
+            darkAmount = to.darkAmount,
+        )
+    } else {
+        MorphShape(
+            baseRect = rr,
+            rect = rr,
+            corner = to.cornerRadius,
+            unpaired = true,
+            swell = stretch * 0.48f,
+            color = to.color,
+            alpha = e,
+            leading = leading,
+            glass = to.glass,
+            shadow = to.shadow,
+            darkAmount = to.darkAmount,
+        )
+    }
 }
 
-private fun vanishShape(from: MorphShape, m: Float, phase: Float = m, stretch: Float = 0f, entering: Boolean = false): MorphShape? {
+private fun vanishShape(
+    from: MorphShape,
+    m: Float,
+    phase: Float = m,
+    stretch: Float = 0f,
+    entering: Boolean = false,
+    arena: SharedBarArena? = null,
+): MorphShape? {
     val e = sideVisibility(phase, entering)
     val alpha = from.alpha * e
     if (alpha <= ShapeAlphaCut) return null
     val rr = from.baseRect
-    return MorphShape(
-        baseRect = rr,
-        rect = rr,
-        corner = from.corner,
-        unpaired = true,
-        swell = blendSwell(from.swell * (1f - m), stretch * 0.48f),
-        cohesionShiftX = from.cohesionShiftX * (1f - m),
-        color = from.color,
-        alpha = alpha,
-        leading = from.leading,
-        glass = from.glass,
-        shadow = from.shadow,
-        absorbing = true,
-        darkAmount = from.darkAmount,
-    )
+    return if (arena != null) {
+        arena.acquireShape(
+            baseRect = rr,
+            rect = rr,
+            corner = from.corner,
+            unpaired = true,
+            swell = blendSwell(from.swell * (1f - m), stretch * 0.48f),
+            cohesionShiftX = from.cohesionShiftX * (1f - m),
+            color = from.color,
+            alpha = alpha,
+            leading = from.leading,
+            glass = from.glass,
+            shadow = from.shadow,
+            absorbing = true,
+            darkAmount = from.darkAmount,
+        )
+    } else {
+        MorphShape(
+            baseRect = rr,
+            rect = rr,
+            corner = from.corner,
+            unpaired = true,
+            swell = blendSwell(from.swell * (1f - m), stretch * 0.48f),
+            cohesionShiftX = from.cohesionShiftX * (1f - m),
+            color = from.color,
+            alpha = alpha,
+            leading = from.leading,
+            glass = from.glass,
+            shadow = from.shadow,
+            absorbing = true,
+            darkAmount = from.darkAmount,
+        )
+    }
 }
 
 internal fun shapeChange(from: Rect, to: Rect): Float {

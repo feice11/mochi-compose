@@ -15,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -26,14 +25,18 @@ import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlin.math.exp
@@ -263,15 +266,80 @@ public fun rememberMochiGlowState(spec: MochiGlowSpec = MochiGlowDefaults.spec()
     return state
 }
 
+private val DefaultGlowOrigin: () -> Offset = { Offset.Zero }
+
 /**
  * 在 shape 上画按压高光（从手指处扩散的柔光，滤色叠加，不画贴边的亮边）。只负责画，按压由使用方驱动 [MochiGlowState]。
  * origin：这个元素左上角在 state 坐标系里的位置（state 用局部坐标时保持默认）。
  */
-public fun Modifier.mochiGlow(state: MochiGlowState, shape: Shape, origin: () -> Offset = { Offset.Zero }): Modifier = this
-    .drawWithCache {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        onDrawBehind { drawGlow(state, outline, state.center - origin()) }
+public fun Modifier.mochiGlow(state: MochiGlowState, shape: Shape, origin: () -> Offset = DefaultGlowOrigin): Modifier =
+    this then GlowDrawElement(state, shape, origin)
+
+private data class GlowDrawElement(val state: MochiGlowState, val shape: Shape, val origin: () -> Offset) :
+    ModifierNodeElement<GlowDrawNode>() {
+    override fun create(): GlowDrawNode = GlowDrawNode(state, shape, origin)
+
+    override fun update(node: GlowDrawNode) {
+        val shapeChanged = node.shape != shape
+        val stateOrOriginChanged = node.state !== state || node.origin !== origin
+        node.state = state
+        node.shape = shape
+        node.origin = origin
+        if (shapeChanged) {
+            node.invalidateOutline()
+        }
+        if ((shapeChanged || stateOrOriginChanged) && state.intensity > 0.01f) {
+            node.invalidateDraw()
+        }
     }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiGlow"
+        properties["shape"] = shape
+    }
+}
+
+private class GlowDrawNode(var state: MochiGlowState, var shape: Shape, var origin: () -> Offset) :
+    Modifier.Node(),
+    DrawModifierNode {
+    private var cachedSize: Size = Size.Unspecified
+    private var cachedLayoutDirection: LayoutDirection? = null
+    private var cachedDensity: Float = -1f
+    private var cachedFontScale: Float = -1f
+    private var cachedShape: Shape? = null
+    private var cachedOutline: Outline? = null
+
+    fun invalidateOutline() {
+        cachedOutline = null
+    }
+
+    override fun ContentDrawScope.draw() {
+        val s = state
+        if (s.intensity > 0.01f) {
+            val outline = if (
+                cachedOutline != null &&
+                cachedSize == size &&
+                cachedLayoutDirection == layoutDirection &&
+                cachedDensity == density &&
+                cachedFontScale == fontScale &&
+                cachedShape == shape
+            ) {
+                cachedOutline!!
+            } else {
+                shape.createOutline(size, layoutDirection, this).also {
+                    cachedSize = size
+                    cachedLayoutDirection = layoutDirection
+                    cachedDensity = density
+                    cachedFontScale = fontScale
+                    cachedShape = shape
+                    cachedOutline = it
+                }
+            }
+            drawGlow(s, outline, s.center - origin())
+        }
+        drawContent()
+    }
+}
 
 /**
  * 按压高光 + 自带手势：按下亮、拖动光跟着走、松手淡出。不消费触摸事件，可以和 clickable 等叠用。
@@ -393,38 +461,63 @@ private val BodyWeights = FloatArray(BodyStopCount) { i ->
     }
 }
 
-/** 按颜色缓存单位圆渐变，按压时仅更新画刷的缩放和平移。 */
+/** 按颜色缓存单位圆渐变，按压时仅在光心或半径变化时更新画刷的缩放和平移。 */
 private class GlowBodyBrushCache {
     private val keys = IntArray(BrushCacheSlots)
     private val brushes = arrayOfNulls<ShaderBrush>(BrushCacheSlots)
+    private val lastCx = FloatArray(BrushCacheSlots) { Float.NaN }
+    private val lastCy = FloatArray(BrushCacheSlots) { Float.NaN }
+    private val lastR = FloatArray(BrushCacheSlots) { Float.NaN }
     private var size = 0
     private val matrix = Matrix()
 
     fun prepare(color: Color, center: Offset, radius: Float): ShaderBrush {
-        val rgb = color.copy(alpha = 1f).toArgb() and 0x00FFFFFF
+        val rgb = color.toArgb() and 0x00FFFFFF
         var index = 0
         while (index < size && keys[index] != rgb) index++
-        val brush = if (index < size) {
-            brushes[index]!!
+        val brush: ShaderBrush
+        val prevCx: Float
+        val prevCy: Float
+        val prevR: Float
+        if (index < size) {
+            brush = brushes[index]!!
+            prevCx = lastCx[index]
+            prevCy = lastCy[index]
+            prevR = lastR[index]
         } else {
             val colors = List(BodyStopCount) { i ->
                 val alpha = (BodyWeights[i] * 255f + 0.5f).toInt().coerceIn(0, 255)
                 Color((alpha shl 24) or rgb)
             }
             index = if (size < BrushCacheSlots) size++ else BrushCacheSlots - 1
-            ShaderBrush(RadialGradientShader(Offset.Zero, 1f, colors, BodyPositions))
+            brush = ShaderBrush(RadialGradientShader(Offset.Zero, 1f, colors, BodyPositions))
+            prevCx = Float.NaN
+            prevCy = Float.NaN
+            prevR = Float.NaN
         }
         for (i in index downTo 1) {
             keys[i] = keys[i - 1]
             brushes[i] = brushes[i - 1]
+            lastCx[i] = lastCx[i - 1]
+            lastCy[i] = lastCy[i - 1]
+            lastR[i] = lastR[i - 1]
         }
+        val r = (radius * BodyEnd).coerceAtLeast(0.01f)
         keys[0] = rgb
         brushes[0] = brush
-        val r = (radius * BodyEnd).coerceAtLeast(0.01f)
-        matrix.reset()
-        matrix.translate(center.x, center.y)
-        matrix.scale(r, r)
-        brush.transform = matrix
+        if (prevCx != center.x || prevCy != center.y || prevR != r) {
+            matrix.reset()
+            matrix.translate(center.x, center.y)
+            matrix.scale(r, r)
+            brush.transform = matrix
+            lastCx[0] = center.x
+            lastCy[0] = center.y
+            lastR[0] = r
+        } else {
+            lastCx[0] = prevCx
+            lastCy[0] = prevCy
+            lastR[0] = prevR
+        }
         return brush
     }
 }

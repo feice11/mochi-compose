@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.layout.Measurable
@@ -104,6 +105,47 @@ private class PressDeformNode(
     private var h = 1f
     private var loop: Job? = null
     private var release: Job? = null
+    private var scaleSpring: MochiFollowSpring? = null
+    private var offsetSpring: MochiFollowSpring? = null
+
+    private val layerBlock: GraphicsLayerScope.() -> Unit = {
+        val k = pressScale * (extraScale?.invoke() ?: 1f)
+        val sx0 = shiftX
+        val sy0 = shiftY
+        val width = w
+        val height = h
+        // 朝手指那侧略微拉长：偏移越大拉得越多（最多 ~2%）
+        val stretchX = 1f + abs(sx0) / width.coerceAtLeast(1f) * 0.6f
+        val stretchY = 1f + abs(sy0) / height.coerceAtLeast(1f) * 0.6f
+        var outScaleX = k * stretchX
+        var outScaleY = k * stretchY
+        var outTx = sx0
+        var outTy = sy0
+        bounds?.invoke()?.let { safe ->
+            if (width <= 0f || height <= 0f || safe.width <= 0f || safe.height <= 0f) {
+                outScaleX = 1f
+                outScaleY = 1f
+                outTx = 0f
+                outTy = 0f
+            } else {
+                outScaleX = outScaleX.coerceIn(0f, safe.width / width)
+                outScaleY = outScaleY.coerceIn(0f, safe.height / height)
+                val left = width * (1f - outScaleX) * 0.5f
+                val top = height * (1f - outScaleY) * 0.5f
+                val right = width - left
+                val bottom = height - top
+                val minTx = safe.left - left
+                val minTy = safe.top - top
+                outTx = sx0.coerceIn(minTx, (safe.right - right).coerceAtLeast(minTx))
+                outTy = sy0.coerceIn(minTy, (safe.bottom - bottom).coerceAtLeast(minTy))
+            }
+        }
+        scaleX = outScaleX
+        scaleY = outScaleY
+        translationX = outTx
+        translationY = outTy
+        transformOrigin = TransformOrigin.Center
+    }
 
     init {
         delegate(
@@ -159,8 +201,8 @@ private class PressDeformNode(
             animating = true
             onMotionChanged?.invoke(true)
             try {
-                val s = MochiFollowSpring(0.24f, 0.62f)
-                val o = MochiFollowSpring(0.3f, 0.7f)
+                val s = scaleSpring ?: MochiFollowSpring(0.24f, 0.62f).also { scaleSpring = it }
+                val o = offsetSpring ?: MochiFollowSpring(0.3f, 0.7f).also { offsetSpring = it }
                 s.snapTo(Offset(pressScale, 0f))
                 o.snapTo(Offset(shiftX, shiftY))
                 while (true) {
@@ -207,26 +249,7 @@ private class PressDeformNode(
             if (!animating && extraScale == null) {
                 p.place(0, 0)
             } else {
-                p.placeWithLayer(0, 0) {
-                    val k = pressScale * (extraScale?.invoke() ?: 1f)
-                    val sx0 = shiftX
-                    val sy0 = shiftY
-                    // 朝手指那侧略微拉长：偏移越大拉得越多（最多 ~2%）
-                    val stretchX = 1f + abs(sx0) / w.coerceAtLeast(1f) * 0.6f
-                    val stretchY = 1f + abs(sy0) / h.coerceAtLeast(1f) * 0.6f
-                    scaleX = k * stretchX
-                    scaleY = k * stretchY
-                    translationX = sx0
-                    translationY = sy0
-                    transformOrigin = TransformOrigin.Center
-                    bounds?.invoke()?.let { safe ->
-                        val fitted = fitPressTransform(Size(w, h), Offset(scaleX, scaleY), Offset(sx0, sy0), safe)
-                        scaleX = fitted.scale.x
-                        scaleY = fitted.scale.y
-                        translationX = fitted.shift.x
-                        translationY = fitted.shift.y
-                    }
-                }
+                p.placeWithLayer(0, 0, layerBlock = layerBlock)
             }
         }
     }

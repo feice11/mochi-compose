@@ -30,18 +30,20 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -177,8 +179,77 @@ public object MochiListDefaults {
         chevron: Color = LocalMochiControlPalette.current?.listChevron
             ?.takeUnless { it == Color.Unspecified }
             ?: MochiTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-    ): MochiListColors = remember(container, content, secondary, divider, highlight, accent, destructive, chevron) {
-        MochiListColors(container, content, secondary, divider, highlight, accent, destructive, chevron)
+    ): MochiListColors {
+        val cache = remember { ListColorsCache() }
+        return cache.obtain(container, content, secondary, divider, highlight, accent, destructive, chevron)
+    }
+}
+
+@Composable
+internal fun defaultListColors(): MochiListColors {
+    val cs = MochiTheme.colorScheme
+    val palette = LocalMochiControlPalette.current
+    val container = MochiDefaults.groupedContainer()
+    val divider = palette?.listDivider?.takeUnless { it == Color.Unspecified } ?: cs.outlineVariant.copy(alpha = 0.6f)
+    val chevron = palette?.listChevron?.takeUnless { it == Color.Unspecified } ?: cs.onSurface.copy(alpha = 0.3f)
+    val cache = remember { ListColorsCache() }
+    return cache.obtain(
+        container = container,
+        content = cs.onSurface,
+        secondary = cs.onSurfaceVariant,
+        divider = divider,
+        highlight = cs.onSurface.copy(alpha = 0.1f),
+        accent = cs.primary,
+        destructive = cs.error,
+        chevron = chevron,
+    )
+}
+
+private class ListColorsCache {
+    private var c0 = 0UL
+    private var c1 = 0UL
+    private var c2 = 0UL
+    private var c3 = 0UL
+    private var c4 = 0UL
+    private var c5 = 0UL
+    private var c6 = 0UL
+    private var c7 = 0UL
+    private var instance: MochiListColors? = null
+
+    fun obtain(
+        container: Color,
+        content: Color,
+        secondary: Color,
+        divider: Color,
+        highlight: Color,
+        accent: Color,
+        destructive: Color,
+        chevron: Color,
+    ): MochiListColors {
+        val cur = instance
+        if (cur != null &&
+            c0 == container.value &&
+            c1 == content.value &&
+            c2 == secondary.value &&
+            c3 == divider.value &&
+            c4 == highlight.value &&
+            c5 == accent.value &&
+            c6 == destructive.value &&
+            c7 == chevron.value
+        ) {
+            return cur
+        }
+        return MochiListColors(container, content, secondary, divider, highlight, accent, destructive, chevron).also {
+            c0 = container.value
+            c1 = content.value
+            c2 = secondary.value
+            c3 = divider.value
+            c4 = highlight.value
+            c5 = accent.value
+            c6 = destructive.value
+            c7 = chevron.value
+            instance = it
+        }
     }
 }
 
@@ -383,13 +454,8 @@ internal fun ListCardImpl(
         }
     }
     val staticDividerAlpha = if (showDividers) 1f else 0f
-    val lines = remember { DividerLines() }
+    val buffers = remember { CardLayoutBuffers() }
     val divider = colors.divider
-    val density = LocalDensity.current
-    val cornerPx = with(density) { MochiListDefaults.SectionCorner.toPx() }
-    val maxEdgePx = with(density) { MaxEdgeInset.toPx() }
-    val padPx = with(density) { MochiListDefaults.RowPadding.toPx() }
-    val leadPx = with(density) { MochiListDefaults.LeadingSize.toPx() }
     val needsClip = shape !== RectangleShape || animateHeight
     val clip = if (needsClip) remember { ListCardClip() } else null
     val heightModifier = if (animateHeight && clip != null) {
@@ -416,44 +482,15 @@ internal fun ListCardImpl(
             // 高度用这一层的转场（默认 Settle），和展开箭头等同一次变化的参与者同起同停
             .then(heightModifier)
             // 分隔线画在内容上面：左滑行之类自带不透明底色的行不会把线盖住
-            .drawWithContent {
-                drawContent()
-                val dividerAlpha = dividerAnim?.value ?: staticDividerAlpha
-                if (dividerAlpha <= 0f) return@drawWithContent
-                val w = 0.5.dp.toPx()
-                val isRtl = layoutDirection == LayoutDirection.Rtl
-                val items = lines.items
-                for (idx in items.indices) {
-                    val l = items[idx]
-                    val hidden = max(l.above?.pressValue ?: 0f, l.below?.pressValue ?: 0f)
-                    if (hidden >= 0.999f) continue
-                    val scaleAlpha = min(l.above?.heightScale?.invoke() ?: 1f, l.below?.heightScale?.invoke() ?: 1f).coerceIn(0f, 1f)
-                    val a = (1f - hidden) * dividerAlpha * scaleAlpha
-                    // 分隔线从文字起点开始，右端到卡片边（iOS；RTL 下左右镜像）
-                    val startPx = (l.above?.inset ?: l.inset).toPx()
-                    val endPx = (l.above?.end ?: 0.dp).toPx()
-                    val left = if (isRtl) endPx else startPx
-                    val right = if (isRtl) size.width - startPx else size.width - endPx
-                    if (right > left && a > 0.001f) {
-                        drawRect(divider, Offset(left, l.y - w / 2f), Size(right - left, w), alpha = a)
-                    }
-                }
-                // 懒加载分组：和下一段之间的线画在这一段底边，起点跟这一段最后一行的文字
-                if (link != null && link.hasNext) {
-                    val above = lines.last
-                    val nextInfo = link.next()
-                    val hidden = max(above?.pressValue ?: 0f, nextInfo?.pressValue ?: 0f)
-                    val scaleAlpha = min(above?.heightScale?.invoke() ?: 1f, nextInfo?.heightScale?.invoke() ?: 1f).coerceIn(0f, 1f)
-                    val a = (1f - hidden) * dividerAlpha * scaleAlpha
-                    val startPx = (above?.inset ?: MochiListDefaults.RowPadding).toPx()
-                    val endPx = (above?.end ?: 0.dp).toPx()
-                    val left = if (isRtl) endPx else startPx
-                    val right = if (isRtl) size.width - startPx else size.width - endPx
-                    if (a > 0.001f && right > left) {
-                        drawRect(divider, Offset(left, size.height - w), Size(right - left, w), alpha = a)
-                    }
-                }
-            },
+            .then(
+                CardDividersElement(
+                    buffers = buffers,
+                    dividerColor = divider,
+                    dividerAnim = dividerAnim,
+                    staticDividerAlpha = staticDividerAlpha,
+                    link = link,
+                ),
+            ),
     ) { measurables, constraints ->
         val n = measurables.size
         val c = constraints.copy(minHeight = 0)
@@ -471,14 +508,17 @@ internal fun ListCardImpl(
                     info0.roundBottom = false
                     info0.resolvedControlEnd = -1
                 }
-                if (lines.items.isNotEmpty()) lines.items = emptyList()
-                lines.last = info0
+                buffers.clearLines()
+                buffers.trimChildren(0)
+                buffers.last = info0
                 link?.publish(info0)
                 val height = p0.height.coerceIn(constraints.minHeight, constraints.maxHeight)
                 return@Layout layout(width, height) { p0.place(0, 0) }
             }
         }
-        val placeables = arrayOfNulls<Placeable>(n)
+        buffers.ensureChildCapacity(n)
+        val placeables = buffers.placeables
+        val infos = buffers.infos
         var first = -1
         var last = -1
         var activeCount = 0
@@ -490,6 +530,7 @@ internal fun ListCardImpl(
             val p = m.measure(c)
             placeables[i] = p
             val info = m.layoutId as? ListItemInfo
+            infos[i] = info
             if (p.height > 0) {
                 if (first < 0) first = i
                 last = i
@@ -501,7 +542,7 @@ internal fun ListCardImpl(
             }
             if (info != null && info.controlBaseEnd >= 0) hasControls = true
         }
-        val infos = List(n) { measurables[it].layoutId as? ListItemInfo }
+        buffers.trimChildren(n)
 
         val top: Int
         val bottom: Int
@@ -533,6 +574,15 @@ internal fun ListCardImpl(
                 absentAfter *= 1f - s
             }
         } else {
+            val cornerPx = MochiListDefaults.SectionCorner.toPx()
+            val maxEdgePx = MaxEdgeInset.toPx()
+            val padPx = MochiListDefaults.RowPadding.toPx()
+            val leadPx = MochiListDefaults.LeadingSize.toPx()
+            buffers.ensureEdgeBuffers(n)
+            val scales = buffers.scalesBuf
+            val topEdges = buffers.topEdgesBuf
+            val bottomEdges = buffers.bottomEdgesBuf
+
             // A multiline text block has two optical anchors; a centered switch and a leading tile
             // have different corner centers. Read actual child guides, including through swipe wrappers.
             fun edge(i: Int, isBottom: Boolean): Int {
@@ -549,12 +599,14 @@ internal fun ListCardImpl(
                 val fallback = if (info?.leading == true) padPx - (h - leadPx) / 2f else cornerPx - h / 2f
                 return fallback.coerceIn(0f, maxEdgePx).roundToInt()
             }
-            val scales = List(n) { i ->
-                infos[i]?.heightScale?.invoke()?.coerceIn(0f, 1f) ?: if (placeables[i]!!.height > 0) 1f else 0f
+            for (i in 0 until n) {
+                scales[i] = infos[i]?.heightScale?.invoke()?.coerceIn(0f, 1f) ?: if (placeables[i]!!.height > 0) 1f else 0f
+                topEdges[i] = edge(i, false)
+                bottomEdges[i] = edge(i, true)
             }
-            val topEdges = List(n) { edge(it, false) }
-            val bottomEdges = List(n) { edge(it, true) }
-            val (naturalTop, naturalBottom) = listCardEdgeInsets(topEdges, scales, bottomEdges)
+            val naturalPacked = listCardEdgeInsetsArrays(topEdges, scales, bottomEdges, n)
+            val naturalTop = (naturalPacked shr 32).toInt()
+            val naturalBottom = naturalPacked.toInt()
             var controlEnd = -1
             var topGap = 0
             var bottomGap = 0
@@ -563,28 +615,24 @@ internal fun ListCardImpl(
             if (hasControls) {
                 var maxBaseEnd = 0
                 var minBudget = Int.MAX_VALUE
-                val topControlGaps = List(n) { i ->
+                val topControlGaps = buffers.topControlGapsBuf
+                val bottomControlGaps = buffers.bottomControlGapsBuf
+                for (i in 0 until n) {
                     val info = infos[i]
                     if (info != null && info.controlBaseEnd >= 0) {
                         maxBaseEnd = max(maxBaseEnd, info.controlBaseEnd)
                         minBudget = min(minBudget, info.controlBudget)
-                        naturalTop + info.controlTop
-                    } else {
-                        0
-                    }
-                }
-                val bottomControlGaps = List(n) { i ->
-                    val info = infos[i]
-                    if (info != null && info.controlBaseEnd >= 0) {
+                        topControlGaps[i] = naturalTop + info.controlTop
                         val h = if (info.heightScale != null) info.fullHeight else placeables[i]!!.height
-                        naturalBottom + h - info.controlBottom
+                        bottomControlGaps[i] = naturalBottom + h - info.controlBottom
                     } else {
-                        0
+                        topControlGaps[i] = 0
+                        bottomControlGaps[i] = 0
                     }
                 }
-                val gaps = listCardEdgeInsets(topControlGaps, scales, bottomControlGaps)
-                topGap = gaps.first
-                bottomGap = gaps.second
+                val gapsPacked = listCardEdgeInsetsArrays(topControlGaps, scales, bottomControlGaps, n)
+                topGap = (gapsPacked shr 32).toInt()
+                bottomGap = gapsPacked.toInt()
                 var absentBefore = 1f
                 for (i in 0 until n) {
                     val info = infos[i]
@@ -601,12 +649,14 @@ internal fun ListCardImpl(
             }
             // Keep all rows on their own centerline. Match boundary whitespace by extending the
             // shell and resolving one shared end gutter, instead of moving first/last controls.
-            top = if (!topEdge || infos.getOrNull(first)?.ownsVerticalInsets == true) {
+            val firstInfo = if (first in 0 until n) infos[first] else null
+            val lastInfo = if (last in 0 until n) infos[last] else null
+            top = if (!topEdge || firstInfo?.ownsVerticalInsets == true) {
                 0
             } else {
                 naturalTop + (controlEnd * topControlWeight - topGap).coerceAtLeast(0f).roundToInt()
             }
-            bottom = if (!bottomEdge || infos.getOrNull(last)?.ownsVerticalInsets == true) {
+            bottom = if (!bottomEdge || lastInfo?.ownsVerticalInsets == true) {
                 0
             } else {
                 naturalBottom + (controlEnd * bottomControlWeight - bottomGap).coerceAtLeast(0f).roundToInt()
@@ -635,9 +685,12 @@ internal fun ListCardImpl(
         }
         val height = (childrenHeight + top + bottom).coerceIn(constraints.minHeight, constraints.maxHeight)
         if (activeCount <= 1) {
-            if (lines.items.isNotEmpty()) lines.items = emptyList()
+            buffers.clearLines()
         } else {
-            val list = ArrayList<DividerLine>(activeCount - 1)
+            val neededLines = activeCount - 1
+            buffers.ensureLineCapacity(neededLines)
+            var changed = buffers.lineCount != neededLines
+            var lineIdx = 0
             var y = top
             var prev = -1
             for (i in 0 until n) {
@@ -645,16 +698,46 @@ internal fun ListCardImpl(
                 if (p.height > 0) {
                     if (prev >= 0) {
                         val above = infos[prev]
-                        list += DividerLine(y.toFloat(), above?.inset ?: MochiListDefaults.RowPadding, above, infos[i])
+                        val below = infos[i]
+                        val yFloat = y.toFloat()
+                        val insetVal = (above?.inset ?: MochiListDefaults.RowPadding).value
+                        if (!changed && (
+                                buffers.lineYs[lineIdx] != yFloat ||
+                                    buffers.lineInsetValues[lineIdx] != insetVal ||
+                                    buffers.lineAboves[lineIdx] !== above ||
+                                    buffers.lineBelows[lineIdx] !== below
+                                )
+                        ) {
+                            changed = true
+                        }
+                        buffers.lineYs[lineIdx] = yFloat
+                        buffers.lineInsetValues[lineIdx] = insetVal
+                        buffers.lineAboves[lineIdx] = above
+                        buffers.lineBelows[lineIdx] = below
+                        lineIdx++
                     }
                     prev = i
                 }
                 y += p.height
             }
-            if (list != lines.items) lines.items = list
+            buffers.commitLines(lineIdx, changed)
         }
-        lines.last = infos.getOrNull(last) ?: infos.lastOrNull()
-        link?.publish(infos.getOrNull(first) ?: infos.firstOrNull())
+        buffers.last = if (last in 0 until n) {
+            infos[last]
+        } else if (n > 0) {
+            infos[n - 1]
+        } else {
+            null
+        }
+        link?.publish(
+            if (first in 0 until n) {
+                infos[first]
+            } else if (n > 0) {
+                infos[0]
+            } else {
+                null
+            },
+        )
         layout(width, height) {
             var at = top
             for (i in 0 until n) {
@@ -666,19 +749,186 @@ internal fun ListCardImpl(
     }
 }
 
+private fun listCardEdgeInsetsArrays(topEdges: IntArray, scales: FloatArray, bottomEdges: IntArray, n: Int): Long {
+    if (n <= 0) return 0L
+    var absentBefore = 1f
+    var top = 0f
+    for (i in 0 until n) {
+        val s = scales[i]
+        top += topEdges[i] * s * absentBefore
+        absentBefore *= 1f - s
+    }
+    var absentAfter = 1f
+    var bottom = 0f
+    for (i in n - 1 downTo 0) {
+        val s = scales[i]
+        bottom += bottomEdges[i] * s * absentAfter
+        absentAfter *= 1f - s
+    }
+    return (top.roundToInt().toLong() shl 32) or (bottom.roundToInt().toLong() and 0xFFFFFFFFL)
+}
+
 @Stable
 private class DividerAlphaHolder(val initial: Boolean) {
     var anim: Animatable<Float, AnimationVector1D>? = null
 }
 
-private data class DividerLine(val y: Float, val inset: Dp, val above: ListItemInfo?, val below: ListItemInfo?)
-
 @Stable
-private class DividerLines {
-    var items by mutableStateOf(emptyList<DividerLine>())
+private class CardLayoutBuffers {
+    var placeables = arrayOfNulls<Placeable>(0)
+    var infos = arrayOfNulls<ListItemInfo>(0)
+    private var childHighWater = 0
+
+    var scalesBuf = FloatArray(0)
+    var topEdgesBuf = IntArray(0)
+    var bottomEdgesBuf = IntArray(0)
+    var topControlGapsBuf = IntArray(0)
+    var bottomControlGapsBuf = IntArray(0)
+
+    var lineYs = FloatArray(0)
+    var lineInsetValues = FloatArray(0)
+    var lineAboves = arrayOfNulls<ListItemInfo>(0)
+    var lineBelows = arrayOfNulls<ListItemInfo>(0)
+    var lineCount = 0
+    private var lineHighWater = 0
+    var lineVersion by mutableIntStateOf(0)
 
     /** 最后一行（懒加载分组画段间分隔线用） */
     var last: ListItemInfo? = null
+
+    fun ensureChildCapacity(n: Int) {
+        if (n > placeables.size) {
+            val cap = maxOf(n, placeables.size * 2, 4)
+            placeables = placeables.copyOf(cap)
+            infos = infos.copyOf(cap)
+        }
+    }
+
+    fun trimChildren(n: Int) {
+        if (n < childHighWater) {
+            placeables.fill(null, n, childHighWater)
+            infos.fill(null, n, childHighWater)
+        }
+        childHighWater = n
+    }
+
+    fun ensureEdgeBuffers(n: Int) {
+        if (n > scalesBuf.size) {
+            val cap = maxOf(n, scalesBuf.size * 2, 4)
+            scalesBuf = FloatArray(cap)
+            topEdgesBuf = IntArray(cap)
+            bottomEdgesBuf = IntArray(cap)
+            topControlGapsBuf = IntArray(cap)
+            bottomControlGapsBuf = IntArray(cap)
+        }
+    }
+
+    fun ensureLineCapacity(n: Int) {
+        if (n > lineYs.size) {
+            val cap = maxOf(n, lineYs.size * 2, 4)
+            lineYs = lineYs.copyOf(cap)
+            lineInsetValues = lineInsetValues.copyOf(cap)
+            lineAboves = lineAboves.copyOf(cap)
+            lineBelows = lineBelows.copyOf(cap)
+        }
+    }
+
+    fun clearLines() {
+        if (lineCount != 0) {
+            lineAboves.fill(null, 0, lineHighWater)
+            lineBelows.fill(null, 0, lineHighWater)
+            lineCount = 0
+            lineHighWater = 0
+            lineVersion++
+        }
+    }
+
+    fun commitLines(newCount: Int, changed: Boolean) {
+        if (newCount < lineHighWater) {
+            lineAboves.fill(null, newCount, lineHighWater)
+            lineBelows.fill(null, newCount, lineHighWater)
+        }
+        lineCount = newCount
+        lineHighWater = newCount
+        if (changed) lineVersion++
+    }
+}
+
+private data class CardDividersElement(
+    val buffers: CardLayoutBuffers,
+    val dividerColor: Color,
+    val dividerAnim: Animatable<Float, AnimationVector1D>?,
+    val staticDividerAlpha: Float,
+    val link: SectionSegmentLink?,
+) : ModifierNodeElement<CardDividersNode>() {
+    override fun create(): CardDividersNode = CardDividersNode(buffers, dividerColor, dividerAnim, staticDividerAlpha, link)
+
+    override fun update(node: CardDividersNode) {
+        node.buffers = buffers
+        node.dividerColor = dividerColor
+        node.dividerAnim = dividerAnim
+        node.staticDividerAlpha = staticDividerAlpha
+        node.link = link
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiCardDividers"
+    }
+}
+
+private class CardDividersNode(
+    var buffers: CardLayoutBuffers,
+    var dividerColor: Color,
+    var dividerAnim: Animatable<Float, AnimationVector1D>?,
+    var staticDividerAlpha: Float,
+    var link: SectionSegmentLink?,
+) : Modifier.Node(),
+    DrawModifierNode {
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        val dividerAlpha = dividerAnim?.value ?: staticDividerAlpha
+        if (dividerAlpha <= 0f) return
+        // 订阅多行卡片内分隔线几何版本变化
+        buffers.lineVersion
+        val w = 0.5.dp.toPx()
+        val isRtl = layoutDirection == LayoutDirection.Rtl
+        val count = buffers.lineCount
+        val ys = buffers.lineYs
+        val insetVals = buffers.lineInsetValues
+        val aboves = buffers.lineAboves
+        val belows = buffers.lineBelows
+        for (idx in 0 until count) {
+            val above = aboves[idx]
+            val below = belows[idx]
+            val hidden = max(above?.pressValue ?: 0f, below?.pressValue ?: 0f)
+            if (hidden >= 0.999f) continue
+            val scaleAlpha = min(above?.heightScale?.invoke() ?: 1f, below?.heightScale?.invoke() ?: 1f).coerceIn(0f, 1f)
+            val a = (1f - hidden) * dividerAlpha * scaleAlpha
+            val startPx = ((above?.inset?.value ?: insetVals[idx]) * density)
+            val endPx = ((above?.end?.value ?: 0f) * density)
+            val left = if (isRtl) endPx else startPx
+            val right = if (isRtl) size.width - startPx else size.width - endPx
+            if (right > left && a > 0.001f) {
+                drawRect(dividerColor, Offset(left, ys[idx] - w / 2f), Size(right - left, w), alpha = a)
+            }
+        }
+        // 懒加载分组：和下一段之间的线画在这一段底边，起点跟这一段最后一行的文字
+        val segLink = link
+        if (segLink != null && segLink.hasNext) {
+            val above = buffers.last
+            val nextInfo = segLink.next()
+            val hidden = max(above?.pressValue ?: 0f, nextInfo?.pressValue ?: 0f)
+            val scaleAlpha = min(above?.heightScale?.invoke() ?: 1f, nextInfo?.heightScale?.invoke() ?: 1f).coerceIn(0f, 1f)
+            val a = (1f - hidden) * dividerAlpha * scaleAlpha
+            val startPx = (above?.inset ?: MochiListDefaults.RowPadding).toPx()
+            val endPx = (above?.end ?: 0.dp).toPx()
+            val left = if (isRtl) endPx else startPx
+            val right = if (isRtl) size.width - startPx else size.width - endPx
+            if (a > 0.001f && right > left) {
+                drawRect(dividerColor, Offset(left, size.height - w), Size(right - left, w), alpha = a)
+            }
+        }
+    }
 }
 
 /** 文字到行尾（iOS 内容和附件之间 16） */

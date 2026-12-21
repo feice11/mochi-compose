@@ -24,11 +24,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -219,7 +227,28 @@ public fun <T> MochiBlurPortal(
             }
         },
     ) { measurables, constraints ->
+        val count = measurables.size
+        if (count == 0) return@Layout layout(constraints.minWidth, constraints.minHeight) {}
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        if (count == 1) {
+            val pl = measurables[0].measure(loose)
+            val lw = pl.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+            val lh = pl.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+            return@Layout layout(lw, lh) {
+                pl.place(contentAlignment.align(IntSize(pl.width, pl.height), IntSize(lw, lh), layoutDirection))
+            }
+        }
+        if (count == 2) {
+            val pl0 = measurables[0].measure(loose)
+            val pl1 = measurables[1].measure(loose)
+            val lw = maxOf(pl0.width, pl1.width).coerceIn(constraints.minWidth, constraints.maxWidth)
+            val lh = maxOf(pl0.height, pl1.height).coerceIn(constraints.minHeight, constraints.maxHeight)
+            return@Layout layout(lw, lh) {
+                val container = IntSize(lw, lh)
+                pl0.place(contentAlignment.align(IntSize(pl0.width, pl0.height), container, layoutDirection))
+                pl1.place(contentAlignment.align(IntSize(pl1.width, pl1.height), container, layoutDirection))
+            }
+        }
         val placeables = measurables.map { it.measure(loose) }
         val maxW = placeables.maxOfOrNull { it.width } ?: 0
         val maxH = placeables.maxOfOrNull { it.height } ?: 0
@@ -266,34 +295,77 @@ private class PortalSlot<T>(val key: T, initial: Float) {
     }
 }
 
+private fun <T> computePortalSlotBlur(slot: PortalSlot<T>, maxBlur: Dp): Dp {
+    val v = slot.p.value.coerceIn(0f, 1f)
+    return if (v >= 0.995f) 0.dp else maxBlur * (1f - v)
+}
+
 @Composable
 private fun <T> PortalSlotBox(slot: PortalSlot<T>, maxBlur: Dp, content: @Composable () -> Unit) {
-    fun slotBlur(): Dp {
-        val v = slot.p.value.coerceIn(0f, 1f)
-        return if (v >= 0.995f) 0.dp else maxBlur * (1f - v)
-    }
+    val radiusProvider = remember(slot, maxBlur) { { computePortalSlotBlur(slot, maxBlur) } }
 
     Layout(
         content = content,
-        modifier = Modifier.mochiBlur(continuous = true, radius = ::slotBlur),
+        modifier = Modifier
+            .then(PortalSlotTransformElement(slot, maxBlur))
+            .mochiBlur(continuous = true, radius = radiusProvider),
     ) { measurables, constraints ->
-        val pls = measurables.map { it.measure(constraints) }
-        val w = pls.maxOfOrNull { it.width } ?: 0
-        val h = pls.maxOfOrNull { it.height } ?: 0
-        layout(w, h) {
+        when (measurables.size) {
+            0 -> layout(0, 0) {}
+
+            1 -> {
+                val pl = measurables[0].measure(constraints)
+                layout(pl.width, pl.height) { pl.place(0, 0) }
+            }
+
+            else -> {
+                val pls = measurables.map { it.measure(constraints) }
+                val w = pls.maxOfOrNull { it.width } ?: 0
+                val h = pls.maxOfOrNull { it.height } ?: 0
+                layout(w, h) { pls.forEach { it.place(0, 0) } }
+            }
+        }
+    }
+}
+
+private class PortalSlotTransformElement<T>(val slot: PortalSlot<T>, val maxBlur: Dp) :
+    ModifierNodeElement<PortalSlotTransformNode<T>>() {
+    override fun create(): PortalSlotTransformNode<T> = PortalSlotTransformNode(slot, maxBlur)
+
+    override fun update(node: PortalSlotTransformNode<T>) {
+        node.slot = slot
+        node.maxBlur = maxBlur
+    }
+
+    override fun hashCode(): Int = slot.hashCode() * 31 + maxBlur.hashCode()
+
+    override fun equals(other: Any?): Boolean = other is PortalSlotTransformElement<*> && other.slot === slot && other.maxBlur == maxBlur
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiBlurPortalSlot"
+    }
+}
+
+private class PortalSlotTransformNode<T>(var slot: PortalSlot<T>, var maxBlur: Dp) :
+    Modifier.Node(),
+    LayoutModifierNode {
+    private val layerBlock: GraphicsLayerScope.() -> Unit = {
+        val s = slot
+        val v = s.p.value.coerceIn(0f, 1f)
+        val a = smoothstep(0.28f, 0.94f, v)
+        mochiBlurAlpha(a, computePortalSlotBlur(s, maxBlur), continuous = true)
+        val sc = lerp(s.hiddenScale, 1f, v)
+        scaleX = sc
+        scaleY = sc
+    }
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val pl = measurable.measure(constraints)
+        return layout(pl.width, pl.height) {
             if (!slot.active) {
-                pls.forEach { it.place(0, 0) }
+                pl.place(0, 0)
             } else {
-                pls.forEach { pl ->
-                    pl.placeWithLayer(0, 0) {
-                        val v = slot.p.value.coerceIn(0f, 1f)
-                        val a = smoothstep(0.28f, 0.94f, v)
-                        mochiBlurAlpha(a, slotBlur(), continuous = true)
-                        val sc = lerp(slot.hiddenScale, 1f, v)
-                        scaleX = sc
-                        scaleY = sc
-                    }
-                }
+                pl.placeWithLayer(0, 0, layerBlock = layerBlock)
             }
         }
     }

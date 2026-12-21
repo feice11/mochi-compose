@@ -85,9 +85,10 @@ public fun MochiCounterText(
     val glyphs = rememberDigitGlyphs(digits)
     val reduceMotion = mochiReduceMotion()
     // 位数变少时先保留空位让高位平滑沉下或模糊收窄；通过 retired 仅从最高位连续回收已完成退场的槽位，绝不因低位先退完而腰斩高位退场
-    var slotCount by remember { mutableIntStateOf(text.length) }
+    val slotCountState = remember { mutableIntStateOf(text.length) }
+    var slotCount by slotCountState
     val retired = remember { HashSet<Int>() }
-    val currentTextLength by rememberUpdatedState(text.length)
+    val currentTextLengthState = rememberUpdatedState(text.length)
     if (reduceMotion) {
         slotCount = text.length
     } else if (text.length > slotCount) {
@@ -96,6 +97,7 @@ public fun MochiCounterText(
     val currentSlotCount = slotCount
     // 第一次组合时已经在的位直接停在位上；之后才出现的位从下面升上来
     val first = remember { BoolRef(true) }
+    val isFirst = first.v
     SideEffect {
         first.v = false
         if (reduceMotion) {
@@ -104,60 +106,98 @@ public fun MochiCounterText(
             retired.removeAll { it < text.length || it >= currentSlotCount }
         }
     }
-    val retireSlot: (Int) -> Unit = { index ->
-        val targetLen = currentTextLength
-        if (index >= targetLen && slotCount > targetLen) {
-            retired.add(index)
-            var next = slotCount
-            while (next > targetLen && retired.remove(next - 1)) {
-                next--
+    val retireSlot: (Int) -> Unit = remember(retired, slotCountState, currentTextLengthState) {
+        { index ->
+            val targetLen = currentTextLengthState.value
+            val curSlots = slotCountState.intValue
+            if (index >= targetLen && curSlots > targetLen) {
+                retired.add(index)
+                var next = curSlots
+                while (next > targetLen && retired.remove(next - 1)) {
+                    next--
+                }
+                slotCountState.intValue = next
             }
-            slotCount = next
         }
     }
     Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }, verticalAlignment = Alignment.CenterVertically) {
         for (i in slotCount - 1 downTo 0) {
             val ch = text.getOrNull(text.length - 1 - i)
             key(i) {
-                val lastChar = remember { CharRef(ch) }
-                if (ch != null) {
-                    SideEffect { lastChar.v = ch }
-                }
-                val useWheel = if (ch != null) {
-                    ch in '0'..'9'
-                } else {
-                    lastChar.v?.let { it in '0'..'9' } == true
-                }
-                val slotTarget: Any = when {
-                    useWheel -> WheelSlot
-                    ch != null -> ch
-                    else -> EmptySlot
-                }
-                // 原为数字的空位留在滚轮里沉下退场；原为非数字字符（负号、千分位等）切向 EmptySlot 走模糊交叉淡出收窄
-                MochiBlurCrossfade(slotTarget, transition = transition, direction = direction) { c ->
-                    when {
-                        c === WheelSlot -> CounterWheel(
-                            digit = if (useWheel) ch?.minus('0') else null,
-                            direction = direction,
-                            born = !first.v && !reduceMotion,
-                            glyphs = glyphs,
-                            color = ink,
-                            onRetire = {
-                                if (ch == null && useWheel) retireSlot(i)
-                            },
-                        )
-
-                        c === EmptySlot -> EmptyRetireSlot(
-                            active = ch == null && !useWheel,
-                            height = glyphs.height,
-                            transition = transition,
-                            onRetire = { retireSlot(i) },
-                        )
-
-                        else -> Text(c.toString(), color = color, style = digits, maxLines = 1)
-                    }
-                }
+                CounterCharSlot(
+                    slotIndex = i,
+                    ch = ch,
+                    direction = direction,
+                    born = !isFirst && !reduceMotion,
+                    glyphs = glyphs,
+                    ink = ink,
+                    requestedColor = color,
+                    digitsStyle = digits,
+                    transition = transition,
+                    onRetireSlot = retireSlot,
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun CounterCharSlot(
+    slotIndex: Int,
+    ch: Char?,
+    direction: Int,
+    born: Boolean,
+    glyphs: DigitGlyphs,
+    ink: Color,
+    requestedColor: Color,
+    digitsStyle: TextStyle,
+    transition: MochiBlurTransition,
+    onRetireSlot: (Int) -> Unit,
+) {
+    val lastChar = remember { CharRef(ch) }
+    if (ch != null) {
+        SideEffect { lastChar.v = ch }
+    }
+    val useWheel = if (ch != null) {
+        ch in '0'..'9'
+    } else {
+        lastChar.v?.let { it in '0'..'9' } == true
+    }
+    val slotTarget: Any = when {
+        useWheel -> WheelSlot
+        ch != null -> ch
+        else -> EmptySlot
+    }
+    val wheelRetiring = ch == null && useWheel
+    val currentWheelRetiring = rememberUpdatedState(wheelRetiring)
+    val wheelOnRetire = remember(slotIndex, onRetireSlot, currentWheelRetiring) {
+        {
+            if (currentWheelRetiring.value) onRetireSlot(slotIndex)
+        }
+    }
+    val emptyOnRetire = remember(slotIndex, onRetireSlot) {
+        { onRetireSlot(slotIndex) }
+    }
+    // 原为数字的空位留在滚轮里沉下退场；原为非数字字符（负号、千分位等）切向 EmptySlot 走模糊交叉淡出收窄
+    MochiBlurCrossfade(slotTarget, transition = transition, direction = direction) { c ->
+        when {
+            c === WheelSlot -> CounterWheel(
+                digit = if (useWheel) ch?.minus('0') else null,
+                direction = direction,
+                born = born,
+                glyphs = glyphs,
+                color = ink,
+                onRetire = wheelOnRetire,
+            )
+
+            c === EmptySlot -> EmptyRetireSlot(
+                active = ch == null && !useWheel,
+                height = glyphs.height,
+                transition = transition,
+                onRetire = emptyOnRetire,
+            )
+
+            else -> Text(c.toString(), color = requestedColor, style = digitsStyle, maxLines = 1)
         }
     }
 }

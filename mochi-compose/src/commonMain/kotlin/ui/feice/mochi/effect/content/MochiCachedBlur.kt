@@ -129,13 +129,15 @@ private class BlurContentLayerNode(var radius: () -> Dp) :
         return layout(p.width, p.height) {
             // GL 捕获的是像素。把子内容隔到独立层会让颜色和文字变化只刷新子层，外面的模糊仍是旧帧。
             if (!needsGlBlur && isActive(density)) {
-                p.placeWithLayer(0, 0) {}
+                p.placeWithLayer(0, 0, layerBlock = EmptyBlurLayerBlock)
             } else {
                 p.place(0, 0)
             }
         }
     }
 }
+
+private val EmptyBlurLayerBlock: GraphicsLayerScope.() -> Unit = {}
 
 private class CachedBlurElement(val radius: () -> Dp, val continuous: Boolean, val overflow: Dp, val alpha: (() -> Float)?) :
     ModifierNodeElement<CachedBlurNode>() {
@@ -266,12 +268,14 @@ private class CachedBlurNode(radius: () -> Dp, var continuous: Boolean, var over
         }
         val e = if (!continuous && p.level >= 0 && k == 1) {
             mochiCachedBlur(p.radius) ?: layerBlurEffect(low, low, TileMode.Decal)
-        } else if (low == effectLow && effect != null) {
-            effect!!
         } else {
-            layerBlurEffect(low, low, TileMode.Decal).also {
-                effect = it
-                effectLow = low
+            cachedContinuousBlurEffect(low) ?: if (low == effectLow && effect != null) {
+                effect!!
+            } else {
+                layerBlurEffect(low, low, TileMode.Decal).also {
+                    effect = it
+                    effectLow = low
+                }
             }
         }
         val layerAlpha = if (!needsGlBlur && alpha != null) a else 1f
@@ -347,12 +351,39 @@ internal fun continuousBlurRadius(px: Float): Float {
     return if (radius.isFinite() && radius >= 0.15f) radius else 0f
 }
 
-/** 连续：半径按细粒度取整，兼顾对焦平滑度与同帧滤镜复用 */
+private const val MaxCachedContinuousBlurPx = 64f
+private const val ContinuousSlotCount = 16 + ((MaxCachedContinuousBlurPx - 2f) * 4f).toInt() + 1
+private val ContinuousPlans: Array<BlurPlan?> = arrayOfNulls(ContinuousSlotCount)
+private val ContinuousBlurEffects: Array<RenderEffect?> = arrayOfNulls(ContinuousSlotCount)
+
+private fun continuousQuantizedSlot(q: Float): Int {
+    if (q < 0.125f || q > MaxCachedContinuousBlurPx) return -1
+    return if (q < 2f) {
+        (q * 8f).roundToInt().coerceIn(1, 15)
+    } else {
+        (16 + ((q - 2f) * 4f).roundToInt()).coerceIn(16, ContinuousSlotCount - 1)
+    }
+}
+
+private fun cachedContinuousBlurEffect(low: Float): RenderEffect? {
+    val slot = continuousQuantizedSlot(low)
+    if (slot < 0) return null
+    return ContinuousBlurEffects[slot] ?: layerBlurEffect(low, low, TileMode.Decal).also {
+        ContinuousBlurEffects[slot] = it
+    }
+}
+
+/** 连续：半径按细粒度取整并复用预缓存方案对象，兼顾对焦平滑度与零对象分配 */
 private fun continuousPlan(px: Float): BlurPlan? {
     val r = continuousBlurRadius(px)
     if (r == 0f) return null
     val q = if (r < 2f) (r * 8f).roundToInt() / 8f else (r * 4f).roundToInt() / 4f
-    return if (q >= 0.125f) BlurPlan(q) else null
+    if (q < 0.125f) return null
+    val slot = continuousQuantizedSlot(q)
+    if (slot >= 0) {
+        return ContinuousPlans[slot] ?: BlurPlan(q).also { ContinuousPlans[slot] = it }
+    }
+    return BlurPlan(q)
 }
 
 /** 系统把模糊半径换成高斯 sigma 的方式 */

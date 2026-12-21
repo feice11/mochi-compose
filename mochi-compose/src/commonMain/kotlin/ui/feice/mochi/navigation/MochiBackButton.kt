@@ -67,39 +67,6 @@ public fun MochiBackButton(
         return
     }
     val nav = MochiNavigator.current
-    val currentHistory by rememberUpdatedState(history)
-    val hasHistory by remember(nav, history != null) {
-        derivedStateOf {
-            if (history == null || nav == null) return@derivedStateOf false
-            var open = 0
-            val entries = nav.entries
-            for (i in 0 until entries.size) {
-                if (!entries[i].closing && ++open > 1) return@derivedStateOf true
-            }
-            false
-        }
-    }
-    val chevron: @Composable () -> Unit = remember {
-        {
-            val color = LocalContentColor.current
-            MochiIcon("chevron-left", Modifier.size(22.dp), tint = color) { slot ->
-                Spacer(
-                    slot.drawWithCache {
-                        val p = Path().apply {
-                            // 「‹」按 Lucide `chevron-left` 90° 对称折角绘制，并按视觉重心微向尖端平移约 1dp
-                            moveTo(size.width * 0.58f, size.height * 0.22f)
-                            lineTo(size.width * 0.30f, size.height * 0.5f)
-                            lineTo(size.width * 0.58f, size.height * 0.78f)
-                        }
-                        val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        onDrawBehind {
-                            drawPath(p, color, style = stroke)
-                        }
-                    },
-                )
-            }
-        }
-    }
     val hostBack = rememberHostBackAction()
     val currentOnClick by rememberUpdatedState(onClick)
     val back: () -> Unit = remember(nav, hostBack) {
@@ -118,6 +85,7 @@ public fun MochiBackButton(
     }
     // 一层层往里推时返回按钮留在原位，不跟着页面滑（见 MochiNavBarItem.kt）
     val backLabel = stringResource(MochiString.Back)
+    val hasHistory = history != null && nav != null && nav.canPop
     if (!hasHistory || nav == null) {
         MochiBarIconButton(
             onClick = back,
@@ -125,10 +93,11 @@ public fun MochiBackButton(
             colors = colors,
             navId = BackBarItemId,
             contentKey = BackBarItemId,
-            content = chevron,
+            content = BackChevronContent,
         )
         return
     }
+    val currentHistory by rememberUpdatedState(history)
     // 最近的一页在最上面；用 derivedStateOf 隔离 nav.entries / closing 变化，无关栈转场不触发重组
     val earlierRoutes by remember(nav) {
         derivedStateOf {
@@ -169,7 +138,29 @@ public fun MochiBackButton(
             size = MochiButtonDefaults.BarItemSize,
             onClick = back,
             icon = {
-                Box(Modifier.mochiNavBarItem(BackBarItemId, contentKey = BackBarItemId), contentAlignment = Alignment.Center) { chevron() }
+                Box(Modifier.mochiNavBarItem(BackBarItemId, contentKey = BackBarItemId), contentAlignment = Alignment.Center) {
+                    BackChevronContent()
+                }
+            },
+        )
+    }
+}
+
+private val BackChevronContent: @Composable () -> Unit = {
+    val color = LocalContentColor.current
+    MochiIcon("chevron-left", Modifier.size(22.dp), tint = color) { slot ->
+        Spacer(
+            slot.drawWithCache {
+                val p = Path().apply {
+                    // 「‹」按 Lucide `chevron-left` 90° 对称折角绘制，并按视觉重心微向尖端平移约 1dp
+                    moveTo(size.width * 0.58f, size.height * 0.22f)
+                    lineTo(size.width * 0.30f, size.height * 0.5f)
+                    lineTo(size.width * 0.58f, size.height * 0.78f)
+                }
+                val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                onDrawBehind {
+                    drawPath(p, color, style = stroke)
+                }
             },
         )
     }

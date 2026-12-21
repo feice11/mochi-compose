@@ -6,6 +6,7 @@ package ui.feice.mochi.basic.menu
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
@@ -13,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotions
+import ui.feice.mochi.effect.content.layerBlurEffect
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.chainRenderEffect
 import ui.feice.mochi.utils.supportsBlur
@@ -33,15 +35,6 @@ import ui.feice.mochi.utils.supportsShaders
  *   单独的按钮本身就变成了菜单，没有留下的来源。
  * - 两块玻璃的融合 [smooth]：0 秒起以 dampingRatio 1、response 0.1 把玻璃组的光滑并集半径升到 20pt（Smooth on），
  *   0.1 秒后以 dampingRatio 1、response 0.6 落回 0（Smooth off）：菜单从按钮组里拉出来时两块连成一片，随后断开。
- *
- * 近似（没逆出来的部分）：
- * - 展开 / 收起对应哪条分支是按「面积小的一方 → 面积大的一方」推断的（原生按两端面积比较选分支）；
- * - 短边按当前面板取（原生是另一组弹簧从起点短边动画到终点短边）；
- * - 位移的剖面沿用玻璃内折射的 `1 - sqrt(t(2 - t))`（CASDFGlassDisplacementEffect 的剖面没拆）；
- * - 模糊 4 按 sigma 处理（CAFilter 半径和 sigma 的换算没闭合）；
- * - 原生透镜作用在形变两端的 portal 上，这里只作用在菜单内容上，玻璃本身不加折射；
- * - kick 回位用的弹簧取 MorphSpec 的 kick 通道（0.8 / 0.35），回位那一步调用的弹簧没逐条对上；来源踢出去也按 1 / 0.2 算；
- * - 光滑并集的核按二次多项式（iq 的 smin）算，CASDF 用的核没拆；按钮组按圆角矩形（半径半高）算，不是连续曲率胶囊。
  */
 internal class MenuLens {
     val lens = Animatable(0f)
@@ -50,10 +43,20 @@ internal class MenuLens {
     val source = Animatable(0f)
     val smooth = Animatable(0f)
 
+    private var lastBlurRadius = -1f
+    private var cachedBlurEffect: RenderEffect? = null
+    private var lastCombinedBlurSigma = Float.NaN
+    private var lastPanelLeft = Float.NaN
+    private var lastPanelTop = Float.NaN
+    private var lastPanelRight = Float.NaN
+    private var lastPanelBottom = Float.NaN
+    private var lastRadius = Float.NaN
+    private var lastHeight = Float.NaN
+    private var cachedCombinedEffect: RenderEffect? = null
+
     /**
      * 按开合走一遍时间线；再开 / 再关时打断上一遍，从当前值接着走。
      * [speed] 是 LiquidMorphAnimation settings 里的 speed：所有弹簧的 response 和延迟都除以它，各阶段比例和曲线形状不变
-     * （默认 [LensTimelineSpeed]；settings 里是 0.7，但实机放慢后拖沓，没用上）
      */
     suspend fun run(open: Boolean, distortContent: Boolean, speed: Float = LensTimelineSpeed) = coroutineScope {
         fun spring(s: LensSpring) = MochiMotions.responseSpring(s.response / speed, s.damping)
@@ -85,29 +88,33 @@ internal class MenuLens {
     fun kickOffset(density: Density, button: Rect, target: Rect): Float {
         val k = kick.value
         if (k == 0f || target.height <= 0f) return 0f
+        val dens = density.density
         val u = ((button.center.y - target.top) / target.height).coerceIn(0f, 1f)
-        val f = ((with(density) { target.height.toDp().value } - 60f) / 140f).coerceIn(0.5f, 1f)
-        return with(density) { (-80).dp.toPx() } * f * (2f * u - 1f) * k
+        val f = ((target.height / dens - 60f) / 140f).coerceIn(0.5f, 1f)
+        return (-80f * dens) * f * (2f * u - 1f) * k
     }
 
     /** 来源（按钮组）的竖向平移（px），和 [kickOffset] 反方向、幅度一半 */
     fun sourceOffset(density: Density, button: Rect, target: Rect): Float {
         val k = source.value
         if (k == 0f || target.height <= 0f) return 0f
+        val dens = density.density
         val u = ((button.center.y - target.top) / target.height).coerceIn(0f, 1f)
-        val f = ((with(density) { target.height.toDp().value } - 60f) / 140f).coerceIn(0.5f, 1f)
-        return with(density) { 40.dp.toPx() } * f * (2f * u - 1f) * k
+        val f = ((target.height / dens - 60f) / 140f).coerceIn(0.5f, 1f)
+        return (40f * dens) * f * (2f * u - 1f) * k
     }
 
     /** 两块玻璃光滑并集的半径（px） */
-    fun smoothRadius(density: Density): Float = with(density) { 20.dp.toPx() } * smooth.value.coerceAtLeast(0f)
+    fun smoothRadius(density: Density): Float = 20f * density.density * smooth.value.coerceAtLeast(0f)
 
     /** 内容的放大倍数；[targetHeight] 是展开后面板的高度（px） */
     fun scale(density: Density, targetHeight: Float): Float {
-        val h = with(density) { targetHeight.toDp().value }
+        val b = blur.value.coerceAtLeast(0f)
+        if (b == 0f) return 1f
+        val h = targetHeight / density.density
         val t = ((h - 215f) / 305f).coerceIn(0f, 1f)
         val s = 1.65f + (1.2f - 1.65f) * t
-        return 1f + (s - 1f) * blur.value.coerceAtLeast(0f)
+        return 1f + (s - 1f) * b
     }
 
     /**
@@ -117,25 +124,60 @@ internal class MenuLens {
     fun effect(density: Density, panel: Rect, radius: Float, scale: Float): RenderEffect? {
         val l = lens.value.coerceAtLeast(0f)
         val b = blur.value.coerceAtLeast(0f)
-        val blurEffect = blurEffect(with(density) { (BlurSigma * b).toPx() })
-        if (!supportsShaders) return blurEffect
-        val k = min(min(panel.width, panel.height) * scale / with(density) { 250.dp.toPx() }, 1f)
-        val height = with(density) { 75.dp.toPx() } * l * k / scale
-        if (height < 0.5f) return blurEffect
-        val lensEffect = displacement(panel, radius / scale, height)
-        return if (blurEffect == null) lensEffect else chain(blurEffect, lensEffect)
+        val dens = density.density
+        val blurSigmaPx = BlurSigma.value * b * dens
+        val blurEff = obtainBlurEffect(blurSigmaPx)
+        if (!supportsShaders) return blurEff
+        val k = min(min(panel.width, panel.height) * scale / (250f * dens), 1f)
+        val height = (75f * dens) * l * k / scale
+        if (height < 0.5f) return blurEff
+        val clampedRadius = (radius / scale).coerceAtMost(min(panel.width, panel.height) / 2f)
+        val prev = cachedCombinedEffect
+        if (
+            prev != null &&
+            blurSigmaPx == lastCombinedBlurSigma &&
+            panel.left == lastPanelLeft &&
+            panel.top == lastPanelTop &&
+            panel.right == lastPanelRight &&
+            panel.bottom == lastPanelBottom &&
+            clampedRadius == lastRadius &&
+            height == lastHeight
+        ) {
+            return prev
+        }
+        val lensEffect = displacement(panel, clampedRadius, height)
+        val combined = if (blurEff == null) lensEffect else chain(blurEff, lensEffect)
+        lastCombinedBlurSigma = blurSigmaPx
+        lastPanelLeft = panel.left
+        lastPanelTop = panel.top
+        lastPanelRight = panel.right
+        lastPanelBottom = panel.bottom
+        lastRadius = clampedRadius
+        lastHeight = height
+        cachedCombinedEffect = combined
+        return combined
     }
 
-    private fun displacement(panel: Rect, radius: Float, height: Float): RenderEffect {
-        val s = shader ?: MochiRuntimeShader(DISPLACEMENT_AGSL).also { shader = it }
+    private fun obtainBlurEffect(sigma: Float): RenderEffect? {
+        if (sigma <= 0.5f || !supportsBlur) return null
+        val r = (sigma - 0.5f) / 0.57735f
+        val prev = cachedBlurEffect
+        if (prev != null && r == lastBlurRadius) return prev
+        lastBlurRadius = r
+        return layerBlurEffect(r, r, TileMode.Decal).also { cachedBlurEffect = it }
+    }
+
+    private fun displacement(panel: Rect, clampedRadius: Float, height: Float): RenderEffect {
+        val s = SharedMenuLensShader.get() ?: MochiRuntimeShader(DISPLACEMENT_AGSL).also { SharedMenuLensShader.set(it) }
         s.setFloatUniform("rect", panel.left, panel.top, panel.right, panel.bottom)
-        s.setFloatUniform("radius", radius.coerceAtMost(min(panel.width, panel.height) / 2f))
+        s.setFloatUniform("radius", clampedRadius)
         s.setFloatUniform("height", height)
         return s.renderEffect("content")
     }
-
-    private var shader: MochiRuntimeShader? = null
 }
+
+/** 线程局部复用透镜 SDF 位移着色器，避免每次打开玻璃透镜菜单都重新编译 SkSL / AGSL */
+private object SharedMenuLensShader : ThreadLocal<MochiRuntimeShader?>()
 
 /** response / dampingRatio，按 speed 换算后才变成弹簧（见 [MenuLens.run]） */
 private class LensSpring(val response: Float, val damping: Float)
@@ -156,13 +198,6 @@ private val KickOn = LensSpring(0.2f, 1f)
 private val KickOff = LensSpring(0.35f, 0.8f)
 private val SmoothOn = LensSpring(0.1f, 1f)
 private val SmoothOff = LensSpring(0.6f, 1f)
-
-/** sigma 换成 RenderEffect 的半径（Skia：sigma = 0.57735·r + 0.5），Android 12 以下不模糊 */
-private fun blurEffect(sigma: Float): RenderEffect? {
-    if (sigma <= 0.5f || !supportsBlur) return null
-    val r = (sigma - 0.5f) / 0.57735f
-    return ui.feice.mochi.effect.content.layerBlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
-}
 
 private fun chain(outer: RenderEffect, inner: RenderEffect): RenderEffect = chainRenderEffect(outer, inner)
 

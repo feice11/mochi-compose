@@ -12,12 +12,22 @@ internal data class GridSlot(val source: Int, val span: Int, val bounds: IntRect
 
 internal data class GridPlan(val cells: List<GridSlot>, val height: Int) {
     // 按起拖前的格子命中。让位中的卡片不会反过来把静止的手指挤到另一个目标。
-    fun destination(point: Offset): Int = cells.minBy { cell ->
-        val b = cell.bounds
-        val dx = point.x - point.x.coerceIn(b.left.toFloat(), b.right.toFloat())
-        val dy = point.y - point.y.coerceIn(b.top.toFloat(), b.bottom.toFloat())
-        dx * dx + dy * dy
-    }.source
+    fun destination(point: Offset): Int {
+        var bestSource = 0
+        var bestDist = Float.POSITIVE_INFINITY
+        for (i in 0 until cells.size) {
+            val cell = cells[i]
+            val b = cell.bounds
+            val dx = point.x - point.x.coerceIn(b.left.toFloat(), b.right.toFloat())
+            val dy = point.y - point.y.coerceIn(b.top.toFloat(), b.bottom.toFloat())
+            val dist = dx * dx + dy * dy
+            if (i == 0 || dist < bestDist) {
+                bestDist = dist
+                bestSource = cell.source
+            }
+        }
+        return bestSource
+    }
 }
 
 /** 保持阅读顺序。剩余列放不下整张卡时换行，不用后面的窄卡填前面的空位。 */

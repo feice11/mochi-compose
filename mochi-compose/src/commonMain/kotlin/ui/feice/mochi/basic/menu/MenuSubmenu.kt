@@ -303,6 +303,10 @@ internal fun SubmenuSurface(
     val shownItems = remember(headerItem, childItems, customPanel) {
         if (customPanel != null) emptyList() else listOf(headerItem) + childItems
     }
+    val shownDividerCount = remember(shownItems) { shownItems.totalDividers() }
+    val shownContentHeight = remember(shownItems, px.itemHeight, px.dividerSpace, shownDividerCount) {
+        shownItems.size * px.itemHeight + shownDividerCount * px.dividerSpace
+    }
     var panelContentHeight by remember(page) { mutableFloatStateOf(0f) }
     val overlapPx = with(density) { SubmenuOverlap.toPx() }
     val target = computeSubmenuTarget(
@@ -317,7 +321,7 @@ internal fun SubmenuSurface(
         contentHeight = customPanel?.let {
             if (panelContentHeight > 0f) panelContentHeight else px.itemHeight * 3f + px.panelPadding * 2f
         },
-        dividerCount = shownItems.totalDividers(),
+        dividerCount = shownDividerCount,
     )
     val viewport = target.height - px.panelPadding * 2f
     val controller = page.controller
@@ -325,7 +329,6 @@ internal fun SubmenuSurface(
     DisposableEffect(scroller) { onDispose { scroller.stop(hold = false) } }
 
     val currentShown by rememberUpdatedState(shownItems)
-    val shownContentHeight = shownItems.itemsContentHeightPx(px.itemHeight, px.dividerSpace)
     controller.itemCount = shownItems.size
     controller.itemHeightPx = px.itemHeight
     controller.dividerSpacePx = px.dividerSpace
@@ -440,7 +443,12 @@ internal fun SubmenuSurface(
             val childSettled = (child?.currentSettled() ?: 0f).coerceIn(0f, 1f)
             val shrink = if (reduceMotion) 1f else 1f - SubmenuParentShrink * childSettled
             val k = m.settled * elastic
-            val stretched = m.platter.rubberStretched(Offset(rubber.pull.x * k, rubber.pull.y * k))
+            val pull = rubber.pull
+            val stretched = if (k == 0f || pull == Offset.Zero) {
+                m.platter
+            } else {
+                m.platter.rubberStretched(Offset(pull.x * k, pull.y * k))
+            }
             val basePanel = stretched.scaledAround(target.topLeft, shrink)
             val baseRadius = m.radius * shrink
             val pill = min(m.droplet.width, m.droplet.height) / 2f
@@ -461,7 +469,7 @@ internal fun SubmenuSurface(
             }
         }
     }
-    val frame = { frameState.value }
+    val frame = remember(frameState) { { frameState.value } }
     SideEffect {
         page.settledProvider = { morphState.value.settled }
         page.revealProvider = { morphState.value.reveal }
@@ -472,7 +480,6 @@ internal fun SubmenuSurface(
         page.surfaceAlphaProvider = { computeSurfaceAlpha(morphState.value) }
         page.panelBoundsProvider = { frameState.value.panel }
     }
-    val targetFrame = remember(target, px) { DropdownFrame(target, px.panelRadius, target, px.panelRadius, 0f, 1f, 1f, 0f) }
     val clipShapeCache = remember(page) { PanelClipShapeCache() }
 
     val currentTarget by rememberUpdatedState(target)
@@ -514,6 +521,8 @@ internal fun SubmenuSurface(
         // 1) 融球 shader 层（非液态玻璃模式）
         if (!liquidGlass) {
             val metaballColors = remember(style) { MochiMetaballColors(style.panelColor, style.panelColor, style.shadowColor) }
+            val panelIsDark = remember(style.panelColor) { style.panelColor.luminance() < 0.5f }
+            val shadowCache = remember { MenuShadowCache() }
             Spacer(
                 Modifier
                     .fillMaxSize()
@@ -530,8 +539,7 @@ internal fun SubmenuSurface(
                             metaballColors
                         }
                         val shadowVis = (m.settled * surfaceAlpha).coerceIn(0f, 1f)
-                        val dark = style.panelColor.luminance() < 0.5f
-                        val shadow = lerp(shadows.rest, shadows.floating, m.settled).resolve(this, dark, shadowVis)
+                        val shadow = shadowCache.resolve(shadows.rest, shadows.floating, m.settled, this, panelIsDark, shadowVis)
                         drawMochiMetaball(
                             renderer,
                             f.metaball,
@@ -626,16 +634,17 @@ internal fun SubmenuSurface(
                                 page.progress.value < 0.999f ||
                                 child?.progress?.isRunning == true ||
                                 !currentRootExpanded
-                            alpha = if (currentRootExpanded) {
+                            val contentAlpha = if (currentRootExpanded) {
                                 m.reveal
                             } else {
                                 m.reveal * currentRootReveal().coerceIn(0f, 1f)
                             }
-                            // 整个开合与父子联动动画期间全程锁定 Offscreen，避免跨越 scale = 1.0 时光栅化跳变
-                            compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
-                                CompositingStrategy.Offscreen
-                            } else {
-                                nestedLayerAlphaStrategy
+                            alpha = contentAlpha
+                            // 整个开合与父子联动动画期间全程锁定 Offscreen，完全不可见时退回 Auto 直接裁剪跳过重绘
+                            compositingStrategy = when {
+                                contentAlpha <= 0.0005f -> CompositingStrategy.Auto
+                                moving || abs(s - 1f) > 0.002f -> CompositingStrategy.Offscreen
+                                else -> nestedLayerAlphaStrategy
                             }
                             scaleX = s
                             scaleY = s
@@ -788,19 +797,36 @@ internal fun SubmenuSurface(
                     } else {
                         val itemH = px.itemHeight
                         val levelMaxScroll = max(0f, shownContentHeight - viewport)
+                        val scrollableSub = levelMaxScroll > 1f
                         val currentMaxScroll by rememberUpdatedState(levelMaxScroll)
-                        val scrollFadeAmount = remember(controller) {
-                            ScrollFadeAmount(
-                                state = controller,
-                                extentDp = MenuFadeExtent.value,
-                                vertical = true,
-                                before = { if (currentMaxScroll <= 1f) 0f else controller.scroll },
-                                after = {
-                                    val maxS = currentMaxScroll
-                                    if (maxS <= 1f) 0f else maxS - controller.scroll
-                                },
-                            )
+                        val scrollFadeAmount = if (scrollableSub) {
+                            remember(controller) {
+                                ScrollFadeAmount(
+                                    state = controller,
+                                    extentDp = MenuFadeExtent.value,
+                                    vertical = true,
+                                    before = { if (currentMaxScroll <= 1f) 0f else controller.scroll },
+                                    after = {
+                                        val maxS = currentMaxScroll
+                                        if (maxS <= 1f) 0f else maxS - controller.scroll
+                                    },
+                                )
+                            }
+                        } else {
+                            null
                         }
+                        val currentAcceptsInput by rememberUpdatedState(acceptsInput)
+                        val hoverProvider = remember(controller) { { if (currentAcceptsInput) controller.hover else -1 } }
+                        val pointerProvider = remember(controller) { { if (currentAcceptsInput) controller.pointer else null } }
+                        val contentOriginProvider = remember(overlayOrigin, target, px.panelPadding) {
+                            val originOffset = overlayOrigin + target.topLeft + Offset(px.panelPadding, px.panelPadding)
+                            return@remember { originOffset }
+                        }
+                        val onSelectProvider = remember(handleRowSelect) {
+                            { idx: Int -> if (currentAcceptsInput) handleRowSelect(idx) }
+                        }
+                        val scrollProvider = remember(controller) { { controller.scroll } }
+                        val headerArrowProvider = remember(morphState) { { morphState.value.settled } }
                         MochiList(
                             items = shownItems,
                             selectedIndex = -1,
@@ -808,26 +834,30 @@ internal fun SubmenuSurface(
                             px = px,
                             motion = motion,
                             upward = target.center.y < page.sourceBounds.center.y,
-                            hover = { if (acceptsInput) controller.hover else -1 },
-                            pointer = { if (acceptsInput) controller.pointer else null },
-                            contentOrigin = {
-                                val f = targetFrame
-                                overlayOrigin + target.topLeft + Offset(px.panelPadding, px.panelPadding) + (f.panel.center - target.center)
-                            },
-                            effects = { 1f },
-                            onSelect = { if (acceptsInput) handleRowSelect(it) },
-                            scroll = { controller.scroll },
+                            hover = hoverProvider,
+                            pointer = pointerProvider,
+                            contentOrigin = contentOriginProvider,
+                            effects = ConstantSubmenuEffectsOne,
+                            onSelect = onSelectProvider,
+                            scroll = scrollProvider,
                             window = ((target.height + px.rubberMax) / itemH).toInt() + 2,
-                            headerArrowProgress = { morphState.value.settled },
+                            headerArrowProgress = headerArrowProvider,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(style.panelPadding)
-                                .mochiFadeMask(MochiFadeEdges.vertical(MenuFadeExtent), scrollFadeAmount),
+                                .then(
+                                    if (scrollFadeAmount != null) {
+                                        Modifier.mochiFadeMask(MochiFadeEdges.vertical(MenuFadeExtent), scrollFadeAmount)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                         )
-                        if (levelMaxScroll > 1f) {
+                        if (scrollableSub) {
+                            val barAlphaProvider = remember(barAlpha) { { barAlpha.value } }
                             MenuScrollbar(
                                 controller = controller,
-                                alpha = { barAlpha.value },
+                                alpha = barAlphaProvider,
                                 contentHeight = shownContentHeight,
                                 panelPadding = px.panelPadding,
                                 color = style.onPanelColor,
@@ -852,3 +882,5 @@ internal fun SubmenuSurface(
         }
     }
 }
+
+private val ConstantSubmenuEffectsOne: () -> Float = { 1f }

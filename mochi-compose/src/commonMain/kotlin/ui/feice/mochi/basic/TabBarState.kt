@@ -110,6 +110,10 @@ internal class TabInlineFocus(initial: Int) {
     private var scrubbing = false
     private var residualOriginPos = Float.NaN
     private var residuals = FloatArray(0)
+    private var prevScratch = FloatArray(0)
+
+    var version: Int = 0
+        private set
 
     private fun rawWeight(index: Int, clampedPos: Float, count: Int, useLens: Boolean): Float {
         if (count <= 0 || index !in 0 until count) return 0f
@@ -146,13 +150,52 @@ internal class TabInlineFocus(initial: Int) {
         return if (sum > 1e-4f) picked / sum else base
     }
 
-    private fun captureResidualsBeforeChange(pos: Float, count: Int, swiping: Boolean, mutate: () -> Unit) {
+    /** 单遍 O(n) 批量计算全部标签焦点权重到 [out]，消除逐格调用 [select] 的 O(n²) 重复计算 */
+    fun selectAll(pos: Float, count: Int, swiping: Boolean, out: FloatArray) {
+        if (count <= 0) return
+        val clamped = pos.coerceIn(0f, (count - 1).toFloat())
+        val useLens = scrubbing || swiping
+        val origin = residualOriginPos
+        val decay = if (origin.isNaN() || residuals.isEmpty()) {
+            0f
+        } else {
+            (1f - abs(clamped - origin) / ResidualDecaySpan).coerceIn(0f, 1f)
+        }
+        if (decay <= 0f) {
+            for (i in 0 until count) {
+                out[i] = rawWeight(i, clamped, count, useLens)
+            }
+            return
+        }
+        var sum = 0f
+        for (i in 0 until count) {
+            val ri = if (i < residuals.size) residuals[i] else 0f
+            val v = (rawWeight(i, clamped, count, useLens) + ri * decay).coerceIn(0f, 1f)
+            out[i] = v
+            sum += v
+        }
+        if (sum > 1e-4f) {
+            val inv = 1f / sum
+            for (i in 0 until count) {
+                out[i] *= inv
+            }
+        } else {
+            for (i in 0 until count) {
+                out[i] = rawWeight(i, clamped, count, useLens)
+            }
+        }
+    }
+
+    private inline fun captureResidualsBeforeChange(pos: Float, count: Int, swiping: Boolean, mutate: () -> Unit) {
         if (count <= 0) {
             mutate()
+            version++
             return
         }
         val clamped = pos.coerceIn(0f, (count - 1).toFloat())
-        val prev = FloatArray(count) { select(it, clamped, count, swiping) }
+        if (prevScratch.size < count) prevScratch = FloatArray(count)
+        val prev = prevScratch
+        selectAll(clamped, count, swiping, prev)
         mutate()
         val useLens = scrubbing || swiping
         var maxDiff = 0f
@@ -169,6 +212,7 @@ internal class TabInlineFocus(initial: Int) {
             }
             residualOriginPos = clamped
         }
+        version++
     }
 
     fun retarget(target: Int, pos: Float, count: Int, swiping: Boolean = false) {
@@ -212,10 +256,12 @@ internal class TabInlineFocus(initial: Int) {
     fun onPageSwipe(pos: Float, count: Int) {
         if (count <= 0) return
         val near = pos.roundToInt().coerceIn(0, count - 1)
+        if (!scrubbing && fromIndex == near && toIndex == near && residualOriginPos.isNaN()) return
         scrubbing = false
         fromIndex = near
         toIndex = near
         residualOriginPos = Float.NaN
+        version++
     }
 
     fun endGesture(target: Int, pos: Float, count: Int, swiping: Boolean = false) {

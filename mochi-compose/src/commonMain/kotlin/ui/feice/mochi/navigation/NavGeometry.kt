@@ -58,7 +58,11 @@ internal class TopFrame(
     val underScale: Float,
     val source: SourceInfo?,
 ) {
-    val outline: NavPageOutline = NavPageOutline(rect, tl, tr, br, bl)
+    val isRectangular: Boolean get() = tl <= 0.5f && tr <= 0.5f && br <= 0.5f && bl <= 0.5f
+
+    private var cachedOutline: NavPageOutline? = null
+    val outline: NavPageOutline
+        get() = cachedOutline ?: NavPageOutline(rect, tl, tr, br, bl).also { cachedOutline = it }
 }
 
 /** 来源元素此刻在屏幕上的位置、圆角与底色 */
@@ -99,6 +103,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private val maskBuf = NavSlideTransformBuf()
     private val scrimLayerBuf = NavSlideTransformBuf()
     private val scrimDrawBuf = NavSlideTransformBuf()
+    private val customClipShapePair = RectClipShapePair()
 
     // 单帧 TopFrame 缓存
     private var cachedEntry: MochiNavEntry? = null
@@ -115,9 +120,11 @@ internal class NavGeometry(val nav: MochiNavigator) {
     private var cachedCorners = MochiScreenCorners.None
     private var cachedUnderScale = Float.NaN
     private var cachedAnimPos = Offset.Unspecified
-    private var cachedSrcRect: Rect? = null
+    private var cachedHasSrc = false
+    private var cachedSrcRect: Rect = Rect.Zero
     private var cachedSrcRadius = Float.NaN
     private var cachedSrcColor = Color.Unspecified
+    private var cachedSourceInfo: SourceInfo? = null
     private var cachedTopFrame: TopFrame? = null
 
     private var cachedSlideSize = Size.Unspecified
@@ -314,7 +321,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
             layer.compositingStrategy = CompositingStrategy.Offscreen
         }
         if (customOutline != null && customOutline.rect != full) {
-            layer.shape = SlideOutlineShape(customOutline.copyRectOnly())
+            layer.shape = customClipShapePair.shapeFor(customOutline.rect)
             layer.clip = true
         }
         if (isHidden(e)) {
@@ -436,7 +443,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
     /** 绘制顺序上方已有完全打开且静止的整屏遮盖页面时，这一页完全被盖住，不用画 */
     fun isHidden(e: MochiNavEntry): Boolean {
         val entries = nav.entries
-        val idx = entries.indexOf(e)
+        val idx = nav.indexOfEntry(e)
         if (idx < 0) return false
         for (i in idx + 1 until entries.size) {
             val higher = entries[i]
@@ -593,7 +600,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val selfDim = rawSourceDim(e)
         if (selfDim <= 0.001f) return
         val entries = nav.entries
-        val selfIndex = entries.indexOf(e)
+        val selfIndex = nav.indexOfEntry(e)
         var aboveMaxDim = 0f
         if (selfIndex >= 0) {
             for (i in selfIndex + 1 until entries.size) {
@@ -687,7 +694,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
                     rotate(rz, pivot = Offset.Zero) {
                         scale(sx, sy, pivot = Offset.Zero) {
                             clipRect(0f, 0f, containerLocalBounds.width, containerLocalBounds.height) {
-                                if (f.outline.isRectangular) {
+                                if (f.isRectangular) {
                                     drawSharedFlight(a, b, localElemRect, u, s, moveClamped, sharedScratch)
                                 } else {
                                     drawIntoCanvas { canvas ->
@@ -834,7 +841,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
                     }
                     // 与 EntryLayer 容器完全同构的真 G2 连续曲率遮罩擦除，消除四角圆弧与 G2 曲线月牙缝隙处的 carriedBars 重影
                     if (!hasAffine) {
-                        clearOutsideRectG2(containerAabb, f.tl, f.tr, f.br, f.bl, f.outline.isRectangular, layerBounds)
+                        clearOutsideRectG2(containerAabb, f.tl, f.tr, f.br, f.bl, f.isRectangular, layerBounds)
                     } else {
                         val localBounds = Rect(Offset.Zero, f.rect.size)
                         val far = maxOf(size.width, size.height, localBounds.width, localBounds.height) * 4f + 1024f
@@ -860,7 +867,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
                                         Size(far, localBounds.height),
                                         blendMode = BlendMode.DstOut,
                                     )
-                                    if (!f.outline.isRectangular) {
+                                    if (!f.isRectangular) {
                                         drawG2CornerMasks(localBounds, f.tl, f.tr, f.br, f.bl)
                                     }
                                 }
@@ -869,8 +876,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
                     }
                     if (u < 1f) {
                         val c = activeCorners
-                        val pageOutline = NavPageOutline(page, c.topLeft, c.topRight, c.bottomRight, c.bottomLeft)
-                        clearOutsideRectG2(page, c.topLeft, c.topRight, c.bottomRight, c.bottomLeft, pageOutline.isRectangular, layerBounds)
+                        val rectPage = c.topLeft <= 0.5f && c.topRight <= 0.5f && c.bottomRight <= 0.5f && c.bottomLeft <= 0.5f
+                        clearOutsideRectG2(page, c.topLeft, c.topRight, c.bottomRight, c.bottomLeft, rectPage, layerBounds)
                     }
                 } finally {
                     canvas.restore()
@@ -965,18 +972,23 @@ internal class NavGeometry(val nav: MochiNavigator) {
         return lerp(opened, lerp(spec.underScale, 1f, 0.5f), top.back.value)
     }
 
-    private fun source(top: MochiNavEntry, u: Float): SourceInfo? {
+    private fun resolveLiveSourceHandle(top: MochiNavEntry): SourceHandle? {
         val key = top.source ?: return null
         val h = nav.source(key) ?: return null
         val under = nav.under(top) ?: return null
         if (h.entry !== null && h.entry !== under) return null
         if (!h.placed) return null
+        return h
+    }
+
+    private fun resolveLiveSourceRect(h: SourceHandle, top: MochiNavEntry, u: Float): Rect? {
+        val under = nav.under(top) ?: return null
         val c = h.coords?.takeIf { it.isAttached } ?: return null
         val local = hostCoords?.takeIf { it.isAttached }?.localBoundingBoxOf(c, clipBounds = false)
             ?: under.contentCoords?.takeIf { it.isAttached }?.localBoundingBoxOf(c, clipBounds = false)?.let { mapUnder(it, u) }
             ?: return null
         if (local.width <= 0f || !local.overlaps(full)) return null
-        return SourceInfo(local, h.radius * u, h.color)
+        return local
     }
 
     private fun mapUnder(r: Rect, u: Float): Rect {
@@ -1011,11 +1023,32 @@ internal class NavGeometry(val nav: MochiNavigator) {
         val cns = activeCorners
         val u = openUnderScale(e)
         val snap = e.callerSnapshot ?: ensureCallerSnapshot(e)
-        val animPos = snap?.animatedPosition(moveP) ?: Offset.Unspecified
-        val src = if (snap != null) {
-            SourceInfo(snap.currentOrInitialBounds(), snap.cornerRadiusPx, snap.backgroundColor)
+        val hasSrc: Boolean
+        val srcRect: Rect
+        val srcRadius: Float
+        val srcColor: Color
+        val animPos: Offset
+        if (snap != null) {
+            hasSrc = true
+            srcRect = snap.currentOrInitialBounds()
+            srcRadius = snap.cornerRadiusPx
+            srcColor = snap.backgroundColor
+            animPos = snap.animatedPositionWithResolvedBounds(moveP, srcRect)
         } else {
-            source(e, u)
+            animPos = Offset.Unspecified
+            val h = resolveLiveSourceHandle(e)
+            val liveRect = if (h != null) resolveLiveSourceRect(h, e, u) else null
+            if (h != null && liveRect != null) {
+                hasSrc = true
+                srcRect = liveRect
+                srcRadius = h.radius * u
+                srcColor = h.color
+            } else {
+                hasSrc = false
+                srcRect = Rect.Zero
+                srcRadius = -1f
+                srcColor = Color.Unspecified
+            }
         }
 
         val tr = nav.effectiveTransition(e)
@@ -1035,11 +1068,21 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedCorners == cns &&
             cachedUnderScale == u &&
             cachedAnimPos == animPos &&
-            cachedSrcRect == src?.rect &&
-            cachedSrcRadius == (src?.radius ?: -1f) &&
-            cachedSrcColor == (src?.color ?: Color.Unspecified)
+            cachedHasSrc == hasSrc &&
+            cachedSrcRect == srcRect &&
+            cachedSrcRadius == srcRadius &&
+            cachedSrcColor == srcColor
         ) {
             return existing
+        }
+
+        val prevSrc = cachedSourceInfo
+        val src: SourceInfo? = if (!hasSrc) {
+            null
+        } else if (prevSrc != null && prevSrc.rect == srcRect && prevSrc.radius == srcRadius && prevSrc.color == srcColor) {
+            prevSrc
+        } else {
+            SourceInfo(srcRect, srcRadius, srcColor).also { cachedSourceInfo = it }
         }
 
         var alpha = 1f
@@ -1059,9 +1102,9 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 pageAlpha = smoothstep(0.24f, 0.68f, fadeP)
                 bgMix = smoothstep(0.10f, 0.50f, fadeP)
             } else {
-                val fades = resolveCallerFades(e, src, baseRect, p, fadeV, fadeCl)
-                sourceAlpha = fades.first
-                pageAlpha = fades.second
+                val fades = resolveCallerFadesPacked(e, srcRect, baseRect, p, fadeV, fadeCl)
+                sourceAlpha = unpackFirstFloat(fades)
+                pageAlpha = unpackSecondFloat(fades)
                 bgMix = navCallerBgMix(pageAlpha)
             }
         } else if (src != null) {
@@ -1077,9 +1120,9 @@ internal class NavGeometry(val nav: MochiNavigator) {
                 pageAlpha = smoothstep(0.24f, 0.68f, fadeP)
                 bgMix = smoothstep(0.10f, 0.50f, fadeP)
             } else {
-                val fades = resolveCallerFades(e, src, baseRect, p, fadeV, fadeCl)
-                sourceAlpha = fades.first
-                pageAlpha = fades.second
+                val fades = resolveCallerFadesPacked(e, src.rect, baseRect, p, fadeV, fadeCl)
+                sourceAlpha = unpackFirstFloat(fades)
+                pageAlpha = unpackSecondFloat(fades)
                 bgMix = navCallerBgMix(pageAlpha)
             }
         } else {
@@ -1095,8 +1138,8 @@ internal class NavGeometry(val nav: MochiNavigator) {
             )
         }
         val rect = gestureRect(baseRect, e)
-        val sr = src?.radius ?: 0f
-        val cornerFrac = if (src != null) cf else 1f
+        val sr = if (hasSrc) srcRadius else 0f
+        val cornerFrac = if (hasSrc) cf else 1f
         return TopFrame(
             rect = rect,
             tl = lerp(sr, cns.topLeft, cornerFrac),
@@ -1107,7 +1150,7 @@ internal class NavGeometry(val nav: MochiNavigator) {
             sourceAlpha = sourceAlpha,
             pageAlpha = pageAlpha,
             bgMix = bgMix,
-            srcColor = src?.color ?: Color.Transparent,
+            srcColor = if (hasSrc) srcColor else Color.Transparent,
             mix = scaleP,
             underScale = u,
             source = src,
@@ -1126,22 +1169,22 @@ internal class NavGeometry(val nav: MochiNavigator) {
             cachedCorners = cns
             cachedUnderScale = u
             cachedAnimPos = animPos
-            cachedSrcRect = src?.rect
-            cachedSrcRadius = src?.radius ?: -1f
-            cachedSrcColor = src?.color ?: Color.Unspecified
+            cachedHasSrc = hasSrc
+            cachedSrcRect = srcRect
+            cachedSrcRadius = srcRadius
+            cachedSrcColor = srcColor
             cachedTopFrame = computed
         }
     }
 
-    private fun resolveCallerFades(
+    private fun resolveCallerFadesPacked(
         e: MochiNavEntry,
-        src: SourceInfo?,
+        srcRect: Rect?,
         baseRect: Rect,
         openProgress: Float,
         fadeValue: Float,
         closing: Boolean,
-    ): Pair<Float, Float> {
-        val srcRect = src?.rect
+    ): Long {
         val wide = srcRect != null && size.width > 0f && srcRect.width / size.width > WideSourceFrom
         val heightRatio = if (srcRect != null && size.height > 0f) {
             val span = (size.height - srcRect.height).coerceAtLeast(1f)
@@ -1157,23 +1200,30 @@ internal class NavGeometry(val nav: MochiNavigator) {
             } else {
                 lerp(e.fadeFromSource, 1f, smoothstep(CloseCardInFrom, 1f, t)).coerceIn(0f, 1f)
             }
-            return srcA to pageA
+            return packTwoFloats(srcA, pageA)
         }
         val targetSrc = navCallerSourceAlpha(openProgress, wide = wide, heightRatio = heightRatio)
         val targetPage = navCallerPageAlpha(openProgress, wide = wide)
         if (t >= 0.999f) {
-            return targetSrc to targetPage
+            return packTwoFloats(targetSrc, targetPage)
         }
         if (e.fadeFromSource > 0.004f) {
             val firstHalf = (t * 2f).coerceIn(0f, 1f)
             val secondHalf = ((t - 0.5f) * 2f).coerceIn(0f, 1f)
             val srcA = lerp(e.fadeFromSource, targetSrc, firstHalf)
             val pageA = if (t <= 0.5f) 0f else lerp(0f, targetPage, secondHalf)
-            return srcA to pageA
+            return packTwoFloats(srcA, pageA)
         }
-        return lerp(e.fadeFromSource, targetSrc, t) to lerp(e.fadeFromPage, targetPage, t)
+        return packTwoFloats(lerp(e.fadeFromSource, targetSrc, t), lerp(e.fadeFromPage, targetPage, t))
     }
 }
+
+private fun packTwoFloats(first: Float, second: Float): Long =
+    (first.toRawBits().toLong() shl 32) or (second.toRawBits().toLong() and 0xFFFFFFFFL)
+
+private fun unpackFirstFloat(packed: Long): Float = Float.fromBits((packed ushr 32).toInt())
+
+private fun unpackSecondFloat(packed: Long): Float = Float.fromBits(packed.toInt())
 
 internal fun underSequentialAlpha(cover: Float, reverse: Boolean): Float = if (!reverse) {
     1f - smoothstep(0.04f, 0.35f, cover)
@@ -1242,27 +1292,68 @@ private const val OccluderFadeTo = 0.5f
 
 private val OccluderShadowReach = 40.dp
 
-private fun NavPageOutline.copyRectOnly(): NavPageOutline = NavPageOutline(rect, 0f, 0f, 0f, 0f)
+private class SlideOutlineShape(private val outline: NavPageOutline) : Shape {
+    private var cachedSize: Size = Size.Unspecified
+    private var cachedResult: Outline? = null
 
-private data class SlideOutlineShape(private val outline: NavPageOutline) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val existing = cachedResult
+        if (existing != null && cachedSize == size) return existing
         val r = if (outline.rect.width > 0f || outline.rect.height > 0f) {
             outline.rect
         } else {
             Rect(0f, 0f, size.width, size.height)
         }
-        if (outline.isRectangular) {
-            return Outline.Rectangle(r)
+        val computed = if (outline.isRectangular) {
+            Outline.Rectangle(r)
+        } else {
+            val path = Path().apply {
+                addG2RoundRect(
+                    r,
+                    outline.tl,
+                    outline.tr,
+                    outline.br,
+                    outline.bl,
+                )
+            }
+            Outline.Generic(path)
         }
-        val path = Path().apply {
-            addG2RoundRect(
-                r,
-                outline.tl,
-                outline.tr,
-                outline.br,
-                outline.bl,
-            )
+        cachedSize = size
+        cachedResult = computed
+        return computed
+    }
+
+    override fun equals(other: Any?): Boolean = other is SlideOutlineShape && other.outline == outline
+
+    override fun hashCode(): Int = outline.hashCode()
+}
+
+private class MutableRectClipShape : Shape {
+    var clipRect: Rect = Rect.Zero
+    private var cachedOutline: Outline.Rectangle = Outline.Rectangle(Rect.Zero)
+
+    fun update(newRect: Rect) {
+        if (clipRect != newRect) {
+            clipRect = newRect
+            cachedOutline = Outline.Rectangle(newRect)
         }
-        return Outline.Generic(path)
+    }
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = cachedOutline
+}
+
+/** 双缓冲乒乓矩形裁剪 Shape：尺寸或位置变化时切换实例使 OutlineResolver 零每帧分配感知更新 */
+internal class RectClipShapePair {
+    private val first = MutableRectClipShape()
+    private val second = MutableRectClipShape()
+    private var useSecond = false
+
+    fun shapeFor(rect: Rect): Shape {
+        val current = if (useSecond) second else first
+        if (current.clipRect == rect) return current
+        useSecond = !useSecond
+        val next = if (useSecond) second else first
+        next.update(rect)
+        return next
     }
 }

@@ -5,6 +5,7 @@ package ui.feice.mochi.navigation
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -35,7 +36,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
     val tracker = VelocityTracker()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val top = nav.entries.lastOrNull { !it.closing }
+        val top = nav.topOpenEntry()
         if (top !== e || nav.under(e) == null || e.closing || e.backActive || !nav.canPop) return@awaitEachGesture
         val slop = viewConfiguration.touchSlop
         val w = size.width.toFloat().coerceAtLeast(1f)
@@ -55,9 +56,18 @@ internal suspend fun PointerInputScope.fullSwipeBack(
         try {
             while (true) {
                 val ev = awaitPointerEvent()
-                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                val changes = ev.changes
+                var ch: PointerInputChange? = null
+                for (i in 0 until changes.size) {
+                    val cand = changes[i]
+                    if (cand.id == down.id) {
+                        ch = cand
+                        break
+                    }
+                }
+                if (ch == null) break
                 if (!ch.pressed && !claimed) break
-                if (e.closing || e !in nav.entries) {
+                if (e.closing || !nav.containsEntry(e)) {
                     abortedByClose = true
                     break
                 }
@@ -105,20 +115,24 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                         val disp = (if (verticalDismiss) dy else dx).coerceAtLeast(0f)
                         val span = if (verticalDismiss) h else w
                         val nextP = (base - disp / span).coerceIn(0f, 1f)
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                            e.progress.snapTo(nextP)
-                            if (useSharedBar) e.barMotion.dragTo(nextP)
+                        if (nextP != e.progress.value) {
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                e.progress.snapTo(nextP)
+                                if (useSharedBar) e.barMotion.dragTo(nextP)
+                            }
                         }
                     } else {
                         e.backDy = dy
                         val nextBack = (dx.coerceAtLeast(0f) / (w * FullSwipeSourceSpan)).coerceIn(0f, 1f)
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                            e.back.snapTo(nextBack)
+                        if (nextBack != e.back.value) {
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                e.back.snapTo(nextBack)
+                            }
                         }
                     }
                 }
             }
-            if (!claimed || abortedByClose || e.closing || e !in nav.entries) return@awaitEachGesture
+            if (!claimed || abortedByClose || e.closing || !nav.containsEntry(e)) return@awaitEachGesture
 
             val vel = tracker.calculateVelocity()
             val primaryDisp = if (verticalDismiss) dy else dx
@@ -126,7 +140,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
             val span = if (verticalDismiss) h else w
             val mult = nav.durationScale.coerceAtLeast(0f)
             val isSlide = e.source == null
-            val isTop = nav.entries.lastOrNull { !it.closing } === e
+            val isTop = nav.topOpenEntry() === e
             val commit = isTop && primaryDisp > 0f && primaryVel > -FullSwipeCancelVelocity.toPx()
             e.backActive = false
 
@@ -172,7 +186,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                 }
             }
         } catch (c: CancellationException) {
-            if (claimed && !e.closing && e in nav.entries) {
+            if (claimed && !e.closing && nav.containsEntry(e)) {
                 val mult = nav.durationScale.coerceAtLeast(0f)
                 e.backActive = false
                 if (e.source == null) {

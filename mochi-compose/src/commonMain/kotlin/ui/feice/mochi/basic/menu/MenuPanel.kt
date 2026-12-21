@@ -73,7 +73,6 @@ internal fun Rect.unionWith(other: Rect): Rect =
 
 /**
  * 弹出层（内容模式）的面板内容：按自然高度测量（放不下时可以滚），显影和菜单项一样跟着面板走。
- * 点按交给内容自己；没被内容接住的按压由外层面板手势接住（面板发光、不算点外面）。
  */
 @Composable
 internal fun PanelContent(
@@ -96,10 +95,10 @@ internal fun PanelContent(
                 val ev = effects().coerceIn(0f, 1f)
                 alpha = ev
                 val s = 0.94f + 0.06f * ev
-                compositingStrategy = if (ev < 0.999f || abs(s - 1f) > 0.002f) {
-                    CompositingStrategy.Offscreen
-                } else {
-                    nestedLayerAlphaStrategy
+                compositingStrategy = when {
+                    ev <= 0.0005f -> CompositingStrategy.Auto
+                    ev < 0.999f || abs(s - 1f) > 0.002f -> CompositingStrategy.Offscreen
+                    else -> nestedLayerAlphaStrategy
                 }
                 scaleX = s
                 scaleY = s
@@ -166,7 +165,7 @@ internal fun Modifier.menuLensLayer(effect: (Size) -> RenderEffect?, transform: 
     val placed = graphicsLayer {
         transform()
         renderEffect = if (gl) null else effect(size)
-        compositingStrategy = if (renderEffect == null && (abs(scaleX - 1f) > 0.002f || alpha < 0.999f)) {
+        compositingStrategy = if (renderEffect == null && alpha > 0.0005f && (abs(scaleX - 1f) > 0.002f || alpha < 0.999f)) {
             CompositingStrategy.Offscreen
         } else {
             CompositingStrategy.Auto
@@ -177,7 +176,6 @@ internal fun Modifier.menuLensLayer(effect: (Size) -> RenderEffect?, transform: 
 
 /**
  * iOS 玻璃菜单的面板玻璃：跟着当前面板（[frame]）的位置、大小、圆角，从按钮的胶囊连续变成面板，不缩放。
- * 给了 [group]（按钮组当前的位置，null = 这会儿没有组）时，画成面板和组两块的光滑并集（半径 [smooth]，px），组按胶囊算。
  */
 @Composable
 internal fun LiquidPanelGlass(
@@ -284,8 +282,6 @@ internal fun LiquidPanelGlass(
 
 /**
  * 菜单面板的玻璃：按展开后的面板（[target]）排版一次。
- * 启用着色器时，保持节点在窗口坐标静止，把移动中的面板作为局部形状传给 [GlassSurface] 并挂固定 [sweep] 扫过范围（hold），
- * 避免每帧平移 / 缩放击穿 7 级金字塔缓存；关闭着色器时沿用图层平移缩放。
  */
 @Composable
 internal fun BoxScope.PanelGlass(
@@ -363,15 +359,14 @@ internal fun BoxScope.PanelGlass(
 
 private class ReusableG2PanelClipShape : Shape {
     private val path = Path()
-    private var outline: Outline = Outline.Generic(path)
+    private val outline: Outline = Outline.Generic(path)
     var version: Int = 0
         private set
 
-    fun update(nextVersion: Int, rect: Rect, radiusPx: Float, smoothing: Float) {
+    fun updateFromLocal(nextVersion: Int, localPath: Path, offsetX: Float, offsetY: Float) {
         version = nextVersion
         path.rewind()
-        path.addG2RoundRect(rect, radiusPx, smoothing)
-        outline = Outline.Generic(path)
+        path.addPath(localPath, Offset(offsetX, offsetY))
     }
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = outline
@@ -381,37 +376,69 @@ private class ReusableG2PanelClipShape : Shape {
     override fun hashCode(): Int = version
 }
 
-/** 运动与静止全程保持 G2 平滑连续圆角裁切，双槽复用 Path 实现动画期零分配且与外层 G2 玻璃严密贴合。 */
+/**
+ * 运动与静止全程保持 G2 平滑连续圆角裁切：
+ * - 双槽复用 Path 与固定 [Outline.Generic] 包装实例，零 Outline 堆分配；
+ * - 独立缓存原点局部轮廓 `localPath`，当仅发生刚体平移（宽高与圆角未变，如 kickOffset、橡皮筋尾段）时直接平移复用，跳过 G2 曲线分段重建。
+ */
 internal class PanelClipShapeCache {
     private val slotA = ReusableG2PanelClipShape()
     private val slotB = ReusableG2PanelClipShape()
+    private val localPath = Path()
     private var activeSlot: ReusableG2PanelClipShape? = null
     private var version = 0
-    private var lastRect = Rect.Zero
+    private var lastLeft = Float.NaN
+    private var lastTop = Float.NaN
+    private var lastWidth = -1f
+    private var lastHeight = -1f
     private var lastRadius = -1f
     private var lastSmoothing = -1f
 
     fun get(rect: Rect, radiusPx: Float, smoothing: Float, fast: Boolean): Shape {
-        val qRect = if (fast) {
-            Rect(
-                (rect.left * 4f).roundToInt() * 0.25f,
-                (rect.top * 4f).roundToInt() * 0.25f,
-                (rect.right * 4f).roundToInt() * 0.25f,
-                (rect.bottom * 4f).roundToInt() * 0.25f,
-            )
+        val qLeft: Float
+        val qTop: Float
+        val qRight: Float
+        val qBottom: Float
+        val qRadius: Float
+        if (fast) {
+            qLeft = (rect.left * 4f).roundToInt() * 0.25f
+            qTop = (rect.top * 4f).roundToInt() * 0.25f
+            qRight = (rect.right * 4f).roundToInt() * 0.25f
+            qBottom = (rect.bottom * 4f).roundToInt() * 0.25f
+            qRadius = (radiusPx * 4f).roundToInt() * 0.25f
         } else {
-            rect
+            qLeft = rect.left
+            qTop = rect.top
+            qRight = rect.right
+            qBottom = rect.bottom
+            qRadius = radiusPx
         }
-        val qRadius = if (fast) (radiusPx * 4f).roundToInt() * 0.25f else radiusPx
+        val qW = qRight - qLeft
+        val qH = qBottom - qTop
         val prev = activeSlot
-        if (prev != null && qRect == lastRect && qRadius == lastRadius && smoothing == lastSmoothing) {
+        if (
+            prev != null &&
+            qLeft == lastLeft &&
+            qTop == lastTop &&
+            qW == lastWidth &&
+            qH == lastHeight &&
+            qRadius == lastRadius &&
+            smoothing == lastSmoothing
+        ) {
             return prev
         }
-        lastRect = qRect
-        lastRadius = qRadius
-        lastSmoothing = smoothing
+        if (qW != lastWidth || qH != lastHeight || qRadius != lastRadius || smoothing != lastSmoothing) {
+            lastWidth = qW
+            lastHeight = qH
+            lastRadius = qRadius
+            lastSmoothing = smoothing
+            localPath.rewind()
+            localPath.addG2RoundRect(Rect(0f, 0f, qW, qH), qRadius, smoothing)
+        }
+        lastLeft = qLeft
+        lastTop = qTop
         val next = if (prev === slotA) slotB else slotA
-        next.update(++version, qRect, qRadius, smoothing)
+        next.updateFromLocal(++version, localPath, qLeft, qTop)
         activeSlot = next
         return next
     }
@@ -422,23 +449,23 @@ private class LiquidMergeCache {
     private var lastGroup: Rect? = null
     private var lastRadius: Float = -1f
     private var lastSmooth: Float = -1f
+    private var cachedPartners: List<GlassMergePartner> = emptyList()
     private var cached: GlassMerge? = null
 
     fun get(panel: Rect, group: Rect?, buttonRadius: Float, smooth: Float): GlassMerge {
         val r = if (group == null) 0f else min(buttonRadius, min(group.width, group.height) / 2f)
         val prev = cached
-        if (prev != null && panel == lastPanel && group == lastGroup && r == lastRadius && smooth == lastSmooth) {
+        val groupSame = group == lastGroup && r == lastRadius && smooth == lastSmooth
+        if (prev != null && panel == lastPanel && groupSame) {
             return prev
         }
-        lastPanel = panel
-        lastGroup = group
-        lastRadius = r
-        lastSmooth = smooth
-        val partners = if (group == null) {
-            emptyList()
-        } else {
-            listOf(GlassMergePartner(group, r, smooth))
+        if (!groupSame) {
+            lastGroup = group
+            lastRadius = r
+            lastSmooth = smooth
+            cachedPartners = if (group == null) emptyList() else listOf(GlassMergePartner(group, r, smooth))
         }
-        return GlassMerge(panel, partners).also { cached = it }
+        lastPanel = panel
+        return GlassMerge(panel, cachedPartners).also { cached = it }
     }
 }

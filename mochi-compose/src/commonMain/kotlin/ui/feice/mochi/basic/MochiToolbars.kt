@@ -78,15 +78,13 @@ public fun MochiBottomToolbar(
     val controlGlass = glassOn(GlassRole.Control)
     val currentGlassSources = LocalGlassSources.current
     val under = if (controlGlass) currentGlassSources.bar ?: LocalMochiBackdrop.current?.source else null
-    val currentEdgeColor by rememberUpdatedState(edgeColor)
+    val resolvedUnderTint = remember(edgeColor) {
+        val a = edgeColor.alpha * BottomToolbarUnderTintScale
+        if (a <= 0.001f) Color.Unspecified else edgeColor.copy(alpha = a)
+    }
+    val currentUnderTintState = rememberUpdatedState(resolvedUnderTint)
     val barSource = if (under != null && edgeColor.alpha > 0f) {
-        val tintProvider = remember {
-            {
-                val c = currentEdgeColor
-                val a = c.alpha * BottomToolbarUnderTintScale
-                if (a <= 0.001f) Color.Unspecified else c.copy(alpha = a)
-            }
-        }
+        val tintProvider = remember { { currentUnderTintState.value } }
         val layer = rememberUnderTintBackdrop(under.layer, tintProvider)
         val face = if (under.face === under.layer) layer else rememberUnderTintBackdrop(under.face, tintProvider)
         remember(layer, face, under.demand) { GlassSource(layer, face, under.demand) }
@@ -96,29 +94,37 @@ public fun MochiBottomToolbar(
     val providedGlassSources = remember(currentGlassSources, barSource) {
         if (barSource != null) currentGlassSources.copy(bar = barSource) else currentGlassSources
     }
-    CompositionLocalProvider(LocalGlassSources provides providedGlassSources) {
-        Row(
-            modifier
-                .fillMaxWidth()
-                // 浮在内容上面的栏：从这一页的卡片打开时先盖在变形的容器上再淡掉
-                .mochiNavOccluder()
-                .drawWithCache {
-                    val fadeHeight = size.height * 0.6f
-                    val fadeBrush = if (edgeColor.alpha > 0f && fadeHeight > 0f) {
-                        MochiSmoothGradient.vertical(edgeColor.copy(alpha = 0f), edgeColor, 0f, fadeHeight)
-                    } else {
-                        null
-                    }
-                    onDrawBehind {
-                        if (fadeBrush != null) {
-                            // 上半段渐隐、下半段实色，S 曲线接头，看不到渐变的起止线
-                            drawRect(fadeBrush)
-                            drawRect(edgeColor, Offset(0f, fadeHeight), Size(size.width, size.height - fadeHeight))
-                        }
+    val edgeDrawModifier = remember(edgeColor) {
+        if (edgeColor.alpha <= 0f) {
+            Modifier
+        } else {
+            Modifier.drawWithCache {
+                val fadeHeight = size.height * 0.6f
+                val fadeBrush = if (fadeHeight > 0f) {
+                    MochiSmoothGradient.vertical(edgeColor.copy(alpha = 0f), edgeColor, 0f, fadeHeight)
+                } else {
+                    null
+                }
+                onDrawBehind {
+                    if (fadeBrush != null) {
+                        // 上半段渐隐、下半段实色，S 曲线接头，看不到渐变的起止线
+                        drawRect(fadeBrush)
+                        drawRect(edgeColor, Offset(0f, fadeHeight), Size(size.width, size.height - fadeHeight))
                     }
                 }
-                .windowInsetsPadding(windowInsets)
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+            }
+        }
+    }
+    val rowModifier = modifier
+        .fillMaxWidth()
+        // 浮在内容上面的栏：从这一页的卡片打开时先盖在变形的容器上再淡掉
+        .mochiNavOccluder()
+        .then(edgeDrawModifier)
+        .windowInsetsPadding(windowInsets)
+        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
+    CompositionLocalProvider(LocalGlassSources provides providedGlassSources) {
+        Row(
+            rowModifier,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
@@ -156,9 +162,9 @@ public fun MochiKeyboardToolbar(
     val settled by remember { derivedStateOf { shownState.value >= 0.999f } }
     val currentBarSource = barGlassSource()
     val currentSources = LocalGlassSources.current
-    val fallbackBg by rememberUpdatedState(MochiDefaults.groupedBackground())
+    val fallbackBgState = rememberUpdatedState(MochiDefaults.groupedBackground())
     val fallbackSource: GlassSource? = if (currentBarSource == null && glassOn(GlassRole.Control)) {
-        currentSources.page?.source ?: currentSources.window ?: rememberSolidBackdrop { fallbackBg }.source
+        currentSources.page?.source ?: currentSources.window ?: rememberSolidBackdrop(remember { { fallbackBgState.value } }).source
     } else {
         null
     }
@@ -167,22 +173,23 @@ public fun MochiKeyboardToolbar(
     }
     val bar = MochiButtonDefaults.barColors()
     val done = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
-    CompositionLocalProvider(LocalGlassSources provides providedSources) {
+    val enterLayer = remember(shownState) {
+        Modifier.graphicsLayer {
+            val s = shownState.value.coerceIn(0f, 1f)
+            alpha = s
+            translationY = (1f - s) * 16.dp.toPx()
+        }
+    }
+    val currentOnPreviousState = rememberUpdatedState(onPrevious)
+    val currentOnNextState = rememberUpdatedState(onNext)
+    val onPreviousClick = remember { { currentOnPreviousState.value?.invoke() ?: Unit } }
+    val onNextClick = remember { { currentOnNextState.value?.invoke() ?: Unit } }
+    val body: @Composable () -> Unit = {
         Row(
             modifier
                 .fillMaxWidth()
                 .imePadding()
-                .then(
-                    if (settled) {
-                        Modifier
-                    } else {
-                        Modifier.graphicsLayer {
-                            val s = shownState.value.coerceIn(0f, 1f)
-                            alpha = s
-                            translationY = (1f - s) * 16.dp.toPx()
-                        }
-                    },
-                )
+                .then(if (settled) Modifier else enterLayer)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -190,17 +197,19 @@ public fun MochiKeyboardToolbar(
             if (onPrevious != null || onNext != null) {
                 val previousLabel = stringResource(MochiString.PreviousField)
                 val nextLabel = stringResource(MochiString.NextField)
+                val prevSemantics = remember(previousLabel) { Modifier.semantics { contentDescription = previousLabel } }
+                val nextSemantics = remember(nextLabel) { Modifier.semantics { contentDescription = nextLabel } }
                 MochiBarGroup(colors = bar) {
                     MochiBarGroupItem(
-                        onClick = { onPrevious?.invoke() },
+                        onClick = onPreviousClick,
                         enabled = onPrevious != null,
-                        modifier = Modifier.semantics { contentDescription = previousLabel },
-                    ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { -90f }) }
+                        modifier = prevSemantics,
+                    ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = RotateLeft90) }
                     MochiBarGroupItem(
-                        onClick = { onNext?.invoke() },
+                        onClick = onNextClick,
                         enabled = onNext != null,
-                        modifier = Modifier.semantics { contentDescription = nextLabel },
-                    ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = { 90f }) }
+                        modifier = nextSemantics,
+                    ) { MochiGlyphs.Chevron(bar.content, size = 18.dp, rotation = RotateRight90) }
                 }
             }
             content?.invoke(this)
@@ -208,7 +217,11 @@ public fun MochiKeyboardToolbar(
             MochiBarButton(doneLabel, onClick = onDone, colors = done)
         }
     }
+    CompositionLocalProvider(LocalGlassSources provides providedSources, content = body)
 }
+
+private val RotateLeft90: () -> Float = { -90f }
+private val RotateRight90: () -> Float = { 90f }
 
 // 紧跟软键盘升降帧的短程临界阻尼跟手弹簧。
 private val KeyboardToolbarSpring = spring<Float>(dampingRatio = 1f, stiffness = 900f)
@@ -236,14 +249,16 @@ public fun MochiToolbarScaffold(
     content: @Composable () -> Unit,
 ) {
     val backdrop = rememberMochiBarBackdrop(background)
+    val currentBackdrop = LocalMochiBackdrop.current
+    val currentSources = LocalGlassSources.current
+    val hasBackdrop = backdrop != null
+    val providedSources = remember(hasBackdrop, currentSources) {
+        if (hasBackdrop) currentSources.copy(bar = null) else currentSources
+    }
     Box(modifier.fillMaxSize().background(background)) {
         Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) { content() }
-        val sources = LocalGlassSources.current
-        val providedSources = remember(sources, backdrop) {
-            if (backdrop != null) sources.copy(bar = null) else sources
-        }
         CompositionLocalProvider(
-            LocalMochiBackdrop provides (backdrop ?: LocalMochiBackdrop.current),
+            LocalMochiBackdrop provides (backdrop ?: currentBackdrop),
             // 栏里的玻璃取样这份内容，不取外面传进来的栏来源
             LocalGlassSources provides providedSources,
         ) { toolbar() }
@@ -287,30 +302,45 @@ public fun MochiSelectionToolbar(
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val titleState = rememberUpdatedState(title)
+    val titleProvider = remember { { titleState.value } }
     MochiBottomToolbar(modifier, edgeColor = edgeColor, windowInsets = windowInsets) {
         // 两边各占一半剩余宽度，标题始终在正中（两边按钮宽度不同也不偏）
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            leading?.invoke(this)
-        }
-        val footnote = MochiTheme.textStyles.footnote
-        val titleStyle = remember(footnote) { footnote.copy(fontWeight = FontWeight.SemiBold) }
-        MochiBlurVisibility(title != null, contentAlignment = Alignment.Center) {
-            MochiBlurText(
-                title.orEmpty(),
-                style = titleStyle,
-                color = MochiTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                contentAlignment = Alignment.Center,
-            )
-        }
-        Row(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            trailing?.invoke(this)
-        }
+        SelectionSideSlot(Alignment.Start, Modifier.weight(1f), leading)
+        SelectionCenterTitle(titleProvider)
+        SelectionSideSlot(Alignment.End, Modifier.weight(1f), trailing)
+    }
+}
+
+@Composable
+private fun SelectionSideSlot(
+    horizontalAlignment: Alignment.Horizontal,
+    modifier: Modifier = Modifier,
+    slot: (@Composable RowScope.() -> Unit)?,
+) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, horizontalAlignment),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        slot?.invoke(this)
+    }
+}
+
+@Composable
+private fun SelectionCenterTitle(titleProvider: () -> String?) {
+    val title = titleProvider()
+    val footnote = MochiTheme.textStyles.footnote
+    val titleStyle = remember(footnote) { footnote.copy(fontWeight = FontWeight.SemiBold) }
+    MochiBlurVisibility(title != null, contentAlignment = Alignment.Center) {
+        MochiBlurText(
+            title.orEmpty(),
+            style = titleStyle,
+            color = MochiTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            contentAlignment = Alignment.Center,
+        )
     }
 }
 
@@ -331,22 +361,52 @@ public fun MochiSearchToolbar(
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val queryState = rememberUpdatedState(query)
+    val placeholderState = rememberUpdatedState(placeholder)
+    val onQueryChangeState = rememberUpdatedState(onQueryChange)
+    val onSearchState = rememberUpdatedState(onSearch)
+    val onCancelState = rememberUpdatedState(onCancel)
+    val queryProvider = remember { { queryState.value } }
+    val placeholderProvider = remember { { placeholderState.value } }
+    val stableOnQueryChange: (String) -> Unit = remember { { onQueryChangeState.value(it) } }
+    val stableOnSearch: (String) -> Unit = remember { { onSearchState.value(it) } }
+    val stableOnCancel: () -> Unit = remember { { onCancelState.value() } }
+    // 旁边放了栏按钮（44dp）时搜索胶囊也用 44dp，上下边对齐；只有搜索栏时保持 iOS 的 36dp
+    val barHeight = if (leading != null || trailing != null) MochiButtonDefaults.BarItemSize else MochiSearchBarDefaults.Height
     MochiBottomToolbar(
         modifier,
         edgeColor = edgeColor,
         windowInsets = windowInsets,
     ) {
         leading?.invoke(this)
-        MochiSearchBar(
-            query = query,
-            onQueryChange = onQueryChange,
-            modifier = Modifier.weight(1f),
-            placeholder = placeholder,
-            onSearch = onSearch,
-            onCancel = onCancel,
-            // 旁边放了栏按钮（44dp）时搜索胶囊也用 44dp，上下边对齐；只有搜索栏时保持 iOS 的 36dp
-            height = if (leading != null || trailing != null) MochiButtonDefaults.BarItemSize else MochiSearchBarDefaults.Height,
+        SearchToolbarField(
+            queryProvider = queryProvider,
+            placeholderProvider = placeholderProvider,
+            height = barHeight,
+            onQueryChange = stableOnQueryChange,
+            onSearch = stableOnSearch,
+            onCancel = stableOnCancel,
         )
         trailing?.invoke(this)
     }
+}
+
+@Composable
+private fun RowScope.SearchToolbarField(
+    queryProvider: () -> String,
+    placeholderProvider: () -> String,
+    height: androidx.compose.ui.unit.Dp,
+    onQueryChange: (String) -> Unit,
+    onSearch: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
+    MochiSearchBar(
+        query = queryProvider(),
+        onQueryChange = onQueryChange,
+        modifier = Modifier.weight(1f),
+        placeholder = placeholderProvider(),
+        onSearch = onSearch,
+        onCancel = onCancel,
+        height = height,
+    )
 }

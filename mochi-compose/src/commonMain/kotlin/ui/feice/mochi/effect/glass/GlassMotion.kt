@@ -313,6 +313,19 @@ internal class MotionKeyBuffer {
         longs[longCount++] = v
     }
 
+    fun setSingleLong(v0: Long) {
+        longs[0] = v0
+        longCount = 1
+        if (extras.isNotEmpty()) extras.clear()
+    }
+
+    fun setTwoLongs(v0: Long, v1: Long) {
+        longs[0] = v0
+        longs[1] = v1
+        longCount = 2
+        if (extras.isNotEmpty()) extras.clear()
+    }
+
     fun matches(other: MotionKeyBuffer): Boolean {
         if (longCount != other.longCount || extras.size != other.extras.size) return false
         for (i in 0 until longCount) {
@@ -343,6 +356,11 @@ internal fun Backdrop.collectMotionKey(coordinates: LayoutCoordinates, out: Moti
             if (rel == Offset.Unspecified) return false
             out.addLong(rel.packedValue)
             true
+        }
+
+        is UnderTintBackdrop -> {
+            out.addLong(tint().value.toLong())
+            base.collectMotionKey(coordinates, out)
         }
 
         is LayerBackdrop -> {

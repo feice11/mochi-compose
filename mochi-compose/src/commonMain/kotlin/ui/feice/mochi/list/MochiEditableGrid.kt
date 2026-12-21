@@ -18,14 +18,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireGraphicsContext
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CollectionInfo
@@ -49,9 +53,9 @@ import ui.feice.mochi.basic.MochiSurface
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.forPixels
 import ui.feice.mochi.effect.content.mochiAnimateHeight
-import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.MochiDefaults
+import ui.feice.mochi.theme.MochiShadowLevel
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.rememberMochiHaptics
 
@@ -85,10 +89,9 @@ public fun <T> MochiEditableGrid(
     require(minColumnWidth.value.isFinite() && minColumnWidth >= MochiEditableGridDefaults.HandleSize)
     require(rowHeight.value.isFinite() && rowHeight >= MochiEditableGridDefaults.HandleSize)
     require(spacing.value.isFinite() && spacing >= 0.dp)
-    val keys = items.map(key)
-    val spans = items.map(span)
-    require(keys.distinct().size == items.size) { "Each grid item must have a unique key" }
-    require(spans.all { it > 0 }) { "Spans must be positive" }
+    val gridInputs = remember { GridInputCache() }
+    val keys = gridInputs.resolveKeys(items, key)
+    val spans = gridInputs.resolveSpans(items, span)
     val currentMove by rememberUpdatedState(onMove)
     val currentResize by rememberUpdatedState(onSpanChange)
     val currentItems by rememberUpdatedState(items)
@@ -96,6 +99,8 @@ public fun <T> MochiEditableGrid(
     val reduce = mochiReduceMotion()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
+    val move: (Int, Int) -> Unit = remember { { from, to -> currentMove(from, to) } }
+    val resize: (Int, Int) -> Unit = remember { { index, count -> currentResize?.invoke(currentItems[index], count) } }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         require(constraints.hasBoundedWidth) { "MochiEditableGrid requires a bounded width" }
         if (constraints.maxWidth == 0) return@BoxWithConstraints
@@ -106,8 +111,7 @@ public fun <T> MochiEditableGrid(
         val session = remember(keys, spans, metrics, editing, resizable) { GridSession(metrics, spans) }
         val active = session.drag
         val preview = session.preview()
-        val move: (Int, Int) -> Unit = { from, to -> currentMove(from, to) }
-        val resize: (Int, Int) -> Unit = { index, count -> currentResize?.invoke(currentItems[index], count) }
+        val buffers = remember { GridMeasureBuffers() }
         LaunchedEffect(active, scrollState) {
             if (active != null && scrollState != null) {
                 val edge = with(density) { MochiEditableGridDefaults.ScrollEdge.toPx() }
@@ -120,6 +124,12 @@ public fun <T> MochiEditableGrid(
         } else {
             Modifier
         }
+        val shape = MochiEditableGridDefaults.Shape
+        val raisedShadow = MochiTheme.shadows.raised
+        val dark = MochiTheme.colorScheme.isDark
+        val shadowColor = MochiTheme.colorScheme.shadow
+        val cardColor = MochiDefaults.groupedContainer()
+        val onSurfaceColor = MochiTheme.colorScheme.onSurface
         Layout(
             modifier = Modifier
                 .fillMaxWidth()
@@ -131,7 +141,9 @@ public fun <T> MochiEditableGrid(
                 }
                 .then(input),
             content = {
-                preview.cells.forEach { cell ->
+                val cells = preview.cells
+                for (cellIdx in 0 until cells.size) {
+                    val cell = cells[cellIdx]
                     val index = cell.source
                     val item = items[index]
                     androidx.compose.runtime.key(keys[index]) {
@@ -142,30 +154,22 @@ public fun <T> MochiEditableGrid(
                         }
                         val dragging = active != null && active.cell.source == index && !active.resizing
                         AnimateGridCard(motion, cell, dragging, reduce)
-                        val shape = MochiEditableGridDefaults.Shape
-                        val raisedShadow = MochiTheme.shadows.raised
-                        val dark = MochiTheme.colorScheme.isDark
-                        val shadowColor = MochiTheme.colorScheme.shadow
-                        val cardColor = MochiDefaults.groupedContainer()
                         MochiSurface(
                             modifier = Modifier
                                 .layoutId(motion)
-                                .drawBehind {
-                                    val lift = motion.lift.value.coerceIn(0f, 1f)
-                                    if (lift > 0.001f) {
-                                        drawMochiShadow(
-                                            rect = Rect(Offset.Zero, size),
-                                            cornerRadius = MochiListDefaults.SectionCorner.toPx(),
-                                            shadow = raisedShadow.resolve(this, dark, lift),
-                                            color = shadowColor,
-                                            opaqueInterior = cardColor.alpha >= 1f,
-                                        )
-                                    }
-                                }
+                                .then(
+                                    GridCardShadowElement(
+                                        motion = motion,
+                                        raisedShadow = raisedShadow,
+                                        dark = dark,
+                                        shadowColor = shadowColor,
+                                        opaqueInterior = cardColor.alpha >= 1f,
+                                    ),
+                                )
                                 .gridActions(cell, metrics, items.size, editing, resizable, actionLabels, move, resize),
                             shape = shape,
                             color = cardColor,
-                            contentColor = MochiTheme.colorScheme.onSurface,
+                            contentColor = onSurfaceColor,
                             onClick = onItemClick?.let { click -> { click(item) } },
                         ) {
                             content(item, cell.span)
@@ -177,14 +181,22 @@ public fun <T> MochiEditableGrid(
                 }
             },
         ) { measurables, limits ->
-            val motions = measurables.map { it.layoutId as GridCardMotion }
-            val children = measurables.mapIndexed { i, child ->
-                val width = motions[i].width.value.roundToInt().coerceIn(1, metrics.width)
-                child.measure(Constraints.fixed(width, metrics.rowHeight))
+            val count = measurables.size
+            buffers.ensureCapacity(count)
+            val motions = buffers.motions
+            val children = buffers.children
+            for (i in 0 until count) {
+                val child = measurables[i]
+                val motion = child.layoutId as GridCardMotion
+                motions[i] = motion
+                val width = motion.width.value.roundToInt().coerceIn(1, metrics.width)
+                children[i] = child.measure(Constraints.fixed(width, metrics.rowHeight))
             }
+            buffers.trimTo(count)
             layout(metrics.width, preview.height.coerceIn(limits.minHeight, limits.maxHeight)) {
-                children.forEachIndexed { i, child ->
-                    val motion = motions[i]
+                for (i in 0 until count) {
+                    val child = children[i] ?: continue
+                    val motion = motions[i] ?: continue
                     val held = active?.takeIf { it.motion === motion && !it.resizing }
                     val dragging = held != null
                     val point = held?.location ?: motion.position
@@ -192,16 +204,147 @@ public fun <T> MochiEditableGrid(
                     val y = point.y.roundToInt()
                     val lift = motion.lift.value.coerceIn(0f, 1f)
                     if (lift > 0f) {
-                        child.placeWithLayer(x, y, zIndex = if (dragging) 2f else 1f) {
-                            scaleX = 1f + 0.03f * lift
-                            scaleY = scaleX
-                        }
+                        child.placeWithLayer(x, y, zIndex = if (dragging) 2f else 1f, layerBlock = motion.layerBlock)
                     } else {
                         child.place(x, y, zIndex = if (dragging) 2f else 0f)
                     }
                 }
             }
         }
+    }
+}
+
+private class GridInputCache {
+    private var prevKeys: List<Any> = emptyList()
+    private var prevSpans: List<Int> = emptyList()
+
+    fun <T> resolveKeys(items: List<T>, key: (T) -> Any): List<Any> {
+        val n = items.size
+        if (n == prevKeys.size) {
+            var same = true
+            for (i in 0 until n) {
+                if (key(items[i]) != prevKeys[i]) {
+                    same = false
+                    break
+                }
+            }
+            if (same) return prevKeys
+        }
+        val next = ArrayList<Any>(n)
+        val seen = HashSet<Any>(n)
+        for (i in 0 until n) {
+            val k = key(items[i])
+            require(seen.add(k)) { "Each grid item must have a unique key" }
+            next.add(k)
+        }
+        prevKeys = next
+        return next
+    }
+
+    fun <T> resolveSpans(items: List<T>, span: (T) -> Int): List<Int> {
+        val n = items.size
+        if (n == prevSpans.size) {
+            var same = true
+            for (i in 0 until n) {
+                val s = span(items[i])
+                require(s > 0) { "Spans must be positive" }
+                if (s != prevSpans[i]) {
+                    same = false
+                    break
+                }
+            }
+            if (same) return prevSpans
+        }
+        val next = ArrayList<Int>(n)
+        for (i in 0 until n) {
+            val s = span(items[i])
+            require(s > 0) { "Spans must be positive" }
+            next.add(s)
+        }
+        prevSpans = next
+        return next
+    }
+}
+
+private class GridMeasureBuffers {
+    var motions = arrayOfNulls<GridCardMotion>(0)
+    var children = arrayOfNulls<Placeable>(0)
+    private var highWater = 0
+
+    fun ensureCapacity(n: Int) {
+        if (n > motions.size) {
+            val cap = maxOf(n, motions.size * 2, 8)
+            motions = motions.copyOf(cap)
+            children = children.copyOf(cap)
+        }
+    }
+
+    fun trimTo(n: Int) {
+        if (n < highWater) {
+            motions.fill(null, n, highWater)
+            children.fill(null, n, highWater)
+        }
+        highWater = n
+    }
+}
+
+private data class GridCardShadowElement(
+    val motion: GridCardMotion,
+    val raisedShadow: MochiShadowLevel,
+    val dark: Boolean,
+    val shadowColor: Color,
+    val opaqueInterior: Boolean,
+) : ModifierNodeElement<GridCardShadowNode>() {
+    override fun create(): GridCardShadowNode = GridCardShadowNode(motion, raisedShadow, dark, shadowColor, opaqueInterior)
+
+    override fun update(node: GridCardShadowNode) {
+        node.motion = motion
+        node.raisedShadow = raisedShadow
+        node.dark = dark
+        node.shadowColor = shadowColor
+        node.opaqueInterior = opaqueInterior
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiGridCardShadow"
+    }
+}
+
+private class GridCardShadowNode(
+    var motion: GridCardMotion,
+    var raisedShadow: MochiShadowLevel,
+    var dark: Boolean,
+    var shadowColor: Color,
+    var opaqueInterior: Boolean,
+) : Modifier.Node(),
+    DrawModifierNode {
+    private var shadowCache: CachedRaisedShadow? = null
+
+    override fun onDetach() {
+        shadowCache?.release(null)
+        shadowCache = null
+    }
+
+    override fun ContentDrawScope.draw() {
+        val lift = motion.lift.value.coerceIn(0f, 1f)
+        if (lift > 0.001f) {
+            val cache = shadowCache ?: CachedRaisedShadow().also { shadowCache = it }
+            cache.draw(
+                scope = this,
+                graphicsContext = requireGraphicsContext(),
+                width = size.width,
+                height = size.height,
+                cornerRadius = MochiListDefaults.SectionCorner.toPx(),
+                level = raisedShadow,
+                isDark = dark,
+                visibility = lift,
+                shadowColor = shadowColor,
+                opaqueInterior = opaqueInterior,
+            )
+        } else {
+            shadowCache?.release(requireGraphicsContext())
+        }
+        drawContent()
     }
 }
 

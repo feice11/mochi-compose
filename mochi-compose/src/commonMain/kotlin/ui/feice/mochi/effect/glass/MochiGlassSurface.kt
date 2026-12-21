@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.effect.glass.engine.DefaultGlassUnit
+import ui.feice.mochi.effect.glass.engine.EmptyGlassContent
 import ui.feice.mochi.effect.glass.engine.GlassBody
 import ui.feice.mochi.effect.glass.engine.GlassGlowState
 import ui.feice.mochi.effect.glass.engine.GlassMerge
@@ -62,14 +63,21 @@ public val LocalMochiGlassDark: ProvidableCompositionLocal<Boolean> = staticComp
  * 没有染色的玻璃会把它的 [label] 作为 [ui.feice.mochi.theme.LocalContentColor] 提供给里面的内容
  */
 public object MochiGlassContent {
+    private val LabelDark = Color(1f, 1f, 1f, 0.94f)
+    private val LabelLight = Color(0f, 0f, 0f, 0.86f)
+    private val SecondaryDark = Color(1f, 1f, 1f, 0.58f)
+    private val SecondaryLight = Color(0f, 0f, 0f, 0.5f)
+    private val SeparatorDark = Color(1f, 1f, 1f, 0.14f)
+    private val SeparatorLight = Color(0f, 0f, 0f, 0.1f)
+
     /** 标题、正文、图标：浅玻璃黑 86%，深玻璃白 94% */
-    public fun label(dark: Boolean): Color = if (dark) Color(1f, 1f, 1f, 0.94f) else Color(0f, 0f, 0f, 0.86f)
+    public fun label(dark: Boolean): Color = if (dark) LabelDark else LabelLight
 
     /** 次要文字、副标题、未选中的标签：浅玻璃黑 50%，深玻璃白 58% */
-    public fun secondary(dark: Boolean): Color = if (dark) Color(1f, 1f, 1f, 0.58f) else Color(0f, 0f, 0f, 0.5f)
+    public fun secondary(dark: Boolean): Color = if (dark) SecondaryDark else SecondaryLight
 
     /** 分隔线、关着的圆形底块、滑轨：浅玻璃黑 10%，深玻璃白 14% */
-    public fun separator(dark: Boolean): Color = if (dark) Color(1f, 1f, 1f, 0.14f) else Color(0f, 0f, 0f, 0.1f)
+    public fun separator(dark: Boolean): Color = if (dark) SeparatorDark else SeparatorLight
 
     /**
      * 玻璃上的强调色字和图标：浅玻璃上把强调色提亮（更浅、更鲜艳：亮度 +0.12、饱和度拉满），
@@ -170,7 +178,7 @@ internal fun GlassSurface(
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
     darkAmount: (() -> Float)? = null,
     contentAlignment: Alignment = Alignment.Center,
-    content: @Composable BoxScope.() -> Unit = {},
+    content: @Composable BoxScope.() -> Unit = EmptyGlassContent,
 ) {
     GlassBody(
         backdrop = fill.source.layer,

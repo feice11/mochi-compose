@@ -48,6 +48,8 @@ import ui.feice.mochi.basic.MochiOpenMode
 import ui.feice.mochi.basic.MochiPressStyle
 import ui.feice.mochi.basic.MochiStyle
 import ui.feice.mochi.basic.MochiTrigger
+import ui.feice.mochi.effect.glass.GlassRole
+import ui.feice.mochi.effect.glass.glassOn
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.MochiGlowSpec
 import ui.feice.mochi.effect.glow.MochiGlowState
@@ -55,8 +57,11 @@ import ui.feice.mochi.effect.glow.rememberMochiGlowState
 import ui.feice.mochi.gesture.MochiCallbacks
 import ui.feice.mochi.gesture.MochiController
 import ui.feice.mochi.overlay.InWindowOverlay
+import ui.feice.mochi.theme.MochiGraphics
+import ui.feice.mochi.theme.MochiGraphicsLevel
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.rememberMochiHaptics
+import ui.feice.mochi.utils.supportsBlur
 
 /**
  * 融球菜单的「引擎」：开关动画（motion 的空间 / 显影两条弹簧或 DropdownMorph 水滴托盘时钟）、
@@ -79,7 +84,7 @@ internal class MochiEngine(
     elastic: Float,
     /** 下拉与按钮组统一复用 DropdownMorph 水滴托盘时钟；false = 上下文长按预览菜单编排 */
     morph: Boolean = true,
-    /** 非包裹且入口留在原位（按钮组或直接位于栏胶囊内的下拉：不隐藏原入口、不另画收缩水滴，面板仍走同一套水滴托盘开合） */
+    /** 非包裹且入口留在原位 */
     keepAnchorInPlace: Boolean = false,
 ) {
     /** 面板不盖住入口时的几根弹簧（见 DetachedMorph）；包裹走线性时钟，不用它 */
@@ -125,10 +130,7 @@ internal class MochiEngine(
     var closing: Boolean = false
         internal set
 
-    /**
-     * 浮层按面板最终几何判定：这次打开面板不盖住入口，入口留在原位（[keepAnchorInPlace] 之外的另一条来源）。
-     * 浮层每次挂上时判定一次并锁定到这次会话结束，入口隐藏与否、按压形变跟着它走
-     */
+    /** 浮层按面板最终几何判定：这次打开面板不盖住入口，入口留在原位 */
     var anchorKept by mutableStateOf(false)
         internal set
 
@@ -206,11 +208,11 @@ internal fun rememberMochiEngine(
     controller.dividerSpacePx = with(density) { MenuDividerSpace.toPx() }
     controller.items = items
     controller.paddingPx = with(density) { style.panelPadding.toPx() }
-    controller.contentReady = { effects.value > 0.3f || currentReduceMotion }
-    controller.isItemEnabled = { i -> currentItems.getOrNull(i)?.itemEnabled != false }
+    controller.contentReady = remember(effects) { { effects.value > 0.3f || currentReduceMotion } }
+    controller.isItemEnabled = remember { { i -> currentItems.getOrNull(i)?.itemEnabled != false } }
 
-    val anchorGlow = { MochiGlowDefaults.radius(currentAnchorSize(), density) }
-    val panelGlowPx = { MochiGlowDefaults.radius(controller.panelOnScreen.size, density) }
+    val anchorGlow = remember(density) { { MochiGlowDefaults.radius(currentAnchorSize(), density) } }
+    val panelGlowPx = remember(controller, density) { { MochiGlowDefaults.radius(controller.panelOnScreen.size, density) } }
 
     val engineHolder = remember { arrayOfNulls<MochiEngine>(1) }
     val tickHaptic = remember { { currentHaptics.tick() } }
@@ -367,7 +369,6 @@ internal fun rememberMochiEngine(
                         progress.animateTo(1f, tween(ms, easing = LinearEasing))
                     }
                     val reveal = launch { effects.animateTo(1f, tween(300, easing = LinearEasing)) }
-                    // 包裹立刻走时钟；浮层首帧才判定得出入口留在原位，那时还没画过形变，从头改走弹簧
                     var waited = 0
                     while (!engine.anchorDecided && waited++ < 4) withFrameNanos {}
                     if (engine.anchorStays) {
@@ -443,24 +444,35 @@ internal fun rememberMochiEngine(
     val cover = !keepAnchorInPlace && style.openMode == MochiOpenMode.Cover
     LaunchedEffect(controller, cover) {
         snapshotFlow {
-            val p = controller.pointer
-            val inPanel = p != null && controller.panelOnScreen.contains(p)
-            glow.held && glow.intensity > 0.01f && (inPanel || (cover && progress.value > 0.15f))
+            if (!glow.held || glow.intensity <= 0.01f) {
+                false
+            } else {
+                val p = controller.pointer
+                val inPanel = p != null && controller.panelOnScreen.contains(p)
+                inPanel || (cover && progress.value > 0.15f)
+            }
         }.distinctUntilChanged().collectLatest { onPanel ->
             if (!onPanel || currentPressStyle != MochiPressStyle.Grow) return@collectLatest
             glow.grow(panelGlowPx(), MochiGlowDefaults.SurfaceIntensity)
         }
     }
 
+    // 仅在就绪位掩码变化时触发一次补命中，避免指针连续滑动时逐帧分配 Pair 与重复调用 track
     LaunchedEffect(controller, submenus) {
         snapshotFlow {
-            val rootReady = controller.pointer != null && controller.isReady()
+            val rootBit = if (controller.pointer != null && controller.isReady()) 1 else 0
             val topSub = submenus.pages.lastOrNull { !it.exiting }
-            val subReady = topSub != null && topSub.controller.pointer != null && topSub.controller.isReady()
-            rootReady to (if (subReady) topSub else null)
-        }.collect { (rootReady, readySub) ->
-            if (rootReady) controller.retrackIfReady()
-            readySub?.controller?.retrackIfReady()
+            val subBits = if (topSub != null && topSub.controller.pointer != null && topSub.controller.isReady()) {
+                (System.identityHashCode(topSub) shl 2) or 2
+            } else {
+                0
+            }
+            rootBit or subBits
+        }.distinctUntilChanged().collect { mask ->
+            if ((mask and 1) != 0) controller.retrackIfReady()
+            if ((mask and 2) != 0) {
+                submenus.pages.lastOrNull { !it.exiting }?.controller?.retrackIfReady()
+            }
         }
     }
 
@@ -500,15 +512,45 @@ internal fun MochiEngine.Overlay(
     keepAnchorWhenApart: Boolean = false,
     anchorContent: @Composable RowScope.() -> Unit,
 ) {
-    // 同一个读引擎状态的 lambda：交给按钮组判断藏不藏，重组时不换实例（不反复重挂）
     val visible = remember(this) { { overlayVisible } }
     if (!overlayVisible) return
-    InWindowOverlay(leaving = { !callbacks.isExpanded() }) {
+    val leaving = remember(this) { { !callbacks.isExpanded() } }
+    val effectsProvider = remember(this) { { effects.value } }
+    val pressProvider = remember(this) { { press.value } }
+    val attachRootSubmenu = remember(this) { { handler: ((Int, MochiItem) -> Unit)? -> openRootSubmenu = handler } }
+    val morphClock = remember(this) { { closeFrom } }
+    val onAnchorKeep = remember(this) {
+        { keep: Boolean, owns: Boolean ->
+            anchorKept = keep
+            anchorDecided = true
+            overlayOwnsAnchor = owns
+        }
+    }
+    val onReady = remember(this) { { overlayReady = true } }
+    val onDisposeOverlay = remember(this) {
+        {
+            overlayReady = false
+            anchorKept = false
+            overlayOwnsAnchor = false
+        }
+    }
+    val commitTickProvider = remember(this) { { commitTick } }
+    val onCommitPreview = remember(this) { { tick: ContextMenuMorphTick -> commitTick = tick } }
+
+    // 纯色主题且未启用背景毛玻璃时传 false，避免唤醒底下页面的全屏离屏背景录制与宿主重组
+    val needsBackdrop = (blurBackdrop && supportsBlur && MochiGraphics.blur && MochiGraphics.level >= MochiGraphicsLevel.High) ||
+        glassOn(GlassRole.Menu) ||
+        glassOn(GlassRole.Control) ||
+        glassOn(GlassRole.Bar) ||
+        glassOn(GlassRole.Alert) ||
+        glassOn(GlassRole.Sheet)
+
+    InWindowOverlay(leaving = leaving, needsBackdrop = needsBackdrop) {
         MochiOverlay(
             anchorOnScreen = anchorOnScreen,
             progress = progress,
-            effects = { effects.value },
-            press = { press.value },
+            effects = effectsProvider,
+            press = pressProvider,
             glow = glow,
             controller = controller,
             callbacks = callbacks,
@@ -516,7 +558,7 @@ internal fun MochiEngine.Overlay(
             tickHaptic = tickHaptic,
             confirmHaptic = confirmHaptic,
             selectSubmenuLeaf = selectSubmenuLeaf,
-            onAttachRootSubmenu = { openRootSubmenu = it },
+            onAttachRootSubmenu = attachRootSubmenu,
             trigger = trigger,
             items = items,
             selectedIndex = selectedIndex,
@@ -527,21 +569,13 @@ internal fun MochiEngine.Overlay(
             buttonPadding = anchorPadding,
             scrim = scrim,
             matchAnchorWidth = matchAnchorWidth,
-            morph = if (morph) ({ closeFrom }) else null,
+            morph = if (morph) morphClock else null,
             keepAnchorInPlace = keepAnchorInPlace,
             keepAnchorWhenApart = keepAnchorWhenApart,
-            onAnchorKeep = { keep, owns ->
-                anchorKept = keep
-                anchorDecided = true
-                overlayOwnsAnchor = owns
-            },
+            onAnchorKeep = onAnchorKeep,
             response = response,
-            onReady = { overlayReady = true },
-            onDisposeOverlay = {
-                overlayReady = false
-                anchorKept = false
-                overlayOwnsAnchor = false
-            },
+            onReady = onReady,
+            onDisposeOverlay = onDisposeOverlay,
             overlayVisible = visible,
             header = header,
             content = content,
@@ -554,8 +588,8 @@ internal fun MochiEngine.Overlay(
             onPreviewClick = onPreviewClick,
             preview = preview,
             accessory = accessory,
-            commitTick = { commitTick },
-            onCommitPreview = { commitTick = it },
+            commitTick = commitTickProvider,
+            onCommitPreview = onCommitPreview,
             interactive = true,
             buttonContent = anchorContent,
         )

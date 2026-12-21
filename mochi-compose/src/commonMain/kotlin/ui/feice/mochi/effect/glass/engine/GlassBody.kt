@@ -18,10 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +65,9 @@ internal const val GlassMergeMax = LiquidMaxElements - 1
 
 /** 共享常量 1f 回调，用于零分配默认参数以及跳过内容层冗余的 graphicsLayer */
 internal val DefaultGlassUnit: () -> Float = { 1f }
+
+/** 共享空前景内容哨兵：纯背景玻璃跳过前景 Box、CompositionLocalProvider 与自适应颜色动画状态机 */
+internal val EmptyGlassContent: @Composable BoxScope.() -> Unit = {}
 
 /** 融进来的一块：圆角矩形 [rect]（玻璃节点里的 px）、圆角 [radius]，和前面已经并起来的形状做光滑并集的半径 [smooth]（0 = 直接取并集） */
 @Immutable
@@ -155,7 +158,7 @@ internal fun GlassBody(
     fillMerge: ((GlassMergeBuffer) -> Boolean)? = null,
     darkAmount: (() -> Float)? = null,
     contentAlignment: Alignment = Alignment.TopStart,
-    content: @Composable BoxScope.() -> Unit = {},
+    content: @Composable BoxScope.() -> Unit = EmptyGlassContent,
 ) {
     val themeDark = MochiTheme.colorScheme.isDark
     val density = LocalDensity.current.density
@@ -172,6 +175,7 @@ internal fun GlassBody(
         val hasMerge = merge != null || fillMerge != null
         if (hasMerge) {
             val mergeBuf = remember { GlassMergeBuffer() }
+            val reusablePath = remember { Path() }
             Box(
                 modifier
                     .graphicsLayer {
@@ -191,6 +195,7 @@ internal fun GlassBody(
                             merge = merge,
                             fillMerge = fillMerge,
                             mergeBuf = mergeBuf,
+                            reusablePath = reusablePath,
                         )
                         val out = mergeOutline ?: run {
                             val s = if (cornerRadiusPx != null) {
@@ -322,7 +327,7 @@ internal fun GlassBody(
     }
 
     val glassDark = if (glass.adaptive) (adapted ?: themeDark) else themeDark
-    val adaptDarkState = if (glass.adaptive && darkAmount == null && dark == null) {
+    val adaptDarkState: State<Float>? = if (glass.adaptive && darkAmount == null && dark == null) {
         animateFloatAsState(
             targetValue = if (glassDark) 1f else 0f,
             animationSpec = if (toneTracker.hasAdaptedInTheme) {
@@ -335,205 +340,54 @@ internal fun GlassBody(
     } else {
         null
     }
-
-    val glassState = rememberUpdatedState(glass)
-    val themeDarkState = rememberUpdatedState(themeDark)
-    val scaleXState = rememberUpdatedState(scaleX)
-    val scaleYState = rememberUpdatedState(scaleY)
-    val alphaState = rememberUpdatedState(alpha)
-    val cornerRadiusState = rememberUpdatedState(cornerRadius)
-    val glowState = rememberUpdatedState(glow)
-    val cornerRadiusPxState = rememberUpdatedState(cornerRadiusPx)
-    val mergeState = rememberUpdatedState(merge)
-    val fillMergeState = rememberUpdatedState(fillMerge)
-    val darkState = rememberUpdatedState(dark)
-    val darkAmountState = rememberUpdatedState(darkAmount)
-    val adaptDarkStateRef = rememberUpdatedState(adaptDarkState)
-    val holdState = rememberUpdatedState(hold)
-    val freezeBackdropState = rememberUpdatedState(freezeBackdrop)
-    val recipeSideState = rememberUpdatedState(recipeSide)
-    val holdRecipeSideState = rememberUpdatedState(holdRecipeSide)
-    val recipeThickState = rememberUpdatedState(recipeThick)
-    val shadowScaleState = rememberUpdatedState(shadowScale)
-    val shadowState = rememberUpdatedState(shadow)
-    val mergeBuf = remember { GlassMergeBuffer() }
-
-    val readDarkAmount: () -> Float = remember {
-        {
-            val explicitAmount = darkAmountState.value?.invoke()
-            if (explicitAmount != null && !explicitAmount.isNaN()) {
-                explicitAmount.coerceIn(0f, 1f)
-            } else {
-                val explicitDark = darkState.value?.invoke()
-                if (explicitDark != null) {
-                    if (explicitDark) 1f else 0f
-                } else {
-                    val anim = adaptDarkStateRef.value
-                    if (glassState.value.adaptive && anim != null && toneTracker.hasAdaptedInTheme) {
-                        anim.value.coerceIn(0f, 1f)
-                    } else if (themeDarkState.value) {
-                        1f
-                    } else {
-                        0f
-                    }
-                }
-            }
-        }
-    }
-
-    val fillFrame: (LiquidFrame, Size, Float) -> Unit = remember {
-        { out, full, dens ->
-            val currentGlass = glassState.value
-            val currentThemeDark = themeDarkState.value
-            val sx = scaleXState.value()
-            val sy = scaleYState.value()
-            val safeHalfFloor = 0.5f / dens
-            out.reset()
-
-            val fm = fillMergeState.value
-            val usedBuf = fm != null && fm(mergeBuf)
-            val mainWidth: Float
-            val mainHeight: Float
-            if (usedBuf) {
-                mainWidth = max(0f, mergeBuf.mainRight - mergeBuf.mainLeft)
-                mainHeight = max(0f, mergeBuf.mainBottom - mergeBuf.mainTop)
-                val halfMin = min(mainWidth, mainHeight) * 0.5f
-                val r = mergeBuf.mainRadius.coerceIn(0f, halfMin)
-                out.addShape(
-                    cx = (mergeBuf.mainLeft + mergeBuf.mainRight) * 0.5f / dens,
-                    cy = (mergeBuf.mainTop + mergeBuf.mainBottom) * 0.5f / dens,
-                    hw = max(mainWidth * sx * 0.5f / dens, safeHalfFloor),
-                    hh = max(mainHeight * sy * 0.5f / dens, safeHalfFloor),
-                    r = max(0f, r * min(sx, sy) / dens),
-                    k = 0f,
-                    w0 = mainWidth / dens,
-                    h0 = mainHeight / dens,
-                )
-                val pCount = min(mergeBuf.partnerCount, GlassMergeMax)
-                for (i in 0 until pCount) {
-                    val pl = mergeBuf.pLeft[i]
-                    val pt = mergeBuf.pTop[i]
-                    val pr = mergeBuf.pRight[i]
-                    val pb = mergeBuf.pBottom[i]
-                    val pw = max(0f, pr - pl)
-                    val ph = max(0f, pb - pt)
-                    val pHalfMin = min(pw, ph) * 0.5f
-                    out.addShape(
-                        cx = (pl + pr) * 0.5f / dens,
-                        cy = (pt + pb) * 0.5f / dens,
-                        hw = max(pw * 0.5f / dens, safeHalfFloor),
-                        hh = max(ph * 0.5f / dens, safeHalfFloor),
-                        r = mergeBuf.pRadius[i].coerceIn(0f, pHalfMin) / dens,
-                        k = mergeBuf.pSmooth[i] / dens,
-                        w0 = pw / dens,
-                        h0 = ph / dens,
-                    )
-                }
-            } else {
-                val m = mergeState.value?.invoke()
-                val mainLeft: Float
-                val mainTop: Float
-                val mainRight: Float
-                val mainBottom: Float
-                if (m != null) {
-                    val s = m.shape
-                    mainLeft = s.left
-                    mainTop = s.top
-                    mainRight = s.right
-                    mainBottom = s.bottom
-                } else {
-                    mainLeft = 0f
-                    mainTop = 0f
-                    mainRight = full.width
-                    mainBottom = full.height
-                }
-                mainWidth = max(0f, mainRight - mainLeft)
-                mainHeight = max(0f, mainBottom - mainTop)
-                val halfMin = min(mainWidth, mainHeight) * 0.5f
-                val crDp = cornerRadiusState.value
-                val r = (cornerRadiusPxState.value?.invoke() ?: crDp?.let { it.value * dens } ?: halfMin).coerceIn(0f, halfMin)
-                out.addShape(
-                    cx = (mainLeft + mainRight) * 0.5f / dens,
-                    cy = (mainTop + mainBottom) * 0.5f / dens,
-                    hw = max(mainWidth * sx * 0.5f / dens, safeHalfFloor),
-                    hh = max(mainHeight * sy * 0.5f / dens, safeHalfFloor),
-                    r = max(0f, r * min(sx, sy) / dens),
-                    k = 0f,
-                    w0 = mainWidth / dens,
-                    h0 = mainHeight / dens,
-                )
-                val partners = m?.partners
-                if (partners != null) {
-                    val limit = min(partners.size, GlassMergeMax)
-                    for (i in 0 until limit) {
-                        val p = partners[i]
-                        val pr = p.rect
-                        val pw = max(0f, pr.width)
-                        val ph = max(0f, pr.height)
-                        val pHalfMin = min(pw, ph) * 0.5f
-                        out.addShape(
-                            cx = (pr.left + pr.right) * 0.5f / dens,
-                            cy = (pr.top + pr.bottom) * 0.5f / dens,
-                            hw = max(pw * 0.5f / dens, safeHalfFloor),
-                            hh = max(ph * 0.5f / dens, safeHalfFloor),
-                            r = p.radius.coerceIn(0f, pHalfMin) / dens,
-                            k = p.smooth / dens,
-                            w0 = pw / dens,
-                            h0 = ph / dens,
-                        )
-                    }
-                }
-            }
-            out.style = currentGlass.style
-            out.dark = darkState.value?.invoke() ?: currentThemeDark
-            out.darkAmount = readDarkAmount()
-            out.tint = currentGlass.tint
-            out.adaptive = currentGlass.adaptive && darkAmountState.value == null && darkState.value == null
-            val shortSide = min(mainWidth, mainHeight) / dens
-            val currentGlow = glowState.value
-            if (currentGlow != null) {
-                currentGlow.fillFrame(shortSide, dens, out)
-            } else {
-                out.pressOn = false
-            }
-            out.alpha = alphaState.value()
-            out.shadow = shadowState.value() * shadowScaleState.value()
-            val h = holdState.value?.invoke()
-            if (h != null) {
-                out.hasHold = true
-                out.holdLeft = h.left / dens
-                out.holdTop = h.top / dens
-                out.holdRight = h.right / dens
-                out.holdBottom = h.bottom / dens
-            } else {
-                out.hasHold = false
-            }
-            out.freezeBackdrop = freezeBackdropState.value?.invoke() == true
-            val rs = recipeSideState.value?.invoke()
-            if (rs != null) {
-                out.hasRecipeSide = true
-                out.recipeSide = rs / dens
-            } else {
-                out.hasRecipeSide = false
-            }
-            val hrs = holdRecipeSideState.value?.invoke()
-            if (hrs != null) {
-                out.hasHoldRecipeSide = true
-                out.holdRecipeSide = hrs / dens
-            } else {
-                out.hasHoldRecipeSide = false
-            }
-            out.recipeThick = recipeThickState.value?.invoke() ?: 1f
-        }
-    }
     val onAdapt: (Boolean?) -> Unit = remember { { adapted = it } }
+    val view = LocalView.current
+    val hasCornerRadius = cornerRadius != null
+    val cornerRadiusDp = cornerRadius?.value ?: 0f
+
+    if (content === EmptyGlassContent) {
+        Box(modifier.graphicsLayer(), propagateMinConstraints = true) {
+            Spacer(
+                Modifier
+                    .matchParentSize()
+                    .liquidNode(
+                        view = view,
+                        page = backdrop,
+                        face = faceBackdrop,
+                        glass = glass,
+                        themeDark = themeDark,
+                        hasAdaptedInTheme = toneTracker.hasAdaptedInTheme,
+                        adaptDarkState = adaptDarkState,
+                        scaleX = scaleX,
+                        scaleY = scaleY,
+                        alpha = alpha,
+                        hasCornerRadius = hasCornerRadius,
+                        cornerRadiusDp = cornerRadiusDp,
+                        glow = glow,
+                        cornerRadiusPx = cornerRadiusPx,
+                        merge = merge,
+                        fillMerge = fillMerge,
+                        dark = dark,
+                        darkAmount = darkAmount,
+                        hold = hold,
+                        freezeBackdrop = freezeBackdrop,
+                        recipeSide = recipeSide,
+                        holdRecipeSide = holdRecipeSide,
+                        recipeThick = recipeThick,
+                        shadow = shadow,
+                        shadowScale = shadowScale,
+                        onAdapt = onAdapt,
+                    ),
+            )
+        }
+        return
+    }
 
     // 网页版：没染色的玻璃上文字用 label 色（浅玻璃黑 86%、深玻璃白 94%）；仅自适应开启时创建 animateColorAsState
-    val base = LocalContentColor.current
     val target = when {
         glass.tint == null -> MochiGlassContent.label(glassDark)
         glass.adaptive && adapted != null -> MochiGlassContent.label(adapted == true)
-        else -> base
+        else -> LocalContentColor.current
     }
     val contentColor = if (glass.adaptive) {
         val away = glassDark != themeDark
@@ -556,7 +410,34 @@ internal fun GlassBody(
         Spacer(
             Modifier
                 .matchParentSize()
-                .liquidNode(LocalView.current, backdrop, faceBackdrop, fillFrame, readDarkAmount, onAdapt),
+                .liquidNode(
+                    view = view,
+                    page = backdrop,
+                    face = faceBackdrop,
+                    glass = glass,
+                    themeDark = themeDark,
+                    hasAdaptedInTheme = toneTracker.hasAdaptedInTheme,
+                    adaptDarkState = adaptDarkState,
+                    scaleX = scaleX,
+                    scaleY = scaleY,
+                    alpha = alpha,
+                    hasCornerRadius = hasCornerRadius,
+                    cornerRadiusDp = cornerRadiusDp,
+                    glow = glow,
+                    cornerRadiusPx = cornerRadiusPx,
+                    merge = merge,
+                    fillMerge = fillMerge,
+                    dark = dark,
+                    darkAmount = darkAmount,
+                    hold = hold,
+                    freezeBackdrop = freezeBackdrop,
+                    recipeSide = recipeSide,
+                    holdRecipeSide = holdRecipeSide,
+                    recipeThick = recipeThick,
+                    shadow = shadow,
+                    shadowScale = shadowScale,
+                    onAdapt = onAdapt,
+                ),
         )
         val contentModifier = if (alpha === DefaultGlassUnit) {
             Modifier
@@ -622,6 +503,7 @@ private fun buildMergeFallbackOutline(
     merge: (() -> GlassMerge?)?,
     fillMerge: ((GlassMergeBuffer) -> Boolean)?,
     mergeBuf: GlassMergeBuffer,
+    reusablePath: Path? = null,
 ): Outline? {
     if (fillMerge != null) {
         if (!fillMerge(mergeBuf)) {
@@ -636,7 +518,7 @@ private fun buildMergeFallbackOutline(
         val mr = min(mergeBuf.mainRadius * min(sx, sy), min(mhw, mhh)).coerceAtLeast(0f)
         val mainRect = Rect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh)
         val pCount = min(mergeBuf.partnerCount, GlassMergeMax)
-        val path = Path().apply {
+        val path = (reusablePath?.apply { rewind() } ?: Path()).apply {
             addG2RoundRect(mainRect, mr, 1f)
             for (i in 0 until pCount) {
                 val pl = mergeBuf.pLeft[i]
@@ -664,7 +546,7 @@ private fun buildMergeFallbackOutline(
     val baseR = (cornerRadiusPx?.invoke() ?: cornerRadius?.let { it.value * dens } ?: halfMin).coerceIn(0f, halfMin)
     val mr = min(baseR * min(sx, sy), min(mhw, mhh)).coerceAtLeast(0f)
     val mainRect = Rect(mcx - mhw, mcy - mhh, mcx + mhw, mcy + mhh)
-    val path = Path().apply {
+    val path = (reusablePath?.apply { rewind() } ?: Path()).apply {
         addG2RoundRect(mainRect, mr, 1f)
         val limit = min(m.partners.size, GlassMergeMax)
         for (i in 0 until limit) {

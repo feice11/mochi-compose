@@ -99,6 +99,9 @@ internal const val ContextMenuCommitPressScale = 0.985f
 /** 毛玻璃激活时的背景压暗衰减比例 */
 private const val FrostedScrimFactor = 0.48f
 
+/** 浅色毛玻璃柔雾遮罩色（预建常量避免每帧 copy） */
+private val FrostedLightVeilColor = Color.White.copy(alpha = 0.24f)
+
 /** 菜单与附件刚从卡片边上长出来时的大小 */
 private const val StageSatelliteScale = 0.36f
 
@@ -540,7 +543,7 @@ internal fun ContextMenuBackdropVeil(enabled: Boolean, scrim: Color, tick: () ->
                     val frosted = canBlur && backdrop.hasLiveSource(dst)
                     if (frosted && !isDark) {
                         // 浅色毛玻璃遮罩使用通透亮白柔雾，避免叠纯黑压灰页面亮度
-                        drawRect(Color.White.copy(alpha = 0.24f), alpha = a)
+                        drawRect(FrostedLightVeilColor, alpha = a)
                     } else if (scrim.alpha > 0f) {
                         drawRect(scrim, alpha = a * (if (frosted) FrostedScrimFactor else 1f))
                     }
@@ -599,7 +602,7 @@ internal fun ContextMenuAccessoryStage(
                         MochiAlign.Start -> card.left - cardTarget.left
                     }
                     val a = contextStageSatelliteAlpha(t.settled) * stageAlpha()
-                    compositingStrategy = if (a < 0.999f) {
+                    compositingStrategy = if (a > 0.0005f && a < 0.999f) {
                         CompositingStrategy.Offscreen
                     } else {
                         CompositingStrategy.Auto
@@ -632,8 +635,9 @@ internal fun ContextMenuPreviewShadow(
     hasRichPreview: Boolean,
     stageAlpha: () -> Float,
 ) {
-    val dark = style.panelColor.luminance() < 0.5f
+    val dark = remember(style.panelColor) { style.panelColor.luminance() < 0.5f }
     val raisedShadow = MochiTheme.shadows.raised
+    val shadowCache = remember { MenuShadowCache() }
     Spacer(
         Modifier
             .fillMaxSize()
@@ -646,7 +650,7 @@ internal fun ContextMenuPreviewShadow(
                 drawMochiShadow(
                     rect = rect,
                     cornerRadius = sf.cardRadiusPx,
-                    shadow = raisedShadow.resolve(this, dark, vis),
+                    shadow = shadowCache.resolveSingle(raisedShadow, this, dark, vis),
                     color = style.shadowColor,
                     opaqueInterior = true,
                 )
@@ -815,8 +819,9 @@ internal fun ContextMenuPreviewStage(
                                 val sf = stageFrame()
                                 val localRect = sf.cardRect.translate(-targetRect.topLeft)
                                 val s = sf.previewScale
-                                alpha = sf.previewAlpha
-                                compositingStrategy = if (abs(s - 1f) > 0.002f || sf.previewAlpha < 0.999f) {
+                                val a = sf.previewAlpha
+                                alpha = a
+                                compositingStrategy = if (a > 0.0005f && (abs(s - 1f) > 0.002f || a < 0.999f)) {
                                     CompositingStrategy.Offscreen
                                 } else {
                                     CompositingStrategy.Auto
@@ -847,6 +852,7 @@ internal fun ContextMenuPreviewStage(
                                 } else {
                                     if (sf.buttonAlpha <= 0.001f) {
                                         alpha = 0f
+                                        compositingStrategy = CompositingStrategy.Auto
                                         return@graphicsLayer
                                     }
                                     val localRect = sf.cardRect.translate(-targetRect.topLeft)

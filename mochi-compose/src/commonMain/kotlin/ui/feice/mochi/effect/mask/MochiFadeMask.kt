@@ -122,15 +122,19 @@ private class FadeMaskNode(var edges: MochiFadeEdges, var amount: MochiFadeAmoun
         }
         (amount as? ScrollFadeAmount)?.density = density
         val rtl = layoutDirection == LayoutDirection.Rtl
-        val topA = amount.amount(MochiFadeEdge.Top).coerceIn(0f, 1f)
-        val bottomA = amount.amount(MochiFadeEdge.Bottom).coerceIn(0f, 1f)
-        val startA = amount.amount(MochiFadeEdge.Start).coerceIn(0f, 1f)
-        val endA = amount.amount(MochiFadeEdge.End).coerceIn(0f, 1f)
+        val hasTop = edges.top.value > 0f
+        val hasBottom = edges.bottom.value > 0f
+        val hasStart = edges.start.value > 0f
+        val hasEnd = edges.end.value > 0f
+        val topA = if (hasTop) amount.amount(MochiFadeEdge.Top).coerceIn(0f, 1f) else 0f
+        val bottomA = if (hasBottom) amount.amount(MochiFadeEdge.Bottom).coerceIn(0f, 1f) else 0f
+        val startA = if (hasStart) amount.amount(MochiFadeEdge.Start).coerceIn(0f, 1f) else 0f
+        val endA = if (hasEnd) amount.amount(MochiFadeEdge.End).coerceIn(0f, 1f) else 0f
         val leftA = if (rtl) endA else startA
         val rightA = if (rtl) startA else endA
 
-        val topE = if (edges.top.value > 0f && topA > 0.001f) edges.top.toPx().coerceAtMost(h / 2f) else 0f
-        val bottomE = if (edges.bottom.value > 0f && bottomA > 0.001f) edges.bottom.toPx().coerceAtMost(h / 2f) else 0f
+        val topE = if (hasTop && topA > 0.001f) edges.top.toPx().coerceAtMost(h / 2f) else 0f
+        val bottomE = if (hasBottom && bottomA > 0.001f) edges.bottom.toPx().coerceAtMost(h / 2f) else 0f
         val leftDp = if (rtl) edges.end else edges.start
         val rightDp = if (rtl) edges.start else edges.end
         val leftE = if (leftDp.value > 0f && leftA > 0.001f) leftDp.toPx().coerceAtMost(w / 2f) else 0f

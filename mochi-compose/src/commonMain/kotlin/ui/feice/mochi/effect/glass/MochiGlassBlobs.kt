@@ -91,16 +91,25 @@ internal fun GlassBlobs(
         }
         return
     }
-    val mergedScratch = remember { ArrayList<MochiBlob>(GlassMergeMax + 1) }
+    val state = remember { GlassBlobsFrameState() }
     Box(modifier) {
         GlassSurface(
             fill,
             null,
             null,
             Modifier.fillMaxSize(),
-            alpha = { if (!blobs().hasAnyVisible()) 0f else alpha() },
+            alpha = {
+                val hasVis = if (state.sampledInFillMerge) {
+                    state.sampledInFillMerge = false
+                    state.lastHasVisible
+                } else {
+                    blobs().hasAnyVisible()
+                }
+                if (!hasVis) 0f else alpha()
+            },
             fillMerge = { out ->
                 val src = blobs()
+                val mergedScratch = state.mergedScratch
                 mergedScratch.clear()
                 for (idx in src.indices) {
                     val item = src[idx]
@@ -110,6 +119,8 @@ internal fun GlassBlobs(
                     }
                 }
                 val main = mergedScratch.firstOrNull()
+                state.lastHasVisible = main != null
+                state.sampledInFillMerge = true
                 if (main == null) {
                     false
                 } else {
@@ -141,6 +152,12 @@ internal fun GlassBlobs(
             darkAmount = darkAmount,
         )
     }
+}
+
+private class GlassBlobsFrameState {
+    val mergedScratch = ArrayList<MochiBlob>(GlassMergeMax + 1)
+    var lastHasVisible: Boolean = false
+    var sampledInFillMerge: Boolean = false
 }
 
 /** 没有玻璃：纯色，和前序形状挨近的块用融球颈连上。整层先按不透明画完再一次性乘上颜色的透明度，重叠处不会叠深 */

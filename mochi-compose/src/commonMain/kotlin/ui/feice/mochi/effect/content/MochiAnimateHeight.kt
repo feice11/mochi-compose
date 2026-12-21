@@ -10,6 +10,7 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -89,6 +90,13 @@ private class AnimateHeightNode(
     private var bornAt = -1L
     private var lastWidth = -1
     private var cachedClipShape: HeightClipShape? = null
+    private val layerBlock: GraphicsLayerScope.() -> Unit = {
+        val clipShape = cachedClipShape
+        if (clipShape != null) {
+            clip = true
+            this.shape = clipShape
+        }
+    }
 
     override fun onDetach() {
         job?.cancel()
@@ -140,12 +148,10 @@ private class AnimateHeightNode(
                 val h = height.toFloat()
                 // 高度动画全程保持原始 G2 平滑连续圆角裁切，不再中途降级为普通圆弧 RoundedCornerShape
                 val surface = this@AnimateHeightNode.shape
-                val clipShape = cachedClipShape?.takeIf { it.surface == surface && it.height == h }
-                    ?: HeightClipShape(surface, h).also { cachedClipShape = it }
-                p.placeWithLayer(0, 0) {
-                    clip = true
-                    this.shape = clipShape
+                if (cachedClipShape?.let { it.surface == surface && it.height == h } != true) {
+                    cachedClipShape = HeightClipShape(surface, h)
                 }
+                p.placeWithLayer(0, 0, layerBlock = layerBlock)
             }
         }
     }

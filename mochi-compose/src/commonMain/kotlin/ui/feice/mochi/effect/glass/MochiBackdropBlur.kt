@@ -139,6 +139,18 @@ private class BackdropBlurNode(
     private var bakedRx: Float = Float.NaN
     private var bakedRy: Float = Float.NaN
     private var bakedSat: Float = Float.NaN
+    private var cachedDens: Float = -1f
+    private var cachedFontScale: Float = -1f
+    private var cachedDensityObj: Density = Density(1f, 1f)
+
+    private fun obtainDensity(dens: Float, scale: Float): Density {
+        if (dens != cachedDens || scale != cachedFontScale) {
+            cachedDens = dens
+            cachedFontScale = scale
+            cachedDensityObj = Density(dens, scale)
+        }
+        return cachedDensityObj
+    }
 
     override fun onAttach() {
         stopObservingMotion = observeFrostedMotion { subscribedShared }
@@ -225,7 +237,7 @@ private class BackdropBlurNode(
             if (bg != Color.Unspecified && bg.alpha > 0f) {
                 drawRect(bg)
             }
-            val d = Density(density, fontScale)
+            val d = obtainDensity(density, fontScale)
             with(backdrop) { drawBackdrop(d, dst, layerBlock) }
             drawContent()
             return
@@ -302,7 +314,7 @@ private class BackdropBlurNode(
             qSat == bakedSat
 
         if (!cacheHit) {
-            val d = Density(density, fontScale)
+            val d = obtainDensity(density, fontScale)
             val dir = layoutDirection
             val padF = padPx.toFloat()
             if (downsample >= 4) {

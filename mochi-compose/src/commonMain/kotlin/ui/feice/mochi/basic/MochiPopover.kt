@@ -69,6 +69,7 @@ import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.anim.rememberFramePeriodNanos
 import ui.feice.mochi.basic.menu.AlwaysFreezeBackdrop
 import ui.feice.mochi.basic.menu.AnchorTracker
+import ui.feice.mochi.basic.menu.MenuShadowCache
 import ui.feice.mochi.basic.menu.MochiPx
 import ui.feice.mochi.basic.menu.PanelClipShapeCache
 import ui.feice.mochi.basic.menu.PanelGlass
@@ -89,7 +90,6 @@ import ui.feice.mochi.overlay.InWindowOverlay
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.horizontalSafeInsets
-import ui.feice.mochi.theme.lerp
 import ui.feice.mochi.utils.BackHandler
 import ui.feice.mochi.utils.LocalView
 import ui.feice.mochi.utils.rememberSafeNavigationBarBottomPx
@@ -104,10 +104,7 @@ public data class MochiPopoverColors(
     val panel: Color,
     /** 面板里的默认文字颜色 */
     val content: Color,
-    /**
-     * 锚点的底色：给了就和面板之间长出融球颈（锚点是有底色的按钮时，看起来是按钮「流」出面板）；
-     * [Color.Unspecified] = 锚点没有底色（纯文字、列表行尾），面板只从锚点位置长出来
-     */
+    /** 锚点的底色 */
     val anchor: Color,
     val shadow: Color,
 )
@@ -140,16 +137,7 @@ public object MochiPopoverDefaults {
 }
 
 /**
- * 从按钮弹出的弹出层（iOS 的 popover）：按钮和面板是同一个组件，和 [MochiDropdown] 共用同一套实现——
- * 按下放大、指尖发光、按钮颜色融进面板、融球颈、果冻、橡皮筋都一样，只是面板里放的是任意内容、按内容尺寸长出来。
- * **触发者是按钮时都用它**；锚点不是按钮（程序主动弹出的提示、自定义控件）才用 [MochiPopoverBox]。
- *
- * - 默认在按钮下面，放不下时翻到上面；`behavior.openMode = Cover` 时按钮整个长成面板（iOS 26 的 ⋯）
- * - 点面板外面或按返回键关闭；内容比屏幕高时可以滚；按在面板上面板发光
- * - 按钮外观来自 [colors]：buttonColor / buttonContentColor 是按钮，panelColor / panelContentColor 是面板
- *
- * @param popover 面板内容（已经带 [contentPadding]）
- * @param width 面板宽度（至少和按钮一样宽，屏幕放不下时自动收窄）
+ * 从按钮弹出的弹出层（iOS 的 popover）：按钮和面板是同一个组件，和 [MochiDropdown] 共用同一套实现。
  */
 @Composable
 public fun MochiPopoverButton(
@@ -193,16 +181,7 @@ public fun MochiPopoverButton(
 }
 
 /**
- * 锚在任意内容上的弹出层：[anchor] 不归它管（可能不是按钮），所以没有按钮按压、融色和融球颈，
- * 只从锚点位置长出面板；形变、果冻和下拉菜单同一套（[computeFrame]），内容在形状展开到 [MochiMotion.contentAt] 后才显影。
- * 触发者是按钮时用 [MochiPopoverButton]。
- *
- * - 默认在锚点下面，放不下时翻到上面；[cover] = true 时面板从锚点所在位置铺开、盖住锚点
- * - 点面板外面或按返回键关闭；内容比屏幕高时可以滚
- * - [arrow] = true 时画一个指向锚点的小尖角（提示气泡用）
- *
- * @param popover 面板内容（已经带 [contentPadding]）
- * @param anchorCornerRadius 锚点的圆角，形变从这个圆角开始；默认胶囊
+ * 锚在任意内容上的弹出层。
  */
 @Composable
 public fun MochiPopoverBox(
@@ -221,9 +200,11 @@ public fun MochiPopoverBox(
     anchor: @Composable () -> Unit,
 ) {
     val view = LocalView.current
-    val anchor = remember { AnchorTracker() }
+    val anchorTracker = remember { AnchorTracker() }
+    val anchorObservedProvider = remember(anchorTracker) { { anchorTracker.observed() } }
     val progress = remember { Animatable(0f) }
     val effects = remember { Animatable(0f) }
+    val effectsProvider = remember(effects) { { effects.value } }
     var visible by remember { mutableStateOf(false) }
     var measured by remember { mutableStateOf(false) }
     val reduceMotion = mochiReduceMotion()
@@ -232,7 +213,7 @@ public fun MochiPopoverBox(
 
     Box(
         modifier.onGloballyPositioned {
-            anchor.update(Rect(it.positionInWindow() + view.windowOriginOnScreen(), it.size.toSize()))
+            anchorTracker.update(it, view)
         },
     ) {
         anchor()
@@ -249,7 +230,6 @@ public fun MochiPopoverBox(
                 effects.snapTo(1f)
                 return@LaunchedEffect
             }
-            // 新弹出的先等它画完、帧率回稳再动（收起途中又打开不等）
             if (fresh) awaitFrameSettle(framePeriod)
             coroutineScope {
                 launch { progress.animateTo(1f, motion.openSpatial) }
@@ -277,7 +257,7 @@ public fun MochiPopoverBox(
     BackHandler(enabled = expanded) { dismiss() }
 
     val trackAnchor = expanded || visible
-    SideEffect { anchor.tracking = trackAnchor }
+    SideEffect { anchorTracker.tracking = trackAnchor }
 
     if (visible) {
         val baseColors = MochiDropdownDefaults.dropdownColors(
@@ -295,11 +275,14 @@ public fun MochiPopoverBox(
             ).copy(panelCornerRadius = MochiPopoverDefaults.CornerRadius, buttonCornerRadius = anchorCornerRadius)
         }
         val needsBackdrop = glassOn(GlassRole.Menu) || glassOn(GlassRole.Control)
-        InWindowOverlay(leaving = { !currentExpanded }, needsBackdrop = needsBackdrop) {
+        val leaving = remember { { !currentExpanded } }
+        val onDismiss = remember { { dismiss() } }
+        val onMeasure = remember { { if (!measured) measured = true } }
+        InWindowOverlay(leaving = leaving, needsBackdrop = needsBackdrop) {
             PopoverOverlay(
-                anchorOnScreen = { anchor.observed() },
+                anchorOnScreen = anchorObservedProvider,
                 progress = progress,
-                effects = { effects.value },
+                effects = effectsProvider,
                 style = style,
                 colors = colors,
                 width = width,
@@ -307,11 +290,26 @@ public fun MochiPopoverBox(
                 arrow = arrow,
                 elastic = if (reduceMotion) 0f else 1f,
                 contentPadding = contentPadding,
-                onDismiss = { dismiss() },
-                onMeasure = { measured = true },
+                onDismiss = onDismiss,
+                onMeasure = onMeasure,
                 content = popover,
             )
         }
+    }
+}
+
+private class SingleBlobMetaballCache {
+    private var lastPanel: Rect = Rect.Zero
+    private var lastRadius: Float = -1f
+    private var cached: MochiMetaballFrame? = null
+
+    fun get(panel: Rect, radius: Float): MochiMetaballFrame {
+        val prev = cached
+        if (prev != null && panel == lastPanel && radius == lastRadius) return prev
+        lastPanel = panel
+        lastRadius = radius
+        val blob = MochiBlob(panel, radius)
+        return MochiMetaballFrame(blob, blob, 0f).also { cached = it }
     }
 }
 
@@ -342,9 +340,13 @@ private fun PopoverOverlay(
     val metaColors = remember(style) {
         MochiMetaballColors(style.buttonColor, style.panelColor, style.shadowColor)
     }
+    val panelIsDark = remember(colors.panel) { colors.panel.luminance() < 0.5f }
     val singleBlob = !cover && !colors.anchor.isSpecified
+    val singleBlobCache = remember { SingleBlobMetaballCache() }
+    val shadowCache = remember { MenuShadowCache() }
     val arrowPath = remember { Path() }
     val clipShapeCache = remember { PanelClipShapeCache() }
+    val arrowHalfPx = with(density) { MochiPopoverDefaults.ArrowHalfWidth.toPx() }
 
     Box(
         Modifier
@@ -352,8 +354,10 @@ private fun PopoverOverlay(
             .pointerInput(Unit) { detectTapGestures { onDismiss() } }
             .windowInsetsPadding(horizontalSafeInsets())
             .onGloballyPositioned {
-                origin = it.positionInWindow() + view.windowOriginOnScreen()
-                containerSize = it.size.toSize()
+                val nextOrigin = it.positionInWindow() + view.windowOriginOnScreen()
+                val nextSize = it.size.toSize()
+                if (origin != nextOrigin) origin = nextOrigin
+                if (containerSize != nextSize) containerSize = nextSize
             },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
@@ -395,30 +399,25 @@ private fun PopoverOverlay(
                 )
             }
         }
-        val frame = { frameState.value }
+        val frame = remember(frameState) { { frameState.value } }
         val shadows = MochiTheme.shadows
 
-        // 主题有菜单玻璃（menuGlass）且浮层底下有页面录制时，面板画成玻璃（随展开淡入）；玻璃面板不画纯色的小箭头
         val glass = rememberGlassFill(GlassRole.Menu)
         if (glass != null) PopoverGlassMotion(progress)
         Spacer(
             Modifier
                 .fillMaxSize()
-                // 锚点不归弹出层管（单团、不融色）：面板从锚点大小长出时若一开始就不透明，
-                // 会先盖出一块锚点形状的实色块；开头一小段淡入，收起时同样淡出
                 .graphicsLayer { if (singleBlob) alpha = smoothstep(0f, 0.3f, progress.value) }
                 .drawBehind {
-                    val gAlpha = if (glass != null) smoothstep(0f, 0.6f, progress.value) else 0f
-                    // 玻璃已完全不透明覆盖面板且无箭头时提前短路，跳过不可见的融球 saveLayer 与 AGSL
+                    val v = progress.value
+                    val gAlpha = if (glass != null) smoothstep(0f, 0.6f, v) else 0f
                     if (glass != null && gAlpha >= 0.999f) return@drawBehind
                     val f = frame()
-                    val cl = progress.value.coerceIn(0f, 1f)
-                    val dark = colors.panel.luminance() < 0.5f
-                    val shadowVis = smoothstep(0f, 0.35f, progress.value) * (1f - gAlpha)
-                    val shadow = lerp(shadows.rest, shadows.floating, cl).resolve(this, dark, shadowVis)
+                    val cl = v.coerceIn(0f, 1f)
+                    val shadowVis = smoothstep(0f, 0.35f, v) * (1f - gAlpha)
+                    val shadow = shadowCache.resolve(shadows.rest, shadows.floating, cl, this, panelIsDark, shadowVis)
                     val mf = if (singleBlob) {
-                        val blob = MochiBlob(f.panel, f.panelRadius)
-                        MochiMetaballFrame(blob, blob, 0f)
+                        singleBlobCache.get(f.panel, f.panelRadius)
                     } else {
                         f.metaball
                     }
@@ -436,16 +435,14 @@ private fun PopoverOverlay(
                     if (arrowH > 0f && glass == null) {
                         val a = smoothstep(0.55f, 1f, cl)
                         if (a > 0f) {
-                            val half = MochiPopoverDefaults.ArrowHalfWidth.toPx()
-                            val x = popoverArrowX(anchor, f.panel, f.panelRadius, half)
+                            val x = popoverArrowX(anchor, f.panel, f.panelRadius, arrowHalfPx)
                             val baseY = if (upward) f.panel.bottom - 0.5f else f.panel.top + 0.5f
                             val tipY = if (upward) baseY + arrowH else baseY - arrowH
                             arrowPath.reset()
-                            arrowPath.moveTo(x - half, baseY)
-                            // 尖端略圆：两条边在尖端前用二次曲线收拢
-                            arrowPath.lineTo(x - half * 0.22f, lerpY(baseY, tipY, 0.85f))
-                            arrowPath.quadraticTo(x, tipY, x + half * 0.22f, lerpY(baseY, tipY, 0.85f))
-                            arrowPath.lineTo(x + half, baseY)
+                            arrowPath.moveTo(x - arrowHalfPx, baseY)
+                            arrowPath.lineTo(x - arrowHalfPx * 0.22f, lerpY(baseY, tipY, 0.85f))
+                            arrowPath.quadraticTo(x, tipY, x + arrowHalfPx * 0.22f, lerpY(baseY, tipY, 0.85f))
+                            arrowPath.lineTo(x + arrowHalfPx, baseY)
                             arrowPath.close()
                             drawPath(arrowPath, colors.panel, alpha = a)
                         }
@@ -454,7 +451,6 @@ private fun PopoverOverlay(
         )
 
         val pivot = TransformOrigin(0.5f, if (upward) 1f else 0f)
-        // 面板玻璃移出内容 clip = true 裁剪盒之外，避免切掉液态玻璃外投影与 G2 超圆肩部高光
         if (glass != null) {
             val sweep = remember(anchor, target) {
                 anchor.unionWith(target).inflate(0.12f * max(target.width, target.height))
@@ -478,7 +474,6 @@ private fun PopoverOverlay(
                 }
             }
         }
-        // 动画期间仅量化尺寸以复用裁剪路径，始终保持 G2 连续圆角。
         Box(
             Modifier
                 .fillMaxSize()
@@ -500,7 +495,6 @@ private fun PopoverOverlay(
                     Modifier
                         .absoluteOffset { target.topLeft.round() }
                         .size(target.width.toDp(), target.height.coerceAtLeast(1f).toDp())
-                        // 面板里没被内容接住的点按不算「点外面」
                         .pointerInput(Unit) { detectTapGestures { } }
                         .graphicsLayer {
                             val f = frame()
@@ -508,11 +502,10 @@ private fun PopoverOverlay(
                             val moving = progress.isRunning || progress.value < 0.999f || ev < 0.999f
                             alpha = ev
                             val s = 0.94f + 0.06f * ev
-                            // 开合全程锁定 Offscreen，避免欠阻尼弹簧跨越 scale = 1.0 时中途切换光栅化策略引起文字抖动
-                            compositingStrategy = if (moving || abs(s - 1f) > 0.002f) {
-                                CompositingStrategy.Offscreen
-                            } else {
-                                nestedLayerAlphaStrategy
+                            compositingStrategy = when {
+                                ev <= 0.0005f -> CompositingStrategy.Auto
+                                moving || abs(s - 1f) > 0.002f -> CompositingStrategy.Offscreen
+                                else -> nestedLayerAlphaStrategy
                             }
                             scaleX = s
                             scaleY = s
@@ -527,7 +520,8 @@ private fun PopoverOverlay(
                                 .fillMaxWidth()
                                 .verticalScroll(rememberScrollState())
                                 .onSizeChanged {
-                                    contentHeight = it.height.toFloat()
+                                    val h = it.height.toFloat()
+                                    if (contentHeight != h) contentHeight = h
                                     onMeasure()
                                 }
                                 .padding(contentPadding),

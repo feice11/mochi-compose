@@ -10,6 +10,7 @@ import kotlin.math.max
 import kotlin.math.min
 import ui.feice.mochi.effect.glow.GLOW_AGSL
 import ui.feice.mochi.effect.glow.GLOW_UNIFORMS
+import ui.feice.mochi.shape.G2Corner
 import ui.feice.mochi.shape.g2Corner
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
@@ -130,9 +131,16 @@ float soft(float d, float sigma) {
 }
 """ + GLOW_AGSL + """
 half4 main(float2 fc) {
-    float db = sdG2(fc, uBtnCenter, uBtnHalf, uBtnCorner);
-    float dp = sdG2(fc, uPanCenter, uPanHalf, uPanCorner);
-    float d = mochiUnion(db, dp, fc);
+    float2 qHull = abs(fc - uHullCenter) - uHullHalf;
+    bool nearHull = max(qHull.x, qHull.y) < 1.0;
+    float db = 2.0;
+    float dp = 2.0;
+    float d = 2.0;
+    if (nearHull) {
+        db = sdG2(fc, uBtnCenter, uBtnHalf, uBtnCorner);
+        dp = sdG2(fc, uPanCenter, uPanHalf, uPanCorner);
+        d = mochiUnion(db, dp, fc);
+    }
 
     float4 shc = float4(uShadowColor);
     float4 shadow = float4(0.0);
@@ -156,10 +164,11 @@ half4 main(float2 fc) {
             float n = fract(52.9829189 * fract(dot(fc, float2(0.06711056, 0.00583715)))) - 0.5;
             sa = clamp(sa * shc.a + n / 255.0, 0.0, 1.0);
             shadow = float4(shc.rgb * sa, sa);
-            if (uTranslucent > 0.5) shadow *= 1.0 - clamp(0.5 - d, 0.0, 1.0);
+            if (nearHull && uTranslucent > 0.5) shadow *= 1.0 - clamp(0.5 - d, 0.0, 1.0);
         }
     }
 
+    if (!nearHull) return half4(shadow);
     // 平滑并集只在 |db - dp| < uK 的带内改变轮廓。带外保留路径的抗锯齿，
     // 避免近似距离场在两块本体的外侧画出普通圆弧。带内向本体多伸 1.5px 消除接缝。
     float overlap = uK - abs(db - dp);
@@ -277,6 +286,7 @@ internal class MetaballShaders {
         needUnder: Boolean = true,
         needBody: Boolean = true,
         needFill: Boolean = true,
+        precomputedPanCorner: G2Corner? = null,
     ) {
         val clampedGlow = glow.coerceIn(0f, 1f)
         val clampedGlowR = max(glowRadius, 1f)
@@ -288,7 +298,7 @@ internal class MetaballShaders {
             val a = f.a.rect
             val b = f.b.rect
             val bc = g2Corner(f.a.cornerRadius, a.width / 2f, a.height / 2f, smoothing)
-            val pc = g2Corner(f.b.cornerRadius, b.width / 2f, b.height / 2f, smoothing)
+            val pc = precomputedPanCorner ?: g2Corner(f.b.cornerRadius, b.width / 2f, b.height / 2f, smoothing)
             val btnCx = a.center.x
             val btnCy = a.center.y
             val btnHw = max(a.width / 2f, 0.5f)

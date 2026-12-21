@@ -25,11 +25,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -155,12 +162,17 @@ public fun MochiTitleBar(
         val currentBg by rememberUpdatedState(background)
         val currentBgProgress by rememberUpdatedState(backgroundProgress)
         val currentTintScale by rememberUpdatedState(tintScale)
-        val solidOpaque by remember(tintScale) {
-            derivedStateOf {
-                tintScale >= 0.999f && currentBg.alpha >= 0.999f && currentBgProgress() >= 0.999f
-            }
+        val mayNeedSolid = under == null || tintScale >= 0.999f
+        val solidOpaque = if (under != null && tintScale >= 0.999f) {
+            remember(tintScale) {
+                derivedStateOf {
+                    currentBg.alpha >= 0.999f && currentBgProgress() >= 0.999f
+                }
+            }.value
+        } else {
+            false
         }
-        val solidSource = rememberSolidBackdrop { currentBg }.source
+        val solidSource = if (mayNeedSolid) rememberSolidBackdrop { currentBg }.source else null
         val underTintSource = if (under != null) {
             val tintProvider = remember {
                 {
@@ -180,7 +192,7 @@ public fun MochiTitleBar(
             null
         }
         if (underTintSource != null) {
-            if (solidOpaque) solidSource else underTintSource
+            if (solidOpaque && solidSource != null) solidSource else underTintSource
         } else if (background.alpha > 0.001f) {
             solidSource
         } else {
@@ -194,6 +206,11 @@ public fun MochiTitleBar(
     val density = LocalDensity.current
     val verticalShiftPx = with(density) { DesktopVerticalShift.toPx() }
     val shiftMaskSpanPx = with(density) { 8.dp.toPx() }
+    val needsDesktopVertical = if (nav != null && navEntry != null) {
+        remember(nav, navEntry) { derivedStateOf { hasActiveDesktopVerticalShift(nav, navEntry) } }.value
+    } else {
+        false
+    }
     val contentShiftY = remember(nav, navEntry, verticalShiftPx) {
         {
             if (nav != null && navEntry != null) desktopVerticalContentShiftY(nav, navEntry, verticalShiftPx) else 0f
@@ -206,12 +223,21 @@ public fun MochiTitleBar(
         }
     }
     val currentBgProg by rememberUpdatedState(backgroundProgress)
-    val effectiveBgProgress = remember(contentShiftY, shiftMaskSpanPx) {
-        {
-            val shiftUp = -contentShiftY()
-            val mask = if (shiftUp > 0f && shiftMaskSpanPx > 0f) smoothstep(0f, shiftMaskSpanPx, shiftUp) else 0f
-            maxOf(currentBgProg(), mask)
+    val effectiveBgProgress = if (nav != null && navEntry != null) {
+        remember(contentShiftY, shiftMaskSpanPx) {
+            {
+                val shiftUp = -contentShiftY()
+                val mask = if (shiftUp > 0f && shiftMaskSpanPx > 0f) smoothstep(0f, shiftMaskSpanPx, shiftUp) else 0f
+                maxOf(currentBgProg(), mask)
+            }
         }
+    } else {
+        backgroundProgress
+    }
+    val counterShiftModifier = if (nav != null && navEntry != null) {
+        Modifier.then(TitleBarCounterShiftElement(nav, navEntry))
+    } else {
+        Modifier
     }
     val edgeFade = Modifier.mochiScrollEdgeFade(background, alpha = effectiveBgProgress)
     val providedGlassSources = remember(currentGlassSources, barSource) {
@@ -220,7 +246,7 @@ public fun MochiTitleBar(
     Box(
         modifier
             .fillMaxWidth()
-            .graphicsLayer { translationY = counterShiftY() }
+            .then(counterShiftModifier)
             .then(edgeFade)
             .windowInsetsPadding(horizontalSafeInsets()),
     ) {
@@ -231,10 +257,77 @@ public fun MochiTitleBar(
                 LocalGlassSources provides providedGlassSources,
                 LocalMochiGlassShadow provides backgroundProgress,
             ) {
-                TitleBarRow(title, subtitle, navigationIcon, actions, barHeight, titleProgress, desktopVis, textColor, subColor)
+                TitleBarRow(
+                    title = title,
+                    subtitle = subtitle,
+                    navigationIcon = navigationIcon,
+                    actions = actions,
+                    barHeight = barHeight,
+                    titleProgress = titleProgress,
+                    desktopVis = desktopVis,
+                    needsDesktopBlur = needsDesktopVertical,
+                    textColor = textColor,
+                    subColor = subColor,
+                )
             }
         } else {
-            TitleBarRow(title, subtitle, null, null, barHeight, titleProgress, desktopVis, textColor, subColor)
+            TitleBarRow(
+                title = title,
+                subtitle = subtitle,
+                navigationIcon = null,
+                actions = null,
+                barHeight = barHeight,
+                titleProgress = titleProgress,
+                desktopVis = desktopVis,
+                needsDesktopBlur = needsDesktopVertical,
+                textColor = textColor,
+                subColor = subColor,
+            )
+        }
+    }
+}
+
+private fun hasActiveDesktopVerticalShift(nav: MochiNavigator, e: MochiNavEntry): Boolean {
+    val top = nav.entries.lastOrNull() ?: return false
+    val slideChainActive = (top.source == null && nav.under(top) != null) ||
+        (e.source == null && nav.under(e) != null && e.inTransition)
+    if (!slideChainActive) return false
+    val above = nav.above(e)?.takeIf { it.source == null }
+    if (above != null && nav.effectiveTransition(above) == MochiPageTransition.DesktopVertical) return true
+    if (nav.under(e) != null && e.source == null && nav.effectiveTransition(e) == MochiPageTransition.DesktopVertical) return true
+    return false
+}
+
+private data class TitleBarCounterShiftElement(val nav: MochiNavigator, val entry: MochiNavEntry) :
+    ModifierNodeElement<TitleBarCounterShiftNode>() {
+    override fun create(): TitleBarCounterShiftNode = TitleBarCounterShiftNode(nav, entry)
+
+    override fun update(node: TitleBarCounterShiftNode) {
+        node.nav = nav
+        node.entry = entry
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "titleBarCounterShift"
+    }
+}
+
+/** 仅在 DesktopVertical 激活期间按需挂载硬件图层施加反向位移补偿，常规侧推、卡片变形与静止态零 GraphicsLayer 分配 */
+private class TitleBarCounterShiftNode(var nav: MochiNavigator, var entry: MochiNavEntry) :
+    Modifier.Node(),
+    LayoutModifierNode {
+    private val layerBlock: GraphicsLayerScope.() -> Unit = {
+        translationY = -desktopVerticalContentShiftY(nav, entry, DesktopVerticalShift.toPx())
+    }
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val p = measurable.measure(constraints)
+        return layout(p.width, p.height) {
+            if (hasActiveDesktopVerticalShift(nav, entry)) {
+                p.placeWithLayer(0, 0, layerBlock = layerBlock)
+            } else {
+                p.place(0, 0)
+            }
         }
     }
 }
@@ -248,14 +341,20 @@ private fun TitleBarRow(
     barHeight: Dp,
     titleProgress: () -> Float,
     desktopVis: () -> Float,
+    needsDesktopBlur: Boolean,
     textColor: Color,
     subColor: Color,
 ) {
-    val transitionBlur = remember(desktopVis) {
-        {
-            val v = desktopVis().coerceIn(0f, 1f)
-            if (v >= 0.99f) 0.dp else (6f * (1f - v)).dp
+    val desktopBlurModifier = if (needsDesktopBlur) {
+        val transitionBlur = remember(desktopVis) {
+            {
+                val v = desktopVis().coerceIn(0f, 1f)
+                if (v >= 0.99f) 0.dp else (6f * (1f - v)).dp
+            }
         }
+        Modifier.mochiBlur(radius = transitionBlur)
+    } else {
+        Modifier
     }
     Layout(
         modifier = Modifier
@@ -272,7 +371,7 @@ private fun TitleBarRow(
             Column(
                 Modifier
                     .mochiBlurReveal(titleProgress, rise = 6.dp)
-                    .mochiBlur(radius = transitionBlur),
+                    .then(desktopBlurModifier),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // 标题换了（切换对话、改名）原地模糊替换，不瞬切

@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.layout.Layout
@@ -287,7 +288,43 @@ public fun <T> MochiBlurCrossfade(
         },
         modifier = modifier,
     ) { measurables, constraints ->
+        val count = measurables.size
+        if (count == 0) {
+            return@Layout layout(constraints.minWidth, constraints.minHeight) {}
+        }
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        if (count == 1) {
+            val pl = measurables[0].measure(loose)
+            val lw = pl.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+            val lh = pl.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+            return@Layout layout(lw, lh) {
+                val o = contentAlignment.align(IntSize(pl.width, pl.height), IntSize(lw, lh), layoutDirection)
+                pl.place(o)
+            }
+        }
+        if (count == 2) {
+            val pl0 = measurables[0].measure(loose)
+            val pl1 = measurables[1].measure(loose)
+            val w: Int
+            val h: Int
+            if (pl0.width == pl1.width && pl0.height == pl1.height) {
+                w = pl0.width
+                h = pl0.height
+            } else {
+                val p0 = slots.getOrNull(0)?.p?.value?.coerceIn(0f, 1f) ?: 0f
+                val p1 = slots.getOrNull(1)?.p?.value?.coerceIn(0f, 1f) ?: 0f
+                val sp = p0 + p1
+                w = if (sp > 0.001f) ((pl0.width * p0 + pl1.width * p1) / sp).roundToInt() else 0
+                h = if (sp > 0.001f) ((pl0.height * p0 + pl1.height * p1) / sp).roundToInt() else 0
+            }
+            val lw = w.coerceIn(constraints.minWidth, constraints.maxWidth)
+            val lh = h.coerceIn(constraints.minHeight, constraints.maxHeight)
+            return@Layout layout(lw, lh) {
+                val container = IntSize(lw, lh)
+                pl0.place(contentAlignment.align(IntSize(pl0.width, pl0.height), container, layoutDirection))
+                pl1.place(contentAlignment.align(IntSize(pl1.width, pl1.height), container, layoutDirection))
+            }
+        }
         val placeables = measurables.map { it.measure(loose) }
         val w: Int
         val h: Int
@@ -412,32 +449,34 @@ private class BlurSlotTransformElement<T>(val slot: BlurSlot<T>, val transition:
 private class BlurSlotTransformNode<T>(var slot: BlurSlot<T>, var transition: MochiBlurTransition) :
     Modifier.Node(),
     LayoutModifierNode {
+    private val layerBlock: GraphicsLayerScope.() -> Unit = {
+        val s = slot
+        val tr = transition
+        val p = s.p.value.coerceIn(0f, 1f)
+        val a = slotBlurAlpha(p)
+        val blur = layerBlur(s, tr)
+        val delegatedToBlurLayer = !needsGlBlur && (tr.overflow > 0.dp || continuousBlurRadius(blur.toPx()) > 0f)
+        if (delegatedToBlurLayer) {
+            this.alpha = 1f
+        } else {
+            mochiBlurAlpha(a, blur, continuous = true)
+        }
+        // 缩放和位移用没截断的进度：带微回弹的预设（Appear / Counter）收尾弹性体现在几何变换上，透明度与模糊照样截断
+        val raw = s.p.value
+        val hiddenScale = s.hiddenScale
+        val k = hiddenScale + (1f - hiddenScale) * raw
+        scaleX = k
+        scaleY = k
+        translationY = s.sign * (1f - raw) * tr.slide * size.height
+    }
+
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val pl = measurable.measure(constraints)
         return layout(pl.width, pl.height) {
-            val s = slot
-            if (!s.active) {
+            if (!slot.active) {
                 pl.place(0, 0)
             } else {
-                pl.placeWithLayer(0, 0) {
-                    val tr = transition
-                    val p = s.p.value.coerceIn(0f, 1f)
-                    val a = slotBlurAlpha(p)
-                    val blur = layerBlur(s, tr)
-                    val delegatedToBlurLayer = !needsGlBlur && (tr.overflow > 0.dp || continuousBlurRadius(blur.toPx()) > 0f)
-                    if (delegatedToBlurLayer) {
-                        this.alpha = 1f
-                    } else {
-                        mochiBlurAlpha(a, blur, continuous = true)
-                    }
-                    // 缩放和位移用没截断的进度：带微回弹的预设（Appear / Counter）收尾弹性体现在几何变换上，透明度与模糊照样截断
-                    val raw = s.p.value
-                    val hiddenScale = s.hiddenScale
-                    val k = hiddenScale + (1f - hiddenScale) * raw
-                    scaleX = k
-                    scaleY = k
-                    translationY = s.sign * (1f - raw) * tr.slide * size.height
-                }
+                pl.placeWithLayer(0, 0, layerBlock = layerBlock)
             }
         }
     }

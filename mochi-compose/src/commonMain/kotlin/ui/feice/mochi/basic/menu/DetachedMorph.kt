@@ -30,20 +30,24 @@ import ui.feice.mochi.utils.smoothstep
  * 下沉和抬起是单独的冲量，所以中途打断会带着速度接着走。盖住入口（包裹）的开合见 DropdownMorph。
  */
 
-// 按 iOS 菜单拟合的刚度和阻尼比。水滴收回比托盘展开慢，圆角独立跟随。
 private val TraySpring = spring(0.754f, 400f, 0.001f)
 private val DropSpring = spring(0.8f, 165f, 0.005f)
 private val CornerSpring = spring(0.75f, 324f, 0.003f)
 
 /**
  * 临界阻尼弹簧受到初速 e / τ 的冲量后，在 τ 秒恰好达到 1，然后自然回落。
- * 保留原拟合的各个峰值与形状，不用主弹簧的速度同时驱动下沉、抬升和圆角。
  */
 private class MenuImpulse(peakSeconds: Float, private val sharpness: Float) {
     private val state = MochiSpringState(0f)
     private val spec = spring(1f, 1f / (peakSeconds * peakSeconds), 0.01f)
     private val kick = E.toFloat() / peakSeconds
-    val value: Float get() = state.value.coerceIn(0f, 1f).pow(sharpness)
+    val value: Float
+        get() {
+            val v = state.value
+            if (v <= 0f) return 0f
+            if (v >= 1f) return 1f
+            return v.pow(sharpness)
+        }
 
     suspend fun run(amount: Float) {
         val speed = if (amount > 0f) max(state.velocity, kick * amount * (1f - state.value)) else state.velocity
@@ -86,7 +90,6 @@ internal class MenuMorphResponse(initial: Float = 0f) {
                 launch { lift.run(if (expanded) 0f else remaining) }
             }
             launch {
-                // 托盘先形成胶囊，再收小圆角。以实际伸展量触发，慢帧和中途反向都无需补时。
                 if (expanded && corners.value == 0f) {
                     while (spatial.value < 0.38f) withFrameNanos { }
                 }
@@ -94,7 +97,6 @@ internal class MenuMorphResponse(initial: Float = 0f) {
             }
             launch { effects.animateTo(end, if (expanded) TraySpring else MochiMotionTokens.QuickSettle) }
             spatial.animateTo(end, if (expanded) TraySpring else DropSpring)
-            // 主体落定后不让不可见的冲量尾段延长浮层的生命期。取消整个过渡时保留所有轴。
             impulses.cancelAndJoin()
             opening.reset()
             closing.reset()
@@ -116,7 +118,6 @@ internal fun detachedMorphFrame(
 ): MorphFrame {
     val progress = spatial.coerceAtLeast(0f)
     val settled = progress.coerceAtMost(1f)
-    // 展开时内容与托盘同步。收回时内容先退，完全透明后不能留下子菜单文字残影。
     val reveal = effects.coerceIn(0f, 1f) * (1f - smoothstep(0f, 0.16f, settled - effects) * (1f - smoothstep(0.14f, 0.32f, effects)))
     val openingDip = response.openingDip
     val closingDip = response.closingDip
@@ -131,13 +132,16 @@ internal fun detachedMorphFrame(
     val dip = sign(toCard) * density * (openDepth * openingDip + closeDepth * closingDip)
     val beyond = beyondRound(anchor)
     val left = (1f - progress).coerceIn(0f, 1f)
-    val center = Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress) + dip)
-    val rawPlatter = rectAt(center, max(0f, card.width * scale + beyond.width * left), max(0f, height * scale + beyond.height * left))
-    val platter = if (minTop.isFinite() && card.top >= minTop - 0.5f && rawPlatter.top < minTop) {
-        val clampedBottom = max(minTop, rawPlatter.bottom)
-        Rect(rawPlatter.left, minTop, rawPlatter.right, clampedBottom)
+    val centerX = lerp(anchor.center.x, card.center.x, progress)
+    val centerY = lerp(anchor.center.y, card.center.y, progress) + dip
+    val platterW = max(0f, card.width * scale + beyond.width * left)
+    val platterH = max(0f, height * scale + beyond.height * left)
+    val rawTop = centerY - platterH * 0.5f
+    val rawBot = centerY + platterH * 0.5f
+    val platter = if (minTop.isFinite() && card.top >= minTop - 0.5f && rawTop < minTop) {
+        Rect(centerX - platterW * 0.5f, minTop, centerX + platterW * 0.5f, max(minTop, rawBot))
     } else {
-        rawPlatter
+        Rect(centerX - platterW * 0.5f, rawTop, centerX + platterW * 0.5f, rawBot)
     }
     val corners = cardRadius + card.width * CornersReachPerWidth * (1f - response.cornerProgress)
     val extent = lerp(1f, DropletShare, progress)
@@ -165,6 +169,7 @@ internal fun detachedMorphFrame(
     }
     val returning = max(closingDip, max(liftAmount, (settled - reveal).coerceAtLeast(0f)))
     val blur = lerp(OpenContentBlur, 8f, returning) * (1f - reveal)
+    val bump = 1.9f * openingDip
     return MorphFrame(
         platter = platter,
         radius = radius,
@@ -172,7 +177,7 @@ internal fun detachedMorphFrame(
         blend = blend,
         settled = settled,
         reveal = reveal,
-        blur = sqrt(blur * blur + (1.9f * openingDip).pow(2)),
+        blur = sqrt(blur * blur + bump * bump),
         contentScale = (platter.width / cw).coerceIn(0f, 1.2f),
         glyphAlpha = 1f,
         glyphBlur = 0f,
@@ -181,8 +186,7 @@ internal fun detachedMorphFrame(
 }
 
 /**
- * 分离式开合（长按预览 MochiContextMenu）：卡片不缩成水滴、原地不动；托盘从卡片靠近面板那一侧的一颗「种子」里长出来，
- * 曲线和融球颈和按钮的开合同一套。种子是卡片边上一颗胶囊，贴着卡片朝向面板的那条边。
+ * 分离式开合（长按预览 MochiContextMenu）：卡片不缩成水滴、原地不动；托盘从卡片靠近面板那一侧的一颗「种子」里长出来
  */
 internal fun detachSeed(card: Rect, panel: Rect, density: Float): Rect {
     val s = min(36f * density, min(card.width, card.height))
@@ -195,7 +199,7 @@ internal fun detachSeed(card: Rect, panel: Rect, density: Float): Rect {
     return rectAt(c, s, s)
 }
 
-/** 非包裹选择列表 / 弹出层：种子完全内嵌在入口按钮朝向面板的那一侧边缘内，首帧不探出按钮外，展开与收起沿着入口边缘平滑生长与回缩 */
+/** 非包裹选择列表 / 弹出层：种子完全内嵌在入口按钮朝向面板的那一侧边缘内 */
 internal fun anchorEdgeSeed(anchor: Rect, panel: Rect, density: Float): Rect {
     val s = min(36f * density, min(anchor.width, anchor.height))
     val half = s * 0.5f

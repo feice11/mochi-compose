@@ -4,6 +4,7 @@
 package ui.feice.mochi.list
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,17 +31,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -52,7 +55,7 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
@@ -69,8 +72,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sign
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ui.feice.mochi.anim.MochiMotionTokens
@@ -132,9 +135,7 @@ public fun MochiSwipeRow(
 ) {
     val density = LocalDensity.current
     val cardClip = LocalListCardClip.current
-    // 内容往左（负）/ 往右（正）挪了多少 px
-    val offset = remember { Animatable(0f) }
-    // armT / collapse / pulse 按需懒初始化：未发生全滑、删除或点击按钮前零额外 Animatable 分配
+    // offset / armT / collapse / pulse 全部按需懒初始化：未滑开的静止列表行零 Animatable / MutatorMutex 分配
     val anims = remember { SwipeRowAnims() }
     val itemInfo = remember(dividerInset, anims) { ListItemInfo(dividerInset, heightScale = { anims.collapseValue }) }
     // 触发反馈：那颗按钮轻轻鼓一下（0 → 1 → 0）；pulsed 记是哪一颗（右侧第 i 个 = −(i + 1)，左侧 = i + 1）
@@ -162,10 +163,13 @@ public fun MochiSwipeRow(
 
     fun close(velocity: Float = 0f, startOffset: Float? = null) {
         opened = false
-        scope.launch {
-            if (startOffset != null && offset.value != startOffset) offset.snapTo(startOffset)
-            offset.animateTo(0f, closeOffsetSpec, initialVelocity = velocity)
-        }
+        anims.launchOffsetAnim(
+            scope = scope,
+            target = 0f,
+            spec = closeOffsetSpec,
+            initialVelocity = velocity,
+            startOffset = startOffset,
+        )
         if (anims.hasArmT) {
             scope.launch { anims.obtainArmT().animateTo(0f, settle) }
         }
@@ -221,10 +225,13 @@ public fun MochiSwipeRow(
             try {
                 // 整行接着手速滑出去（第一个按钮跟着拉满），滑到大半时高度开始收起，收完才通知删除
                 launch { armT.animateTo(1f, settle) }
-                val slide = launch {
-                    if (startOffset != null && offset.value != startOffset) offset.snapTo(startOffset)
-                    offset.animateTo(side * widthHolder[0].toFloat(), closeOffsetSpec, initialVelocity = velocity)
-                }
+                val slide = anims.launchOffsetAnim(
+                    scope = this,
+                    target = side * widthHolder[0].toFloat(),
+                    spec = closeOffsetSpec,
+                    initialVelocity = velocity,
+                    startOffset = startOffset,
+                )
                 delay(140)
                 collapse.animateTo(0f, MochiMotionTokens.Settle)
                 slide.join()
@@ -259,31 +266,22 @@ public fun MochiSwipeRow(
     }
 
     // 静止态（99% 的列表行从不被左滑）不组合隐藏的操作胶囊按钮子树，仅在对应侧滑开时按需挂载
-    val showTrailing by remember { derivedStateOf { offset.value < 0f } }
-    val showLeading by remember { derivedStateOf { offset.value > 0f } }
+    val showTrailing by remember { derivedStateOf { anims.offsetValue < 0f } }
+    val showLeading by remember { derivedStateOf { anims.offsetValue > 0f } }
     val open = showTrailing || showLeading
 
     Layout(
         modifier = modifier
             .layoutId(itemInfo)
-            .onSizeChanged { widthHolder[0] = it.width }
             // 首末补白是这一行的可见区域；静止未滑开且未收起时跳过 clipRect，删除/滑开时裁到完整可见区域
-            .drawWithContent {
-                if (offset.value == 0f && anims.collapseValue >= 1f) {
-                    drawContent()
-                } else {
-                    clipRect(top = -itemInfo.extraTop, bottom = size.height + itemInfo.extraBottom) {
-                        this@drawWithContent.drawContent()
-                    }
-                }
-            }
+            .then(SwipeOuterClipElement(anims, itemInfo))
             .pointerInput(openPx, leadPx, fullSwipe, fullSwipeFraction) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (removing || performing[0]) return@awaitEachGesture
                     val tracker = VelocityTracker()
                     tracker.addPointerInputChange(down)
-                    val start = offset.value
+                    val start = anims.offsetValue
                     val wasOpened = opened
                     val startSide = when {
                         start < -0.5f -> -1
@@ -298,7 +296,7 @@ public fun MochiSwipeRow(
                     val activePointerId = down.id
                     while (true) {
                         val ev = awaitPointerEvent()
-                        val ch = ev.changes.firstOrNull { it.id == activePointerId }
+                        val ch = ev.changes.findById(activePointerId)
                         if (ch == null || !ch.pressed) {
                             // 打开时轻点非按钮区域 = 收回（点在操作按钮上时子级已消费 up，此处不抢）
                             if (wasOpened && ch != null && !ch.isConsumed) close()
@@ -331,37 +329,37 @@ public fun MochiSwipeRow(
                     }
                     SwipeRowGroup.opened(closeSelf)
                     opened = true
-                    // 单协程串行消费最新拖动目标，避免每帧 launch snapTo 与松手 animateTo 竞争 MutatorMutex 导致卡半开
+                    // 跟手拖动期间直接写入原始 Float 状态，消除每帧 Channel 装箱与 MutatorMutex 协程调度开销
+                    anims.cancelOffsetAnim()
                     var lastClamped = start
-                    val dragChannel = Channel<Float>(Channel.CONFLATED)
-                    val dragJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                        for (target in dragChannel) {
-                            offset.snapTo(target)
-                        }
-                    }
+                    val padding48Px = 48.dp.toPx()
+                    val pad32Px = 32.dp.toPx()
+                    val pad24Px = 24.dp.toPx()
+                    val pad16Px = 16.dp.toPx()
+                    val disarmMarginPx = FullSwipeDisarmMargin.toPx()
                     fun apply(r: Float) {
                         val prevClamped = lastClamped
                         val w = (if (widthHolder[0] > 0) widthHolder[0] else size.width).toFloat().coerceAtLeast(1f)
-                        val maxOpenPx = (w - 48.dp.toPx()).coerceAtLeast(0f)
+                        val maxOpenPx = (w - padding48Px).coerceAtLeast(0f)
                         val effOpenPx = min(openPx, maxOpenPx)
                         val effLeadPx = min(leadPx, maxOpenPx)
-                        val trailingArm = max(w * fullSwipeFraction, effOpenPx + 32.dp.toPx())
-                        val leadingArm = max(w * fullSwipeFraction, effLeadPx + 32.dp.toPx())
+                        val trailingArm = max(w * fullSwipeFraction, effOpenPx + pad32Px)
+                        val leadingArm = max(w * fullSwipeFraction, effLeadPx + pad32Px)
                         val canFullTrailing = fullSwipe && effOpenPx > 0f && trailingArm < w * 0.95f
                         val canFullLeading = fullSwipe && effLeadPx > 0f && leadingArm < w * 0.95f
                         val clamped = when {
-                            startSide < 0 && r > 0f -> if (leadPx > 0f) 0f else rubberBand(r, w, 16.dp.toPx())
-                            startSide > 0 && r < 0f -> if (openPx > 0f) 0f else -rubberBand(-r, w, 16.dp.toPx())
+                            startSide < 0 && r > 0f -> if (leadPx > 0f) 0f else rubberBand(r, w, pad16Px)
+                            startSide > 0 && r < 0f -> if (openPx > 0f) 0f else -rubberBand(-r, w, pad16Px)
                             gestureSide < 0 && r > 0f && leadPx > 0f -> 0f
                             gestureSide > 0 && r < 0f && openPx > 0f -> 0f
-                            r > 0f && effLeadPx == 0f -> rubberBand(r, w, 24.dp.toPx())
-                            r < 0f && effOpenPx == 0f -> -rubberBand(-r, w, 24.dp.toPx())
-                            !canFullTrailing && r < -effOpenPx -> -effOpenPx + rubberBand(r + effOpenPx, w, 32.dp.toPx())
-                            !canFullLeading && r > effLeadPx -> effLeadPx + rubberBand(r - effLeadPx, w, 32.dp.toPx())
+                            r > 0f && effLeadPx == 0f -> rubberBand(r, w, pad24Px)
+                            r < 0f && effOpenPx == 0f -> -rubberBand(-r, w, pad24Px)
+                            !canFullTrailing && r < -effOpenPx -> -effOpenPx + rubberBand(r + effOpenPx, w, pad32Px)
+                            !canFullLeading && r > effLeadPx -> effLeadPx + rubberBand(r - effLeadPx, w, pad32Px)
                             else -> r.coerceIn(-w, w)
                         }
                         lastClamped = clamped
-                        dragChannel.trySend(clamped)
+                        anims.setDirectOffset(clamped)
                         val sideOpenPx = if (clamped < 0f) {
                             effOpenPx
                         } else if (clamped > 0f) {
@@ -369,8 +367,7 @@ public fun MochiSwipeRow(
                         } else {
                             0f
                         }
-                        val armThreshold = max(w * fullSwipeFraction, sideOpenPx + 32.dp.toPx())
-                        val disarmMarginPx = FullSwipeDisarmMargin.toPx()
+                        val armThreshold = max(w * fullSwipeFraction, sideOpenPx + pad32Px)
                         val outward = abs(clamped) > abs(prevClamped)
                         val canArm = fullSwipe && sideOpenPx > 0f && armThreshold < w * 0.95f
                         val nowArmed = canArm && if (!armed) {
@@ -394,7 +391,7 @@ public fun MochiSwipeRow(
                         var completedDrag = false
                         while (true) {
                             val ev = awaitPointerEvent(PointerEventPass.Initial)
-                            val c = ev.changes.firstOrNull { it.id == activePointerId } ?: break
+                            val c = ev.changes.findById(activePointerId) ?: break
                             if (c.isConsumed) break
                             tracker.addPointerInputChange(c)
                             val stepDx = c.position.x - c.previousPosition.x
@@ -408,8 +405,6 @@ public fun MochiSwipeRow(
                                 break
                             }
                         }
-                        dragChannel.close()
-                        dragJob.cancel()
                         if (!completedDrag) return@awaitEachGesture
                         settledNormally = true
                         val v = tracker.calculateVelocity().x
@@ -434,7 +429,7 @@ public fun MochiSwipeRow(
                             return@awaitEachGesture
                         }
                         val w = (if (widthHolder[0] > 0) widthHolder[0] else size.width).toFloat().coerceAtLeast(1f)
-                        val maxOpenPx = (w - 48.dp.toPx()).coerceAtLeast(0f)
+                        val maxOpenPx = (w - padding48Px).coerceAtLeast(0f)
                         val effOpenPx = min(openPx, maxOpenPx)
                         val effLeadPx = min(leadPx, maxOpenPx)
                         // 甩得够快就按方向开合（往外甩打开、往回甩收起，滑了多远不管）；慢慢松手才按位置 + 速度投影判断。
@@ -448,26 +443,30 @@ public fun MochiSwipeRow(
                             effOpenPx > 0f && cur < 0f && toward -> {
                                 opened = true
                                 SwipeRowGroup.opened(closeSelf)
-                                scope.launch {
-                                    if (offset.value != cur) offset.snapTo(cur)
-                                    offset.animateTo(-effOpenPx, openOffsetSpec, initialVelocity = v)
-                                }
+                                anims.launchOffsetAnim(
+                                    scope = scope,
+                                    target = -effOpenPx,
+                                    spec = openOffsetSpec,
+                                    initialVelocity = v,
+                                    startOffset = cur,
+                                )
                             }
 
                             effLeadPx > 0f && cur > 0f && toward -> {
                                 opened = true
                                 SwipeRowGroup.opened(closeSelf)
-                                scope.launch {
-                                    if (offset.value != cur) offset.snapTo(cur)
-                                    offset.animateTo(effLeadPx, openOffsetSpec, initialVelocity = v)
-                                }
+                                anims.launchOffsetAnim(
+                                    scope = scope,
+                                    target = effLeadPx,
+                                    spec = openOffsetSpec,
+                                    initialVelocity = v,
+                                    startOffset = cur,
+                                )
                             }
 
                             else -> close(v, startOffset = cur)
                         }
                     } finally {
-                        dragChannel.close()
-                        dragJob.cancel()
                         if (!settledNormally && !removing) {
                             close(startOffset = lastClamped)
                         }
@@ -485,8 +484,8 @@ public fun MochiSwipeRow(
                 SwipeActions(
                     actions,
                     slotPx,
-                    revealed = { (-offset.value).coerceAtLeast(0f) },
-                    armT = { if (offset.value < 0f) anims.armTValue else 0f },
+                    revealed = { (-anims.offsetValue).coerceAtLeast(0f) },
+                    armT = { if (anims.offsetValue < 0f) anims.armTValue else 0f },
                     pulse = { pulseOf(-(it + 1)) },
                     heightScale = { anims.collapseValue },
                     itemInfo = itemInfo,
@@ -497,8 +496,8 @@ public fun MochiSwipeRow(
                 SwipeActions(
                     leadingActions,
                     slotPx,
-                    revealed = { offset.value.coerceAtLeast(0f) },
-                    armT = { if (offset.value > 0f) anims.armTValue else 0f },
+                    revealed = { anims.offsetValue.coerceAtLeast(0f) },
+                    armT = { if (anims.offsetValue > 0f) anims.armTValue else 0f },
                     pulse = { pulseOf(it + 1) },
                     heightScale = { anims.collapseValue },
                     itemInfo = itemInfo,
@@ -516,19 +515,8 @@ public fun MochiSwipeRow(
             }
             Box(
                 Modifier
-                    .then(SwipeOffsetElement(offset))
-                    .drawBehind {
-                        if (open) {
-                            drawRect(
-                                background,
-                                Offset(0f, -itemInfo.extraTop),
-                                Size(
-                                    size.width,
-                                    size.height * anims.collapseValue.coerceIn(0f, 1f) + itemInfo.extraTop + itemInfo.extraBottom,
-                                ),
-                            )
-                        }
-                    },
+                    .then(SwipeOffsetElement(anims))
+                    .then(SwipeForegroundBgElement(anims, itemInfo, background, open)),
             ) {
                 CompositionLocalProvider(LocalListRowGeometry provides itemInfo, content = content)
                 // 打开时盖一层接住轻点（收回），不让下面的行收到点击；开始收回的那一刻就撤掉
@@ -550,6 +538,7 @@ public fun MochiSwipeRow(
         // the card's measurement from laying out actions before it has resolved edge padding.
         val body = measurables.last().measure(constraints.copy(minHeight = 0))
         val rowWidth = constraints.constrainWidth(body.width)
+        widthHolder[0] = rowWidth
         itemInfo.fullHeight = body.height
         val rowHeight = (body.height * anims.collapseValue.coerceIn(0f, 1f)).roundToInt()
         val guides: Map<AlignmentLine, Int> = if (itemInfo.ownsVerticalInsets) {
@@ -596,17 +585,67 @@ private val ActionGap = 8.dp
 /** 胶囊上、下与外侧边界使用相同内缩。 */
 private val ActionInset = 8.dp
 
-/** 按需懒创建全滑、删除收起与触发脉动动画，静止列表行零额外 Animatable 分配 */
+private fun List<PointerInputChange>.findById(id: PointerId): PointerInputChange? {
+    for (i in 0 until size) {
+        val c = this[i]
+        if (c.id == id) return c
+    }
+    return null
+}
+
+/** 按需懒创建平移、全滑、删除收起与触发脉动动画，静止列表行零 Animatable / MutatorMutex 分配 */
 @Stable
 private class SwipeRowAnims {
+    private var liveOffset by mutableFloatStateOf(0f)
+    private var offsetAnim: Animatable<Float, AnimationVector1D>? = null
+    private var offsetJob: Job? = null
+
     private var armTAnim: Animatable<Float, AnimationVector1D>? by mutableStateOf(null)
     private var collapseAnim: Animatable<Float, AnimationVector1D>? by mutableStateOf(null)
     private var pulseAnim: Animatable<Float, AnimationVector1D>? by mutableStateOf(null)
 
+    val offsetValue: Float get() = liveOffset
     val hasArmT: Boolean get() = armTAnim != null
     val armTValue: Float get() = armTAnim?.value ?: 0f
     val collapseValue: Float get() = collapseAnim?.value ?: 1f
     val pulseValue: Float get() = pulseAnim?.value ?: 0f
+
+    fun cancelOffsetAnim() {
+        offsetJob?.cancel()
+        offsetJob = null
+    }
+
+    fun setDirectOffset(value: Float) {
+        if (liveOffset != value) liveOffset = value
+    }
+
+    fun launchOffsetAnim(
+        scope: CoroutineScope,
+        target: Float,
+        spec: AnimationSpec<Float>,
+        initialVelocity: Float = 0f,
+        startOffset: Float? = null,
+    ): Job {
+        offsetJob?.cancel()
+        val start = startOffset ?: liveOffset
+        if (start == target && initialVelocity == 0f) {
+            if (liveOffset != target) liveOffset = target
+            val completed = Job().apply { complete() }
+            offsetJob = completed
+            return completed
+        }
+        val anim = offsetAnim ?: Animatable(start).also { offsetAnim = it }
+        if (liveOffset != start) liveOffset = start
+        val job = scope.launch {
+            if (anim.value != start) anim.snapTo(start)
+            anim.animateTo(target, spec, initialVelocity = initialVelocity) {
+                liveOffset = value
+            }
+            liveOffset = anim.value
+        }
+        offsetJob = job
+        return job
+    }
 
     fun obtainArmT(): Animatable<Float, AnimationVector1D> = armTAnim ?: Animatable(0f).also { armTAnim = it }
 
@@ -615,11 +654,77 @@ private class SwipeRowAnims {
     fun obtainPulse(): Animatable<Float, AnimationVector1D> = pulseAnim ?: Animatable(0f).also { pulseAnim = it }
 }
 
-private data class SwipeOffsetElement(val offset: Animatable<Float, AnimationVector1D>) : ModifierNodeElement<SwipeOffsetNode>() {
-    override fun create(): SwipeOffsetNode = SwipeOffsetNode(offset)
+private data class SwipeOuterClipElement(val anims: SwipeRowAnims, val itemInfo: ListItemInfo) :
+    ModifierNodeElement<SwipeOuterClipNode>() {
+    override fun create(): SwipeOuterClipNode = SwipeOuterClipNode(anims, itemInfo)
+
+    override fun update(node: SwipeOuterClipNode) {
+        node.anims = anims
+        node.itemInfo = itemInfo
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiSwipeOuterClip"
+    }
+}
+
+private class SwipeOuterClipNode(var anims: SwipeRowAnims, var itemInfo: ListItemInfo) :
+    Modifier.Node(),
+    DrawModifierNode {
+    override fun ContentDrawScope.draw() {
+        if (anims.offsetValue == 0f && anims.collapseValue >= 1f) {
+            drawContent()
+        } else {
+            clipRect(top = -itemInfo.extraTop, bottom = size.height + itemInfo.extraBottom) {
+                this@draw.drawContent()
+            }
+        }
+    }
+}
+
+private data class SwipeForegroundBgElement(
+    val anims: SwipeRowAnims,
+    val itemInfo: ListItemInfo,
+    val background: Color,
+    val open: Boolean,
+) : ModifierNodeElement<SwipeForegroundBgNode>() {
+    override fun create(): SwipeForegroundBgNode = SwipeForegroundBgNode(anims, itemInfo, background, open)
+
+    override fun update(node: SwipeForegroundBgNode) {
+        node.anims = anims
+        node.itemInfo = itemInfo
+        node.background = background
+        node.open = open
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "mochiSwipeForegroundBg"
+    }
+}
+
+private class SwipeForegroundBgNode(var anims: SwipeRowAnims, var itemInfo: ListItemInfo, var background: Color, var open: Boolean) :
+    Modifier.Node(),
+    DrawModifierNode {
+    override fun ContentDrawScope.draw() {
+        if (open) {
+            drawRect(
+                background,
+                Offset(0f, -itemInfo.extraTop),
+                Size(
+                    size.width,
+                    size.height * anims.collapseValue.coerceIn(0f, 1f) + itemInfo.extraTop + itemInfo.extraBottom,
+                ),
+            )
+        }
+        drawContent()
+    }
+}
+
+private data class SwipeOffsetElement(val anims: SwipeRowAnims) : ModifierNodeElement<SwipeOffsetNode>() {
+    override fun create(): SwipeOffsetNode = SwipeOffsetNode(anims)
 
     override fun update(node: SwipeOffsetNode) {
-        node.offset = offset
+        node.anims = anims
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -627,21 +732,97 @@ private data class SwipeOffsetElement(val offset: Animatable<Float, AnimationVec
     }
 }
 
-private class SwipeOffsetNode(var offset: Animatable<Float, AnimationVector1D>) :
+private class SwipeOffsetNode(var anims: SwipeRowAnims) :
     Modifier.Node(),
     LayoutModifierNode {
-    private val layerBlock: GraphicsLayerScope.() -> Unit = { translationX = offset.value }
+    private val layerBlock: GraphicsLayerScope.() -> Unit = { translationX = anims.offsetValue }
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val p = measurable.measure(constraints)
         return layout(p.width, p.height) {
-            if (offset.value != 0f) {
+            if (anims.offsetValue != 0f) {
                 p.placeWithLayer(0, 0, layerBlock = layerBlock)
             } else {
                 p.place(0, 0)
             }
         }
     }
+}
+
+/**
+ * 同一帧内 Placement、文字缩放图层与按压形变共享操作胶囊按钮几何（4 个原始 Float/按钮），
+ * 彻底消除左滑每帧多次重复计算 swipeActionRect 与十余个 Rect 堆对象分配。
+ */
+private class SwipeFramesBuffer(val count: Int) {
+    // [left, top, right, bottom] * count
+    val coords = FloatArray(count * 4)
+    private var lastRowW = Float.NaN
+    private var lastVisualH = Float.NaN
+    private var lastRevealed = Float.NaN
+    private var lastArmT = Float.NaN
+    private var lastExtraTop = Float.NaN
+
+    fun update(
+        rowWidth: Float,
+        visualHeight: Float,
+        revealed: Float,
+        armT: Float,
+        extraTop: Float,
+        inset: Float,
+        gap: Float,
+        fromEnd: Boolean,
+        slotWidth: Float,
+    ) {
+        if (rowWidth == lastRowW &&
+            visualHeight == lastVisualH &&
+            revealed == lastRevealed &&
+            armT == lastArmT &&
+            extraTop == lastExtraTop
+        ) {
+            return
+        }
+        lastRowW = rowWidth
+        lastVisualH = visualHeight
+        lastRevealed = revealed
+        lastArmT = armT
+        lastExtraTop = extraTop
+
+        if (count <= 0 || rowWidth <= 0f || visualHeight <= 0f) {
+            coords.fill(0f)
+            return
+        }
+        val t = armT.coerceIn(0f, 1f)
+        val edge = min(inset, visualHeight / 2f)
+        val r = revealed.coerceIn(0f, rowWidth)
+        val space = (r - 2f * edge).coerceAtLeast(0f)
+        val between = min(gap * (1f - t), space / count)
+        val share = (space - between * (count - 1)).coerceAtLeast(0f) / count
+        val first = share * (1f + (count - 1) * t)
+        val other = share * (1f - t)
+        val baseFullHeight = (visualHeight - 2f * edge).coerceAtLeast(0f)
+        val open = ((r / (count * slotWidth).coerceAtLeast(1f) - 0.75f) / 0.25f).coerceIn(0f, 1f)
+        for (i in 0 until count) {
+            val width = if (i == 0) first else other
+            val start = edge + if (i == 0) 0f else first + between + (i - 1) * (other + between)
+            val fullHeight = baseFullHeight * if (i == 0) 1f else (1f - t)
+            val dotHeight = min(fullHeight, width)
+            val height = dotHeight + (fullHeight - dotHeight) * open
+            val left = if (fromEnd) rowWidth - start - width else start
+            val top = (visualHeight - height) / 2f - extraTop
+            val base = i * 4
+            coords[base] = left
+            coords[base + 1] = top
+            coords[base + 2] = left + width
+            coords[base + 3] = top + height
+        }
+    }
+
+    fun left(i: Int): Float = coords[i * 4]
+    fun top(i: Int): Float = coords[i * 4 + 1]
+    fun right(i: Int): Float = coords[i * 4 + 2]
+    fun bottom(i: Int): Float = coords[i * 4 + 3]
+    fun width(i: Int): Float = coords[i * 4 + 2] - coords[i * 4]
+    fun height(i: Int): Float = coords[i * 4 + 3] - coords[i * 4 + 1]
 }
 
 /**
@@ -671,24 +852,30 @@ private fun SwipeActions(
     val natural = slotPx - gap
     val n = actions.size
     val dimensions = remember { FloatArray(2) }
-    val cachedFrames = remember(n) { Array(n) { Rect.Zero } }
+    val framesBuf = remember(n) { SwipeFramesBuffer(n) }
     val cachedPlaceables = remember(n) { arrayOfNulls<Placeable>(n) }
     val shape = MochiCapsule
 
     fun visualHeight(): Float = dimensions[1] * heightScale().coerceIn(0f, 1f) + itemInfo.extraTop + itemInfo.extraBottom
 
-    fun frame(i: Int): Rect = swipeActionRect(
-        dimensions[0], visualHeight(), revealed(), n, i, armT(), inset, gap, fromEnd, slotPx,
-    ).translate(Offset(0f, -itemInfo.extraTop))
+    fun syncFrames(): Float {
+        val vh = visualHeight()
+        val rev = revealed()
+        val at = armT()
+        framesBuf.update(dimensions[0], vh, rev, at, itemInfo.extraTop, inset, gap, fromEnd, slotPx)
+        return vh
+    }
 
     Layout(
         content = {
-            actions.forEachIndexed { i, action ->
+            for (i in 0 until n) {
+                val action = actions[i]
                 SwipeActionButton(
                     action,
                     // 文字：随按钮长大淡入、放大；第一个拉满整行时贴着手指那一侧
                     labelAlpha = {
-                        val w = frame(i).width
+                        syncFrames()
+                        val w = framesBuf.width(i)
                         ((w - natural * 0.55f) / (natural * 0.4f)).coerceIn(0f, 1f)
                     },
                     labelBias = { if (i == 0) armT().coerceIn(0f, 1f) * (if (fromEnd) -1f else 1f) else 0f },
@@ -696,14 +883,16 @@ private fun SwipeActions(
                     pulse = { pulse(i) },
                     shape = shape,
                     bounds = {
-                        val f = frame(i)
-                        val h = visualHeight()
+                        val h = syncFrames()
+                        val fLeft = framesBuf.left(i)
+                        val fTop = framesBuf.top(i)
+                        val fRight = framesBuf.right(i)
                         val guard = min(inset / 2f, h / 2f)
                         Rect(
-                            max(guard, f.left - gap / 2f) - f.left,
-                            -itemInfo.extraTop + guard - f.top,
-                            min(dimensions[0] - guard, f.right + gap / 2f) - f.left,
-                            h - itemInfo.extraTop - guard - f.top,
+                            max(guard, fLeft - gap / 2f) - fLeft,
+                            -itemInfo.extraTop + guard - fTop,
+                            min(dimensions[0] - guard, fRight + gap / 2f) - fLeft,
+                            h - itemInfo.extraTop - guard - fTop,
                         )
                     },
                 ) { onPerform(action) }
@@ -716,19 +905,17 @@ private fun SwipeActions(
         layout(rowW, c.maxHeight) {
             // The card resolves first/last padding after measuring the body. Measure buttons
             // here, with those final insets, so their size and position update in the same pass.
+            syncFrames()
             val count = min(n, measurables.size)
             for (i in 0 until count) {
-                val f = frame(i)
-                cachedFrames[i] = f
-                cachedPlaceables[i] = measurables[i].measure(
-                    Constraints.fixed(f.width.roundToInt().coerceAtLeast(0), f.height.roundToInt().coerceAtLeast(0)),
-                )
+                val fw = framesBuf.width(i).roundToInt().coerceAtLeast(0)
+                val fh = framesBuf.height(i).roundToInt().coerceAtLeast(0)
+                cachedPlaceables[i] = measurables[i].measure(Constraints.fixed(fw, fh))
             }
             // 后面的先放：第一个（滑到底时拉满的那个）画在最上面
             for (i in count - 1 downTo 0) {
                 val p = cachedPlaceables[i] ?: continue
-                val f = cachedFrames[i]
-                p.place(f.left.roundToInt(), f.top.roundToInt())
+                p.place(framesBuf.left(i).roundToInt(), framesBuf.top(i).roundToInt())
             }
         }
     }

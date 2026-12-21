@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,7 +126,7 @@ public object MochiTabScaffoldDefaults {
      */
     @Composable
     public fun contentBottomPadding(): Dp {
-        val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val nav = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
         val bar = LocalMochiBottomBarInset.current
         return if (bar > 0.dp) maxOf(nav + EndPadding, bar + BarClearance) else nav + EndPadding
     }

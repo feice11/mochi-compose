@@ -280,11 +280,14 @@ private data class StretchyAnchorElement(val anchor: StretchyAnchor, val state: 
 private class StretchyAnchorNode(var anchor: StretchyAnchor, var state: MochiStretchyHeaderState?) :
     Modifier.Node(),
     GlobalPositionAwareModifierNode {
+    private var cachedViewport: LayoutCoordinates? = null
+
     override fun onAttach() {
         state?.attached = true
     }
 
     override fun onDetach() {
+        cachedViewport = null
         state?.attached = false
         anchor.pullPx = 0f
         state?.measuredPullPx = 0f
@@ -292,7 +295,7 @@ private class StretchyAnchorNode(var anchor: StretchyAnchor, var state: MochiStr
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (!coordinates.isAttached) return
-        val viewport = findScrollViewport(coordinates) ?: return
+        val viewport = cachedViewport?.takeIf { it.isAttached } ?: findScrollViewport(coordinates)?.also { cachedViewport = it } ?: return
         if (!viewport.isAttached) return
         val y = viewport.localPositionOf(coordinates, Offset.Zero).y
         val nextPull = y.coerceAtLeast(0f)
@@ -341,6 +344,7 @@ private class StretchyHeaderNode(
     private var localPullPx = 0f
     private var localScrollUpPx = 0f
     private var contentLayer: GraphicsLayer? = null
+    private var cachedViewport: LayoutCoordinates? = null
 
     private val invalidateCallback: () -> Unit = {
         if (isAttached) invalidateDraw()
@@ -368,6 +372,7 @@ private class StretchyHeaderNode(
     }
 
     override fun onDetach() {
+        cachedViewport = null
         if (anchor?.onInvalidate === invalidateCallback) anchor?.onInvalidate = null
         if (anchor == null) {
             state?.attached = false
@@ -380,7 +385,7 @@ private class StretchyHeaderNode(
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (anchor != null || !coordinates.isAttached) return
-        val viewport = findScrollViewport(coordinates) ?: return
+        val viewport = cachedViewport?.takeIf { it.isAttached } ?: findScrollViewport(coordinates)?.also { cachedViewport = it } ?: return
         if (!viewport.isAttached) return
         val y = viewport.localPositionOf(coordinates, Offset.Zero).y
         val nextPull = y.coerceAtLeast(0f)

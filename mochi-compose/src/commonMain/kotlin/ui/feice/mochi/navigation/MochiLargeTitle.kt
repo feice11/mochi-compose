@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -396,10 +395,11 @@ private fun ColumnBody(state: ScrollState, b: TitleBodyParams, content: @Composa
 
 @Composable
 private fun LazyBody(state: LazyListState, b: TitleBodyParams, content: LazyListScope.() -> Unit) {
-    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val density = LocalDensity.current
+    val status = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val bottom = MochiTabScaffoldDefaults.contentBottomPadding()
     // mochiListSection 的各行要跨过项间距连成一张卡片
-    val spacingPx = with(LocalDensity.current) { b.spacing.roundToPx() }
+    val spacingPx = with(density) { b.spacing.roundToPx() }
     // 内容不满一屏时末尾补一段，让列表至少比视口高 1px（iOS 的 alwaysBounceVertical）：
     // Compose 只在能滚时才把拖动交给越界效果，不补的话短列表拉不出回弹、也触发不了下拉刷新
     val fill by remember(state, spacingPx) {
@@ -460,6 +460,17 @@ private fun LazyBody(state: LazyListState, b: TitleBodyParams, content: LazyList
 private const val TitleHeaderKey = "mochi-title-header"
 private const val BounceFillKey = "mochi-bounce-fill"
 
+@Stable
+private class TitleHeaderMetrics {
+    /** 仅在惯性落点与停止吸附协程中按需读取，无需快照观察，消除首帧 onSizeChanged 快照写入 */
+    var headerPx: Int = 0
+    var titlePx: Int by mutableIntStateOf(0)
+    val onHeaderHeight: (Int) -> Unit = { headerPx = it }
+    val onTitleHeight: (Int) -> Unit = { if (titlePx != it) titlePx = it }
+}
+
+private val AlwaysFullTitleProgress: () -> Float = { 1f }
+
 @Composable
 private fun MochiTitleScaffold(
     title: String,
@@ -480,18 +491,32 @@ private fun MochiTitleScaffold(
     LocalMochiNavEntry.current?.pageBackground = background
     val density = LocalDensity.current
     val overscroll = rememberMochiOverscrollEffect()
-    var headerPx by remember { mutableIntStateOf(0) }
-    var titlePx by remember { mutableIntStateOf(0) }
-    // 大标题还露着多少：往上滚进顶栏下面时从 1 降到 0（绘制阶段读，不重组）
-    val titleVisible = remember(scroll) {
-        {
-            val t = titlePx.toFloat()
-            if (t <= 0f) 1f else 1f - smoothstep(t * 0.3f, t, scroll.value())
+    val metrics = remember { TitleHeaderMetrics() }
+    // 大标题还露着多少：往上滚进顶栏下面时从 1 降到 0；在展开端与完全收起端通过 derivedStateOf 截断无效图层与模糊重算
+    val titleVisible: () -> Float = remember(scroll, metrics) {
+        val titleFull = derivedStateOf {
+            val t = metrics.titlePx.toFloat()
+            t <= 0f || scroll.value() <= t * 0.3f
         }
+        val titleHidden = derivedStateOf {
+            val t = metrics.titlePx.toFloat()
+            t > 0f && scroll.value() >= t
+        }
+        val reader: () -> Float = {
+            if (titleFull.value) {
+                1f
+            } else if (titleHidden.value) {
+                0f
+            } else {
+                val t = metrics.titlePx.toFloat()
+                1f - smoothstep(t * 0.3f, t, scroll.value())
+            }
+        }
+        reader
     }
     val refresh = rememberMochiRefreshState(overscroll, scroll.list, onRefresh = onRefresh)
     // 顶栏下沿离屏幕顶多远：正文在这一段自己均匀模糊（主题有滚动边缘效果时）
-    val barBottom = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + barHeight
+    val barBottom = with(density) { WindowInsets.statusBars.getTop(this).toDp() } + barHeight
     val edgeFade = with(density) { 8.dp.toPx() }
     val pastEdge = remember(scroll, edgeFade) { derivedStateOf { edgeFade > 0f && scroll.value() >= edgeFade } }
     val scrollEdgeProgress: () -> Float = remember(scroll, edgeFade, pastEdge) {
@@ -510,10 +535,10 @@ private fun MochiTitleScaffold(
     }
     // 吸附到展开（0）还是收起（整个标题区，含搜索栏）：分界取顶栏小标题交接的中点（和 titleProgress 同一把尺），
     // 小标题已淡入一半、大标题基本退进顶栏时停下就收起，否则展开；看起来已收起却弹回展开的情况不再出现
-    val snapTarget = remember {
+    val snapTarget = remember(metrics) {
         { landing: Float ->
-            val limit = headerPx.toFloat()
-            val t = titlePx.toFloat()
+            val limit = metrics.headerPx.toFloat()
+            val t = metrics.titlePx.toFloat()
             val mid = if (t > 0f) (t * (BarTitleFadeFrom + 1f) / 2f).coerceAtMost(limit) else limit / 2f
             if (landing < mid) 0f else limit
         }
@@ -521,8 +546,8 @@ private fun MochiTitleScaffold(
     // 惯性阶段就改落点：滑动松手时预判惯性停在哪，落在标题区半中间就让惯性直接停到展开或收起，不先停住再起一段动画
     val baseFling = MochiScrollDefaults.flingBehavior()
     val fling = if (largeTitle) {
-        remember(baseFling, scroll, snapTarget) {
-            TitleSnapFling(baseFling, scroll.value, scroll.canScrollForward, scroll.maxScroll, { headerPx }, snapTarget)
+        remember(baseFling, scroll, snapTarget, metrics) {
+            TitleSnapFling(baseFling, scroll.value, scroll.canScrollForward, scroll.maxScroll, { metrics.headerPx }, snapTarget)
         }
     } else {
         baseFling
@@ -560,7 +585,7 @@ private fun MochiTitleScaffold(
                         }
                     }
                     if (currentLargeTitle) {
-                        val limit = headerPx
+                        val limit = metrics.headerPx
                         val v = scroll.value()
                         val maxS = scroll.maxScroll()
                         val atShortBottom = !scroll.canScrollForward() && maxS < limit
@@ -602,16 +627,29 @@ private fun MochiTitleScaffold(
             currentGlassSources.copy(page = barBackdrop ?: currentGlassSources.page, bar = bodySource ?: currentGlassSources.bar)
         }
     }
-    val titleProgress = remember(scroll, largeTitle) {
-        {
-            val t = titlePx.toFloat()
-            if (!largeTitle) {
-                1f
-            } else if (t <= 0f) {
-                0f
-            } else {
-                smoothstep(t * BarTitleFadeFrom, t, scroll.value())
+    val titleProgress: () -> Float = remember(scroll, largeTitle, metrics) {
+        if (!largeTitle) {
+            AlwaysFullTitleProgress
+        } else {
+            val barHidden = derivedStateOf {
+                val t = metrics.titlePx.toFloat()
+                t <= 0f || scroll.value() <= t * BarTitleFadeFrom
             }
+            val barFull = derivedStateOf {
+                val t = metrics.titlePx.toFloat()
+                t > 0f && scroll.value() >= t
+            }
+            val reader: () -> Float = {
+                if (barHidden.value) {
+                    0f
+                } else if (barFull.value) {
+                    1f
+                } else {
+                    val t = metrics.titlePx.toFloat()
+                    smoothstep(t * BarTitleFadeFrom, t, scroll.value())
+                }
+            }
+            reader
         }
     }
     val contentMaxWidth = LocalMochiContentMaxWidth.current
@@ -645,6 +683,7 @@ private fun MochiTitleScaffold(
                 refresh,
                 titleVisible,
                 overscroll,
+                metrics,
             ) {
                 if (!hasHeader) {
                     null
@@ -658,8 +697,8 @@ private fun MochiTitleScaffold(
                             refresh = refresh,
                             titleVisible = titleVisible,
                             overscroll = overscroll,
-                            onHeaderHeight = { headerPx = it },
-                            onTitleHeight = { titlePx = it },
+                            onHeaderHeight = metrics.onHeaderHeight,
+                            onTitleHeight = metrics.onTitleHeight,
                         )
                     }
                 }

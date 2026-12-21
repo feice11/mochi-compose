@@ -20,26 +20,26 @@ import ui.feice.mochi.utils.smoothstep
  * - [absorbing] 为 true 表示该形状正在被并入 [absorbInto] 或原地淡出，不抢占后续链式步骤的配对，并在槽位中排在主形状之后
  */
 internal class MorphShape(
-    val baseRect: Rect,
-    val rect: Rect,
-    val corner: Float,
-    val color: Color,
-    val alpha: Float,
-    val leading: Boolean,
-    val glass: GlassFill? = null,
-    val shadow: Float = 1f,
-    val swell: Float = 0f,
-    val cohesionShiftX: Float = 0f,
-    val contentScale: Float = 1f,
-    val neckRadiusDp: Float = 0f,
-    val neckReachDp: Float = 3.5f,
-    val absorbProgress: Float = 0f,
-    val coalesceProgress: Float = 0f,
-    val splitting: Boolean = false,
-    val absorbing: Boolean = false,
-    val unpaired: Boolean = false,
-    val absorbInto: Int = -1,
-    val darkAmount: Float = Float.NaN,
+    var baseRect: Rect,
+    var rect: Rect,
+    var corner: Float,
+    var color: Color,
+    var alpha: Float,
+    var leading: Boolean,
+    var glass: GlassFill? = null,
+    var shadow: Float = 1f,
+    var swell: Float = 0f,
+    var cohesionShiftX: Float = 0f,
+    var contentScale: Float = 1f,
+    var neckRadiusDp: Float = 0f,
+    var neckReachDp: Float = 3.5f,
+    var absorbProgress: Float = 0f,
+    var coalesceProgress: Float = 0f,
+    var splitting: Boolean = false,
+    var absorbing: Boolean = false,
+    var unpaired: Boolean = false,
+    var absorbInto: Int = -1,
+    var darkAmount: Float = Float.NaN,
 ) {
     val radius: Float
         get() = radiusFor(rect)
@@ -50,6 +50,58 @@ internal class MorphShape(
     private fun radiusFor(r: Rect): Float {
         val half = minOf(r.width, r.height) / 2f
         return if (corner < 0f) half else corner.coerceAtMost(half)
+    }
+
+    fun set(
+        baseRect: Rect,
+        rect: Rect,
+        corner: Float,
+        color: Color,
+        alpha: Float,
+        leading: Boolean,
+        glass: GlassFill? = null,
+        shadow: Float = 1f,
+        swell: Float = 0f,
+        cohesionShiftX: Float = 0f,
+        contentScale: Float = 1f,
+        neckRadiusDp: Float = 0f,
+        neckReachDp: Float = 3.5f,
+        absorbProgress: Float = 0f,
+        coalesceProgress: Float = 0f,
+        splitting: Boolean = false,
+        absorbing: Boolean = false,
+        unpaired: Boolean = false,
+        absorbInto: Int = -1,
+        darkAmount: Float = Float.NaN,
+    ): MorphShape {
+        this.baseRect = baseRect
+        this.rect = rect
+        this.corner = corner
+        this.color = color
+        this.alpha = alpha
+        this.leading = leading
+        this.glass = glass
+        this.shadow = shadow
+        this.swell = swell
+        this.cohesionShiftX = cohesionShiftX
+        this.contentScale = contentScale
+        this.neckRadiusDp = neckRadiusDp
+        this.neckReachDp = neckReachDp
+        this.absorbProgress = absorbProgress
+        this.coalesceProgress = coalesceProgress
+        this.splitting = splitting
+        this.absorbing = absorbing
+        this.unpaired = unpaired
+        this.absorbInto = absorbInto
+        this.darkAmount = darkAmount
+        return this
+    }
+
+    fun applyFinalSwellInPlace() {
+        val swelled = applySwell(baseRect, swell).let {
+            if (abs(cohesionShiftX) > 0.001f) it.translate(cohesionShiftX, 0f) else it
+        }
+        rect = swelled
     }
 
     fun withFinalSwell(): MorphShape {
@@ -84,13 +136,23 @@ internal class MorphShape(
 
 /** 一步变形的目标形状快照（解耦 LayoutCoordinates，便于链式计算与单测验证） */
 internal class MorphTarget(
-    val rect: Rect,
-    val cornerRadius: Float,
-    val color: Color,
-    val glass: GlassFill? = null,
-    val shadow: Float = 1f,
-    val darkAmount: Float = Float.NaN,
+    var rect: Rect,
+    var cornerRadius: Float,
+    var color: Color,
+    var glass: GlassFill? = null,
+    var shadow: Float = 1f,
+    var darkAmount: Float = Float.NaN,
 ) {
+    fun set(rect: Rect, cornerRadius: Float, color: Color, glass: GlassFill?, shadow: Float, darkAmount: Float): MorphTarget {
+        this.rect = rect
+        this.cornerRadius = cornerRadius
+        this.color = color
+        this.glass = glass
+        this.shadow = shadow
+        this.darkAmount = darkAmount
+        return this
+    }
+
     fun radiusFor(r: Rect): Float = if (cornerRadius < 0f) minOf(r.width, r.height) / 2f else cornerRadius
 }
 
@@ -99,7 +161,7 @@ internal class MorphTarget(
  * [exiting] 为 true 表示该项在更早一步中未在新页找到对应项、已进入退场淡出轨迹；后续快速连推步不会将其误配给新页同名按钮。
  */
 internal class MorphContent(
-    val handle: BarContentHandle,
+    var handle: BarContentHandle,
     var center: Offset,
     var alpha: Float,
     var blur: Float,
@@ -112,6 +174,29 @@ internal class MorphContent(
     var usedInStep: Boolean = false
     var carriedInStep: Boolean = false
     var exiting: Boolean = false
+
+    fun reset(
+        handle: BarContentHandle,
+        center: Offset,
+        alpha: Float,
+        blur: Float,
+        scaleX: Float = handle.flex?.scaleX ?: 1f,
+        scaleY: Float = handle.flex?.scaleY ?: 1f,
+    ): MorphContent {
+        this.handle = handle
+        this.center = center
+        this.alpha = alpha
+        this.blur = blur
+        this.scaleX = scaleX
+        this.scaleY = scaleY
+        this.shape = -1
+        this.fx = 0.5f
+        this.fy = 0.5f
+        this.usedInStep = false
+        this.carriedInStep = false
+        this.exiting = false
+        return this
+    }
 
     fun anchorTo(shapes: List<MorphShape>) {
         if (shape !in shapes.indices) return
@@ -135,25 +220,152 @@ internal class MorphContent(
 }
 
 /** 一帧的共享顶栏：此刻的形状、内容和融球颈包络 */
-internal class SharedBarFrame(val shapes: List<MorphShape>, val contents: List<MorphContent>, val envelope: Float)
+internal class SharedBarFrame(var shapes: List<MorphShape>, var contents: List<MorphContent>, var envelope: Float)
 
 /** 一步变形的结果：此刻的形状，以及旧形状 / 新页形状各自变成了结果里的第几个 */
-internal class MorphStep(val shapes: List<MorphShape>, val fromOld: IntArray, val fromNew: IntArray)
+internal class MorphStep(var shapes: List<MorphShape>, var fromOld: IntArray, var fromNew: IntArray)
 
-/** 共享顶栏每帧复用的工作缓冲，避免侧推转场 120Hz 帧率下频繁分配 ArrayList / IntArray */
-internal class SharedBarScratch {
+/** 单帧对象池竞技场：双竞技场乒乓切换，保证 derivedStateOf 引用不等检测与 GlassSlotScratch 同帧身份缓存 100% 兼容且稳态零分配 */
+internal class SharedBarArena {
     val shapesA = ArrayList<MorphShape>(6)
     val shapesB = ArrayList<MorphShape>(6)
-    val finalShapes = ArrayList<MorphShape>(6)
     val contentsA = ArrayList<MorphContent>(6)
     val contentsB = ArrayList<MorphContent>(6)
     val targetShapes = ArrayList<MorphTarget>(4)
     val targetRects = ArrayList<Rect>(4)
+    val step = MorphStep(emptyList(), IntArray(0), IntArray(0))
+    val frame = SharedBarFrame(emptyList(), emptyList(), 0f)
+
+    private val shapePool = ArrayList<MorphShape>(12)
+    private var shapeUsed = 0
+    private val contentPool = ArrayList<MorphContent>(12)
+    private var contentUsed = 0
+    private val targetPool = ArrayList<MorphTarget>(6)
+    private var targetUsed = 0
+
+    fun reset() {
+        shapesA.clear()
+        shapesB.clear()
+        contentsA.clear()
+        contentsB.clear()
+        targetShapes.clear()
+        targetRects.clear()
+        shapeUsed = 0
+        contentUsed = 0
+        targetUsed = 0
+    }
+
+    fun acquireShape(
+        baseRect: Rect,
+        rect: Rect,
+        corner: Float,
+        color: Color,
+        alpha: Float,
+        leading: Boolean,
+        glass: GlassFill? = null,
+        shadow: Float = 1f,
+        swell: Float = 0f,
+        cohesionShiftX: Float = 0f,
+        contentScale: Float = 1f,
+        neckRadiusDp: Float = 0f,
+        neckReachDp: Float = 3.5f,
+        absorbProgress: Float = 0f,
+        coalesceProgress: Float = 0f,
+        splitting: Boolean = false,
+        absorbing: Boolean = false,
+        unpaired: Boolean = false,
+        absorbInto: Int = -1,
+        darkAmount: Float = Float.NaN,
+    ): MorphShape {
+        val idx = shapeUsed++
+        if (idx < shapePool.size) {
+            return shapePool[idx].set(
+                baseRect = baseRect,
+                rect = rect,
+                corner = corner,
+                color = color,
+                alpha = alpha,
+                leading = leading,
+                glass = glass,
+                shadow = shadow,
+                swell = swell,
+                cohesionShiftX = cohesionShiftX,
+                contentScale = contentScale,
+                neckRadiusDp = neckRadiusDp,
+                neckReachDp = neckReachDp,
+                absorbProgress = absorbProgress,
+                coalesceProgress = coalesceProgress,
+                splitting = splitting,
+                absorbing = absorbing,
+                unpaired = unpaired,
+                absorbInto = absorbInto,
+                darkAmount = darkAmount,
+            )
+        }
+        return MorphShape(
+            baseRect = baseRect,
+            rect = rect,
+            corner = corner,
+            color = color,
+            alpha = alpha,
+            leading = leading,
+            glass = glass,
+            shadow = shadow,
+            swell = swell,
+            cohesionShiftX = cohesionShiftX,
+            contentScale = contentScale,
+            neckRadiusDp = neckRadiusDp,
+            neckReachDp = neckReachDp,
+            absorbProgress = absorbProgress,
+            coalesceProgress = coalesceProgress,
+            splitting = splitting,
+            absorbing = absorbing,
+            unpaired = unpaired,
+            absorbInto = absorbInto,
+            darkAmount = darkAmount,
+        ).also { shapePool += it }
+    }
+
+    fun acquireContent(
+        handle: BarContentHandle,
+        center: Offset,
+        alpha: Float,
+        blur: Float,
+        scaleX: Float = handle.flex?.scaleX ?: 1f,
+        scaleY: Float = handle.flex?.scaleY ?: 1f,
+    ): MorphContent {
+        val idx = contentUsed++
+        if (idx < contentPool.size) {
+            return contentPool[idx].reset(handle, center, alpha, blur, scaleX, scaleY)
+        }
+        return MorphContent(handle, center, alpha, blur, scaleX, scaleY).also { contentPool += it }
+    }
+
+    fun acquireTarget(rect: Rect, cornerRadius: Float, color: Color, glass: GlassFill?, shadow: Float, darkAmount: Float): MorphTarget {
+        val idx = targetUsed++
+        if (idx < targetPool.size) {
+            return targetPool[idx].set(rect, cornerRadius, color, glass, shadow, darkAmount)
+        }
+        return MorphTarget(rect, cornerRadius, color, glass, shadow, darkAmount).also { targetPool += it }
+    }
+}
+
+/** 共享顶栏每帧复用的工作缓冲，避免侧推转场 120Hz 帧率下频繁分配 ArrayList / IntArray 与变形节点对象 */
+internal class SharedBarScratch {
+    private val arenaA = SharedBarArena()
+    private val arenaB = SharedBarArena()
+    private var useB = false
+
     var aBuf = IntArray(8)
     var bBuf = IntArray(8)
     var dyingBuf = IntArray(8)
     var fromOld = IntArray(8)
     var fromNew = IntArray(8)
+
+    fun nextArena(): SharedBarArena {
+        useB = !useB
+        return (if (useB) arenaB else arenaA).also { it.reset() }
+    }
 
     fun ensureSizes(curSize: Int, targetSize: Int) {
         if (aBuf.size < curSize) aBuf = IntArray(maxOf(curSize, aBuf.size * 2))
@@ -177,40 +389,60 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
     val bc = base.contentCoords?.takeIf { it.isAttached } ?: return null
     val mid = width / 2f
     val allBars = nav.barHandles
+    val arena = scratch?.nextArena()
 
-    var shapes: List<MorphShape> = (scratch?.shapesA?.apply { clear() } ?: ArrayList(4)).also { list ->
+    var shapes: List<MorphShape> = (arena?.shapesA ?: ArrayList(4)).also { list ->
         for (i in 0 until allBars.size) {
             val h = allBars[i]
             if (h !is BarShapeHandle || h.entry !== base || !h.shown()) continue
             val r = h.restRect(bc) ?: continue
-            list += MorphShape(
-                baseRect = r,
-                rect = r,
-                corner = h.cornerRadius,
-                color = h.color,
-                alpha = 1f,
-                leading = r.center.x < mid,
-                glass = h.glass,
-                shadow = h.shadow().coerceIn(0f, 1f),
-                darkAmount = h.darkAmount(),
-            )
+            val s = if (arena != null) {
+                arena.acquireShape(
+                    baseRect = r,
+                    rect = r,
+                    corner = h.cornerRadius,
+                    color = h.color,
+                    alpha = 1f,
+                    leading = r.center.x < mid,
+                    glass = h.glass,
+                    shadow = h.shadow().coerceIn(0f, 1f),
+                    darkAmount = h.darkAmount(),
+                )
+            } else {
+                MorphShape(
+                    baseRect = r,
+                    rect = r,
+                    corner = h.cornerRadius,
+                    color = h.color,
+                    alpha = 1f,
+                    leading = r.center.x < mid,
+                    glass = h.glass,
+                    shadow = h.shadow().coerceIn(0f, 1f),
+                    darkAmount = h.darkAmount(),
+                )
+            }
+            list += s
         }
     }
-    var contents = (scratch?.contentsA?.apply { clear() } ?: ArrayList(4)).also { list ->
+    var contents = (arena?.contentsA ?: ArrayList(4)).also { list ->
         for (i in 0 until allBars.size) {
             val h = allBars[i]
             if (h !is BarContentHandle || h.entry !== base || !h.shown()) continue
             val r = h.restRect(bc) ?: continue
-            list += MorphContent(h, r.center, 1f, 0f).also { it.attach(r, shapes) }
+            val item = if (arena != null) arena.acquireContent(h, r.center, 1f, 0f) else MorphContent(h, r.center, 1f, 0f)
+            item.attach(r, shapes)
+            list += item
         }
     }
     var envelope = 0f
-    val targetShapes = scratch?.targetShapes ?: ArrayList(4)
-    val targetRects = scratch?.targetRects ?: ArrayList(4)
+    val targetShapes = arena?.targetShapes ?: ArrayList(4)
+    val targetRects = arena?.targetRects ?: ArrayList(4)
     for (k in chainStart + 1 until chainEnd) {
         val page = entries[k]
         val pc = page.contentCoords?.takeIf { it.isAttached } ?: continue
-        val pose = page.barMotion.pose ?: SharedBarPose(slideProgress(page))
+        val rawPose = page.barMotion.pose
+        if (rawPose == null && slideProgress(page) == 0f) continue
+        val pose = rawPose ?: SharedBarPose(slideProgress(page))
         val m = pose.visibility.coerceIn(0f, 1f)
         // 新推入页面尚处于 awaitFrameSettle（m == 0）时严格保持前序步骤的形状与内容，避免套用前序步骤标记造成首帧闪烁
         if (pose.atStart()) continue
@@ -222,18 +454,30 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
             val h = allBars[i]
             if (h !is BarShapeHandle || h.entry !== page || !h.shown()) continue
             val r = h.restRect(pc) ?: continue
-            targetShapes += MorphTarget(
-                rect = r,
-                cornerRadius = h.cornerRadius,
-                color = h.color,
-                glass = h.glass,
-                shadow = h.shadow().coerceIn(0f, 1f),
-                darkAmount = h.darkAmount(),
-            )
+            val target = if (arena != null) {
+                arena.acquireTarget(
+                    rect = r,
+                    cornerRadius = h.cornerRadius,
+                    color = h.color,
+                    glass = h.glass,
+                    shadow = h.shadow().coerceIn(0f, 1f),
+                    darkAmount = h.darkAmount(),
+                )
+            } else {
+                MorphTarget(
+                    rect = r,
+                    cornerRadius = h.cornerRadius,
+                    color = h.color,
+                    glass = h.glass,
+                    shadow = h.shadow().coerceIn(0f, 1f),
+                    darkAmount = h.darkAmount(),
+                )
+            }
+            targetShapes += target
             targetRects += r
         }
-        val step = if (scratch != null) {
-            val outShapes = if (shapes === scratch.shapesA) scratch.shapesB else scratch.shapesA
+        val step = if (scratch != null && arena != null) {
+            val outShapes = if (shapes === arena.shapesA) arena.shapesB else arena.shapesA
             outShapes.clear()
             scratch.ensureSizes(shapes.size, targetShapes.size)
             morphStepCore(
@@ -248,19 +492,21 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
                 aBuf = scratch.aBuf,
                 bBuf = scratch.bBuf,
                 dyingBuf = scratch.dyingBuf,
+                arena = arena,
             )
         } else {
             morphStep(shapes, targetShapes, m, mid, reverse, pose)
         }
+        val curCount = shapes.size
         for (i in 0 until contents.size) {
             val c = contents[i]
             c.usedInStep = false
             c.carriedInStep = false
-            c.shape = if (c.shape in step.fromOld.indices) step.fromOld[c.shape] else -1
+            c.shape = if (c.shape in 0 until curCount) step.fromOld[c.shape] else -1
             c.anchorTo(step.shapes)
         }
-        val next = if (scratch != null) {
-            (if (contents === scratch.contentsA) scratch.contentsB else scratch.contentsA).apply { clear() }
+        val next = if (arena != null) {
+            (if (contents === arena.contentsA) arena.contentsB else arena.contentsA).apply { clear() }
         } else {
             ArrayList(contents.size + 4)
         }
@@ -268,7 +514,7 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
             val h = allBars[i]
             if (h !is BarContentHandle || h.entry !== page || !h.shown()) continue
             val r = h.restRect(pc) ?: continue
-            val inc = MorphContent(h, r.center, 0f, 0f)
+            val inc = if (arena != null) arena.acquireContent(h, r.center, 0f, 0f) else MorphContent(h, r.center, 0f, 0f)
             inc.attach(r, targetRects, step.fromNew)
             inc.anchorTo(step.shapes)
             val hostShape = step.shapes.getOrNull(inc.shape)
@@ -292,14 +538,15 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
                     }
                     val moving = (old.center - anchored).getDistance() > 0.5f
                     val droplet = hostShape?.contentScale ?: 1f
-                    val carriedItem = MorphContent(
-                        handle = chosen,
-                        center = blendedCenter,
-                        alpha = lerp(old.alpha, 1f, m),
-                        blur = old.blur * (1f - m) + if (moving) blurMax * 0.45f * pop(m) else 0f,
-                        scaleX = lerp(old.scaleX, h.flex?.scaleX ?: 1f, m) * droplet,
-                        scaleY = lerp(old.scaleY, h.flex?.scaleY ?: 1f, m) * droplet,
-                    ).apply {
+                    val cAlpha = lerp(old.alpha, 1f, m)
+                    val cBlur = old.blur * (1f - m) + if (moving) blurMax * 0.45f * pop(m) else 0f
+                    val cSx = lerp(old.scaleX, h.flex?.scaleX ?: 1f, m) * droplet
+                    val cSy = lerp(old.scaleY, h.flex?.scaleY ?: 1f, m) * droplet
+                    val carriedItem = if (arena != null) {
+                        arena.acquireContent(chosen, blendedCenter, cAlpha, cBlur, cSx, cSy)
+                    } else {
+                        MorphContent(chosen, blendedCenter, cAlpha, cBlur, cSx, cSy)
+                    }.apply {
                         shape = inc.shape
                         fx = inc.fx
                         fy = inc.fy
@@ -347,8 +594,11 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
     }
     val finalShapes = if (!anyFinalTransform) {
         shapes
+    } else if (arena != null) {
+        for (i in 0 until shapes.size) shapes[i].applyFinalSwellInPlace()
+        shapes
     } else {
-        (scratch?.finalShapes?.apply { clear() } ?: ArrayList(shapes.size)).also { out ->
+        ArrayList<MorphShape>(shapes.size).also { out ->
             for (i in 0 until shapes.size) out += shapes[i].withFinalSwell()
         }
     }
@@ -366,7 +616,15 @@ internal fun sharedBarFrame(nav: MochiNavigator, width: Float, blurMax: Float, s
             contents[j + 1] = key
         }
     }
-    return SharedBarFrame(finalShapes, contents, envelope)
+    return if (arena != null) {
+        arena.frame.apply {
+            this.shapes = finalShapes
+            this.contents = contents
+            this.envelope = envelope
+        }
+    } else {
+        SharedBarFrame(finalShapes, contents, envelope)
+    }
 }
 
 /**

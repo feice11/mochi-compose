@@ -103,12 +103,54 @@ internal class MorphFrame(
     val absorbed: Float,
 )
 
-/** 打开到 [t] 秒时托盘、水滴的样子（[card] 是展开后的面板） */
-private class Opening(val platter: Rect, val radius: Float, val droplet: Rect, val progress: Float)
+private fun pointToRoundRectDist(px: Float, py: Float, cx: Float, cy: Float, hw: Float, hh: Float, r: Float): Float {
+    val qx = abs(px - cx) - (hw - r)
+    val qy = abs(py - cy) - (hh - r)
+    val ox = max(qx, 0f)
+    val oy = max(qy, 0f)
+    return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0f) - r
+}
 
-private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float): Opening {
+private fun maxCornerDistToRoundRect(inner: Rect, outer: Rect, outerRadius: Float): Float {
+    val hw = outer.width * 0.5f
+    val hh = outer.height * 0.5f
+    val r = min(outerRadius, min(hw, hh))
+    val cx = outer.center.x
+    val cy = outer.center.y
+    val d0 = pointToRoundRectDist(inner.left, inner.top, cx, cy, hw, hh, r)
+    val d1 = pointToRoundRectDist(inner.right, inner.top, cx, cy, hw, hh, r)
+    val d2 = pointToRoundRectDist(inner.left, inner.bottom, cx, cy, hw, hh, r)
+    val d3 = pointToRoundRectDist(inner.right, inner.bottom, cx, cy, hw, hh, r)
+    return max(max(d0, d1), max(d2, d3))
+}
+
+/** 水滴整个沉进托盘（离托盘边超过融合半径 + 高光深度）就只剩托盘，不再按两块融 */
+internal fun merged(platter: Rect, radius: Float, droplet: Rect, blend: Float): Boolean {
+    val outermost = maxCornerDistToRoundRect(droplet, platter, radius)
+    return -outermost - blend >= 0f
+}
+
+/** [inner] 的四个角离 [outer]（圆角 [outerR]）边缘的最近距离：正 = 整个在里面，负 = 伸出去的量 */
+private fun insideGap(outer: Rect, outerR: Float, inner: Rect): Float = -maxCornerDistToRoundRect(inner, outer, outerR)
+
+/**
+ * 一块差不多被另一块包住时（托盘还在按钮里、收起时托盘缩回按钮里），光滑并集的半径不能大过两块边缘之间的距离
+ */
+internal fun containedBlend(blend: Float, platter: Rect, radius: Float, droplet: Rect): Float {
+    if (blend <= 0f) return 0f
+    val pill = min(droplet.width, droplet.height) / 2f
+    val c = max(insideGap(droplet, pill, platter), insideGap(platter, radius, droplet))
+    return min(blend, abs(c))
+}
+
+/**
+ * 打开途中（[t] 秒）的一帧。内联展开计算，消除每帧额外的 `Opening` 临时堆分配与四个角闭包捕获。
+ * @param anchor 按钮（玻璃按钮就是它的玻璃，纯色按钮外扩一圈）
+ */
+internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float): MorphFrame {
     val progress = openSpring(t)
-    val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / card.width.coerceAtLeast(1f), 1f, progress)
+    val cw = card.width.coerceAtLeast(1f)
+    val scale = lerp(PlatterInControl * min(anchor.width, anchor.height) / cw, 1f, progress)
     val height = lerp(card.width, card.height, progress)
     val toCard = card.center.y - anchor.center.y
     val distance = abs(toCard) / density.coerceAtLeast(1e-3f)
@@ -120,6 +162,7 @@ private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, densi
     val center = Offset(lerp(anchor.center.x, card.center.x, progress), lerp(anchor.center.y, card.center.y, progress) + dip)
     val platter = rectAt(center, platterW, platterH)
     val corners = cardRadius + card.width * CornersReachPerWidth * cornersLeft(max(0f, t - CornersDelay))
+    val radius = max(0f, min(height / 2f, corners) * scale)
     val extent = lerp(1f, DropletShare, progress)
     val blendPx = MorphBlendDp * density
     val inset = max(anchor.width, anchor.height) * DropletShare / 2f + blendPx + RimDepthDp * density
@@ -134,74 +177,27 @@ private fun opening(t: Float, anchor: Rect, card: Rect, cardRadius: Float, densi
         anchor.width * extent,
         anchor.height * extent,
     )
-    return Opening(platter, max(0f, min(height / 2f, corners) * scale), droplet, progress)
-}
 
-/** 水滴整个沉进托盘（离托盘边超过融合半径 + 高光深度）就只剩托盘，不再按两块融 */
-internal fun merged(platter: Rect, radius: Float, droplet: Rect, blend: Float): Boolean {
-    val r = min(radius, min(platter.width, platter.height) / 2f)
-    fun dist(p: Offset): Float {
-        val qx = abs(p.x - platter.center.x) - (platter.width / 2f - r)
-        val qy = abs(p.y - platter.center.y) - (platter.height / 2f - r)
-        val ox = max(qx, 0f)
-        val oy = max(qy, 0f)
-        return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0f) - r
-    }
-    val outermost = maxOf(dist(droplet.topLeft), dist(droplet.topRight), dist(droplet.bottomLeft), dist(droplet.bottomRight))
-    return -outermost - blend >= 0f
-}
-
-/** [inner] 的四个角离 [outer]（圆角 [outerR]）边缘的最近距离：正 = 整个在里面，负 = 伸出去的量 */
-private fun insideGap(outer: Rect, outerR: Float, inner: Rect): Float {
-    val r = min(outerR, min(outer.width, outer.height) / 2f)
-    fun dist(p: Offset): Float {
-        val qx = abs(p.x - outer.center.x) - (outer.width / 2f - r)
-        val qy = abs(p.y - outer.center.y) - (outer.height / 2f - r)
-        val ox = max(qx, 0f)
-        val oy = max(qy, 0f)
-        return sqrt(ox * ox + oy * oy) + min(max(qx, qy), 0f) - r
-    }
-    return -maxOf(dist(inner.topLeft), dist(inner.topRight), dist(inner.bottomLeft), dist(inner.bottomRight))
-}
-
-/**
- * 一块差不多被另一块包住时（托盘还在按钮里、收起时托盘缩回按钮里），光滑并集的半径不能大过两块边缘之间的距离：
- * 不然离得近的那一段被往外鼓，胶囊的圆角被填成方角，按钮看着像被裁掉一块（实测满半径时 34px 的圆角只剩约 18px）。
- * 取包含程度的绝对值：完全重合、刚好伸出去一点时都接近 0，离得远（正常的融球颈）时不受影响，中间连续
- */
-internal fun containedBlend(blend: Float, platter: Rect, radius: Float, droplet: Rect): Float {
-    if (blend <= 0f) return 0f
-    val pill = min(droplet.width, droplet.height) / 2f
-    val c = max(insideGap(droplet, pill, platter), insideGap(platter, radius, droplet))
-    return min(blend, abs(c))
-}
-
-/**
- * 打开途中（[t] 秒）的一帧。
- * @param anchor 按钮（玻璃按钮就是它的玻璃，纯色按钮外扩一圈）
- */
-internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, density: Float): MorphFrame {
-    val o = opening(t, anchor, card, cardRadius, density)
-    val settled = o.progress.coerceIn(0f, 1f)
-    val blendPx = MorphBlendDp * density
-    // 光滑并集的半径从 0 长起来：一开始就用满半径，两块重叠处会往外鼓出半径的 1/4，按钮在第一帧突然变大、圆角变形
+    val settled = progress.coerceIn(0f, 1f)
     val ramp = EaseOut.transform((t / BlendRampSeconds).coerceIn(0f, 1f))
-    val blend = if (merged(o.platter, o.radius, o.droplet, blendPx)) {
+    val blend = if (merged(platter, radius, droplet, blendPx)) {
         0f
     } else {
-        containedBlend(blendPx * ramp, o.platter, o.radius, o.droplet)
+        containedBlend(blendPx * ramp, platter, radius, droplet)
     }
     val under = min(1f, settled / GlyphUnderAt)
-    val blur = sqrt((OpenContentBlur * (1f - settled)).pow(2) + (OpenBlurBump * riseAndFall(t, 0.069f, 2.1f)).pow(2))
+    val baseBlur = OpenContentBlur * (1f - settled)
+    val bumpBlur = OpenBlurBump * riseAndFall(t, 0.069f, 2.1f)
+    val blur = sqrt(baseBlur * baseBlur + bumpBlur * bumpBlur)
     return MorphFrame(
-        platter = o.platter,
-        radius = o.radius,
-        droplet = o.droplet,
+        platter = platter,
+        radius = radius,
+        droplet = droplet,
         blend = blend,
         settled = settled,
         reveal = settled,
         blur = blur,
-        contentScale = o.platter.width / card.width.coerceAtLeast(1f),
+        contentScale = platter.width / cw,
         glyphAlpha = 1f - under,
         glyphBlur = OpenContentBlur * under,
         absorbed = 0f,
@@ -212,15 +208,26 @@ internal fun morphOpen(t: Float, anchor: Rect, card: Rect, cardRadius: Float, de
  * 收起途中的一帧：从 [startT]（收起时还在打开就是那时的打开秒数，开完了是 null）开始收了 [t] 秒
  */
 internal fun morphClose(t: Float, startT: Float?, anchor: Rect, card: Rect, cardRadius: Float, density: Float): MorphFrame {
-    val o = startT?.let { opening(it, anchor, card, cardRadius, density) }
-    val from = o?.platter ?: card
-    val fromRadius = o?.radius ?: cardRadius
-    val fromDroplet = o?.droplet ?: rectAt(
-        Offset(lerp(anchor.center.x, from.center.x, DropletShare), lerp(anchor.center.y, from.center.y, DropletShare)),
-        anchor.width * DropletShare,
-        anchor.height * DropletShare,
-    )
-    // 弹簧到时间还在微微晃，最后 100ms 收住，按钮正好接在水滴落下的地方
+    val from: Rect
+    val fromRadius: Float
+    val fromDroplet: Rect
+    val startReveal: Float
+    if (startT != null) {
+        val o = morphOpen(startT, anchor, card, cardRadius, density)
+        from = o.platter
+        fromRadius = o.radius
+        fromDroplet = o.droplet
+        startReveal = o.settled
+    } else {
+        from = card
+        fromRadius = cardRadius
+        fromDroplet = rectAt(
+            Offset(lerp(anchor.center.x, card.center.x, DropletShare), lerp(anchor.center.y, card.center.y, DropletShare)),
+            anchor.width * DropletShare,
+            anchor.height * DropletShare,
+        )
+        startReveal = 1f
+    }
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
     val progress = 1f + (dropletSpring(t) - 1f) * ringing
     val toCard = from.center.y - anchor.center.y
@@ -248,7 +255,7 @@ internal fun morphClose(t: Float, startT: Float?, anchor: Rect, card: Rect, card
     val absorbed = EaseInOut.transform(((t / MorphCloseSeconds - 0.6f) / 0.3f).coerceIn(0f, 1f))
     val blend = containedBlend(MorphBlendDp * density * min(1f, t / 0.05f) * (1f - absorbed), platter, radius, droplet)
     val out = EaseOut.transform((t / ContentOut).coerceIn(0f, 1f))
-    val reveal = (o?.progress?.coerceIn(0f, 1f) ?: 1f) * (1f - out)
+    val reveal = startReveal * (1f - out)
     return MorphFrame(
         platter = platter,
         radius = radius,
@@ -265,10 +272,7 @@ internal fun morphClose(t: Float, startT: Float?, anchor: Rect, card: Rect, card
 }
 
 /**
- * 收起途中又打开：按此刻托盘长成面板的程度，找打开弹簧走到同样程度的时刻，换算成线性进度从那里接着开，
- * 不按收起的进度直接当打开进度用（两条曲线不一样，形状会跳一下）
- * @param closeFrom 开始收起时的进度
- * @param value 此刻的进度
+ * 收起途中又打开：按此刻托盘长成面板的程度，找打开弹簧走到同样程度的时刻，换算成线性进度从那里接着开
  */
 internal fun morphReopenProgress(closeFrom: Float, value: Float): Float {
     val t = (1f - value / closeFrom.coerceAtLeast(1e-3f)).coerceIn(0f, 1f) * MorphCloseSeconds
@@ -276,7 +280,6 @@ internal fun morphReopenProgress(closeFrom: Float, value: Float): Float {
     val closing = 1f + (dropletSpring(t) - 1f) * ringing
     val opened = if (closeFrom >= 1f) 1f else openSpring(closeFrom * MorphOpenSeconds).coerceIn(0f, 1f)
     val settled = (1f - closing).coerceIn(0f, 1f) * opened
-    // 打开弹簧在过冲前是单调的：找第一个到达 settled 的时刻
     var lo = 0f
     var hi = 0.2f
     if (openSpring(hi) < settled) return hi / MorphOpenSeconds
@@ -286,13 +289,6 @@ internal fun morphReopenProgress(closeFrom: Float, value: Float): Float {
     }
     return (hi / MorphOpenSeconds).coerceIn(0f, 1f)
 }
-/*
- * 纯色按钮 → 玻璃菜单（grow）：不走水滴。玻璃面板直接从按钮自己的矩形、圆角长成面板（同一根打开弹簧），
- * 上面盖一层按钮色的纯色，开头和真按钮一模一样，长到 [GrowSolidOut] 时淡完露出玻璃；按钮内容同时淡出。
- * 收起是镜像：面板缩回按钮的矩形和圆角，最后一段纯色淡回，结束那一帧正好就是真按钮。
- * 水滴那套是给玻璃按钮的（按钮本身就是玻璃，沉进托盘看不出接缝）；纯色按钮用它会先胀出一块按钮色的圆团，像按钮突然变了形状。
- * [MorphFrame.settled] 就是面板长成的程度，[MorphFrame.droplet] 固定是按钮（内容不跟着动，只淡出）。
- */
 
 /** 纯色盖层淡完的位置（面板长成的程度） */
 internal const val GrowSolidOut = 0.35f
@@ -300,10 +296,9 @@ internal const val GrowSolidOut = 0.35f
 private fun lerpRect(a: Rect, b: Rect, t: Float) =
     Rect(lerp(a.left, b.left, t), lerp(a.top, b.top, t), lerp(a.right, b.right, t), lerp(a.bottom, b.bottom, t))
 
-private fun growShape(p: Float, anchor: Rect, anchorRadius: Float, card: Rect, cardRadius: Float): Pair<Rect, Float> {
-    val rect = lerpRect(anchor, card, p)
+private fun clampedGrowRadius(rect: Rect, p: Float, anchorRadius: Float, cardRadius: Float): Float {
     val r = lerp(anchorRadius, cardRadius, p.coerceIn(0f, 1f))
-    return rect to min(r, min(rect.width, rect.height) / 2f).coerceAtLeast(0f)
+    return min(r, min(rect.width, rect.height) / 2f).coerceAtLeast(0f)
 }
 
 private fun smooth01(a: Float, b: Float, x: Float): Float {
@@ -314,7 +309,8 @@ private fun smooth01(a: Float, b: Float, x: Float): Float {
 internal fun growOpen(t: Float, anchor: Rect, anchorRadius: Float, card: Rect, cardRadius: Float): MorphFrame {
     val p = openSpring(t)
     val pc = p.coerceIn(0f, 1f)
-    val (rect, radius) = growShape(p, anchor, anchorRadius, card, cardRadius)
+    val rect = lerpRect(anchor, card, p)
+    val radius = clampedGrowRadius(rect, p, anchorRadius, cardRadius)
     val reveal = smooth01(0.15f, 0.75f, pc)
     val glyph = 1f - smooth01(0f, GrowSolidOut, pc)
     return MorphFrame(
@@ -334,11 +330,11 @@ internal fun growOpen(t: Float, anchor: Rect, anchorRadius: Float, card: Rect, c
 
 internal fun growClose(t: Float, startT: Float?, anchor: Rect, anchorRadius: Float, card: Rect, cardRadius: Float): MorphFrame {
     val from = startT?.let { openSpring(it).coerceIn(0f, 1f) } ?: 1f
-    // 临界阻尼附近的弹簧收回，最后 100ms 收住，结束时正好落在按钮上
     val k = spring(420f, 0.9f, t)
     val ringing = 1f - EaseIn.transform(((t - 0.4f) / 0.1f).coerceIn(0f, 1f))
     val p = (from * (1f - k) * ringing).coerceAtLeast(0f)
-    val (rect, radius) = growShape(p, anchor, anchorRadius, card, cardRadius)
+    val rect = lerpRect(anchor, card, p)
+    val radius = clampedGrowRadius(rect, p, anchorRadius, cardRadius)
     val out = EaseOut.transform((t / ContentOut).coerceIn(0f, 1f))
     val startReveal = startT?.let { smooth01(0.15f, 0.75f, openSpring(it).coerceIn(0f, 1f)) } ?: 1f
     val reveal = startReveal * (1f - out)
