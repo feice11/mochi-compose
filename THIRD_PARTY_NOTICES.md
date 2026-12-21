@@ -128,13 +128,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Example fonts / 示例字体
 
-The example embeds subsets of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) (400, 500, 600, 700) and [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) (400, 700). The static fonts were extracted from the variable fonts with fontTools. The SIL Open Font License 1.1 and copyright notices are included in the Android and desktop resources for [Sans](example/src/commonMain/composeResources/files/raw/noto_sans_sc_license.txt) and [Serif](example/src/commonMain/composeResources/files/raw/noto_serif_sc_license.txt).
+The Windows example embeds subsets of [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) (400, 500, 600, 700) and [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) (400, 700). The static fonts were extracted from the variable fonts with fontTools. The SIL Open Font License 1.1 and copyright notices are included in the Android and desktop resources for [Sans](example/src/commonMain/composeResources/files/raw/noto_sans_sc_license.txt) and [Serif](example/src/commonMain/composeResources/files/raw/noto_serif_sc_license.txt).
 
-示例用 fontTools 从 Noto Sans SC 和 Noto Serif SC 可变字体中提取静态字重，保留演示文案所需的字形。两端都打包了 SIL Open Font License 1.1 和版权声明。字体只用于示例，不随组件库发布。
+示例用 fontTools 从 Noto Sans SC 和 Noto Serif SC 可变字体中提取静态字重，保留演示文案所需的字形。Windows 示例打包了 SIL Open Font License 1.1 和版权声明，安卓示例使用系统字体。字体只用于示例，不随组件库发布。
 
-Code snippets use the regular weight of [Noto Sans Mono CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans/Mono), subset with fontTools. Both apps include its [SIL Open Font License 1.1](example/src/commonMain/composeResources/files/raw/noto_mono_license.txt).
+Code snippets use the regular weight of [Noto Sans Mono CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans/Mono), subset with fontTools. The Windows apps include its [SIL Open Font License 1.1](example/src/commonMain/composeResources/files/raw/noto_mono_license.txt).
 
-代码片段用 Noto Sans Mono CJK SC 常规字重子集，两个应用都附带该字体的许可。
+代码片段用 Noto Sans Mono CJK SC 常规字重子集，Windows 示例附带该字体的许可。
 
 To refresh these subsets after a translation change, use fontTools 4.63.0 with the two variable fonts from Google Fonts and the regular CJK mono font linked above. The script copies the OS/2 typographic metrics into the horizontal header and sets USE_TYPO_METRICS so Android and DirectWrite read the same ascent and descent.
 

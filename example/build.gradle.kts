@@ -10,6 +10,13 @@ plugins {
 // release 签名：优先读环境变量（CI 里来自仓库 Secrets，或工作流临时生成的 keystore），都没有就退回 debug 签名
 val signingStore = System.getenv("GOO_STORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
 
+val androidSharedRes = layout.buildDirectory.dir("generated/sharedRes")
+val syncAndroidSharedRes = tasks.register<Sync>("syncAndroidSharedRes") {
+    from("src/commonMain/composeResources/files") { exclude("font/**") }
+    into(androidSharedRes)
+}
+tasks.named("preBuild") { dependsOn(syncAndroidSharedRes) }
+
 android {
     namespace = "ui.feice.mochi.demo"
     compileSdk = 36
@@ -60,8 +67,8 @@ android {
 
     sourceSets["main"].apply {
         java.srcDir("src/commonMain/kotlin")
-        // 同一批 WebP 和字体在 Android 上继续生成 R 资源，保留已有测试使用的 ID。
-        res.srcDir("src/commonMain/composeResources/files")
+        // 同一批 WebP 在 Android 上继续生成 R 资源，保留已有测试使用的 ID。字体只给 Windows 用，安卓用系统字体。
+        res.srcDir(androidSharedRes)
     }
 
     compileOptions {

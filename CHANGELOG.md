@@ -1,5 +1,14 @@
 # Changelog / 更新日志
 
+## Unreleased
+
+No public API changes. / 公开接口无变化。
+
+- The Android demo uses the system fonts again. Bundled Noto fonts remain only in the Windows builds, which makes the APK about 4 MB smaller. The library itself was not affected.
+  安卓示例重新使用系统字体，内置的 Noto 字体只留在 Windows 版里，安装包小约 4 MB。组件库本身不受影响。
+- From the next release, the Android demo is signed with a fixed key. Uninstall 0.6.6 or earlier once before installing it. Later versions then install over each other.
+  从下一个版本起，安卓示例使用固定签名。安装前需要先卸载 0.6.6 及更早版本一次，之后的版本可以直接覆盖安装。
+
 ## 0.6.6 — 2026-12-20
 
 No public API changes. / 公开接口无变化。

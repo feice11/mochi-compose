@@ -165,7 +165,7 @@ desktop 目标处于 Alpha 阶段，主要用于预览组件和调试，不建�
 
 桌面应用可通过 [`MochiDesktopWindow`](docs/zh_CN/components/desktop-window.md) 一行接入原生窗口动画、分屏贴靠、红绿灯控制组、窗口级返回与模态遮罩联动，并可搭配 `MochiDesktopTopBar`、`MochiWindowTitleBar` 与 `MochiWindowTooltip` 构建一体式桌面顶栏导航。详见[示例入口](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt)与[桌面窗口示例页](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt)。
 
-Android 与 Windows 共用目录页面、WebP 图片及 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
+Android 与 Windows 共用目录页面和 WebP 图片。Android 使用系统字体，Windows 打包 Noto Sans SC、Noto Serif SC 和 Noto Sans Mono CJK SC 字体子集。Windows 上的壁纸取色回退到默认配色，浏览器页没有内嵌 WebView。
 
 运行以下命令生成免安装目录。
 

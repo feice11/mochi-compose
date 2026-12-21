@@ -165,7 +165,7 @@ The window opens at up to 420 × 840 dp and fits the desktop work area. Its mini
 
 Desktop apps can use [`MochiDesktopWindow`](docs/components/desktop-window.md) for native window animations, Aero Snap, theme-aware traffic lights, window-level back shortcuts, and synchronized modal dimming, paired with `MochiDesktopTopBar`, `MochiWindowTitleBar`, and `MochiWindowTooltip`. See the [desktop entry point](example-desktop/src/main/kotlin/ui/feice/mochi/demo/Main.kt) and [DesktopWindowPage.kt](example-desktop/src/main/kotlin/ui/feice/mochi/demo/pages/DesktopWindowPage.kt).
 
-Android and Windows share the catalog pages, WebP images and subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
+Android and Windows share the catalog pages and WebP images. Android uses the system fonts. Windows bundles subsets of Noto Sans SC, Noto Serif SC and Noto Sans Mono CJK SC. Windows uses the default palette for wallpaper colors and has no embedded WebView.
 
 To build a portable copy, run the following command.
 
