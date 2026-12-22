@@ -4,7 +4,6 @@
 package ui.feice.mochi.effect.content
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Spacer
@@ -20,19 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.LayoutModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.node.invalidateMeasurement
-import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -42,9 +33,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -207,69 +196,6 @@ private class WheelTrack(var digit: Int) {
     fun digitAt(turn: Int): Int = ((digit + turn - index) % 10 + 10) % 10
 }
 
-private class WheelVisualState(
-    val track: WheelTrack,
-    val roll: Animatable<Float, AnimationVector1D>,
-    val shift: Animatable<Float, AnimationVector1D>,
-    val presence: Animatable<Float, AnimationVector1D>,
-    val hold: MotionHold,
-    initialGlyphs: DigitGlyphs,
-    initialColor: Color,
-    initialDensity: Float,
-) {
-    var glyphs: DigitGlyphs = initialGlyphs
-    var color: Color = initialColor
-    var densityScalar: Float = initialDensity
-    var target: Int = 0
-    var approachDir: Int = 1
-    var retiring: Boolean = false
-    var w: Int = 0
-    var h: Int = 0
-    var pitch: Float = 0f
-    var maxBlurPx: Float = 0f
-    var padX: Int = 0
-    var padY: Int = 0
-    var callerBrush: Brush? = null
-    var baseBrushAlpha: Float = 1f
-    val centerTurns = IntArray(20)
-
-    init {
-        syncGlyphMetrics(initialGlyphs)
-    }
-
-    fun syncGlyphMetrics(g: DigitGlyphs) {
-        glyphs = g
-        val style = g.layouts[0].layoutInput.style
-        val brush = style.brush
-        callerBrush = brush
-        baseBrushAlpha = if (brush != null) {
-            val sa = style.alpha
-            if (sa.isNaN()) 1f else sa.coerceIn(0f, 1f)
-        } else {
-            1f
-        }
-        w = g.width
-        h = g.height
-        pitch = g.pitch
-        maxBlurPx = w / 4f
-        val reach = 2f * WheelFadeEndCells * pitch + g.inkHalf + maxBlurPx
-        padY = ceil(maxOf(reach - g.inkCenter, g.inkCenter + reach - h, 0f)).toInt()
-        padX = ceil(maxBlurPx).toInt()
-    }
-
-    fun speed(): Float {
-        roll.value
-        shift.value
-        val v = abs(roll.velocity) + abs(shift.velocity)
-        return if (v.isFinite()) maxOf(v, hold.speed) else hold.speed
-    }
-
-    val blurRadiusProvider: () -> Dp = {
-        val f = smoothstep(0f, MotionBlurVelocity, speed()).coerceAtMost(MaxBlurFraction)
-        ((f * maxBlurPx) / densityScalar).dp
-    }
-}
-
 /**
  * 一位数字的滚轮。[digit] = null 时这一位正在消失（沉下去、宽度收回 0）；从 null 变回数字就从半路升回来。
  * [born] = 这一位是后来才出现的（从下面升上来、宽度从 0 长出来），否则一开始就停在位上
@@ -289,31 +215,17 @@ internal fun CounterWheel(digit: Int?, direction: Int, born: Boolean, glyphs: Di
     // 必须在组合阶段跟目标一起换，否则新目标的第一帧拿旧方向剔除，整格会空一帧
     val approachDir = remember { mutableIntStateOf(1) }
     val approachTarget = remember { mutableIntStateOf(target) }
+    SideEffect {
+        if (approachTarget.intValue != target) {
+            approachTarget.intValue = target
+            approachDir.intValue = if (target - roll.value >= 0f) 1 else -1
+        }
+    }
+    val retiring by rememberUpdatedState(absent)
     val hold = rememberMotionHold(
         position = { roll.value + shift.value },
         speed = { abs(roll.velocity) + abs(shift.velocity) },
     )
-    val densityScalar = LocalDensity.current.density
-    val visualState = remember {
-        WheelVisualState(track, roll, shift, presence, hold, glyphs, color, densityScalar).also {
-            it.target = target
-            it.retiring = absent
-        }
-    }
-    visualState.target = target
-    visualState.retiring = absent
-    visualState.densityScalar = densityScalar
-    SideEffect {
-        if (approachTarget.intValue != target) {
-            approachTarget.intValue = target
-            val dir = if (target - roll.value >= 0f) 1 else -1
-            approachDir.intValue = dir
-            visualState.approachDir = dir
-        } else {
-            visualState.approachDir = approachDir.intValue
-        }
-    }
-    val retiring by rememberUpdatedState(absent)
 
     // 弹簧按「还剩几格 + 现在多快」现算：滚一格和滚九格回弹一样大，连按时动量接着走
     LaunchedEffectTarget(target.toFloat(), reduceMotion) { t ->
@@ -360,165 +272,100 @@ internal fun CounterWheel(digit: Int?, direction: Int, born: Boolean, glyphs: Di
         }
     }
 
+    val density = LocalDensity.current
+    val callerBrush = glyphs.layouts[0].layoutInput.style.brush
+    val baseBrushAlpha = if (callerBrush != null) {
+        val sa = glyphs.layouts[0].layoutInput.style.alpha
+        if (sa.isNaN()) 1f else sa.coerceIn(0f, 1f)
+    } else {
+        1f
+    }
+    val w = glyphs.width
+    val h = glyphs.height
+    val pitch = glyphs.pitch
+    val maxBlur = w / 4f
+    // 画的范围比格子大：上下各留出两段淡出带 + 半个字形 + 模糊外溢（模糊图层按这个大小建，超出的会被切掉）
+    val reach = 2f * WheelFadeEndCells * pitch + glyphs.inkHalf + maxBlur
+    val padY = ceil(maxOf(reach - glyphs.inkCenter, glyphs.inkCenter + reach - h, 0f)).toInt()
+    val padX = ceil(maxBlur).toInt()
+
+    // 效果用的运动量：滚轮转速 + 进出的位移速度，再和反向冻结值取大。读 value 让模糊半径每帧跟着重算
+    fun speed(): Float {
+        roll.value
+        shift.value
+        val v = abs(roll.velocity) + abs(shift.velocity)
+        return if (v.isFinite()) maxOf(v, hold.speed) else hold.speed
+    }
+
     Spacer(
         Modifier
-            .then(WheelLayoutElement(visualState, glyphs))
-            .mochiBlur(continuous = true, radius = visualState.blurRadiusProvider)
-            .then(WheelDrawElement(visualState, glyphs, color)),
-    )
-}
-
-private class WheelLayoutElement(val state: WheelVisualState, val glyphs: DigitGlyphs) : ModifierNodeElement<WheelLayoutNode>() {
-    override fun create(): WheelLayoutNode = WheelLayoutNode(state)
-
-    override fun update(node: WheelLayoutNode) {
-        val glyphsChanged = state.glyphs !== glyphs
-        node.state = state
-        if (glyphsChanged) {
-            state.syncGlyphMetrics(glyphs)
-            node.invalidateMeasurement()
-        }
-    }
-
-    override fun equals(other: Any?): Boolean = other is WheelLayoutElement && other.state === state && other.glyphs === glyphs
-
-    override fun hashCode(): Int = state.hashCode() * 31 + glyphs.hashCode()
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "mochiCounterWheelLayout"
-    }
-}
-
-private class WheelLayoutNode(var state: WheelVisualState) :
-    Modifier.Node(),
-    LayoutModifierNode {
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val st = state
-        val w = st.w
-        val h = st.h
-        val padX = st.padX
-        val padY = st.padY
-        val p = measurable.measure(Constraints.fixed(w + padX * 2, h + padY * 2))
-        val slot = (w * st.presence.value.coerceAtLeast(0f)).roundToInt()
-        return layout(slot, h) { p.place((slot - w) / 2 - padX, -padY) }
-    }
-}
-
-private class WheelDrawElement(val state: WheelVisualState, val glyphs: DigitGlyphs, val color: Color) :
-    ModifierNodeElement<WheelDrawNode>() {
-    override fun create(): WheelDrawNode = WheelDrawNode(state)
-
-    override fun update(node: WheelDrawNode) {
-        val changed = state.glyphs !== glyphs || state.color != color
-        node.state = state
-        if (state.glyphs !== glyphs) state.syncGlyphMetrics(glyphs)
-        state.color = color
-        if (changed) node.invalidateDraw()
-    }
-
-    override fun equals(other: Any?): Boolean =
-        other is WheelDrawElement && other.state === state && other.glyphs === glyphs && other.color == color
-
-    override fun hashCode(): Int = (state.hashCode() * 31 + glyphs.hashCode()) * 31 + color.hashCode()
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "mochiCounterWheelDraw"
-    }
-}
-
-private class WheelDrawNode(var state: WheelVisualState) :
-    Modifier.Node(),
-    DrawModifierNode {
-    override fun ContentDrawScope.draw() {
-        val st = state
-        val shiftCells = st.shift.value
-        if (abs(shiftCells) >= WheelFadeEndCells) {
-            drawContent()
-            return
-        }
-        val position = st.roll.value
-        val s = st.speed()
-        val zoom = 1f - WheelZoomAmount * (s / ZoomFullVelocity).coerceIn(0f, 1f)
-        val alphaScale = 1f - MotionFade * smoothstep(0f, MotionBlurVelocity, s)
-        val shiftFade = 1f - smoothstep(WheelFadeStartCells, WheelFadeEndCells, abs(shiftCells))
-        val glyphs = st.glyphs
-        val w = st.w
-        val pitch = st.pitch
-        val cx = st.padX + w / 2f
-        val cy = st.padY + glyphs.inkCenter
-        val topLeft = Offset(-w / 2f, -glyphs.inkCenter)
-        val travel = st.approachDir
-        val target = st.target
-        val retiring = st.retiring
-        val passedTarget = (position - target) * travel > 0
-        val base = floor(position).toInt()
-        val turns = ceil(VisibleTurnRadians / (WheelRadiansPerCell * zoom)).toInt().coerceIn(1, 8)
-        val callerBrush = st.callerBrush
-        val baseBrushAlpha = st.baseBrushAlpha
-        val color = st.color
-        val track = st.track
-        val canvas = drawContext.canvas
-        val centerTurns = st.centerTurns
-        var centerCount = 0
-
-        fun drawTurn(turn: Int, u: Float, angle: Float, arc: Float, screen: Float) {
-            val rollFade = 1f - smoothstep(WheelFadeStartCells, WheelFadeEndCells, abs(arc))
-            val alpha = rollFade * shiftFade * alphaScale
-            if (alpha <= 0.01f) return
-            val sink = (1f - WheelSinkAmount * smoothstep(0f, 1f, abs(u))).coerceAtLeast(0.1f)
-            val sx = zoom * sink
-            val sy = sx * cos(angle)
-            canvas.save()
-            canvas.translate(cx, cy + screen * pitch)
-            canvas.scale(sx, sy)
-            val layoutResult = glyphs.layouts[track.digitAt(turn)]
-            if (callerBrush != null) {
-                drawText(
-                    textLayoutResult = layoutResult,
-                    brush = callerBrush,
-                    topLeft = topLeft,
-                    alpha = (alpha * baseBrushAlpha).coerceIn(0f, 1f),
-                )
-            } else {
-                drawText(
-                    textLayoutResult = layoutResult,
-                    color = color,
-                    topLeft = topLeft,
-                    alpha = alpha,
-                )
+            .layout { m, _ ->
+                val p = m.measure(Constraints.fixed(w + padX * 2, h + padY * 2))
+                val slot = (w * presence.value.coerceAtLeast(0f)).roundToInt()
+                layout(slot, h) { p.place((slot - w) / 2 - padX, -padY) }
             }
-            canvas.restore()
-        }
-
-        // 单趟先画靠外的数字并收集中心数字，随后补画中心数字压在最上面（零 withTransform 闭包分配）
-        for (d in turns downTo 0) {
-            for (side in if (d == 0) CenterTurn else TurnSides) {
-                val turn = base + side * d
-                if (passedTarget && !retiring && (turn - target) * travel > 0) continue
-                val u = turn - position
-                val angle = u * WheelRadiansPerCell * zoom
-                if (angle <= -HalfPi || angle >= HalfPi) continue
-                val arc = WheelRadiusCells * sin(angle)
-                if (abs(arc) >= WheelFadeEndCells) continue
-                val screen = arc + shiftCells
-                if (abs(screen) < CenterLiftCells) {
-                    if (centerCount < centerTurns.size) {
-                        centerTurns[centerCount++] = turn
+            .mochiBlur(continuous = true) {
+                val f = smoothstep(0f, MotionBlurVelocity, speed()).coerceAtMost(MaxBlurFraction)
+                with(density) { (f * maxBlur).toDp() }
+            }
+            .drawBehind {
+                val shiftCells = shift.value
+                // 整格都在淡出带外（新生刚起步 / 退场快沉完）：这一帧什么都不用画
+                if (abs(shiftCells) >= WheelFadeEndCells) return@drawBehind
+                val position = roll.value
+                val s = speed()
+                val zoom = 1f - WheelZoomAmount * (s / ZoomFullVelocity).coerceIn(0f, 1f)
+                val alphaScale = 1f - MotionFade * smoothstep(0f, MotionBlurVelocity, s)
+                val shiftFade = 1f - smoothstep(WheelFadeStartCells, WheelFadeEndCells, abs(shiftCells))
+                val cx = padX + w / 2f
+                val cy = padY + glyphs.inkCenter
+                val travel = approachDir.intValue
+                val passedTarget = (position - target) * travel > 0
+                val base = floor(position).toInt()
+                val turns = ceil(VisibleTurnRadians / (WheelRadiansPerCell * zoom)).toInt().coerceIn(1, 8)
+                // 两趟：先画靠外的，再画中心那个，重叠时中间的压在上面
+                for (pass in 0..1) {
+                    for (d in turns downTo 0) {
+                        for (side in if (d == 0) CenterTurn else TurnSides) {
+                            val turn = base + side * d
+                            // 越过目标点之后，目标那一侧之外的字不画：不管弹多远，背后的数字都露不出来
+                            if (passedTarget && !retiring && (turn - target) * travel > 0) continue
+                            val u = turn - position
+                            val angle = u * WheelRadiansPerCell * zoom
+                            if (angle <= -HalfPi || angle >= HalfPi) continue
+                            val arc = WheelRadiusCells * sin(angle)
+                            if (abs(arc) >= WheelFadeEndCells) continue
+                            val screen = arc + shiftCells
+                            if ((abs(screen) < CenterLiftCells) != (pass == 1)) continue
+                            val rollFade = 1f - smoothstep(WheelFadeStartCells, WheelFadeEndCells, abs(arc))
+                            val alpha = rollFade * shiftFade * alphaScale
+                            if (alpha <= 0.01f) continue
+                            val sink = (1f - WheelSinkAmount * smoothstep(0f, 1f, abs(u))).coerceAtLeast(0.1f)
+                            withTransform({
+                                translate(cx, cy + screen * pitch)
+                                scale(zoom * sink, zoom * sink * cos(angle), pivot = Offset.Zero)
+                            }) {
+                                if (callerBrush != null) {
+                                    drawText(
+                                        textLayoutResult = glyphs.layouts[track.digitAt(turn)],
+                                        brush = callerBrush,
+                                        topLeft = Offset(-w / 2f, -glyphs.inkCenter),
+                                        alpha = (alpha * baseBrushAlpha).coerceIn(0f, 1f),
+                                    )
+                                } else {
+                                    drawText(
+                                        textLayoutResult = glyphs.layouts[track.digitAt(turn)],
+                                        color = color,
+                                        topLeft = Offset(-w / 2f, -glyphs.inkCenter),
+                                        alpha = alpha,
+                                    )
+                                }
+                            }
+                        }
                     }
-                    continue
                 }
-                drawTurn(turn, u, angle, arc, screen)
-            }
-        }
-        for (i in 0 until centerCount) {
-            val turn = centerTurns[i]
-            val u = turn - position
-            val angle = u * WheelRadiansPerCell * zoom
-            val arc = WheelRadiusCells * sin(angle)
-            drawTurn(turn, u, angle, arc, arc + shiftCells)
-        }
-        drawContent()
-    }
+            },
+    )
 }
 
 /*

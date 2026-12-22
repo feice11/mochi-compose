@@ -349,41 +349,8 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
 
     var atlasLayer: GraphicsLayer? = null
         private set
-    private var atlasDirty: Boolean = true
-    private var lastBuiltUsesGlsl: Boolean = false
     private var pyramidBaker: PlatformPyramidBaker? = null
     private var lastBakedOnPlatform: Boolean = false
-
-    internal val canProvideAtlas: Boolean
-        get() = !lastBuiltUsesGlsl && pyrAtlasW > 0 && pyrAtlasH > 0 && bakedLevels[0] != null
-
-    internal fun drawBakedAtlas(scope: DrawScope): Boolean {
-        if (!lastBakedOnPlatform) return false
-        val baker = pyramidBaker ?: return false
-        return baker.draw(scope)
-    }
-
-    internal fun ensureAtlasLayer(density: Density, layoutDirection: LayoutDirection): GraphicsLayer? {
-        if (lastBuiltUsesGlsl || pyrAtlasW <= 0 || pyrAtlasH <= 0) return null
-        val ctx = pyrGraphicsContext ?: return null
-        val atlas = atlasLayer ?: ctx.createGraphicsLayer().also {
-            it.clip = true
-            it.compositingStrategy = LayerCompositingStrategy.Offscreen
-            atlasLayer = it
-            atlasDirty = true
-        }
-        if (atlasDirty) {
-            atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
-                if (lastBakedOnPlatform && pyramidBaker?.draw(this) == true) {
-                    // 桌面端直接写入已烘焙图集快照
-                } else {
-                    packPyramidLevelsIntoAtlas(bakedLevels, pyrW, pyrH, pyrMaxLod)
-                }
-            }
-            atlasDirty = false
-        }
-        return atlas
-    }
 
     internal fun drawCroppedBakedPyramid(scope: DrawScope, bw: Int, bh: Int, maxLod: Int, cropX0: Int, cropY0: Int): Boolean {
         if (!lastBakedOnPlatform) return false
@@ -451,7 +418,6 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
     private fun retireAllActiveLayers(ctx: GraphicsContext?) {
         atlasLayer?.let { retireLayer(it, ctx) }
         atlasLayer = null
-        atlasDirty = true
         for (i in 0..LiquidMaxLod) {
             bakedLevels[i]?.let { retireLayer(it, ctx) }
             bakedLevels[i] = null
@@ -583,7 +549,7 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
 
         val canReuse = hasBuilt &&
             bakedLevels[0] != null &&
-            (usesGlsl == lastBuiltUsesGlsl) &&
+            (usesGlsl == (atlasLayer == null)) &&
             pyrScale == uScale &&
             pyrMaxLod >= uMaxLod &&
             pyrMaxLod <= uMaxLod + 1 &&
@@ -696,8 +662,6 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
         lastBakedOnPlatform = false
         atlasLayer?.let { ctx?.releaseGraphicsLayer(it) }
         atlasLayer = null
-        atlasDirty = true
-        lastBuiltUsesGlsl = false
         for (i in 0..LiquidMaxLod) {
             bakedLevels[i]?.let { ctx?.releaseGraphicsLayer(it) }
             bakedLevels[i] = null
@@ -776,8 +740,12 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
             downValidX[i] = Float.NaN
             downValidY[i] = Float.NaN
         }
-        lastBuiltUsesGlsl = usesGlsl
-        atlasDirty = true
+        if (!usesGlsl && atlasLayer == null) {
+            atlasLayer = context.createGraphicsLayer().also {
+                it.clip = true
+                it.compositingStrategy = LayerCompositingStrategy.Offscreen
+            }
+        }
         recordAllLevels(density, layoutDirection, srcW, srcH)
     }
 
@@ -796,11 +764,18 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
                 }
             }
         }
+        val atlas = atlasLayer
         var bakedOnPlatform = false
-        if (!usesGlsl && pyrAtlasW > 0 && pyrAtlasH > 0) {
+        if (!usesGlsl && atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
             val baker = pyramidBaker ?: PlatformPyramidBaker().also { pyramidBaker = it }
             if (baker.bake(density, layoutDirection, l0, pyrW, pyrH, pyrValidW, pyrValidH, pyrMaxLod, pyrAtlasW, pyrAtlasH)) {
                 bakedOnPlatform = true
+                atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
+                    baker.draw(this)
+                }
+                l0.recordClipped(density, layoutDirection, IntSize(pyrW, pyrH)) {
+                    baker.draw(this)
+                }
             }
         }
         if (!bakedOnPlatform) {
@@ -813,8 +788,12 @@ internal class SharedBackdropPyramid(private val owner: MochiLayerBackdrop) {
                     scale(0.5f, 0.5f, Offset.Zero) { drawLayer(prev) }
                 }
             }
+            if (!usesGlsl && atlas != null && pyrAtlasW > 0 && pyrAtlasH > 0) {
+                atlas.recordClipped(density, layoutDirection, IntSize(pyrAtlasW, pyrAtlasH)) {
+                    packPyramidLevelsIntoAtlas(bakedLevels, pyrW, pyrH, pyrMaxLod)
+                }
+            }
         }
-        atlasDirty = true
         lastBakedOnPlatform = bakedOnPlatform
         lastSrcW = srcW
         lastSrcH = srcH
@@ -879,18 +858,6 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
     internal var sourceGeneration: Int = 0
         private set
     private var backdropRaster: PlatformBackdropRaster? = null
-    private var cachedDens: Float = -1f
-    private var cachedFontScale: Float = -1f
-    private var cachedDensityObj: Density = Density(1f, 1f)
-
-    private fun obtainDensity(dens: Float, scale: Float): Density {
-        if (dens != cachedDens || scale != cachedFontScale) {
-            cachedDens = dens
-            cachedFontScale = scale
-            cachedDensityObj = Density(dens, scale)
-        }
-        return cachedDensityObj
-    }
 
     private var _sharedPyramid: Any? = null
     private val directConsumers = ArrayList<SharedPyramidConsumer>(2)
@@ -963,7 +930,7 @@ internal class MochiLayerBackdrop(internal val scope: CoroutineScope?, private v
         topBandEt = et
         topBandInvSx = invSx
         topBandInvSy = invSy
-        val safeDensity = obtainDensity(density.density, density.fontScale)
+        val safeDensity = Density(density.density, density.fontScale)
         if (supportsShaders) {
             (_sharedPyramid as? SharedBackdropPyramid)?.onSourceRedrawn(safeDensity, layoutDirection, srcW, srcH)
         }
@@ -1310,7 +1277,6 @@ private class WindowBackdropSourceNode(
     CompositionLocalConsumerModifierNode,
     GlobalPositionAwareModifierNode {
     private var captureLayer: GraphicsLayer? = null
-    private var fullPassLayer: GraphicsLayer? = null
     private var offscreenRaster: PlatformBackdropRaster? = null
     private var unregisterSampleSource: (() -> Unit)? = null
     private var lastCoordinates: LayoutCoordinates? = null
@@ -1426,8 +1392,6 @@ private class WindowBackdropSourceNode(
     private fun releaseCaptureLayers() {
         releaseOffscreenRaster()
         val ctx = if (isAttached) requireGraphicsContext() else null
-        fullPassLayer?.let { ctx?.releaseGraphicsLayer(it) }
-        fullPassLayer = null
         val l = captureLayer
         if (l != null) {
             val target = backdrop.layer as? MochiLayerBackdrop
@@ -1503,41 +1467,19 @@ private class WindowBackdropSourceNode(
             if (layer.compositingStrategy != LayerCompositingStrategy.Auto) {
                 layer.compositingStrategy = LayerCompositingStrategy.Auto
             }
+            if (!silent) drawContent()
             val suppressSlideScrim = !captureBottom
-            if (!suppressSlideScrim && !silent) {
-                // 底部条带捕获与主屏绘制内容完全一致：单次遍历录制 Compose 绘制树，杜绝嵌套边缘模糊与列表卡片每帧执行两遍
-                val pass = fullPassLayer ?: ctx.createGraphicsLayer().also {
-                    it.clip = true
-                    it.compositingStrategy = LayerCompositingStrategy.Auto
-                    fullPassLayer = it
-                }
-                recordClipped(pass, IntSize(w, h)) { this@draw.drawContent() }
-                drawLayer(pass)
+            if (suppressSlideScrim) GlassBackdropStripCapture.depth++
+            try {
                 recordClipped(layer, IntSize(w, recH)) {
                     translate(0f, -offsetY.toFloat()) {
                         clipRect(0f, offsetY.toFloat(), w.toFloat(), (offsetY + recH).toFloat()) {
-                            drawLayer(pass)
+                            this@draw.drawContent()
                         }
                     }
                 }
-            } else {
-                fullPassLayer?.let {
-                    ctx.releaseGraphicsLayer(it)
-                    fullPassLayer = null
-                }
-                if (!silent) drawContent()
-                if (suppressSlideScrim) GlassBackdropStripCapture.depth++
-                try {
-                    recordClipped(layer, IntSize(w, recH)) {
-                        translate(0f, -offsetY.toFloat()) {
-                            clipRect(0f, offsetY.toFloat(), w.toFloat(), (offsetY + recH).toFloat()) {
-                                this@draw.drawContent()
-                            }
-                        }
-                    }
-                } finally {
-                    if (suppressSlideScrim) GlassBackdropStripCapture.depth--
-                }
+            } finally {
+                if (suppressSlideScrim) GlassBackdropStripCapture.depth--
             }
             target.publishSource(
                 rawLayer = layer,
@@ -1554,10 +1496,6 @@ private class WindowBackdropSourceNode(
                 offsetY = offsetY.toFloat(),
             )
         } else {
-            fullPassLayer?.let {
-                ctx.releaseGraphicsLayer(it)
-                fullPassLayer = null
-            }
             // 整块录制且需同时上屏与供浮层/透镜采样时启用 Offscreen 烘焙纹理，避免主屏与消费端重复执行子树着色器或穿透局部裁剪
             val desiredStrategy = if (silent || usesGlsl) LayerCompositingStrategy.Auto else LayerCompositingStrategy.Offscreen
             if (layer.compositingStrategy != desiredStrategy) {

@@ -15,7 +15,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -287,16 +286,14 @@ internal fun <T : Any> MochiTabPageTransition(
         modifier.then(swipe).drawBehind {
             if (layers.size > 1) {
                 // 多页景深切换或横滑期间读取在场层实时进度，驱动同节点的外层玻璃背景源逐帧重录，避免底栏玻璃停留在旧页快照并在收尾帧突变
-                for (i in 0 until layers.size) layers[i].progress
+                for (i in layers.indices) layers[i].progress
             }
             // 外层始终铺满主题底色：中点两页各自淡至 ~13.5% 时柔和透出主题背景（消除跨标签闪白与单页橡皮筋露底，并为底部玻璃采样源保底）
             drawRect(background)
         },
     ) {
         // 去过但不在场的页留在组合里，切回来时不用重新组合整页。
-        for (i in 0 until layers.size) {
-            retained.add(layers[i].key)
-        }
+        layers.forEach { retained.add(it.key) }
         val shown = retained.toList()
         Layout(
             content = {
@@ -306,7 +303,7 @@ internal fun <T : Any> MochiTabPageTransition(
                             Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    val layer = layers.layerForKey(k) ?: return@graphicsLayer
+                                    val layer = layers.firstOrNull { it.key == k } ?: return@graphicsLayer
                                     val v = layer.progress.coerceIn(0f, 1f)
                                     val isWarming = warming == k
                                     val fadeAlpha = tabPageDepthAlpha(v)
@@ -323,16 +320,15 @@ internal fun <T : Any> MochiTabPageTransition(
                                 }
                                 .drawWithContent {
                                     // 景深切换或单页橡皮筋缩放时为离屏卡片补齐底色
-                                    val moving = layers.size > 1 || (layers.layerForKey(k)?.progress ?: 1f) < 0.9995f
+                                    val moving = layers.size > 1 || (layers.firstOrNull { it.key == k }?.progress ?: 1f) < 0.9995f
                                     if (moving) drawRect(background)
                                     drawContent()
                                 },
                         ) {
                             // 切走、留在组合里的页不算在场：它登记的遮挡物、来源、顶栏不参与导航转场
                             val outer = LocalMochiTabPageShown.current
-                            val inLayers = remember(k) { derivedStateOf { layers.layerForKey(k) != null } }
-                            val pageShown = remember(outer, inLayers) { { outer() && inLayers.value } }
-                            CompositionLocalProvider(LocalMochiTabPageShown provides pageShown) {
+                            val shown = remember(outer) { { outer() && layers.any { it.key == k } } }
+                            CompositionLocalProvider(LocalMochiTabPageShown provides shown) {
                                 holder.SaveableStateProvider(k) { content(k) }
                             }
                         }
@@ -356,14 +352,6 @@ internal fun <T : Any> MochiTabPageTransition(
             }
         }
     }
-}
-
-private fun <T> List<TabPageLayer<T>>.layerForKey(key: T): TabPageLayer<T>? {
-    for (i in 0 until size) {
-        val item = this[i]
-        if (item.key == key) return item
-    }
-    return null
 }
 
 /**

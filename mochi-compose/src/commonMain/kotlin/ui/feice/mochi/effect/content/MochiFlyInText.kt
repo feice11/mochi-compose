@@ -302,18 +302,9 @@ internal fun FlyInLine(
         while (true) {
             val t = withFrameMillis { SystemClock.uptimeMillis() }
             now = t
-            if (ghosts.isNotEmpty()) ghosts.removeAll { it.endAt <= t }
-            if (dying.isNotEmpty()) dying.removeAll { t - it.at >= DyingMs }
-            if (ghosts.isEmpty() && dying.isEmpty()) {
-                var allSettled = true
-                for (idx in 0 until chars.size) {
-                    if (chars[idx].settleAt > t) {
-                        allSettled = false
-                        break
-                    }
-                }
-                if (allSettled) break
-            }
+            ghosts.removeAll { it.endAt <= t }
+            dying.removeAll { t - it.at >= DyingMs }
+            if (ghosts.isEmpty() && dying.isEmpty() && chars.all { it.settleAt <= t }) break
         }
     }
     // 放不下时往左让出的距离：弹簧滚过去，不跳
@@ -426,14 +417,7 @@ private fun DrawScope.drawFlyLine(
     val fadeAmount = smoothstep(0f, fadePx, scroll)
     val faded = fadeAmount > 0.002f
     val ext = lineH * FlyDrawReach
-    val charCount = chars.size
-    var first = charCount
-    for (idx in 0 until charCount) {
-        if (chars[idx].settleAt > now) {
-            first = idx
-            break
-        }
-    }
+    val first = chars.indexOfFirst { it.settleAt > now }.let { if (it < 0) chars.size else it }
     drawIntoCanvas { canvas ->
         if (faded) canvas.saveLayer(Rect(-ext, -ext, viewW + ext, size.height + ext), layerPaint)
         // 落定的字：一段普通文字，切在第一个还在飞的字左边
@@ -495,10 +479,6 @@ private class FlyMesh(val paint: Paint) {
     private var target: Canvas? = null
     private var verts: FloatArray = FloatArray(0)
     private var motionBlur = true
-    private val colX = FloatArray(FlyMeshCols + 1)
-    private val colQ = FloatArray(FlyMeshCols + 1)
-    private val colOver = FloatArray(FlyMeshCols + 1)
-    private val colTheta = FloatArray(FlyMeshCols + 1)
 
     fun configure(lineH: Float, focal: Float, cx: Float, padPx: Int, canvas: Canvas, verts: FloatArray, motionBlur: Boolean) {
         this.lineH = lineH
@@ -523,42 +503,36 @@ private class FlyMesh(val paint: Paint) {
         val bmW = sharp.image.width.toFloat()
         val bmH = sharp.image.height.toFloat()
         val mid = (left + right) / 2f
-        val invSpan = 1f / (right - left)
-        for (col in 0..FlyMeshCols) {
-            val rawX = left - padPx + bmW * col / FlyMeshCols
-            val u = ((rawX - left) * invSpan).coerceIn(0f, 1f)
-            val start = s0 + (s1 - s0) * u
-            val omega = w0 + (w1 - w0) * u
-            val q = 1f - springStep((now - start) / 1000f, omega, FlyDamping)
-            val over = q.coerceAtMost(0f)
-            colX[col] = mid + (rawX - mid) * (1f - FlySquash * 0.5f * over)
-            colQ[col] = q
-            colOver[col] = over
-            colTheta[col] = FlyCurl * q
-        }
         var k = 0
-        val minDenom = focal * 0.25f
         for (row in 0..FlyMeshRows) {
             val y = -padPx + bmH * row / FlyMeshRows
-            val baseDist = lineH - y
             for (col in 0..FlyMeshCols) {
-                val x = colX[col]
-                val q = colQ[col]
-                val over = colOver[col]
-                var y0 = lineH - baseDist * (1f + FlySquash * over)
-                val theta = colTheta[col]
+                var x = left - padPx + bmW * col / FlyMeshCols
+                // 这一列的起飞时间和快慢：在这个字和下一个字之间按横向位置连续过渡（纸带）
+                val u = ((x - left) / (right - left)).coerceIn(0f, 1f)
+                val start = s0 + (s1 - s0) * u
+                val omega = w0 + (w1 - w0) * u
+                val q = 1f - springStep((now - start) / 1000f, omega, FlyDamping)
+                // 冲过头时像果冻落地：贴着底边压扁一点、往两边胖一点，弹回来再恢复
+                val over = q.coerceAtMost(0f)
+                x = mid + (x - mid) * (1f - FlySquash * 0.5f * over)
+                var y0 = lineH - (lineH - y) * (1f + FlySquash * over)
+                // 软纸卷曲：从底边往上同一曲率卷，上沿朝人翘出来；冲过头时往后翻一点
+                val theta = FlyCurl * q
                 val h = lineH - y0
-                val z3: Float
+                var z3: Float
                 if (abs(theta) < 1e-3f) {
-                    z3 = FlyNear * focal * q
+                    z3 = 0f
                 } else {
                     val rho = lineH / theta
                     val phi = h / rho
                     y0 = lineH - rho * sin(phi)
-                    z3 = -rho * (1f - cos(phi)) + FlyNear * focal * q
+                    z3 = -rho * (1f - cos(phi))
                 }
+                // 整体从近处、下面飞过来
                 y0 += FlyDrop * lineH * q
-                val scale = focal / (focal + z3).coerceAtLeast(minDenom)
+                z3 += FlyNear * focal * q
+                val scale = focal / (focal + z3).coerceAtLeast(focal * 0.25f)
                 verts[k++] = cx + (x - cx) * scale
                 verts[k++] = cy + (y0 - cy) * scale
             }

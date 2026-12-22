@@ -145,11 +145,7 @@ private class SharedElementNode(key: String, shape: CornerBasedShape) :
 
     override fun ContentDrawScope.draw() {
         val n = nav
-        if (n == null) {
-            drawContent()
-            return
-        }
-        val active = n.isSharedActive(handle)
+        val active = n?.isSharedActive(handle) == true
         handle.size = size
         handle.layoutDirection = layoutDirection
         if (size.width < 1f || size.height < 1f) {
@@ -163,7 +159,7 @@ private class SharedElementNode(key: String, shape: CornerBasedShape) :
         layer.compositingStrategy = if (active) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         layer.record { this@draw.drawContent() }
         if (existing == null) {
-            n.notifyOverlayLayerReady()
+            n?.notifyOverlayLayerReady()
         }
         if (!active) {
             drawLayer(layer)

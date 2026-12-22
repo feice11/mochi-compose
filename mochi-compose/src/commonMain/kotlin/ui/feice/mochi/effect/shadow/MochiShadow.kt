@@ -37,7 +37,7 @@ import ui.feice.mochi.utils.usesDirectGl
  * 形状一直变就一直涨显存。胶囊、圆角矩形用 [drawMochiShadow] 的矩形版本。
  */
 public fun DrawScope.drawMochiShadow(path: Path, shadow: MochiMetaballShadow, color: Color) {
-    if (color.alpha <= 0.001f || (shadow.ambientAlpha <= 0.001f && shadow.keyAlpha <= 0.001f) || path.isEmpty) return
+    if (color.alpha <= 0.001f || (shadow.ambientAlpha <= 0.001f && shadow.keyAlpha <= 0.001f)) return
     val b = path.getBounds()
     if (b.width <= 0f || b.height <= 0f) return
     if (MochiGraphics.softShadows) {
@@ -522,49 +522,25 @@ private object Api33RoundRectShadow {
         }
     }
 
-    private const val SinglePoolSize = 8
-    private const val DualPoolSize = 16
-
     private class ThreadState {
-        val slots = arrayOfNulls<Slot>(SinglePoolSize)
-        var singleSize = 0
-        var singleClock = 0
-
-        val duals = arrayOfNulls<DualSlot>(DualPoolSize)
-        var dualSize = 0
-        var dualClock = 0
+        val slots = arrayOf(Slot(), Slot())
+        val dual = DualSlot()
+        var nextAutoSlot = 0
     }
 
     private val state = object : ThreadLocal<ThreadState>() {
         override fun initialValue(): ThreadState = ThreadState()
     }
 
-    fun prepare(box: Rect, radius: Float, sigma: Float, color: Color, @Suppress("UNUSED_PARAMETER") slotIndex: Int): RuntimeBrush {
+    fun prepare(box: Rect, radius: Float, sigma: Float, color: Color, slotIndex: Int): RuntimeBrush {
         val ts = state.get()!!
-        val nextCx = (box.left + box.right) * 0.5f
-        val nextCy = (box.top + box.bottom) * 0.5f
-        val nextHw = (box.right - box.left) * 0.5f
-        val nextHh = (box.bottom - box.top) * 0.5f
-        val pool = ts.slots
-        for (i in 0 until ts.singleSize) {
-            val s = pool[i]!!
-            if (s.cx == nextCx && s.cy == nextCy && s.hw == nextHw && s.hh == nextHh &&
-                s.r == radius && s.s == sigma &&
-                s.cr == color.red && s.cg == color.green && s.cb == color.blue && s.ca == color.alpha
-            ) {
-                return s.brush
-            }
-        }
-        val target: Slot
-        if (ts.singleSize < SinglePoolSize) {
-            target = Slot()
-            pool[ts.singleSize++] = target
+        val idx = if (slotIndex in 0..1) {
+            slotIndex
         } else {
-            val idx = ts.singleClock and (SinglePoolSize - 1)
-            ts.singleClock++
-            target = pool[idx]!!
+            ts.nextAutoSlot = ts.nextAutoSlot xor 1
+            ts.nextAutoSlot
         }
-        return target.update(box, radius, sigma, color)
+        return ts.slots[idx].update(box, radius, sigma, color)
     }
 
     fun prepareDual(
@@ -583,34 +559,9 @@ private object Api33RoundRectShadow {
         kSigma: Float,
         kAlpha: Float,
         color: Color,
-    ): RuntimeBrush {
-        val ts = state.get()!!
-        val pool = ts.duals
-        for (i in 0 until ts.dualSize) {
-            val d = pool[i]!!
-            if (d.aCx == aCx && d.aCy == aCy && d.aHw == aHw && d.aHh == aHh &&
-                d.kCx == kCx && d.kCy == kCy && d.kHw == kHw && d.kHh == kHh &&
-                d.aR == aRadius && d.kR == kRadius &&
-                d.aS == aSigma && d.kS == kSigma &&
-                d.aA == aAlpha && d.kA == kAlpha &&
-                d.cr == color.red && d.cg == color.green && d.cb == color.blue
-            ) {
-                return d.brush
-            }
-        }
-        val target: DualSlot
-        if (ts.dualSize < DualPoolSize) {
-            target = DualSlot()
-            pool[ts.dualSize++] = target
-        } else {
-            val idx = ts.dualClock and (DualPoolSize - 1)
-            ts.dualClock++
-            target = pool[idx]!!
-        }
-        return target.update(
-            aCx, aCy, aHw, aHh, aRadius, aSigma, aAlpha,
-            kCx, kCy, kHw, kHh, kRadius, kSigma, kAlpha,
-            color,
-        )
-    }
+    ): RuntimeBrush = state.get()!!.dual.update(
+        aCx, aCy, aHw, aHh, aRadius, aSigma, aAlpha,
+        kCx, kCy, kHw, kHh, kRadius, kSigma, kAlpha,
+        color,
+    )
 }

@@ -3,7 +3,6 @@
 
 package ui.feice.mochi.basic.menu
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -31,7 +30,6 @@ import ui.feice.mochi.utils.smoothstep
 internal val MenuDividerSpace = 8.dp
 
 /** 预先换算好的像素值 */
-@Immutable
 internal class MochiPx(s: MochiStyle, d: Density) {
     val buttonRadius = with(d) { s.buttonCornerRadius.toPx() }
     val panelRadius = with(d) { s.panelCornerRadius.toPx() }
@@ -125,11 +123,8 @@ internal class DropdownFrame(
     /** 包裹模式下 0→1，按钮颜色被面板色吞掉 */
     val cover: Float,
 ) {
-    val metaball: MochiMetaballFrame = run {
-        val panBlob = MochiBlob(panel, panelRadius)
-        val btnBlob = if (button === panel && buttonRadius == panelRadius) panBlob else MochiBlob(button, buttonRadius)
-        MochiMetaballFrame(btnBlob, panBlob, fuse, blend, cover)
-    }
+    val metaball: MochiMetaballFrame =
+        MochiMetaballFrame(MochiBlob(button, buttonRadius), MochiBlob(panel, panelRadius), fuse, blend, cover)
 
     /** 面板竖着平移 [dy]（iOS 菜单的 kick）；包裹模式按钮就是面板，一起走 */
     fun panelShifted(dx: Float, dy: Float, cover: Boolean): DropdownFrame {
@@ -151,12 +146,14 @@ internal fun computeTarget(
     headerPx: Float = 0f,
     dividerCount: Int = 0,
 ): Pair<Rect, Boolean> {
+    // 锚点是按钮时面板至少和按钮一样宽；锚点是大卡片（长按预览）时按菜单自己的宽度；窄屏或分屏下不超过容器可用宽度
     val w = min(
         if (matchAnchorWidth) max(px.menuWidth, button.width) else px.menuWidth,
         max(1f, container.width - px.margin * 2f),
     )
     val wanted = itemCount * px.itemHeight + dividerCount * px.dividerSpace + px.panelPadding * 2f + headerPx
     val cover = mode == MochiOpenMode.Cover
+    // 长列表最多伸到状态栏下面一点、导航栏上面一点（safeTop / safeBottom 是系统栏占的高度）
     val floor = container.height - safeBottom - px.margin
     val ceil = safeTop + px.margin
     val below = if (cover) floor - button.top else floor - button.bottom - px.gap
@@ -175,6 +172,7 @@ internal fun computeTarget(
         upward -> button.top - px.gap - h
         else -> button.bottom + px.gap
     }
+    // 键盘弹起、锚点被挡住时连一行都放不下：面板收进安全区（必要时盖住锚点），不伸到键盘或状态栏底下
     if (top + h > floor || top < safeTop) {
         h = min(h, max(1f, floor - ceil))
         top = top.coerceIn(ceil, max(ceil, floor - h))
@@ -184,7 +182,14 @@ internal fun computeTarget(
 
 /**
  * 核心编排。p：展开进度（弹簧），velocity：它的速度（1/s）。
- * 支持一次性合并面板 kick 位移（[shiftY]）与子菜单父级退后缩放（[retreatScale]），避免单帧创建并丢弃多份中间 [DropdownFrame]。
+ * - 面板四条边一起从按钮插值到目标
+ * - 果冻：按速度沿展开方向拉长、横向收窄（体积近似守恒），锚定在靠按钮那条边；回弹时速度反向就自然变成压扁
+ * - 融球半径：开头从 0 淡入（否则 smin 会让重合的形状凭空胖一圈），后半段收回 0 → 颈部被「掐断」
+ * - pull：手指拖出面板时被橡皮筋拉住（effect.elastic 的 rubberStretched）
+ * - 融球颈：展开途中长出再掐断；展开后被拉回按钮附近时按距离重新连上（effect.metaball 的 proximityFuse）
+ * - elastic = 0（系统关动画）时，上面这些弹性效果全关
+ * - liquid（开了玻璃的菜单，照 iOS 的液态形变）：位置、宽高按同一个进度直接插值
+ *   （iOS 这几条通道是同一组弹簧），没有果冻；包裹模式不先横后纵；圆角从胶囊过渡到面板圆角
  */
 internal fun computeFrame(
     p: Float,
@@ -198,35 +203,27 @@ internal fun computeFrame(
     cover: Boolean,
     elastic: Float,
     liquid: Boolean = false,
-    shiftY: Float = 0f,
-    retreatScale: Float = 1f,
-    retreatPivotFractionX: Float = 0f,
-    retreatPivotFractionY: Float = 0f,
 ): DropdownFrame {
     val pg = p.coerceAtLeast(0f)
     val clamped = pg.coerceAtMost(1f)
 
+    // 按压放大只属于「还是按钮」的阶段：展开越多越弱，按住滑选时原按钮处不会鼓出一块
     val pressEff = 1f + (pressScale - 1f) * (1f - clamped)
     val sc = (if (cover) 1f else 1f + (squashScale(pg, px.squash) - 1f) * elastic) * pressEff
-    var btn = if (cover || sc == 1f) {
-        button
-    } else {
-        val bw = button.width * sc
-        val bh = button.height * sc
-        Rect(button.center.x - bw / 2f, button.center.y - bh / 2f, button.center.x + bw / 2f, button.center.y + bh / 2f)
-    }
+    val bw = button.width * sc
+    val bh = button.height * sc
+    var btn = Rect(button.center.x - bw / 2f, button.center.y - bh / 2f, button.center.x + bw / 2f, button.center.y + bh / 2f)
 
+    // 包裹：横向先走、纵向后走。按钮先横着撑成胶囊，再顺势往下「流」成面板，
+    // 角点走的是一条弧线而不是直线；过冲反过来主要落在纵向（横向收、纵向多弹一点）
     val hp = if (cover && !liquid) pg + CoverLead * pg * (1f - pg) else pg
     val vp = if (cover && !liquid) pg - CoverLag * pg * (1f - pg) * (1f - 0.5f * pg) else pg
-    val hl1 = lerp(button.left, target.left, hp)
-    val hr1 = lerp(button.right, target.right, hp)
-    val vt1 = lerp(button.top, target.top, vp)
-    val vb1 = lerp(button.bottom, target.bottom, vp)
-    var l = min(hl1, hr1)
-    var r = max(hl1, hr1)
-    var t = min(vt1, vb1)
-    var b = max(vt1, vb1)
+    var l = min(lerp(button.left, target.left, hp), lerp(button.right, target.right, hp))
+    var r = max(lerp(button.left, target.left, hp), lerp(button.right, target.right, hp))
+    var t = min(lerp(button.top, target.top, vp), lerp(button.bottom, target.bottom, vp))
+    var b = max(lerp(button.top, target.top, vp), lerp(button.bottom, target.bottom, vp))
     if (cover && pressEff != 1f) {
+        // 包裹模式没有单独的按钮形状，按压直接作用在这块（还很小的）面板上
         val cx = button.center.x
         val cy = button.center.y
         l = cx + (l - cx) * pressEff
@@ -235,6 +232,8 @@ internal fun computeFrame(
         b = cy + (b - cy) * pressEff
     }
 
+    // 果冻形变（包裹模式弱一些，不然圆按钮会先被拉成竖条）
+    // 只在展开方向拉长：收起的弹簧第一帧速度就从 0 跳到最大，负向拉伸会让面板瞬间横向变宽一截（看起来先闪大再收）
     val s = if (liquid) 0f else jellyStretch(velocity).coerceAtLeast(0f) * px.gel * elastic * (if (cover) CoverGel else 1f)
     val h = (b - t) * (1f + s)
     val w = (r - l) / (1f + s * 0.6f)
@@ -251,48 +250,35 @@ internal fun computeFrame(
         MochiAlign.Start -> r = l + w
     }
 
-    val pullScaledX = pull.x * clamped * elastic
-    val pullScaledY = pull.y * clamped * elastic
-    val rawPanel = Rect(l, t, r, b)
-    var panel = if (pullScaledX == 0f && pullScaledY == 0f) {
-        rawPanel
-    } else {
-        rawPanel.rubberStretched(Offset(pullScaledX, pullScaledY))
-    }
+    // 橡皮筋
+    val panel = Rect(l, t, r, b).rubberStretched(Offset(pull.x * clamped * elastic, pull.y * clamped * elastic))
 
     val btnR = min(px.buttonRadius, button.height / 2f)
-    var panR = if (liquid) {
+    // liquid：圆角从「当前大小的胶囊」（短边一半）按进度变成面板圆角，长大途中一直是圆滚滚的胶囊 / 椭圆。
+    // 近似：iOS 录屏里中途是胶囊；原生按什么插值圆角没拆出来
+    val panR = if (liquid) {
         lerp(min(panel.width, panel.height) / 2f, px.panelRadius, clamped)
     } else {
         lerp(btnR, px.panelRadius, if (cover) smoothstep(0f, 0.85f, clamped) else clamped)
     }
+    // 融球：展开过程中开头淡入、后半段掐断；展开后面板被拉回按钮附近（两块的间距小于静止间距）时，
+    // 颈部再按距离长出来，像两滴水靠近时连上，拉开又断开
     val opening = smoothstep(0f, 0.15f, pg) * (1f - smoothstep(0.5f, 0.95f, pg))
-    val near = if (cover) 0f else proximityFuse(btn, panel, px.gap) * smoothstep(0.85f, 1f, pg)
+    val near = proximityFuse(btn, panel, px.gap) * smoothstep(0.85f, 1f, pg)
     val fuse = if (cover) 0f else px.fuse * max(opening, near) * elastic
     val blend = smoothstep(0f, 0.35f, pg)
     val coverAmt = if (cover) smoothstep(0.05f, 0.4f, pg) else 0f
-
-    if (shiftY != 0f) {
-        panel = panel.translate(0f, shiftY)
-    }
-    var outBtnR = if (cover) panR else btnR * sc
-    if (retreatScale != 1f) {
-        val pivotPoint = Offset(
-            panel.left + panel.width * retreatPivotFractionX,
-            panel.top + panel.height * retreatPivotFractionY,
-        )
-        panel = panel.scaledAround(pivotPoint, retreatScale)
-        panR *= retreatScale
-        if (cover) outBtnR = panR
-    }
+    // 包裹模式里按钮和面板是同一块东西：按钮形状直接等于面板，并集就只剩面板
     if (cover) btn = panel
-    return DropdownFrame(btn, outBtnR, panel, panR, fuse, blend, sc, coverAmt)
+    return DropdownFrame(btn, if (cover) panR else btnR * sc, panel, panR, fuse, blend, sc, coverAmt)
 }
 
 // ───────────────────────── 杂项 ─────────────────────────
 
 internal fun Offset.round() = IntOffset(x.roundToInt(), y.roundToInt())
 
+// 包裹模式（按钮直接变成菜单）的编排强度：横向比进度超前多少、纵向滞后多少（角点走的弧线越弯），
+// 果冻拉伸是普通模式的几成。比最初的 0.6 / 0.45 / 0.55 加强了一截，先横后纵和落地回弹更看得出
 private const val CoverLead = 0.9f
 private const val CoverLag = 0.6f
 private const val CoverGel = 0.8f

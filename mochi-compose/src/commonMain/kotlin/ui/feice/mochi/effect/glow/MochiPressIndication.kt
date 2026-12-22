@@ -10,15 +10,16 @@ import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
@@ -30,9 +31,7 @@ import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.PointerInputModifierNode
-import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -66,17 +65,11 @@ private class PressNode(private val source: InteractionSource, private val indic
     PointerInputModifierNode,
     CompositionLocalConsumerModifierNode {
     private var intensity = Animatable(0f)
-    private var position: Offset = Offset.Unspecified
-    private var focused: Boolean = false
-    private var hovered: Boolean = false
+    private var position by mutableStateOf(Offset.Unspecified)
+    private var focused by mutableStateOf(false)
+    private var hovered by mutableStateOf(false)
     private var pointerSuppressedFocus = false
     private var clearPointerJob: Job? = null
-
-    private var cachedSize: Size = Size.Unspecified
-    private var cachedLayoutDirection: LayoutDirection? = null
-    private var cachedDensity: Float = -1f
-    private var cachedFontScale: Float = -1f
-    private var cachedOutline: Outline? = null
 
     override fun sharePointerInputWithSiblings(): Boolean = true
 
@@ -89,10 +82,7 @@ private class PressNode(private val source: InteractionSource, private val indic
             clearPointerJob?.cancel()
             clearPointerJob = null
             pointerSuppressedFocus = true
-            if (focused) {
-                focused = false
-                invalidateDraw()
-            }
+            if (focused) focused = false
         } else if (pass == PointerEventPass.Final && !anyPressed && pointerSuppressedFocus) {
             clearPointerJob?.cancel()
             clearPointerJob = coroutineScope.launch {
@@ -119,7 +109,6 @@ private class PressNode(private val source: InteractionSource, private val indic
                         if (focused) focused = false
                         presses.add(event)
                         position = event.pressPosition
-                        invalidateDraw()
                         started = TimeSource.Monotonic.markNow()
                         animation?.cancel()
                         animation = launch {
@@ -132,7 +121,6 @@ private class PressNode(private val source: InteractionSource, private val indic
                         if (!presses.remove(released)) return@collect
                         if (presses.isNotEmpty()) {
                             position = presses.last().pressPosition
-                            invalidateDraw()
                             return@collect
                         }
                         clearPointerJob?.cancel()
@@ -149,27 +137,16 @@ private class PressNode(private val source: InteractionSource, private val indic
                         }
                     }
 
-                    is FocusInteraction.Focus -> if (!pointerSuppressedFocus && !focused) {
-                        focused = true
-                        invalidateDraw()
-                    }
+                    is FocusInteraction.Focus -> if (!pointerSuppressedFocus) focused = true
 
                     is FocusInteraction.Unfocus -> {
-                        val wasFocused = focused
                         focused = false
                         pointerSuppressedFocus = false
-                        if (wasFocused) invalidateDraw()
                     }
 
-                    is HoverInteraction.Enter -> if (!hovered) {
-                        hovered = true
-                        invalidateDraw()
-                    }
+                    is HoverInteraction.Enter -> hovered = true
 
-                    is HoverInteraction.Exit -> if (hovered) {
-                        hovered = false
-                        invalidateDraw()
-                    }
+                    is HoverInteraction.Exit -> hovered = false
                 }
             }
         }
@@ -183,7 +160,6 @@ private class PressNode(private val source: InteractionSource, private val indic
         position = Offset.Unspecified
         focused = false
         hovered = false
-        cachedOutline = null
     }
 
     override fun ContentDrawScope.draw() {
@@ -199,23 +175,7 @@ private class PressNode(private val source: InteractionSource, private val indic
             },
         )
         if (strength > 0f) {
-            val outline = if (
-                cachedOutline != null &&
-                cachedSize == size &&
-                cachedLayoutDirection == layoutDirection &&
-                cachedDensity == density &&
-                cachedFontScale == fontScale
-            ) {
-                cachedOutline!!
-            } else {
-                indication.shape.createOutline(size, layoutDirection, this).also {
-                    cachedSize = size
-                    cachedLayoutDirection = layoutDirection
-                    cachedDensity = density
-                    cachedFontScale = fontScale
-                    cachedOutline = it
-                }
-            }
+            val outline = indication.shape.createOutline(size, layoutDirection, this)
             drawOutline(outline, indication.overlay, alpha = strength)
             if (press > 0f) {
                 val center = if (position.isSpecified) position else size.center

@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -22,13 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.node.LayoutModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousRoundedRectangle
@@ -98,13 +92,12 @@ public fun LazyListScope.mochiListSection(
     colors: MochiListColors? = null,
     content: MochiListSectionScope.() -> Unit,
 ) {
-    val keyPrefix = "mochi-section:$key:"
-    val rows = SectionRows(keyPrefix).apply(content)
+    val rows = SectionRows().apply(content)
     val total = rows.total
     if (total == 0) {
         if (header != null || footer != null) {
             item(key = "mochi-section:$key") {
-                val c = colors ?: defaultListColors()
+                val c = colors ?: MochiListDefaults.colors()
                 Column(Modifier.fillMaxWidth()) {
                     if (header != null) MochiListSectionHeader(header, color = c.secondary)
                     if (footer != null) MochiListSectionFooter(footer, color = c.secondary)
@@ -113,13 +106,11 @@ public fun LazyListScope.mochiListSection(
         }
         return
     }
-    val intervals = rows.intervals
-    for (ivIdx in 0 until intervals.size) {
-        val iv = intervals[ivIdx]
+    rows.intervals.forEach { iv ->
         items(
             count = iv.count,
-            key = iv.keyProvider,
-            contentType = iv.contentTypeProvider,
+            key = { i -> "mochi-section:$key:" + (iv.key?.invoke(i)?.toString() ?: "#${iv.start + i}") },
+            contentType = { i -> iv.contentType(i)?.let(::SectionRowType) ?: NullSectionRowType },
         ) { i ->
             val index = iv.start + i
             SectionSegment(
@@ -167,44 +158,15 @@ private val SectionCornerBottom: Shape = ContinuousRoundedRectangle(
     MochiContinuity,
 )
 
-private const val MaxCachedIntervalSize = 16_384
-
 private class SectionInterval(
-    private val keyPrefix: String,
     val start: Int,
     val count: Int,
-    private val key: ((Int) -> Any)?,
-    private val contentType: (Int) -> Any?,
+    val key: ((Int) -> Any)?,
+    val contentType: (Int) -> Any?,
     val content: @Composable (Int) -> Unit,
-) {
-    // 同一次 LazyListScope DSL 构建出的区间在纯滚动期间不可变，缓存 key 字符串与 contentType 包装体避免每帧重复拼接
-    private var keyCache: Array<Any?>? = null
-    private var typeCache: Array<Any?>? = null
+)
 
-    val keyProvider: (Int) -> Any = { i ->
-        if (count <= MaxCachedIntervalSize && i in 0 until count) {
-            val cache = keyCache ?: arrayOfNulls<Any>(count).also { keyCache = it }
-            cache[i] ?: buildKey(i).also { cache[i] = it }
-        } else {
-            buildKey(i)
-        }
-    }
-
-    val contentTypeProvider: (Int) -> Any? = { i ->
-        if (count <= MaxCachedIntervalSize && i in 0 until count) {
-            val cache = typeCache ?: arrayOfNulls<Any>(count).also { typeCache = it }
-            cache[i] ?: wrapType(i).also { cache[i] = it }
-        } else {
-            wrapType(i)
-        }
-    }
-
-    private fun buildKey(i: Int): String = keyPrefix + (key?.invoke(i)?.toString() ?: "#${start + i}")
-
-    private fun wrapType(i: Int): SectionRowType = contentType(i)?.let(::SectionRowType) ?: NullSectionRowType
-}
-
-private class SectionRows(private val keyPrefix: String) : MochiListSectionScope {
+private class SectionRows : MochiListSectionScope {
     val intervals = ArrayList<SectionInterval>()
     var total = 0
 
@@ -214,7 +176,7 @@ private class SectionRows(private val keyPrefix: String) : MochiListSectionScope
 
     override fun rows(count: Int, key: ((Int) -> Any)?, contentType: (Int) -> Any?, content: @Composable (Int) -> Unit) {
         if (count <= 0) return
-        intervals += SectionInterval(keyPrefix, total, count, key, contentType, content)
+        intervals += SectionInterval(total, count, key, contentType, content)
         total += count
     }
 }
@@ -230,7 +192,7 @@ private fun SectionSegment(
     colors: MochiListColors?,
     content: @Composable () -> Unit,
 ) {
-    val c = colors ?: defaultListColors()
+    val c = colors ?: MochiListDefaults.colors()
     // 中间行用 RectangleShape，避免每行构造零圆角的 G2 Outline.Generic(Path)
     val shape = when {
         first && last -> SectionCornerBoth
@@ -242,11 +204,12 @@ private fun SectionSegment(
     val link = if (first && last) {
         null
     } else {
-        remember { SectionSegmentLink() }.also {
-            it.bind(section, index, !last)
+        remember(section, index) { SectionSegmentLink(section, index, !last) }.also {
+            it.hasNext = !last
+            DisposableEffect(it) { onDispose { it.release() } }
         }
     }
-    val cardModifier = if (last || spacing <= 0.dp) Modifier else CoverItemSpacingElement(spacing)
+    val cardModifier = if (last) Modifier else Modifier.coverItemSpacing(spacing)
     if (header == null && footer == null) {
         ListCardImpl(
             // 不是末行：报告的高度少一段项间距，画出来的部分正好盖住和下一行之间那段间距，两行连成一张卡片
@@ -281,166 +244,49 @@ private fun SectionSegment(
     }
 }
 
-private data class CoverItemSpacingElement(val spacing: Dp) : ModifierNodeElement<CoverItemSpacingNode>() {
-    override fun create(): CoverItemSpacingNode = CoverItemSpacingNode(spacing)
-
-    override fun update(node: CoverItemSpacingNode) {
-        node.spacing = spacing
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "coverItemSpacing"
-        properties["spacing"] = spacing
-    }
-}
-
-private class CoverItemSpacingNode(var spacing: Dp) :
-    Modifier.Node(),
-    LayoutModifierNode {
-    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
-        val p = measurable.measure(constraints)
-        val spacingPx = spacing.roundToPx().coerceAtLeast(0)
-        val cut = spacingPx.coerceAtMost(p.height)
-        // 当子项（如左滑删除收起）高度小于列表项间距时，向下贴齐下一段的顶边，避免卡片在收起后半段从中间撕裂露底
-        val shiftDown = (spacingPx - p.height).coerceAtLeast(0)
-        return layout(p.width, p.height - cut) { p.place(0, shiftDown) }
-    }
+private fun Modifier.coverItemSpacing(spacing: Dp): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    val spacingPx = spacing.roundToPx().coerceAtLeast(0)
+    val cut = spacingPx.coerceAtMost(p.height)
+    // 当子项（如左滑删除收起）高度小于列表项间距时，向下贴齐下一段的顶边，避免卡片在收起后半段从中间撕裂露底
+    val shiftDown = (spacingPx - p.height).coerceAtLeast(0)
+    layout(p.width, p.height - cut) { p.place(0, shiftDown) }
 }
 
 /** 懒加载分组里相邻两段互相找到对方：段间分隔线要跟着下一段第一行的按下或收起一起淡出 */
 @Stable
-internal class SectionSegmentLink : RememberObserver {
-    private var section: Any? = null
-    private var index: Int = -1
-    private var table: SectionLinkTable? = null
-    private var registered = false
-    var hasNext: Boolean by mutableStateOf(true)
+internal class SectionSegmentLink(section: Any, index: Int, hasNext: Boolean = true) {
+    private val prevKey = SegmentKey(section, index - 1)
+    private val self = SegmentKey(section, index)
+    private val nextKey = SegmentKey(section, index + 1)
+    var hasNext: Boolean by mutableStateOf(hasNext)
     private var nextEpoch by mutableIntStateOf(0)
     private var published: ListItemInfo? = null
 
-    fun bind(newSection: Any, newIndex: Int, newHasNext: Boolean) {
-        if (section != newSection || index != newIndex) {
-            unregisterCurrent()
-            published = null
-            section = newSection
-            index = newIndex
-            table = null
-        }
-        if (hasNext != newHasNext) hasNext = newHasNext
-    }
-
     fun publish(info: ListItemInfo?) {
-        val sec = section ?: return
-        val idx = index
-        if (idx < 0) return
-        if (info === published && registered == (info != null)) return
+        if (info === published && Links[self] === (if (info == null) null else this)) return
         published = info
-        if (info == null) {
-            unregisterCurrent()
-        } else {
-            val t = table?.takeIf { Sections[sec] === it } ?: obtainTable(sec).also { table = it }
-            t.put(idx, this)
-            registered = true
-            t.get(idx - 1)?.nextEpoch++
-        }
+        if (info == null) Links.remove(self) else Links[self] = this
+        Links[prevKey]?.nextEpoch++
     }
 
     fun next(): ListItemInfo? {
         nextEpoch
-        val sec = section ?: return null
-        val idx = index
-        if (idx < 0) return null
-        val t = table?.takeIf { Sections[sec] === it } ?: Sections[sec]?.also { table = it } ?: return null
-        return t.get(idx + 1)?.published
-    }
-
-    private fun unregisterCurrent() {
-        val sec = section
-        val idx = index
-        if (registered && sec != null && idx >= 0) {
-            registered = false
-            val t = table?.takeIf { Sections[sec] === it } ?: Sections[sec]
-            if (t != null && t.removeIfSame(idx, this)) {
-                t.get(idx - 1)?.nextEpoch++
-                if (t.isEmpty) {
-                    Sections.remove(sec)
-                    table = null
-                }
-            }
-        }
+        return Links[nextKey]?.published
     }
 
     fun release() {
-        unregisterCurrent()
+        if (Links[self] === this) {
+            Links.remove(self)
+            Links[prevKey]?.nextEpoch++
+        }
         published = null
     }
 
-    override fun onRemembered() {}
-
-    override fun onForgotten() {
-        release()
-    }
-
-    override fun onAbandoned() {
-        release()
-    }
-
-    private class SectionLinkTable {
-        private var dense = arrayOfNulls<SectionSegmentLink>(16)
-        private var sparse: HashMap<Int, SectionSegmentLink>? = null
-        private var activeCount = 0
-
-        val isEmpty: Boolean get() = activeCount == 0
-
-        fun get(index: Int): SectionSegmentLink? = when {
-            index < 0 -> null
-            index < dense.size -> dense[index]
-            index >= MaxDenseLinkIndex -> sparse?.get(index)
-            else -> null
-        }
-
-        fun put(index: Int, link: SectionSegmentLink) {
-            if (index < 0) return
-            if (index < MaxDenseLinkIndex) {
-                if (index >= dense.size) {
-                    val cap = maxOf(index + 1, dense.size * 2).coerceAtMost(MaxDenseLinkIndex)
-                    dense = dense.copyOf(cap)
-                }
-                val prev = dense[index]
-                dense[index] = link
-                if (prev == null) activeCount++
-            } else {
-                val map = sparse ?: HashMap<Int, SectionSegmentLink>().also { sparse = it }
-                if (map.put(index, link) == null) activeCount++
-            }
-        }
-
-        fun removeIfSame(index: Int, link: SectionSegmentLink): Boolean {
-            if (index < 0) return false
-            if (index < dense.size) {
-                if (dense[index] === link) {
-                    dense[index] = null
-                    activeCount--
-                    return true
-                }
-                return false
-            }
-            val map = sparse ?: return false
-            if (map[index] === link) {
-                map.remove(index)
-                activeCount--
-                return true
-            }
-            return false
-        }
-    }
+    private data class SegmentKey(val section: Any, val index: Int)
 
     private companion object {
-        const val MaxDenseLinkIndex = 16_384
-
         // 只在主线程的测量 / 绘制里读写
-        val Sections = HashMap<Any, SectionLinkTable>()
-
-        fun obtainTable(section: Any): SectionLinkTable = Sections.getOrPut(section) { SectionLinkTable() }
+        val Links = HashMap<SegmentKey, SectionSegmentLink>()
     }
 }

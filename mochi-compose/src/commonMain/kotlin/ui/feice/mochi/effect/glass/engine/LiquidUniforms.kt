@@ -9,6 +9,7 @@ import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import ui.feice.mochi.utils.MochiRuntimeShader
 
 /**
  * 玻璃节点内复用的着色器 uniform 缓冲与脏检查键，避免每帧分配 [FloatArray]、嵌套 [List] 与字符串拼接。
@@ -16,9 +17,9 @@ import kotlin.math.pow
 internal class LiquidUniformBuffers {
     val el = FloatArray(LiquidMaxElements * 4)
     val er = FloatArray(LiquidMaxElements * 4)
+    val tintOn = FloatArray(LiquidMaxElements)
     val zeroMatrix = FloatArray(12)
     val solidFaceScratch = FloatArray(3)
-    private var packedShapeCount = 0
 
     private var lastTintLightColor = Color.Unspecified
     private var cachedTintLightMatrix: Matrix34? = null
@@ -103,6 +104,8 @@ internal class LiquidUniformBuffers {
     }
 
     fun packShapes(shapes: Array<LiquidShape>, count: Int) {
+        el.fill(0f)
+        er.fill(0f)
         for (i in 0 until count) {
             val s = shapes[i]
             val base = i * 4
@@ -113,17 +116,10 @@ internal class LiquidUniformBuffers {
             cornerKInto(s.hw, s.hh, min(s.r, min(s.hw, s.hh)), er, base)
             er[base + 3] = s.k
         }
-        if (count < packedShapeCount) {
-            val from = count * 4
-            val to = packedShapeCount * 4
-            el.fill(0f, from, to)
-            er.fill(0f, from, to)
-        }
-        packedShapeCount = count
     }
 
     fun applyCommon(
-        sh: CachedLiquidShader,
+        sh: MochiRuntimeShader,
         count: Int,
         lane0X: Float,
         lane0Y: Float,
@@ -142,29 +138,28 @@ internal class LiquidUniformBuffers {
         y1: Float,
         underTint: Color = Color.Unspecified,
     ) {
-        val activeFloats = count * 4
-        sh.set1(CachedLiquidShader.U_COUNT, "uCount", count.toFloat())
-        sh.setElArray(el, activeFloats)
-        sh.setElRArray(er, activeFloats)
-        sh.set2(CachedLiquidShader.U_LANE0, "uLane0", lane0X, lane0Y)
+        sh.setFloatUniform("uCount", count.toFloat())
+        sh.setFloatUniform("uEl", *el)
+        sh.setFloatUniform("uElR", *er)
+        sh.setFloatUniform("uLane0", lane0X, lane0Y)
         val validMaxX = min(max(0.5f, bw - 0.5f), max(0.5f, floor(validW) - 0.5f))
         val validMaxY = min(max(0.5f, bh - 0.5f), max(0.5f, floor(validH) - 0.5f))
-        sh.set2(CachedLiquidShader.U_VALID, "uValid", validMaxX, validMaxY)
-        sh.set2(CachedLiquidShader.U_BACK_SIZE, "uBackSize", bw.toFloat(), bh.toFloat())
-        sh.set2(CachedLiquidShader.U_BACK_ORIGIN, "uBackOrigin", originX, originY)
-        sh.set1(CachedLiquidShader.U_BACK_SCALE, "uBackScale", bs)
-        sh.set1(CachedLiquidShader.U_MAX_LOD, "uMaxLod", maxLod.toFloat())
-        sh.set4(CachedLiquidShader.U_CAP, "uCap", (x0 - originX) * bs, (y0 - originY) * bs, (x1 - originX) * bs, (y1 - originY) * bs)
-        sh.set1(CachedLiquidShader.U_CAP_ON, "uCapOn", if (clear) 1f else 0f)
+        sh.setFloatUniform("uValid", validMaxX, validMaxY)
+        sh.setFloatUniform("uBackSize", bw.toFloat(), bh.toFloat())
+        sh.setFloatUniform("uBackOrigin", originX, originY)
+        sh.setFloatUniform("uBackScale", bs)
+        sh.setFloatUniform("uMaxLod", maxLod.toFloat())
+        sh.setFloatUniform("uCap", (x0 - originX) * bs, (y0 - originY) * bs, (x1 - originX) * bs, (y1 - originY) * bs)
+        sh.setFloatUniform("uCapOn", if (clear) 1f else 0f)
         if (underTint != Color.Unspecified && underTint.alpha > 0f) {
-            sh.set4(CachedLiquidShader.U_UNDER_TINT, "uUnderTint", underTint.red, underTint.green, underTint.blue, underTint.alpha)
+            sh.setFloatUniform("uUnderTint", underTint.red, underTint.green, underTint.blue, underTint.alpha)
         } else {
-            sh.set4(CachedLiquidShader.U_UNDER_TINT, "uUnderTint", 0f, 0f, 0f, 0f)
+            sh.setFloatUniform("uUnderTint", 0f, 0f, 0f, 0f)
         }
     }
 
     fun applyFace(
-        sh: CachedLiquidShader,
+        sh: MochiRuntimeShader,
         r: LiquidRecipe,
         bs: Float,
         maxLod: Int,
@@ -174,65 +169,46 @@ internal class LiquidUniformBuffers {
         faceW: Float,
         faceH: Float,
     ) {
-        sh.set1(CachedLiquidShader.U_FACE_RES, "uFaceRes", faceRes)
-        sh.set2(CachedLiquidShader.U_FACE_ORIGIN, "uFaceOrigin", faceOx, faceOy)
-        sh.set1(CachedLiquidShader.U_FACE_W, "uFaceW", faceW)
-        sh.set1(CachedLiquidShader.U_FACE_H, "uFaceH", faceH)
-        sh.setMatrix34(
-            CachedLiquidShader.U_FACE0,
-            "uFace0",
-            CachedLiquidShader.U_FACE1,
-            "uFace1",
-            CachedLiquidShader.U_FACE2,
-            "uFace2",
-            r.face,
-        )
-        sh.set1(CachedLiquidShader.U_LUMA_COMP, "uLumaComp", r.lumaComp)
+        sh.setFloatUniform("uFaceRes", faceRes)
+        sh.setFloatUniform("uFaceOrigin", faceOx, faceOy)
+        sh.setFloatUniform("uFaceW", faceW)
+        sh.setFloatUniform("uFaceH", faceH)
+        sh.setMatrix34("uFace0", "uFace1", "uFace2", r.face)
+        sh.setFloatUniform("uLumaComp", r.lumaComp)
         applyFaceOptics(sh, r, bs, maxLod)
     }
 
-    private fun applyFaceOptics(sh: CachedLiquidShader, r: LiquidRecipe, bs: Float, maxLod: Int) {
-        sh.set1(CachedLiquidShader.U_INNER_AMT, "uInnerAmt", r.innerAmt)
-        sh.set1(CachedLiquidShader.U_INNER_INV_H, "uInnerInvH", r.innerInvH)
-        sh.set1(CachedLiquidShader.U_OUTER_AMT, "uOuterAmt", r.outerAmt)
-        sh.set1(CachedLiquidShader.U_OUTER_INV_H, "uOuterInvH", r.outerInvH)
-        sh.set1(CachedLiquidShader.U_REFR_OPACITY, "uRefrOpacity", r.refrOpacity)
-        sh.set1(CachedLiquidShader.U_BLUR_RADIUS, "uBlurRadius", r.blurPt * bs)
-        val ba = r.blurAlpha
-        sh.set4(CachedLiquidShader.U_BLUR_ALPHA, "uBlurAlpha", ba[0], ba[1], ba[2], ba[3])
-        val bd = r.blurDist
-        sh.set4(CachedLiquidShader.U_BLUR_DIST, "uBlurDist", bd[0], bd[1], bd[2], bd[3])
-        sh.set1(CachedLiquidShader.U_BLEED_AMT, "uBleedAmt", r.bleedAmt)
-        sh.set1(CachedLiquidShader.U_BLEED_INV_H, "uBleedInvH", r.bleedInvH)
+    private fun applyFaceOptics(sh: MochiRuntimeShader, r: LiquidRecipe, bs: Float, maxLod: Int) {
+        sh.setFloatUniform("uInnerAmt", r.innerAmt)
+        sh.setFloatUniform("uInnerInvH", r.innerInvH)
+        sh.setFloatUniform("uOuterAmt", r.outerAmt)
+        sh.setFloatUniform("uOuterInvH", r.outerInvH)
+        sh.setFloatUniform("uRefrOpacity", r.refrOpacity)
+        sh.setFloatUniform("uBlurRadius", r.blurPt * bs)
+        sh.setFloatUniform("uBlurAlpha", *r.blurAlpha)
+        sh.setFloatUniform("uBlurDist", *r.blurDist)
+        sh.setFloatUniform("uBleedAmt", r.bleedAmt)
+        sh.setFloatUniform("uBleedInvH", r.bleedInvH)
         val maxLodF = maxLod.toFloat()
         val bleedRawLod = lodForRadius(r.bleedBlurPt * bs)
         val bleedLod = bleedRawLod.coerceIn(0f, maxLodF)
         val bleedL0 = floor(bleedLod)
         val bleedS0 = 2f.pow(-bleedL0)
-        sh.set4(CachedLiquidShader.U_BLEED_LOD, "uBleedLod", bleedL0, bleedLod - bleedL0, bleedS0, bleedS0 * 0.5f)
-        sh.set1(CachedLiquidShader.U_BLEED_OPACITY, "uBleedOpacity", r.bleedOpacity)
-        val bdk = r.bleedDarken
-        sh.set2(CachedLiquidShader.U_BLEED_DARKEN, "uBleedDarken", bdk[0], bdk[1])
-        sh.setMatrix34(
-            CachedLiquidShader.U_BLEED0,
-            "uBleed0",
-            CachedLiquidShader.U_BLEED1,
-            "uBleed1",
-            CachedLiquidShader.U_BLEED2,
-            "uBleed2",
-            r.bleed,
-        )
+        sh.setFloatUniform("uBleedLod", bleedL0, bleedLod - bleedL0, bleedS0, bleedS0 * 0.5f)
+        sh.setFloatUniform("uBleedOpacity", r.bleedOpacity)
+        sh.setFloatUniform("uBleedDarken", *r.bleedDarken)
+        sh.setMatrix34("uBleed0", "uBleed1", "uBleed2", r.bleed)
         val bfRawLod = lodForRadius(r.bfRadiusPt * bs)
         val bfLod = bfRawLod.coerceIn(0f, maxLodF)
         val bfL0 = floor(bfLod)
         val bfS0 = 2f.pow(-bfL0)
-        sh.set4(CachedLiquidShader.U_BF, "uBF", bfRawLod * 0.25f, r.bfDarken, r.bfLighten, r.bfNormal)
-        sh.set4(CachedLiquidShader.U_BF_LOD, "uBFLod", bfL0, bfLod - bfL0, bfS0, bfS0 * 0.5f)
-        sh.set1(CachedLiquidShader.U_BF_ENABLED, "uBFEnabled", r.bfEnabled)
+        sh.setFloatUniform("uBF", bfRawLod * 0.25f, r.bfDarken, r.bfLighten, r.bfNormal)
+        sh.setFloatUniform("uBFLod", bfL0, bfLod - bfL0, bfS0, bfS0 * 0.5f)
+        sh.setFloatUniform("uBFEnabled", r.bfEnabled)
     }
 
     private fun applyFinishCore(
-        sh: CachedLiquidShader,
+        sh: MochiRuntimeShader,
         r: LiquidRecipe,
         dens: Float,
         fx0: Float,
@@ -242,66 +218,37 @@ internal class LiquidUniformBuffers {
         f: LiquidFrame,
     ) {
         val count = f.shapeCount
-        sh.set1(CachedLiquidShader.U_DENSITY, "uDensity", dens)
-        sh.set2(CachedLiquidShader.U_FINISH_ORIGIN, "uFinishOrigin", fx0, fy0)
-        sh.set1(CachedLiquidShader.U_FINISH_W, "uFinishW", finW)
-        sh.set1(CachedLiquidShader.U_FINISH_H, "uFinishH", finH)
-        sh.set1(CachedLiquidShader.U_SH_INV_R, "uShInvR", 1f / r.shadowRadius)
+        sh.setFloatUniform("uDensity", dens)
+        sh.setFloatUniform("uFinishOrigin", fx0, fy0)
+        sh.setFloatUniform("uFinishW", finW)
+        sh.setFloatUniform("uFinishH", finH)
+        sh.setFloatUniform("uShInvR", 1f / r.shadowRadius)
         val clampedShadow = f.shadow.coerceIn(0f, 1f)
-        sh.set1(CachedLiquidShader.U_SH_OPACITY, "uShOpacity", r.shadowOpacity * clampedShadow)
-        sh.set1(CachedLiquidShader.U_RING_OPACITY, "uRingOpacity", r.ringOpacity * clampedShadow)
-        sh.set1(CachedLiquidShader.U_KF_SPREAD, "uKFSpread", r.kfSpread)
-        sh.set1(CachedLiquidShader.U_KF_AMOUNT, "uKFAmount", r.kfAmount)
-        sh.set1(CachedLiquidShader.U_KF_BIAS, "uKFBias", r.kfBias)
-        sh.setMatrix34(
-            CachedLiquidShader.U_FACE0,
-            "uFace0",
-            CachedLiquidShader.U_FACE1,
-            "uFace1",
-            CachedLiquidShader.U_FACE2,
-            "uFace2",
-            r.face,
-        )
-        sh.set1(CachedLiquidShader.U_FACE_MAT_ON, "uFaceMatOn", 1f)
-        sh.set1(CachedLiquidShader.U_LUMA_COMP, "uLumaComp", r.lumaComp)
-        sh.set1(CachedLiquidShader.U_CLAMP_LIMIT, "uClampLimit", r.clampLimit)
-        sh.set1(CachedLiquidShader.U_HL, "uHL", r.highlight)
-        sh.setMatrix34(
-            CachedLiquidShader.U_HLM0,
-            "uHLM0",
-            CachedLiquidShader.U_HLM1,
-            "uHLM1",
-            CachedLiquidShader.U_HLM2,
-            "uHLM2",
-            r.highlightMatrix,
-        )
-        sh.set1(CachedLiquidShader.U_HL_OVAL, "uHLOval", r.highlightOval)
+        sh.setFloatUniform("uShOpacity", r.shadowOpacity * clampedShadow)
+        sh.setFloatUniform("uRingOpacity", r.ringOpacity * clampedShadow)
+        sh.setFloatUniform("uKFSpread", r.kfSpread)
+        sh.setFloatUniform("uKFAmount", r.kfAmount)
+        sh.setFloatUniform("uKFBias", r.kfBias)
+        sh.setMatrix34("uFace0", "uFace1", "uFace2", r.face)
+        sh.setFloatUniform("uFaceMatOn", 1f)
+        sh.setFloatUniform("uLumaComp", r.lumaComp)
+        sh.setFloatUniform("uClampLimit", r.clampLimit)
+        sh.setFloatUniform("uHL", r.highlight)
+        sh.setMatrix34("uHLM0", "uHLM1", "uHLM2", r.highlightMatrix)
+        sh.setFloatUniform("uHLOval", r.highlightOval)
         val tint = f.tint
         if (tint != null && tint.alpha > 0f) {
-            sh.set1(CachedLiquidShader.U_TINT_A, "uTintA", tint.alpha)
-            sh.setMatrix34(
-                CachedLiquidShader.U_TM0,
-                "uTM0",
-                CachedLiquidShader.U_TM1,
-                "uTM1",
-                CachedLiquidShader.U_TM2,
-                "uTM2",
-                tintMatrix(tint, r),
-            )
+            sh.setFloatUniform("uTintA", tint.alpha)
+            sh.setMatrix34("uTM0", "uTM1", "uTM2", tintMatrix(tint, r))
         } else {
-            sh.set1(CachedLiquidShader.U_TINT_A, "uTintA", 0f)
-            sh.setMatrix34(
-                CachedLiquidShader.U_TM0,
-                "uTM0",
-                CachedLiquidShader.U_TM1,
-                "uTM1",
-                CachedLiquidShader.U_TM2,
-                "uTM2",
-                zeroMatrix,
-            )
+            sh.setFloatUniform("uTintA", 0f)
+            sh.setMatrix34("uTM0", "uTM1", "uTM2", zeroMatrix)
         }
-        sh.set1(CachedLiquidShader.U_TINT_GROW, "uTintGrow", r.tintGrow)
-        sh.setTintOnCount(count)
+        sh.setFloatUniform("uTintGrow", r.tintGrow)
+        for (i in 0 until LiquidMaxElements) {
+            tintOn[i] = if (i < count) 1f else 0f
+        }
+        sh.setFloatUniform("uTintOn", *tintOn)
         if (f.pressOn && f.pressB + f.pressG > 1e-4f && count > 0) {
             // 光晕落在手指所在的那一块（离中心最近的），单槽位直传避免着色器 12 次循环
             var bestIdx = 0
@@ -317,23 +264,23 @@ internal class LiquidUniformBuffers {
                 }
             }
             val base = bestIdx * 4
-            sh.set4(CachedLiquidShader.U_PR, "uPr", f.pressB, f.pressG, f.pressX, f.pressY)
-            sh.set1(CachedLiquidShader.U_PR_S, "uPrS", f.pressSigma.coerceAtLeast(0.01f))
-            sh.set1(CachedLiquidShader.U_PR_IDX, "uPrIdx", bestIdx.toFloat())
-            sh.set4(CachedLiquidShader.U_PR_EL, "uPrEl", el[base], el[base + 1], el[base + 2], el[base + 3])
-            sh.set4(CachedLiquidShader.U_PR_EL_R, "uPrElR", er[base], er[base + 1], er[base + 2], 0f)
+            sh.setFloatUniform("uPr", f.pressB, f.pressG, f.pressX, f.pressY)
+            sh.setFloatUniform("uPrS", f.pressSigma.coerceAtLeast(0.01f))
+            sh.setFloatUniform("uPrIdx", bestIdx.toFloat())
+            sh.setFloatUniform("uPrEl", el[base], el[base + 1], el[base + 2], el[base + 3])
+            sh.setFloatUniform("uPrElR", er[base], er[base + 1], er[base + 2], 0f)
         } else {
-            sh.set4(CachedLiquidShader.U_PR, "uPr", 0f, 0f, 0f, 0f)
-            sh.set1(CachedLiquidShader.U_PR_S, "uPrS", 1f)
-            sh.set1(CachedLiquidShader.U_PR_IDX, "uPrIdx", -1f)
-            sh.set4(CachedLiquidShader.U_PR_EL, "uPrEl", 0f, 0f, 0f, 0f)
-            sh.set4(CachedLiquidShader.U_PR_EL_R, "uPrElR", 0f, 0f, 0f, 0f)
+            sh.setFloatUniform("uPr", 0f, 0f, 0f, 0f)
+            sh.setFloatUniform("uPrS", 1f)
+            sh.setFloatUniform("uPrIdx", -1f)
+            sh.setFloatUniform("uPrEl", 0f, 0f, 0f, 0f)
+            sh.setFloatUniform("uPrElR", 0f, 0f, 0f, 0f)
         }
-        sh.set1(CachedLiquidShader.U_FADE, "uFade", f.alpha.coerceIn(0f, 1f))
+        sh.setFloatUniform("uFade", f.alpha.coerceIn(0f, 1f))
     }
 
     fun applyFinish(
-        sh: CachedLiquidShader,
+        sh: MochiRuntimeShader,
         r: LiquidRecipe,
         dens: Float,
         fx0: Float,
@@ -349,24 +296,24 @@ internal class LiquidUniformBuffers {
         solidBg: Color? = null,
     ) {
         applyFinishCore(sh, r, dens, fx0, fy0, finW, finH, f)
-        sh.set1(CachedLiquidShader.U_FACE_X, "uFaceX", faceX)
-        sh.set1(CachedLiquidShader.U_FACE_RES, "uFaceRes", faceRes)
-        sh.set2(CachedLiquidShader.U_FACE_ORIGIN, "uFaceOrigin", faceOx, faceOy)
-        sh.set1(CachedLiquidShader.U_FACE_ON, "uFaceOn", if (faceOn) 1f else 0f)
+        sh.setFloatUniform("uFaceX", faceX)
+        sh.setFloatUniform("uFaceRes", faceRes)
+        sh.setFloatUniform("uFaceOrigin", faceOx, faceOy)
+        sh.setFloatUniform("uFaceOn", if (faceOn) 1f else 0f)
         if (solidBg != null) {
             applyFaceMatrix(r, solidBg, solidFaceScratch)
-            sh.set1(CachedLiquidShader.U_SOLID_ON, "uSolidOn", 1f)
-            sh.set4(CachedLiquidShader.U_SOLID, "uSolid", solidFaceScratch[0], solidFaceScratch[1], solidFaceScratch[2], 1f)
-            sh.set3(CachedLiquidShader.U_SOLID_BG, "uSolidBg", solidBg.red, solidBg.green, solidBg.blue)
+            sh.setFloatUniform("uSolidOn", 1f)
+            sh.setFloatUniform("uSolid", solidFaceScratch[0], solidFaceScratch[1], solidFaceScratch[2], 1f)
+            sh.setFloatUniform("uSolidBg", solidBg.red, solidBg.green, solidBg.blue)
         } else {
-            sh.set1(CachedLiquidShader.U_SOLID_ON, "uSolidOn", 0f)
-            sh.set4(CachedLiquidShader.U_SOLID, "uSolid", 0f, 0f, 0f, 0f)
-            sh.set3(CachedLiquidShader.U_SOLID_BG, "uSolidBg", 0f, 0f, 0f)
+            sh.setFloatUniform("uSolidOn", 0f)
+            sh.setFloatUniform("uSolid", 0f, 0f, 0f, 0f)
+            sh.setFloatUniform("uSolidBg", 0f, 0f, 0f)
         }
     }
 
     fun applyCombined(
-        sh: CachedLiquidShader,
+        sh: MochiRuntimeShader,
         r: LiquidRecipe,
         bs: Float,
         maxLod: Int,
@@ -382,7 +329,7 @@ internal class LiquidUniformBuffers {
     }
 
     fun applySolid(
-        sh: CachedLiquidShader,
+        sh: MochiRuntimeShader,
         r: LiquidRecipe,
         count: Int,
         dens: Float,
@@ -393,14 +340,13 @@ internal class LiquidUniformBuffers {
         f: LiquidFrame,
         solidBg: Color,
     ) {
-        val activeFloats = count * 4
-        sh.set1(CachedLiquidShader.U_COUNT, "uCount", count.toFloat())
-        sh.setElArray(el, activeFloats)
-        sh.setElRArray(er, activeFloats)
+        sh.setFloatUniform("uCount", count.toFloat())
+        sh.setFloatUniform("uEl", *el)
+        sh.setFloatUniform("uElR", *er)
         applyFinishCore(sh, r, dens, fx0, fy0, finW, finH, f)
         applyFaceMatrix(r, solidBg, solidFaceScratch)
-        sh.set4(CachedLiquidShader.U_SOLID, "uSolid", solidFaceScratch[0], solidFaceScratch[1], solidFaceScratch[2], 1f)
-        sh.set3(CachedLiquidShader.U_SOLID_BG, "uSolidBg", solidBg.red, solidBg.green, solidBg.blue)
+        sh.setFloatUniform("uSolid", solidFaceScratch[0], solidFaceScratch[1], solidFaceScratch[2], 1f)
+        sh.setFloatUniform("uSolidBg", solidBg.red, solidBg.green, solidBg.blue)
     }
 }
 
@@ -424,4 +370,10 @@ internal fun applyFaceMatrix(r: LiquidRecipe, c: Color, out: FloatArray) {
     out[0] = x0 * m[0] + x1 * m[1] + x2 * m[2] + m[3]
     out[1] = x0 * m[4] + x1 * m[5] + x2 * m[6] + m[7]
     out[2] = x0 * m[8] + x1 * m[9] + x2 * m[10] + m[11]
+}
+
+private fun MochiRuntimeShader.setMatrix34(n0: String, n1: String, n2: String, m: Matrix34) {
+    setFloatUniform(n0, m[0], m[1], m[2], m[3])
+    setFloatUniform(n1, m[4], m[5], m[6], m[7])
+    setFloatUniform(n2, m[8], m[9], m[10], m[11])
 }

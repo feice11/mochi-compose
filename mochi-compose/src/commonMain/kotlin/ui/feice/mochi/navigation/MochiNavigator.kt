@@ -51,110 +51,26 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
 
     init {
         if (restored.isNullOrEmpty()) {
-            entries += MochiNavEntry(this.nextId++, root, null, opened = true).also { it.stackIndex = 0 }
+            entries += MochiNavEntry(this.nextId++, root, null, opened = true)
         } else {
             for (i in restored.indices) {
                 restored[i].parentEntry = restored.getOrNull(i - 1)
-                restored[i].stackIndex = i
             }
             entries += restored
         }
     }
 
-    private fun syncIndices(from: Int = 0) {
-        val list = entries
-        val start = from.coerceAtLeast(0)
-        for (i in start until list.size) {
-            list[i].stackIndex = i
-        }
-    }
-
-    internal fun indexOfEntry(entry: MochiNavEntry): Int {
-        val list = entries
-        val hint = entry.stackIndex
-        if (hint >= 0 && hint < list.size && list[hint] === entry) return hint
-        val found = list.indexOf(entry)
-        if (found >= 0) entry.stackIndex = found
-        return found
-    }
-
-    internal fun containsEntry(entry: MochiNavEntry): Boolean = indexOfEntry(entry) >= 0
-
-    internal fun topOpenEntry(): MochiNavEntry? {
-        val list = entries
-        for (i in list.size - 1 downTo 0) {
-            val e = list[i]
-            if (!e.closing) return e
-        }
-        return null
-    }
-
     /** 当前返回栈（不含正在关闭的页） */
-    public val backStack: List<String>
-        get() {
-            val list = entries
-            val out = ArrayList<String>(list.size)
-            for (i in 0 until list.size) {
-                val e = list[i]
-                if (!e.closing) out += e.route
-            }
-            return out
-        }
+    public val backStack: List<String> get() = entries.filter { !it.closing }.map { it.route }
 
     /** 最上面（没在关闭）的路由 */
-    public val current: String
-        get() = topOpenEntry()?.route ?: throw NoSuchElementException("List contains no element matching the predicate.")
-
-    private val canPopState = derivedStateOf {
-        val list = entries
-        var openCount = 0
-        var result = false
-        for (i in 0 until list.size) {
-            if (!list[i].closing && ++openCount > 1) {
-                result = true
-                break
-            }
-        }
-        result
-    }
+    public val current: String get() = entries.last { !it.closing }.route
 
     /** 能不能返回（栈里除了根还有页） */
-    public val canPop: Boolean get() = canPopState.value
-
-    private val isTransitioningState = derivedStateOf {
-        val list = entries
-        var result = false
-        for (i in 0 until list.size) {
-            if (list[i].inTransition) {
-                result = true
-                break
-            }
-        }
-        result
-    }
+    public val canPop: Boolean get() = entries.count { !it.closing } > 1
 
     /** 有页面正在打开、拖动返回或关闭 */
-    public val isTransitioning: Boolean get() = isTransitioningState.value
-
-    internal fun hasStackedSheet(): Boolean {
-        val list = entries
-        for (i in 0 until list.size) {
-            val it = list[i]
-            if (it.source == null && under(it) != null && !effectiveTransition(it).hidesUnderlyingAtRest) {
-                return true
-            }
-        }
-        return false
-    }
-
-    internal fun hasTransitioningSource(): Boolean {
-        val list = entries
-        for (i in 0 until list.size) {
-            val it = list[i]
-            if (it.source != null && it.inTransition) return true
-        }
-        return false
-    }
+    public val isTransitioning: Boolean get() = entries.any { it.inTransition }
 
     private var durationScaleState by mutableFloatStateOf(1f)
 
@@ -202,23 +118,16 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         pendingPops = 0
         val effectiveFrom = if (explicitTransition != null && !explicitTransition.supportsSourceMorph) null else from
         // 正在退出的同一页（同一个来源、同一预设且未转侧滑/丢失目标）：直接原地掉头重开，位置与速度连续
-        var leaving: MochiNavEntry? = null
-        for (i in entries.size - 1 downTo 0) {
-            val cand = entries[i]
-            if (!cand.closing) break
-            if (cand.source == effectiveFrom &&
-                cand.explicitTransition == explicitTransition &&
-                cand.route == route &&
-                cand.callerSideExit == null &&
-                !cand.callerTargetLost
-            ) {
-                leaving = cand
-                break
-            }
+        val leaving = entries.asReversed().takeWhile { it.closing }.firstOrNull {
+            it.source == effectiveFrom &&
+                it.explicitTransition == explicitTransition &&
+                it.route == route &&
+                it.callerSideExit == null &&
+                !it.callerTargetLost
         }
         if (leaving != null) {
             if (effectiveFrom != null) {
-                val openTop = topOpenEntry()
+                val openTop = entries.lastOrNull { !it.closing }
                 if (openTop != null && openTop !== leaving) {
                     leaving.parentEntry = openTop
                 }
@@ -226,24 +135,20 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
                 leaving.callerReturnStarted = false
                 leaving.callerTargetLost = false
                 if (entries.lastOrNull() !== leaving) {
-                    val oldIdx = indexOfEntry(leaving)
                     entries.remove(leaving)
                     entries.add(leaving)
-                    syncIndices(if (oldIdx >= 0) oldIdx else 0)
                 }
             }
             leaving.closing = false
             return
         }
         // 允许旧卡片缩回与新卡片展开并行过渡；若推入无来源页，则先收尾挂在同一父页上的残余缩回卡片
-        val parent = topOpenEntry()
+        val parent = entries.lastOrNull { !it.closing }
         if (effectiveFrom == null && parent != null) {
             finishSourceReturnsTo(parent)
         }
-        val newIdx = entries.size
         entries += MochiNavEntry(nextId++, route, effectiveFrom, opened = false, explicitTransition = explicitTransition).also {
             it.parentEntry = parent
-            it.stackIndex = newIdx
         }
     }
 
@@ -251,16 +156,9 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
      * 返回上一页（带转场）。栈里只剩根时返回 false。
      */
     public fun pop(): Boolean {
-        var openCount = 0
-        var target: MochiNavEntry? = null
-        for (i in entries.size - 1 downTo 0) {
-            val e = entries[i]
-            if (!e.closing) {
-                if (target == null) target = e
-                if (++openCount > 1) break
-            }
-        }
-        if (openCount <= 1 || target == null) return false
+        val open = entries.filter { !it.closing }
+        if (open.size <= 1) return false
+        val target = open.last()
         if (target.source != null) {
             finishReturnsTo(target)
         } else {
@@ -271,35 +169,27 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     }
 
     private fun finishSourceReturnsTo(parent: MochiNavEntry) {
-        var removedAny = false
         for (i in entries.lastIndex downTo 0) {
             val child = entries[i]
             if (child.closing && child.source != null && under(child) === parent) {
                 finishReturnsTo(child)
                 val removed = entries.removeAt(i)
-                removed.stackIndex = -1
                 removed.callerSnapshot?.dispose()
                 orphanedIds += removed.id
-                removedAny = true
             }
         }
-        if (removedAny) syncIndices()
     }
 
     private fun finishReturnsTo(parent: MochiNavEntry) {
-        var removedAny = false
         for (i in entries.lastIndex downTo 0) {
             val child = entries[i]
             if (child.closing && under(child) === parent) {
                 finishReturnsTo(child)
                 val removed = entries.removeAt(i)
-                removed.stackIndex = -1
                 removed.callerSnapshot?.dispose()
                 orphanedIds += removed.id
-                removedAny = true
             }
         }
-        if (removedAny) syncIndices()
     }
 
     /** 排队中的返回次数（保留内部兼容） */
@@ -340,12 +230,11 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
 
     /** Keep the exposed page's offset continuous when an outgoing slide is removed. */
     internal fun slideCoverOf(entry: MochiNavEntry): Float {
-        val index = indexOfEntry(entry)
+        val index = entries.indexOf(entry)
         if (index < 0) return 0f
-        val list = entries
         var cover = 0f
-        for (i in index + 1 until list.size) {
-            val page = list[i]
+        for (i in index + 1 until entries.size) {
+            val page = entries[i]
             if (page.source != null) break
             cover = maxOf(cover, slideProgress(page))
             if (cover >= 1f) return 1f
@@ -355,9 +244,8 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
 
     /** 栈里从这一页打开的最顶层子页面 */
     internal fun above(entry: MochiNavEntry): MochiNavEntry? {
-        val list = entries
-        for (i in list.size - 1 downTo 0) {
-            val candidate = list[i]
+        for (i in entries.lastIndex downTo 0) {
+            val candidate = entries[i]
             if (candidate !== entry && under(candidate) === entry) return candidate
         }
         return null
@@ -372,7 +260,7 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         if (index < 0 || index >= open.lastIndex) return false
         pendingPops = 0
         val destination = open[index]
-        val destIdx = indexOfEntry(destination)
+        val destIdx = entries.indexOf(destination)
         val exiting = entries.subList(destIdx + 1, entries.size)
         if (exiting.all { it.source == null }) {
             exiting.forEach { it.closing = true }
@@ -381,7 +269,6 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         for (i in entries.lastIndex downTo destIdx + 1) {
             if (entries[i].closing) {
                 val removed = entries.removeAt(i)
-                removed.stackIndex = -1
                 removed.callerSnapshot?.dispose()
                 orphanedIds += removed.id
             }
@@ -389,11 +276,9 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         val top = entries.last()
         while (entries.size > destIdx + 2) {
             val removed = entries.removeAt(destIdx + 1)
-            removed.stackIndex = -1
             removed.callerSnapshot?.dispose()
             orphanedIds += removed.id
         }
-        syncIndices(destIdx)
         top.parentEntry = destination
         top.closing = true
         return true
@@ -401,21 +286,13 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
 
     internal fun remove(entry: MochiNavEntry) {
         entry.callerSnapshot?.dispose()
-        val idx = indexOfEntry(entry)
-        entry.stackIndex = -1
-        if (idx >= 0) {
-            entries.removeAt(idx)
-            syncIndices(idx)
-        } else {
-            entries.remove(entry)
-            syncIndices()
-        }
+        entries.remove(entry)
     }
 
     internal fun under(entry: MochiNavEntry): MochiNavEntry? {
         val parent = entry.parentEntry
-        if (parent != null && containsEntry(parent)) return parent
-        val i = indexOfEntry(entry)
+        if (parent != null && parent in entries) return parent
+        val i = entries.indexOf(entry)
         return if (i > 0) entries[i - 1] else null
     }
 
@@ -449,15 +326,8 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         return null
     }
 
-    internal fun hasReturningSourceEntry(key: String): Boolean {
-        val list = entries
-        for (i in list.size - 1 downTo 0) {
-            val it = list[i]
-            if (it.source == key && (it.closing || it.backActive) && !it.callerTargetLost && it.callerSideExit == null) {
-                return true
-            }
-        }
-        return false
+    internal fun hasReturningSourceEntry(key: String): Boolean = entries.any {
+        it.source == key && (it.closing || it.backActive) && !it.callerTargetLost && it.callerSideExit == null
     }
 
     // —— 共享元素与遮挡物/隐藏栏的响应式版本（严格单向无环：placement 与 layer 拆开避免 draw 自激）——
@@ -576,29 +446,25 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     // —— 收起的栏（mochiHideWhenCovered）——
 
     private val hidden = ArrayList<HideHandle>()
-    private var hiddenVersion by mutableIntStateOf(0)
 
     internal val hiddenHandles: List<HideHandle>
         get() {
             overlayLayerVersion
-            hiddenVersion
             return hidden
         }
 
     internal fun registerHidden(h: HideHandle) {
         hidden += h
-        hiddenVersion++
         overlayLayerVersion++
     }
 
     internal fun unregisterHidden(h: HideHandle) {
         hidden -= h
-        hiddenVersion++
         overlayLayerVersion++
     }
 
     internal fun hasHiddenHandlesFor(entry: MochiNavEntry): Boolean {
-        hiddenVersion
+        overlayLayerVersion
         for (i in 0 until hidden.size) {
             if (hidden[i].entry === entry) return true
         }
@@ -667,38 +533,38 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         return bars.filter { it.entry === entry && it.shown() }
     }
 
-    private val hasSlideTransitionState = derivedStateOf {
-        val list = entries
-        list.size >= 2 && list[list.size - 1].let {
+    internal val hasSlideTransition: Boolean
+        get() = entries.size >= 2 && entries.last().let {
             !usesSourceMorph(it) && effectiveTransition(it).usesSharedTopBar && it.inTransition
         }
-    }
-
-    internal val hasSlideTransition: Boolean
-        get() = hasSlideTransitionState.value
 
     internal fun slideChainStartIndex(): Int {
-        val list = entries
-        val n = list.size
+        val n = entries.size
         if (n < 2) return -1
         fun sliding(e: MochiNavEntry) = !usesSourceMorph(e) && effectiveTransition(e).usesSharedTopBar && e.inTransition
-        if (!sliding(list[n - 1])) return -1
+        if (!sliding(entries[n - 1])) return -1
         var i = n - 1
-        while (i >= 1 && sliding(list[i])) i--
+        while (i >= 1 && sliding(entries[i])) i--
         return i
     }
 
     internal fun isBarCarried(h: BarHandle): Boolean {
         barsVersion
-        val e = h.entry ?: return false
         val start = slideChainStartIndex()
         if (start < 0) return false
-        val entryIdx = indexOfEntry(e)
-        if (entryIdx < start) return false
         val base = entries[start]
         if (base.contentCoords?.takeIf { it.isAttached } == null) return false
+        val e = h.entry ?: return false
+        var inChain = false
+        for (i in start until entries.size) {
+            if (entries[i] === e) {
+                inChain = true
+                break
+            }
+        }
+        if (!inChain) return false
         val page = e.contentCoords?.takeIf { it.isAttached } ?: return false
-        return h.isPlacedInPage(page)
+        return h.restRect(page) != null
     }
 
     internal fun hasSharedBarGlassInSlideChain(): Boolean {
@@ -780,9 +646,6 @@ internal class MochiNavEntry(
 ) {
     /** 宿主下层页面（并发多卡片退场/进场时保持各自真实的父页面归属） */
     var parentEntry: MochiNavEntry? = null
-
-    /** 在 [MochiNavigator.entries] 中的最新下标提示（O(1) 自校验查找，避免每帧线性扫描 SnapshotStateList） */
-    var stackIndex: Int = -1
 
     /** 缩放通道进度：0 = 源卡片宽，1 = 整屏宽（退场时允许微回弹 < 0f） */
     val progress = Animatable(if (opened) 1f else 0f)

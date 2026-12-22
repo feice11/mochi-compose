@@ -30,21 +30,10 @@ internal class GlassSlotScratch {
     val slots: Array<GlassSlotGroup?> = arrayOfNulls(SharedGlassSlots)
     var order: IntArray = IntArray(8)
     val blobLists: Array<ArrayList<MochiBlob>> = Array(SharedGlassSlots) { ArrayList(2) }
-    val blobCaches: Array<ArrayList<MochiBlob>> = Array(SharedGlassSlots) { ArrayList(2) }
     val shapeLists: Array<ArrayList<MorphShape>> = Array(SharedGlassSlots) { ArrayList(2) }
     val groups: Array<GlassSlotGroup?> = arrayOfNulls(SharedGlassSlots)
     var lastFrame: SharedBarFrame? = null
     var lastFill: GlassFill? = null
-
-    fun obtainBlob(slot: Int, index: Int, rect: Rect, radius: Float): MochiBlob {
-        val cache = blobCaches[slot]
-        if (index < cache.size) {
-            val prev = cache[index]
-            if (prev.rect == rect && prev.cornerRadius == radius) return prev
-            return MochiBlob(rect, radius).also { cache[index] = it }
-        }
-        return MochiBlob(rect, radius).also { cache += it }
-    }
 }
 
 /**
@@ -98,9 +87,7 @@ internal fun fillGlassSlots(frame: SharedBarFrame?, fill: GlassFill?, out: Glass
         }
         val blobs = if (slot >= 0) out.blobLists[slot].apply { clear() } else null
         val slotShapes = if (slot >= 0) out.shapeLists[slot].apply { clear() } else null
-        if (slot >= 0 && blobs != null) {
-            blobs.add(out.obtainBlob(slot, 0, first.rect, first.radius))
-        }
+        blobs?.add(MochiBlob(first.rect, first.radius))
         slotShapes?.add(first)
         var count = 1
         var sumAlpha = first.alpha
@@ -127,9 +114,7 @@ internal fun fillGlassSlots(frame: SharedBarFrame?, fill: GlassFill?, out: Glass
                 glass.material == cg.material &&
                 (fill != null || glass.source === cg.source)
             if (!compatible) break
-            if (slot >= 0 && blobs != null) {
-                blobs.add(out.obtainBlob(slot, blobs.size, cand.rect, cand.radius))
-            }
+            blobs?.add(MochiBlob(cand.rect, cand.radius))
             slotShapes?.add(cand)
             count++
             sumAlpha += cand.alpha

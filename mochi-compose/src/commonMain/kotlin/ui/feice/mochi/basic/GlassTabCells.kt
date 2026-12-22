@@ -3,12 +3,16 @@
 
 package ui.feice.mochi.basic
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,13 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -41,17 +44,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import ui.feice.mochi.effect.content.mochiBlur
+import ui.feice.mochi.effect.content.mochiBlurAlpha
 import ui.feice.mochi.shape.G2PathCache
 
 /** 按 [left] / [width] 把各项排在底栏里（宽度可以每帧变，只重新布局）；每项是 [GlassTabCell] */
 @Composable
 internal fun GlassCells(
     items: ImmutableList<MochiTabItem>,
-    selectedIndex: Int,
-    selectedTint: Color,
-    unselectedTint: Color,
-    selectedColorProducer: ColorProducer,
-    unselectedColorProducer: ColorProducer,
+    tint: () -> Color,
     behavior: MochiTabBarBehavior,
     inline: Boolean,
     extras: FloatArray,
@@ -61,56 +62,33 @@ internal fun GlassCells(
     selectedness: (Int) -> Float,
     cellModifier: (Int) -> Modifier,
     modifier: Modifier = Modifier,
-    skipMeasureWhen: (() -> Boolean)? = null,
 ) {
-    val labelStyle = rememberTabLabelStyle(inline)
-    val n = items.size
-    val placeableScratch = remember(n) { arrayOfNulls<Placeable>(n) }
-    val leftState = rememberUpdatedState(left)
-    val widthState = rememberUpdatedState(width)
-    val selectednessState = rememberUpdatedState(selectedness)
-    val skipMeasureState = rememberUpdatedState(skipMeasureWhen)
-    val widthCallbacks = remember(n) { Array(n) { i -> { widthState.value(i) } } }
-    val selectednessCallbacks = remember(n) { Array(n) { i -> { selectednessState.value(i) } } }
     Layout(
         content = {
-            for (i in 0 until n) {
-                val isSel = i == selectedIndex
+            items.forEachIndexed { i, item ->
                 GlassTabCell(
-                    item = items[i],
-                    iconTint = if (isSel) selectedTint else unselectedTint,
-                    labelColor = if (isSel) selectedColorProducer else unselectedColorProducer,
-                    labelStyle = labelStyle,
-                    behavior = behavior,
-                    inline = inline,
-                    extra = extras[i],
-                    width = widthCallbacks[i],
-                    selectedness = selectednessCallbacks[i],
-                    colors = colors,
-                    modifier = cellModifier(i),
+                    item,
+                    tint,
+                    behavior,
+                    inline,
+                    extras[i],
+                    { width(i) },
+                    { selectedness(i) },
+                    colors,
+                    cellModifier(i),
                 )
             }
         },
         modifier = modifier,
     ) { measurables, constraints ->
         val h = constraints.maxHeight
-        if (skipMeasureState.value?.invoke() == true) {
-            return@Layout layout(constraints.maxWidth, h) {}
-        }
         val isRtl = layoutDirection == LayoutDirection.Rtl
-        val count = measurables.size
-        val clampedH = h.coerceAtLeast(0)
-        val wFn = widthState.value
-        val lFn = leftState.value
-        for (i in 0 until count) {
-            placeableScratch[i] = measurables[i].measure(
-                Constraints.fixed(wFn(i).roundToInt().coerceAtLeast(0), clampedH),
-            )
+        val placeables = measurables.mapIndexed { i, m ->
+            m.measure(Constraints.fixed(width(i).roundToInt().coerceAtLeast(0), h.coerceAtLeast(0)))
         }
         layout(constraints.maxWidth, h) {
-            for (i in 0 until count) {
-                val p = placeableScratch[i] ?: continue
-                val lx = lFn(i).roundToInt()
+            placeables.forEachIndexed { i, p ->
+                val lx = left(i).roundToInt()
                 val x = if (isRtl) constraints.maxWidth - lx - p.width else lx
                 p.place(x, 0)
             }
@@ -121,9 +99,7 @@ internal fun GlassCells(
 @Composable
 private fun GlassTabCell(
     item: MochiTabItem,
-    iconTint: Color,
-    labelColor: ColorProducer,
-    labelStyle: TextStyle,
+    tint: () -> Color,
     behavior: MochiTabBarBehavior,
     inline: Boolean,
     extra: Float,
@@ -132,10 +108,11 @@ private fun GlassTabCell(
     colors: MochiTabBarColors,
     modifier: Modifier = Modifier,
 ) {
+    val labelStyle = rememberTabLabelStyle(inline)
     val icon = @Composable {
         Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
             // iOS 26 玻璃底栏的图标选中、未选中都是实心的（SF Symbols 的 .fill），只靠颜色和选中块区分
-            (item.selectedIcon ?: item.icon)(iconTint)
+            (item.selectedIcon ?: item.icon)(tint())
             MochiBadge(item.badge, badgeAnchor(item.badge), colors.badge, colors.onBadge)
         }
     }
@@ -146,7 +123,7 @@ private fun GlassTabCell(
                 BasicText(
                     item.label,
                     style = labelStyle,
-                    color = labelColor,
+                    color = tint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     softWrap = false,
@@ -156,21 +133,51 @@ private fun GlassTabCell(
         return
     }
     // 只在选中时显示标签：没选中的图标在整格里居中，选中时往上让出标签的位置、标签模糊淡入（同纯色标签栏）
-    VerticalTabCell(
-        selectedness = selectedness,
-        showLabels = behavior.showLabels,
-        selectedLabelOnly = behavior.selectedLabelOnly,
-        icon = icon,
-        modifier = modifier.fillMaxSize(),
+    val shift = if (behavior.showLabels && behavior.selectedLabelOnly) LabelShift else 0.dp
+    val currentSelectedness by rememberUpdatedState(selectedness)
+    val settledVisible by remember(shift) {
+        derivedStateOf { shift <= 0.dp || currentSelectedness() >= 0.999f }
+    }
+    val settledHidden by remember(shift) {
+        derivedStateOf { shift > 0.dp && currentSelectedness() <= 0.001f }
+    }
+    Column(
+        modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(
-            item.label,
-            style = labelStyle,
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            softWrap = false,
-        )
+        if (shift <= 0.dp || settledVisible) {
+            icon()
+        } else if (settledHidden) {
+            Box(Modifier.offset(y = shift)) { icon() }
+        } else {
+            Box(Modifier.graphicsLayer { translationY = shift.toPx() * (1f - currentSelectedness()) }) { icon() }
+        }
+        if (behavior.showLabels) {
+            val labelModifier = when {
+                shift <= 0.dp || settledVisible -> Modifier
+
+                settledHidden -> Modifier.drawWithContent {}
+
+                else ->
+                    Modifier
+                        .graphicsLayer {
+                            val s = currentSelectedness()
+                            mochiBlurAlpha(labelAlpha(s), labelBlur(s))
+                            translationY = shift.toPx() * (1f - s)
+                        }
+                        .mochiBlur { labelBlur(currentSelectedness()) }
+            }
+            BasicText(
+                item.label,
+                style = labelStyle,
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
+                modifier = labelModifier,
+            )
+        }
     }
 }
 
@@ -233,9 +240,6 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
     private var dragGlowStarted = false
     private var motionJob: Job? = null
     private val stepOut = FloatArray(2)
-
-    /** 同步光斑帧回调：直接在步进处驱动底栏光晕，免除双路常驻 `snapshotFlow` 与每帧 `Float` 装箱 */
-    var onGlowUpdate: (() -> Unit)? = null
 
     var last = 0f
     var reduceMotion = false
@@ -306,10 +310,8 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
             glowVel = 0f
             stretch = 0f
             stretchVel = 0f
-            onGlowUpdate?.invoke()
             return
         }
-        onGlowUpdate?.invoke()
         glowTarget = 1f
         glowResp = GlowInResponse
         glowDamp = GlowInDamping
@@ -347,7 +349,6 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
             panVel = 0f
             stretch = 0f
             stretchVel = 0f
-            onGlowUpdate?.invoke()
             return
         }
         posResp = FollowResponse
@@ -396,10 +397,8 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
             glowScaleVel = 0f
             stretch = 0f
             stretchVel = 0f
-            onGlowUpdate?.invoke()
             return
         }
-        onGlowUpdate?.invoke()
         pressTarget = 0f
         pressResp = PressOutResponse
         pressDamp = PressOutDamping
@@ -496,8 +495,6 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
 
     private fun stepFrame(dt: Float): Boolean {
         val prevPos = value
-        val prevGlowProgress = glowProgress
-        val prevGlowX = glowX
         var active = false
 
         if (stepSpring(value, posVel, posTarget, posResp, posDamp, dt, UnitThreshold, stepOut)) active = true
@@ -540,10 +537,6 @@ internal class GlassTabState(private val scope: CoroutineScope, initial: Float) 
         }
         if (stretch != stepOut[0]) stretch = stepOut[0]
         stretchVel = stepOut[1]
-
-        if (glowProgress != prevGlowProgress || glowX != prevGlowX) {
-            onGlowUpdate?.invoke()
-        }
 
         return active
     }

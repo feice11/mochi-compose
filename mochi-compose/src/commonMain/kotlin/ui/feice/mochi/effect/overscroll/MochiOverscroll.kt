@@ -51,33 +51,14 @@ public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSp
     internal var sheetTopHandOff: Boolean = false
     internal var contained: Boolean = false
 
-    private var cachedDamping = Float.NaN
-    private var cachedStiffness = Float.NaN
-    private var cachedSpring = spring(spec.dampingRatio, spec.stiffness, 0.5f)
-
-    private fun obtainSpringSpec() = this.spec.let { cur ->
-        if (cur.dampingRatio == cachedDamping && cur.stiffness == cachedStiffness) {
-            cachedSpring
-        } else {
-            spring(cur.dampingRatio, cur.stiffness, 0.5f).also {
-                cachedDamping = cur.dampingRatio
-                cachedStiffness = cur.stiffness
-                cachedSpring = it
-            }
-        }
-    }
-
     private val delegate = OffsetOverscrollEffect(
-        animationSpec = ::obtainSpringSpec,
+        animationSpec = { spring(this.spec.dampingRatio, this.spec.stiffness, 0.5f) },
         maxFraction = { this.spec.rubberBand },
         allowPositiveVertical = { !sheetTopHandOff || contained },
     )
 
     /** 图层实际显示的越界位移（px），供大标题和下拉刷新联动。 */
     public val offset: Offset get() = delegate.visibleOffset
-
-    /** 越界位移是否非零（由 derivedStateOf 聚合，回弹期间布尔值恒定，避免逐帧唤醒显隐观察流）。 */
-    internal val hasOffset: Boolean get() = delegate.hasVisibleOffset
 
     /** 越界是不是手指正拖着：松手后的惯性撞到边、回弹都是 false。下拉刷新只认手指拉出来的位移 */
     internal var dragging: Boolean by mutableStateOf(false)
@@ -92,49 +73,23 @@ public class MochiOverscrollEffect(spec: MochiOverscrollSpec = MochiOverscrollSp
     private var flinging = false
     private var heldScroll = Offset.Zero
     private var heldFling = Velocity.Zero
-    private var activePerformScroll: ((Offset) -> Offset)? = null
-    private val containedScrollWrapper: (Offset) -> Offset = { d ->
-        val target = activePerformScroll!!
-        scrolling = true
-        heldScroll = Offset.Zero
-        val consumed = try {
-            target(d)
-        } finally {
-            scrolling = false
-        }
-        consumed - heldScroll
-    }
 
     override fun applyToScroll(delta: Offset, source: NestedScrollSource, performScroll: (Offset) -> Offset): Offset {
-        val nextDragging = source == NestedScrollSource.UserInput && !delegate.isWheelInput
-        if (dragging != nextDragging) dragging = nextDragging
-        if (!contained) {
-            return delegate.applyToScroll(delta, source, performScroll)
-        }
-        if (scrolling) {
-            return delegate.applyToScroll(delta, source) { d ->
-                val prevHeld = heldScroll
-                heldScroll = Offset.Zero
-                val consumed = performScroll(d)
-                val innerHeld = heldScroll
-                heldScroll = prevHeld
-                consumed - innerHeld
+        dragging = source == NestedScrollSource.UserInput && !delegate.isWheelInput
+        return delegate.applyToScroll(delta, source) { d ->
+            scrolling = true
+            heldScroll = Offset.Zero
+            val consumed = try {
+                performScroll(d)
+            } finally {
+                scrolling = false
             }
-        }
-        activePerformScroll = performScroll
-        return try {
-            delegate.applyToScroll(delta, source, containedScrollWrapper)
-        } finally {
-            activePerformScroll = null
+            consumed - heldScroll
         }
     }
 
     override suspend fun applyToFling(velocity: Velocity, performFling: suspend (Velocity) -> Velocity) {
-        if (dragging) dragging = false
-        if (!contained) {
-            delegate.applyToFling(velocity, performFling)
-            return
-        }
+        dragging = false
         delegate.applyToFling(velocity) { v ->
             flinging = true
             heldFling = Velocity.Zero

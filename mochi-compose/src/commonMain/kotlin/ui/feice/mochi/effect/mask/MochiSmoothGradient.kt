@@ -61,21 +61,18 @@ private val MaskClearToSolidColors = IntArray(MaskStops) { i ->
     a shl 24
 }
 
-private val MaskSolidToClearColorList: List<Color> = MaskSolidToClearColors.map { Color(it) }
-private val MaskClearToSolidColorList: List<Color> = MaskClearToSolidColors.map { Color(it) }
-
 /**
  * 仅用于 `DstOut` / `DstIn` 透明度遮罩的 8-stop sRGB 平滑渐变：
  * 只依赖 Alpha 通道，免除无谓的 17-stop `LinearExtendedSrgb` 广色域转换与每条边色标数组分配。
  */
 internal fun smoothAlphaMaskGradient(vertical: Boolean, solidFirst: Boolean, from: Float, to: Float): Brush {
-    val colors = if (solidFirst) MaskSolidToClearColorList else MaskClearToSolidColorList
+    val colors = if (solidFirst) MaskSolidToClearColors else MaskClearToSolidColors
     val end = if (to == from) from + 1f else to
     val x0 = if (vertical) 0f else from
     val y0 = if (vertical) from else 0f
     val x1 = if (vertical) 0f else end
     val y1 = if (vertical) end else 0f
-    return Brush.linearGradient(colors, Offset(x0, y0), Offset(x1, y1))
+    return Brush.linearGradient(colors.map { Color(it) }, Offset(x0, y0), Offset(x1, y1))
 }
 
 internal expect fun Color.gradientStopColor(): Color

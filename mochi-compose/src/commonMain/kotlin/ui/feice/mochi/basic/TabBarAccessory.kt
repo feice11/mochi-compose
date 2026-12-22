@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -30,38 +31,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.CompositingStrategy
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.node.requireGraphicsContext
-import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.min
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.elastic.mochiPressDeform
 import ui.feice.mochi.effect.glow.MochiGlowState
@@ -74,169 +60,28 @@ import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.utils.MochiString
-import ui.feice.mochi.utils.PlatformBackdropRaster
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.stringResource
 
-/**
- * 胶囊底板：柔和投影 + 底色。
- * 动态伸缩帧直接绘制（零离屏 FBO 重建），尺寸连续两帧稳定后烘焙到单层离屏缓存，
- * 后续标签切换、页面滚动与仅位置平移帧直接合成缓存纹理，省去每帧重复计算双层高斯阴影着色器。
- */
-private fun Modifier.capsulePlate(color: Color, shadow: Color, resolvedShadow: MochiMetaballShadow): Modifier =
-    this then CapsulePlateElement(color, shadow, resolvedShadow)
-
-private data class CapsulePlateElement(val color: Color, val shadow: Color, val resolvedShadow: MochiMetaballShadow) :
-    ModifierNodeElement<CapsulePlateNode>() {
-    override fun create(): CapsulePlateNode = CapsulePlateNode(color, shadow, resolvedShadow)
-
-    override fun update(node: CapsulePlateNode) {
-        if (node.color != color || node.shadow != shadow || node.resolvedShadow != resolvedShadow) {
-            node.color = color
-            node.shadow = shadow
-            node.resolvedShadow = resolvedShadow
-            node.invalidateCache()
-        }
+/** 胶囊底板：柔和投影 + 底色（形状每帧按当前大小取，圆角永远是短边一半） */
+private fun Modifier.capsulePlate(path: G2PathCache, color: Color, shadow: Color, resolvedShadow: MochiMetaballShadow): Modifier =
+    drawBehind {
+        val rect = size.toRect()
+        val radius = size.minDimension / 2f
+        val p = path.get(rect, radius, 1f)
+        drawMochiShadow(rect, radius, resolvedShadow, shadow, opaqueInterior = color.alpha >= 1f)
+        drawPath(p, color)
     }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "capsulePlate"
-    }
-}
-
-private class CapsulePlateNode(var color: Color, var shadow: Color, var resolvedShadow: MochiMetaballShadow) :
-    Modifier.Node(),
-    DrawModifierNode {
-    private val pathCache = G2PathCache()
-    private var layer: GraphicsLayer? = null
-    private var plateRaster: PlatformBackdropRaster? = null
-    private var hasBakedRaster = false
-    private var bakedLayerW = 0f
-    private var bakedLayerH = 0f
-    private var prevW = Float.NaN
-    private var prevH = Float.NaN
-    private var bakedW = Float.NaN
-    private var bakedH = Float.NaN
-    private var bakedDensity = Float.NaN
-    private var bakedDir: LayoutDirection? = null
-    private var bakedPadL = 0
-    private var bakedPadT = 0
-    private var bakedValid = false
-    private var cachedSafeDensity: Density = Density(1f, 1f)
-
-    private fun obtainSafeDensity(d: Float, fs: Float): Density {
-        val cur = cachedSafeDensity
-        if (cur.density == d && cur.fontScale == fs) return cur
-        return Density(d, fs).also { cachedSafeDensity = it }
-    }
-
-    fun invalidateCache() {
-        bakedValid = false
-        hasBakedRaster = false
-        prevW = Float.NaN
-        prevH = Float.NaN
-        if (isAttached) invalidateDraw()
-    }
-
-    override fun ContentDrawScope.draw() {
-        val w = size.width
-        val h = size.height
-        if (w <= 0f || h <= 0f) {
-            drawContent()
-            return
-        }
-        if (bakedValid && w == bakedW && h == bakedH && density == bakedDensity && layoutDirection == bakedDir) {
-            val cached = layer
-            if (cached != null) {
-                translate(-bakedPadL.toFloat(), -bakedPadT.toFloat()) {
-                    if (!hasBakedRaster || plateRaster?.draw(this, bakedLayerW, bakedLayerH) != true) {
-                        drawLayer(cached)
-                    }
-                }
-                drawContent()
-                return
-            }
-        }
-        val sizeStable = w == prevW && h == prevH
-        prevW = w
-        prevH = h
-        if (!sizeStable) {
-            bakedValid = false
-            hasBakedRaster = false
-            val rect = size.toRect()
-            val radius = size.minDimension / 2f
-            val p = pathCache.get(rect, radius, 1f)
-            drawMochiShadow(rect, radius, resolvedShadow, shadow, opaqueInterior = color.alpha >= 1f)
-            drawPath(p, color)
-            drawContent()
-            return
-        }
-
-        val maxInset = (min(w, h) / 2f - 0.5f).coerceAtLeast(0f)
-        val inset = resolvedShadow.ambientInset.coerceIn(0f, maxInset)
-        val aReach = max(resolvedShadow.ambientSigma, 0.5f) * 3f
-        val kReach = max(resolvedShadow.keySigma, 0.5f) * 3f
-        val sideReach = max(aReach - inset, kReach).coerceAtLeast(0f)
-        val topReach = max(0f, max(aReach - inset - resolvedShadow.ambientOffset, kReach - resolvedShadow.keyOffset))
-        val bottomReach = max(0f, max(aReach - inset + resolvedShadow.ambientOffset, kReach + resolvedShadow.keyOffset))
-        val padL = ceil(sideReach).toInt() + 4
-        val padT = ceil(topReach).toInt() + 4
-        val padB = ceil(bottomReach).toInt() + 4
-        val layerW = ceil(w).toInt() + padL * 2
-        val layerH = ceil(h).toInt() + padT + padB
-
-        val target = layer ?: requireGraphicsContext().createGraphicsLayer().also {
-            it.compositingStrategy = CompositingStrategy.Offscreen
-            layer = it
-        }
-        val safeDensity = obtainSafeDensity(density, fontScale)
-        target.record(safeDensity, layoutDirection, IntSize(layerW, layerH)) {
-            val localRect = Rect(padL.toFloat(), padT.toFloat(), padL + w, padT + h)
-            val radius = min(w, h) / 2f
-            val p = pathCache.get(localRect, radius, 1f)
-            drawMochiShadow(localRect, radius, resolvedShadow, shadow, opaqueInterior = color.alpha >= 1f)
-            drawPath(p, color)
-        }
-        val raster = plateRaster ?: PlatformBackdropRaster().also { plateRaster = it }
-        hasBakedRaster = raster.record(this, target, layerW, layerH)
-        bakedLayerW = layerW.toFloat()
-        bakedLayerH = layerH.toFloat()
-        bakedW = w
-        bakedH = h
-        bakedDensity = density
-        bakedDir = layoutDirection
-        bakedPadL = padL
-        bakedPadT = padT
-        bakedValid = true
-
-        translate(-padL.toFloat(), -padT.toFloat()) {
-            if (!hasBakedRaster || raster.draw(this, bakedLayerW, bakedLayerH) != true) {
-                drawLayer(target)
-            }
-        }
-        drawContent()
-    }
-
-    override fun onDetach() {
-        bakedValid = false
-        hasBakedRaster = false
-        prevW = Float.NaN
-        prevH = Float.NaN
-        plateRaster?.release()
-        plateRaster = null
-        layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
-        layer = null
-    }
-}
 
 /** 纯色标签栏的胶囊底板：柔和投影 + 底色 */
 @Composable
 internal fun solidPlate(colors: MochiTabBarColors, dark: Boolean): TabBarPlate {
+    val path = remember { G2PathCache() }
     val level = MochiTheme.shadows.raised
     val density = LocalDensity.current
     val resolvedShadow = remember(level, density, dark) { level.resolve(density, dark) }
-    return remember(colors.container, colors.shadow, resolvedShadow) {
-        TabBarPlate(Modifier.capsulePlate(colors.container, colors.shadow, resolvedShadow))
+    return remember(path, colors.container, colors.shadow, resolvedShadow) {
+        TabBarPlate(Modifier.capsulePlate(path, colors.container, colors.shadow, resolvedShadow))
     }
 }
 
@@ -258,25 +103,18 @@ internal fun TabBarAccessory(
     content: @Composable (inline: Boolean) -> Unit,
 ) {
     val glow = rememberMochiGlowState()
-    val currentAlphaState = rememberUpdatedState(alpha)
-    val translucent by remember { derivedStateOf { currentAlphaState.value() < 0.999f } }
-    val alphaModifier = remember {
-        Modifier.graphicsLayer { this.alpha = currentAlphaState.value() }
-    }
+    val currentAlpha by rememberUpdatedState(alpha)
+    val translucent by remember { derivedStateOf { currentAlpha() < 0.999f } }
     Box(
         Modifier
             .placedAt(rect)
-            .then(if (translucent) alphaModifier else Modifier)
+            .then(if (translucent) Modifier.graphicsLayer { this.alpha = currentAlpha() } else Modifier)
             .mochiPressDeform()
             .then(plate.modifier),
     ) {
         plate.under?.invoke(this)
         AccessoryContent(blocked, colors, glow, inline, content)
     }
-}
-
-private val BlockedPointerModifier: Modifier = Modifier.pointerInput(Unit) {
-    awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial).consume() }
 }
 
 @Composable
@@ -292,7 +130,15 @@ private fun BoxScope.AccessoryContent(
             .matchParentSize()
             .mochiPressGlow(glow, MochiCapsule)
             // 搜索时附件条淡出，期间不响应点击
-            .then(if (blocked) BlockedPointerModifier else Modifier)
+            .then(
+                if (blocked) {
+                    Modifier.pointerInput(Unit) {
+                        awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial).consume() }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .clip(CircleShape),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -342,31 +188,23 @@ private fun BoxScope.SearchContent(
 ) {
     val cs = MochiTheme.colorScheme
     val placeholder = search.customPlaceholder ?: stringResource(MochiString.Search)
-    val currentSearchState = rememberUpdatedState(search)
-    val currentProgressState = rememberUpdatedState(progress)
-    val showInput by remember(search.active) { derivedStateOf { search.active || currentProgressState.value() > 0.01f } }
-    val fadingInput by remember { derivedStateOf { currentProgressState.value() < 0.999f } }
-    val interactionSource = remember { MutableInteractionSource() }
-    val onSearchBoxClick: () -> Unit = remember(requester) {
-        {
-            val cur = currentSearchState.value
-            if (cur.active) {
-                requester.requestFocus()
-            } else {
-                cur.onActiveChange(true)
-            }
-        }
-    }
-    val semanticsModifier = remember(placeholder) {
-        Modifier.semantics { contentDescription = placeholder }
-    }
+    val currentSearch by rememberUpdatedState(search)
+    val currentProgress by rememberUpdatedState(progress)
+    val showInput by remember(search.active) { derivedStateOf { search.active || currentProgress() > 0.01f } }
+    val fadingInput by remember { derivedStateOf { currentProgress() < 0.999f } }
     Box(
         Modifier
             .matchParentSize()
             .mochiPressGlow(glow, MochiCapsule)
             .clip(CircleShape)
-            .clickable(interactionSource, indication = null, onClick = onSearchBoxClick)
-            .then(semanticsModifier),
+            .clickable(remember { MutableInteractionSource() }, indication = null) {
+                if (currentSearch.active) {
+                    requester.requestFocus()
+                } else {
+                    currentSearch.onActiveChange(true)
+                }
+            }
+            .semantics { contentDescription = placeholder },
         contentAlignment = Alignment.CenterStart,
     ) {
         // 放大镜所在的格子和圆钮一样大：没展开时它就在圆心，展开后留在左端（和胶囊圆头同心）
@@ -380,20 +218,18 @@ private fun BoxScope.SearchContent(
             val bodyLarge = MochiTheme.textStyles.bodyLarge
             val inputStyle = remember(bodyLarge, cs.onSurface) { bodyLarge.copy(color = cs.onSurface) }
             val cursorBrush = remember(cs.primary) { SolidColor(cs.primary) }
-            val keyboardActions = remember {
-                KeyboardActions(onSearch = {
-                    val cur = currentSearchState.value
-                    cur.onSearch(cur.query)
-                })
-            }
-            val fadingModifier = remember {
-                Modifier.graphicsLayer { alpha = smoothstep(0.35f, 1f, currentProgressState.value()) }
-            }
+            val keyboardActions = remember { KeyboardActions(onSearch = { currentSearch.onSearch(currentSearch.query) }) }
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(start = height - 8.dp, end = 20.dp)
-                    .then(if (fadingInput) fadingModifier else Modifier),
+                    .then(
+                        if (fadingInput) {
+                            Modifier.graphicsLayer { alpha = smoothstep(0.35f, 1f, currentProgress()) }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (search.query.isEmpty()) {

@@ -86,10 +86,9 @@ public fun MochiVariableColorSymbol(
     style: MochiVariableColorStyle = MochiVariableColorStyle(),
     options: MochiSymbolEffectOptions = MochiSymbolEffectOptions.Default,
 ) {
-    val painters = remember(layers.size) { arrayOfNulls<VectorPainter>(layers.size) }
-    for (i in layers.indices) {
-        val layer = layers[i]
-        key(layer) { painters[i] = rememberVectorPainter(layer) }
+    val painters = ArrayList<VectorPainter>(layers.size)
+    for (layer in layers) {
+        key(layer) { painters.add(rememberVectorPainter(layer)) }
     }
     val filter = remember(tint) { if (tint != Color.Unspecified) ColorFilter.tint(tint) else null }
     val scope = rememberCoroutineScope()
@@ -99,15 +98,13 @@ public fun MochiVariableColorSymbol(
     LaunchedEffect(trigger) { driver.onTrigger(trigger, options.repeatCount.coerceAtLeast(1), scope) }
     LaunchedEffect(isActive) { driver.setActive(isActive, scope) }
 
-    val semantics = remember(contentDescription) {
-        if (contentDescription != null) {
-            Modifier.semantics {
-                this.contentDescription = contentDescription
-                role = Role.Image
-            }
-        } else {
-            Modifier
+    val semantics = if (contentDescription != null) {
+        Modifier.semantics {
+            this.contentDescription = contentDescription
+            role = Role.Image
         }
+    } else {
+        Modifier
     }
     Canvas(modifier.then(semantics).size(size)) {
         val n = painters.size
@@ -116,7 +113,6 @@ public fun MochiVariableColorSymbol(
         val env = driver.envelope.coerceIn(0f, 1f)
         val u = if (env > 0f) (driver.time / driver.period).let { it - floor(it) } else 0f
         for (i in 0 until n) {
-            val painter = painters[i] ?: continue
             val rest = if (value > i.toFloat() / n) 1f else inactive
             val a = if (env > 0f) {
                 val lit = inactive + (1f - inactive) * layerBrightness(i, n, u, style)
@@ -125,7 +121,7 @@ public fun MochiVariableColorSymbol(
                 rest
             }
             if (a <= 0.001f) continue
-            with(painter) { draw(this@Canvas.size, alpha = a.coerceIn(0f, 1f), colorFilter = filter) }
+            with(painters[i]) { draw(this@Canvas.size, alpha = a.coerceIn(0f, 1f), colorFilter = filter) }
         }
     }
 }

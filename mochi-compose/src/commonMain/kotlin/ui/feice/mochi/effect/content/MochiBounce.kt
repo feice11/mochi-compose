@@ -60,11 +60,6 @@ private class BounceNode(private var last: Any?, var depth: Float) :
     private val scale = Animatable(1f)
     private var active by mutableStateOf(false)
     private var job: Job? = null
-    private val layerBlock: GraphicsLayerScope.() -> Unit = {
-        val s = scale.value
-        scaleX = s
-        scaleY = s
-    }
 
     fun onTrigger(t: Any?) {
         if (t == last) return
@@ -96,7 +91,11 @@ private class BounceNode(private var last: Any?, var depth: Float) :
             if (!active) {
                 p.place(0, 0)
             } else {
-                p.placeWithLayer(0, 0, layerBlock = layerBlock)
+                p.placeWithLayer(0, 0) {
+                    val s = scale.value
+                    scaleX = s
+                    scaleY = s
+                }
             }
         }
     }

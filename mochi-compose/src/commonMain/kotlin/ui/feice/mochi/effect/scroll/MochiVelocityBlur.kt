@@ -199,8 +199,7 @@ private class LazyVelocityBlurNode(
 ) : DelegatingNode(),
     CompositionLocalConsumerModifierNode,
     ObserverModifierNode {
-    // 仅将越过死区后的有效模糊半径写入 Snapshot State，慢速跟手滚动（死区内半径恒为 0）期间零状态写入与绘制标脏
-    private val blurDpValue = mutableFloatStateOf(0f)
+    private val smoothedSpeedPx = mutableFloatStateOf(0f)
     private var reduceMotion: Boolean = false
     private var job: Job? = null
 
@@ -216,56 +215,39 @@ private class LazyVelocityBlurNode(
     override fun onDetach() {
         job?.cancel()
         job = null
-        resetBlurState()
+        smoothedSpeedPx.floatValue = 0f
     }
 
     override fun onObservedReadsChanged() {
         syncReduceMotion()
     }
 
-    private fun resetBlurState() {
-        if (blurDpValue.floatValue != 0f) blurDpValue.floatValue = 0f
-    }
-
-    private fun publishSpeed(speedPx: Float) {
-        val next = if (!enabled || reduceMotion || !MochiGraphics.blur || speedPx <= 0f || !isAttached) {
-            0f
-        } else {
-            mapVelocityToBlur(speedPx, requireDensity().density, maxBlur, deadZone, fullVelocity).value
-        }
-        if (blurDpValue.floatValue != next) {
-            blurDpValue.floatValue = next
-        }
-    }
-
     private fun syncReduceMotion() {
         observeReads {
             reduceMotion = isReduceMotion()
         }
-        if (reduceMotion) resetBlurState()
+        if (reduceMotion) smoothedSpeedPx.floatValue = 0f
     }
 
     fun restartTracking() {
         job?.cancel()
-        resetBlurState()
+        smoothedSpeedPx.floatValue = 0f
         if (!isAttached) return
         val targetState = state
         job = coroutineScope.launch {
             snapshotFlow { targetState.isScrollInProgress }.collectLatest { scrolling ->
                 if (!scrolling) {
-                    resetBlurState()
+                    smoothedSpeedPx.floatValue = 0f
                     return@collectLatest
                 }
                 var prevIndex = targetState.firstVisibleItemIndex
                 var prevOffset = targetState.firstVisibleItemScrollOffset
                 var lastNanos = 0L
                 var zeroFrames = 0
-                var rawSpeedPx = 0f
                 while (true) {
                     val now = withFrameNanos { it }
                     if (!enabled || reduceMotion || !MochiGraphics.blur) {
-                        rawSpeedPx = 0f
-                        resetBlurState()
+                        smoothedSpeedPx.floatValue = 0f
                         lastNanos = now
                         prevIndex = targetState.firstVisibleItemIndex
                         prevOffset = targetState.firstVisibleItemScrollOffset
@@ -278,15 +260,19 @@ private class LazyVelocityBlurNode(
                         val deltaPx = estimateLazyDeltaPx(targetState, prevIndex, prevOffset, curIndex, curOffset)
                         if (deltaPx < 0.5f) {
                             zeroFrames++
-                            rawSpeedPx = if (zeroFrames >= 2) 0f else rawSpeedPx * exp(-dt / TauDownSeconds)
+                            if (zeroFrames >= 2) {
+                                smoothedSpeedPx.floatValue = 0f
+                            } else {
+                                smoothedSpeedPx.floatValue *= exp(-dt / TauDownSeconds)
+                            }
                         } else {
                             zeroFrames = 0
                             val instSpeed = deltaPx / dt
-                            val tau = if (instSpeed >= rawSpeedPx) TauUpSeconds else TauDownSeconds
+                            val prev = smoothedSpeedPx.floatValue
+                            val tau = if (instSpeed >= prev) TauUpSeconds else TauDownSeconds
                             val alpha = 1f - exp(-dt / tau)
-                            rawSpeedPx += (instSpeed - rawSpeedPx) * alpha
+                            smoothedSpeedPx.floatValue = prev + (instSpeed - prev) * alpha
                         }
-                        publishSpeed(rawSpeedPx)
                     }
                     lastNanos = now
                     prevIndex = curIndex
@@ -301,7 +287,7 @@ private class LazyVelocityBlurNode(
 
     private fun currentBlur(): Dp {
         if (!enabled || reduceMotion || !MochiGraphics.blur) return 0.dp
-        return blurDpValue.floatValue.dp
+        return mapVelocityToBlur(smoothedSpeedPx.floatValue, requireDensity().density, maxBlur, deadZone, fullVelocity)
     }
 }
 
@@ -309,18 +295,13 @@ private fun estimateLazyDeltaPx(state: LazyListState, prevIndex: Int, prevOffset
     if (curIndex == prevIndex) return abs(curOffset - prevOffset).toFloat()
     val info = state.layoutInfo
     val visible = info.visibleItemsInfo
-    val count = visible.size
-    if (count == 0) return 0f
-    var sizeSum = 0
-    for (i in 0 until count) {
-        val item = visible[i]
-        if (item.index == prevIndex) {
-            // prevIndex 先前处于 -prevOffset，现在处于 item.offset
-            return abs(item.offset - (-prevOffset)).toFloat()
-        }
-        sizeSum += item.size
+    if (visible.isEmpty()) return 0f
+    val prevItemNow = visible.firstOrNull { it.index == prevIndex }
+    if (prevItemNow != null) {
+        // prevIndex 先前处于 -prevOffset，现在处于 prevItemNow.offset
+        return abs(prevItemNow.offset - (-prevOffset)).toFloat()
     }
-    val avgSpan = (sizeSum.toFloat() / count + info.mainAxisItemSpacing).coerceAtLeast(1f)
+    val avgSpan = (visible.sumOf { it.size }.toFloat() / visible.size + info.mainAxisItemSpacing).coerceAtLeast(1f)
     return abs((curIndex - prevIndex) * avgSpan + (curOffset - prevOffset))
 }
 
@@ -363,7 +344,7 @@ private class ScrollVelocityBlurNode(
 ) : DelegatingNode(),
     CompositionLocalConsumerModifierNode,
     ObserverModifierNode {
-    private val blurDpValue = mutableFloatStateOf(0f)
+    private val smoothedSpeedPx = mutableFloatStateOf(0f)
     private var reduceMotion: Boolean = false
     private var job: Job? = null
 
@@ -379,70 +360,57 @@ private class ScrollVelocityBlurNode(
     override fun onDetach() {
         job?.cancel()
         job = null
-        resetBlurState()
+        smoothedSpeedPx.floatValue = 0f
     }
 
     override fun onObservedReadsChanged() {
         syncReduceMotion()
     }
 
-    private fun resetBlurState() {
-        if (blurDpValue.floatValue != 0f) blurDpValue.floatValue = 0f
-    }
-
-    private fun publishSpeed(speedPx: Float) {
-        val next = if (!enabled || reduceMotion || !MochiGraphics.blur || speedPx <= 0f || !isAttached) {
-            0f
-        } else {
-            mapVelocityToBlur(speedPx, requireDensity().density, maxBlur, deadZone, fullVelocity).value
-        }
-        if (blurDpValue.floatValue != next) {
-            blurDpValue.floatValue = next
-        }
-    }
-
     private fun syncReduceMotion() {
         observeReads {
             reduceMotion = isReduceMotion()
         }
-        if (reduceMotion) resetBlurState()
+        if (reduceMotion) smoothedSpeedPx.floatValue = 0f
     }
 
     fun restartTracking() {
         job?.cancel()
-        resetBlurState()
+        smoothedSpeedPx.floatValue = 0f
         if (!isAttached) return
         val targetState = state
         job = coroutineScope.launch {
             snapshotFlow { targetState.isScrollInProgress }.collectLatest { scrolling ->
                 if (!scrolling) {
-                    resetBlurState()
+                    smoothedSpeedPx.floatValue = 0f
                     return@collectLatest
                 }
                 var prevValue = targetState.value
                 var lastNanos = 0L
                 var zeroFrames = 0
-                var rawSpeedPx = 0f
                 while (true) {
                     val now = withFrameNanos { it }
                     val curValue = targetState.value
                     if (!enabled || reduceMotion || !MochiGraphics.blur) {
-                        rawSpeedPx = 0f
-                        resetBlurState()
+                        smoothedSpeedPx.floatValue = 0f
                     } else if (lastNanos != 0L) {
                         val dt = ((now - lastNanos) / 1e9f).coerceIn(1e-4f, 0.05f)
                         val delta = abs(curValue - prevValue).toFloat()
                         if (delta < 0.5f) {
                             zeroFrames++
-                            rawSpeedPx = if (zeroFrames >= 2) 0f else rawSpeedPx * exp(-dt / TauDownSeconds)
+                            if (zeroFrames >= 2) {
+                                smoothedSpeedPx.floatValue = 0f
+                            } else {
+                                smoothedSpeedPx.floatValue *= exp(-dt / TauDownSeconds)
+                            }
                         } else {
                             zeroFrames = 0
                             val instSpeed = delta / dt
-                            val tau = if (instSpeed >= rawSpeedPx) TauUpSeconds else TauDownSeconds
+                            val prev = smoothedSpeedPx.floatValue
+                            val tau = if (instSpeed >= prev) TauUpSeconds else TauDownSeconds
                             val alpha = 1f - exp(-dt / tau)
-                            rawSpeedPx += (instSpeed - rawSpeedPx) * alpha
+                            smoothedSpeedPx.floatValue = prev + (instSpeed - prev) * alpha
                         }
-                        publishSpeed(rawSpeedPx)
                     }
                     lastNanos = now
                     prevValue = curValue
@@ -456,7 +424,7 @@ private class ScrollVelocityBlurNode(
 
     private fun currentBlur(): Dp {
         if (!enabled || reduceMotion || !MochiGraphics.blur) return 0.dp
-        return blurDpValue.floatValue.dp
+        return mapVelocityToBlur(smoothedSpeedPx.floatValue, requireDensity().density, maxBlur, deadZone, fullVelocity)
     }
 }
 

@@ -16,8 +16,6 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.ObserverModifierNode
-import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -133,11 +131,8 @@ private class ScrollTransitionElement(
     override fun create(): ScrollTransitionNode = ScrollTransitionNode(orientation, insets, transition)
 
     override fun update(node: ScrollTransitionNode) {
-        if (node.orientation != orientation || node.insets != insets) {
-            node.orientation = orientation
-            node.insets = insets
-            node.invalidateInsetCache()
-        }
+        node.orientation = orientation
+        node.insets = insets
         if (node.transition !== transition) {
             node.transition = transition
             node.forceLayer = true
@@ -164,19 +159,10 @@ private class ScrollTransitionNode(
     var transition: GraphicsLayerScope.(Float) -> Unit,
 ) : Modifier.Node(),
     LayoutModifierNode,
-    CompositionLocalConsumerModifierNode,
-    ObserverModifierNode {
+    CompositionLocalConsumerModifierNode {
     private var phase = 0f
     private var appliedPhase = Float.NaN
     var forceLayer = false
-    private var reduceMotion = false
-
-    private var cachedDensity = Float.NaN
-    private var cachedFontScale = Float.NaN
-    private var cachedDirection: LayoutDirection? = null
-    private var cachedVertical = true
-    private var cachedStartInset = 0f
-    private var cachedEndInset = 0f
 
     // 图层块只在换了实例时才重新执行：相位变了就在两个固定实例间切换，同一帧更新图层，又不每帧分配新 lambda
     private var useA = true
@@ -185,30 +171,12 @@ private class ScrollTransitionNode(
 
     override val shouldAutoInvalidate: Boolean get() = false
 
-    override fun onAttach() {
-        syncReduceMotion()
-    }
-
-    override fun onObservedReadsChanged() {
-        syncReduceMotion()
-    }
-
-    private fun syncReduceMotion() {
-        observeReads {
-            reduceMotion = isReduceMotion()
-        }
-    }
-
-    fun invalidateInsetCache() {
-        cachedDensity = Float.NaN
-    }
-
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         val direction = layoutDirection
         val density: Density = this
         return layout(placeable.width, placeable.height) {
-            phase = if (reduceMotion) {
+            phase = if (isReduceMotion()) {
                 0f
             } else {
                 coordinates?.let { computePhase(it, placeable.width, placeable.height, direction, density) } ?: 0f
@@ -229,29 +197,21 @@ private class ScrollTransitionNode(
         val vertical = orientation == Orientation.Vertical
         val rtl = direction == LayoutDirection.Rtl
         val viewport = if (vertical) parent.size.height.toFloat() else parent.size.width.toFloat()
-        if (cachedDensity != density.density ||
-            cachedFontScale != density.fontScale ||
-            cachedDirection != direction ||
-            cachedVertical != vertical
-        ) {
-            with(density) {
-                if (vertical) {
-                    cachedStartInset = insets.calculateTopPadding().toPx()
-                    cachedEndInset = insets.calculateBottomPadding().toPx()
-                } else {
-                    // 在视觉坐标里算（左 → 右），最后按 RTL 翻转相位
-                    cachedStartInset = insets.calculateLeftPadding(direction).toPx()
-                    cachedEndInset = insets.calculateRightPadding(direction).toPx()
-                }
+        val startInset: Float
+        val endInset: Float
+        with(density) {
+            if (vertical) {
+                startInset = insets.calculateTopPadding().toPx()
+                endInset = insets.calculateBottomPadding().toPx()
+            } else {
+                // 在视觉坐标里算（左 → 右），最后按 RTL 翻转相位
+                startInset = insets.calculateLeftPadding(direction).toPx()
+                endInset = insets.calculateRightPadding(direction).toPx()
             }
-            cachedDensity = density.density
-            cachedFontScale = density.fontScale
-            cachedDirection = direction
-            cachedVertical = vertical
         }
         val start = if (vertical) pos.y else pos.x
         val size = if (vertical) h.toFloat() else w.toFloat()
-        val p = scrollTransitionPhase(start, size, cachedStartInset, viewport - cachedEndInset)
+        val p = scrollTransitionPhase(start, size, startInset, viewport - endInset)
         return if (!vertical && rtl) -p else p
     }
 }

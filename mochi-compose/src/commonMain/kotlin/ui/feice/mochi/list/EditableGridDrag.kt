@@ -8,13 +8,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -38,26 +36,13 @@ internal class GridCardMotion(slot: GridSlot) {
     val width = MochiSpringState(slot.bounds.width.toFloat())
     val lift = MochiSpringState(0f)
     val position get() = Offset(flight.x.value, flight.y.value)
-    val layerBlock: GraphicsLayerScope.() -> Unit = {
-        val l = lift.value.coerceIn(0f, 1f)
-        val s = 1f + 0.03f * l
-        scaleX = s
-        scaleY = s
-    }
 }
 
 internal class GridDrag(val cell: GridSlot, val motion: GridCardMotion, val resizing: Boolean, private val down: Offset) {
     private val origin = motion.position
-    private var pointerX by mutableFloatStateOf(down.x)
-    private var pointerY by mutableFloatStateOf(down.y)
-    var pointer: Offset
-        get() = Offset(pointerX, pointerY)
-        set(value) {
-            pointerX = value.x
-            pointerY = value.y
-        }
-    val delta get() = Offset(pointerX - down.x, pointerY - down.y)
-    val location get() = Offset(origin.x + (pointerX - down.x), origin.y + (pointerY - down.y))
+    var pointer by mutableStateOf(down)
+    val delta get() = pointer - down
+    val location get() = origin + delta
     var destination by mutableIntStateOf(cell.source)
     var span by mutableIntStateOf(cell.span)
 }
@@ -68,34 +53,15 @@ internal class GridSession(val metrics: GridMetrics, val spans: List<Int>) {
     var coordinates: LayoutCoordinates? = null
     var drag by mutableStateOf<GridDrag?>(null)
 
-    private var cachedFrom = -1
-    private var cachedDest = -1
-    private var cachedSpan = -1
-    private var cachedPreview: GridPlan? = null
-
     fun preview(): GridPlan {
         val active = drag ?: return initial
-        val src = active.cell.source
-        val dst = active.destination
-        val sp = active.span
-        val existing = cachedPreview
-        if (existing != null && cachedFrom == src && cachedDest == dst && cachedSpan == sp) {
-            return existing
-        }
-        return metrics.plan(spans, src, dst, sp).also {
-            cachedFrom = src
-            cachedDest = dst
-            cachedSpan = sp
-            cachedPreview = it
-        }
+        return metrics.plan(spans, active.cell.source, active.destination, active.span)
     }
 
     fun hit(point: Offset): GridSlot? {
         // 交换落位途中两张卡可能重叠。先命中仍浮起的卡，同层按最后绘制的优先。
         var underneath: GridSlot? = null
-        val cells = initial.cells
-        for (i in cells.lastIndex downTo 0) {
-            val cell = cells[i]
+        for (cell in initial.cells.asReversed()) {
             val card = cards[cell.source] ?: continue
             val local = point - card.position
             if (local.x < 0f || local.x >= card.width.value || local.y < 0f || local.y >= metrics.rowHeight) continue

@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.platform.InspectorInfo
@@ -16,13 +15,6 @@ import androidx.compose.ui.unit.IntSize
 internal expect fun isDiscreteWheelScroll(event: PointerEvent): Boolean
 
 internal expect fun isPanGestureEvent(event: PointerEvent): Boolean
-
-internal fun List<PointerInputChange>.hasPressedChange(): Boolean {
-    for (i in 0 until size) {
-        if (this[i].pressed) return true
-    }
-    return false
-}
 
 /**
  * 追踪最近一次驱动滚动子树的输入源：
@@ -35,20 +27,24 @@ internal object WheelScrollTracker {
     var discreteWheelActive: Boolean = false
         private set
 
-    fun onPointerEvent(event: PointerEvent): Boolean {
-        val type = event.type
-        if (type == PointerEventType.Scroll) {
-            wheelActive = true
-            discreteWheelActive = isDiscreteWheelScroll(event)
-            return false
+    fun onPointerEvent(event: PointerEvent) {
+        when {
+            event.type == PointerEventType.Scroll -> {
+                wheelActive = true
+                discreteWheelActive = isDiscreteWheelScroll(event)
+            }
+
+            isPanGestureEvent(event) -> {
+                wheelActive = false
+                discreteWheelActive = false
+            }
+
+            (event.type == PointerEventType.Press || event.type == PointerEventType.Move) &&
+                event.changes.any { it.pressed } -> {
+                wheelActive = false
+                discreteWheelActive = false
+            }
         }
-        val clearWheel = isPanGestureEvent(event) ||
-            ((type == PointerEventType.Press || type == PointerEventType.Move) && event.changes.hasPressedChange())
-        if (clearWheel) {
-            wheelActive = false
-            discreteWheelActive = false
-        }
-        return clearWheel
     }
 
     internal fun resetForTest() {

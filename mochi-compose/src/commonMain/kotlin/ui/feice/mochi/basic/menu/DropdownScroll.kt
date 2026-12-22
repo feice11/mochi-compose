@@ -9,9 +9,7 @@ import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -74,13 +72,8 @@ internal fun Modifier.menuWheelScroll(enabled: Boolean, controller: MochiControl
 
 /** 根菜单与子菜单共用一个策略。连续滚动只更新截止时间，不逐帧重启协程或重复排队淡出。 */
 @Composable
-internal fun rememberMenuScrollbarAlpha(
-    controller: MochiController,
-    enabled: (() -> Boolean)? = null,
-    now: () -> Long = SystemClock::uptimeMillis,
-): State<Float> {
+internal fun rememberMenuScrollbarAlpha(controller: MochiController, now: () -> Long = SystemClock::uptimeMillis): State<Float> {
     val alpha = remember(controller) { Animatable(0f) }
-    val currentEnabled by rememberUpdatedState(enabled)
     LaunchedEffect(controller, now) {
         var deadline = 0L
         var timer: Job? = null
@@ -91,7 +84,6 @@ internal fun rememberMenuScrollbarAlpha(
                 alpha.snapTo(0f)
                 return@collect
             }
-            if (currentEnabled?.invoke() == false) return@collect
             deadline = now() + ScrollbarHoldMs
             if (timer != null) return@collect
             // 即使淡出刚刚启动、透明度仍为 1，也要通过 snapTo 中断旧动画。
@@ -210,6 +202,7 @@ internal class DropdownScroller(private val controller: MochiController, private
                 stopVelocity = stopVelocity,
                 ignoreWheelVelocity = false,
             ) {
+                // 已取消的旧惯性不能覆盖新手势的速度，低速点击判断必须使用当前实际速度。
                 if (owner == me) speed = it
             }
             try {

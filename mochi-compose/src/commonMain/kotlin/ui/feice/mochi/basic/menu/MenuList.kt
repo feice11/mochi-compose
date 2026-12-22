@@ -3,9 +3,8 @@
 
 package ui.feice.mochi.basic.menu
 
-import androidx.compose.animation.VectorConverter
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector4D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -40,7 +39,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -84,46 +82,6 @@ private const val ItemPressScale = 0.96f
 /** 按着选项时高亮块朝手指最多偏多远 */
 private val ItemFollow = 3.dp
 
-private val MenuItemColorSpring = spring<Color>()
-
-private class CachedPathOutline {
-    private var lastPath: Path? = null
-    private var cached: Outline.Generic? = null
-
-    fun get(path: Path): Outline.Generic {
-        val prev = cached
-        if (prev != null && lastPath === path) return prev
-        lastPath = path
-        return Outline.Generic(path).also { cached = it }
-    }
-}
-
-/**
- * 惰性列表项颜色过渡：挂载期间颜色未发生变化时不分配 [Animatable]、`Channel` 或启动协程；
- * 仅当挂载后选中态或主题色实际跳变时，按与 [androidx.compose.animation.animateColorAsState] 一致的色彩空间转换与默认弹簧平滑过渡。
- */
-@Composable
-private fun animateMenuItemColorLazy(targetColor: Color): Color {
-    val lastTarget = remember { arrayOf(targetColor) }
-    val animHolder = remember { arrayOfNulls<Animatable<Color, AnimationVector4D>>(1) }
-    var anim = animHolder[0]
-    val prevTarget = lastTarget[0]
-    if (prevTarget != targetColor) {
-        if (anim == null) {
-            anim = Animatable(prevTarget, (Color.VectorConverter)(targetColor.colorSpace))
-            animHolder[0] = anim
-        }
-        lastTarget[0] = targetColor
-    }
-    if (anim != null) {
-        LaunchedEffect(targetColor) {
-            anim.animateTo(targetColor, MenuItemColorSpring)
-        }
-        return anim.value
-    }
-    return targetColor
-}
-
 /**
  * 选择列表的菜单项（下拉菜单、多级子菜单和长按菜单共用，视觉和手感一致）：
  * - 滑动高亮块：前缘快、后缘慢，滑动时被拉长、横向收窄一点
@@ -160,11 +118,9 @@ internal fun MochiList(
     // 子菜单首行保留父项图标，但不让没有图标的子项凭空多出一列空白
     val icons = remember(items) { items.any { !it.back && it.icon != null } }
     val hlPathCache = remember { G2PathCache() }
-    val hlOutlineCache = remember { CachedPathOutline() }
     val currentItems by rememberUpdatedState(items)
     val currentHover by rememberUpdatedState(hover)
     val currentPointer by rememberUpdatedState(pointer)
-    val currentOnSelect by rememberUpdatedState(onSelect)
     var width by remember { mutableFloatStateOf(0f) }
 
     // 高亮块：前缘快、后缘慢 → 滑动时被拉长；拉长时横向收窄一点
@@ -172,12 +128,13 @@ internal fun MochiList(
     val hlBot = remember { Animatable(itemH) }
     val hlAlpha = remember { Animatable(0f) }
 
-    // 选项自己的光：比面板的光跟得快
+    // 选项自己的光：比面板的光跟得快（面板的光慢半拍追过来，两处不同步），只照亮按着的那一项和它的描边。
+    // 按着选项时高亮块轻微缩小，并朝手指方向偏一点（跟手形变）
     val itemGlowSpec = remember(style.glowColor) { MochiGlowSpec(style.glowColor, followResponse = 0.16f, followDamping = 0.8f) }
     val itemGlow = rememberMochiGlowState(itemGlowSpec, pointer = { currentPointer() ?: Offset.Zero })
     val hlPress = remember { Animatable(1f) }
     LaunchedEffect(px) {
-        snapshotFlow { currentHover() >= 0 && currentPointer() != null }.distinctUntilChanged().collect { on ->
+        snapshotFlow { currentPointer() != null && currentHover() >= 0 }.distinctUntilChanged().collect { on ->
             if (on) {
                 launch { itemGlow.press(radius = MochiGlowDefaults.radius(Size(width, itemH), density)) }
                 launch { hlPress.animateTo(ItemPressScale, MochiMotionTokens.PressDown) }
@@ -190,15 +147,11 @@ internal fun MochiList(
     }
     LaunchedEffect(px) {
         var prev = -1
-        val fast = MochiMotions.responseSpring(0.19f, 0.78f)
-        val slow = MochiMotions.responseSpring(0.32f, 0.86f)
-        val alphaIn = MochiMotions.responseSpring(0.12f, 1f)
-        val alphaOut = MochiMotions.responseSpring(0.18f, 1f)
         snapshotFlow { currentHover() }.collect { i ->
             val p = prev
             prev = i
             if (i < 0) {
-                launch { hlAlpha.animateTo(0f, alphaOut) }
+                launch { hlAlpha.animateTo(0f, MochiMotions.responseSpring(0.18f, 1f)) }
                 return@collect
             }
             val top = currentItems.itemTopPx(i, itemH, dividerSpace)
@@ -207,18 +160,17 @@ internal fun MochiList(
                 hlTop.snapTo(top)
                 hlBot.snapTo(bot)
             } else {
+                val fast = MochiMotions.responseSpring(0.19f, 0.78f)
+                val slow = MochiMotions.responseSpring(0.32f, 0.86f)
                 launch { hlTop.animateTo(top, if (i < p) fast else slow) }
                 launch { hlBot.animateTo(bot, if (i > p) fast else slow) }
             }
-            launch { hlAlpha.animateTo(1f, alphaIn) }
+            launch { hlAlpha.animateTo(1f, MochiMotions.responseSpring(0.12f, 1f)) }
         }
     }
 
     val innerRadius = (style.panelCornerRadius - style.panelPadding).coerceAtLeast(4.dp)
     val innerRadiusPx = with(density) { innerRadius.toPx() }
-    val sixDpPx = with(density) { 6.dp.toPx() }
-    val itemFollowPx = with(density) { ItemFollow.toPx() }
-    val staggerShiftPx = with(density) { 8.dp.toPx() }
     val itemShape = remember(innerRadius, style.g2Smoothing) {
         ContinuousRoundedRectangle(innerRadius, continuityFor(style.g2Smoothing))
     }
@@ -246,25 +198,27 @@ internal fun MochiList(
                 val top = min(hlTop.value, hlBot.value) - scroll()
                 val h = abs(hlBot.value - hlTop.value)
                 val s = ((h - itemH) / itemH).coerceIn(0f, 1f)
-                val inset = s * sixDpPx
+                val inset = s * 6.dp.toPx()
+                // 按着：缩小一点、朝手指（选项的光心）偏一点。半径同比例缩，和面板圆角保持同心
                 val k = hlPress.value
                 val pressed = ((1f - k) / (1f - ItemPressScale)).coerceIn(0f, 1f)
                 val light = itemGlow.center - contentOrigin()
                 val base = Rect(inset, top, size.width - inset, top + h)
-                val follow = itemFollowPx * pressed
+                val follow = ItemFollow.toPx() * pressed
                 val shift = Offset(
                     follow * tanh((light.x - base.center.x) / (base.width / 2f).coerceAtLeast(1f)),
                     follow * tanh((light.y - base.center.y) / (base.height / 2f).coerceAtLeast(1f)),
                 )
                 val half = Offset(base.width * k / 2f, base.height * k / 2f)
                 val r = Rect(base.center - half, base.center + half).translate(shift)
-                val path = hlPathCache.get(r, (innerRadiusPx + s * sixDpPx) * k, style.g2Smoothing)
+                val path = hlPathCache.get(r, (innerRadiusPx + s * 6.dp.toPx()) * k, style.g2Smoothing)
                 drawPath(path, style.highlightColor, alpha = a)
                 if (itemGlow.intensity * a > 0.01f) {
-                    drawGlow(itemGlow, hlOutlineCache.get(path), light, intensityScale = a, base = style.highlightColor)
+                    drawGlow(itemGlow, Outline.Generic(path), light, intensityScale = a, base = style.highlightColor)
                 }
             },
     ) {
+        // 选中块（Material 布局）：独立一层，用 M3E fast spatial 弹簧滑动
         if (showIndicator && indicatorYState != null) {
             Box(
                 Modifier
@@ -274,6 +228,7 @@ internal fun MochiList(
                     .background(style.selectedColor, itemShape),
             )
         }
+        // 只组合视口里（加上橡皮筋多露出的）那几项
         val first by remember(slots) {
             derivedStateOf { slots.firstMenuSlot(currentScroll()) }
         }
@@ -290,20 +245,20 @@ internal fun MochiList(
                     val item = items[i]
                     val itemEnabled = item.back || item.itemEnabled
                     val selected = !item.back && (i == selectedIndex || item.checked)
+                    val indicatorSelected = !item.back && i == selectedIndex
                     val base = if (item.destructive) style.destructiveColor else style.onPanelColor
+                    val rawColor by animateColorAsState(
+                        if (indicatorSelected && !ios) style.onSelectedColor else base,
+                        label = "itemColor",
+                    )
+                    val color = if (itemEnabled) rawColor else rawColor.copy(alpha = rawColor.alpha * MochiDefaults.DisabledAlpha)
                     val staticColor = if (itemEnabled) base else base.copy(alpha = base.alpha * MochiDefaults.DisabledAlpha)
-                    val color = if (ios || item.back) {
-                        staticColor
-                    } else {
-                        val indicatorSelected = i == selectedIndex
-                        val rawColor = animateMenuItemColorLazy(if (indicatorSelected) style.onSelectedColor else base)
-                        if (itemEnabled) rawColor else rawColor.copy(alpha = rawColor.alpha * MochiDefaults.DisabledAlpha)
-                    }
+                    // 不错开出现的曲线不给每一行单独开 layer；分割线同步挂与当前行一致的错开显影
                     val staggerModifier = if (motion.stagger > 0f) {
                         Modifier.graphicsLayer {
                             val t = staggered(effects(), i, items.size, motion.stagger)
                             alpha = t
-                            translationY = (1f - t) * dir * staggerShiftPx
+                            translationY = (1f - t) * dir * 8.dp.toPx()
                         }
                     } else {
                         Modifier
@@ -317,7 +272,7 @@ internal fun MochiList(
                             if (!itemEnabled) disabled()
                             onClick {
                                 if (itemEnabled) {
-                                    currentOnSelect(i)
+                                    onSelect(i)
                                     true
                                 } else {
                                     false
@@ -336,6 +291,7 @@ internal fun MochiList(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (ios) {
+                                // 勾在最左，单选菜单里每行固定居中槽位，图标与图标对齐、文字与文字对齐
                                 if (radio) {
                                     Box(Modifier.size(CheckSize), contentAlignment = Alignment.Center) {
                                         if (selected) MochiGlyphs.Check(staticColor)
@@ -362,6 +318,7 @@ internal fun MochiList(
                                     }
                                 }
                             } else {
+                                // Material 纯色列表：任意一项带图标时统一预留居中前导图标列，保证图标与文字纵向对齐
                                 if (icons) {
                                     Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
                                         if (item.icon != null) item.icon(color)
@@ -370,6 +327,7 @@ internal fun MochiList(
                                 }
                                 ItemLabel(item.label, color, Modifier.weight(1f))
                                 if (submenus) {
+                                    // 有子菜单时勾和箭头共用行尾固定槽位，箭头与勾纵向对齐
                                     Spacer(Modifier.width(12.dp))
                                     Box(Modifier.size(CheckSize), contentAlignment = Alignment.Center) {
                                         when {
@@ -405,6 +363,11 @@ internal fun MenuGroupDivider(color: Color, modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * 玻璃菜单的一行（iOS 27 _UIContextMenuLargeCellLayout / LargeLeadingImageCellLayout 的约束，数值见 [LiquidMenu]）：
+ * 左边距 l = 28，单选菜单再加 15 给对勾；对勾中心在 l / 2 + 6；有图标的菜单图标在文字前，中心 l + 40 / 2 − 8，文字从 l + 4 + 40 − 8 开始。
+ * iOS 的行占满菜单宽，Mochi 的列表整体缩进 [LiquidMenu.Inset]，这里都减掉它
+ */
 @Composable
 private fun LiquidRow(item: MochiItem, color: Color, selected: Boolean, radio: Boolean, icons: Boolean, modifier: Modifier = Modifier) {
     val m = LiquidMenu
@@ -430,6 +393,10 @@ private fun LiquidRow(item: MochiItem, color: Color, selected: Boolean, radio: B
     }
 }
 
+/**
+ * 二级菜单首行：保留触发它的父项样式（文字、图标、颜色、行高），
+ * 行尾箭头随展开进度从 0°（›）顺时针旋到 90°（⌄），收起时旋回 0°。
+ */
 @Composable
 internal fun SubmenuHeaderRow(
     item: MochiItem,
@@ -439,7 +406,7 @@ internal fun SubmenuHeaderRow(
     arrowProgress: () -> Float = { 1f },
     leadingIconColumn: Boolean = false,
 ) {
-    val rotation = remember(arrowProgress) { { 90f * arrowProgress().coerceIn(0f, 1f) } }
+    val rotation = { 90f * arrowProgress().coerceIn(0f, 1f) }
     val chevronTint = color.copy(alpha = 0.6f)
     if (style.liquid) {
         val m = LiquidMenu

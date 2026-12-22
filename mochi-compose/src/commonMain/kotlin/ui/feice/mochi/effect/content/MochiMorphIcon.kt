@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +31,6 @@ import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import java.util.Arrays
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -73,10 +73,13 @@ public fun MochiMorphIcon(
     val state = remember { MorphState(target) }
     val reduceMotion = mochiReduceMotion()
     LaunchedEffect(target, reduceMotion) { state.morphTo(target, spec, reduceMotion) }
-    val blurRadius = remember(state, blur) {
-        { if (state.settled) 0.dp else blur * state.blurFraction }
+    val settled by remember(state) { derivedStateOf { state.settled } }
+    val blurModifier = if (settled) {
+        Modifier
+    } else {
+        Modifier.mochiBlur(continuous = true) { blur * state.blurFraction }
     }
-    Canvas(modifier.size(size).mochiBlur(continuous = true, radius = blurRadius)) {
+    Canvas(modifier.size(size).then(blurModifier)) {
         state.draw(this, tint)
     }
 }
@@ -230,46 +233,8 @@ private class MorphShape(val contours: List<Contour>, val viewportWidth: Float, 
     }
 }
 
-/** 一对正在互相变形的轮廓模板（不可变，可跨实例与跨次变形复用） */
-private class PairTemplate(val a: Contour, val b: Contour, val ghost: Boolean, val collapsedAtZero: Boolean)
-
-private data class ShapeMatchKey(val from: MorphShape, val to: MorphShape)
-
-private const val PairTemplateCacheSize = 48
-private val pairTemplateCache = object : LinkedHashMap<ShapeMatchKey, List<PairTemplate>>(PairTemplateCacheSize, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ShapeMatchKey, List<PairTemplate>>?): Boolean =
-        size > PairTemplateCacheSize
-}
-
-private fun obtainMatchedTemplates(from: MorphShape, to: MorphShape): List<PairTemplate> {
-    val key = ShapeMatchKey(from, to)
-    synchronized(pairTemplateCache) {
-        pairTemplateCache[key]?.let { return it }
-    }
-    val ratio = maxOf(to.viewportWidth, to.viewportHeight) / maxOf(from.viewportWidth, from.viewportHeight)
-    val scaledFrom = if (ratio == 1f) {
-        from.contours
-    } else {
-        from.contours.map { c ->
-            Contour(
-                FloatArray(c.xs.size) { c.xs[it] * ratio },
-                FloatArray(c.ys.size) { c.ys[it] * ratio },
-                c.closed,
-                c.filled,
-                c.width * ratio,
-                c.cap,
-                c.join,
-            )
-        }
-    }
-    val built = matchTemplates(scaledFrom, to.contours)
-    synchronized(pairTemplateCache) {
-        return pairTemplateCache.getOrPut(key) { built }
-    }
-}
-
 /** 一对正在互相变形的轮廓。每帧插值写进自己的缓冲和 Path，变形期间每帧不分配新对象 */
-private class Pair2(val a: Contour, val b: Contour, val ghost: Boolean, val collapsedAtZero: Boolean = false) {
+private class Pair2(val a: Contour, val b: Contour, val ghost: Boolean) {
     val path = Path()
     private var cachedStroke: Stroke? = null
     private var cachedWidth = -1f
@@ -289,7 +254,7 @@ private class Pair2(val a: Contour, val b: Contour, val ghost: Boolean, val coll
 }
 
 private class MorphState(initial: MorphShape) {
-    private val t = MochiSpringState(1f)
+    private var t by mutableStateOf(MochiSpringState(1f))
     private var target: MorphShape by mutableStateOf(initial)
     private var source: MorphShape? = null
     private var startBlur = 0f
@@ -302,7 +267,6 @@ private class MorphState(initial: MorphShape) {
     private var pairs: List<Pair2> = initial.contours.map { Pair2(it, it, false) }
 
     private var cachedSettledTarget: MorphShape? = null
-    private var cachedSettledGoal: Float = Float.NaN
     private var cachedSettledK: Float = Float.NaN
     private var cachedHasFill: Boolean = false
 
@@ -326,29 +290,10 @@ private class MorphState(initial: MorphShape) {
             return
         }
         val now = t.value
-        val curVelocity = t.velocity
-        val settledFrom: MorphShape? = when {
-            now == 1f && curVelocity == 0f -> target
-            now == 0f && curVelocity == 0f -> source
-            else -> null
-        }
-        if (settledFrom != null) {
-            val templates = obtainMatchedTemplates(settledFrom, next)
-            source = settledFrom
-            startBlur = 0f
-            pairs = List(templates.size) { idx ->
-                val tp = templates[idx]
-                Pair2(tp.a, tp.b, tp.ghost, tp.collapsedAtZero)
-            }
-            target = next
-            t.snapTo(0f)
-            t.animateTo(1f, spec)
-            return
-        }
         val ratio = maxOf(next.viewportWidth, next.viewportHeight) / maxOf(target.viewportWidth, target.viewportHeight)
         val incoming = pairs.filter { !(it.ghost && now >= 1f) }.associateBy { lerp(it.a, it.b, now, ratio) }
         val matched = match(incoming.keys.toList(), next.contours)
-        val speed = if (curVelocity == 0f) 0f else projectedVelocity(matched, incoming, curVelocity * ratio)
+        val speed = if (t.velocity == 0f) 0f else projectedVelocity(matched, incoming, t.velocity * ratio)
         source = when (now) {
             1f -> target
             0f -> source
@@ -357,7 +302,7 @@ private class MorphState(initial: MorphShape) {
         startBlur = blurFraction
         pairs = matched
         target = next
-        t.snapTo(0f)
+        t = MochiSpringState(0f)
         t.animateTo(1f, spec, initialVelocity = speed)
     }
 
@@ -365,35 +310,31 @@ private class MorphState(initial: MorphShape) {
 
     fun draw(scope: DrawScope, tint: Color): Unit = with(scope) {
         val k = minOf(size.width / target.viewportWidth, size.height / target.viewportHeight)
-        val curT = t.value
-        if (settled && (curT == 1f || curT == 0f)) {
-            val atOne = curT == 1f
-            val activeShape = if (atOne) target else (source ?: target)
-            if (cachedSettledTarget !== target || cachedSettledGoal != curT || cachedSettledK != k) {
+        if (settled && t.value == 1f) {
+            if (cachedSettledTarget !== target || cachedSettledK != k) {
                 fill.rewind()
-                fill.fillType = activeShape.fillType
+                fill.fillType = target.fillType
                 var hasFill = false
                 for (pr in pairs) {
-                    if (if (atOne) pr.ghost else pr.collapsedAtZero) continue
-                    val c = if (atOne) pr.b else pr.a
-                    c.writeFullPath(pr.path, k)
-                    if (c.filled) {
+                    if (pr.ghost) continue
+                    val b = pr.b
+                    b.writeFullPath(pr.path, k)
+                    if (b.filled) {
                         fill.addPath(pr.path)
                         hasFill = true
                     }
                 }
                 cachedSettledTarget = target
-                cachedSettledGoal = curT
                 cachedSettledK = k
                 cachedHasFill = hasFill
             }
             for (pr in pairs) {
-                if (if (atOne) pr.ghost else pr.collapsedAtZero) continue
-                val c = if (atOne) pr.b else pr.a
-                if (!c.filled) {
-                    val w = c.width * k
+                if (pr.ghost) continue
+                val b = pr.b
+                if (!b.filled) {
+                    val w = b.width * k
                     if (w > 0f) {
-                        val st = pr.stroke(w, c.cap, c.join)
+                        val st = pr.stroke(w, b.cap, b.join)
                         drawPath(pr.path, color = tint, style = st)
                     }
                 }
@@ -404,7 +345,7 @@ private class MorphState(initial: MorphShape) {
             return
         }
         cachedSettledTarget = null
-        val tt = curT
+        val tt = t.value
         fill.rewind()
         fill.fillType = target.fillType
         var hasFill = false
@@ -485,45 +426,29 @@ private fun lerp(a: Contour, b: Contour, t: Float, ratio: Float): Contour {
  * 两组轮廓配对：同类（填充 / 描边）里按「中心距离 + 长度差」从最像的一对开始贪心配；
  * 剩下的跟一个缩成点的自己配（从中心长出来 / 缩回去）。配好后再把点的起点对齐，免得变形时整圈打转
  */
-private fun matchTemplates(from: List<Contour>, to: List<Contour>): List<PairTemplate> {
-    val result = ArrayList<PairTemplate>(from.size + to.size)
+private fun match(from: List<Contour>, to: List<Contour>): List<Pair2> {
+    val result = ArrayList<Pair2>()
     val usedA = BooleanArray(from.size)
     val usedB = BooleanArray(to.size)
-    val packed = LongArray(from.size * to.size)
-    var count = 0
+    val candidates = ArrayList<Triple<Float, Int, Int>>()
     for (i in from.indices) {
-        val fi = from[i]
         for (j in to.indices) {
-            val tj = to[j]
-            if (fi.filled != tj.filled) continue
-            val d = dist(fi.cx, fi.cy, tj.cx, tj.cy)
-            val dl = abs(fi.length - tj.length)
-            val costBits = (d + dl * 0.25f).coerceAtLeast(0f).toRawBits().toLong() and 0x7FFFFFFFL
-            val pairIdx = ((i and 0xFFFF) shl 16) or (j and 0xFFFF)
-            packed[count++] = (costBits shl 32) or (pairIdx.toLong() and 0xFFFFFFFFL)
+            if (from[i].filled != to[j].filled) continue
+            val d = dist(from[i].cx, from[i].cy, to[j].cx, to[j].cy)
+            val dl = abs(from[i].length - to[j].length)
+            candidates += Triple(d + dl * 0.25f, i, j)
         }
     }
-    if (count > 1) Arrays.sort(packed, 0, count)
-    for (k in 0 until count) {
-        val pairIdx = packed[k].toInt()
-        val i = (pairIdx ushr 16) and 0xFFFF
-        val j = pairIdx and 0xFFFF
+    candidates.sortBy { it.first }
+    for ((_, i, j) in candidates) {
         if (usedA[i] || usedB[j]) continue
         usedA[i] = true
         usedB[j] = true
-        result += PairTemplate(from[i], align(from[i], to[j]), ghost = false, collapsedAtZero = false)
+        result += Pair2(from[i], align(from[i], to[j]), false)
     }
-    for (i in from.indices) if (!usedA[i]) result += PairTemplate(from[i], from[i].collapsed(), ghost = true, collapsedAtZero = false)
-    for (j in to.indices) if (!usedB[j]) result += PairTemplate(to[j].collapsed(), to[j], ghost = false, collapsedAtZero = true)
+    for (i in from.indices) if (!usedA[i]) result += Pair2(from[i], from[i].collapsed(), true)
+    for (j in to.indices) if (!usedB[j]) result += Pair2(to[j].collapsed(), to[j], false)
     return result
-}
-
-private fun match(from: List<Contour>, to: List<Contour>): List<Pair2> {
-    val templates = matchTemplates(from, to)
-    return List(templates.size) { idx ->
-        val tp = templates[idx]
-        Pair2(tp.a, tp.b, tp.ghost, tp.collapsedAtZero)
-    }
 }
 
 /**
@@ -532,58 +457,33 @@ private fun match(from: List<Contour>, to: List<Contour>): List<Pair2> {
  */
 private fun align(a: Contour, b: Contour): Contour {
     val n = a.xs.size
-    val axs = a.xs
-    val ays = a.ys
-    val bxs = b.xs
-    val bys = b.ys
-    fun costShifted(shift: Int): Float {
-        var s = 0f
-        val split = n - shift
-        var i = 0
-        while (i < split) {
-            val j = i + shift
-            val dx = axs[i] - bxs[j]
-            val dy = ays[i] - bys[j]
-            s += dx * dx + dy * dy
-            i++
-        }
-        var j = 0
-        while (i < n) {
-            val dx = axs[i] - bxs[j]
-            val dy = ays[i] - bys[j]
-            s += dx * dx + dy * dy
-            i++
-            j++
-        }
-        return s
-    }
-    fun costReversed(): Float {
+    fun cost(shift: Int, reverse: Boolean): Float {
         var s = 0f
         for (i in 0 until n) {
-            val j = n - 1 - i
-            val dx = axs[i] - bxs[j]
-            val dy = ays[i] - bys[j]
+            val j = if (reverse) n - 1 - i else (i + shift) % n
+            val dx = a.xs[i] - b.xs[j]
+            val dy = a.ys[i] - b.ys[j]
             s += dx * dx + dy * dy
         }
         return s
     }
     var bestShift = 0
     var bestReverse = false
-    var best = costShifted(0)
+    var best = cost(0, false)
     if (a.closed && b.closed) {
         for (s in 1 until n) {
-            val c = costShifted(s)
+            val c = cost(s, false)
             if (c < best) {
                 best = c
                 bestShift = s
             }
         }
     } else if (!b.closed) {
-        if (costReversed() < best) bestReverse = true
+        if (cost(0, true) < best) bestReverse = true
     }
     if (bestShift == 0 && !bestReverse) return b
-    val xs = FloatArray(n) { i -> bxs[if (bestReverse) n - 1 - i else (i + bestShift) % n] }
-    val ys = FloatArray(n) { i -> bys[if (bestReverse) n - 1 - i else (i + bestShift) % n] }
+    val xs = FloatArray(n) { i -> b.xs[if (bestReverse) n - 1 - i else (i + bestShift) % n] }
+    val ys = FloatArray(n) { i -> b.ys[if (bestReverse) n - 1 - i else (i + bestShift) % n] }
     return Contour(xs, ys, b.closed, b.filled, b.width, b.cap, b.join)
 }
 

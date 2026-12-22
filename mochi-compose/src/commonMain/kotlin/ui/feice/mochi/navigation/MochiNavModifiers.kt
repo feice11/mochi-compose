@@ -149,11 +149,7 @@ private class NavSourceNode(key: String, private var radius: Dp, private var col
     override fun ContentDrawScope.draw() {
         handle.size = size
         val n = nav
-        if (n == null) {
-            drawContent()
-            return
-        }
-        val activeEntry = n.activeSourceEntryFor(handle)
+        val activeEntry = n?.activeSourceEntryFor(handle)
         if (size.width < 1f || size.height < 1f) {
             if (activeEntry == null) drawContent()
             return
@@ -171,7 +167,7 @@ private class NavSourceNode(key: String, private var radius: Dp, private var col
         layer.record { this@draw.drawContent() }
         handle.layerRecorded.complete(Unit)
         if (existing == null) {
-            n.notifyOverlayLayerReady()
+            n?.notifyOverlayLayerReady()
         }
         if (activeEntry == null || activeEntry.contentCoords?.isAttached != true) {
             drawLayer(layer)
@@ -233,18 +229,18 @@ private class OccluderNode :
     }
 
     override fun ContentDrawScope.draw() {
-        val n = nav
-        if (n == null || handle.entry == null || size.width < 1f || size.height < 1f) {
+        if (size.width < 1f || size.height < 1f) {
             drawContent()
             return
         }
+        val n = nav
         val existing = handle.layer
         // 常驻录制轻量 RenderNode 显示列表（Auto 策略零离屏纹理分配），确保从来源卡片打开的首帧
         // 无论 dirtyLayers 更新顺序如何，drawOccluders 都能立即读到非空图层、彻底消除首帧丢栏闪烁
         val layer = existing ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
         layer.record { this@draw.drawContent() }
         if (existing == null) {
-            n.notifyOverlayLayerReady()
+            n?.notifyOverlayLayerReady()
         }
         drawLayer(layer)
     }
@@ -328,10 +324,6 @@ private class HideWhenCoveredNode :
         if (size.width < 1f || size.height < 1f) return
         val n = nav
         val e = handle.entry
-        if (n == null || e == null) {
-            drawContent()
-            return
-        }
         if (!belowMeasured) refreshBelowIfUncovered()
         val existing = handle.layer
         // 常驻录制轻量 RenderNode 显示列表（Auto 策略零离屏纹理开销），消除 push 首帧 Spacer.drawBehind
@@ -339,11 +331,11 @@ private class HideWhenCoveredNode :
         val layer = existing ?: requireGraphicsContext().createGraphicsLayer().also { handle.layer = it }
         layer.record { this@draw.drawContent() }
         if (existing == null) {
-            n.notifyOverlayLayerReady()
-            n.notifyCarriedLayerUpdated()
+            n?.notifyOverlayLayerReady()
+            n?.notifyCarriedLayerUpdated()
         }
-        val above = n.above(e)
-        if (above != null && above.source != null) {
+        val above = if (n != null && e != null) n.above(e) else null
+        if (n != null && e != null && above != null && above.source != null) {
             val carried = n.isCarriedUnderSource(e)
             if (carried && existing != null && !pendingCarriedNotify && isAttached) {
                 pendingCarriedNotify = true

@@ -159,16 +159,8 @@ public fun MochiIndexBar(labels: ImmutableList<String>, onSelect: (Int) -> Unit,
                         try {
                             track(down.position.y)
                             while (true) {
-                                val changes = awaitPointerEvent().changes
-                                var c: androidx.compose.ui.input.pointer.PointerInputChange? = null
-                                for (k in 0 until changes.size) {
-                                    val candidate = changes[k]
-                                    if (candidate.id == down.id) {
-                                        c = candidate
-                                        break
-                                    }
-                                }
-                                if (c == null || !c.pressed) break
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!c.pressed) break
                                 c.consume()
                                 track(c.position.y)
                             }

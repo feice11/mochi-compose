@@ -40,11 +40,7 @@ internal class AccumulatedLayoutMetrics(
     private var sizeSum = 0L
     private var itemsSum = 0L
     private var end = 0
-
-    // 常规索引直接以紧凑数组存放 key，彻底消除长列表每帧 HashMap 查找产生的 Integer 装箱与 Entry 分配
-    private var denseKeys = arrayOfNulls<Any>(0)
-    private var denseKeysLimit = 0
-    private var sparseKeys: HashMap<Int, Any>? = null
+    private val itemKeys = HashMap<Int, Any>()
 
     private var total = 0
     private var before = 0L
@@ -64,8 +60,6 @@ internal class AccumulatedLayoutMetrics(
     private var sampleLineSize = 0L
     private var sampleItemsPerLine = 1.0
     private var sampledLayout: Any? = null
-    private var cachedContentSize = 0
-    private var cachedScrollOffset = 0
 
     override val viewportSize: Int
         get() {
@@ -76,13 +70,19 @@ internal class AccumulatedLayoutMetrics(
     override val contentSize: Int
         get() {
             sample()
-            return cachedContentSize
+            return contentSizePx().toIntClamped()
         }
 
     override val scrollOffset: Int
         get() {
             sample()
-            return cachedScrollOffset
+            if (total <= 0) return 0
+            val line = lineOf(anchorStart)
+            if (line < 0) return 0
+            val range = (contentSizePx() - viewport).coerceAtLeast(0L)
+            var offset = (lineOffsets[line] - anchorOffset).coerceIn(0L, range)
+            if (reverse) offset = range - offset
+            return offset.toIntClamped()
         }
 
     private fun sample() {
@@ -96,41 +96,6 @@ internal class AccumulatedLayoutMetrics(
             else -> return
         }
         commit()
-        val rawContent = contentSizePx()
-        cachedContentSize = rawContent.toIntClamped()
-        cachedScrollOffset = computeScrollOffset(rawContent)
-    }
-
-    private fun computeScrollOffset(rawContent: Long): Int {
-        if (total <= 0) return 0
-        val line = lineOf(anchorStart)
-        if (line < 0) return 0
-        val range = (rawContent - viewport).coerceAtLeast(0L)
-        var offset = (lineOffsets[line] - anchorOffset).coerceIn(0L, range)
-        if (reverse) offset = range - offset
-        return offset.toIntClamped()
-    }
-
-    private fun getKnownKey(index: Int): Any? = if (index in 0 until denseKeysLimit) {
-        denseKeys[index]
-    } else if (index >= MaxDenseKeyIndex) {
-        sparseKeys?.get(index)
-    } else {
-        null
-    }
-
-    private fun putKnownKey(index: Int, key: Any) {
-        if (index in 0 until MaxDenseKeyIndex) {
-            if (index >= denseKeys.size) {
-                val cap = max(index + 1, max(32, denseKeys.size * 2)).coerceAtMost(MaxDenseKeyIndex)
-                denseKeys = denseKeys.copyOf(cap)
-            }
-            denseKeys[index] = key
-            if (index + 1 > denseKeysLimit) denseKeysLimit = index + 1
-        } else {
-            val map = sparseKeys ?: HashMap<Int, Any>().also { sparseKeys = it }
-            map[index] = key
-        }
     }
 
     private fun readList(info: LazyListLayoutInfo) {
@@ -143,19 +108,11 @@ internal class AccumulatedLayoutMetrics(
             viewportPx = if (vertical) info.viewportSize.height else info.viewportSize.width,
             reversed = info.reverseLayout,
         )
-        val visible = info.visibleItemsInfo
-        val count = visible.size
-        for (i in 0 until count) {
-            val item = visible[i]
-            val existing = getKnownKey(item.index)
-            if (existing != null && existing != item.key) {
-                resetMeasurements()
-                break
-            }
+        if (info.visibleItemsInfo.any { item -> itemKeys[item.index]?.let { it != item.key } == true }) {
+            resetMeasurements()
         }
-        for (i in 0 until count) {
-            val item = visible[i]
-            putKnownKey(item.index, item.key)
+        for (item in info.visibleItemsInfo) {
+            itemKeys[item.index] = item.key
             addLine(item.index, item.index + 1, item.size.toLong(), item.offset.toLong())
         }
     }
@@ -170,29 +127,22 @@ internal class AccumulatedLayoutMetrics(
             viewportPx = if (vertical) info.viewportSize.height else info.viewportSize.width,
             reversed = info.reverseLayout,
         )
-        val visible = info.visibleItemsInfo
-        val count = visible.size
-        for (i in 0 until count) {
-            val item = visible[i]
-            val line = if (vertical) item.row else item.column
-            if (line >= 0) {
-                val existing = getKnownKey(item.index)
-                if (existing != null && existing != item.key) {
-                    resetMeasurements()
-                    break
-                }
+        if (info.visibleItemsInfo.any { item ->
+                val line = if (vertical) item.row else item.column
+                line >= 0 && itemKeys[item.index]?.let { it != item.key } == true
             }
+        ) {
+            resetMeasurements()
         }
         var start = -1
         var endItem = 0
         var row = -1
         var size = 0L
         var offset = 0L
-        for (i in 0 until count) {
-            val item = visible[i]
+        for (item in info.visibleItemsInfo) {
             val itemRow = if (vertical) item.row else item.column
             if (itemRow == -1) continue
-            putKnownKey(item.index, item.key)
+            itemKeys[item.index] = item.key
             val itemOffset = (if (vertical) item.offset.y else item.offset.x).toLong()
             val itemSize = (if (vertical) item.size.height else item.size.width).toLong()
             if (start >= 0 && itemRow == row) {
@@ -231,11 +181,7 @@ internal class AccumulatedLayoutMetrics(
         anchorOffset = 0L
         sampleLineSize = 0L
         sampleItemsPerLine = 1.0
-        if (denseKeysLimit > 0) {
-            denseKeys.fill(null, 0, denseKeysLimit)
-            denseKeysLimit = 0
-        }
-        sparseKeys?.clear()
+        itemKeys.clear()
     }
 
     private fun addLine(start: Int, endItem: Int, size: Long, offset: Long) {
@@ -265,28 +211,19 @@ internal class AccumulatedLayoutMetrics(
         sampleItemsPerLine = if (itemAcc > 0) itemAcc.toDouble() / pendingCount else 1.0
 
         var rebuildFrom = lines
-        var hintLine = -1
         for (k in 0 until pendingCount) {
             val start = pendingStarts[k]
             val endItem = pendingEnds[k]
             val size = pendingSizes[k]
-            val nextCand = hintLine + 1
-            val known = if (nextCand in 0 until lines && lineStarts[nextCand] <= start && start < lineEnds[nextCand]) {
-                nextCand
-            } else {
-                lineOf(start)
-            }
+            val known = lineOf(start)
             if (known >= 0) {
-                hintLine = known
                 if (lineSizes[known] != size) {
                     sizeSum += size - lineSizes[known]
                     lineSizes[known] = size
                     rebuildFrom = minOf(rebuildFrom, known)
                 }
             } else {
-                val inserted = insert(start, endItem, size)
-                hintLine = inserted
-                rebuildFrom = minOf(rebuildFrom, inserted)
+                rebuildFrom = minOf(rebuildFrom, insert(start, endItem, size))
             }
             if (endItem > end) end = endItem
         }
@@ -392,10 +329,6 @@ internal class AccumulatedLayoutMetrics(
         is LazyGridState -> state.firstVisibleItemIndex
         else -> 0
     }
-
-    private companion object {
-        const val MaxDenseKeyIndex = 65_536
-    }
 }
 
 private class ScrollStateMetrics(private val state: ScrollState) : MochiScrollIndicatorMetrics {
@@ -463,8 +396,7 @@ private class StaggeredGridMetrics(private val state: LazyStaggeredGridState) : 
             var maxIdx = Int.MIN_VALUE
             var minStart = Int.MAX_VALUE
             var maxEnd = Int.MIN_VALUE
-            for (i in 0 until visible.size) {
-                val item = visible[i]
+            for (item in visible) {
                 val start = if (vertical) item.offset.y else item.offset.x
                 val size = if (vertical) item.size.height else item.size.width
                 if (item.index < minIdx) minIdx = item.index
@@ -488,8 +420,7 @@ private class StaggeredGridMetrics(private val state: LazyStaggeredGridState) : 
             var maxIdx = Int.MIN_VALUE
             var minStart = Int.MAX_VALUE
             var maxEnd = Int.MIN_VALUE
-            for (i in 0 until visible.size) {
-                val item = visible[i]
+            for (item in visible) {
                 val start = if (vertical) item.offset.y else item.offset.x
                 val size = if (vertical) item.size.height else item.size.width
                 if (item.index < minIdx) minIdx = item.index

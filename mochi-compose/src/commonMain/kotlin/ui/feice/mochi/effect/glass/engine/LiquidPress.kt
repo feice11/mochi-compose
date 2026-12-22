@@ -161,7 +161,6 @@ internal class LiquidSpring(var omega: Float, var zeta: Float, initial: Float = 
     var target: Float = initial
 
     fun step(dt: Float) {
-        if (dt <= 0f || (x == target && v == 0f)) return
         val k = omega * omega
         val c = 2f * zeta * omega
         val n = max(1, ceil(dt / 0.004f).toInt())

@@ -6,9 +6,13 @@ package ui.feice.mochi.basic
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -26,8 +30,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.roundToInt
 import ui.feice.mochi.effect.content.MochiBlurTransitions
 import ui.feice.mochi.effect.content.mochiBlur
@@ -73,134 +75,45 @@ internal fun InlineTabCell(
     modifier: Modifier = Modifier,
     label: @Composable () -> Unit,
 ) {
-    val currentSelectednessState = rememberUpdatedState(selectedness)
-    val blurLabelModifier = remember {
-        Modifier.mochiBlur { inlineLabelBlur(currentSelectednessState.value()) }
-    }
+    val currentSelectedness by rememberUpdatedState(selectedness)
+    val settledVisible by remember { derivedStateOf { currentSelectedness() >= 0.999f } }
+    val settledHidden by remember { derivedStateOf { currentSelectedness() <= 0.001f } }
     Layout(
-        content = {
-            icon()
-            Box(blurLabelModifier) { label() }
-        },
+        contents = listOf(icon, {
+            Box(
+                when {
+                    settledVisible -> Modifier
+
+                    settledHidden -> Modifier.drawWithContent {}
+
+                    else ->
+                        Modifier
+                            .graphicsLayer {
+                                val s = currentSelectedness()
+                                mochiBlurAlpha(inlineLabelAlpha(s), inlineLabelBlur(s))
+                            }
+                            .mochiBlur { inlineLabelBlur(currentSelectedness()) }
+                },
+            ) { label() }
+        }),
         modifier = modifier.fillMaxHeight(),
-    ) { measurables, c ->
+    ) { (iconM, labelM), c ->
         val w = width().roundToInt().coerceAtLeast(0)
         val h = c.maxHeight
-        val ip = measurables[0].measure(Constraints())
-        val lp = measurables[1].measure(Constraints())
+        val ip = iconM.first().measure(Constraints())
+        val lp = labelM.first().measure(Constraints())
         val isRtl = layoutDirection == LayoutDirection.Rtl
         val gapPx = InlineLabelGap.roundToPx()
         layout(w, h) {
-            val s = currentSelectednessState.value()
-            val group = ip.width + extra * s
-            val iconY = (h - ip.height) / 2
-            val labelY = (h - lp.height) / 2
+            val group = ip.width + extra * selectedness()
             if (isRtl) {
                 val iconX = ((w + group) / 2f).roundToInt() - ip.width
-                ip.place(iconX, iconY)
-                if (s > 0.55f) {
-                    val labelX = iconX - gapPx - lp.width
-                    if (s >= 0.999f) {
-                        lp.place(labelX, labelY)
-                    } else {
-                        lp.placeWithLayer(labelX, labelY) {
-                            mochiBlurAlpha(inlineLabelAlpha(s), inlineLabelBlur(s))
-                        }
-                    }
-                }
+                ip.place(iconX, (h - ip.height) / 2)
+                lp.place(iconX - gapPx - lp.width, (h - lp.height) / 2)
             } else {
                 val iconX = ((w - group) / 2f).roundToInt()
-                ip.place(iconX, iconY)
-                if (s > 0.55f) {
-                    val labelX = iconX + ip.width + gapPx
-                    if (s >= 0.999f) {
-                        lp.place(labelX, labelY)
-                    } else {
-                        lp.placeWithLayer(labelX, labelY) {
-                            mochiBlurAlpha(inlineLabelAlpha(s), inlineLabelBlur(s))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * 竖排标签的一格：上图标、下标签（间距 2dp，整体在格子内水平垂直居中）。
- * 在放置阶段（而非组合阶段）读取 [selectedness]：
- * - `s <= 0.35f`（且 [selectedLabelOnly]）时直接跳过标签放置，零绘制、零 `GraphicsLayer`；
- * - `s <= 0.001f` 或 `s >= 0.999f` 时使用 `place` 直出，零 `GraphicsLayer`；
- * - 过渡区间使用 `placeWithLayer` 施加连续位移与模糊透明度，切页与按住滑选全程零 `derivedStateOf` 重组。
- */
-@Composable
-internal fun VerticalTabCell(
-    selectedness: () -> Float,
-    showLabels: Boolean,
-    selectedLabelOnly: Boolean,
-    icon: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    label: @Composable () -> Unit = {},
-) {
-    val currentSelectednessState = rememberUpdatedState(selectedness)
-    val shift = if (showLabels && selectedLabelOnly) LabelShift else 0.dp
-    val blurLabelModifier = remember(shift) {
-        if (shift > 0.dp) {
-            Modifier.mochiBlur { labelBlur(currentSelectednessState.value()) }
-        } else {
-            Modifier
-        }
-    }
-    Layout(
-        content = {
-            icon()
-            if (showLabels) {
-                Box(blurLabelModifier) { label() }
-            }
-        },
-        modifier = modifier,
-    ) { measurables, constraints ->
-        val w = constraints.maxWidth
-        val h = constraints.maxHeight
-        val ip = measurables[0].measure(Constraints(maxWidth = w, maxHeight = h))
-        if (!showLabels || measurables.size < 2) {
-            val iconX = ((w - ip.width) / 2f).roundToInt()
-            val iconY = ((h - ip.height) / 2f).roundToInt()
-            return@Layout layout(w, h) {
-                ip.place(iconX, iconY)
-            }
-        }
-        val gapPx = 2.dp.roundToPx()
-        val remH = if (h == Constraints.Infinity) Constraints.Infinity else (h - ip.height - gapPx).coerceAtLeast(0)
-        val lp = measurables[1].measure(Constraints(maxWidth = w, maxHeight = remH))
-        val totalH = ip.height + gapPx + lp.height
-        val iconX = ((w - ip.width) / 2f).roundToInt()
-        val iconY = ((h - totalH) / 2f).roundToInt()
-        val labelX = ((w - lp.width) / 2f).roundToInt()
-        val labelY = iconY + ip.height + gapPx
-        val shiftRoundPx = shift.roundToPx()
-        val shiftFloatPx = shift.toPx()
-        layout(w, h) {
-            if (shift <= 0.dp) {
-                ip.place(iconX, iconY)
-                lp.place(labelX, labelY)
-            } else {
-                val s = currentSelectednessState.value()
-                when {
-                    s >= 0.999f -> ip.place(iconX, iconY)
-                    s <= 0.001f -> ip.place(iconX, iconY + shiftRoundPx)
-                    else -> ip.placeWithLayer(iconX, iconY) { translationY = shiftFloatPx * (1f - s) }
-                }
-                when {
-                    s >= 0.999f -> lp.place(labelX, labelY)
-
-                    s <= 0.35f -> Unit
-
-                    else -> lp.placeWithLayer(labelX, labelY) {
-                        mochiBlurAlpha(labelAlpha(s), labelBlur(s))
-                        translationY = shiftFloatPx * (1f - s)
-                    }
-                }
+                ip.place(iconX, (h - ip.height) / 2)
+                lp.place(iconX + ip.width + gapPx, (h - lp.height) / 2)
             }
         }
     }
@@ -256,118 +169,6 @@ internal fun rememberTabLabelStyle(inline: Boolean): TextStyle {
     return remember(base, inline) {
         base.merge(if (inline) InlineLabelStyle else TabLabelStyle)
     }
-}
-
-/**
- * 单帧标签格几何与选中权重缓存：同帧内 `frame()`、多个 `Cells` 布局测量与 `graphicsLayer` 读取同一 `pos` 时，
- * 将 O(100·n²) 的重复 `selectedness` / `cellLeft` / `cellWidth` / `barWidth` 计算收敛为单次 O(n) 数组更新且零对象分配。
- */
-internal class TabCellsLayoutCache(initialCount: Int) {
-    private var selectednessArr = FloatArray(initialCount)
-    private var leftArr = FloatArray(initialCount)
-    private var widthArr = FloatArray(initialCount)
-
-    private var lastCount = -1
-    private var lastPos = Float.NaN
-    private var lastMaxPx = Float.NaN
-    private var lastSearchSlot = Float.NaN
-    private var lastMaxExtra = Float.NaN
-    private var lastMaxBarW = Float.NaN
-    private var lastMinBarW = Float.NaN
-    private var lastPadPx = Float.NaN
-    private var lastInline = false
-    private var lastSwiping = false
-    private var lastFocusVersion = -1
-    private var lastExtrasRef: FloatArray? = null
-
-    var fullPx: Float = 0f
-        private set
-    var tabSpanPx: Float = 0f
-        private set
-    var barWidth: Float = 0f
-        private set
-
-    fun sync(
-        count: Int,
-        pos: Float,
-        maxPx: Float,
-        searchSlot: Float,
-        maxExtra: Float,
-        maxBarWidthPx: Float,
-        minBarWidthPx: Float,
-        padPx: Float,
-        inlineLabel: Boolean,
-        swiping: Boolean,
-        inlineFocus: TabInlineFocus,
-        extras: FloatArray,
-    ): TabCellsLayoutCache {
-        val focusVer = if (inlineLabel) inlineFocus.version else 0
-        if (
-            count == lastCount &&
-            pos == lastPos &&
-            maxPx == lastMaxPx &&
-            searchSlot == lastSearchSlot &&
-            maxExtra == lastMaxExtra &&
-            maxBarWidthPx == lastMaxBarW &&
-            minBarWidthPx == lastMinBarW &&
-            padPx == lastPadPx &&
-            inlineLabel == lastInline &&
-            swiping == lastSwiping &&
-            focusVer == lastFocusVersion &&
-            extras === lastExtrasRef
-        ) {
-            return this
-        }
-        if (selectednessArr.size < count) {
-            selectednessArr = FloatArray(count)
-            leftArr = FloatArray(count)
-            widthArr = FloatArray(count)
-        }
-        val full = min(maxPx - searchSlot - maxExtra, maxBarWidthPx).coerceAtLeast(minBarWidthPx)
-        val tabW = if (count > 0) (full - padPx * 2f) / count else 0f
-        fullPx = full
-        tabSpanPx = tabW
-
-        if (inlineLabel) {
-            inlineFocus.selectAll(pos, count, swiping, selectednessArr)
-            var extraSum = 0f
-            for (i in 0 until count) {
-                leftArr[i] = padPx + i * tabW + extraSum
-                val extraW = extras[i] * selectednessArr[i]
-                widthArr[i] = tabW + extraW
-                extraSum += extraW
-            }
-            barWidth = full + extraSum
-        } else {
-            val clampedPos = pos.coerceIn(0f, (count - 1).coerceAtLeast(0).toFloat())
-            for (i in 0 until count) {
-                selectednessArr[i] = (1f - abs(clampedPos - i)).coerceIn(0f, 1f)
-                leftArr[i] = padPx + i * tabW
-                widthArr[i] = tabW
-            }
-            barWidth = full
-        }
-
-        lastCount = count
-        lastPos = pos
-        lastMaxPx = maxPx
-        lastSearchSlot = searchSlot
-        lastMaxExtra = maxExtra
-        lastMaxBarW = maxBarWidthPx
-        lastMinBarW = minBarWidthPx
-        lastPadPx = padPx
-        lastInline = inlineLabel
-        lastSwiping = swiping
-        lastFocusVersion = focusVer
-        lastExtrasRef = extras
-        return this
-    }
-
-    fun selectedness(index: Int): Float = selectednessArr[index]
-
-    fun left(index: Int): Float = leftArr[index]
-
-    fun width(index: Int): Float = widthArr[index]
 }
 
 /** 单帧缓存 [TabBarFrame]：同一帧内多个布局/绘制修饰符读取相同输入时零对象分配 */

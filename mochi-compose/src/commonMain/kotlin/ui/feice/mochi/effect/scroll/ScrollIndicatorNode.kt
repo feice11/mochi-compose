@@ -200,81 +200,6 @@ private class OutlineCache {
     var densityValue: Float = Float.NaN
     var outline: Outline? = null
 
-    // 零分配边距像素缓存：避免滚动绘制每帧构造 IndicatorInsets 对象
-    private var insetSpec: MochiScrollIndicatorSpec? = null
-    private var insetExtra: androidx.compose.foundation.layout.PaddingValues? = null
-    private var insetDir: LayoutDirection? = null
-    private var insetVert: Boolean = true
-    private var insetDensity: Float = Float.NaN
-    private var insetFontScale: Float = Float.NaN
-    var leftPx: Float = 0f
-    var rightPx: Float = 0f
-    var topPx: Float = 0f
-    var bottomPx: Float = 0f
-
-    fun updateInsets(
-        spec: MochiScrollIndicatorSpec,
-        extraInsets: androidx.compose.foundation.layout.PaddingValues?,
-        direction: LayoutDirection,
-        vertical: Boolean,
-        density: androidx.compose.ui.unit.Density,
-    ) {
-        if (insetSpec == spec &&
-            insetExtra == extraInsets &&
-            insetDir == direction &&
-            insetVert == vertical &&
-            insetDensity == density.density &&
-            insetFontScale == density.fontScale
-        ) {
-            return
-        }
-        val override = spec.insets
-        var l: Float
-        var r: Float
-        var t: Float
-        var b: Float
-        with(density) {
-            if (override != null) {
-                l = override.calculateLeftPadding(direction).toPx()
-                r = override.calculateRightPadding(direction).toPx()
-                t = override.calculateTopPadding().toPx()
-                b = override.calculateBottomPadding().toPx()
-            } else {
-                val start = spec.startPadding.toPx()
-                val end = spec.endPadding.toPx()
-                val edge = spec.edgePadding.toPx()
-                if (vertical) {
-                    l = edge
-                    r = edge
-                    t = start
-                    b = end
-                } else {
-                    val rtl = direction == LayoutDirection.Rtl
-                    l = if (rtl) end else start
-                    r = if (rtl) start else end
-                    t = edge
-                    b = edge
-                }
-            }
-            if (extraInsets != null) {
-                l += extraInsets.calculateLeftPadding(direction).toPx()
-                r += extraInsets.calculateRightPadding(direction).toPx()
-                t += extraInsets.calculateTopPadding().toPx()
-                b += extraInsets.calculateBottomPadding().toPx()
-            }
-        }
-        insetSpec = spec
-        insetExtra = extraInsets
-        insetDir = direction
-        insetVert = vertical
-        insetDensity = density.density
-        insetFontScale = density.fontScale
-        leftPx = l
-        rightPx = r
-        topPx = t
-        bottomPx = b
-    }
-
     fun obtain(shape: Shape, barSize: Size, direction: LayoutDirection, scope: ContentDrawScope): Outline {
         val existing = outline
         if (existing != null &&
@@ -323,20 +248,20 @@ private fun ContentDrawScope.drawIndicatorThumb(
     if (viewport <= 0 || abs(extent - viewport) > 1f) return
 
     val rtl = layoutDirection == LayoutDirection.Rtl
-    outlineCache.updateInsets(spec, extraInsets, layoutDirection, vertical, this)
+    val insets = spec.resolveInsets(this, layoutDirection, vertical, extraInsets)
     val axisStart = if (vertical) {
-        outlineCache.topPx
+        insets.top
     } else if (rtl) {
-        outlineCache.rightPx
+        insets.right
     } else {
-        outlineCache.leftPx
+        insets.left
     }
     val axisEnd = if (vertical) {
-        outlineCache.bottomPx
+        insets.bottom
     } else if (rtl) {
-        outlineCache.leftPx
+        insets.left
     } else {
-        outlineCache.rightPx
+        insets.right
     }
     val bar = calculateMochiScrollIndicator(
         viewportSizePx = extent,
@@ -353,9 +278,9 @@ private fun ContentDrawScope.drawIndicatorThumb(
     if (!bar.isVisible) return
 
     val cross = if (vertical) {
-        if (rtl) outlineCache.leftPx else size.width - outlineCache.rightPx - width
+        if (rtl) insets.left else size.width - insets.right - width
     } else {
-        size.height - outlineCache.bottomPx - width
+        size.height - insets.bottom - width
     }
     if (!cross.isFinite() || cross < 0f) return
 
@@ -398,8 +323,6 @@ internal class DrawOnlyScrollIndicatorNode(
 
     override fun ContentDrawScope.draw() {
         drawContent()
-        val opacity = alpha()
-        if (!opacity.isFinite() || opacity <= 0f) return
         val resolvedColor = spec.color.takeOrElse {
             currentValueOf(LocalMochiColorScheme).onSurface.copy(alpha = MochiScrollIndicatorDefaults.Alpha)
         }
@@ -411,7 +334,7 @@ internal class DrawOnlyScrollIndicatorNode(
             extraInsets = null,
             color = resolvedColor,
             overscrollPx = if (reduceMotion) 0f else overscroll(),
-            opacity = opacity,
+            opacity = alpha(),
             expansion = expansion(),
             outlineCache = outlineCache,
         )
@@ -508,19 +431,12 @@ internal class ScrollIndicatorNode(
         return if (currentVertical()) mochiEffect.offset.y else mochiEffect.offset.x
     }
 
-    private fun hasActiveOverscroll(): Boolean {
-        val explicit = overscroll
-        if (explicit != null) return explicit() != 0f
-        val mochiEffect = overscrollEffect as? MochiOverscrollEffect ?: return false
-        return mochiEffect.hasOffset
-    }
-
     private fun startObservers() {
         alphaJob?.cancel()
         expandJob?.cancel()
         alphaJob = coroutineScope.launch {
             snapshotFlow {
-                dragState.active || state.isScrollInProgress || hasActiveOverscroll()
+                dragState.active || state.isScrollInProgress || currentOverscrollPx() != 0f
             }.collectLatest { active ->
                 val reduceMotion = isReduceMotion()
                 if (active) {
@@ -716,8 +632,6 @@ internal class ScrollIndicatorNode(
 
     override fun ContentDrawScope.draw() {
         drawContent()
-        val opacity = alphaAnim.value
-        if (!opacity.isFinite() || opacity <= 0f) return
         val resolvedColor = spec.color.takeOrElse {
             currentValueOf(LocalMochiColorScheme).onSurface.copy(alpha = MochiScrollIndicatorDefaults.Alpha)
         }
@@ -729,7 +643,7 @@ internal class ScrollIndicatorNode(
             extraInsets = extraInsets,
             color = resolvedColor,
             overscrollPx = if (reduceMotion) 0f else currentOverscrollPx(),
-            opacity = opacity,
+            opacity = alphaAnim.value,
             expansion = expansionAnim.value,
             outlineCache = outlineCache,
         )

@@ -4,7 +4,6 @@
 package ui.feice.mochi.list
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -14,12 +13,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
@@ -34,7 +34,6 @@ import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
-import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -42,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.effect.shadow.drawMochiShadow
 import ui.feice.mochi.shape.G2PathCache
 import ui.feice.mochi.theme.LocalMochiColorScheme
 import ui.feice.mochi.theme.LocalMochiShadows
@@ -64,9 +64,6 @@ public class MochiReorderState internal constructor() {
 
     /** 各行在父布局里的位置（key → 顶部 / 高度 / 下标） */
     internal val geoms = HashMap<Any, RowGeom>()
-    private val attachedNodes = ArrayList<ReorderNode>()
-    private var activeGeoms = arrayOfNulls<RowGeom>(8)
-    private var activeGeomsCount = -1
 
     internal var haptics: MochiHaptics? = null
 
@@ -96,43 +93,6 @@ public class MochiReorderState internal constructor() {
     /** 每次松手 +1：别的行的让位偏移在这一帧直接归零（布局已经换了顺序，偏移由新位置接上） */
     internal var epoch by mutableIntStateOf(0)
 
-    internal fun registerNode(node: ReorderNode) {
-        if (!attachedNodes.contains(node)) {
-            attachedNodes.add(node)
-        }
-    }
-
-    internal fun unregisterNode(node: ReorderNode) {
-        attachedNodes.remove(node)
-    }
-
-    internal fun markGeomsDirty() {
-        activeGeomsCount = -1
-    }
-
-    private fun refreshActiveGeoms() {
-        val count = geoms.size
-        if (count > activeGeoms.size) {
-            activeGeoms = arrayOfNulls(maxOf(count, activeGeoms.size * 2))
-        }
-        var idx = 0
-        for (g in geoms.values) {
-            activeGeoms[idx++] = g
-        }
-        for (k in idx until activeGeoms.size) {
-            if (activeGeoms[k] == null) break
-            activeGeoms[k] = null
-        }
-        activeGeomsCount = idx
-    }
-
-    private fun notifyNodes() {
-        val ep = epoch
-        for (i in 0 until attachedNodes.size) {
-            attachedNodes[i].syncShift(ep)
-        }
-    }
-
     internal fun start(key: Any) {
         if (draggingKey != null) return
         val g = geoms[key] ?: return
@@ -147,9 +107,7 @@ public class MochiReorderState internal constructor() {
         from = g.index
         hover = g.index
         dragDy = initialDy
-        refreshActiveGeoms()
         cachedGap = computeGap(g)
-        notifyNodes()
     }
 
     /** 拖动中的行在松手前被卸载或复用时同步复位状态，避免 coroutineScope 已取消导致 release() 永不执行 */
@@ -163,11 +121,9 @@ public class MochiReorderState internal constructor() {
         hover = -1
         dragDy = 0f
         cachedGap = 0f
-        activeGeomsCount = -1
         lift = Animatable(0f)
         settleLift = Animatable(0f)
         epoch++
-        notifyNodes()
     }
 
     /** 拖动时更新落点；落点变了返回 true（轻震一下） */
@@ -175,19 +131,14 @@ public class MochiReorderState internal constructor() {
         val key = draggingKey ?: return false
         val me = geoms[key] ?: return false
         dragDy += dy
-        if (activeGeomsCount < 0 || activeGeomsCount != geoms.size) {
-            refreshActiveGeoms()
-        }
         val center = me.top + me.height / 2f + dragDy
         var j = from
-        for (i in 0 until activeGeomsCount) {
-            val g = activeGeoms[i] ?: continue
+        for (g in geoms.values) {
             if (g.index > from && center > g.top + g.height / 2f) j = maxOf(j, g.index)
             if (g.index < from && center < g.top + g.height / 2f) j = minOf(j, g.index)
         }
         if (j == hover) return false
         hover = j
-        notifyNodes()
         return true
     }
 
@@ -208,9 +159,7 @@ public class MochiReorderState internal constructor() {
     private fun computeGap(me: RowGeom): Float {
         var next: RowGeom? = null
         var prev: RowGeom? = null
-        if (activeGeomsCount < 0) refreshActiveGeoms()
-        for (i in 0 until activeGeomsCount) {
-            val g = activeGeoms[i] ?: continue
+        for (g in geoms.values) {
             if (g.index == from + 1) {
                 next = g
                 break
@@ -230,15 +179,7 @@ public class MochiReorderState internal constructor() {
         lift = Animatable(0f)
         if (me != null && to >= 0) {
             // 新位置的顶部：往下挪 = 目标行的底边 − 自己的高度；往上挪 = 目标行的顶部
-            if (activeGeomsCount < 0 || activeGeomsCount != geoms.size) refreshActiveGeoms()
-            var target: RowGeom? = null
-            for (i in 0 until activeGeomsCount) {
-                val g = activeGeoms[i] ?: continue
-                if (g.index == to) {
-                    target = g
-                    break
-                }
-            }
+            val target = geoms.values.firstOrNull { it.index == to }
             val newTop = when {
                 target == null || to == from -> me.top
                 to > from -> target.top + target.height - me.height
@@ -249,21 +190,17 @@ public class MochiReorderState internal constructor() {
             settleKey = key
             draggingKey = null
             epoch++
-            notifyNodes()
             if (to != from) onMove(from, to)
         } else {
             draggingKey = null
             hover = -1
             dragDy = 0f
             cachedGap = 0f
-            activeGeomsCount = -1
-            notifyNodes()
             return
         }
         hover = -1
         dragDy = 0f
         cachedGap = 0f
-        activeGeomsCount = -1
         val s = settle
         val sl = settleLift
         val spring = MochiMotionTokens.Control
@@ -289,7 +226,8 @@ internal class RowGeom(var top: Float, var height: Float, var index: Int)
 public fun rememberMochiReorderState(onMove: (from: Int, to: Int) -> Unit): MochiReorderState {
     val state = remember { MochiReorderState() }
     state.haptics = rememberMochiHaptics()
-    state.onMove = onMove
+    val current by rememberUpdatedState(onMove)
+    state.onMove = { a, b -> current(a, b) }
     return state
 }
 
@@ -308,20 +246,14 @@ private class ReorderElement(val state: MochiReorderState, val key: Any, val ind
         val oldState = node.state
         val oldKey = node.key
         val oldIndex = node.index
-        val stateChanged = oldState !== state
-        val identityChanged = stateChanged || oldKey != key
+        val identityChanged = oldState !== state || oldKey != key
         if (identityChanged) {
             if (oldState.draggingKey == oldKey) {
                 oldState.cancelDrag(oldKey)
             }
             if (oldState.geoms[oldKey]?.index == oldIndex) {
                 oldState.geoms.remove(oldKey)
-                oldState.markGeomsDirty()
             }
-        }
-        if (stateChanged && node.isAttached) {
-            oldState.unregisterNode(node)
-            state.registerNode(node)
         }
         node.state = state
         node.key = key
@@ -332,10 +264,6 @@ private class ReorderElement(val state: MochiReorderState, val key: Any, val ind
             existing.index = index
         } else if (identityChanged && node.hasPlaced) {
             state.geoms[key] = RowGeom(node.lastTop, node.lastHeight, index)
-            state.markGeomsDirty()
-        }
-        if (node.isAttached && (stateChanged || oldIndex != index)) {
-            node.syncShift(state.epoch)
         }
     }
 
@@ -351,7 +279,7 @@ private class ReorderElement(val state: MochiReorderState, val key: Any, val ind
     }
 }
 
-internal class ReorderNode(initialState: MochiReorderState, var key: Any, initialIndex: Int, var liftedColor: Color) :
+private class ReorderNode(initialState: MochiReorderState, var key: Any, initialIndex: Int, var liftedColor: Color) :
     DelegatingNode(),
     CompositionLocalConsumerModifierNode,
     LayoutModifierNode,
@@ -363,34 +291,12 @@ internal class ReorderNode(initialState: MochiReorderState, var key: Any, initia
     var lastTop = 0f
     var lastHeight = 0f
 
-    /** 让位的偏移、圆角路径与阴影纹理全部按需懒初始化：静止未排序列表零额外对象分配与零常驻观察协程 */
-    private var shiftAnim: Animatable<Float, AnimationVector1D>? = null
-    private var shiftTarget = 0f
-    private var liftedPath: G2PathCache? = null
-    private var shadowCache: CachedRaisedShadow? = null
+    /** 让位的偏移（别的行被拖着经过时） */
+    private val shift = Animatable(0f)
+    private val liftedPath = G2PathCache()
     private var shiftEpoch = 0
     private var shiftJob: Job? = null
     private var shiftActive by mutableStateOf(false)
-
-    private val layerBlock: GraphicsLayerScope.() -> Unit = {
-        val lifting = state.draggingKey == key
-        val settling = state.settleKey == key
-        translationY = when {
-            lifting -> state.dragDy
-            settling -> state.settle.value
-            state.epoch != shiftEpoch -> 0f
-            else -> shiftAnim?.value ?: 0f
-        }
-        val l = when {
-            lifting -> state.lift.value
-            settling -> state.settleLift.value
-            else -> 0f
-        }
-        val s = 1f + 0.03f * l
-        scaleX = s
-        scaleY = s
-        clip = false
-    }
 
     override fun ContentDrawScope.draw() {
         val lifting = state.draggingKey == key
@@ -398,90 +304,59 @@ internal class ReorderNode(initialState: MochiReorderState, var key: Any, initia
         if (lifting || settling) {
             val l = (if (lifting) state.lift.value else state.settleLift.value).coerceIn(0f, 1f)
             val r = 12.dp.toPx()
+            val rect = Rect(0f, 0f, size.width, size.height)
             if (l > 0.001f) {
                 val cs = currentValueOf(LocalMochiColorScheme)
                 val shadows = currentValueOf(LocalMochiShadows)
-                val cache = shadowCache ?: CachedRaisedShadow().also { shadowCache = it }
-                cache.draw(
-                    scope = this,
-                    graphicsContext = requireGraphicsContext(),
-                    width = size.width,
-                    height = size.height,
+                drawMochiShadow(
+                    rect = rect,
                     cornerRadius = r,
-                    level = shadows.raised,
-                    isDark = cs.isDark,
-                    visibility = l,
-                    shadowColor = cs.shadow,
+                    shadow = shadows.raised.resolve(this, cs.isDark, l),
+                    color = cs.shadow,
                     opaqueInterior = liftedColor.alpha >= 1f,
                 )
-            } else {
-                shadowCache?.release(requireGraphicsContext())
             }
-            val pathCache = liftedPath ?: G2PathCache().also { liftedPath = it }
-            drawPath(pathCache.get(Rect(0f, 0f, size.width, size.height), r, 1f), liftedColor)
-        } else if (shadowCache != null) {
-            shadowCache?.release(requireGraphicsContext())
+            drawPath(liftedPath.get(rect, r, 1f), liftedColor)
         }
         drawContent()
     }
 
-    fun syncShift(ep: Int) {
-        if (!isAttached) return
-        if (ep != shiftEpoch) {
-            // 松手那一帧：顺序已经换了，偏移直接归零
-            shiftEpoch = ep
-            shiftTarget = 0f
-            shiftJob?.cancel()
-            shiftJob = null
-            val anim = shiftAnim
-            if (anim != null && anim.value != 0f) {
-                coroutineScope.launch { anim.snapTo(0f) }
-            }
-            shiftActive = false
-            return
-        }
-        val target = state.shiftOf(index)
-        if (target == shiftTarget && (target != 0f || !shiftActive)) return
-        shiftTarget = target
-        shiftJob?.cancel()
-        val currentVal = shiftAnim?.value ?: 0f
-        if (target != 0f || currentVal != 0f) {
-            val anim = shiftAnim ?: Animatable(0f).also { shiftAnim = it }
-            shiftActive = true
-            shiftJob = coroutineScope.launch {
-                anim.animateTo(target, MochiMotionTokens.Control)
-                if (target == 0f && shiftTarget == 0f) shiftActive = false
-            }
-        } else {
-            shiftJob = null
-            shiftActive = false
-        }
-    }
-
     override fun onAttach() {
-        shiftEpoch = state.epoch
-        state.registerNode(this)
-        if (state.draggingKey != null) {
-            syncShift(state.epoch)
+        coroutineScope.launch {
+            snapshotFlow { state.epoch to state.shiftOf(index) }.collect { (ep, target) ->
+                if (ep != shiftEpoch) {
+                    // 松手那一帧：顺序已经换了，偏移直接归零
+                    shiftEpoch = ep
+                    shiftJob?.cancel()
+                    shiftJob = null
+                    shift.snapTo(0f)
+                    shiftActive = false
+                } else {
+                    shiftJob?.cancel()
+                    if (target != 0f || shift.value != 0f) {
+                        shiftActive = true
+                        shiftJob = launch {
+                            shift.animateTo(target, MochiMotionTokens.Control)
+                            if (target == 0f) shiftActive = false
+                        }
+                    } else {
+                        shiftJob = null
+                        shiftActive = false
+                    }
+                }
+            }
         }
     }
 
     override fun onDetach() {
         shiftJob?.cancel()
         shiftJob = null
-        shiftTarget = 0f
-        shadowCache?.release(null)
-        shadowCache = null
-        state.unregisterNode(this)
         if (state.draggingKey == key) {
             state.cancelDrag(key)
         } else if (state.settleKey == key) {
             state.settleKey = null
         }
-        if (state.geoms[key]?.index == index) {
-            state.geoms.remove(key)
-            state.markGeomsDirty()
-        }
+        if (state.geoms[key]?.index == index) state.geoms.remove(key)
     }
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
@@ -494,7 +369,6 @@ internal class ReorderNode(initialState: MochiReorderState, var key: Any, initia
         val g = state.geoms[key]
         if (g == null) {
             state.geoms[key] = RowGeom(top, height, index)
-            state.markGeomsDirty()
         } else {
             g.top = top
             g.height = height
@@ -569,7 +443,25 @@ internal class ReorderNode(initialState: MochiReorderState, var key: Any, initia
             if (!active && !shiftActive) {
                 p.place(0, 0)
             } else {
-                p.placeWithLayer(0, 0, zIndex = if (active) 1f else 0f, layerBlock = layerBlock)
+                p.placeWithLayer(0, 0, zIndex = if (active) 1f else 0f) {
+                    val lifting = state.draggingKey == key
+                    val settling = state.settleKey == key
+                    translationY = when {
+                        lifting -> state.dragDy
+                        settling -> state.settle.value
+                        state.epoch != shiftEpoch -> 0f
+                        else -> shift.value
+                    }
+                    val l = when {
+                        lifting -> state.lift.value
+                        settling -> state.settleLift.value
+                        else -> 0f
+                    }
+                    val s = 1f + 0.03f * l
+                    scaleX = s
+                    scaleY = s
+                    clip = false
+                }
             }
         }
     }

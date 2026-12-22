@@ -103,7 +103,7 @@ public class MochiGlassItem internal constructor(
         set(value) {
             if (field != value) {
                 field = value
-                owner?.notifyMotionNeeded()
+                owner?.let { it.wake++ }
             }
         }
 
@@ -152,45 +152,10 @@ public class MochiGlassGroupState {
     internal val items = ArrayList<MochiGlassItem>()
     internal var tick by mutableIntStateOf(0)
     internal var wake by mutableIntStateOf(0)
-    internal var structureVersion by mutableIntStateOf(0)
-    internal var loopSleeping: Boolean = true
-    internal var cachedAnyVisible: Boolean = false
-    internal var cachedStableRecipeSide: Float = Float.NaN
-    internal var metricsDirty: Boolean = true
     internal var pressed: MochiGlassItem? = null
     internal var pressAt = Offset.Zero
     internal var onPress: ((Offset) -> Unit)? = null
     internal var onRelease: (() -> Unit)? = null
-
-    internal fun notifyMotionNeeded() {
-        if (loopSleeping) {
-            wake++
-        }
-    }
-
-    private fun refreshCachedMetricsIfNeeded() {
-        if (!metricsDirty) return
-        var anyVis = false
-        var minSide = Float.MAX_VALUE
-        for (i in items.indices) {
-            val item = items[i]
-            if (item.visible) {
-                anyVis = true
-                if (item.w > 0.5f && item.h > 0.5f) {
-                    val side = min(item.w, item.h)
-                    if (side < minSide) minSide = side
-                }
-            }
-        }
-        cachedAnyVisible = anyVis
-        cachedStableRecipeSide = if (minSide < Float.MAX_VALUE) minSide else Float.NaN
-        metricsDirty = false
-    }
-
-    internal fun hasAnyVisibleItem(): Boolean {
-        refreshCachedMetricsIfNeeded()
-        return cachedAnyVisible
-    }
 
     /** 新建一块，按添加顺序融合（第一块是主形状）；[positionSpring] / [sizeSpring] 换掉默认弹簧 */
     public fun item(
@@ -201,9 +166,7 @@ public class MochiGlassGroupState {
     ): MochiGlassItem = MochiGlassItem(cornerRadius, visible, positionSpring, sizeSpring).also {
         it.owner = this
         items += it
-        metricsDirty = true
-        structureVersion++
-        notifyMotionNeeded()
+        wake++
     }
 
     /** 移走一块 */
@@ -217,9 +180,7 @@ public class MochiGlassGroupState {
             item.owner = null
         }
         items -= item
-        metricsDirty = true
-        structureVersion++
-        notifyMotionNeeded()
+        wake++
     }
 
     /** 把 [item] 放到中心 [center]、大小 [size]（px）；[snap] 为 true 时不走弹簧直接到位（拖动时用） */
@@ -227,12 +188,9 @@ public class MochiGlassGroupState {
         val initialPlace = item.rw == 0f
         item.tx = center.x
         item.ty = center.y
-        if (item.w != size.width || item.h != size.height) {
-            item.w = size.width
-            item.h = size.height
-            metricsDirty = true
-        }
-        notifyMotionNeeded()
+        item.w = size.width
+        item.h = size.height
+        wake++
         if (item.kf != null) return
         item.px.target = center.x
         item.py.target = center.y
@@ -264,7 +222,7 @@ public class MochiGlassGroupState {
         pressed = item
         pressAt = at
         onPress?.invoke(at)
-        notifyMotionNeeded()
+        wake++
     }
 
     /** 松开 */
@@ -276,7 +234,7 @@ public class MochiGlassGroupState {
             pressed = null
             onRelease?.invoke()
         }
-        notifyMotionNeeded()
+        wake++
     }
 
     /**
@@ -326,8 +284,7 @@ public class MochiGlassGroupState {
         )
         source.blurT = 0f
         source.blurS = 1f
-        metricsDirty = true
-        notifyMotionNeeded()
+        wake++
         delay((dur * 1000f).roundToInt() + 30L)
     }
 
@@ -354,9 +311,8 @@ public class MochiGlassGroupState {
             item.blurT = 0f
             item.blurS = contentBlur
         }
-        metricsDirty = true
         tick++
-        notifyMotionNeeded()
+        wake++
     }
 
     /** 立刻藏起来（整组淡出结束时用） */
@@ -369,9 +325,8 @@ public class MochiGlassGroupState {
         item.visible = false
         item.leaving = false
         item.opacity = 0f
-        metricsDirty = true
         tick++
-        notifyMotionNeeded()
+        wake++
     }
 
     /** 不带轨迹地出现（从 55% 弹到原大小）/ 消失（连续缩没后隐藏） */
@@ -384,7 +339,6 @@ public class MochiGlassGroupState {
                 item.pw.v = 0f
                 item.ph.v = 0f
                 syncItemVisual(item)
-                metricsDirty = true
                 tick++
             } else {
                 if (item.pw.v < 0f) item.pw.v = 0f
@@ -398,14 +352,12 @@ public class MochiGlassGroupState {
             item.pw.target = 0f
             item.ph.target = 0f
         }
-        notifyMotionNeeded()
+        wake++
     }
 
     /** 推进一帧；返回是否还在动 */
     internal fun step(dt: Float): Boolean {
         var moving = false
-        var anyVis = false
-        var minSide = Float.MAX_VALUE
         for (idx in items.indices) {
             val e = items[idx]
             e.px.step(dt)
@@ -473,17 +425,7 @@ public class MochiGlassGroupState {
             e.op = if (e.op < 0f) e.dim else e.op + (e.dim - e.op) * (1f - exp(-dt * 14f))
             if (abs(e.op - e.dim) > 1e-3f) moving = true
             e.opacity = if (e.visible) ((grow - 0.45f) / 0.45f).coerceIn(0f, 1f) * e.op else 0f
-            if (e.visible) {
-                anyVis = true
-                if (e.w > 0.5f && e.h > 0.5f) {
-                    val side = min(e.w, e.h)
-                    if (side < minSide) minSide = side
-                }
-            }
         }
-        cachedAnyVisible = anyVis
-        cachedStableRecipeSide = if (minSide < Float.MAX_VALUE) minSide else Float.NaN
-        metricsDirty = false
         tick++
         return moving
     }
@@ -496,31 +438,57 @@ public class MochiGlassGroupState {
         return min(base * scale, min(e.rw, e.rh) / 2f).coerceAtLeast(0f)
     }
 
-    /** 零分配单遍填充所有可见块到 [out]，无可见块时返回 false */
+    /** 零分配填充所有可见块到 [out]，无可见块时返回 false */
     internal fun fillMerge(density: Float, spacing: Float, out: GlassMergeBuffer): Boolean {
-        var hasMain = false
+        var main: MochiGlassItem? = null
+        var visibleCount = 0
         for (i in items.indices) {
             val item = items[i]
-            if (!item.visible || item.rw <= 0.5f || item.rh <= 0.5f) continue
-            val hw = item.rw * 0.5f
-            val hh = item.rh * 0.5f
-            val r = itemRadiusPx(item, density)
-            if (!hasMain) {
-                out.setMain(item.px.x - hw, item.py.x - hh, item.px.x + hw, item.py.x + hh, r)
-                hasMain = true
-            } else {
-                out.addPartner(item.px.x - hw, item.py.x - hh, item.px.x + hw, item.py.x + hh, r, spacing)
+            if (item.visible && item.rw > 0.5f && item.rh > 0.5f) {
+                if (main == null) main = item
+                visibleCount++
+            }
+        }
+        val first = main ?: return false
+        val fhw = first.rw * 0.5f
+        val fhh = first.rh * 0.5f
+        out.setMain(first.px.x - fhw, first.py.x - fhh, first.px.x + fhw, first.py.x + fhh, itemRadiusPx(first, density))
+        if (visibleCount > 1) {
+            var seenFirst = false
+            for (i in items.indices) {
+                val item = items[i]
+                if (!item.visible || item.rw <= 0.5f || item.rh <= 0.5f) continue
+                if (!seenFirst) {
+                    seenFirst = true
+                    continue
+                }
+                val ihw = item.rw * 0.5f
+                val ihh = item.rh * 0.5f
+                out.addPartner(
+                    item.px.x - ihw,
+                    item.py.x - ihh,
+                    item.px.x + ihw,
+                    item.py.x + ihh,
+                    itemRadiusPx(item, density),
+                    spacing,
+                )
                 if (out.partnerCount >= GlassMergeMax) break
             }
         }
-        return hasMain
+        return true
     }
 
     /** 基于可见块目标尺寸（而非 bloom/pop 动画中 20% 起步的临时尺寸）计算稳定配方短边（px），杜绝逐帧重建金字塔 */
     internal fun stableRecipeSidePx(): Float? {
-        refreshCachedMetricsIfNeeded()
-        val s = cachedStableRecipeSide
-        return if (!s.isNaN()) s else null
+        var minSide = Float.MAX_VALUE
+        for (i in items.indices) {
+            val item = items[i]
+            if (item.visible && item.w > 0.5f && item.h > 0.5f) {
+                val side = min(item.w, item.h)
+                if (side < minSide) minSide = side
+            }
+        }
+        return if (minSide < Float.MAX_VALUE) minSide else null
     }
 }
 
@@ -558,24 +526,17 @@ public fun MochiGlassGroup(
     }
     LaunchedEffect(state) {
         var last = -1L
-        state.loopSleeping = false
-        try {
-            while (true) {
-                val moving = withFrameNanos { now ->
-                    val dt = if (last < 0) 0f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
-                    last = now
-                    state.step(dt)
-                }
-                if (!moving) {
-                    val w = state.wake
-                    state.loopSleeping = true
-                    snapshotFlow { state.wake }.first { it != w }
-                    state.loopSleeping = false
-                    last = -1L
-                }
+        while (true) {
+            val moving = withFrameNanos { now ->
+                val dt = if (last < 0) 0f else ((now - last) / 1e9f).coerceIn(0f, 0.05f)
+                last = now
+                state.step(dt)
             }
-        } finally {
-            state.loopSleeping = true
+            if (!moving) {
+                val w = state.wake
+                snapshotFlow { state.wake }.first { it != w }
+                last = -1L
+            }
         }
     }
     val source = backdrop?.source
@@ -587,10 +548,19 @@ public fun MochiGlassGroup(
                 modifier = Modifier.fillMaxSize(),
                 faceBackdrop = source.face,
                 alpha = {
-                    if (!state.hasAnyVisibleItem()) 0f else alpha()
+                    state.tick
+                    var anyVisible = false
+                    for (i in state.items.indices) {
+                        if (state.items[i].visible) {
+                            anyVisible = true
+                            break
+                        }
+                    }
+                    if (!anyVisible) 0f else alpha()
                 },
                 glow = glow,
                 recipeSide = {
+                    state.tick
                     state.stableRecipeSidePx()
                 },
                 fillMerge = { out ->
@@ -600,15 +570,22 @@ public fun MochiGlassGroup(
                 content = content,
             )
         } else {
-            // 仅订阅结构增删版本 structureVersion，避免逐帧 place() / press() 触发降级分支整树重组
-            state.structureVersion
+            // 订阅 state.wake，确保动态 item() / remove() 增删玻璃块时降级分支及时重组
+            state.wake
             val color = material?.fallbackColor(MochiTheme.colorScheme.isDark) ?: MochiTheme.colorScheme.surfaceContainer
             Box(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
                         state.tick
-                        this.alpha = if (!state.hasAnyVisibleItem()) 0f else alpha().coerceIn(0f, 1f)
+                        var anyVisible = false
+                        for (i in state.items.indices) {
+                            if (state.items[i].visible) {
+                                anyVisible = true
+                                break
+                            }
+                        }
+                        this.alpha = if (!anyVisible) 0f else alpha().coerceIn(0f, 1f)
                     },
             ) {
                 for (item in state.items) {

@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -148,13 +147,13 @@ public data class MochiMetaballShadow(
     }
 }
 
-/** 融球渲染器：持有 shader 槽位和 Path 缓存，一处融球一个，用 [rememberMochiMetaballRenderer] 创建 */
+/** 融球渲染器：持有 shader 和 Path 缓存，一处融球一个，用 [rememberMochiMetaballRenderer] 创建 */
 @Stable
 public class MochiMetaballRenderer internal constructor() {
-    // 按槽位池惰性共享 shader：从未绘制融球的静态按钮 0 编译 AGSL；同屏最多 8 个活跃融球各自命中独立槽位，互不冲刷 uniform 快照与画刷缓存
-    private val slotIndex: Int = NextMetaballSlot.getAndIncrement() and (MetaballShaderPoolSize - 1)
-    internal val shaders: MetaballShaders? get() = SharedMetaballShaders.obtain(slotIndex)
-    internal val singlePassShader: SinglePassMetaballShader? get() = SharedSinglePassMetaballShader.obtain(slotIndex)
+    // 所有融球共用一套 shader，第一次真的要画融球时才编译（一页几十个按钮，每个都编译 3 个 AGSL 会让打开新页卡一下）。
+    // 共用是安全的：设好 uniform 后立刻画，录制时 Android 会给 shader 拍一份当时的 uniform 快照
+    internal val shaders: MetaballShaders? get() = SharedMetaballShaders.get()
+    internal val singlePassShader: SinglePassMetaballShader? get() = SharedSinglePassMetaballShader.get()
     internal val pathA = G2PathCache()
     internal val pathB = G2PathCache()
     internal val layerPaint = Paint()
@@ -162,27 +161,12 @@ public class MochiMetaballRenderer internal constructor() {
     internal val holeScratch = FloatArray(4)
 }
 
-private const val MetaballShaderPoolSize = 8
-private val NextMetaballSlot = AtomicInteger(0)
-
-private object SharedMetaballShaders : ThreadLocal<Array<MetaballShaders?>>() {
-    override fun initialValue(): Array<MetaballShaders?> = arrayOfNulls(MetaballShaderPoolSize)
-
-    fun obtain(slot: Int): MetaballShaders? {
-        if (!supportsShaders && !usesDirectGl) return null
-        val pool = get()!!
-        return pool[slot] ?: MetaballShaders().also { pool[slot] = it }
-    }
+private object SharedMetaballShaders : ThreadLocal<MetaballShaders?>() {
+    override fun initialValue(): MetaballShaders? = if (supportsShaders || usesDirectGl) MetaballShaders() else null
 }
 
-private object SharedSinglePassMetaballShader : ThreadLocal<Array<SinglePassMetaballShader?>>() {
-    override fun initialValue(): Array<SinglePassMetaballShader?> = arrayOfNulls(MetaballShaderPoolSize)
-
-    fun obtain(slot: Int): SinglePassMetaballShader? {
-        if (!supportsShaders && !usesDirectGl) return null
-        val pool = get()!!
-        return pool[slot] ?: SinglePassMetaballShader().also { pool[slot] = it }
-    }
+private object SharedSinglePassMetaballShader : ThreadLocal<SinglePassMetaballShader?>() {
+    override fun initialValue(): SinglePassMetaballShader? = if (supportsShaders || usesDirectGl) SinglePassMetaballShader() else null
 }
 
 /** 仅供桌面逐帧对比测试切换渲染 46584e4c^ 原始融球行为；常规运行恒为 false。 */
@@ -330,8 +314,7 @@ public fun DrawScope.drawMochiMetaball(
     val needUnder = hasShadow || !disconnected
     val blendWidth = min(f.fuse, 10.dp.toPx()).coerceAtLeast(5.dp.toPx())
     val hole = renderer.holeScratch
-    val panCorner = g2Corner(f.b.cornerRadius, f.b.rect.width / 2f, f.b.rect.height / 2f, smoothing)
-    val hasHole = !disconnected && !uniformColor && bodyHoleInto(f, panCorner.extent, blendWidth, hole)
+    val hasHole = !disconnected && !uniformColor && bodyHoleInto(f, smoothing, blendWidth, hole)
     val needBody = (!disconnected && !uniformColor) || (hasGlow && !disconnected)
     val needFill = hasHole
     if (needUnder || needBody || needFill) {
@@ -348,58 +331,22 @@ public fun DrawScope.drawMochiMetaball(
             needUnder = needUnder,
             needBody = needBody,
             needFill = needFill,
-            precomputedPanCorner = panCorner,
         )
     }
     if (needUnder) {
-        // 无阴影时颈部仅在两块各自外扩 1.25 * fuse + 2px 的交集内非零；不透明本体 a、b 内部均会被后续路径完整覆盖，取面积更大者挖孔
-        val uL: Float
-        val uT: Float
-        val uR: Float
-        val uB: Float
-        if (!hasShadow) {
-            val reach = max(f.fuse, 0f) * 1.25f + 2f
-            uL = maxOf(bounds[0], f.a.rect.left - reach, f.b.rect.left - reach)
-            uT = maxOf(bounds[1], f.a.rect.top - reach, f.b.rect.top - reach)
-            uR = minOf(bounds[2], f.a.rect.right + reach, f.b.rect.right + reach)
-            uB = minOf(bounds[3], f.a.rect.bottom + reach, f.b.rect.bottom + reach)
+        // b 的内部会被不透明的本体整块盖住，这一层只画四周一圈（零 Rect 分配）
+        val under = shaders.brush.forBounds(this, bounds[0], bounds[1], bounds[2], bounds[3]) ?: return drawPlain()
+        val br = f.b.rect
+        val r = f.b.cornerRadius.coerceIn(0f, min(br.width, br.height) / 2f)
+        val inset = r * 0.5f + 2f
+        if (br.width > inset * 2f && br.height > inset * 2f) {
+            drawRingBounds(
+                under,
+                bounds[0], bounds[1], bounds[2], bounds[3],
+                br.left + inset, br.top + inset, br.right - inset, br.bottom - inset,
+            )
         } else {
-            uL = bounds[0]
-            uT = bounds[1]
-            uR = bounds[2]
-            uB = bounds[3]
-        }
-        if (uR > uL && uB > uT) {
-            val under = shaders.brush.forBounds(this, uL, uT, uR, uB) ?: return drawPlain()
-            val br = f.b.rect
-            val rB = f.b.cornerRadius.coerceIn(0f, min(br.width, br.height) / 2f)
-            val insetB = rB * 0.5f + 2f
-            val bHoleW = (br.width - insetB * 2f).coerceAtLeast(0f)
-            val bHoleH = (br.height - insetB * 2f).coerceAtLeast(0f)
-            val bArea = bHoleW * bHoleH
-
-            val ar = f.a.rect
-            val rA = f.a.cornerRadius.coerceIn(0f, min(ar.width, ar.height) / 2f)
-            val insetA = rA * 0.5f + 2f
-            val aHoleW = if (!f.aCoincidesB) (ar.width - insetA * 2f).coerceAtLeast(0f) else 0f
-            val aHoleH = if (!f.aCoincidesB) (ar.height - insetA * 2f).coerceAtLeast(0f) else 0f
-            val aArea = aHoleW * aHoleH
-
-            if (bArea >= aArea && bArea > 0f) {
-                drawRingBounds(
-                    under,
-                    uL, uT, uR, uB,
-                    br.left + insetB, br.top + insetB, br.right - insetB, br.bottom - insetB,
-                )
-            } else if (aArea > 0f) {
-                drawRingBounds(
-                    under,
-                    uL, uT, uR, uB,
-                    ar.left + insetA, ar.top + insetA, ar.right - insetA, ar.bottom - insetA,
-                )
-            } else {
-                drawRingBounds(under, uL, uT, uR, uB, 0f, 0f, 0f, 0f)
-            }
+            drawRingBounds(under, bounds[0], bounds[1], bounds[2], bounds[3], 0f, 0f, 0f, 0f)
         }
     }
     if (disconnected) {
@@ -471,10 +418,11 @@ public fun proximityFuse(a: Rect, b: Rect, restGap: Float): Float {
  * da − db > 过渡带宽，融色系数恒为 max(blend, merge)（merge ≥ blend 时不论离 a 多近都成立）。
  * 所以便宜公式和完整公式在洞里结果一样。
  */
-private fun bodyHoleInto(f: MochiMetaballFrame, panCornerExtent: Float, blendWidth: Float, out: FloatArray): Boolean {
+private fun bodyHoleInto(f: MochiMetaballFrame, smoothing: Float, blendWidth: Float, out: FloatArray): Boolean {
     val p = f.b.rect
     if (p.width <= 0f || p.height <= 0f) return false
-    val inset = panCornerExtent + 2f
+    val e = g2Corner(f.b.cornerRadius, p.width / 2f, p.height / 2f, smoothing).extent
+    val inset = e + 2f
     if (p.width <= inset * 2f + 2f || p.height <= inset * 2f + 2f) return false
     val hl = ceil(p.left + inset)
     val ht = ceil(p.top + inset)
@@ -604,33 +552,28 @@ float soft(float d, float sigma) {
 }
 """ + GLOW_AGSL + """
 half4 main(float2 fc) {
-    float2 qHull = abs(fc - uHullCenter) - uHullHalf;
-    bool nearHull = max(qHull.x, qHull.y) < 1.0;
-    float dp = 2.0;
-    float db = 2.0;
-    float d = 2.0;
-    float cov = 0.0;
+    float dp = sdG2(fc, uPanCenter, uPanHalf, uPanCorner);
+    float db;
+    float d;
+    if (uCoincide > 0.5) {
+        db = dp;
+        d = dp;
+    } else {
+        db = sdG2(fc, uBtnCenter, uBtnHalf, uBtnCorner);
+        d = (uK <= 0.02) ? min(db, dp) : max(smin(db, dp, uK), sdG2(fc, uHullCenter, uHullHalf, uHullCorner));
+    }
+
+    float cov = clamp(0.5 - d, 0.0, 1.0);
     float4 ca = float4(uBtnColor);
     float4 cb = float4(uPanColor);
-    if (nearHull) {
-        dp = sdG2(fc, uPanCenter, uPanHalf, uPanCorner);
-        if (uCoincide > 0.5) {
-            db = dp;
-            d = dp;
-        } else {
-            db = sdG2(fc, uBtnCenter, uBtnHalf, uBtnCorner);
-            d = (uK <= 0.02) ? min(db, dp) : max(smin(db, dp, uK), sdG2(fc, uHullCenter, uHullHalf, uHullCorner));
-        }
-        cov = clamp(0.5 - d, 0.0, 1.0);
-        if (uCoincide < 0.5 && ca.a >= 0.999 && cb.a < 0.999) {
-            float covA = clamp(0.5 - db, 0.0, 1.0) * (1.0 - uCover);
-            cb = mix(cb, float4(mix(ca.rgb, cb.rgb, cb.a), ca.a), covA);
-        }
-        if (uTranslucent <= 0.5 && cov >= 1.0) {
-            float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
-            float4 fill = mix(ca, cb, w);
-            return half4(glowOver(fill, fc, d));
-        }
+    if (uCoincide < 0.5 && ca.a >= 0.999 && cb.a < 0.999) {
+        float covA = clamp(0.5 - db, 0.0, 1.0) * (1.0 - uCover);
+        cb = mix(cb, float4(mix(ca.rgb, cb.rgb, cb.a), ca.a), covA);
+    }
+    if (uTranslucent <= 0.5 && cov >= 1.0) {
+        float w = max(smoothstep(-uBlendWidth, uBlendWidth, db - dp) * uBlend, uCover);
+        float4 fill = mix(ca, cb, w);
+        return half4(glowOver(fill, fc, d));
     }
 
     float4 shc = float4(uShadowColor);

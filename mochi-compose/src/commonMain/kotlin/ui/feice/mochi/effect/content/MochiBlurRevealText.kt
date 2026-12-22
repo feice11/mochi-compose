@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.exp
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -160,6 +159,7 @@ private fun RevealText(
     val currentVisible by rememberUpdatedState(visible)
     val currentReduce by rememberUpdatedState(reduceMotion)
     val currentStagger by rememberUpdatedState(staggerMillis)
+    var frameTick by remember { mutableIntStateOf(0) }
     val lastTrigger = remember { arrayOf(trigger) }
 
     LaunchedEffect(visible, trigger, text, slices.size, reduceMotion, progress != null) {
@@ -169,7 +169,7 @@ private fun RevealText(
 
         if (currentReduce) {
             driver.snapAll(slices.size, if (currentVisible) 1f else 0f)
-            driver.frameTick++
+            frameTick++
             return@LaunchedEffect
         }
 
@@ -180,7 +180,7 @@ private fun RevealText(
                 val dt = if (prevNs == 0L) 0.016f else ((now - prevNs) / 1e9f).coerceIn(1e-4f, 0.05f)
                 prevNs = now
                 driver.stepTowardZeroFast(slices.size, dt)
-                driver.frameTick++
+                frameTick++
             }
         }
 
@@ -198,7 +198,7 @@ private fun RevealText(
             val now = withFrameNanos { it }
             if (currentReduce) {
                 driver.snapAll(count, if (currentVisible) 1f else 0f)
-                driver.frameTick++
+                frameTick++
                 break
             }
             val dt = if (prevNs == 0L) 0f else ((now - prevNs) / 1e9f).coerceIn(0f, 0.05f)
@@ -212,7 +212,7 @@ private fun RevealText(
                 staggerSec = effStaggerSec,
                 dt = dt,
             )
-            driver.frameTick++
+            frameTick++
             if (done) break
         }
     }
@@ -239,6 +239,7 @@ private fun RevealText(
                     staggerMillis = staggerMillis,
                     driver = driver,
                     externalProgress = progress,
+                    tick = { frameTick },
                 ),
             ),
     )
@@ -316,7 +317,6 @@ private fun buildSlices(text: String, layout: TextLayoutResult, unit: MochiBlurR
 private fun isCjkCodePoint(cp: Int): Boolean = cp in 0x4E00..0x9FFF || cp in 0x3400..0x4DBF || cp in 0x3040..0x30FF
 
 internal class RevealWaveDriver {
-    var frameTick by mutableIntStateOf(0)
     var values: FloatArray = FloatArray(0)
         private set
 
@@ -398,16 +398,10 @@ private data class BlurRevealDrawElement(
     val staggerMillis: Int,
     val driver: RevealWaveDriver,
     val externalProgress: (() -> Float)?,
+    val tick: () -> Int,
 ) : ModifierNodeElement<BlurRevealDrawNode>() {
     override fun create(): BlurRevealDrawNode = BlurRevealDrawNode(
-        layout,
-        slices,
-        color,
-        maxBlur,
-        slideOffset,
-        staggerMillis,
-        driver,
-        externalProgress,
+        layout, slices, color, maxBlur, slideOffset, staggerMillis, driver, externalProgress, tick,
     )
 
     override fun update(node: BlurRevealDrawNode) {
@@ -419,6 +413,7 @@ private data class BlurRevealDrawElement(
         node.staggerMillis = staggerMillis
         node.driver = driver
         node.externalProgress = externalProgress
+        node.tick = tick
         node.invalidateDraw()
     }
 
@@ -436,24 +431,20 @@ private class BlurRevealDrawNode(
     var staggerMillis: Int,
     var driver: RevealWaveDriver,
     var externalProgress: (() -> Float)?,
+    var tick: () -> Int,
 ) : Modifier.Node(),
     DrawModifierNode {
     private val bucketLayers = arrayOfNulls<GraphicsLayer>(BucketCount)
     private val bucketEffects = arrayOfNulls<RenderEffect>(BucketCount)
     private val bucketRadii = FloatArray(BucketCount) { -1f }
-    private var scratchProgress = FloatArray(256)
-    private var scratchBuckets = IntArray(256)
-    private val bucketMinL = FloatArray(BucketCount)
-    private val bucketMinT = FloatArray(BucketCount)
-    private val bucketMaxR = FloatArray(BucketCount)
-    private val bucketMaxB = FloatArray(BucketCount)
+    private val sliceProgress = FloatArray(256)
+    private var scratchProgress = sliceProgress
 
-    private fun ensureScratch(n: Int) {
+    private fun progressArray(n: Int): FloatArray {
         if (scratchProgress.size < n) {
-            val next = max(n, scratchProgress.size * 2)
-            scratchProgress = FloatArray(next)
-            scratchBuckets = IntArray(next)
+            scratchProgress = FloatArray(max(n, scratchProgress.size * 2))
         }
+        return scratchProgress
     }
 
     private fun releaseBuckets() {
@@ -473,14 +464,13 @@ private class BlurRevealDrawNode(
     }
 
     override fun ContentDrawScope.draw() {
-        driver.frameTick
+        tick()
         val count = slices.size
         if (count == 0 || size.width < 1f || size.height < 1f) {
             releaseBuckets()
             return
         }
-        ensureScratch(count)
-        val uArr = scratchProgress
+        val uArr = progressArray(count)
         val ext = externalProgress?.invoke()?.coerceIn(0f, 1f)
         var allSettled = true
         var allHidden = true
@@ -520,114 +510,59 @@ private class BlurRevealDrawNode(
         val maxBlurPx = if (canBlur) maxBlur.toPx() * MochiGraphics.blurScale else 0f
         val bleed = 4.dp.toPx()
 
-        // 1. 直接在主画布上将同一排版行连续已落定清晰的切片合并为单个区间单次绘制（消除逐字符重复 drawText）
-        var runStart = -1
-        var runLeft = 0f
-        var runRight = 0f
-        var runTop = 0f
-        var runBottom = 0f
+        // 1. 直接在主画布上绘制所有已落定清晰的切片（零离屏开销）
         for (i in 0 until count) {
             if (uArr[i] >= 0.995f) {
                 val s = slices[i]
-                if (runStart < 0) {
-                    runStart = i
-                    runLeft = min(s.left, s.right)
-                    runRight = max(s.left, s.right)
-                    runTop = s.top
-                    runBottom = s.bottom
-                } else if (s.top == runTop && s.bottom == runBottom) {
-                    if (s.left < runLeft) runLeft = s.left
-                    if (s.right > runRight) runRight = s.right
-                } else {
-                    clipRect(runLeft - 1f, runTop - bleed, runRight + 1f, runBottom + bleed) {
-                        drawText(layout, color = color)
-                    }
-                    runStart = i
-                    runLeft = min(s.left, s.right)
-                    runRight = max(s.left, s.right)
-                    runTop = s.top
-                    runBottom = s.bottom
-                }
-            } else if (runStart >= 0) {
-                clipRect(runLeft - 1f, runTop - bleed, runRight + 1f, runBottom + bleed) {
+                clipRect(s.left - 1f, s.top - bleed, s.right + 1f, s.bottom + bleed) {
                     drawText(layout, color = color)
                 }
-                runStart = -1
-            }
-        }
-        if (runStart >= 0) {
-            clipRect(runLeft - 1f, runTop - bleed, runRight + 1f, runBottom + bleed) {
-                drawText(layout, color = color)
             }
         }
 
         // 2. 模糊不可用时：逐切片做上浮与透明度淡入，不建模糊图层
         if (!canBlur) {
             releaseBuckets()
-            val mainCanvas = drawContext.canvas
             for (i in 0 until count) {
                 val u = uArr[i]
                 if (u <= 0.005f || u >= 0.995f) continue
                 val s = slices[i]
                 val a = smoothstep(0f, 0.78f, u)
                 val dy = slidePx * (1f - u)
-                mainCanvas.save()
-                mainCanvas.translate(0f, dy)
-                mainCanvas.clipRect(s.left - 1f, s.top - bleed, s.right + 1f, s.bottom + bleed)
-                drawText(layout, color = color.copy(alpha = color.alpha * a))
-                mainCanvas.restore()
+                translate(0f, dy) {
+                    clipRect(s.left - 1f, s.top - bleed, s.right + 1f, s.bottom + bleed) {
+                        drawText(layout, color = color.copy(alpha = color.alpha * a))
+                    }
+                }
             }
             return
         }
 
-        // 3. 单趟分桶并计算每桶活跃切片的紧密包围盒，仅对活跃波前局部区域录制与高斯模糊
-        val bArr = scratchBuckets
-        var activeMask = 0
-        for (b in 0 until BucketCount) {
-            bucketMinL[b] = Float.POSITIVE_INFINITY
-            bucketMinT[b] = Float.POSITIVE_INFINITY
-            bucketMaxR[b] = Float.NEGATIVE_INFINITY
-            bucketMaxB[b] = Float.NEGATIVE_INFINITY
-        }
-        for (i in 0 until count) {
-            val u = uArr[i]
-            if (u <= 0.005f || u >= 0.995f) {
-                bArr[i] = -1
-                continue
-            }
-            val hidden = 1f - u
-            var b = (hidden * BucketCount).toInt().coerceIn(0, BucketCount - 1)
-            if (b < BucketCount - 1 && hidden >= (b + 1).toFloat() / BucketCount) b++
-            if (b > 0 && hidden < b.toFloat() / BucketCount) b--
-            bArr[i] = b
-            activeMask = activeMask or (1 shl b)
-            val s = slices[i]
-            val dy = slidePx * hidden
-            val l = s.left - 1f
-            val t = s.top - bleed + min(0f, dy)
-            val r = s.right + 1f
-            val bt = s.bottom + bleed + max(0f, dy)
-            if (l < bucketMinL[b]) bucketMinL[b] = l
-            if (t < bucketMinT[b]) bucketMinT[b] = t
-            if (r > bucketMaxR[b]) bucketMaxR[b] = r
-            if (bt > bucketMaxB[b]) bucketMaxB[b] = bt
-        }
-        if (activeMask == 0) return
-
+        // 3. 将过渡中的切片按模糊半径归入 6 个共享 GraphicsLayer 桶合批渲染
         val ctx = requireGraphicsContext()
+        val padPx = ceil(maxBlurPx * 2f + slidePx + bleed).toInt().coerceAtLeast(4)
+        val layerW = ceil(size.width).toInt() + padPx * 2
+        val layerH = ceil(size.height).toInt() + padPx * 2
+
         for (b in 0 until BucketCount) {
-            if ((activeMask and (1 shl b)) == 0) continue
+            val fracMin = b.toFloat() / BucketCount
+            val fracMax = (b + 1).toFloat() / BucketCount
+            var hasAny = false
+            for (i in 0 until count) {
+                val u = uArr[i]
+                if (u <= 0.005f || u >= 0.995f) continue
+                val hidden = 1f - u
+                val inBucket = if (b == BucketCount - 1) hidden >= fracMin else (hidden >= fracMin && hidden < fracMax)
+                if (inBucket) {
+                    hasAny = true
+                    break
+                }
+            }
+            if (!hasAny) continue
 
             val midFrac = (b + 0.5f) / BucketCount
             val radiusPx = (maxBlurPx * midFrac.pow(1.1f)).coerceAtLeast(0.8f)
             val qRadius = (radiusPx * 2f).roundToInt() * 0.5f
-            val haloPad = ceil(max(maxBlurPx * 2f, 3f * blurSigma(qRadius)) + 2f).toInt().coerceAtLeast(4) +
-                glBlurPadding(qRadius)
-            val ox = floor(bucketMinL[b]).toInt() - haloPad
-            val oy = floor(bucketMinT[b]).toInt() - haloPad
-            val layerW = (ceil(bucketMaxR[b]).toInt() + haloPad - ox).coerceAtLeast(1)
-            val layerH = (ceil(bucketMaxB[b]).toInt() + haloPad - oy).coerceAtLeast(1)
-
             val layer = bucketLayers[b] ?: ctx.createGraphicsLayer().also {
                 it.compositingStrategy = CompositingStrategy.Auto
                 bucketLayers[b] = it
@@ -641,23 +576,25 @@ private class BlurRevealDrawNode(
                 }
             }
             layer.record(IntSize(layerW, layerH)) {
-                val c = drawContext.canvas
-                val baseShiftX = -ox.toFloat()
-                val baseShiftY = -oy.toFloat()
-                for (i in 0 until count) {
-                    if (bArr[i] != b) continue
-                    val u = uArr[i]
-                    val s = slices[i]
-                    val a = smoothstep(0f, 0.72f, u)
-                    val dy = slidePx * (1f - u)
-                    c.save()
-                    c.translate(baseShiftX, baseShiftY + dy)
-                    c.clipRect(s.left - 1f, s.top - bleed, s.right + 1f, s.bottom + bleed)
-                    drawText(layout, color = color.copy(alpha = color.alpha * a))
-                    c.restore()
+                translate(padPx.toFloat(), padPx.toFloat()) {
+                    for (i in 0 until count) {
+                        val u = uArr[i]
+                        if (u <= 0.005f || u >= 0.995f) continue
+                        val hidden = 1f - u
+                        val inBucket = if (b == BucketCount - 1) hidden >= fracMin else (hidden >= fracMin && hidden < fracMax)
+                        if (!inBucket) continue
+                        val s = slices[i]
+                        val a = smoothstep(0f, 0.72f, u)
+                        val dy = slidePx * hidden
+                        translate(0f, dy) {
+                            clipRect(s.left - 1f, s.top - bleed, s.right + 1f, s.bottom + bleed) {
+                                drawText(layout, color = color.copy(alpha = color.alpha * a))
+                            }
+                        }
+                    }
                 }
             }
-            translate(ox.toFloat(), oy.toFloat()) {
+            translate(-padPx.toFloat(), -padPx.toFloat()) {
                 drawFilteredLayer(layer, eff)
             }
         }

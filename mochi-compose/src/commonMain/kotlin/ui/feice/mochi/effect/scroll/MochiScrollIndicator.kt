@@ -314,15 +314,15 @@ public fun Modifier.mochiScrollIndicator(
 public fun Modifier.mochiScrollIndicator(
     state: ScrollState,
     vertical: Boolean = true,
-    insets: PaddingValues = EmptyIndicatorInsets,
+    insets: PaddingValues = PaddingValues(),
     overscroll: MochiOverscrollEffect? = null,
     interactive: Boolean = true,
     color: Color = Color.Unspecified,
 ): Modifier = this then ScrollIndicatorElement(
     state = state,
     orientation = if (vertical) Orientation.Vertical else Orientation.Horizontal,
-    spec = indicatorSpecFor(color, interactive),
-    extraInsets = insets.takeUnless { it === EmptyIndicatorInsets },
+    spec = MochiScrollIndicatorSpec(color = color, draggable = interactive),
+    extraInsets = insets,
     reverseScrolling = false,
     overscroll = null,
     overscrollEffect = overscroll,
@@ -332,15 +332,15 @@ public fun Modifier.mochiScrollIndicator(
 /** [LazyListState]（`LazyColumn` / `LazyRow`）便捷重载，方向与反向排列自动跟随列表布局。 */
 public fun Modifier.mochiScrollIndicator(
     state: LazyListState,
-    insets: PaddingValues = EmptyIndicatorInsets,
+    insets: PaddingValues = PaddingValues(),
     overscroll: MochiOverscrollEffect? = null,
     interactive: Boolean = true,
     color: Color = Color.Unspecified,
 ): Modifier = this then ScrollIndicatorElement(
     state = state,
     orientation = null,
-    spec = indicatorSpecFor(color, interactive),
-    extraInsets = insets.takeUnless { it === EmptyIndicatorInsets },
+    spec = MochiScrollIndicatorSpec(color = color, draggable = interactive),
+    extraInsets = insets,
     reverseScrolling = null,
     overscroll = null,
     overscrollEffect = overscroll,
@@ -350,15 +350,15 @@ public fun Modifier.mochiScrollIndicator(
 /** [LazyGridState]（`LazyVerticalGrid` / `LazyHorizontalGrid`）便捷重载，方向自动跟随网格布局。 */
 public fun Modifier.mochiScrollIndicator(
     state: LazyGridState,
-    insets: PaddingValues = EmptyIndicatorInsets,
+    insets: PaddingValues = PaddingValues(),
     overscroll: MochiOverscrollEffect? = null,
     interactive: Boolean = true,
     color: Color = Color.Unspecified,
 ): Modifier = this then ScrollIndicatorElement(
     state = state,
     orientation = null,
-    spec = indicatorSpecFor(color, interactive),
-    extraInsets = insets.takeUnless { it === EmptyIndicatorInsets },
+    spec = MochiScrollIndicatorSpec(color = color, draggable = interactive),
+    extraInsets = insets,
     reverseScrolling = null,
     overscroll = null,
     overscrollEffect = overscroll,
@@ -368,15 +368,15 @@ public fun Modifier.mochiScrollIndicator(
 /** [LazyStaggeredGridState] 便捷重载，方向自动跟随瀑布流布局。 */
 public fun Modifier.mochiScrollIndicator(
     state: LazyStaggeredGridState,
-    insets: PaddingValues = EmptyIndicatorInsets,
+    insets: PaddingValues = PaddingValues(),
     overscroll: MochiOverscrollEffect? = null,
     interactive: Boolean = true,
     color: Color = Color.Unspecified,
 ): Modifier = this then ScrollIndicatorElement(
     state = state,
     orientation = null,
-    spec = indicatorSpecFor(color, interactive),
-    extraInsets = insets.takeUnless { it === EmptyIndicatorInsets },
+    spec = MochiScrollIndicatorSpec(color = color, draggable = interactive),
+    extraInsets = insets,
     reverseScrolling = null,
     overscroll = null,
     overscrollEffect = overscroll,
@@ -386,29 +386,20 @@ public fun Modifier.mochiScrollIndicator(
 /** [PagerState] 便捷重载，方向自动跟随分页器布局。 */
 public fun Modifier.mochiScrollIndicator(
     state: PagerState,
-    insets: PaddingValues = EmptyIndicatorInsets,
+    insets: PaddingValues = PaddingValues(),
     overscroll: MochiOverscrollEffect? = null,
     interactive: Boolean = true,
     color: Color = Color.Unspecified,
 ): Modifier = this then ScrollIndicatorElement(
     state = state,
     orientation = null,
-    spec = indicatorSpecFor(color, interactive),
-    extraInsets = insets.takeUnless { it === EmptyIndicatorInsets },
+    spec = MochiScrollIndicatorSpec(color = color, draggable = interactive),
+    extraInsets = insets,
     reverseScrolling = null,
     overscroll = null,
     overscrollEffect = overscroll,
     onDraggingChanged = NoOpDragging,
 )
-
-private val EmptyIndicatorInsets: PaddingValues = PaddingValues()
-private val NonInteractiveDefaultSpec: MochiScrollIndicatorSpec = MochiScrollIndicatorSpec(draggable = false)
-
-private fun indicatorSpecFor(color: Color, interactive: Boolean): MochiScrollIndicatorSpec = when {
-    color == Color.Unspecified && interactive -> MochiScrollIndicatorSpec.Default
-    color == Color.Unspecified && !interactive -> NonInteractiveDefaultSpec
-    else -> MochiScrollIndicatorSpec(color = color, draggable = interactive)
-}
 
 internal class IndicatorInsets(val left: Float, val right: Float, val top: Float, val bottom: Float)
 

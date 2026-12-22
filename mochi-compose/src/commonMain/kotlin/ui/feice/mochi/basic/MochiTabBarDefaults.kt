@@ -68,15 +68,9 @@ public class MochiTabItem private constructor(
         size: Dp = 24.dp,
     ) : this(
         label,
-        { tint ->
-            val filter = remember(tint) { ColorFilter.tint(tint) }
-            Image(selectedIcon, null, Modifier.size(size), colorFilter = filter)
-        },
+        { Image(selectedIcon, null, Modifier.size(size), colorFilter = ColorFilter.tint(it)) },
         badge,
-        { tint ->
-            val filter = remember(tint) { ColorFilter.tint(tint) }
-            Image(icon, null, Modifier.size(size), colorFilter = filter)
-        },
+        { Image(icon, null, Modifier.size(size), colorFilter = ColorFilter.tint(it)) },
         TabVectors(icon, selectedIcon, size),
     )
 }

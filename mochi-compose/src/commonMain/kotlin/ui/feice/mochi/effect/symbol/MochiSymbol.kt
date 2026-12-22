@@ -132,15 +132,13 @@ public fun MochiSymbol(
     appear: MochiSymbolScaleDirection = MochiSymbolScaleDirection.Up,
     disappear: MochiSymbolScaleDirection = MochiSymbolScaleDirection.Down,
 ) {
-    val semantics = remember(visible, contentDescription) {
-        if (visible && contentDescription != null) {
-            Modifier.semantics {
-                this.contentDescription = contentDescription
-                role = Role.Image
-            }
-        } else {
-            Modifier
+    val semantics = if (visible && contentDescription != null) {
+        Modifier.semantics {
+            this.contentDescription = contentDescription
+            role = Role.Image
         }
+    } else {
+        Modifier
     }
     val visibility = remember(appear, disappear, size) { MochiSymbolDefaults.visibilityTransition(appear, disappear, size) }
     Box(modifier.then(semantics).size(size), contentAlignment = Alignment.Center) {

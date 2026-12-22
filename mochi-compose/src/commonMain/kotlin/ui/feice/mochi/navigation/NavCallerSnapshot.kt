@@ -203,19 +203,6 @@ internal class NavCallerSnapshot(
         return origin * (1f - fraction) + follow + correction
     }
 
-    internal fun animatedPositionWithResolvedBounds(moveProgress: Float, resolvedBounds: Rect): Offset {
-        val fraction = moveProgress.coerceAtMost(1f)
-        val anchor = returnOrigin
-        val curPos = following?.bounds?.topLeft ?: resolvedBounds.topLeft
-        val follow = if (anchor != null) curPos - anchor else Offset.Zero
-        val correction = if (anchor != null) {
-            returnCorrection * (fraction / returnStartProgress)
-        } else {
-            Offset.Zero
-        }
-        return origin * (1f - fraction) + follow + correction
-    }
-
     fun beginReturn(progress: Float, currentVisualTopLeft: Offset? = null) {
         if (returnOrigin != null) return
         val clamped = progress.coerceAtMost(1f)

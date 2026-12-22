@@ -3,9 +3,7 @@
 
 package ui.feice.mochi.effect.glass.engine
 
-import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
-import kotlin.math.max
 import ui.feice.mochi.utils.MochiRuntimeShader
 import ui.feice.mochi.utils.RuntimeBrush
 
@@ -16,249 +14,12 @@ internal const val LiquidMaxElements = 12
 internal const val LiquidMaxLod = 9
 
 /**
- * 按固定整数槽位追踪并去重着色器 uniform 写入（IEEE-754 原始位比较）：
- * 消除跨帧 / 同配方兄弟玻璃重复触发的 JNI/FFI 字符串转换、名称查找以及 vararg FloatArray 拷贝。
- */
-internal class CachedLiquidShader(agsl: String) {
-    val raw: MochiRuntimeShader = MochiRuntimeShader(agsl)
-
-    private val hasSlot = BooleanArray(SLOT_LIMIT)
-    private val bits1 = IntArray(SLOT_LIMIT)
-    private val bits2 = IntArray(SLOT_LIMIT * 2)
-    private val bits3 = IntArray(SLOT_LIMIT * 3)
-    private val bits4 = IntArray(SLOT_LIMIT * 4)
-
-    private var hasEl = false
-    private var lastElActiveFloats = 0
-    private val cachedElBits = IntArray(LiquidMaxElements * 4)
-    private val elUpload = FloatArray(LiquidMaxElements * 4)
-
-    private var hasElR = false
-    private var lastElRActiveFloats = 0
-    private val cachedElRBits = IntArray(LiquidMaxElements * 4)
-    private val erUpload = FloatArray(LiquidMaxElements * 4)
-
-    private var lastTintOnCount = -1
-    private val tintOnUpload = FloatArray(LiquidMaxElements)
-
-    fun set1(slot: Int, name: String, v0: Float) {
-        val b0 = v0.toRawBits()
-        if (hasSlot[slot] && bits1[slot] == b0) return
-        hasSlot[slot] = true
-        bits1[slot] = b0
-        raw.setFloatUniform(name, v0)
-    }
-
-    fun set2(slot: Int, name: String, v0: Float, v1: Float) {
-        val b0 = v0.toRawBits()
-        val b1 = v1.toRawBits()
-        val base = slot shl 1
-        if (hasSlot[slot] && bits2[base] == b0 && bits2[base + 1] == b1) return
-        hasSlot[slot] = true
-        bits2[base] = b0
-        bits2[base + 1] = b1
-        raw.setFloatUniform(name, v0, v1)
-    }
-
-    fun set3(slot: Int, name: String, v0: Float, v1: Float, v2: Float) {
-        val b0 = v0.toRawBits()
-        val b1 = v1.toRawBits()
-        val b2 = v2.toRawBits()
-        val base = slot * 3
-        if (hasSlot[slot] && bits3[base] == b0 && bits3[base + 1] == b1 && bits3[base + 2] == b2) return
-        hasSlot[slot] = true
-        bits3[base] = b0
-        bits3[base + 1] = b1
-        bits3[base + 2] = b2
-        raw.setFloatUniform(name, v0, v1, v2)
-    }
-
-    fun set4(slot: Int, name: String, v0: Float, v1: Float, v2: Float, v3: Float) {
-        val b0 = v0.toRawBits()
-        val b1 = v1.toRawBits()
-        val b2 = v2.toRawBits()
-        val b3 = v3.toRawBits()
-        val base = slot shl 2
-        if (
-            hasSlot[slot] &&
-            bits4[base] == b0 &&
-            bits4[base + 1] == b1 &&
-            bits4[base + 2] == b2 &&
-            bits4[base + 3] == b3
-        ) {
-            return
-        }
-        hasSlot[slot] = true
-        bits4[base] = b0
-        bits4[base + 1] = b1
-        bits4[base + 2] = b2
-        bits4[base + 3] = b3
-        raw.setFloatUniform(name, v0, v1, v2, v3)
-    }
-
-    fun setMatrix34(s0: Int, n0: String, s1: Int, n1: String, s2: Int, n2: String, m: Matrix34) {
-        set4(s0, n0, m[0], m[1], m[2], m[3])
-        set4(s1, n1, m[4], m[5], m[6], m[7])
-        set4(s2, n2, m[8], m[9], m[10], m[11])
-    }
-
-    fun setElArray(src: FloatArray, activeFloats: Int) {
-        val checkLen = max(activeFloats, lastElActiveFloats)
-        var diff = !hasEl
-        if (!diff) {
-            for (i in 0 until checkLen) {
-                val b = if (i < activeFloats) src[i].toRawBits() else 0
-                if (cachedElBits[i] != b) {
-                    diff = true
-                    break
-                }
-            }
-        }
-        if (!diff) return
-        for (i in 0 until activeFloats) {
-            val v = src[i]
-            elUpload[i] = v
-            cachedElBits[i] = v.toRawBits()
-        }
-        for (i in activeFloats until lastElActiveFloats) {
-            elUpload[i] = 0f
-            cachedElBits[i] = 0
-        }
-        hasEl = true
-        lastElActiveFloats = activeFloats
-        raw.setFloatUniform("uEl", *elUpload)
-    }
-
-    fun setElRArray(src: FloatArray, activeFloats: Int) {
-        val checkLen = max(activeFloats, lastElRActiveFloats)
-        var diff = !hasElR
-        if (!diff) {
-            for (i in 0 until checkLen) {
-                val b = if (i < activeFloats) src[i].toRawBits() else 0
-                if (cachedElRBits[i] != b) {
-                    diff = true
-                    break
-                }
-            }
-        }
-        if (!diff) return
-        for (i in 0 until activeFloats) {
-            val v = src[i]
-            erUpload[i] = v
-            cachedElRBits[i] = v.toRawBits()
-        }
-        for (i in activeFloats until lastElRActiveFloats) {
-            erUpload[i] = 0f
-            cachedElRBits[i] = 0
-        }
-        hasElR = true
-        lastElRActiveFloats = activeFloats
-        raw.setFloatUniform("uElR", *erUpload)
-    }
-
-    fun setTintOnCount(count: Int) {
-        if (count == lastTintOnCount) return
-        lastTintOnCount = count
-        for (i in 0 until LiquidMaxElements) {
-            tintOnUpload[i] = if (i < count) 1f else 0f
-        }
-        raw.setFloatUniform("uTintOn", *tintOnUpload)
-    }
-
-    /** 兼容 LIQUID_DOWN_AGSL 的 uValid 写入并缓存去重 */
-    fun setFloatUniform(name: String, v0: Float, v1: Float) {
-        if (name == "uValid") {
-            set2(U_VALID, name, v0, v1)
-        } else {
-            raw.setFloatUniform(name, v0, v1)
-        }
-    }
-
-    fun renderEffect(child: String): RenderEffect = raw.renderEffect(child)
-
-    companion object {
-        private const val SLOT_LIMIT = 80
-
-        const val U_VALID = 0
-        const val U_COUNT = 1
-        const val U_FACE0 = 2
-        const val U_FACE1 = 3
-        const val U_FACE2 = 4
-        const val U_LUMA_COMP = 5
-        const val U_LANE0 = 6
-        const val U_BACK_SIZE = 7
-        const val U_BACK_ORIGIN = 8
-        const val U_BACK_SCALE = 9
-        const val U_MAX_LOD = 10
-        const val U_CAP = 11
-        const val U_CAP_ON = 12
-        const val U_UNDER_TINT = 13
-        const val U_FACE_RES = 14
-        const val U_FACE_ORIGIN = 15
-        const val U_FACE_W = 16
-        const val U_FACE_H = 17
-        const val U_INNER_AMT = 18
-        const val U_INNER_INV_H = 19
-        const val U_OUTER_AMT = 20
-        const val U_OUTER_INV_H = 21
-        const val U_REFR_OPACITY = 22
-        const val U_BLUR_RADIUS = 23
-        const val U_BLUR_ALPHA = 24
-        const val U_BLUR_DIST = 25
-        const val U_BLEED_AMT = 26
-        const val U_BLEED_INV_H = 27
-        const val U_BLEED_LOD = 28
-        const val U_BLEED_OPACITY = 29
-        const val U_BLEED_DARKEN = 30
-        const val U_BLEED0 = 31
-        const val U_BLEED1 = 32
-        const val U_BLEED2 = 33
-        const val U_BF = 34
-        const val U_BF_LOD = 35
-        const val U_BF_ENABLED = 36
-        const val U_DENSITY = 37
-        const val U_FINISH_ORIGIN = 38
-        const val U_FINISH_W = 39
-        const val U_FINISH_H = 40
-        const val U_FACE_X = 41
-        const val U_FACE_ON = 42
-        const val U_SH_INV_R = 43
-        const val U_SH_OPACITY = 44
-        const val U_RING_OPACITY = 45
-        const val U_KF_SPREAD = 46
-        const val U_KF_AMOUNT = 47
-        const val U_KF_BIAS = 48
-        const val U_FACE_MAT_ON = 49
-        const val U_CLAMP_LIMIT = 50
-        const val U_HL = 51
-        const val U_HLM0 = 52
-        const val U_HLM1 = 53
-        const val U_HLM2 = 54
-        const val U_HL_OVAL = 55
-        const val U_TINT_A = 56
-        const val U_TINT_GROW = 57
-        const val U_TM0 = 58
-        const val U_TM1 = 59
-        const val U_TM2 = 60
-        const val U_PR = 61
-        const val U_PR_S = 62
-        const val U_PR_IDX = 63
-        const val U_PR_EL = 64
-        const val U_PR_EL_R = 65
-        const val U_FADE = 66
-        const val U_SOLID_ON = 67
-        const val U_SOLID = 68
-        const val U_SOLID_BG = 69
-    }
-}
-
-/**
- * 直绘通道复用的 [CachedLiquidShader] + [ShaderBrush] 槽位（零 FBO，直接画在 Canvas 上）。
+ * 直绘通道复用的 [MochiRuntimeShader] + [ShaderBrush] 槽位（零 FBO，直接画在 Canvas 上）。
  * [lastOwner] 用于跨节点共享时判定是否需要刷新 uniform。
  */
 internal class DirectShaderSlot(agsl: String) {
-    val shader: CachedLiquidShader = CachedLiquidShader(agsl)
-    private val runtimeBrush = RuntimeBrush(shader.raw)
+    val shader: MochiRuntimeShader = MochiRuntimeShader(agsl)
+    private val runtimeBrush = RuntimeBrush(shader)
     val brush get() = runtimeBrush
     var lastOwner: Any? = null
 }
@@ -268,27 +29,27 @@ internal class DirectShaderSlot(agsl: String) {
  * 因此多个节点可以复用同一个着色器来创建各自的图层效果。
  */
 internal object SharedLiquidShaders {
-    private val downPool = object : ThreadLocal<CachedLiquidShader>() {
-        override fun initialValue(): CachedLiquidShader = CachedLiquidShader(LIQUID_DOWN_AGSL)
+    private val downPool = object : ThreadLocal<MochiRuntimeShader>() {
+        override fun initialValue(): MochiRuntimeShader = MochiRuntimeShader(LIQUID_DOWN_AGSL)
     }
-    private val facePool = object : ThreadLocal<CachedLiquidShader>() {
-        override fun initialValue(): CachedLiquidShader = CachedLiquidShader(LIQUID_FACE_AGSL)
+    private val facePool = object : ThreadLocal<MochiRuntimeShader>() {
+        override fun initialValue(): MochiRuntimeShader = MochiRuntimeShader(LIQUID_FACE_AGSL)
     }
-    private val finishPool = object : ThreadLocal<CachedLiquidShader>() {
-        override fun initialValue(): CachedLiquidShader = CachedLiquidShader(LIQUID_FINISH_AGSL)
+    private val finishPool = object : ThreadLocal<MochiRuntimeShader>() {
+        override fun initialValue(): MochiRuntimeShader = MochiRuntimeShader(LIQUID_FINISH_AGSL)
     }
-    private val combinedPool = object : ThreadLocal<CachedLiquidShader>() {
-        override fun initialValue(): CachedLiquidShader = CachedLiquidShader(LIQUID_COMBINED_AGSL)
+    private val combinedPool = object : ThreadLocal<MochiRuntimeShader>() {
+        override fun initialValue(): MochiRuntimeShader = MochiRuntimeShader(LIQUID_COMBINED_AGSL)
     }
     private val directSolidPool = ThreadLocal<DirectShaderSlot>()
 
-    fun down(): CachedLiquidShader = downPool.get()!!
+    fun down(): MochiRuntimeShader = downPool.get()!!
 
-    fun face(): CachedLiquidShader = facePool.get()!!
+    fun face(): MochiRuntimeShader = facePool.get()!!
 
-    fun finish(): CachedLiquidShader = finishPool.get()!!
+    fun finish(): MochiRuntimeShader = finishPool.get()!!
 
-    fun combined(): CachedLiquidShader = combinedPool.get()!!
+    fun combined(): MochiRuntimeShader = combinedPool.get()!!
 
     fun directSolidSlot(): DirectShaderSlot = directSolidPool.get() ?: DirectShaderSlot(LIQUID_SOLID_AGSL).also { directSolidPool.set(it) }
 }

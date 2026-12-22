@@ -113,40 +113,6 @@ internal sealed class BarHandle(var id: String) {
     /** 所在栏按钮此刻的按压形变（[BarFlex]）；不在栏按钮里是 null */
     var flex: BarFlex? = null
 
-    private var cachedCoordsRef: LayoutCoordinates? = null
-    private var cachedPageRef: LayoutCoordinates? = null
-    private var cachedDescendantResult: Boolean = false
-
-    fun invalidateCoordsCache() {
-        cachedCoordsRef = null
-        cachedPageRef = null
-    }
-
-    private fun isDescendantOf(c: LayoutCoordinates, page: LayoutCoordinates): Boolean {
-        if (cachedCoordsRef === c && cachedPageRef === page) return cachedDescendantResult
-        var ancestor: LayoutCoordinates? = c
-        var found = false
-        while (ancestor != null) {
-            if (ancestor === page) {
-                found = true
-                break
-            }
-            ancestor = ancestor.parentLayoutCoordinates
-        }
-        cachedCoordsRef = c
-        cachedPageRef = page
-        cachedDescendantResult = found
-        return found
-    }
-
-    /** 快速校验当前顶栏节点是否已放置于目标页面子树内且尺寸有效，避免每帧 draw / suppressionSignal 重复构造 Rect 与遍历父链 */
-    fun isPlacedInPage(page: LayoutCoordinates): Boolean {
-        val c = coords?.takeIf { it.isAttached } ?: return false
-        if (!page.isAttached || !isDescendantOf(c, page)) return false
-        val s = c.size.toSize().let { if (it.width >= 1f && it.height >= 1f) it else size }
-        return s.width >= 1f && s.height >= 1f
-    }
-
     /**
      * 页面里此刻的矩形（未变换的页面坐标系 = 整屏坐标），不受页面滑动影响，但带上按钮的按压形变：
      * 形状按 [flex] 放大、挪动；内容本身就在按钮的形变图层里，中心取它此刻的外接框中心（大小仍是原大小，缩放另由 [flex] 给）
@@ -167,8 +133,12 @@ internal sealed class BarHandle(var id: String) {
     /** 布局矩形（不含按压形变）；优先用排版坐标尺寸，首次绘制前就已可用 */
     private fun layoutRect(page: LayoutCoordinates): Rect? {
         val c = coords?.takeIf { it.isAttached } ?: return null
+        if (!page.isAttached) return null
         // 浮层继承 CompositionLocal，但有独立的布局树；只有页内节点才能参与共享顶栏。
-        if (!page.isAttached || !isDescendantOf(c, page)) return null
+        var ancestor: LayoutCoordinates? = c
+        while (ancestor !== page) {
+            ancestor = ancestor?.parentLayoutCoordinates ?: return null
+        }
         val s = c.size.toSize().let { if (it.width >= 1f && it.height >= 1f) it else size }
         if (s.width < 1f || s.height < 1f) return null
         val dy = counterShiftY()
@@ -241,7 +211,6 @@ private class NavBarNode(val handle: BarHandle) :
     private var recordedContentVersion: Int = -1
     private var suppressedGlass: Boolean = false
     private val suppressedWakeups = LinkedHashSet<() -> Unit>(2)
-    private var cachedToneSource: LiquidGlassToneSource? = null
     private val suppressionSignal: () -> Boolean = {
         val curNav = nav
         curNav != null && curNav.hasSlideTransition && curNav.isBarCarried(handle)
@@ -259,24 +228,17 @@ private class NavBarNode(val handle: BarHandle) :
         if (!isAttached) return Float.NaN
         val h = handle as? BarShapeHandle ?: return Float.NaN
         if (h.glass == null) return Float.NaN
-        val cached = cachedToneSource
-        if (cached != null && (cached as? Modifier.Node)?.isAttached == true) {
-            return cached.renderedDarkAmount
-        }
-        cachedToneSource = null
         var found = Float.NaN
-        try {
+        runCatching {
             traverseDescendants(LiquidGlassNodeTraverseKey) { node ->
                 val tone = node as? LiquidGlassToneSource
                 if (tone != null) {
-                    cachedToneSource = tone
                     found = tone.renderedDarkAmount
                     TraverseDescendantsAction.CancelTraversal
                 } else {
                     TraverseDescendantsAction.ContinueTraversal
                 }
             }
-        } catch (_: Throwable) {
         }
         return found
     }
@@ -303,14 +265,12 @@ private class NavBarNode(val handle: BarHandle) :
         pendingInvalidate = false
         suppressedGlass = false
         suppressedWakeups.clear()
-        cachedToneSource = null
         if (handle is BarShapeHandle) {
             handle.darkAmount = UnknownDarkAmount
         }
         handle.layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
         handle.layer = null
         handle.coords = null
-        handle.invalidateCoordsCache()
         handle.counterShiftY = ZeroCounterShift
         resetRecording()
         lastPlacedSize = IntSize.Zero
@@ -352,13 +312,10 @@ private class NavBarNode(val handle: BarHandle) :
     }
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
-        val prevCoords = handle.coords
-        if (prevCoords !== coordinates) {
-            handle.coords = coordinates
-            handle.invalidateCoordsCache()
-        }
+        val hadCoords = handle.coords != null
+        handle.coords = coordinates
         val pos = coordinates.positionInParent()
-        if (prevCoords == null || lastPlacedSize != coordinates.size || lastPlacedPos != pos) {
+        if (!hadCoords || lastPlacedSize != coordinates.size || lastPlacedPos != pos) {
             lastPlacedSize = coordinates.size
             lastPlacedPos = pos
             nav?.invalidateBars()
@@ -573,8 +530,6 @@ internal fun SharedBarGlass(frame: () -> SharedBarFrame?, fill: GlassFill?) {
     }
     val slotKeys by remember(currentSlots, fill, defaultKey, keyCache) {
         var cachedList: List<SlotSurfaceKey?> = List(SharedGlassSlots) { keyCache[it] }
-        var lastRawMat: MochiGlass? = null
-        var lastConvertedMat: MochiGlass? = null
         derivedStateOf {
             val cur = currentSlots()
             var changed = false
@@ -584,20 +539,9 @@ internal fun SharedBarGlass(frame: () -> SharedBarFrame?, fill: GlassFill?) {
                 val rawMat = local?.material
                 val mat = when {
                     rawMat != null && defaultKey != null && rawMat == fill?.material -> defaultKey.material
-
-                    rawMat != null -> if (rawMat === lastRawMat) {
-                        lastConvertedMat
-                    } else {
-                        rawMat.forSharedBar().also {
-                            lastRawMat = rawMat
-                            lastConvertedMat = it
-                        }
-                    }
-
+                    rawMat != null -> rawMat.forSharedBar()
                     index < 2 -> defaultKey?.material
-
                     fill != null && prev != null && prev.source == fill.source -> prev.material
-
                     else -> null
                 }
                 val src = when {

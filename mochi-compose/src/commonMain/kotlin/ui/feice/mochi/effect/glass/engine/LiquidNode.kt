@@ -4,10 +4,8 @@
 package ui.feice.mochi.effect.glass.engine
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
@@ -57,7 +55,6 @@ import ui.feice.mochi.effect.glass.MotionKeyBuffer
 import ui.feice.mochi.effect.glass.SharedBackdropPyramid
 import ui.feice.mochi.effect.glass.SharedPyramidConsumer
 import ui.feice.mochi.effect.glass.SolidColorBackdrop
-import ui.feice.mochi.effect.glass.UnderTintBackdrop
 import ui.feice.mochi.effect.glass.collectMotionKey
 import ui.feice.mochi.effect.glass.resolveBackdropBgColor
 import ui.feice.mochi.effect.glass.resolveOuterUnderTint
@@ -70,12 +67,10 @@ import ui.feice.mochi.navigation.LocalMochiNavigator
 import ui.feice.mochi.navigation.LocalMochiTabPageShown
 import ui.feice.mochi.navigation.MochiNavEntry
 import ui.feice.mochi.navigation.MochiNavigator
-import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.utils.HostView
 import ui.feice.mochi.utils.PlatformBackdropRaster
 import ui.feice.mochi.utils.PlatformPyramidBaker
-import ui.feice.mochi.utils.bakesOffscreenSnapshots
 import ui.feice.mochi.utils.drawGlGlass
 import ui.feice.mochi.utils.glFrostedBlur
 import ui.feice.mochi.utils.legacyFrostedGlass
@@ -218,166 +213,32 @@ internal fun Modifier.liquidNode(
     view: HostView,
     page: Backdrop,
     face: Backdrop,
-    glass: MochiGlass,
-    themeDark: Boolean,
-    hasAdaptedInTheme: Boolean,
-    adaptDarkState: State<Float>?,
-    scaleX: () -> Float,
-    scaleY: () -> Float,
-    alpha: () -> Float,
-    hasCornerRadius: Boolean,
-    cornerRadiusDp: Float,
-    glow: GlassGlowState?,
-    cornerRadiusPx: (() -> Float)?,
-    merge: (() -> GlassMerge?)?,
-    fillMerge: ((GlassMergeBuffer) -> Boolean)?,
-    dark: (() -> Boolean)?,
-    darkAmount: (() -> Float)?,
-    hold: (() -> Rect?)?,
-    freezeBackdrop: (() -> Boolean)?,
-    recipeSide: (() -> Float?)?,
-    holdRecipeSide: (() -> Float?)?,
-    recipeThick: (() -> Float)?,
-    shadow: () -> Float,
-    shadowScale: () -> Float,
+    fillFrame: (LiquidFrame, Size, Float) -> Unit,
+    readDarkAmount: () -> Float,
     onAdapt: (Boolean?) -> Unit,
-): Modifier = this then LiquidElement(
-    view = view,
-    page = page,
-    face = face,
-    glass = glass,
-    themeDark = themeDark,
-    hasAdaptedInTheme = hasAdaptedInTheme,
-    adaptDarkState = adaptDarkState,
-    scaleX = scaleX,
-    scaleY = scaleY,
-    alpha = alpha,
-    hasCornerRadius = hasCornerRadius,
-    cornerRadiusDp = cornerRadiusDp,
-    glow = glow,
-    cornerRadiusPx = cornerRadiusPx,
-    merge = merge,
-    fillMerge = fillMerge,
-    dark = dark,
-    darkAmount = darkAmount,
-    hold = hold,
-    freezeBackdrop = freezeBackdrop,
-    recipeSide = recipeSide,
-    holdRecipeSide = holdRecipeSide,
-    recipeThick = recipeThick,
-    shadow = shadow,
-    shadowScale = shadowScale,
-    onAdapt = onAdapt,
-)
+): Modifier = this then LiquidElement(view, page, face, fillFrame, readDarkAmount, onAdapt)
 
 private data class LiquidElement(
     val view: HostView,
     val page: Backdrop,
     val face: Backdrop,
-    val glass: MochiGlass,
-    val themeDark: Boolean,
-    val hasAdaptedInTheme: Boolean,
-    val adaptDarkState: State<Float>?,
-    val scaleX: () -> Float,
-    val scaleY: () -> Float,
-    val alpha: () -> Float,
-    val hasCornerRadius: Boolean,
-    val cornerRadiusDp: Float,
-    val glow: GlassGlowState?,
-    val cornerRadiusPx: (() -> Float)?,
-    val merge: (() -> GlassMerge?)?,
-    val fillMerge: ((GlassMergeBuffer) -> Boolean)?,
-    val dark: (() -> Boolean)?,
-    val darkAmount: (() -> Float)?,
-    val hold: (() -> Rect?)?,
-    val freezeBackdrop: (() -> Boolean)?,
-    val recipeSide: (() -> Float?)?,
-    val holdRecipeSide: (() -> Float?)?,
-    val recipeThick: (() -> Float)?,
-    val shadow: () -> Float,
-    val shadowScale: () -> Float,
+    val fillFrame: (LiquidFrame, Size, Float) -> Unit,
+    val readDarkAmount: () -> Float,
     val onAdapt: (Boolean?) -> Unit,
 ) : ModifierNodeElement<LiquidGlassNode>() {
-    override fun create(): LiquidGlassNode = LiquidGlassNode(
-        view = view,
-        page = page,
-        face = face,
-        glass = glass,
-        themeDark = themeDark,
-        hasAdaptedInTheme = hasAdaptedInTheme,
-        adaptDarkState = adaptDarkState,
-        scaleX = scaleX,
-        scaleY = scaleY,
-        alpha = alpha,
-        hasCornerRadius = hasCornerRadius,
-        cornerRadiusDp = cornerRadiusDp,
-        glow = glow,
-        cornerRadiusPx = cornerRadiusPx,
-        merge = merge,
-        fillMerge = fillMerge,
-        dark = dark,
-        darkAmount = darkAmount,
-        hold = hold,
-        freezeBackdrop = freezeBackdrop,
-        recipeSide = recipeSide,
-        holdRecipeSide = holdRecipeSide,
-        recipeThick = recipeThick,
-        shadow = shadow,
-        shadowScale = shadowScale,
-        onAdapt = onAdapt,
-    )
+    override fun create(): LiquidGlassNode = LiquidGlassNode(view, page, face, fillFrame, readDarkAmount, onAdapt)
 
     override fun update(node: LiquidGlassNode) {
         val backdropChanged = node.view !== view || node.page != page || node.face != face
         val changed = backdropChanged ||
-            node.glass != glass ||
-            node.themeDark != themeDark ||
-            node.hasAdaptedInTheme != hasAdaptedInTheme ||
-            node.adaptDarkState !== adaptDarkState ||
-            node.scaleX !== scaleX ||
-            node.scaleY !== scaleY ||
-            node.alpha !== alpha ||
-            node.hasCornerRadius != hasCornerRadius ||
-            node.cornerRadiusDp != cornerRadiusDp ||
-            node.glow !== glow ||
-            node.cornerRadiusPx !== cornerRadiusPx ||
-            node.merge !== merge ||
-            node.fillMerge !== fillMerge ||
-            node.dark !== dark ||
-            node.darkAmount !== darkAmount ||
-            node.hold !== hold ||
-            node.freezeBackdrop !== freezeBackdrop ||
-            node.recipeSide !== recipeSide ||
-            node.holdRecipeSide !== holdRecipeSide ||
-            node.recipeThick !== recipeThick ||
-            node.shadow !== shadow ||
-            node.shadowScale !== shadowScale ||
+            node.fillFrame !== fillFrame ||
+            node.readDarkAmount !== readDarkAmount ||
             node.onAdapt !== onAdapt
         node.view = view
         node.page = page
         node.face = face
-        node.glass = glass
-        node.themeDark = themeDark
-        node.hasAdaptedInTheme = hasAdaptedInTheme
-        node.adaptDarkState = adaptDarkState
-        node.scaleX = scaleX
-        node.scaleY = scaleY
-        node.alpha = alpha
-        node.hasCornerRadius = hasCornerRadius
-        node.cornerRadiusDp = cornerRadiusDp
-        node.glow = glow
-        node.cornerRadiusPx = cornerRadiusPx
-        node.merge = merge
-        node.fillMerge = fillMerge
-        node.dark = dark
-        node.darkAmount = darkAmount
-        node.hold = hold
-        node.freezeBackdrop = freezeBackdrop
-        node.recipeSide = recipeSide
-        node.holdRecipeSide = holdRecipeSide
-        node.recipeThick = recipeThick
-        node.shadow = shadow
-        node.shadowScale = shadowScale
+        node.fillFrame = fillFrame
+        node.readDarkAmount = readDarkAmount
         node.onAdapt = onAdapt
         if (backdropChanged) {
             node.onBackdropChanged()
@@ -396,28 +257,8 @@ private class LiquidGlassNode(
     var view: HostView,
     var page: Backdrop,
     var face: Backdrop,
-    var glass: MochiGlass,
-    var themeDark: Boolean,
-    var hasAdaptedInTheme: Boolean,
-    var adaptDarkState: State<Float>?,
-    var scaleX: () -> Float,
-    var scaleY: () -> Float,
-    var alpha: () -> Float,
-    var hasCornerRadius: Boolean,
-    var cornerRadiusDp: Float,
-    var glow: GlassGlowState?,
-    var cornerRadiusPx: (() -> Float)?,
-    var merge: (() -> GlassMerge?)?,
-    var fillMerge: ((GlassMergeBuffer) -> Boolean)?,
-    var dark: (() -> Boolean)?,
-    var darkAmount: (() -> Float)?,
-    var hold: (() -> Rect?)?,
-    var freezeBackdrop: (() -> Boolean)?,
-    var recipeSide: (() -> Float?)?,
-    var holdRecipeSide: (() -> Float?)?,
-    var recipeThick: (() -> Float)?,
-    var shadow: () -> Float,
-    var shadowScale: () -> Float,
+    var fillFrame: (LiquidFrame, Size, Float) -> Unit,
+    var readDarkAmount: () -> Float,
     var onAdapt: (Boolean?) -> Unit,
 ) : Modifier.Node(),
     DrawModifierNode,
@@ -433,7 +274,7 @@ private class LiquidGlassNode(
     override val traverseKey: Any get() = LiquidGlassNodeTraverseKey
 
     override val renderedDarkAmount: Float
-        get() = computeDarkAmount()
+        get() = readDarkAmount().coerceIn(0f, 1f)
 
     override fun onDrawSuppressionEnded() {
         if (suppressed) {
@@ -457,9 +298,6 @@ private class LiquidGlassNode(
         hasLumaRects = false
         smoothed = null
         sampler?.luma = null
-        hasRelKey = false
-        cachedRootOwner = null
-        cachedRootView = null
         l0Recorded = false
         faceEffectReady = false
         finishEffectReady = false
@@ -468,179 +306,6 @@ private class LiquidGlassNode(
     }
 
     private val frameBuf = LiquidFrame()
-    private val mergeBuf = GlassMergeBuffer()
-    private var cachedRootOwner: HostView? = null
-    private var cachedRootView: HostView? = null
-
-    private fun obtainRootView(): HostView {
-        val cur = view
-        val prev = cachedRootView
-        if (prev != null && cachedRootOwner === cur) return prev
-        return cur.rootView.also {
-            cachedRootOwner = cur
-            cachedRootView = it
-        }
-    }
-
-    private fun computeDarkAmount(): Float {
-        val explicitAmount = darkAmount?.invoke()
-        if (explicitAmount != null && !explicitAmount.isNaN()) {
-            return explicitAmount.coerceIn(0f, 1f)
-        }
-        val explicitDark = dark?.invoke()
-        if (explicitDark != null) {
-            return if (explicitDark) 1f else 0f
-        }
-        val anim = adaptDarkState
-        if (glass.adaptive && anim != null && hasAdaptedInTheme) {
-            return anim.value.coerceIn(0f, 1f)
-        }
-        return if (themeDark) 1f else 0f
-    }
-
-    private fun populateFrame(out: LiquidFrame, full: Size, dens: Float) {
-        val currentGlass = glass
-        val currentThemeDark = themeDark
-        val sx = scaleX()
-        val sy = scaleY()
-        val safeHalfFloor = 0.5f / dens
-        out.reset()
-
-        val fm = fillMerge
-        val usedBuf = fm != null && fm(mergeBuf)
-        val mainWidth: Float
-        val mainHeight: Float
-        if (usedBuf) {
-            mainWidth = max(0f, mergeBuf.mainRight - mergeBuf.mainLeft)
-            mainHeight = max(0f, mergeBuf.mainBottom - mergeBuf.mainTop)
-            val halfMin = min(mainWidth, mainHeight) * 0.5f
-            val r = mergeBuf.mainRadius.coerceIn(0f, halfMin)
-            out.addShape(
-                cx = (mergeBuf.mainLeft + mergeBuf.mainRight) * 0.5f / dens,
-                cy = (mergeBuf.mainTop + mergeBuf.mainBottom) * 0.5f / dens,
-                hw = max(mainWidth * sx * 0.5f / dens, safeHalfFloor),
-                hh = max(mainHeight * sy * 0.5f / dens, safeHalfFloor),
-                r = max(0f, r * min(sx, sy) / dens),
-                k = 0f,
-                w0 = mainWidth / dens,
-                h0 = mainHeight / dens,
-            )
-            val pCount = min(mergeBuf.partnerCount, GlassMergeMax)
-            for (i in 0 until pCount) {
-                val pl = mergeBuf.pLeft[i]
-                val pt = mergeBuf.pTop[i]
-                val pr = mergeBuf.pRight[i]
-                val pb = mergeBuf.pBottom[i]
-                val pw = max(0f, pr - pl)
-                val ph = max(0f, pb - pt)
-                val pHalfMin = min(pw, ph) * 0.5f
-                out.addShape(
-                    cx = (pl + pr) * 0.5f / dens,
-                    cy = (pt + pb) * 0.5f / dens,
-                    hw = max(pw * 0.5f / dens, safeHalfFloor),
-                    hh = max(ph * 0.5f / dens, safeHalfFloor),
-                    r = mergeBuf.pRadius[i].coerceIn(0f, pHalfMin) / dens,
-                    k = mergeBuf.pSmooth[i] / dens,
-                    w0 = pw / dens,
-                    h0 = ph / dens,
-                )
-            }
-        } else {
-            val m = merge?.invoke()
-            val mainLeft: Float
-            val mainTop: Float
-            val mainRight: Float
-            val mainBottom: Float
-            if (m != null) {
-                val s = m.shape
-                mainLeft = s.left
-                mainTop = s.top
-                mainRight = s.right
-                mainBottom = s.bottom
-            } else {
-                mainLeft = 0f
-                mainTop = 0f
-                mainRight = full.width
-                mainBottom = full.height
-            }
-            mainWidth = max(0f, mainRight - mainLeft)
-            mainHeight = max(0f, mainBottom - mainTop)
-            val halfMin = min(mainWidth, mainHeight) * 0.5f
-            val rawR = cornerRadiusPx?.invoke() ?: if (hasCornerRadius) cornerRadiusDp * dens else halfMin
-            val r = rawR.coerceIn(0f, halfMin)
-            out.addShape(
-                cx = (mainLeft + mainRight) * 0.5f / dens,
-                cy = (mainTop + mainBottom) * 0.5f / dens,
-                hw = max(mainWidth * sx * 0.5f / dens, safeHalfFloor),
-                hh = max(mainHeight * sy * 0.5f / dens, safeHalfFloor),
-                r = max(0f, r * min(sx, sy) / dens),
-                k = 0f,
-                w0 = mainWidth / dens,
-                h0 = mainHeight / dens,
-            )
-            val partners = m?.partners
-            if (partners != null) {
-                val limit = min(partners.size, GlassMergeMax)
-                for (i in 0 until limit) {
-                    val p = partners[i]
-                    val pr = p.rect
-                    val pw = max(0f, pr.width)
-                    val ph = max(0f, pr.height)
-                    val pHalfMin = min(pw, ph) * 0.5f
-                    out.addShape(
-                        cx = (pr.left + pr.right) * 0.5f / dens,
-                        cy = (pr.top + pr.bottom) * 0.5f / dens,
-                        hw = max(pw * 0.5f / dens, safeHalfFloor),
-                        hh = max(ph * 0.5f / dens, safeHalfFloor),
-                        r = p.radius.coerceIn(0f, pHalfMin) / dens,
-                        k = p.smooth / dens,
-                        w0 = pw / dens,
-                        h0 = ph / dens,
-                    )
-                }
-            }
-        }
-        out.style = currentGlass.style
-        out.dark = dark?.invoke() ?: currentThemeDark
-        out.darkAmount = computeDarkAmount()
-        out.tint = currentGlass.tint
-        out.adaptive = currentGlass.adaptive && darkAmount == null && dark == null
-        val shortSide = min(mainWidth, mainHeight) / dens
-        val currentGlow = glow
-        if (currentGlow != null) {
-            currentGlow.fillFrame(shortSide, dens, out)
-        } else {
-            out.pressOn = false
-        }
-        out.alpha = alpha()
-        out.shadow = shadow() * shadowScale()
-        val h = hold?.invoke()
-        if (h != null) {
-            out.hasHold = true
-            out.holdLeft = h.left / dens
-            out.holdTop = h.top / dens
-            out.holdRight = h.right / dens
-            out.holdBottom = h.bottom / dens
-        } else {
-            out.hasHold = false
-        }
-        out.freezeBackdrop = freezeBackdrop?.invoke() == true
-        val rs = recipeSide?.invoke()
-        if (rs != null) {
-            out.hasRecipeSide = true
-            out.recipeSide = rs / dens
-        } else {
-            out.hasRecipeSide = false
-        }
-        val hrs = holdRecipeSide?.invoke()
-        if (hrs != null) {
-            out.hasHoldRecipeSide = true
-            out.holdRecipeSide = hrs / dens
-        } else {
-            out.hasHoldRecipeSide = false
-        }
-        out.recipeThick = recipeThick?.invoke() ?: 1f
-    }
 
     // 线程着色器池只保留标记，不能通过最后一次直绘的节点持有整个窗口。
     private val solidOwner = Any()
@@ -713,10 +378,7 @@ private class LiquidGlassNode(
     private var localPyramidBaker: PlatformPyramidBaker? = null
     private var localPyramidBaked = false
     private var steadyFinishRaster: PlatformBackdropRaster? = null
-    private var cropShiftLayer: GraphicsLayer? = null
     private var steadyFinishBaked = false
-    private var steadyFinishClipX0 = 0
-    private var steadyFinishClipY0 = 0
     private var steadyFinishW = 0
     private var steadyFinishH = 0
 
@@ -815,13 +477,6 @@ private class LiquidGlassNode(
     private var hasBaseDark = false
     private var baseDark = false
 
-    private fun collectPairMotionKey(coords: LayoutCoordinates, out: MotionKeyBuffer): Boolean {
-        out.clear()
-        if (!page.collectMotionKey(coords, out)) return false
-        if (face !== page && !face.collectMotionKey(coords, out)) return false
-        return true
-    }
-
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         if (!page.isCoordinatesDependent && !face.isCoordinatesDependent) return
         val next = coordinates.positionInWindow()
@@ -838,7 +493,8 @@ private class LiquidGlassNode(
         // 刚体运动：玻璃和它取样的来源在同一个移动的页里（侧推、缩放），相对位置没变，画出来一模一样。
         // 不重录：外面那层的页面缓存（离屏纹理）保持有效，这块玻璃的几个离屏 pass 一个都不用重跑
         if (!culled) {
-            if (collectPairMotionKey(coordinates, relScratch)) {
+            relScratch.clear()
+            if (page.collectMotionKey(coordinates, relScratch) && face.collectMotionKey(coordinates, relScratch)) {
                 if (hasRelKey && relKey.matches(relScratch)) return
                 relKey.copyFrom(relScratch)
                 hasRelKey = true
@@ -884,7 +540,7 @@ private class LiquidGlassNode(
         }
         val dens = density
         val f = frameBuf
-        populateFrame(f, size, dens)
+        fillFrame(f, size, dens)
         // 单块毛玻璃没有折射或融合，完整模式下也能直接绘制模糊背景。
         val legacy = legacyFrostedGlass || (usesGlsl && f.style == MochiGlassStyle.Frosted && f.shapeCount == 1)
         if (lastGlsl != usesGlsl || lastLegacy != legacy || lastGlBlur != glFrostedBlur) {
@@ -931,13 +587,9 @@ private class LiquidGlassNode(
         val coords = requireLayoutCoordinates()
         val d = obtainDensity(dens, fontScale)
 
-        var preResolvedShared: MochiLayerBackdrop? = null
-        var sharedPreResolved = false
-        var cachedSharedRel = Offset.Unspecified
-
         // 出屏剔除：整块（含投影）在窗口外时一个 pass 都不跑；移回来时 onGloballyPositioned 会按窗口位置补画
         if (face.isCoordinatesDependent) {
-            val root = obtainRootView()
+            val root = view.rootView
             val pos = coords.positionInWindow()
             hasPosition = true
             posX = pos.x
@@ -954,28 +606,8 @@ private class LiquidGlassNode(
                 unregisterShared(context)
                 return
             }
-            val sc = face.resolveSharedBackdrop(coords)
-            preResolvedShared = sc
-            sharedPreResolved = true
-            if (sc != null && page === sc && face === sc) {
-                val rel = sc.sampleOffset(coords)
-                cachedSharedRel = rel
-                if (rel != Offset.Unspecified) {
-                    relKey.setSingleLong(rel.packedValue)
-                    hasRelKey = true
-                } else {
-                    hasRelKey = false
-                }
-            } else if (sc != null && page === face && face is UnderTintBackdrop && (face as UnderTintBackdrop).base === sc) {
-                val rel = sc.sampleOffset(coords)
-                cachedSharedRel = rel
-                if (rel != Offset.Unspecified) {
-                    relKey.setTwoLongs((face as UnderTintBackdrop).tint().value.toLong(), rel.packedValue)
-                    hasRelKey = true
-                } else {
-                    hasRelKey = false
-                }
-            } else if (collectPairMotionKey(coords, relScratch)) {
+            relScratch.clear()
+            if (page.collectMotionKey(coords, relScratch) && face.collectMotionKey(coords, relScratch)) {
                 relKey.copyFrom(relScratch)
                 hasRelKey = true
             } else {
@@ -1028,15 +660,6 @@ private class LiquidGlassNode(
         val fy0 = y0 - reach
         val finW = ceil((x1 - x0 + reach * 2f) * finishDens).toInt().coerceAtLeast(1)
         val finH = ceil((y1 - y0 + reach * 2f) * finishDens).toInt().coerceAtLeast(1)
-        val effShOpacity = f.shadow.coerceIn(0f, 1f) * recipe.shadowOpacity
-        val hasOuterShadow = effShOpacity > 0.0005f
-        val needL = if (hasOuterShadow) 2f * recipe.shadowRadius + 2f else 2f
-        val needT = if (hasOuterShadow) max(2f, 2f * recipe.shadowRadius - LiquidRecipe.ShadowOffsetY + 2f) else 2f
-        val needB = if (hasOuterShadow) LiquidRecipe.ShadowOffsetY + 2f * recipe.shadowRadius + 2f else 2f
-        val clipX0 = floor((reach - needL) * finishDens).toInt().coerceIn(0, finW)
-        val clipY0 = floor((reach - needT) * finishDens).toInt().coerceIn(0, finH)
-        val clipX1 = ceil((x1 - x0 + reach + needL) * finishDens).toInt().coerceIn(clipX0, finW)
-        val clipY1 = ceil((y1 - y0 + reach + needB) * finishDens).toInt().coerceIn(clipY0, finH)
         // 按 64px 分桶按需分配，避免按钮展开为大面板/菜单的首帧直接开出巨型 FBO
         val allocFinW = bucket64(finW)
         val allocFinH = bucket64(finH)
@@ -1056,7 +679,7 @@ private class LiquidGlassNode(
             if (legacy) {
                 frosted.draw(this, f, recipe, solid = solidBg!!)
             } else {
-                drawSolidFastPath(f, recipe, count, dens, fx0, fy0, finW, finH, clipX0, clipY0, clipX1, clipY1, solidBg!!)
+                drawSolidFastPath(f, recipe, count, dens, fx0, fy0, finW, finH, solidBg!!)
             }
             lastMode = ModeSolid
             updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
@@ -1099,12 +722,11 @@ private class LiquidGlassNode(
         val rawEndX = hx1 + margin
         val rawEndY = hy1 + margin
 
-        val sharedCandidate = if (sharedPreResolved) preResolvedShared else face.resolveSharedBackdrop(coords)
-        val sharedFrost = legacy && glFrostedBlur && (isFrozen || sharedCandidate != null)
+        val sharedFrost = legacy && glFrostedBlur && (isFrozen || face.resolveSharedBackdrop(coords) != null)
         if (mode == ModeFrosted && !sharedFrost) {
             hasLastFrozenTheme = false
             unregisterPyramidOnly(context)
-            val frostedShared = sharedCandidate
+            val frostedShared = face.resolveSharedBackdrop(coords)
             sharedConsumer.frozen = isFrozen
             if (registeredDirect !== frostedShared) {
                 registeredDirect?.unregisterDirectConsumer(sharedConsumer)
@@ -1171,7 +793,7 @@ private class LiquidGlassNode(
             val frostedUnderTint = face.resolveOuterUnderTint()
             drawFrostedFastPath(
                 f, recipe, count, d, coords, context, dens, myBs, low,
-                x0, y0, x1, y1, fx0, fy0, finW, finH, clipX0, clipY0, clipX1, clipY1, allocFinW, allocFinH,
+                x0, y0, x1, y1, fx0, fy0, finW, finH, allocFinW, allocFinH,
                 originX, originY, endX, endY, allocW, allocH, validW, validH, l0GeomSame,
                 frostedSource, frostedUnderTint, curSourceGen, curBgColor,
             )
@@ -1204,6 +826,7 @@ private class LiquidGlassNode(
             hasLastFrozenTheme = false
             lastFrozenBgColor = Color.Unspecified
         }
+        val sharedCandidate = face.resolveSharedBackdrop(coords)
         var useShared = false
         var useSharedAtlas = false
         var activeShared: MochiLayerBackdrop? = null
@@ -1229,7 +852,7 @@ private class LiquidGlassNode(
             if (srcCoords != null && sharedCandidate.graphicsLayer != null && srcCoords.size.width > 0 && srcCoords.size.height > 0) {
                 val srcW = sharedCandidate.effectiveSourceWidth(srcCoords.size.width.toFloat())
                 val srcH = sharedCandidate.effectiveSourceHeight(srcCoords.size.height.toFloat())
-                val rel = if (cachedSharedRel != Offset.Unspecified) cachedSharedRel else sharedCandidate.sampleOffset(coords)
+                val rel = sharedCandidate.sampleOffset(coords)
                 val roiL = rel.x + rawOriginX * dens
                 val roiT = rel.y + rawOriginY * dens
                 val roiR = rel.x + rawEndX * dens
@@ -1280,7 +903,7 @@ private class LiquidGlassNode(
                     val canUseWholeAtlas = when {
                         usesGlsl -> true
 
-                        !pyr.canProvideAtlas -> false
+                        pyr.atlasLayer == null -> false
 
                         combineLiquidPasses -> pyr.pyrAtlasW <= allocFinW && pyr.pyrAtlasH <= allocFinH
 
@@ -1563,7 +1186,7 @@ private class LiquidGlassNode(
             )
             val drawn = drawGlOutput(dens, fx0, fy0, finW, finH) { width, height, outputDensity ->
                 uniforms.applyCombined(shader, recipe, bs, maxLod, outputDensity, fx0, fy0, width.toFloat(), height.toFloat(), f)
-                drawGlGlass(input, shader.raw, width, height, epoch)
+                drawGlGlass(input, shader, width, height, epoch)
             }
             if (!drawn) frosted.draw(this, f, recipe)
             faceEffectReady = false
@@ -1603,9 +1226,7 @@ private class LiquidGlassNode(
             faceChanged = true
             fl.recordClipped(d, layoutDirection, IntSize(faceLayerW, faceLayerH)) {
                 if (useSharedAtlas) {
-                    if (activePyramid?.drawBakedAtlas(this) != true) {
-                        activePyramid?.ensureAtlasLayer(d, layoutDirection)?.let { drawLayer(it) }
-                    }
+                    activePyramid?.atlasLayer?.let { drawLayer(it) }
                 } else if (useShared && activePyramid?.drawCroppedBakedPyramid(this, bw, bh, maxLod, cropX0, cropY0) == true) {
                     // 共享金字塔已由平台单遍烘焙，直接按整数对齐子矩形拷贝局部图集，零级联回放
                 } else if (!useShared && localPyramidBaked) {
@@ -1647,24 +1268,23 @@ private class LiquidGlassNode(
                 fl.renderEffect = sh.renderEffect("content")
                 faceEffectReady = true
             }
-            val clipW = (clipX1 - clipX0).coerceAtLeast(1)
-            val clipH = (clipY1 - clipY0).coerceAtLeast(1)
-            val contentChanged = faceChanged || uniformsChanged || lastMode != ModeLiquid ||
-                steadyFinishClipX0 != clipX0 || steadyFinishClipY0 != clipY0 || steadyFinishW != clipW || steadyFinishH != clipH
-            renderOrBakeSteadyFinish(
-                layer = fl,
-                d = d,
-                context = context,
-                contentChanged = contentChanged,
-                low = low,
-                fx0 = fx0,
-                fy0 = fy0,
-                dens = dens,
-                clipX0 = clipX0,
-                clipY0 = clipY0,
-                clipX1 = clipX1,
-                clipY1 = clipY1,
-            )
+            val raster = steadyFinishRaster ?: PlatformBackdropRaster().also { steadyFinishRaster = it }
+            if (faceChanged || uniformsChanged || lastMode != ModeLiquid || steadyFinishW != finW || steadyFinishH != finH ||
+                !steadyFinishBaked
+            ) {
+                steadyFinishW = finW
+                steadyFinishH = finH
+                steadyFinishBaked = raster.record(this, fl, finW, finH)
+            }
+            if (steadyFinishBaked) {
+                translate(fx0 * dens, fy0 * dens) {
+                    clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) {
+                        raster.draw(this, finW.toFloat(), finH.toFloat())
+                    }
+                }
+            } else {
+                drawFinishLayer(fl, fx0, fy0, finW, finH, dens)
+            }
             lastMode = ModeLiquid
             updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
             return
@@ -1831,7 +1451,7 @@ private class LiquidGlassNode(
             out.renderEffect = sh.renderEffect("content")
             finishEffectReady = true
         }
-        drawFinishLayer(out, fx0, fy0, dens, clipX0, clipY0, clipX1, clipY1)
+        drawFinishLayer(out, fx0, fy0, finW, finH, dens)
         lastMode = ModeLiquid
         updateLumaRects(f, coords, dens, hMin, x0, y0, x1, y1)
     }
@@ -1970,10 +1590,6 @@ private class LiquidGlassNode(
         fy0: Float,
         finW: Int,
         finH: Int,
-        clipX0: Int,
-        clipY0: Int,
-        clipX1: Int,
-        clipY1: Int,
         solidBg: Color,
     ) {
         val ks = uniforms.scratch
@@ -2016,16 +1632,12 @@ private class LiquidGlassNode(
         finishEffectReady = false
         val brush = slot.brush.forBounds(this, 0f, 0f, finW.toFloat(), finH.toFloat())
             ?: return frosted.draw(this, f, recipe, solid = solidBg)
-        val cw = (clipX1 - clipX0).toFloat()
-        val ch = (clipY1 - clipY0).toFloat()
-        if (cw > 0f && ch > 0f) {
-            translate(fx0 * dens, fy0 * dens) {
-                drawRect(
-                    brush = brush,
-                    topLeft = Offset(clipX0.toFloat(), clipY0.toFloat()),
-                    size = Size(cw, ch),
-                )
-            }
+        translate(fx0 * dens, fy0 * dens) {
+            drawRect(
+                brush = brush,
+                topLeft = Offset.Zero,
+                size = Size(finW.toFloat(), finH.toFloat()),
+            )
         }
     }
 
@@ -2047,10 +1659,6 @@ private class LiquidGlassNode(
         fy0: Float,
         finW: Int,
         finH: Int,
-        clipX0: Int,
-        clipY0: Int,
-        clipX1: Int,
-        clipY1: Int,
         allocFinW: Int,
         allocFinH: Int,
         originX: Float,
@@ -2198,7 +1806,7 @@ private class LiquidGlassNode(
                     shader, recipe, outputDensity, fx0, fy0, width.toFloat(), height.toFloat(),
                     0f, 0f, 0f, faceOn = false, f = f, faceRes = 1f, solidBg = null,
                 )
-                drawGlGlass(l0, shader.raw, width, height, 0, if (needsGlBlur) blurRadiusPx else 0f)
+                drawGlGlass(l0, shader, width, height, 0, if (needsGlBlur) blurRadiusPx else 0f)
             }
             if (!drawn) frosted.draw(this, f, recipe)
             finishEffectReady = false
@@ -2269,83 +1877,22 @@ private class LiquidGlassNode(
             out.renderEffect = sh.renderEffect("content")
             finishEffectReady = true
         }
-        val clipW = (clipX1 - clipX0).coerceAtLeast(1)
-        val clipH = (clipY1 - clipY0).coerceAtLeast(1)
-        val contentChanged = outChanged || frostedUniformsChanged || lastMode != ModeFrosted ||
-            steadyFinishClipX0 != clipX0 || steadyFinishClipY0 != clipY0 || steadyFinishW != clipW || steadyFinishH != clipH
-        renderOrBakeSteadyFinish(
-            layer = out,
-            d = d,
-            context = context,
-            contentChanged = contentChanged,
-            low = low,
-            fx0 = fx0,
-            fy0 = fy0,
-            dens = dens,
-            clipX0 = clipX0,
-            clipY0 = clipY0,
-            clipX1 = clipX1,
-            clipY1 = clipY1,
-        )
-    }
-
-    private fun DrawScope.renderOrBakeSteadyFinish(
-        layer: GraphicsLayer,
-        d: Density,
-        context: GraphicsContext,
-        contentChanged: Boolean,
-        low: Boolean,
-        fx0: Float,
-        fy0: Float,
-        dens: Float,
-        clipX0: Int,
-        clipY0: Int,
-        clipX1: Int,
-        clipY1: Int,
-    ) {
-        if (clipX1 <= clipX0 || clipY1 <= clipY0) return
-        if (!bakesOffscreenSnapshots) {
-            drawFinishLayer(layer, fx0, fy0, dens, clipX0, clipY0, clipX1, clipY1)
-            return
-        }
-        if (low) {
-            steadyFinishBaked = false
-            drawFinishLayer(layer, fx0, fy0, dens, clipX0, clipY0, clipX1, clipY1)
-            return
-        }
-        val clipW = clipX1 - clipX0
-        val clipH = clipY1 - clipY0
         val raster = steadyFinishRaster ?: PlatformBackdropRaster().also { steadyFinishRaster = it }
-        if (contentChanged || !steadyFinishBaked) {
-            val sourceLayer = if (clipX0 == 0 && clipY0 == 0) {
-                layer
-            } else {
-                val shift = cropShiftLayer ?: context.createGraphicsLayer().also {
-                    it.clip = true
-                    it.compositingStrategy = LayerCompositingStrategy.Auto
-                    cropShiftLayer = it
-                }
-                shift.recordClipped(d, layoutDirection, IntSize(clipW, clipH)) {
-                    translate(-clipX0.toFloat(), -clipY0.toFloat()) {
-                        drawLayer(layer)
-                    }
-                }
-                shift
-            }
-            steadyFinishClipX0 = clipX0
-            steadyFinishClipY0 = clipY0
-            steadyFinishW = clipW
-            steadyFinishH = clipH
-            steadyFinishBaked = raster.record(this, sourceLayer, clipW, clipH)
+        if (outChanged || frostedUniformsChanged || lastMode != ModeFrosted || steadyFinishW != finW || steadyFinishH != finH ||
+            !steadyFinishBaked
+        ) {
+            steadyFinishW = finW
+            steadyFinishH = finH
+            steadyFinishBaked = raster.record(this, out, finW, finH)
         }
         if (steadyFinishBaked) {
-            translate(fx0 * dens + clipX0.toFloat(), fy0 * dens + clipY0.toFloat()) {
-                clipRect(0f, 0f, clipW.toFloat(), clipH.toFloat()) {
-                    raster.draw(this, clipW.toFloat(), clipH.toFloat())
+            translate(fx0 * dens, fy0 * dens) {
+                clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) {
+                    raster.draw(this, finW.toFloat(), finH.toFloat())
                 }
             }
         } else {
-            drawFinishLayer(layer, fx0, fy0, dens, clipX0, clipY0, clipX1, clipY1)
+            drawFinishLayer(out, fx0, fy0, finW, finH, dens)
         }
     }
 
@@ -2374,20 +1921,10 @@ private class LiquidGlassNode(
         return drawn
     }
 
-    private fun DrawScope.drawFinishLayer(
-        out: GraphicsLayer,
-        fx0: Float,
-        fy0: Float,
-        dens: Float,
-        clipX0: Int,
-        clipY0: Int,
-        clipX1: Int,
-        clipY1: Int,
-    ) {
-        if (clipX1 <= clipX0 || clipY1 <= clipY0) return
+    private fun DrawScope.drawFinishLayer(out: GraphicsLayer, fx0: Float, fy0: Float, finW: Int, finH: Int, dens: Float) {
         translate(fx0 * dens, fy0 * dens) {
-            // Skia 端已由 LiquidAtlasBounds 平铺滤镜反向请求完整输入图集，此处严格裁剪到非零有效像素外包框，杜绝着色器在无投影空白外扩区空跑
-            clipRect(clipX0.toFloat(), clipY0.toFloat(), clipX1.toFloat(), clipY1.toFloat()) { drawLayer(out) }
+            // Skia 端已由 LiquidAtlasBounds 平铺滤镜反向请求完整输入图集，此处严格裁剪到 finW×finH，杜绝着色器在不可见外扩区空跑
+            clipRect(0f, 0f, finW.toFloat(), finH.toFloat()) { drawLayer(out) }
         }
     }
 
@@ -2640,7 +2177,7 @@ private class LiquidGlassNode(
             boundsBottom = size.height / dens
             return
         }
-        val root = obtainRootView()
+        val root = view.rootView
         if (!hasPosition) {
             val p = requireLayoutCoordinates().positionInWindow()
             hasPosition = true
@@ -2794,8 +2331,6 @@ private class LiquidGlassNode(
         culled = false
         adaptJob?.cancel()
         adaptJob = null
-        cachedRootOwner = null
-        cachedRootView = null
         hasLumaRects = false
         sampler?.luma = null
         val context = requireGraphicsContext()
@@ -2803,12 +2338,8 @@ private class LiquidGlassNode(
         steadyFinishRaster?.release()
         steadyFinishRaster = null
         steadyFinishBaked = false
-        steadyFinishClipX0 = 0
-        steadyFinishClipY0 = 0
         steadyFinishW = 0
         steadyFinishH = 0
-        cropShiftLayer?.let { context.releaseGraphicsLayer(it) }
-        cropShiftLayer = null
         canvas?.let { context.releaseGraphicsLayer(it) }
         faceLayer?.let { context.releaseGraphicsLayer(it) }
         finishLayer?.let { context.releaseGraphicsLayer(it) }

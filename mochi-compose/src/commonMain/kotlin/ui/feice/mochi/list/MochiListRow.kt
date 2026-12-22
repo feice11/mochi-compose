@@ -20,14 +20,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.FocusEventModifierNode
-import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -36,39 +36,28 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.KeyInputModifierNode
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.PointerInputEventHandler
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.SemanticsModifierNode
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.node.invalidateSemantics
-import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -99,7 +88,6 @@ import ui.feice.mochi.basic.parts.LocalDisabledAlphaApplied
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.basic.platform.compactPlatformTextStyle
 import ui.feice.mochi.shape.ConcentricTop
-import ui.feice.mochi.shape.FocusOutlineBuilder
 import ui.feice.mochi.shape.LocalMochiPreviewOnly
 import ui.feice.mochi.shape.MochiContinuity
 import ui.feice.mochi.shape.mochiConcentricPoint
@@ -280,8 +268,9 @@ internal fun ListRowImpl(
     val previewOnly = LocalMochiPreviewOnly.current
     val clickable = onClick != null && enabled && !previewOnly
     val scope = if (clickable && !host) rememberCoroutineScope() else null
-    val controller = remember { RowTapController(ownInfo) }
-    controller.bind(info, inSection, scope, onClick)
+    val handleTap by rememberUpdatedState {
+        onClick?.invoke()
+    }
     val alpha = if (enabled) 1f else MochiDefaults.DisabledAlpha
     val capHeight = if (chevron) rememberCapBand(body).capHeight else 0f
     val hasSupporting = subtitle != null || status != null
@@ -296,13 +285,12 @@ internal fun ListRowImpl(
     // 展开行里的子行：跟着展开 / 收起淡入淡出（见 MochiListDisclosure）
     val disclosureFade = LocalListDisclosureFade.current
     val titleColor = (if (destructive) colors.destructive else colors.content).copy(alpha = alpha)
-    val measurePolicy = remember(info, minHeight) { listRowMeasurePolicy(info, minHeight) }
     Layout(
         modifier = modifier
             .layoutId(info)
             .fillMaxWidth()
             .then(if (disclosureFade != null) Modifier.graphicsLayer { this.alpha = disclosureFade() } else Modifier)
-            .then(if (clickable && !host) RowHighlightElement(info, colors.highlight) else Modifier)
+            .then(if (clickable && !host) Modifier.drawRowHighlight(info, colors.highlight) else Modifier)
             .rowTapAndSemantics(
                 host = host,
                 clickable = clickable,
@@ -311,7 +299,10 @@ internal fun ListRowImpl(
                 selected = selected,
                 toggleableState = toggleableState,
                 role = role,
-                controller = controller,
+                inSection = inSection,
+                scope = scope,
+                info = info,
+                onTap = { handleTap() },
             ),
         content = {
             Row(Modifier.layoutId(ListRowSlot.Main), verticalAlignment = Alignment.CenterVertically) {
@@ -456,89 +447,86 @@ internal fun ListRowImpl(
                 )
             }
         },
-        measurePolicy = measurePolicy,
-    )
-}
-
-private fun listRowMeasurePolicy(info: ListItemInfo, minHeight: Dp): MeasurePolicy = MeasurePolicy { measurables, constraints ->
-    val width = constraints.maxWidth
-    val loose = constraints.copy(minWidth = 0, minHeight = 0)
-    val tailCount = measurables.size - 1
-    var tailP0: Placeable? = null
-    var tailP1: Placeable? = null
-    var tailS0: ListRowSlot? = null
-    var tailS1: ListRowSlot? = null
-    val extraTailPlaceables = if (tailCount > 2) arrayOfNulls<Placeable>(tailCount) else null
-    val extraTailSlots = if (tailCount > 2) arrayOfNulls<ListRowSlot>(tailCount) else null
-    // 每一行都自己带上下留白，卡片不给首末行另外加；分隔线跟文字起点，右端到卡片边
-    info.ownsVerticalInsets = true
-    info.controlBaseEnd = -1
-    info.end = 0.dp
-    val start = MochiListDefaults.RowPadding.roundToPx()
-    val end = MochiListDefaults.RowPadding.roundToPx()
-    val gap = TailGap.roundToPx()
-    var tailWidth = if (tailCount > 1) gap * (tailCount - 1) else 0
-    var tallestTail = 0
-    for (i in 0 until tailCount) {
-        val m = measurables[i + 1]
-        val p = m.measure(loose)
-        val slot = m.layoutId as ListRowSlot
-        if (extraTailPlaceables != null) {
-            extraTailPlaceables[i] = p
-            extraTailSlots!![i] = slot
-        } else if (i == 0) {
-            tailP0 = p
-            tailS0 = slot
-        } else {
-            tailP1 = p
-            tailS1 = slot
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val tailCount = measurables.size - 1
+        var tailP0: Placeable? = null
+        var tailP1: Placeable? = null
+        var tailS0: ListRowSlot? = null
+        var tailS1: ListRowSlot? = null
+        val extraTailPlaceables = if (tailCount > 2) arrayOfNulls<Placeable>(tailCount) else null
+        val extraTailSlots = if (tailCount > 2) arrayOfNulls<ListRowSlot>(tailCount) else null
+        // 每一行都自己带上下留白，卡片不给首末行另外加；分隔线跟文字起点，右端到卡片边
+        info.ownsVerticalInsets = true
+        info.controlBaseEnd = -1
+        info.end = 0.dp
+        val start = MochiListDefaults.RowPadding.roundToPx()
+        val end = MochiListDefaults.RowPadding.roundToPx()
+        val gap = TailGap.roundToPx()
+        var tailWidth = if (tailCount > 1) gap * (tailCount - 1) else 0
+        var tallestTail = 0
+        for (i in 0 until tailCount) {
+            val m = measurables[i + 1]
+            val p = m.measure(loose)
+            val slot = m.layoutId as ListRowSlot
+            if (extraTailPlaceables != null) {
+                extraTailPlaceables[i] = p
+                extraTailSlots!![i] = slot
+            } else if (i == 0) {
+                tailP0 = p
+                tailS0 = slot
+            } else {
+                tailP1 = p
+                tailS1 = slot
+            }
+            tailWidth += p.width
+            if (p.height > tallestTail) tallestTail = p.height
         }
-        tailWidth += p.width
-        if (p.height > tallestTail) tallestTail = p.height
-    }
-    val mainGap = if (tailCount == 0) 0 else MainToTailGap.roundToPx()
-    val available = (width - start - end - tailWidth - mainGap).coerceAtLeast(0)
-    val main = measurables[0].measure(loose.copy(minWidth = available, maxWidth = available))
-    val vertical = MochiListDefaults.RowVerticalPadding.roundToPx()
-    val height = constraints.constrainHeight(maxOf(minHeight.roundToPx(), main.height + vertical * 2, tallestTail + vertical))
-    val mainY = (height - main.height) / 2f
+        val mainGap = if (tailCount == 0) 0 else MainToTailGap.roundToPx()
+        val available = (width - start - end - tailWidth - mainGap).coerceAtLeast(0)
+        val main = measurables[0].measure(loose.copy(minWidth = available, maxWidth = available))
+        val vertical = MochiListDefaults.RowVerticalPadding.roundToPx()
+        val height = constraints.constrainHeight(maxOf(minHeight.roundToPx(), main.height + vertical * 2, tallestTail + vertical))
+        val mainY = (height - main.height) / 2f
 
-    layout(width, height) {
-        val contentY = info.contentCenterOffset()
-        main.placeRelative(start, (mainY + contentY).roundToInt())
-        if (tailCount > 0) {
-            // 基线 / 墨迹中心这些对齐线只在摆放时读，测量时不读：懒加载列表预取时只测量不摆放，
-            // 这时读一个有子节点的 placeable 的对齐线会把还没挂上的子树提前摆放，Compose 1.10+ 会崩（LayoutNode not found in RectList）
-            val baseline = main[FirstBaseline].takeIf { it != AlignmentLine.Unspecified }?.let { mainY + it }
-            var x = width - end - tailWidth
-            for (i in 0 until tailCount) {
-                val p = when {
-                    extraTailPlaceables != null -> extraTailPlaceables[i]!!
-                    i == 0 -> tailP0!!
-                    else -> tailP1!!
-                }
-                val slot = when {
-                    extraTailSlots != null -> extraTailSlots[i]!!
-                    i == 0 -> tailS0!!
-                    else -> tailS1!!
-                }
-                val centered = (height - p.height) / 2f
-                // 值和标题共用基线；导航 / 选中 / 加载这些符号按墨迹中心在整行居中
-                val y = when (slot) {
-                    ListRowSlot.Value -> {
-                        val valueBaseline = p[FirstBaseline]
-                        if (baseline != null && valueBaseline != AlignmentLine.Unspecified) baseline - valueBaseline else centered
+        layout(width, height) {
+            val contentY = info.contentCenterOffset()
+            main.placeRelative(start, (mainY + contentY).roundToInt())
+            if (tailCount > 0) {
+                // 基线 / 墨迹中心这些对齐线只在摆放时读，测量时不读：懒加载列表预取时只测量不摆放，
+                // 这时读一个有子节点的 placeable 的对齐线会把还没挂上的子树提前摆放，Compose 1.10+ 会崩（LayoutNode not found in RectList）
+                val baseline = main[FirstBaseline].takeIf { it != AlignmentLine.Unspecified }?.let { mainY + it }
+                var x = width - end - tailWidth
+                for (i in 0 until tailCount) {
+                    val p = when {
+                        extraTailPlaceables != null -> extraTailPlaceables[i]!!
+                        i == 0 -> tailP0!!
+                        else -> tailP1!!
                     }
-
-                    ListRowSlot.Indicator, ListRowSlot.Check, ListRowSlot.Chevron -> {
-                        val inkCenter = p[ConcentricTop]
-                        if (inkCenter != AlignmentLine.Unspecified) height / 2f - inkCenter else centered
+                    val slot = when {
+                        extraTailSlots != null -> extraTailSlots[i]!!
+                        i == 0 -> tailS0!!
+                        else -> tailS1!!
                     }
+                    val centered = (height - p.height) / 2f
+                    // 值和标题共用基线；导航 / 选中 / 加载这些符号按墨迹中心在整行居中
+                    val y = when (slot) {
+                        ListRowSlot.Value -> {
+                            val valueBaseline = p[FirstBaseline]
+                            if (baseline != null && valueBaseline != AlignmentLine.Unspecified) baseline - valueBaseline else centered
+                        }
 
-                    else -> centered
+                        ListRowSlot.Indicator, ListRowSlot.Check, ListRowSlot.Chevron -> {
+                            val inkCenter = p[ConcentricTop]
+                            if (inkCenter != AlignmentLine.Unspecified) height / 2f - inkCenter else centered
+                        }
+
+                        else -> centered
+                    }
+                    p.placeRelative(x.coerceAtLeast(0), (y + contentY).roundToInt())
+                    x += p.width + gap
                 }
-                p.placeRelative(x.coerceAtLeast(0), (y + contentY).roundToInt())
-                x += p.width + gap
             }
         }
     }
@@ -572,8 +560,9 @@ public fun MochiListButton(
     val previewOnly = LocalMochiPreviewOnly.current
     val clickable = !previewOnly
     val scope = if (!clickable || host) null else rememberCoroutineScope()
-    val controller = remember { RowTapController(ownInfo) }
-    controller.bind(info, inSection, scope, onClick)
+    val handleTap by rememberUpdatedState {
+        onClick()
+    }
     val disclosureFade = LocalListDisclosureFade.current
     val textStyle = if (centered) remember(body) { body.copy(textAlign = TextAlign.Center) } else body
     Box(
@@ -582,7 +571,7 @@ public fun MochiListButton(
             .fillMaxWidth()
             .defaultMinSize(minHeight = minHeight)
             .then(if (disclosureFade != null) Modifier.graphicsLayer { this.alpha = disclosureFade() } else Modifier)
-            .then(if (host || !clickable) Modifier else RowHighlightElement(info, colors.highlight))
+            .then(if (host || !clickable) Modifier else Modifier.drawRowHighlight(info, colors.highlight))
             .rowTapAndSemantics(
                 host = host,
                 clickable = clickable,
@@ -591,7 +580,10 @@ public fun MochiListButton(
                 selected = null,
                 toggleableState = null,
                 role = null,
-                controller = controller,
+                inSection = inSection,
+                scope = scope,
+                info = info,
+                onTap = { handleTap() },
             )
             .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = MochiListDefaults.RowVerticalPadding),
         contentAlignment = if (centered) Alignment.Center else Alignment.CenterStart,
@@ -613,292 +605,68 @@ public fun MochiListButton(
 
 private fun Modifier.disabledAlpha(alpha: Float): Modifier = if (alpha < 1f) graphicsLayer { this.alpha = alpha } else this
 
-private data class RowHighlightElement(val info: ListItemInfo, val highlightColor: Color) : ModifierNodeElement<RowHighlightNode>() {
-    override fun create(): RowHighlightNode = RowHighlightNode(info, highlightColor)
-
-    override fun update(node: RowHighlightNode) {
-        if (node.info !== info || node.highlightColor != highlightColor) {
-            node.info = info
-            node.highlightColor = highlightColor
-            node.invalidateDraw()
-        }
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "drawRowHighlight"
-    }
-}
-
-private class RowHighlightNode(var info: ListItemInfo, var highlightColor: Color) :
-    Modifier.Node(),
-    DrawModifierNode {
-    override val shouldAutoInvalidate: Boolean get() = false
-
-    private var cachedTop = false
-    private var cachedBottom = false
-    private var cachedW = -1f
-    private var cachedH = -1f
-    private var cachedDir: LayoutDirection? = null
-    private var cachedDensity = Float.NaN
-    private var cachedOutline: Outline? = null
-
-    override fun ContentDrawScope.draw() {
+private fun Modifier.drawRowHighlight(info: ListItemInfo, highlightColor: Color): Modifier = drawWithCache {
+    val r = MochiListDefaults.SectionCorner
+    var cachedTop = false
+    var cachedBottom = false
+    var cachedW = -1f
+    var cachedH = -1f
+    var cachedOutline: Outline? = null
+    onDrawBehind {
         val a = info.pressValue
         if (a > 0f) {
             val h = size.height + info.extraTop + info.extraBottom
             if (info.roundTop || info.roundBottom) {
+                // 首末行的高亮按卡片圆角画：不依赖卡片的按需裁切，任何情况下都不会露出直角
                 if (cachedOutline == null ||
                     cachedTop != info.roundTop ||
                     cachedBottom != info.roundBottom ||
                     cachedW != size.width ||
-                    cachedH != h ||
-                    cachedDir != layoutDirection ||
-                    cachedDensity != density
+                    cachedH != h
                 ) {
                     cachedTop = info.roundTop
                     cachedBottom = info.roundBottom
                     cachedW = size.width
                     cachedH = h
-                    cachedDir = layoutDirection
-                    cachedDensity = density
-                    val r = MochiListDefaults.SectionCorner
                     val t = if (cachedTop) r else 0.dp
                     val b = if (cachedBottom) r else 0.dp
                     cachedOutline = ContinuousRoundedRectangle(t, t, b, b, MochiContinuity)
                         .createOutline(Size(size.width, h), layoutDirection, this)
                 }
-                val outline = cachedOutline
-                if (outline != null) {
-                    translate(0f, -info.extraTop) { drawOutline(outline, highlightColor, alpha = a) }
-                }
+                translate(0f, -info.extraTop) { drawOutline(cachedOutline, highlightColor, alpha = a) }
             } else {
                 drawRect(highlightColor, Offset(0f, -info.extraTop), Size(size.width, h), alpha = a)
             }
         }
-        drawContent()
     }
 }
 
-@Stable
-private class RowTapController(initialInfo: ListItemInfo) {
-    var info: ListItemInfo = initialInfo
-    var inSection: Boolean = false
-    var scope: CoroutineScope? = null
-    var onClick: (() -> Unit)? = null
-
-    fun bind(nextInfo: ListItemInfo, nextInSection: Boolean, nextScope: CoroutineScope?, nextOnClick: (() -> Unit)?) {
-        if (this.info !== nextInfo && this.info.activeKey != null) {
-            this.info.clearPress()
-        }
-        this.info = nextInfo
-        this.inSection = nextInSection
-        this.scope = nextScope
-        this.onClick = nextOnClick
+private fun Modifier.rowFocusRing(info: ListItemInfo, inSection: Boolean): Modifier = mochiFocusRing { strokePx, insetPx ->
+    val delta = insetPx + strokePx / 2f
+    val totalH = size.height + info.extraTop + info.extraBottom
+    val innerW = (size.width - 2f * delta).coerceAtLeast(0f)
+    val innerH = (totalH - 2f * delta).coerceAtLeast(0f)
+    if (innerW <= 0f || innerH <= 0f) return@mochiFocusRing null
+    val outerTop = when {
+        !inSection -> 12.dp.toPx()
+        info.roundTop -> MochiListDefaults.SectionCorner.toPx()
+        else -> 0f
     }
-
-    val onTapLambda: () -> Unit = {
-        onClick?.invoke()
+    val outerBottom = when {
+        !inSection -> 12.dp.toPx()
+        info.roundBottom -> MochiListDefaults.SectionCorner.toPx()
+        else -> 0f
     }
-
-    val focusOutlineBuilder: FocusOutlineBuilder = { strokePx, insetPx ->
-        val curInfo = info
-        val delta = insetPx + strokePx / 2f
-        val totalH = size.height + curInfo.extraTop + curInfo.extraBottom
-        val innerW = (size.width - 2f * delta).coerceAtLeast(0f)
-        val innerH = (totalH - 2f * delta).coerceAtLeast(0f)
-        if (innerW <= 0f || innerH <= 0f) {
-            null
-        } else {
-            val outerTop = when {
-                !inSection -> 12.dp.toPx()
-                curInfo.roundTop -> MochiListDefaults.SectionCorner.toPx()
-                else -> 0f
-            }
-            val outerBottom = when {
-                !inSection -> 12.dp.toPx()
-                curInfo.roundBottom -> MochiListDefaults.SectionCorner.toPx()
-                else -> 0f
-            }
-            val topR = if (outerTop > 0f) (outerTop - delta).coerceAtLeast(2.dp.toPx()) else 0f
-            val bottomR = if (outerBottom > 0f) (outerBottom - delta).coerceAtLeast(2.dp.toPx()) else 0f
-            val outline = MochiContinuity.createRoundedRectangleOutline(
-                Size(innerW, innerH),
-                topLeft = topR,
-                topRight = topR,
-                bottomRight = bottomR,
-                bottomLeft = bottomR,
-            )
-            Offset(delta, -curInfo.extraTop + delta) to outline
-        }
-    }
-
-    val pointerHandler: PointerInputEventHandler = PointerInputEventHandler {
-        try {
-            detectTapGestures(
-                onPress = {
-                    val curInfo = info
-                    val curScope = scope ?: return@detectTapGestures
-                    val highlight = curInfo.press
-                    // 等滚动手势有机会接管，避免划过列表时闪一下。
-                    val lit = curScope.launch {
-                        delay(HighlightDelayMillis)
-                        highlight.snapTo(1f)
-                    }
-                    val released = try {
-                        tryAwaitRelease()
-                    } finally {
-                        lit.cancel()
-                    }
-                    if (released) highlight.snapTo(1f)
-                    curScope.launch {
-                        highlight.animateTo(0f, MochiMotionTokens.highlightFade(released))
-                    }
-                },
-                onTap = { onClick?.invoke() },
-            )
-        } finally {
-            info.clearPress()
-        }
-    }
-}
-
-private data class RowKeyFocusSemanticsElement(
-    val controller: RowTapController?,
-    val clickable: Boolean,
-    val enabled: Boolean,
-    val checked: Boolean,
-    val selected: Boolean?,
-    val toggleableState: ToggleableState?,
-    val effectiveRole: Role,
-    val explicitSemantics: Boolean,
-) : ModifierNodeElement<RowKeyFocusSemanticsNode>() {
-    override fun create(): RowKeyFocusSemanticsNode = RowKeyFocusSemanticsNode(
-        controller = controller,
-        rowClickable = clickable,
-        rowEnabled = enabled,
-        rowChecked = checked,
-        rowSelected = selected,
-        rowToggleableState = toggleableState,
-        rowRole = effectiveRole,
-        rowExplicitSemantics = explicitSemantics,
+    val topR = if (outerTop > 0f) (outerTop - delta).coerceAtLeast(2.dp.toPx()) else 0f
+    val bottomR = if (outerBottom > 0f) (outerBottom - delta).coerceAtLeast(2.dp.toPx()) else 0f
+    val outline = MochiContinuity.createRoundedRectangleOutline(
+        Size(innerW, innerH),
+        topLeft = topR,
+        topRight = topR,
+        bottomRight = bottomR,
+        bottomLeft = bottomR,
     )
-
-    override fun update(node: RowKeyFocusSemanticsNode) {
-        val semanticsChanged = node.rowClickable != clickable ||
-            node.rowEnabled != enabled ||
-            node.rowChecked != checked ||
-            node.rowSelected != selected ||
-            node.rowToggleableState != toggleableState ||
-            node.rowRole != effectiveRole ||
-            node.rowExplicitSemantics != explicitSemantics
-        node.controller = controller
-        node.rowClickable = clickable
-        node.rowEnabled = enabled
-        node.rowChecked = checked
-        node.rowSelected = selected
-        node.rowToggleableState = toggleableState
-        node.rowRole = effectiveRole
-        node.rowExplicitSemantics = explicitSemantics
-        if (semanticsChanged) {
-            node.invalidateSemantics()
-        }
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "rowKeyFocusSemantics"
-    }
-}
-
-private class RowKeyFocusSemanticsNode(
-    var controller: RowTapController?,
-    var rowClickable: Boolean,
-    var rowEnabled: Boolean,
-    var rowChecked: Boolean,
-    var rowSelected: Boolean?,
-    var rowToggleableState: ToggleableState?,
-    var rowRole: Role,
-    var rowExplicitSemantics: Boolean,
-) : Modifier.Node(),
-    FocusEventModifierNode,
-    KeyInputModifierNode,
-    SemanticsModifierNode {
-    override val shouldMergeDescendantSemantics: Boolean get() = true
-
-    override fun onFocusEvent(focusState: FocusState) {
-        if (!rowClickable) return
-        val ctrl = controller ?: return
-        val curInfo = ctrl.info
-        if (!focusState.isFocused && curInfo.activeKey != null) {
-            curInfo.activeKey = null
-            ctrl.scope?.launch {
-                curInfo.press.animateTo(0f, MochiMotionTokens.highlightFade(released = false))
-            }
-        }
-    }
-
-    override fun onPreKeyEvent(event: KeyEvent): Boolean = false
-
-    override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (!rowClickable) return false
-        val ctrl = controller ?: return false
-        val k = event.key
-        val isActivation = k == Key.Enter || k == Key.NumPadEnter || k == Key.Spacebar || k == Key.DirectionCenter
-        if (!isActivation || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) {
-            return false
-        }
-        val curInfo = ctrl.info
-        return when (event.type) {
-            KeyEventType.KeyDown -> {
-                if (curInfo.activeKey == null) {
-                    curInfo.activeKey = k
-                    ctrl.scope?.launch { curInfo.press.snapTo(1f) }
-                }
-                true
-            }
-
-            KeyEventType.KeyUp -> {
-                if (curInfo.activeKey == k) {
-                    curInfo.activeKey = null
-                    ctrl.scope?.launch {
-                        curInfo.press.animateTo(0f, MochiMotionTokens.highlightFade(released = true))
-                    }
-                    ctrl.onClick?.invoke()
-                    true
-                } else {
-                    false
-                }
-            }
-
-            else -> false
-        }
-    }
-
-    override fun SemanticsPropertyReceiver.applySemantics() {
-        val ts = rowToggleableState
-        val sel = rowSelected
-        if (rowClickable) {
-            this.role = rowRole
-            when {
-                ts != null -> this.toggleableState = ts
-                sel != null -> this.selected = sel
-                rowChecked -> this.selected = true
-            }
-            onClick {
-                controller?.onClick?.invoke()
-                true
-            }
-        } else {
-            if (rowExplicitSemantics) {
-                this.role = rowRole
-                when {
-                    ts != null -> this.toggleableState = ts
-                    sel != null -> this.selected = sel
-                    rowChecked -> this.selected = true
-                }
-            }
-            if (!rowEnabled) disabled()
-        }
-    }
+    Offset(delta, -info.extraTop + delta) to outline
 }
 
 private fun Modifier.rowTapAndSemantics(
@@ -909,13 +677,16 @@ private fun Modifier.rowTapAndSemantics(
     selected: Boolean?,
     toggleableState: ToggleableState?,
     role: Role?,
-    controller: RowTapController,
+    inSection: Boolean,
+    scope: CoroutineScope?,
+    info: ListItemInfo,
+    onTap: () -> Unit,
 ): Modifier {
     val effectiveRole = role ?: if (toggleableState != null) Role.Checkbox else Role.Button
     val explicitSemantics = role != null || selected != null || toggleableState != null || checked
     return if (host && clickable) {
-        mochiFocusRing(outlineBuilder = controller.focusOutlineBuilder)
-            .clickable(interactionSource = null, indication = null, role = effectiveRole, onClick = controller.onTapLambda)
+        rowFocusRing(info, inSection)
+            .clickable(interactionSource = null, indication = null, role = effectiveRole, onClick = onTap)
             .semantics {
                 when {
                     toggleableState != null -> this.toggleableState = toggleableState
@@ -923,36 +694,99 @@ private fun Modifier.rowTapAndSemantics(
                     checked -> this.selected = true
                 }
             }
-    } else if (clickable && controller.scope != null) {
+    } else if (clickable && scope != null) {
         pointerHoverIcon(PointerIcon.Hand)
-            .mochiFocusRing(outlineBuilder = controller.focusOutlineBuilder)
-            .pointerInput(controller, controller.pointerHandler)
-            .then(
-                RowKeyFocusSemanticsElement(
-                    controller = controller,
-                    clickable = true,
-                    enabled = enabled,
-                    checked = checked,
-                    selected = selected,
-                    toggleableState = toggleableState,
-                    effectiveRole = effectiveRole,
-                    explicitSemantics = true,
-                ),
-            )
+            .rowFocusRing(info, inSection)
+            .pointerInput(info) {
+                try {
+                    detectTapGestures(
+                        onPress = {
+                            val highlight = info.press
+                            // 等滚动手势有机会接管，避免划过列表时闪一下。
+                            val lit = scope.launch {
+                                delay(HighlightDelayMillis)
+                                highlight.snapTo(1f)
+                            }
+                            val released = try {
+                                tryAwaitRelease()
+                            } finally {
+                                lit.cancel()
+                            }
+                            if (released) highlight.snapTo(1f)
+                            scope.launch {
+                                highlight.animateTo(0f, MochiMotionTokens.highlightFade(released))
+                            }
+                        },
+                        onTap = { onTap() },
+                    )
+                } finally {
+                    info.clearPress()
+                }
+            }
+            .onFocusChanged { state ->
+                if (!state.isFocused && info.activeKey != null) {
+                    info.activeKey = null
+                    scope.launch {
+                        info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = false))
+                    }
+                }
+            }
+            .onKeyEvent { event ->
+                val k = event.key
+                val isActivation = k == Key.Enter || k == Key.NumPadEnter || k == Key.Spacebar || k == Key.DirectionCenter
+                if (!isActivation || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) {
+                    return@onKeyEvent false
+                }
+                when (event.type) {
+                    KeyEventType.KeyDown -> {
+                        if (info.activeKey == null) {
+                            info.activeKey = k
+                            scope.launch { info.press.snapTo(1f) }
+                        }
+                        true
+                    }
+
+                    KeyEventType.KeyUp -> {
+                        if (info.activeKey == k) {
+                            info.activeKey = null
+                            scope.launch {
+                                info.press.animateTo(0f, MochiMotionTokens.highlightFade(released = true))
+                            }
+                            onTap()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+
+                    else -> false
+                }
+            }
+            .semantics(mergeDescendants = true) {
+                this.role = effectiveRole
+                when {
+                    toggleableState != null -> this.toggleableState = toggleableState
+                    selected != null -> this.selected = selected
+                    checked -> this.selected = true
+                }
+                onClick {
+                    onTap()
+                    true
+                }
+            }
             .focusable()
     } else {
-        this.then(
-            RowKeyFocusSemanticsElement(
-                controller = null,
-                clickable = false,
-                enabled = enabled,
-                checked = checked,
-                selected = selected,
-                toggleableState = toggleableState,
-                effectiveRole = effectiveRole,
-                explicitSemantics = explicitSemantics,
-            ),
-        )
+        semantics(mergeDescendants = true) {
+            if (explicitSemantics) {
+                this.role = effectiveRole
+                when {
+                    toggleableState != null -> this.toggleableState = toggleableState
+                    selected != null -> this.selected = selected
+                    checked -> this.selected = true
+                }
+            }
+            if (!enabled) disabled()
+        }
     }
 }
 

@@ -9,11 +9,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.utils.supportsBlend
@@ -47,16 +55,47 @@ public fun MochiVibrant(
         Box(
             Modifier
                 .matchParentSize()
-                .graphicsLayer {
-                    compositingStrategy = CompositingStrategy.Offscreen
-                    blendMode = BlendMode.SrcIn
-                    colorFilter = filter
-                }
+                .graphicsLayer { blendMode = BlendMode.SrcIn }
+                .then(MatrixLayerElement(filter))
                 .mochiBackdropBlur(
                     backdrop = backdrop.layer,
                     sigma = blur,
                     padEdges = blur > 0.dp,
                 ),
         )
+    }
+}
+
+private data class MatrixLayerElement(val filter: ColorFilter) : ModifierNodeElement<MatrixLayerNode>() {
+    override fun create(): MatrixLayerNode = MatrixLayerNode(filter)
+
+    override fun update(node: MatrixLayerNode) {
+        if (node.filter != filter) {
+            node.filter = filter
+            node.invalidateDraw()
+        }
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "matrixLayer"
+    }
+}
+
+private class MatrixLayerNode(filter: ColorFilter) :
+    Modifier.Node(),
+    DrawModifierNode {
+    private val paint = Paint().also { it.colorFilter = filter }
+    var filter: ColorFilter = filter
+        set(v) {
+            field = v
+            paint.colorFilter = v
+        }
+
+    override fun ContentDrawScope.draw() {
+        drawIntoCanvas { c ->
+            c.saveLayer(Rect(0f, 0f, size.width, size.height), paint)
+            drawContent()
+            c.restore()
+        }
     }
 }
