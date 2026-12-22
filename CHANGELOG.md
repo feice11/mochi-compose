@@ -4,6 +4,8 @@
 
 No public API changes. / 公开接口无变化。
 
+- Fixed dropdown menus that sometimes opened linearly and froze as a circle on Android, for example when reopened in the other direction. The menu now always switches to the right animation, however late its overlay is laid out.
+  修复安卓上选择列表偶尔线性展开并定格成一个圆的问题，例如换个方向重新打开时。浮层布局再晚，菜单也会换到正确的动画。
 - Lower per-frame cost with identical output. Drag reordering in lists and grids is about 10× faster; menus, page transitions, text and counter animations, metaballs, shadows and tab bars do 5–30% less work per frame and allocate less. Measured on desktop with the same common code; not yet measured on a phone.
   在画面完全不变的前提下降低每帧开销：列表和网格拖拽排序快约 10 倍；菜单、页面转场、文字与计数动画、融球、阴影和标签栏每帧少做 5%–30% 的工作，内存分配也更少。数字来自桌面端跑同一份公共代码，尚未在手机上实测。
 - The Android demo uses the system fonts again. Bundled Noto fonts remain only in the Windows builds, which makes the APK about 4 MB smaller. The library itself was not affected.

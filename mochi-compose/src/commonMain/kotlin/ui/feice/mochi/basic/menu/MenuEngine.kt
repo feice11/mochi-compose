@@ -14,7 +14,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -135,7 +137,14 @@ internal class MochiEngine(
         internal set
 
     /** 浮层这次打开已经按几何判定过入口留不留原位：判定前包裹的时钟先走着 */
-    internal var anchorDecided = false
+    internal var anchorDecided by mutableStateOf(false)
+
+    /**
+     * 浮层会话号，每次收起完加一。安卓的浮层在单独的 View 里，挂上和拆掉都可能晚几帧；
+     * 带着旧会话号的上报和清理一律作废，不影响下一次打开。
+     */
+    internal var overlaySession by mutableIntStateOf(0)
+        private set
 
     /** 留在原位的纯色入口由浮层接着画（和面板融在一起），原位的这时藏起来 */
     var overlayOwnsAnchor by mutableStateOf(false)
@@ -157,6 +166,7 @@ internal class MochiEngine(
         overlayOwnsAnchor = false
         anchorDecided = false
         commitTick = null
+        overlaySession++
     }
 }
 
@@ -369,8 +379,9 @@ internal fun rememberMochiEngine(
                         progress.animateTo(1f, tween(ms, easing = LinearEasing))
                     }
                     val reveal = launch { effects.animateTo(1f, tween(300, easing = LinearEasing)) }
-                    var waited = 0
-                    while (!engine.anchorDecided && waited++ < 4) withFrameNanos {}
+                    // 不能只等几帧：浮层晚一点才判定出入口留在原位时，画面已按分离动画画，
+                    // 时钟却还是线性的，圆角弹簧没人启动，面板会停成一个圆
+                    snapshotFlow { engine.anchorDecided }.first { it }
                     if (engine.anchorStays) {
                         clock.cancelAndJoin()
                         reveal.cancelAndJoin()
@@ -519,19 +530,25 @@ internal fun MochiEngine.Overlay(
     val pressProvider = remember(this) { { press.value } }
     val attachRootSubmenu = remember(this) { { handler: ((Int, MochiItem) -> Unit)? -> openRootSubmenu = handler } }
     val morphClock = remember(this) { { closeFrom } }
-    val onAnchorKeep = remember(this) {
+    val session = overlaySession
+    val onAnchorKeep = remember(this, session) {
         { keep: Boolean, owns: Boolean ->
-            anchorKept = keep
-            anchorDecided = true
-            overlayOwnsAnchor = owns
+            if (session == overlaySession) {
+                anchorKept = keep
+                overlayOwnsAnchor = owns
+                anchorDecided = true
+            }
         }
     }
-    val onReady = remember(this) { { overlayReady = true } }
-    val onDisposeOverlay = remember(this) {
+    val onReady = remember(this, session) { { if (session == overlaySession) overlayReady = true } }
+    val onDisposeOverlay = remember(this, session) {
         {
-            overlayReady = false
-            anchorKept = false
-            overlayOwnsAnchor = false
+            if (session == overlaySession) {
+                overlayReady = false
+                anchorKept = false
+                overlayOwnsAnchor = false
+                anchorDecided = false
+            }
         }
     }
     val commitTickProvider = remember(this) { { commitTick } }
@@ -545,53 +562,56 @@ internal fun MochiEngine.Overlay(
         glassOn(GlassRole.Alert) ||
         glassOn(GlassRole.Sheet)
 
-    InWindowOverlay(leaving = leaving, needsBackdrop = needsBackdrop) {
-        MochiOverlay(
-            anchorOnScreen = anchorOnScreen,
-            progress = progress,
-            effects = effectsProvider,
-            press = pressProvider,
-            glow = glow,
-            controller = controller,
-            callbacks = callbacks,
-            submenus = submenus,
-            tickHaptic = tickHaptic,
-            confirmHaptic = confirmHaptic,
-            selectSubmenuLeaf = selectSubmenuLeaf,
-            onAttachRootSubmenu = attachRootSubmenu,
-            trigger = trigger,
-            items = items,
-            selectedIndex = selectedIndex,
-            style = style,
-            motion = motion,
-            elastic = elastic,
-            buttonShape = anchorShape,
-            buttonPadding = anchorPadding,
-            scrim = scrim,
-            matchAnchorWidth = matchAnchorWidth,
-            morph = if (morph) morphClock else null,
-            keepAnchorInPlace = keepAnchorInPlace,
-            keepAnchorWhenApart = keepAnchorWhenApart,
-            onAnchorKeep = onAnchorKeep,
-            response = response,
-            onReady = onReady,
-            onDisposeOverlay = onDisposeOverlay,
-            overlayVisible = visible,
-            header = header,
-            content = content,
-            contentPadding = contentPadding,
-            group = group,
-            allowSubmenuPanel = allowSubmenuPanel,
-            detach = detach,
-            blurBackdrop = blurBackdrop,
-            previewCornerRadius = previewCornerRadius,
-            onPreviewClick = onPreviewClick,
-            preview = preview,
-            accessory = accessory,
-            commitTick = commitTickProvider,
-            onCommitPreview = onCommitPreview,
-            interactive = true,
-            buttonContent = anchorContent,
-        )
+    // 收起完紧接着又打开时，这里可能没经过一次移除；换会话就重新挂，按新位置重新判定方向和入口
+    key(session) {
+        InWindowOverlay(leaving = leaving, needsBackdrop = needsBackdrop) {
+            MochiOverlay(
+                anchorOnScreen = anchorOnScreen,
+                progress = progress,
+                effects = effectsProvider,
+                press = pressProvider,
+                glow = glow,
+                controller = controller,
+                callbacks = callbacks,
+                submenus = submenus,
+                tickHaptic = tickHaptic,
+                confirmHaptic = confirmHaptic,
+                selectSubmenuLeaf = selectSubmenuLeaf,
+                onAttachRootSubmenu = attachRootSubmenu,
+                trigger = trigger,
+                items = items,
+                selectedIndex = selectedIndex,
+                style = style,
+                motion = motion,
+                elastic = elastic,
+                buttonShape = anchorShape,
+                buttonPadding = anchorPadding,
+                scrim = scrim,
+                matchAnchorWidth = matchAnchorWidth,
+                morph = if (morph) morphClock else null,
+                keepAnchorInPlace = keepAnchorInPlace,
+                keepAnchorWhenApart = keepAnchorWhenApart,
+                onAnchorKeep = onAnchorKeep,
+                response = response,
+                onReady = onReady,
+                onDisposeOverlay = onDisposeOverlay,
+                overlayVisible = visible,
+                header = header,
+                content = content,
+                contentPadding = contentPadding,
+                group = group,
+                allowSubmenuPanel = allowSubmenuPanel,
+                detach = detach,
+                blurBackdrop = blurBackdrop,
+                previewCornerRadius = previewCornerRadius,
+                onPreviewClick = onPreviewClick,
+                preview = preview,
+                accessory = accessory,
+                commitTick = commitTickProvider,
+                onCommitPreview = onCommitPreview,
+                interactive = true,
+                buttonContent = anchorContent,
+            )
+        }
     }
 }
