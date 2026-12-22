@@ -82,14 +82,41 @@ fun ChatWorkspace(conversations: List<String>, selectedIndex: Int, onSelect: (In
 
 ## Styles (MochiSidebarStyle)
 
-iPadOS and macOS 26 specify an inset floating sidebar panel with rounded corners over stationary content, while compact phone apps commonly use a full-height drawer that shifts the main canvas aside. `MochiSidebarStyle` provides both geometries under a single state and gesture model:
+iPadOS and macOS 26 specify an inset floating sidebar panel with rounded corners over stationary content, while compact phone apps commonly use a full-height drawer that shifts the main canvas aside. `MochiSidebarStyle` provides both drawers, plus a docked column for tablets, with one shared state:
 
 - **`MochiSidebarStyle.Push` (default)**: Panel width equals `min(containerWidth * 0.82f, maxWidth)` (`maxWidth` defaults to `360.dp`). As the sidebar slides in from the start edge, the main page translates right alongside it by `panelWidth * progress`, leaving an exposed strip on the right dimmed with `colors.pushScrim` (`5%` black in light mode, `24%` in dark mode) without rounding or drop shadow. The drawer background defaults to `MochiDefaults.groupedContainer()`, one step apart from a `groupedBackground()` main page, and applies status-bar and navigation-bar insets automatically.
 - **`MochiSidebarStyle.Floating`**: Matches the iPadOS 26 floating sidebar geometry. The panel sits below the status bar, inset `8.dp` (`FloatingInset`) from the status-bar bottom, screen bottom edge, and start edge, cast with `MochiTheme.shadows.floating` (translating an extra `32.dp` past the edge when closed so its shadow clears the screen), while the main page stays stationary and dims with `colors.scrim`:
   - **Concentric panel corners**: The floating panel clips with `ContinuousRoundedRectangle` and `MochiContinuity` (while inner item rows draw G2 `MochiRoundedRectangle` highlights). Top corners are `28.dp` (`18.dp` search-capsule end radius + `10.dp` `ItemInset`), concentric with the header search field inset `10.dp` from the panel's top, start, and end edges. Bottom corners equal `(screenBottomLeftRadius - 8.dp).coerceAtLeast(28.dp)` with no upper cap so large-radius displays stay concentric, and bottom padding aligns the lowest capsule row concentrically with the panel's bottom corners.
   - **Transient system navigation bar**: When `hideNavigationBar = true` (default), opening the floating panel hides the system navigation bar handle with `BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE` (swiping up from the bottom reveals it temporarily) and restores it when closed. Bottom-pinned bars on the main page (such as a message composer) should read `WindowInsets.navigationBarsIgnoringVisibility` so hiding the handle does not shift main-page layout.
 
-Both styles animate only through `graphicsLayer` transforms; the main page stays measured at full container size and is not relaid out while opening or closing.
+- **`MochiSidebarStyle.Docked`**: The sidebar takes its own column and the page uses the remaining width. The page is not dimmed and keeps its touches and Back events. Use `open()`, `close()` or `toggle()`.
+
+`Push` and `Floating` animate only through `graphicsLayer` transforms; the main page stays measured at full container size and is not relaid out while opening or closing. Code with an exhaustive `when` on `MochiSidebarStyle` needs a `Docked` branch after upgrading.
+
+### Docked sidebar on tablets
+
+Keep the sidebar beside the page in a wide window and go back to a drawer in a narrow one. `Docked` does not switch by itself, so choose the style from the window width:
+
+```kotlin
+val wide = MochiDefaults.widthClass() == MochiWidthClass.Expanded
+val sidebar = rememberMochiSidebarState(initiallyOpen = wide)
+// Expand when the window becomes wide and close when it becomes narrow, so a drawer never covers the page
+LaunchedEffect(wide) { sidebar.animateTo(wide) }
+
+MochiSidebarLayout(
+    state = sidebar,
+    style = if (wide) MochiSidebarStyle.Docked else MochiSidebarStyle.Push,
+    sidebar = {
+        MochiSidebarItem(title = "Inbox", selected = true, onClick = {})
+    },
+) {
+    // Main page
+}
+```
+
+- The width is `min(containerWidth * 0.4, 320.dp)`. The sidebar sits on the start edge, which is the right side in right-to-left languages. It avoids a cutout on that edge, and the page does not reserve that space again.
+- The page width changes while the sidebar opens or closes, so the whole page is laid out again. Try heavy pages on a real device first.
+- It is not the [navigation rail](navigation-rail.md): the rail switches between a few root pages, while this sidebar holds lists such as conversations or folders. If the page contains a `MochiTabScaffold`, pass `adaptiveNavigation = false`. Otherwise opening the sidebar can swap the tab bar and the rail, and a wide window shows two side columns.
 
 ## Parameters and state
 
@@ -100,9 +127,9 @@ Both styles animate only through `graphicsLayer` transforms; the main page stays
 | `state` | `MochiSidebarState` | Required | Open/close state created with `rememberMochiSidebarState()` and saved across recreation |
 | `sidebar` | `@Composable ColumnScope.() -> Unit` | Required | Drawer panel content |
 | `modifier` | `Modifier` | `Modifier` | Modifier applied to the outer root container |
-| `style` | `MochiSidebarStyle` | `MochiSidebarStyle.Push` | Presentation geometry (`Push` or `Floating`) |
-| `swipeToOpen` | `Boolean` | `MochiSidebarDefaults.swipeToOpen()` | Opens the sidebar on an unconsumed right swipe anywhere on the main page |
-| `maxWidth` | `Dp` | `MochiSidebarDefaults.MaxWidth` (`360.dp`) | Maximum panel width; actual width is `min(containerWidth * 0.82f, maxWidth)` |
+| `style` | `MochiSidebarStyle` | `MochiSidebarStyle.Push` | `Push`, `Floating` or `Docked` |
+| `swipeToOpen` | `Boolean` | `MochiSidebarDefaults.swipeToOpen()` | Opens the sidebar on an unconsumed right swipe anywhere on the main page. Ignored by `Docked` |
+| `maxWidth` | `Dp` | `MochiSidebarDefaults.MaxWidth` (`360.dp`) | Maximum panel width; a drawer is `min(containerWidth * 0.82f, maxWidth)` wide. `Docked` defaults to `320.dp` with a `0.4f` fraction |
 | `colors` | `MochiSidebarColors` | `MochiSidebarDefaults.colors()` | Surface, scrim, highlight, and text colors |
 | `hideNavigationBar` | `Boolean` | `true` | Hides the system navigation bar handle transiently while a `Floating` sidebar is open |
 | `content` | `@Composable () -> Unit` | Required | Main page content |
@@ -121,6 +148,8 @@ Create and persist state via `rememberMochiSidebarState(initiallyOpen: Boolean =
 | `animateTo(open)` | `suspend fun animateTo(open: Boolean)` | Suspends until the spring settles at `open` |
 
 ## Gestures and navigation coordination
+
+This section applies to `Push` and `Floating` only.
 
 - **Full-page swipe to open**: When `swipeToOpen = true`, dragging right anywhere on the main page tracks `1:1` with the finger; releasing past `0.5f` progress or flinging faster than `500.dp/s` settles open, otherwise settles closed at release velocity.
 - **Child gesture priority**: When closed, only horizontal drags (`dx > touchSlop && dx > abs(dy) * 1.2f`) left unconsumed in the `Main` pointer pass are claimed, preserving horizontal lists, sliders, switches, and `MochiSwipeRow` items; pressing a sidebar row and dragging does not trigger `onClick`.
@@ -191,7 +220,7 @@ Account or profile row at the bottom of the sidebar (`52.dp` minimum height with
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `background` | `Color` | `MochiDefaults.groupedContainer()` | Drawer background in `Push` style |
+| `background` | `Color` | `MochiDefaults.groupedContainer()` | Sidebar background for `Push` and `Docked` |
 | `panel` | `Color` | `MochiDefaults.groupedContainer()` | Floating panel background in `Floating` style |
 | `scrim` | `Color` | Light `Black 18%` / Dark `Black 40%` | Main-page dimming overlay at full openness in `Floating` style |
 | `pushScrim` | `Color` | Light `Black 5%` / Dark `Black 24%` | Light main-page dimming overlay at full openness in `Push` style |
@@ -204,8 +233,10 @@ Account or profile row at the bottom of the sidebar (`52.dp` minimum height with
 
 | Name | Value | Description |
 |---|---|---|
-| `MaxWidth` | `360.dp` | Maximum sidebar panel width |
-| `WidthFraction` | `0.82f` | Maximum fraction of container width occupied by the sidebar |
+| `MaxWidth` | `360.dp` | Maximum drawer width |
+| `DockedMaxWidth` | `320.dp` | Maximum docked sidebar width |
+| `WidthFraction` | `0.82f` | Maximum fraction of container width occupied by a drawer |
+| `DockedWidthFraction` | `0.4f` | Maximum fraction of container width occupied by a docked sidebar |
 | `FloatingInset` | `8.dp` | Start, top (below status bar), and bottom inset of a `Floating` panel |
 | `ItemHeight` | `44.dp` | Minimum height of `MochiSidebarItem` |
 | `ItemInset` | `10.dp` | Horizontal inset of row highlight capsules and `MochiSidebarHeader` |

@@ -25,6 +25,18 @@ BoxWithConstraints {
 }
 ```
 
+### 小窗与分屏
+
+拖动小窗或分屏边框时，Android 默认会重建 Activity，页面可能闪一下，没有用 `rememberSaveable` 保存的状态也会丢。在 `AndroidManifest.xml` 里声明自己处理尺寸变化，Mochi 的布局会直接按新宽度更新：
+
+```xml
+<activity
+    android:name=".MainActivity"
+    android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
+```
+
+如果应用靠重建来切换 `layout-land` 这类按尺寸区分的资源，先不要加。
+
 ## 根页标签
 
 [MochiTabScaffold](../components/tabbar.md) 在可用宽度达到 `MochiDefaults.MediumWidth`（`600dp`）时改用[常驻侧栏](../components/navigation-rail.md)（`MochiNavigationRail`）。默认采用 `MochiNavigationRailDefaults.DefaultPreset`（即 `PillPreset`）：`88dp` 宽贴紧起始边通高排布，以 `56×32dp` 的 `secondaryContainer` 实心胶囊包裹选中图标，默认仅选中项显示文字（`selectedLabelOnly = true`），且当前页 `MochiTitleBar` 的滚动边缘材质会横跨贴边侧栏整宽延伸、消除左右断缝。可通过 `MochiTabScaffold` 的 `rail*` 参数切换其余预设（`TilePreset`、`FloatingPreset`、`IconOnlyPreset`、`AccentOnlyPreset`）、分组短分隔线（`railDividersAfter`）或底部固定项（`railFooter` 配合 `MochiNavigationRailItem`）。切换布局后保留当前标签与各页滚动位置；再次点击当前标签会回顶，自定义滚动容器用 `MochiTabReselectHandler` 登记回顶操作。

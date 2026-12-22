@@ -4090,9 +4090,11 @@ public final class ui/feice/mochi/navigation/MochiSidebarColors {
 
 public final class ui/feice/mochi/navigation/MochiSidebarDefaults {
 	public static final field $stable I
+	public static final field DockedWidthFraction F
 	public static final field INSTANCE Lui/feice/mochi/navigation/MochiSidebarDefaults;
 	public static final field WidthFraction F
 	public final fun colors-oq7We08 (JJJJJJJJLandroidx/compose/runtime/Composer;II)Lui/feice/mochi/navigation/MochiSidebarColors;
+	public final fun getDockedMaxWidth-D9Ej5fM ()F
 	public final fun getFloatingInset-D9Ej5fM ()F
 	public final fun getItemHeight-D9Ej5fM ()F
 	public final fun getItemInset-D9Ej5fM ()F
@@ -4122,6 +4124,7 @@ public final class ui/feice/mochi/navigation/MochiSidebarState {
 }
 
 public final class ui/feice/mochi/navigation/MochiSidebarStyle : java/lang/Enum {
+	public static final field Docked Lui/feice/mochi/navigation/MochiSidebarStyle;
 	public static final field Floating Lui/feice/mochi/navigation/MochiSidebarStyle;
 	public static final field Push Lui/feice/mochi/navigation/MochiSidebarStyle;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

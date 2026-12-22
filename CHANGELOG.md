@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-No public API changes. / 公开接口无变化。
-
+- Added a docked sidebar for tablets: `MochiSidebarStyle.Docked` keeps the sidebar beside the page. New public API: `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`. Existing signatures are unchanged. If you use an exhaustive `when` on `MochiSidebarStyle`, add a `Docked` branch. Based on #11 by @xenith198.
+  新增平板常驻并排侧栏：`MochiSidebarStyle.Docked` 让侧栏一直留在正文旁边。新增公开接口 `MochiSidebarStyle.Docked`、`MochiSidebarDefaults.DockedMaxWidth`、`MochiSidebarDefaults.DockedWidthFraction`，原有签名不变。用 `when` 列全 `MochiSidebarStyle` 的代码要补上 `Docked` 分支。改自 @xenith198 的 #11。
+- Resizing a small window or split screen no longer recreates the Android demo's page.
+  调整小窗或分屏大小时，安卓示例不再重建页面。
 - Fixed dropdown menus that sometimes opened linearly and froze as a circle on Android, for example when reopened in the other direction. The menu now always switches to the right animation, however late its overlay is laid out.
   修复安卓上选择列表偶尔线性展开并定格成一个圆的问题，例如换个方向重新打开时。浮层布局再晚，菜单也会换到正确的动画。
 - The Android demo uses the system fonts again. Bundled Noto fonts remain only in the Windows builds, which makes the APK about 4 MB smaller. The library itself was not affected.

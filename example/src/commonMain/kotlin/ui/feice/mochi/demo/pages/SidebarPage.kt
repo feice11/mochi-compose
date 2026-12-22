@@ -109,6 +109,8 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val ids = remember { -1..Chats.lastIndex }
     val sentByChat = ids.associateWith { rememberDemoList<String> { emptyList() } }
     val cs = MochiTheme.colorScheme
+    // 并排时侧栏一直留着，只有抽屉选完才收起
+    val closeDrawer = { if (style != MochiSidebarStyle.Docked) sidebar.close() }
 
     MochiSidebarLayout(
         state = sidebar,
@@ -119,7 +121,7 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             MochiSidebarHeader(query, { query = it }, placeholder = tr("搜索对话")) {
                 MochiSidebarHeaderButton(onClick = {
                     current = -1
-                    sidebar.close()
+                    closeDrawer()
                 }) { Glyph(DemoIcons.EDIT, cs.onSurface, size = 18) }
             }
             val shown = remember(query) { Chats.filter { query.isBlank() || it.title.contains(query.trim()) } }
@@ -139,7 +141,7 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             chat.title,
                             onClick = {
                                 current = chat.id
-                                sidebar.close()
+                                closeDrawer()
                             },
                             selected = current == chat.id,
                         )
@@ -149,7 +151,7 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             MochiSidebarProfileRow(
                 tr("小果"),
                 onClick = {
-                    sidebar.close()
+                    closeDrawer()
                     if (nav.current != "settings") nav.push("settings")
                 },
                 subtitle = tr("设置与侧边栏样式"),
@@ -168,7 +170,7 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 else -> ChatScreen(
                     chat = Chats.getOrNull(current),
                     sentMessages = { id -> sentByChat.getValue(id) },
-                    onMenu = { sidebar.open() },
+                    onMenu = { sidebar.toggle() },
                     onNew = { current = -1 },
                     onSend = { id, msg -> sentByChat.getValue(id).add(msg) },
                 )
@@ -277,6 +279,11 @@ private fun SidebarSettings(style: MochiSidebarStyle, onStyle: (MochiSidebarStyl
             MochiListSection(header = tr("侧边栏样式")) {
                 MochiListRow(tr("推开"), checked = style == MochiSidebarStyle.Push, onClick = { onStyle(MochiSidebarStyle.Push) })
                 MochiListRow(tr("浮动面板"), checked = style == MochiSidebarStyle.Floating, onClick = { onStyle(MochiSidebarStyle.Floating) })
+                MochiListRow(
+                    tr("常驻并排（平板）", "Docked (tablet)", "Fija (tableta)"),
+                    checked = style == MochiSidebarStyle.Docked,
+                    onClick = { onStyle(MochiSidebarStyle.Docked) },
+                )
             }
         }
         demoItem {

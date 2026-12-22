@@ -25,6 +25,18 @@ BoxWithConstraints {
 }
 ```
 
+### Small windows and split screen
+
+By default Android recreates the activity when a small window or split-screen divider is resized. The page may flash, and state not kept with `rememberSaveable` is lost. Declare in `AndroidManifest.xml` that the app handles size changes, and Mochi layouts update to the new width directly:
+
+```xml
+<activity
+    android:name=".MainActivity"
+    android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
+```
+
+Do not add this if your app relies on recreation to switch size-specific resources such as `layout-land`.
+
 ## Root tabs
 
 [MochiTabScaffold](../components/tabbar.md) switches to a [navigation rail](../components/navigation-rail.md) (`MochiNavigationRail`) at `MochiDefaults.MediumWidth` (`600dp`). By default (`MochiNavigationRailDefaults.DefaultPreset = PillPreset`), the `88dp` edge-docked rail sits on the start side, renders a `56×32dp` `secondaryContainer` pill around the selected icon, shows the label only on the selected item (`selectedLabelOnly = true`), and lets the active page's `MochiTitleBar` scroll-edge material extend across the docked rail without a vertical seam. Configure alternative presets (`TilePreset`, `FloatingPreset`, `IconOnlyPreset`, `AccentOnlyPreset`), section dividers (`railDividersAfter`), or bottom pinned controls (`railFooter` with `MochiNavigationRailItem`) through `MochiTabScaffold`'s `rail*` parameters. The selected tab and each tab's scroll position survive the switch; reselecting the current tab scrolls to the top, and custom scrollers register `MochiTabReselectHandler`.
