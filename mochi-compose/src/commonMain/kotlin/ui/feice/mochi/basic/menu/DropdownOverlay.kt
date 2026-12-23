@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -135,64 +136,116 @@ private fun Modifier.menuPointerInput(interactive: Boolean, vararg keys: Any?, b
 
 // ───────────────────────── 浮层 ─────────────────────────
 
-@Composable
-internal fun MochiOverlay(
-    anchorOnScreen: () -> Rect,
-    progress: MochiSpringState,
-    response: MenuMorphResponse,
-    effects: () -> Float,
-    press: () -> Float,
-    glow: MochiGlowState,
-    controller: MochiController,
-    callbacks: MochiCallbacks,
-    submenus: SubmenuStack,
-    tickHaptic: () -> Unit,
-    selectSubmenuLeaf: (MochiItem) -> Unit,
-    onAttachRootSubmenu: (((Int, MochiItem) -> Unit)?) -> Unit,
-    trigger: MochiTrigger,
-    items: List<MochiItem>,
-    selectedIndex: Int,
-    style: MochiStyle,
-    motion: MochiMotion,
-    elastic: Float,
-    buttonShape: Shape,
-    buttonPadding: PaddingValues,
-    scrim: Color,
-    matchAnchorWidth: Boolean,
-    onReady: () -> Unit,
-    confirmHaptic: () -> Unit = {},
-    onDisposeOverlay: () -> Unit = {},
+/**
+ * 浮层的全部入参。收成一个对象传，是因为参数过多的组合函数经 R8 处理后寄存器会串位，
+ * ART 校验不通过，一打开菜单就崩溃。加新参数时加在这里，不要加回 [MochiOverlay] 的签名。
+ */
+@Immutable
+internal data class MochiOverlayArgs(
+    val anchorOnScreen: () -> Rect,
+    val progress: MochiSpringState,
+    val response: MenuMorphResponse,
+    val effects: () -> Float,
+    val press: () -> Float,
+    val glow: MochiGlowState,
+    val controller: MochiController,
+    val callbacks: MochiCallbacks,
+    val submenus: SubmenuStack,
+    val tickHaptic: () -> Unit,
+    val selectSubmenuLeaf: (MochiItem) -> Unit,
+    val onAttachRootSubmenu: (((Int, MochiItem) -> Unit)?) -> Unit,
+    val trigger: MochiTrigger,
+    val items: List<MochiItem>,
+    val selectedIndex: Int,
+    val style: MochiStyle,
+    val motion: MochiMotion,
+    val elastic: Float,
+    val buttonShape: Shape,
+    val buttonPadding: PaddingValues,
+    val scrim: Color,
+    val matchAnchorWidth: Boolean,
+    val onReady: () -> Unit,
+    val confirmHaptic: () -> Unit,
+    val onDisposeOverlay: () -> Unit,
     /** 引擎此刻是否还在画浮层：按钮组藏不藏直接看它，浮层一停画组同一帧就回来（不等浮层组合销毁） */
-    overlayVisible: () -> Boolean = { true },
+    val overlayVisible: () -> Boolean,
     /** 照 FlClash 开合（见 DropdownMorph）：给出开始收起时的进度，null = 在打开；整个参数为 null 用旧编排 */
-    morph: (() -> Float?)? = null,
+    val morph: (() -> Float?)?,
     /** 非包裹且入口留在原位：面板复用包裹模式的同一套水滴托盘弹簧从入口长出与收回，不隐藏原入口、不另画收缩水滴 */
-    keepAnchorInPlace: Boolean = false,
+    val keepAnchorInPlace: Boolean,
     /**
      * 按最终几何判定留原位：面板落定后不盖住入口（在入口旁边 / 下方 / 翻到上方展开）时，入口全程留在原位，
      * 面板走 [keepAnchorInPlace] 同一套留原位水滴回弹；盖住入口（包裹）时照旧胶囊变形
      */
-    keepAnchorWhenApart: Boolean = false,
+    val keepAnchorWhenApart: Boolean,
     /** 每次浮层挂上后报告按几何判定的留原位结果，调用方据此决定原位入口藏不藏 */
-    onAnchorKeep: (keep: Boolean, overlayDrawsAnchor: Boolean) -> Unit = { _, _ -> },
-    header: String? = null,
-    content: (@Composable ColumnScope.() -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    group: BarGroupHandle? = null,
-    allowSubmenuPanel: Boolean = false,
+    val onAnchorKeep: (keep: Boolean, overlayDrawsAnchor: Boolean) -> Unit,
+    val header: String?,
+    val content: (@Composable ColumnScope.() -> Unit)?,
+    val contentPadding: PaddingValues,
+    val group: BarGroupHandle?,
+    val allowSubmenuPanel: Boolean,
     /** 分离式长按预览舞台（MochiContextMenu） */
-    detach: Boolean = false,
-    blurBackdrop: Boolean = false,
-    previewCornerRadius: Dp = 24.dp,
-    onPreviewClick: (() -> Unit)? = null,
-    preview: (@Composable () -> Unit)? = null,
-    accessory: (@Composable () -> Unit)? = null,
+    val detach: Boolean,
+    val blurBackdrop: Boolean,
+    val previewCornerRadius: Dp,
+    val onPreviewClick: (() -> Unit)?,
+    val preview: (@Composable () -> Unit)?,
+    val accessory: (@Composable () -> Unit)?,
     /** 轻点预览提交时锁住的画面：舞台停在原处淡出，不再缩回入口；null = 正常收起 */
-    commitTick: () -> ContextMenuMorphTick? = { null },
-    onCommitPreview: (ContextMenuMorphTick) -> Unit = {},
-    interactive: Boolean = true,
-    buttonContent: @Composable RowScope.() -> Unit,
-) {
+    val commitTick: () -> ContextMenuMorphTick?,
+    val onCommitPreview: (ContextMenuMorphTick) -> Unit,
+    val interactive: Boolean,
+    val buttonContent: @Composable RowScope.() -> Unit,
+)
+
+@Composable
+internal fun MochiOverlay(args: MochiOverlayArgs) {
+    val anchorOnScreen = args.anchorOnScreen
+    val progress = args.progress
+    val response = args.response
+    val effects = args.effects
+    val press = args.press
+    val glow = args.glow
+    val controller = args.controller
+    val callbacks = args.callbacks
+    val submenus = args.submenus
+    val tickHaptic = args.tickHaptic
+    val selectSubmenuLeaf = args.selectSubmenuLeaf
+    val onAttachRootSubmenu = args.onAttachRootSubmenu
+    val trigger = args.trigger
+    val items = args.items
+    val selectedIndex = args.selectedIndex
+    val style = args.style
+    val motion = args.motion
+    val elastic = args.elastic
+    val buttonShape = args.buttonShape
+    val buttonPadding = args.buttonPadding
+    val scrim = args.scrim
+    val matchAnchorWidth = args.matchAnchorWidth
+    val onReady = args.onReady
+    val confirmHaptic = args.confirmHaptic
+    val onDisposeOverlay = args.onDisposeOverlay
+    val overlayVisible = args.overlayVisible
+    val morph = args.morph
+    val keepAnchorInPlace = args.keepAnchorInPlace
+    val keepAnchorWhenApart = args.keepAnchorWhenApart
+    val onAnchorKeep = args.onAnchorKeep
+    val header = args.header
+    val content = args.content
+    val contentPadding = args.contentPadding
+    val group = args.group
+    val allowSubmenuPanel = args.allowSubmenuPanel
+    val detach = args.detach
+    val blurBackdrop = args.blurBackdrop
+    val previewCornerRadius = args.previewCornerRadius
+    val onPreviewClick = args.onPreviewClick
+    val preview = args.preview
+    val accessory = args.accessory
+    val commitTick = args.commitTick
+    val onCommitPreview = args.onCommitPreview
+    val interactive = args.interactive
+    val buttonContent = args.buttonContent
     val view = LocalView.current
     val headerMeasurer = rememberTextMeasurer()
     val headerStyle = MochiTheme.textStyles.footnote.copy(textAlign = TextAlign.Center)

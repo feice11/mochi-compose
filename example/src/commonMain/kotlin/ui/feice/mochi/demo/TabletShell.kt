@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,6 +75,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -118,7 +119,6 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.iconColors
 import ui.feice.mochi.demo.theme.ThemeTab
 import ui.feice.mochi.effect.content.MochiCounterText
-import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.glass.LocalMochiBackdrop
 import ui.feice.mochi.effect.glass.LocalMochiGlassDark
 import ui.feice.mochi.effect.glass.MochiGlassContent
@@ -136,6 +136,7 @@ import ui.feice.mochi.navigation.MochiNavigationRail
 import ui.feice.mochi.navigation.MochiNavigationRailDefaults
 import ui.feice.mochi.navigation.MochiNavigationRailItem
 import ui.feice.mochi.navigation.MochiNavigator
+import ui.feice.mochi.navigation.MochiSidebarColors
 import ui.feice.mochi.navigation.MochiSidebarDefaults
 import ui.feice.mochi.navigation.MochiSidebarItem
 import ui.feice.mochi.navigation.MochiSidebarSectionHeader
@@ -168,7 +169,7 @@ private val ZeroFloatLambda: () -> Float = { 0f }
 
 internal val LocalTabletSidebarController = staticCompositionLocalOf<TabletSidebarController?> { null }
 
-private data class SidebarCategory(val tabIndex: Int, val title: String, val icon: DemoIcon, val count: Int?)
+internal data class SidebarCategory(val tabIndex: Int, val title: String, val icon: DemoIcon, val count: Int?)
 
 // 侧栏从标签栏胶囊展开。保持水滴与托盘的弹簧时钟独立于主区位移。
 private const val SidebarMorphOpenSeconds = 0.60f
@@ -181,6 +182,10 @@ private val TopTabHeight = 44.dp
 private val TopTabItemWidth = 60.dp
 private val TopTabSideButtonWidth = 44.dp
 private val TopTabInnerInset = 4.dp
+
+/** [MochiSidebarItem] 标题的左边缘：行外边距、行内边距、20dp 图标和 12dp 间隔。 */
+private val SidebarRowTextStart = MochiSidebarDefaults.ItemInset + MochiSidebarDefaults.ItemPadding + 32.dp
+
 private val FloatingSidebarInset = 10.dp
 private val FloatingSidebarGap = 8.dp
 private val FloatingSidebarCorner = 26.dp
@@ -709,10 +714,8 @@ internal fun TabletDemoShell(
                             droplet = null,
                             blend = 0f,
                             settled = 1f,
-                            reveal = 1f,
-                            blur = 0f,
+                            travel = 1f,
                             contentScale = 1f,
-                            glyphAlpha = 0f,
                         )
                     }
 
@@ -762,8 +765,26 @@ internal fun TabletDemoShell(
                     }
                     val currentFrame: () -> SidebarMorphFrame = { morphFrameState.value }
 
-                    // 动画进行中全程保持水滴层与侧栏内容层驻留组合树（仅在图层阶段切 alpha/位移），彻底消除第 1 帧中途二次组合卡顿
-                    val mountDropletGhost = isAnimating || !isOpen
+                    val slots = remember(capsuleWidthPx, capsuleHeightPx, categories.size) {
+                        CapsuleSlots(
+                            width = capsuleWidthPx,
+                            height = capsuleHeightPx,
+                            inset = with(density) { TopTabInnerInset.toPx() },
+                            side = with(density) { TopTabSideButtonWidth.toPx() },
+                            count = categories.size,
+                        )
+                    }
+                    val travelTargets = remember { SidebarTravelTargets() }
+                    val travelMotion = remember(slots, travelTargets, morphFrameState) {
+                        SidebarTravel(
+                            slots = slots,
+                            targets = travelTargets,
+                            travel = { morphFrameState.value.travel },
+                            droplet = { morphFrameState.value.droplet },
+                            platter = { morphFrameState.value.platter },
+                            contentScale = { morphFrameState.value.contentScale },
+                        )
+                    }
 
                     MochiMorphGlassSurface(
                         bounds = { currentFrame().platter },
@@ -782,37 +803,16 @@ internal fun TabletDemoShell(
                         holdRecipeSidePx = { dstShortSide },
                         material = MochiTheme.materials.bar,
                         backdrop = shellBackdrop,
-                        partnerContent = if (mountDropletGhost) {
+                        partnerContent = if (isAnimating) {
                             {
-                                val srcWInt = srcRect.width.roundToInt().coerceAtLeast(1)
-                                val srcHInt = srcRect.height.roundToInt().coerceAtLeast(1)
-                                Box(
-                                    Modifier
-                                        .layout { measurable, _ ->
-                                            val p = measurable.measure(Constraints.fixed(srcWInt, srcHInt))
-                                            layout(srcWInt, srcHInt) { p.place(0, 0) }
-                                        }
-                                        .graphicsLayer {
-                                            val m = currentFrame()
-                                            val a = m.glyphAlpha.coerceIn(0f, 1f)
-                                            alpha = a
-                                            if (a > 0.001f) {
-                                                compositingStrategy = if (a < 0.999f) {
-                                                    CompositingStrategy.Offscreen
-                                                } else {
-                                                    CompositingStrategy.Auto
-                                                }
-                                                val d = m.droplet ?: srcRect
-                                                transformOrigin = TransformOrigin.Center
-                                                translationX = d.center.x - srcWInt * 0.5f
-                                                translationY = d.center.y - srcHInt * 0.5f
-                                                scaleX = d.width / srcRect.width.coerceAtLeast(1f)
-                                                scaleY = d.height / srcRect.height.coerceAtLeast(1f)
-                                            }
-                                        },
-                                ) {
-                                    CapsuleMorphGhost(categories, activeTabIndex)
-                                }
+                                SidebarTravelLayer(
+                                    motion = travelMotion,
+                                    categories = categories,
+                                    selectedIndex = activeTabIndex,
+                                    style = sidebarTravelStyle(),
+                                    rowTextStart = with(density) { SidebarRowTextStart.toPx() },
+                                    pillInset = with(density) { MochiSidebarDefaults.ItemInset.toPx() },
+                                )
                             }
                         } else {
                             null
@@ -822,33 +822,25 @@ internal fun TabletDemoShell(
                         val dstHInt = dstRect.height.roundToInt().coerceAtLeast(1)
                         Box(
                             Modifier
-                                .layout { measurable, _ ->
+                                .layout { measurable, constraints ->
+                                    // 报告的大小不能超过外框，超出时会被居中摆放，顶边就对不齐了
                                     val p = measurable.measure(Constraints.fixed(dstWInt, dstHInt))
-                                    layout(dstWInt, dstHInt) { p.place(0, 0) }
+                                    layout(constraints.constrainWidth(dstWInt), constraints.constrainHeight(dstHInt)) { p.place(0, 0) }
                                 }
+                                // 贴着外框左上角按外框宽度缩放，下沿展开到哪里就露出到哪里
                                 .graphicsLayer {
                                     val m = currentFrame()
-                                    val r = m.reveal.coerceIn(0f, 1f)
-                                    alpha = r
-                                    if (r > 0.001f) {
-                                        val p = m.platter
-                                        val s = m.contentScale
-                                        compositingStrategy = if (isAnimating || abs(s - 1f) > 0.002f) {
-                                            CompositingStrategy.Offscreen
-                                        } else {
-                                            CompositingStrategy.Auto
-                                        }
-                                        transformOrigin = TransformOrigin.Center
-                                        scaleX = s
-                                        scaleY = s
-                                        translationX = (p.width - dstWInt) * 0.5f
-                                        translationY = (p.height - dstHInt) * 0.5f
-                                    }
-                                }
-                                .mochiBlur(radius = { currentFrame().blur.dp }),
+                                    val a = travelMotion.contentAlpha
+                                    alpha = a
+                                    compositingStrategy = if (a < 0.999f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                                    transformOrigin = TransformOrigin(0f, 0f)
+                                    scaleX = m.contentScale
+                                    scaleY = m.contentScale
+                                },
                         ) {
                             ExpandedSidebarBody(
-                                isSidebarOpen = isOpen,
+                                morphing = isAnimating,
+                                motion = travelMotion,
                                 categories = categories,
                                 activeCategoryIndex = activeTabIndex,
                                 isAtHome = isAtHome,
@@ -870,69 +862,50 @@ internal fun TabletDemoShell(
     }
 }
 
+/** 侧栏叠在玻璃上时换成玻璃的文字和选中色。 */
 @Composable
-private fun CapsuleMorphGhost(categories: List<SidebarCategory>, selectedIndex: Int) {
+private fun shellSidebarColors(): MochiSidebarColors {
     val hasGlass = MochiTheme.materials.bar != null
     val glassDark = LocalMochiGlassDark.current
-    val tabColors = MochiTabBarDefaults.colors()
-    val unselectedColor = if (hasGlass) MochiGlassContent.label(glassDark) else tabColors.content
-    val selectedColor = tabColors.selectedContent
-    val pillColor = if (hasGlass) {
-        if (glassDark) Color.Black.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.10f)
-    } else {
-        tabColors.indicator
-    }
-    val activeIdx = selectedIndex.coerceIn(0, (categories.size - 1).coerceAtLeast(0))
-
-    Row(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = TopTabInnerInset, vertical = TopTabInnerInset),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(width = TopTabSideButtonWidth, height = TopTabHeight - TopTabInnerInset * 2),
-            contentAlignment = Alignment.Center,
-        ) {
-            Glyph(DemoIcons.PANEL_LEFT, unselectedColor, size = 19)
-        }
-        Row(Modifier.weight(1f).fillMaxHeight()) {
-            categories.forEachIndexed { idx, cat ->
-                val selected = idx == activeIdx
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .then(if (selected) Modifier.background(pillColor, MochiCapsule) else Modifier),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        cat.title,
-                        style = MochiTheme.textStyles.footnote.copy(
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = if (selected) selectedColor else unselectedColor,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-        Box(
-            Modifier
-                .size(width = TopTabSideButtonWidth, height = TopTabHeight - TopTabInnerInset * 2),
-            contentAlignment = Alignment.Center,
-        ) {
-            Glyph(DemoIcons.SEARCH, unselectedColor, size = 18)
+    val base = MochiSidebarDefaults.colors()
+    return remember(hasGlass, glassDark, base) {
+        if (!hasGlass) {
+            base
+        } else {
+            base.copy(
+                content = MochiGlassContent.label(glassDark),
+                secondaryContent = MochiGlassContent.secondary(glassDark),
+                selected = if (glassDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f),
+                pressed = if (glassDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.05f),
+            )
         }
     }
 }
 
 @Composable
+private fun sidebarTravelStyle(): SidebarTravelStyle {
+    val hasGlass = MochiTheme.materials.bar != null
+    val glassDark = LocalMochiGlassDark.current
+    val tab = MochiTabBarDefaults.colors()
+    val row = shellSidebarColors()
+    val tabContent = if (hasGlass) MochiGlassContent.label(glassDark) else tab.content
+    return SidebarTravelStyle(
+        tabText = MochiTheme.textStyles.footnote.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+        rowText = MochiTheme.textStyles.body,
+        tabContent = tabContent,
+        tabSelectedContent = tab.selectedContent,
+        rowContent = row.content,
+        headerContent = row.content,
+        searchContent = tabContent,
+        tabPill = if (hasGlass) Color.Black.copy(alpha = if (glassDark) 0.30f else 0.10f) else tab.indicator,
+        rowPill = row.selected,
+    )
+}
+
+@Composable
 private fun ExpandedSidebarBody(
-    isSidebarOpen: Boolean,
+    morphing: Boolean,
+    motion: SidebarTravel,
     categories: List<SidebarCategory>,
     activeCategoryIndex: Int,
     isAtHome: Boolean,
@@ -946,25 +919,10 @@ private fun ExpandedSidebarBody(
     onOpenAbout: () -> Unit,
 ) {
     val cs = MochiTheme.colorScheme
+    val targets = motion.targets
     val hasGlass = MochiTheme.materials.bar != null
     val glassDark = LocalMochiGlassDark.current
-    val baseSidebarColors = MochiSidebarDefaults.colors()
-    val sidebarColors = remember(hasGlass, glassDark, baseSidebarColors) {
-        if (!hasGlass) {
-            baseSidebarColors
-        } else {
-            val label = MochiGlassContent.label(glassDark)
-            val secondary = MochiGlassContent.secondary(glassDark)
-            val pill = if (glassDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
-            val press = if (glassDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.05f)
-            baseSidebarColors.copy(
-                content = label,
-                secondaryContent = secondary,
-                selected = pill,
-                pressed = press,
-            )
-        }
-    }
+    val sidebarColors = shellSidebarColors()
     val pillButtonBg = if (hasGlass) {
         MochiGlassContent.separator(glassDark)
     } else {
@@ -1005,23 +963,27 @@ private fun ExpandedSidebarBody(
         }
     }
 
-    val sidebarCascade = rememberEnteringCascadeSession(
-        active = isSidebarOpen,
-        extraTrigger = remember(activeCategoryIndex, sidebarQuery.isNotBlank()) {
-            activeCategoryIndex to sidebarQuery.isNotBlank()
-        },
-    )
+    // 展开时各行跟着外框露出来，不另外逐行弹入；只有换目录才重新排一遍。
+    val sidebarCascade = rememberSwitchCascadeSession(activeCategoryIndex to sidebarQuery.isNotBlank())
+    // 开合途中标题、选中底块和收起图标由 SidebarTravelLayer 画
+    val categoryColors = if (morphing) {
+        sidebarColors.copy(content = Color.Transparent, selected = Color.Transparent)
+    } else {
+        sidebarColors
+    }
 
     // 侧边栏内部子控件（如搜索框）不再重复对底层页面做二次玻璃折射，直接使用清透的胶囊填充叠在侧边栏整块玻璃之上
     CompositionLocalProvider(LocalMochiBackdrop provides null) {
         Column(
             Modifier
                 .fillMaxSize()
+                .then(targets.rootModifier())
                 .padding(top = 6.dp, bottom = 6.dp),
         ) {
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .graphicsLayer { alpha = motion.headerAlpha }
                     .height(TopTabHeight)
                     .padding(
                         start = MochiSidebarDefaults.ItemInset + 8.dp,
@@ -1040,6 +1002,7 @@ private fun ExpandedSidebarBody(
                 // 与 26.dp 面板右上圆角同心（10.dp 边距 + 18.dp 半径 = 28/26.dp）的半透胶囊收起按钮
                 Box(
                     Modifier
+                        .then(targets.modifier(SidebarTravelTargets.PANEL))
                         .size(36.dp)
                         .clip(MochiCapsule)
                         .background(pillButtonBg, MochiCapsule)
@@ -1052,15 +1015,20 @@ private fun ExpandedSidebarBody(
                         .semantics { contentDescription = tr("收起侧边栏", "Hide sidebar", "Ocultar barra lateral") },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Glyph(DemoIcons.PANEL_LEFT, sidebarColors.content, size = 19)
+                    if (!morphing) Glyph(DemoIcons.PANEL_LEFT, sidebarColors.content, size = 19)
                 }
             }
 
-            Box(Modifier.fillMaxWidth().padding(horizontal = MochiSidebarDefaults.ItemInset, vertical = 6.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { alpha = motion.headerAlpha }
+                    .padding(horizontal = MochiSidebarDefaults.ItemInset, vertical = 6.dp),
+            ) {
                 MochiSearchBar(
                     query = sidebarQuery,
                     onQueryChange = { sidebarQuery = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = targets.modifier(SidebarTravelTargets.SEARCH).fillMaxWidth(),
                     placeholder = tr("筛选目录", "Filter catalog", "Filtrar catálogo"),
                 )
             }
@@ -1082,6 +1050,11 @@ private fun ExpandedSidebarBody(
                             title = cat.title,
                             selected = isCatSelected,
                             onClick = { onSelectCategory(cat.tabIndex) },
+                            modifier = targets.modifier(cat.tabIndex).graphicsLayer {
+                                // 还没走进列表范围时会被列表上沿切掉，和搜索框一起显出来
+                                alpha = motion.headerAlpha
+                                translationY = motion.rowShift(cat.tabIndex)
+                            },
                             leading = {
                                 Glyph(
                                     cat.icon,
@@ -1101,7 +1074,7 @@ private fun ExpandedSidebarBody(
                             } else {
                                 null
                             },
-                            colors = sidebarColors,
+                            colors = categoryColors,
                         )
                     }
                 }
@@ -1193,17 +1166,10 @@ private const val PlatterInControl = 0.41f
 private const val DropletShare = 0.25f
 private const val CornersDelay = 0.075f
 private const val CornersReachPerWidth = 0.48f
-private const val OpenContentBlur = 4f
-private const val OpenBlurBump = 1.9f
-private const val MaxContentBlur = 8f
-private const val ContentOut = 0.12f
-private const val GlyphUnderAt = 0.28f
-private const val GlyphIn = 0.50f
 private const val BlendRampSeconds = 0.065f
 private const val RimDepthDp = 8f
 private const val MaxDipDistanceDp = 85f
 
-private val SidebarGlyphCurve = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 private val SidebarEaseIn = CubicBezierEasing(0.42f, 0f, 1f, 1f)
 private val SidebarEaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 private val SidebarEaseInOut = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
@@ -1214,10 +1180,9 @@ private class SidebarMorphFrame(
     val droplet: Rect?,
     val blend: Float,
     val settled: Float,
-    val reveal: Float,
-    val blur: Float,
+    /** 内容走到哪了：0 = 还是标签栏，1 = 已是侧栏。开到一半收起时接着当前值走。 */
+    val travel: Float,
     val contentScale: Float,
-    val glyphAlpha: Float,
 )
 
 private class SidebarOpening(val platter: Rect, val radius: Float, val droplet: Rect, val progress: Float)
@@ -1391,18 +1356,14 @@ private fun sidebarMorphOpen(
     val ramp = SidebarEaseOut.transform((t / BlendRampSeconds).coerceIn(0f, 1f))
     val isMerged = sidebarMerged(o.platter, o.radius, o.droplet, blendPx)
     val blend = if (isMerged) 0f else sidebarContainedBlend(blendPx * ramp, o.platter, o.radius, o.droplet)
-    val under = min(1f, settled / GlyphUnderAt)
-    val blur = sqrt((OpenContentBlur * (1f - settled)).pow(2) + (OpenBlurBump * sidebarRiseAndFall(t, 0.095f, 2.1f)).pow(2))
     return SidebarMorphFrame(
         platter = o.platter,
         radius = o.radius,
         droplet = o.droplet,
         blend = blend,
         settled = settled,
-        reveal = settled,
-        blur = blur,
+        travel = settled,
         contentScale = o.platter.width / card.width.coerceAtLeast(1f),
-        glyphAlpha = 1f - under,
     )
 }
 
@@ -1455,18 +1416,14 @@ private fun sidebarMorphClose(
     val droplet = clampDropletMaxGap(rawDroplet, platter, radius, MaxDropletGapDp * density)
     val absorbed = SidebarEaseInOut.transform(((t / SidebarMorphCloseSeconds - 0.6f) / 0.3f).coerceIn(0f, 1f))
     val blend = sidebarContainedBlend(SidebarMorphBlendDp * density * min(1f, t / 0.06f) * (1f - absorbed), platter, radius, droplet)
-    val out = SidebarEaseOut.transform((t / ContentOut).coerceIn(0f, 1f))
-    val reveal = (o?.progress?.coerceIn(0f, 1f) ?: 1f) * (1f - out)
     return SidebarMorphFrame(
         platter = platter,
         radius = radius,
         droplet = droplet,
         blend = blend,
         settled = (1f - progress).coerceIn(0f, 1f),
-        reveal = reveal,
-        blur = MaxContentBlur * (1f - reveal),
-        contentScale = min(platter.width / card.width.coerceAtLeast(1f), platter.height / card.height.coerceAtLeast(1f)),
-        glyphAlpha = lerp(0.2f, 1f, SidebarGlyphCurve.transform((t / GlyphIn).coerceIn(0f, 1f))),
+        travel = (1f - progress).coerceIn(0f, 1f) * (o?.progress?.coerceIn(0f, 1f) ?: 1f),
+        contentScale = platter.width / card.width.coerceAtLeast(1f),
     )
 }
 

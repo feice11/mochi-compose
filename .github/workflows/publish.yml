@@ -94,6 +94,7 @@ jobs:
           fi
           export GOO_STORE_FILE="$RUNNER_TEMP/release.jks"  # 版本号用 gradle.properties 的 EXAMPLE_VERSION_CODE，和本地构建一致
           ./gradlew --no-daemon -PVERSION_NAME=$VERSION :example:assembleRelease
+          python3 .github/scripts/check_dex.py example/build/outputs/apk/release/*.apk
           cp example/build/outputs/apk/release/*.apk "$RUNNER_TEMP/mochi-compose-example-$VERSION.apk"
 
       # 发布说明取 CHANGELOG 里这个版本的段落（到下一个 ## 为止）

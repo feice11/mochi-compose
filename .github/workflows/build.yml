@@ -92,6 +92,10 @@ jobs:
       - name: Build example app
         run: ./gradlew --no-daemon :example:assembleRelease
 
+      # R8 分错寄存器时包能装上，但打开对应界面就闪退
+      - name: Check release bytecode
+        run: python3 .github/scripts/check_dex.py example/build/outputs/apk/release/*.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: mochi-compose-example-release-apk

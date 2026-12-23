@@ -85,6 +85,17 @@ internal fun rememberEnteringCascadeSession(active: Boolean, extraTrigger: Any? 
     return remember(token, startNanos) { CatalogCascadeSession(token, startNanos) }
 }
 
+/** 首次出现时不播，只有 [triggerKey] 之后变化才开始新一轮级联入场。 */
+@Composable
+internal fun rememberSwitchCascadeSession(triggerKey: Any?): CatalogCascadeSession {
+    val session = remember { arrayOf(triggerKey, CatalogCascadeSession(0, 0L)) }
+    if (session[0] != triggerKey) {
+        session[0] = triggerKey
+        session[1] = CatalogCascadeSession((session[1] as CatalogCascadeSession).token + 1, cascadeOrigin.elapsedNow().inWholeNanoseconds)
+    }
+    return session[1] as CatalogCascadeSession
+}
+
 /**
  * 导航目录切换时的列表项级联入场修饰符：在切换后的首屏时间窗内按纵向位次从上往下依次延迟启动，
  * 透明度从 `0 → 1` 淡入、尺寸从 [minScale]（从小到大）弹性放大至 `1.0`；后续正常滚动滑入的新项直接以 `1.0` 显示不延迟。

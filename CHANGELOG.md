@@ -20,6 +20,10 @@
   新增三个移动类动画：`MochiRoomVisibility` 让旁边的内容让开，`Modifier.mochiShift` 让元素滑到新位置，`MochiRollText` 让文字向前或向后翻。三者都不带模糊。
 - Chips in `MochiChipGroup` slide into place when others are added or removed. In a rail that labels only the selected item, that item now takes 60dp and the others 52dp, so labels push their neighbors apart instead of blurring in.
   `MochiChipGroup` 增减芯片时，其余芯片滑过去补位。只给选中项显示文字的窄侧栏里，选中项占 60dp，其余占 52dp，文字出现时推开上下项，不再模糊浮现。
+- Fixed release builds that crashed whenever a dropdown opened. R8 mixed up registers in the menu overlay because it took too many parameters. Release builds are now checked for this automatically.
+  修复正式包一打开选择列表就闪退的问题：菜单浮层参数过多，R8 分错了寄存器。以后打正式包会自动检查。
+- In the demo's tablet layout, the categories, selection and buttons in the tab bar now move to their places in the sidebar as it opens, and the list unfolds with the panel's lower edge.
+  示例平板布局展开侧栏时，标签栏里的分类、选中底块和按钮直接移到侧栏对应的位置，列表随面板下沿展开。
 - Fixed a black strip beside the camera cutout in landscape on demo pages with their own layout.
   修复部分自定义布局的示例页横屏时刘海旁露出黑条的问题。
 - Demo pages use real photos and realistic text instead of colour blocks and placeholder names. The desktop window page is a working gallery window.

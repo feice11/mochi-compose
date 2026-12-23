@@ -521,64 +521,66 @@ internal fun MochiEngine.Overlay(
     key(session) {
         InWindowOverlay(leaving = { !callbacks.isExpanded() }) {
             MochiOverlay(
-                anchorOnScreen = anchorOnScreen,
-                progress = progress,
-                effects = { effects.value },
-                press = { press.value },
-                glow = glow,
-                controller = controller,
-                callbacks = callbacks,
-                submenus = submenus,
-                tickHaptic = tickHaptic,
-                confirmHaptic = confirmHaptic,
-                selectSubmenuLeaf = selectSubmenuLeaf,
-                onAttachRootSubmenu = { openRootSubmenu = it },
-                trigger = trigger,
-                items = items,
-                selectedIndex = selectedIndex,
-                style = style,
-                motion = motion,
-                elastic = elastic,
-                buttonShape = anchorShape,
-                buttonPadding = anchorPadding,
-                scrim = scrim,
-                matchAnchorWidth = matchAnchorWidth,
-                morph = if (morph) ({ closeFrom }) else null,
-                keepAnchorInPlace = keepAnchorInPlace,
-                keepAnchorWhenApart = keepAnchorWhenApart,
-                onAnchorKeep = { keep, owns ->
-                    if (session == overlaySession) {
-                        anchorKept = keep
-                        overlayOwnsAnchor = owns
-                        anchorDecided = true
-                    }
-                },
-                response = response,
-                onReady = { if (session == overlaySession) overlayReady = true },
-                onDisposeOverlay = {
-                    if (session == overlaySession) {
-                        overlayReady = false
-                        anchorKept = false
-                        overlayOwnsAnchor = false
-                        anchorDecided = false
-                    }
-                },
-                overlayVisible = visible,
-                header = header,
-                content = content,
-                contentPadding = contentPadding,
-                group = group,
-                allowSubmenuPanel = allowSubmenuPanel,
-                detach = detach,
-                blurBackdrop = blurBackdrop,
-                previewCornerRadius = previewCornerRadius,
-                onPreviewClick = onPreviewClick,
-                preview = preview,
-                accessory = accessory,
-                commitTick = { commitTick },
-                onCommitPreview = { commitTick = it },
-                interactive = true,
-                buttonContent = anchorContent,
+                MochiOverlayArgs(
+                    anchorOnScreen = anchorOnScreen,
+                    progress = progress,
+                    effects = { effects.value },
+                    press = { press.value },
+                    glow = glow,
+                    controller = controller,
+                    callbacks = callbacks,
+                    submenus = submenus,
+                    tickHaptic = tickHaptic,
+                    confirmHaptic = confirmHaptic,
+                    selectSubmenuLeaf = selectSubmenuLeaf,
+                    onAttachRootSubmenu = { openRootSubmenu = it },
+                    trigger = trigger,
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    style = style,
+                    motion = motion,
+                    elastic = elastic,
+                    buttonShape = anchorShape,
+                    buttonPadding = anchorPadding,
+                    scrim = scrim,
+                    matchAnchorWidth = matchAnchorWidth,
+                    morph = if (morph) ({ closeFrom }) else null,
+                    keepAnchorInPlace = keepAnchorInPlace,
+                    keepAnchorWhenApart = keepAnchorWhenApart,
+                    onAnchorKeep = { keep, owns ->
+                        if (session == overlaySession) {
+                            anchorKept = keep
+                            overlayOwnsAnchor = owns
+                            anchorDecided = true
+                        }
+                    },
+                    response = response,
+                    onReady = { if (session == overlaySession) overlayReady = true },
+                    onDisposeOverlay = {
+                        if (session == overlaySession) {
+                            overlayReady = false
+                            anchorKept = false
+                            overlayOwnsAnchor = false
+                            anchorDecided = false
+                        }
+                    },
+                    overlayVisible = visible,
+                    header = header,
+                    content = content,
+                    contentPadding = contentPadding,
+                    group = group,
+                    allowSubmenuPanel = allowSubmenuPanel,
+                    detach = detach,
+                    blurBackdrop = blurBackdrop,
+                    previewCornerRadius = previewCornerRadius,
+                    onPreviewClick = onPreviewClick,
+                    preview = preview,
+                    accessory = accessory,
+                    commitTick = { commitTick },
+                    onCommitPreview = { commitTick = it },
+                    interactive = true,
+                    buttonContent = anchorContent,
+                ),
             )
         }
     }
