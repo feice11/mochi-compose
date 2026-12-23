@@ -31,7 +31,7 @@ val jvmOnlyDesktopSources = listOf(
     "ui/feice/mochi/shape/FocusModality.desktop.kt",
 )
 
-val libraryModules = listOf("mochi-compose", "mochi-icons", "mochi-nothing", "mochi-ios")
+val libraryModules = listOf("mochi-compose", "mochi-icons", "mochi-nothing", "mochi-ios", "mochi-nav-typed")
 
 fun Sync.mirror(sourceSet: String, target: String) {
     libraryModules.forEach { from(repository.dir("$it/src/$sourceSet/kotlin")) }
@@ -105,6 +105,9 @@ kotlin {
             kotlin.srcDir(rootProject.layout.projectDirectory.dir("mochi-compose/build/generated/desktopCapsule"))
             dependencies {
                 api(libs.kotlinx.collections.immutable)
+                // mochi-nav-typed：inline reified 的 push/entry 在调用方模块编译，serializer() 需在类路径
+                api(libs.kotlinx.serialization.core)
+                implementation(libs.kotlinx.serialization.json)
                 implementation(libs.androidx.graphics.shapes)
                 implementation("androidx.collection:collection:1.5.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
