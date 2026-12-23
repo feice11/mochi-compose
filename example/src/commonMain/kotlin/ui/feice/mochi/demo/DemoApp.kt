@@ -20,6 +20,9 @@ import ui.feice.mochi.demo.catalog.catalogSearchTitle
 import ui.feice.mochi.demo.common.DemoReflowSpring
 import ui.feice.mochi.demo.pages.HapticPreview
 import ui.feice.mochi.demo.pages.HapticPreviewRoute
+import ui.feice.mochi.demo.pages.NestedStackPage
+import ui.feice.mochi.demo.pages.NestedStackRoute
+import ui.feice.mochi.demo.pages.NestedStackTitle
 import ui.feice.mochi.demo.pages.PageTransitionDetailPage
 import ui.feice.mochi.demo.pages.PageTransitionsRoutePrefix
 import ui.feice.mochi.demo.pages.PushStepPage
@@ -107,6 +110,8 @@ internal fun DemoDestination(
 
         route == StretchyHeaderRoute -> StretchyHeaderDemoPage()
 
+        route == NestedStackRoute -> NestedStackPage()
+
         else -> {
             // 兼容旧版本保存的路由（一镜到底说明页已删），进侧推页。
             val id = if (route == "peer" || route.startsWith("app/")) "push" else route
@@ -133,6 +138,7 @@ internal fun routeTitle(route: String): String = when {
     route.startsWith("theme/") -> themeSectionForRoute(route).title
     route == GlassPresetRoute -> tr("玻璃样式")
     route == StretchyHeaderRoute -> StretchyHeaderTitle
+    route == NestedStackRoute -> NestedStackTitle
     route == "peer" || route.startsWith("app/") -> catalog.firstOrNull { it.id == "push" }?.title ?: route
     route.startsWith("push/") -> route.removePrefix("push/").let { tr("第 $it 页", "Page $it", "Página $it") }
     route.startsWith(PageTransitionsRoutePrefix) -> pageTransitionRouteTitle(route.removePrefix(PageTransitionsRoutePrefix))

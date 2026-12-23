@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added `MochiNavDisplay`, where your app owns the list of open pages and pages can be any type instead of strings. The optional `mochi-navigation3` module adds `MochiNav3Display`, which replaces `NavDisplay` in apps that use Navigation 3. See [the guide](docs/guide/navigation3.md).
+  新增 `MochiNavDisplay`：页面列表由应用自己拿着，页面可以用任意类型表示，不再限于字符串。可选模块 `mochi-navigation3` 提供 `MochiNav3Display`，在用 Navigation 3 的应用里替换 `NavDisplay`。见 [指南](docs/zh_CN/guide/navigation3.md)。
+- Fixed nested navigation hosts taking the back gesture while their page was covered or closing.
+  修复嵌套的页面容器在所在页被盖住或正在关闭时仍抢走返回手势的问题。
 - Added a docked sidebar for tablets: `MochiSidebarStyle.Docked` keeps the sidebar beside the page. New public API: `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`. Existing signatures are unchanged. If you use an exhaustive `when` on `MochiSidebarStyle`, add a `Docked` branch. Based on #11 by @xenith198.
   新增平板常驻并排侧栏：`MochiSidebarStyle.Docked` 让侧栏一直留在正文旁边。新增公开接口 `MochiSidebarStyle.Docked`、`MochiSidebarDefaults.DockedMaxWidth`、`MochiSidebarDefaults.DockedWidthFraction`，原有签名不变。用 `when` 列全 `MochiSidebarStyle` 的代码要补上 `Docked` 分支。改自 @xenith198 的 #11。
 - Resizing a small window or split screen no longer recreates the Android demo's page.
@@ -33,6 +37,7 @@
   - Motion / 动画 — `MochiRoomVisibility`, `MochiRoomAxis`, `Modifier.mochiShift`, `MochiRollText`, `MochiDisplacementDefaults`.
   - Navigation placement / 导航位置 — `MochiNavigationPlacement`, `MochiNavigationPlacementDefaults`.
   - Adaptive layouts / 自适应布局 — `LocalMochiReflowSpec`, `mochiReflowProgress`, `MochiLazyGridLargeTitleScaffold`.
+  - Page lists / 页面列表 — `MochiNavDisplay`, `MochiNav3Display`, `MochiNav3Metadata`.
   - Navigation / 导航 — `MochiNavigationHistory`, `rememberMochiNavigationHistory`, `MochiHistoryNavHost`, `MochiNavigator.popToRootImmediately`, `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`.
     - If a Kotlin `when` expression exhaustively matches `MochiSidebarStyle`, add a `Docked` branch.
       若 Kotlin `when` 已穷举 `MochiSidebarStyle`，升级时请补上 `Docked` 分支。

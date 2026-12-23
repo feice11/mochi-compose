@@ -250,7 +250,7 @@ public fun MochiNavHost(
 }
 
 @Composable
-private fun MochiNavHostImpl(
+internal fun MochiNavHostImpl(
     navigator: MochiNavigator,
     defaultTransition: MochiPageTransition,
     modifier: Modifier = Modifier,
@@ -260,6 +260,7 @@ private fun MochiNavHostImpl(
     windowGlass: Boolean = true,
     durationScale: Float = 1f,
     pageTransition: ((route: String) -> MochiPageTransition?)? = null,
+    keyedContent: (@Composable (key: Any) -> Unit)? = null,
     content: @Composable (route: String) -> Unit,
 ) {
     val holder = rememberSaveableStateHolder()
@@ -303,8 +304,20 @@ private fun MochiNavHostImpl(
     }
 
     NavOrphanStateCleaner(navigator, holder)
-    BackHandler(enabled = !predictiveBack && navigator.canPop) { navigator.pop() }
-    PredictiveBackHandler(enabled = predictiveBack && navigator.canPop) { events ->
+    // 嵌套宿主：所在的页被盖住或正在退场时让出返回，否则它会抢走上面那页的返回手势
+    val outerNavigator = LocalMochiNavigator.current
+    val outerEntry = LocalMochiNavEntry.current
+    val outerActive = LocalNavPageActive.current
+    val hostActive by remember(outerNavigator, outerEntry, outerActive) {
+        derivedStateOf {
+            outerActive() &&
+                (outerNavigator == null || outerEntry == null || outerNavigator.entries.lastOrNull { !it.closing } === outerEntry)
+        }
+    }
+    val pageActive = remember { { hostActive } }
+    val canPop by remember(navigator) { derivedStateOf { hostActive && navigator.canPop } }
+    BackHandler(enabled = !predictiveBack && canPop) { navigator.pop() }
+    PredictiveBackHandler(enabled = predictiveBack && canPop) { events ->
         val e = navigator.entries.lastOrNull { !it.closing }
         if (e == null || navigator.under(e) == null) {
             events.collect { }
@@ -368,6 +381,7 @@ private fun MochiNavHostImpl(
                     e.releaseVelocity = -SlideBackFollow * activeVel
                 }
                 navigator.pop()
+                if (!e.closing) scope.launch { reopenIfKept(e, navigator, geo, framePeriod, effectiveDurationScale, reduceMotion) }
             }
         } catch (c: CancellationException) {
             if (!queued && e in navigator.entries && !e.closing) {
@@ -516,7 +530,10 @@ private fun MochiNavHostImpl(
                             }
                             EntryLayer(e, geo, surface, framePeriod, pushBackdrop) {
                                 holder.SaveableStateProvider(e.id) {
-                                    CompositionLocalProvider(LocalMochiNavEntry provides e) { content(e.route) }
+                                    CompositionLocalProvider(LocalMochiNavEntry provides e, LocalNavPageActive provides pageActive) {
+                                        val pageKey = e.pageKey
+                                        if (keyedContent != null && pageKey != null) keyedContent(pageKey) else content(e.route)
+                                    }
                                 }
                             }
                             val showSlideScrim by remember(e, geo) {
@@ -845,6 +862,45 @@ private fun MochiNavHostImpl(
     }
 }
 
+/** 应用拦下返回、没有从列表里移除这一页时，把跟手拖开的页面弹回原位。列表可能晚一两帧才变，先等一下 */
+internal suspend fun reopenIfKept(
+    e: MochiNavEntry,
+    navigator: MochiNavigator,
+    geo: NavGeometry,
+    framePeriodNanos: Long,
+    durationMultiplier: Float,
+    reduceMotion: Boolean,
+) {
+    repeat(KeptPageWaitFrames) { withFrameNanos { } }
+    if (e.closing || e.backActive || e !in navigator.entries) return
+    e.releaseVelocity = 0f
+    e.beginAnimating()
+    try {
+        if (reduceMotion || durationMultiplier <= 0f) {
+            if (e.source == null) {
+                e.progress.snapTo(1f)
+                e.barMotion.snapTo(1f)
+            }
+            e.back.snapTo(0f)
+            return
+        }
+        coroutineScope {
+            if (e.source == null) {
+                val transition = navigator.effectiveTransition(e)
+                if (transition.usesSharedTopBar) {
+                    launch { e.barMotion.animateTo(1f, framePeriodNanos, durationMultiplier = durationMultiplier) }
+                }
+                launch { e.progress.animateWallClock(1f, transition.enterSpring(geo.spec), durationMultiplier = durationMultiplier) }
+            }
+            launch { e.back.animateWallClock(0f, geo.spec.cancel, durationMultiplier = durationMultiplier) }
+        }
+    } finally {
+        e.endAnimating()
+    }
+}
+
+private const val KeptPageWaitFrames = 3
+
 /** 按墙钟时间推进原生 [Animatable.animateTo]（不限单帧步长，掉帧不变慢），同时支持 [durationMultiplier] 慢放倍率。 */
 internal suspend fun Animatable<Float, AnimationVector1D>.animateWallClock(
     targetValue: Float,
@@ -1094,7 +1150,8 @@ private fun EntryLayer(
         Modifier.navCallerReturnInput(
             onGestureActiveChanged = { e.callerGestureActive = it },
             onReopen = {
-                if (e.closing) {
+                // 栈在应用手里时不能替它把页加回去
+                if (e.closing && geo.nav.external == null) {
                     val explicit = e.explicitTransition
                     if (explicit != null) geo.nav.push(e.route, explicit, e.source) else geo.nav.push(e.route, e.source)
                 }

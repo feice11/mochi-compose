@@ -135,6 +135,7 @@ internal suspend fun PointerInputScope.fullSwipeBack(
                     e.releaseVelocity = -(primaryVel / span).coerceAtLeast(0f)
                 }
                 nav.pop()
+                if (!e.closing) scope.launch { reopenIfKept(e, nav, geo, framePeriodNanos, mult, reduceMotion()) }
             } else if (isSlide) {
                 val cancelVel = if (isTop) -primaryVel / span else 0f
                 val enterSpec = tr.enterSpring(geo.spec)

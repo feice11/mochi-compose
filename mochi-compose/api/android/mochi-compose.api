@@ -3824,6 +3824,12 @@ public final class ui/feice/mochi/navigation/ComposableSingletons$MochiBackButto
 	public final fun getLambda$-825318698$mochi_compose_release ()Lkotlin/jvm/functions/Function2;
 }
 
+public final class ui/feice/mochi/navigation/ComposableSingletons$MochiNavDisplayKt {
+	public static final field INSTANCE Lui/feice/mochi/navigation/ComposableSingletons$MochiNavDisplayKt;
+	public fun <init> ()V
+	public final fun getLambda$508122786$mochi_compose_release ()Lkotlin/jvm/functions/Function3;
+}
+
 public final class ui/feice/mochi/navigation/MochiBackButtonKt {
 	public static final fun MochiBackButton (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiButtonColors;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
@@ -3893,6 +3899,10 @@ public final class ui/feice/mochi/navigation/MochiNavDefaults {
 	public static final field INSTANCE Lui/feice/mochi/navigation/MochiNavDefaults;
 	public final fun defaultTransition ()Lui/feice/mochi/navigation/MochiPageTransition;
 	public final fun spec-JS0qdAg (Landroidx/compose/animation/core/AnimationSpec;Landroidx/compose/animation/core/AnimationSpec;Landroidx/compose/animation/core/AnimationSpec;FFJJLandroidx/compose/animation/core/AnimationSpec;JLandroidx/compose/animation/core/AnimationSpec;Landroidx/compose/animation/core/AnimationSpec;JLandroidx/compose/runtime/Composer;III)Lui/feice/mochi/navigation/MochiNavSpec;
+}
+
+public final class ui/feice/mochi/navigation/MochiNavDisplayKt {
+	public static final fun MochiNavDisplay (Ljava/util/List;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/navigation/MochiPageTransition;Lui/feice/mochi/navigation/MochiNavSpec;Lui/feice/mochi/navigation/MochiScreenCorners;ZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class ui/feice/mochi/navigation/MochiNavHostKt {

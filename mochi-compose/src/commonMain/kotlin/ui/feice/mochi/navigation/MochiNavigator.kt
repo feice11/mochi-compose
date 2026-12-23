@@ -60,14 +60,19 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         }
     }
 
-    /** 当前返回栈（不含正在关闭的页） */
-    public val backStack: List<String> get() = entries.filter { !it.closing }.map { it.route }
+    /** 返回栈由应用的列表持有时的同步器（见 [MochiNavDisplay]），自己管栈时为 null */
+    internal var external: NavStackSync? = null
+
+    /** 当前返回栈（不含正在关闭的页）。由 [MochiNavDisplay] 创建时是各页 `contentKey` 的文字形式 */
+    public val backStack: List<String>
+        get() = external?.targets?.map { it.route } ?: entries.filter { !it.closing }.map { it.route }
 
     /** 最上面（没在关闭）的路由 */
     public val current: String get() = entries.last { !it.closing }.route
 
     /** 能不能返回（栈里除了根还有页） */
-    public val canPop: Boolean get() = entries.count { !it.closing } > 1
+    public val canPop: Boolean
+        get() = external?.let { it.targets.size > 1 } ?: (entries.count { !it.closing } > 1)
 
     /** 有页面正在打开、拖动返回或关闭 */
     public val isTransitioning: Boolean get() = entries.any { it.inTransition }
@@ -115,6 +120,18 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
     }
 
     private fun pushInternal(route: String, from: String?, explicitTransition: MochiPageTransition?) {
+        checkOwnsStack("push")
+        openPage(route, from, explicitTransition, target = null)
+    }
+
+    private fun checkOwnsStack(action: String) {
+        check(external == null) {
+            "MochiNavDisplay 的返回栈在应用手里，$action 不可用，请直接增删传给它的列表 / " +
+                "The app owns the back stack of MochiNavDisplay. Edit that list instead of calling $action."
+        }
+    }
+
+    internal fun openPage(route: String, from: String?, explicitTransition: MochiPageTransition?, target: NavTarget?) {
         pendingPops = 0
         val effectiveFrom = if (explicitTransition != null && !explicitTransition.supportsSourceMorph) null else from
         // 正在退出的同一页（同一个来源、同一预设且未转侧滑/丢失目标）：直接原地掉头重开，位置与速度连续
@@ -122,6 +139,7 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
             it.source == effectiveFrom &&
                 it.explicitTransition == explicitTransition &&
                 it.route == route &&
+                it.identity == target?.identity &&
                 it.callerSideExit == null &&
                 !it.callerTargetLost
         }
@@ -139,8 +157,16 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
                     entries.add(leaving)
                 }
             }
+            leaving.pageKey = target?.key
             leaving.closing = false
             return
+        }
+        // 同一页换了来源重新打开，没法接着原来的转场走。两份内容不能同时存在，直接收掉旧的
+        if (target != null) {
+            entries.filter { it.closing && it.identity == target.identity }.forEach {
+                remove(it)
+                orphanedIds += it.id
+            }
         }
         // 允许旧卡片缩回与新卡片展开并行过渡；若推入无来源页，则先收尾挂在同一父页上的残余缩回卡片
         val parent = entries.lastOrNull { !it.closing }
@@ -148,6 +174,8 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
             finishSourceReturnsTo(parent)
         }
         entries += MochiNavEntry(nextId++, route, effectiveFrom, opened = false, explicitTransition = explicitTransition).also {
+            it.identity = target?.identity
+            it.pageKey = target?.key
             it.parentEntry = parent
         }
     }
@@ -156,6 +184,11 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
      * 返回上一页（带转场）。栈里只剩根时返回 false。
      */
     public fun pop(): Boolean {
+        external?.let { return it.requestPop(1) }
+        return closeTop()
+    }
+
+    internal fun closeTop(): Boolean {
         val open = entries.filter { !it.closing }
         if (open.size <= 1) return false
         val target = open.last()
@@ -173,6 +206,7 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
      * 如果根页没有子页则返回 false。普通返回仍使用 [pop]。
      */
     public fun popToRootImmediately(): Boolean {
+        checkOwnsStack("popToRootImmediately")
         if (entries.size <= 1) return false
         pendingPops = 0
         while (entries.size > 1) {
@@ -271,15 +305,24 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
      * 返回 false：index 不在栈里，或者已经在那一页
      */
     public fun popTo(index: Int): Boolean {
+        external?.let {
+            val last = it.targets.lastIndex
+            return index in 0 until last && it.requestPop(last - index)
+        }
         val open = entries.filter { !it.closing }
         if (index < 0 || index >= open.lastIndex) return false
+        closeAbove(open[index])
+        return true
+    }
+
+    /** 关掉 [destination] 之上的全部页面 */
+    internal fun closeAbove(destination: MochiNavEntry) {
         pendingPops = 0
-        val destination = open[index]
         val destIdx = entries.indexOf(destination)
         val exiting = entries.subList(destIdx + 1, entries.size)
         if (exiting.all { it.source == null }) {
             exiting.forEach { it.closing = true }
-            return true
+            return
         }
         for (i in entries.lastIndex downTo destIdx + 1) {
             if (entries[i].closing) {
@@ -296,7 +339,32 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         }
         top.parentEntry = destination
         top.closing = true
-        return true
+    }
+
+    /** 按应用列表重排已经停稳的栈：丢掉不在列表里的页，补上缺的页。[order] 自底向顶，不含正在关闭的页 */
+    internal fun rebuild(order: List<MochiNavEntry>) {
+        val closing = entries.filter { it.closing }
+        entries.filter { !it.closing && it !in order }.forEach {
+            it.callerSnapshot?.dispose()
+            orphanedIds += it.id
+        }
+        order.forEachIndexed { i, e -> e.parentEntry = order.getOrNull(i - 1) }
+        val next = order + closing
+        if (entries.size != next.size || next.indices.any { entries[it] !== next[it] }) {
+            entries.clear()
+            entries += next
+        }
+    }
+
+    internal fun newSettledEntry(target: NavTarget): MochiNavEntry = MochiNavEntry(
+        id = nextId++,
+        route = target.route,
+        source = target.source.takeIf { target.transition?.supportsSourceMorph != false },
+        opened = true,
+        explicitTransition = target.transition,
+    ).also {
+        it.identity = target.identity
+        it.pageKey = target.key
     }
 
     internal fun remove(entry: MochiNavEntry) {
@@ -659,6 +727,12 @@ internal class MochiNavEntry(
     opened: Boolean,
     val explicitTransition: MochiPageTransition? = null,
 ) {
+    /** 应用列表里对应的页（[MochiNavDisplay]），字符串路由的页为 null */
+    var identity: NavIdentity? = null
+
+    /** 传给页面内容的键。关闭中的页保留最后一次的键，退场时内容不变 */
+    var pageKey: Any? by mutableStateOf(null)
+
     /** 宿主下层页面（并发多卡片退场/进场时保持各自真实的父页面归属） */
     var parentEntry: MochiNavEntry? = null
 

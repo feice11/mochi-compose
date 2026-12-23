@@ -4,6 +4,8 @@
 
 `ui.feice.mochi.navigation` 提供 `String` 路由返回栈、来源容器变形、侧推转场、跨页共享顶栏与全屏返回手势。应用级接入顺序见 [应用接入规范](application-integration.md)，独立可复制的两页（`home`、`detail`）骨架见 [MochiAppStarter.kt](../../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt)。
 
+想用类型代替字符串表示页面，或者已经在用 AndroidX Navigation 3，见 [用自己的页面列表或 Navigation 3](navigation3.md)。
+
 ## 转场模式与核心 API
 
 | 场景 | 接入方式 | 顶栏行为 |

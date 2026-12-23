@@ -86,6 +86,18 @@ fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
             }
         }
+        panel(key = "nested") {
+            MochiListSection(
+                header = tr("页面里再套页面", "Pages inside a page", "Páginas dentro de una página"),
+                footer = tr(
+                    "返回先退里面的页面，退完才离开。",
+                    "Back closes the inner pages first, then leaves.",
+                    "Volver cierra primero las páginas interiores y luego sale.",
+                ),
+            ) {
+                PushRow(NestedStackTitle, DemoIcons.IMAGE, Tone.Primary) { nav?.push(NestedStackRoute) }
+            }
+        }
         panel(key = "source") {
             DemoSection(
                 tr("从卡片展开"),

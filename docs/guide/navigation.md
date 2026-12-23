@@ -4,6 +4,8 @@
 
 `ui.feice.mochi.navigation` provides a `String`-route back stack, source-container morphs, horizontal pushes, shared toolbars, and full-screen back gestures. Read [App integration](application-integration.md) first; see [MochiAppStarter.kt](../../example/src/main/java/ui/feice/mochi/starter/MochiAppStarter.kt) for a self-contained two-route (`home`, `detail`) starter.
 
+To write pages as types instead of strings, or to use an AndroidX Navigation 3 back stack, see [Use your own page list or Navigation 3](navigation3.md).
+
 ## Transition modes and core APIs
 
 | Scenario | Setup | Toolbar behavior |
