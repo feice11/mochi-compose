@@ -19,7 +19,7 @@ internal val MochiTypedJson: Json = Json { ignoreUnknownKeys = true }
 internal fun <T : Any> encodeMochiTypedRoute(serializer: KSerializer<T>, key: T): String {
     val name = serializer.descriptor.serialName
     // 路由以第一个冒号分隔类型与数据；类型名带冒号会在解码时静默落空，提前报错
-    require(':' !in name) { "类型化路由的 serialName 不能包含 ':': $name" }
+    require(':' !in name) { "serialName of a typed route must not contain ':': $name" }
     return name + ":" + MochiTypedJson.encodeToString(serializer, key)
 }
 
@@ -40,8 +40,8 @@ internal class MochiTypedRegistry(registrations: List<MochiTypedRegistration<*>>
     init {
         byName = buildMap {
             for (r in registrations) {
-                require(':' !in r.serialName) { "类型化路由的 serialName 不能包含 ':': ${r.serialName}" }
-                require(!containsKey(r.serialName)) { "重复的 entry 类型: ${r.serialName}" }
+                require(':' !in r.serialName) { "serialName of a typed route must not contain ':': ${r.serialName}" }
+                require(!containsKey(r.serialName)) { "duplicate entry type: ${r.serialName}" }
                 put(r.serialName, r)
             }
         }

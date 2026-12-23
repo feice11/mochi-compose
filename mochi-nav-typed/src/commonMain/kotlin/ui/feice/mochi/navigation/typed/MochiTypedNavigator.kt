@@ -90,8 +90,8 @@ public class MochiTypedNavigator @PublishedApi internal constructor(
     public fun decodeRoute(route: String): Any? = registry?.decode(route)
 
     private fun decodeOrThrow(route: String): Any {
-        val reg = registry ?: error("MochiTypedNavHost 尚未组合：backStack/current 要在宿主组合之后读取")
-        return reg.decode(route) ?: error("路由未在 MochiTypedNavHost 的 entries 中注册，或数据已损坏: $route")
+        val reg = registry ?: error("MochiTypedNavHost has not composed yet: backStack/current can only be read after the host composes")
+        return reg.decode(route) ?: error("route is not registered in the entries of MochiTypedNavHost, or its data is corrupted: $route")
     }
 }
 
