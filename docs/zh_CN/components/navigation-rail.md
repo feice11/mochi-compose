@@ -88,6 +88,7 @@ Row(Modifier.fillMaxSize()) {
 | `MinItemHeight` | `52dp` | 目的地最小高度。 |
 | `TileWidth` | `64dp` | `Tile` 选中方块宽度。 |
 | `TileHeight` | `60dp` | 带文字时 `Tile` 选中方块的基准高度。 |
+| 仅选中项显示文字时的行高 | `60dp` / `52dp` | 选中项 `60dp`，其余 `52dp`。切换时文字从图标下方滑出，上下项跟着让开或合拢。 |
 | `TileIconOnlyHeight` | `56dp` | 仅图标时 `Tile` 选中方块的高度。 |
 | `TileCornerRadius` | `18dp` | `Tile` 选中方块的 G2 连续圆角半径。 |
 | `IndicatorWidth` | `56dp` | `Pill` 选中胶囊宽度。 |

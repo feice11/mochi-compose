@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,23 +61,27 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSegmentedDefaults
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.CatalogCascadeSession
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.demoMono
-import ui.feice.mochi.demo.routeTitle
+import ui.feice.mochi.demo.mochiCascadeEntrance
+import ui.feice.mochi.demo.rememberCascadeSession
 import ui.feice.mochi.effect.content.MochiBlurText
-import ui.feice.mochi.effect.content.MochiBlurVisibility
+import ui.feice.mochi.effect.content.MochiRoomAxis
+import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.effect.content.mochiAnimateHeight
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListDivider
-import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyLargeTitleScaffold
 import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.shape.MochiConcentricContainer
@@ -102,6 +107,7 @@ internal fun DemoPage(
     overlay: (@Composable BoxScope.() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
+    val cascade = rememberCascadeSession(entry.id)
     Box(
         modifier
             .fillMaxSize()
@@ -110,9 +116,11 @@ internal fun DemoPage(
         MochiLazyLargeTitleScaffold(
             title = entry.title,
             listState = list,
-            navigationIcon = { MochiBackButton(history = ::routeTitle) },
+            navigationIcon = { DemoNavigationButtons() },
             actions = actions,
-            content = content,
+            content = {
+                DemoCascadeLazyListScope(this, cascade).content()
+            },
         )
         if (overlay != null) {
             Box(
@@ -146,13 +154,37 @@ internal fun demoPreviewHeight(preferred: Dp): Dp {
     return (room - MochiDefaults.SectionSpacing).coerceIn(MochiListDefaults.RowMinHeight * 3, preferred)
 }
 
+/** 手机按宽高比展示，大屏限制预览区高度，让下方操作仍在首屏内。 */
+internal fun Modifier.demoPreviewHeight(ratio: Float, maxHeight: Dp): Modifier = layout { measurable, constraints ->
+    val height = constraints.constrainHeight((constraints.maxWidth / ratio).roundToInt().coerceAtMost(maxHeight.roundToPx()))
+    val child = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(child.width, child.height) { child.place(0, 0) }
+}
+
+private class DemoCascadeLazyListScope(private val delegate: LazyListScope, val session: CatalogCascadeSession) :
+    LazyListScope by delegate {
+    var nextRank: Int = 0
+}
+
 /** 分组容器的圆角（= MochiTheme.shapes.extraLarge） */
 internal val SectionCorner = 28.dp
 
-/** 演示页懒加载列表里的一项，一般是一个分组。 */
+/** 演示页懒加载列表里的一项，一般是一个分组；进入页面时按从上往下顺序依次淡入并从小到大缩放。 */
 internal fun LazyListScope.demoItem(key: Any? = null, content: @Composable ColumnScope.() -> Unit) {
+    val cascadeScope = this as? DemoCascadeLazyListScope
+    val rank = cascadeScope?.nextRank ?: 0
+    if (cascadeScope != null) {
+        cascadeScope.nextRank = rank + 1
+    }
+    val session = cascadeScope?.session
     item(key) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MochiDefaults.SectionSpacing), content = content)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .mochiCascadeEntrance(rank = rank, session = session, minScale = 0.88f, stepMillis = 30L),
+            verticalArrangement = Arrangement.spacedBy(MochiDefaults.SectionSpacing),
+            content = content,
+        )
     }
 }
 
@@ -186,7 +218,7 @@ internal fun DemoFooterSlot(footer: String?, modifier: Modifier = Modifier) {
     if (!everShown) return
     var lastText by remember { mutableStateOf(footer.orEmpty()) }
     if (footer != null) lastText = footer
-    MochiBlurVisibility(footer != null, modifier = modifier, contentAlignment = Alignment.TopStart) {
+    MochiRoomVisibility(footer != null, modifier = modifier, axis = MochiRoomAxis.Vertical) {
         MochiBlurText(
             lastText,
             style = MochiTheme.textStyles.footnote,

@@ -43,7 +43,7 @@ fun AvatarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     val visiblePeople = remember(people) { People.take(people).toImmutableList() }
     DemoPage(entry, modifier) {
         demoItem {
-            DemoSection(tr("头像"), container = false) {
+            DemoSection(null, container = false) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     MochiAvatar(tr("王"))
                     MochiAvatar("LM", size = 48.dp)

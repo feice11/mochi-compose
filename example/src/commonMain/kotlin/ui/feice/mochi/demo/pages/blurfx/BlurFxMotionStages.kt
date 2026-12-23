@@ -106,7 +106,7 @@ internal fun VelocityBlurSection() {
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = tr("收件箱消息 ${idx + 1}", "Inbox Message ${idx + 1}", "Mensaje ${idx + 1}"),
+                            text = VelocityRows[idx % VelocityRows.size],
                             style = ts.subhead.copy(fontWeight = FontWeight.Medium),
                             color = cs.onSurface,
                             modifier = Modifier.weight(1f),
@@ -180,7 +180,7 @@ internal fun BlurPortalSection(photos: Map<Int, ImageBitmap>) {
                 }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = tr("第 ${s + 1} 步：${titles[s]}", "Step ${s + 1}: ${titles[s]}", "Paso ${s + 1}: ${titles[s]}"),
+                        text = titles[s],
                         style = ts.body.copy(fontWeight = FontWeight.SemiBold),
                         color = cs.onSurface,
                     )
@@ -212,3 +212,15 @@ internal fun BlurPortalSection(photos: Map<Int, ImageBitmap>) {
         }
     }
 }
+
+private val VelocityRows get() = listOf(
+    tr("评审改到明天下午 3 点"),
+    tr("周末去爬山吗？天气不错"),
+    tr("你的订单已发货"),
+    tr("到家了吗"),
+    tr("牙医预约，周三 10:00"),
+    tr("10 月账单已出"),
+    tr("照片发你了"),
+    tr("停水通知"),
+    tr("下周课表更新"),
+)

@@ -10,7 +10,10 @@ Discrete content changes in Mochi components do not swap abruptly: icons, labels
 | Icon draw | `MochiDrawIcon` | Draws or erases stroked contours sequentially along their path (SF Symbols Draw On / Off style) while fading fills |
 | Icon bounce | `Modifier.mochiBounce` | Quick squash followed by an underdamped spring rebound whenever `trigger` changes (SF Symbols Bounce style) |
 | Text change | `MochiBlurText` | Blurs, shrinks, and fades old text out while sharpening new text in place |
-| Appear / disappear | `MochiBlurVisibility` | Grows from a smaller, blurred, transparent state and reverses on exit, smoothly pushing neighbors |
+| Appear / disappear next to other content | `MochiRoomVisibility` | Opens the space first and pushes neighbors away, then brings the content in. No blur |
+| Change place | `Modifier.mochiShift` | Slides from the old position to the new one after wrapping, removal or sorting |
+| Text with a direction | `MochiRollText` | The old text leaves on one side, the new one follows from the other, and the width animates |
+| Appear / disappear when floating | `MochiBlurVisibility` | Grows from a smaller, blurred, transparent state and reverses on exit, smoothly pushing neighbors |
 | Arbitrary content | `MochiBlurCrossfade` | General-purpose in-place blur crossfade underlying `MochiBlurText` and `MochiBlurVisibility` |
 | Numeric change | `MochiCounterText` | Changed digits turn on `0–9` arc wheels with speed-linked blur and a slight landing bounce |
 | Streaming text | `MochiFlyInText` | Appended characters fly in from up close like a curling paper strip and flatten on landing; replaced text backs away and fades |
@@ -20,6 +23,50 @@ Discrete content changes in Mochi components do not swap abruptly: icons, labels
 | Depth portal swap | `MochiBlurPortal` | Transitions full panes along the z-axis (`0.92f` far / `1.06f` near) with continuous blur and optional swipe-back |
 | Progressive image | `MochiProgressiveImage` | Sharpens a loaded `ImageBitmap` out of a blurred thumbnail or placeholder (`createMochiBlurThumbnail`) |
 | Directional blur | `Modifier.mochiAxisBlur` | Applies independent horizontal and vertical Gaussian blur radii (`radiusX`, `radiusY`) |
+
+## Making room, changing places and rolling text
+
+When a badge joins a row or a filter is removed, the content around it should step aside or close the gap. These three animations use no blur and share one rhythm, so they work together.
+
+```kotlin
+// Pushes the text after it away, then lets it come back. Keep the gap inside the content
+Row {
+    Text("Inbox")
+    MochiRoomVisibility(hasUnread) {
+        Text("3 new", Modifier.padding(start = 8.dp))
+    }
+    Text("Today")
+}
+
+// Each row slides to its new place when the order changes
+Column {
+    cities.forEach { city ->
+        key(city.id) { CityRow(city, Modifier.mochiShift()) }
+    }
+}
+
+// Going back moves the other way
+MochiRollText(dayName, forward = movedForward)
+```
+
+- Pass `axis = MochiRoomAxis.Vertical` inside a `Column`.
+- `mochiShift` relies on `key` to recognize an element. Without it you see content being swapped, not moved.
+- Lazy lists and grids have their own `Modifier.animateItem()`. Do not add `mochiShift` there.
+- `MochiChipGroup` already moves its chips. Wrap each chip in `key` when chips can be added or removed.
+- With reduced motion on, all three jump straight to the end.
+
+### Which one to use
+
+Choose by how the element relates to its surroundings. Do not use blur for everything.
+
+| What happens | Use |
+|---|---|
+| An element squeezes in beside others, or leaves | `MochiRoomVisibility` |
+| The element stays but moves elsewhere | `Modifier.mochiShift` |
+| Text has an order, such as dates, steps or tab names | `MochiRollText` |
+| A status changes in place with no direction, such as "Connecting" to "Connected" | `MochiBlurText` |
+| It floats above content and nothing has to move, such as a hint | `MochiBlurVisibility` |
+| A number changes | `MochiCounterText` |
 
 ## Icon morph, draw & bounce
 

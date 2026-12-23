@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -18,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -26,10 +26,12 @@ import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiTabRow
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberReflowPlacement
 import ui.feice.mochi.demo.common.tab
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -46,16 +48,27 @@ fun WideScreenPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var limit by rememberSaveable { mutableIntStateOf(2) }
     val widths = listOf(320.dp, 480.dp, MochiDefaults.ContentMaxWidth)
+    val maxBodyWidth = widths[limit]
     val tabs = persistentListOf(
         DemoIcons.DESKTOP.tab(tr("窗口", "Window", "Ventana")),
         DemoIcons.NOTE.tab(tr("正文", "Content", "Contenido")),
         DemoIcons.NAVIGATION_RAIL.tab(tr("导航")),
     )
+    // 这里的页面以左边缘对齐。宿主已经移动了版心，补齐从版心到左边缘的另一半位移。
+    val sidebar = LocalTabletSidebarController.current
+    val page = if (sidebar != null && sidebar.isLandscape) {
+        modifier.graphicsLayer { translationX = sidebar.sidebarSlideOffsetPx() * 0.5f }
+    } else {
+        modifier
+    }
     CompositionLocalProvider(LocalMochiContentMaxWidth provides Dp.Infinity) {
-        DemoPage(entry, modifier) {
+        DemoPage(entry, page) {
             demoItem {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val split = MochiDefaults.widthClass(maxWidth) == MochiWidthClass.Expanded
+                    // A docked sidebar can leave less space than the window suggests.
+                    val paneWidth = maxWidth
+                    val split = MochiDefaults.widthClass(paneWidth) == MochiWidthClass.Expanded
+                    val motion = rememberReflowPlacement()
                     MochiListDetailScaffold(
                         showDetail = true,
                         listWidth = MochiNavigationRailDefaults.Width,
@@ -69,8 +82,8 @@ fun WideScreenPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         },
                     ) {
                         val window = MochiDefaults.availableWidth()
-                        BoxWithConstraints(Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = widths[limit])) {
-                            val body = maxWidth
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val body = minOf(maxWidth, maxBodyWidth)
                             val value = when (selected) {
                                 0 -> window.label()
                                 1 -> body.label()
@@ -87,21 +100,47 @@ fun WideScreenPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
                                 else -> if (split) tr("常驻侧栏") else tr("页内标签")
                             }
-                            Column(
-                                Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                if (!split) MochiTabRow(tabs.map { it.label }.toImmutableList(), selected, { selected = it })
-                                MochiBlurText(value, style = MochiTheme.textStyles.headlineLarge)
-                                MochiBlurText(caption, color = MochiTheme.colorScheme.onSurfaceVariant)
-                                Text(tr("正文宽度上限", "Content width limit", "Ancho máximo"), style = MochiTheme.textStyles.subhead)
-                                MochiSegmentedControl(
-                                    selectedIndex = limit,
-                                    onSelect = { limit = it },
-                                    items = widths.map { it.label() }.toImmutableList(),
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+                            Layout(
+                                modifier = Modifier.fillMaxWidth(),
+                                content = {
+                                    if (!split) {
+                                        MochiTabRow(tabs.map { it.label }.toImmutableList(), selected, { selected = it })
+                                    }
+                                    Column(
+                                        Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        MochiBlurText(value, style = MochiTheme.textStyles.headlineLarge)
+                                        MochiBlurText(caption, color = MochiTheme.colorScheme.onSurfaceVariant)
+                                        if (selected == 2 && paneWidth < window) {
+                                            val width = paneWidth.label()
+                                            Text(
+                                                tr("可用宽度 $width", "Available width $width", "Ancho disponible $width"),
+                                                style = MochiTheme.textStyles.subhead,
+                                                color = MochiTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Text(tr("正文宽度上限", "Content width limit", "Ancho máximo"), style = MochiTheme.textStyles.subhead)
+                                        MochiSegmentedControl(
+                                            selectedIndex = limit,
+                                            onSelect = { limit = it },
+                                            items = widths.map { it.label() }.toImmutableList(),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                },
+                            ) { children, constraints ->
+                                val width = minOf(constraints.maxWidth, body.roundToPx())
+                                val left = (constraints.maxWidth - width) / 2
+                                val cell = constraints.copy(minWidth = width, maxWidth = width, minHeight = 0)
+                                val row = if (split) null else children.first().measure(cell)
+                                val content = children.last().measure(cell)
+                                val top = if (row == null) 0 else row.height + 12.dp.roundToPx()
+                                layout(constraints.maxWidth, top + content.height) {
+                                    if (row != null) motion.place(this, row, 1, left, 0)
+                                    motion.place(this, content, 0, left, top)
+                                }
                             }
                         }
                     }

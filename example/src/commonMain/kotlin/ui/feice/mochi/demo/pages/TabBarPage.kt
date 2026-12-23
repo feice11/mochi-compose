@@ -44,7 +44,8 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
-import ui.feice.mochi.effect.content.MochiBlurVisibility
+import ui.feice.mochi.effect.content.MochiRoomAxis
+import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListDefaults
@@ -103,8 +104,8 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPanelsPage(entry, modifier) {
         panel {
-            DemoSection(tr("试一试"), footer = tr("点标签或按住左右滑。"), padding = 0.dp, animateHeight = true) {
-                MochiBlurVisibility(layout == TabBarDemoLayout.Search, contentAlignment = Alignment.TopStart) {
+            DemoSection(tr("预览", "Preview", "Vista previa"), footer = tr("点标签或按住左右滑。"), padding = 0.dp, animateHeight = true) {
+                MochiRoomVisibility(layout == TabBarDemoLayout.Search, axis = MochiRoomAxis.Vertical) {
                     MochiBlurText(
                         if (searching) {
                             tr(
@@ -161,7 +162,7 @@ fun TabBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             }
         }
         panel {
-            DemoSettingsSection(tr("布局")) {
+            DemoSettingsSection(null) {
                 Toggles(tr("布局"), LayoutOptions, layout) {
                     layout = it
                     searching = false

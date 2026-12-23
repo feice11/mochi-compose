@@ -61,6 +61,7 @@ internal object DemoIcons {
     val SNOW = DemoIcon("snowflake")
     val PULSE = DemoIcon("activity")
     val SIDEBAR = DemoIcon("equal")
+    val PANEL_LEFT = DemoIcon("panel-left")
     val FLAME = DemoIcon("flame")
 
     // 下面几个跟着文字的字面大小走，不做光学归一

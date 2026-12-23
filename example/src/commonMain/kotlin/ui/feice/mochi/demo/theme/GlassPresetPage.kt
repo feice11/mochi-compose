@@ -26,10 +26,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.R
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.pages.vibrancy.rememberPreloadedPhotos
-import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.glass.MochiGlassGroup
 import ui.feice.mochi.effect.glass.mochiBackdropSource
@@ -40,7 +40,6 @@ import ui.feice.mochi.icons.MochiIconStyle
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListSection
-import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiGlass
@@ -68,7 +67,7 @@ internal fun GlassPresetPage(modifier: Modifier = Modifier) {
     MochiLazyCompactTitleScaffold(
         title = tr("玻璃样式"),
         modifier = modifier,
-        navigationIcon = { MochiBackButton(history = ::routeTitle) },
+        navigationIcon = { DemoNavigationButtons() },
     ) {
         for (s in Samples) {
             demoItem(s.name) {

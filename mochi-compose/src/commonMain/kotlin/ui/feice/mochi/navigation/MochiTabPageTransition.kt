@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -69,6 +70,7 @@ internal fun <T : Any> MochiTabPageTransition(
     modifier: Modifier = Modifier,
     link: TabBarLink? = null,
     linkIndex: (T) -> Int = { -1 },
+    savedPages: Set<T>? = null,
     content: @Composable (T) -> Unit,
 ) {
     val retained = remember { LinkedHashSet<T>() }
@@ -292,9 +294,24 @@ internal fun <T : Any> MochiTabPageTransition(
             drawRect(background)
         },
     ) {
-        // 去过但不在场的页留在组合里，切回来时不用重新组合整页。
-        layers.forEach { retained.add(it.key) }
-        val shown = retained.toList()
+        val shown = if (savedPages == null) {
+            // 标签页数量固定，保留其组合以便快速切回。
+            layers.forEach { retained.add(it.key) }
+            retained.toList()
+        } else {
+            // 浏览历史只挂载正在交接的页面。等离场动画结束后再清除已被截断的路由状态。
+            val active = layers.map { it.key }
+            SideEffect {
+                retained.addAll(savedPages)
+                retained.addAll(active)
+                retained.removeAll { key ->
+                    val evicted = key !in savedPages && key !in active
+                    if (evicted) holder.removeState(key)
+                    evicted
+                }
+            }
+            active
+        }
         Layout(
             content = {
                 for (k in shown) {

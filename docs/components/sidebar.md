@@ -2,7 +2,7 @@
 
 [Components](../../README.md#components)  /  [简体中文](../zh_CN/components/sidebar.md)
 
-`ui.feice.mochi.navigation.MochiSidebarLayout` houses secondary destinations, account switching, or multi-folder hierarchies in a start-edge navigation drawer, offering both a compact push drawer (`MochiSidebarStyle.Push`) and an iPadOS 26-style concentric floating panel (`MochiSidebarStyle.Floating`). It supports a full-page `1:1` swipe to open and system predictive back to close, paired with header, section-header, item, and profile-row components.
+Use `MochiSidebarLayout` in `ui.feice.mochi.navigation` to show destinations, conversations or folders beside the main page. Choose a push or floating drawer on a phone, or keep a sidebar beside the content on a tablet.
 
 ## Usage
 
@@ -155,6 +155,49 @@ This section applies to `Push` and `Floating` only.
 - **Child gesture priority**: When closed, only horizontal drags (`dx > touchSlop && dx > abs(dy) * 1.2f`) left unconsumed in the `Main` pointer pass are claimed, preserving horizontal lists, sliders, switches, and `MochiSwipeRow` items; pressing a sidebar row and dragging does not trigger `onClick`.
 - **Back priority with `MochiNavHost`**: `MochiSidebarDefaults.swipeToOpen()` returns `false` automatically inside a child page of an outer `MochiNavHost` (leaving right-swipe to back navigation) and `true` on a root page or outside navigation. When `MochiSidebarLayout` wraps an app's own `MochiNavHost`, child pages inside that host claim and consume full-screen right-swipe back first; once popped back to the root page, swiping right opens the sidebar.
 - **Tap-to-close and predictive back**: While `isOpen` is `true`, pointers on the exposed main-page region are intercepted in the `Initial` pass so tapping closes the sidebar without triggering underlying controls, and horizontal drags anywhere track open or closed; as soon as closing starts (`isOpen` becomes `false`), taps pass through to the main page immediately. A `PredictiveBackHandler` registered after `content` closes an open sidebar first before inner navigation handlers run, tracking left-edge drags with progressive rational damping `damped = (0.95f * u) / (1f + (0.95f / 2.20f) * u)` and `open = (startOpen - damped).coerceIn(0f, 1f)` (skipping live preview on right-edge `EDGE_RIGHT` swipes and settling closed on commit).
+
+## Tablet browsing history
+
+Share one `rememberMochiNavigationHistory(initialRoute, capacity = 32)` between the sidebar, catalog and details. Place `MochiHistoryNavHost` in the content pane. It reuses the tab scale and fade transition while the sidebar stays in place. Routes and the current position survive state restoration. Android and desktop share the implementation.
+
+```kotlin
+val history = rememberMochiNavigationHistory("documents")
+val sidebar = rememberMochiSidebarState(initiallyOpen = true)
+MochiSidebarLayout(
+    state = sidebar,
+    style = MochiSidebarStyle.Docked,
+    sidebar = {
+        MochiSidebarItem(
+            title = "Documents",
+            selected = history.current == "documents",
+            onClick = { history.navigate("documents") },
+        )
+        MochiSidebarItem(
+            title = "Recent",
+            selected = history.current == "recent",
+            onClick = { history.navigate("recent") },
+        )
+    },
+) {
+    MochiHistoryNavHost(history, Modifier.fillMaxSize()) { route ->
+        MochiLazyCompactTitleScaffold(
+            title = if (route == "recent") "Recent" else "Documents",
+            navigationIcon = {
+                MochiBarGroup {
+                    MochiBarGroupItem(enabled = history.canGoBack, onClick = { history.goBack() }) { Text("‹") }
+                    MochiBarGroupItem(enabled = history.canGoForward, onClick = { history.goForward() }) { Text("›") }
+                }
+            },
+        ) { item { Text(route) } }
+    }
+}
+```
+
+- `navigate(route)` opens a new destination and trims the forward branch. Visiting the current route returns `false` and preserves that branch. On reselection, call `reselectCurrent()` from a coroutine to invoke the page's `MochiTabReselectHandler`.
+- `goBack()` and `goForward()` return `false` at the respective boundaries. With `handleBack = true`, the host handles system back when there is a previous page. Use one host per history instance.
+- `entries` lists visits in order and `currentIndex` identifies the current visit. `goTo(index)` jumps without removing forward visits. `clear()` keeps only the current page. In the tablet demo, hold Back or Forward to see visits in that direction, nearest first. Clear All Pages at the bottom clears both directions.
+- Capacity includes the current page and must be at least one. Visits to a route share its `rememberSaveable` state. The host drops that state after the last visit is removed and the exit transition finishes.
+- The demo presents Search, About, Glass Style and Haptics as independent [centered sheets](sheet.md). Closing a sheet leaves history intact. Selecting a search result opens its destination. A detail page can use its own `MochiNavHost` for a push transition demo.
 
 ## Row components
 

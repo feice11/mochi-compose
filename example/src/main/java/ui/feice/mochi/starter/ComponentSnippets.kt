@@ -93,13 +93,13 @@ internal fun SheetSnippet() {
 
 // snippet: large-title
 @Composable
-fun AboutScreen(version: String) {
-    MochiLargeTitleScaffold(
-        title = "关于",
-        navigationIcon = { MochiBackButton() },
-    ) {
+fun LibraryScreen(albums: List<String>, onOpen: (String) -> Unit) {
+    // 根页面用大标题。点进去的页面换成 MochiCompactTitleScaffold，参数一样
+    MochiLargeTitleScaffold(title = "专辑") {
         MochiListSection {
-            MochiListRow(title = "版本", value = version)
+            albums.forEach { album ->
+                MochiListRow(title = album, chevron = true, onClick = { onOpen(album) })
+            }
         }
     }
 }

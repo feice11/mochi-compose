@@ -89,6 +89,7 @@ Row(Modifier.fillMaxSize()) {
 | `MinItemHeight` | `52dp` | Minimum destination height. |
 | `TileWidth` | `64dp` | Width of the `Tile` indicator. |
 | `TileHeight` | `60dp` | Baseline height of the labeled `Tile` indicator. |
+| Row height with labels on the selected item only | `60dp` / `52dp` | `60dp` for the selected item, `52dp` for the rest. On selection the label slides out from under the icon and the neighbors move apart or close up. |
 | `TileIconOnlyHeight` | `56dp` | Height of the `Tile` indicator in icon-only mode. |
 | `TileCornerRadius` | `18dp` | Continuous G2 corner radius of the `Tile` indicator. |
 | `IndicatorWidth` | `56dp` | Width of the `Pill` indicator. |

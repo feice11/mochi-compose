@@ -63,7 +63,7 @@ class PageTransitionsPageTest {
         assertNotNull("目录应注册 page-transitions 条目", entry)
         assertEquals("page-transitions", StartPageResolver.resolveStartRoute(arrayOf("--page=PageTransitions")))
 
-        val scene = ImageComposeScene(width = 1840, height = 1640, density = Density(2f)) {
+        val scene = ImageComposeScene(width = 1840, height = 2900, density = Density(2f)) {
             val appearance = rememberDemoAppearance()
             DemoTheme(appearance) {
                 MochiWindowScaffold(
@@ -111,6 +111,15 @@ class PageTransitionsPageTest {
                 n.boundsInWindow.height > 4f
         }
 
+        fun clickBack() {
+            val target = allNodes().firstOrNull { n ->
+                n.config.getOrNull(SemanticsActions.OnClick) != null &&
+                    n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it == "返回" || it == "Back" } == true
+            }
+            val action = checkNotNull(target?.config?.getOrNull(SemanticsActions.OnClick)?.action) { "未找到返回按钮" }
+            assertTrue(action.invoke())
+        }
+
         var nowNs = 0L
         fun stepFrames(count: Int) {
             repeat(count) {
@@ -135,9 +144,9 @@ class PageTransitionsPageTest {
 
             val expectedRowTitles = listOf(
                 "纵向共享轴",
-                "卡片抬升（Mochi Card Lift）",
-                "卡片缩放（iOS Zoom）",
-                "容器变换（Material Container）",
+                "卡片抬升",
+                "卡片缩放",
+                "容器变换",
                 "景深侧推",
                 "底部上推",
                 "柔焦交叉",
@@ -164,18 +173,17 @@ class PageTransitionsPageTest {
             assertEquals(ToggleableState.On, checkNotNull(switchNode).config.getOrNull(SemanticsProperties.ToggleableState))
             val mainListImage = captureImage()
 
-            // 2. 点击「卡片缩放（iOS Zoom）」打开详情子页，校验桌面端仅窗口顶栏有唯一 1 个返回按钮（无页面内双返回键）
-            clickNodeContaining("卡片缩放（iOS Zoom）")
+            // 2. 点击「卡片缩放」打开详情子页，校验桌面端仅窗口顶栏有唯一 1 个返回按钮（无页面内双返回键）
+            clickNodeContaining("卡片缩放")
             stepFrames(140)
             val detailTexts = collectTexts()
-            assertTrue("应打开真实子页空间音频校准: $detailTexts", detailTexts.any { it.contains("空间音频校准") })
-            assertTrue("子页应展示真实声学指标: $detailTexts", detailTexts.any { it.contains("48 kHz / 24-bit") })
-            assertTrue("子页应反映 3.0x 慢放倍率: $detailTexts", detailTexts.any { it.contains("3.0x 慢放") })
+            assertTrue("应打开照片子页: $detailTexts", detailTexts.any { it.contains("普通翠鸟") })
+            assertTrue("子页应标明所用转场: $detailTexts", detailTexts.any { it.contains("IosZoom") })
             assertEquals("桌面窗口外壳内子页只应保留窗口顶栏唯一 1 个返回按钮，不得出现双返回键", 1, countBackButtons())
             val subpageImage = captureImage()
 
-            // 3. 点击「返回上一页」回到主列表
-            clickNodeContaining("返回上一页")
+            // 3. 点窗口顶栏的返回按钮回到主列表
+            clickBack()
             stepFrames(140)
             val returnedTexts = collectTexts()
             assertTrue("返回后应回到页面切换主列表: $returnedTexts", returnedTexts.any { it.contains("放慢 3 倍") })

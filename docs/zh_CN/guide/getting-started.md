@@ -104,10 +104,11 @@ fun NotesScreen(notes: List<String>, onOpen: (String) -> Unit) {
 @Composable
 fun NoteScreen(note: String, onDelete: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    MochiLazyLargeTitleScaffold(
-        title = note,
+    MochiLazyCompactTitleScaffold(
+        title = "记事",
         navigationIcon = { MochiBackButton() },
     ) {
+        item { Text(note, style = MochiTheme.textStyles.headlineSmall) }
         item {
             MochiButton(onClick = { asking = true }, style = MochiButtonStyle.Tonal) {
                 Text("删除这条记事")
@@ -128,6 +129,8 @@ fun NoteScreen(note: String, onDelete: () -> Unit) {
 ```
 
 删除之前先用 `MochiDialog` 确认。`MochiBackButton` 点按时返回上一页。
+
+第一页用大标题，点进来的页面用 `MochiLazyCompactTitleScaffold`，标题只占顶栏。这样每页的重点是内容，不是标题。
 
 现在运行应用。点一条记事，页面从右侧推入；删除后回到列表，顶部弹出「已删除」。
 

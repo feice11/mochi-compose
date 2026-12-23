@@ -48,17 +48,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.MochiBarGroup
 import ui.feice.mochi.basic.MochiBarGroupDropdownItem
 import ui.feice.mochi.basic.MochiBarGroupItem
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiPageMenuHost
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.LocalTabletSidebarController
 import ui.feice.mochi.demo.about.AboutButton
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.CatalogIconShape
 import ui.feice.mochi.demo.common.DemoIcons
+import ui.feice.mochi.demo.common.DemoItemPlacement
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.gridPlacement
 import ui.feice.mochi.demo.common.iconColors
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.mochiBlur
@@ -103,6 +107,10 @@ internal fun CatalogGrid(
     onListModeChange: (Boolean) -> Unit,
     state: LazyGridState = rememberLazyGridState(),
 ) {
+    if (LocalTabletSidebarController.current != null) {
+        TabletCatalogGrid(title, entries, listMode, onListModeChange, state)
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         CatalogContents(title, entries, listMode, onListModeChange, state, maxWidth)
     }
@@ -118,6 +126,7 @@ private fun CatalogContents(
     availableWidth: Dp,
 ) {
     val compactHeight = MochiDefaults.isCompactHeight()
+    val placement = if (mochiReduceMotion()) null else DemoItemPlacement
     val listPadding = MochiDefaults.PageHorizontalPadding + (availableWidth - LocalMochiContentMaxWidth.current).coerceAtLeast(0.dp) / 2
     val countSubtitle = tr("共 ${entries.size} 个", "${entries.size} items", "${entries.size} elementos")
     val listState = rememberLazyListState()
@@ -268,7 +277,9 @@ private fun CatalogContents(
                         )
                     }
                 }
-                items(entries, key = { it.id }, contentType = { "card" }) { CatalogCard(it, compactHeight) }
+                items(entries, key = { it.id }, contentType = { "card" }) {
+                    CatalogCard(it, compactHeight, Modifier.gridPlacement(this, placement))
+                }
                 item(key = CatalogBounceFillKey, span = { GridItemSpan(maxLineSpan) }, contentType = CatalogBounceFillKey) {
                     Spacer(
                         Modifier.fillMaxWidth().layout { m, c ->

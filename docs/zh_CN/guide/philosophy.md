@@ -23,7 +23,8 @@ Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶
 - 内容原位过渡：
   - 文字替换使用 `MochiBlurText`。
   - 图标切换使用 `MochiMorphIcon`。
-  - 出现与消失使用 `MochiBlurVisibility`。
+  - 元素挤进或离开一排内容使用 `MochiRoomVisibility`，换位置使用 `Modifier.mochiShift`。
+  - 悬浮内容的出现与消失使用 `MochiBlurVisibility`。
   - 数值变化使用 `MochiCounterText`。
   - 卡片高度变化使用 `mochiAnimateHeight`。
 - 从哪来回哪去：菜单从触发按钮中长出并沿原路径缩回；页面从来源卡片（`mochiNavSource`）展开至全屏，返回时缩回原卡片。
@@ -179,7 +180,7 @@ Mochi 以 Android Monet 动态取色和 Material 3 Expressive 的配色、字阶
 
 | 反模式 | 违背理念 | 推荐做法 |
 |---|---|---|
-| `if (a) A() else B()` 直接切换组件 | 连续 | `MochiBlurCrossfade` / `MochiBlurVisibility` |
+| `if (a) A() else B()` 直接切换组件 | 连续 | 原地替换用 `MochiBlurCrossfade`，旁边有内容要让开时用 `MochiRoomVisibility` |
 | `Text(count.toString())` 原地替换数字 | 连续 | `MochiCounterText` |
 | `RoundedCornerShape(n.dp)` | 几何 | `MochiTheme.shapes.*` / `MochiRoundedRectangle` |
 | 硬编码 `Color(0xFF…)` | 实体与克制 | `MochiTheme.colorScheme` / `MochiDefaults` |

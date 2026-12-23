@@ -6,16 +6,19 @@ package ui.feice.mochi.demo.pages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,12 +36,14 @@ import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 import kotlin.random.Random
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonGroup
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.DemoLanguage
 import ui.feice.mochi.demo.catalog.CatalogEntry
@@ -52,12 +57,14 @@ import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurTransitions
-import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.content.MochiDrawIcon
 import ui.feice.mochi.effect.content.MochiMorphIcon
+import ui.feice.mochi.effect.content.MochiRollText
+import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.effect.content.MochiStreamingText
 import ui.feice.mochi.effect.content.mochiBounce
+import ui.feice.mochi.effect.content.mochiShift
 import ui.feice.mochi.theme.LocalContentColor
 import ui.feice.mochi.theme.MochiTheme
 
@@ -165,7 +172,7 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 var shown by rememberSaveable { mutableStateOf(true) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("收件箱"), style = ts.body)
-                    MochiBlurVisibility(shown) {
+                    MochiRoomVisibility(shown) {
                         Text(
                             tr("3 条新消息"),
                             style = ts.footnote.copy(fontWeight = FontWeight.SemiBold),
@@ -181,6 +188,55 @@ fun ContentPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 }
                 MochiButton({ shown = !shown }, Modifier.align(Alignment.CenterHorizontally), style = MochiButtonStyle.Tonal) {
                     MochiBlurText(if (shown) tr("隐藏新消息") else tr("显示新消息"))
+                }
+            }
+        }
+        panel(key = "shift") {
+            DemoSection(tr("换位置", "Changing places", "Cambio de lugar")) {
+                var sort by rememberSaveable { mutableIntStateOf(0) }
+                MochiSegmentedControl(
+                    items = listOf(
+                        tr("从北到南", "North to south", "De norte a sur"),
+                        tr("从暖到冷", "Warm to cold", "De cálido a frío"),
+                    ).toImmutableList(),
+                    selectedIndex = sort,
+                    onSelect = { sort = it },
+                )
+                Column(Modifier.fillMaxWidth()) {
+                    for (city in if (sort == 0) CityWeather else CityWeather.sortedByDescending { it.second }) {
+                        key(city.second) {
+                            Row(Modifier.mochiShift().fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(city.first(), style = ts.body)
+                                Spacer(Modifier.weight(1f))
+                                Text("${city.second}°", style = ts.body, color = cs.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        panel(key = "roll") {
+            DemoSection(tr("前后翻动", "Back and forth", "Atrás y adelante")) {
+                var day by rememberSaveable { mutableIntStateOf(2) }
+                var forward by remember { mutableStateOf(true) }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    MochiIconButton(
+                        {
+                            forward = false
+                            day--
+                        },
+                        Modifier.semantics { contentDescription = tr("前一天", "Previous day", "Día anterior") },
+                        enabled = day > 0,
+                    ) { Glyph(DemoIcons.BACK, LocalContentColor.current, size = 20) }
+                    MochiRollText(Weekdays[day](), style = ts.headlineSmall, forward = forward)
+                    MochiIconButton(
+                        {
+                            forward = true
+                            day++
+                        },
+                        Modifier.semantics { contentDescription = tr("后一天", "Next day", "Día siguiente") },
+                        enabled = day < Weekdays.lastIndex,
+                    ) { Glyph(DemoIcons.CHEVRON_RIGHT, LocalContentColor.current, size = 20) }
                 }
             }
         }
@@ -346,3 +402,21 @@ private fun IconCycle(icons: List<DemoIcon>, description: String) {
         MochiMorphIcon(icons[i].vector(), tint = LocalContentColor.current, size = 28.dp)
     }
 }
+
+private val CityWeather: List<Pair<() -> String, Int>> = listOf(
+    { tr("哈尔滨", "Harbin", "Harbin") } to -16,
+    { tr("北京", "Beijing", "Pekín") } to 2,
+    { tr("杭州", "Hangzhou", "Hangzhou") } to 9,
+    { tr("昆明", "Kunming", "Kunming") } to 15,
+    { tr("广州", "Guangzhou", "Cantón") } to 21,
+)
+
+private val Weekdays: List<() -> String> = listOf(
+    { tr("周日", "Sunday", "Domingo") },
+    { tr("周一", "Monday", "Lunes") },
+    { tr("周二", "Tuesday", "Martes") },
+    { tr("周三", "Wednesday", "Miércoles") },
+    { tr("周四", "Thursday", "Jueves") },
+    { tr("周五", "Friday", "Viernes") },
+    { tr("周六", "Saturday", "Sábado") },
+)

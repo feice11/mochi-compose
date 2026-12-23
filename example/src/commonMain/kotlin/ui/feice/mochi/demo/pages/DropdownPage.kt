@@ -54,7 +54,7 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var motionIndex by rememberSaveable { mutableIntStateOf(0) }
     var sortIndex by rememberSaveable { mutableIntStateOf(0) }
-    var longIndex by rememberSaveable { mutableIntStateOf(0) }
+    var longIndex by rememberSaveable { mutableIntStateOf(28) }
     var trigger by rememberSaveable { mutableStateOf(MochiTrigger.Press) }
     var forceMode by rememberSaveable { mutableStateOf<MochiOpenMode?>(null) }
     var pressStyle by rememberSaveable { mutableStateOf(MochiPressStyle.Grow) }
@@ -70,9 +70,9 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         align = align,
     )
     val sorts = remember { persistentListOf(tr("最近编辑"), tr("创建时间"), tr("标题"), tr("文件大小")) }
-    val curveItems = remember { MochiMotions.all.map { MochiItem(tr(it.name)) }.toImmutableList() }
+    val curveItems = remember { MochiMotions.all.map { MochiItem(motionLabel(it.name)) }.toImmutableList() }
     val sortItems = remember(sorts) { sorts.map { MochiItem(it) }.toImmutableList() }
-    val longItems = remember { List(80) { MochiItem(tr("选项 ${it + 1}", "Option ${it + 1}", "Opción ${it + 1}")) }.toImmutableList() }
+    val longItems = remember { (2026 downTo 1947).map { MochiItem(tr("$it 年", "$it", "$it")) }.toImmutableList() }
     val moreItems = remember(sorts, sortIndex) {
         persistentListOf(
             MochiItem(tr("拷贝链接"), onClick = { toast.show(tr("已拷贝链接")) }, icon = { Glyph(DemoIcons.LINK, it) }),
@@ -102,7 +102,7 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPanelsPage(entry, modifier) {
         panel {
             DemoSection(
-                tr("试一试"),
+                tr("菜单", "Menus", "Menús"),
                 footer = tr("按住按钮直接滑到选项上，松手即选中。"),
                 padding = 0.dp,
             ) {
@@ -125,7 +125,7 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             behavior = behavior(MochiOpenMode.Detach),
                             motion = motion,
                         ) {
-                            MochiBlurText(tr(motion.name), style = ts.labelLarge)
+                            MochiBlurText(motionLabel(motion.name), style = ts.labelLarge)
                             Spacer(Modifier.width(8.dp))
                             Chevron(up = open == "curve")
                         }
@@ -181,7 +181,7 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            DemoSection(tr("长列表")) {
+            DemoSection(tr("出生年份", "Birth year", "Año de nacimiento")) {
                 MochiDropdown(
                     expanded = open == "long",
                     onExpandedChange = { open = if (it) "long" else null },
@@ -211,7 +211,10 @@ fun DropdownPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     MochiToastHost(toast)
 }
 
+/** 库里的名字带估计、参考等注记，菜单里只留名字。 */
+private fun motionLabel(name: String): String = tr(name).substringBefore('（').substringBefore(" (")
+
 private val FabMessages get() = listOf(tr("新建了一条笔记"), tr("打开相机"), tr("打开文稿扫描"), tr("开始录音"))
 private val TriggerOptions get() = listOf(tr("按下即开") to MochiTrigger.Press, tr("长按开") to MochiTrigger.LongPress)
 private val OpenModeOptions get() = listOf(tr("按场景") to null, tr("全部分离") to MochiOpenMode.Detach, tr("全部包裹") to MochiOpenMode.Cover)
-private val PressStyleOptions get() = listOf(tr("放大+发光") to MochiPressStyle.Grow, tr("缩小") to MochiPressStyle.Shrink)
+private val PressStyleOptions get() = listOf(tr("放大", "Grow", "Ampliar") to MochiPressStyle.Grow, tr("缩小") to MochiPressStyle.Shrink)

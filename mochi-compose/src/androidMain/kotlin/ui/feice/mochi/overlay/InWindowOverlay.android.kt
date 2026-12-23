@@ -10,7 +10,14 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,8 +33,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.GraphicsContext
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.ComposeView
@@ -42,11 +51,14 @@ import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.findViewTreeCompositionContext
+import androidx.compose.ui.unit.IntSize
 import androidx.core.view.ViewCompat
 import java.util.WeakHashMap
 import ui.feice.mochi.effect.glass.GlassMotion
 import ui.feice.mochi.effect.glass.GlassSource
 import ui.feice.mochi.utils.HostView
+import ui.feice.mochi.utils.LocalMochiIgnoreStatusBarInsets
+import ui.feice.mochi.utils.LocalMochiViewportBounds
 import ui.feice.mochi.utils.LocalView
 
 /**
@@ -174,6 +186,7 @@ private fun OverlayHostContent(host: OverlayHost) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OverlaySlotContent(
     slot: OverlaySlot,
@@ -187,17 +200,62 @@ private fun OverlaySlotContent(
     hostHaptic: HapticFeedback,
 ) {
     CompositionLocalProvider(slot.locals) {
+        val viewportBounds = LocalMochiViewportBounds.current
+        val ignoreStatusBars = LocalMochiIgnoreStatusBarInsets.current
+        val effectiveWindowInfo = remember(hostWindowInfo, viewportBounds) {
+            if (viewportBounds == null) {
+                hostWindowInfo
+            } else {
+                object : WindowInfo by hostWindowInfo {
+                    override val containerSize: IntSize
+                        get() = IntSize(viewportBounds.width.coerceAtLeast(0), viewportBounds.height.coerceAtLeast(0))
+                }
+            }
+        }
         CompositionLocalProvider(
             androidx.compose.ui.platform.LocalView provides hostView,
             LocalFocusManager provides hostFocus,
             LocalGraphicsContext provides hostGraphics,
             LocalSoftwareKeyboardController provides hostKeyboard,
-            LocalWindowInfo provides hostWindowInfo,
+            LocalWindowInfo provides effectiveWindowInfo,
             LocalInputModeManager provides hostInputMode,
             LocalTextToolbar provides hostTextToolbar,
             LocalHapticFeedback provides hostHaptic,
         ) {
-            OverlayContent(slot.below, slot.glassMotion, slot.content)
+            val ignoreInsetsMod = if (ignoreStatusBars) {
+                Modifier.consumeWindowInsets(
+                    WindowInsets.statusBars
+                        .union(WindowInsets.statusBarsIgnoringVisibility)
+                        .union(WindowInsets.displayCutout),
+                )
+            } else {
+                Modifier
+            }
+            if (viewportBounds != null) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .then(ignoreInsetsMod)
+                        .drawWithContent {
+                            clipRect(
+                                viewportBounds.left.toFloat(),
+                                viewportBounds.top.toFloat(),
+                                viewportBounds.right.toFloat(),
+                                viewportBounds.bottom.toFloat(),
+                            ) {
+                                this@drawWithContent.drawContent()
+                            }
+                        },
+                ) {
+                    OverlayContent(slot.below, slot.glassMotion, slot.content)
+                }
+            } else if (ignoreStatusBars) {
+                Box(Modifier.fillMaxSize().then(ignoreInsetsMod)) {
+                    OverlayContent(slot.below, slot.glassMotion, slot.content)
+                }
+            } else {
+                OverlayContent(slot.below, slot.glassMotion, slot.content)
+            }
         }
     }
 }

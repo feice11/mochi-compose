@@ -2,7 +2,7 @@
 
 [组件](../../../README.zh-CN.md#组件)  /  [English](../../components/sidebar.md)
 
-`ui.feice.mochi.navigation.MochiSidebarLayout` 用于在主界面起始侧抽屉中承载次级导航目的地、账号切换或多文件夹层级，提供紧凑型推开抽屉（`MochiSidebarStyle.Push`）和 iPadOS 26 风格的同心圆角浮动面板（`MochiSidebarStyle.Floating`）两种形态。支持全屏 `1:1` 跟手右滑打开和系统预测性返回收起，并配有搜索头部、分组小标题、胶囊高亮列表项和底部个人资料行组件。
+用 `MochiSidebarLayout` 在内容左侧显示导航、会话列表或文件夹。手机可用推开式或浮动式抽屉，平板可让侧栏与正文并排显示。组件位于 `ui.feice.mochi.navigation`。
 
 ## 基本用法
 
@@ -155,6 +155,49 @@ MochiSidebarLayout(
 - **子组件手势优先**：收起状态下仅在 `Main` 事件阶段接管未被子组件消费的横向拖动（`dx > touchSlop && dx > abs(dy) * 1.2f`），横向滚动列表、滑块、开关与 `MochiSwipeRow` 照常响应自身手势；在侧边栏行上按下后再拖动不会误触发点击。
 - **与 `MochiNavHost` 的返回优先级**：`MochiSidebarDefaults.swipeToOpen()` 在外层 `MochiNavHost` 的非根子页内自动返回 `false`（将右滑让给页面返回），在根页或独立容器内返回 `true`。当 `MochiSidebarLayout` 包裹应用自己的 `MochiNavHost` 时，内部子页的全屏右滑返回优先认领并消费触摸，逐级退回根页后再次右滑才会拉开侧边栏。
 - **点按关闭与预测性返回**：侧边栏处于打开状态（`isOpen == true`）时，在 `Initial` 阶段拦截主页面露出的区域：轻点直接关闭侧边栏且不会误触主页面控件，横向拖动跟手开合；一旦开始收起（`isOpen` 变为 `false`），主页面点击立即恢复穿透响应。系统返回与预测性返回手势在 `content` 之后注册，打开时优先收起侧边栏，左边缘预测性返回按渐进有理阻尼 `damped = (0.95f * u) / (1f + (0.95f / 2.20f) * u)` 与 `open = (startOpen - damped).coerceIn(0f, 1f)` 跟手预览（右边缘 `EDGE_RIGHT` 跳过实时跟手预览，松手提交后收起）。
+
+## 平板浏览历史
+
+侧栏、目录和详情可以共用一个 `rememberMochiNavigationHistory(initialRoute, capacity = 32)`。将 `MochiHistoryNavHost` 放在主内容区，切换时沿用标签页的缩放和淡入淡出，侧栏留在原位。路由和当前位置在重建后恢复。Android 与桌面端使用同一份实现。
+
+```kotlin
+val history = rememberMochiNavigationHistory("documents")
+val sidebar = rememberMochiSidebarState(initiallyOpen = true)
+MochiSidebarLayout(
+    state = sidebar,
+    style = MochiSidebarStyle.Docked,
+    sidebar = {
+        MochiSidebarItem(
+            title = "Documents",
+            selected = history.current == "documents",
+            onClick = { history.navigate("documents") },
+        )
+        MochiSidebarItem(
+            title = "Recent",
+            selected = history.current == "recent",
+            onClick = { history.navigate("recent") },
+        )
+    },
+) {
+    MochiHistoryNavHost(history, Modifier.fillMaxSize()) { route ->
+        MochiLazyCompactTitleScaffold(
+            title = if (route == "recent") "Recent" else "Documents",
+            navigationIcon = {
+                MochiBarGroup {
+                    MochiBarGroupItem(enabled = history.canGoBack, onClick = { history.goBack() }) { Text("‹") }
+                    MochiBarGroupItem(enabled = history.canGoForward, onClick = { history.goForward() }) { Text("›") }
+                }
+            },
+        ) { item { Text(route) } }
+    }
+}
+```
+
+- `navigate(route)` 访问新页面并截断前进分支。重复访问当前路由返回 `false` 并保留前进记录。重选目录时可在协程中调用 `reselectCurrent()` 触发 `MochiTabReselectHandler`。
+- `goBack()`、`goForward()` 在边界返回 `false`。`handleBack = true` 时，宿主在有上一页时处理系统返回。每个历史对象只交给一个宿主。
+- `entries` 按访问顺序提供历史快照，`currentIndex` 为当前下标。`goTo(index)` 跳到对应访问并保留前进记录。`clear()` 仅保留当前页。平板示例中长按后退或前进可查看对应方向的记录，最近访问排在最前。菜单底部的“清除所有页面”清空两个方向的记录。
+- 容量至少为 1，包含当前页。同一路由共用一份 `rememberSaveable` 状态。该路由的最后一条记录被移除且退场完成后，宿主释放这份状态。
+- 示例中的搜索、关于、玻璃样式和触感反馈使用独立的 [居中面板](sheet.md)，关闭面板不新增历史。选择搜索结果后再访问对应路由。需要演示层级侧推时，可在详情中放独立的 `MochiNavHost`。
 
 ## 侧边栏行组件
 

@@ -343,7 +343,7 @@ public fun MochiDialog(
         val shape = remember(corner) { MochiRoundedRectangle(corner) }
         val dark = MochiTheme.colorScheme.isDark
         val shadowColor = MochiTheme.colorScheme.shadow
-        val shadow = MochiTheme.shadows.floating
+        val cornerPx = with(density) { corner.toPx() }
         // 卡片在根坐标里的范围：点在卡片外面才算「点外面」
         val card = remember { floatArrayOf(0f, 0f, 0f, 0f) }
         Box(
@@ -435,15 +435,7 @@ public fun MochiDialog(
                         // 柔和投影（和菜单同一套），不用系统按光源算的阴影：那个底边一道实影，又硬又重。玻璃自己带外阴影
                         .then(
                             if (glass == null) {
-                                Modifier.drawBehind {
-                                    drawMochiShadow(
-                                        size.toRect(),
-                                        corner.toPx(),
-                                        shadow.resolve(this, dark, presence.value.coerceIn(0f, 1f)),
-                                        shadowColor,
-                                        opaqueInterior = colors.container.alpha >= 1f,
-                                    )
-                                }
+                                Modifier.modalSurfaceShadow(cornerPx, colors.container, shadowColor) { presence.value }
                             } else {
                                 Modifier
                             },
@@ -837,4 +829,23 @@ private fun DialogGlassMotion(back: Animatable<Float, *>, isSettled: () -> Boole
         derivedStateOf { !currentSettled() || currentBackActive() || back.value > 0f }
     }
     GlassMotionWhile(active)
+}
+
+/** 对话框与居中面板共用浮层投影。只在绘制时读取可见度，拖动面板时不触发重组。 */
+@Composable
+internal fun Modifier.modalSurfaceShadow(radiusPx: Float, container: Color, shadowColor: Color, presence: () -> Float): Modifier {
+    val shadow = MochiTheme.shadows.floating
+    val dark = MochiTheme.colorScheme.isDark
+    return drawBehind {
+        val visibility = presence().coerceIn(0f, 1f)
+        if (visibility > 0.001f) {
+            drawMochiShadow(
+                size.toRect(),
+                radiusPx,
+                shadow.resolve(this, dark, visibility = visibility),
+                shadowColor,
+                opaqueInterior = container.alpha >= 1f,
+            )
+        }
+    }
 }

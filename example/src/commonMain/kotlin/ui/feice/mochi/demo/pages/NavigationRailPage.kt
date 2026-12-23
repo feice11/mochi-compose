@@ -4,7 +4,6 @@
 package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,12 +32,14 @@ import ui.feice.mochi.basic.MochiTabBarDefaults
 import ui.feice.mochi.basic.MochiTabRow
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
-import ui.feice.mochi.demo.common.DemoFooterSlot
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoPanelsPage
+import ui.feice.mochi.demo.common.DemoPhotoImage
+import ui.feice.mochi.demo.common.DemoPhotoSet
 import ui.feice.mochi.demo.common.DemoSettingsSection
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.common.tab
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
@@ -63,11 +64,11 @@ private fun MochiNavigationRailPreset.toDemoLabels(): RailDemoLabels = when {
 
 private val RailPresetOptions
     get() = listOf(
-        tr("底栏同款胶囊", "Tab pill", "Cápsula") to MochiNavigationRailDefaults.PillPreset,
-        tr("实心方块", "Solid tile", "Bloque sólido") to MochiNavigationRailDefaults.TilePreset,
-        tr("悬浮包裹", "Floating", "Flotante") to MochiNavigationRailDefaults.FloatingPreset,
+        tr("胶囊", "Pill", "Cápsula") to MochiNavigationRailDefaults.PillPreset,
+        tr("方块", "Solid tile", "Bloque sólido") to MochiNavigationRailDefaults.TilePreset,
+        tr("悬浮", "Floating", "Flotante") to MochiNavigationRailDefaults.FloatingPreset,
         tr("纯图标", "Icon only", "Solo iconos") to MochiNavigationRailDefaults.IconOnlyPreset,
-        tr("强调色无底块", "Accent text", "Solo acento") to MochiNavigationRailDefaults.AccentOnlyPreset,
+        tr("无底块", "Accent text", "Solo acento") to MochiNavigationRailDefaults.AccentOnlyPreset,
     )
 
 private val RailStyleOptions
@@ -99,7 +100,6 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var solidSelected by rememberSaveable { mutableStateOf(defaultPreset.solidSelected) }
     var showDividers by rememberSaveable { mutableStateOf(false) }
     var showFooter by rememberSaveable { mutableStateOf(false) }
-    var settingsCount by rememberSaveable { mutableIntStateOf(0) }
 
     val items = persistentListOf(
         DemoIcons.HOME.tab(tr("主页", "Home", "Inicio")),
@@ -116,6 +116,7 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         RailDemoLabels.IconOnly -> MochiTabBarDefaults.iconOnlyBehavior()
     }
     val railColors = MochiNavigationRailDefaults.colors(
+        container = MochiDefaults.groupedContainer(),
         solidSelected = solidSelected,
         style = style,
     )
@@ -136,14 +137,12 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPanelsPage(entry, modifier) {
         panel {
             Column(Modifier.fillMaxWidth()) {
-                MochiListSectionHeader(tr("试一试"))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(384.dp)
                         .clip(stageShape)
-                        .background(MochiDefaults.groupedBackground())
-                        .border(1.dp, MochiTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), stageShape),
+                        .background(MochiDefaults.groupedContainer()),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MochiNavigationRail(
@@ -161,7 +160,7 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             {
                                 MochiNavigationRailItem(
                                     item = settingsItem,
-                                    onClick = { settingsCount++ },
+                                    onClick = {},
                                     behavior = railBehavior,
                                     indicator = indicator,
                                     solidSelected = solidSelected,
@@ -172,25 +171,8 @@ fun NavigationRailPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                             null
                         },
                     )
-                    RailStageSummary(
-                        title = items[sel].label,
-                        index = sel,
-                        settingsCount = settingsCount,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(top = 16.dp, end = 16.dp, bottom = 16.dp)
-                            .clip(MochiTheme.shapes.large)
-                            .background(MochiDefaults.groupedContainer()),
-                    )
+                    RailStageContent(sel, Modifier.weight(1f).fillMaxHeight())
                 }
-                DemoFooterSlot(
-                    tr(
-                        "右侧顶部可一键切换底栏派生预设，下方保留细项开关；点选或按住上下拖动切换目的地。",
-                        "Pick a tab-derived preset on the top right or fine-tune options below; tap or drag vertically to switch destinations.",
-                        "Elige un preajuste arriba o ajusta las opciones abajo; toca o arrastra verticalmente para cambiar de destino.",
-                    ),
-                )
             }
         }
         panel {
@@ -242,44 +224,42 @@ fun TabRowPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
+private val RailPhotos = DemoPhotoSet
+
+/** 每个目的地一组照片，切换时整组柔焦替换 */
 @Composable
-private fun RailStageSummary(title: String, index: Int, settingsCount: Int, modifier: Modifier = Modifier) {
-    val metrics = listOf("128", "42", "8.2 GB", "19")
-    val captions = listOf(
-        tr("最近打开项目", "Recent items", "Elementos recientes"),
-        tr("精选合集", "Curated collections", "Colecciones destacadas"),
-        tr("本地资料空间", "Local library storage", "Espacio de biblioteca"),
-        tr("已收藏条目", "Saved favorites", "Favoritos guardados"),
-    )
-    Box(modifier.padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        MochiBlurCrossfade(Triple(title, index, settingsCount), Modifier.fillMaxSize()) { (name, page, taps) ->
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            ) {
-                Text(metrics[page], style = MochiTheme.textStyles.headlineLarge, color = MochiTheme.colorScheme.onSurface)
-                val subtitle = if (taps > 0) {
-                    "$name · ${captions[page]} · ${tr("设置")} ×$taps"
-                } else {
-                    "$name · ${captions[page]}"
+private fun RailStageContent(index: Int, modifier: Modifier = Modifier) {
+    val loaded = rememberDemoPhotos(RailPhotos)
+    MochiBlurCrossfade(index, modifier.padding(top = 12.dp, end = 12.dp, bottom = 12.dp)) { page ->
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(2) { column ->
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(2) { row ->
+                        DemoPhotoImage(
+                            RailPhotos[(page * 4 + column * 2 + row) % RailPhotos.size],
+                            loaded,
+                            Modifier
+                                .fillMaxWidth()
+                                // 两列错开高度，不排成四个等大的格子
+                                .weight(if ((column + row) % 2 == 0) 1.4f else 1f)
+                                .clip(MochiTheme.shapes.large),
+                        )
+                    }
                 }
-                Text(subtitle, style = MochiTheme.textStyles.bodyMedium, color = MochiTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
 @Composable
-private fun StorageSummary(index: Int, modifier: Modifier = Modifier, settingsCount: Int = 0) {
-    MochiBlurCrossfade(index to settingsCount, modifier) { (page, taps) ->
+private fun StorageSummary(index: Int, modifier: Modifier = Modifier) {
+    MochiBlurCrossfade(index, modifier) { page ->
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(listOf("8.2 GB", "21 GB", "540 MB")[page], style = MochiTheme.textStyles.headlineLarge)
-            val subtitle = if (taps > 0) "${tr("已用空间")} · ${tr("设置")} ×$taps" else tr("已用空间")
-            Text(subtitle, color = MochiTheme.colorScheme.onSurfaceVariant)
+            Text(tr("已用空间"), color = MochiTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

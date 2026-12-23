@@ -23,6 +23,18 @@ public enum class MochiSheetDetent {
     Large,
 }
 
+/** 面板在不同屏幕尺寸下的呈现形态。 */
+public enum class MochiSheetPresentation {
+    /** 自适应：窄屏手机使用底部抽屉（支持半屏/全屏档位），宽屏平板（≥ 600dp）切换为居中圆角模态面板 */
+    Adaptive,
+
+    /** 始终从屏幕底部滑出并支持 [MochiSheetDetent] 档位停靠 */
+    Bottom,
+
+    /** 始终作为 iPadOS 风格的居中圆角模态面板呈现，不分半屏与全屏档位，背后页面不缩放退后 */
+    Centered,
+}
+
 /**
  * 底部面板的状态。[show] / [hide] 可以在任何地方调用（点击回调里也行），动画由 [MochiSheet] 跑。
  */
@@ -99,6 +111,8 @@ public class MochiSheetState internal constructor(detents: List<MochiSheetDetent
     internal var height by mutableFloatStateOf(0f)
     internal var width by mutableIntStateOf(0)
     internal var largeTop by mutableFloatStateOf(0f)
+    internal var centered by mutableStateOf(false)
+    internal var centeredTop by mutableFloatStateOf(0f)
 
     /** 屏幕的物理圆角（px），后面页面退后时按它裁 */
     internal var screenCorners: MochiScreenCorners = MochiScreenCorners.None
@@ -106,19 +120,24 @@ public class MochiSheetState internal constructor(detents: List<MochiSheetDetent
     internal var statusTop = 0f
 
     internal val mediumTop: Float get() = maxOf(height * 0.5f, largeTop)
-    internal fun topOf(d: MochiSheetDetent): Float = if (d == MochiSheetDetent.Large) largeTop else mediumTop
+    internal fun topOf(d: MochiSheetDetent): Float = when {
+        centered -> centeredTop
+        d == MochiSheetDetent.Large -> largeTop
+        else -> mediumTop
+    }
 
     /** 面板出没出来：0 = 完全收起，1 = 到了最低那一档 */
     internal val presence: Float
         get() {
             val t = top.value
             if (t.isNaN() || height <= 0f) return 0f
-            val low = detents.maxOf { topOf(it) }
+            val low = if (centered) centeredTop else detents.maxOf { topOf(it) }
             return ((height - t) / (height - low).coerceAtLeast(1f)).coerceIn(0f, 1f)
         }
 
-    // 用 derivedStateOf 隔离：半屏开合期间 top >= mediumTop（含死区保护），largeness 恒为 0f，不触发底层页面 mochiSheetBackdrop 重画与背景重录
+    // 用 derivedStateOf 隔离：半屏开合期间 top >= mediumTop（含死区保护）或平板居中模态时，largeness 恒为 0f，不触发底层页面 mochiSheetBackdrop 重画与背景重录
     private val largenessState = derivedStateOf {
+        if (centered) return@derivedStateOf 0f
         val t = top.value
         if (t.isNaN() || height <= 0f || MochiSheetDetent.Large !in detents) return@derivedStateOf 0f
         if (MochiSheetDetent.Medium !in detents) return@derivedStateOf presence
@@ -133,7 +152,7 @@ public class MochiSheetState internal constructor(detents: List<MochiSheetDetent
 
     /** 全屏停稳后保留补底，上拉及回弹不撤回；向下收起或返回才结束。 */
     internal val fillsBottom: Boolean
-        get() = bottomFilled && requested && !predictingBack && back.value == 0f
+        get() = !centered && bottomFilled && requested && !predictingBack && back.value == 0f
 
     /** 是否要显示（收起动画途中已经是 false） */
     public val isVisible: Boolean get() = requested

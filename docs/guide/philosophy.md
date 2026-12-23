@@ -23,7 +23,8 @@ State changes transition the same element continuously across space and form, av
 - In-place content transitions:
   - `MochiBlurText` for text updates.
   - `MochiMorphIcon` for icon swaps.
-  - `MochiBlurVisibility` for appearing and disappearing elements.
+  - `MochiRoomVisibility` when an element joins or leaves a row or column, `Modifier.mochiShift` when it changes place.
+  - `MochiBlurVisibility` for floating elements that appear or disappear.
   - `MochiCounterText` for numeric changes.
   - `mochiAnimateHeight` for card height changes.
 - Return to origin: menus bloom out of their trigger button and collapse back along the same path; pages expand from a source card (`mochiNavSource`) to full screen and shrink back into that card on Back.
@@ -179,7 +180,7 @@ Examples:
 
 | Anti-pattern | Principle violated | Recommended approach |
 |---|---|---|
-| `if (a) A() else B()` branch swap | Continuity | `MochiBlurCrossfade` / `MochiBlurVisibility` |
+| `if (a) A() else B()` branch swap | Continuity | `MochiBlurCrossfade` in place, `MochiRoomVisibility` when neighbors have to move |
 | `Text(count.toString())` in-place mutation | Continuity | `MochiCounterText` |
 | `RoundedCornerShape(n.dp)` | Geometry | `MochiTheme.shapes.*` / `MochiRoundedRectangle` |
 | Hardcoded `Color(0xFF…)` | Material restraint | `MochiTheme.colorScheme` / `MochiDefaults` |

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,10 +34,15 @@ import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
+import ui.feice.mochi.demo.common.DemoPhoto
+import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.demoPhoto
+import ui.feice.mochi.demo.common.demoPreviewHeight
+import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
@@ -112,7 +117,7 @@ fun PushPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
     val nav = MochiNavigator.current
     val card = if (depth <= 0) SourceCards[(-depth).coerceIn(0, SourceCards.lastIndex)] else null
-    val tile = card?.tone?.tile()
+    val photos = rememberDemoPhotos(SourcePhotos)
     val neutralTile = if (card != null) Tone.Neutral.tile() else null
     CompositionLocalProvider(LocalMochiNavTitleSharedKey provides card?.titleKey) {
         MochiLazyCompactTitleScaffold(
@@ -120,18 +125,17 @@ fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
             modifier = modifier,
             navigationIcon = { MochiBackButton(history = ::routeTitle) },
         ) {
-            if (card != null && tile != null && neutralTile != null) {
+            if (card != null && neutralTile != null) {
                 demoItem(key = "cover") {
-                    Box(
+                    DemoPhotoImage(
+                        card.photo,
+                        photos,
                         Modifier
                             .fillMaxWidth()
-                            .aspectRatio(1.6f)
+                            .demoPreviewHeight(1.6f, 300.dp)
                             .mochiNavSharedElement(card.coverKey, shape = SourceCardShape)
-                            .background(tile.container, SourceCardShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Glyph(card.icon, tile.content, size = 84, filled = true)
-                    }
+                            .clip(SourceCardShape),
+                    )
                 }
                 demoItem(key = "meta") {
                     MochiListSection(
@@ -191,7 +195,7 @@ fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
                     }
                 }
                 demoItem {
-                    MochiListSection(header = tr("占位内容")) {
+                    MochiListSection {
                         Rows.forEach { (title, icon) -> PushRow(title, icon, Tone.Neutral) {} }
                     }
                 }
@@ -204,7 +208,7 @@ fun PushStepPage(depth: Int, modifier: Modifier = Modifier) {
 private fun SourceDemoCard(card: SourceCardSpec, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val bg = MochiDefaults.groupedContainer()
     val glow = rememberMochiGlowState()
-    val tile = card.tone.tile()
+    val photos = rememberDemoPhotos(SourcePhotos)
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val listColors = MochiListDefaults.colors()
@@ -221,15 +225,14 @@ private fun SourceDemoCard(card: SourceCardSpec, onClick: () -> Unit, modifier: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MochiListDefaults.RowPadding),
     ) {
-        Box(
+        DemoPhotoImage(
+            card.photo,
+            photos,
             Modifier
                 .size(width = 96.dp, height = 60.dp)
                 .mochiNavSharedElement(card.coverKey, shape = SourceCoverShape)
-                .background(tile.container, SourceCoverShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Glyph(card.icon, tile.content, size = 28, filled = true)
-        }
+                .clip(SourceCoverShape),
+        )
         Column(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(MochiListDefaults.SupportingTextGap),
@@ -259,8 +262,7 @@ private class SourceCardSpec(
     val id: String,
     val title: String,
     val subtitle: String,
-    val icon: DemoIcon,
-    val tone: Tone,
+    val photo: DemoPhoto,
     val location: String,
     val date: String,
     val count: String,
@@ -273,24 +275,24 @@ private class SourceCardSpec(
 private val SourceCardShape = MochiRoundedRectangle(MochiListDefaults.SectionCorner)
 private val SourceCoverShape = MochiRoundedRectangle(MochiListDefaults.SectionCorner - MochiListDefaults.RowPadding)
 
+private val SourcePhotos = listOf(demoPhoto("kingfisher"), demoPhoto("lorikeet"))
+
 private val SourceCards get() = listOf(
     SourceCardSpec(
-        id = "coast",
-        title = tr("海岸日出"),
+        id = "kingfisher",
+        title = demoPhoto("kingfisher").title,
         subtitle = tr("18 张照片"),
-        icon = DemoIcons.SUN,
-        tone = Tone.Primary,
-        location = tr("东山岛"),
+        photo = demoPhoto("kingfisher"),
+        location = tr("西溪湿地", "Xixi Wetland", "Humedal Xixi"),
         date = tr("5 月 12 日"),
         count = tr("18 张"),
     ),
     SourceCardSpec(
-        id = "camp",
-        title = tr("山谷露营"),
+        id = "lorikeet",
+        title = demoPhoto("lorikeet").title,
         subtitle = tr("9 张照片"),
-        icon = DemoIcons.MOON,
-        tone = Tone.Tertiary,
-        location = tr("四姑娘山"),
+        photo = demoPhoto("lorikeet"),
+        location = tr("布里斯班", "Brisbane", "Brisbane"),
         date = tr("6 月 3 日"),
         count = tr("9 张"),
     ),

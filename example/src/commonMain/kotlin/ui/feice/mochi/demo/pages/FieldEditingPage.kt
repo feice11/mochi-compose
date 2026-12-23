@@ -20,8 +20,9 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiCounterText
+import ui.feice.mochi.effect.content.MochiRoomAxis
+import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
@@ -64,7 +65,7 @@ fun FieldEditingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     onSearch = { if (it.isNotBlank()) matches.firstOrNull()?.let(::choose) },
                     leading = { Glyph(DemoIcons.SEARCH, LocalContentColor.current) },
                 )
-                MochiBlurVisibility(matches.isEmpty()) {
+                MochiRoomVisibility(matches.isEmpty(), axis = MochiRoomAxis.Vertical) {
                     MochiListSectionFooter(tr("没有匹配的饮品", "No matching drinks", "No se encontraron bebidas"))
                 }
             }

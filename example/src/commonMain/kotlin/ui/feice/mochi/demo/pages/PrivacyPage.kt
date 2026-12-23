@@ -171,13 +171,9 @@ private fun PrivacyMediaAndNoteSection(
     val photoShape = MochiTheme.shapes.extraLarge
 
     DemoSection(
-        title = tr("照片与私密备忘", "Photo and Private Note", "Foto y nota privada"),
+        title = tr("照片和备忘", "Photo and note", "Foto y nota"),
         container = false,
-        footer = tr(
-            "点按被遮区域切换显隐，不同样式按各自过渡展开与遮回。",
-            "Tap any masked region to reveal or re-mask using that style's own spring transition.",
-            "Toca cualquier área oculta para mostrarla u ocultarla con la transición propia de su estilo.",
-        ),
+        footer = tr("点一下显示，再点一下遮住。", "Tap to show, tap again to hide.", "Toca para mostrar y vuelve a tocar para ocultar."),
     ) {
         MochiBlurCrossfade(
             targetState = stageStyle,
@@ -217,7 +213,7 @@ private fun PrivacyMediaAndNoteSection(
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                .background(cs.tertiaryContainer),
+                                .background(cs.surfaceContainerHighest),
                         )
                     }
                 }
@@ -231,7 +227,7 @@ private fun PrivacyMediaAndNoteSection(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = tr("入户与网络备忘", "Access and Wi-Fi Note", "Nota de acceso y Wi-Fi"),
+                            text = tr("家里的门禁和 Wi-Fi", "Home access and Wi-Fi", "Acceso y Wi-Fi de casa"),
                             style = remember(ts.subhead) { ts.subhead.emphasized() },
                             color = cs.onSurface,
                         )
@@ -257,7 +253,7 @@ private fun PrivacyMediaAndNoteSection(
                     ) {
                         Text(
                             text = tr(
-                                "门禁密码 2408#，备用钥匙放在入户玄关第二格抽屉；无线网络 Mochi-5G 的接入密钥为 K9m4-Qp72-Vx81。",
+                                "门禁 2408#，备用钥匙在玄关第二格抽屉。Wi-Fi 密码 K9m4-Qp72-Vx81。",
                                 "Gate code 2408#, spare key in the second hallway drawer. Wi-Fi Mochi-5G passphrase is K9m4-Qp72-Vx81.",
                                 "Código de acceso 2408#, llave de repuesto en el segundo cajón de la entrada. La clave de Wi-Fi Mochi-5G es K9m4-Qp72-Vx81.",
                             ),
@@ -291,11 +287,10 @@ private fun PrivacyIndependentStylesSection(
     val inlineShape = remember { MochiRoundedRectangle(6.dp) }
 
     MochiListSection(
-        header = tr("三种样式与专属过渡", "Styles and Transitions", "Estilos y transiciones"),
+        header = tr("钱包", "Wallet", "Cartera"),
     ) {
         MochiListRow(
             title = tr("动态验证码", "Verification Code", "Código de verificación"),
-            subtitle = tr("点云，从点按处推散", "Particles, scatter from tap", "Partículas, se dispersan al tocar"),
             modifier = Modifier.catalogTarget(onActivate = onToggleCode),
             onClick = onToggleCode,
             leading = { MochiLucideIcon("key-round", tint = cs.onSurfaceVariant) },
@@ -312,7 +307,6 @@ private fun PrivacyIndependentStylesSection(
         )
         MochiListRow(
             title = tr("可用余额", "Available Balance", "Saldo disponible"),
-            subtitle = tr("毛玻璃，模糊半径收回", "Frosted blur, radius retracts", "Desenfoque, el radio se retrae"),
             modifier = Modifier.catalogTarget(onActivate = onToggleBalance),
             onClick = onToggleBalance,
             leading = { MochiLucideIcon("wallet", tint = cs.onSurfaceVariant) },
@@ -329,7 +323,6 @@ private fun PrivacyIndependentStylesSection(
         )
         MochiListRow(
             title = tr("紧急联系人", "Emergency Contact", "Contacto de emergencia"),
-            subtitle = tr("实色涂抹，从一侧抹开", "Solid block, wipes from one side", "Bloque sólido, se descubre de un lado"),
             modifier = Modifier.catalogTarget(onActivate = onToggleContact),
             onClick = onToggleContact,
             leading = { MochiLucideIcon("phone", tint = cs.onSurfaceVariant) },
@@ -370,15 +363,15 @@ private fun PrivacyControlsSection(
     )
 
     DemoSettingsSection(
-        title = tr("预览与后台保护", "Preview and Background Protection", "Vista previa y segundo plano"),
+        title = tr("设置"),
         footer = tr(
-            "隐藏态落定后不绘制原内容像素。开启后台自动打码后，应用切入后台或进入最近任务时本页自动整页点云遮盖。",
-            "Settled hidden items never draw original pixels. When background masking is on, leaving the app or opening Recents covers this page in particles.",
-            "Los elementos ocultos no dibujan los píxeles originales. Al activar la protección en segundo plano, toda esta página se cubre con partículas al salir de la app.",
+            "切到后台或打开最近任务时，这一页会整页遮住。",
+            "This page is covered when you leave the app or open Recents.",
+            "Esta página se cubre al salir de la app o abrir Recientes.",
         ),
     ) {
         Toggles(
-            label = tr("预览区样式", "Stage Style", "Estilo superior"),
+            label = tr("样式", "Style", "Estilo"),
             options = styleOptions,
             value = stageStyle,
             onChange = onStageStyleChange,

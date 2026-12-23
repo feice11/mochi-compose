@@ -11,7 +11,7 @@
 `MochiDesktopWindow` 将无边框 Compose 桌面窗口与平台原生窗口能力封装为单一入口，无需在应用侧复制系统边框桥接、拖拽手势或遮罩焦点代码：
 
 - **Windows 64 位原生边框桥接**：自动挂载 `WS_OVERLAPPEDWINDOW` 与 DWM 窗口属性，保留系统打开、最小化、最大化、还原与关闭过渡动画，支持拖向屏幕边缘触发系统分屏（Aero Snap）与 `Win + 方向键` 贴靠；通过 `WM_NCCALCSIZE` 对齐目标显示器工作区，最大化时不溢出至副屏且不遮挡任务栏；拖动窗口时自动约束 `y >= rcWork.top`，防止标题栏越出显示器工作区顶边后无法抓回。
-- **非 Windows 平台优雅降级**：在 macOS 与 Linux 上自动回退至 Compose 拖拽、双击标题栏最大化/还原、边缘与四角贴靠、工作区顶边防越界及 8 方向边缘缩放手柄，对外保持同一套 `MochiDesktopWindowScope` 接口。
+- **非 Windows 平台的做法**：在 macOS 与 Linux 上自动回退至 Compose 拖拽、双击标题栏最大化/还原、边缘与四角贴靠、工作区顶边防越界及 8 方向边缘缩放手柄，对外保持同一套 `MochiDesktopWindowScope` 接口。
 - **窗口级返回路由**：内置 `MochiWindowBackState` 与 `NavigationEventDispatcher` 宿主，统一接管页内 `BackHandler`、鼠标侧键（`PointerButton.Back` / `XButton1`）以及 `Alt + ←` 键盘返回快捷键。
 - **模态遮罩同步压暗**：配合 `MochiDesktopTopBar`、`MochiWindowTitleBar` 或 `MochiWindowScaffold` 使用时，页内弹出对话框、底部面板或菜单期间顶栏背景会随遮罩同步压暗，同时保持最外侧窗口控制按钮在遮罩层之上可点击、可关闭窗口。
 - **滚轮与精确触控板分流**：默认关闭 Compose Desktop 内置的 100ms 匀速滚轮动画。离散鼠标滚轮由帧同步指数衰减平滑器（`tau = 34ms`）驱动，拨动当帧即刻响应、连续拨轮叠加提速、到边界即停且不拉出橡皮筋；Windows 精确触控板连续 `WM_MOUSEWHEEL` 流零延迟 1:1 直通，保留系统驱动原生惯性与边界弹性。

@@ -56,7 +56,7 @@ fun SliderPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     var offset by rememberSaveable { mutableFloatStateOf(0f) }
     DemoPanelsPage(entry, modifier) {
         panel {
-            MochiListSection(header = tr("试一试")) {
+            MochiListSection(header = tr("声音与亮度", "Sound and brightness", "Sonido y brillo")) {
                 MochiListSliderRow(
                     volume,
                     { volume = it },

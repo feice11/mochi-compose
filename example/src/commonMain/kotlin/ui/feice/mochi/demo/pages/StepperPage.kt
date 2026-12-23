@@ -26,7 +26,7 @@ fun StepperPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPage(entry, modifier) {
         demoItem {
-            MochiListSection(header = tr("试一试"), footer = tr("点一下加减一格，按住连续加减。")) {
+            MochiListSection(header = tr("打印与出行", "Print and travel", "Impresión y viaje"), footer = tr("点一下加减一格，按住连续加减。")) {
                 MochiListRow(tr("打印份数"), trailing = { MochiStepper(copies, { copies = it }, range = 1..99) })
                 MochiListRow(tr("同行人数"), subtitle = tr("最多 8 人"), trailing = { MochiStepper(guests, { guests = it }, range = 0..8) })
                 MochiListRow(

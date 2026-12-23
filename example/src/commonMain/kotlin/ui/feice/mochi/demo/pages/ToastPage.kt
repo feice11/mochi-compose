@@ -68,14 +68,14 @@ fun ToastPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel(key = "notification-banner") {
             MochiListSection(header = tr("横幅通知")) {
                 MochiListRow(
-                    "Notify Me",
-                    subtitle = "The Brian Tran Band Tour",
+                    tr("车票页面有更新", "Your ticket page changed", "Tu billete ha cambiado"),
+                    subtitle = tr("杭州到上海虹桥，G7302", "Hangzhou to Shanghai Hongqiao, G7302", "Hangzhou a Shanghái Hongqiao, G7302"),
                     onClick = {
                         notification.show(
-                            title = "Notify Me",
-                            subtitle = "The Brian Tran Band Tour",
-                            message = "An update was detected on this page.",
-                            time = "now",
+                            title = tr("车票页面有更新", "Your ticket page changed", "Tu billete ha cambiado"),
+                            subtitle = tr("杭州到上海虹桥，G7302", "Hangzhou to Shanghai Hongqiao, G7302", "Hangzhou a Shanghái Hongqiao, G7302"),
+                            message = tr("8 号检票口，14:20 停止检票。", "Gate 8 closes at 14:20.", "La puerta 8 cierra a las 14:20."),
+                            time = tr("现在", "now", "ahora"),
                             icon = { SafariAppIcon(MochiNotificationDefaults.IconSize) },
                             onClick = { last = tr("从横幅打开了页面") },
                         )

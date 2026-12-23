@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -48,6 +49,7 @@ import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
+import ui.feice.mochi.demo.common.rememberReflowPlacement
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
@@ -168,33 +170,35 @@ private fun ControlCenterLayout(
     focusTile: @Composable (Modifier) -> Unit,
     shortcuts: @Composable () -> Unit,
 ) {
-    val compact = MochiDefaults.isCompactHeight()
-    Layout(
-        modifier = Modifier.fillMaxWidth(),
-        content = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), content = tiles)
-            focusTile(Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { shortcuts() }
-        },
-    ) { children, constraints ->
-        val width = constraints.maxWidth
-        val side = compact && width >= MochiDefaults.MediumWidth.roundToPx()
-        val gap = 12.dp.roundToPx()
-        val loose = constraints.copy(minWidth = 0)
-        val buttons = children[2].measure(loose)
-        val right = if (side) (width - 2 * gap) / 3 else (width - buttons.width - gap).coerceAtLeast(0)
-        val focus = children[1].measure(loose.copy(maxWidth = right))
-        val grid = children[0].measure(loose.copy(maxWidth = if (side) width - gap - right else width))
-        val controlsHeight = if (side) focus.height + gap + buttons.height else maxOf(focus.height, buttons.height)
-        val height = if (side) maxOf(grid.height, controlsHeight) else grid.height + gap + controlsHeight
-        layout(width, height) {
-            grid.placeRelative(0, 0)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val side = MochiDefaults.isCompactHeight() && maxWidth >= MochiDefaults.MediumWidth
+        val motion = rememberReflowPlacement()
+        Layout(
+            modifier = Modifier.fillMaxWidth(),
+            content = {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), content = tiles)
+                focusTile(Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { shortcuts() }
+            },
+        ) { children, constraints ->
+            val width = constraints.maxWidth
+            val gap = 12.dp.roundToPx()
+            val loose = constraints.copy(minWidth = 0)
+            val buttons = children[2].measure(loose)
+            val sideWidth = maxOf(buttons.width, (width - 2 * gap) / 3)
+            val right = if (side) sideWidth else (width - buttons.width - gap).coerceAtLeast(0)
+            val focus = children[1].measure(loose.copy(maxWidth = right))
+            val gridWidth = if (side) (width - gap - sideWidth).coerceAtLeast(0) else width
+            val grid = children[0].measure(loose.copy(maxWidth = gridWidth))
+            val controlsHeight = if (side) focus.height + gap + buttons.height else maxOf(focus.height, buttons.height)
+            val height = if (side) maxOf(grid.height, controlsHeight) else grid.height + gap + controlsHeight
             val y = if (side) (height - controlsHeight) / 2 else grid.height + gap
-            focus.placeRelative(if (side) width - right else 0, y)
-            buttons.placeRelative(
-                if (side) width - (right + buttons.width) / 2 else width - buttons.width,
-                if (side) y + focus.height + gap else y,
-            )
+            layout(width, height) {
+                grid.placeRelative(0, 0)
+                motion.place(this, focus, 0, if (side) width - right else 0, y)
+                val x = if (side) width - (right + buttons.width) / 2 else width - buttons.width
+                motion.place(this, buttons, 1, x, if (side) y + focus.height + gap else y)
+            }
         }
     }
 }

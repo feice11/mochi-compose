@@ -148,7 +148,9 @@ class TabSwitchLatencyDesktopTest {
                 var pageSettledFrame = -1
                 var maxBackwardDropPx = 0f
                 var prevLead = maxLeadBeforeRelease
-                val targetEdgeGoal = clickPos.y + direction * 14f
+                // 点击前这一项是收起的（52dp，图标居中）。选中后上方的旧选中项收起 8dp，胶囊停在图标上移后的位置，
+                // 所以往下点时前缘只到点击点下方约 2dp
+                val targetEdgeGoal = clickPos.y + if (direction > 0f) 2f else -14f
                 val targetColor = pageColors[targetIdx]
                 var firstFrameWallMs = 0.0
 

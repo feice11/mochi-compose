@@ -8,12 +8,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import ui.feice.mochi.anim.MochiMotionTokens
@@ -64,8 +66,10 @@ import ui.feice.mochi.demo.common.Code
 import ui.feice.mochi.demo.common.DemoPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.DemoSettingsSection
+import ui.feice.mochi.demo.common.GalleryReflow
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.rememberGalleryListState
+import ui.feice.mochi.demo.common.rememberGalleryReflow
 import ui.feice.mochi.demo.copyFeedback
 import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
@@ -82,6 +86,7 @@ import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSectionHeader
 import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.rows
+import ui.feice.mochi.navigation.MochiTitleBarDefaults
 import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiCornerScaleInfo
 import ui.feice.mochi.shape.MochiExpressiveShapes
@@ -91,13 +96,20 @@ import ui.feice.mochi.shape.MochiShapeInfo
 import ui.feice.mochi.shape.mochiBorder
 import ui.feice.mochi.shape.rememberMochiMorphShape
 import ui.feice.mochi.theme.LocalContentColor
-import ui.feice.mochi.theme.LocalMochiContentMaxWidth
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 
 /** 形状与变形 */
 @Composable
 fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val inset = MochiTitleBarDefaults.readableHorizontalPadding(maxWidth)
+        ShapesContent(entry, maxWidth - inset * 2)
+    }
+}
+
+@Composable
+private fun ShapesContent(entry: CatalogEntry, bodyWidth: Dp) {
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val actions = rememberDemoActions()
@@ -160,12 +172,13 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             emptyList()
         }
     }
-    val windowWidth = minOf(MochiDefaults.availableWidth(), LocalMochiContentMaxWidth.current).value.toInt()
-    val columns = ((windowWidth - 32 - 16) / 76).coerceIn(2, 7)
+    val columns = ((bodyWidth - 16.dp) / 76.dp).toInt().coerceIn(4, 9)
+    val movement = rememberGalleryReflow(columns)
     val sectionRows = remember(polygonSections, columns) {
         polygonSections.map { (title, items) -> title to items.chunked(columns) }
     }
-    val list = rememberGalleryListState(firstHeader = 6, columns = columns, sizes = polygonSections.map { it.second.size })
+    val firstHeader = 6
+    val list = rememberGalleryListState(firstHeader = firstHeader, columns = columns, sizes = polygonSections.map { it.second.size })
 
     val cellTitleStyle = remember(ts.labelSmall) { ts.labelSmall.copy(textAlign = TextAlign.Center) }
     val cellSubStyle = remember(ts.labelSmall) { ts.labelSmall.copy(textAlign = TextAlign.Center) }
@@ -193,7 +206,7 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         }
     }
 
-    DemoPage(entry, modifier.mochiSheetBackdrop(sheet), list = list) {
+    DemoPage(entry, Modifier.mochiSheetBackdrop(sheet), list = list) {
         demoItem(key = "stage") {
             MorphStageSection(currentShape, onStep = stepShape, onRandom = randomShape)
         }
@@ -232,6 +245,7 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 )
             }
         }
+        var firstRowIndex = firstHeader + 1
         sectionRows.forEach { (title, rows) ->
             item(key = "h-$title", contentType = "header") {
                 MochiListSectionHeader(title, Modifier.keepBelow(0.dp))
@@ -240,11 +254,15 @@ fun ShapesPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 section = title,
                 rows = rows,
                 columns = columns,
+                movement = movement,
+                list = list,
+                firstRowIndex = firstRowIndex,
                 selectedId = pickedId,
                 titleStyle = cellTitleStyle,
                 subStyle = cellSubStyle,
                 onPick = onPickShape,
             )
+            firstRowIndex += rows.size + 1
         }
         if (cornerResults.isNotEmpty()) {
             mochiListSection(
@@ -316,7 +334,7 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
         MochiMorphBoxDefaults.colors()
     }
 
-    DemoSection(tr("试一试"), container = false, footer = tr("按住形状变形，点一下弹起。")) {
+    DemoSection(null, container = false, footer = tr("按住形状变形，点一下弹起。")) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -349,7 +367,7 @@ private fun MorphStageSection(current: MochiShapeInfo, onStep: (Int) -> Unit, on
                 contentAlignment = Alignment.Center,
             )
             MochiBlurText(
-                countTitle(current.kotlinPropertyName(), current.category.localizedTitle),
+                current.kotlinPropertyName(),
                 style = centerSub,
                 color = cs.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
@@ -377,6 +395,9 @@ private fun LazyListScope.shapeRows(
     section: String,
     rows: List<List<MochiShapeInfo>>,
     columns: Int,
+    movement: GalleryReflow,
+    list: LazyListState,
+    firstRowIndex: Int,
     selectedId: String,
     titleStyle: TextStyle,
     subStyle: TextStyle,
@@ -398,9 +419,11 @@ private fun LazyListScope.shapeRows(
                 val tile = ShapeTileSize.roundToPx()
                 val cell = total / columns
                 val placeables = measurables.map { it.measure(Constraints(minWidth = cell, maxWidth = cell)) }
-                val step = (total - tile) / (columns - 1f).coerceAtLeast(1f)
-                layout(total, placeables.maxOfOrNull { it.height } ?: 0) {
-                    placeables.forEachIndexed { i, p -> p.place((tile / 2f + step * i - cell / 2f).roundToInt(), 0) }
+                val height = placeables.maxOfOrNull { it.height } ?: 0
+                val stride = height + 10.dp.roundToPx()
+                layout(total, height) {
+                    val first = if (movement.progress.value < 1f) list.firstVisibleItemIndex - firstRowIndex else 0
+                    movement.place(this, placeables, r, first, total, tile, stride)
                 }
             }
         }

@@ -264,6 +264,7 @@ Box(
 | `rememberMochiBackdrop` / `Modifier.mochiBackdropSource` | 声明并录制玻璃背后的内容源；通过 `LocalMochiBackdrop` 向浮在上方的栏与玻璃组件提供采样图层 |
 | `rememberMochiBarBackdrop` | 仅在当前主题 `controlGlass` 开启时创建背景源，纯色模式下返回 `null` 免去录制 |
 | `MochiGlassSurface` / `MochiGlassCapsule` | 单块圆角矩形或胶囊玻璃表面，无材质或无背景源时自动回退为材质 `fallbackColor` 纯色 |
+| `MochiMorphGlassSurface` | 侧栏等变形玻璃表面。用 `bounds` 和 `cornerRadiusPx` 提供当前像素边界与圆角，过渡时可用 `partnerBounds` 指定要融合的第二个形状。 |
 | `MochiGlassGroup` / `rememberMochiGlassGroupState` / `MochiGlassItem` | 通过弹簧定位 `MochiGlassItem` 句柄（`state.item(...)`，支持 `cornerRadius`、`visible`、`dim`）并提供 `bloom` 生长收回、`appear`、`pop`（子项挂 `Modifier.mochiGlassItem`）。开启 `MochiGraphics.shaders` 时多块玻璃融合为一块，否则不绘制连接颈部。 |
 | `MochiGlassBlobs` | 多个 `MochiBlob` 圆角矩形的形变转场。开启 `MochiGraphics.shaders` 时玻璃和纯色模式均可连接相邻形状，否则逐块绘制。 |
 | `MochiVibrant` | 类 iOS `UIVibrancyEffect` 内容活力层，以子内容为遮罩填充经模糊与 `4×5` 色彩矩阵提拉对比度后的背景 |

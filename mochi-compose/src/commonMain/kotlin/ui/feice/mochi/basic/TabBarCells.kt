@@ -155,6 +155,14 @@ internal val InlineLabelStyle = TextStyle(
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
 
+internal val TextOnlyLabelStyle = TextStyle(
+    fontSize = 14.sp,
+    lineHeight = 18.sp,
+    fontWeight = FontWeight.SemiBold,
+    textMotion = TextMotion.Animated,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
 internal val TabLabelStyle = TextStyle(
     fontSize = 10.sp,
     lineHeight = 12.sp,
@@ -164,12 +172,21 @@ internal val TabLabelStyle = TextStyle(
 )
 
 @Composable
-internal fun rememberTabLabelStyle(inline: Boolean): TextStyle {
+internal fun rememberTabLabelStyle(inline: Boolean, textOnly: Boolean = false): TextStyle {
     val base = MochiTheme.textStyles.footnote
-    return remember(base, inline) {
-        base.merge(if (inline) InlineLabelStyle else TabLabelStyle)
+    return remember(base, inline, textOnly) {
+        base.merge(
+            when {
+                textOnly -> TextOnlyLabelStyle
+                inline -> InlineLabelStyle
+                else -> TabLabelStyle
+            },
+        )
     }
 }
+
+/** 标签栏胶囊内嵌左右操作按钮的槽位宽度 */
+internal val TabBarSideActionWidth = 44.dp
 
 /** 单帧缓存 [TabBarFrame]：同一帧内多个布局/绘制修饰符读取相同输入时零对象分配 */
 internal class TabBarFrameCache {

@@ -48,7 +48,10 @@ import ui.feice.mochi.basic.MochiWavyProgressRing
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoPanelsPage
+import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
+import ui.feice.mochi.demo.common.demoPhoto
+import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiCounterText
@@ -100,7 +103,7 @@ fun LoadingPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         panel {
             DemoSection(tr("按钮里的加载"), footer = tr("点「获取」；下载中点中间的方块停止。")) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).background(cs.tertiaryContainer, MochiRoundedRectangle(14.dp)))
+                    DemoPhotoImage(StoreCover[0], rememberDemoPhotos(StoreCover), Modifier.size(56.dp).clip(MochiRoundedRectangle(14.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(tr("Mochi 相册"), style = ts.body, color = cs.onSurface, maxLines = 1)
                         Text(tr("照片与视频"), style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
@@ -407,3 +410,5 @@ private fun WavyProgressDemo() {
         }
     }
 }
+
+private val StoreCover = listOf(demoPhoto("macarons"))

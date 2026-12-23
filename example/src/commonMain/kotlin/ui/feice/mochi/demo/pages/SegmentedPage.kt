@@ -40,7 +40,7 @@ fun SegmentedPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPanelsPage(entry, modifier) {
         panel {
-            DemoSection(tr("试一试"), footer = tr("点一段，或按住选中块拖动。")) {
+            DemoSection(tr("步数", "Steps", "Pasos"), footer = tr("点一段，或按住选中块拖动。")) {
                 MochiSegmentedControl(
                     range,
                     { range = it },

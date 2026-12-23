@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -39,14 +39,15 @@ import ui.feice.mochi.anim.MochiMotions
 import ui.feice.mochi.anim.mochiSpring
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.Code
-import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
+import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.demoPhoto
 import ui.feice.mochi.demo.common.demoPreviewHeight
+import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.tr
-import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiCounterText
 import ui.feice.mochi.effect.glow.MochiGlowDefaults
 import ui.feice.mochi.effect.glow.rememberMochiGlowState
@@ -56,9 +57,9 @@ import ui.feice.mochi.effect.metaball.MochiMetaballFrame
 import ui.feice.mochi.effect.metaball.drawMochiMetaball
 import ui.feice.mochi.effect.metaball.proximityFuse
 import ui.feice.mochi.effect.metaball.rememberMochiMetaballRenderer
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
-import ui.feice.mochi.theme.emphasized
 import ui.feice.mochi.utils.rememberMochiHaptics
 
 /** 融球连接：把照片拖进相簿。标签栏选中块、从按钮长出的菜单用的是同一套。 */
@@ -83,14 +84,8 @@ fun MetaballPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-private class Shot(val name: String, val icon: DemoIcon)
-
-private val Shots = listOf(
-    Shot("IMG_2048", DemoIcons.SUN),
-    Shot("IMG_2049", DemoIcons.STAR),
-    Shot("IMG_2050", DemoIcons.MOON),
-    Shot("IMG_2051", DemoIcons.HEART),
-)
+private val Shots = listOf("jellyfish", "lorikeet", "blood_oranges", "ladybug").map(::demoPhoto)
+private val ShotShape = MochiRoundedRectangle(20.dp)
 
 private val AlbumWidth = 200.dp
 private val AlbumHeight = 56.dp
@@ -126,8 +121,8 @@ private fun AlbumStage() {
     val appear = remember { Animatable(1f) }
     var count by rememberSaveable { mutableIntStateOf(12) }
     var shot by rememberSaveable { mutableIntStateOf(0) }
-    val colors = remember(cs.secondaryContainer, cs.tertiaryContainer, cs.shadow) {
-        MochiMetaballColors(a = cs.secondaryContainer, b = cs.tertiaryContainer, shadow = cs.shadow)
+    val colors = remember(cs.secondaryContainer, cs.surfaceContainerHighest, cs.shadow) {
+        MochiMetaballColors(a = cs.secondaryContainer, b = cs.surfaceContainerHighest, shadow = cs.shadow)
     }
     val shadow = remember(shadows, density, cs.isDark) { shadows.floating.resolve(density, cs.isDark) }
     val albumWPx = with(density) { AlbumWidth.toPx() }
@@ -141,7 +136,7 @@ private fun AlbumStage() {
     val centerDeltaY = with(density) {
         (stageHeight - AlbumBottomPadding - AlbumHeight / 2 - (photoTopPadding + photoSize / 2)).toPx()
     }
-    val shotStyle = remember(ts.footnote) { ts.footnote.emphasized() }
+    val photos = rememberDemoPhotos(Shots)
     val countFormat = remember { { v: Long -> tr("$v 张照片", "Photos: $v", "Fotos: $v") } }
 
     fun currentDrag(): Offset = if (dragging.value) dragTarget.value else dragAnim.value
@@ -250,7 +245,10 @@ private fun AlbumStage() {
                 )
             }
         }
-        Column(
+        // 照片四周留 8dp，露出融球本身的边，内外圆角同心
+        DemoPhotoImage(
+            Shots[shot],
+            photos,
             Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = photoTopPadding)
@@ -265,12 +263,9 @@ private fun AlbumStage() {
                     scaleX = s
                     scaleY = s
                     alpha = (1f - k * 2.5f).coerceIn(0f, 1f)
-                },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-        ) {
-            Glyph(Shots[shot].icon, cs.onTertiaryContainer, size = 44, filled = true)
-            MochiBlurText(Shots[shot].name, style = shotStyle, color = cs.onTertiaryContainer)
-        }
+                }
+                .padding(8.dp)
+                .clip(ShotShape),
+        )
     }
 }

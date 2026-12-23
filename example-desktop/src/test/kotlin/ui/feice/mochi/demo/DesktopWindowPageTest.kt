@@ -84,9 +84,8 @@ class DesktopWindowPageTest {
             }
             val texts = collectTexts()
             assertTrue("应渲染桌面窗口页标题: $texts", texts.any { it.contains("桌面窗口") })
-            assertTrue("应渲染一体式顶栏导航区: $texts", texts.any { it.contains("桌面一体式顶栏导航") })
-            assertTrue("应渲染三种主题红绿灯对照区: $texts", texts.any { it.contains("Mochi 莫奈派生") })
-            assertTrue("应渲染通用桌面悬浮提示区: $texts", texts.any { it.contains("通用桌面悬浮提示") })
+            assertTrue("应渲染相册窗口的导航: $texts", texts.any { it == "全部照片" })
+            assertTrue("应渲染窗口按钮设置: $texts", texts.any { it == "窗口按钮" })
 
             val cwd = File(System.getProperty("user.dir") ?: ".")
             val repoRoot = if (File(cwd, "settings.gradle.kts").isFile) cwd else cwd.parentFile

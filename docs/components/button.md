@@ -401,6 +401,10 @@ Declared as `RowScope.MochiBarGroupItem` for use inside `MochiBarGroup`:
 
 ### MochiBarGroupDropdownItem
 
+With `onClick`, a tap runs the action and a long press opens the menu. Omit it or pass `null` to open the menu on press.
+
+Use the overload with `onDismissComplete` to update the items after the menu closes and returns control to the button group. Reopening during the closing animation cancels the previous dismissal callback.
+
 Declared as `RowScope.MochiBarGroupDropdownItem` for use inside `MochiBarGroup`:
 
 | Parameter | Type | Default | Description |

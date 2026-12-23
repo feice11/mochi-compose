@@ -52,9 +52,12 @@ import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
+import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
+import ui.feice.mochi.demo.common.demoPhoto
+import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.theme.MochiTheme
@@ -91,7 +94,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     footer = tr("按住左侧的箭头试试。右侧的分享和新建按钮是另一组。"),
                     padding = 0.dp,
                 ) {
-                    ToolbarStage { edge ->
+                    ToolbarStage("kingfisher") { edge ->
                         MochiBottomToolbar(Modifier.align(Alignment.BottomCenter), edgeColor = edge, windowInsets = WindowInsets(0)) {
                             MochiBarGroup {
                                 MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("后退") }) {
@@ -120,7 +123,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     footer = tr("轻点最右侧的箭头打开菜单，选择一项或点菜单外关闭。"),
                     padding = 0.dp,
                 ) {
-                    ToolbarStage { _ ->
+                    ToolbarStage("macarons") { _ ->
                         MochiFloatingToolbar(Modifier.align(Alignment.BottomCenter), windowInsets = WindowInsets(0)) {
                             MochiBarGroupItem({}, Modifier.semantics { contentDescription = tr("分享") }) {
                                 Glyph(DemoIcons.SHARE, cs.onSurface)
@@ -148,7 +151,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     footer = tr("轻点「全选」选中三项，再轻点「取消」或「删除」清除选择。"),
                     padding = 0.dp,
                 ) {
-                    ToolbarStage { edge ->
+                    ToolbarStage("ladybug") { edge ->
                         MochiSelectionToolbar(
                             title = if (picked ==
                                 0
@@ -190,7 +193,7 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     tr("底部搜索工具栏"),
                     padding = 0.dp,
                 ) {
-                    ToolbarStage { edge ->
+                    ToolbarStage("blueberries") { edge ->
                         MochiSearchToolbar(
                             query = query,
                             onQueryChange = { query = it },
@@ -219,29 +222,17 @@ fun ToolbarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     }
 }
 
-/** 一块示例内容 + 浮在底部的工具栏：内容录成玻璃的背景来源，工具栏按液态玻璃画 */
+/** 一张照片 + 浮在底部的工具栏：照片录成玻璃的背景来源，工具栏按液态玻璃画 */
 @Composable
-private fun ToolbarStage(toolbar: @Composable BoxScope.(edge: Color) -> Unit) {
-    val cs = MochiTheme.colorScheme
-    val edge = cs.surfaceContainer
+private fun ToolbarStage(photo: String, toolbar: @Composable BoxScope.(edge: Color) -> Unit) {
+    val edge = MochiTheme.colorScheme.surfaceContainer
+    val photos = remember(photo) { listOf(demoPhoto(photo)) }
+    val loaded = rememberDemoPhotos(photos)
     MochiToolbarScaffold(
         toolbar = { toolbar(edge) },
-        modifier = Modifier.fillMaxWidth().height(240.dp),
+        modifier = Modifier.fillMaxWidth().height(280.dp),
         background = edge,
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppIcon(DemoIcons.PIN, Tone.Tertiary.tile(), 44.dp)
-                Column {
-                    Text(tr("森林步道 8 公里"), style = MochiTheme.textStyles.body.emphasized(), color = cs.onSurface)
-                    Text(tr("今天 09:41 杭州"), style = MochiTheme.textStyles.footnote, color = cs.onSurfaceVariant)
-                }
-            }
-            Text(
-                tr("早上七点从山脚出发，石阶有点滑。在半山腰的茶亭歇了二十分钟，老板泡了今年的明前龙井。下山换了另一条路，全程 8 公里，走了三个半小时。"),
-                style = MochiTheme.textStyles.body,
-                color = cs.onSurfaceVariant,
-            )
-        }
+        DemoPhotoImage(photos[0], loaded, Modifier.fillMaxSize())
     }
 }

@@ -183,6 +183,8 @@ public final class ui/feice/mochi/basic/MochiBadgeKt {
 public final class ui/feice/mochi/basic/MochiBarButtonsKt {
 	public static final fun MochiBarButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonColors;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiBarGroup (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiButtonColors;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiBarGroupDropdownItem-4u75S8o (Landroidx/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZILjava/lang/String;Ljava/lang/Object;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiBarGroupDropdownItem-Kp3ePZc (Landroidx/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZILjava/lang/String;Ljava/lang/Object;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiBarGroupDropdownItem-gKLzdoI (Landroidx/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZILjava/lang/String;Ljava/lang/Object;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiBarGroupItem-0vH8DBg (Landroidx/compose/foundation/layout/RowScope;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Ljava/lang/Object;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiBarIconButton (Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiButtonColors;Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
@@ -1655,6 +1657,11 @@ public final class ui/feice/mochi/basic/MochiShareTarget {
 public final class ui/feice/mochi/basic/MochiSheetDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/basic/MochiSheetDefaults;
+	public final fun getCenteredBreakpoint-D9Ej5fM ()F
+	public final fun getCenteredCornerRadius-D9Ej5fM ()F
+	public final fun getCenteredMargin-D9Ej5fM ()F
+	public final fun getCenteredMaxHeight-D9Ej5fM ()F
+	public final fun getCenteredMaxWidth-D9Ej5fM ()F
 	public final fun getShrinkBackdrop ()Z
 }
 
@@ -1669,14 +1676,26 @@ public final class ui/feice/mochi/basic/MochiSheetDetent : java/lang/Enum {
 public final class ui/feice/mochi/basic/MochiSheetKt {
 	public static final fun MochiLazySheetScaffold (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/LazyListState;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSheet-8r3B23s (Lui/feice/mochi/basic/MochiSheetState;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;JZZLui/feice/mochi/navigation/MochiNavigator;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiSheet-V--YtPI (Lui/feice/mochi/basic/MochiSheetState;ZLandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;JZZLui/feice/mochi/navigation/MochiNavigator;Lui/feice/mochi/basic/MochiSheetPresentation;FFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiSheet-yhae-Bw (Lui/feice/mochi/basic/MochiSheetState;Lui/feice/mochi/basic/MochiSheetPresentation;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;JZZLui/feice/mochi/navigation/MochiNavigator;FFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiSheetContent (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSheetHeader (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiSheetScaffold (Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/ScrollState;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalMochiSheetPresentation ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun mochiSheetBackdrop (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiSheetState;)Landroidx/compose/ui/Modifier;
 	public static final fun mochiSheetBackdrop (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiSheetState;Z)Landroidx/compose/ui/Modifier;
 	public static synthetic fun mochiSheetBackdrop$default (Landroidx/compose/ui/Modifier;Lui/feice/mochi/basic/MochiSheetState;ZILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 	public static final fun rememberMochiSheetState (Ljava/util/List;Lui/feice/mochi/basic/MochiSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSheetState;
 	public static final fun rememberSaveableMochiSheetState (Ljava/util/List;Lui/feice/mochi/basic/MochiSheetDetent;Landroidx/compose/runtime/Composer;II)Lui/feice/mochi/basic/MochiSheetState;
+}
+
+public final class ui/feice/mochi/basic/MochiSheetPresentation : java/lang/Enum {
+	public static final field Adaptive Lui/feice/mochi/basic/MochiSheetPresentation;
+	public static final field Bottom Lui/feice/mochi/basic/MochiSheetPresentation;
+	public static final field Centered Lui/feice/mochi/basic/MochiSheetPresentation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/basic/MochiSheetPresentation;
+	public static fun values ()[Lui/feice/mochi/basic/MochiSheetPresentation;
 }
 
 public final class ui/feice/mochi/basic/MochiSheetState {
@@ -1815,6 +1834,15 @@ public final class ui/feice/mochi/basic/MochiSwitchKt {
 	public static final fun MochiSwitch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiSwitchColors;FLui/feice/mochi/utils/MochiHapticProfile;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/basic/MochiTabBarAction {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function3;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getContentDescription ()Ljava/lang/String;
+	public final fun getIcon ()Lkotlin/jvm/functions/Function3;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+}
+
 public final class ui/feice/mochi/basic/MochiTabBarBehavior {
 	public static final field $stable I
 	public synthetic fun <init> (FFFFFLui/feice/mochi/utils/MochiHapticProfile;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1884,6 +1912,7 @@ public final class ui/feice/mochi/basic/MochiTabBarDefaultsKt {
 
 public final class ui/feice/mochi/basic/MochiTabBarKt {
 	public static final fun MochiTabBar (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;Landroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiTabBarScrollBehavior;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;Landroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarSearch;Lkotlin/jvm/functions/Function3;Lui/feice/mochi/theme/MochiGlass;Lui/feice/mochi/effect/glass/MochiBackdrop;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiTabBar (ILkotlin/jvm/functions/Function1;Lkotlinx/collections/immutable/ImmutableList;ZLandroidx/compose/ui/Modifier;ZLui/feice/mochi/basic/MochiTabBarScrollBehavior;Lui/feice/mochi/basic/MochiTabBarColors;Lui/feice/mochi/basic/MochiTabBarBehavior;Landroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function1;Lui/feice/mochi/basic/MochiTabBarSearch;Lkotlin/jvm/functions/Function3;Lui/feice/mochi/theme/MochiGlass;Lui/feice/mochi/effect/glass/MochiBackdrop;Lui/feice/mochi/basic/MochiTabBarAction;Lui/feice/mochi/basic/MochiTabBarAction;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class ui/feice/mochi/basic/MochiTabBarScrollBehavior {
@@ -2446,6 +2475,20 @@ public final class ui/feice/mochi/effect/content/MochiCounterTextKt {
 	public static final fun MochiCounterText-fWhpE4E (Ljava/lang/String;ILandroidx/compose/ui/Modifier;JLandroidx/compose/ui/text/TextStyle;Lui/feice/mochi/effect/content/MochiBlurTransition;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/effect/content/MochiDisplacementDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/effect/content/MochiDisplacementDefaults;
+	public final fun getRoomSpec ()Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public final fun getShiftSpec ()Landroidx/compose/animation/core/FiniteAnimationSpec;
+}
+
+public final class ui/feice/mochi/effect/content/MochiDisplacementKt {
+	public static final fun MochiRollText-T042LqI (Ljava/lang/String;Landroidx/compose/ui/Modifier;JLandroidx/compose/ui/text/TextStyle;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun MochiRoomVisibility (ZLandroidx/compose/ui/Modifier;Lui/feice/mochi/effect/content/MochiRoomAxis;Landroidx/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun mochiShift (Landroidx/compose/ui/Modifier;ZLandroidx/compose/animation/core/AnimationSpec;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun mochiShift$default (Landroidx/compose/ui/Modifier;ZLandroidx/compose/animation/core/AnimationSpec;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
 public final class ui/feice/mochi/effect/content/MochiDrawIconDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lui/feice/mochi/effect/content/MochiDrawIconDefaults;
@@ -2493,6 +2536,14 @@ public final class ui/feice/mochi/effect/content/MochiProgressiveImageKt {
 	public static final fun MochiProgressiveImage--Jzc0e8 (Landroidx/compose/ui/graphics/ImageBitmap;Landroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/ImageBitmap;Ljava/lang/String;Landroidx/compose/ui/layout/ContentScale;Landroidx/compose/ui/graphics/Shape;FZJLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 	public static final fun createMochiBlurThumbnail (Landroidx/compose/ui/graphics/ImageBitmap;I)Landroidx/compose/ui/graphics/ImageBitmap;
 	public static synthetic fun createMochiBlurThumbnail$default (Landroidx/compose/ui/graphics/ImageBitmap;IILjava/lang/Object;)Landroidx/compose/ui/graphics/ImageBitmap;
+}
+
+public final class ui/feice/mochi/effect/content/MochiRoomAxis : java/lang/Enum {
+	public static final field Horizontal Lui/feice/mochi/effect/content/MochiRoomAxis;
+	public static final field Vertical Lui/feice/mochi/effect/content/MochiRoomAxis;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/effect/content/MochiRoomAxis;
+	public static fun values ()[Lui/feice/mochi/effect/content/MochiRoomAxis;
 }
 
 public final class ui/feice/mochi/effect/content/MochiStreamingTextDefaults {
@@ -2581,6 +2632,7 @@ public final class ui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSu
 	public static final field INSTANCE Lui/feice/mochi/effect/glass/ComposableSingletons$MochiGlassSurfaceKt;
 	public fun <init> ()V
 	public final fun getLambda$-1002523743$mochi_compose ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-107051062$mochi_compose ()Lkotlin/jvm/functions/Function3;
 }
 
 public final class ui/feice/mochi/effect/glass/MochiBackdrop {
@@ -2667,6 +2719,7 @@ public final class ui/feice/mochi/effect/glass/MochiGlassSpring$Companion {
 
 public final class ui/feice/mochi/effect/glass/MochiGlassSurfaceKt {
 	public static final fun MochiGlassSurface-vucX2i8 (Landroidx/compose/ui/Modifier;Lui/feice/mochi/theme/MochiGlass;Lui/feice/mochi/effect/glass/MochiBackdrop;Landroidx/compose/ui/unit/Dp;Landroidx/compose/foundation/interaction/InteractionSource;Landroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun MochiMorphGlassSurface (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZZLui/feice/mochi/theme/MochiGlass;Lui/feice/mochi/effect/glass/MochiBackdrop;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getLocalMochiGlassDark ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalMochiGlassShadow ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getMochiNoGlassShadow ()Lkotlin/jvm/functions/Function0;
@@ -3667,6 +3720,7 @@ public final class ui/feice/mochi/navigation/MochiLargeTitleKt {
 	public static final fun MochiCompactTitleScaffold-kbRbctU (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/foundation/ScrollState;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;JFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiLargeTitleScaffold-kbRbctU (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/foundation/ScrollState;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;JFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun MochiLazyCompactTitleScaffold-kbRbctU (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;JFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun MochiLazyGridLargeTitleScaffold (Ljava/lang/String;Landroidx/compose/foundation/lazy/grid/GridCells;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/lazy/grid/LazyGridState;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 	public static final fun MochiLazyLargeTitleScaffold-kbRbctU (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/foundation/lazy/LazyListState;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;JFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
 }
 
@@ -3744,6 +3798,43 @@ public final class ui/feice/mochi/navigation/MochiNavSpec {
 	public final fun getUnderScale ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class ui/feice/mochi/navigation/MochiNavigationHistory {
+	public static final field $stable I
+	public final fun clear ()V
+	public final fun getCanGoBack ()Z
+	public final fun getCanGoForward ()Z
+	public final fun getCurrent ()Ljava/lang/String;
+	public final fun getCurrentIndex ()I
+	public final fun getEntries ()Ljava/util/List;
+	public final fun goBack ()Z
+	public final fun goForward ()Z
+	public final fun goTo (I)Z
+	public final fun navigate (Ljava/lang/String;)Z
+	public final fun reselectCurrent (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class ui/feice/mochi/navigation/MochiNavigationHistoryKt {
+	public static final fun MochiHistoryNavHost (Lui/feice/mochi/navigation/MochiNavigationHistory;Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberMochiNavigationHistory (Ljava/lang/String;ILandroidx/compose/runtime/Composer;II)Lui/feice/mochi/navigation/MochiNavigationHistory;
+}
+
+public final class ui/feice/mochi/navigation/MochiNavigationPlacement : java/lang/Enum {
+	public static final field BottomBar Lui/feice/mochi/navigation/MochiNavigationPlacement;
+	public static final field Rail Lui/feice/mochi/navigation/MochiNavigationPlacement;
+	public static final field Sidebar Lui/feice/mochi/navigation/MochiNavigationPlacement;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lui/feice/mochi/navigation/MochiNavigationPlacement;
+	public static fun values ()[Lui/feice/mochi/navigation/MochiNavigationPlacement;
+}
+
+public final class ui/feice/mochi/navigation/MochiNavigationPlacementDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Lui/feice/mochi/navigation/MochiNavigationPlacementDefaults;
+	public final fun getSidebarWidth-D9Ej5fM ()F
+	public final fun resolve-Ke5fDM4 (FZLui/feice/mochi/navigation/MochiNavigationPlacement;F)Lui/feice/mochi/navigation/MochiNavigationPlacement;
+	public static synthetic fun resolve-Ke5fDM4$default (Lui/feice/mochi/navigation/MochiNavigationPlacementDefaults;FZLui/feice/mochi/navigation/MochiNavigationPlacement;FILjava/lang/Object;)Lui/feice/mochi/navigation/MochiNavigationPlacement;
 }
 
 public final class ui/feice/mochi/navigation/MochiNavigationRailDefaults {
@@ -3824,6 +3915,7 @@ public final class ui/feice/mochi/navigation/MochiNavigator {
 	public final fun isTransitioning ()Z
 	public final fun pop ()Z
 	public final fun popTo (I)Z
+	public final fun popToRootImmediately ()Z
 	public final fun push (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun push (Ljava/lang/String;Lui/feice/mochi/navigation/MochiPageTransition;Ljava/lang/String;)V
 	public static synthetic fun push$default (Lui/feice/mochi/navigation/MochiNavigator;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
@@ -4012,14 +4104,30 @@ public final class ui/feice/mochi/navigation/MochiTitleBarDefaults {
 	public static final field INSTANCE Lui/feice/mochi/navigation/MochiTitleBarDefaults;
 	public final fun getContentLift-D9Ej5fM ()F
 	public final fun getHeight-D9Ej5fM ()F
+	public final fun getMaxContentWidth-D9Ej5fM ()F
+	public final fun readableHorizontalPadding-OFIu9DQ (FFF)F
+	public static synthetic fun readableHorizontalPadding-OFIu9DQ$default (Lui/feice/mochi/navigation/MochiTitleBarDefaults;FFFILjava/lang/Object;)F
 }
 
 public final class ui/feice/mochi/navigation/MochiTitleBarKt {
 	public static final fun MochiTitleBar-VEEEJew (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;JFLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lui/feice/mochi/effect/glass/MochiBackdrop;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class ui/feice/mochi/navigation/MochiTitleBarReservation {
+	public static final field $stable I
+	public synthetic fun <init> (FFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCenterOffset-D9Ej5fM ()F
+	public final fun getCenterWidth-D9Ej5fM ()F
+	public final fun getLeadingWidth-D9Ej5fM ()F
+}
+
 public final class ui/feice/mochi/navigation/ScreenCornersKt {
 	public static final fun rememberMochiScreenCorners (Landroidx/compose/runtime/Composer;I)Lui/feice/mochi/navigation/MochiScreenCorners;
+}
+
+public final class ui/feice/mochi/navigation/TabletTitleLayoutKt {
+	public static final fun getLocalMochiTitleBarReservation ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/picker/ComposableSingletons$MochiColorPickerKt {
@@ -5066,6 +5174,8 @@ public final class ui/feice/mochi/theme/MochiWidthClass : java/lang/Enum {
 
 public final class ui/feice/mochi/theme/MochiWindowSizeKt {
 	public static final fun getLocalMochiContentMaxWidth ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalMochiReflowSpec ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun mochiReflowProgress (ZLandroidx/compose/runtime/Composer;I)F
 }
 
 public final class ui/feice/mochi/theme/PaletteStyle : java/lang/Enum {
@@ -5135,6 +5245,11 @@ public final class ui/feice/mochi/utils/MochiHapticsKt {
 
 public final class ui/feice/mochi/utils/MochiPrerenderedKt {
 	public static final fun MochiPrerendered (Ljava/lang/Object;Landroidx/compose/ui/Modifier;JLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class ui/feice/mochi/utils/ViewportBoundsKt {
+	public static final fun getLocalMochiIgnoreStatusBarInsets ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalMochiViewportBounds ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class ui/feice/mochi/window/ComposableSingletons$MochiDesktopWindowKt {

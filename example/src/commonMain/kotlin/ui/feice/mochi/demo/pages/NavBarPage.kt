@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarButton
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiSearchBar
+import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.AppIcon
 import ui.feice.mochi.demo.common.DemoIcons
@@ -23,14 +24,12 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.tile
-import ui.feice.mochi.demo.routeTitle
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListDefaults
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionFooter
-import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.theme.MochiTheme
 
@@ -57,7 +56,7 @@ fun NavBarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
         } else {
             tr("找到 ${shown.size} 项", "Results: ${shown.size}", "Resultados: ${shown.size}")
         },
-        navigationIcon = { MochiBackButton(history = ::routeTitle) },
+        navigationIcon = { DemoNavigationButtons() },
         actions = {
             MochiBarButton(if (editing) tr("完成") else tr("编辑"), onClick = { editing = !editing }, navId = "navbar.primary")
         },

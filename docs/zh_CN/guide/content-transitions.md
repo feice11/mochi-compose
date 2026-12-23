@@ -10,7 +10,10 @@ Mochi 组件里的离散内容变化不瞬切：图标、文字、角标与数�
 | 图标描绘 | `MochiDrawIcon` | 描边轮廓按顺序逐笔画出或擦除（类 SF Symbols Draw On / Off），填充部分同步淡入淡出 |
 | 图标回弹 | `Modifier.mochiBounce` | 触发值变化时先快速下压再带弹性回弹（类 SF Symbols Bounce） |
 | 文本替换 | `MochiBlurText` | 旧文本模糊缩小淡出，新文本在原位从模糊中清晰浮现 |
-| 显隐切换 | `MochiBlurVisibility` | 从缩小、模糊、透明状态生长出现，隐藏时原路收回并平滑推拉相邻布局 |
+| 旁边有内容的出现与消失 | `MochiRoomVisibility` | 先撑开空间推走旁边的内容，自己再进来，全程不模糊 |
+| 换位置 | `Modifier.mochiShift` | 从旧位置滑到新位置，适合折行、删除和重新排序 |
+| 有前后方向的文字 | `MochiRollText` | 旧字往一头走，新字从另一头跟上，宽度同步过渡 |
+| 悬浮内容的出现与消失 | `MochiBlurVisibility` | 从缩小、模糊、透明状态生长出现，隐藏时原路收回并平滑推拉相邻布局 |
 | 任意内容替换 | `MochiBlurCrossfade` | 通用原位模糊交叉组件，`MochiBlurText` 与 `MochiBlurVisibility` 基于它构建 |
 | 数字增减 | `MochiCounterText` | 发生变化的数位按 `0–9` 弧面滚轮转动，速度越快越模糊，落定带轻微回弹 |
 | 流式文本 | `MochiFlyInText` | 追加字符如软纸带从近处飞入并卷平落定，修改或清空的旧字符向远处退开淡出 |
@@ -20,6 +23,50 @@ Mochi 组件里的离散内容变化不瞬切：图标、文字、角标与数�
 | 景深传送切换 | `MochiBlurPortal` | 沿前后景深轴（远 `0.92f` / 近 `1.06f`）配连续模糊切换子面板，可选右滑返回预览 |
 | 渐进清晰图片 | `MochiProgressiveImage` | 从模糊缩略图或占位底色平滑收束至高清 `ImageBitmap`（含 `createMochiBlurThumbnail`） |
 | 分轴向模糊 | `Modifier.mochiAxisBlur` | 独立控制水平与垂直方向的高斯模糊半径（`radiusX`、`radiusY`） |
+
+## 让位、移位与滚动换字
+
+一行里多出一个标记，或者删掉一个筛选条件时，旁边的内容应该让开或补上。下面三个动画都不带模糊，步调一致，可以一起用。
+
+```kotlin
+// 出现时推开后面的文字，消失时让它回来。间距写在内容里，收起后不留空隙
+Row {
+    Text("收件箱")
+    MochiRoomVisibility(hasUnread) {
+        Text("3 条新消息", Modifier.padding(start = 8.dp))
+    }
+    Text("今天")
+}
+
+// 顺序变了，每一行滑到自己的新位置
+Column {
+    cities.forEach { city ->
+        key(city.id) { CityRow(city, Modifier.mochiShift()) }
+    }
+}
+
+// 往前翻和往后翻方向相反
+MochiRollText(dayName, forward = movedForward)
+```
+
+- 在 `Column` 里让位时传 `axis = MochiRoomAxis.Vertical`。
+- `mochiShift` 靠 `key` 认出同一个元素。没有 `key` 时，看到的是内容互换，不是移动。
+- 懒加载列表和网格用自带的 `Modifier.animateItem()`，不要再加 `mochiShift`。
+- `MochiChipGroup` 已经接好移位，增删芯片时给每个芯片套 `key` 就行。
+- 开启减弱动态效果后，三者都直接到位。
+
+### 怎么选
+
+按元素和周围内容的关系选，不要全用模糊。
+
+| 发生了什么 | 用哪个 |
+|---|---|
+| 旁边有别的内容，这个元素要挤进来或离开 | `MochiRoomVisibility` |
+| 元素还在，只是换了位置 | `Modifier.mochiShift` |
+| 文字有前后顺序，例如日期、步骤、标签名 | `MochiRollText` |
+| 同一处的状态变了，没有方向，例如“连接中”到“已连接” | `MochiBlurText` |
+| 浮在内容上面，周围没有东西要让，例如提示和索引气泡 | `MochiBlurVisibility` |
+| 数字变了 | `MochiCounterText` |
 
 ## 图标变形、描绘与回弹
 

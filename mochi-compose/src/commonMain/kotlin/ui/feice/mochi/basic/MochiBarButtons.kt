@@ -454,6 +454,72 @@ public fun RowScope.MochiBarGroupDropdownItem(
     width: Dp = GroupItemWidth,
     icon: @Composable () -> Unit,
 ) {
+    MochiBarGroupDropdownItem(
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        items = items,
+        onItemClick = onItemClick,
+        onClick = null,
+        modifier = modifier,
+        enabled = enabled,
+        selectedIndex = selectedIndex,
+        navId = navId,
+        contentKey = contentKey,
+        width = width,
+        icon = icon,
+    )
+}
+
+/** 提供 [onClick] 时轻点执行主操作，长按才打开菜单。传 null 保留按下弹出菜单的行为。 */
+@Composable
+public fun RowScope.MochiBarGroupDropdownItem(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    items: ImmutableList<MochiItem>,
+    onItemClick: (Int) -> Unit,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    selectedIndex: Int = -1,
+    navId: String? = null,
+    contentKey: Any? = null,
+    width: Dp = GroupItemWidth,
+    icon: @Composable () -> Unit,
+) {
+    MochiBarGroupDropdownItem(
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        items = items,
+        onItemClick = onItemClick,
+        onClick = onClick,
+        onDismissComplete = null,
+        modifier = modifier,
+        enabled = enabled,
+        selectedIndex = selectedIndex,
+        navId = navId,
+        contentKey = contentKey,
+        width = width,
+        icon = icon,
+    )
+}
+
+/** 菜单完成收起、按钮组恢复显示后调用 [onDismissComplete]。收起中途重新展开时不会触发。 */
+@Composable
+public fun RowScope.MochiBarGroupDropdownItem(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    items: ImmutableList<MochiItem>,
+    onItemClick: (Int) -> Unit,
+    onClick: (() -> Unit)?,
+    onDismissComplete: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    selectedIndex: Int = -1,
+    navId: String? = null,
+    contentKey: Any? = null,
+    width: Dp = GroupItemWidth,
+    icon: @Composable () -> Unit,
+) {
     val group = LocalBarGroup.current
     val entry = remember { BarGroupItemEntry() }
     entry.enabled = enabled
@@ -480,16 +546,21 @@ public fun RowScope.MochiBarGroupDropdownItem(
         enabled = enabled,
         selectedIndex = selectedIndex,
         colors = colors,
-        behavior = MochiDropdownDefaults.iconBehavior(),
+        behavior = if (onClick == null) {
+            MochiDropdownDefaults.iconBehavior()
+        } else {
+            MochiDropdownBehavior(openMode = MochiOpenMode.Cover, trigger = MochiTrigger.LongPress, align = MochiAlign.Start)
+        },
         physics = MochiDropdownDefaults.physics(),
         motion = MochiTheme.motionScheme.menu,
         menuWidth = MochiDropdownDefaults.IconMenuWidth,
         buttonPadding = PaddingValues(0.dp),
         buttonMinWidth = width,
         buttonMinHeight = MochiButtonDefaults.BarItemSize,
-        onClick = null,
+        onClick = onClick,
         modifier = modifier.onPlaced { entry.coords = it },
         group = group,
+        onDismissComplete = onDismissComplete,
     ) {
         Box(navItem(navId, contentKey), contentAlignment = Alignment.Center) { icon() }
     }

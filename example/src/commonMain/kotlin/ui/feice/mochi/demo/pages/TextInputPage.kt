@@ -49,7 +49,7 @@ import ui.feice.mochi.demo.common.rememberDemoList
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
-import ui.feice.mochi.effect.content.MochiBlurVisibility
+import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.theme.MochiTheme
 
@@ -170,7 +170,7 @@ private fun InlineEditSection() {
                 MochiInlineTextField(name, { name = it }, editing, { editing = it }, style = ts.navTitle)
                 Text(tr("12 KB，今天 09:41"), style = ts.footnote, color = cs.onSurfaceVariant, maxLines = 1)
             }
-            MochiBlurVisibility(!editing) {
+            MochiRoomVisibility(!editing) {
                 MochiButton(
                     onClick = { editing = true },
                     style = MochiButtonStyle.Tonal,

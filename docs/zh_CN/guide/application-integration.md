@@ -52,6 +52,11 @@
 
 ### 页面标题与长列表
 
+#### 从别处点进去的页面
+
+- 详情、编辑和设置子页使用 `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold`。大标题只留给标签页和应用首页。
+- **避免：**每一页都用大标题，下面只有一两行内容。
+
 #### 无卡片外分组小标题的目录首页
 
 - 窗口高度达到 `480dp` 时初始展开大标题，上滑折叠进顶栏。窗口更矮时用紧凑标题。各标签独立保存滚动位置。
@@ -175,7 +180,8 @@
 
 #### 内容变换
 
-- 文字替换用 `MochiBlurText`，图标切换用 `MochiMorphIcon` 或 `MochiBlurCrossfade`，显隐切换用 `MochiBlurVisibility`，离散计数变化用 `MochiCounterText`。
+- 元素挤进或离开一排内容用 `MochiRoomVisibility`，换位置用 `Modifier.mochiShift`，有前后方向的文字用 `MochiRollText`。
+- 原地的状态文字用 `MochiBlurText`，图标切换用 `MochiMorphIcon` 或 `MochiBlurCrossfade`，悬浮内容的显隐用 `MochiBlurVisibility`，离散计数变化用 `MochiCounterText`。
 - **避免：**状态变化直接硬切；对滑块拖动等连续实时读数套用计数器追赶动画。
 
 ### 网页
@@ -428,6 +434,7 @@ dependencies {
 
 - [ ] `MochiTheme`（含配色、`LocalMochiControlPalette`、`MochiMaterials`）仅在应用根部配置一次；业务页面无外观或玻璃开关条件分支，未按外观向组件逐个手传颜色。
 - [ ] 已在 `super.onCreate` 之前调用 `mochiEnableEdgeToEdge()`，系统栏图标对比度由主题托管，安全区内边距无遗漏也无重复叠加，连续圆角与内嵌元素满足同心关系。
+- [ ] 大标题只出现在根页面，点进去的页面使用紧凑顶栏。
 - [ ] 正文含卡片外分组小标题的页面使用紧凑顶栏并保留分组小标题。无此类小标题的目录页在窗口高度达到 `480dp` 时初始展开大标题，随滚动折叠。
 - [ ] `MochiNavHost` 准确区分来源卡片转场（`from = key`）与侧推转场，已开启预测性返回回调，`MochiBackButton` 及返回历史映射工作正常。
 - [ ] 参与侧推的顶栏控件、按钮组及组内子项均已配置稳定的语义 `navId`，图标控件已配置值稳定的 `contentKey`。

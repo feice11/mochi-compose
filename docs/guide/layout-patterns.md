@@ -14,6 +14,18 @@ The screen types below are starting points for thinking, not templates. Each lis
 
 Then see which type below comes closest.
 
+## Keep the page balanced
+
+A common problem is a top-heavy page: a large title, a header image and a row of buttons at the top, then a line or two of text and a lot of empty space. Check these points.
+
+- **Let the content lead.** Large titles are for root pages. On a detail page the photo, amount or name matters most, so keep the title in the top bar.
+- **Put one heavy thing in the upper half.** With a header image or a big number there, leave out the large title, slogan and stat cards.
+- **Move the most-used action down.** Record, play and create belong in the lower half, within reach of a thumb, or in a `MochiFloatingActionButton`. Keep the top bar for done, search and more.
+- **Do not stack sparse content at the top.** If a page holds one object or one action, place it slightly above the middle, or center a `MochiEmptyState`.
+- **Avoid big jumps in text size.** Step down through a middle size before body text. Do not go straight from 34sp to 13sp.
+
+When in doubt, shrink a screenshot to thumbnail size. If all you see is a dark patch at the top, reduce the title or move the actions down.
+
 ## Action stage
 
 Timers, recorders, cameras, remotes, connection toggles. The screen exists for one frequent action.

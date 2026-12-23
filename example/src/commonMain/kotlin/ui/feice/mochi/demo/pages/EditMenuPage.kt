@@ -44,6 +44,8 @@ import ui.feice.mochi.demo.rememberDemoActions
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
+import ui.feice.mochi.effect.content.MochiRoomAxis
+import ui.feice.mochi.effect.content.MochiRoomVisibility
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiDefaults
@@ -195,19 +197,20 @@ fun EditMenuPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                                 .mochiEditMenu(items = incomingActions, arrow = showArrow)
                                 .background(MochiDefaults.fill(), BubbleShape)
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(IncomingMessage, style = MochiTheme.textStyles.body, color = cs.onSurface)
-                            MochiBlurVisibility(visible = incomingTranslated, contentAlignment = Alignment.TopStart) {
+                            MochiRoomVisibility(visible = incomingTranslated, axis = MochiRoomAxis.Vertical) {
                                 Text(
                                     IncomingTranslation,
+                                    modifier = Modifier.padding(top = 6.dp),
                                     style = MochiTheme.textStyles.footnote,
                                     color = cs.onSurfaceVariant,
                                 )
                             }
-                            MochiBlurVisibility(visible = incomingStarred, contentAlignment = Alignment.TopStart) {
+                            MochiRoomVisibility(visible = incomingStarred, axis = MochiRoomAxis.Vertical) {
                                 Text(
                                     tr("已收藏"),
+                                    modifier = Modifier.padding(top = 6.dp),
                                     style = MochiTheme.textStyles.footnote,
                                     color = cs.primary,
                                 )

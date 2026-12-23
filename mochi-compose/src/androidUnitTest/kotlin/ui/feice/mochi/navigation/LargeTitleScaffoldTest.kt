@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,10 +16,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -41,6 +44,7 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.lightColorScheme
 import ui.feice.mochi.theme.mochiOpticalLeading
@@ -50,6 +54,33 @@ import ui.feice.mochi.theme.mochiOpticalLeading
 @Config(sdk = [34], qualifiers = "w360dp-h720dp-port-mdpi")
 class LargeTitleScaffoldTest {
     @get:Rule val rule = createComposeRule()
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w1133dp-h744dp-land-mdpi")
+    fun sidebarResizingKeepsTheReadableWidthOnEveryMeasure() {
+        var paneWidth by mutableStateOf(1133.dp)
+        val widths = mutableListOf<Int>()
+        rule.setContent {
+            MochiTheme(colors = lightColorScheme(), systemBarAppearance = false) {
+                MochiLazyCompactTitleScaffold(title = "Title", modifier = Modifier.width(paneWidth).testTag("pane")) {
+                    item {
+                        Box(Modifier.fillMaxWidth().onSizeChanged { widths.add(it.width) }.padding(8.dp))
+                    }
+                }
+            }
+        }
+        val pane = rule.onNodeWithTag("pane")
+        pane.assertWidthIsEqualTo(1133.dp)
+        rule.runOnIdle { paneWidth = 811.dp }
+        pane.assertWidthIsEqualTo(811.dp)
+        rule.runOnIdle { paneWidth = 1133.dp }
+        pane.assertWidthIsEqualTo(1133.dp)
+        // 正文宽度上限包含两侧页边距，顶栏控件有独立的宽度上限。
+        val expected = with(rule.density) {
+            MochiDefaults.ContentMaxWidth.roundToPx() - 2 * MochiDefaults.PageHorizontalPadding.roundToPx()
+        }
+        assertTrue("Unexpected body widths: $widths", widths.isNotEmpty() && widths.all { kotlin.math.abs(it - expected) <= 1 })
+    }
 
     @Test
     fun largeTitleScaffoldAlignsWithListSectionInLtrAndRtl() {

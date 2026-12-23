@@ -5,6 +5,9 @@
 
 package ui.feice.mochi.theme
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.mandatorySystemGestures
@@ -12,13 +15,20 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ui.feice.mochi.anim.mochiReduceMotion
 
 /** 窗口或局部容器可用宽度的分档，见 [MochiDefaults.widthClass]。 */
 public enum class MochiWidthClass {
@@ -30,6 +40,37 @@ public enum class MochiWidthClass {
 
     /** 至少 840dp。 */
     Expanded,
+}
+
+/**
+ * 应用可在根部指定自适应分栏与导航换位的动画。默认 null 保留各组件原有行为。
+ * 使用 [mochiReflowProgress] 的布局在减弱动态效果时直接到位。
+ */
+public val LocalMochiReflowSpec: ProvidableCompositionLocal<FiniteAnimationSpec<Float>?> = staticCompositionLocalOf { null }
+
+private val ReflowSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
+    save = { it.value },
+    restore = { Animatable(it) },
+)
+
+/**
+ * 自适应布局的展开进度。首次显示直接到目标位置，旋转重建时从上次位置继续。
+ * 在同一页面只需读取一次，所有行共用 0（堆叠）到 1（并排）的进度。
+ */
+@Composable
+public fun mochiReflowProgress(expanded: Boolean): Float = rememberReflowFraction(expanded).value.coerceIn(0f, 1f)
+
+/** 只在绘制或摆放阶段读进度，避免让整页跟着弹簧重组。 */
+@Composable
+internal fun rememberReflowFraction(expanded: Boolean): State<Float> {
+    val target = if (expanded) 1f else 0f
+    val spec = LocalMochiReflowSpec.current ?: return rememberUpdatedState(target)
+    val motion = rememberSaveable(saver = ReflowSaver) { Animatable(target) }
+    val reduce = mochiReduceMotion()
+    LaunchedEffect(target, spec, reduce) {
+        if (reduce) motion.snapTo(target) else motion.animateTo(target, spec)
+    }
+    return if (reduce) rememberUpdatedState(target) else motion.asState()
 }
 
 /** 标题骨架的正文宽度上限。传 [Dp.Infinity] 使用全部可用宽度。 */

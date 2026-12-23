@@ -28,6 +28,7 @@ import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.mochiListSection
 import ui.feice.mochi.list.rows
 import ui.feice.mochi.navigation.MochiBackButton
+import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.navigation.MochiLazyLargeTitleScaffold
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.rememberMochiNavigator
@@ -92,10 +93,11 @@ fun NotesScreen(notes: List<String>, onOpen: (String) -> Unit) {
 @Composable
 fun NoteScreen(note: String, onDelete: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    MochiLazyLargeTitleScaffold(
-        title = note,
+    MochiLazyCompactTitleScaffold(
+        title = "记事",
         navigationIcon = { MochiBackButton() },
     ) {
+        item { Text(note, style = MochiTheme.textStyles.headlineSmall) }
         item {
             MochiButton(onClick = { asking = true }, style = MochiButtonStyle.Tonal) {
                 Text("删除这条记事")

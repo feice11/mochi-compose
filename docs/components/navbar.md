@@ -9,13 +9,13 @@ A title scaffold is a complete scrolling page with a top bar, a title and a plac
 <!-- snippet: large-title -->
 ```kotlin
 @Composable
-fun AboutScreen(version: String) {
-    MochiLargeTitleScaffold(
-        title = "About",
-        navigationIcon = { MochiBackButton() },
-    ) {
+fun LibraryScreen(albums: List<String>, onOpen: (String) -> Unit) {
+    // Large titles are for root pages. Pages opened from here use MochiCompactTitleScaffold, same parameters
+    MochiLargeTitleScaffold(title = "Albums") {
         MochiListSection {
-            MochiListRow(title = "Version", value = version)
+            albums.forEach { album ->
+                MochiListRow(title = album, chevron = true, onClick = { onOpen(album) })
+            }
         }
     }
 }
@@ -27,8 +27,9 @@ fun AboutScreen(version: String) {
 
 ## Default title policy
 
-- **Outside-card section headings decide the scaffold**: When outside-card section headings (such as `MochiListSection(header = "...")` for "Color settings" or "General") organize the body, use `MochiCompactTitleScaffold` or `MochiLazyCompactTitleScaffold` (or standalone `MochiTitleBar` when using an existing scroll container). Keep only the compact top bar and omit a standalone body large title or empty title placeholder, while keeping the section headings themselves.
-- **Pages without outside-card section headings**: Inboxes, flat lists, and top-level catalog tabs can keep an expanded body large title. Base this choice strictly on outside-card section headings, not on descriptive text or card presence; introduction headings inside cards are unaffected. Temporarily hiding section labels while filtering search results should not switch the page between scaffolds.
+- **Start from the page level**: Large titles are for root pages, meaning tabs and the app's home. Pages opened from somewhere else, such as details, editors and settings subpages, use `MochiCompactTitleScaffold` or `MochiLazyCompactTitleScaffold`. A large title on every page puts all the weight at the top and leaves the rest looking empty.
+- **On root pages, look at section headings next**: When outside-card section headings (such as `MochiListSection(header = "...")` for "Color settings" or "General") organize the body, use `MochiCompactTitleScaffold` or `MochiLazyCompactTitleScaffold` (or standalone `MochiTitleBar` when using an existing scroll container). Keep only the compact top bar and omit a standalone body large title or empty title placeholder, while keeping the section headings themselves.
+- **Pages without outside-card section headings**: Inboxes, flat lists, and catalog tabs can use a large title when they are root pages. Base this choice strictly on outside-card section headings, not on descriptive text or card presence; introduction headings inside cards are unaffected. Temporarily hiding section labels while filtering search results should not switch the page between scaffolds.
 - **Scroll-driven collapse on catalog and tab pages**: At window heights of `480dp` or more, top-level catalog tabs with a large title start expanded at scroll offset `0`, collapse into the centered top-bar title on upward scroll, and expand again when scrolled back to the top. Inside `MochiTabScaffold`, each tab preserves its scroll position independently, and reselecting the active tab scrolls back to the expanded top.
 
 Below `480dp` of window height the large-title scaffolds keep only the compact title. The lazy version keeps item index `0` for the header so restoring the scroll position still selects the same body item. The search slot remains available.
@@ -183,6 +184,8 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 ## MochiTitleBar
 
 Standalone compact top bar, also rendered internally by all four title scaffolds. Use `MochiTitleBar` directly when a page manages its own `LazyColumn`, `LazyVerticalGrid`, or pager. It applies `statusBarsPadding()` plus `barHeight` internally and lifts its row content upward by `MochiTitleBarDefaults.ContentLift` (`3.dp`) visually, placing button and title centers `22.dp` below the status bar (`44.dp` bar buttons sit flush against the status-bar bottom) without changing layout height. Do not add status-bar padding to `MochiTitleBar` a second time; reserve the status-bar inset plus `MochiTitleBarDefaults.Height` in the scrolling content's top padding. See [DemoApp.kt](../../example/src/commonMain/kotlin/ui/feice/mochi/demo/DemoApp.kt) for complete catalog and Theme setups.
+
+For persistent tablet controls, provide `LocalMochiTitleBarReservation` with a `MochiTitleBarReservation(leadingWidth, centerWidth, centerOffset)` around the page host. Measure from the content pane, excluding the sidebar. The leading width includes the outer margin and history buttons. The center width includes the whole tab bar, including search. A positive offset moves the tabs toward the end. The collapsed title appears between history and tabs only when the entire title fits. Actions use the remaining space at the end. Sheets ignore this reservation.
 
 ```kotlin
 import androidx.compose.foundation.layout.Box

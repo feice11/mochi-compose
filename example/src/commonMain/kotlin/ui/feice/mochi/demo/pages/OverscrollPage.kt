@@ -22,16 +22,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.Text
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoIcon
 import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
+import ui.feice.mochi.demo.common.DemoPhoto
+import ui.feice.mochi.demo.common.DemoPhotoImage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.Tone
+import ui.feice.mochi.demo.common.demoPhoto
 import ui.feice.mochi.demo.common.demoPreviewHeight
+import ui.feice.mochi.demo.common.rememberDemoPhotos
 import ui.feice.mochi.demo.common.tile
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
@@ -70,6 +76,7 @@ fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                 val listState = rememberLazyListState()
                 val effect = rememberMochiOverscrollEffect()
                 val fling = MochiScrollDefaults.flingBehavior()
+                val albumPhotos = rememberDemoPhotos(AlbumPhotos)
                 LazyRow(
                     Modifier
                         .fillMaxWidth()
@@ -81,7 +88,7 @@ fun OverscrollPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     flingBehavior = fling,
                     overscrollEffect = effect,
                 ) {
-                    itemsIndexed(Albums) { _, album -> AlbumCover(album) }
+                    itemsIndexed(Albums) { _, album -> AlbumCover(album, albumPhotos) }
                 }
             }
         }
@@ -140,26 +147,34 @@ private fun MailRow(mail: Mail, divider: Boolean) {
     }
 }
 
-private class Album(val title: String, val count: Int, val icon: DemoIcon, val tone: Tone)
+private class Album(val title: String, val count: Int, val cover: DemoPhoto)
+
+private val AlbumPhotos = listOf(
+    "bumblebee",
+    "jellyfish",
+    "kingfisher",
+    "strawberries",
+    "lorikeet",
+    "macarons",
+    "ladybug",
+    "lemons",
+).map(::demoPhoto)
 
 private val Albums get() = listOf(
-    Album(tr("最近项目"), 1284, DemoIcons.CAMERA, Tone.Primary),
-    Album(tr("个人收藏"), 96, DemoIcons.HEART, Tone.Tertiary),
-    Album(tr("旅行"), 312, DemoIcons.PLANE, Tone.Secondary),
-    Album(tr("截屏"), 57, DemoIcons.PHONE, Tone.Neutral),
-    Album(tr("家人"), 208, DemoIcons.HOME, Tone.Primary),
-    Album(tr("美食"), 143, DemoIcons.STAR, Tone.Tertiary),
-    Album(tr("夜景"), 41, DemoIcons.MOON, Tone.Secondary),
-    Album(tr("文稿"), 23, DemoIcons.NOTE, Tone.Neutral),
+    Album(tr("最近项目"), 1284, AlbumPhotos[0]),
+    Album(tr("水族馆", "Aquarium", "Acuario"), 96, AlbumPhotos[1]),
+    Album(tr("湿地", "Wetland", "Humedal"), 312, AlbumPhotos[2]),
+    Album(tr("早餐", "Breakfast", "Desayuno"), 57, AlbumPhotos[3]),
+    Album(tr("鸟", "Birds", "Aves"), 208, AlbumPhotos[4]),
+    Album(tr("甜点", "Desserts", "Postres"), 143, AlbumPhotos[5]),
+    Album(tr("昆虫", "Insects", "Insectos"), 41, AlbumPhotos[6]),
+    Album(tr("水果", "Fruit", "Fruta"), 23, AlbumPhotos[7]),
 )
 
 @Composable
-private fun AlbumCover(album: Album) {
+private fun AlbumCover(album: Album, photos: Map<Int, ImageBitmap>) {
     Column(Modifier.width(112.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val colors = album.tone.tile()
-        Box(Modifier.size(112.dp).background(colors.container, MochiRoundedRectangle(16.dp)), contentAlignment = Alignment.Center) {
-            Glyph(album.icon, colors.content, size = 40, filled = true)
-        }
+        DemoPhotoImage(album.cover, photos, Modifier.size(112.dp).clip(MochiRoundedRectangle(16.dp)))
         Text(album.title, style = MochiTheme.textStyles.subhead.emphasized(), color = MochiTheme.colorScheme.onSurface, maxLines = 1)
         Text("${album.count}", style = MochiTheme.textStyles.footnote, color = MochiTheme.colorScheme.onSurfaceVariant)
     }

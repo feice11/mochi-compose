@@ -19,6 +19,7 @@ import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.effect.overscroll.ProvideMochiOverscroll
 import ui.feice.mochi.icons.MochiLucideIcon
 import ui.feice.mochi.navigation.MochiBackButton
+import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.navigation.MochiLazyLargeTitleScaffold
 import ui.feice.mochi.navigation.MochiNavHost
 import ui.feice.mochi.navigation.rememberMochiNavigator
@@ -58,7 +59,7 @@ fun MochiAppStarter(modifier: Modifier = Modifier) {
         ProvideMochiOverscroll {
             MochiNavHost(nav, modifier.fillMaxSize()) { route ->
                 val back: @Composable () -> Unit = { MochiBackButton(history = ::starterTitle) }
-                // 正文有卡片外分组小标题时改用 MochiLazyCompactTitleScaffold
+                // 大标题只给根页面，正文有卡片外分组小标题时根页面也改用紧凑标题
                 when (route) {
                     Home -> MochiLazyLargeTitleScaffold(
                         title = starterTitle(Home),
@@ -74,7 +75,7 @@ fun MochiAppStarter(modifier: Modifier = Modifier) {
                         // 本页内容
                     }
 
-                    Detail -> MochiLazyLargeTitleScaffold(
+                    Detail -> MochiLazyCompactTitleScaffold(
                         title = starterTitle(Detail),
                         navigationIcon = back,
                         actions = {

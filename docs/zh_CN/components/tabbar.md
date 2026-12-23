@@ -239,6 +239,10 @@ Box(Modifier.fillMaxSize()) {
 | `showLabels` | `Boolean` | `true` / `false` | 是否常驻显示标签文字（`iconOnlyBehavior` 固定为 `false`） |
 | `selectedLabelOnly` | `Boolean` | `false` | 是否仅在选中项显示标签（竖排于图标下方，或仅图标模式下横排于图标右侧） |
 
+### 平板顶部标签
+
+在独立的 `MochiTabBar` 中传入 `textOnly = true` 只显示文字。用 `leadingAction` 和 `trailingAction` 各放一个 `MochiTabBarAction`，为侧栏和搜索按钮提供无障碍说明。在「导航 → 横屏与宽屏」里切换侧栏，选择「导航」可以看到当前单栏或双栏布局，以及扣除侧栏和间距后的可用宽度。达到 840 dp 时示例显示双栏。
+
 ## 布局变体
 
 仅图标、仅选中项显示标签、独立搜索圆钮与上方附件条都由同一个 `MochiTabBar` 提供，可以组合使用。

@@ -51,7 +51,7 @@ fun PopoverPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPanelsPage(entry, modifier) {
         panel {
-            DemoSection(tr("弹出层"), container = false, footer = tr("按住右边的加号可以直接滑选。")) {
+            DemoSection(null, container = false, footer = tr("按住右边的加号可以直接滑选。")) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

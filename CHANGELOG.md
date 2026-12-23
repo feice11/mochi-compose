@@ -12,6 +12,29 @@
   安卓示例重新使用系统字体，内置的 Noto 字体只留在 Windows 版里，安装包小约 4 MB。组件库本身不受影响。
 - From the next release, the Android demo is signed with a fixed key. Uninstall 0.6.6 or earlier once before installing it. Later versions then install over each other.
   从下一个版本起，安卓示例使用固定签名。安装前需要先卸载 0.6.6 及更早版本一次，之后的版本可以直接覆盖安装。
+- The demo has a tablet layout with a floating sidebar, back and forward history and centred panels. It also appears in wide desktop windows. Based on #11 by @xenith198.
+  示例加入平板布局：悬浮侧栏、前进后退历史和居中面板，桌面宽窗口同样使用。改自 @xenith198 的 #11。
+- Added `MochiNavigationPlacementDefaults.resolve`, which picks a bottom bar, rail or sidebar from the window width and content, or follows the app's choice. The demo has a setting for it.
+  新增 `MochiNavigationPlacementDefaults.resolve`，按窗口宽度和内容选择底栏、窄侧栏或宽侧栏，也可以由应用指定。示例的「显示模式」里有对应设置。
+- Added three animations for content that moves: `MochiRoomVisibility` makes neighbors step aside, `Modifier.mochiShift` slides an element to its new place, and `MochiRollText` rolls text forward or back. None of them blur.
+  新增三个移动类动画：`MochiRoomVisibility` 让旁边的内容让开，`Modifier.mochiShift` 让元素滑到新位置，`MochiRollText` 让文字向前或向后翻。三者都不带模糊。
+- Chips in `MochiChipGroup` slide into place when others are added or removed. In a rail that labels only the selected item, that item now takes 60dp and the others 52dp, so labels push their neighbors apart instead of blurring in.
+  `MochiChipGroup` 增减芯片时，其余芯片滑过去补位。只给选中项显示文字的窄侧栏里，选中项占 60dp，其余占 52dp，文字出现时推开上下项，不再模糊浮现。
+- Fixed a black strip beside the camera cutout in landscape on demo pages with their own layout.
+  修复部分自定义布局的示例页横屏时刘海旁露出黑条的问题。
+- Demo pages use real photos and realistic text instead of colour blocks and placeholder names. The desktop window page is a working gallery window.
+  示例页面用真实照片和文字替换色块与占位名称，「桌面窗口」页改成一个能操作的相册窗口。
+- New public APIs. Existing signatures are retained.
+  新增以下公开接口，保留原有签名。
+  - Motion / 动画 — `MochiRoomVisibility`, `MochiRoomAxis`, `Modifier.mochiShift`, `MochiRollText`, `MochiDisplacementDefaults`.
+  - Navigation placement / 导航位置 — `MochiNavigationPlacement`, `MochiNavigationPlacementDefaults`.
+  - Adaptive layouts / 自适应布局 — `LocalMochiReflowSpec`, `mochiReflowProgress`, `MochiLazyGridLargeTitleScaffold`.
+  - Navigation / 导航 — `MochiNavigationHistory`, `rememberMochiNavigationHistory`, `MochiHistoryNavHost`, `MochiNavigator.popToRootImmediately`, `MochiSidebarStyle.Docked`, `MochiSidebarDefaults.DockedMaxWidth`, `MochiSidebarDefaults.DockedWidthFraction`.
+    - If a Kotlin `when` expression exhaustively matches `MochiSidebarStyle`, add a `Docked` branch.
+      若 Kotlin `when` 已穷举 `MochiSidebarStyle`，升级时请补上 `Docked` 分支。
+  - Bars / 栏 — `MochiTabBarAction`, `MochiTabBar` and `MochiBarGroupDropdownItem` overloads, `MochiTitleBarReservation`, `LocalMochiTitleBarReservation`, `MochiTitleBarDefaults.MaxContentWidth`, `MochiTitleBarDefaults.readableHorizontalPadding`.
+  - Sheets / 面板 — `LocalMochiSheetPresentation`, `MochiSheetPresentation`, `MochiSheet` overloads and the `MochiSheetDefaults` properties `CenteredBreakpoint`, `CenteredCornerRadius`, `CenteredMargin`, `CenteredMaxWidth`, `CenteredMaxHeight`.
+  - Overlays / 浮层 — `LocalMochiViewportBounds`, `LocalMochiIgnoreStatusBarInsets`, `MochiMorphGlassSurface`.
 
 ## 0.6.6 — 2026-12-20
 

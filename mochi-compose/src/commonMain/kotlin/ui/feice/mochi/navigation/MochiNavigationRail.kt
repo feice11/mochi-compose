@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -81,14 +83,11 @@ import ui.feice.mochi.basic.MochiTabItem
 import ui.feice.mochi.basic.TabBarState
 import ui.feice.mochi.basic.drawTabIndicator
 import ui.feice.mochi.basic.labelAlpha
-import ui.feice.mochi.basic.labelBlur
 import ui.feice.mochi.basic.scaleAround
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.MochiBlurVisibility
 import ui.feice.mochi.effect.content.MochiMorphIcon
-import ui.feice.mochi.effect.content.mochiBlur
-import ui.feice.mochi.effect.content.mochiBlurAlpha
 import ui.feice.mochi.effect.elastic.jellyCrossScale
 import ui.feice.mochi.effect.elastic.jellyStretch
 import ui.feice.mochi.effect.glass.GlassRole
@@ -536,16 +535,10 @@ internal fun NavigationRail(
         dividerFractions[i] = frac
     }
 
-    val itemOffsetsPx = FloatArray(count)
-    var acc = padPx
-    for (i in 0 until count) {
-        itemOffsetsPx[i] = acc
-        acc += step
-        if (i < count - 1) {
-            acc += dividerSlotMaxPx * dividerFractions[i]
-        }
-    }
-    val totalContentHeightPx = itemOffsetsPx[count - 1] + step + padPx
+    // 只有选中项带文字时，其余项收紧。文字出现就把上下邻项推开，离开后再合拢
+    val roomPx = with(density) { RailLabelRoom.toPx() }
+    val collapsedRoomPx = roomPx * anyLabelProgress * (1f - allLabelsProgress)
+    val totalContentHeightPx = padPx * 2f + step * count - collapsedRoomPx * (count - 1) + dividerSlotMaxPx * dividerFractions.sum()
 
     val haptics = rememberMochiHaptics(behavior.hapticProfile)
     val scope = rememberCoroutineScope()
@@ -594,30 +587,51 @@ internal fun NavigationRail(
         label = "railPress",
     )
 
+    fun position() = solid?.pos ?: checkNotNull(lens).value
+
+    /** 这一项此刻占的高度，跟着选中块的位置连续变化。只在布局、绘制和手势里读，不触发重组。 */
+    fun rowHeight(index: Int): Float {
+        if (collapsedRoomPx <= 0f) return step
+        return step - collapsedRoomPx * abs(position().coerceIn(0f, (count - 1).toFloat()) - index).coerceIn(0f, 1f)
+    }
+
+    fun itemOffset(index: Int): Float {
+        var y = padPx
+        for (i in 0 until index) y += rowHeight(i) + dividerSlotMaxPx * dividerFractions[i]
+        return y
+    }
+
+    /** 选中 [target] 并停稳后，第 [index] 项的位置。 */
+    fun restOffset(index: Int, target: Int): Float {
+        var y = padPx + step * index - collapsedRoomPx * (if (target < index) index - 1 else index)
+        for (i in 0 until index) y += dividerSlotMaxPx * dividerFractions[i]
+        return y
+    }
+
     // 选中块和手势共用分段线性偏移与实际滚动量，跨分组分隔线及滚动后均保持零偏差对齐。
     fun top(index: Float): Float {
         val origin = -scroll.value.toFloat()
-        if (count <= 1) return origin + itemOffsetsPx[0] + index * step
+        if (count <= 1) return origin + padPx + index * step
         val clamped = index.coerceIn(0f, (count - 1).toFloat())
         val lo = clamped.toInt().coerceIn(0, count - 1)
         val hi = (lo + 1).coerceAtMost(count - 1)
         val base = if (lo == hi) {
-            itemOffsetsPx[lo] + (index - lo) * step
+            itemOffset(lo) + (index - lo) * step
         } else {
-            itemOffsetsPx[lo] + (itemOffsetsPx[hi] - itemOffsetsPx[lo]) * (clamped - lo)
+            itemOffset(lo) + (itemOffset(hi) - itemOffset(lo)) * (clamped - lo)
         }
         return origin + base
     }
 
     fun indexAt(y: Float): Float {
         val localY = y + scroll.value.toFloat()
-        val firstCenter = itemOffsetsPx[0] + step * 0.5f
+        val firstCenter = padPx + rowHeight(0) * 0.5f
         if (localY <= firstCenter || count <= 1) return (localY - firstCenter) / step
-        val lastCenter = itemOffsetsPx[count - 1] + step * 0.5f
+        val lastCenter = itemOffset(count - 1) + rowHeight(count - 1) * 0.5f
         if (localY >= lastCenter) return (count - 1) + (localY - lastCenter) / step
         for (i in 0 until count - 1) {
-            val c0 = itemOffsetsPx[i] + step * 0.5f
-            val c1 = itemOffsetsPx[i + 1] + step * 0.5f
+            val c0 = itemOffset(i) + rowHeight(i) * 0.5f
+            val c1 = itemOffset(i + 1) + rowHeight(i + 1) * 0.5f
             if (localY <= c1) {
                 return i + (localY - c0) / (c1 - c0).coerceAtLeast(1f)
             }
@@ -625,10 +639,8 @@ internal fun NavigationRail(
         return (count - 1).toFloat()
     }
 
-    fun position() = solid?.pos ?: checkNotNull(lens).value
-
-    val selectedTopPx = if (valid) itemOffsetsPx[selected].roundToInt() else 0
-    val selectedBottomPx = if (valid) (itemOffsetsPx[selected] + step).roundToInt() else 0
+    val selectedTopPx = if (valid) restOffset(selected, selected).roundToInt() else 0
+    val selectedBottomPx = if (valid) (restOffset(selected, selected) + step).roundToInt() else 0
     LaunchedEffect(scroll, selected, valid, viewportHeightPx, selectedTopPx, selectedBottomPx) {
         if (!valid || viewportHeightPx <= 0) return@LaunchedEffect
         if (selectedTopPx < scroll.value) {
@@ -773,7 +785,13 @@ internal fun NavigationRail(
                                                 (anyLabelProgress * max(allLabelsProgress, selectedness())).coerceIn(0f, 1f)
                                             },
                                             onClick = { select(index) },
-                                            modifier = Modifier.fillMaxWidth().height(rowHeightDp),
+                                            modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
+                                                // 按累计位置取整，各项之间不积累误差，选中块始终对得上
+                                                val y = itemOffset(index)
+                                                val height = (y + rowHeight(index)).roundToInt() - y.roundToInt()
+                                                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                                                layout(placeable.width, height) { placeable.place(0, 0) }
+                                            },
                                         )
                                         if (index < count - 1) {
                                             val divFrac = dividerFractions[index]
@@ -842,7 +860,10 @@ private val TileIconOnlyRowHeight = 60.dp
 private val DockedIndicatorTop = 4.dp
 private val DockedLabelGap = 4.dp
 private val DockedIconOnlyIndicatorHeight = 36.dp
-private val RailLabelDrift = 4.dp
+private val RailLabelDrift = 8.dp
+
+/** 没选中的项收起文字后让出来的高度，剩下的不小于 [MochiNavigationRailDefaults.MinItemHeight] */
+private val RailLabelRoom = 8.dp
 private val RailDividerSlotHeight = 17.dp
 
 @Composable
@@ -927,7 +948,7 @@ private fun RailCellContent(
                     when {
                         settledVisible -> Modifier
                         settledHidden -> Modifier.drawWithContent {}
-                        else -> Modifier.mochiBlur { labelBlur(labelVisibility().coerceIn(0f, 1f)) }
+                        else -> Modifier.clipToBounds()
                     },
                 ) {
                     MochiBlurText(
@@ -970,13 +991,14 @@ private fun RailCellContent(
             iconPlaceable.place(iconX, iconTop)
             if (labelPlaceable != null) {
                 val labelX = (maxW - labelPlaceable.width) / 2
-                val labelTop = (baseLabelTop + (1f - liveVis) * driftPx).roundToInt()
+                // 从图标下面滑出来，不模糊
+                val labelTop = (baseLabelTop - (1f - liveVis) * driftPx).roundToInt()
                 if (liveVis <= 0.001f || liveVis >= 0.999f) {
                     // settledHidden 时外层 Box 已用 drawWithContent {} 抑制绘制；仍执行 place 以保留语义树文本与无障碍可读性
                     labelPlaceable.place(labelX, labelTop)
                 } else {
                     labelPlaceable.placeWithLayer(labelX, labelTop) {
-                        mochiBlurAlpha(labelAlpha(liveVis), labelBlur(liveVis))
+                        alpha = labelAlpha(liveVis)
                     }
                 }
             }

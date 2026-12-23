@@ -52,6 +52,11 @@ Patch and minor releases don’t remove or change public APIs. See [API stabilit
 
 ### Titles and long lists
 
+#### Pages opened from somewhere else
+
+- Use `MochiCompactTitleScaffold` / `MochiLazyCompactTitleScaffold` for details, editors and settings subpages. Keep large titles for tabs and the app's home.
+- **Avoid:** A large title on every page with only a row or two below it.
+
 #### Catalog home without outside-card section headings
 
 - At window heights of `480dp` or more, start expanded and collapse on upward scroll. Shorter windows use the compact title. Keep per-tab scroll state.
@@ -175,7 +180,8 @@ Patch and minor releases don’t remove or change public APIs. See [API stabilit
 
 #### Content transitions
 
-- Use `MochiBlurText` for text changes, `MochiMorphIcon` or `MochiBlurCrossfade` for icon swaps, `MochiBlurVisibility` for show/hide, and `MochiCounterText` for discrete numeric counters.
+- Use `MochiRoomVisibility` when an element joins or leaves a row or column, `Modifier.mochiShift` when it changes place, and `MochiRollText` for text with a direction.
+- Use `MochiBlurText` for status text that changes in place, `MochiMorphIcon` or `MochiBlurCrossfade` for icon swaps, `MochiBlurVisibility` for floating content, and `MochiCounterText` for discrete numeric counters.
 - **Avoid:** Swapping content abruptly; wrapping continuous drag readouts in counter chase animations.
 
 ### Web pages
@@ -427,6 +433,7 @@ Verify every item that applies to your app before shipping:
 
 - [ ] `MochiTheme` (colors, `LocalMochiControlPalette`, `MochiMaterials`) is wired once at the root; screen code has no appearance or glass-switch branches and passes no per-appearance color overrides to components.
 - [ ] `mochiEnableEdgeToEdge()` runs before `super.onCreate`, `MochiTheme` owns system bar icon contrast, safe-area insets are neither missing nor duplicated, and continuous corners stay concentric with inner elements.
+- [ ] Large titles appear on root pages only. Pages opened from them use compact title bars.
 - [ ] Screens with outside-card section headings use compact title bars and retain those section headings. Catalog roots without them use collapsing large titles when window height is at least `480dp`.
 - [ ] `MochiNavHost` distinguishes source-card transitions (`from = key`) from push transitions, predictive back is enabled in the manifest, and `MochiBackButton` plus route-history titles work end to end.
 - [ ] Participating push-page toolbar controls, `MochiBarGroup` containers, and group items specify stable semantic `navId` values, and icon controls specify value-stable `contentKey` values.

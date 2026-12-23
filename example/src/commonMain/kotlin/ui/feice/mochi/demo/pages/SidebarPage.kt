@@ -5,12 +5,11 @@ package ui.feice.mochi.demo.pages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -18,12 +17,12 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.Text
+import ui.feice.mochi.demo.LocalTabletNavigation
 import ui.feice.mochi.demo.catalog.CatalogEntry
 import ui.feice.mochi.demo.common.DemoChatBubble
 import ui.feice.mochi.demo.common.DemoComposerRow
@@ -45,6 +45,8 @@ import ui.feice.mochi.demo.common.Glyph
 import ui.feice.mochi.demo.common.demoItem
 import ui.feice.mochi.demo.common.demoReadableWidth
 import ui.feice.mochi.demo.common.rememberDemoList
+import ui.feice.mochi.demo.demoStatusBarTop
+import ui.feice.mochi.demo.rememberDemoNavigation
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.effect.content.MochiBlurCrossfade
 import ui.feice.mochi.effect.glass.mochiBackdropSource
@@ -55,10 +57,10 @@ import ui.feice.mochi.effect.overscroll.MochiScrollDefaults
 import ui.feice.mochi.list.MochiListRow
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSectionFooter
+import ui.feice.mochi.navigation.LocalMochiTitleBarReservation
 import ui.feice.mochi.navigation.MochiBackButton
 import ui.feice.mochi.navigation.MochiLazyCompactTitleScaffold
 import ui.feice.mochi.navigation.MochiNavHost
-import ui.feice.mochi.navigation.MochiNavigator
 import ui.feice.mochi.navigation.MochiScrollEdgeDefaults
 import ui.feice.mochi.navigation.MochiSidebarHeader
 import ui.feice.mochi.navigation.MochiSidebarHeaderButton
@@ -99,7 +101,19 @@ private val Chats get() = listOf(
  */
 @Composable
 fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
-    val outer = MochiNavigator.current
+    // 内层侧栏和设置页是独立示例。让整个抽屉在全局顶栏下方滑动。
+    if (LocalTabletNavigation.current == null) {
+        SidebarDemo(modifier)
+    } else {
+        CompositionLocalProvider(LocalMochiTitleBarReservation provides null) {
+            SidebarDemo(modifier.padding(top = MochiTitleBarDefaults.Height))
+        }
+    }
+}
+
+@Composable
+private fun SidebarDemo(modifier: Modifier = Modifier) {
+    val outer = rememberDemoNavigation()
     val sidebar = rememberMochiSidebarState()
     val sidebarList = rememberLazyListState()
     val nav = rememberMochiNavigator("chat")
@@ -114,7 +128,9 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     MochiSidebarLayout(
         state = sidebar,
-        modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        modifier = modifier.background(
+            MochiDefaults.groupedBackground(),
+        ).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         style = style,
         swipeToOpen = true,
         sidebar = {
@@ -158,7 +174,7 @@ fun SidebarPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
             )
             MochiSidebarItem(
                 tr("退出示例"),
-                onClick = { outer?.pop() },
+                onClick = { outer.back() },
                 leading = { Glyph(DemoIcons.BACK, cs.onSurfaceVariant, size = 18) },
             )
         },
@@ -190,18 +206,19 @@ private fun ChatScreen(
     val cs = MochiTheme.colorScheme
     val ts = MochiTheme.textStyles
     val activeId = chat?.id ?: -1
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + MochiTitleBarDefaults.Height
+    val top = demoStatusBarTop() + MochiTitleBarDefaults.Height
     // 每个对话各自保存滚动位置与已发送消息，切对话淡出期间旧消息不消失
     val ids = remember { -1..Chats.lastIndex }
     val listStates = ids.associateWith { rememberLazyListState() }
     val current = listStates.getValue(activeId)
     val barBackdrop = rememberMochiBarBackdrop()
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(MochiDefaults.groupedBackground())
             .demoReadableWidth(),
     ) {
+        val inset = MochiTitleBarDefaults.readableHorizontalPadding(maxWidth)
         Column(Modifier.fillMaxSize()) {
             MochiBlurCrossfade(activeId, Modifier.weight(1f).fillMaxWidth().mochiBackdropSource(barBackdrop)) { id ->
                 val c = Chats.getOrNull(id)
@@ -210,7 +227,7 @@ private fun ChatScreen(
                 LazyColumn(
                     Modifier.fillMaxSize().mochiScrollEdgeBlur(top, MochiScrollEdgeDefaults.progress(listState)),
                     state = listState,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = top + 8.dp, bottom = 12.dp),
+                    contentPadding = PaddingValues(start = inset, end = inset, top = top + 8.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     flingBehavior = MochiScrollDefaults.flingBehavior(),
                 ) {
@@ -245,7 +262,7 @@ private fun ChatScreen(
                     // 浮动侧边栏会藏起小白条，用不随显隐变化的安全区，输入栏才不跳
                     .windowInsetsPadding(demoNavigationBars())
                     .imePadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = inset - 4.dp, vertical = 8.dp),
             )
         }
         MochiTitleBar(
@@ -255,7 +272,7 @@ private fun ChatScreen(
             navigationIcon = {
                 MochiBarIconButton(
                     onClick = onMenu,
-                    modifier = Modifier.semantics { contentDescription = tr("打开侧边栏") },
+                    modifier = Modifier.semantics { contentDescription = tr("打开对话列表", "Show conversations", "Mostrar conversaciones") },
                     navId = "sidebar-menu",
                     contentKey = DemoIcons.SIDEBAR,
                 ) { Glyph(DemoIcons.SIDEBAR, cs.onSurface) }

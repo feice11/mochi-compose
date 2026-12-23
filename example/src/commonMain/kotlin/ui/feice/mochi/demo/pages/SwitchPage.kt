@@ -47,7 +47,7 @@ fun SwitchPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 
     DemoPanelsPage(entry, modifier) {
         panel {
-            MochiListSection(header = tr("试一试")) {
+            MochiListSection(header = tr("连接", "Connections", "Conexiones")) {
                 SettingRow(DemoIcons.WIFI, tr("无线局域网"), wifi, { wifi = it })
                 SettingRow(DemoIcons.PLANE, tr("飞行模式"), plane, { plane = it })
                 SettingRow(DemoIcons.MOON, tr("勿扰模式"), dnd, { dnd = it })

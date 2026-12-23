@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,7 +46,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -143,6 +143,7 @@ internal fun MochiGlassTabBar(
     enabled: Boolean,
     colors: MochiTabBarColors,
     behavior: MochiTabBarBehavior,
+    textOnly: Boolean,
     windowInsets: WindowInsets,
     onReselect: ((Int) -> Unit)?,
     scrollBehavior: MochiTabBarScrollBehavior?,
@@ -151,6 +152,9 @@ internal fun MochiGlassTabBar(
     glass: MochiGlass,
     backdrop: MochiBackdrop?,
     modifier: Modifier = Modifier,
+    leadingAction: MochiTabBarAction? = null,
+    trailingAction: MochiTabBarAction? = null,
+    onCapsuleRectChange: ((Rect) -> Unit)? = null,
 ) {
     val n = items.size
     val view = LocalView.current
@@ -164,6 +168,10 @@ internal fun MochiGlassTabBar(
     val selected by rememberUpdatedState(selectedIndex.coerceIn(0, n - 1))
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnReselect by rememberUpdatedState(onReselect)
+    val currentLeadingAction by rememberUpdatedState(leadingAction)
+    val currentTrailingAction by rememberUpdatedState(trailingAction)
+    val currentOnCapsuleRect by rememberUpdatedState(onCapsuleRectChange)
+    var pressedSideAction by remember { mutableIntStateOf(0) }
     val state = remember(scope) { GlassTabState(scope, selected.toFloat()) }
     state.last = (n - 1).toFloat()
     state.reduceMotion = reduce
@@ -242,8 +250,11 @@ internal fun MochiGlassTabBar(
     val gapPx = with(density) { SideGap.toPx() }
     val accPx = with(density) { AccessoryHeight.toPx() }
     val searchSlot = if (search != null) gapPx + hPx else 0f
+    val leadSlotPx = if (leadingAction != null) with(density) { TabBarSideActionWidth.toPx() } else 0f
+    val trailSlotPx = if (trailingAction != null) with(density) { TabBarSideActionWidth.toPx() } else 0f
+    val sideActionsPx = leadSlotPx + trailSlotPx
     // 只有图标、只在选中时显示标签：选中项的标签横排在图标右边，那一格按标签宽度变宽（同纯色标签栏）
-    val inlineLabel = !behavior.showLabels && behavior.selectedLabelOnly
+    val inlineLabel = !textOnly && !behavior.showLabels && behavior.selectedLabelOnly
     val inlineStyle = if (inlineLabel) rememberTabLabelStyle(inline = true) else null
     val fontFamilyResolver = LocalFontFamilyResolver.current
     val measurer = if (inlineLabel) rememberTextMeasurer() else null
@@ -258,8 +269,8 @@ internal fun MochiGlassTabBar(
         }
     }
     val maxExtra = extras.maxOrNull() ?: 0f
-    val maxBarWidthPx = with(density) { (behavior.itemWidth * n + BarInset * 2).toPx() }
-    val minBarWidthPx = insetPx * 2f + n
+    val maxBarWidthPx = with(density) { (behavior.itemWidth * n + BarInset * 2).toPx() } + sideActionsPx
+    val minBarWidthPx = insetPx * 2f + sideActionsPx + n
     // 有附件条时，标签栏那一行在附件条下面
     val rowTop = if (accessory != null) accPx + gapPx else 0f
     val indicatorHeight = behavior.height - BarInset * 2
@@ -273,7 +284,7 @@ internal fun MochiGlassTabBar(
 
     // 不算横排标签时的宽度：给最宽的标签留出位置，窄屏下保底每格至少 1px
     fun fullPx(): Float = min(maxPxState - searchSlot - maxExtra, maxBarWidthPx).coerceAtLeast(minBarWidthPx)
-    fun tabPx(): Float = (fullPx() - insetPx * 2f) / n
+    fun tabPx(): Float = ((fullPx() - insetPx * 2f - sideActionsPx) / n).coerceAtLeast(1f)
 
     fun isSwipingPages(): Boolean = link != null && link.swipe.isFinite()
 
@@ -286,7 +297,7 @@ internal fun MochiGlassTabBar(
 
     // 第 i 格的左边和宽度（横排标签时选中的格子变宽；否则等宽），底栏坐标
     fun cellLeft(i: Int): Float {
-        var x = insetPx + i * tabPx()
+        var x = insetPx + leadSlotPx + i * tabPx()
         if (inlineLabel) for (j in 0 until i) x += extras[j] * selectedness(j)
         return x
     }
@@ -311,7 +322,7 @@ internal fun MochiGlassTabBar(
     }
 
     fun slotCenter(x: Float): Float {
-        if (!inlineLabel) return insetPx + (x + 0.5f) * tabPx()
+        if (!inlineLabel) return insetPx + leadSlotPx + (x + 0.5f) * tabPx()
         val k = if (x < 0f) 0 else x.toInt().coerceAtMost(n - 1)
         val f = x - k
         val a = cellLeft(k) + cellWidth(k) / 2f
@@ -484,7 +495,7 @@ internal fun MochiGlassTabBar(
     fun indexAt(x: Float, width: Float): Float {
         val localX = if (rtl) width - x else x
         val tp = tabPx().coerceAtLeast(1f)
-        if (!inlineLabel) return (localX - insetPx) / tp - 0.5f
+        if (!inlineLabel) return (localX - insetPx - leadSlotPx) / tp - 0.5f
         // 格子不等宽：找到手指所在的格子，按格内位置换算成小数的「第几项」；首尾之外按格宽自然外推供橡皮筋阻尼消费
         for (i in 0 until n) {
             val l = cellLeft(i)
@@ -503,6 +514,7 @@ internal fun MochiGlassTabBar(
             items = items,
             tint = tint,
             behavior = behavior,
+            textOnly = textOnly,
             inline = inlineLabel,
             extras = extras,
             colors = colors,
@@ -632,7 +644,7 @@ internal fun MochiGlassTabBar(
                                     Modifier
                                 },
                             )
-                            .pointerInput(enabled, n, inlineLabel, rtl, density) {
+                            .pointerInput(enabled, n, leadSlotPx, trailSlotPx, inlineLabel, rtl, density) {
                                 if (!enabled) return@pointerInput
                                 val dragTracker = TabDragTracker(TabDragSlop.toPx(), TabDragHandoffSpan.toPx())
                                 awaitEachGesture {
@@ -643,6 +655,38 @@ internal fun MochiGlassTabBar(
                                         if (waitForUpOrCancellation() != null) {
                                             val s = currentSearch
                                             if (s != null && s.active) s.onActiveChange(false) else scrollBehavior?.expand()
+                                        }
+                                        return@awaitEachGesture
+                                    }
+                                    val localDownX = if (rtl) size.width - down.position.x else down.position.x
+                                    val hitLeading = leadSlotPx > 0f && localDownX < insetPx + leadSlotPx
+                                    val hitTrailing = !hitLeading && trailSlotPx > 0f && localDownX > size.width - insetPx - trailSlotPx
+                                    if (hitLeading || hitTrailing) {
+                                        down.consume()
+                                        pressedSideAction = if (hitLeading) -1 else 1
+                                        barGlow.press(Offset(glowPhysX(down.position.x), 0f))
+                                        val up = try {
+                                            waitForUpOrCancellation()
+                                        } finally {
+                                            pressedSideAction = 0
+                                            barGlow.release()
+                                        }
+                                        if (up != null) {
+                                            val localUpX = if (rtl) size.width - up.position.x else up.position.x
+                                            val inY = up.position.y in -hPx * 0.5f..hPx * 1.5f
+                                            val inX = if (hitLeading) {
+                                                localUpX <= insetPx + leadSlotPx + 8f
+                                            } else {
+                                                localUpX >= size.width - insetPx - trailSlotPx - 8f
+                                            }
+                                            if (inY && inX) {
+                                                currentHaptics.tick()
+                                                if (hitLeading) {
+                                                    currentLeadingAction?.onClick()
+                                                } else {
+                                                    currentTrailingAction?.onClick()
+                                                }
+                                            }
                                         }
                                         return@awaitEachGesture
                                     }
@@ -805,6 +849,7 @@ internal fun MochiGlassTabBar(
                                     selectedTint = { accentColor },
                                     unselectedTint = ::resolveContentColor,
                                     behavior = behavior,
+                                    textOnly = textOnly,
                                     inline = inlineLabel,
                                     extras = extras,
                                     colors = colors,
@@ -943,6 +988,42 @@ internal fun MochiGlassTabBar(
                                     },
                                 )
                             }
+                            if (leadingAction != null) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.CenterStart)
+                                        .padding(start = BarInset)
+                                        .size(TabBarSideActionWidth, indicatorHeight)
+                                        .graphicsLayer {
+                                            translationX = barShift()
+                                            scaleX = barScaleX() * (if (pressedSideAction == -1) 0.90f else 1f)
+                                            scaleY = barScaleY() * (if (pressedSideAction == -1) 0.90f else 1f)
+                                            alpha = if (pressedSideAction == -1) 0.65f else 1f
+                                        }
+                                        .sideActionSemantics(leadingAction.contentDescription, enabled, leadingAction.onClick),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    leadingAction.icon(resolveContentColor())
+                                }
+                            }
+                            if (trailingAction != null) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .padding(end = BarInset)
+                                        .size(TabBarSideActionWidth, indicatorHeight)
+                                        .graphicsLayer {
+                                            translationX = barShift()
+                                            scaleX = barScaleX() * (if (pressedSideAction == 1) 0.90f else 1f)
+                                            scaleY = barScaleY() * (if (pressedSideAction == 1) 0.90f else 1f)
+                                            alpha = if (pressedSideAction == 1) 0.65f else 1f
+                                        }
+                                        .sideActionSemantics(trailingAction.contentDescription, enabled, trailingAction.onClick),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    trailingAction.icon(resolveContentColor())
+                                }
+                            }
                         }
 
                         // 收成小圆后：只剩当前项的图标，在圆心
@@ -953,7 +1034,18 @@ internal fun MochiGlassTabBar(
                                     .size(behavior.height)
                                     .graphicsLayer { alpha = smoothstep(0.4f, 1f, barCollapse()) },
                                 contentAlignment = Alignment.Center,
-                            ) { (items[activeIndex].selectedIcon ?: items[activeIndex].icon)(accentColor) }
+                            ) {
+                                if (textOnly) {
+                                    BasicText(
+                                        items[activeIndex].label,
+                                        style = rememberTabLabelStyle(inline = false, textOnly = true),
+                                        color = { accentColor },
+                                        maxLines = 1,
+                                    )
+                                } else {
+                                    (items[activeIndex].selectedIcon ?: items[activeIndex].icon)(accentColor)
+                                }
+                            }
                         }
                     }
                 }
@@ -962,6 +1054,7 @@ internal fun MochiGlassTabBar(
         ) { measurables, constraints ->
             val w = constraints.maxWidth.toFloat()
             if (maxPxState != w) maxPxState = w
+            if (w > 0f) currentOnCapsuleRect?.invoke(frame().main)
             state.unitDp = tabPx() / density.density
             val p = measurables[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
             layout(max(constraints.minWidth, p.width), max(constraints.minHeight, p.height)) {
@@ -979,6 +1072,7 @@ private fun SettledGlassCells(
     selectedTint: () -> Color,
     unselectedTint: () -> Color,
     behavior: MochiTabBarBehavior,
+    textOnly: Boolean,
     inline: Boolean,
     extras: FloatArray,
     colors: MochiTabBarColors,
@@ -988,13 +1082,27 @@ private fun SettledGlassCells(
     cellModifier: (Int) -> Modifier,
     modifier: Modifier = Modifier,
 ) {
-    val labelStyle = rememberTabLabelStyle(inline)
+    val labelStyle = rememberTabLabelStyle(inline, textOnly = textOnly)
     val shift = if (behavior.showLabels && behavior.selectedLabelOnly) LabelShift else 0.dp
     Layout(
         content = {
             items.forEachIndexed { i, item ->
                 val isSelected = i == selectedIndex
                 val tint = if (isSelected) selectedTint else unselectedTint
+                if (textOnly) {
+                    Box(cellModifier(i).fillMaxSize(), contentAlignment = Alignment.Center) {
+                        BasicText(
+                            item.label,
+                            style = labelStyle,
+                            color = tint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        )
+                        MochiBadge(item.badge, badgeAnchor(item.badge), colors.badge, colors.onBadge)
+                    }
+                    return@forEachIndexed
+                }
                 val icon = @Composable {
                     Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
                         (item.selectedIcon ?: item.icon)(tint())

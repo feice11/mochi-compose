@@ -104,10 +104,11 @@ fun NotesScreen(notes: List<String>, onOpen: (String) -> Unit) {
 @Composable
 fun NoteScreen(note: String, onDelete: () -> Unit) {
     var asking by remember { mutableStateOf(false) }
-    MochiLazyLargeTitleScaffold(
-        title = note,
+    MochiLazyCompactTitleScaffold(
+        title = "Note",
         navigationIcon = { MochiBackButton() },
     ) {
+        item { Text(note, style = MochiTheme.textStyles.headlineSmall) }
         item {
             MochiButton(onClick = { asking = true }, style = MochiButtonStyle.Tonal) {
                 Text("Delete this note")
@@ -128,6 +129,8 @@ fun NoteScreen(note: String, onDelete: () -> Unit) {
 ```
 
 `MochiDialog` asks for confirmation before deleting. `MochiBackButton` returns to the previous page.
+
+The first page has a large title. Pages opened from it use `MochiLazyCompactTitleScaffold`, which keeps the title in the top bar, so the content stands out instead.
 
 Run the app. Tap a note and its page slides in from the right. Delete it and you return to the list, with “Deleted” shown at the top.
 

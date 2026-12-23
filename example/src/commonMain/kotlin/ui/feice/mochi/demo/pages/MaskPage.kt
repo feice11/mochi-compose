@@ -57,9 +57,7 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    repeat(14) { i ->
-                        Text(tr("第 ${i + 1} 行", "Row ${i + 1}", "Fila ${i + 1}"), style = ts.body, color = cs.onSurface)
-                    }
+                    Stops.forEach { Text(it, style = ts.body, color = cs.onSurface) }
                 }
             }
         }
@@ -106,8 +104,8 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onSurface)
-                    Text(LongText, style = ts.body, color = cs.onSurface)
+                    Text(TrailTitle, style = ts.navTitle, color = cs.onSurface)
+                    Text(TrailText, style = ts.body, color = cs.onSurface)
                 }
             }
         }
@@ -125,8 +123,8 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                         .padding(horizontal = MochiListDefaults.TextRowPadding, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(tr("一段很长的说明"), style = ts.navTitle, color = cs.onSurface)
-                    Text(LongText + LongText, style = ts.body, color = cs.onSurface)
+                    Text(TrailTitle, style = ts.navTitle, color = cs.onSurface)
+                    Text(TrailText + TrailMore, style = ts.body, color = cs.onSurface)
                 }
             }
         }
@@ -134,12 +132,34 @@ fun MaskPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 }
 
 private val Tags get() = listOf(
-    tr(
-        tr("全部"),
-    ),
+    tr("全部"),
     tr("收藏"), tr("最近"), tr("照片"), tr("视频"), tr("文档"), tr("音乐"), tr("下载"), tr("共享"), tr("归档"), tr("回收站"),
 )
 
-private val LongText get() =
-    tr("内容超出容器时，底部渐渐淡出。遮罩只擦掉这一层自己画出来的内容，") +
-        tr("所以下面是什么颜色、什么图案都没关系。渐隐曲线是平滑的 S 形，看不到渐变开始的那条线。")
+private val Stops get() = listOf(
+    tr("湘湖", "Xianghu", "Xianghu"),
+    tr("滨康路", "Binkang Road", "Binkang"),
+    tr("西兴", "Xixing", "Xixing"),
+    tr("滨和路", "Binhe Road", "Binhe"),
+    tr("江陵路", "Jiangling Road", "Jiangling"),
+    tr("近江", "Jinjiang", "Jinjiang"),
+    tr("婺江路", "Wujiang Road", "Wujiang"),
+    tr("城站", "City Station", "Estación central"),
+    tr("定安路", "Ding'an Road", "Ding'an"),
+    tr("龙翔桥", "Longxiangqiao", "Longxiangqiao"),
+    tr("凤起路", "Fengqi Road", "Fengqi"),
+)
+
+private val TrailTitle get() = tr("九溪到龙井", "Jiuxi to Longjing", "De Jiuxi a Longjing")
+
+private val TrailText get() = tr(
+    "从九溪公交站进山，前两公里贴着溪走，石板常年是湿的，穿防滑的鞋。过了第三座桥开始上坡，坡不陡但很长，右手边是茶园，四月能看到采茶的人。",
+    "Enter from the Jiuxi bus stop. The first two kilometres follow the stream and the slabs stay wet all year, so wear shoes with grip. After the third bridge the path climbs gently past tea fields.",
+    "Entra por la parada de Jiuxi. Los dos primeros kilómetros siguen el arroyo y las losas están siempre mojadas; lleva calzado con agarre. Tras el tercer puente el camino sube entre campos de té.",
+)
+
+private val TrailMore get() = tr(
+    "翻过垭口就到龙井村，村口的小店下午五点关门。原路返回大约四十分钟，天黑后没有路灯。",
+    " Over the pass you reach Longjing village. The shop at the entrance closes at five. The way back takes about forty minutes and has no street lights.",
+    " Tras el collado se llega a la aldea de Longjing. La tienda de la entrada cierra a las cinco. La vuelta son unos cuarenta minutos y no hay farolas.",
+)

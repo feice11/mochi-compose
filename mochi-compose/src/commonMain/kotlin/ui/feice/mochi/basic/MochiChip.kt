@@ -1,11 +1,14 @@
 // Copyright 2026, mochi-compose contributors
 // SPDX-License-Identifier: Apache-2.0
 
+@file:Suppress("ktlint:compose:compositionlocal-allowlist") // LocalChipGroup：一组芯片共用的出场状态，只在本文件里用
+
 package ui.feice.mochi.basic
 
 import androidx.compose.animation.Animatable as ColorAnimatable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector4D
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +28,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -33,6 +38,7 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.layout
@@ -46,9 +52,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import kotlin.math.roundToInt
+import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.anim.mochiReduceMotion
 import ui.feice.mochi.basic.parts.MochiGlyphs
 import ui.feice.mochi.effect.content.MochiDrawIcon
 import ui.feice.mochi.effect.content.MochiMorphIconDefaults
+import ui.feice.mochi.effect.content.mochiAnimateHeight
+import ui.feice.mochi.effect.content.mochiShift
 import ui.feice.mochi.effect.mask.mochiScrollFadeMask
 import ui.feice.mochi.effect.overscroll.rememberMochiOverscrollEffect
 import ui.feice.mochi.theme.LocalContentColor
@@ -169,6 +179,8 @@ public fun MochiRemovableChip(
  * 放在已经有左右边距的容器里（演示页、列表的 contentPadding）时，传 [bleed] = 那个边距、[contentPadding] = 0：
  * 滑动区域往两边伸出去铺到容器外边（通常是屏幕边），第一个芯片仍和卡片对齐，渐隐落在屏幕边上而不是卡片边上。
  *
+ * 组里的芯片增减、换行时，其余芯片滑到新位置补上或让开。增删时给每个芯片套 `key(...)`，才认得出谁是谁。
+ *
  * [wrap] = true 时折行排满宽度，适合选项不多、要一眼看全的筛选面板（不滑动，没有遮罩，[bleed] 不起作用）
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -182,12 +194,18 @@ public fun MochiChipGroup(
     bleed: Dp = 0.dp,
     content: @Composable () -> Unit,
 ) {
+    val group = remember { ChipGroupMotion() }
+    LaunchedEffect(group) {
+        withFrameNanos { }
+        group.settled = true
+    }
     if (wrap) {
         FlowRow(
-            modifier.padding(contentPadding),
+            // 少了或多了一行时，下面的内容跟着平移，不跳一下
+            modifier.mochiAnimateHeight().padding(contentPadding),
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalArrangement = Arrangement.spacedBy(spacing),
-        ) { content() }
+        ) { CompositionLocalProvider(LocalChipGroup provides group, content) }
     } else {
         val overscroll = rememberMochiOverscrollEffect()
         val scroll = rememberScrollState()
@@ -212,9 +230,16 @@ public fun MochiChipGroup(
                 .padding(contentPadding),
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically,
-        ) { content() }
+        ) { CompositionLocalProvider(LocalChipGroup provides group, content) }
     }
 }
+
+/** 首帧之后加入这一组的芯片才播放出场，进页面时整组直接就位 */
+private class ChipGroupMotion {
+    var settled = false
+}
+
+private val LocalChipGroup = staticCompositionLocalOf<ChipGroupMotion?> { null }
 
 /** 横排上下给按压放大留的余量（芯片按下最多长 4dp、放大 6%） */
 private val PressRoom = 6.dp
@@ -316,9 +341,28 @@ private fun ChipButton(
             disabledContent = disabledContent,
         )
     }
+    val group = LocalChipGroup.current
+    // 组里后来加进来的芯片：先占好位置把旁边推开，自己从小变大
+    val arrival = remember { Animatable(if (group?.settled == true) 0f else 1f) }
+    val reduce = mochiReduceMotion()
+    LaunchedEffect(Unit) { if (arrival.value < 1f) arrival.animateTo(1f, if (reduce) snap() else MochiMotionTokens.Pop) }
     MochiButtonImpl(
         onClick = onClick,
-        modifier = modifier,
+        modifier = if (group == null) {
+            modifier
+        } else {
+            Modifier
+                .mochiShift()
+                .graphicsLayer {
+                    val p = arrival.value
+                    if (p != 1f) {
+                        alpha = (p * 2f).coerceIn(0f, 1f)
+                        scaleX = 0.7f + 0.3f * p
+                        scaleY = scaleX
+                    }
+                }
+                .then(modifier)
+        },
         enabled = enabled,
         colors = buttonColors,
         contentPadding = contentPadding,

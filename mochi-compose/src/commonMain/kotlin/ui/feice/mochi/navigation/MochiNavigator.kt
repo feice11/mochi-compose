@@ -168,6 +168,21 @@ public class MochiNavigator internal constructor(root: String, restored: List<Mo
         return true
     }
 
+    /**
+     * 立即移除根页以上的全部页面，包括仍在缩回的卡片。适用于侧栏已经切换根页内容的情况。
+     * 如果根页没有子页则返回 false。普通返回仍使用 [pop]。
+     */
+    public fun popToRootImmediately(): Boolean {
+        if (entries.size <= 1) return false
+        pendingPops = 0
+        while (entries.size > 1) {
+            val discarded = entries.removeAt(entries.lastIndex)
+            discarded.callerSnapshot?.dispose()
+            orphanedIds += discarded.id
+        }
+        return true
+    }
+
     private fun finishSourceReturnsTo(parent: MochiNavEntry) {
         for (i in entries.lastIndex downTo 0) {
             val child = entries[i]

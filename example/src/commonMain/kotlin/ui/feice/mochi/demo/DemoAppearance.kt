@@ -26,6 +26,7 @@ import ui.feice.mochi.effect.content.MochiThemeRevealState
 import ui.feice.mochi.ios.iosColorScheme
 import ui.feice.mochi.ios.iosControlPalette
 import ui.feice.mochi.list.MochiListPickerRow
+import ui.feice.mochi.navigation.MochiNavigationPlacement
 import ui.feice.mochi.nothing.nothingColorScheme
 import ui.feice.mochi.nothing.nothingControlPalette
 import ui.feice.mochi.theme.ColorSchemeMode
@@ -47,6 +48,20 @@ import ui.feice.mochi.theme.isDark
 import ui.feice.mochi.theme.mochiGlassMaterials
 
 internal enum class DemoStyle { Mochi, Ios }
+
+internal val SmallestWidthRange = 320..1920
+
+internal enum class DemoLayout {
+    Phone,
+    Tablet,
+    ;
+
+    val title: String
+        get() = when (this) {
+            Phone -> tr("手机", "Phone", "Teléfono")
+            Tablet -> tr("平板", "Tablet", "Tableta")
+        }
+}
 
 private val topBarOptions
     get() = listOf(
@@ -79,6 +94,44 @@ internal fun NothingMode.isDark(systemDark: Boolean): Boolean = when (this) {
 
 @Stable
 internal class DemoAppearance(private val prefs: DemoSettings) {
+    // null 表示跟随实际窗口，首次启动和旧版升级均自动识别。
+    var layoutOverride by mutableStateOf(DemoLayout.entries.firstOrNull { it.name == prefs.getString("layoutOverride", null) })
+        private set
+
+    var widthOverride by mutableStateOf(prefs.getInt("smallestWidthDp", 0).takeIf { it in SmallestWidthRange })
+        private set
+
+    fun selectWidth(width: Int?) {
+        if (width == widthOverride || (width != null && width !in SmallestWidthRange)) return
+        layoutChanged = true
+        widthOverride = width
+        prefs.edit().putInt("smallestWidthDp", width ?: 0).apply()
+    }
+
+    /** null 表示按窗口宽度自动选 */
+    var navigationPlacement by mutableStateOf(
+        MochiNavigationPlacement.entries.firstOrNull { it.name == prefs.getString("navigationPlacement", null) },
+    )
+        private set
+
+    fun selectNavigation(placement: MochiNavigationPlacement?) {
+        navigationPlacement = placement
+        prefs.edit().putString("navigationPlacement", placement?.name.orEmpty()).apply()
+    }
+
+    var layoutChanged = false
+        private set
+
+    /** 窗口跨过手机与平板的分界时，换上来的那套导航从这里接着显示 */
+    var lastRoute: String? = null
+
+    fun selectLayout(layout: DemoLayout?) {
+        if (layoutOverride == layout) return
+        layoutChanged = true
+        layoutOverride = layout
+        prefs.edit().putString("layoutOverride", layout?.name.orEmpty()).apply()
+    }
+
     var style by mutableStateOf(enumValue(prefs.getString("style", null), DemoStyle.Mochi))
     var nothingPalette by mutableStateOf(prefs.getBoolean("nothingPalette", false))
     var frosted by mutableStateOf(prefs.getBoolean("frostedGlass", false))
@@ -319,7 +372,11 @@ internal fun DemoTheme(appearance: DemoAppearance, content: @Composable () -> Un
 internal fun demoMaterials(appearance: DemoAppearance): MochiMaterials {
     val edge = MochiScrollEdge.of(appearance.topBarStyle)
     if (!appearance.glass) return MochiMaterials(scrollEdge = edge)
-    return mochiGlassMaterials(appearance.glassMaterial, scrollEdge = edge)
+    // 顶部没有可供底栏算法采样的上方内容，尤其模拟视口的上方是黑边。
+    // 让栏和按钮沿用应用明暗，保留原有玻璃折射、模糊和按压效果。
+    val glass = appearance.glassMaterial
+    val controls = glass.copy(adaptive = false)
+    return mochiGlassMaterials(glass, scrollEdge = edge).copy(bar = controls, control = controls)
 }
 
 internal fun ColorSchemeMode.withoutWallpaper() = when (this) {

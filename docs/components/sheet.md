@@ -100,7 +100,7 @@ MochiSheet(
 }
 ```
 
-- **Coordinated nested scrolling**: `MochiSheetContent` includes vertical scrolling; do not wrap another vertical scroll container inside or around it. When content overflows, dragging upward raises the sheet to its highest detent before scrolling the body; dragging downward once scrolled to the top moves the sheet itself and snaps or dismisses by velocity on release.
+- **Coordinated nested scrolling**: `MochiSheetContent` includes vertical scrolling; do not wrap another vertical scroll container inside or around it. In a bottom sheet with overflowing content, dragging upward raises the sheet to its highest detent before scrolling the body; dragging downward once scrolled to the top moves the sheet itself and snaps or dismisses by velocity on release.
 - **Unboxed layouts vs. grouped cards**: `MochiSheetContent` does not require wrapping everything in `MochiListSection`. For device pairing, single-permission prompts, quick confirmations, and status sheets, center the icon, title, short copy, and primary button directly on the sheet, separated by spacing instead of cards. When a sheet does present multi-row options or settings in grouped cards, `MochiSheet` provides `LocalMochiElevated = true` automatically so `MochiListDefaults.colors()` stays one tone step above the sheet surface (white in light mode, elevated grouped container in dark mode) without manually overriding `surfaceContainerHigh` or nesting cards inside cards.
 - **Full-height only**: Pass `rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))`.
 
@@ -318,8 +318,9 @@ MochiSheet(sheet, navigator = nav) {
 
 ### Header and Content Concentric Insets
 
-- `MochiSheetHeader` positions `44.dp` (`MochiButtonDefaults.BarItemSize`) leading and trailing controls at equal top, start, and end insets of `max(12.dp, sheetTopRadius - 22.dp)` so circular buttons sit concentrically inside the sheet's top corners. Controls and the centered title share a horizontal centerline with zero bottom padding on the header itself. The grabber is drawn `6.dp` below the top edge independently of header layout.
-- `MochiSheetContent` locks its four-sided concentric inset (`max(12.dp, stableTopRadius - 22.dp)`, plus the `8.dp` floating guard when `Medium` is in `detents`) across the open/close gesture so body width never reflows or jitters mid-drag, while `MochiSheetHeader` shifts its leading and trailing controls during placement alone as live corner radii change.
+- In centered sheets, `MochiSheetHeader` and `MochiTitleBar` place a `44.dp` round control `10.dp` from both edges. Its center coincides with the center of the `32.dp` corner. The standard title bar is `64.dp` tall. The centered frame already clears the system bars. Compact content starts `76.dp` below the panel top, including a `12.dp` gap below the title bar, regardless of the window status bar height.
+- In bottom sheets, `MochiSheetHeader` positions `44.dp` (`MochiButtonDefaults.BarItemSize`) leading and trailing controls at equal top, start, and end insets of `max(12.dp, sheetTopRadius - 22.dp)` so circular buttons sit concentrically inside the sheet's top corners. Controls and the centered title share a horizontal centerline with zero bottom padding on the header itself. The grabber is drawn `6.dp` below the top edge independently of header layout.
+- `MochiSheetContent` calculates body insets from the stable corner radius, with a minimum of `10.dp` for centered sheets and `12.dp` for bottom sheets. With the `Medium` detent, horizontal insets are at least `20.dp` to keep body width stable during a drag.
 
 ### System Navigation Bar and Predictive Back
 
@@ -327,9 +328,23 @@ MochiSheet(sheet, navigator = nav) {
 - **Hiding the navigation bar while floating**: When `hideNavigationBar = true` and `Medium` is in `detents`, the system navigation bar (gesture pill) hides once settled below `Large` (swiping up from the bottom edge reveals it transiently), and reappears at `Large` or upon closing; `Large`-only sheets keep it visible throughout. `MochiSheetContent`, `MochiSheetScaffold` and `MochiLazySheetScaffold` reserve `WindowInsets.navigationBarsIgnoringVisibility` inside their scrollable content, so content scrolls behind the bar and does not jump when bar visibility changes.
 - **Predictive back**: Swiping system Back at the root shrinks the sheet toward its visible bottom-center (down to `90%` scale); releasing dismisses, and canceling springs back.
 
+### Centered tablet sheets
+
+Use `presentation = MochiSheetPresentation.Centered` to leave room around all four edges of a search or about panel. `Adaptive` centers the sheet at 600 dp and above and opens it at the bottom on narrower screens. Existing `MochiSheet(state)` calls keep their bottom placement. Set `centeredMaxWidth` and `centeredMaxHeight` to override the default 624 × 680 dp size limit.
+
+Provide `LocalMochiSheetPresentation` at the tablet host to center all sheets, including the share sheet, color picker and in-app browser. It takes precedence over each sheet’s setting. The default value of `null` leaves those settings in control.
+
+```kotlin
+CompositionLocalProvider(LocalMochiSheetPresentation provides MochiSheetPresentation.Centered) {
+    TabletContent()
+}
+```
+
+Centered sheets move up with the keyboard by default. For a search field at the top, pass `liftCenteredOnIme = false` to keep the panel in place. Only the part of the keyboard that covers the panel reduces the scrollable area. Space below a custom viewport is excluded.
+
 ### Keyboard Tracking
 
-When a text field inside the sheet opens the software keyboard, the sheet tracks `WindowInsets.ime` frame by frame in two stages:
+Bottom sheets track `WindowInsets.ime` on each frame and adjust placement and content height in two stages.
 
 1. **Whole-sheet lift**: While below `Large`, the sheet translates upward (`keyboardLift`) to ride above the keyboard up to `largeTop`, adjusting placement offset alone without mutating `state.top`, detent snapping, or `mochiSheetBackdrop` progress.
 2. **Content viewport reduction**: Any keyboard overlap remaining once lifted to `largeTop` reduces the full-bleed measured content height of both `MochiSheet` and internal `MochiNavHost` pages, while the bottom navigation-bar padding inside `MochiSheetContent`, `MochiSheetScaffold` and `MochiLazySheetScaffold` collapses proportionally to `0` so bottom padding never double-stacks, scrolling focused fields above the keyboard in lockstep while the outer sheet surface stays anchored to the window bottom.

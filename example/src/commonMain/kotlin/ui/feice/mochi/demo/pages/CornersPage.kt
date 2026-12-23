@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,6 +50,7 @@ import ui.feice.mochi.demo.common.DemoIcons
 import ui.feice.mochi.demo.common.DemoPanelsPage
 import ui.feice.mochi.demo.common.DemoSection
 import ui.feice.mochi.demo.common.Glyph
+import ui.feice.mochi.demo.common.demoPreviewHeight
 import ui.feice.mochi.demo.tr
 import ui.feice.mochi.list.MochiListSection
 import ui.feice.mochi.list.MochiListSliderRow
@@ -79,7 +79,7 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
     DemoPanelsPage(entry, modifier) {
         panel {
             DemoSection(tr("曲率梳")) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1.35f).padding(28.dp)) {
+                Box(Modifier.fillMaxWidth().demoPreviewHeight(1.35f, 320.dp).padding(28.dp)) {
                     Box(Modifier.fillMaxSize().background(cs.primaryContainer, CombG2Shape))
                     CurvatureComb(CombG2Shape, cs.primary)
                 }
@@ -101,15 +101,17 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(64.dp).background(cs.tertiaryContainer, SuperellipseShape), contentAlignment = Alignment.Center) {
-                        Glyph(DemoIcons.CAMERA, cs.onSurface, size = 30)
+                        Glyph(DemoIcons.CAMERA, cs.onTertiaryContainer, size = 30)
                     }
                     Box(Modifier.size(64.dp).background(cs.primaryContainer, SuperellipseShape), contentAlignment = Alignment.Center) {
-                        Glyph(DemoIcons.HEART, cs.onSurface, size = 30)
+                        Glyph(DemoIcons.HEART, cs.onPrimaryContainer, size = 30)
                     }
                     Box(Modifier.size(64.dp).background(cs.secondaryContainer, SuperellipseShape), contentAlignment = Alignment.Center) {
-                        Glyph(DemoIcons.NOTE, cs.onSurface, size = 30)
+                        Glyph(DemoIcons.NOTE, cs.onSecondaryContainer, size = 30)
                     }
-                    Box(Modifier.size(96.dp)) {
+                }
+                Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(120.dp)) {
                         Box(Modifier.fillMaxSize().background(cs.surfaceContainerHighest, SuperellipseShape))
                         CurvatureComb(SuperellipseShape, cs.tertiary, scale = 3f)
                     }
@@ -160,7 +162,7 @@ fun CornersPage(entry: CatalogEntry, modifier: Modifier = Modifier) {
 private fun ComparePane(label: String, shape: Shape, color: Color, modifier: Modifier = Modifier) {
     val cs = MochiTheme.colorScheme
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(18.dp)) {
+        Box(Modifier.fillMaxWidth().demoPreviewHeight(1f, 224.dp).padding(18.dp)) {
             Box(Modifier.fillMaxSize().background(cs.surfaceContainerHighest, shape))
             CurvatureComb(shape, color, scale = 2.2f)
         }

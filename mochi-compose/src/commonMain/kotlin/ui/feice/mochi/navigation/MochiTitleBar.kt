@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,11 +29,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import ui.feice.mochi.basic.LocalMochiSheetCorner
 import ui.feice.mochi.basic.MochiButtonDefaults
-import ui.feice.mochi.basic.Text
+import ui.feice.mochi.basic.MochiSheetDefaults
+import ui.feice.mochi.basic.isCenteredSheet
 import ui.feice.mochi.effect.content.MochiBlurText
 import ui.feice.mochi.effect.content.mochiBlur
 import ui.feice.mochi.effect.content.mochiBlurReveal
@@ -51,8 +54,13 @@ import ui.feice.mochi.theme.MochiDefaults
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.MochiTopBarStyle
 import ui.feice.mochi.theme.horizontalSafeInsets
+import ui.feice.mochi.utils.LocalMochiIgnoreStatusBarInsets
 import ui.feice.mochi.utils.smoothstep
 import ui.feice.mochi.utils.supportsBlur
+
+// 居中面板和已避让系统栏的模拟视口内部，标题栏与正文都从局部顶边排版。
+@Composable
+internal fun titleIgnoresStatusBars(centered: Boolean): Boolean = centered || LocalMochiIgnoreStatusBarInsets.current
 
 /** Shared defaults for compact titles and the collapsed state of large-title pages. */
 public object MochiTitleBarDefaults {
@@ -67,6 +75,18 @@ public object MochiTitleBarDefaults {
      * 同步改它，保持这个位置不变
      */
     public val ContentLift: Dp = 3.dp
+
+    /** 大屏单列标题脚手架正文的最大阅读宽度（对齐 iPadOS `readableContentGuide`）；传 [Dp.Unspecified] 时横向铺满。 */
+    public val MaxContentWidth: Dp = 704.dp
+
+    /** 按容器宽度与最大阅读宽度计算居中水平内边距，窄屏下保持不小于 [minPadding]（默认 `16.dp`）。 */
+    public fun readableHorizontalPadding(containerWidth: Dp, maxContentWidth: Dp = MaxContentWidth, minPadding: Dp = 16.dp): Dp {
+        if (!containerWidth.isSpecified || !maxContentWidth.isSpecified || maxContentWidth == Dp.Infinity) {
+            return minPadding
+        }
+        val extra = (containerWidth - maxContentWidth) * 0.5f
+        return if (extra > minPadding) extra else minPadding
+    }
 }
 
 /**
@@ -257,14 +277,22 @@ private fun TitleBarRow(
             if (v >= 0.99f) 0.dp else (6f * (1f - v)).dp
         }
     }
+    val centered = isCenteredSheet()
+    val ignoreStatusBars = titleIgnoresStatusBars(centered)
+    val reservation = if (LocalMochiSheetCorner.current == null) LocalMochiTitleBarReservation.current else null
+    val horizontal = if (centered) {
+        MochiSheetDefaults.CenteredCornerRadius - MochiButtonDefaults.BarItemSize / 2
+    } else {
+        MochiButtonDefaults.BarHorizontalPadding
+    }
     Layout(
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .height(barHeight)
-            // 只挪绘制位置，不改占位：栏的背景高度、正文的顶部留白都不变
-            .offset(y = -MochiTitleBarDefaults.ContentLift)
-            .padding(horizontal = MochiButtonDefaults.BarHorizontalPadding),
+            .then(if (ignoreStatusBars) Modifier else Modifier.statusBarsPadding())
+            .height(if (centered) MochiSheetDefaults.CenteredCornerRadius * 2 else barHeight)
+            // 只挪绘制位置，不改占位：栏的背景高度、正文的顶部留白都不变；关闭状态栏避让时居中排布防止按钮紧贴屏幕最顶边 0px
+            .then(if (ignoreStatusBars) Modifier else Modifier.offset(y = -MochiTitleBarDefaults.ContentLift))
+            .padding(horizontal = horizontal),
         content = {
             if (navigationIcon != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) { navigationIcon() }
@@ -273,7 +301,7 @@ private fun TitleBarRow(
                 Modifier
                     .mochiBlurReveal(titleProgress, rise = 6.dp)
                     .mochiBlur(radius = transitionBlur),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                horizontalAlignment = if (reservation == null) Alignment.CenterHorizontally else Alignment.Start,
             ) {
                 // 标题换了（切换对话、改名）原地模糊替换，不瞬切
                 // 页面登记了标题共享 key 时，从来源卡片打开的转场里卡片上的名字飞成这个标题
@@ -317,7 +345,19 @@ private fun TitleBarRow(
         var idx = 0
         val nav = if (navigationIcon != null) measurables[idx++].measure(loose) else null
         val titleMeasurable = measurables[idx++]
-        val act = if (actions != null) measurables[idx].measure(loose) else null
+        val slots = reservation?.let {
+            tabletTitleSlots(
+                constraints.maxWidth,
+                it.leadingWidth.roundToPx(),
+                it.centerWidth.roundToPx(),
+                it.centerOffset.roundToPx(),
+                nav?.width ?: 0,
+                horizontal.roundToPx(),
+                10.dp.roundToPx(),
+            )
+        }
+        val actionConstraints = if (slots == null) loose else loose.copy(maxWidth = slots.actionsWidth)
+        val act = if (actions != null) measurables[idx].measure(actionConstraints) else null
         val navW = nav?.width ?: 0
         val actW = act?.width ?: 0
         val clearGap = TitleBarControlGap.roundToPx()
@@ -326,13 +366,16 @@ private fun TitleBarRow(
             if (navW > 0) navW + clearGap else 0,
             if (actW > 0) actW + clearGap else 0,
         )
-        val titleMaxW = (constraints.maxWidth - sideInset * 2).coerceAtLeast(0)
-        val titlePl = titleMeasurable.measure(loose.copy(maxWidth = titleMaxW))
+        val titleMaxW = slots?.titleWidth ?: (constraints.maxWidth - sideInset * 2).coerceAtLeast(0)
+        // 共用顶栏只展示完整标题。按自然宽度测量，空间不够时不摆放，避免绘出省略号。
+        val titlePl = titleMeasurable.measure(loose.copy(maxWidth = if (slots == null) titleMaxW else Constraints.Infinity))
         val w = constraints.maxWidth
         val h = constraints.maxHeight
         layout(w, h) {
-            nav?.placeRelative(0, (h - nav.height) / 2)
-            titlePl.place((w - titlePl.width) / 2, (h - titlePl.height) / 2)
+            nav?.placeRelative(slots?.leading ?: 0, (h - nav.height) / 2)
+            if (slots == null || titlePl.width <= titleMaxW) {
+                titlePl.placeRelative(slots?.title ?: ((w - titlePl.width) / 2), (h - titlePl.height) / 2)
+            }
             act?.placeRelative(w - act.width, (h - act.height) / 2)
         }
     }

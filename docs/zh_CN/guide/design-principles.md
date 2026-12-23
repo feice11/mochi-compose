@@ -122,7 +122,7 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 
 ## 四、文字
 
-页面顶栏按正文是否包含卡片外分组小标题（`MochiListSectionHeader`）决定大标题或紧凑顶栏。正文含有「配色」「主题色板」等卡片外分组小标题时，默认选用 `MochiCompactTitleScaffold`（已有滚动容器时用 `MochiTitleBar`），保留紧凑顶栏与分组小标题，不放置正文独立大标题或顶部空占位；无卡片外分组小标题的页面可使用 `MochiLargeTitleScaffold`（说明段落与卡片内部标题不影响该判断）。演示工程中「主题」页使用紧凑顶栏。「组件」「效果」「导航」按标签独立保存滚动位置。窗口高度达到 `480dp` 时初始展开大标题，随滚动折叠。[窗口更矮时](wide-screens.md)只显示紧凑标题。详见 [默认标题规则](../components/navbar.md#默认标题规则)。
+大标题只用于根页面，从别处点进去的页面一律用紧凑顶栏。根页面再按正文是否包含卡片外分组小标题（`MochiListSectionHeader`）选择。正文含有「配色」「主题色板」等卡片外分组小标题时，默认选用 `MochiCompactTitleScaffold`（已有滚动容器时用 `MochiTitleBar`），保留紧凑顶栏与分组小标题，不放置正文独立大标题或顶部空占位；无卡片外分组小标题的根页面可使用 `MochiLargeTitleScaffold`（说明段落与卡片内部标题不影响该判断）。演示工程中「主题」页使用紧凑顶栏。「组件」「效果」「导航」按标签独立保存滚动位置。窗口高度达到 `480dp` 时初始展开大标题，随滚动折叠。[窗口更矮时](wide-screens.md)只显示紧凑标题。详见 [默认标题规则](../components/navbar.md#默认标题规则)。
 
 - 字号与行高取自 `MochiTheme.textStyles`，涵盖 MD3E 字阶与 iOS 语义槽位（`largeTitle`、`navTitle`、`body`、`subhead`、`footnote`）。
 - 行高上下平分，使中文字形与相邻图标中心处于同一水平线；文字默认启用 `TextMotion.Animated`（亚像素定位），缩放、平移或字号过渡时不产生逐字跳动。
@@ -221,7 +221,10 @@ Mochi 的组件与示例按本规范实现。规则背后的取舍见 [设计理
 |---|---|
 | 图标切换为另一图标 | `MochiMorphIcon`（轮廓差异过大时用 `MochiBlurCrossfade`） |
 | 文本替换为另一文本 | `MochiBlurText` |
-| 元素出现或消失 | `MochiBlurVisibility` |
+| 元素挤进或离开一排内容 | `MochiRoomVisibility`，旁边的内容让开 |
+| 元素换了位置 | `Modifier.mochiShift` |
+| 有前后方向的文字 | `MochiRollText` |
+| 悬浮的元素出现或消失 | `MochiBlurVisibility` |
 | 数值增减变化 | `MochiCounterText` |
 | 拖动过程中逐帧更新的读数 | 直接显示，不加过渡动画 |
 

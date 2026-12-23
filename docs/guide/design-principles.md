@@ -122,7 +122,7 @@ Glass tab bars render filled icons (`selectedIcon`, matching SF Symbols `.fill`)
 
 ## 4. Text
 
-Choose between large and compact title scaffolds based on outside-card section headings (`MochiListSectionHeader`). When section headings (such as "Color settings" or "Theme palette") organize the body, default to `MochiCompactTitleScaffold` (or `MochiTitleBar` over an existing scroller), keeping the section headings while omitting a standalone body large title or top spacer; screens without outside-card section headings may use `MochiLargeTitleScaffold` (explanatory paragraphs and titles inside cards do not affect this choice). In the sample app, Theme uses a compact bar. Components, Effects and Navigation save scroll positions per tab. Their titles start expanded and collapse on scroll at window heights of `480dp` or more. [Shorter windows](wide-screens.md) show only the compact title. See [Default title policy](../components/navbar.md#default-title-policy).
+Large titles are for root pages only. Pages opened from somewhere else always use the compact top bar. On root pages, choose by outside-card section headings (`MochiListSectionHeader`). When section headings (such as "Color settings" or "Theme palette") organize the body, default to `MochiCompactTitleScaffold` (or `MochiTitleBar` over an existing scroller), keeping the section headings while omitting a standalone body large title or top spacer; root pages without outside-card section headings may use `MochiLargeTitleScaffold` (explanatory paragraphs and titles inside cards do not affect this choice). In the sample app, Theme uses a compact bar. Components, Effects and Navigation save scroll positions per tab. Their titles start expanded and collapse on scroll at window heights of `480dp` or more. [Shorter windows](wide-screens.md) show only the compact title. See [Default title policy](../components/navbar.md#default-title-policy).
 
 - Read font sizes and line heights exclusively from `MochiTheme.textStyles`, covering both MD3E scales and iOS semantic slots (`largeTitle`, `navTitle`, `body`, `subhead`, `footnote`).
 - Line height splits evenly above and below so CJK glyphs share a horizontal centerline with adjacent icons; text defaults to `TextMotion.Animated` (subpixel positioning) to eliminate glyph-by-glyph jitter while scaling, translating, or resizing.
@@ -221,7 +221,10 @@ Only four categories sit outside these tiers: native extracted or fitted curves 
 |---|---|
 | Icon replacing icon | `MochiMorphIcon` (`MochiBlurCrossfade` when silhouettes differ substantially) |
 | Text replacing text | `MochiBlurText` |
-| Appearing or disappearing | `MochiBlurVisibility` |
+| An element joins or leaves a row or column | `MochiRoomVisibility`, so neighbors step aside |
+| An element changes place | `Modifier.mochiShift` |
+| Text with a direction | `MochiRollText` |
+| A floating element appears or disappears | `MochiBlurVisibility` |
 | Numeric value changes | `MochiCounterText` |
 | Live readout updating every frame during a drag | Display directly without transition |
 

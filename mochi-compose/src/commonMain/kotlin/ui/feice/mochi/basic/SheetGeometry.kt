@@ -17,6 +17,52 @@ internal fun Density.sheetWidth(available: Int): Int {
 /** 面板表面拥有真实可见高度：上拉超过最高停靠点时也必须一直铺到屏幕底边。 */
 internal data class SheetFrame(val x: Int, val y: Int, val width: Int, val height: Int)
 
+/** 平板居中模态面板的静止几何边框（水平与垂直安全区内居中，四边留白）。 */
+internal fun centeredSheetFrame(
+    windowWidth: Int,
+    windowHeight: Int,
+    maxWidth: Int,
+    maxHeight: Int,
+    margin: Int,
+    statusTop: Int,
+    navigationBottom: Int,
+): SheetFrame {
+    if (windowWidth <= 0 || windowHeight <= 0) return SheetFrame(0, 0, 0, 0)
+    val availW = (windowWidth - margin * 2).coerceAtLeast(0)
+    val panelW = minOf(maxWidth.coerceAtLeast(0), availW)
+    val topSafe = maxOf(margin, statusTop)
+    val bottomSafe = maxOf(margin, navigationBottom)
+    val availH = (windowHeight - topSafe - bottomSafe).coerceAtLeast(0)
+    val panelH = minOf(maxHeight.coerceAtLeast(0), availH)
+    val x = ((windowWidth - panelW) / 2).coerceAtLeast(0)
+    val y = topSafe + ((availH - panelH) / 2).coerceAtLeast(0)
+    return SheetFrame(x, y, panelW, panelH)
+}
+
+/** 键盘在逻辑视口内的高度。首次测量前不根据未知的宿主高度预留空间。 */
+internal fun viewportImeInset(ime: Int, hostHeight: Int, viewportBottom: Int): Int {
+    if (ime <= 0 || hostHeight <= 0) return 0
+    return (ime - (hostHeight - viewportBottom).coerceAtLeast(0)).coerceAtLeast(0)
+}
+
+/** 居中模态面板在软键盘弹出时的上移量（px）：仅在键盘顶边越过面板底边时上推，最高停在顶部安全边。 */
+internal fun centeredSheetKeyboardLift(top: Float, panelHeight: Int, topSafe: Int, windowHeight: Int, ime: Int): Int {
+    if (top.isNaN() || ime <= 0 || panelHeight <= 0 || windowHeight <= 0) return 0
+    val bottom = top.roundToInt() + panelHeight
+    val keyboardTop = windowHeight - ime
+    val needed = (bottom - keyboardTop).coerceAtLeast(0)
+    val maxLift = (top.roundToInt() - topSafe).coerceAtLeast(0)
+    return minOf(needed, maxLift)
+}
+
+/** 居中模态面板上移至顶部安全边后，仍被软键盘遮挡的正文底部高度（px）。 */
+internal fun centeredSheetKeyboardPadding(top: Float, lift: Int, panelHeight: Int, windowHeight: Int, ime: Int): Int {
+    if (top.isNaN() || ime <= 0 || panelHeight <= 0 || windowHeight <= 0) return 0
+    val y = top.roundToInt() - lift
+    val overlap = y + panelHeight - (windowHeight - ime)
+    return overlap.coerceIn(0, ime.coerceAtMost(panelHeight))
+}
+
 /** The shell and internal navigation must use exactly the same visible bottom edge, including upward spring overshoot. */
 internal fun sheetSurfaceHeight(frame: SheetFrame, fixedHeight: Int, fillsBottom: Boolean): Int =
     if (fillsBottom || frame.height > fixedHeight) frame.height else minOf(frame.height, fixedHeight)

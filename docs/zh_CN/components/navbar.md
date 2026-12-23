@@ -9,13 +9,13 @@
 <!-- snippet: large-title -->
 ```kotlin
 @Composable
-fun AboutScreen(version: String) {
-    MochiLargeTitleScaffold(
-        title = "关于",
-        navigationIcon = { MochiBackButton() },
-    ) {
+fun LibraryScreen(albums: List<String>, onOpen: (String) -> Unit) {
+    // 根页面用大标题。点进去的页面换成 MochiCompactTitleScaffold，参数一样
+    MochiLargeTitleScaffold(title = "专辑") {
         MochiListSection {
-            MochiListRow(title = "版本", value = version)
+            albums.forEach { album ->
+                MochiListRow(title = album, chevron = true, onClick = { onOpen(album) })
+            }
         }
     }
 }
@@ -27,8 +27,9 @@ fun AboutScreen(version: String) {
 
 ## 默认标题规则
 
-- **以卡片外的分组小标题为判断依据**：当页面正文由「配色」「通用」这类卡片外分组小标题（如 `MochiListSection(header = "...")`）组织时，默认使用 `MochiCompactTitleScaffold` 或 `MochiLazyCompactTitleScaffold`（自带滚动容器时使用 `MochiTitleBar`），仅保留紧凑顶栏，不放置正文独立大标题或空标题占位；分组小标题本身保留。
-- **无卡片外分组小标题的页面**：收件箱、平铺列表或顶层目录页可以保留正文大标题。判断标准仅看卡片外分组小标题，不按有无说明文字或有无卡片判断，卡片内部的介绍标题也不受此规则影响。搜索过滤期间临时隐藏分组小标题时，保持原有页面骨架不变。
+- **先看页面层级**：大标题只给根页面，也就是标签页和应用首页。从别处点进去的页面，例如详情、编辑、设置子页，用 `MochiCompactTitleScaffold` 或 `MochiLazyCompactTitleScaffold`。每一页都放大标题，重量会全压在顶部，下面显得空。
+- **根页面再看分组小标题**：当根页面正文由「配色」「通用」这类卡片外分组小标题（如 `MochiListSection(header = "...")`）组织时，默认使用 `MochiCompactTitleScaffold` 或 `MochiLazyCompactTitleScaffold`（自带滚动容器时使用 `MochiTitleBar`），仅保留紧凑顶栏，不放置正文独立大标题或空标题占位；分组小标题本身保留。
+- **无卡片外分组小标题的页面**：收件箱、平铺列表或顶层目录页属于根页面时可以用正文大标题。这一步只看卡片外分组小标题，不按有无说明文字或有无卡片判断，卡片内部的介绍标题也不受此规则影响。搜索过滤期间临时隐藏分组小标题时，保持原有页面骨架不变。
 - **目录与标签页滚动折叠**：窗口高度达到 `480dp` 时，保留大标题的顶层目录页初始展开，向上滚动时大标题交接至顶栏居中标题，滚回顶部重新展开。配合 `MochiTabScaffold` 时，各标签页独立保存滚动位置，再次点击当前标签滚回顶部展开。
 
 窗口高度不足 `480dp` 时，大标题骨架只显示顶栏里的紧凑标题。懒加载版本为标题保留索引 `0`，恢复滚动位置时正文不会错一项。搜索栏插槽仍然可用。
@@ -183,6 +184,8 @@ fun SourcesScreen(sources: List<String>, onDelete: (String) -> Unit) {
 ## MochiTitleBar
 
 独立紧凑顶栏组件，也是四个标题骨架内部复用的顶栏实现。页面使用自定义 `LazyColumn`、`LazyVerticalGrid` 或分页器时直接调用 `MochiTitleBar`。组件内部已包含状态栏安全区（`statusBarsPadding()`）与 `barHeight`，并将按钮与标题的绘制位置向上微调 `MochiTitleBarDefaults.ContentLift`（`3.dp`），使内容中心落在状态栏下方 `22.dp` 处（`44.dp` 栏按钮顶边紧贴状态栏底边）而不改变占位高度；不要在外层重复添加状态栏内边距，只需为下方滚动内容预留状态栏高度加 `MochiTitleBarDefaults.Height`。完整目录与主题页接法见 [DemoApp.kt](../../../example/src/commonMain/kotlin/ui/feice/mochi/demo/DemoApp.kt)。
+
+平板页面共用常驻顶栏时，在页面宿主外通过 `LocalMochiTitleBarReservation` 提供 `MochiTitleBarReservation(leadingWidth, centerWidth, centerOffset)`。尺寸以扣除侧栏后的内容区为准。起始宽度包含外边距和历史按钮，中央宽度包含整条标签栏及搜索按钮，正偏移量使标签栏向末端移动。折叠标题位于历史按钮与标签栏之间。空间不足以显示完整标题时自动隐藏标题，页面操作使用末端剩余空间。面板内部自动忽略该占位。
 
 ```kotlin
 import androidx.compose.foundation.layout.Box
