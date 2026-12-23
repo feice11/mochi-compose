@@ -49,6 +49,7 @@ You need `minSdk` 23 or higher, `compileSdk` 36 and Kotlin 2.3. Add the modules 
 | `io.github.feice11:mochi-ios` | iOS appearance |
 | `io.github.feice11:mochi-nothing` | Nothing appearance |
 | `io.github.feice11:mochi-material3` | Keeping an existing Material 3 theme while you migrate |
+| `io.github.feice11:mochi-nav-typed` | Typed `@Serializable` routes for `MochiNavHost` |
 
 ## Usage
 
@@ -107,7 +108,7 @@ For navigation, dialogs, toasts and colors, see [Getting started](docs/guide/get
 |---|---|
 | Start | [Getting started](docs/guide/getting-started.md), [Integration guide](docs/guide/application-integration.md), [API stability](docs/guide/api-stability.md) |
 | Design | [Design philosophy](docs/guide/philosophy.md), [Design principles](docs/guide/design-principles.md), [Layout from content](docs/guide/layout-patterns.md), [Wide screens and landscape](docs/guide/wide-screens.md), [Draft mode](docs/guide/draft-mode.md) |
-| Go further | [Transitions and predictive back](docs/guide/navigation.md), [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |
+| Go further | [Transitions and predictive back](docs/guide/navigation.md), [Typed navigation](docs/guide/typed-navigation.md), [Custom controls](docs/guide/custom-controls.md), [Lint checks](docs/guide/lint.md) |
 | Material 3 | [Use Mochi in an existing Material 3 app](docs/guide/material3.md) |
 | Style | [Theme and materials](docs/guide/theme.md), [iOS](docs/guide/ios-theme.md), [Nothing](docs/guide/nothing-theme.md) |
 | Animate | [Spring system](docs/guide/spring-system.md), [Effects](docs/guide/effects.md), [Content transitions and streaming text](docs/guide/content-transitions.md), [Overscroll](docs/guide/overscroll.md) |

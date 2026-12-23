@@ -49,6 +49,7 @@ dependencies {
 | `io.github.feice11:mochi-ios` | iOS 外观 |
 | `io.github.feice11:mochi-nothing` | Nothing 外观 |
 | `io.github.feice11:mochi-material3` | 沿用现有 Material 3 主题，逐页迁移 |
+| `io.github.feice11:mochi-nav-typed` | `MochiNavHost` 的类型化 `@Serializable` 路由 |
 
 ## 用法
 
@@ -107,7 +108,7 @@ fun PlaybackScreen() {
 |---|---|
 | 入门 | [快速开始](docs/zh_CN/guide/getting-started.md)、[应用接入规范](docs/zh_CN/guide/application-integration.md)、[API 稳定性](docs/zh_CN/guide/api-stability.md) |
 | 设计 | [设计理念](docs/zh_CN/guide/philosophy.md)、[设计规范](docs/zh_CN/guide/design-principles.md)、[按内容排版](docs/zh_CN/guide/layout-patterns.md)、[宽屏与横屏](docs/zh_CN/guide/wide-screens.md)、[草稿模式](docs/zh_CN/guide/draft-mode.md) |
-| 进阶 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
+| 进阶 | [转场与预测性返回](docs/zh_CN/guide/navigation.md)、[类型化导航](docs/zh_CN/guide/typed-navigation.md)、[手写组件](docs/zh_CN/guide/custom-controls.md)、[Lint 检查](docs/zh_CN/guide/lint.md) |
 | Material 3 | [在已有 Material 3 应用中接入](docs/zh_CN/guide/material3.md) |
 | 外观 | [主题与材质](docs/zh_CN/guide/theme.md)、[iOS 外观](docs/zh_CN/guide/ios-theme.md)、[Nothing 外观](docs/zh_CN/guide/nothing-theme.md) |
 | 动效 | [弹簧系统](docs/zh_CN/guide/spring-system.md)、[通用效果](docs/zh_CN/guide/effects.md)、[内容变换](docs/zh_CN/guide/content-transitions.md)、[越界回弹](docs/zh_CN/guide/overscroll.md) |
