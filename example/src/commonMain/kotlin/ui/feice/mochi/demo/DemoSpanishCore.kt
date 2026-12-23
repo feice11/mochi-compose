@@ -86,6 +86,7 @@ internal val spanishStringsCore = mapOf(
     "导航栏" to "Barra de navegación",
     "共享顶栏按钮" to "Botones compartidos de la barra superior",
     "侧推" to "Navegación por apilamiento",
+    "类型化导航" to "Navegación tipada",
     "标签栏" to "Barra de pestañas",
     "底部面板" to "Panel inferior",
     "侧边栏" to "Barra lateral",

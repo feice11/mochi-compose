@@ -22,13 +22,18 @@ val nativeImports =
     "; import ui.feice.mochi.nativecompat.*; import kotlin.jvm.*; import kotlin.concurrent.Volatile; import kotlinx.coroutines.IO"
 
 val syncExampleSources by tasks.registering(Sync::class) {
-    from(repository.dir("example/src/commonMain/kotlin"))
+    from(repository.dir("example/src/commonMain/kotlin")) {
+        // kotlinx-serialization 与 mochi-nav-typed 不进原生构建；该页的目录注册在 DemoPlatform.* 按端提供
+        exclude("ui/feice/mochi/demo/pages/TypedNavPage.kt")
+    }
     from(desktopSources.dir("kotlin")) {
         exclude(
             "ui/feice/mochi/demo/Main.kt",
             "ui/feice/mochi/demo/DemoActions.desktop.kt",
             "ui/feice/mochi/demo/DemoSettings.desktop.kt",
             "ui/feice/mochi/demo/catalog/FocusOriginListener.kt",
+            // 由 pages/DemoPlatform.native.kt 替代：desktop 的目录注册含 typed-nav
+            "ui/feice/mochi/demo/pages/DemoPlatform.desktop.kt",
         )
     }
     include("**/*.kt")

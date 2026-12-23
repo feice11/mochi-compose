@@ -86,6 +86,7 @@ internal val demoStringsCore = mapOf(
     "导航栏" to "Navigation Bar",
     "共享顶栏按钮" to "Shared Top Bar Buttons",
     "侧推" to "Push Navigation",
+    "类型化导航" to "Typed Navigation",
     "标签栏" to "Tab Bar",
     "底部面板" to "Bottom Sheet",
     "侧边栏" to "Sidebar",

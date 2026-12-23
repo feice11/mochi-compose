@@ -23,6 +23,14 @@ internal val platformCatalogEntries: List<CatalogEntry> = listOf(
         tone = Tone.Primary,
         page = { DesktopWindowPage(it) },
     ),
+    CatalogEntry(
+        id = "typed-nav",
+        title = "类型化导航",
+        group = CatalogGroup.Navigation,
+        glyph = DemoIcons.TYPED_NAV,
+        tone = Tone.Primary,
+        page = { TypedNavPage(it) },
+    ),
 )
 
 @Composable
