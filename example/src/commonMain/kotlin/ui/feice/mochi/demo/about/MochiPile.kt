@@ -382,7 +382,7 @@ internal class MochiPile(count: Int, private val top: Float = 0f) {
             flatten(ball, 0f, -1f, ball.y - top)
             flatten(ball, 1f, 0f, width - Margin - ball.x)
             flatten(ball, -1f, 0f, ball.x - Margin)
-            val beside = stickX - StandWidth / 2f - Seam - ball.x
+            val beside = stickX - besideStick(ball.y) - Seam - ball.x
             if (!ball.held && !ball.skewered && ball.y > stickTop && beside > ball.radius * MinGap) flatten(ball, 1f, 0f, beside)
         }
         for (i in balls.indices) {
@@ -401,17 +401,23 @@ internal class MochiPile(count: Int, private val top: Float = 0f) {
         }
     }
 
+    /** 在签子旁边要让开的宽度：签尖处只有签子那么宽，往下逐渐加到底座那么宽，中间不能突变，否则会来回弹 */
+    private fun besideStick(y: Float): Float {
+        val down = ((y - stickTop) / (Radius * 2f)).coerceIn(0f, 1f)
+        return (StickWidth + (StandWidth - StickWidth) * down) / 2f
+    }
+
     /** 没串上的不能停在签子上，往左边让开；在签子正中间松手时是被推开，不是瞬移开。 */
     private fun avoidStick(ball: MochiBall, h: Float) {
         val dx = ball.x - stickX
         // 正对着签尖往下掉的放过去，等着串上
         if (skewer.size < SkewerSize && ball.y < stickTop && ball.vy > 0f && abs(dx) < Radius * 0.5f) return
         if (ball.y > stickTop) {
-            press(ball, 1f, 0f, max(-dx - StandWidth / 2f - Seam, ball.radius * MinGap), h)
+            press(ball, 1f, 0f, max(-dx - besideStick(ball.y) - Seam, ball.radius * MinGap), h)
             return
         }
-        // 右边放不下一颗，落到那一侧的从签尖上方滚回来
-        if (dx > 0f && gravityY > 0.2f && ball.y > stickTop - ball.radius * 1.6f) ball.vx -= 3200f * h
+        // 右边放不下一颗，落到那一侧的从签尖上方滚回来；手机往右歪时不拽，不然会和重力来回拉扯
+        if (dx > 0f && gravityY > 0.2f && gravityX < 0.3f && ball.y > stickTop - ball.radius * 1.6f) ball.vx -= 3200f * h
         val dy = ball.y - stickTop
         val d = max(distance(dx, dy), 0.01f)
         press(ball, -dx / d, -dy / d, max(d - StickWidth / 2f, ball.radius * MinGap), h)

@@ -211,8 +211,8 @@ private fun buildDestinations(visibleThemeSections: List<ThemeSection>, style: D
             DemoIcons.GROUP,
             Tone.Secondary,
             searchAliases("关于"),
-            listOf("开发者", "社区", "鸣谢", "其他开源项目", "加入交流群"),
-            "feice11 telegram community credits license contributors créditos licencia 社区 许可 贡献者",
+            listOf("开发者", "文档与社区", "鸣谢", "其他开源项目", "加入交流群"),
+            "feice11 telegram docs documentation website community credits license contributors créditos licencia 社区 许可 贡献者",
         ),
     )
 }

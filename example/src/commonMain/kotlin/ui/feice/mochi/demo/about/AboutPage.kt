@@ -50,6 +50,8 @@ import ui.feice.mochi.basic.Text
 import ui.feice.mochi.basic.mochiSheetBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.demo.DemoLanguage
+import ui.feice.mochi.demo.DemoLocale
 import ui.feice.mochi.demo.DemoNavigationButtons
 import ui.feice.mochi.demo.catalog.catalogTarget
 import ui.feice.mochi.demo.common.AppIcon
@@ -79,6 +81,9 @@ private const val GitHub = "https://github.com/feice11"
 private const val Telegram = "https://t.me/mochicompose"
 private const val Bilibili = "https://space.bilibili.com/626797481"
 private const val Afdian = "https://afdian.com/a/feice"
+
+/** 文档站只有中文和英文 */
+private fun docsUrl() = if (DemoLanguage.locale == DemoLocale.Chinese) "https://mosky.cc/mochi/" else "https://mosky.cc/en/mochi/"
 
 /** 长按团子多久进入彩蛋 */
 private const val ChargeMillis = 800
@@ -227,7 +232,8 @@ internal fun AboutPage(modifier: Modifier = Modifier) {
                         }
                     }
                     demoItem {
-                        MochiListSection(header = tr("社区")) {
+                        MochiListSection(header = tr("文档与社区")) {
+                            LinkRow(tr("文档站"), "mosky.cc", DemoIcons.NOTE, Tone.Primary.tile()) { open(docsUrl()) }
                             LinkRow("Telegram", "Mochi Community", DemoIcons.SEND, IconColors(Color(0xFF2AABEE), Color.White)) {
                                 open(Telegram)
                             }

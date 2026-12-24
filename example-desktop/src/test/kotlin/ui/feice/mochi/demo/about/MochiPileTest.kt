@@ -17,7 +17,7 @@ import org.junit.Test
 class MochiPileTest {
     private val frame = 1f / 60f
 
-    private fun settled() = MochiPile(6, top = 76f).apply {
+    private fun settled() = MochiPile(7, top = 76f).apply {
         resize(358f, 372f)
         run(8f)
     }
@@ -82,7 +82,7 @@ class MochiPileTest {
     fun hardThrowsNeverLeaveTheStage() {
         val pile = settled()
         for (round in 0 until 12) {
-            val ball = pile.balls[round % 6]
+            val ball = pile.balls[round % 7]
             pile.grab(ball, ball.x, ball.y)
             pile.moveTo(ball, if (round % 2 == 0) 5000f else -5000f, if (round % 3 == 0) 5000f else -5000f)
             pile.run(0.1f)
@@ -98,7 +98,7 @@ class MochiPileTest {
     @Test
     fun outlinesNeverOverlapOrTouchTheContainerEdge() {
         val pile = settled()
-        repeat(240) { frameIndex ->
+        repeat(280) { frameIndex ->
             val ball = pile.balls[frameIndex / 40]
             if (frameIndex % 40 == 0) pile.grab(ball, ball.x, ball.y)
             if (frameIndex % 40 < 30) pile.moveTo(ball, 180f + 260f * sin(frameIndex * 0.35f), 250f + 200f * cos(frameIndex * 0.5f))
@@ -132,7 +132,7 @@ class MochiPileTest {
             assertTrue(pile.awake)
             pile.run(12f)
             assertFalse("重力 $x,$y 下没有停住", pile.awake)
-            val towards = pile.balls.sumOf { (it.x - 179f) * x.toDouble() + (it.y - 219f) * y } / 6
+            val towards = pile.balls.sumOf { (it.x - 179f) * x.toDouble() + (it.y - 219f) * y } / 7
             assertTrue("重力 $x,$y 下应往那边滚：$towards", towards > 20)
         }
     }

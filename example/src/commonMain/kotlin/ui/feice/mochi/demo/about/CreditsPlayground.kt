@@ -78,6 +78,7 @@ private val Credits = listOf(
     Credit("Xenith", "xenith198", R.drawable.credit_xenith, { tr("组件库和示例", "Library and demo", "Biblioteca y app de ejemplo") }),
     Credit("Bear", "mif9499", R.drawable.credit_bear, { tr("动画", "Animation", "Animación") }),
     Credit("Nevoit", "Nevodev", R.drawable.credit_nevoit, { tr("手感", "Interaction feel", "Tacto de la interacción") }),
+    Credit("yushu789", "yushu789", R.drawable.credit_yushu789, { tr("玻璃", "Glass", "Vidrio") }),
     Credit("N.F", "aliencodingjava", R.drawable.credit_nf, { tr("示例和翻译", "Demo and translations", "App de ejemplo y traducciones") }),
 )
 
