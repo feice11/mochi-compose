@@ -31,6 +31,8 @@ android {
         targetSdk = 35
         // 截图测试（Robolectric + Roborazzi）要读库里的资源
         unitTests.isIncludeAndroidResources = true
+        // 截图测试多，Gradle 默认的 512 MB 会在 CI 上内存溢出
+        unitTests.all { it.maxHeapSize = "2g" }
     }
 }
 
