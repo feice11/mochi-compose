@@ -4,7 +4,7 @@
 
 `ui.feice.mochi.basic.MochiSegmentedControl` switches between 2 to 5 closely related views or filter modes along an equal-width horizontal capsule track.
 
-An opaque track holds a capsule thumb. In the Mochi look the track and selected label follow the theme color; the iOS and Nothing looks use a neutral gray track and a light thumb. The thumb is separated by surface contrast (no shadow or border by default), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.
+An opaque neutral gray track holds a light capsule thumb separated by surface contrast (no shadow or border by default), sharing its radial glow, follow spring, and trailing-capsule deformation engine with the [Tab bar](tabbar.md). As an in-content control, it always renders solid surfaces regardless of theme liquid glass settings.
 
 ## Usage
 
@@ -72,9 +72,9 @@ Create an instance with `MochiSegmentedDefaults.colors(...)`:
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `track` | `Color` | `MochiSegmentedDefaults.trackColor()` | Opaque capsule track fill |
-| `thumb` | `Color` | `surfaceContainerLowest` in light mode; `primaryContainer` in dark mode, or `surfaceBright` in the iOS and Nothing looks | Raised selected thumb fill |
-| `selectedContent` | `Color` | `primary` in light mode, `onPrimaryContainer` in dark mode; `onSurface` in the iOS and Nothing looks | Text color of the selected segment |
-| `content` | `Color` | `onSurfaceVariant`; `onSurface` in the iOS and Nothing looks | Unselected label color |
+| `thumb` | `Color` | `surfaceContainerLowest` (light) / `surfaceBright` (dark) | Raised selected thumb fill |
+| `selectedContent` | `Color` | `onSurface` | Text color of the selected segment |
+| `content` | `Color` | `onSurface` | Text color of unselected segments (matches `selectedContent` by default as in iOS 26, differentiated by font weight) |
 | `shadow` | `Color` | `Color.Transparent` | Unused binary-compatibility field (segmented thumbs never cast a shadow) |
 
 ## Defaults
@@ -83,7 +83,7 @@ Create an instance with `MochiSegmentedDefaults.colors(...)`:
 
 | Name | Value | Description |
 |---|---|---|
-| `trackColor()` | `Color` | Pre-composites `secondaryContainer` (`MochiDefaults.fill()` in the iOS and Nothing looks) over the grouped container (dark) or `surfaceContainer` (light) to produce a consistent opaque track over cards, sheets, glass, or web content |
+| `trackColor()` | `Color` | Pre-composites `MochiDefaults.fill()` over the grouped container (dark) or `surfaceContainer` (light) to produce a consistent opaque gray over cards, sheets, glass, or web content |
 | `colors(...)` | `MochiSegmentedColors` | Default segmented control colors derived from `MochiTheme.colorScheme` |
 | `behavior(...)` | `MochiSegmentedBehavior` | Creates dimension, elastic motion, and haptic settings |
 
